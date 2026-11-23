@@ -5,7 +5,7 @@ import { rational, integerGcd, type Rational } from './rational';
 import { assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E, type DifferentialBounds } from './differential-field';
 import { requireRationalVariable } from './differential-admission';
 import type { Polynomial as P } from './polynomial';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
 import { descendCoefficientSystemWithin, verifyCoefficientSystemWithin, type RationalCoefficientSystem } from './recursive-coefficient-system';
 import { solveLinearSystem, verifyLinearSolution, type LinearSolution, type LinearSystem } from './linear-system';

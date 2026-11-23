@@ -45,7 +45,7 @@ export function algebraicHeight<E>(ctx: ExecutionContext, field: ExactField<E>, 
   checkDifferentialBounds(ctx, bounds);
   if (field instanceof AlgebraicField) {
     const chain = algebraicOwnerChain(ctx, field, bounds);
-    if (chain.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
     return chain.height;
   }
   if (field instanceof DifferentialField) {
@@ -55,9 +55,9 @@ export function algebraicHeight<E>(ctx: ExecutionContext, field: ExactField<E>, 
   }
   if (!(field === Q as unknown as ExactField<E> || field instanceof DifferentialField || field instanceof RationalFunctionField)) throw new UnsupportedAlgebraicDomain();
   let base;
-  try { base = factorCoefficientDomain(ctx, field, bounds.towerHeight); }
+  try { base = factorCoefficientDomain(ctx, field); }
   catch (error) { if (error instanceof UnsupportedFactorizationDomain) throw new UnsupportedAlgebraicDomain(); throw error; }
-  if (base.height > 1) throw new UnsupportedAlgebraicDomain('algebraic base requires Q or Q(x)');
+  if (base.fraction!==null&&base.child?.fraction!==null) throw new UnsupportedAlgebraicDomain('algebraic base requires Q or Q(x)');
   return base.height;
 }
 /** No stored height or owner name establishes an ancestor relation. */
@@ -144,7 +144,7 @@ export class AlgebraicField<E> implements ExactField<AlgebraicElement<E>> {
     proof: AlgebraicConstruction<E>, bounds: DifferentialBounds): AlgebraicField<E> {
     verifyAlgebraicConstructionWithin(ctx, ring, relation, proof, bounds); requireImmutableExactEvidence(ctx, proof);
     const height = algebraicHeight(ctx, ring.domain, bounds) + 1;
-    if (height > bounds.towerHeight) ctx.exhaust('tower-height');
+
     ctx.allocate(9); return new AlgebraicField(key, ring, proof, height);
   }
   get modulus(): Polynomial<E> { return this.construction.monic; }
@@ -178,7 +178,8 @@ export class AlgebraicField<E> implements ExactField<AlgebraicElement<E>> {
   embed(ctx: ExecutionContext, value: E): AlgebraicElement<E> {
     this.parent.assert(ctx, value); return this.make(ctx, this.ring.constant(ctx, value));
   }
-  fromInteger(ctx: ExecutionContext, n: bigint) {
+  fromInteger(ctx: ExecutionContext, n: bigint):AlgebraicElement<E> {
+    if(!ctx.operationToken)return ctx.operation(()=>this.fromInteger(ctx,n));
     assertAlgebraicOwner(ctx, this);
     ctx.integer(n); const token = ctx.operationToken, name = n === 0n ? 'zero' : n === 1n ? 'one' : null;
     ctx.allocate(2); const chain: AlgebraicField<unknown>[] = []; let field: ExactField<unknown> = this as ExactField<unknown>, value: unknown;
@@ -314,6 +315,6 @@ export function verifyAlgebraicExtension<E>(ctx: ExecutionContext, ring: Polynom
 }
 export function algebraicScalarBase<E>(ctx: ExecutionContext, field: ExactField<E>, bounds: DifferentialBounds) {
   demand(!isAlgebraicField(field), 'domain-mismatch', 'algebraic scalar base');
-  algebraicHeight(ctx, field, bounds); return factorCoefficientDomain(ctx, field, bounds.towerHeight);
+  algebraicHeight(ctx, field, bounds); return factorCoefficientDomain(ctx, field);
 }
 export { Q as algebraicRationals };

@@ -11,17 +11,17 @@ import * as w from './decision-wire-algebra';
 
 export function algebraicNormalizedValueCodec<E>(ctx: ExecutionContext, field: ExactField<E>, bounds: DifferentialBounds): w.EvidenceCodec<E> {
   checkDifferentialBounds(ctx, bounds);
-  let base = field as ExactField<unknown>, fractions = 0;
+  let base = field as ExactField<unknown>;
   while (base instanceof RationalFunctionField) {
-    assertRationalFunctionFieldOwner(ctx, base); fractions++; if (fractions > bounds.towerHeight) ctx.exhaust('tower-height'); base = base.ring.domain;
+    assertRationalFunctionFieldOwner(ctx, base);base = base.ring.domain;
   }
-  if (fractions + algebraicHeight(ctx, base, bounds) > bounds.towerHeight) ctx.exhaust('tower-height');
+  algebraicHeight(ctx,base,bounds);
   ctx.allocate(1); const chain: ExactField<unknown>[] = []; base = field as ExactField<unknown>;
   while (isAlgebraicField(base) || base instanceof RationalFunctionField || base instanceof DifferentialField && base.kind === 'variable') {
     ctx.tick(); ctx.allocate(1); chain.push(base);
     base = isAlgebraicField(base) ? base.parent : base instanceof RationalFunctionField ? base.ring.domain : (base as DifferentialField).parent!;
   }
-  let codec = factorCoefficientDomain(ctx, base, bounds.towerHeight).codec(ctx);
+  let codec = factorCoefficientDomain(ctx, base).codec(ctx);
   while (chain.length) {
     ctx.tick(); const owner = chain.pop()!;
     if (owner instanceof RationalFunctionField) {codec = normalizedFractionCodec(ctx, owner, codec); continue;}

@@ -82,9 +82,16 @@ export class FactorLocalRing {
 /** Box indices stream in increasing total degree, without a tensor-sized allocation. */
 export function* factorLocalIndices(ctx: ExecutionContext, degrees: readonly number[]): Generator<readonly number[]> {
   let total = 0; for (const d of degrees) { ctx.degree(d); demand(Number.isSafeInteger(total + d), 'invalid-input', 'local degree sum'); total += d; }
-  function* visit(i: number, rest: number, prefix: readonly number[]): Generator<readonly number[]> {
-    ctx.tick(); if (i === degrees.length) { if (!rest) { ctx.allocate(prefix.length); yield Object.freeze([...prefix]); } return; }
-    for (let n = 0; n <= Math.min(degrees[i], rest); n++) { ctx.allocate(prefix.length + 1); yield* visit(i + 1, rest - n, [...prefix, n]); }
+  ctx.allocate(degrees.length+3);const prefix=Array<number>(degrees.length);
+  for(let n=1;n<=total;n++){
+    ctx.allocate(4);const frames=[{index:0,rest:n,next:0}];
+    while(frames.length){
+      ctx.tick();const frame=frames[frames.length-1];
+      if(frame.index===degrees.length){
+        if(!frame.rest){ctx.allocate(prefix.length);yield Object.freeze([...prefix]);}frames.pop();continue;
+      }
+      if(frame.next>Math.min(degrees[frame.index],frame.rest)){frames.pop();continue;}
+      const value=frame.next++;prefix[frame.index]=value;ctx.allocate(4);frames.push({index:frame.index+1,rest:frame.rest-value,next:0});
+    }
   }
-  for (let n = 1; n <= total; n++) yield* visit(0, n, []);
 }

@@ -25,3 +25,10 @@
 - Repository lint and production build pass on this checkpoint. Lint reports the existing Graphing hook warning and zero errors.
 - The Gate A commit is the commit introducing this file. Its parent is the accepted reconciliation at `b69c2610`. The author and committer use the established repository identity through command-local settings.
 - Raw measurements, detailed reports, temporary checkouts and build products stay in ignored storage.
+
+## Gate B
+
+- Date: 2026-11-24. Backend gate with existing UI regression acceptance. The parent is verified Gate A commit `2bb7537a`; this record is extended in the Gate B commit.
+- Complete height-independent registered execution and bounded graph replay pass the deep corpus, retained performance cases, and comparative controls. The fixed height limit is removed. The user-selected test boundary remains height 32.
+- Enabled core regression, focused corrections, adopted service and runtime tests, repository lint/build, isolation and boundary checks, and production Chromium visual acceptance pass. The original regression exceptions and their targeted resolutions remain recorded.
+- Include implementation, tests, specification, roadmap and durable memory. Exclude raw measurements, detailed reports, screenshots, builds and the unrelated root TypeScript build info. Commit identity comes from the prior authorized Integration checkpoint through command-local settings.

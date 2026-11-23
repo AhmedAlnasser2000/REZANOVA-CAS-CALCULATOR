@@ -1,5 +1,6 @@
 import { demand, type ExecutionContext } from './execution';
 import { assertMultivariateRing, MultivariateRing, type MultivariatePolynomial as P } from './multivariate-polynomial';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
 
 export type MultivariateContent<E> = {
   readonly content: P<E>;
@@ -31,7 +32,7 @@ function power<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, n: 
   while (n) { ctx.tick(); if (n % 2) out = ring.multiply(ctx, out, base); n = Math.floor(n / 2); if (n) base = ring.multiply(ctx, base, base); }
   return out;
 }
-function content<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>): MultivariateContent<E> {
+function* content<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>): RecursiveExecution<MultivariateContent<E>> {
   const r = lower(ring), cs = ring.coefficients(ctx, a), chain: MultivariateGcd<E>[] = [];
   // A nonzero scalar coefficient is a unit over the registered underlying field.
   // It proves the content is one without constructing any coefficient PRS.
@@ -43,11 +44,11 @@ function content<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>): 
     }
   }
   let c = r.zero(ctx); ctx.allocate(cs.length + 3);
-  for (const value of cs) { ctx.tick(); const step = compute(ctx, r, c, value); chain.push(step); c = step.gcd; }
+  for (const value of cs) { ctx.tick(); const step = yield* resumeRecursive(compute(ctx, r, c, value)); chain.push(step); c = step.gcd; }
   const primitive = ring.isZero(ctx, a) ? a : ring.exactDivide(ctx, a, ring.lift(ctx, c));
   return Object.freeze({content: c, primitive, chain: Object.freeze(chain)});
 }
-function checkContent<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, proof: MultivariateContent<E>): void {
+function* checkContent<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, proof: MultivariateContent<E>): RecursiveExecution<void> {
   const r = lower(ring), cs = ring.coefficients(ctx, a);
   if (proof.format === 'unit-coefficient-v2') {
     demand(!('chain' in proof) && Number.isSafeInteger(proof.index) && proof.index >= 0 && proof.index < cs.length,
@@ -62,7 +63,7 @@ function checkContent<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<
   demand(proof.format === undefined, 'verification-failed', 'content format');
   demand(Array.isArray(proof.chain) && proof.chain.length === cs.length, 'verification-failed', 'content coefficient coverage');
   let c = r.zero(ctx);
-  for (let i = 0; i < cs.length; i++) { ctx.tick(); check(ctx, r, c, cs[i], proof.chain[i]); c = proof.chain[i].gcd; }
+  for (let i = 0; i < cs.length; i++) { ctx.tick(); yield* resumeRecursive(check(ctx, r, c, cs[i], proof.chain[i])); c = proof.chain[i].gcd; }
   demand(r.equal(ctx, c, proof.content), 'verification-failed', 'coefficient content');
   ring.assert(ctx, proof.primitive);
   demand(ring.equal(ctx, ring.multiply(ctx, ring.lift(ctx, c), proof.primitive), a), 'verification-failed', 'primitive reconstruction');
@@ -93,7 +94,7 @@ function checkPseudo<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E
   demand(ring.equal(ctx, ring.multiply(ctx, ring.lift(ctx, multiplier), a),
     ring.add(ctx, ring.multiply(ctx, proof.quotient, b), proof.remainder)), 'verification-failed', 'pseudo identity');
 }
-function compute<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>): MultivariateGcd<E> {
+function* compute<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>): RecursiveExecution<MultivariateGcd<E>> {
   ring.assert(ctx, a); ring.assert(ctx, b); ctx.allocate(5);
   if (ring.isZero(ctx, a) || ring.isZero(ctx, b)) {
     const g = ring.monic(ctx, ring.isZero(ctx, a) ? b : a);
@@ -102,14 +103,14 @@ function compute<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b
       right: ring.isZero(ctx, g) ? ring.zero(ctx) : ring.exactDivide(ctx, b, g)});
   }
   if (ring.arity === 0) return Object.freeze({kind: 'scalar', gcd: ring.one(ctx), left: a, right: b});
-  const r = lower(ring), ac = content(ctx, ring, a), bc = content(ctx, ring, b);
-  const cg = compute(ctx, r, ac.content, bc.content);
+  const r = lower(ring), ac = yield* resumeRecursive(content(ctx, ring, a)), bc = yield* resumeRecursive(content(ctx, ring, b));
+  const cg = yield* resumeRecursive(compute(ctx, r, ac.content, bc.content));
   let previous = ac.primitive, current = bc.primitive;
   let ps = ring.one(ctx), pt = ring.zero(ctx), pd = ac.content;
   let s = ring.zero(ctx), t = ring.one(ctx), d = bc.content;
   const steps: {division: MultivariatePseudoDivision<E>; content: MultivariateContent<E>}[] = [];
   while (!ring.isZero(ctx, current)) {
-    ctx.tick(); const division = pseudo(ctx, ring, previous, current), pc = content(ctx, ring, division.remainder);
+    ctx.tick(); const division = pseudo(ctx, ring, previous, current), pc = yield* resumeRecursive(content(ctx, ring, division.remainder));
     ctx.allocate(3); steps.push(Object.freeze({division, content: pc}));
     if (ring.isZero(ctx, pc.primitive)) { previous = current; ps = s; pt = t; pd = d; break; }
     const transition = (u: P<E>, v: P<E>) => ring.subtract(ctx,
@@ -123,7 +124,7 @@ function compute<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b
   return Object.freeze({kind: 'recursive', gcd: g, left: ring.exactDivide(ctx, a, g), right: ring.exactDivide(ctx, b, g),
     a: ac, b: bc, content: cg, steps: Object.freeze(steps), s: ps, t: pt, denominator: pd});
 }
-function check<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>, proof: MultivariateGcd<E>): void {
+function* check<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>, proof: MultivariateGcd<E>): RecursiveExecution<void> {
   ring.assert(ctx, a); ring.assert(ctx, b); ring.assert(ctx, proof.gcd);
   demand(ring.equal(ctx, ring.multiply(ctx, proof.gcd, proof.left), a)
     && ring.equal(ctx, ring.multiply(ctx, proof.gcd, proof.right), b), 'verification-failed', 'GCD divisibility');
@@ -138,13 +139,13 @@ function check<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: 
     demand(proof.kind === 'scalar' && ring.equal(ctx, proof.gcd, ring.one(ctx)), 'verification-failed', 'scalar GCD'); return;
   }
   demand(proof.kind === 'recursive', 'verification-failed', 'GCD recursive evidence');
-  const r = lower(ring); checkContent(ctx, ring, a, proof.a); checkContent(ctx, ring, b, proof.b);
-  check(ctx, r, proof.a.content, proof.b.content, proof.content);
+  const r = lower(ring); yield* resumeRecursive(checkContent(ctx, ring, a, proof.a)); yield* resumeRecursive(checkContent(ctx, ring, b, proof.b));
+  yield* resumeRecursive(check(ctx, r, proof.a.content, proof.b.content, proof.content));
   demand(Array.isArray(proof.steps) && proof.steps.length > 0, 'verification-failed', 'missing primitive PRS');
   let previous = proof.a.primitive, current = proof.b.primitive;
   for (const step of proof.steps) {
     ctx.tick(); demand(!ring.isZero(ctx, current), 'verification-failed', 'extra PRS step');
-    checkPseudo(ctx, ring, previous, current, step.division); checkContent(ctx, ring, step.division.remainder, step.content);
+    checkPseudo(ctx, ring, previous, current, step.division); yield* resumeRecursive(checkContent(ctx, ring, step.division.remainder, step.content));
     previous = current; current = step.content.primitive;
   }
   demand(ring.isZero(ctx, current), 'verification-failed', 'incomplete primitive PRS');
@@ -156,15 +157,15 @@ function check<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: 
 }
 
 export function multivariateGcd<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>): MultivariateGcd<E> {
-  return ctx.operation(() => { assertMultivariateRing(ctx, ring); const proof = compute(ctx, ring, a, b); check(ctx, ring, a, b, proof); return proof; });
+  return ctx.operation(() => { assertMultivariateRing(ctx, ring); const proof = runRecursiveExecution(ctx,compute(ctx, ring, a, b)); runRecursiveExecution(ctx,check(ctx, ring, a, b, proof)); return proof; });
 }
 export function verifyMultivariateGcd<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, b: P<E>, proof: MultivariateGcd<E>): void {
-  ctx.operation(() => { assertMultivariateRing(ctx, ring); check(ctx, ring, a, b, proof); });
+  ctx.operation(() => { assertMultivariateRing(ctx, ring); runRecursiveExecution(ctx,check(ctx, ring, a, b, proof)); });
 }
 /** Checked coefficient content, shared by normalization and Gauss conversion. */
 export function multivariateContent<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>): MultivariateContent<E> {
-  const proof = content(ctx, ring, a); checkContent(ctx, ring, a, proof); return proof;
+  const proof = runRecursiveExecution(ctx,content(ctx, ring, a)); runRecursiveExecution(ctx,checkContent(ctx, ring, a, proof)); return proof;
 }
 export function verifyMultivariateContent<E>(ctx: ExecutionContext, ring: MultivariateRing<E>, a: P<E>, proof: MultivariateContent<E>): void {
-  checkContent(ctx, ring, a, proof);
+  runRecursiveExecution(ctx,checkContent(ctx, ring, a, proof));
 }

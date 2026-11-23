@@ -8,6 +8,7 @@ import type { FactorConversion } from './factorization-conversion';
 import type { FactorMultivariateTree, FactorMultivariateProof, FactorMultivariateRecovery, FactorMultivariateRejection } from './factorization-multivariate';
 import type { FactorSparseSquareFree, FactorSparsePrimitive } from './factorization-sparse-square-free';
 import * as w from './decision-wire-algebra';
+import {choiceCodec} from './stack-codec';
 
 export function factorContentCodec(ctx: ExecutionContext, ring: MultivariateRing<Rational>): w.EvidenceCodec<MultivariateContent<Rational>> {
   return normalizationContentCodec(ctx, ring, w.scalar(ctx));
@@ -32,18 +33,19 @@ export function factorMultivariateTreeCodec(ctx: ExecutionContext, ring: Multiva
   const recovery: w.EvidenceCodec<FactorMultivariateRecovery> = w.structure(ctx, {raw: p, content: w.optional(content), scale: q, candidate: p});
   const degree = w.structure(ctx, {kind: w.literal(ctx, 'degree'), mask: integer, recovery});
   const rejection = w.structure(ctx, {kind: w.literal(ctx, 'division'), mask: integer, recovery, division});
-  const rejected: w.EvidenceCodec<FactorMultivariateRejection> = {encode(v) { return v.kind === 'degree' ? degree.encode(v) : rejection.encode(v); },
-    decode(v) { const kind = normalizationKind(v); if (kind === 'degree') return degree.decode(v); demand(kind === 'division', 'invalid-input', 'factor rejection tag'); return rejection.decode(v); }};
+  const rejected=choiceCodec<FactorMultivariateRejection>(ctx,(_direction,v)=>{
+    const kind=normalizationKind(v);if(kind==='degree')return degree;demand(kind==='division','invalid-input','factor rejection tag');return rejection;
+  });
   const terms = w.list(ctx, w.structure(ctx, {powers: w.list(ctx, index), coefficient: integer}));
   const proof: w.EvidenceCodec<FactorMultivariateProof> = w.structure(ctx, {points: cs, shifted: p, degrees: w.list(ctx, index), bound: integer,
     modular: w.structure(ctx, {bound: integer, finite, inverses: w.list(ctx, bezout), lifts: w.list(ctx, w.structure(ctx, {modulus: integer, factors: w.list(ctx, cs)}))}),
     inverses: w.list(ctx, cs), leadingInverse: terms, factors: w.list(ctx, terms), rejected: w.list(ctx, rejected)});
   const base = {polynomial: p, content}; const linear = w.structure(ctx, {...base, kind: w.literal(ctx, 'linear')});
   const terminal = w.structure(ctx, {...base, kind: w.literal(ctx, 'irreducible'), proof});
-  const tree: w.EvidenceCodec<FactorMultivariateTree> = {encode(v) {
-    if (v.kind === 'linear') return linear.encode(v); if (v.kind === 'irreducible') return terminal.encode(v); return split.encode(v);
-  }, decode(v) { const kind = normalizationKind(v); if (kind === 'linear') return linear.decode(v); if (kind === 'irreducible') return terminal.decode(v);
-    demand(kind === 'split', 'invalid-input', 'multivariate tree tag'); return split.decode(v); }};
+  const tree:w.EvidenceCodec<FactorMultivariateTree>=choiceCodec<FactorMultivariateTree>(ctx,(_direction,v):w.EvidenceCodec<FactorMultivariateTree>=>{
+    const kind=normalizationKind(v);if(kind==='linear')return linear;if(kind==='irreducible')return terminal;
+    demand(kind==='split','invalid-input','multivariate tree tag');return split;
+  });
   const split = w.structure(ctx, {...base, kind: w.literal(ctx, 'split'), proof,
     selected: w.structure(ctx, {mask: integer, recovery, division}), left: tree, right: tree}); return tree;
 }

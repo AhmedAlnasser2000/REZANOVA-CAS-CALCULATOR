@@ -34,7 +34,7 @@ export function algebraicConditions<E>(ctx: ExecutionContext, owner: ExactField<
         }
         continue;
       }
-      const domain = factorCoefficientDomain(ctx, current.field, bounds.towerHeight);
+      const domain = factorCoefficientDomain(ctx, current.field);
       if (!domain.fraction) continue;
       const f = domain.fraction.read(ctx, current.value), ring = domain.fraction.ring;
       add('denominator', current.field, domain.fraction.make(ctx, f.denominator, ring.one(ctx)), current.path);

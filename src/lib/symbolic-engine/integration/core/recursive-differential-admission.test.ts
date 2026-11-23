@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import {someRestriction} from './ordered-restrictions';
 import { setup, bounds } from './differential-test-support';
 import { buildExponential, buildLogarithm } from './differential-admission';
 import { DifferentialField } from './differential-field';
@@ -54,7 +55,7 @@ describe('complete recursive dependency and admission', () => {
     if (a.status !== 'supported') throw Error('fixture');
     const parent = CertifiedTowerView.firstLevel(s.ctx, root, a.field, a.field.admission!, bounds), t = a.field.generator(s.ctx), eta = a.field.exactDivide(s.ctx, differentiate(s.ctx, a.field, t).derivative, t);
     const owner = DifferentialField.formal(s.ctx, a.field, 's', [eta], bounds), c = {kind: 'logarithm' as const, argument: t}, e = certify(s.ctx, parent, owner, c, bounds);
-    expect(e.kind).toBe('admitted'); expect(e.evidence.conditions.some(c => c.kind === 'logarithm-argument' && c.path === 'construction.argument')).toBe(true);
+    expect(e.kind).toBe('admitted'); expect(someRestriction(s.ctx, e.evidence.conditions, c => c.kind === 'logarithm-argument' && c.path === 'construction.argument')).toBe(true);
     if (e.kind !== 'admitted') throw Error('expected admission');
     const input = owner.embed(s.ctx, eta), relations = solveRecursiveLogarithmicDerivativeRelations(s.ctx, e.view, [input], bounds);
     expect(relations.basis).toHaveLength(1);

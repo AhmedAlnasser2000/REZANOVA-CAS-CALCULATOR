@@ -1,7 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { DifferentialField, assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialBounds, type DifferentialElement as E } from './differential-field';
 import { buildExponential, requireRationalVariable, scalarValue, verifyAdmission } from './differential-admission';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { solveRationalRde, verifyRationalRde, type RationalRdeDecision } from './rational-rde';
 import type { Polynomial as P } from './polynomial';
 

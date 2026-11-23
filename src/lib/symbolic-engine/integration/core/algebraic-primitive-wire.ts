@@ -16,16 +16,20 @@ import { reconstructAlgebraicPrimitiveWithin, verifyAlgebraicPrimitiveWithin, wi
   type AlgebraicPrimitive, type AlgebraicPrimitiveDerivative, type AlgebraicTraceLogTerm, type AlgebraicTraceLogDerivative } from './algebraic-primitive';
 import { encodeAlgebraicArithmeticArtifact, decodeAlgebraicArithmeticArtifact } from './algebraic-arithmetic-wire';
 import * as w from './decision-wire-algebra';
+import {stackCodec,codecChild,mappedCodec} from './stack-codec';
 
 export function algebraicConstantQuotientCodec<E>(s: AlgebraicDivisorWireContext, curve: AlgebraicCurveView<E>, expectedConstants?: AlgebraicField<Rational>): w.EvidenceCodec<AlgebraicConstantQuotient<E>> {
   const {ctx, bounds} = s;
-  const codec = s.memo<AlgebraicConstantQuotient<E>>('algebraic-constant-quotient' + (expectedConstants ? '-bound' : ''), curve, {encode(q) {
+  const codec = s.memo<AlgebraicConstantQuotient<E>>('algebraic-constant-quotient' + (expectedConstants ? '-bound' : ''),curve,stackCodec(ctx,(direction,value)=>{
+   if(direction==='encode'){
+    const q=value as AlgebraicConstantQuotient<E>;
     demand(q.curve === curve && (expectedConstants === undefined || q.relative.target === expectedConstants), 'domain-mismatch', 'constant quotient codec complete expected construction'); const change = q.change, native = s.native(change.field);
-    return Object.freeze({constants: auxiliaryAlgebraicCodec(ctx, Q, bounds).encode(change.constants), relative: relativeNumberFieldCodec(ctx, curve.coordinates.constantOwner, change.constants, bounds).encode(q.relative),
-      lift: auxiliaryAlgebraicCodec(ctx, change.lift.parent, bounds).encode(change.lift), field: auxiliaryAlgebraicCodec(ctx, change.lift, bounds).encode(change.field),
-      evidence: w.structure(ctx, {originalImages: w.list(ctx, native), basisImages: w.list(ctx, native), finite: s.order(change.coordinates.scalar, false), infinity: s.order(change.infinity.lattice.scalar, true)}).encode(change)});
-  }, decode(v) {
-    const raw = w.record(ctx, v, ['constants', 'relative', 'lift', 'field', 'evidence']), decoded = auxiliaryAlgebraicCodec(ctx, Q, bounds).decode(raw.constants), constants = expectedConstants ?? decoded;
+    const parts=w.structure(ctx,{originalImages:w.list(ctx,native),basisImages:w.list(ctx,native),finite:s.order(change.coordinates.scalar,false),infinity:s.order(change.infinity.lattice.scalar,true)});
+    return {children:[codecChild(auxiliaryAlgebraicCodec(ctx,Q,bounds),change.constants),codecChild(relativeNumberFieldCodec(ctx,curve.coordinates.constantOwner,change.constants,bounds),q.relative),
+      codecChild(auxiliaryAlgebraicCodec(ctx,change.lift.parent,bounds),change.lift),codecChild(auxiliaryAlgebraicCodec(ctx,change.lift,bounds),change.field),codecChild(parts,change)],
+      finish:values=>Object.freeze({constants:values[0],relative:values[1],lift:values[2],field:values[3],evidence:values[4]})};
+   }
+    const raw = w.record(ctx, value, ['constants', 'relative', 'lift', 'field', 'evidence']), decoded = auxiliaryAlgebraicCodec(ctx, Q, bounds).decode(raw.constants), constants = expectedConstants ?? decoded;
     if (expectedConstants) {
       demand(constants.ring.variable === decoded.ring.variable && constants.ring.equal(ctx, constants.construction.relation, constants.ring.make(ctx, decoded.construction.relation.coefficients)), 'domain-mismatch', 'complete expected auxiliary constant construction');
       // The supplied expected owner gives an explicit generator image. Verify
@@ -38,18 +42,21 @@ export function algebraicConstantQuotientCodec<E>(s: AlgebraicDivisorWireContext
     const relative = relativeNumberFieldCodec(ctx, curve.coordinates.constantOwner, constants, bounds).decode(raw.relative);
     const base = new RationalFunctionField(new PolynomialRing(Q, curve.coordinates.scalar.ring.variable)), lift = auxiliaryAlgebraicCodec(ctx, base, bounds).decode(raw.lift), field = auxiliaryAlgebraicCodec(ctx, lift, bounds).decode(raw.field);
     const scalar = new RationalFunctionField(new PolynomialRing(constants, curve.coordinates.scalar.ring.variable)), infinity = new RationalFunctionField(new PolynomialRing(constants, curve.infinity.lattice.scalar.ring.variable)), native = s.native(field);
-    const evidence = w.structure(ctx, {originalImages: w.list(ctx, native), basisImages: w.list(ctx, native), finite: s.order(scalar, false), infinity: s.order(infinity, true)}).decode(raw.evidence);
-    const change = reconstructAlgebraicConstantBaseChangeWithin(ctx, curve, constants, relative.embedding, lift, field, scalar, evidence.originalImages, evidence.basisImages, evidence.finite, evidence.infinity, bounds);
-    return reconstructAlgebraicConstantQuotientWithin(ctx, curve, change, relative, bounds);
-  }});
-  return {encode(q) { demand(q.curve === curve && (expectedConstants === undefined || q.relative.target === expectedConstants), 'domain-mismatch', 'cached exact constant-owner binding'); return codec.encode(q); },
-    decode(v) { const q = codec.decode(v); demand(q.curve === curve && (expectedConstants === undefined || q.relative.target === expectedConstants), 'domain-mismatch', 'cached exact constant-owner binding'); return q; }};
+    const parts=w.structure(ctx,{originalImages:w.list(ctx,native),basisImages:w.list(ctx,native),finite:s.order(scalar,false),infinity:s.order(infinity,true)});
+    return {children:[codecChild(parts,raw.evidence)],finish:values=>{
+      const evidence=values[0] as ReturnType<typeof parts.decode>;
+      const change=reconstructAlgebraicConstantBaseChangeWithin(ctx,curve,constants,relative.embedding,lift,field,scalar,evidence.originalImages,evidence.basisImages,evidence.finite,evidence.infinity,bounds);
+      return reconstructAlgebraicConstantQuotientWithin(ctx,curve,change,relative,bounds);
+    }};
+  }));
+  const check=(q:AlgebraicConstantQuotient<E>)=>{demand(q.curve===curve&&(expectedConstants===undefined||q.relative.target===expectedConstants),'domain-mismatch','cached exact constant-owner binding');return q;};
+  return mappedCodec(ctx,codec,check,check);
 }
 export function algebraicConstantValueConversionCodec<E>(s: AlgebraicDivisorWireContext, q: AlgebraicConstantQuotient<E>): w.EvidenceCodec<AlgebraicConstantValueConversion<E>> {
   const {ctx} = s, target = s.scalar(q.change.coordinates.scalar), source = s.scalar(q.curve.coordinates.scalar), p = w.polynomial(ctx, q.scalarAlgebra.ring, source), native = s.native(q.curve.owner);
   const parts = w.structure(ctx, {input: s.native(q.change.field), scalars: w.list(ctx, w.structure(ctx, {input: target, numerator: p, denominator: p,
     inverse: w.unitEvidence(ctx, q.scalarAlgebra, p), coefficients: w.list(ctx, source)})), polynomial: w.polynomial(ctx, q.algebra.ring, native)});
-  return s.memo('algebraic-constant-value-conversion', q, {encode: parts.encode, decode(v) { const proof = parts.decode(v); verifyAlgebraicConstantValueConversion(ctx, q, proof.input, proof); return proof; }});
+  return s.memo('algebraic-constant-value-conversion',q,mappedCodec(ctx,parts,v=>v,proof=>{verifyAlgebraicConstantValueConversion(ctx,q,proof.input,proof);return proof;}));
 }
 export function algebraicTraceLogTermCodec<E>(s: AlgebraicDivisorWireContext, curve: AlgebraicCurveView<E>, expectedConstants?: AlgebraicField<Rational>): w.EvidenceCodec<AlgebraicTraceLogTerm<E>> {
   const {ctx} = s, quotient = algebraicConstantQuotientCodec(s, curve, expectedConstants);
@@ -59,24 +66,31 @@ export function algebraicTraceLogTermCodec<E>(s: AlgebraicDivisorWireContext, cu
       factors: w.list(ctx, w.structure(ctx, {value: target, exponent: s.integer(), conversion: algebraicConstantValueConversionCodec(s, q), inverse: w.unitEvidence(ctx, q.algebra, p),
         normEvidence: w.prsEvidence(ctx, p, native), normMatrix: matrixInverseCodec(ctx, native), norm: native})), conditions: s.conditions(q.change.field)});
   };
-  const codec = s.memo<AlgebraicTraceLogTerm<E>>('algebraic-trace-log-term' + (expectedConstants ? '-bound' : ''), curve, {encode(t) { return Object.freeze({quotient: quotient.encode(t.quotient), evidence: parts(t.quotient).encode(t)}); }, decode(v) {
-    const raw = w.record(ctx, v, ['quotient', 'evidence']), q = quotient.decode(raw.quotient); return Object.freeze({quotient: q, ...parts(q).decode(raw.evidence)});
-  }});
+  const codec=s.memo<AlgebraicTraceLogTerm<E>>('algebraic-trace-log-term'+(expectedConstants?'-bound':''),curve,stackCodec(ctx,(direction,value)=>{
+    if(direction==='encode'){const t=value as AlgebraicTraceLogTerm<E>;return {children:[codecChild(quotient,t.quotient),codecChild(parts(t.quotient),t)],
+      finish:values=>Object.freeze({quotient:values[0],evidence:values[1]})};}
+    const raw=w.record(ctx,value,['quotient','evidence']),q=quotient.decode(raw.quotient),evidence=parts(q);
+    return {children:[codecChild(evidence,raw.evidence)],finish:values=>Object.freeze({quotient:q,...values[0] as ReturnType<typeof evidence.decode>})};
+  }));
   const check = (t: AlgebraicTraceLogTerm<E>) => { ctx.tick(); demand(t.quotient.curve === curve && (expectedConstants === undefined || t.quotient.relative.target === expectedConstants), 'domain-mismatch', 'cached complete trace-log owner binding'); return t; };
-  return {encode(t) { return codec.encode(check(t)); }, decode(v) { return check(codec.decode(v)); }};
+  return mappedCodec(ctx,codec,check,check);
 }
 export function algebraicPrimitiveCodec<E>(s: AlgebraicDivisorWireContext, curve: AlgebraicCurveView<E>, expectedConstants?: AlgebraicField<Rational>): w.EvidenceCodec<AlgebraicPrimitive<E>> {
   const {ctx, bounds} = s, parts = w.structure(ctx, {fieldPart: s.native(curve.owner), terms: w.list(ctx, algebraicTraceLogTermCodec(s, curve, expectedConstants)), conditions: s.conditions(curve.owner)});
-  const codec = s.memo<AlgebraicPrimitive<E>>('algebraic-primitive' + (expectedConstants ? '-bound' : ''), curve, {encode: parts.encode, decode(v) { const p = parts.decode(v); return reconstructAlgebraicPrimitiveWithin(ctx, curve, p.fieldPart, p.terms, p.conditions, bounds); }});
+  const codec=s.memo<AlgebraicPrimitive<E>>('algebraic-primitive'+(expectedConstants?'-bound':''),curve,mappedCodec(ctx,parts,v=>v,
+    p=>reconstructAlgebraicPrimitiveWithin(ctx,curve,p.fieldPart,p.terms,p.conditions,bounds)));
   const check = (p: AlgebraicPrimitive<E>) => { ctx.tick(p.terms.length + 1); demand(p.curve === curve && p.terms.every(t => t.quotient.curve === curve && (expectedConstants === undefined || t.quotient.relative.target === expectedConstants)), 'domain-mismatch', 'cached complete primitive owner binding'); return p; };
-  return {encode(p) { return codec.encode(check(p)); }, decode(v) { return check(codec.decode(v)); }};
+  return mappedCodec(ctx,codec,check,check);
 }
 export function algebraicPrimitiveDerivativeCodec<E>(s: AlgebraicDivisorWireContext, primitive: AlgebraicPrimitive<E>): w.EvidenceCodec<AlgebraicPrimitiveDerivative<E>> {
   const {ctx} = s, curve = primitive.curve, native = s.native(curve.owner);
   const term = (t: AlgebraicTraceLogTerm<E>) => { const q = t.quotient, p = w.polynomial(ctx, q.algebra.ring, native);
     return w.structure(ctx, {factors: w.list(ctx, w.structure(ctx, {derivative: s.derivative(q.change.field), conversion: algebraicConstantValueConversionCodec(s, q)})), polynomial: p, trace: w.structure(ctx, {columns: w.list(ctx, p), trace: native})}); };
-  const terms: w.EvidenceCodec<readonly AlgebraicTraceLogDerivative<E>[]> = {encode(v) { demand(v.length === primitive.terms.length, 'verification-failed', 'primitive derivative codec full coverage'); return Object.freeze(v.map((p, i) => term(primitive.terms[i]).encode(p))); },
-    decode(v) { const entries = w.array(ctx, v); demand(entries.length === primitive.terms.length, 'verification-failed', 'primitive derivative codec full coverage'); return Object.freeze(entries.map((p, i) => term(primitive.terms[i]).decode(p))); }};
+  const terms:w.EvidenceCodec<readonly AlgebraicTraceLogDerivative<E>[]>=stackCodec(ctx,(direction,value)=>{
+    const entries=direction==='encode'?value as readonly AlgebraicTraceLogDerivative<E>[]:w.array(ctx,value);
+    demand(entries.length===primitive.terms.length,'verification-failed','primitive derivative codec full coverage');ctx.allocate(entries.length);
+    return {children:entries.map((p,i)=>codecChild(term(primitive.terms[i]),p)),finish:values=>Object.freeze([...values])};
+  });
   return w.structure(ctx, {field: s.derivative(curve.owner), terms, derivative: native});
 }
 export interface AlgebraicPrimitiveVerification<E> { readonly primitive: AlgebraicPrimitive<E>; readonly target: E; readonly derivative: AlgebraicPrimitiveDerivative<E> }

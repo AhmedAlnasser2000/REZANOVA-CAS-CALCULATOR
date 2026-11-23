@@ -11,7 +11,7 @@ import * as construction from './algebraic-field';
 
 describe('deep algebraic construction foundations', () => {
   it.each([16, 32])('retains two nonlinear extensions and supplied linear owners through height %i', height => {
-    const s = quadratic(), deep = {...bounds, towerHeight: height};
+    const s = quadratic(), deep = {...bounds};
     const {owner, input, proof, expected} = s.ctx.operation(() => {
       const c = s.ctx, ring = new PolynomialRing(s.owner, 'constantRoot');
       let owner: AlgebraicField<unknown> = constructAlgebraicExtensionWithin(c, ring,

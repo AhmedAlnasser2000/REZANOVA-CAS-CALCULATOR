@@ -11,7 +11,7 @@ import {rationalField as Q} from './field';
 import type {Rational} from './rational';
 import {nativeCombination} from './recursive-rde-family';
 import {solveRecursiveLogarithmicMembershipWithin, verifyRecursiveLogarithmicMembershipWithin, type RecursiveLogarithmicMembership} from './recursive-logarithmic-membership';
-import {recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveCondition} from './recursive-conditions';
+import {recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveConditions} from './recursive-conditions';
 import type {RecursiveAdmissionInvariant} from './recursive-differential-admission';
 import {ScopedProof} from './scoped-proof';
 
@@ -31,7 +31,7 @@ export interface StructuredAdmissionEvidence {
   /** Complete valuations are retained only to recover a dependent exponential's least index. */
   readonly membership: RecursiveLogarithmicMembership | null;
   readonly outcome: 'admitted' | 'dependent';
-  readonly conditions: readonly RecursiveCondition[];
+  readonly conditions: RecursiveConditions;
 }
 export type StructuredDifferentialAdmission = Readonly<
   | {kind: 'admitted'; evidence: StructuredAdmissionEvidence; view: CertifiedTowerView; invariant: null}
@@ -55,7 +55,7 @@ function validate(ctx: ExecutionContext, parent: CertifiedTowerView, owner: Diff
   requireExpLogTowerWithin(ctx, parent, bounds); assertDifferentialFieldOwner(ctx, owner);
   demand(owner.parent === parent.owner && owner.kind === 'formal', 'domain-mismatch', 'supplied tagged extension owner');
   parent.owner.assert(ctx, c.argument);
-  if (owner.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
   if (c.kind === 'logarithm') demand(!parent.owner.isZero(ctx, c.argument), 'division-by-zero', 'zero logarithm argument');
   if (owner.admission) {
     verifyAdmission(ctx, owner, owner.admission);
@@ -154,9 +154,10 @@ export function requireImmutableStructuredAdmission(ctx: ExecutionContext, e: St
   for (let owner: DifferentialField | undefined = e.owner; owner; owner = owner.parent) {
     ctx.tick(); ctx.allocate(3); owned.add(owner); if (owner.fractions) {owned.add(owner.fractions); owned.add(owner.fractions.ring);}
   }
-  function visit(value: unknown): void {
-    ctx.tick(); if (value === null || typeof value !== 'object') {demand(typeof value !== 'function', 'invalid-input', 'immutable evidence function'); return;}
-    if (owned.has(value) || seen.has(value)) return;
+  ctx.allocate(1);const pending:unknown[]=[e];
+  while(pending.length){
+    ctx.tick();const value=pending.pop();if(value===null||typeof value!=='object'){demand(typeof value!=='function','invalid-input','immutable evidence function');continue;}
+    if (owned.has(value) || seen.has(value)) continue;
     demand(Object.isFrozen(value), 'invalid-input', 'structured view requires immutable evidence');
     const array = Array.isArray(value), prototype = Object.getPrototypeOf(value);
     demand(array || prototype === Object.prototype || prototype === null, 'invalid-input', 'structured evidence foreign class');
@@ -165,10 +166,9 @@ export function requireImmutableStructuredAdmission(ctx: ExecutionContext, e: St
       if (array && k === 'length') continue;
       const d = Object.getOwnPropertyDescriptor(value, k);
       demand(typeof k === 'string' && d !== undefined && 'value' in d && d.enumerable === true, 'invalid-input', 'structured evidence accessor/hidden key');
-      visit(d.value);
+      ctx.allocate(1);pending.push(d.value);
     }
   }
-  visit(e);
 }
 export function certifyStructuredDifferentialExtensionWithin(ctx: ExecutionContext, parent: CertifiedTowerView, owner: DifferentialField,
   c: TaggedConstruction, bounds: DifferentialBounds): StructuredDifferentialAdmission {

@@ -5,7 +5,7 @@ import { fromRationalPrimitiveInput } from '../../symbolic-engine/integration/co
 import type { ExponentialExpression as X, ExponentialNormalizationInput } from '../../symbolic-engine/integration/core/exponential-normalization-types';
 import { parseIntegralSource, lowerRationalNode, fn, sym, UnsupportedIntegral } from './lowering';
 
-export const INTEGRATION_BOUNDS: DifferentialBounds = Object.freeze({towerHeight: 8, artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024});
+export const INTEGRATION_BOUNDS: DifferentialBounds = Object.freeze({artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024});
 
 /** Raw source, exact atoms, explicit exclusions. No parser evaluation or printed-math readback. */
 export function lowerExponentialIntegral(ctx: ExecutionContext, source: string, suppliedBase?: DifferentialField) {

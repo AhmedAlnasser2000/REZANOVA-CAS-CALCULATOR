@@ -2,12 +2,27 @@ import { demand, type ExecutionContext } from './execution';
 import type { DifferentialBounds } from './differential-field';
 import type { CertifiedTowerView } from './recursive-certified-tower';
 import { checkArtifactBounds, inspectExactArtifact } from './artifact-bounds';
-import { encodeCertifiedTowerSnapshot, replayCertifiedTowerSnapshot } from './recursive-tower-wire';
-import {encodeStructuredTowerSnapshotWithin, replayStructuredTowerSnapshotWithin} from './structured-differential-admission-wire';
-import { packRecursiveArtifactGraph, unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
-import { record } from './decision-wire-algebra';
+import { encodeCertifiedTowerSnapshot, encodeCertifiedTowerSnapshotGraphWithin, replayCertifiedTowerSnapshot } from './recursive-tower-wire';
+import {encodeStructuredTowerSnapshotWithin,encodeStructuredTowerSnapshotGraphWithin, replayStructuredTowerSnapshotWithin} from './structured-differential-admission-wire';
+import {packRecursiveArtifactGraph,packRecursiveArtifactGraphBlocksWithin,recursiveArtifactGraphWriterWithin,unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
+import { record, type EvidenceCodec } from './decision-wire-algebra';
+import {encodeStackCodecGraph} from './stack-codec';
 export function transcendentalEnvelope(ctx: ExecutionContext, view: CertifiedTowerView, tag: string, evidence: unknown, bounds: DifferentialBounds): unknown {
   return envelope(ctx, view, tag, 1, evidence, bounds);
+}
+export function transcendentalCodecEnvelopeWithin<T>(ctx: ExecutionContext, view: CertifiedTowerView, tag: string,
+  codec: EvidenceCodec<T>, evidence: T, bounds: DifferentialBounds): unknown {
+  checkArtifactBounds(ctx, bounds); ctx.allocate(4); const writer = recursiveArtifactGraphWriterWithin(ctx);
+  const construction = encodeCertifiedTowerSnapshotGraphWithin(ctx, view, bounds, writer), encoded = encodeStackCodecGraph(codec, evidence, writer);
+  const payload = writer.finish(writer.record([['construction', construction], ['evidence', encoded]]));
+  const data = Object.freeze({tag, version: 1, payload}); inspectExactArtifact(ctx, bounds, data); return data;
+}
+export function compactTranscendentalCodecEnvelopeWithin<T>(ctx:ExecutionContext,view:CertifiedTowerView,tag:string,
+  codec:EvidenceCodec<T>,evidence:T,bounds:DifferentialBounds):unknown{
+  checkArtifactBounds(ctx,bounds);ctx.allocate(4);const writer=recursiveArtifactGraphWriterWithin(ctx);
+  const construction=encodeStructuredTowerSnapshotGraphWithin(ctx,view,bounds,writer),encoded=encodeStackCodecGraph(codec,evidence,writer);
+  const graph=writer.finish(writer.record([['construction',construction],['evidence',encoded]])),payload=packRecursiveArtifactGraphBlocksWithin(ctx,graph,bounds),data=Object.freeze({tag,version:2,payload});
+  inspectExactArtifact(ctx,bounds,data);return data;
 }
 export function compactTranscendentalEnvelope(ctx: ExecutionContext, view: CertifiedTowerView, tag: string, evidence: unknown, bounds: DifferentialBounds): unknown {
   return envelope(ctx, view, tag, 2, evidence, bounds);

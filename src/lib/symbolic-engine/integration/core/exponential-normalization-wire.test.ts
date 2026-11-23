@@ -7,7 +7,7 @@ import * as basis from './exponential-normalization-basis';
 import { encodeExponentialNormalization, decodeExponentialNormalization } from './exponential-normalization-wire';
 import type { ExponentialExpression as X, ExponentialNormalizationInput } from './exponential-normalization-types';
 
-const bounds = {towerHeight: 8, artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024};
+const bounds = {artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024};
 function setup(kind: 'expanded' | 'rational' | 'unsupported' = 'expanded') {
   const ctx = context({work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048});
   const q = DifferentialField.rationals(ctx, bounds), owner = DifferentialField.rationalFunctions(ctx, q, 'x', bounds);

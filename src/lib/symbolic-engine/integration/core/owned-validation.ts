@@ -15,6 +15,62 @@ export function requireImmutableExactEvidence(ctx: ExecutionContext, proof: unkn
       demand('value' in entry, 'invalid-input', 'exact evidence accessor'); ctx.allocate(1); pending.push(entry.value);}
   }
 }
+/** Eligibility only; callers still check complete mathematics before retaining
+ * a result. Frozen outer containers with mutable children never qualify. */
+export function immutableExactEvidenceWithin(ctx:ExecutionContext,proof:object,known:WeakSet<object>):boolean{
+  if(known.has(proof)){ctx.tick();return true;}
+  type Frame={value:object;complete:boolean};ctx.allocate(3);const pending:Frame[]=[{value:proof,complete:false}],active=new WeakSet<object>();
+  while(pending.length){
+    ctx.tick();const {value,complete}=pending.pop()!;if(known.has(value))continue;
+    if(complete){ctx.allocate(1);known.add(value);active.delete(value);continue;}
+    if(!Object.isFrozen(value)||active.has(value))return false;
+    const proto=Object.getPrototypeOf(value);if(!Array.isArray(value)&&proto!==Object.prototype&&proto!==null){ctx.allocate(1);known.add(value);continue;}
+    const keys=Reflect.ownKeys(value);ctx.allocate(keys.length+3);active.add(value);pending.push({value,complete:true});
+    for(const key of keys){
+      const descriptor=Object.getOwnPropertyDescriptor(value,key)!;if(!('value' in descriptor)||typeof descriptor.value==='function')return false;
+      if(descriptor.value!==null&&typeof descriptor.value==='object'){ctx.allocate(3);pending.push({value:descriptor.value,complete:false});}
+    }
+  }return true;
+}
+
+/** Copy mutable evidence containers after the caller has checked mathematical
+ * ownership. Native immutable values/owners retain their exact identities.
+ * There is no encode/decode pass and no producer is invoked. */
+export function retainImmutableExactEvidence<T>(ctx: ExecutionContext, proof: T): T {
+  type Frame = {value: object; keys: readonly PropertyKey[]; next: number; changed: boolean; out: object};
+  ctx.allocate(4); const pending: Frame[] = [], completed = new WeakMap<object, object>(), active = new WeakSet<object>();
+  const enter = (value: unknown): {ready: boolean; value?: unknown} => {
+    ctx.tick(); demand(typeof value !== 'function', 'invalid-input', 'exact evidence callback');
+    if (value === null || typeof value !== 'object') return {ready: true, value};
+    const retained = completed.get(value); if (retained) return {ready: true, value: retained};
+    demand(!active.has(value), 'invalid-input', 'cyclic exact evidence');
+    const proto = Object.getPrototypeOf(value);
+    if (!Array.isArray(value) && proto !== Object.prototype && proto !== null) {
+      demand(Object.isFrozen(value), 'invalid-input', 'mutable exact owner'); return {ready: true, value};
+    }
+    const keys = Reflect.ownKeys(value); ctx.allocate(keys.length + 7);
+    active.add(value); pending.push({value, keys, next: 0, changed: !Object.isFrozen(value), out: Array.isArray(value) ? [] : Object.create(proto)});
+    return {ready: false};
+  };
+  let result = enter(proof);
+  while (pending.length) {
+    ctx.tick(); const frame = pending[pending.length - 1];
+    if (result.ready) {
+      const key = frame.keys[frame.next - 1], descriptor = Object.getOwnPropertyDescriptor(frame.value, key)!;
+      if (result.value !== descriptor.value) frame.changed = true;
+      // The array length descriptor is checked but reconstructed by its indices.
+      if (!(Array.isArray(frame.value) && key === 'length'))
+        Object.defineProperty(frame.out, key, {value: result.value, enumerable: descriptor.enumerable, configurable: true, writable: true});
+    }
+    if (frame.next < frame.keys.length) {
+      const descriptor = Object.getOwnPropertyDescriptor(frame.value, frame.keys[frame.next++])!;
+      demand('value' in descriptor, 'invalid-input', 'exact evidence accessor'); result = enter(descriptor.value); continue;
+    }
+    const value = frame.changed ? Object.freeze(frame.out) : frame.value; ctx.allocate(2);
+    completed.set(frame.value, value); active.delete(frame.value); pending.pop(); result = {ready: true, value};
+  }
+  return result.value as T;
+}
 
 /** Each owner keeps this instance private and checks ownership before calling it.
  * Only immutable owned mathematical values qualify, never caller certificates.

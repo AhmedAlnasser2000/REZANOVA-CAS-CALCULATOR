@@ -106,7 +106,7 @@ describe('differential field artifacts', () => {
     expect(() => decodeDifferentialArtifact(ctx, owner, accessor, bounds)).toThrow('accessor');
     expect(getter).not.toHaveBeenCalled();
   });
-  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes', 'towerHeight'] as const)('bounds %s with sticky failure', key => {
+  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes'] as const)('bounds %s with sticky failure', key => {
     const { ctx, owner, wire } = fixture();
     expect(() => decodeDifferentialArtifact(ctx, owner, wire, { ...bounds, [key]: 1 })).toThrow('resource-limit');
     expect(() => ctx.tick()).toThrow('resource-limit');

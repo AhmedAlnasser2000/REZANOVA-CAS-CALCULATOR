@@ -76,7 +76,7 @@ describe('complete limited-integration compact coefficient families', () => {
   it('starts replay cold, rejects foreign owners and preserves complete bounds and sticky stops', () => {
     const s = fixture(), f = s.owner, proof = solve(fresh(), s.view, s.t, [], bounds), data = encode(fresh(), s.view, s.t, [], proof, bounds), ctx = fresh();
     decode(ctx, s.view, s.t, [], data, bounds); const work = ctx.usage.work; decode(ctx, s.view, s.t, [], data, bounds); expect(ctx.usage.work).toBe(work * 2);
-    for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}, {towerHeight: 1}]) expect(() => decode(fresh(), s.view, s.t, [], data, {...bounds, ...patch})).toThrow('resource-limit');
+    for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decode(fresh(), s.view, s.t, [], data, {...bounds, ...patch})).toThrow('resource-limit');
     const stopped = new ExecutionContext({...fresh().limits, work: 1}); expect(() => solve(stopped, s.view, s.t, [], bounds)).toThrow('resource-limit'); expect(() => stopped.tick()).toThrow('resource-limit');
     const other = fixture(); expect(() => verify(fresh(), other.view, s.t, [], proof, bounds)).toThrow('domain-mismatch');
     expect(Object.isFrozen(proof.normalized) && Object.isFrozen(proof.family!.directions)).toBe(true); expect(f.equal(s.ctx, s.t, f.generator(s.ctx))).toBe(true);

@@ -40,7 +40,7 @@ export function reuseAlgebraicVerification(ctx: ExecutionContext, rule: 'constru
   }
   // Some existing positive-characteristic verifiers expose only the enclosing
   // arithmetic context. Null preserves that interface and adds no shape cap.
-  const eligible = immutable(ctx, proof, scope), key = bounds === null ? rule : `${rule}:${bounds.towerHeight}:${bounds.artifactDepth}:${bounds.artifactNodes}:${bounds.artifactBytes}`;
+  const eligible = immutable(ctx, proof, scope), key = bounds === null ? rule : `${rule}:${bounds.artifactDepth}:${bounds.artifactNodes}:${bounds.artifactBytes}`;
   ctx.allocate(key.length + 1);
   if (eligible && scope.verified.get(owner)?.get(proof)?.has(key)) { ctx.tick(); return; }
   run();

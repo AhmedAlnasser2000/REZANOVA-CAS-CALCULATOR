@@ -3,7 +3,7 @@ import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';
 import type { Rational } from './rational';
 import { assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import type { Polynomial as P } from './polynomial';
 import { extendedGcd, exactDivide, verifyBezout, type Bezout } from './polynomial-division';
 import { solveLinearSystem, verifyLinearSolution, type LinearSystem, type LinearSolution } from './linear-system';

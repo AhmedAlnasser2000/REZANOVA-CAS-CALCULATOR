@@ -1,4 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
+import {materializeRestrictions} from './ordered-restrictions';
 import {fresh, bounds} from './__tests__/transcendental-support';
 import {compactNegativeFixture, type CompactNegativeFixture} from './__tests__/transcendental-negative-fixtures';
 import {disableRecursiveProducers} from './__tests__/recursive-replay-support';
@@ -65,7 +66,7 @@ it('retains original version-one negative replay and rejects cross-version misus
 });
 it('rejects changed rank, coverage, mappings, target, obstruction and retained conditions', () => {
   const s = fixture(), e = s.proof, p = e.polynomial!, step = p.steps[1], rde = step.limited.rde, zero = s.view.owner.fromInteger(s.ctx, 0n);
-  const changed: CompactTranscendentalNegative[] = [{...e, input: zero}, {...e, obstruction: {...e.obstruction, index: 0}}, {...e, conditions: e.conditions.slice(1)},
+  const changed: CompactTranscendentalNegative[] = [{...e, input: zero}, {...e, obstruction: {...e.obstruction, index: 0}}, {...e, conditions: materializeRestrictions(s.ctx, e.conditions, bounds.artifactNodes).slice(1)},
     {...e, polynomial: {...p, steps: p.steps.slice(1)}}, {...e, polynomial: {...p, failure: null}},
     {...e, polynomial: {...p, steps: [{...p.steps[0], next: zero}, step]}},
     {...e, polynomial: {...p, steps: [p.steps[0], {...step, limited: {...step.limited, rde: {...rde, slice: {...rde.slice, rank: rde.slice.rank + 1}}}}]}}];
@@ -81,5 +82,5 @@ it('checks original shifted constructions, ownership, cold operations and sticky
   for (const patch of [{work: 1}, {allocation: 1}, {degree: 0}]) {const stopped = new ExecutionContext({...fresh().limits, ...patch}); expect(() => verify(stopped, s.view, s.input, s.proof, bounds)).toThrow('resource-limit'); expect(() => stopped.tick()).toThrow('resource-limit');}
   expect(Object.isFrozen(s.proof) && Object.isFrozen(s.proof.conditions)).toBe(true);
   expect(() => check(fresh(), s.view, s.input, {...s.proof}, bounds)).toThrow('invalid-input');
-  expect(() => check(fresh(), s.view, s.input, Object.freeze({...s.proof, conditions: [...s.proof.conditions]}), bounds)).toThrow('invalid-input');
+  expect(() => check(fresh(), s.view, s.input, Object.freeze({...s.proof, conditions: [...materializeRestrictions(s.ctx, s.proof.conditions, bounds.artifactNodes)]}), bounds)).toThrow('invalid-input');
 });

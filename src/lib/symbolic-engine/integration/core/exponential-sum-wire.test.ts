@@ -154,8 +154,8 @@ describe('exponential sum complete artifact replay', () => {
   it('exhausts during decoding and final verification without returning a partial decision', () => {
     const s = fixture();
     expect(() => decode(new ExecutionContext({ ...s.ctx.limits, allocation: 20 }), s.f, s.input, s.wire, bounds)).toThrow('resource-limit');
-    const original = derivatives.verifyDerivative;
-    vi.spyOn(derivatives, 'verifyDerivative').mockImplementation((ctx, owner, input, evidence) => {
+    const original = derivatives.verifyComposedDifferentialDerivative;
+    vi.spyOn(derivatives, 'verifyComposedDifferentialDerivative').mockImplementation((ctx, owner, input, evidence) => {
       if (owner.kind === 'formal') ctx.exhaust('sum-final-replay'); original(ctx, owner, input, evidence);
     });
     expect(() => decode(s.ctx, s.f, s.input, s.wire, bounds)).toThrow('resource-limit');

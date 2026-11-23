@@ -135,7 +135,7 @@ describe('complete hyperexponential decision replay', () => {
     const fraction = mutable(s.wire); fraction.field.elements[0].denominator[0].scalar[0] = '2';
     expect(() => decodeHyperexponentialDecision(s.ctx, s.f, s.b, s.r, fraction, bounds)).toThrow('noncanonical fraction');
   });
-  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes', 'towerHeight'] as const)('bounds %s with sticky exhaustion', key => {
+  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes'] as const)('bounds %s with sticky exhaustion', key => {
     const s = fixture(), ctx = new ExecutionContext(s.ctx.limits);
     expect(() => decodeHyperexponentialDecision(ctx, s.f, s.b, s.r, s.wire, { ...bounds, [key]: 1 })).toThrow('resource-limit');
     expect(() => ctx.tick()).toThrow('resource-limit');

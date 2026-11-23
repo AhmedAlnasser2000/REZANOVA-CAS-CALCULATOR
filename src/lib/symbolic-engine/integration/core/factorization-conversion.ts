@@ -16,9 +16,9 @@ export interface FactorConversion {
   readonly integerScale: Rational;
   readonly working: P<Rational>;
 }
-function flatPolynomial<E>(ctx: ExecutionContext, domain: FactorCoefficientDomain<E>, ring: MultivariateRing<Rational>, values: readonly E[]): FactorFlatFraction {
+function flatPolynomial<E>(ctx: ExecutionContext, domain: FactorCoefficientDomain<E>, ring: MultivariateRing<Rational>, values: readonly E[], convert = (v: E) => flattenFactorCoefficient(ctx, domain, ring.lower!, v)): FactorFlatFraction {
   const lower = ring.lower!; ctx.allocate(values.length);
-  const cs = values.map(v => flattenFactorCoefficient(ctx, domain, lower, v));
+  const cs = values.map(convert);
   let denominator = lower.one(ctx); for (const c of cs) denominator = lower.multiply(ctx, denominator, c.denominator);
   let numerator = ring.zero(ctx);
   for (let i = 0; i < cs.length; i++) numerator = ring.add(ctx, numerator,
@@ -30,16 +30,48 @@ export function flattenFactorPolynomial<E>(ctx: ExecutionContext, domain: Factor
 }
 export function flattenFactorCoefficient<E>(ctx: ExecutionContext, domain: FactorCoefficientDomain<E>, ring: MultivariateRing<Rational>, value: E): FactorFlatFraction {
   domain.field.assert(ctx, value); demand(ring.arity === domain.height, 'domain-mismatch', 'factor flatten coordinates');
-  if (!domain.fraction) return Object.freeze({numerator: ring.constant(ctx, domain.rational(ctx, value)), denominator: ring.one(ctx)});
-  const f = domain.fraction.read(ctx, value), n = flatPolynomial(ctx, domain.child!, ring, f.numerator.coefficients), d = flatPolynomial(ctx, domain.child!, ring, f.denominator.coefficients);
-  return Object.freeze({numerator: ring.multiply(ctx, n.numerator, d.denominator), denominator: ring.multiply(ctx, n.denominator, d.numerator)});
+  type Frame = {domain: FactorCoefficientDomain<unknown>; ring: MultivariateRing<Rational>; value: unknown; complete: boolean};
+  ctx.allocate(5); const pending: Frame[] = [{domain: domain as FactorCoefficientDomain<unknown>, ring, value, complete: false}], results = new Map<object, Map<unknown, FactorFlatFraction>>();
+  const get = (d: FactorCoefficientDomain<unknown>, v: unknown) => results.get(d)?.get(v);
+  const retain = (d: FactorCoefficientDomain<unknown>, v: unknown, result: FactorFlatFraction) => {
+    let cache = results.get(d); if (!cache) {ctx.allocate(2); cache = new Map(); results.set(d, cache);} ctx.allocate(2); cache.set(v, result);
+  };
+  while (pending.length) {
+    ctx.tick(); const frame = pending.pop()!, d = frame.domain, r = frame.ring; if (get(d, frame.value)) continue;
+    d.field.assert(ctx, frame.value); demand(r.arity === d.height, 'domain-mismatch', 'factor flatten coordinates');
+    if (!d.fraction) {ctx.allocate(2); retain(d, frame.value, Object.freeze({numerator: r.constant(ctx, d.rational(ctx, frame.value)), denominator: r.one(ctx)})); continue;}
+    const f = d.fraction.read(ctx, frame.value);
+    if (!f.numerator.coefficients.length) {ctx.allocate(2); retain(d, frame.value, Object.freeze({numerator: r.zero(ctx), denominator: r.one(ctx)})); continue;}
+    if (!frame.complete) {
+      ctx.allocate(5); pending.push({...frame, complete: true});
+      for (const p of [f.denominator, f.numerator]) for (const c of p.coefficients) {
+        ctx.allocate(5); pending.push({domain: d.child!, ring: r.lower!, value: c, complete: false});
+      }
+      continue;
+    }
+    const convert = (v: unknown) => get(d.child!, v)!, n = flatPolynomial(ctx, d.child!, r, f.numerator.coefficients, convert),
+      denominator = flatPolynomial(ctx, d.child!, r, f.denominator.coefficients, convert); ctx.allocate(2);
+    retain(d, frame.value, Object.freeze({numerator: r.multiply(ctx, n.numerator, denominator.denominator), denominator: r.multiply(ctx, n.denominator, denominator.numerator)}));
+  }
+  return get(domain as FactorCoefficientDomain<unknown>, value)!;
 }
 export function unflattenFactorCoefficient<E>(ctx: ExecutionContext, domain: FactorCoefficientDomain<E>, ring: MultivariateRing<Rational>, value: P<Rational>): E {
   ring.assert(ctx, value); demand(ring.arity === domain.height, 'domain-mismatch', 'factor inverse coordinates');
-  if (!domain.fraction) return domain.fromRational(ctx, value.terms.length ? value.terms[0].coefficient : rational(ctx, 0n));
-  const cs = ring.coefficients(ctx, value); ctx.allocate(cs.length);
-  const numerator = domain.fraction.ring.make(ctx, cs.map(c => unflattenFactorCoefficient(ctx, domain.child!, ring.lower!, c)));
-  return domain.fraction.make(ctx, numerator, domain.fraction.ring.one(ctx));
+  type Frame = {domain: FactorCoefficientDomain<unknown>; ring: MultivariateRing<Rational>; value: P<Rational>; coefficients: readonly P<Rational>[]; next: number; converted: unknown[]};
+  ctx.allocate(2); const pending: Frame[] = [];
+  const enter = (d: FactorCoefficientDomain<unknown>, r: MultivariateRing<Rational>, v: P<Rational>): unknown => {
+    ctx.tick(); r.assert(ctx, v); demand(r.arity === d.height, 'domain-mismatch', 'factor inverse coordinates');
+    if (!d.fraction) return d.fromRational(ctx, v.terms.length ? v.terms[0].coefficient : rational(ctx, 0n));
+    const coefficients = r.coefficients(ctx, v); ctx.allocate(coefficients.length + 7); pending.push({domain: d, ring: r, value: v, coefficients, next: 0, converted: []});
+    return undefined;
+  };
+  let result = enter(domain as FactorCoefficientDomain<unknown>, ring, value);
+  while (pending.length) {
+    ctx.tick(); const frame = pending[pending.length - 1]; if (result !== undefined) frame.converted.push(result);
+    if (frame.next < frame.coefficients.length) {result = enter(frame.domain.child!, frame.ring.lower!, frame.coefficients[frame.next++]); continue;}
+    const f = frame.domain.fraction!; result = f.make(ctx, f.ring.make(ctx, frame.converted), f.ring.one(ctx)); pending.pop();
+  }
+  return result as E;
 }
 export function nativeFactorPolynomial<E>(ctx: ExecutionContext, domain: FactorCoefficientDomain<E>, ring: PolynomialRing<E>, working: P<Rational>): Polynomial<E> {
   const cs = working.ring.coefficients(ctx, working); ctx.allocate(cs.length);

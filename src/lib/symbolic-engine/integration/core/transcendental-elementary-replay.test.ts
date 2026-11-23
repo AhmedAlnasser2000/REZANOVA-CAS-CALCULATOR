@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {someRestriction} from './ordered-restrictions';
 import {setup, mixed, extend, bounds, fresh} from './__tests__/transcendental-support';
 import {disableRecursiveProducers} from './__tests__/recursive-replay-support';
 import {compactTowerFixture} from './__tests__/transcendental-compact-fixtures';
@@ -97,8 +98,8 @@ describe('compact recursive exponential/logarithmic positive authority', () => {
   it('preserves inverse-generator/nested coefficient restrictions and equal-derivative construction shifts', () => {
     const s = setup(), root = CertifiedTowerView.rationalFunctions(s.ctx, s.f, bounds), view = extend(s.ctx, root, 'logarithm', s.p([0, 2]), 't'), f = view.owner, t = f.generator(s.ctx);
     const input = f.exactDivide(s.ctx, f.embed(s.ctx, view.rate!), t), value = produceCompactTranscendentalCandidate(fresh(), view, input, bounds), proof = checkCompactTranscendentalCandidate(fresh(), view, input, value, bounds);
-    if (proof.kind !== 'elementary') throw Error('known log t'); expect(proof.conditions.some(c => c.path === 'input' && f.equal(s.ctx, c.value, t))).toBe(true);
-    expect(proof.conditions.some(c => c.path === 'construction.2.argument.numerator')).toBe(true);
+    if (proof.kind !== 'elementary') throw Error('known log t'); expect(someRestriction(s.ctx, proof.conditions, c => c.path === 'input' && f.equal(s.ctx, c.value, t))).toBe(true);
+    expect(someRestriction(s.ctx, proof.conditions, c => c.path === 'construction.2.argument.numerator')).toBe(true);
     const data = encodeCompactTranscendentalElementary(fresh(), view, input, proof, bounds), other = setup(), parent = CertifiedTowerView.rationalFunctions(other.ctx, other.f, bounds), shifted = extend(other.ctx, parent, 'logarithm', other.x, 't');
     const wrong = shifted.owner.exactDivide(other.ctx, shifted.owner.embed(other.ctx, shifted.rate!), shifted.owner.generator(other.ctx));
     expect(() => decodeCompactTranscendentalElementary(fresh(), shifted, wrong, data, bounds)).toThrow('verification-failed');
@@ -127,7 +128,7 @@ describe('compact recursive exponential/logarithmic positive authority', () => {
     const s = checked(), data = encodeCompactTranscendentalElementary(fresh(), s.view, s.input, s.proof, bounds), ctx = fresh();
     decodeCompactTranscendentalElementary(ctx, s.view, s.input, data, bounds); const used = ctx.usage.work;
     decodeCompactTranscendentalElementary(ctx, s.view, s.input, data, bounds); expect(ctx.usage.work).toBe(2 * used);
-    for (const limit of [{towerHeight: 1}, {artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decodeCompactTranscendentalElementary(fresh(), s.view, s.input, data, {...bounds, ...limit})).toThrow('resource-limit');
+    for (const limit of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decodeCompactTranscendentalElementary(fresh(), s.view, s.input, data, {...bounds, ...limit})).toThrow('resource-limit');
     for (const limit of [{work: 1}, {allocation: 1}, {integerBits: 1}, {degree: 0}]) {
       const stopped = new ExecutionContext({...fresh().limits, ...limit}); expect(() => decodeCompactTranscendentalElementary(stopped, s.view, s.input, data, bounds)).toThrow('resource-limit'); expect(() => stopped.tick()).toThrow('resource-limit');
     }

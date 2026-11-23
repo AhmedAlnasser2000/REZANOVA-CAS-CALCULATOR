@@ -16,7 +16,7 @@ export function requireFirstLevelField(ctx: ExecutionContext, field: Differentia
   demand(field.kind === 'formal' && field.parent !== undefined && (field.admission?.kind === 'exponential' || field.admission?.kind === 'logarithmic')
     && field.constantField === 'Q', 'domain-mismatch', 'certified first-level transcendental field required');
   requireRationalVariable(ctx, field.parent);
-  if (field.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
   verifyAdmission(ctx, field, field.admission);
 }
 export function requireExpLogTowerWithin(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds): void {

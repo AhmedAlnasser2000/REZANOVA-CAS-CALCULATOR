@@ -94,7 +94,7 @@ describe('algebraic authority and complete evidence', () => {
     data.conditions = data.conditions.slice(1);
     expect(() => decodeAlgebraicDerivative(fresh(), f, v, proof.derivative, data, bounds)).toThrow('verification-failed');
   });
-  it('replays height-eight construction with modest total degree', () => {
+  it('replays height-eight and height-nine constructions with modest total degree', () => {
     const s = quadratic(), c = s.ctx; let f = s.owner as unknown as AlgebraicField<unknown>;
     for (let i = f.height + 1; i <= 8; i++) {
       const r = new PolynomialRing(f, `a${i}`), p = r.make(c, [f.negate(c, f.generator(c)), f.fromInteger(c, 1n)]);
@@ -103,6 +103,9 @@ describe('algebraic authority and complete evidence', () => {
     const v = f.generator(c), data = JSON.parse(JSON.stringify(encodeAlgebraicValue(c, f, v, bounds)));
     expect(f.equal(c, decodeAlgebraicValue(fresh(), f, data, bounds), v)).toBe(true);
     const r = new PolynomialRing(f, 'extra');
-    expect(() => constructAlgebraicExtension(c, r, r.make(c, [v, f.fromInteger(c, 1n)]), bounds)).toThrow('resource-limit');
+    const extra = constructAlgebraicExtension(c, r, r.make(c, [v, f.fromInteger(c, 1n)]), bounds);
+    const next = extra.generator(c), wire = JSON.parse(JSON.stringify(encodeAlgebraicValue(c, extra, next, bounds)));
+    expect(extra.height).toBe(9);
+    expect(extra.equal(c, decodeAlgebraicValue(fresh(), extra, wire, bounds), extra.embed(c, f.negate(c, v)))).toBe(true);
   });
 });

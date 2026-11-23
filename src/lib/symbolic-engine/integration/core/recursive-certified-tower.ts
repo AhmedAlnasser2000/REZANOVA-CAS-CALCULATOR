@@ -3,8 +3,9 @@ import { demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialField, type DifferentialElement as E, type DifferentialBounds } from './differential-field';
 import { copyAdmission, verifyAdmission, type FunctionAdmission } from './differential-admission';
 import { verifyRecursiveAdmissionEvidenceWithin, recursiveConstructionIsHyper, type RecursiveAdmissionEvidence } from './recursive-differential-admission';
-import { recursiveAdmissionEvidenceCodec } from './recursive-differential-admission-wire';
 import { ScopedProof } from './scoped-proof';
+import {differentialProofBounds as proofBounds} from './differential-proof-bounds';
+import {retainImmutableExactEvidence} from './owned-validation';
 import { verifyStructuredAdmissionEvidenceWithin, requireImmutableStructuredAdmission, type StructuredAdmissionEvidence } from './structured-differential-admission';
 
 const key = Symbol('certified tower view'), views = new WeakSet<object>();
@@ -32,7 +33,9 @@ export class CertifiedTowerView {
   static recursive(ctx: ExecutionContext, evidence: RecursiveAdmissionEvidence, bounds: DifferentialBounds): CertifiedTowerView {
     verifyRecursiveAdmissionEvidenceWithin(ctx, evidence.parent, evidence.owner, evidence.construction, evidence, bounds);
     demand(evidence.outcome === 'admitted', 'verification-failed', 'dependent extension cannot be admitted');
-    const codec = recursiveAdmissionEvidenceCodec(ctx, evidence.parent, evidence.owner, bounds), retained = codec.decode(codec.encode(evidence));
+    // Existing callers may still supply mutable record containers. Immutable
+    // native evidence needs no transport reconstruction to retain its owners.
+    const retained = retainImmutableExactEvidence(ctx, evidence);
     verifyRecursiveAdmissionEvidenceWithin(ctx, evidence.parent, evidence.owner, evidence.construction, retained, bounds); ctx.allocate(7);
     return new CertifiedTowerView(key, evidence.owner, evidence.parent, recursiveConstructionIsHyper(evidence.construction) ? 'hyperexponential' : 'primitive', retained.rate,
       Object.freeze({kind: 'recursive', admission: retained}));
@@ -73,21 +76,35 @@ function base(ctx: ExecutionContext, owner: DifferentialField, bounds: Different
   assertDifferentialFieldOwner(ctx, owner.parent);
   demand(owner.fractions!.ring.equal(ctx, owner.rule, owner.fractions!.ring.constant(ctx, owner.parent.fromInteger(ctx, 1n))),
     'verification-failed', 'certified base D(x)=1');
-  if (owner.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
 }
 export function assertCertifiedTower(ctx: ExecutionContext, view: unknown): asserts view is CertifiedTowerView {
   ctx.tick(); demand(view instanceof CertifiedTowerView && views.has(view), 'domain-mismatch', 'owned certified tower view');
 }
 export function verifyCertifiedTowerWithin(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds): void {
+  if (!ctx.operationToken) return ctx.operation(() => verifyCertifiedTowerWithin(ctx, view, bounds));
   assertCertifiedTower(ctx, view);
   // Registered sidecars retain only checked immutable evidence. The exact view
   // identity covers its complete construction, owners and proof; bounds remain
   // part of the key. Success is scoped to this operation, including stricter calls.
-  towerProofs.check(ctx, [view, bounds], () => verifyTowerEvidence(ctx, view, bounds), [view]);
+  checkDifferentialBounds(ctx, bounds);
+  const boundKey = proofBounds(ctx, bounds), keys = (value: CertifiedTowerView) => {ctx.allocate(2); return [value, boundKey];};
+  towerProofs.check(ctx, keys(view), () => {
+    ctx.allocate(2); const pending: CertifiedTowerView[] = [], seen = new Set<object>();
+    for (let current: CertifiedTowerView | null = view; current; current = current.parent) {
+      assertCertifiedTower(ctx, current); demand(!seen.has(current), 'domain-mismatch', 'cyclic certified tower');
+      ctx.allocate(2); seen.add(current); pending.push(current);
+    }
+    while (pending.length) {
+      ctx.tick(); const current = pending.pop()!;
+      if (current === view) verifyTowerEvidence(ctx, current, bounds);
+      else towerProofs.check(ctx, keys(current), () => verifyTowerEvidence(ctx, current, bounds), [current]);
+    }
+  }, [view]);
 }
 function verifyTowerEvidence(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds): void {
   assertCertifiedTower(ctx, view); checkDifferentialBounds(ctx, bounds); assertDifferentialFieldOwner(ctx, view.owner);
-  if (view.owner.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
   if (view.proof.kind === 'base') {
     demand(view.parent === null && view.rate === null && view.monomial === 'variable', 'verification-failed', 'certified base view'); base(ctx, view.owner, bounds); return;
   }

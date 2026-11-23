@@ -10,6 +10,8 @@ import { encodeRecursiveParametricRde, decodeRecursiveParametricRde, encodeRecur
 import { encodeRecursiveDifferentialAdmission, decodeRecursiveDifferentialAdmission } from './recursive-differential-admission-wire';
 import { disableRecursiveProducers } from './__tests__/recursive-replay-support';
 import { packRecursiveArtifactGraph, unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
+import {materializeRestrictions} from './ordered-restrictions';
+import {factorCoefficientDomain} from './factorization-domain';
 
 type Data = {[key: string]: any}; // eslint-disable-line @typescript-eslint/no-explicit-any
 const clone = (v: unknown): Data => JSON.parse(JSON.stringify(v)) as Data;
@@ -19,6 +21,20 @@ function fixture(hyper: boolean) {
   return {...s, root, owner, view: CertifiedTowerView.firstLevel(s.ctx, root, owner, owner.admission!, bounds), t: owner.generator(s.ctx)};
 }
 describe('independent recursive RDE, limited and admission replay', () => {
+  it.each([false,true])('retains checked original array restriction artifacts with all producers disabled (positive=%s)',positive=>{
+    const s=fixture(false),f=s.owner,x=f.embed(s.ctx,s.x),input=positive?f.exactDivide(s.ctx,s.t,x):f.inverse(s.ctx,f.multiply(s.ctx,x,s.t));
+    const proof=limited.solveRecursiveLimitedIntegration(s.ctx,s.view,input,[],bounds),data=encodeRecursiveLimitedIntegration(s.ctx,s.view,input,[],proof,bounds) as {payload:unknown};
+    const legacy=clone(unpackRecursiveArtifactGraph(s.ctx,data.payload,bounds)),value=factorCoefficientDomain(s.ctx, f).codec(s.ctx);
+    // Select the original array and coefficient-value readers for the complete
+    // root restriction list, without recomputing any mathematical decision.
+    legacy.decision.conditions=materializeRestrictions(s.ctx,proof.conditions,bounds.artifactNodes).map(entry=>({...entry,value:value.encode(entry.value)}));
+    const artifact={...data,payload:packRecursiveArtifactGraph(s.ctx,legacy,bounds)};
+    disableRecursiveProducers();try{
+      const replay=decodeRecursiveLimitedIntegration(s.ctx,s.view,input,[],artifact,bounds);
+      expect(replay.kind).toBe(positive?'solutions':'no-field-solution');expect(Array.isArray(replay.conditions)).toBe(true);
+      expect(encodeRecursiveLimitedIntegration(s.ctx,s.view,input,[],replay,bounds)).toEqual(artifact);
+    }finally{vi.restoreAllMocks();}
+  });
   it.each([false, true])('replays complete paired families with all search producers disabled (hyper=%s)', hyper => {
     const s = fixture(hyper), a = s.owner.fromInteger(s.ctx, hyper ? -1n : 0n), b = s.owner.fromInteger(s.ctx, 0n), forcing = [s.t];
     const e = rde.solveRecursiveParametricRde(s.ctx, s.view, a, b, forcing, bounds), data = encodeRecursiveParametricRde(s.ctx, s.view, a, b, forcing, e, bounds);

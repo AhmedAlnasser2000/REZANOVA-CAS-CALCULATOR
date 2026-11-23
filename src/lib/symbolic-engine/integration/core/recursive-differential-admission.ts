@@ -1,12 +1,12 @@
 /** Constant-preserving admission is established by complete parent subsidiary decisions. */
 import { demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E, type DifferentialBounds } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { verifyAdmission } from './differential-admission';
 import { CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
 import { solveRecursiveLimitedIntegrationWithin, verifyRecursiveLimitedIntegrationWithin, type RecursiveLimitedIntegrationDecision } from './recursive-limited-integration';
 import { solveRecursiveLogarithmicMembershipWithin, verifyRecursiveLogarithmicMembershipWithin, type RecursiveLogarithmicMembership } from './recursive-logarithmic-membership';
-import { recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveCondition } from './recursive-conditions';
+import { recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveConditions } from './recursive-conditions';
 
 export type RecursiveConstruction = Readonly<
   | {kind: 'primitive'; integrand: E}
@@ -24,7 +24,7 @@ export interface RecursiveAdmissionEvidence {
   readonly primitive: RecursiveLimitedIntegrationDecision | null;
   readonly hyperexponential: RecursiveLogarithmicMembership | null;
   readonly outcome: 'admitted' | 'dependent';
-  readonly conditions: readonly RecursiveCondition[];
+  readonly conditions: RecursiveConditions;
 }
 export type RecursiveAdmissionInvariant = Readonly<
   | {kind: 'additive'; representative: E; derivative: DerivativeEvidence}
@@ -43,7 +43,7 @@ function validate(ctx: ExecutionContext, parent: CertifiedTowerView, owner: Diff
   demand(owner.parent === parent.owner && owner.kind === 'formal', 'domain-mismatch', 'supplied recursive extension owner');
   demand(c !== null && typeof c === 'object' && ['primitive', 'hyperexponential', 'logarithm', 'exponential'].includes(c.kind), 'invalid-input', 'recursive construction descriptor');
   parent.owner.assert(ctx, recursiveConstructionArgument(c));
-  if (owner.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
   if (c.kind === 'logarithm') demand(!parent.owner.isZero(ctx, c.argument), 'division-by-zero', 'zero logarithm argument');
   if (owner.admission) {
     verifyAdmission(ctx, owner, owner.admission);

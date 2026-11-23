@@ -2,8 +2,8 @@
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E, DifferentialBounds } from './differential-field';
 import type { Polynomial as P } from './polynomial';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
-import { factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { factorRecursivePolynomialWithin as factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
 import { type CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
 import { fractionValuation, verifyFractionValuation, normalPoleResonance, verifyNormalPoleResonance,
   recursiveFraction, recursivePolynomialValue, type FractionValuation, type NormalPoleResonance } from './recursive-rde-poles';

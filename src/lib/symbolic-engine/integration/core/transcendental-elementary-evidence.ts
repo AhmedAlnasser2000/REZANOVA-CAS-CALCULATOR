@@ -4,14 +4,14 @@ import type {DifferentialElement as E, DifferentialBounds} from './differential-
 import type {CertifiedTowerView} from './recursive-certified-tower';
 import {requireArithmeticDomain, type TranscendentalDomain} from './transcendental-domain';
 import {produceTranscendentalCandidateWithin, checkTranscendentalCandidateWithin, type TranscendentalCandidate, type TranscendentalDecision} from './transcendental-decision';
-import {transcendentalConditions, verifyTranscendentalConditions, type TranscendentalCondition} from './transcendental-conditions';
+import {transcendentalConditions, verifyTranscendentalConditions, type TranscendentalConditions} from './transcendental-conditions';
 import {differentiateTranscendentalPrimitiveWithin, verifyTranscendentalPrimitiveWithin, type TranscendentalPrimitive, type TranscendentalPrimitiveDerivative} from './transcendental-primitive';
 import {requireImmutableFirstLevelPrimitive} from './primitive-immutability';
 
 export const compactTranscendentalElementaryRule = 'recursive-exp-log-primitive-derivative-v2' as const;
 export interface CompactTranscendentalElementaryCandidate {
   readonly kind: 'elementary'; readonly domain: TranscendentalDomain; readonly input: E;
-  readonly primitive: TranscendentalPrimitive; readonly conditions: readonly TranscendentalCondition[];
+  readonly primitive: TranscendentalPrimitive; readonly conditions: TranscendentalConditions;
 }
 export interface CompactTranscendentalElementary extends CompactTranscendentalElementaryCandidate {
   readonly rule: typeof compactTranscendentalElementaryRule; readonly derivative: TranscendentalPrimitiveDerivative;

@@ -16,6 +16,7 @@ export function arithmeticRequest<E>(field: ExactField<E>, kind: ArithmeticReque
   return {field: field as ExactField<unknown>, kind, a, b};
 }
 export function runOwnedArithmetic<E>(ctx: ExecutionContext, request: ArithmeticRequest): E {
+  if(!ctx.operationToken)return ctx.operation(()=>runOwnedArithmetic<E>(ctx,request));
   ctx.allocate(2); const frames: ArithmeticContinuation<unknown>[] = [];
   const enter = (next: ArithmeticRequest): {ready: boolean; value?: unknown} => {
     ctx.tick(); const handler = handlers.get(next.field);

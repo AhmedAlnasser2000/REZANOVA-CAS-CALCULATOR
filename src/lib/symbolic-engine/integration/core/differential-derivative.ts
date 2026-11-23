@@ -7,11 +7,18 @@ export interface DerivativeEvidence {
   readonly input: DifferentialElement;
   readonly derivative: DifferentialElement;
 }
+const producedDerivatives=new WeakMap<object,WeakMap<DifferentialElement,DifferentialElement>>();
+const independentDuals=new WeakMap<object,WeakMap<DifferentialElement,Pair>>();
+function arithmeticTable<T>(ctx:ExecutionContext,scopes:WeakMap<object,WeakMap<DifferentialElement,T>>):WeakMap<DifferentialElement,T>{
+  const token=ctx.operationToken!;let table=scopes.get(token);
+  if(!table){ctx.allocate(3);table=new WeakMap();scopes.set(token,table);ctx.onOperationEnd(()=>scopes.delete(token));}return table;
+}
 
 // Producing path: coefficient derivatives plus the polynomial chain rule.
 function compute(ctx: ExecutionContext, owner: DifferentialField, a: DifferentialElement): DifferentialElement {
-  ctx.allocate(1); const derivatives = new Map<DifferentialElement, DifferentialElement>();
+  const derivatives = arithmeticTable(ctx,producedDerivatives);const old=derivatives.get(a);if(old){ctx.tick();return old;}
   for (const value of differentialCoefficientOrder(ctx, owner, a)) {
+    if(derivatives.has(value)){ctx.tick();continue;}
     const current = value.owner; let result: DifferentialElement;
     if (value.kind === 'scalar') result = current.fromInteger(ctx, 0n);
     else {
@@ -33,8 +40,9 @@ function compute(ctx: ExecutionContext, owner: DifferentialField, a: Differentia
 type Pair = readonly [DifferentialElement, DifferentialElement];
 /** Independent checker: Horner evaluation in dual numbers, no derivative calls. */
 function dual(ctx: ExecutionContext, owner: DifferentialField, a: DifferentialElement): Pair {
-  ctx.allocate(1); const evaluations = new Map<DifferentialElement, Pair>();
+  const evaluations = arithmeticTable(ctx,independentDuals);const old=evaluations.get(a);if(old){ctx.tick();return old;}
   for (const value of differentialCoefficientOrder(ctx, owner, a)) {
+    if(evaluations.has(value)){ctx.tick();continue;}
     const current = value.owner;
     if (value.kind === 'scalar') {ctx.allocate(4); evaluations.set(value, [value, current.fromInteger(ctx, 0n)]); continue;}
     const zero = current.fromInteger(ctx, 0n);
@@ -85,4 +93,12 @@ export function differentiateWithin(ctx: ExecutionContext, owner: DifferentialFi
 }
 export function differentiate(ctx: ExecutionContext, owner: DifferentialField, input: DifferentialElement): DerivativeEvidence {
   return ctx.operation(() => differentiateWithin(ctx, owner, input));
+}
+/** Private algorithm composition retains the enclosing proof state. A direct
+ * subsidiary invocation still starts a cold operation when none exists. */
+export function composeDifferentialDerivative(ctx:ExecutionContext,owner:DifferentialField,input:DifferentialElement):DerivativeEvidence{
+  return ctx.operationToken?differentiateWithin(ctx,owner,input):differentiate(ctx,owner,input);
+}
+export function verifyComposedDifferentialDerivative(ctx:ExecutionContext,owner:DifferentialField,input:DifferentialElement,evidence:DerivativeEvidence):void{
+  if(ctx.operationToken)verifyDerivativeWithin(ctx,owner,input,evidence);else verifyDerivative(ctx,owner,input,evidence);
 }

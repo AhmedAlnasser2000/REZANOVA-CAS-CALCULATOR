@@ -1,7 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { checkArtifactBounds, inspectExactArtifact } from './artifact-bounds';
 import type { DifferentialField, DifferentialElement as E, DifferentialBounds } from './differential-field';
-import { factorCoefficientDomain } from './factorization-domain';
+import { factorCoefficientDomain , scalarFactorCoefficientDomain} from './factorization-domain';
 import { recursiveFactorizationEvidenceCodec } from './recursive-polynomial-factorization-wire';
 import { coefficientSystemCodec } from './recursive-coefficient-system-wire';
 import { linearEvidenceCodec } from './linear-wire';
@@ -10,8 +10,8 @@ import { verifyRationalLogarithmicRelationsWithin, type RationalLogarithmicRelat
 import * as w from './decision-wire-algebra';
 
 export function rationalLogarithmicRelationsEvidenceCodec(ctx: ExecutionContext, owner: DifferentialField, bounds: DifferentialBounds): w.EvidenceCodec<RationalLogarithmicRelations> {
-  const element = factorCoefficientDomain(ctx, owner, bounds.towerHeight).codec(ctx);
-  const coefficient = factorCoefficientDomain(ctx, owner.parent!, 0).codec(ctx), ring = owner.fractions!.ring;
+  const element = factorCoefficientDomain(ctx, owner).codec(ctx);
+  const coefficient = scalarFactorCoefficientDomain(ctx, owner.parent!).codec(ctx), ring = owner.fractions!.ring;
   const p = w.polynomial(ctx, ring, coefficient), q = w.scalar(ctx), integer = normalizationInteger(ctx);
   return w.structure(ctx, {
     rule: w.literal(ctx, 'rational-prime-divisor-logarithmic-relations-v1'), inputs: w.list(ctx, element),

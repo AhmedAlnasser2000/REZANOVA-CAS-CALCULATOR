@@ -57,11 +57,15 @@ export function specializeFactorPolynomial(ctx: ExecutionContext, shifted: P<Rat
 export function* factorSpecializationPoints(ctx: ExecutionContext, arity: number): Generator<readonly bigint[]> {
   demand(Number.isSafeInteger(arity) && arity >= 0, 'invalid-input', 'specialization arity');
   if (arity === 0) { yield Object.freeze([]); return; }
-  function* visit(i: number, shell: bigint, boundary: boolean, prefix: readonly bigint[]): Generator<readonly bigint[]> {
-    ctx.tick(); if (i === arity) { if (boundary) { ctx.allocate(arity); yield Object.freeze([...prefix]); } return; }
-    for (let n = -shell; n <= shell; n = ctx.add(n, 1n)) {
-      ctx.allocate(prefix.length + 1); yield* visit(i + 1, shell, boundary || n === -shell || n === shell, [...prefix, n]);
+  ctx.allocate(arity+3);const prefix=Array<bigint>(arity);
+  for(let shell=0n;;shell=ctx.add(shell,1n)){
+    ctx.allocate(4);const frames=[{index:0,boundary:false,next:-shell}];
+    while(frames.length){
+      ctx.tick();const frame=frames[frames.length-1];
+      if(frame.index===arity){if(frame.boundary){ctx.allocate(arity);yield Object.freeze([...prefix]);}frames.pop();continue;}
+      if(frame.next>shell){frames.pop();continue;}
+      const n=frame.next;frame.next=ctx.add(n,1n);prefix[frame.index]=n;ctx.allocate(4);
+      frames.push({index:frame.index+1,boundary:frame.boundary||n===-shell||n===shell,next:-shell});
     }
   }
-  for (let shell = 0n; ; shell = ctx.add(shell, 1n)) yield* visit(0, shell, false, []);
 }

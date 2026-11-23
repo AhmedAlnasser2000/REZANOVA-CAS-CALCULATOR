@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import { requireField, type ExactField } from './field';
 import type { Polynomial, PolynomialRing } from './polynomial';
 import { exactDivide, extendedGcd, polynomialGcd } from './polynomial-division';
-import { fractionCoefficient, registerFractionCoefficient } from './fraction-coefficient';
+import { fractionCoefficient, isRationalCoefficient, registerFractionCoefficient } from './fraction-coefficient';
 import {checkedLinearPowerGcd} from './polynomial-linear-power';
 import {numberFieldPolynomialGcd} from './number-field-polynomial-gcd';
 import {OwnedValidation} from './owned-validation';
@@ -35,7 +35,14 @@ export class RationalFunctionField<E> implements ExactField<RationalFunction<E>>
     registerFractionCoefficient(this, { ring,
       read: (ctx, value) => { this.assert(ctx, value); return value; },
       make: (ctx, n, d) => this.make(ctx, n, d) });
-    if (fractionCoefficient(ring.domain) || hasOwnedArithmetic(ring.domain)) {
+    const parentFraction = fractionCoefficient(ring.domain);
+    // Preserve the checked fraction-free PRS over the explicit rational
+    // function base. Its local polynomial recursion ends in registered Q,
+    // independently of any enclosing tower. Higher coefficient constructions
+    // suspend into frames; this is a coefficient-domain assertion, not a
+    // construction-height threshold or an alternative after exhaustion.
+    const rationalBase = parentFraction !== undefined && isRationalCoefficient(parentFraction.ring.domain);
+    if ((parentFraction && !rationalBase) || hasOwnedArithmetic(ring.domain)) {
       registerOwnedArithmetic(this, (ctx, task) => fractionArithmeticFrames(ctx, this as RationalFunctionField<unknown>, task, parts => {
         this.ring.assert(ctx, parts.numerator as Polynomial<E>); this.ring.assert(ctx, parts.denominator as Polynomial<E>);
         ctx.allocate(3); const value = Object.freeze({field: this, numerator: parts.numerator as Polynomial<E>, denominator: parts.denominator as Polynomial<E>});
@@ -176,6 +183,7 @@ export class RationalFunctionField<E> implements ExactField<RationalFunction<E>>
     ctx.allocate(3); const value = Object.freeze({field: this, numerator, denominator}); this.#values.add(value); return value;
   }
   fromInteger(ctx: ExecutionContext, n: bigint): RationalFunction<E> {
+    if(!ctx.operationToken)return ctx.operation(()=>this.fromInteger(ctx,n));
     if (!fractionCoefficient(this)) return this.fromCoefficient(ctx, this.ring.domain.fromInteger(ctx, n));
     ctx.allocate(2); const chain: RationalFunctionField<unknown>[] = [];
     let field: RationalFunctionField<unknown> = this as RationalFunctionField<unknown>;
@@ -187,6 +195,7 @@ export class RationalFunctionField<E> implements ExactField<RationalFunction<E>>
     return value as RationalFunction<E>;
   }
   fromCoefficient(ctx: ExecutionContext, a: E): RationalFunction<E> {
+    if(!ctx.operationToken)return ctx.operation(()=>this.fromCoefficient(ctx,a));
     this.ring.domain.assert(ctx, a);
     // Only registered immutable rational towers qualify. The exact owner and
     // fresh operation token bind these two checked native constants.

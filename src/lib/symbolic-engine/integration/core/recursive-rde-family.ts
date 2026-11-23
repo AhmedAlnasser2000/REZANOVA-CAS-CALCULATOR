@@ -3,7 +3,7 @@ import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';
 import type { Rational } from './rational';
 import type { DifferentialField, DifferentialElement as E } from './differential-field';
-import { verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import type { Polynomial as P } from './polynomial';
 import type { LinearSystem } from './linear-system';
 import { matrixCapacity } from './recursive-coefficient-system';
@@ -25,6 +25,7 @@ export function rationalVectorCombination(ctx: ExecutionContext, values: readonl
   ctx.allocate(count); const result = Array<Rational>(count).fill(Q.fromInteger(ctx, 0n));
   for (let j = 0; j < values.length; j++) {
     demand(values[j].length === count, 'verification-failed', 'rational family target dimensions');
+    if(Q.isZero(ctx,coefficients[j]))continue;
     for (let i = 0; i < count; i++) result[i] = Q.add(ctx, result[i], Q.multiply(ctx, coefficients[j], values[j][i]));
   }
   return Object.freeze(result);
@@ -32,13 +33,13 @@ export function rationalVectorCombination(ctx: ExecutionContext, values: readonl
 export function nativeCombination(ctx: ExecutionContext, owner: DifferentialField, values: readonly E[], coefficients: readonly Rational[]): E {
   demand(values.length === coefficients.length, 'verification-failed', 'native family map dimensions');
   let result = owner.fromInteger(ctx, 0n);
-  for (let i = 0; i < values.length; i++) result = owner.add(ctx, result, owner.multiply(ctx, rationalInOwner(ctx, owner, coefficients[i]), values[i]));
+  for (let i = 0; i < values.length; i++) if(!Q.isZero(ctx,coefficients[i]))result = owner.add(ctx, result, owner.multiply(ctx, rationalInOwner(ctx, owner, coefficients[i]), values[i]));
   return result;
 }
 export function polynomialCombination(ctx: ExecutionContext, owner: DifferentialField, values: readonly P<E>[], coefficients: readonly Rational[]): P<E> {
   const ring = owner.fractions!.ring; demand(values.length === coefficients.length, 'verification-failed', 'polynomial family map dimensions');
   let result = ring.zero(ctx);
-  for (let i = 0; i < values.length; i++) result = ring.add(ctx, result, ring.scale(ctx, values[i], rationalInOwner(ctx, owner.parent!, coefficients[i])));
+  for (let i = 0; i < values.length; i++) if(!Q.isZero(ctx,coefficients[i]))result = ring.add(ctx, result, ring.scale(ctx, values[i], rationalInOwner(ctx, owner.parent!, coefficients[i])));
   return result;
 }
 export function homogeneousPolynomialConstraints(ctx: ExecutionContext, owner: DifferentialField, polynomials: readonly P<E>[]): LinearSystem<E> {

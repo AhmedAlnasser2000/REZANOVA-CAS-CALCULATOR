@@ -11,8 +11,11 @@ import {transcendentalPrimitiveWithin,differentiateTranscendentalPrimitiveWithin
 import {embedTranscendentalPrimitiveWithin,verifyTranscendentalPrimitiveEmbedding,embedTranscendentalRationalPrimitiveWithin,verifyTranscendentalRationalEmbedding} from './transcendental-bridge';
 import {reduceTranscendentalPolynomialWithin,verifyTranscendentalPolynomial,type TranscendentalPolynomialReduction} from './transcendental-polynomial';
 import {reduceTranscendentalLaurentWithin,verifyTranscendentalLaurent,type TranscendentalLaurentReduction} from './transcendental-laurent';
-import {transcendentalConditions,type TranscendentalCondition} from './transcendental-conditions';
-import type {RecursiveCondition} from './recursive-conditions';
+import {transcendentalConditions,verifyTranscendentalRestrictionSequence,type TranscendentalCondition,type TranscendentalConditions} from './transcendental-conditions';
+import type {RecursiveConditions} from './recursive-conditions';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
+import {concatenateRestrictions,prefixRestrictions,restrictionRoot,restrictionSequence} from './ordered-restrictions';
+import {classifyRestrictions,embedClassifiedRestrictions} from './restriction-classification';
 export const TRANSCENDENTAL_RULE='recursive-exp-log-liouville-v1' as const;
 export interface TranscendentalRemainder { readonly logarithms: TranscendentalPrimitive;readonly derivative: TranscendentalPrimitiveDerivative;readonly value: E }
 export interface TranscendentalObstruction {readonly kind:'normal-residue'|'logarithmic-coefficient'|'exponential-component'|'parent-decision';readonly index: number|null;readonly level: number}
@@ -23,7 +26,7 @@ export interface TranscendentalDecision {
   readonly remainder: TranscendentalRemainder|null;readonly polynomial: TranscendentalPolynomialReduction|null;readonly laurent: TranscendentalLaurentReduction|null;
   readonly parent: TranscendentalDecision|null;readonly embedding: TranscendentalPrimitive|null;
   readonly primitive: TranscendentalPrimitive|null;readonly derivative: TranscendentalPrimitiveDerivative|null;
-  readonly obstruction: TranscendentalObstruction|null;readonly conditions: readonly TranscendentalCondition[];
+  readonly obstruction: TranscendentalObstruction|null;readonly conditions: TranscendentalConditions;
 }
 function logs(ctx: ExecutionContext,e: TranscendentalResidue|null): readonly TranscendentalLogTerm[] {
   const out: TranscendentalLogTerm[]=[];if(e)for(const group of e.evidence.groups)for(const c of group.components){ctx.tick();ctx.allocate(1);out.push(c.term);}return Object.freeze(out);
@@ -37,25 +40,24 @@ export type TranscendentalCandidate = Readonly<Omit<TranscendentalDecision, 'der
 interface TranscendentalConditionSource {
   readonly domain: TranscendentalDomain; readonly input: E; readonly primitive?: TranscendentalPrimitive|null;
   readonly hermite: DifferentialHermite|null; readonly remainder: TranscendentalRemainder|null;
-  readonly polynomial: Readonly<{fieldPart: E; steps: readonly Readonly<{limited: Readonly<{conditions: readonly RecursiveCondition[]}>}>[]}>|null;
-  readonly laurent: Readonly<{fieldPart: E; steps: readonly Readonly<{rde: Readonly<{conditions: readonly RecursiveCondition[]}>}>[]}>|null;
-  readonly parent: Readonly<{conditions: readonly TranscendentalCondition[]}>|null;
+  readonly polynomial: Readonly<{fieldPart: E; steps: readonly Readonly<{limited: Readonly<{conditions: RecursiveConditions}>}>[]}>|null;
+  readonly laurent: Readonly<{fieldPart: E; steps: readonly Readonly<{rde: Readonly<{conditions: RecursiveConditions}>}>[]}>|null;
+  readonly parent: Readonly<{conditions: TranscendentalConditions}>|null;
 }
-export function transcendentalDecisionConditions(ctx: ExecutionContext,e: TranscendentalConditionSource): readonly TranscendentalCondition[] {
+export function transcendentalDecisionConditions(ctx: ExecutionContext,e: TranscendentalConditionSource): TranscendentalConditions {
   const d=e.domain;let retained=e.primitive??undefined;
   if(!retained&&e.hermite){
     let part=e.hermite.fieldPart;if(e.polynomial)part=d.field.add(ctx,part,e.polynomial.fieldPart);if(e.laurent)part=d.field.add(ctx,part,e.laurent.fieldPart);
     retained=Object.freeze({domain:d,fieldPart:part,terms:e.remainder?.logarithms.terms??Object.freeze([])});
   }
-  const own=transcendentalConditions(ctx,d,e.input,retained);ctx.allocate(own.length);const out=[...own];
-  const add=(prefix: string,cs: readonly (TranscendentalCondition|RecursiveCondition)[])=>{
-    ctx.allocate(cs.length);for(const c of cs){ctx.tick();const category='category' in c?c.category:c.path.startsWith('construction.')?'construction':'coefficient-denominator';
-      const path=prefix+c.path;ctx.allocate(path.length+3);out.push(Object.freeze({category,path,value:d.field.embed(ctx,c.value)}));}
+  const own=transcendentalConditions(ctx,d,e.input,retained),out=[restrictionRoot(ctx,own)];ctx.allocate(2);
+  const add=(prefix: string,cs: TranscendentalConditions|RecursiveConditions)=>{
+    ctx.allocate(1);const mapped=classifyRestrictions(ctx,d.field,cs,'subsidiary');out.push(prefixRestrictions(ctx,prefix,mapped.root));
   };
-  if(e.parent)add('parent.',e.parent.conditions);
+  if(e.parent){ctx.allocate(1);out.push(prefixRestrictions(ctx,'parent.',embedClassifiedRestrictions(ctx,d.field,e.parent.conditions).root));}
   if(e.polynomial)for(let i=0;i<e.polynomial.steps.length;i++)add(`polynomial.${i}.`,e.polynomial.steps[i].limited.conditions);
   if(e.laurent)for(let i=0;i<e.laurent.steps.length;i++)add(`laurent.${i}.`,e.laurent.steps[i].rde.conditions);
-  return Object.freeze(out);
+  return restrictionSequence(ctx,concatenateRestrictions<TranscendentalCondition>(ctx,out));
 }
 function obstruction(d: TranscendentalDomain,kind: TranscendentalObstruction['kind'],index: number|null): TranscendentalObstruction {return Object.freeze({kind,index,level:d.field.height});}
 function base(d: TranscendentalDomain,input: E): Omit<TranscendentalDecision,'kind'|'conditions'|'derivative'> {
@@ -63,6 +65,9 @@ function base(d: TranscendentalDomain,input: E): Omit<TranscendentalDecision,'ki
     rational:null,hermite:null,residue:null,remainder:null,polynomial:null,laurent:null,parent:null,embedding:null,primitive:null,obstruction:null};
 }
 export function produceTranscendentalCandidateWithin(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): TranscendentalCandidate {
+  return runRecursiveExecution(ctx,produceTranscendentalCandidateFrames(ctx,view,input,bounds));
+}
+export function* produceTranscendentalCandidateFrames(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): RecursiveExecution<TranscendentalCandidate> {
   const d=new TranscendentalDomain(ctx,view,bounds),f=d.field;f.assert(ctx,input);ctx.allocate(17);let data: Omit<TranscendentalDecision,'conditions'|'derivative'>;
   if(view.monomial==='variable'){
     const owner=new FormalPrimitiveDomain(d.t.variable,d.z.variable),native=toRationalPrimitiveInput(ctx,f,owner,input);
@@ -81,7 +86,8 @@ export function produceTranscendentalCandidateWithin(ctx: ExecutionContext,view:
       if(polynomial?.failure!==null&&polynomial!==null)data={...processed,kind:'non-elementary',obstruction:obstruction(d,'logarithmic-coefficient',polynomial.failure)};
       else if(laurent?.failure!==null&&laurent!==null)data={...processed,kind:'non-elementary',obstruction:obstruction(d,'exponential-component',laurent.failure)};
       else{
-        const parentInput=polynomial?polynomial.remainder!:laurent!.remainder,parent=integrateTranscendentalWithin(ctx,view.parent!,parentInput,bounds);
+        const parentInput=polynomial?polynomial.remainder!:laurent!.remainder;
+        const parent=yield* resumeRecursive(integrateTranscendentalFrames(ctx,view.parent!,parentInput,bounds));
         if(parent.kind==='non-elementary')data={...processed,parent,kind:'non-elementary',obstruction:obstruction(d,'parent-decision',null)};
         else{
           const embedding=embedTranscendentalPrimitiveWithin(ctx,d,parent.primitive!,bounds),part=f.add(ctx,hermite.fieldPart,f.add(ctx,polynomial?polynomial.fieldPart:laurent!.fieldPart,embedding.fieldPart));
@@ -96,13 +102,21 @@ export function produceTranscendentalCandidateWithin(ctx: ExecutionContext,view:
   return Object.freeze({...data,conditions});
 }
 export function checkTranscendentalCandidateWithin(ctx: ExecutionContext,view: CertifiedTowerView,input: E,candidate: TranscendentalCandidate,bounds: DifferentialBounds): TranscendentalDecision {
+  return runRecursiveExecution(ctx,checkTranscendentalCandidateFrames(ctx,view,input,candidate,bounds));
+}
+export function* checkTranscendentalCandidateFrames(ctx: ExecutionContext,view: CertifiedTowerView,input: E,candidate: TranscendentalCandidate,bounds: DifferentialBounds): RecursiveExecution<TranscendentalDecision> {
   view.owner.assert(ctx,input);ctx.allocate(2);
   demand(candidate.kind !== 'elementary' || candidate.primitive !== null,'verification-failed','candidate primitive coverage');
   const derivative=candidate.kind === 'elementary'?differentiateTranscendentalPrimitiveWithin(ctx,candidate.primitive!,bounds):null;
-  const decision=Object.freeze({...candidate,derivative});verifyTranscendentalDecisionWithin(ctx,view,input,decision,bounds);return decision;
+  const decision=Object.freeze({...candidate,derivative});
+  yield* resumeRecursive(verifyTranscendentalDecisionFrames(ctx,view,input,decision,bounds));return decision;
 }
 export function integrateTranscendentalWithin(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): TranscendentalDecision {
-  return checkTranscendentalCandidateWithin(ctx,view,input,produceTranscendentalCandidateWithin(ctx,view,input,bounds),bounds);
+  return runRecursiveExecution(ctx,integrateTranscendentalFrames(ctx,view,input,bounds));
+}
+function* integrateTranscendentalFrames(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): RecursiveExecution<TranscendentalDecision> {
+  const candidate=yield* resumeRecursive(produceTranscendentalCandidateFrames(ctx,view,input,bounds));
+  return yield* resumeRecursive(checkTranscendentalCandidateFrames(ctx,view,input,candidate,bounds));
 }
 export function produceTranscendentalCandidate(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): TranscendentalCandidate {
   return ctx.operation(()=>produceTranscendentalCandidateWithin(ctx,view,input,bounds));
@@ -124,6 +138,9 @@ export function verifyTranscendentalResiduePrefixWithin(ctx: ExecutionContext,d:
   demand(f.equal(ctx,r.value,f.subtract(ctx,f.add(ctx,h.laurent,h.residual),r.derivative.derivative)),'verification-failed','complete residue subtraction');return null;
 }
 export function verifyTranscendentalDecisionWithin(ctx: ExecutionContext,view: CertifiedTowerView,input: E,e: TranscendentalDecision,bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx,verifyTranscendentalDecisionFrames(ctx,view,input,e,bounds));
+}
+export function* verifyTranscendentalDecisionFrames(ctx: ExecutionContext,view: CertifiedTowerView,input: E,e: TranscendentalDecision,bounds: DifferentialBounds): RecursiveExecution<void> {
   demand(e!==null&&typeof e==='object','invalid-input','transcendental decision record');const d=e.domain;requireArithmeticDomain(ctx,d,bounds);const f=d.field;f.assert(ctx,input);
   demand(d.view===view&&e.rule===TRANSCENDENTAL_RULE&&f.equal(ctx,input,e.input),'verification-failed','complete transcendental expected owner/input/rule');
   if(view.monomial==='variable'){
@@ -147,7 +164,8 @@ export function verifyTranscendentalDecisionWithin(ctx: ExecutionContext,view: C
       }
       if(failed)demand(e.parent===null,'verification-failed','subsequent parent work unsolved');
       else{
-        demand(e.parent!==null&&parentInput!==null,'verification-failed','recursive parent decision coverage');verifyTranscendentalDecisionWithin(ctx,view.parent!,parentInput,e.parent,bounds);
+        demand(e.parent!==null&&parentInput!==null,'verification-failed','recursive parent decision coverage');
+        yield* resumeRecursive(verifyTranscendentalDecisionFrames(ctx,view.parent!,parentInput,e.parent,bounds));
         if(e.parent.kind==='non-elementary')checkObstruction(e,'parent-decision',null);
         else{
           demand(e.kind==='elementary'&&e.obstruction===null&&e.embedding!==null&&e.primitive!==null&&e.derivative!==null,'verification-failed','complete elementary assembly');
@@ -159,8 +177,7 @@ export function verifyTranscendentalDecisionWithin(ctx: ExecutionContext,view: C
       }
     }
   }
-  const cs=transcendentalDecisionConditions(ctx,e);demand(cs.length===e.conditions.length,'verification-failed','complete retained decision conditions');
-  for(let i=0;i<cs.length;i++)demand(cs[i].category===e.conditions[i].category&&cs[i].path===e.conditions[i].path&&f.equal(ctx,cs[i].value,e.conditions[i].value),'verification-failed','decision restriction value/provenance');
+  verifyTranscendentalRestrictionSequence(ctx,f,transcendentalDecisionConditions(ctx,e),e.conditions);
 }
 export function integrateTranscendental(ctx: ExecutionContext,view: CertifiedTowerView,input: E,bounds: DifferentialBounds): TranscendentalDecision {
   return ctx.operation(()=>integrateTranscendentalWithin(ctx,view,input,bounds));

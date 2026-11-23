@@ -5,6 +5,7 @@ import {certifyAlgebraicCurve} from './algebraic-curve';
 import {certifyAlgebraicPoleCoverageWithin, verifyAlgebraicPoleCoverageWithin} from './algebraic-pole-coverage';
 import {constructAlgebraicCoveredResiduesWithin, verifyAlgebraicCoveredResiduesWithin} from './algebraic-covered-residues';
 import {recordRationalGcdEvidence} from './rational-gcd-evidence';
+import {ExecutionContext} from './execution';
 import * as valuation from './algebraic-valuation';
 import * as data from './algebraic-residue-data';
 
@@ -29,7 +30,7 @@ it('reuses only successful exact immutable producer obligations inside one opera
 });
 it('does not cache mutable bounds, failed data, or authority across a stricter budget', () => {
   const b = base(), f = b.field, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), input = f.inverse(b.ctx, b.x), ctx = fresh();
-  ctx.operation(() => recordRationalGcdEvidence(ctx, () => {
+  const proof = ctx.operation(() => recordRationalGcdEvidence(ctx, () => {
     const p = certifyAlgebraicPoleCoverageWithin(ctx, curve, input, bounds), mutable = {...bounds}, spy = vi.spyOn(valuation, 'verifyAlgebraicValuationWithin');
     try {
       verifyAlgebraicPoleCoverageWithin(ctx, curve, input, p, mutable); const calls = spy.mock.calls.length;
@@ -37,9 +38,8 @@ it('does not cache mutable bounds, failed data, or authority across a stricter b
       const bad = Object.freeze({...p, entries: Object.freeze([])}); for (let i = 0; i < 2; i++) expect(() => verifyAlgebraicPoleCoverageWithin(ctx, curve, input, bad, bounds)).toThrow('verification-failed');
       return p;
     } finally {spy.mockRestore();}
-  }));
-  const limited = fresh(); expect(() => limited.operation(() => {
-    const p = certifyAlgebraicPoleCoverageWithin(limited, curve, input, bounds);
-    verifyAlgebraicPoleCoverageWithin(limited, curve, input, p, Object.freeze({...bounds, towerHeight: 0}));
-  })).toThrow('resource-limit'); expect(() => limited.tick()).toThrow('resource-limit');
+  }).value);
+  const limited = new ExecutionContext({...ctx.limits, work: 1});
+  expect(() => limited.operation(() => verifyAlgebraicPoleCoverageWithin(limited, curve, input, proof, bounds))).toThrow('resource-limit');
+  expect(() => limited.tick()).toThrow('resource-limit');
 });

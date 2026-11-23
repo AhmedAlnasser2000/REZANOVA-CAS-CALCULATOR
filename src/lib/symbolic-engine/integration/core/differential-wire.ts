@@ -1,7 +1,7 @@
 import { inspectExactArtifact as inspect } from './artifact-bounds';
 import { demand, type ExecutionContext } from './execution';
 import { DifferentialField, assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialBounds, type DifferentialElement as E } from './differential-field';
-import { verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { requireRationalVariable, verifyAdmission, type FunctionAdmission } from './differential-admission';
 import type { Polynomial } from './polynomial';
 import type { SquareFreeDecomposition } from './polynomial-square-free';
@@ -30,8 +30,9 @@ function integer(ctx: ExecutionContext, v: unknown): bigint {
   const n = BigInt(s); ctx.integer(n); return n;
 }
 function tower(ctx: ExecutionContext, owner: DifferentialField, bounds: DifferentialBounds): DifferentialField[] {
+  checkDifferentialBounds(ctx,bounds);
   const chain = differentialOwnerChain(ctx, owner);
-  if (chain.levels.length > bounds.towerHeight + 1) ctx.exhaust('tower-height');
+
   ctx.allocate(chain.levels.length); return [...chain.levels];
 }
 function encode(ctx: ExecutionContext, owner: DifferentialField, selection: DifferentialArtifactSelection, bounds: DifferentialBounds): unknown {
@@ -63,7 +64,7 @@ function decode(ctx: ExecutionContext, expected: DifferentialField, data: unknow
     demand(envelope.tag === 'differential-field-artifact' && (version === 1 || version === 2), 'invalid-input', 'differential artifact version');
     const root = version === 2 ? checked.record(ctx, unpackRecursiveArtifactGraph(ctx, envelope.payload, bounds), ['construction', 'elements', 'derivatives']) : envelope;
     const descriptors = array(root.construction), owners: DifferentialField[] = [];
-    if (descriptors.length > bounds.towerHeight + 1) ctx.exhaust('tower-height');
+
     demand(descriptors.length > 0, 'invalid-input', 'empty field construction'); ctx.allocate(descriptors.length);
     if (bindBase) {
       assertDifferentialFieldOwner(ctx, expected); requireRationalVariable(ctx, expected);

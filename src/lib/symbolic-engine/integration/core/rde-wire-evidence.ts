@@ -3,7 +3,7 @@ import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
 import type { RdeDomain } from './rde-algebra';
 import type { PolynomialRing } from './polynomial';
-import { factorCoefficientDomain } from './factorization-domain';
+import {scalarFactorCoefficientDomain} from './factorization-domain';
 import { normalizationInteger } from './exponential-normalization-wire-values';
 import * as w from './decision-wire-algebra';
 
@@ -16,7 +16,7 @@ export function integerRootEvidenceCodec(ctx: ExecutionContext, ring: Polynomial
   });
 }
 export function rationalRdeEvidenceCodecs(ctx: ExecutionContext, d: RdeDomain) {
-  const scalar = factorCoefficientDomain(ctx, d.owner.parent!, 0).codec(ctx);
+  const scalar = scalarFactorCoefficientDomain(ctx, d.owner.parent!).codec(ctx);
   const nativeFraction = w.fraction(ctx, d.owner.fractions!, scalar);
   const element: w.EvidenceCodec<E> = {
     encode(value) { d.owner.assert(ctx, value); demand(value.kind === 'fraction', 'domain-mismatch', 'RDE fraction required'); return nativeFraction.encode(value.value); },

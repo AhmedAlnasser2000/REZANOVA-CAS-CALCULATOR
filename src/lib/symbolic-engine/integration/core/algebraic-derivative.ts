@@ -3,7 +3,7 @@ import type { ExactField } from './field';
 import type { Polynomial } from './polynomial';
 import type { Bezout } from './polynomial-division';
 import { factorCoefficientDomain } from './factorization-domain';
-import type { DifferentialBounds } from './differential-field';
+import {checkDifferentialBounds,type DifferentialBounds} from './differential-field';
 import { algebraicHeight, isAlgebraicField, verifyAlgebraicConstructionWithin, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
 import { reuseAlgebraicVerification } from './algebraic-proof-reuse';
 
@@ -28,7 +28,8 @@ export function verifyAlgebraicChainWithin<E>(ctx: ExecutionContext, field: Exac
   }
 }
 function baseDerivative<E>(ctx: ExecutionContext, field: ExactField<E>, value: E, bounds: DifferentialBounds): E {
-  field.assert(ctx, value); const base = factorCoefficientDomain(ctx, field, bounds.towerHeight);
+  checkDifferentialBounds(ctx,bounds);
+  field.assert(ctx, value); const base = factorCoefficientDomain(ctx, field);
   if (!base.fraction) return field.fromInteger(ctx, 0n);
   const f = base.fraction.read(ctx, value), r = base.fraction.ring;
   // Independent quotient/dual-number rule; coefficients here are owned rationals.

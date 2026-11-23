@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setup, bounds } from './differential-test-support';
+import { setup } from './differential-test-support';
 import { solveRationalParametricRde as solve, verifyRationalParametricRde as verify } from './rational-parametric-rde';
 import { solveRationalRde } from './rational-rde';
 import { differentiate } from './differential-derivative';
@@ -66,6 +66,5 @@ describe('paired rational parametric RDE families', () => {
     const d = solve(ctx, f, a, b, []);
     expect(Object.isFrozen(d.family!.directions)).toBe(true);
     expect(() => verify(new ExecutionContext({...ctx.limits, work: 0}), f, a, b, [], d)).toThrow('resource-limit');
-    expect(bounds.towerHeight).toBe(8);
   });
 });

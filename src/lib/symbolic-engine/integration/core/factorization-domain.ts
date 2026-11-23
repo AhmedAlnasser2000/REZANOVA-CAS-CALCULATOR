@@ -18,6 +18,8 @@ export interface FactorCoefficientDomain<E> {
   fromRational(ctx: ExecutionContext, value: Rational): E;
   codec(ctx: ExecutionContext): EvidenceCodec<E>;
 }
+const domainScopes=new WeakMap<object,WeakMap<object,FactorCoefficientDomain<unknown>>>();
+const codecScopes=new WeakMap<object,WeakMap<object,EvidenceCodec<unknown>>>();
 function scalarDomain<E>(ctx: ExecutionContext, field: ExactField<E>): FactorCoefficientDomain<E> | null {
   if (field === Q as unknown as ExactField<E>) {
     return Object.freeze({field, height: 0, child: null, fraction: null,
@@ -63,27 +65,35 @@ function embed(ctx: ExecutionContext, root: FactorCoefficientDomain<unknown>, va
   return out;
 }
 function coefficientCodec(ctx: ExecutionContext, root: FactorCoefficientDomain<unknown>): EvidenceCodec<unknown> {
+  if(!ctx.operationToken)return ctx.operation(()=>coefficientCodec(ctx,root));
+  const token=ctx.operationToken;let codecs=codecScopes.get(token);
+  if(!codecs){ctx.allocate(3);codecs=new WeakMap();codecScopes.set(token,codecs);ctx.onOperationEnd(()=>codecScopes.delete(token));}
+  const saved=codecs.get(root.field);if(saved){ctx.tick();return saved;}
   ctx.allocate(1); const chain: FactorCoefficientDomain<unknown>[] = []; let domain = root;
-  while (domain.fraction) {ctx.tick(); ctx.allocate(1); chain.push(domain); domain = domain.child!;}
-  let codec = domain.codec(ctx);
+  while (domain.fraction&&!codecs.has(domain.field)) {ctx.tick(); ctx.allocate(1); chain.push(domain); domain = domain.child!;}
+  let codec = codecs.get(domain.field)??domain.codec(ctx);
   while (chain.length) {
-    ctx.tick(); const fraction = chain.pop()!.fraction!, p = w.polynomial(ctx, fraction.ring, codec), parts = w.structure(ctx, {numerator: p, denominator: p});
+    ctx.tick();const current=chain.pop()!; const fraction = current.fraction!, p = w.polynomial(ctx, fraction.ring, codec), parts = w.structure(ctx, {numerator: p, denominator: p});
     codec = w.mappedCodec(ctx, parts, value => fraction.read(ctx, value), f => {
       const result = fraction.make(ctx, f.numerator, f.denominator), back = fraction.read(ctx, result);
       demand(fraction.ring.equal(ctx, f.numerator, back.numerator) && fraction.ring.equal(ctx, f.denominator, back.denominator), 'invalid-input', 'noncanonical factorization coefficient'); return result;
     });
+    ctx.allocate(2);codecs.set(current.field,codec);
   }
   return codec;
 }
-export function factorCoefficientDomain<E>(ctx: ExecutionContext, field: ExactField<E>, heightLimit: number): FactorCoefficientDomain<E> {
-  ctx.tick(); demand(Number.isSafeInteger(heightLimit) && heightLimit >= 0, 'invalid-input', 'factorization tower bound');
+export function factorCoefficientDomain<E>(ctx: ExecutionContext, field: ExactField<E>): FactorCoefficientDomain<E> {
+  ctx.tick();
+  if(!ctx.operationToken)return ctx.operation(()=>factorCoefficientDomain(ctx, field));
+  const token=ctx.operationToken;let domains=domainScopes.get(token);
+  if(!domains){ctx.allocate(3);domains=new WeakMap();domainScopes.set(token,domains);ctx.onOperationEnd(()=>domainScopes.delete(token));}
   type Entry = {field: ExactField<unknown>; fraction: FractionCoefficient<unknown, unknown>};
   ctx.allocate(3); const chain: Entry[] = [], seen = new Set<object>(); let current = field as ExactField<unknown>, result: FactorCoefficientDomain<unknown>;
   for (;;) {
     ctx.tick(); demand(!seen.has(current), 'domain-mismatch', 'cyclic factorization coefficient domain'); ctx.allocate(1); seen.add(current);
+    const previous=domains.get(current);if(previous){result=previous;break;}
     const scalar = scalarDomain(ctx, current); if (scalar) {result = scalar; break;}
     const fraction = fractionCoefficient(current); if (!fraction) throw new UnsupportedFactorizationDomain();
-    if (chain.length >= heightLimit) ctx.exhaust('tower-height');
     ctx.allocate(3); chain.push({field: current, fraction}); current = fraction.ring.domain;
   }
   while (chain.length) {
@@ -91,6 +101,16 @@ export function factorCoefficientDomain<E>(ctx: ExecutionContext, field: ExactFi
     const view: FactorCoefficientDomain<unknown> = {field: owner, height: child.height + 1, child, fraction,
       rational: (c, v) => project(c, view, v), fromRational: (c, v) => embed(c, view, v), codec: c => coefficientCodec(c, view)};
     result = Object.freeze(view);
+    ctx.allocate(2);domains.set(owner,result);
   }
   return result as FactorCoefficientDomain<E>;
+}
+/** Domain restrictions are mathematical assertions, independent of descriptive
+ * construction height and of all resource profiles. */
+export function scalarFactorCoefficientDomain<E>(ctx:ExecutionContext,field:ExactField<E>):FactorCoefficientDomain<E>{
+  const domain=factorCoefficientDomain(ctx,field);demand(domain.fraction===null&&domain.child===null,'domain-mismatch','rational scalar coefficient domain');return domain;
+}
+export function rationalBaseFactorCoefficientDomain<E>(ctx:ExecutionContext,field:ExactField<E>):FactorCoefficientDomain<E>{
+  const domain=factorCoefficientDomain(ctx,field);
+  demand(domain.fraction===null||domain.child!==null&&domain.child.fraction===null,'domain-mismatch','rational scalar or single rational-variable coefficient domain');return domain;
 }

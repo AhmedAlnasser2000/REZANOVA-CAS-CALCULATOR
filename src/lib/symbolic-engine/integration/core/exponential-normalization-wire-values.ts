@@ -5,6 +5,7 @@ import type { LinearSolution, RowOperation } from './linear-system';
 import { MultivariateRing, type MultivariatePolynomial as P } from './multivariate-polynomial';
 import type { MultivariateContent, MultivariateGcd } from './multivariate-gcd';
 import * as w from './decision-wire-algebra';
+import {choiceCodec,deferredCodec,mappedCodec} from './stack-codec';
 
 export function normalizationInteger(ctx: ExecutionContext): w.EvidenceCodec<bigint> {
   return {
@@ -65,10 +66,8 @@ export function normalizationPolynomialCodec<C>(ctx: ExecutionContext, ring: Mul
       if (n > BigInt(ctx.limits.degree)) ctx.exhaust('degree'); return Number(n); },
   };
   const terms = w.list(ctx, w.structure(ctx, {powers: w.list(ctx, power), coefficient: element}));
-  return {
-    encode(v) { ring.assert(ctx, v); return terms.encode(v.terms); },
-    decode(v) {
-      const ts = terms.decode(v), result = ring.make(ctx, ts);
+  return mappedCodec(ctx,terms,v => {ring.assert(ctx,v);return v.terms;},ts => {
+      const result = ring.make(ctx, ts);
       demand(ts.length === result.terms.length, 'invalid-input', 'noncanonical sparse polynomial');
       for (let i = 0; i < ts.length; i++) {
         ctx.tick(ring.arity + 1);
@@ -76,20 +75,20 @@ export function normalizationPolynomialCodec<C>(ctx: ExecutionContext, ring: Mul
           && ring.field.equal(ctx, ts[i].coefficient, result.terms[i].coefficient), 'invalid-input', 'noncanonical sparse term order');
       }
       return result;
-    },
-  };
+    });
 }
 /** Distinct compact unit witness; the original complete coefficient chain remains replayable. */
 export function normalizationContentCodec<C>(ctx: ExecutionContext, ring: MultivariateRing<C>, element: w.EvidenceCodec<C>, child?: w.EvidenceCodec<MultivariateGcd<C>>): w.EvidenceCodec<MultivariateContent<C>> {
   demand(ring.lower !== undefined, 'invalid-input', 'content coefficient owner');
   const c = normalizationPolynomialCodec(ctx, ring.lower, element), p = normalizationPolynomialCodec(ctx, ring, element);
-  const original = w.structure(ctx, {content: c, primitive: p, chain: w.list(ctx, child ?? normalizationGcdCodec(ctx, ring.lower, element))});
+  const original = w.structure(ctx, {content: c, primitive: p,
+    chain: w.list(ctx, child ?? deferredCodec(ctx,()=>normalizationGcdCodec(ctx, ring.lower!, element)))});
   const unit = w.structure(ctx, {format: w.literal(ctx, 'unit-coefficient-v2'), content: c, primitive: p, index: w.integer(ctx)});
-  return {encode(v) {return v.format === 'unit-coefficient-v2' ? unit.encode(v) : original.encode(v);},
-    decode(v) {
+  return choiceCodec<MultivariateContent<C>>(ctx,(direction,v) => {
+      if(direction==='encode')return (v as MultivariateContent<C>).format==='unit-coefficient-v2'?unit:original;
       demand(v !== null && typeof v === 'object', 'invalid-input', 'content evidence');
-      return Object.hasOwn(v, 'format') ? unit.decode(v) : original.decode(v);
-    }};
+      return Object.hasOwn(v, 'format') ? unit : original;
+    });
 }
 export function normalizationGcdCodec<C>(ctx: ExecutionContext, ring: MultivariateRing<C>, element: w.EvidenceCodec<C>): w.EvidenceCodec<MultivariateGcd<C>> {
   const p = normalizationPolynomialCodec(ctx, ring, element);
@@ -97,21 +96,15 @@ export function normalizationGcdCodec<C>(ctx: ExecutionContext, ring: Multivaria
   const simple = w.structure(ctx, {...common, kind: w.literal(ctx, 'zero', 'scalar')});
   let recursive: w.EvidenceCodec<Extract<MultivariateGcd<C>, {kind: 'recursive'}>> | undefined;
   if (ring.lower) {
-    const c = normalizationPolynomialCodec(ctx, ring.lower, element), child = normalizationGcdCodec(ctx, ring.lower, element);
+    const c = normalizationPolynomialCodec(ctx, ring.lower, element), child = deferredCodec(ctx,()=>normalizationGcdCodec(ctx, ring.lower!, element));
     const content = normalizationContentCodec(ctx, ring, element, child);
     recursive = w.structure(ctx, {...common, kind: w.literal(ctx, 'recursive'), a: content, b: content, content: child,
       steps: w.list(ctx, w.structure(ctx, {division: w.structure(ctx, {quotient: p, remainder: p, multiplier: c}), content})),
       s: p, t: p, denominator: c});
   }
-  return {
-    encode(v) {
-      if (v.kind !== 'recursive') return simple.encode(v);
-      demand(recursive !== undefined, 'invalid-input', 'recursive scalar GCD'); return recursive.encode(v);
-    },
-    decode(v) {
-      const kind = normalizationKind(v);
-      if (kind === 'zero' || kind === 'scalar') return simple.decode(v);
-      demand(kind === 'recursive' && recursive !== undefined, 'invalid-input', 'normalization GCD kind'); return recursive.decode(v);
-    },
-  };
+  return choiceCodec<MultivariateGcd<C>>(ctx,(direction,v) => {
+    const kind=direction==='encode'?(v as MultivariateGcd<C>).kind:normalizationKind(v);
+    if(kind==='zero'||kind==='scalar')return simple;
+    demand(kind==='recursive'&&recursive!==undefined,'invalid-input','normalization GCD kind');return recursive;
+  });
 }

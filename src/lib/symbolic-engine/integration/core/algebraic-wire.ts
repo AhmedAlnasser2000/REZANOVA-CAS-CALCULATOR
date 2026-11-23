@@ -22,7 +22,7 @@ export function algebraicCoefficientCodec<E>(ctx: ExecutionContext, field: Exact
   algebraicHeight(ctx, field, bounds);
   ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let base = field as ExactField<unknown>;
   while (isAlgebraicField(base)) {ctx.tick(); ctx.allocate(1); chain.push(base); base = base.parent;}
-  let codec = factorCoefficientDomain(ctx, base, bounds.towerHeight).codec(ctx);
+  let codec = factorCoefficientDomain(ctx, base).codec(ctx);
   while (chain.length) {
     ctx.tick(); const owner = chain.pop()!, p = w.polynomial(ctx, owner.ring, codec);
     codec = w.mappedCodec(ctx, p, (value: unknown) => {owner.assert(ctx, value as AlgebraicElement<unknown>); return (value as AlgebraicElement<unknown>).representative;},
@@ -106,7 +106,7 @@ export function algebraicConstructionCodec<E>(ctx: ExecutionContext, ring: Polyn
 export function encodeAlgebraicSnapshot<E>(ctx: ExecutionContext, field: ExactField<E>, bounds: DifferentialBounds): unknown {
   ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let owner = field as ExactField<unknown>;
   while (isAlgebraicField(owner)) {ctx.tick(); ctx.allocate(1); chain.push(owner); owner = owner.parent;}
-  const base = factorCoefficientDomain(ctx, owner, bounds.towerHeight);
+  const base = factorCoefficientDomain(ctx, owner);
   let value: unknown = Object.freeze({kind: base.height === 0 ? 'rational' : 'rational-function', variable: base.fraction?.ring.variable ?? null});
   while (chain.length) {
     ctx.tick(); const next = chain.pop()!; ctx.allocate(3);
@@ -114,10 +114,31 @@ export function encodeAlgebraicSnapshot<E>(ctx: ExecutionContext, field: ExactFi
   }
   return value;
 }
-function snapshotGraph<E>(ctx: ExecutionContext, field: ExactField<E>, bounds: DifferentialBounds, graph: ReturnType<typeof recursiveArtifactGraphWriterWithin>): number {
+/** The original hierarchical snapshot shape, emitted through codec frames
+ * directly into an enclosing graph. Decode retains the original full checks. */
+export function algebraicSnapshotCodec<E>(ctx:ExecutionContext,field:ExactField<E>,bounds:DifferentialBounds):w.EvidenceCodec<ExactField<E>>{
+  ctx.allocate(2);const chain:AlgebraicField<unknown>[]=[];let owner=field as ExactField<unknown>;
+  while(isAlgebraicField(owner)){ctx.tick();ctx.allocate(1);chain.push(owner);owner=owner.parent;}
+  const base=factorCoefficientDomain(ctx, owner);
+  let codec:w.EvidenceCodec<ExactField<unknown>>=w.mappedCodec(ctx,w.structure(ctx,{kind:w.literal(ctx,base.height===0?'rational':'rational-function'),
+    variable:{encode:()=>base.fraction?.ring.variable??null,decode:value=>value}}),
+    value=>{demand(value===owner,'domain-mismatch','snapshot base owner');return {kind:base.height===0?'rational' as const:'rational-function' as const,variable:base.fraction?.ring.variable??null};},()=>owner);
+  while(chain.length){
+    const next=chain.pop()!,parent=codec,construction=algebraicConstructionCodec(ctx,next.ring,bounds);
+    codec=stackCodec(ctx,(_direction,value)=>{
+      demand(value===next,'domain-mismatch','snapshot construction owner');
+      return {children:[codecChild(w.literal(ctx,'algebraic'),'algebraic'),codecChild(parent,next.parent),codecChild(construction,next.construction)],
+        finish:values=>Object.freeze({kind:values[0],parent:values[1],construction:values[2]})};
+    });
+  }
+  const root=codec;
+  return stackCodec(ctx,(direction,value)=>direction==='encode'?{children:[codecChild(root,value)],finish:values=>values[0]}
+    :{children:[],finish(){verifyAlgebraicSnapshot(ctx,field,value,bounds);return field;}});
+}
+export function encodeAlgebraicSnapshotGraphWithin<E>(ctx: ExecutionContext, field: ExactField<E>, bounds: DifferentialBounds, graph: ReturnType<typeof recursiveArtifactGraphWriterWithin>): number {
   ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let owner = field as ExactField<unknown>;
   while (isAlgebraicField(owner)) {ctx.tick(); ctx.allocate(1); chain.push(owner); owner = owner.parent;}
-  const base = factorCoefficientDomain(ctx, owner, bounds.towerHeight);
+  const base = factorCoefficientDomain(ctx, owner);
   let value = graph.record([['kind', graph.atom(base.height === 0 ? 'rational' : 'rational-function')], ['variable', graph.atom(base.fraction?.ring.variable ?? null)]]);
   while (chain.length) {
     ctx.tick(); const next = chain.pop()!, construction = encodeStackCodecGraph(algebraicConstructionCodec(ctx, next.ring, bounds), next.construction, graph);
@@ -132,7 +153,7 @@ export function verifyAlgebraicSnapshot<E>(ctx: ExecutionContext, field: ExactFi
     ctx.tick(); const raw = w.record(ctx, value, ['kind', 'parent', 'construction']); demand(raw.kind === 'algebraic', 'domain-mismatch', 'algebraic snapshot kind');
     ctx.allocate(3); chain.push({field: owner, construction: raw.construction}); owner = owner.parent; value = raw.parent;
   }
-  const raw = w.record(ctx, value, ['kind', 'variable']), expected = factorCoefficientDomain(ctx, owner, bounds.towerHeight);
+  const raw = w.record(ctx, value, ['kind', 'variable']), expected = factorCoefficientDomain(ctx, owner);
   demand(raw.kind === (expected.height === 0 ? 'rational' : 'rational-function') && raw.variable === (expected.fraction?.ring.variable ?? null),
     'domain-mismatch', 'expected algebraic base construction');
   while (chain.length) {
@@ -191,7 +212,7 @@ function derivativeSources<E>(ctx: ExecutionContext, owner: ExactField<E>, input
   return out;
 }
 function envelope<E, P>(ctx: ExecutionContext, bounds: DifferentialBounds, tag: string, owner: ExactField<E>, codec: w.EvidenceCodec<P>, proof: P, sources: readonly AlgebraicConditionSource[]): unknown {
-  const graph = recursiveArtifactGraphWriterWithin(ctx), construction = snapshotGraph(ctx, owner, bounds, graph), evidence = encodeStackCodecGraph(codec, proof, graph);
+  const graph = recursiveArtifactGraphWriterWithin(ctx), construction = encodeAlgebraicSnapshotGraphWithin(ctx, owner, bounds, graph), evidence = encodeStackCodecGraph(codec, proof, graph);
   const values = algebraicConditions(ctx, owner, requirements(ctx, owner, sources), bounds), conditions = encodeStackCodecGraph(algebraicConditionsCodec(ctx, owner, bounds), values, graph);
   const payload = graph.finish(graph.record([['construction', construction], ['evidence', evidence], ['conditions', conditions]]));
   ctx.allocate(3); const data = Object.freeze({tag, version: 2, payload}); inspectExactArtifact(ctx, bounds, data); return data;

@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import type { ExactField } from './field';
 import { rationalField as Q } from './field';
 import type { Rational } from './rational';
-import { factorCoefficientDomain } from './factorization-domain';
+import { factorCoefficientDomain , rationalBaseFactorCoefficientDomain} from './factorization-domain';
 import type { DifferentialBounds } from './differential-field';
 import { algebraicHeight, isAlgebraicField, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
 
@@ -29,7 +29,7 @@ export class AlgebraicEmbedding<S, T> {
     algebraicHeight(ctx, target, bounds);
     ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let owner = target as ExactField<unknown>;
     while (isAlgebraicField(owner)) {ctx.tick(); ctx.allocate(1); chain.push(owner); owner = owner.parent;}
-    factorCoefficientDomain(ctx, owner, bounds.towerHeight); ctx.allocate(6);
+    factorCoefficientDomain(ctx, owner); ctx.allocate(6);
     let result = new AlgebraicEmbedding<Rational, unknown>(key, Q, owner, null, Object.freeze([]), 'rational');
     while (chain.length) {ctx.tick(); ctx.allocate(6); result = new AlgebraicEmbedding(key, Q, chain.pop()!, result as AlgebraicEmbedding<unknown, unknown>, Object.freeze([]), 'lift');}
     return result as AlgebraicEmbedding<Rational, T>;
@@ -69,7 +69,7 @@ export class AlgebraicEmbedding<S, T> {
       if (embedding.parent === null) {
         if (embedding.kind === 'rational') {
           demand(embedding.source === Q as ExactField<unknown>, 'domain-mismatch', 'rational embedding source');
-          return {ready: true, value: factorCoefficientDomain(ctx, embedding.target, 1).fromRational(ctx, input as Rational)};
+          return {ready: true, value: rationalBaseFactorCoefficientDomain(ctx, embedding.target).fromRational(ctx, input as Rational)};
         }
         demand(embedding.source === embedding.target, 'domain-mismatch', 'identity embedding'); return {ready: true, value: input};
       }

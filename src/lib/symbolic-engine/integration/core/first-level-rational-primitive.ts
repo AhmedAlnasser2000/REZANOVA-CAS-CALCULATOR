@@ -1,7 +1,7 @@
 import { assertArithmeticDomain, requireArithmeticDomain, type ArithmeticRationalDomain } from './transcendental-domain';
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialBounds, DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { type ExactField } from './field';
 import type { QPolynomial } from './formal-primitive';
 import { polynomialDivide } from './polynomial-division';

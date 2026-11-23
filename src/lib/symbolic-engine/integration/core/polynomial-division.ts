@@ -2,7 +2,8 @@ import { demand, type ExecutionContext } from './execution';
 import { divide, requireField } from './field';
 import type { Polynomial, PolynomialRing } from './polynomial';
 import { fractionCoefficient } from './fraction-coefficient';
-import { primitiveExtendedGcd } from './primitive-euclid';
+import { primitiveExtendedGcd, primitiveExtendedGcdExecution } from './primitive-euclid';
+import {resumeRecursive, runRecursiveExecution, type RecursiveExecution} from './recursive-execution';
 import {checkedLinearPowerGcd} from './polynomial-linear-power';
 import {numberFieldPolynomialGcd} from './number-field-polynomial-gcd';
 import {verifyCoefficientProductSum} from './polynomial-coefficient-identity';
@@ -96,8 +97,16 @@ export function extendedGcd<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, a
   const result = Object.freeze({ gcd: oldR, s: oldS, t: oldT });
   verifyBezout(ctx, ring, a, b, result); return result;
 }
-export function polynomialGcd<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, a: Polynomial<E>, b: Polynomial<E>): Polynomial<E> {
+/** Content GCDs descend to the actual coefficient parent through execution
+ * frames. Local Euclidean/pseudo-division loops retain their original checks. */
+export function* polynomialGcdExecution<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, a: Polynomial<E>, b: Polynomial<E>): RecursiveExecution<Polynomial<E>> {
   const linear=checkedLinearPowerGcd(ctx,ring,a,b);if(linear!==null)return linear;
   const primitive=numberFieldPolynomialGcd(ctx,ring,a,b);if(primitive!==null)return primitive;
+  const adapter = fractionCoefficient(ring.domain);
+  if (adapter && a.coefficients.length > 1 && b.coefficients.length > 1)
+    return (yield* resumeRecursive(primitiveExtendedGcdExecution(ctx, ring, adapter, a, b))).gcd;
   return extendedGcd(ctx, ring, a, b).gcd;
+}
+export function polynomialGcd<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, a: Polynomial<E>, b: Polynomial<E>): Polynomial<E> {
+  return runRecursiveExecution(ctx, polynomialGcdExecution(ctx, ring, a, b));
 }

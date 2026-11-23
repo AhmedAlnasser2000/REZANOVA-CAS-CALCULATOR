@@ -1,7 +1,7 @@
 import { assertArithmeticDomain, type ArithmeticRationalDomain } from './transcendental-domain';
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { totalPolynomialDerivative, verifyTotalPolynomialDerivative, type EP } from './first-level-rational-domain';
 import { exactDivide, extendedGcd, polynomialDivide, verifyBezout, verifyDivision, type Bezout, type Division } from './polynomial-division';
 import { squareFree, verifySquareFree, type SquareFreeDecomposition } from './polynomial-square-free';

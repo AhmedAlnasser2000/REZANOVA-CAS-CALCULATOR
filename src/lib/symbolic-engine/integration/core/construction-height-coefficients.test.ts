@@ -21,7 +21,7 @@ describe('deep abstract coefficient and finite-field foundations', () => {
     const s = setup(); let field: ExactField<unknown> = rationalField;
     s.ctx.operation(() => {
       for (let level = 1; level <= height; level++) field = new RationalFunctionField(new PolynomialRing(field, `c${level}`));
-      const view = factorCoefficientDomain(s.ctx, field, height), value = view.fromRational(s.ctx, rational(s.ctx, 7n, 3n));
+      const view = factorCoefficientDomain(s.ctx, field), value = view.fromRational(s.ctx, rational(s.ctx, 7n, 3n));
       expect(view.height).toBe(height); expect(view.rational(s.ctx, value)).toEqual(rational(s.ctx, 7n, 3n));
       const codec = view.codec(s.ctx), writer = recursiveArtifactGraphWriterWithin(s.ctx), data = writer.finish(encodeStackCodecGraph(codec, value, writer));
       inspectExactArtifact(s.ctx, bounds, data);
@@ -31,7 +31,7 @@ describe('deep abstract coefficient and finite-field foundations', () => {
     });
   });
   it.each([16, 32])('checks a height-%i finite construction with a genuine quadratic residue extension', height => {
-    const s = setup(), deep = {...bounds, towerHeight: height};
+    const s = setup(), deep = {...bounds};
     const {field, data} = s.ctx.operation(() => {
       let field: FiniteField<unknown> = new PositivePrimeField(s.ctx, 3n);
       for (let level = 2; level <= height; level++) {

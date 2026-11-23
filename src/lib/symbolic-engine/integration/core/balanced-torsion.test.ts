@@ -81,8 +81,8 @@ describe('complete balanced principal-multiple decisions', () => {
       const count = checks.mock.calls.length; ctx.operation(verify); expect(checks.mock.calls.length).toBeGreaterThan(count);
       const mutable = {...proof}; ctx.operation(() => {verifyBalancedDivisorTorsionWithin(ctx, b.curve, b.divisor, mutable, bounds); mutable.kind = 'non-torsion';
         expect(() => verifyBalancedDivisorTorsionWithin(ctx, b.curve, b.divisor, mutable, bounds)).toThrow('verification-failed');});
-      expect(() => ctx.operation(() => verifyBalancedDivisorTorsionWithin(ctx, b.curve, b.divisor, proof, {...bounds, towerHeight: 1}))).toThrow('resource-limit');
-      expect(() => ctx.tick()).toThrow('resource-limit');
+      expect(() => ctx.operation(() => verifyBalancedDivisorTorsionWithin(ctx, b.curve, b.divisor, proof, {...bounds,artifactDepth:0}))).toThrow('invalid-input');
+      expect(() => ctx.tick()).not.toThrow();
     } finally {checks.mockRestore();}
   });
 });

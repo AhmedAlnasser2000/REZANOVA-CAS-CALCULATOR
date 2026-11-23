@@ -1,7 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialBounds, type DifferentialField, type DifferentialElement as E } from './differential-field';
 import { verifyAdmission } from './differential-admission';
-import { verifyDerivative } from './differential-derivative';
+import { verifyComposedDifferentialDerivative as verifyDerivative } from './differential-derivative';
 import { hyperexponentialVariable } from './hyperexponential-decision';
 import { verifyRationalRde } from './rational-rde';
 import { verifyRationalDecision } from './rational-decision';
@@ -79,7 +79,7 @@ export function verifySumWithin(ctx: ExecutionContext, owner: DifferentialField,
     demand(field.parent === owner && field.kind === 'formal' && field.constantField === 'Q'
       && field.fractions!.ring.variable === hyperexponentialVariable(owner) && field.admission?.kind === 'exponential',
     'verification-failed', 'sum certified field');
-    if (field.height > bounds.towerHeight) ctx.exhaust('tower-height');
+
     const admission = field.admission; verifyAdmission(ctx, field, admission);
     demand(admission.arguments.length === active.length && admission.exponents.length === active.length,
       'verification-failed', 'sum admission coverage');

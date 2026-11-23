@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import {someRestriction} from './ordered-restrictions';
 import { setup, bounds } from './differential-test-support';
 import { buildExponential, buildLogarithm } from './differential-admission';
 import * as admission from './differential-admission';
@@ -58,11 +59,12 @@ describe('recursive logarithmic relation replay and restrictions', () => {
   it('retains exponent/log argument and every nested coefficient denominator by path', () => {
     const s = fixture(false), input = s.owner.make(s.ctx, [s.p([1], [1, 1]), s.p([1])], [s.p([1], [2, 1]), s.p([1])]);
     const e = relations.solveRecursiveLogarithmicDerivativeRelations(s.ctx, s.view, [input], bounds);
-    expect(e.conditions.some(c => c.path === 'input.0.numerator.0')).toBe(true);
-    expect(e.conditions.some(c => c.path === 'input.0.denominator.0')).toBe(true);
-    expect(e.conditions.some(c => c.kind === 'logarithm-argument')).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c => c.path === 'input.0.numerator.0')).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c => c.path === 'input.0.denominator.0')).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c => c.kind === 'logarithm-argument')).toBe(true);
     const data = copy(encode(s.ctx, s.view, [input], e, bounds)), bad = copy(unpackRecursiveArtifactGraph(s.ctx, data.payload, bounds));
-    bad.decision.conditions.pop(); expect(() => decode(s.ctx, s.view, [input], {...data, payload: packRecursiveArtifactGraph(s.ctx, bad, bounds)}, bounds)).toThrow('verification-failed');
+    expect(bad.decision.conditions.root.kind).toBe('concat');bad.decision.conditions.root.parts.pop();
+    expect(() => decode(s.ctx, s.view, [input], {...data, payload: packRecursiveArtifactGraph(s.ctx, bad, bounds)}, bounds)).toThrow('verification-failed');
   });
   it('rejects mutated parent coverage, normality, indices, signs, support and flags', () => {
     const s = fixture(true), input = s.owner.fromInteger(s.ctx, 1n), e = relations.solveRecursiveLogarithmicDerivativeRelations(s.ctx, s.view, [input], bounds), data = encode(s.ctx, s.view, [input], e, bounds);

@@ -49,7 +49,9 @@ it('reuses only exact registered curve authority in one operation and rechecks f
     ctx.operation(() => {
       verifyAlgebraicCurveWithin(ctx, b.field, curve, bounds); const count = spy.mock.calls.length;
       verifyAlgebraicCurveWithin(ctx, b.field, curve, bounds); expect(spy.mock.calls.length).toBe(count);
-      verifyAlgebraicCurveWithin(ctx, b.field, curve, Object.freeze({...bounds})); expect(spy.mock.calls.length).toBeGreaterThan(count);
+      verifyAlgebraicCurveWithin(ctx, b.field, curve, Object.freeze({...bounds})); expect(spy.mock.calls.length).toBe(count);
+      const stricter = Object.freeze({...bounds, artifactBytes: bounds.artifactBytes - 1});
+      verifyAlgebraicCurveWithin(ctx, b.field, curve, stricter); expect(spy.mock.calls.length).toBeGreaterThan(count);
       expect(() => verifyAlgebraicCurveWithin(ctx, b.field, {...curve}, bounds)).toThrow('domain-mismatch');
     });
     const count = spy.mock.calls.length; ctx.operation(() => verifyAlgebraicCurveWithin(ctx, b.field, curve, bounds));

@@ -13,16 +13,22 @@ export interface RecursiveConstantExtraction {
   readonly constant: Rational;
 }
 export function extractRecursiveConstant(ctx: ExecutionContext, owner: DifferentialField, input: E): RecursiveConstantExtraction {
-  owner.assert(ctx, input); ctx.allocate(4);
-  if (owner.kind === 'rational') {
-    demand(input.kind === 'scalar', 'domain-mismatch', 'recursive scalar constant');
-    return Object.freeze({input, division: null, parent: null, constant: input.value});
+  ctx.allocate(1); const pending: {input: E; division: Division<E>}[] = [];
+  let current = owner, value = input;
+  while (current.kind !== 'rational') {
+    current.assert(ctx, value); const f = recursiveFraction(ctx, current, value), division = polynomialDivide(ctx, current.fractions!.ring, f.numerator, f.denominator);
+    ctx.allocate(3); pending.push({input: value, division}); current = current.parent!;
+    value = division.quotient.coefficients[0] ?? current.fromInteger(ctx, 0n);
   }
-  const f = recursiveFraction(ctx, owner, input), division = polynomialDivide(ctx, owner.fractions!.ring, f.numerator, f.denominator);
-  const parent = extractRecursiveConstant(ctx, owner.parent!, division.quotient.coefficients[0] ?? owner.parent!.fromInteger(ctx, 0n));
-  return Object.freeze({input, division, parent, constant: parent.constant});
+  current.assert(ctx, value); demand(value.kind === 'scalar', 'domain-mismatch', 'recursive scalar constant'); ctx.allocate(4);
+  let result: RecursiveConstantExtraction = Object.freeze({input: value, division: null, parent: null, constant: value.value});
+  while (pending.length) {ctx.tick(); const frame = pending.pop()!; ctx.allocate(4); result = Object.freeze({...frame, parent: result, constant: result.constant});}
+  return result;
 }
 export function verifyRecursiveConstantExtraction(ctx: ExecutionContext, owner: DifferentialField, input: E, e: RecursiveConstantExtraction): void {
+  let current = owner, value = input, proof = e;
+  for (;;) {
+  const owner = current, input = value, e = proof;
   owner.assert(ctx, input); demand(owner.equal(ctx, input, e.input), 'verification-failed', 'recursive constant expected input'); Q.assert(ctx, e.constant);
   if (owner.kind === 'rational') {
     demand(input.kind === 'scalar' && e.division === null && e.parent === null && Q.equal(ctx, input.value, e.constant), 'verification-failed', 'recursive scalar extraction'); return;
@@ -30,6 +36,7 @@ export function verifyRecursiveConstantExtraction(ctx: ExecutionContext, owner: 
   const f = recursiveFraction(ctx, owner, input);
   demand(e.division !== null && e.parent !== null, 'verification-failed', 'complete recursive constant coverage');
   verifyDivision(ctx, owner.fractions!.ring, f.numerator, f.denominator, e.division);
-  verifyRecursiveConstantExtraction(ctx, owner.parent!, e.division.quotient.coefficients[0] ?? owner.parent!.fromInteger(ctx, 0n), e.parent);
   demand(Q.equal(ctx, e.parent.constant, e.constant), 'verification-failed', 'recursive constant mapping');
+  ctx.tick(); current = owner.parent!; value = e.division.quotient.coefficients[0] ?? current.fromInteger(ctx, 0n); proof = e.parent;
+  }
 }

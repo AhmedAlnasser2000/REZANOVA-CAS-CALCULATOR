@@ -10,7 +10,7 @@ import { ExecutionContext } from './execution';
 
 it('constructs, solves, independently verifies and replays a height-eight certified tower under the unchanged profile', () => {
   const s = setup(); let view = CertifiedTowerView.rationalFunctions(s.ctx, s.f, bounds);
-  for (let k = 1; k < bounds.towerHeight; k++) {
+  for (let k = 1; k < 8; k++) {
     const cs = Array<bigint>(k).fill(0n); cs[k - 1] = BigInt(k);
     const eta = view.owner.embed(s.ctx, s.p(cs)), owner = DifferentialField.formal(s.ctx, view.owner, `t${k}`, [view.owner.fromInteger(s.ctx, 0n), eta], bounds);
     const e = certifyRecursiveDifferentialExtension(s.ctx, view, owner, {kind: 'hyperexponential', integrand: eta}, bounds);

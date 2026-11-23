@@ -1,7 +1,7 @@
 /** Exact valuations and all integer normal-pole resonances. No trial pole order. */
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialField, DifferentialElement as E, DifferentialBounds } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { PolynomialRing, type Polynomial as P } from './polynomial';
 import { polynomialDivide, verifyDivision, extendedGcd, verifyBezout, type Division, type Bezout } from './polynomial-division';
 import { integerRootsRecursive, verifyRecursiveIntegerRootsWithin, type RecursiveIntegerRootEvidence } from './recursive-integer-roots';

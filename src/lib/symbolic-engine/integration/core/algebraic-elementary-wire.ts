@@ -6,20 +6,31 @@ import {NormalizedAlgebraicWireContext} from './algebraic-normalized-wire';
 import {algebraicCurveEvidenceCodec} from './algebraic-curve-wire';
 import {algebraicPrimitiveCodec, algebraicPrimitiveDerivativeCodec} from './algebraic-primitive-wire';
 import {inspectExactArtifact} from './artifact-bounds';
-import {packAlgebraicArtifactData, unpackAlgebraicArtifactData} from './algebraic-artifact-keys';
+import {packAlgebraicCodecData,unpackAlgebraicArtifactData} from './algebraic-artifact-keys';
 import {algebraicElementaryRule, verifyCompactAlgebraicElementaryWithin, type CompactAlgebraicElementary} from './algebraic-elementary-evidence';
 import * as w from './decision-wire-algebra';
+import {stackCodec,codecChild} from './stack-codec';
 
 function evidenceCodec<E>(s: NormalizedAlgebraicWireContext, curve: AlgebraicCurveView<E>): w.EvidenceCodec<CompactAlgebraicElementary<E>> {
   const ctx = s.ctx, primitive = algebraicPrimitiveCodec(s, curve), common = w.structure(ctx, {rule: w.literal(ctx, algebraicElementaryRule), kind: w.literal(ctx, 'elementary'), input: s.native(curve.owner), conditions: s.conditions(curve.owner)});
-  return {encode(proof) {return Object.freeze({primitive: primitive.encode(proof.primitive), derivative: algebraicPrimitiveDerivativeCodec(s, proof.primitive).encode(proof.derivative), evidence: common.encode(proof)});},
-    decode(data) {const raw = w.record(ctx, data, ['primitive', 'derivative', 'evidence']), p = primitive.decode(raw.primitive), derivative = algebraicPrimitiveDerivativeCodec(s, p).decode(raw.derivative), proof = Object.freeze({...common.decode(raw.evidence), primitive: p, derivative});
-      verifyCompactAlgebraicElementaryWithin(ctx, curve, proof.input, proof, s.bounds); return proof;}};
+  return stackCodec(ctx,(direction,value)=>{
+    if(direction==='encode'){
+      const proof=value as CompactAlgebraicElementary<E>;
+      return {children:[codecChild(primitive,proof.primitive),codecChild(algebraicPrimitiveDerivativeCodec(s,proof.primitive),proof.derivative),codecChild(common,proof)],
+        finish:values=>Object.freeze({primitive:values[0],derivative:values[1],evidence:values[2]})};
+    }
+    const raw=w.record(ctx,value,['primitive','derivative','evidence']),p=primitive.decode(raw.primitive),derivative=algebraicPrimitiveDerivativeCodec(s,p).decode(raw.derivative);
+    return {children:[codecChild(common,raw.evidence)],finish:values=>{
+      const proof=Object.freeze({...values[0] as ReturnType<typeof common.decode>,primitive:p,derivative});
+      verifyCompactAlgebraicElementaryWithin(ctx,curve,proof.input,proof,s.bounds);return proof;
+    }};
+  });
 }
 export function encodeCompactAlgebraicElementary<E>(ctx: ExecutionContext, curve: AlgebraicCurveView<E>, input: E, proof: CompactAlgebraicElementary<E>, bounds: DifferentialBounds): unknown {
   return ctx.operation(() => {
     verifyCompactAlgebraicElementaryWithin(ctx, curve, input, proof, bounds); const s = new NormalizedAlgebraicWireContext(ctx, bounds);
-    const payload = packAlgebraicArtifactData(ctx, Object.freeze({curve: algebraicCurveEvidenceCodec(s, curve).encode(curve), evidence: evidenceCodec(s, curve).encode(proof)}), bounds);
+    const codec=w.structure(ctx,{curve:algebraicCurveEvidenceCodec(s,curve),evidence:evidenceCodec(s,curve)});
+    const payload=packAlgebraicCodecData(ctx,codec,{curve,evidence:proof},bounds);
     const data = Object.freeze({tag: 'algebraic-integration-decision', version: 2, payload}); inspectExactArtifact(ctx, bounds, data); return data;
   });
 }

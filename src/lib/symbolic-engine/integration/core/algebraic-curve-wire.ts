@@ -4,8 +4,8 @@ import type { DifferentialBounds } from './differential-field';
 import type { RationalFunctionField } from './rational-function';
 import type { Rational } from './rational';
 import { inspectExactArtifact } from './artifact-bounds';
-import { packRecursiveArtifactGraph, unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
-import { algebraicCoefficientCodec, algebraicConstructionCodec, encodeAlgebraicSnapshot, verifyAlgebraicSnapshot } from './algebraic-wire';
+import {recursiveArtifactGraphWriterWithin,unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
+import {algebraicCoefficientCodec,algebraicConstructionCodec,algebraicSnapshotCodec,verifyAlgebraicSnapshot} from './algebraic-wire';
 import { algebraicConstantFieldCodec } from './algebraic-constant-wire';
 import { verifyAlgebraicConstantFieldWithin, type AlgebraicConstantField } from './algebraic-constant-field';
 import { matrixInverseCodec } from './algebraic-module-wire';
@@ -14,6 +14,7 @@ import { reconstructAlgebraicCurveWithin, reconstructConstantBaseChangedCurveWit
 import { reconstructAlgebraicConstantBaseChangeWithin } from './algebraic-curve-base-change';
 import { verifyAlgebraicConstructionWithin } from './algebraic-field';
 import * as w from './decision-wire-algebra';
+import {stackCodec,codecChild,deferredCodec,encodeStackCodecGraph} from './stack-codec';
 
 function bindConstants<E>(ctx: ExecutionContext, owner: ExactField<E>, expected: AlgebraicConstantField<E>, decoded: AlgebraicConstantField<E>, bounds: DifferentialBounds): AlgebraicConstantField<E> {
   verifyAlgebraicConstantFieldWithin(ctx, owner, decoded, bounds);
@@ -31,39 +32,47 @@ export function algebraicCurveEvidenceCodec<E>(state: AlgebraicDivisorWireContex
   const {ctx, bounds} = state;
   if (expected.authority.kind === 'native') {
     const target = expected.authority.evidence.coordinates.constants, native = algebraicCoefficientCodec(ctx, expected.owner, bounds);
-    return state.memo('native-curve', expected, {
-      encode(v) {
+    return state.memo('native-curve',expected,stackCodec(ctx,(direction,value)=>{
+      if(direction==='encode'){
+        const v=value as AlgebraicCurveView<E>;
         demand(v.authority.kind === 'native' && v.owner === expected.owner, 'domain-mismatch', 'native curve codec');
         const proof = v.authority.evidence, base = proof.coordinates.constants.presentation.auxiliary.parent as RationalFunctionField<Rational>;
         const parts = w.structure(ctx, {basis: w.list(ctx, native), expanded: w.list(ctx, native), inverse: matrixInverseCodec(ctx, w.fraction(ctx, base, w.scalar(ctx))),
           relation: w.polynomial(ctx, v.coordinates.relationRing, state.scalar(v.coordinates.scalar)), finite: state.order(v.finite.lattice.scalar, false), infinity: state.order(v.infinity.lattice.scalar, true)});
-        return Object.freeze({kind: 'native', construction: encodeAlgebraicSnapshot(ctx, expected.owner, bounds), constants: algebraicConstantFieldCodec(ctx, expected.owner, bounds).encode(proof.coordinates.constants), evidence: parts.encode({...proof.coordinates, finite: proof.finite, infinity: proof.infinity})});
-      },
-      decode(v) {
-        const raw = w.record(ctx, v, ['kind', 'construction', 'constants', 'evidence']); demand(raw.kind === 'native', 'domain-mismatch', 'expected native curve authority');
+        return {children:[codecChild(w.literal(ctx,'native'),'native'),codecChild(algebraicSnapshotCodec(ctx,expected.owner,bounds),expected.owner),
+          codecChild(algebraicConstantFieldCodec(ctx,expected.owner,bounds),proof.coordinates.constants),
+          codecChild(parts,{...proof.coordinates,finite:proof.finite,infinity:proof.infinity})],
+          finish:values=>Object.freeze({kind:values[0],construction:values[1],constants:values[2],evidence:values[3]})};
+      }else{
+        const raw = w.record(ctx, value, ['kind', 'construction', 'constants', 'evidence']); demand(raw.kind === 'native', 'domain-mismatch', 'expected native curve authority');
         verifyAlgebraicSnapshot(ctx, expected.owner, raw.construction, bounds);
         const decoded = algebraicConstantFieldCodec(ctx, expected.owner, bounds).decode(raw.constants), constants = bindConstants(ctx, expected.owner, target, decoded, bounds);
         const base = constants.presentation.auxiliary.parent as RationalFunctionField<Rational>;
         const parts = w.structure(ctx, {basis: w.list(ctx, native), expanded: w.list(ctx, native), inverse: matrixInverseCodec(ctx, w.fraction(ctx, base, w.scalar(ctx))),
-          relation: w.polynomial(ctx, expected.coordinates.relationRing, state.scalar(expected.coordinates.scalar)), finite: state.order(expected.finite.lattice.scalar, false), infinity: state.order(expected.infinity.lattice.scalar, true)}).decode(raw.evidence);
-        const coordinates = Object.freeze({constants, basis: parts.basis, expanded: parts.expanded, inverse: parts.inverse, relation: parts.relation});
-        return reconstructAlgebraicCurveWithin(ctx, expected.owner, {coordinates, finite: parts.finite, infinity: parts.infinity}, expected.coordinates.scalar, expected.coordinates.relationRing, bounds);
-      },
-    });
+          relation: w.polynomial(ctx, expected.coordinates.relationRing, state.scalar(expected.coordinates.scalar)), finite: state.order(expected.finite.lattice.scalar, false), infinity: state.order(expected.infinity.lattice.scalar, true)});
+        return {children:[codecChild(parts,raw.evidence)],finish:values=>{
+          const data=values[0] as ReturnType<typeof parts.decode>;
+          const coordinates=Object.freeze({constants,basis:data.basis,expanded:data.expanded,inverse:data.inverse,relation:data.relation});
+          return reconstructAlgebraicCurveWithin(ctx,expected.owner,{coordinates,finite:data.finite,infinity:data.infinity},expected.coordinates.scalar,expected.coordinates.relationRing,bounds);
+        }};
+      }
+    }));
   }
   const target = expected.authority.evidence, constant = algebraicCoefficientCodec(ctx, target.constants, bounds), native = algebraicCoefficientCodec(ctx, target.field, bounds);
   const parts = w.structure(ctx, {originalImages: w.list(ctx, native), basisImages: w.list(ctx, native), finite: state.order(expected.finite.lattice.scalar, false), infinity: state.order(expected.infinity.lattice.scalar, true)});
-  return state.memo('base-changed-curve', expected, {
-    encode(v) {
+  const source=deferredCodec(ctx,()=>algebraicCurveEvidenceCodec(state,target.source));
+  return state.memo('base-changed-curve',expected,stackCodec(ctx,(direction,value)=>{
+    if(direction==='encode'){
+      const v=value as AlgebraicCurveView<E>;
       demand(v.authority.kind === 'constant-base-change', 'domain-mismatch', 'base-change curve codec'); const proof = v.authority.evidence;
-      return Object.freeze({kind: 'constant-base-change', source: algebraicCurveEvidenceCodec(state, target.source).encode(proof.source), constants: encodeAlgebraicSnapshot(ctx, proof.constants, bounds),
-        image: constant.encode(proof.embedding.map(ctx, proof.source.coordinates.constantOwner.generator(ctx))), lift: algebraicConstructionCodec(ctx, proof.lift.ring, bounds).encode(proof.lift.construction),
-        construction: encodeAlgebraicSnapshot(ctx, proof.field, bounds), evidence: parts.encode(proof)});
-    },
-    decode(v) {
-      const raw = w.record(ctx, v, ['kind', 'source', 'constants', 'image', 'lift', 'construction', 'evidence']);
+      return {children:[codecChild(w.literal(ctx,'constant-base-change'),'constant-base-change'),codecChild(source,proof.source),
+        codecChild(algebraicSnapshotCodec(ctx,proof.constants,bounds),proof.constants),codecChild(constant,proof.embedding.map(ctx,proof.source.coordinates.constantOwner.generator(ctx))),
+        codecChild(algebraicConstructionCodec(ctx,proof.lift.ring,bounds),proof.lift.construction),codecChild(algebraicSnapshotCodec(ctx,proof.field,bounds),proof.field),codecChild(parts,proof)],
+        finish:values=>Object.freeze({kind:values[0],source:values[1],constants:values[2],image:values[3],lift:values[4],construction:values[5],evidence:values[6]})};
+    }else{
+      const raw = w.record(ctx, value, ['kind', 'source', 'constants', 'image', 'lift', 'construction', 'evidence']);
       demand(raw.kind === 'constant-base-change', 'domain-mismatch', 'expected finite constant base change');
-      algebraicCurveEvidenceCodec(state, target.source).decode(raw.source);
+      return {children:[codecChild(source,raw.source)],finish(){
       verifyAlgebraicSnapshot(ctx, target.constants, raw.constants, bounds);
       demand(target.constants.equal(ctx, constant.decode(raw.image), target.embedding.map(ctx, target.source.coordinates.constantOwner.generator(ctx))),
         'domain-mismatch', 'complete expected constant embedding image');
@@ -73,13 +82,14 @@ export function algebraicCurveEvidenceCodec<E>(state: AlgebraicDivisorWireContex
       const proof = reconstructAlgebraicConstantBaseChangeWithin(ctx, target.source, target.constants, target.embedding, target.lift, target.field, expected.coordinates.scalar,
         evidence.originalImages, evidence.basisImages, evidence.finite, evidence.infinity, bounds);
       return reconstructConstantBaseChangedCurveWithin(ctx, proof, bounds) as unknown as AlgebraicCurveView<E>;
-    },
-  });
+      }};
+    }
+  }));
 }
 export function encodeAlgebraicCurve<E>(ctx: ExecutionContext, view: AlgebraicCurveView<E>, bounds: DifferentialBounds): unknown {
   return ctx.operation(() => {
     verifyAlgebraicCurveWithin(ctx, view.owner, view, bounds); const state = new AlgebraicDivisorWireContext(ctx, bounds);
-    const payload = packRecursiveArtifactGraph(ctx, algebraicCurveEvidenceCodec(state, view).encode(view), bounds);
+    const writer=recursiveArtifactGraphWriterWithin(ctx),payload=writer.finish(encodeStackCodecGraph(algebraicCurveEvidenceCodec(state,view),view,writer));
     const data = Object.freeze({tag: 'algebraic-curve', version: 1, payload}); inspectExactArtifact(ctx, bounds, data); return data;
   });
 }

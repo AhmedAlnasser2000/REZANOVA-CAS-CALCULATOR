@@ -13,9 +13,9 @@ export function verifyFiniteFieldConstructionWithin<E>(ctx: ExecutionContext, fi
   constructions.check(ctx, [field, bounds], () => verifyConstruction<E>(ctx, field, bounds), [field]);
 }
 function verifyConstruction<E>(ctx: ExecutionContext, field: FiniteField<E>, bounds: DifferentialBounds): void {
-  checkDifferentialBounds(ctx, bounds); let owner: unknown = field, height = 1;
+  checkDifferentialBounds(ctx, bounds); let owner: unknown = field;
   while (isPositiveFiniteExtension(owner)) {
-    ctx.tick(); height++; if (height > bounds.towerHeight) ctx.exhaust('tower-height');
+    ctx.tick();
     verifyFiniteExtensionIrreducibility(ctx, owner.ring, owner.modulus, owner.parent.size, owner.irreducibility);
     let size = 1n; for (let i = 0; i < owner.ring.degree(ctx, owner.modulus); i++) size = ctx.multiply(size, owner.parent.size);
     demand(size === owner.size && owner.characteristic === owner.parent.characteristic && owner.ring.field === owner.parent, 'verification-failed', 'complete finite-field construction'); owner = owner.parent;

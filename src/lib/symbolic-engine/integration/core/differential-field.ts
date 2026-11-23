@@ -9,13 +9,12 @@ import { registerFractionCoefficient, registerRationalCoefficient } from './frac
 import {arithmeticRequest, hasOwnedArithmetic, registerOwnedArithmetic, type ArithmeticContinuation, type ArithmeticRequest} from './owned-arithmetic-frames';
 
 export interface DifferentialBounds {
-  readonly towerHeight: number;
   readonly artifactDepth: number;
   readonly artifactNodes: number;
   readonly artifactBytes: number;
 }
 export function checkDifferentialBounds(ctx: ExecutionContext, bounds: DifferentialBounds): void {
-  for (const key of ['towerHeight', 'artifactDepth', 'artifactNodes', 'artifactBytes'] as const) {
+  for (const key of ['artifactDepth', 'artifactNodes', 'artifactBytes'] as const) {
     ctx.tick();
     demand(Number.isSafeInteger(bounds[key]) && bounds[key] > 0, 'invalid-input', `differential bound ${key}`);
   }
@@ -45,7 +44,7 @@ export class DifferentialField implements ExactField<DifferentialElement> {
   readonly constantField: 'Q' | 'unestablished';
   #values = new WeakSet<object>();
   #validation = new OwnedValidation();
-  #units = new WeakMap<object, {zero?: DifferentialElement; one?: DifferentialElement}>();
+  #units = new WeakMap<object, {zero?: DifferentialElement; one?: DifferentialElement;generator?:DifferentialElement}>();
   #embeddings = new WeakMap<object, {current: WeakMap<object, DifferentialElement>; previous: WeakMap<object, DifferentialElement>; count: number}>();
   private constructor(key: symbol, parent?: DifferentialField, fractions?: RationalFunctionField<DifferentialElement>,
     rule?: Polynomial<DifferentialElement>, kind: 'rational' | 'variable' | 'formal' = 'rational', admission?: FunctionAdmission) {
@@ -97,7 +96,7 @@ export class DifferentialField implements ExactField<DifferentialElement> {
     coefficients: readonly DifferentialElement[], bounds: DifferentialBounds, kind: 'variable' | 'formal'): DifferentialField {
     checkDifferentialBounds(ctx, bounds);
     demand(parent instanceof DifferentialField && owners.has(parent), 'domain-mismatch', 'differential parent');
-    if (parent.height >= bounds.towerHeight) ctx.exhaust('tower-height');
+
     ctx.degree(coefficients.length - 1); ctx.allocate(12);
     const ring = new PolynomialRing(parent, variable), fractions = new RationalFunctionField(ring);
     return new DifferentialField(constructionKey, parent, fractions, ring.make(ctx, coefficients), kind);
@@ -134,6 +133,7 @@ export class DifferentialField implements ExactField<DifferentialElement> {
     this.#values.add(result); return result;
   }
   fromInteger(ctx: ExecutionContext, n: bigint): DifferentialElement {
+    if(this.parent&&!ctx.operationToken)return ctx.operation(()=>this.fromInteger(ctx,n));
     ctx.integer(n); const token = ctx.operationToken, unit = token !== undefined && (n === 0n || n === 1n);
     ctx.allocate(2); const pending: DifferentialField[] = [], cursor = {owner: this as DifferentialField}; let value: DifferentialElement;
     for (;;) {
@@ -157,6 +157,7 @@ export class DifferentialField implements ExactField<DifferentialElement> {
   }
   /** Only ancestors embed. Equal printed names never establish an embedding. */
   embed(ctx: ExecutionContext, a: DifferentialElement): DifferentialElement {
+    if(!ctx.operationToken)return ctx.operation(()=>this.embed(ctx,a));
     demand(a?.owner instanceof DifferentialField && owners.has(a.owner), 'domain-mismatch', 'embedding source');
     a.owner.assert(ctx, a);
     const token = ctx.operationToken; ctx.allocate(1); const pending: DifferentialField[] = [];
@@ -190,7 +191,12 @@ export class DifferentialField implements ExactField<DifferentialElement> {
   }
   generator(ctx: ExecutionContext): DifferentialElement {
     demand(this.parent !== undefined, 'domain-mismatch', 'Q has no generator');
-    return this.make(ctx, [this.parent.fromInteger(ctx, 0n), this.parent.fromInteger(ctx, 1n)]);
+    if(!ctx.operationToken)return ctx.operation(()=>this.generator(ctx));
+    let values=this.#units.get(ctx.operationToken);
+    if(values?.generator){ctx.tick();return values.generator;}
+    const value=this.make(ctx, [this.parent.fromInteger(ctx, 0n), this.parent.fromInteger(ctx, 1n)]);
+    if(!values){this.retainUnit(ctx,0n,this.fromInteger(ctx,0n));values=this.#units.get(ctx.operationToken)!;}
+    ctx.allocate(1);values.generator=value;return value;
   }
   make(ctx: ExecutionContext, numerator: readonly DifferentialElement[], denominator?: readonly DifferentialElement[]): DifferentialElement {
     demand(this.fractions !== undefined, 'domain-mismatch', 'polynomial requires extension');

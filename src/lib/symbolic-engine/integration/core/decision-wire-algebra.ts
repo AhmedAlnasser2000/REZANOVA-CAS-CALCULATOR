@@ -9,7 +9,7 @@ import type { Bezout } from './polynomial-division';
 import type { SquareFreeDecomposition } from './polynomial-square-free';
 import type { SubresultantCertificate } from './subresultant';
 import type { QuotientElement, SquareFreeQuotientAlgebra, UnitAnalysis } from './quotient-algebra';
-import {codecChild, optionalStackCodec, stackCodec} from './stack-codec';
+import {codecChild, mappedCodec, optionalStackCodec, stackCodec} from './stack-codec';
 export {mappedCodec} from './stack-codec';
 
 export interface EvidenceCodec<T> { encode(value: T): unknown; decode(value: unknown): T }
@@ -51,7 +51,7 @@ export function integer(ctx: ExecutionContext, minimum = 0): EvidenceCodec<numbe
   function check(value: unknown): number { ctx.tick(); demand(typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum, 'invalid-input', 'decision integer'); return value; }
   return { encode: check, decode: check };
 }
-export function literal<T extends string | number | boolean>(ctx: ExecutionContext, ...values: T[]): EvidenceCodec<T> {
+export function literal<T extends string | number | boolean | null>(ctx: ExecutionContext, ...values: T[]): EvidenceCodec<T> {
   function check(value: unknown): T { ctx.tick(); demand(values.includes(value as T), 'invalid-input', 'decision literal'); return value as T; }
   return { encode: check, decode: check };
 }
@@ -78,13 +78,11 @@ export function polynomial<E, D extends ExactRing<E>>(ctx: ExecutionContext, rin
 }
 export function fraction<E>(ctx: ExecutionContext, field: RationalFunctionField<E>, coefficient: EvidenceCodec<E>): EvidenceCodec<RationalFunction<E>> {
   const p = polynomial(ctx, field.ring, coefficient), parts = structure(ctx, { numerator: p, denominator: p });
-  return {
-    encode(value) { field.assert(ctx, value); return parts.encode(value); },
-    decode(value) {
-      const { numerator, denominator } = parts.decode(value), result = field.make(ctx, numerator, denominator);
+  return mappedCodec(ctx, parts, value => {field.assert(ctx, value); return value;},
+    ({numerator, denominator}) => {
+      const result = field.make(ctx, numerator, denominator);
       demand(field.ring.equal(ctx, numerator, result.numerator) && field.ring.equal(ctx, denominator, result.denominator), 'invalid-input', 'noncanonical decision fraction'); return result;
-    },
-  };
+    });
 }
 export function division<P>(ctx: ExecutionContext, p: EvidenceCodec<P>): EvidenceCodec<{ readonly quotient: P; readonly remainder: P }> {
   return structure(ctx, { quotient: p, remainder: p });

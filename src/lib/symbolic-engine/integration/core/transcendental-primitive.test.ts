@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {materializeRestrictions} from './ordered-restrictions';
 import {mixed, setup, extend, bounds, fresh} from './__tests__/transcendental-support';
 import {TranscendentalDomain} from './transcendental-domain';
 import {CertifiedTowerView} from './recursive-certified-tower';
@@ -83,7 +84,7 @@ describe('recursive transcendental primitive checkpoint A', () => {
     expect(() => new TranscendentalDomain(fresh(),outer,bounds)).toThrow('unsupported general');
   });
   it('retains every construction, coefficient, inverse-log and norm restriction', () => {
-    const s = saved(false), conditions = s.conditions;
+    const s = saved(false), conditions = materializeRestrictions(s.ctx, s.conditions, bounds.artifactNodes);
     expect(conditions.some(e=>e.path==='construction.3.argument.numerator')).toBe(true);
     expect(conditions.some(e=>e.path==='construction.3.argument.denominator')).toBe(true);
     expect(conditions.some(e=>e.path==='primitive.field' && s.f.equal(s.ctx,e.value,s.t))).toBe(true);
@@ -127,6 +128,6 @@ describe('recursive transcendental primitive checkpoint A', () => {
     expect(()=>verifyTranscendentalPrimitive(small,s.d,s.primitive,s.target,s.derivative,bounds)).toThrow('resource-limit');
     const data=encodeTranscendentalPrimitive(s.ctx,s.view,s.target,s,bounds);
     expect(()=>decodeTranscendentalPrimitive(fresh(),s.view,s.target,data,{...bounds,artifactNodes:5})).toThrow('resource-limit');
-    expect(()=>decodeTranscendentalPrimitive(fresh(),s.view,s.target,data,{...bounds,towerHeight:2})).toThrow('resource-limit');
+    expect(()=>decodeTranscendentalPrimitive(fresh(),s.view,s.target,data,{...bounds,artifactBytes:1})).toThrow('resource-limit');
   });
 });

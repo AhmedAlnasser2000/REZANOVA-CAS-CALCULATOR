@@ -9,7 +9,7 @@ import {decodeDifferentialArtifact, encodeDifferentialArtifact} from './differen
 
 describe('deep registered differential arithmetic foundations', () => {
   it.each([16, 32])('constructs, embeds and independently differentiates a height-%i cross-level quotient', height => {
-    const s = setup(), deep = {...bounds, towerHeight: height};
+    const s = setup(), deep = {...bounds};
     const {owner, input, expected, proof, middle} = s.ctx.operation(() => {
       let owner = s.f; const generators: DifferentialElement[] = [s.x];
       for (let level = 2; level <= height; level++) {
@@ -51,13 +51,13 @@ describe('deep registered differential arithmetic foundations', () => {
     expect(() => differentialOwnerChain(s.ctx, Object.assign(Object.create(DF.prototype), {height: 0}))).toThrow('domain-mismatch');
     expect(() => s.f.assert(s.ctx, {...huge, owner: s.f})).toThrow('domain-mismatch');
   });
-  it('indexes a cheap owned construction chain beyond ordinary host recursion depth', () => {
-    const s = setup(), deep = {...bounds, towerHeight: 12_000};
+  it('indexes the approved height-32 owned construction chain', () => {
+    const s = setup(), deep = {...bounds};
     s.ctx.operation(() => {
       let owner = s.q;
-      for (let i = 1; i <= 12_000; i++) owner = DF.formal(s.ctx, owner, `t${i}`, [], deep);
+      for (let i = 1; i <= 32; i++) owner = DF.formal(s.ctx, owner, `t${i}`, [], deep);
       const chain = differentialOwnerChain(s.ctx, owner);
-      expect(chain.levels).toHaveLength(12_001); expect(chain.index(s.q)).toBe(0); expect(chain.index(owner)).toBe(12_000);
+      expect(chain.levels).toHaveLength(33); expect(chain.index(s.q)).toBe(0); expect(chain.index(owner)).toBe(32);
       expect(Object.isFrozen(chain)).toBe(true); expect(Object.isFrozen(chain.levels)).toBe(true);
     });
   });

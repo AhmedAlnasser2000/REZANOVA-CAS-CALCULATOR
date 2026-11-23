@@ -9,6 +9,7 @@ import { factorRecursivePolynomialWithin, verifyRecursiveFactorizationInternal, 
 import {rationalField} from './field';
 import {produceNumberFieldPolynomialNormWithin, verifyNumberFieldPolynomialNormWithin, type NumberFieldPolynomialNorm} from './number-field-polynomial-norm';
 import { algebraicHeight, isAlgebraicField, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
 
 export interface AlgebraicFactor<E> { readonly polynomial: Polynomial<E>; readonly multiplicity: bigint }
 export interface AlgebraicNorm<E> {
@@ -25,7 +26,7 @@ export function algebraicFactorNormValue<E>(proof: AlgebraicFactorNorm<E>): Poly
   return proof.format === 'number-field-polynomial-norm-v2' ? proof.evidence.value : proof.proof.resultant;
 }
 function finiteConstantOwner(ctx: ExecutionContext, owner: unknown): boolean {
-  ctx.tick(); return owner === rationalField || (isAlgebraicField(owner) && finiteConstantOwner(ctx, owner.parent));
+  let current=owner;while(isAlgebraicField(current)){ctx.tick();current=current.parent;}ctx.tick();return current===rationalField;
 }
 export function produceAlgebraicFactorNormWithin<E>(ctx: ExecutionContext, owner: AlgebraicField<E>, input: Polynomial<AlgebraicElement<E>>, bounds: DifferentialBounds): AlgebraicFactorNorm<E> {
   if (!finiteConstantOwner(ctx, owner)) return algebraicNormPolynomial(ctx, owner, input);
@@ -82,6 +83,9 @@ export function verifyAlgebraicNormPolynomial<E>(ctx: ExecutionContext, owner: A
   verifySubresultants(ctx, evidence.ring, a, b, evidence.proof);
 }
 export function factorAlgebraicPolynomialWithin<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, bounds: DifferentialBounds): AlgebraicFactorization<E> {
+  return runRecursiveExecution(ctx,factorAlgebraicPolynomialFrames(ctx,ring,input,bounds));
+}
+function* factorAlgebraicPolynomialFrames<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, bounds: DifferentialBounds): RecursiveExecution<AlgebraicFactorization<E>> {
   algebraicHeight(ctx, ring.domain, bounds); ring.assert(ctx, input);
   if (ring.isZero(ctx, input)) return Object.freeze({kind: 'zero', input});
   if (ring.degree(ctx, input) <= 1) {
@@ -104,7 +108,7 @@ export function factorAlgebraicPolynomialWithin<E>(ctx: ExecutionContext, ring: 
       const shifted = translatePolynomial(ctx, r, c.polynomial, owner.multiply(ctx, owner.fromInteger(ctx, -shift), owner.generator(ctx)));
       const norm = produceAlgebraicFactorNormWithin(ctx, owner, shifted, bounds), normValue = algebraicFactorNormValue(norm), squareFreeNorm = extendedGcd(ctx, norm.outer, normValue, norm.outer.derivative(ctx, normValue));
       if (norm.outer.equal(ctx, squareFreeNorm.gcd, norm.outer.one(ctx))) {
-        const parent = factorAlgebraicPolynomialWithin(ctx, norm.outer, normValue, bounds);
+        const parent = yield* resumeRecursive(factorAlgebraicPolynomialFrames(ctx, norm.outer, normValue, bounds));
         demand(parent.kind === 'factorization', 'verification-failed', 'nonzero square-free norm');
         ctx.allocate(parent.factors.length * 4); const gcds = parent.factors.map(f => {
           const lifted = r.make(ctx, f.polynomial.coefficients.map(v => owner.embed(ctx, v)));
@@ -119,9 +123,12 @@ export function factorAlgebraicPolynomialWithin<E>(ctx: ExecutionContext, ring: 
   }
   ctx.allocate(7); const result = Object.freeze({kind: 'factorization' as const, route: 'algebraic' as const, input: value,
     unit: squareFree.scalar, factors: Object.freeze(factors), squareFree, components: Object.freeze(components)}) as unknown as AlgebraicFactorization<E>;
-  verifyAlgebraicFactorizationWithin(ctx, ring, input, result, bounds); return result;
+  yield* resumeRecursive(verifyAlgebraicFactorizationFrames(ctx, ring, input, result, bounds)); return result;
 }
 export function verifyAlgebraicFactorizationWithin<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, decision: AlgebraicFactorization<E>, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx,verifyAlgebraicFactorizationFrames(ctx,ring,input,decision,bounds));
+}
+function* verifyAlgebraicFactorizationFrames<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, decision: AlgebraicFactorization<E>, bounds: DifferentialBounds): RecursiveExecution<void> {
   algebraicHeight(ctx, ring.domain, bounds); demand(ring.equal(ctx, decision.input, input), 'verification-failed', 'algebraic factor input');
   if (decision.kind === 'zero') { demand(ring.isZero(ctx, input), 'verification-failed', 'false zero factorization'); return; }
   demand(decision.kind === 'factorization' && !ring.isZero(ctx, input), 'verification-failed', 'factorization kind');
@@ -154,7 +161,7 @@ export function verifyAlgebraicFactorizationWithin<E>(ctx: ExecutionContext, rin
       const normValue = algebraicFactorNormValue(c.norm);
       verifyBezout(ctx, c.norm.outer, normValue, c.norm.outer.derivative(ctx, normValue), c.squareFreeNorm);
       demand(c.norm.outer.equal(ctx, c.squareFreeNorm.gcd, c.norm.outer.one(ctx)), 'verification-failed', 'square-free norm required');
-      verifyAlgebraicFactorizationWithin(ctx, c.norm.outer, normValue, c.parent, bounds);
+      yield* resumeRecursive(verifyAlgebraicFactorizationFrames(ctx, c.norm.outer, normValue, c.parent, bounds));
       demand(c.parent.kind === 'factorization' && c.gcds.length === c.parent.factors.length, 'verification-failed', 'norm factor coverage');
       for (let j = 0; j < c.parent.factors.length; j++) {
         const f = c.parent.factors[j], gcd = c.gcds[j]; demand(f.multiplicity === 1n, 'verification-failed', 'norm factor multiplicity');
