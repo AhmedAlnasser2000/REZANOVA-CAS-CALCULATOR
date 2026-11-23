@@ -38,4 +38,29 @@ describe('bounded exact recursive artifact data sharing', () => {
     for (const limits of [{...s.ctx.limits, work: 1}, {...s.ctx.limits, allocation: 1}])
       expect(() => unpack(new ExecutionContext(limits), data, bounds)).toThrow('resource-limit');
   });
+  it('packs and freshly replays logical chains beyond the host recursion depth', () => {
+    const s = setup(); let source: unknown = 'leaf';
+    for (let i = 0; i < 12_000; i++) source = Object.freeze([source]);
+    const data = pack(s.ctx, source, bounds);
+    expect(data.nodes).toHaveLength(12_001);
+    let restored = unpack(new ExecutionContext(s.ctx.limits), data, bounds);
+    for (let i = 0; i < 12_000; i++) {expect(Array.isArray(restored)).toBe(true); restored = (restored as unknown[])[0];}
+    expect(restored).toBe('leaf');
+  });
+  it('traverses a shared logical DAG once and preserves canonical postorder', () => {
+    const s = setup(); let source: unknown = 0;
+    for (let i = 0; i < 100; i++) source = Object.freeze({left: source, right: source});
+    const data = pack(s.ctx, source, bounds);
+    expect(data.nodes).toHaveLength(101);
+    expect(data.nodes[100]).toEqual(['record', ['left', 'right'], [99, 99]]);
+    expect(pack(s.ctx, unpack(s.ctx, data, bounds), bounds)).toEqual(data);
+  });
+  it('rejects deep cycles, sparse lists and hidden array baggage', () => {
+    const s = setup(), cyclic: unknown[] = []; let head = cyclic;
+    for (let i = 0; i < 8_000; i++) {const child: unknown[] = []; head.push(child); head = child;}
+    head.push(cyclic);
+    expect(() => pack(s.ctx, cyclic, bounds)).toThrow('invalid-input');
+    expect(() => pack(s.ctx, new Array(2), bounds)).toThrow('invalid-input');
+    expect(() => pack(s.ctx, Object.defineProperty([0], 'hidden', {value: 1}), bounds)).toThrow('invalid-input');
+  });
 });

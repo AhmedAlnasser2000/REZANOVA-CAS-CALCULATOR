@@ -4,6 +4,7 @@ import { bounds, setup } from './differential-test-support';
 import { ExecutionContext, demand } from './execution';
 import { DifferentialField as DF } from './differential-field';
 import { OwnedValidation } from './owned-validation';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
 import { PolynomialRing } from './polynomial';
 import { rational, type Rational } from './rational';
 import { rationalField } from './field';
@@ -112,14 +113,14 @@ describe('recursive owned validation lifetime', () => {
     c.operation(() => { ring.assert(c, p); valid = false; expect(() => ring.assert(c, p)).toThrow('changed coefficient state'); });
   });
   it('evicts without imposing a mathematical cap and never retains failed checks', () => {
-    const c = context(), cache = new OwnedValidation(), values = Array.from({ length: 4097 }, () => Object.freeze({}));
+    const c = context(), cache = new OwnedValidation(), values = Array.from({ length: 8193 }, () => Object.freeze({}));
     let checks = 0;
     c.operation(() => {
       for (const value of values) cache.check(c, value, () => { checks++; });
-      cache.check(c, values[0], () => { checks++; }); expect(checks).toBe(4098);
+      cache.check(c, values[0], () => { checks++; }); expect(checks).toBe(8194);
       const bad = Object.freeze({});
       expect(() => cache.check(c, bad, () => { throw new Error('bad'); })).toThrow('bad');
-      cache.check(c, bad, () => { checks++; }); expect(checks).toBe(4099);
+      cache.check(c, bad, () => { checks++; }); expect(checks).toBe(8195);
     });
     expect(c.operationToken).toBeUndefined();
   });
@@ -157,7 +158,11 @@ describe('baseline hyperexponential artifacts', () => {
       for (let i = 0; i < 2; i++) {
         const before = s.ctx.usage.work, d = decodeHyperexponentialDecision(s.ctx, s.f, b, r, wire, bounds);
         costs.push(s.ctx.usage.work-before);
-        expect(encodeHyperexponentialDecision(s.ctx, s.f, b, r, d, bounds)).toEqual(wire);
+        const encoded = encodeHyperexponentialDecision(s.ctx, s.f, b, r, d, bounds) as {field: {tag: string; version: number; payload: unknown}};
+        // The containing version-1 artifact is unchanged; its differential
+        // foundation now has the explicitly versioned graph envelope.
+        expect({...encoded, field: encoded.field.version === 2 ? {tag: encoded.field.tag, version: 1,
+          ...unpackRecursiveArtifactGraph(s.ctx, encoded.field.payload, bounds) as object} : encoded.field}).toEqual(wire);
         expect(() => hyper.verifyHyperexponentialDecision(s.ctx, s.f, b, s.f.add(s.ctx, r, b), d)).toThrow('verification-failed');
       }
       expect(costs[0]).toBe(costs[1]);

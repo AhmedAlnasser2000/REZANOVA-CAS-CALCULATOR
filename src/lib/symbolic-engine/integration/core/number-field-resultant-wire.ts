@@ -6,7 +6,7 @@ import {checkDifferentialBounds} from './differential-field';
 import type {Polynomial, PolynomialRing} from './polynomial';
 import {inspectExactArtifact} from './artifact-bounds';
 import {encodeAlgebraicSnapshot, verifyAlgebraicSnapshot} from './algebraic-wire';
-import {algebraicNormalizedValueCodec} from './algebraic-normalized-wire';
+import {algebraicNormalizedValueCodec} from './algebraic-normalized-value';
 import {verifyNumberFieldModularResultantWithin, type NumberFieldModularResultant} from './number-field-modular-resultant';
 import * as w from './decision-wire-algebra';
 

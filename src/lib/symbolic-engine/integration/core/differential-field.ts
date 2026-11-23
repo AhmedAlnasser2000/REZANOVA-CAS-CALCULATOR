@@ -6,6 +6,7 @@ import { PolynomialRing, type Polynomial } from './polynomial';
 import { OwnedValidation } from './owned-validation';
 import { RationalFunctionField, type RationalFunction } from './rational-function';
 import { registerFractionCoefficient, registerRationalCoefficient } from './fraction-coefficient';
+import {arithmeticRequest, hasOwnedArithmetic, registerOwnedArithmetic, type ArithmeticContinuation, type ArithmeticRequest} from './owned-arithmetic-frames';
 
 export interface DifferentialBounds {
   readonly towerHeight: number;
@@ -59,7 +60,18 @@ export class DifferentialField implements ExactField<DifferentialElement> {
       read: (ctx, value) => {
         this.assert(ctx, value); demand(value.kind === 'fraction', 'domain-mismatch', 'fraction coefficient'); return value.value;
       }, make: (ctx, n, d) => this.fraction(ctx, fractions.make(ctx, n, d)) });
+    if (fractions && hasOwnedArithmetic(fractions)) registerOwnedArithmetic(this, (ctx, task) => this.arithmeticFrames(ctx, task));
     Object.freeze(this);
+  }
+  private *arithmeticFrames(ctx: ExecutionContext, task: ArithmeticRequest): ArithmeticContinuation<DifferentialElement> {
+    const a = task.a as DifferentialElement; this.assert(ctx, a);
+    demand(a.kind === 'fraction' && task.kind !== 'make-fraction', 'domain-mismatch', 'differential arithmetic frame');
+    let b: RationalFunction<DifferentialElement> | undefined;
+    if (task.kind === 'add' || task.kind === 'multiply') {
+      const right = task.b as DifferentialElement; this.assert(ctx, right); demand(right.kind === 'fraction', 'domain-mismatch', 'fraction operands'); b = right.value;
+    }
+    const value = yield arithmeticRequest(this.fractions!, task.kind, a.value, b);
+    return this.fraction(ctx, value as RationalFunction<DifferentialElement>);
   }
   static rationals(ctx: ExecutionContext, bounds: DifferentialBounds): DifferentialField {
     checkDifferentialBounds(ctx, bounds); ctx.allocate(10); return new DifferentialField(constructionKey);
@@ -91,14 +103,23 @@ export class DifferentialField implements ExactField<DifferentialElement> {
     return new DifferentialField(constructionKey, parent, fractions, ring.make(ctx, coefficients), kind);
   }
   assert(ctx: ExecutionContext, a: DifferentialElement): void {
-    ctx.tick();
-    demand(a !== null && typeof a === 'object' && this.#values.has(a), 'domain-mismatch', 'differential element owner');
-    // All registered values recursively contain only owned immutable values.
-    // Membership is checked above; custom coefficient domains cannot opt in.
-    this.#validation.check(ctx, a, () => {
-      if (a.kind === 'scalar') rationalField.assert(ctx, a.value);
-      else this.fractions!.assert(ctx, a.value);
-    });
+    ctx.tick(); demand(a !== null && typeof a === 'object' && this.#values.has(a), 'domain-mismatch', 'differential element owner');
+    if (this.#validation.known(ctx, a)) return;
+    if (a.kind === 'scalar') {rationalField.assert(ctx, a.value); this.#validation.remember(ctx, a); return;}
+    type Frame = {owner: DifferentialField; value: DifferentialElement; complete: boolean};
+    ctx.allocate(5); const frames: Frame[] = [{owner: this, value: a, complete: false}], completed = new WeakSet<object>();
+    while (frames.length) {
+      ctx.tick(); const frame = frames.pop()!, owner = frame.owner, value = frame.value;
+      demand(value !== null && typeof value === 'object' && owner.#values.has(value), 'domain-mismatch', 'differential element owner');
+      if (frame.complete) {ctx.allocate(1); completed.add(value); owner.#validation.remember(ctx, value); continue;}
+      if (completed.has(value) || owner.#validation.known(ctx, value)) continue;
+      if (value.kind === 'scalar') {rationalField.assert(ctx, value.value); ctx.allocate(1); completed.add(value); owner.#validation.remember(ctx, value); continue;}
+      owner.fractions!.assertStructure(ctx, value.value);
+      ctx.allocate(4); frames.push({owner, value, complete: true});
+      for (const p of [value.value.numerator, value.value.denominator]) for (const coefficient of p.coefficients) {
+        ctx.allocate(4); frames.push({owner: owner.parent!, value: coefficient, complete: false});
+      }
+    }
   }
   scalar(ctx: ExecutionContext, value: Rational): DifferentialElement {
     demand(this.kind === 'rational', 'domain-mismatch', 'scalar requires Q owner');
@@ -113,29 +134,49 @@ export class DifferentialField implements ExactField<DifferentialElement> {
     this.#values.add(result); return result;
   }
   fromInteger(ctx: ExecutionContext, n: bigint): DifferentialElement {
-    const token = ctx.operationToken;
-    if (!token || (n !== 0n && n !== 1n))
-      return this.parent ? this.embed(ctx, this.parent.fromInteger(ctx, n)) : this.scalar(ctx, rational(ctx, n));
-    ctx.integer(n); let units = this.#units.get(token);
-    const retained = n === 0n ? units?.zero : units?.one;
-    if (retained) {this.assert(ctx, retained); return retained;}
-    const value = this.parent ? this.embed(ctx, this.parent.fromInteger(ctx, n)) : this.scalar(ctx, rational(ctx, n));
-    if (!units) {
-      ctx.allocate(4); units = {}; ctx.onOperationEnd(() => this.#units.delete(token)); this.#units.set(token, units);
+    ctx.integer(n); const token = ctx.operationToken, unit = token !== undefined && (n === 0n || n === 1n);
+    ctx.allocate(2); const pending: DifferentialField[] = [], cursor = {owner: this as DifferentialField}; let value: DifferentialElement;
+    for (;;) {
+      const owner = cursor.owner;
+      ctx.tick(); const retained = unit ? (n === 0n ? owner.#units.get(token)?.zero : owner.#units.get(token)?.one) : undefined;
+      if (retained) {owner.assert(ctx, retained); value = retained; break;}
+      if (!owner.parent) {value = owner.scalar(ctx, rational(ctx, n)); owner.retainUnit(ctx, n, value); break;}
+      ctx.allocate(1); pending.push(owner); cursor.owner = owner.parent;
     }
-    ctx.allocate(1); if (n === 0n) units.zero = value; else units.one = value;
+    while (pending.length) {
+      ctx.tick(); const next = pending.pop()!;
+      value = next.fraction(ctx, next.fractions!.fromCoefficient(ctx, value)); next.retainUnit(ctx, n, value);
+    }
     return value;
+  }
+  private retainUnit(ctx: ExecutionContext, n: bigint, value: DifferentialElement): void {
+    const token = ctx.operationToken; if (!token || n !== 0n && n !== 1n) return;
+    let units = this.#units.get(token);
+    if (!units) {ctx.allocate(4); units = {}; ctx.onOperationEnd(() => this.#units.delete(token)); this.#units.set(token, units);}
+    ctx.allocate(1); if (n === 0n) units.zero = value; else units.one = value;
   }
   /** Only ancestors embed. Equal printed names never establish an embedding. */
   embed(ctx: ExecutionContext, a: DifferentialElement): DifferentialElement {
     demand(a?.owner instanceof DifferentialField && owners.has(a.owner), 'domain-mismatch', 'embedding source');
     a.owner.assert(ctx, a);
-    if (a.owner === this) return a;
-    demand(this.parent !== undefined, 'domain-mismatch', 'not an ancestor field');
+    const token = ctx.operationToken; ctx.allocate(1); const pending: DifferentialField[] = [];
+    ctx.allocate(1); const cursor = {owner: this as DifferentialField}; let value = a;
+    while (cursor.owner !== a.owner) {
+      const owner = cursor.owner;
+      ctx.tick(); const embeddings = token ? owner.#embeddings.get(token) : undefined;
+      const retained = embeddings?.current.get(a) ?? embeddings?.previous.get(a);
+      if (retained) {owner.assert(ctx, retained); value = retained; break;}
+      demand(owner.parent !== undefined, 'domain-mismatch', 'not an ancestor field');
+      ctx.allocate(1); pending.push(owner); cursor.owner = owner.parent;
+    }
+    while (pending.length) {
+      ctx.tick(); const next = pending.pop()!;
+      value = next.fraction(ctx, next.fractions!.fromCoefficient(ctx, value)); next.retainEmbedding(ctx, a, value);
+    }
+    return value;
+  }
+  private retainEmbedding(ctx: ExecutionContext, a: DifferentialElement, value: DifferentialElement): void {
     const token = ctx.operationToken; let embeddings = token ? this.#embeddings.get(token) : undefined;
-    const retained = embeddings?.current.get(a) ?? embeddings?.previous.get(a);
-    if (retained) {this.assert(ctx, retained); return retained;}
-    const value = this.fraction(ctx, this.fractions!.fromCoefficient(ctx, this.parent.embed(ctx, a)));
     if (token) {
       if (!embeddings) {
         ctx.allocate(5); embeddings = {current: new WeakMap(), previous: new WeakMap(), count: 0};
@@ -146,7 +187,6 @@ export class DifferentialField implements ExactField<DifferentialElement> {
       if (embeddings.count === 4096) {ctx.allocate(2); embeddings.previous = embeddings.current; embeddings.current = new WeakMap(); embeddings.count = 0;}
       ctx.allocate(2); embeddings.current.set(a, value); embeddings.count++;
     }
-    return value;
   }
   generator(ctx: ExecutionContext): DifferentialElement {
     demand(this.parent !== undefined, 'domain-mismatch', 'Q has no generator');
@@ -186,9 +226,20 @@ export class DifferentialField implements ExactField<DifferentialElement> {
   }
   equal(ctx: ExecutionContext, a: DifferentialElement, b: DifferentialElement): boolean {
     this.assert(ctx, a); this.assert(ctx, b);
-    if (a.kind === 'scalar' && b.kind === 'scalar') return rationalField.equal(ctx, a.value, b.value);
-    demand(a.kind === 'fraction' && b.kind === 'fraction', 'domain-mismatch', 'fraction equality');
-    return this.fractions!.equal(ctx, a.value, b.value);
+    ctx.allocate(4); const pending: [DifferentialElement, DifferentialElement][] = [[a, b]], compared = new WeakMap<object, WeakSet<object>>();
+    while (pending.length) {
+      ctx.tick(); const [left, right] = pending.pop()!; if (left === right) continue;
+      let rights = compared.get(left); if (rights?.has(right)) continue;
+      if (!rights) {ctx.allocate(2); rights = new WeakSet(); compared.set(left, rights);}
+      ctx.allocate(1); rights.add(right);
+      if (left.kind === 'scalar' && right.kind === 'scalar') {if (!rationalField.equal(ctx, left.value, right.value)) return false; continue;}
+      demand(left.kind === 'fraction' && right.kind === 'fraction', 'domain-mismatch', 'fraction equality');
+      for (const key of ['numerator', 'denominator'] as const) {
+        const l = left.value[key].coefficients, r = right.value[key].coefficients; if (l.length !== r.length) return false;
+        for (let i = 0; i < l.length; i++) {ctx.allocate(3); pending.push([l[i], r[i]]);}
+      }
+    }
+    return true;
   }
   isZero(ctx: ExecutionContext, a: DifferentialElement): boolean {
     this.assert(ctx, a); return a.kind === 'scalar' ? rationalField.isZero(ctx, a.value) : this.fractions!.isZero(ctx, a.value);

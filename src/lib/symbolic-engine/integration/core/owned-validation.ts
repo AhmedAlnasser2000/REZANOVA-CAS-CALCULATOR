@@ -21,12 +21,22 @@ export function requireImmutableExactEvidence(ctx: ExecutionContext, proof: unkn
  * Weak operation keys discard validation state when the operation ends. */
 export class OwnedValidation {
   #operations = new WeakMap<object, { values: WeakSet<object>; previous:WeakSet<object>;count:number }>();
-  check(ctx: ExecutionContext, value: object, validate: () => void): void {
+  known(ctx: ExecutionContext, value: object): boolean {
     ctx.tick(); const token = ctx.operationToken;
-    if (!token || !Object.isFrozen(value)) { validate(); return; }
-    let entry = this.#operations.get(token);
-    if (entry && (entry.values.has(value) || entry.previous.has(value))) return;
+    if (!token || !Object.isFrozen(value)) return false;
+    const entry = this.#operations.get(token);
+    return entry !== undefined && (entry.values.has(value) || entry.previous.has(value));
+  }
+  check(ctx: ExecutionContext, value: object, validate: () => void): void {
+    if (this.known(ctx, value)) return;
     validate(); // Failure cannot populate the cache.
+    this.remember(ctx, value);
+  }
+  /** Called by the owning class only after every child frame has succeeded. */
+  remember(ctx: ExecutionContext, value: object): void {
+    const token = ctx.operationToken;
+    if (!token || !Object.isFrozen(value)) return;
+    let entry = this.#operations.get(token);
     if (!entry) {
       ctx.allocate(4); entry = { values: new WeakSet(),previous:new WeakSet(),count:0 };
       ctx.onOperationEnd(() => this.#operations.delete(token));

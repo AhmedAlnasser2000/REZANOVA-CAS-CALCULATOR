@@ -3,7 +3,7 @@ import type {DifferentialBounds} from './differential-field';
 import {PolynomialRing, type Polynomial} from './polynomial';
 import {PolynomialDomain} from './polynomial-domain';
 import type {AlgebraicField, AlgebraicElement} from './algebraic-field';
-import {algebraicNormalizedValueCodec} from './algebraic-normalized-wire';
+import {algebraicNormalizedValueCodec} from './algebraic-normalized-value';
 import {encodeAlgebraicSnapshot, verifyAlgebraicSnapshot} from './algebraic-wire';
 import {checkArtifactBounds, inspectExactArtifact} from './artifact-bounds';
 import {numberFieldPolynomialResultantCodec} from './number-field-polynomial-resultant-wire';
@@ -13,7 +13,7 @@ import * as w from './decision-wire-algebra';
 export function numberFieldPolynomialNormEvidenceCodec<E>(ctx: ExecutionContext, owner: AlgebraicField<E>, inputRing: PolynomialRing<AlgebraicElement<E>>, ring: NumberFieldPolynomialNorm<E>['ring'], scalar: PolynomialRing<E>, bounds: DifferentialBounds): w.EvidenceCodec<NumberFieldPolynomialNorm<E>> {
   const coefficient = algebraicNormalizedValueCodec(ctx, owner.parent, bounds), inner = w.polynomial(ctx, ring.domain.ring, coefficient), outer = w.polynomial(ctx, ring, inner), native = w.polynomial(ctx, inputRing, algebraicNormalizedValueCodec(ctx, owner, bounds));
   const codec = w.structure(ctx, {input: native, defining: outer, converted: outer, resultant: numberFieldPolynomialResultantCodec(ctx, ring, scalar, bounds), value: inner});
-  return {encode: codec.encode, decode(data) {const proof = codec.decode(data); ctx.allocate(1); return Object.freeze({...proof, ring});}};
+  return w.mappedCodec(ctx, codec, value => value, proof => {ctx.allocate(1); return Object.freeze({...proof, ring});});
 }
 export function encodeNumberFieldPolynomialNorm<E>(ctx: ExecutionContext, owner: AlgebraicField<E>, input: Polynomial<AlgebraicElement<E>>, proof: NumberFieldPolynomialNorm<E>, bounds: DifferentialBounds): unknown {
   return ctx.operation(() => {

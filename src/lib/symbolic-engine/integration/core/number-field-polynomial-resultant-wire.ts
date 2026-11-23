@@ -2,7 +2,7 @@ import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';
 import {PolynomialRing} from './polynomial';
 import {normalizationInteger} from './exponential-normalization-wire-values';
-import {algebraicNormalizedValueCodec} from './algebraic-normalized-wire';
+import {algebraicNormalizedValueCodec} from './algebraic-normalized-value';
 import {encodeAlgebraicSnapshot, verifyAlgebraicSnapshot} from './algebraic-wire';
 import {numberFieldResultantCodec} from './number-field-resultant-wire';
 import {checkArtifactBounds, inspectExactArtifact} from './artifact-bounds';

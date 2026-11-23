@@ -1,6 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { DifferentialField, type DifferentialElement } from './differential-field';
 import type { Polynomial } from './polynomial';
+import {differentialCoefficientOrder} from './differential-coefficient-order';
 
 export interface DerivativeEvidence {
   readonly input: DifferentialElement;
@@ -9,46 +10,58 @@ export interface DerivativeEvidence {
 
 // Producing path: coefficient derivatives plus the polynomial chain rule.
 function compute(ctx: ExecutionContext, owner: DifferentialField, a: DifferentialElement): DifferentialElement {
-  owner.assert(ctx, a);
-  if (a.kind === 'scalar') return owner.fromInteger(ctx, 0n);
-  const ring = owner.fractions!.ring, field = owner.fractions!, parent = owner.parent!;
-  const polynomial = (p: Polynomial<DifferentialElement>) => {
-    ctx.allocate(p.coefficients.length);
-    const coefficients = p.coefficients.map(c => compute(ctx, parent, c));
-    return ring.add(ctx, ring.make(ctx, coefficients), ring.multiply(ctx, ring.derivative(ctx, p), owner.rule!));
-  };
-  const n = a.value.numerator, d = a.value.denominator;
-  return owner.fraction(ctx, field.make(ctx, ring.subtract(ctx, ring.multiply(ctx, polynomial(n), d),
-    ring.multiply(ctx, n, polynomial(d))), ring.multiply(ctx, d, d)));
+  ctx.allocate(1); const derivatives = new Map<DifferentialElement, DifferentialElement>();
+  for (const value of differentialCoefficientOrder(ctx, owner, a)) {
+    const current = value.owner; let result: DifferentialElement;
+    if (value.kind === 'scalar') result = current.fromInteger(ctx, 0n);
+    else {
+      const field = current.fractions!, ring = field.ring;
+      const polynomial = (p: Polynomial<DifferentialElement>) => {
+        ctx.allocate(p.coefficients.length);
+        const coefficients = p.coefficients.map(c => derivatives.get(c)!);
+        return ring.add(ctx, ring.make(ctx, coefficients), ring.multiply(ctx, ring.derivative(ctx, p), current.rule!));
+      };
+      const n = value.value.numerator, d = value.value.denominator;
+      result = current.fraction(ctx, field.make(ctx, ring.subtract(ctx, ring.multiply(ctx, polynomial(n), d),
+        ring.multiply(ctx, n, polynomial(d))), ring.multiply(ctx, d, d)));
+    }
+    ctx.allocate(2); derivatives.set(value, result);
+  }
+  return derivatives.get(a)!;
 }
 
 type Pair = readonly [DifferentialElement, DifferentialElement];
 /** Independent checker: Horner evaluation in dual numbers, no derivative calls. */
 function dual(ctx: ExecutionContext, owner: DifferentialField, a: DifferentialElement): Pair {
-  owner.assert(ctx, a); ctx.allocate(2);
-  if (a.kind === 'scalar') return [a, owner.fromInteger(ctx, 0n)];
-  const zero = owner.fromInteger(ctx, 0n), parent = owner.parent!;
+  ctx.allocate(1); const evaluations = new Map<DifferentialElement, Pair>();
+  for (const value of differentialCoefficientOrder(ctx, owner, a)) {
+    const current = value.owner;
+    if (value.kind === 'scalar') {ctx.allocate(4); evaluations.set(value, [value, current.fromInteger(ctx, 0n)]); continue;}
+    const zero = current.fromInteger(ctx, 0n);
   const add = (u: Pair, v: Pair): Pair => {
-    ctx.allocate(2); return [owner.add(ctx, u[0], v[0]), owner.add(ctx, u[1], v[1])];
+    ctx.allocate(2); return [current.add(ctx, u[0], v[0]), current.add(ctx, u[1], v[1])];
   };
   const multiply = (u: Pair, v: Pair): Pair => {
-    ctx.allocate(2); return [owner.multiply(ctx, u[0], v[0]), owner.add(ctx,
-      owner.multiply(ctx, u[0], v[1]), owner.multiply(ctx, u[1], v[0]))];
+    ctx.allocate(2); return [current.multiply(ctx, u[0], v[0]), current.add(ctx,
+      current.multiply(ctx, u[0], v[1]), current.multiply(ctx, u[1], v[0]))];
   };
   ctx.allocate(2);
-  const t: Pair = [owner.generator(ctx), owner.make(ctx, owner.rule!.coefficients)];
+  const t: Pair = [current.generator(ctx), current.make(ctx, current.rule!.coefficients)];
   const evaluate = (p: Polynomial<DifferentialElement>): Pair => {
     ctx.allocate(2);
     let out: Pair = [zero, zero];
     for (let i = p.coefficients.length - 1; i >= 0; i--) {
-      ctx.allocate(2); const c = dual(ctx, parent, p.coefficients[i]);
-      out = add(multiply(out, t), [owner.embed(ctx, c[0]), owner.embed(ctx, c[1])]);
+      ctx.allocate(2); const c = evaluations.get(p.coefficients[i])!;
+      out = add(multiply(out, t), [current.embed(ctx, c[0]), current.embed(ctx, c[1])]);
     }
     return out;
   };
-  const n = evaluate(a.value.numerator), d = evaluate(a.value.denominator), inverse = owner.inverse(ctx, d[0]);
+  const n = evaluate(value.value.numerator), d = evaluate(value.value.denominator), inverse = current.inverse(ctx, d[0]);
   ctx.allocate(2);
-  return multiply(n, [inverse, owner.negate(ctx, owner.multiply(ctx, d[1], owner.multiply(ctx, inverse, inverse)))]);
+    const result = multiply(n, [inverse, current.negate(ctx, current.multiply(ctx, d[1], current.multiply(ctx, inverse, inverse)))]);
+    ctx.allocate(2); evaluations.set(value, result);
+  }
+  return evaluations.get(a)!;
 }
 function check(ctx: ExecutionContext, owner: DifferentialField, input: DifferentialElement, evidence: DerivativeEvidence): void {
   owner.assert(ctx, input); owner.assert(ctx, evidence.input); owner.assert(ctx, evidence.derivative);

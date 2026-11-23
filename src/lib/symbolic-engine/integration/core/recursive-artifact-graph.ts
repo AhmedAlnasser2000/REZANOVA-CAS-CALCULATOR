@@ -2,6 +2,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { checkArtifactBounds, inspectExactArtifact, type ExactArtifactBounds } from './artifact-bounds';
 import * as w from './decision-wire-algebra';
+import {exactDataEntries} from './exact-data-entries';
 
 type Atom = null | string | number | boolean;
 export type RecursiveArtifactNode = readonly ['atom', Atom] | readonly ['list', readonly number[]] | readonly ['record', readonly string[], readonly number[]];
@@ -13,37 +14,89 @@ function signature(ctx: ExecutionContext, node: RecursiveArtifactNode): string {
   else { capacity += node[2].length * 20; for (const key of node[1]) capacity += key.length * 6 + 4; }
   ctx.allocate(capacity); const key = JSON.stringify(node); ctx.allocate(key.length); return key;
 }
-export function buildRecursiveArtifactGraphWithin(ctx: ExecutionContext, input: unknown): RecursiveArtifactGraph {
+/** The existing postorder graph builder also accepts direct codec emissions.
+ * Handles are local transport indices and carry no mathematical authority. */
+export function recursiveArtifactGraphWriterWithin(ctx: ExecutionContext) {
+  let finished = false;
   const nodes: RecursiveArtifactNode[] = [], ids = new Map<string, number>(), active = new Set<object>();
+  const completed = new WeakMap<object, number>();
+  type Frame = {value: object; entries: ReturnType<typeof exactDataEntries>; keys: string[]; refs: number[]; array: boolean};
+  ctx.allocate(4); const frames: Frame[] = [];
   function intern(node: RecursiveArtifactNode): number {
+    demand(!finished, 'invalid-input', 'finished recursive graph writer');
     const key = signature(ctx, node), previous = ids.get(key); if (previous !== undefined) return previous;
     ctx.allocate(3 + key.length); const id = nodes.length; demand(Number.isSafeInteger(id), 'invalid-input', 'recursive graph index');
     nodes.push(Object.freeze(node)); ids.set(key, id); return id;
   }
-  function visit(value: unknown): number {
+  let suppliedReferences: WeakMap<object, number> | undefined;
+  function enter(value: unknown): number | undefined {
     ctx.tick();
+    if (value !== null && typeof value === 'object') {
+      const supplied = suppliedReferences?.get(value);
+      if (supplied !== undefined) {reference(supplied); return supplied;}
+    }
     if (value === null || typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number') {
       demand(typeof value !== 'number' || Number.isSafeInteger(value), 'invalid-input', 'recursive graph atom'); ctx.allocate(2); return intern(['atom', value]);
     }
     demand(typeof value === 'object' && value !== null && !active.has(value), 'invalid-input', 'recursive graph data/cycle');
-    ctx.allocate(2); active.add(value); let result: number;
-    if (Array.isArray(value)) {
-      const source = w.array(ctx, value); ctx.allocate(source.length + 2); result = intern(['list', Object.freeze(source.map(visit))]);
-    } else {
-      demand(Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null, 'invalid-input', 'recursive graph record prototype');
-      const keys: string[] = [], refs: number[] = [];
-      for (const key in value) {
-        ctx.tick(); demand(Object.hasOwn(value, key), 'invalid-input', 'inherited recursive graph property'); ctx.allocate(key.length + 3);
-        const descriptor = Object.getOwnPropertyDescriptor(value, key)!;
-        demand('value' in descriptor && descriptor.enumerable === true, 'invalid-input', 'recursive graph accessor'); keys.push(key); refs.push(visit(descriptor.value));
-      }
-      ctx.allocate(keys.length); demand(Reflect.ownKeys(value).length === keys.length, 'invalid-input', 'hidden recursive graph property');
-      result = intern(['record', Object.freeze(keys), Object.freeze(refs)]);
-    }
-    active.delete(value); return result;
+    const previous = completed.get(value); if (previous !== undefined) return previous;
+    ctx.allocate(9); active.add(value);
+    frames.push({value, entries: exactDataEntries(ctx, value), keys: [], refs: [], array: Array.isArray(value)});
+    return undefined;
   }
-  const root = visit(input); ctx.allocate(2); const graph = Object.freeze({root, nodes: Object.freeze(nodes)});
-  return graph;
+  function append(input: unknown, references?: WeakMap<object, number>): number {
+  suppliedReferences = references;
+  let result = enter(input);
+  while (frames.length) {
+    ctx.tick(); const frame = frames[frames.length - 1];
+    if (result !== undefined) {ctx.allocate(1); frame.refs.push(result); result = undefined;}
+    const next = frame.entries.next();
+    if (next.done) {
+      result = intern(frame.array ? ['list', Object.freeze(frame.refs)]
+        : ['record', Object.freeze(frame.keys), Object.freeze(frame.refs)]);
+      ctx.allocate(2); completed.set(frame.value, result); active.delete(frame.value); frames.pop();
+    } else {
+      const [key, child] = next.value;
+      if (!frame.array) {ctx.allocate(key.length + 1); frame.keys.push(key);}
+      result = enter(child);
+    }
+  }
+  suppliedReferences = undefined; return result!;
+  }
+  const reference = (id: number) => demand(Number.isSafeInteger(id) && id >= 0 && id < nodes.length,
+    'invalid-input', 'recursive graph writer reference');
+  const atom = (value: Atom) => {
+    demand(value === null || typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number' && Number.isSafeInteger(value),
+      'invalid-input', 'recursive graph writer atom'); ctx.allocate(2); return intern(['atom', value]);
+  };
+  const list = (refs: readonly number[]) => {
+    ctx.allocate(refs.length + 2); for (const id of refs) {ctx.tick(); reference(id);}
+    return intern(['list', Object.freeze([...refs])]);
+  };
+  const record = (entries: readonly (readonly [string, number])[]) => {
+    ctx.allocate(entries.length * 3 + 3); const keys: string[] = [], refs: number[] = [], names = new Set<string>();
+    for (const [key, id] of entries) {
+      ctx.tick(); demand(typeof key === 'string' && !names.has(key), 'invalid-input', 'recursive graph writer keys');
+      reference(id); ctx.allocate(key.length + 1); names.add(key); keys.push(key); refs.push(id);
+    }
+    return intern(['record', Object.freeze(keys), Object.freeze(refs)]);
+  };
+  const finish = (root: number): RecursiveArtifactGraph => {
+    demand(!finished, 'invalid-input', 'finished recursive graph writer');
+    reference(root); demand(root === nodes.length - 1, 'invalid-input', 'recursive graph writer complete root');
+    ctx.allocate(3); const seen = new Set<number>(), pending = [root];
+    while (pending.length) {
+      ctx.tick(); const id = pending.pop()!; if (seen.has(id)) continue;
+      ctx.allocate(1); seen.add(id); const node = nodes[id];
+      if (node[0] !== 'atom') {const edges = node[0] === 'list' ? node[1] : node[2]; ctx.allocate(edges.length); for (const edge of edges) pending.push(edge);}
+    }
+    demand(seen.size === nodes.length, 'invalid-input', 'unreachable recursive graph writer data');
+    ctx.allocate(2); finished = true; return Object.freeze({root, nodes: Object.freeze(nodes)});
+  };
+  return {atom, list, record, append, finish};
+}
+export function buildRecursiveArtifactGraphWithin(ctx: ExecutionContext, input: unknown): RecursiveArtifactGraph {
+  const writer = recursiveArtifactGraphWriterWithin(ctx); return writer.finish(writer.append(input));
 }
 export function packRecursiveArtifactGraph(ctx: ExecutionContext, input: unknown, bounds: ExactArtifactBounds): RecursiveArtifactGraph {
   checkArtifactBounds(ctx, bounds); const graph=buildRecursiveArtifactGraphWithin(ctx,input);inspectExactArtifact(ctx,bounds,graph);return graph;

@@ -14,9 +14,14 @@ import * as rational from './rational-decision';
 import * as hermite from './hermite-reduction';
 import * as lrt from './lrt-reduction';
 import { decodeExponentialSumDecision as decode, encodeExponentialSumDecision as encode } from './exponential-sum-wire';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
 
 type Data = { [key: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-const mutable = (v: unknown): Data => JSON.parse(JSON.stringify(v)) as Data;
+const mutable = (v: unknown): Data => {
+  const data = v as Data, field = data.field;
+  return JSON.parse(JSON.stringify(field?.tag === 'differential-field-artifact' && field.version === 2
+    ? {...data, field: {tag: field.tag, version: 1, ...unpackRecursiveArtifactGraph(setup().ctx, field.payload, bounds) as object}} : v)) as Data;
+};
 afterEach(() => vi.restoreAllMocks());
 function fixture(kind = 'positive') {
   const s = setup(), input = { rationalPart: s.p([1], [1, 0, 1]), terms: kind === 'rational' ? [] : [

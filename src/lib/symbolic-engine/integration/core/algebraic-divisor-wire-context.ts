@@ -9,6 +9,7 @@ import { normalizationInteger } from './exponential-normalization-wire-values';
 import type { CurveDenominators, CurveLattice, CurveLatticePreimage } from './algebraic-curve-lattice';
 import type { AlgebraicCurveOrder } from './algebraic-curve';
 import * as w from './decision-wire-algebra';
+import {memoStackCodec} from './stack-codec';
 
 /** Per external operation and exact codec owner only. Sharing avoids duplicate
  * reconstruction; every caller still runs its complete mathematical verifier.
@@ -16,7 +17,7 @@ import * as w from './decision-wire-algebra';
 export class AlgebraicDivisorWireContext {
   readonly ctx: ExecutionContext;
   readonly bounds: DifferentialBounds;
-  #tables = new Map<string, WeakMap<object, {encode: WeakMap<object, unknown>; decode: WeakMap<object, unknown>}>>();
+  #tables = new Map<string, WeakMap<object, {token?: object; encode: WeakMap<object, unknown>; decode: WeakMap<object, unknown>}>>();
   constructor(ctx: ExecutionContext, bounds: DifferentialBounds) { this.ctx = ctx; this.bounds = bounds; ctx.allocate(3); }
   memo<T>(name: string, owner: object, codec: w.EvidenceCodec<T>): w.EvidenceCodec<T> {
     let table = this.#tables.get(name);
@@ -24,18 +25,14 @@ export class AlgebraicDivisorWireContext {
     let state = table.get(owner);
     if (!state) { this.ctx.allocate(5); state = {encode: new WeakMap(), decode: new WeakMap()}; table.set(owner, state); }
     const ctx = this.ctx;
-    return {
-      encode(value) {
-        ctx.tick(); const object = value !== null && typeof value === 'object' && Object.isFrozen(value) ? value : null;
-        const old = object ? state.encode.get(object) : undefined; if (old !== undefined) return old;
-        const result = codec.encode(value); if (object) { ctx.allocate(3); state.encode.set(object, result); } return result;
-      },
-      decode(value) {
-        ctx.tick(); const object = value !== null && typeof value === 'object' && Object.isFrozen(value) ? value : null;
-        const old = object ? state.decode.get(object) : undefined; if (old !== undefined) return old as T;
-        const result = codec.decode(value); if (object) { ctx.allocate(3); state.decode.set(object, result); } return result;
-      },
-    };
+    return memoStackCodec(ctx, codec, direction => {
+      const token = ctx.operationToken; if (!token) return undefined;
+      if (state.token !== token) {
+        ctx.allocate(3); state.token = token; state.encode = new WeakMap(); state.decode = new WeakMap();
+        ctx.onOperationEnd(() => {if (state.token === token) {state.token = undefined; state.encode = new WeakMap(); state.decode = new WeakMap();}});
+      }
+      return state[direction];
+    });
   }
   coefficient(field: RationalFunctionField<CurveConstant>) { return algebraicCoefficientCodec(this.ctx, field.ring.domain, this.bounds); }
   scalar(field: RationalFunctionField<CurveConstant>) { return w.fraction(this.ctx, field, this.coefficient(field)); }

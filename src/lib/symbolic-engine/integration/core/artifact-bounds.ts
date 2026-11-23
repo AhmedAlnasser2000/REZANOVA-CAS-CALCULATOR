@@ -1,4 +1,5 @@
 import { demand, type ExecutionContext } from './execution';
+import {exactDataEntries} from './exact-data-entries';
 
 export interface ExactArtifactBounds {
   readonly artifactDepth: number;
@@ -40,7 +41,9 @@ export function inspectExactArtifact(ctx: ExecutionContext, bounds: ExactArtifac
       else charge(3);
     }
   };
-  const visit = (v: unknown, depth: number): void => {
+  type Frame = {value: object; entries: ReturnType<typeof exactDataEntries>; depth: number; count: number; array: boolean};
+  ctx.allocate(2); const frames: Frame[] = [];
+  const enter = (v: unknown, depth: number): void => {
     ctx.tick(); if (++nodes > bounds.artifactNodes) ctx.exhaust('differential-artifact-nodes');
     if (depth > bounds.artifactDepth) ctx.exhaust('differential-artifact-depth');
     if (typeof v === 'string') { string(v); return; }
@@ -52,26 +55,18 @@ export function inspectExactArtifact(ctx: ExecutionContext, bounds: ExactArtifac
     demand(typeof v === 'object' && v !== null, 'invalid-input', 'artifact data');
     demand(!active.has(v), 'invalid-input', 'cyclic artifact');
     const array = Array.isArray(v);
-    demand(Object.getPrototypeOf(v) === (array ? Array.prototype : Object.prototype) || (!array && Object.getPrototypeOf(v) === null),
-      'invalid-input', 'artifact prototype');
     if (array && v.length > bounds.artifactNodes - nodes) ctx.exhaust('differential-artifact-nodes');
     ctx.allocate(2); active.add(v); charge(2);
-    let count = 0;
-    // Enumeration is incremental; descriptors prevent getters from running.
-    for (const key in v) {
-      ctx.tick(); demand(Object.hasOwn(v, key), 'invalid-input', 'inherited artifact property');
-      const descriptor = Object.getOwnPropertyDescriptor(v, key)!;
-      demand('value' in descriptor && descriptor.enumerable === true, 'invalid-input', 'artifact accessor');
-      if (array) demand(key === String(count), 'invalid-input', 'noncanonical artifact array');
-      else { string(key); charge(1); }
-      if (count++) charge(1);
-      visit(descriptor.value, depth + 1);
-    }
-    // Also reject non-enumerable and symbol baggage, after bounded enumeration.
-    ctx.allocate(count + 1);
-    demand(Reflect.ownKeys(v).length === count + (array ? 1 : 0), 'invalid-input', 'hidden artifact properties');
-    if (array) demand(count === v.length, 'invalid-input', 'sparse artifact array');
-    active.delete(v);
+    ctx.allocate(8); frames.push({value: v, entries: exactDataEntries(ctx, v), depth, count: 0, array});
   };
-  visit(value, 0); return bytes;
+  enter(value, 0);
+  while (frames.length) {
+    ctx.tick(); const frame = frames[frames.length - 1], next = frame.entries.next();
+    if (next.done) {active.delete(frame.value); frames.pop(); continue;}
+    const [key, child] = next.value;
+    if (!frame.array) {string(key); charge(1);}
+    if (frame.count++) charge(1);
+    enter(child, frame.depth + 1);
+  }
+  return bytes;
 }
