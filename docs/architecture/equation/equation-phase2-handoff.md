@@ -2,6 +2,8 @@
 
 Date: 2026-11-30 (round 1 was 2026-11-19). Status: **Phase 1 complete; Phase 2 scope agreed but not yet ordered; two proposals open for review (§5).**
 
+**Outcome of round 2 (2026-11-30):** both §5 proposals were adopted (positive-dimensional systems inside option A with a saturation split; certified pavings with guardrails), with the reviewer's upgrades and corrections. The decisions are recorded under "Round-2 review decisions" in the roadmap.
+
 Written for an outside reviewer (another AI or a person) who has **not** seen the repository. Everything here comes from the repository's specifications, measurements and recorded decisions; the authoritative record is the [roadmap](equation-reconstruction-roadmap.md). Please read the ground rules (§2) first: several "obvious" suggestions are ruled out on purpose. §7 lists what we did with your round-1 review.
 
 ## 1. Context
