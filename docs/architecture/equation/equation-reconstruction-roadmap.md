@@ -91,7 +91,7 @@ Rules for the ledger:
 
 **Holonomic foundation:** the operator algebra (linear differential operators, closure, recurrences, certified evaluation) is built in Phase 2 for ODEs. The special-function layers (pFq, Meijer G) sit on top of it in Phase 3.
 
-**No shared logic between workspaces (user decision, 2026-10-16).** Every workspace keeps its own private math logic, even where two would do the same thing. Parallel agents each work on one workspace; logic shared between workspaces would be edited by several of them at once and drift apart. Code that should be shared is extracted later, in a deliberate rewrite, once the private versions are stable. This supersedes the earlier plans for a shared Matrix/Equation core ("option 3") and a Meijer G layer shared with Integration. App infrastructure (result contract, display, OOE runtime, app state) is not workspace logic.
+**No shared logic between workspaces (user decision, 2026-10-16).** Every workspace keeps its own private math logic, even where two would do the same thing. Parallel agents each work on one workspace; logic shared between workspaces would be edited by several of them at once and drift apart. Code that should be shared is extracted later, in a deliberate rewrite, once the private versions are stable. This supersedes the earlier plans for a shared Matrix/Equation core ("option 3") and a Meijer G layer shared with Integration. App infrastructure (result contract, display, OOE runtime, app state) is not workspace logic. **No copying either (user decision, 2026-11-30):** the logic is rebuilt natively in the workspace that needs it; copy-pasting another workspace's code is allowed only where needed, after a discussion with the user and their approval.
 
 **Exception for ODEs (user decision, 2026-11-17).** ODE answers contain indefinite integrals (y′ + p(x)y = q(x) gives y = e^{−∫p}(∫q·e^{∫p} + C); reduction of order nests them). Equation will not rebuild indefinite integration: its ODE work calls the Integration workspace's public service as a read-only consumer. Integration (Codex) remains the only owner; Equation never edits, copies or forks that code, and requests changes from its owner. ODEs (and recurrences with them) therefore come **last in Phase 2**, after Integration has covered more integrands; integrals Integration cannot yet decide stay as typed refusals or unevaluated, checked integrals in ODE answers.
 
@@ -122,6 +122,10 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   1. ~~**Core pFq in Phase 2 or not.**~~ **Decided 2026-11-19: option A.** A core pFq layer (₀F₁, ₁F₁, ₂F₁ and their named cases: Bessel, Airy, Kummer/Whittaker, Legendre, erf) is built in Phase 2 with the ODE work; the full pFq machinery, Meijer G and S4–S9 stay in Phase 3.
   2. ~~**Where stochastic, delay, fractional and integral equations live.**~~ **Decided 2026-11-30:** Phase 3, after PDEs.
   3. ~~**Whether the measured olympiad cases enter the regression corpus now.**~~ **Decided 2026-11-30:** they become permanent tests (see "Phase 2 decisions" below).
+- **Open, carried 2026-11-30 (the user answers later; raise them again at the next Equation planning discussion):**
+  4. **Regular chains versus option A.** The ledger row on positive-dimensional systems names regular chains, which option A does not build. Proposal: handle those systems inside option A. Take a maximal set of independent variables as parameters, so the system is generically zero-dimensional over them; the Generic RUR then describes the dependent variables through a root of one polynomial, special values go to the discriminant variety, and the same triangular form serves as the pre-reduction before CAD. Acceptance case: the four-variable row that runs out of work in 7 s.
+  5. **Pavings and "no partial answers".** A certified paving (boxes proven inside or outside a region, on a bounded range, with a thin undecided boundary layer) is an enclosure, like the digits of a certified root. Is it allowed as a certified-numeric answer for non-polynomial systems with inequalities, or do those systems get only the exact class (Strzebonski's decomposition for systems transcendental in the first variable) plus typed refusals?
+  6. **Owners not yet "Phase 2"** (under discussion): the complement of an infinite family over ℂ ("a later V6 kind"), recursive walks of nested case trees, cases still over 1 s, the detailed verification report, non-polynomial systems with inequalities, and the "expansion roadmap" rows; and rewording the interval-families row (ends as implicit roots instead of closed-form inverses).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 
@@ -165,6 +169,26 @@ Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handof
 
   Each case records a reference rung, the strongest known to be achievable. Grades: **pass** (reached the reference rung, verified), **weaker form** (a lower verified rung, complete and correct but less explicit than known possible, such as `RootOf` for x³ − 3x + 1 = 0 where 2cos(2π/9) exists), **gap** (a refusal where more is known possible), **fail** (wrong). For open research cases an honest refusal is the pass. Time is measured and published but never decides a grade.
 - **Olympiad cases become permanent tests.** Each case is timed on the CI runner: up to 10 s per case it runs on every pull request, above that in a weekly run. The line only schedules tests, never limits the engine, and no test fails for being slow: a test fails for a wrong answer, a crash, or a step down the ladder. The weekly run times every case, and the two lists are updated from those timings at stage closeouts. The olympiad tests run in their own CI job. Cases that do not pass yet (IMO 2001 P5, IMO 2006 P3) are tested for "never wrong, never worse", and their expected grade is raised when the engine improves.
+- **Review items accepted** (from the outside review of the handoff):
+  1. an exact zero test for decomposition signs (Strzebonski), replacing bisection to the Liouville bound;
+  2. witness certificates: one exact counterexample disproves ∀, one exact witness proves ∃;
+  3. homogeneity by cases (one variable set to 1, −1 and 0) and weighted homogeneity;
+  4. quantifier elimination over ℂ directly in n complex variables, splitting z = a + bi only when Re, Im, |z| or z̄ appear (C4);
+  5. exact Re/Im of algebraic numbers via composed sums of degree d(d−1)/2 (Bostan–Flajolet–Salvy–Schost);
+  6. complex root certificates need a proof that the contour avoids poles and branch cuts, never a fixed radius (C5);
+  7. unwinding numbers (Corless–Jeffrey) to track branches (C6);
+  8. one `RootOf` design for root values in conditions and inside kernels;
+  9. multi-modular arithmetic for Gröbner bases and resultants, always ending in an exact check (Equation's own);
+  10. ODE work re-differentiates every antiderivative from Integration and checks it on real intervals (ln|x| versus ln x);
+  11. a design for independently checking "no solution of this kind" proofs;
+  12. the ODE and recurrence algorithms: Abramov, Barkatou, van Hoeij's operator factorization, Kovacic, Imamoglu–van Hoeij, and van Hoeij's finite-singularities method preferred over Petkovšek's Hyper;
+  13. Taylor models and certified homotopy wait until needed; PSLQ/LLL only proposes candidates and is never evidence that no closed form exists; ball arithmetic comes first in the numerics work for complex roots and holonomic evaluation.
+- **Radical forms and Galois work, approved for Phase 2.** Today radicals are shown only for quadratics and pure binomials; every other irreducible polynomial of degree ≥ 3 is a `RootOf` (x³ + x + 1; x⁴ − 10x² + 1, whose roots are ±√2 ± √3).
+  - **R1, elementary:** Cardano for cubics with one real root; Viète's trigonometric form for three real roots (x³ − 3x + 1 = 0 gives 2cos(2π/9), 2cos(4π/9), 2cos(8π/9)); biquadratic quartics as nested square roots; Ferrari for general quartics; square-root denesting by Borodin–Fagin–Hopcroft–Tompa (√(5 + 2√6) = √2 + √3). Large radical forms are offered as a view beside the `RootOf`, never cut off by size.
+  - **R2, Galois groups:** Stauduhar's resolvent method (Fieker–Klüners for any degree), solvability, proofs that no radical form exists (x⁵ − x − 1 has group S₅), and radical forms for solvable polynomials (Dummit for quintics, Lagrange resolvents beyond).
+  - **R3, Landau denesting:** radicals of any index and depth to minimal depth; Blömer's depth-two algorithm to be checked as a middle option.
+  - Every radical form is checked against its `RootOf` by exact algebraic arithmetic.
+- **Factorization:** Equation builds its own, natively: polynomials in several variables over ℚ, factorization over number fields (Trager's norm method), and van Hoeij's LLL recombination (per the no-copying rule above).
 
 ## Heuristics need the user's approval (user decision, 2026-11-16)
 

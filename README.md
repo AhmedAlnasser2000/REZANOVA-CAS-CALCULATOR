@@ -200,7 +200,7 @@ The whole app scales natively (80â€“200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>â
 
 - **Frontend:** React 19 + TypeScript + Vite. **Desktop shell:** Tauri 2. **Math input:** MathLive.
 - **Execution governance:** Order of Execution (OOE) controls launch, cancellation, stale-result rejection and diagnostics.
-- **No shared math logic between workspaces.** Each workspace keeps its own private solver code, even when another has the same algorithm, so parallel agents can each work on one workspace without drifting into each other. Shared code is extracted later only in a deliberate rewrite. App infrastructure (result contract, display, OOE runtime, app state, input reading) is shared.
+- **No shared math logic between workspaces.** Each workspace keeps its own private solver code, rebuilt natively rather than copied, even when another has the same algorithm, so parallel agents can each work on one workspace without drifting into each other. Shared code is extracted later only in a deliberate rewrite. App infrastructure (result contract, display, OOE runtime, app state, input reading) is shared.
 
 ```text
 .

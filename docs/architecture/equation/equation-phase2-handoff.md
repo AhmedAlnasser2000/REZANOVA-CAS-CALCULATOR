@@ -26,9 +26,9 @@ A 1,540-problem corpus (3,080 runs over ℝ and ℂ) finishes with no failed ver
 2. **No partial answers, ever.** A problem is either decided completely or ends with a *typed refusal* naming the reason (or a proof that no answer of the requested kind exists). There is no "completeness not proven" outcome, opt-in or otherwise (decided 2026-11-30).
 3. **No caps.** Long runs end only at typed work, memory or user-Stop limits. Published timing figures (e.g. "under 0.5 s typical, under 5 s for the heaviest cases") are comparison targets against other systems, never limits in code.
 4. **No heuristics without the owner's approval.** Where only heuristics seem available (methods that may find answers but cannot prove they found all of them), the literature is searched first for a decision procedure or newer complete method, and the owner decides.
-5. **No shared math logic between workspaces.** Each workspace (Equation, Integration, Graphing, Notebook, …) keeps its own private math code, so parallel agents can work one workspace each without drifting into each other. **One approved exception:** Equation's ODE solving calls the Integration workspace's public service for indefinite integrals, read-only; Integration (a separate program) remains the only owner.
+5. **No shared math logic between workspaces, and no copying.** Each workspace (Equation, Integration, Graphing, Notebook, …) keeps its own private math code, rebuilt natively (copying another workspace's code needs a discussion with the owner and their approval), so parallel agents can work one workspace each without drifting into each other. **One approved exception:** Equation's ODE solving calls the Integration workspace's public service for indefinite integrals, read-only; Integration (a separate program) remains the only owner.
 6. **Pure TypeScript now, Rust later.** A native Rust core (desktop + WebAssembly) comes after the other workspaces are rebuilt. No new runtime math dependencies; files stay under 1,000 lines.
-7. **Galois-group work** (e.g. writing a solvable quintic's roots in radicals) needs the owner's approval before it is attempted.
+7. **Galois-group work** is approved for Phase 2 (2026-11-30): radical forms (R1), Galois groups (R2) and Landau denesting (R3), as recorded in the roadmap.
 
 ## 3. Agreed Phase 2 scope
 
@@ -36,7 +36,7 @@ Grouped into workstreams. The order inside Phase 2 is **not** decided, except th
 
 ### 3.1 Cylindrical decomposition: speed (measured problems)
 
-- **Exact zero signs:** zero signs at sample points are proven by bisecting to the Liouville bound (4,700–9,300 bits on four measured cases) although every nonzero sign is decided at 32 bits. Fix: take zeros from the cell's known sections and the row's own factors; use Newton or quadratic interval refinement instead of bisection where an exact zero test remains.
+- **Exact zero signs** (decided 2026-11-30: Strzebonski's exact zero test against the sample point's defining polynomials): zero signs at sample points are proven by bisecting to the Liouville bound (4,700–9,300 bits on four measured cases) although every nonzero sign is decided at 32 bits. Fix: take zeros from the cell's known sections and the row's own factors; use Newton or quadratic interval refinement instead of bisection where an exact zero test remains.
 - **Verifier variable order:** the independent second decomposition always uses the reversed variable order, which runs out of work on three cases where other orders take 0.2–1.3 s. Fix: try orders by the projection's degree-sum ranking, each with a share of the work budget.
 - **Quantifier-elimination stack (decided 2026-11-30):** virtual substitution in front for quantified variables of degree ≤ 2; CAD stays canonical; one single-cell core inside Equation used by CAlC-1 (satisfiability, True/False) and NuCAD (parametric QE: the app's fallback when CAD reaches its work limit, and the tests' cross-check); set covering later; critical-point methods and QSMA optional in Phase 3.
 - **Homogeneity reduction:** IMO 2006 P3 (∀a,b,c: ab(a²−b²)+bc(b²−c²)+ca(c²−a²) ≤ M·(a²+b²+c²)², answer M ≥ 9√2/32) runs out of work after ~114 s in four variables; normalising a homogeneous problem removes one.
@@ -120,6 +120,10 @@ The Kamke ODE collection (~1,900), Mathematica's `Solve`/`Reduce`/`DSolve` docum
 5. **Parametric systems:** option A (3.2).
 6. **Floors:** T1 and the single-floor rewrite in Phase 2 (3.4).
 7. **Quantifier elimination:** the stack in 3.1.
+8. **The reviewer's technical points:** accepted, with the corrections noted in the roadmap ("Review items accepted").
+9. **Radical forms and Galois work:** approved for Phase 2 (R1–R3 in the roadmap).
+
+**Still open:** regular chains versus option A for positive-dimensional systems; whether certified pavings count as certified-numeric answers; the owners of a few ledger rows not yet in Phase 2.
 
 ## 5. Research leads found (Generic RUR and NuCAD adopted 2026-11-30; the rest not adopted)
 
