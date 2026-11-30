@@ -1,6 +1,6 @@
 # Equation Phase 2 — Handoff for Review
 
-Date: 2026-11-19. Status: **agreed scope plus open questions; not a final plan.** Written for an outside reviewer (another AI or a person) who has **not** seen the repository. Please read the ground rules first: several "obvious" suggestions are ruled out on purpose.
+Date: 2026-11-19, updated 2026-11-30 with the owner's decisions after an outside review (see §4; the full record is under "Phase 2 decisions" in the [roadmap](equation-reconstruction-roadmap.md)). Status: **agreed scope; not yet an ordered plan.** Written for an outside reviewer (another AI or a person) who has **not** seen the repository. Please read the ground rules first: several "obvious" suggestions are ruled out on purpose.
 
 ## 1. Context
 
@@ -23,7 +23,7 @@ A 1,540-problem corpus (3,080 runs over ℝ and ℂ) finishes with no failed ver
 ## 2. Ground rules (binding; please do not suggest breaking them)
 
 1. **Exact and verified.** Every answer is checked independently before it is shown.
-2. **No partial answers.** A problem is either decided completely or ends with a *typed refusal* naming the reason (or a proof that no answer of the requested kind exists).
+2. **No partial answers, ever.** A problem is either decided completely or ends with a *typed refusal* naming the reason (or a proof that no answer of the requested kind exists). There is no "completeness not proven" outcome, opt-in or otherwise (decided 2026-11-30).
 3. **No caps.** Long runs end only at typed work, memory or user-Stop limits. Published timing figures (e.g. "under 0.5 s typical, under 5 s for the heaviest cases") are comparison targets against other systems, never limits in code.
 4. **No heuristics without the owner's approval.** Where only heuristics seem available (methods that may find answers but cannot prove they found all of them), the literature is searched first for a decision procedure or newer complete method, and the owner decides.
 5. **No shared math logic between workspaces.** Each workspace (Equation, Integration, Graphing, Notebook, …) keeps its own private math code, so parallel agents can work one workspace each without drifting into each other. **One approved exception:** Equation's ODE solving calls the Integration workspace's public service for indefinite integrals, read-only; Integration (a separate program) remains the only owner.
@@ -32,19 +32,20 @@ A 1,540-problem corpus (3,080 runs over ℝ and ℂ) finishes with no failed ver
 
 ## 3. Agreed Phase 2 scope
 
-Grouped into workstreams. The order inside Phase 2 is **not** decided, except that ODEs and recurrences come last (see 3.8).
+Grouped into workstreams. The order inside Phase 2 is **not** decided, except that ODEs and recurrences come last (see 3.8) and floor tier T1 follows the root-valued conditions of 3.2.
 
 ### 3.1 Cylindrical decomposition: speed (measured problems)
 
 - **Exact zero signs:** zero signs at sample points are proven by bisecting to the Liouville bound (4,700–9,300 bits on four measured cases) although every nonzero sign is decided at 32 bits. Fix: take zeros from the cell's known sections and the row's own factors; use Newton or quadratic interval refinement instead of bisection where an exact zero test remains.
 - **Verifier variable order:** the independent second decomposition always uses the reversed variable order, which runs out of work on three cases where other orders take 0.2–1.3 s. Fix: try orders by the projection's degree-sum ranking, each with a share of the work budget.
+- **Quantifier-elimination stack (decided 2026-11-30):** virtual substitution in front for quantified variables of degree ≤ 2; CAD stays canonical; one single-cell core inside Equation used by CAlC-1 (satisfiability, True/False) and NuCAD (parametric QE: the app's fallback when CAD reaches its work limit, and the tests' cross-check); set covering later; critical-point methods and QSMA optional in Phase 3.
 - **Homogeneity reduction:** IMO 2006 P3 (∀a,b,c: ab(a²−b²)+bc(b²−c²)+ca(c²−a²) ≤ M·(a²+b²+c²)², answer M ≥ 9√2/32) runs out of work after ~114 s in four variables; normalising a homogeneous problem removes one.
 - Answers with parameters through the decomposition: also check at samples of each claimed case.
 - Cell merging decided symbolically, not at one sample.
 
 ### 3.2 Systems
 
-- **Nonlinear systems with parameters.** Direction under study (a research lead, see §5): Generic Rational Univariate Representation for the main parameter branch, the discriminant variety for the special values, recursion on those; comprehensive Gröbner systems as the fallback.
+- **Nonlinear systems with parameters (option A, decided 2026-11-30):** Generic Rational Univariate Representation for the main parameter branch, the discriminant variety for the special values, recursion on those; comprehensive Gröbner systems (Kapur–Sun–Wang) as the fallback. A one-time choice of foundation; regular chains are not built beside it.
 - **A root value inside conditions:** cases bounded by a root of degree ≥ 3 in the other parameters (Mathematica-`Root`-style conditions). Needed by the row above and by outer-power decompositions.
 - **Positive-dimensional systems** that are not triangular, or whose dependent target needs a root of degree ≥ 3: regular-chain triangular decomposition (also as a pre-reduction before the decomposition).
 - Complex or algebraic coefficients in systems; kernels (eˣ, sin, …) with parameters or extra conditions in systems; elimination that leaves several targets or interval answers.
@@ -64,7 +65,7 @@ Grouped into workstreams. The order inside Phase 2 is **not** decided, except th
 
 ### 3.4 Kernels, families and input
 
-- **E5** ⌊x⌋, ⌈x⌉ and mod as kernels the user can type.
+- **E5** ⌊x⌋, ⌈x⌉ and mod as kernels the user can type (decided 2026-11-30): tier T1 (one unknown, affine arguments with rational coefficients) by the LCM-period method, after the root-valued conditions of 3.2; and the single-floor rewrite ⌊E⌋ = c ⇔ c ≤ E < c + 1 (ceilings likewise). Tiers T2–T4 are Phase 3; T5 (sums of floors) waits for a future Number Theory workspace.
 - Mixed kernels with parameters (eˣ + a·sin x, eˣ + a·x, √x + √(x+a)); kernel levels of degree ≥ 2 with parameters (e^{2x} + a·eˣ = 1); nested kernels; non-affine kernel arguments; tan, arcs and Lambert W with parameters; sin/cos inequalities with parameters.
 - A `RootOf` expression node so roots with transcendental coefficients can sit inside kernels (e^{3x} + π·eˣ = e).
 - Transcendental constants together with parameters (π·x = a).
@@ -91,7 +92,7 @@ Grouped into workstreams. The order inside Phase 2 is **not** decided, except th
 
 ### 3.7 Benchmark (E1)
 
-The Kamke ODE collection (~1,900), Mathematica's `Solve`/`Reduce`/`DSolve` documentation examples, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Parity with other systems is claimed only from these numbers.
+The Kamke ODE collection (~1,900), Mathematica's `Solve`/`Reduce`/`DSolve` documentation examples, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Parity with other systems is claimed only from these numbers. Every case is graded on the outcome ladder (decided 2026-11-30, see §4). The olympiad cases the engine proves become permanent tests: up to 10 s per case on the CI runner they run on every pull request, above that weekly; the line schedules tests and never limits the engine.
 
 ### 3.8 Differential equations and recurrences — last in Phase 2
 
@@ -102,24 +103,25 @@ The Kamke ODE collection (~1,900), Mathematica's `Solve`/`Reduce`/`DSolve` docum
 - **Indefinite integrals inside ODE answers** come from the Integration workspace (the approved exception in rule 5). That is why ODEs come last: Integration covers more integrands first. An integral Integration cannot yet decide stays a typed refusal or an unevaluated, checked integral — never a guess.
 - Nonlinear ODEs are mostly heuristic territory and fall under rule 4.
 
-## 4. Open questions
+## 4. Questions decided after the review (2026-11-30)
 
-The owner will answer these later; suggestions are welcome.
-
-1. **Where stochastic, delay, fractional and integral equations live:** Phase 3 after PDEs, or "place to be decided". None is in the roadmap yet.
-2. **Regression corpus now?** Whether the olympiad cases already proven by the engine (IMO 1983 P6, IMO 1984 P1, Nesbitt, IMO 1995 P2, IMO 2008 P2(a); each by showing the negation is empty) enter the regression corpus now.
-3. **How to grade "passing" in benchmarks** when many hard cases have no closed form. Proposal (not adopted), an outcome ladder from strongest to weakest:
+1. **Stochastic, delay, fractional and integral equations:** Phase 3, after PDEs.
+2. **Olympiad cases:** permanent tests (IMO 1983 P6, IMO 1984 P1, Nesbitt, IMO 1995 P2, IMO 2008 P2(a), plus IMO 2001 P5 and IMO 2006 P3 as "never wrong, never worse" until they pass), timed and split into per-PR and weekly runs as in 3.7. No test fails for being slow.
+3. **Benchmark grading, the outcome ladder** (strongest first):
    - exact answer, verified;
    - proof of impossibility (no solution, no elementary antiderivative, no Liouvillian solution);
-   - exact answer in a representation (`RootOf`, holonomic object, series with exact terms);
+   - exact representation (`RootOf`, holonomic object, series with exact terms);
    - certified numeric (proven digits or boxes, completeness proven);
-   - honest typed refusal;
+   - typed refusal, split into *scope* and *resource*;
    - wrong (always a fail; target 0).
 
-   Each case would record a *reference outcome*, the strongest rung known to be achievable. Pass means reaching it, verified. Partial means a lower verified rung. Gap means a refusal where more is known possible. For open research cases, an honest refusal is the pass.
-4. **A heuristic outcome kind** ("found these; completeness not proven"). This does not exist and would need a design decision under rule 4.
+   Each case records a *reference rung*, the strongest known to be achievable. **Pass** means reaching it, verified; **weaker form** means a lower verified rung (complete and correct, but less explicit than known possible); **gap** means a refusal where more is known possible; **fail** means wrong. For open research cases an honest refusal is the pass. Time never decides a grade.
+4. **Partial or heuristic outcome kinds:** none, ever (rule 2).
+5. **Parametric systems:** option A (3.2).
+6. **Floors:** T1 and the single-floor rewrite in Phase 2 (3.4).
+7. **Quantifier elimination:** the stack in 3.1.
 
-## 5. Research leads found (not adopted)
+## 5. Research leads found (Generic RUR and NuCAD adopted 2026-11-30; the rest not adopted)
 
 - **Parametric systems:**
   - Generic Rational Univariate Representation (Corniquel, 2026, arXiv 2602.06817): a generic parametrisation with degree and height bounds. It covers generic parameter values only, so it needs the discriminant variety plus recursion, or comprehensive Gröbner systems, for completeness.
@@ -141,10 +143,11 @@ The owner will answer these later; suggestions are welcome.
 - **Phase 3:**
   - full special functions on the holonomic foundation (pFq, Meijer G);
   - non-holonomic modules (Γ family, Lambert W branches, elliptic functions, ζ/polylog, Painlevé);
-  - PDEs (classical linear first);
+  - PDEs (classical linear first), then stochastic, delay, fractional and integral equations;
+  - floor tiers T2–T4;
   - the integer domain and Diophantine equations;
   - an "ultimate" cross-domain benchmark.
-- **Place to be decided:** matrix equations (Equation would use its own private linear algebra), global History, step-by-step explanations.
+- **Place to be decided:** matrix equations (Equation would use its own private linear algebra), sums of floors (a future Number Theory workspace), global History, step-by-step explanations.
 - **Later:** the Rust native core.
 
 ## 7. What we would like from the reviewer
@@ -153,6 +156,5 @@ The owner will answer these later; suggestions are welcome.
 - Missing items, or items that belong elsewhere.
 - Algorithm choices for 3.1, 3.2 and 3.8, preferring complete decision procedures with clear verification; please cite papers.
 - Risks: places where the rules in §2 will be hardest to keep, and how to keep them.
-- Views on the open questions in §4.
 
 Please do not propose time caps, heuristics presented as complete methods, shared code between workspaces (beyond the one exception), or external CAS dependencies.

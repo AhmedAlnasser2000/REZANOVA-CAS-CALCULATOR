@@ -81,9 +81,9 @@ This roadmap rebuilds Equation and retires the old engine. Certified numerics ke
 | Phase | Contents |
 | --- | --- |
 | **Phase 1** | This roadmap: stages 1–17, ending with `EQUATION-RECONSTRUCTION-CLOSEOUT1`. |
-| **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the benchmark stage (E1); other enhancements. |
-| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); the integer domain and Diophantine equations (E4). |
-| **Place to be decided** | Items that need another workspace or a decision on where they live: matrix equations (E6), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
+| **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); other enhancements. |
+| **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); the integer domain and Diophantine equations (E4); floor tiers T2–T4 (E5). |
+| **Place to be decided** | Items that need another workspace or a decision on where they live: matrix equations (E6), sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
 
 Rules for the ledger:
 - An "unassigned" row that is plain Equation work goes to Phase 2.
@@ -120,18 +120,61 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
 - Multivalued functions over ℂ (C6) are decided: the principal value, as already used since stage 9 (log z = ln|z| + i·Arg z with Arg ∈ (−π, π], √z with Re ≥ 0, z^w = e^{w·log z}), matching Mathematica.
 - **Open, asked 2026-11-16; the user decides later. Agents must raise these again at the next Equation planning discussion if they are still open:**
   1. ~~**Core pFq in Phase 2 or not.**~~ **Decided 2026-11-19: option A.** A core pFq layer (₀F₁, ₁F₁, ₂F₁ and their named cases: Bessel, Airy, Kummer/Whittaker, Legendre, erf) is built in Phase 2 with the ODE work; the full pFq machinery, Meijer G and S4–S9 stay in Phase 3.
-  2. **Where stochastic, delay, fractional and integral equations live:** Phase 3 after PDEs, or "place to be decided". None is in this roadmap yet.
-  3. **Whether the measured olympiad cases (IMO 1983 P6, IMO 1984 P1, Nesbitt, IMO 1995 P2, IMO 2008 P2(a), each proven by an empty negation) enter the regression corpus now.**
+  2. ~~**Where stochastic, delay, fractional and integral equations live.**~~ **Decided 2026-11-30:** Phase 3, after PDEs.
+  3. ~~**Whether the measured olympiad cases enter the regression corpus now.**~~ **Decided 2026-11-30:** they become permanent tests (see "Phase 2 decisions" below).
+
+## Phase 2 decisions (user decisions, 2026-11-30)
+
+Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handoff.md).
+
+- **No partial answers, ever.** A problem is decided completely or ends with a typed refusal (or a proof that no answer of the requested kind exists). There is no "found these; completeness not proven" outcome, opt-in or otherwise; the reviewer's `VerifiedPartialSet` is rejected.
+- **Nonlinear systems with parameters (option A, one-time choice of foundation):**
+  - the Generic Rational Univariate Representation (Corniquel, arXiv 2602.06817, on the Demin–Rouillier RUR core) for the main parameter branch;
+  - the discriminant variety (Lazard–Rouillier 2007) for the special parameter values, with recursion on each special component;
+  - comprehensive Gröbner systems (Kapur–Sun–Wang) as the fallback inside the same stack.
+
+  Regular chains are not built as a second framework; adding them for a class A cannot handle would be a new decision.
+- **Quantifier-elimination stack:**
+  1. virtual substitution (Weispfenning, Košta) in front, for quantified variables of degree ≤ 2, in the decomposition-speed work;
+  2. CAD (Lazard projection with equational constraints) stays the canonical engine for region answers;
+  3. one single-cell construction core inside Equation, used by CAlC-1 (satisfiability and True/False statements, Nalbach–Kremer) and by NuCAD (parametric quantifier elimination, Nalbach–Ábrahám arXiv 2508.00505). There is no CAlC-2;
+  4. later, set covering inside CAlC-1 (arXiv 2601.14424);
+  5. optional, Phase 3 if ever needed: critical-point methods and QSMA.
+
+  Choosing among complete engines (variable orders, set covering, which engine runs) changes time, never the answer, so it is not a heuristic under the rule below.
+- **NuCAD's roles.** In the app it is the fallback: CAD runs first, and when CAD ends with a typed resource stop, NuCAD runs. Its answer (a disjoint union of exact cells, complete) is shown in strip form with one or two free parameters and as a list of cells otherwise; each cell's sample point is re-checked against the original problem exactly. If both stop, the answer is the typed resource stop. In the tests it is the cross-check: every parametric case both engines finish is solved by both and compared by exact sample-point checks in both directions, plus a full same-set proof where that finishes. Running both engines side by side is a later speed choice.
+- **Floors, ceilings and mod (E5), by tier:**
+
+  | Tier | Scope | Placement |
+  | --- | --- | --- |
+  | T1 | one unknown; ⌊·⌋, ⌈·⌉, {·} and mod of affine arguments with rational coefficients; solved by the LCM-period method (x = L·m + r) | Phase 2, after the root-valued conditions of the parametric-systems work |
+  | rewrite | one floor or ceiling against a constant: ⌊E⌋ = c ⇔ c ≤ E < c + 1, ⌈E⌉ = c ⇔ c − 1 < E ≤ c, for any E the engine handles | Phase 2, no dependency |
+  | T2 | one unknown, non-affine or irrational arguments | Phase 3 |
+  | T3a | several unknowns, linear (decidable: Weispfenning, mixed real-integer linear QE, ISSAC 1999) | Phase 3 |
+  | T3b | several unknowns, nonlinear (Diophantine) | Phase 3 |
+  | T4 | integers only, modular equations | Phase 3 (E4) |
+  | T5 | sums of floors (Σ ⌊n/k⌋) | place to be decided (a future Number Theory workspace) |
+
+- **Benchmark outcome ladder (E1),** strongest first:
+  1. exact answer, verified;
+  2. proof of impossibility (no solution, no elementary antiderivative, no Liouvillian solution);
+  3. exact representation (`RootOf`, holonomic object, series with exact terms);
+  4. certified numeric (proven digits or boxes, completeness proven);
+  5. typed refusal, split into *scope* (`incomplete-implementation`) and *resource* (work, memory or Stop);
+  6. wrong: always a fail, target 0.
+
+  Each case records a reference rung, the strongest known to be achievable. Grades: **pass** (reached the reference rung, verified), **weaker form** (a lower verified rung, complete and correct but less explicit than known possible, such as `RootOf` for x³ − 3x + 1 = 0 where 2cos(2π/9) exists), **gap** (a refusal where more is known possible), **fail** (wrong). For open research cases an honest refusal is the pass. Time is measured and published but never decides a grade.
+- **Olympiad cases become permanent tests.** Each case is timed on the CI runner: up to 10 s per case it runs on every pull request, above that in a weekly run. The line only schedules tests, never limits the engine, and no test fails for being slow: a test fails for a wrong answer, a crash, or a step down the ladder. The weekly run times every case, and the two lists are updated from those timings at stage closeouts. The olympiad tests run in their own CI job. Cases that do not pass yet (IMO 2001 P5, IMO 2006 P3) are tested for "never wrong, never worse", and their expected grade is raised when the engine improves.
 
 ## Heuristics need the user's approval (user decision, 2026-11-16)
 
-Some territory has no complete method today: most nonlinear ODEs and PDEs, parametric torsion, nonlinear boundary-value problems. Heuristics there may find answers but cannot prove they found all of them. They are never added on an agent's own judgement. Before proposing one, search the recent literature for a decision procedure or newer complete method, then bring the findings to the user, who decides. Until then such problems end with a typed refusal naming the reason, or (where a theorem allows it) a proof that no closed form exists. A heuristic outcome ("found these; completeness not proven") would also be a new outcome kind, which needs its own design decision.
+Some territory has no complete method today: most nonlinear ODEs and PDEs, parametric torsion, nonlinear boundary-value problems. Heuristics there may find answers but cannot prove they found all of them. They are never added on an agent's own judgement. Before proposing one, search the recent literature for a decision procedure or newer complete method, then bring the findings to the user, who decides. Until then such problems end with a typed refusal naming the reason, or (where a theorem allows it) a proof that no closed form exists. A heuristic outcome ("found these; completeness not proven") will not exist: no partial answers (user decision, 2026-11-30).
 
 The [Phase 2 handoff](equation-phase2-handoff.md) collects the agreed Phase 2 scope and the open questions for outside review.
 
-## Research leads (found 2026-11-16, not adopted)
+## Research leads (found 2026-11-16)
 
-Read before planning the matching Phase 2 work; none is a decision.
+Read before planning the matching Phase 2 work. Adopted on 2026-11-30: the Generic RUR (option A) and non-uniform CAD (NuCAD); the others are not decisions.
 
 - **Parametric systems:** the Generic Rational Univariate Representation (Corniquel, arXiv 2602.06817, 2026) parametrises the solutions of a generically zero-dimensional system for generic parameter values, with degree and height bounds. It covers the main case, not the special parameter values; a complete answer still needs the discriminant variety of the system (Lazard–Rouillier) and a recursive treatment of the special values, or comprehensive Gröbner systems / regular chains. Parametric RUR with a full partition of the parameter space: Wang, Wei, Xiao, Zheng (arXiv 2403.16519).
 - **Quantifier elimination:** CAD-based QE with multiple equational constraints and parameter-aware output (arXiv 2604.23873, 2026); QE exploiting treewidth of the variable graph (arXiv 2601.00312, TACAS 2026); minimum CADs of algebraic sets in dimension three (ISSAC 2026); non-uniform CAD for QE (arXiv 2508.00505).
@@ -170,7 +213,7 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | Transcendental constants together with parameters (π·x = a); several relations or ≠ with transcendental constants over ℂ | `EQUATION-PARAMETERS1` | Phase 2 |
 | ~~Choosing the target automatically (prefer x, then other conventions); today the caller names it~~ (closed by `EQUATION-ADOPTION1`: x, y, z, t, then alphabetical, editable) | `EQUATION-PARAMETERS1` (user question) | `EQUATION-ADOPTION1` |
 | Complex or algebraic coefficients in systems (the polynomial atoms read rational coefficients) | `EQUATION-SYSTEMS1` | Phase 2 |
-| Nonlinear systems with parameters (comprehensive Gröbner systems). Example x² − yz = a, y² − zx = b with a > 0, b > a: eliminating z (linear in z when y ≠ 0) leaves one equation in four variables that the decomposition decides in 1.7 s; the answer then needs the root-in-conditions row below (measured 2026-10-16) | `EQUATION-SYSTEMS1` | Phase 2 |
+| Nonlinear systems with parameters (option A, decided 2026-11-30: Generic RUR, discriminant variety, comprehensive Gröbner systems as the fallback). Example x² − yz = a, y² − zx = b with a > 0, b > a: eliminating z (linear in z when y ≠ 0) leaves one equation in four variables that the decomposition decides in 1.7 s; the answer then needs the root-in-conditions row below (measured 2026-10-16) | `EQUATION-SYSTEMS1` | Phase 2 |
 | Kernels with parameters or extra conditions in a system; elimination that leaves several targets or interval answers | `EQUATION-SYSTEMS1` | Phase 2 |
 | Positive-dimensional systems that are not triangular, or whose dependent target needs a root of degree ≥ 3 (regular-chain triangular decomposition; also a pre-reduction before the decomposition: w² + x² − yz = 1, wy − xz = 0, w² + x² + y² + z² < 3, w > z ∨ y < 0 runs out of work in 7 s today) | `EQUATION-SYSTEMS1` | Phase 2 |
 | ~~Systems with no exactly isolable target among kernels (eˣ + sin y = 1, eʸ + sin x = 1)~~ (closed by `EQUATION-CERTIFIED-NUMERICS1` PR B: square systems, with range rows where unbounded) | `EQUATION-SYSTEMS1` | `EQUATION-CERTIFIED-NUMERICS1` PR B |
@@ -210,7 +253,7 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | Decomposition answers are verified at re-derivation strength (exact checks at each claimed cell's sample and a decomposition in the reversed variable order), not by a certificate | `EQUATION-SEMIALGEBRAIC1` PR A | expansion roadmap |
 | Exact zero signs in the decomposition are proven by bisecting each coordinate to the Liouville bound (4,700–9,300 bits): the solver runs out of work on xy + yz + zx = 1 ∧ x² + y² + z² < 4 ∧ (z ≤ (x² − y²)/(x + 2) ∨ y > x²), (x² + y²)² − 4(x² − y²) + z² = 0 ∧ x² + y² + z² < 3 ∧ (z > (x² − y²)/y ∨ x + z ≤ 0), xyz + xy + yz + zx = 0 ∧ x² + y² + z² < 4 ∧ (z² ≤ x − y ∨ x² + y² ≥ 1) and z/(x − y) < x/(x + y) ∧ x² + y² + z² < 2 ∧ (z ≥ xy ∨ x² + y² > 1). Profiled: every nonzero sign is decided at 32 bits; the work goes to zeros of a row's own polynomial at samples on its own section, which are zero by construction. Fix: zeros known from the cell's sections (and a row's factors), and Newton or quadratic interval refinement instead of bisection where an exact zero test remains | user test cases (with Gemini), measured 2026-10-16 | Phase 2 |
 | The verifier's second decomposition uses the reversed variable order, which can cost far more than the solver's: (x² + y² + z² + 3)² − 16(x² + y²) = 0 ∧ z > xy ∧ x, y > 0; z³ − 3xz + 2y = 0 ∧ x² + y² < 2 ∧ (z > x ∨ yz < 0); x² + y² + z² = 2 ∧ xy + z = 1 ∧ x³ − y + z > 0 ∧ (z > 0 ∨ x < y) are solved in 0.2–1.4 s, but the reversed order runs out of work while other orders finish in 0.2–1.3 s. The projection's degree sum ranks orders well for two of the three, not for the first. Fix: try the other orders by that ranking, each with a share of the work budget | user test cases (with Gemini), measured 2026-10-16 | Phase 2 |
-| Cylindrical algebraic coverings (fast feasibility for conjunctions) and single-cell or NLSAT-style search | `EQUATION-SEMIALGEBRAIC1` PR A | expansion roadmap |
+| Cylindrical algebraic coverings (fast feasibility for conjunctions) and single-cell or NLSAT-style search | `EQUATION-SEMIALGEBRAIC1` PR A | Phase 2 (the quantifier-elimination stack, decided 2026-11-30) |
 | Four or more unknowns often end in a work stop (the decomposition is doubly exponential in the number of variables, by nature) | `EQUATION-SEMIALGEBRAIC1` PR A | expansion roadmap |
 | ~~Rows with only inequalities choose one unknown automatically (one per equation row)~~ (closed by `EQUATION-SEMIALGEBRAIC1` PR B, user decision 2026-10-07: with no equation, every free name is an unknown) | `EQUATION-SEMIALGEBRAIC1` PR A | `EQUATION-SEMIALGEBRAIC1` PR B |
 | Cell merging is decided at one sample of the section between them; descriptions in three or more unknowns that differ only symbolically (equal after simplification) stay separate cells | `EQUATION-SEMIALGEBRAIC1` PR A | Phase 2 (presentation) |
@@ -248,11 +291,11 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | C5 | Certified roots of non-polynomial functions over ℂ: Krawczyk on complex boxes, with the argument principle to prove completeness. Replaces Graphing's seed-grid Newton, which stage 17 moved temporarily to `src/lib/symbolic-engine/equation/numeric/complex-sampling/` (temporary, must be replaced later) | Phase 2 |
 | C6 | Multivalued functions over ℂ: the principal value (decided). Extend it consistently to z^w with symbolic w, inverse trig over ℂ and Lambert W branches; explicit branch functions such as W_k may come later | Phase 2 |
 | C7 | Display a + bi by default, with an optional polar form re^{iθ} | Phase 2 |
-| E1 | Benchmark stage: the Kamke ODE collection (about 1,900), the `Solve`/`Reduce`/`DSolve` documentation examples of Mathematica, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Claim parity with other systems only from these numbers. Times are measured and published for comparison with other systems; target figures (for example under 0.5 s for typical queries and under 5 s for the heaviest cross-domain cases) are performance goals for that comparison, never limits in code (user decision, 2026-11-16). | Phase 2 |
+| E1 | Benchmark stage: the Kamke ODE collection (about 1,900), the `Solve`/`Reduce`/`DSolve` documentation examples of Mathematica, SageMath's `solve` doctests. Count solved, refused with a typed reason, wrong (target 0), and time per case. Claim parity with other systems only from these numbers. Times are measured and published for comparison with other systems; target figures (for example under 0.5 s for typical queries and under 5 s for the heaviest cross-domain cases) are performance goals for that comparison, never limits in code (user decision, 2026-11-16). Every case is graded on the outcome ladder (user decision, 2026-11-30, in "Phase 2 decisions"). | Phase 2 |
 | E2 | Recurrences (the analogue of Mathematica's `RSolve`), with the ODE operator algebra | Phase 2 |
 | E3 | Partial differential equations, classical linear ones first | Phase 3 |
 | E4 | Integer domain: linear Diophantine and Pell equations, modular equations, finite fields | Phase 3 |
-| E5 | ⌊x⌋, ⌈x⌉ and mod as kernels the user can type | Phase 2 |
+| E5 | ⌊x⌋, ⌈x⌉ and mod as kernels the user can type | Phase 2: T1 and the single-floor rewrite; Phase 3: T2–T4; place to be decided: T5 (tiers in "Phase 2 decisions", 2026-11-30) |
 | E6 | Matrix equations (AX = B, Sylvester, det(A − λI) = 0, X² = A): Equation's own private linear algebra, Matrix keeping its own (no shared logic, user decision 2026-10-16) | place to be decided |
 | E7 | Native-core speed for scale (large Gröbner bases, decompositions in four or more variables): the Rust core above | after the other workspace reconstructions |
 
