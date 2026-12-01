@@ -338,7 +338,10 @@ The narrowest scope wins: occurrence, then problem, then default. There is no li
 
 **Named constants:**
 - Constants stay symbols in answers, and their known sign (e > 0) removes impossible cases.
-- Numeric values are not substituted until the units infrastructure exists. That infrastructure will be built in full, after an in-depth discussion (roadmap open item 10).
+- Numeric values are not substituted until the units infrastructure exists. It is specified in the [units and dimensions specification](units-dimensions-spec.md) (decided 2026-12-01):
+  - Exact mode keeps symbols, with a "substitute values" action;
+  - Decimal mode uses the values;
+  - Both shows each.
 - Exact values follow the 2019 SI definitions. Measured values follow CODATA 2022 (Mohr, Newell, Taylor and Tiesinga, *Rev. Mod. Phys.* 97, 025002, 2025), with the edition stamped in the result so replay never changes.
 
 **Single letters before brackets.** An undeclared single letter, with or without a subscript, before brackets is a product with a switch (§6). Special functions bind through the palette, templates, declarations or that switch.
@@ -365,3 +368,4 @@ The narrowest scope wins: occurrence, then problem, then default. There is no li
 **Placement:**
 - The meaning menu, the in-token storage and the rules come with the input language (Wave 0a–0b).
 - The Wave 0a MathLive prototype checks that Backspace deletes a marked letter cleanly and that typing just after one does not enter the marker.
+- Wave 0 also reserves unit tokens in the parser and the surface tree, and fixes the unit registry's format ([units and dimensions specification](units-dimensions-spec.md) §13).

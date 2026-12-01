@@ -70,6 +70,7 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
     - the meaning menu, with meanings stored inside each token (`\mathrm{e}`, `\htmlData{sym=…}{e}`);
     - a MathLive prototype checking Backspace on a marked letter and typing just after one;
     - the keypad's log key changed to log₁₀;
+  - Wave 0 also reserves unit tokens in the parser and surface tree, and fixes the unit registry's format. The units pass, conversions, the answer-unit chip and the unit checker rules are a Phase 2 wave ([units and dimensions specification](../input/units-dimensions-spec.md) §13);
   - 0c: Equation's Phase 1 core ported to parity.
 
   Phase 2 is then written once, in Rust.
@@ -206,9 +207,22 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
 
      Accessibility (full keyboard use, contrast and zoom; screen readers are place to be decided) was added the same day; Arabic right-to-left mixing is not included for now.
   9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
-  10. **Units and dimensions (raised 2026-12-01; in-depth discussion next):** the user will build the complete units and dimensions infrastructure. Until it exists, physical constants stay symbols and nothing substitutes their values ([math input language specification](../input/math-input-language-spec.md) §15).
+  10. ~~**Units and dimensions.**~~ **Decided 2026-12-01:** the [units and dimensions specification](../input/units-dimensions-spec.md), from four rounds of user decisions. Summary:
+      - activation by presence;
+      - the registry and dimension check shared, conversion per workspace;
+      - convert to coherent SI, solve plain, convert back;
+      - explicit upright unit tokens; `[unit | dimension | kind]` declarations;
+      - deduced dimensions (several possible: solved anyway, with a note);
+      - declared kinds only; rad = 1; temperature points versus differences;
+      - logarithmic units after the ordinary ones;
+      - measured factors and constants handled like CODATA values;
+      - Exact, Decimal and Both for constants;
+      - Wave 0 reserves unit tokens; a Phase 2 wave builds the rest;
+      - Equation first.
 
-      Points already raised for that discussion:
+      It awaits one outside review ([handoff](../input/units-dimensions-handoff.md)).
+
+      Points raised while discussing it, all covered in the specification:
       - **Dimensions:** vectors of rational powers of the seven SI base dimensions.
       - **Scale factors are not always rational:** the degree, rpm and the oersted involve π, and the dalton is measured.
       - **Not plain scalings:** affine units (°C) and logarithmic units (dB, neper, pH).

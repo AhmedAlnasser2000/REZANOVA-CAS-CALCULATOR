@@ -23,3 +23,4 @@
 - Later commits: point 5, the page features plan, accessibility, screen readers to place to be decided, and the problem-checker rule catalogue.
 - Later commit: the symbol meanings and angles handoff for an outside review (design approved by the user, to be revised after the review).
 - Later commit: the symbol meanings and angles decisions after the review (spec §15, linter rules, roadmap items 8 and 10, AGENTS.md), and the branch tidy-up checked (three branches already gone; `rezanova-agent-attention` kept: unrelated history).
+- Later commit: the units and dimensions specification and handoff; PR #37 then merged by the user's request.

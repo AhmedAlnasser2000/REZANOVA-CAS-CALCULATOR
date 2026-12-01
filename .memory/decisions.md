@@ -3669,3 +3669,17 @@
   - angles: the answer unit is chosen per unknown (radians by default); D°M′S″ is one number; hints for 1/2°, (arcsin x)° and degrees on an unknown that already counts degrees.
 
   Roadmap open item 8 (editor features) is closed. Branch tidy-up approved: three of the four branches were already gone from the remote, and `rezanova-agent-attention` was kept because its history is unrelated to `main` (see open questions). PR #37 stays unmerged.
+- 2026-12-01 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Units and dimensions decided (user, four rounds of questions), recorded in `docs/architecture/input/units-dimensions-spec.md`:
+  - activation by presence of unit tokens;
+  - the registry and dimension check are shared language infrastructure, and conversion is per workspace;
+  - the pipeline: deduce and check, convert exactly to coherent SI, solve plain with the unchanged engine, attach units and convert back;
+  - explicit upright unit tokens (keypad, completion after a number, meaning menu, paste); italic letters are always names; a hint for hand-typed units only when units are present;
+  - systems: SI, accepted non-SI, US customary and imperial, CGS mechanical; Gaussian electromagnetic units refused;
+  - `[unit | dimension | kind]` declarations, never required;
+  - dimensions deduced by exact linear algebra; several possible: solved anyway, with a note; contradictions are errors; a variable exponent on a unit quantity is an error;
+  - the answer unit is the declared one, else coherent SI, with a chip; shared names show the base form with a chip; kinds are declared only;
+  - rad = 1; temperature points versus differences; logarithmic units after the ordinary ones; measured factors like CODATA constants;
+  - constants: Exact symbols with a "substitute values" action, Decimal values, Both;
+  - Wave 0 reserves unit tokens; a Phase 2 wave builds the rest; Equation first; measurement uncertainty later.
+
+  A handoff for one outside review is in `docs/architecture/input/units-dimensions-handoff.md`. PR #37 is merged after this recording (user); later records go to a new pull request.

@@ -122,6 +122,20 @@ The two look-alike rules are separate, so a user who writes T and t on purpose c
 | Text outside a subscript in a math row (`\text{if }`). Text in subscripts, such as T_{\text{room}}, is a label and is fine | error | remove it, or rewrite it with symbols |
 | A formatting-only command (`\displaystyle`, sizes on `\left`/`\right`, spacing) | hint: harmless | remove it |
 
+**8. Units** (only in problems that contain unit tokens; [units and dimensions specification](../input/units-dimensions-spec.md) §12)
+
+| Rule | Example | Level | Fix |
+| --- | --- | --- | --- |
+| Unlike dimensions in a sum, or across = or < | 3 m + 2 s | error | jump to the terms |
+| A dimension contradiction between rows | x = 3 m and x = 2 s | error naming both rows | jump to the other row |
+| A function of a quantity with units | sin(3 m) | error | — |
+| A quantity with units raised to a non-constant power | (2 m)ⁿ | error | fix the exponent |
+| Arithmetic on a °C or °F point | pV = nRT with T = 25 °C | error | convert to K, or declare a difference |
+| A second solidus without brackets | km/h·s | error: two readings | (km/h)·s, or km/(h·s) |
+| A kind mismatch (declared kinds only) | a torque answered in kW·h | warning | answer in N·m |
+| Hand-typed letters after a number that spell a unit | t = 2.5h | hint | make it the unit h |
+| Dimensions the rows don't fix | a · b = 6 m² | hint (on the answer) | state the unit |
+
 ### Severity and control
 
 - **Errors cannot be switched off,** because they mean the problem cannot be read correctly.

@@ -138,6 +138,11 @@
   - **Defaults:** a plain log is the natural logarithm. An undeclared single letter (with or without a subscript) before brackets is a product with a switch.
   - **Angles:** ° means multiplication by π/180. The global angle setting never affects Equation.
   - **Constants:** physical constants stay symbols until the units infrastructure exists.
+- Units and dimensions (user decision, 2026-12-01; `docs/architecture/input/units-dimensions-spec.md`):
+  - **Activation:** units apply only when a problem contains unit tokens; otherwise nothing changes.
+  - **Sharing:** the unit registry and the dimension check are shared language infrastructure; each workspace converts values with its own exact arithmetic.
+  - **Typing:** units are explicit upright tokens, and italic letters are always names.
+  - **Deduction:** dimensions are deduced by exact linear algebra, never guessed. Kinds are only declared. Declaration rows are never written automatically.
 - Native core (user decision, 2026-12-01; revises 2026-10-07):
   - **Order and target:** the Rust core comes first, before Phase 2, starting with a measured speed spike; it is compiled to WebAssembly and run in the worker on web and desktop, with native desktop later.
   - **Sharing:** only big integers are shared between workspaces (the replacement for JavaScript's BigInt).
