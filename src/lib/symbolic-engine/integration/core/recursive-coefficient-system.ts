@@ -77,7 +77,7 @@ function rationalRows(ctx: ExecutionContext, columns: number, rows: readonly Coe
 export function descendCoefficientSystemWithin<E>(ctx: ExecutionContext, field: ExactField<E>, input: LinearSystem<E>, bounds: DifferentialBounds): RationalCoefficientSystem {
   demand(ctx.operationToken !== undefined, 'invalid-input', 'coefficient descent requires operation scope');
   checkDifferentialBounds(ctx, bounds); validate(ctx, field, input);
-  const domain = factorCoefficientDomain(ctx, field, bounds.towerHeight), auxiliary = MultivariateRing.create(ctx, Q, domain.height);
+  const domain = factorCoefficientDomain(ctx, field), auxiliary = MultivariateRing.create(ctx, Q, domain.height);
   ctx.allocate(input.rows); const rows: CoefficientRowEvidence[] = [];
   for (let i = 0; i < input.rows; i++) {
     ctx.allocate(input.columns + 1);
@@ -98,7 +98,7 @@ export function descendCoefficientSystem<E>(ctx: ExecutionContext, field: ExactF
 /** Replay only inverse conversions, nonzero clearing, support and coefficient identities. */
 export function verifyCoefficientSystemWithin<E>(ctx: ExecutionContext, field: ExactField<E>, input: LinearSystem<E>, evidence: RationalCoefficientSystem, bounds: DifferentialBounds): void {
   checkDifferentialBounds(ctx, bounds); validate(ctx, field, input);
-  const domain = factorCoefficientDomain(ctx, field, bounds.towerHeight), ring = evidence.auxiliary;
+  const domain = factorCoefficientDomain(ctx, field), ring = evidence.auxiliary;
   assertMultivariateRing(ctx, ring);
   demand(ring.field === Q && ring.arity === domain.height && Array.isArray(evidence.rows) && evidence.rows.length === input.rows,
     'verification-failed', 'coefficient descent owners/coverage');

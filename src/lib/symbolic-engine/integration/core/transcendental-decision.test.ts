@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {someRestriction} from './ordered-restrictions';
 import {setup,mixed,extend,bounds,fresh} from './__tests__/transcendental-support';
 import {CertifiedTowerView} from './recursive-certified-tower';
 import {differentiate} from './differential-derivative';
@@ -33,7 +34,7 @@ describe('complete recursive exp/log decisions checkpoint B',()=>{
     const s=setup(),root=CertifiedTowerView.rationalFunctions(s.ctx,s.f,bounds),first=extend(s.ctx,root,'logarithm',s.x,'s');
     const view=extend(s.ctx,first,'logarithm',first.owner.generator(s.ctx),'t'),f=view.owner,t=f.generator(s.ctx),eta=f.embed(s.ctx,view.rate!);
     const input=f.exactDivide(s.ctx,eta,t),e=check(s,view,input);expect(e.primitive!.terms).toHaveLength(1);
-    expect(e.conditions.some(c=>c.category==='log-norm'&&f.equal(s.ctx,c.value,t))).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c=>c.category==='log-norm'&&f.equal(s.ctx,c.value,t))).toBe(true);
     const square=f.multiply(s.ctx,t,t);check(s,view,f.exactDivide(s.ctx,eta,square),f.negate(s.ctx,f.inverse(s.ctx,t)));
   });
   it('constructs algebraic all-root residues over a mixed parent',()=>{

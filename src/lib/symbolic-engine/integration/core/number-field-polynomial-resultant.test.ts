@@ -1,5 +1,6 @@
 import {afterEach, expect, it, vi} from 'vitest';
 import {fresh, bounds} from './__tests__/algebraic-support';
+import {originalNumberFieldArtifact} from './__tests__/number-field-wire-support';
 import {rationalField as Q} from './field';
 import {rational} from './rational';
 import {PolynomialRing} from './polynomial';
@@ -39,12 +40,12 @@ it('uses actual interpolation degree and supports seeded rational coefficients',
   }
 });
 it('preserves nested number-field coefficients and fresh producer-disabled replay', () => {
-  const ctx = fresh(), ar = new PolynomialRing(Q, 'a'), field = constructAlgebraicExtension(ctx, ar, ar.make(ctx, [-2n, 0n, 1n].map(n => Q.fromInteger(ctx, n))), bounds), x = new PolynomialRing(field, 'x'), ring = new PolynomialRing(new PolynomialDomain(x), 'y'), alpha = field.generator(ctx);
+  const ctx = fresh(), ar = new PolynomialRing(Q, 'a'), field = constructAlgebraicExtension(ctx, ar, ar.make(ctx, [-2n, 0n, 1n].map(n => Q.fromInteger(ctx, n))), bounds), x = new PolynomialRing<ReturnType<typeof field.generator>>(field, 'x'), ring = new PolynomialRing(new PolynomialDomain(x), 'y'), alpha = field.generator(ctx);
   const a = ring.make(ctx, [x.constant(ctx, alpha), x.make(ctx, [field.fromInteger(ctx, 1n), alpha])]), b = ring.make(ctx, [x.make(ctx, [alpha, field.fromInteger(ctx, 1n)]), x.one(ctx)]), proof = produce(fresh(), ring, a, b, bounds), data = encode(fresh(), ring, a, b, proof, bounds);
   expect(x.equal(ctx, proof.resultant, subresultants(ctx, ring, a, b).resultant)).toBe(true);
   const restore = disableAlgebraicIntegrationProducers(), spies = [vi.spyOn(producers, 'produceNumberFieldPolynomialResultantWithin'), vi.spyOn(scalar, 'produceNumberFieldModularResultantWithin'), vi.spyOn(matrix, 'modularCoefficientLuWithin'), vi.spyOn(primes, 'rationalGcdPrimeFields'), vi.spyOn(brown, 'subresultants')];
   for (const spy of spies) spy.mockImplementation(() => {throw Error('polynomial resultant producer disabled');});
-  try {const result = decode(fresh(), ring, a, b, structuredClone(data), bounds); expect(x.equal(ctx, result.resultant, proof.resultant)).toBe(true); expect(result.method === 'complete-specialization' && result.scalarRing).not.toBe(proof.method === 'complete-specialization' && proof.scalarRing);} finally {for (const spy of spies) spy.mockRestore(); restore();}
+  try {for(const artifact of [data,originalNumberFieldArtifact(fresh(),data,bounds)]){const result=decode(fresh(),ring,a,b,structuredClone(artifact),bounds);expect(x.equal(ctx,result.resultant,proof.resultant)).toBe(true);expect(result.method==='complete-specialization'&&result.scalarRing).not.toBe(proof.method==='complete-specialization'&&proof.scalarRing);}}finally{for(const spy of spies)spy.mockRestore();restore();}
 });
 it('rejects missing coverage, duplicated/degree-losing points, changed bounds, values and ordered inputs', () => {
   const s = base(), a = s.outer([[1n], [0n, 1n]]), b = s.outer([[0n, 1n], [1n]]), proof = produce(fresh(), s.ring, a, b, bounds); if (proof.method !== 'complete-specialization') throw Error('known specialization');
@@ -52,7 +53,7 @@ it('rejects missing coverage, duplicated/degree-losing points, changed bounds, v
     {...proof, points: [{...proof.points[0], point: 0n}, ...proof.points.slice(1)]}, {...proof, resultant: s.inner.zero(s.ctx)}, {...proof, points: [{...proof.points[0], proof: {...proof.points[0].proof, resultant: Q.fromInteger(s.ctx, 123n)}}, ...proof.points.slice(1)]}])
     expect(() => verify(fresh(), s.ring, a, b, changed, bounds)).toThrow('verification-failed');
   expect(() => verify(fresh(), s.ring, b, a, proof, bounds)).toThrow('verification-failed');
-  const data = encode(fresh(), s.ring, a, b, proof, bounds) as {evidence: Record<string, unknown>}; expect(() => decode(fresh(), s.ring, a, b, {...data, evidence: {...data.evidence, verified: true}}, bounds)).toThrow('invalid-input');
+  const data=originalNumberFieldArtifact(fresh(),encode(fresh(),s.ring,a,b,proof,bounds),bounds);expect(()=>decode(fresh(),s.ring,a,b,{...data,evidence:{...data.evidence,verified:true}},bounds)).toThrow('invalid-input');
 });
 it('keeps ring capabilities, rejects foreign/forged callbacks and starts fresh bounded operations', () => {
   const s = base(), a = s.outer([[1n], [0n, 1n]]), b = s.outer([[0n, 1n], [1n]]), proof = produce(fresh(), s.ring, a, b, bounds), data = encode(fresh(), s.ring, a, b, proof, bounds), ctx = fresh();

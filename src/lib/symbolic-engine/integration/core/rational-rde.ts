@@ -1,6 +1,6 @@
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialField, DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import type { Polynomial as P } from './polynomial';
 import { solveLinearSystem, verifyLinearSolution, type LinearSolution, type LinearSystem } from './linear-system';
 import { assertRdeDomain, clearRde, rdeDomain, verifyClearing, type ClearingEvidence, type PrimitiveTriple, type RdeDomain } from './rde-algebra';

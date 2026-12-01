@@ -13,8 +13,11 @@ import {completeCompactRecursiveParametricRdeWithin, verifyCompactRecursiveParam
 import {completeCompactRecursiveLimitedIntegrationWithin, verifyCompactRecursiveLimitedIntegrationWithin, type CompactRecursiveLimitedIntegration} from './compact-recursive-limited';
 import {produceCompactTranscendentalCandidateWithin, checkCompactTranscendentalCandidateWithin,
   type CompactTranscendentalElementaryCandidate, type CompactTranscendentalElementary} from './transcendental-elementary-evidence';
-import type {TranscendentalCondition} from './transcendental-conditions';
+import {verifyTranscendentalRestrictionSequence,type TranscendentalConditions} from './transcendental-conditions';
 import {requireImmutableExactEvidence} from './owned-validation';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
+import {recursiveProcedureKey,RecursiveProcedureVerified} from './recursive-procedure-reuse';
+const negativeChecks=new RecursiveProcedureVerified();
 
 export interface CompactTranscendentalNegative {
   readonly kind: 'non-elementary'; readonly rule: typeof TRANSCENDENTAL_RULE; readonly format: 'compact-obstruction-v2';
@@ -23,7 +26,7 @@ export interface CompactTranscendentalNegative {
   readonly polynomial: TranscendentalPolynomialReduction<CompactRecursiveLimitedIntegration>|null;
   readonly laurent: TranscendentalLaurentReduction<CompactRecursiveParametricRde>|null;
   readonly parent: CompactTranscendentalNegative|null; readonly obstruction: TranscendentalObstruction;
-  readonly conditions: readonly TranscendentalCondition[];
+  readonly conditions: TranscendentalConditions;
 }
 export type CompactTranscendentalDecisionCandidate = CompactTranscendentalElementaryCandidate | CompactTranscendentalNegative;
 export type CompactTranscendentalIntegrationDecision = CompactTranscendentalElementary | CompactTranscendentalNegative;
@@ -31,6 +34,9 @@ export type CompactTranscendentalIntegrationDecision = CompactTranscendentalElem
 
 /** Retained differential search is reused; only rational rank evidence is built. */
 export function compactTranscendentalNegativeWithin(ctx: ExecutionContext, view: CertifiedTowerView, input: E, source: TranscendentalCandidate, bounds: DifferentialBounds): CompactTranscendentalNegative {
+  return runRecursiveExecution(ctx,compactTranscendentalNegativeFrames(ctx,view,input,source,bounds));
+}
+function* compactTranscendentalNegativeFrames(ctx: ExecutionContext, view: CertifiedTowerView, input: E, source: TranscendentalCandidate, bounds: DifferentialBounds): RecursiveExecution<CompactTranscendentalNegative> {
   demand(source.kind === 'non-elementary' && source.stage !== 'rational' && source.hermite !== null && source.obstruction !== null, 'verification-failed', 'complete negative source prefix');
   const polynomial = source.polynomial === null ? null : (() => {
     ctx.allocate(source.polynomial.steps.length + 1);
@@ -49,15 +55,19 @@ export function compactTranscendentalNegativeWithin(ctx: ExecutionContext, view:
     });
     ctx.allocate(6); return Object.freeze({...source.laurent, steps: Object.freeze(steps)});
   })();
-  const parent = source.parent === null ? null : compactTranscendentalNegativeWithin(ctx, view.parent!, source.parent.input, source.parent, bounds);
+  const parent = source.parent === null ? null : yield* resumeRecursive(compactTranscendentalNegativeFrames(ctx, view.parent!, source.parent.input, source.parent, bounds));
   const core = {kind: 'non-elementary' as const, rule: TRANSCENDENTAL_RULE, format: 'compact-obstruction-v2' as const,
     domain: source.domain, input: source.input, stage: source.stage, hermite: source.hermite, residue: source.residue, remainder: source.remainder,
     polynomial, laurent, parent, obstruction: source.obstruction};
   const conditions = transcendentalDecisionConditions(ctx, core); ctx.allocate(14); const proof = Object.freeze({...core, conditions});
-  verifyCompactTranscendentalNegativeWithin(ctx, view, input, proof, bounds); requireImmutableExactEvidence(ctx, proof); return proof;
+  yield* resumeRecursive(verifyCompactTranscendentalNegativeFrames(ctx, view, input, proof, bounds)); requireImmutableExactEvidence(ctx, proof); return proof;
 }
 export function verifyCompactTranscendentalNegativeWithin(ctx: ExecutionContext, view: CertifiedTowerView, input: E, proof: CompactTranscendentalNegative, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx,verifyCompactTranscendentalNegativeFrames(ctx,view,input,proof,bounds));
+}
+function* verifyCompactTranscendentalNegativeFrames(ctx: ExecutionContext, view: CertifiedTowerView, input: E, proof: CompactTranscendentalNegative, bounds: DifferentialBounds): RecursiveExecution<void> {
   const d = proof.domain; requireArithmeticDomain(ctx, d, bounds); demand(d.view === view && d.field === view.owner, 'domain-mismatch', 'compact negative supplied certified view'); d.field.assert(ctx, input);
+  const key=recursiveProcedureKey(ctx,view,[input],bounds);if(negativeChecks.contains(ctx,key,proof))return;
   demand(proof.kind === 'non-elementary' && proof.rule === TRANSCENDENTAL_RULE && proof.format === 'compact-obstruction-v2'
     && d.field.equal(ctx, input, proof.input) && view.parent !== null, 'verification-failed', 'compact negative complete original request/rule');
   demand(proof.stage === (view.monomial === 'primitive' ? 'logarithmic' : 'exponential'), 'verification-failed', 'compact negative recursive stage');
@@ -80,13 +90,12 @@ export function verifyCompactTranscendentalNegativeWithin(ctx: ExecutionContext,
     if (index !== null) demand(proof.parent === null, 'verification-failed', 'compact failed component subsequent parent unsolved');
     else {
       demand(proof.parent !== null && parentInput !== null, 'verification-failed', 'compact propagated parent obstruction coverage');
-      verifyCompactTranscendentalNegativeWithin(ctx, view.parent, parentInput, proof.parent, bounds); kind = 'parent-decision';
+      yield* resumeRecursive(verifyCompactTranscendentalNegativeFrames(ctx, view.parent, parentInput, proof.parent, bounds)); kind = 'parent-decision';
     }
   }
   demand(proof.obstruction.kind === kind && proof.obstruction.index === index && proof.obstruction.level === d.field.height, 'verification-failed', 'compact checked Liouville obstruction location');
-  const conditions = transcendentalDecisionConditions(ctx, proof); demand(conditions.length === proof.conditions.length, 'verification-failed', 'compact negative retained conditions');
-  for (let i = 0; i < conditions.length; i++) demand(conditions[i].category === proof.conditions[i].category && conditions[i].path === proof.conditions[i].path
-    && d.field.equal(ctx, conditions[i].value, proof.conditions[i].value), 'verification-failed', 'compact negative exact condition provenance');
+  verifyTranscendentalRestrictionSequence(ctx,d.field,transcendentalDecisionConditions(ctx,proof),proof.conditions);
+  negativeChecks.retain(ctx,key,proof);
 }
 export function produceCompactTranscendentalDecisionCandidateWithin(ctx: ExecutionContext, view: CertifiedTowerView, input: E, bounds: DifferentialBounds): CompactTranscendentalDecisionCandidate {
   const value = produceCompactTranscendentalCandidateWithin(ctx, view, input, bounds);

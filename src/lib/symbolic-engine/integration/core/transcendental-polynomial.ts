@@ -1,6 +1,6 @@
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialElement as E, DifferentialBounds} from './differential-field';
-import {differentiate, verifyDerivative, type DerivativeEvidence} from './differential-derivative';
+import {composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence} from './differential-derivative';
 import type {TranscendentalDomain} from './transcendental-domain';
 import {polynomialValue} from './first-level-rational-domain';
 import {solveRecursiveLimitedIntegrationWithin, verifyRecursiveLimitedIntegrationWithin, type RecursiveLimitedIntegrationDecision} from './recursive-limited-integration';

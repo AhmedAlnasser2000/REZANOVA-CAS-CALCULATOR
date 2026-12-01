@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
 import type { Polynomial as P } from './polynomial';
 import { polynomialDivide, verifyDivision, type Division } from './polynomial-division';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import type { CertifiedTowerView } from './recursive-certified-tower';
 import { recursiveFraction, recursivePolynomialValue, checkedDerivativePolynomial } from './recursive-rde-poles';
 

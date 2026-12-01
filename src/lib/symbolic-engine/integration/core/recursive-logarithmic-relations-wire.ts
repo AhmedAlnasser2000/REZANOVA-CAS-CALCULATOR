@@ -5,17 +5,22 @@ import { factorCoefficientDomain } from './factorization-domain';
 import { recursiveFactorizationEvidenceCodec } from './recursive-polynomial-factorization-wire';
 import { coefficientSystemCodec } from './recursive-coefficient-system-wire';
 import { linearEvidenceCodec } from './linear-wire';
-import { normalizationInteger, normalizationText } from './exponential-normalization-wire-values';
-import { encodeCertifiedTowerSnapshot, replayCertifiedTowerSnapshot } from './recursive-tower-wire';
-import { packRecursiveArtifactGraph, unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
+import { normalizationInteger } from './exponential-normalization-wire-values';
+import { encodeCertifiedTowerSnapshotGraphWithin, replayCertifiedTowerSnapshot } from './recursive-tower-wire';
+import { recursiveArtifactGraphWriterWithin,packRecursiveArtifactGraphBlocksWithin, unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
+import {hasStructuredTowerPrefixWithin,encodeStructuredTowerSnapshotGraphWithin,replayStructuredTowerSnapshotWithin} from './structured-differential-admission-wire';
 import { rationalLogarithmicRelationsEvidenceCodec } from './rational-logarithmic-relations-wire';
 import { CertifiedTowerView } from './recursive-certified-tower';
 import { verifyRecursiveLogarithmicRelationsWithin, type RecursiveLogarithmicRelations } from './recursive-logarithmic-relations';
 import type { LogarithmicDescent } from './recursive-logarithmic-descent';
 import * as w from './decision-wire-algebra';
+import {recursiveConditionsCodec} from './recursive-conditions-wire';
+import {deferredCodec,encodeStackCodecGraph,mappedCodec,ScopedCodecFactory} from './stack-codec';
+import {differentialProofBounds} from './differential-proof-bounds';
+const relationCodecs=new ScopedCodecFactory();
 
 function descentCodec(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds): w.EvidenceCodec<LogarithmicDescent> {
-  const owner = view.owner, element = factorCoefficientDomain(ctx, owner, bounds.towerHeight).codec(ctx), parent = factorCoefficientDomain(ctx, owner.parent!, bounds.towerHeight).codec(ctx);
+  const owner = view.owner, element = factorCoefficientDomain(ctx, owner).codec(ctx), parent = factorCoefficientDomain(ctx, owner.parent!).codec(ctx);
   const p = w.polynomial(ctx, owner.fractions!.ring, parent), derivative = w.structure(ctx, {input: element, derivative: element});
   return w.structure(ctx, {
     factorizations: w.list(ctx, recursiveFactorizationEvidenceCodec(ctx, owner.fractions!.ring, bounds)),
@@ -25,26 +30,32 @@ function descentCodec(ctx: ExecutionContext, view: CertifiedTowerView, bounds: D
   });
 }
 export function recursiveLogarithmicRelationsEvidenceCodec(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds): w.EvidenceCodec<RecursiveLogarithmicRelations> {
-  const element = factorCoefficientDomain(ctx, view.owner, bounds.towerHeight).codec(ctx), q = w.scalar(ctx), integer = normalizationInteger(ctx);
+  return relationCodecs.get(ctx,view,()=>differentialProofBounds(ctx,bounds),()=>relationsEvidence(ctx,view,bounds));
+}
+function relationsEvidence(ctx:ExecutionContext,view:CertifiedTowerView,bounds:DifferentialBounds):w.EvidenceCodec<RecursiveLogarithmicRelations>{
+  const element = factorCoefficientDomain(ctx, view.owner).codec(ctx), q = w.scalar(ctx), integer = normalizationInteger(ctx);
   const common = {rule: w.literal(ctx, 'recursive-prime-divisor-logarithmic-relations-v1'), inputs: w.list(ctx, element),
     factors: w.list(ctx, w.structure(ctx, {value: element, derivative: w.structure(ctx, {input: element, derivative: element})})),
     basis: w.list(ctx, w.structure(ctx, {coefficients: w.list(ctx, q), valuations: w.list(ctx, q), index: integer, powers: w.list(ctx, integer)})),
-    independence: linearEvidenceCodec(ctx, q), conditions: w.list(ctx, w.structure(ctx, {kind: w.literal(ctx, 'denominator', 'logarithm-argument'), path: normalizationText(ctx), value: element}))};
+    independence: linearEvidenceCodec(ctx, q), conditions: recursiveConditionsCodec(ctx,view.owner,element)};
   if (view.monomial === 'variable') {
     const c = w.structure(ctx, {...common, route: w.literal(ctx, 'rational'), rational: rationalLogarithmicRelationsEvidenceCodec(ctx, view.owner, bounds)});
-    return {encode(e) { demand(e.route === 'rational', 'verification-failed', 'logarithmic wire base route'); return c.encode(e); },
-      decode(v) { const e = c.decode(v); ctx.allocate(1); return Object.freeze({...e, view}); }};
+    return mappedCodec(ctx,c,e => {demand(e.route === 'rational', 'verification-failed', 'logarithmic wire base route'); return e;},
+      e => {ctx.allocate(1); return Object.freeze({...e, view});});
   }
   const c = w.structure(ctx, {...common, route: w.literal(ctx, 'recursive'), descent: descentCodec(ctx, view, bounds),
-    parent: recursiveLogarithmicRelationsEvidenceCodec(ctx, view.parent!, bounds)});
-  return {encode(e) { demand(e.route === 'recursive', 'verification-failed', 'logarithmic wire recursive route'); return c.encode(e); },
-    decode(v) { const e = c.decode(v); ctx.allocate(1); return Object.freeze({...e, view}); }};
+    parent: deferredCodec(ctx,() => recursiveLogarithmicRelationsEvidenceCodec(ctx, view.parent!, bounds))});
+  return mappedCodec(ctx,c,e => {demand(e.route === 'recursive', 'verification-failed', 'logarithmic wire recursive route'); return e;},
+    e => {ctx.allocate(1); return Object.freeze({...e, view});});
 }
 export function encodeRecursiveLogarithmicDerivativeRelations(ctx: ExecutionContext, view: CertifiedTowerView, inputs: readonly E[], e: RecursiveLogarithmicRelations, bounds: DifferentialBounds): unknown {
   return ctx.operation(() => {
     checkArtifactBounds(ctx, bounds); verifyRecursiveLogarithmicRelationsWithin(ctx, view, inputs, e, bounds); ctx.allocate(4);
-    const payload = packRecursiveArtifactGraph(ctx, {construction: encodeCertifiedTowerSnapshot(ctx, view, bounds), decision: recursiveLogarithmicRelationsEvidenceCodec(ctx, view, bounds).encode(e)}, bounds);
-    const data = Object.freeze({tag: 'recursive-logarithmic-derivative-relations', version: 1, payload});
+    const writer = recursiveArtifactGraphWriterWithin(ctx),version=hasStructuredTowerPrefixWithin(ctx,view)?3:1,
+      construction = (version===1?encodeCertifiedTowerSnapshotGraphWithin:encodeStructuredTowerSnapshotGraphWithin)(ctx, view, bounds, writer);
+    const decision = encodeStackCodecGraph(recursiveLogarithmicRelationsEvidenceCodec(ctx, view, bounds), e, writer);
+    const graph=writer.finish(writer.record([['construction', construction], ['decision', decision]])),payload=version===1?graph:packRecursiveArtifactGraphBlocksWithin(ctx,graph,bounds);
+    const data = Object.freeze({tag: 'recursive-logarithmic-derivative-relations', version, payload});
     inspectExactArtifact(ctx, bounds, data); return data;
   });
 }
@@ -52,9 +63,9 @@ export function decodeRecursiveLogarithmicDerivativeRelations(ctx: ExecutionCont
   return ctx.operation(() => {
     checkArtifactBounds(ctx, bounds); inspectExactArtifact(ctx, bounds, data);
     const raw = w.record(ctx, data, ['tag', 'version', 'payload']);
-    demand(raw.tag === 'recursive-logarithmic-derivative-relations' && raw.version === 1, 'invalid-input', 'recursive logarithmic artifact tag/version');
+    demand(raw.tag === 'recursive-logarithmic-derivative-relations' && (raw.version === 1||raw.version===3), 'invalid-input', 'recursive logarithmic artifact tag/version');
     const expanded = w.record(ctx, unpackRecursiveArtifactGraph(ctx, raw.payload, bounds), ['construction', 'decision']);
-    replayCertifiedTowerSnapshot(ctx, view, expanded.construction, bounds);
+    (raw.version===1?replayCertifiedTowerSnapshot:replayStructuredTowerSnapshotWithin)(ctx, view, expanded.construction, bounds);
     const e = recursiveLogarithmicRelationsEvidenceCodec(ctx, view, bounds).decode(expanded.decision); verifyRecursiveLogarithmicRelationsWithin(ctx, view, inputs, e, bounds); return e;
   });
 }

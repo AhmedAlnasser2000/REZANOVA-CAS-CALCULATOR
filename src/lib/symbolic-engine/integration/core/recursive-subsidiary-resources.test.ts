@@ -61,7 +61,7 @@ describe('recursive execution and artifact limits never authorize a mathematical
     const s = fixture(), zero = s.owner.fromInteger(s.ctx, 0n), eta = s.owner.multiply(s.ctx, s.t, s.owner.fromInteger(s.ctx, 2n));
     const owner = DifferentialField.formal(s.ctx, s.owner, 'u', [zero, eta], bounds), construction = {kind: 'hyperexponential' as const, integrand: eta};
     const e = certifyRecursiveDifferentialExtension(s.ctx, s.view, owner, construction, bounds), data = encodeRecursiveDifferentialAdmission(s.ctx, s.view, owner, construction, e, bounds);
-    for (const stricter of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}, {towerHeight: 2}]) {
+    for (const stricter of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) {
       const ctx = new ExecutionContext(s.ctx.limits);
       expect(() => decodeRecursiveDifferentialAdmission(ctx, s.view, owner, construction, data, {...bounds, ...stricter})).toThrow('resource-limit');
       expect(() => ctx.tick()).toThrow('resource-limit');

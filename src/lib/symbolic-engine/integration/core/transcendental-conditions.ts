@@ -5,8 +5,12 @@ import { recursiveConstructionArgument } from './recursive-differential-admissio
 import type { TranscendentalDomain } from './transcendental-domain';
 import type { FirstLevelCondition } from './first-level-rational-conditions';
 import type { TranscendentalPrimitive } from './transcendental-primitive';
+import {classifyRestrictions} from './restriction-classification';
+import {verifyOrderedRestrictions,type OrderedRestrictions,type RestrictionSequence} from './ordered-restrictions';
+import type {DifferentialField} from './differential-field';
 export type TranscendentalCondition = FirstLevelCondition;
-export function transcendentalConditions(ctx: ExecutionContext, d: TranscendentalDomain, input: E, primitive?: TranscendentalPrimitive): readonly TranscendentalCondition[] {
+export type TranscendentalConditions=OrderedRestrictions<TranscendentalCondition>;
+export function transcendentalConditions(ctx: ExecutionContext, d: TranscendentalDomain, input: E, primitive?: TranscendentalPrimitive): RestrictionSequence<TranscendentalCondition> {
   const construction = certifiedTowerConditionSources(ctx, d.view); ctx.allocate(construction.length + 1);
   const sources: RecursiveConditionSource[] = [...construction, {path: 'input', value: input}];
   for (let v = d.view; v.parent; v = v.parent) {
@@ -28,16 +32,13 @@ export function transcendentalConditions(ctx: ExecutionContext, d: Transcendenta
       sources.push({path: `primitive.log.${i}.norm`, value: t.norm, nonzero: true});
     }
   }
-  const entries = recursiveConditions(ctx, d.field, sources); ctx.allocate(entries.length);
-  return Object.freeze(entries.map(e => {
-    const category = e.path.startsWith('construction.') ? 'construction' : e.path.includes('.norm') && e.kind === 'logarithm-argument' ? 'log-norm'
-      : e.path.includes('.numerator.') || e.path.includes('.denominator.') ? 'coefficient-denominator' : 'outer-denominator';
-    demand(!d.field.isZero(ctx, e.value), 'verification-failed', 'zero evaluation restriction'); ctx.allocate(3); return Object.freeze({category, path: e.path, value: e.value});
-  }));
+  return classifyRestrictions(ctx,d.field,recursiveConditions(ctx,d.field,sources),'native');
 }
-export function verifyTranscendentalConditions(ctx: ExecutionContext, d: TranscendentalDomain, input: E, primitive: TranscendentalPrimitive | undefined, supplied: readonly TranscendentalCondition[]): void {
+export function verifyTranscendentalRestrictionSequence(ctx:ExecutionContext,owner:DifferentialField,expected:TranscendentalConditions,actual:TranscendentalConditions):void{
+  verifyOrderedRestrictions(ctx,expected,actual,(a,b)=>demand(a.category===b.category&&a.path===b.path&&owner.equal(ctx,a.value,b.value),
+    'verification-failed','transcendental condition provenance/value'));
+}
+export function verifyTranscendentalConditions(ctx: ExecutionContext, d: TranscendentalDomain, input: E, primitive: TranscendentalPrimitive | undefined, supplied: TranscendentalConditions): void {
   const expected = transcendentalConditions(ctx, d, input, primitive);
-  demand(expected.length === supplied.length, 'verification-failed', 'complete transcendental condition coverage');
-  for (let i = 0; i < expected.length; i++) demand(expected[i].category === supplied[i].category && expected[i].path === supplied[i].path
-    && d.field.equal(ctx, expected[i].value, supplied[i].value), 'verification-failed', 'transcendental condition provenance/value');
+  verifyTranscendentalRestrictionSequence(ctx,d.field,expected,supplied);
 }

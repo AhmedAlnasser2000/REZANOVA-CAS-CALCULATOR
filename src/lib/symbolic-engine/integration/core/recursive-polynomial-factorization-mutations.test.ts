@@ -10,11 +10,14 @@ import * as finite from './factorization-finite';
 import * as integers from './factorization-integer';
 import * as local from './factorization-local';
 import * as multi from './factorization-multivariate';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
 
 function fixture() {
   const {ctx, f, p} = setup(), ring = new PolynomialRing(f, 'z'), input = ring.make(ctx, [p([-1, 0, -1]), p([]), p([1])]);
   const proof = factor(ctx, ring, input, bounds); if (proof.kind !== 'factorization' || proof.route !== 'recursive') throw Error('fixture');
-  const data = encode(ctx, ring, input, proof, bounds); return {ctx, ring, input, proof, data, fresh: () => new ExecutionContext(ctx.limits)};
+  const graph=encode(ctx,ring,input,proof,bounds) as {tag:string;payload:unknown};
+  const data={tag:graph.tag,version:1,decision:unpackRecursiveArtifactGraph(ctx,graph.payload,bounds)};
+  return {ctx,ring,input,proof,data,fresh:()=>new ExecutionContext(ctx.limits)};
 }
 describe('factorization proof mutations and limits', () => {
   it.each(['conversion', 'content', 'bound', 'degrees', 'point', 'prime', 'frobenius', 'lift', 'precision', 'inverse', 'leading', 'coverage', 'recovery', 'quotient'])('rejects mutated %s', kind => {
@@ -59,10 +62,8 @@ describe('factorization proof mutations and limits', () => {
     const mutable = {...v.proof, factors: [...v.proof.factors]}; verify(ctx, v.ring, v.input, mutable, bounds);
     mutable.factors[0] = {...mutable.factors[0], multiplicity: 2n}; expect(() => verify(ctx, v.ring, v.input, Object.freeze(mutable), bounds)).toThrow('verification-failed');
   });
-  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes', 'towerHeight'] as const)('enforces %s independently', key => {
+  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes'] as const)('enforces %s independently', key => {
     const v = fixture(), b = {...bounds, [key]: 1};
-    const expected = key === 'towerHeight' ? 'factorization' : 'resource-limit';
-    if (key === 'towerHeight') expect(decode(v.fresh(), v.ring, v.input, v.data, b).kind).toBe(expected);
-    else expect(() => decode(v.fresh(), v.ring, v.input, v.data, b)).toThrow(expected);
+    expect(() => decode(v.fresh(), v.ring, v.input, v.data, b)).toThrow('resource-limit');
   });
 });

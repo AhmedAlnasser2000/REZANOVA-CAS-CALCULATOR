@@ -14,7 +14,7 @@ const output=process.argv[2];if(!output)throw Error('output path required');
 const results:Record<string,Record<string,Sample[]>>={},bytes:Record<string,number>={};
 function fixture(s:ReturnType<typeof setup>,name:string){
   let view=CertifiedTowerView.rationalFunctions(s.ctx,s.f,bounds);
-  if(name==='heightEight')for(let k=1;k<bounds.towerHeight;k++){const cs=Array<bigint>(k+1).fill(0n);cs[k]=1n;view=extend(s.ctx,view,'exponential',view.owner.embed(s.ctx,s.p(cs)),`t${k}`);}
+  if(name==='heightEight')for(let k=1;k<8;k++){const cs=Array<bigint>(k+1).fill(0n);cs[k]=1n;view=extend(s.ctx,view,'exponential',view.owner.embed(s.ctx,s.p(cs)),`t${k}`);}
   else if(name!=='rational'){
     const log=name==='logarithmic'||name==='mixedLogFirst'||name==='nestedLogarithms';view=extend(s.ctx,view,log?'logarithm':'exponential',s.x,'s');
     if(name.startsWith('mixed'))view=extend(s.ctx,view,log?'exponential':'logarithm',view.owner.embed(s.ctx,s.x),'t');

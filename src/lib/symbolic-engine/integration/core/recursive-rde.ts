@@ -3,7 +3,7 @@ import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';
 import type { Rational } from './rational';
 import type { DifferentialElement as E, DifferentialBounds } from './differential-field';
-import { differentiateWithin } from './differential-derivative';
+import { differentiateWithin,verifyDerivativeWithin } from './differential-derivative';
 import { solveLinearSystem, verifyLinearSolution, type LinearSystem } from './linear-system';
 import { solveRationalParametricRde, verifyRationalParametricRdeWithin } from './rational-parametric-rde';
 import { type CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
@@ -11,13 +11,17 @@ import { descendCoefficientSystemWithin, verifyCoefficientSystemWithin, matrixCa
 import { normalizeRecursiveRde, verifyRecursiveWeakNormalization } from './recursive-rde-normalization';
 import { boundRecursiveDenominator, verifyRecursiveDenominatorBound } from './recursive-rde-denominator';
 import { recursivePolynomialEquation, verifyRecursivePolynomialEquation } from './recursive-rde-equation';
-import { boundRecursiveDegreeWithin, verifyRecursiveDegreeBoundWithin } from './recursive-rde-degree';
-import { solveRecursivePolynomial, verifyRecursivePolynomialSolution } from './recursive-rde-polynomial';
+import { boundRecursiveDegreeFrames, verifyRecursiveDegreeBoundFrames } from './recursive-rde-degree';
+import { solveRecursivePolynomialFrames, verifyRecursivePolynomialSolutionFrames } from './recursive-rde-polynomial';
+import { runRecursiveExecution, resumeRecursive, type RecursiveExecution } from './recursive-execution';
 import { recursivePolynomialValue } from './recursive-rde-poles';
 import { rationalInOwner, nativeCombination, rationalVectorCombination, verifyRecursiveRdePair,
   type RecursiveRdePair, type RecursiveRdeFamily } from './recursive-rde-family';
 import { recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources } from './recursive-conditions';
 import type { RecursiveHomogeneousReduction, RecursiveHomogeneousRde, RecursiveParametricRdeDecision } from './recursive-rde-types';
+import {recursiveProcedureKey,RecursiveProcedureResults,RecursiveProcedureVerified} from './recursive-procedure-reuse';
+const homogeneousResults=new RecursiveProcedureResults<RecursiveHomogeneousRde>(),parametricResults=new RecursiveProcedureResults<RecursiveParametricRdeDecision>();
+const homogeneousChecks=new RecursiveProcedureVerified(),reductionChecks=new RecursiveProcedureVerified(),parametricChecks=new RecursiveProcedureVerified();
 
 function validate(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], bounds: DifferentialBounds): void {
   verifyCertifiedTowerWithin(ctx, view, bounds); view.owner.assert(ctx, a);
@@ -36,11 +40,21 @@ function producedPair(ctx: ExecutionContext, view: CertifiedTowerView, coefficie
   ctx.allocate(3); return Object.freeze({coefficients, value, derivative: differentiateWithin(ctx, view.owner, value)});
 }
 export function solveRecursiveHomogeneousRdeWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveHomogeneousRde {
-  const reduced = solveRecursiveHomogeneousReductionWithin(ctx, view, a, forcing, bounds), independent = solveLinearSystem(ctx, Q, reduced.independence.system); ctx.allocate(reduced.route === 'rational' ? 8 : 12);
-  const proof = Object.freeze({...reduced, independent}); verifyRecursiveHomogeneousRdeWithin(ctx, view, a, forcing, proof, bounds); return proof;
+  return runRecursiveExecution(ctx, solveRecursiveHomogeneousRdeFrames(ctx, view, a, forcing, bounds));
+}
+export function* solveRecursiveHomogeneousRdeFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveExecution<RecursiveHomogeneousRde> {
+  validate(ctx,view,a,forcing,bounds);ctx.allocate(forcing.length+1);const key=recursiveProcedureKey(ctx,view,[a,...forcing],bounds),retained=homogeneousResults.get(ctx,key);
+  if(retained)return retained;
+  const reduced = yield* resumeRecursive(solveRecursiveHomogeneousReductionFrames(ctx, view, a, forcing, bounds));
+  const independent = solveLinearSystem(ctx, Q, reduced.independence.system); ctx.allocate(reduced.route === 'rational' ? 8 : 12);
+  const proof = Object.freeze({...reduced, independent});
+  yield* resumeRecursive(verifyRecursiveHomogeneousRdeFrames(ctx, view, a, forcing, proof, bounds));homogeneousResults.retain(ctx,key,proof);return proof;
 }
 /** Shared complete reduction only; callers independently establish paired rank. */
 export function solveRecursiveHomogeneousReductionWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveHomogeneousReduction {
+  return runRecursiveExecution(ctx, solveRecursiveHomogeneousReductionFrames(ctx, view, a, forcing, bounds));
+}
+export function* solveRecursiveHomogeneousReductionFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveExecution<RecursiveHomogeneousReduction> {
   validate(ctx, view, a, forcing, bounds); const owner = view.owner; let evidence;
   if (view.monomial === 'variable') {
     const rational = solveRationalParametricRde(ctx, owner, a, owner.fromInteger(ctx, 0n), forcing);
@@ -50,8 +64,8 @@ export function solveRecursiveHomogeneousReductionWithin(ctx: ExecutionContext, 
     const normalization = normalizeRecursiveRde(ctx, view, a, forcing, bounds);
     const denominator = boundRecursiveDenominator(ctx, view, normalization.coefficient, normalization.forcing, bounds);
     const equation = recursivePolynomialEquation(ctx, view, normalization.coefficient, normalization.forcing, denominator.denominator);
-    const degree = boundRecursiveDegreeWithin(ctx, view, equation.A, equation.B, equation.C, bounds);
-    const polynomial = solveRecursivePolynomial(ctx, view, equation.A, equation.B, equation.C, degree.bound, bounds);
+    const degree = yield* resumeRecursive(boundRecursiveDegreeFrames(ctx, view, equation.A, equation.B, equation.C, bounds));
+    const polynomial = yield* resumeRecursive(solveRecursivePolynomialFrames(ctx, view, equation.A, equation.B, equation.C, degree.bound, bounds));
     const divisor = owner.multiply(ctx, normalization.gauge, recursivePolynomialValue(ctx, owner, denominator.denominator)); ctx.allocate(polynomial.basis.length);
     const basis = Object.freeze(polynomial.basis.map(p => producedPair(ctx, view, p.coefficients, owner.exactDivide(ctx, p.value, divisor))));
     evidence = {route: 'recursive' as const, normalization, denominator, equation, degree, polynomial, basis};
@@ -61,12 +75,22 @@ export function solveRecursiveHomogeneousReductionWithin(ctx: ExecutionContext, 
   return Object.freeze({...evidence, view, a, forcing: Object.freeze([...forcing]), independence});
 }
 export function verifyRecursiveHomogeneousRdeWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], e: RecursiveHomogeneousRde, bounds: DifferentialBounds): void {
-  verifyRecursiveHomogeneousReductionWithin(ctx, view, a, forcing, e, bounds);
+  runRecursiveExecution(ctx, verifyRecursiveHomogeneousRdeFrames(ctx, view, a, forcing, e, bounds));
+}
+export function* verifyRecursiveHomogeneousRdeFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], e: RecursiveHomogeneousRde, bounds: DifferentialBounds): RecursiveExecution<void> {
+  validate(ctx,view,a,forcing,bounds);ctx.allocate(forcing.length+1);const key=recursiveProcedureKey(ctx,view,[a,...forcing],bounds);
+  if(homogeneousChecks.contains(ctx,key,e))return;
+  yield* resumeRecursive(verifyRecursiveHomogeneousReductionFrames(ctx, view, a, forcing, e, bounds));
   verifyLinearSolution(ctx, Q, e.independence.system, e.independent);
   demand(e.independent.kind === 'consistent' && e.independent.nullspace.length === 0, 'verification-failed', 'paired solution independence');
+  homogeneousChecks.retain(ctx,key,e);
 }
 export function verifyRecursiveHomogeneousReductionWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], e: RecursiveHomogeneousReduction, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx, verifyRecursiveHomogeneousReductionFrames(ctx, view, a, forcing, e, bounds));
+}
+export function* verifyRecursiveHomogeneousReductionFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], e: RecursiveHomogeneousReduction, bounds: DifferentialBounds): RecursiveExecution<void> {
   validate(ctx, view, a, forcing, bounds); const owner = view.owner, zero = owner.fromInteger(ctx, 0n);
+  ctx.allocate(forcing.length+1);const key=recursiveProcedureKey(ctx,view,[a,...forcing],bounds);if(reductionChecks.contains(ctx,key,e))return;
   demand(e.view === view && owner.equal(ctx, a, e.a) && e.forcing.length === forcing.length, 'verification-failed', 'homogeneous recursive expected request');
   for (let i = 0; i < forcing.length; i++) demand(owner.equal(ctx, forcing[i], e.forcing[i]), 'verification-failed', 'homogeneous forcing order');
   let expected: readonly {readonly coefficients: readonly Rational[]; readonly value: E}[];
@@ -81,8 +105,8 @@ export function verifyRecursiveHomogeneousReductionWithin(ctx: ExecutionContext,
     verifyRecursiveWeakNormalization(ctx, view, a, forcing, e.normalization, bounds);
     verifyRecursiveDenominatorBound(ctx, view, e.normalization.coefficient, e.normalization.forcing, e.denominator, bounds);
     verifyRecursivePolynomialEquation(ctx, view, e.normalization.coefficient, e.normalization.forcing, e.denominator.denominator, e.equation);
-    verifyRecursiveDegreeBoundWithin(ctx, view, e.equation.A, e.equation.B, e.equation.C, e.degree, bounds);
-    verifyRecursivePolynomialSolution(ctx, view, e.equation.A, e.equation.B, e.equation.C, e.degree.bound, e.polynomial, bounds);
+    yield* resumeRecursive(verifyRecursiveDegreeBoundFrames(ctx, view, e.equation.A, e.equation.B, e.equation.C, e.degree, bounds));
+    yield* resumeRecursive(verifyRecursivePolynomialSolutionFrames(ctx, view, e.equation.A, e.equation.B, e.equation.C, e.degree.bound, e.polynomial, bounds));
     const divisor = owner.multiply(ctx, e.normalization.gauge, recursivePolynomialValue(ctx, owner, e.denominator.denominator)); ctx.allocate(e.polynomial.basis.length);
     expected = e.polynomial.basis.map(p => ({coefficients: p.coefficients, value: owner.exactDivide(ctx, p.value, divisor)}));
   }
@@ -93,15 +117,18 @@ export function verifyRecursiveHomogeneousReductionWithin(ctx: ExecutionContext,
     verifyRecursiveRdePair(ctx, owner, a, zero, forcing, p);
   }
   verifyCoefficientSystemWithin(ctx, owner, independenceSystem(ctx, view, forcing.length, e.basis), e.independence, bounds);
+  reductionChecks.retain(ctx,key,e);
 }
 export function recursiveRdeSliceSystemWithin(ctx: ExecutionContext, basis: readonly RecursiveRdePair[]): LinearSystem<Rational> {
   matrixCapacity(ctx, 1, basis.length); ctx.allocate(basis.length + 5);
   return Object.freeze({rows: 1, columns: basis.length, matrix: Object.freeze([Object.freeze(basis.map(p => p.coefficients[0]))]), rhs: Object.freeze([Q.fromInteger(ctx, 1n)])});
 }
 export function recursiveRdeAffinePairWithin(ctx: ExecutionContext, view: CertifiedTowerView, basis: readonly RecursiveRdePair[], vector: readonly Rational[], forcing: number): RecursiveRdePair {
-  ctx.allocate(basis.length * 2 + forcing);
+  ctx.allocate(basis.length * 3 + forcing+5);
   const cs = rationalVectorCombination(ctx, basis.map(p => p.coefficients), vector, forcing + 1), value = nativeCombination(ctx, view.owner, basis.map(p => p.value), vector);
-  return producedPair(ctx, view, Object.freeze(cs.slice(1)), value);
+  const derivative=Object.freeze({input:value,derivative:nativeCombination(ctx,view.owner,basis.map(p=>p.derivative.derivative),vector)});
+  verifyDerivativeWithin(ctx,view.owner,value,derivative);
+  return Object.freeze({coefficients:Object.freeze(cs.slice(1)),value,derivative});
 }
 export function recursiveRdeConditionSources(ctx: ExecutionContext, view: CertifiedTowerView, a: E, b: E, forcing: readonly E[], family: RecursiveRdeFamily | null) {
   const construction = certifiedTowerConditionSources(ctx, view); ctx.allocate(construction.length + forcing.length * 2 + 4);
@@ -113,8 +140,13 @@ export function recursiveRdeConditionSources(ctx: ExecutionContext, view: Certif
   return out;
 }
 export function solveRecursiveParametricRdeWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, b: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveParametricRdeDecision {
+  return runRecursiveExecution(ctx, solveRecursiveParametricRdeFrames(ctx, view, a, b, forcing, bounds));
+}
+export function* solveRecursiveParametricRdeFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, b: E, forcing: readonly E[], bounds: DifferentialBounds): RecursiveExecution<RecursiveParametricRdeDecision> {
   validate(ctx, view, a, forcing, bounds); view.owner.assert(ctx, b); ctx.allocate(forcing.length + 1);
-  const homogeneous = solveRecursiveHomogeneousRdeWithin(ctx, view, a, [b, ...forcing], bounds), slice = solveLinearSystem(ctx, Q, recursiveRdeSliceSystemWithin(ctx, homogeneous.basis));
+  ctx.allocate(forcing.length+2);const key=recursiveProcedureKey(ctx,view,[a,b,...forcing],bounds),retained=parametricResults.get(ctx,key);if(retained)return retained;
+  const homogeneous = yield* resumeRecursive(solveRecursiveHomogeneousRdeFrames(ctx, view, a, [b, ...forcing], bounds));
+  const slice = solveLinearSystem(ctx, Q, recursiveRdeSliceSystemWithin(ctx, homogeneous.basis));
   let family: RecursiveRdeFamily | null = null;
   if (slice.kind === 'consistent') {
     ctx.allocate(slice.nullspace.length + 2); family = Object.freeze({particular: recursiveRdeAffinePairWithin(ctx, view, homogeneous.basis, slice.particular, forcing.length),
@@ -122,17 +154,22 @@ export function solveRecursiveParametricRdeWithin(ctx: ExecutionContext, view: C
   }
   ctx.allocate(forcing.length + 10); const e = Object.freeze({rule: 'recursive-parametric-rde-completeness-v1' as const, view, a, b, forcing: Object.freeze([...forcing]), homogeneous, slice,
     kind: family ? 'solutions' as const : 'no-field-solution' as const, family, conditions: recursiveConditions(ctx, view.owner, recursiveRdeConditionSources(ctx, view, a, b, forcing, family))});
-  verifyRecursiveParametricRdeWithin(ctx, view, a, b, forcing, e, bounds); return e;
+  yield* resumeRecursive(verifyRecursiveParametricRdeFrames(ctx, view, a, b, forcing, e, bounds));parametricResults.retain(ctx,key,e);return e;
 }
 export function verifyRecursiveParametricRdeWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, b: E, forcing: readonly E[], e: RecursiveParametricRdeDecision, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx, verifyRecursiveParametricRdeFrames(ctx, view, a, b, forcing, e, bounds));
+}
+export function* verifyRecursiveParametricRdeFrames(ctx: ExecutionContext, view: CertifiedTowerView, a: E, b: E, forcing: readonly E[], e: RecursiveParametricRdeDecision, bounds: DifferentialBounds): RecursiveExecution<void> {
   validate(ctx, view, a, forcing, bounds); const owner = view.owner; owner.assert(ctx, b);
+  ctx.allocate(forcing.length+2);const key=recursiveProcedureKey(ctx,view,[a,b,...forcing],bounds);if(parametricChecks.contains(ctx,key,e))return;
   demand(e.view === view && e.rule === 'recursive-parametric-rde-completeness-v1' && owner.equal(ctx, a, e.a) && owner.equal(ctx, b, e.b) && e.forcing.length === forcing.length,
     'verification-failed', 'recursive affine expected request');
   for (let i = 0; i < forcing.length; i++) demand(owner.equal(ctx, forcing[i], e.forcing[i]), 'verification-failed', 'recursive affine forcing order');
-  ctx.allocate(forcing.length + 1); verifyRecursiveHomogeneousRdeWithin(ctx, view, a, [b, ...forcing], e.homogeneous, bounds);
+  ctx.allocate(forcing.length + 1); yield* resumeRecursive(verifyRecursiveHomogeneousRdeFrames(ctx, view, a, [b, ...forcing], e.homogeneous, bounds));
   verifyLinearSolution(ctx, Q, recursiveRdeSliceSystemWithin(ctx, e.homogeneous.basis), e.slice);
   verifyRecursiveConditions(ctx, owner, recursiveRdeConditionSources(ctx, view, a, b, forcing, e.family), e.conditions);
   verifyRecursiveAffineFamilyMappingWithin(ctx, view, a, b, forcing, e.homogeneous.basis, e.slice, e.kind, e.family);
+  parametricChecks.retain(ctx,key,e);
 }
 /** Identical native affine mapping, after a caller verifies complete reduction
  * and its own exact slice certificate. This helper grants no rank authority. */

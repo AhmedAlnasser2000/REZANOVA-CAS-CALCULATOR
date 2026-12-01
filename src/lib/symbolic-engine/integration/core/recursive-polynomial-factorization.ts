@@ -15,13 +15,14 @@ import { sparseFactorSquareFree, verifySparseFactorSquareFree, sparseFactorPrimi
 export interface RecursivePolynomialFactor<E> { readonly polynomial: Polynomial<E>; readonly multiplicity: bigint }
 export type RecursivePolynomialFactorization<E> = Readonly<
   | {kind: 'zero'; input: Polynomial<E>}
+  | {kind:'factorization';route:'unit';input:Polynomial<E>;unit:E;factors:readonly RecursivePolynomialFactor<E>[]}
   | ({kind: 'factorization'; input: Polynomial<E>; unit: E; factors: readonly RecursivePolynomialFactor<E>[]} & (
     | {route: 'rational'; proof: RationalFactorization}
     | {route: 'recursive'; auxiliary: MultivariateRing<Rational>; conversion: FactorConversion; squareFree: FactorSparseSquareFree;
         components: readonly {readonly primitive: FactorSparsePrimitive; readonly tree: FactorMultivariateTree}[]}
   ))>;
-function rationalInput<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, bounds: DifferentialBounds) {
-  const domain = factorCoefficientDomain(ctx, ring.domain, bounds.towerHeight), q = new PolynomialRing(Q, ring.variable);
+function rationalInput<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>) {
+  const domain = factorCoefficientDomain(ctx, ring.domain), q = new PolynomialRing(Q, ring.variable);
   ctx.allocate(input.coefficients.length); return {domain, q, value: q.make(ctx, input.coefficients.map(c => domain.rational(ctx, c)))};
 }
 export function factorRecursivePolynomial<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, bounds: DifferentialBounds): RecursivePolynomialFactorization<E> {
@@ -29,12 +30,17 @@ export function factorRecursivePolynomial<E>(ctx: ExecutionContext, ring: Polyno
 }
 /** Checked composition keeps the enclosing proof and cumulative budget. */
 export function factorRecursivePolynomialWithin<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, bounds: DifferentialBounds): RecursivePolynomialFactorization<E> {
+    if(!ctx.operationToken)return ctx.operation(()=>factorRecursivePolynomialWithin(ctx,ring,input,bounds));
     checkDifferentialBounds(ctx, bounds); assertPolynomialRingOwner(ctx, ring); ring.assert(ctx, input);
-    const domain = factorCoefficientDomain(ctx, ring.domain, bounds.towerHeight);
+    const domain = factorCoefficientDomain(ctx, ring.domain);
     if (ring.isZero(ctx, input)) return Object.freeze({kind: 'zero', input});
+    if(ring.degree(ctx,input)===0){
+      ctx.allocate(5);const result=Object.freeze({kind:'factorization' as const,route:'unit' as const,input,unit:ring.leading(ctx,input),factors:Object.freeze([]) as readonly []});
+      verifyRecursiveFactorizationInternal(ctx,ring,input,result,bounds);return result;
+    }
     let result: RecursivePolynomialFactorization<E>;
     if (domain.height === 0) {
-      const {q, value} = rationalInput(ctx, ring, input, bounds), proof = factorRationalPolynomial(ctx, q, value);
+      const {q, value} = rationalInput(ctx, ring, input), proof = factorRationalPolynomial(ctx, q, value);
       demand(proof.kind === 'factorization', 'verification-failed', 'rational factorization zero mismatch'); ctx.allocate(proof.factors.length * 3);
       result = Object.freeze({kind: 'factorization', route: 'rational' as const, input, unit: domain.fromRational(ctx, proof.unit), proof,
         factors: Object.freeze(proof.factors.map(f => Object.freeze({multiplicity: f.multiplicity,
@@ -60,11 +66,15 @@ export function verifyRecursivePolynomialFactorization<E>(ctx: ExecutionContext,
 }
 export function verifyRecursiveFactorizationInternal<E>(ctx: ExecutionContext, ring: PolynomialRing<E>, input: Polynomial<E>, decision: RecursivePolynomialFactorization<E>, bounds: DifferentialBounds): void {
   checkDifferentialBounds(ctx, bounds); assertPolynomialRingOwner(ctx, ring); ring.assert(ctx, input);
-  const domain = factorCoefficientDomain(ctx, ring.domain, bounds.towerHeight);
+  const domain = factorCoefficientDomain(ctx, ring.domain);
   demand(ring.equal(ctx, input, decision.input), 'verification-failed', 'recursive factorization target');
   if (decision.kind === 'zero') { demand(ring.isZero(ctx, input), 'verification-failed', 'recursive factorization zero'); return; }
   demand(decision.kind === 'factorization' && !ring.isZero(ctx, input), 'verification-failed', 'recursive factorization outcome');
   demand(Array.isArray(decision.factors), 'verification-failed', 'recursive factor coverage'); let index = 0;
+  if(decision.route==='unit'){
+    demand(ring.degree(ctx,input)===0&&decision.factors.length===0&&ring.domain.equal(ctx,decision.unit,ring.leading(ctx,input)),
+      'verification-failed','complete constant polynomial factorization');return;
+  }
   const checkFactor = (p: Polynomial<E>, multiplicity: bigint) => {
     demand(index < decision.factors.length, 'verification-failed', 'recursive output coverage'); const f = decision.factors[index++]; ctx.integer(f.multiplicity);
     demand(f.multiplicity === multiplicity && ring.equal(ctx, p, f.polynomial), 'verification-failed', 'recursive output correspondence');

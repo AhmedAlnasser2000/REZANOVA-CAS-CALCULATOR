@@ -6,16 +6,23 @@ import type {PositiveWireContext} from './positive-wire';
 import * as w from './decision-wire-algebra';
 
 export function encodeFiniteFieldSnapshot<E>(s: PositiveWireContext, field: FiniteField<E>): unknown {
-  if (field instanceof PositivePrimeField) return Object.freeze({kind: 'prime', characteristic: s.integer().encode(field.characteristic)});
-  demand(isPositiveFiniteExtension(field), 'domain-mismatch', 'finite snapshot extension');
-  return Object.freeze({kind: 'extension', parent: encodeFiniteFieldSnapshot(s, field.parent), evidence: s.extension(field.parent).encode(field)});
+  s.ctx.allocate(1); const chain = []; let owner = field as FiniteField<unknown>;
+  while (isPositiveFiniteExtension(owner)) {s.ctx.tick(); s.ctx.allocate(1); chain.push(owner); owner = owner.parent;}
+  demand(owner instanceof PositivePrimeField, 'domain-mismatch', 'finite snapshot extension');
+  let value: unknown = Object.freeze({kind: 'prime', characteristic: s.integer().encode(owner.characteristic)});
+  while (chain.length) {s.ctx.tick(); const next = chain.pop()!; s.ctx.allocate(3); value = Object.freeze({kind: 'extension', parent: value, evidence: s.extension(next.parent).encode(next)});}
+  return value;
 }
 export function verifyFiniteFieldSnapshot<E>(s: PositiveWireContext, field: FiniteField<E>, data: unknown): void {
-  if (field instanceof PositivePrimeField) {
-    const raw = w.record(s.ctx, data, ['kind', 'characteristic']); demand(raw.kind === 'prime' && s.integer().decode(raw.characteristic) === field.characteristic, 'domain-mismatch', 'finite expected prime'); return;
+  s.ctx.allocate(1); const chain = []; let owner = field as FiniteField<unknown>, value = data;
+  while (isPositiveFiniteExtension(owner)) {
+    const raw = w.record(s.ctx, value, ['kind', 'parent', 'evidence']); demand(raw.kind === 'extension', 'domain-mismatch', 'finite expected extension');
+    s.ctx.allocate(3); chain.push({owner, evidence: raw.evidence}); owner = owner.parent; value = raw.parent;
   }
-  demand(isPositiveFiniteExtension(field), 'domain-mismatch', 'finite expected coefficient field');
-  const raw = w.record(s.ctx, data, ['kind', 'parent', 'evidence']); demand(raw.kind === 'extension', 'domain-mismatch', 'finite expected extension'); verifyFiniteFieldSnapshot(s, field.parent, raw.parent);
-  const fresh = s.extension(field.parent).decode(raw.evidence);
-  demand(fresh.ring.variable === field.ring.variable && field.ring.equal(s.ctx, field.modulus, field.ring.make(s.ctx, fresh.modulus.coefficients)), 'domain-mismatch', 'complete finite coefficient construction');
+  demand(owner instanceof PositivePrimeField, 'domain-mismatch', 'finite expected coefficient field');
+  const raw = w.record(s.ctx, value, ['kind', 'characteristic']); demand(raw.kind === 'prime' && s.integer().decode(raw.characteristic) === owner.characteristic, 'domain-mismatch', 'finite expected prime');
+  while (chain.length) {
+    s.ctx.tick(); const next = chain.pop()!, fresh = s.extension(next.owner.parent).decode(next.evidence);
+    demand(fresh.ring.variable === next.owner.ring.variable && next.owner.ring.equal(s.ctx, next.owner.modulus, next.owner.ring.make(s.ctx, fresh.modulus.coefficients)), 'domain-mismatch', 'complete finite coefficient construction');
+  }
 }

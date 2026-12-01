@@ -1,13 +1,16 @@
 import { inspectExactArtifact as inspect } from './artifact-bounds';
 import { demand, type ExecutionContext } from './execution';
 import { DifferentialField, assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialBounds, type DifferentialElement as E } from './differential-field';
-import { verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { requireRationalVariable, verifyAdmission, type FunctionAdmission } from './differential-admission';
-import { rational } from './rational';
 import type { Polynomial } from './polynomial';
 import type { SquareFreeDecomposition } from './polynomial-square-free';
+import {differentialOwnerChain} from './differential-owner-chain';
+import {differentialWireWriter} from './differential-wire-writer';
+import {differentialWireElements} from './differential-wire-elements';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
+import * as checked from './decision-wire-algebra';
 
-type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface DifferentialArtifactSelection {
   readonly elements: readonly E[];
   readonly derivatives: readonly DerivativeEvidence[];
@@ -27,67 +30,22 @@ function integer(ctx: ExecutionContext, v: unknown): bigint {
   const n = BigInt(s); ctx.integer(n); return n;
 }
 function tower(ctx: ExecutionContext, owner: DifferentialField, bounds: DifferentialBounds): DifferentialField[] {
-  const result: DifferentialField[] = [];
-  for (let p: DifferentialField | undefined = owner; p; p = p.parent) {
-    ctx.tick(); if (result.length > bounds.towerHeight) ctx.exhaust('tower-height');
-    ctx.allocate(1); result.push(p);
-  }
-  return result.reverse();
+  checkDifferentialBounds(ctx,bounds);
+  const chain = differentialOwnerChain(ctx, owner);
+
+  ctx.allocate(chain.levels.length); return [...chain.levels];
 }
-function writer(ctx: ExecutionContext, owners: readonly DifferentialField[], bounds: DifferentialBounds) {
-  let nodes = 0;
-  const enter = (depth: number) => {
-    ctx.tick(); if (++nodes > bounds.artifactNodes) ctx.exhaust('differential-artifact-nodes');
-    if (depth > bounds.artifactDepth) ctx.exhaust('differential-artifact-depth');
-  };
-  const number = (n: bigint) => { const bits = ctx.integer(n); ctx.allocate(bits + 1); return n.toString(); };
-  const element = (a: E, depth = 0): Json => {
-    enter(depth); demand(owners[a.owner.height] === a.owner, 'domain-mismatch', 'artifact element tower');
-    a.owner.assert(ctx, a); ctx.allocate(4);
-    if (a.kind === 'scalar') return { level: 0, scalar: [number(a.value.numerator), number(a.value.denominator)] };
-    ctx.allocate(a.value.numerator.coefficients.length + a.value.denominator.coefficients.length);
-    return { level: a.owner.height, numerator: a.value.numerator.coefficients.map(c => element(c, depth + 1)),
-      denominator: a.value.denominator.coefficients.map(c => element(c, depth + 1)) };
-  };
-  const polynomial = (p: Polynomial<E>): Json => {
-    ctx.allocate(p.coefficients.length); return p.coefficients.map(c => element(c));
-  };
-  const derivative = (d: DerivativeEvidence): Json => {
-    ctx.allocate(2); return { input: element(d.input), derivative: element(d.derivative) };
-  };
-  const decomposition = (d: SquareFreeDecomposition<E>): Json => {
-    ctx.allocate(2 + 3 * d.factors.length);
-    return { scalar: element(d.scalar), factors: d.factors.map(f => ({ factor: polynomial(f.factor), multiplicity: f.multiplicity })) };
-  };
-  const admission = (a: FunctionAdmission): Json => {
-    ctx.allocate(12 + a.conditions.length);
-    const common = { kind: a.kind, argument: element(a.argument), derivative: derivative(a.derivative),
-      denominator: decomposition(a.denominator), conditions: a.conditions.map(polynomial) };
-    if (a.kind === 'exponential') {
-      ctx.allocate(a.arguments.length + a.exponents.length);
-      return { ...common, obstruction: a.obstruction, arguments: a.arguments.map(e => element(e)), exponents: a.exponents.map(number) };
-    }
-    return { ...common, semantics: a.semantics, numerator: decomposition(a.numerator), residueSide: a.residueSide, residue: number(a.residue) };
-  };
-  const construction = (): Json => {
-    ctx.allocate(owners.length);
-    return owners.map((o): Json => {
-      ctx.allocate(4);
-      if (!o.parent) return { kind: 'rational' };
-      return { kind: o.kind, variable: o.fractions!.ring.variable, rule: polynomial(o.rule!), admission: o.admission ? admission(o.admission) : null };
-    });
-  };
-  return { element, derivative, construction };
-}
-function encode(ctx: ExecutionContext, owner: DifferentialField, selection: DifferentialArtifactSelection, bounds: DifferentialBounds): Json {
+function encode(ctx: ExecutionContext, owner: DifferentialField, selection: DifferentialArtifactSelection, bounds: DifferentialBounds): unknown {
   checkDifferentialBounds(ctx, bounds);
   const owners = tower(ctx, owner, bounds);
   for (const o of owners) if (o.admission) verifyAdmission(ctx, o, o.admission);
-  const w = writer(ctx, owners, bounds);
+  const w = differentialWireWriter(ctx, owners);
   ctx.allocate(selection.elements.length + selection.derivatives.length + 5);
   for (const d of selection.derivatives) verifyDerivative(ctx, d.input.owner, d.input, d);
-  const result = { tag: 'differential-field-artifact', version: 1, construction: w.construction(),
-    elements: selection.elements.map(e => w.element(e)), derivatives: selection.derivatives.map(w.derivative) };
+  const construction = w.construction(), elements = w.graph.list(selection.elements.map(e => w.element(e))),
+    derivatives = w.graph.list(selection.derivatives.map(w.derivative));
+  const payload = w.graph.finish(w.graph.record([['construction', construction], ['elements', elements], ['derivatives', derivatives]]));
+  const result = Object.freeze({tag: 'differential-field-artifact', version: 2, payload});
   inspect(ctx, bounds, result); return result;
 }
 export function encodeDifferentialArtifact(ctx: ExecutionContext, owner: DifferentialField,
@@ -100,39 +58,19 @@ function decode(ctx: ExecutionContext, expected: DifferentialField, data: unknow
   bounds: DifferentialBounds, bindBase: boolean, bindOwner = false): DifferentialArtifactReplay {
   return ctx.operation(() => {
     checkDifferentialBounds(ctx, bounds); inspect(ctx, bounds, data);
-    const root = record(data, ['tag', 'version', 'construction', 'elements', 'derivatives']);
-    demand(root.tag === 'differential-field-artifact' && root.version === 1, 'invalid-input', 'differential artifact version');
+    demand(data !== null && typeof data === 'object', 'invalid-input', 'differential artifact');
+    const version = Object.getOwnPropertyDescriptor(data, 'version')?.value;
+    const envelope = checked.record(ctx, data, version === 2 ? ['tag', 'version', 'payload'] : ['tag', 'version', 'construction', 'elements', 'derivatives']);
+    demand(envelope.tag === 'differential-field-artifact' && (version === 1 || version === 2), 'invalid-input', 'differential artifact version');
+    const root = version === 2 ? checked.record(ctx, unpackRecursiveArtifactGraph(ctx, envelope.payload, bounds), ['construction', 'elements', 'derivatives']) : envelope;
     const descriptors = array(root.construction), owners: DifferentialField[] = [];
-    if (descriptors.length > bounds.towerHeight + 1) ctx.exhaust('tower-height');
+
     demand(descriptors.length > 0, 'invalid-input', 'empty field construction'); ctx.allocate(descriptors.length);
     if (bindBase) {
       assertDifferentialFieldOwner(ctx, expected); requireRationalVariable(ctx, expected);
       demand(descriptors.length === 3, 'domain-mismatch', 'one extension over Q(x) required');
     }
-    const element = (v: unknown, expectedLevel?: number): E => {
-      demand(v !== null && typeof v === 'object', 'invalid-input', 'artifact element');
-      const r = record(v, Object.hasOwn(v, 'scalar') ? ['level', 'scalar'] : ['level', 'numerator', 'denominator']);
-      demand(typeof r.level === 'number' && Number.isSafeInteger(r.level) && r.level >= 0 && r.level < owners.length
-        && (expectedLevel === undefined || expectedLevel === r.level), 'domain-mismatch', 'forward or incompatible field reference');
-      const o = owners[r.level];
-      if (r.level === 0) {
-        const pair = array(r.scalar); demand(pair.length === 2, 'invalid-input', 'rational pair');
-        const n = integer(ctx, pair[0]), d = integer(ctx, pair[1]), q = rational(ctx, n, d);
-        demand(q.numerator === n && q.denominator === d, 'invalid-input', 'noncanonical rational');
-        return o.scalar(ctx, q);
-      }
-      const n = array(r.numerator), d = array(r.denominator); ctx.degree(Math.max(n.length, d.length) - 1);
-      ctx.allocate(n.length + d.length);
-      const numerator = n.map(c => element(c, o.height - 1)), denominator = d.map(c => element(c, o.height - 1));
-      const result = o.make(ctx, numerator, denominator);
-      demand(result.kind === 'fraction', 'invalid-input', 'fraction encoding');
-      // make normalizes; accepting a changed representation would admit malleable artifacts.
-      const ring = o.fractions!.ring;
-      demand(result.value.numerator.coefficients.length === numerator.length && result.value.denominator.coefficients.length === denominator.length
-        && ring.equal(ctx, result.value.numerator, ring.make(ctx, numerator))
-        && ring.equal(ctx, result.value.denominator, ring.make(ctx, denominator)), 'invalid-input', 'noncanonical fraction');
-      return result;
-    };
+    let element = differentialWireElements(ctx, owners);
     const polynomial = (v: unknown, o: DifferentialField): Polynomial<E> => {
       const cs = array(v); ctx.degree(cs.length - 1); ctx.allocate(cs.length);
       const result = o.fractions!.ring.make(ctx, cs.map(c => element(c, o.height - 1)));
@@ -197,10 +135,12 @@ function decode(ctx: ExecutionContext, expected: DifferentialField, data: unknow
       owners.push(field);
     }
     // Compare the explicitly expected construction, never just printed names.
-    const expectedWire = writer(ctx, tower(ctx, expected, bounds), bounds).construction();
+    const expectedWriter = differentialWireWriter(ctx, tower(ctx, expected, bounds));
+    const expectedWire = expectedWriter.graph.finish(expectedWriter.construction());
     const expectedBytes = inspect(ctx, bounds, expectedWire);
     if (bindBase) ctx.allocate(2);
-    const actualWire = writer(ctx, bindBase ? owners.slice(0, 2) : owners, bounds).construction(), actualBytes = inspect(ctx, bounds, actualWire);
+    const actualWriter = differentialWireWriter(ctx, bindBase ? owners.slice(0, 2) : owners);
+    const actualWire = actualWriter.graph.finish(actualWriter.construction()), actualBytes = inspect(ctx, bounds, actualWire);
     ctx.allocate(expectedBytes + actualBytes);
     demand(JSON.stringify(expectedWire) === JSON.stringify(actualWire), 'domain-mismatch', 'unexpected differential construction');
     if (bindOwner) {
@@ -211,6 +151,7 @@ function decode(ctx: ExecutionContext, expected: DifferentialField, data: unknow
         if (field.admission) verifyAdmission(ctx, field, field.admission);
       }
       ctx.allocate(bound.length); owners.splice(0, owners.length, ...bound);
+      element = differentialWireElements(ctx, owners);
     }
     const es = array(root.elements), ds = array(root.derivatives); ctx.allocate(es.length + ds.length + 3);
     const elements = Object.freeze(es.map(e => element(e))), derivatives = Object.freeze(ds.map(d => derivative(d)));

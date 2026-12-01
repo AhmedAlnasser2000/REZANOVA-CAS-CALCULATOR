@@ -1,6 +1,6 @@
 import { demand, type ExecutionContext } from './execution';
 import { DifferentialField, checkDifferentialBounds, type DifferentialBounds, type DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { integerGcd, rational, type Rational } from './rational';
 import { squareFree, verifySquareFree, type SquareFreeDecomposition } from './polynomial-square-free';
 import { exactDivide, polynomialGcd } from './polynomial-division';
@@ -38,11 +38,10 @@ export function requireRationalVariable(ctx: ExecutionContext, owner: Differenti
     'domain-mismatch', 'admission requires Q(x)');
 }
 export function scalarValue(ctx: ExecutionContext, owner: DifferentialField, a: E): Rational | undefined {
-  owner.assert(ctx, a);
-  if (a.kind === 'scalar') return a.value;
-  if (a.value.numerator.coefficients.length > 1 || a.value.denominator.coefficients.length !== 1) return undefined;
-  const n = a.value.numerator.coefficients[0];
-  return n ? scalarValue(ctx, owner.parent!, n) : rational(ctx, 0n);
+  let field=owner,value=a;
+  for(;;){field.assert(ctx,value);if(value.kind==='scalar')return value.value;
+    if(value.value.numerator.coefficients.length>1||value.value.denominator.coefficients.length!==1)return undefined;
+    const n=value.value.numerator.coefficients[0];if(!n)return rational(ctx,0n);field=field.parent!;value=n;}
 }
 function parts(ctx: ExecutionContext, owner: DifferentialField, a: E) {
   requireRationalVariable(ctx, owner); owner.assert(ctx, a);

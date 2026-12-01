@@ -10,6 +10,8 @@ import * as geometric from './algebraic-geometric-logarithms';
 import * as dispatch from './algebraic-principal-multiple-dispatch';
 import * as ramified from './ramified-divisor-torsion';
 
+// Each case builds, checks and replays a certificate, then runs multiple
+// rejection checks. Use the repository correctness-test timeout for this composition.
 describe('complete geometric negative replay', () => {
   it.each(['infinity-principal-part-obstruction', 'nonzero-holomorphic-remainder', 'non-torsion-residue-divisor'] as const)('replays %s independently with explicit owner/input binding', reason => {
     const residue = reason === 'non-torsion-residue-divisor', b = quadratic(residue ? [-2n, 0n, 0n, 1n] : [1n, -1n, 0n, 1n]), f = b.owner, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), x = f.embed(b.ctx, b.x), inv = f.inverse(b.ctx, b.a);
@@ -25,5 +27,5 @@ describe('complete geometric negative replay', () => {
     if (residue) body.evidence.logarithms!.evidence.components = []; else body.evidence.common.conditions = [];
     expect(() => decodeGeometricAlgebraicNegative(fresh(), curve, input, {...data, payload: packAlgebraicArtifactData(fresh(), body, bounds)}, bounds)).toThrow();
     for (const patch of [{artifactNodes: 1}, {artifactDepth: 1}, {artifactBytes: 1}]) expect(() => decodeGeometricAlgebraicNegative(fresh(), curve, input, data, {...bounds, ...patch})).toThrow('resource-limit');
-  }, 60000);
+  });
 });

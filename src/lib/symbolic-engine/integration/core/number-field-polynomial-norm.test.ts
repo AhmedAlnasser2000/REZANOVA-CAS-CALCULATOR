@@ -1,5 +1,6 @@
 import {afterEach, expect, it, vi} from 'vitest';
 import {fresh, bounds} from './__tests__/algebraic-support';
+import {originalNumberFieldArtifact} from './__tests__/number-field-wire-support';
 import {rationalField as Q} from './field';
 import {PolynomialRing} from './polynomial';
 import {constructAlgebraicExtension, type AlgebraicField} from './algebraic-field';
@@ -33,7 +34,7 @@ it('retains nested constant embeddings and replays fresh resultants with every s
   const s = fixture(), br = new PolynomialRing(s.owner, 'b'), extension = constructAlgebraicExtension(s.ctx, br, br.make(s.ctx, [-3n, 0n, 1n].map(n => s.owner.fromInteger(s.ctx, n))), bounds), ring = new PolynomialRing(extension, 'x'), beta = extension.generator(s.ctx), input = ring.make(s.ctx, [beta, extension.embed(s.ctx, s.alpha)]), proof = produce(fresh(), extension, input, bounds);
   const data = encode(fresh(), extension, input, proof, bounds), restore = disableAlgebraicIntegrationProducers(), spies = [vi.spyOn(norm, 'produceNumberFieldPolynomialNormWithin'), vi.spyOn(resultant, 'produceNumberFieldPolynomialResultantWithin'), vi.spyOn(scalar, 'produceNumberFieldModularResultantWithin'), vi.spyOn(matrix, 'modularCoefficientLuWithin'), vi.spyOn(primes, 'rationalGcdPrimeFields'), vi.spyOn(brown, 'subresultants')];
   for (const spy of spies) spy.mockImplementation(() => {throw Error('polynomial norm producer disabled');});
-  try {const result = decode(fresh(), extension, input, structuredClone(data), bounds); expect(result.ring).not.toBe(proof.ring); expect(result.value.coefficients.length).toBe(3); expect(result.value.coefficients.every((c, i) => s.owner.equal(s.ctx, c, proof.value.coefficients[i]))).toBe(true);} finally {for (const spy of spies) spy.mockRestore(); restore();}
+  try {for(const artifact of [data,originalNumberFieldArtifact(fresh(),data,bounds)]){const result=decode(fresh(),extension,input,structuredClone(artifact),bounds);expect(result.ring).not.toBe(proof.ring);expect(result.value.coefficients.length).toBe(3);expect(result.value.coefficients.every((c,i)=>s.owner.equal(s.ctx,c,proof.value.coefficients[i]))).toBe(true);}}finally{for(const spy of spies)spy.mockRestore();restore();}
 });
 it('replays complete height-eight constant constructions and rejects a stricter height', () => {
   const s = fixture();
@@ -45,14 +46,14 @@ it('replays complete height-eight constant constructions and rejects a stricter 
     expect(owner.height).toBe(8); const r = new PolynomialRing(owner, 'x'), input = r.make(s.ctx, [owner.generator(s.ctx), owner.fromInteger(s.ctx, 1n)]), proof = produce(fresh(), owner, input, bounds), data = encode(fresh(), owner, input, proof, bounds);
     const restore = disableAlgebraicIntegrationProducers();
     try {decode(fresh(), owner, input, data, bounds);} finally {restore();}
-    expect(() => verify(fresh(), owner, input, proof, {...bounds, towerHeight: 7})).toThrow('resource-limit');
+    expect(() => verify(fresh(), owner, input, proof, {...bounds,artifactDepth:0})).toThrow('invalid-input');
   }
   visit(s.owner, 7);
 });
 it('rejects incomplete transposition, changed relations/norms, inputs and saved flags', () => {
   const s = fixture(), input = s.ring.make(s.ctx, [s.alpha, s.owner.fromInteger(s.ctx, 1n)]), proof = produce(fresh(), s.owner, input, bounds);
   for (const changed of [{...proof, defining: proof.ring.one(s.ctx)}, {...proof, converted: proof.ring.zero(s.ctx)}, {...proof, value: proof.ring.domain.ring.zero(s.ctx)}]) expect(() => verify(fresh(), s.owner, input, changed, bounds)).toThrow('verification-failed');
-  const data = encode(fresh(), s.owner, input, proof, bounds) as {evidence: Record<string, unknown>}; expect(() => decode(fresh(), s.owner, s.ring.one(s.ctx), data, bounds)).toThrow('verification-failed');
+  const data=originalNumberFieldArtifact(fresh(),encode(fresh(),s.owner,input,proof,bounds),bounds);expect(()=>decode(fresh(),s.owner,s.ring.one(s.ctx),data,bounds)).toThrow('verification-failed');
   expect(() => decode(fresh(), s.owner, input, {...data, evidence: {...data.evidence, verified: true}}, bounds)).toThrow('invalid-input');
 });
 it('keeps native ownership/immutability, fresh accounting and sticky actual degree/byte limits', () => {

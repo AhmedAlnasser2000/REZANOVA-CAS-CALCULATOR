@@ -146,7 +146,7 @@ describe('complete single-product hyperexponential decisions', () => {
     for (const limits of [{ work: 0 }, { allocation: 0 }, { integerBits: 1 }, { degree: 0 }]) {
       expect(() => integrateHyperexponential(new ExecutionContext({ ...s.ctx.limits, ...limits }), s.f, b, s.p([1, 2]), bounds)).toThrow('resource-limit');
     }
-    expect(() => integrateHyperexponential(new ExecutionContext(s.ctx.limits), s.f, b, r, { ...bounds, towerHeight: 1 })).toThrow('resource-limit');
+    expect(() => integrateHyperexponential(new ExecutionContext(s.ctx.limits), s.f, b, r, { ...bounds,artifactDepth:0 })).toThrow('invalid-input');
     const measured = new ExecutionContext(s.ctx.limits), out = integrateHyperexponential(measured, s.f, b, r, bounds);
     const low = new ExecutionContext({ ...s.ctx.limits, work: measured.usage.work - 1 });
     expect(() => integrateHyperexponential(low, s.f, b, r, bounds)).toThrow('resource-limit'); expect(() => low.tick()).toThrow('resource-limit');

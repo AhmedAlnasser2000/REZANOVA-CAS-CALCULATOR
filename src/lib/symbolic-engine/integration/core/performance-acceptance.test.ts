@@ -37,4 +37,12 @@ describe('complete observational performance acceptance', () => {
     expect(failed.failures).toEqual(['complete cycle sample 4: misses the strict 60-second target']);
     expect(summarizePerformance(fixture, result(e.filter(v => !(v.stage === 'decoding' && v.sample === 4)))).complete).toBe(false);
   });
+  it('keeps every deep cycle complete, including construction and fresh decoding',()=>{
+    const fixture='construction-height-32-algebraic-positive',e:PerformanceEvent[]=performanceStages(fixture).flatMap(stage=>Array.from({length:7},(_,i)=>({event:'sample',fixture,stage,sample:i-2,milliseconds:10_000})));
+    expect(summarizePerformance(fixture,result(e)).passed).toBe(true);
+    e.find(v=>v.stage==='decoding'&&v.sample===4)!.milliseconds=20_000;
+    expect(summarizePerformance(fixture,result(e)).failures).toEqual(['complete cycle sample 4: misses the strict 60-second target']);
+    expect(summarizePerformance(fixture,result(e.slice(1))).complete).toBe(false);
+    expect(()=>performanceStages('construction-height-33-algebraic-positive')).toThrow('No acceptance coverage');
+  });
 });

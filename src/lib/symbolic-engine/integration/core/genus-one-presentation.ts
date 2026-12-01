@@ -94,7 +94,7 @@ export function constructGenusOnePresentationWithin<E>(ctx: ExecutionContext, cu
     demand(index >= 0 && pole !== undefined, 'verification-failed', 'complete genus-one space missing section'); ctx.allocate(4); spaces.push(space); indices.push(index); poles.push(pole); selected.push(space.basis[index]);
   }
   const [u, v] = selected, matrix = constructAlgebraicCoefficientSystem(ctx, curve, curve.owner.fromInteger(ctx, 0n), columns(ctx, curve, u, v)), elimination = solveLinearSystem(ctx, curve.coordinates.constantOwner, matrix.system);
-  const ring = new PolynomialRing(curve.coordinates.constantOwner, 'X'), data = equation(ctx, curve, u, v, elimination, ring), squareFree = extendedGcd(ctx, ring, data.polynomial, ring.derivative(ctx, data.polynomial));
+  const ring = new PolynomialRing<CurveConstant>(curve.coordinates.constantOwner, 'X'), data = equation(ctx, curve, u, v, elimination, ring), squareFree = extendedGcd(ctx, ring, data.polynomial, ring.derivative(ctx, data.polynomial));
   const core = {curve, origin, geometry, spaces: Object.freeze(spaces), indices: Object.freeze(indices), poles: Object.freeze(poles), u, v, matrix, elimination, ...data, squareFree};
   const conditions = algebraicConditions(ctx, curve.owner, sources(ctx, curve, core), bounds); ctx.allocate(17); const proof = Object.freeze({...core, conditions});
   verifyGenusOnePresentationWithin(ctx, curve, origin, proof, bounds); requireImmutableExactEvidence(ctx, proof, [curve]); presentations.add(proof); return proof;

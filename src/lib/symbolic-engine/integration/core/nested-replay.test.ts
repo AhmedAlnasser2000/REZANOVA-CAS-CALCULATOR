@@ -6,6 +6,7 @@ import { bounds } from './differential-test-support';
 import { ExecutionContext } from './execution';
 import { decodeExponentialRationalDecision, encodeExponentialRationalDecision } from './exponential-rational-wire';
 import { verifyExponentialRationalDecision } from './exponential-rational-decision';
+import { unpackRecursiveArtifactGraph } from './recursive-artifact-graph';
 import * as integration from './exponential-rational-decision';
 import * as hermite from './exponential-rational-hermite';
 import * as residue from './exponential-rational-residue';
@@ -41,7 +42,15 @@ describe('baseline nested arithmetic artifacts', () => {
     vi.spyOn(prs, 'subresultants').mockImplementation(disabled);
     const proof = decodeExponentialRationalDecision(fresh(), s.F, input, data, bounds);
     expect(proof.kind).toBe(kind === 'positive' ? 'elementary' : 'non-elementary');
-    expect(encodeExponentialRationalDecision(fresh(), s.F, input, proof, bounds)).toEqual(data);
+    const { construction: oldConstruction, ...oldDecision } = data;
+    const { construction, ...decision } = encodeExponentialRationalDecision(fresh(), s.F, input, proof, bounds) as {
+      construction: { tag: unknown; version: unknown; payload: unknown };
+    };
+    const { tag, version, ...oldPayload } = oldConstruction;
+    expect(version).toBe(1);
+    expect(construction).toMatchObject({ tag, version: 2 });
+    expect(unpackRecursiveArtifactGraph(fresh(), construction.payload, bounds)).toEqual(oldPayload);
+    expect(decision).toEqual(oldDecision);
     const repeated = fresh();
     verifyExponentialRationalDecision(repeated, s.F, input, proof, bounds);
     const first = repeated.usage.work;

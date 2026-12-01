@@ -11,7 +11,7 @@ const { ExecutionContext } = await import('../execution');
 const { DifferentialField } = await import('../differential-field');
 const { normalizeExponentialExpression, verifyExponentialNormalization } = await import('../exponential-normalization');
 const { encodeExponentialNormalization, decodeExponentialNormalization } = await import('../exponential-normalization-wire');
-const bounds = {towerHeight: 8, artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024};
+const bounds = {artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024};
 const limits = {work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256};
 const output = process.argv[2]; if (!output) throw Error('output path required');
 const setup = new ExecutionContext(limits), q = DifferentialField.rationals(setup, bounds), owner = DifferentialField.rationalFunctions(setup, q, 'x', bounds);

@@ -12,6 +12,15 @@ import { ExecutionContext } from './execution';
 import { DifferentialField } from './differential-field';
 import * as subresultant from './subresultant';
 import * as division from './polynomial-division';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
+
+// Keep the original hierarchical replay mutation corpus alongside the new
+// graph-envelope tests. Every original field is retained without alteration.
+function legacyArtifact(data: unknown) {
+  const envelope = data as {tag: string; version: number; payload: unknown};
+  return JSON.parse(JSON.stringify(envelope.version === 2 ? {tag: envelope.tag, version: 1,
+    ...unpackRecursiveArtifactGraph(fresh(), envelope.payload, bounds) as object} : data));
+}
 
 describe('algebraic authority and complete evidence', () => {
   it('checks trace by Newton sums and norm independently by determinant elimination', () => {
@@ -58,7 +67,7 @@ describe('algebraic authority and complete evidence', () => {
   it.each(['shift', 'gcds', 'squareFreeNorm', 'norm'])('rejects mutated factor %s', mutation => {
     const s = quadratic(), c = s.ctx, r = new PolynomialRing(s.owner, 'z'), p = r.make(c, [s.owner.negate(c, s.owner.embed(c, s.x)), s.owner.fromInteger(c, 0n), s.owner.fromInteger(c, 1n)]);
     const proof = factorAlgebraicPolynomial(c, r, p, bounds); if (proof.kind !== 'factorization' || proof.route !== 'algebraic') throw Error('fixture');
-    const data = JSON.parse(JSON.stringify(encodeAlgebraicPolynomialFactorization(c, r, p, proof, bounds)));
+    const data = legacyArtifact(encodeAlgebraicPolynomialFactorization(c, r, p, proof, bounds));
     const component = data.evidence.components[0];
     if (mutation === 'shift') component.shift = '99';
     if (mutation === 'gcds') component.gcds = [];
@@ -67,7 +76,7 @@ describe('algebraic authority and complete evidence', () => {
     expect(() => decodeAlgebraicPolynomialFactorization(fresh(), r, p, data, bounds)).toThrow();
   });
   it('rejects changed relation and noncanonical integer values', () => {
-    const s = quadratic(), data = JSON.parse(JSON.stringify(encodeAlgebraicExtension(s.ctx, s.owner.ring, s.relation, s.owner, bounds)));
+    const s = quadratic(), data = legacyArtifact(encodeAlgebraicExtension(s.ctx, s.owner.ring, s.relation, s.owner, bounds));
     data.evidence.relation.coefficients[0].numerator.coefficients[1].value.numerator = '-2';
     expect(() => decodeAlgebraicExtension(fresh(), s.owner.ring, s.relation, data, bounds)).toThrow();
   });
@@ -80,12 +89,12 @@ describe('algebraic authority and complete evidence', () => {
   it('preserves canceled input and construction denominator provenance', () => {
     const s = quadratic([0n, 0n, 2n]), c = s.ctx, f = s.owner, v = f.exactDivide(c, s.a, f.embed(c, s.x));
     const proof = differentiateAlgebraic(c, f, v, bounds); expect(f.isZero(c, proof.derivative)).toBe(true);
-    const data = JSON.parse(JSON.stringify(encodeAlgebraicDerivative(c, f, v, proof.derivative, proof, bounds)));
+    const data = legacyArtifact(encodeAlgebraicDerivative(c, f, v, proof.derivative, proof, bounds));
     expect(data.conditions.some((p: {path: string}) => p.path.startsWith('input.'))).toBe(true);
     data.conditions = data.conditions.slice(1);
     expect(() => decodeAlgebraicDerivative(fresh(), f, v, proof.derivative, data, bounds)).toThrow('verification-failed');
   });
-  it('replays height-eight construction with modest total degree', () => {
+  it('replays height-eight and height-nine constructions with modest total degree', () => {
     const s = quadratic(), c = s.ctx; let f = s.owner as unknown as AlgebraicField<unknown>;
     for (let i = f.height + 1; i <= 8; i++) {
       const r = new PolynomialRing(f, `a${i}`), p = r.make(c, [f.negate(c, f.generator(c)), f.fromInteger(c, 1n)]);
@@ -94,6 +103,9 @@ describe('algebraic authority and complete evidence', () => {
     const v = f.generator(c), data = JSON.parse(JSON.stringify(encodeAlgebraicValue(c, f, v, bounds)));
     expect(f.equal(c, decodeAlgebraicValue(fresh(), f, data, bounds), v)).toBe(true);
     const r = new PolynomialRing(f, 'extra');
-    expect(() => constructAlgebraicExtension(c, r, r.make(c, [v, f.fromInteger(c, 1n)]), bounds)).toThrow('resource-limit');
+    const extra = constructAlgebraicExtension(c, r, r.make(c, [v, f.fromInteger(c, 1n)]), bounds);
+    const next = extra.generator(c), wire = JSON.parse(JSON.stringify(encodeAlgebraicValue(c, extra, next, bounds)));
+    expect(extra.height).toBe(9);
+    expect(extra.equal(c, decodeAlgebraicValue(fresh(), extra, wire, bounds), extra.embed(c, f.negate(c, v)))).toBe(true);
   });
 });

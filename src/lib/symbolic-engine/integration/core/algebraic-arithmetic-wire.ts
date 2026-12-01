@@ -4,7 +4,9 @@ import type {AlgebraicCurveView} from './algebraic-curve';
 import {AlgebraicDivisorWireContext} from './algebraic-divisor-wire-context';
 import {algebraicCurveEvidenceCodec} from './algebraic-curve-wire';
 import {recordRationalGcdEvidence,replayRationalGcdEvidence,type RationalGcdEvidence} from './rational-gcd-evidence';
-import {packAlgebraicArtifactData,unpackAlgebraicArtifactData} from './algebraic-artifact-keys';
+import {packAlgebraicGraphDataWithin,unpackAlgebraicArtifactData} from './algebraic-artifact-keys';
+import {recursiveArtifactGraphWriterWithin,extendRecursiveArtifactRecordGraphWithin} from './recursive-artifact-graph';
+import {encodeStackCodecGraph} from './stack-codec';
 import {inspectExactArtifact} from './artifact-bounds';
 import {normalizationInteger} from './exponential-normalization-wire-values';
 import * as w from './decision-wire-algebra';
@@ -20,13 +22,15 @@ class ArithmeticWireContext extends AlgebraicDivisorWireContext{
 export function encodeAlgebraicArithmeticArtifact<E,T>(ctx:ExecutionContext,curve:AlgebraicCurveView<E>,proof:T,tag:string,bounds:DifferentialBounds,seed:RationalGcdEvidence,
   verify:()=>void,factory:(s:AlgebraicDivisorWireContext)=>w.EvidenceCodec<T>):unknown{
   const recorded=recordRationalGcdEvidence(ctx,()=>{
-    verify();const state=new ArithmeticWireContext(ctx,bounds),body=Object.freeze({curve:algebraicCurveEvidenceCodec(state,curve).encode(curve),evidence:factory(state).encode(proof)});
+    verify();const state=new ArithmeticWireContext(ctx,bounds),codec=w.structure(ctx,{curve:algebraicCurveEvidenceCodec(state,curve),evidence:factory(state)});
+    const writer=recursiveArtifactGraphWriterWithin(ctx),body=writer.finish(encodeStackCodecGraph(codec,{curve,evidence:proof},writer));
     // Record any additional exact-arithmetic coverage needed by fresh decode.
     // All higher-level evidence is already replayed without its producers.
-    const canonical=w.record(ctx,unpackAlgebraicArtifactData(ctx,packAlgebraicArtifactData(ctx,body,bounds),bounds),['curve','evidence']);
+    const canonical=w.record(ctx,unpackAlgebraicArtifactData(ctx,packAlgebraicGraphDataWithin(ctx,body,bounds),bounds),['curve','evidence']);
     const fresh=new ArithmeticWireContext(ctx,bounds);algebraicCurveEvidenceCodec(fresh,curve).decode(canonical.curve);factory(fresh).decode(canonical.evidence);return body;
   },seed);
-  const arithmetic=w.structure(ctx,{primes:w.list(ctx,normalizationInteger(ctx))}).encode(recorded.evidence),payload=packAlgebraicArtifactData(ctx,Object.freeze({...recorded.value,arithmetic}),bounds),data=Object.freeze({tag,version:1,payload});inspectExactArtifact(ctx,bounds,data);return data;
+  const arithmetic=w.structure(ctx,{primes:w.list(ctx,normalizationInteger(ctx))}).encode(recorded.evidence);
+  const graph=extendRecursiveArtifactRecordGraphWithin(ctx,recorded.value,'arithmetic',arithmetic),payload=packAlgebraicGraphDataWithin(ctx,graph,bounds),data=Object.freeze({tag,version:1,payload});inspectExactArtifact(ctx,bounds,data);return data;
 }
 export function decodeAlgebraicArithmeticArtifact<E,T>(ctx:ExecutionContext,curve:AlgebraicCurveView<E>,data:unknown,tag:string,bounds:DifferentialBounds,factory:(s:AlgebraicDivisorWireContext)=>w.EvidenceCodec<T>):Readonly<{value:T;arithmetic:RationalGcdEvidence}>{
   inspectExactArtifact(ctx,bounds,data);const raw=w.record(ctx,data,['tag','version','payload']);demand(raw.tag===tag&&raw.version===1,'invalid-input','arithmetic artifact tag/version');const body=w.record(ctx,unpackAlgebraicArtifactData(ctx,raw.payload,bounds),['curve','evidence','arithmetic']),arithmetic=w.structure(ctx,{primes:w.list(ctx,normalizationInteger(ctx))}).decode(body.arithmetic);

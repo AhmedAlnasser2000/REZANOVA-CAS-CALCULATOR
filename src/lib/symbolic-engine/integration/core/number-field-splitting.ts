@@ -67,6 +67,7 @@ export function verifyNumberFieldSplittingWithin(ctx: ExecutionContext, ring: Po
   demand(false, 'verification-failed', 'missing splitting terminal evidence');
 }
 export function splitNumberFieldPolynomialWithin(ctx: ExecutionContext, ring: PolynomialRing<NumberValue>, input: Polynomial<NumberValue>, bounds: DifferentialBounds): NumberFieldSplitting {
+  if(!ctx.operationToken)return ctx.operation(()=>splitNumberFieldPolynomialWithin(ctx,ring,input,bounds));
   demand(isAlgebraicField(ring.domain) && ring.domain.parent === Q, 'domain-mismatch', 'splitting absolute number-field source');
   const source = ring.domain as AlgebraicField<Rational>; verifyAlgebraicChainWithin(ctx, source, bounds); ring.assert(ctx, input);
   demand(!ring.isZero(ctx, input), 'invalid-input', 'nonzero splitting polynomial');

@@ -25,16 +25,21 @@ export class PolynomialRing<E, D extends ExactRing<E> = ExactField<E>> {
     Object.freeze(this);
   }
   assert(ctx: ExecutionContext, a: Polynomial<E, D>): void {
-    ctx.tick();
-    demand(typeof a === 'object' && a !== null && this.#values.has(a), 'domain-mismatch', 'polynomial ring');
+    this.assertStructure(ctx, a);
     const validate = () => {
-      ctx.degree(a.coefficients.length - 1);
       for (const c of a.coefficients) this.domain.assert(ctx, c);
     };
     // Only Q coefficients have a closed, immutable scalar representation here.
     // Custom ring implementations may own values with mutable nested state.
     if (Object.is(this.domain, rationalField)) this.#validation.check(ctx, a, validate);
     else validate();
+  }
+  /** Native membership and degree only. Closed registered owner traversals
+   * must separately check every coefficient against the expected domain. */
+  assertStructure(ctx: ExecutionContext, a: Polynomial<E, D>): void {
+    ctx.tick();
+    demand(typeof a === 'object' && a !== null && this.#values.has(a), 'domain-mismatch', 'polynomial ring');
+    ctx.degree(a.coefficients.length - 1);
   }
   make(ctx: ExecutionContext, coefficients: readonly E[]): Polynomial<E, D> {
     demand(Array.isArray(coefficients), 'invalid-input', 'coefficient array');

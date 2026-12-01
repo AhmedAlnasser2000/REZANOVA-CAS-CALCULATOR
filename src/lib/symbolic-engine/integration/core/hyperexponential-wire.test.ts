@@ -11,9 +11,14 @@ import * as roots from './rde-integer-roots';
 import * as denominator from './rde-denominator';
 import * as polynomial from './rde-polynomial';
 import * as linear from './linear-system';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
 
 type Data = { [key: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-const mutable = (v: unknown): Data => JSON.parse(JSON.stringify(v)) as Data;
+const mutable = (v: unknown): Data => {
+  const data = v as Data, field = data.field;
+  return JSON.parse(JSON.stringify(field?.tag === 'differential-field-artifact' && field.version === 2
+    ? {...data, field: {tag: field.tag, version: 1, ...unpackRecursiveArtifactGraph(setup().ctx, field.payload, bounds) as object}} : v)) as Data;
+};
 function fixture(negative = false, reverse = false) {
   const s = setup(), b = s.p([1]), r = negative ? s.p([0, 0, 1]) : s.p([0, reverse ? -1 : 1]);
   const result = hyper.integrateHyperexponential(s.ctx, s.f, b, r, bounds);
@@ -130,7 +135,7 @@ describe('complete hyperexponential decision replay', () => {
     const fraction = mutable(s.wire); fraction.field.elements[0].denominator[0].scalar[0] = '2';
     expect(() => decodeHyperexponentialDecision(s.ctx, s.f, s.b, s.r, fraction, bounds)).toThrow('noncanonical fraction');
   });
-  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes', 'towerHeight'] as const)('bounds %s with sticky exhaustion', key => {
+  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes'] as const)('bounds %s with sticky exhaustion', key => {
     const s = fixture(), ctx = new ExecutionContext(s.ctx.limits);
     expect(() => decodeHyperexponentialDecision(ctx, s.f, s.b, s.r, s.wire, { ...bounds, [key]: 1 })).toThrow('resource-limit');
     expect(() => ctx.tick()).toThrow('resource-limit');

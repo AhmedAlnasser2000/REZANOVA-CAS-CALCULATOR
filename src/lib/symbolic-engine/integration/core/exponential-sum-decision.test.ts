@@ -136,8 +136,8 @@ describe('finite one-family exponential decisions', () => {
     }
     if (stage === 'RDE') vi.spyOn(rde, 'solveRationalRde').mockImplementation(ctx => ctx.exhaust('test-RDE'));
     else {
-      const original = derivatives.verifyDerivative;
-      vi.spyOn(derivatives, 'verifyDerivative').mockImplementation((ctx, owner, value, evidence) => {
+      const original = derivatives.verifyComposedDifferentialDerivative;
+      vi.spyOn(derivatives, 'verifyComposedDifferentialDerivative').mockImplementation((ctx, owner, value, evidence) => {
         if (owner.kind === 'formal') ctx.exhaust('test-final'); original(ctx, owner, value, evidence);
       });
     }

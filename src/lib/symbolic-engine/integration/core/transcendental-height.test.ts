@@ -6,7 +6,7 @@ import {encodeTranscendentalDecision,decodeTranscendentalDecision} from './trans
 import {disableRecursiveProducers} from './__tests__/recursive-replay-support';
 it('integrates and independently replays a fully tagged height-eight tower under unchanged limits',()=>{
   const s=setup();let view=CertifiedTowerView.rationalFunctions(s.ctx,s.f,bounds);
-  for(let k=1;k<bounds.towerHeight;k++){
+  for(let k=1;k<8;k++){
     const cs=Array<bigint>(k+1).fill(0n);cs[k]=1n;view=extend(s.ctx,view,'exponential',view.owner.embed(s.ctx,s.p(cs)),`t${k}`);
   }
   expect(view.owner.height).toBe(8);const input=view.owner.fromInteger(s.ctx,1n),e=integrateTranscendental(s.ctx,view,input,bounds);

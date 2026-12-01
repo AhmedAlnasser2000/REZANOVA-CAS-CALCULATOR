@@ -1,16 +1,19 @@
 /** Complete sidecar construction replay bound to explicit expected native owners. */
 import { demand, type ExecutionContext } from './execution';
-import type { DifferentialField, DifferentialBounds } from './differential-field';
+import {checkDifferentialBounds,type DifferentialField,type DifferentialBounds} from './differential-field';
 import { verifyAdmission, type FunctionAdmission } from './differential-admission';
-import { factorCoefficientDomain } from './factorization-domain';
+import { factorCoefficientDomain , scalarFactorCoefficientDomain} from './factorization-domain';
 import { normalizationInteger, normalizationKind } from './exponential-normalization-wire-values';
 import { CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
 import { recursiveAdmissionEvidenceCodec } from './recursive-differential-admission-wire';
 import { recursiveConstructionArgument, verifyRecursiveAdmissionEvidenceWithin } from './recursive-differential-admission';
 import * as w from './decision-wire-algebra';
+import {encodeStackCodecGraph} from './stack-codec';
+import type {recursiveArtifactGraphWriterWithin} from './recursive-artifact-graph';
 
 export function firstLevelAdmissionEvidenceCodec(ctx: ExecutionContext, parent: DifferentialField, bounds: DifferentialBounds): w.EvidenceCodec<FunctionAdmission> {
-  const element = factorCoefficientDomain(ctx, parent, bounds.towerHeight).codec(ctx), scalar = factorCoefficientDomain(ctx, parent.parent!, 0).codec(ctx);
+  checkDifferentialBounds(ctx,bounds);
+  const element = factorCoefficientDomain(ctx, parent).codec(ctx), scalar = scalarFactorCoefficientDomain(ctx, parent.parent!).codec(ctx);
   const p = w.polynomial(ctx, parent.fractions!.ring, scalar), decomposition = w.squareFreeEvidence(ctx, p, scalar), integer = normalizationInteger(ctx);
   const common = {argument: element, derivative: w.structure(ctx, {input: element, derivative: element}), denominator: decomposition, conditions: w.list(ctx, p)};
   const exp = w.structure(ctx, {...common, kind: w.literal(ctx, 'exponential'), obstruction: w.literal(ctx, 'polynomial-part', 'finite-pole'),
@@ -27,7 +30,7 @@ export function certifiedTowerLevelsWithin(ctx: ExecutionContext, view: Certifie
 }
 /** Shared legacy level mechanics preserve the original snapshot representation. */
 export function encodeCertifiedTowerLevelWithin(ctx: ExecutionContext, v: CertifiedTowerView, bounds: DifferentialBounds): unknown {
-  const owner = v.owner, coefficient = factorCoefficientDomain(ctx, owner.parent!, bounds.towerHeight).codec(ctx);
+  const owner = v.owner, coefficient = factorCoefficientDomain(ctx, owner.parent!).codec(ctx);
   const rule = w.polynomial(ctx, owner.fractions!.ring, coefficient).encode(owner.rule!); ctx.allocate(4);
   if (v.proof.kind === 'base') return Object.freeze({kind: 'base', variable: owner.fractions!.ring.variable, rule});
   if (v.proof.kind === 'first-level') return Object.freeze({kind: 'first-level', variable: owner.fractions!.ring.variable, rule,
@@ -40,13 +43,36 @@ export function encodeCertifiedTowerSnapshot(ctx: ExecutionContext, view: Certif
   verifyCertifiedTowerWithin(ctx, view, bounds); const vs = certifiedTowerLevelsWithin(ctx, view); ctx.allocate(vs.length);
   return Object.freeze(vs.map(v => encodeCertifiedTowerLevelWithin(ctx, v, bounds)));
 }
+/** Same version-1 snapshot, written directly into the existing postorder graph. */
+export function encodeCertifiedTowerSnapshotGraphWithin(ctx: ExecutionContext, view: CertifiedTowerView, bounds: DifferentialBounds,
+  writer: ReturnType<typeof recursiveArtifactGraphWriterWithin>): number {
+  verifyCertifiedTowerWithin(ctx, view, bounds); const levels = certifiedTowerLevelsWithin(ctx, view), ids: number[] = [];
+  ctx.allocate(levels.length);
+  for (const v of levels) ids.push(encodeCertifiedTowerLevelGraphWithin(ctx,v,bounds,writer));
+  return writer.list(ids);
+}
+export function encodeCertifiedTowerLevelGraphWithin(ctx:ExecutionContext,v:CertifiedTowerView,bounds:DifferentialBounds,
+  writer:ReturnType<typeof recursiveArtifactGraphWriterWithin>):number{
+    ctx.tick(); const owner = v.owner, coefficient = factorCoefficientDomain(ctx, owner.parent!).codec(ctx);
+    const common = {kind: w.literal(ctx, v.proof.kind), variable: w.literal(ctx, owner.fractions!.ring.variable), rule: w.polynomial(ctx, owner.fractions!.ring, coefficient)};
+    ctx.allocate(4); const value = {kind: v.proof.kind, variable: owner.fractions!.ring.variable, rule: owner.rule!};
+    if (v.proof.kind === 'base') return encodeStackCodecGraph(w.structure(ctx, common), value, writer);
+    else if (v.proof.kind === 'first-level') {
+      const codec = w.structure(ctx, {...common, admission: firstLevelAdmissionEvidenceCodec(ctx, owner.parent!, bounds)});
+      return encodeStackCodecGraph(codec, {...value, admission: v.proof.admission}, writer);
+    } else {
+      demand(v.proof.kind === 'recursive', 'domain-mismatch', 'structured tower requires version-2 snapshot');
+      const codec = w.structure(ctx, {...common, admission: recursiveAdmissionEvidenceCodec(ctx, v.parent!, owner, bounds)});
+      return encodeStackCodecGraph(codec, {...value, admission: v.proof.admission}, writer);
+    }
+}
 /** No admission or differential-field constructor is called. Mathematical proof is replayed. */
 export function replayCertifiedTowerLevelWithin(ctx: ExecutionContext, v: CertifiedTowerView, data: unknown, bounds: DifferentialBounds): void {
   demand(v.proof.kind !== 'structured', 'domain-mismatch', 'structured tower requires version-2 snapshot');
   const owner = v.owner;
   const raw = w.record(ctx, data, v.proof.kind === 'base' ? ['kind', 'variable', 'rule'] : ['kind', 'variable', 'rule', 'admission']);
   demand(raw.kind === v.proof.kind && raw.variable === owner.fractions!.ring.variable, 'domain-mismatch', 'stored tower construction kind/name');
-  const coefficient = factorCoefficientDomain(ctx, owner.parent!, bounds.towerHeight).codec(ctx), p = w.polynomial(ctx, owner.fractions!.ring, coefficient).decode(raw.rule);
+  const coefficient = factorCoefficientDomain(ctx, owner.parent!).codec(ctx), p = w.polynomial(ctx, owner.fractions!.ring, coefficient).decode(raw.rule);
   demand(owner.fractions!.ring.equal(ctx, owner.rule!, p), 'verification-failed', 'stored complete derivation rule');
   if (v.proof.kind === 'first-level') {
     const a = firstLevelAdmissionEvidenceCodec(ctx, owner.parent!, bounds).decode(raw.admission);

@@ -24,7 +24,7 @@ it('does not reuse mutable bounds and preserves stricter limits and sticky exhau
   ctx.operation(() => {
     const mutable = {...bounds}, first = certifyAlgebraicCurveGeometryWithin(ctx, curve, mutable), second = certifyAlgebraicCurveGeometryWithin(ctx, curve, mutable); expect(second).not.toBe(first);
     certifyAlgebraicCurveGeometryWithin(ctx, curve, bounds);
-    expect(() => certifyAlgebraicCurveGeometryWithin(ctx, curve, Object.freeze({...bounds, towerHeight: 1}))).toThrow('resource-limit');
-    expect(() => certifyAlgebraicCurveGeometryWithin(ctx, curve, bounds)).toThrow('resource-limit');
+    expect(()=>certifyAlgebraicCurveGeometryWithin(ctx,curve,Object.freeze({...bounds,artifactDepth:0}))).toThrow('invalid-input');
+    expect(()=>certifyAlgebraicCurveGeometryWithin(ctx,curve,bounds)).not.toThrow();
   });
 });

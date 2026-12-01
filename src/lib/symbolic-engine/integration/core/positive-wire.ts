@@ -1,7 +1,7 @@
 import {demand,type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';
 import {PositivePrimeField,type PrimeValue,type FiniteField} from './positive-field';
-import {PositiveFiniteExtension,type FiniteExtensionValue,type FiniteIrreducibility} from './positive-extension';
+import {PositiveFiniteExtension,isPositiveFiniteExtension,type FiniteExtensionValue,type FiniteIrreducibility} from './positive-extension';
 import {PositivePolynomialRing,type PositivePolynomial,type PositiveBezout} from './positive-polynomial';
 import {PositiveFractionField,type PositiveFraction} from './positive-fraction';
 import type {PositiveFactorization} from './positive-factorization';
@@ -13,6 +13,7 @@ import type {PositiveDenominators,PositiveLattice,PositivePreimage} from './posi
 import type {PositiveHessSpace} from './positive-hess';
 import {normalizationInteger} from './exponential-normalization-wire-values';
 import * as w from './decision-wire-algebra';
+import {codecChild, stackCodec} from './stack-codec';
 export class PositiveWireContext{
   readonly ctx:ExecutionContext;readonly bounds:DifferentialBounds;readonly shared:AlgebraicDivisorWireContext;
   constructor(ctx:ExecutionContext,bounds:DifferentialBounds,shared=new AlgebraicDivisorWireContext(ctx,bounds)){this.ctx=ctx;this.bounds=bounds;this.shared=shared;ctx.allocate(3);}
@@ -20,11 +21,31 @@ export class PositiveWireContext{
   integer(){return normalizationInteger(this.ctx);}
   prime(field:PositivePrimeField):w.EvidenceCodec<PrimeValue>{return {encode:v=>{field.assert(this.ctx,v);return this.integer().encode(v.value);},decode:v=>{const n=this.integer().decode(v);demand(n>=0n&&n<field.size,'invalid-input','canonical prime residue');return field.element(this.ctx,n);}};}
   coefficient<E>(field:FiniteField<E>):w.EvidenceCodec<E>{
-    if(field instanceof PositivePrimeField)return this.prime(field) as unknown as w.EvidenceCodec<E>;
-    demand(field instanceof PositiveFiniteExtension,'domain-mismatch','registered finite coefficient codec');const owner=field as PositiveFiniteExtension<unknown>,p=this.polynomial(owner.ring,this.coefficient(owner.parent));
-    return this.memo('coefficient-value',field,{encode:v=>{owner.assert(this.ctx,v as FiniteExtensionValue<unknown>);return p.encode((v as FiniteExtensionValue<unknown>).polynomial);},decode:v=>{const polynomial=p.decode(v),out=owner.make(this.ctx,polynomial);demand(owner.ring.equal(this.ctx,polynomial,out.polynomial),'invalid-input','unreduced finite value');return out as E;}});
+    this.ctx.allocate(1); const chain: PositiveFiniteExtension<unknown>[] = []; let base = field as FiniteField<unknown>;
+    while (isPositiveFiniteExtension(base)) {this.ctx.tick(); this.ctx.allocate(1); chain.push(base); base = base.parent;}
+    demand(base instanceof PositivePrimeField, 'domain-mismatch', 'registered finite coefficient codec');
+    let codec: w.EvidenceCodec<unknown> = this.prime(base);
+    while (chain.length) {
+      this.ctx.tick(); const owner = chain.pop()!, p = this.polynomial(owner.ring, codec);
+      codec = this.memo('coefficient-value', owner, w.mappedCodec(this.ctx, p, (value: unknown) => {
+        owner.assert(this.ctx, value as FiniteExtensionValue<unknown>); return (value as FiniteExtensionValue<unknown>).polynomial;
+      }, polynomial => {const out = owner.make(this.ctx, polynomial);
+        demand(owner.ring.equal(this.ctx, polynomial, out.polynomial), 'invalid-input', 'unreduced finite value'); return out;}));
+    }
+    return codec as w.EvidenceCodec<E>;
   }
-  polynomial<E>(r:PositivePolynomialRing<E>,c:w.EvidenceCodec<E>):w.EvidenceCodec<PositivePolynomial<E>>{const list=w.list(this.ctx,c);return {encode:v=>{r.assert(this.ctx,v);return Object.freeze({variable:r.variable,coefficients:list.encode(v.coefficients)});},decode:v=>{const raw=w.record(this.ctx,v,['variable','coefficients']);demand(raw.variable===r.variable,'domain-mismatch','finite polynomial indeterminate');demand(Array.isArray(raw.coefficients),'invalid-input','finite polynomial coefficients');this.ctx.degree(raw.coefficients.length-1);const cs=list.decode(raw.coefficients),out=r.make(this.ctx,cs);demand(out.coefficients.length===cs.length,'invalid-input','finite canonical polynomial');return out;}};}
+  polynomial<E>(r:PositivePolynomialRing<E>,c:w.EvidenceCodec<E>):w.EvidenceCodec<PositivePolynomial<E>>{
+    const list = w.list(this.ctx, c);
+    return stackCodec(this.ctx, (direction, value) => {
+      if (direction === 'encode') {const p = value as PositivePolynomial<E>; r.assert(this.ctx, p);
+        return {children: [codecChild(list, p.coefficients)], finish: values => Object.freeze({variable: r.variable, coefficients: values[0]})};}
+      const raw = w.record(this.ctx, value, ['variable', 'coefficients']); demand(raw.variable === r.variable, 'domain-mismatch', 'finite polynomial indeterminate');
+      demand(Array.isArray(raw.coefficients), 'invalid-input', 'finite polynomial coefficients'); this.ctx.degree(raw.coefficients.length - 1);
+      return {children: [codecChild(list, raw.coefficients)], finish: values => {
+        const cs = values[0] as readonly E[], out = r.make(this.ctx, cs); demand(out.coefficients.length === cs.length, 'invalid-input', 'finite canonical polynomial'); return out;
+      }};
+    });
+  }
   bezout<E>(p:w.EvidenceCodec<PositivePolynomial<E>>):w.EvidenceCodec<PositiveBezout<E>>{return w.structure(this.ctx,{gcd:p,s:p,t:p});}
   irreducibility<E>(r:PositivePolynomialRing<E>,c:w.EvidenceCodec<E>):w.EvidenceCodec<FiniteIrreducibility<E>>{const p=this.polynomial(r,c);return w.structure(this.ctx,{frobenius:w.list(this.ctx,p),exclusions:w.list(this.ctx,w.structure(this.ctx,{index:w.integer(this.ctx),bezout:this.bezout(p)}))});}
   extension<E>(parent:FiniteField<E>):w.EvidenceCodec<PositiveFiniteExtension<E>>{

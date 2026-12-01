@@ -73,8 +73,15 @@ import {isPositiveFiniteExtension} from './positive-extension';
 import {isPositiveFractionField} from './positive-fraction';
 import {isReducedCurveField} from './reduced-curve';
 export function immutablePositiveEvidence(ctx: ExecutionContext, value: unknown, seen = new WeakSet<object>()): void {
-  if (value === null || typeof value !== 'object' || seen.has(value)) return; ctx.allocate(1); seen.add(value);
-  demand(Object.isFrozen(value), 'invalid-input', 'mutable positive-characteristic evidence');
-  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return;
-  for (const key of Reflect.ownKeys(value)) { ctx.tick(); const descriptor = Object.getOwnPropertyDescriptor(value, key)!; demand('value' in descriptor, 'invalid-input', 'positive evidence accessor'); immutablePositiveEvidence(ctx, descriptor.value, seen); }
+  ctx.allocate(1); const pending: unknown[] = [value];
+  while (pending.length) {
+    ctx.tick(); const current = pending.pop(); if (current === null || typeof current !== 'object' || seen.has(current)) continue;
+    ctx.allocate(1); seen.add(current); demand(Object.isFrozen(current), 'invalid-input', 'mutable positive-characteristic evidence');
+    const prototype = Object.getPrototypeOf(current); if (!Array.isArray(current) && prototype !== Object.prototype && prototype !== null) continue;
+    const keys = Reflect.ownKeys(current); ctx.allocate(keys.length);
+    for (const key of keys) {
+      ctx.tick(); const descriptor = Object.getOwnPropertyDescriptor(current, key)!;
+      demand('value' in descriptor, 'invalid-input', 'positive evidence accessor'); ctx.allocate(1); pending.push(descriptor.value);
+    }
+  }
 }

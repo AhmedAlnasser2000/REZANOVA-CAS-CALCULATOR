@@ -9,8 +9,11 @@ import { matrixCapacity } from './recursive-coefficient-system';
 import { rationalInOwner, nativeCombination, verifyRecursiveRdePair, type RecursiveRdePair, type RecursiveRdeFamily } from './recursive-rde-family';
 import { extractRecursiveConstant, verifyRecursiveConstantExtraction, type RecursiveConstantExtraction } from './recursive-constant-extraction';
 import type { RecursiveParametricRdeDecision } from './recursive-rde-types';
-import { solveRecursiveParametricRdeWithin, verifyRecursiveParametricRdeWithin } from './recursive-rde';
-import { recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveCondition } from './recursive-conditions';
+import { solveRecursiveParametricRdeFrames, verifyRecursiveParametricRdeFrames } from './recursive-rde';
+import { runRecursiveExecution, resumeRecursive, type RecursiveExecution } from './recursive-execution';
+import { recursiveConditions, verifyRecursiveConditions, certifiedTowerConditionSources, type RecursiveConditions } from './recursive-conditions';
+import {recursiveProcedureKey,RecursiveProcedureResults,RecursiveProcedureVerified} from './recursive-procedure-reuse';
+const limitedResults=new RecursiveProcedureResults<RecursiveLimitedIntegrationDecision>(),limitedChecks=new RecursiveProcedureVerified();
 
 export interface NormalizedRepresentative {
   readonly extraction: RecursiveConstantExtraction;
@@ -26,7 +29,7 @@ export interface RecursiveLimitedIntegrationDecision {
   readonly normalized: readonly NormalizedRepresentative[];
   readonly projection: LinearSolution<Rational> | null;
   readonly family: (RecursiveRdeFamily & {readonly additiveConstant: 'arbitrary-rational'}) | null;
-  readonly conditions: readonly RecursiveCondition[];
+  readonly conditions: RecursiveConditions;
 }
 export function recursiveLimitedConditionSources(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], family: RecursiveLimitedIntegrationDecision['family']) {
   const construction = certifiedTowerConditionSources(ctx, view); ctx.allocate(construction.length + generators.length * 2 + 2);
@@ -51,7 +54,12 @@ export function normalizeRecursiveLimitedPair(ctx: ExecutionContext, view: Certi
     derivative: Object.freeze({input: value, derivative: pair.derivative.derivative})})});
 }
 export function solveRecursiveLimitedIntegrationWithin(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], bounds: DifferentialBounds): RecursiveLimitedIntegrationDecision {
-  const rde = solveRecursiveParametricRdeWithin(ctx, view, view.owner.fromInteger(ctx, 0n), f, generators, bounds);
+  return runRecursiveExecution(ctx, solveRecursiveLimitedIntegrationFrames(ctx, view, f, generators, bounds));
+}
+export function* solveRecursiveLimitedIntegrationFrames(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], bounds: DifferentialBounds): RecursiveExecution<RecursiveLimitedIntegrationDecision> {
+  demand(Array.isArray(generators),'invalid-input','limited ordered forcing list');ctx.allocate(generators.length+1);
+  const key=recursiveProcedureKey(ctx,view,[f,...generators],bounds),retained=limitedResults.get(ctx,key);if(retained)return retained;
+  const rde = yield* resumeRecursive(solveRecursiveParametricRdeFrames(ctx, view, view.owner.fromInteger(ctx, 0n), f, generators, bounds));
   let normalized: readonly NormalizedRepresentative[] = Object.freeze([]), projection: LinearSolution<Rational> | null = null,
     family: RecursiveLimitedIntegrationDecision['family'] = null;
   if (rde.family) {
@@ -63,19 +71,25 @@ export function solveRecursiveLimitedIntegrationWithin(ctx: ExecutionContext, vi
   }
   ctx.allocate(generators.length + 9); const e = Object.freeze({rule: 'recursive-limited-integration-rde-v1' as const, view, f, generators: Object.freeze([...generators]),
     rde, kind: rde.kind, normalized, projection, family, conditions: recursiveConditions(ctx, view.owner, recursiveLimitedConditionSources(ctx, view, f, generators, family))});
-  verifyRecursiveLimitedIntegrationWithin(ctx, view, f, generators, e, bounds); return e;
+  yield* resumeRecursive(verifyRecursiveLimitedIntegrationFrames(ctx, view, f, generators, e, bounds));limitedResults.retain(ctx,key,e);return e;
 }
 export function verifyRecursiveLimitedIntegrationWithin(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], e: RecursiveLimitedIntegrationDecision, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx, verifyRecursiveLimitedIntegrationFrames(ctx, view, f, generators, e, bounds));
+}
+export function* verifyRecursiveLimitedIntegrationFrames(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], e: RecursiveLimitedIntegrationDecision, bounds: DifferentialBounds): RecursiveExecution<void> {
   const owner = view.owner, zero = owner.fromInteger(ctx, 0n);
+  demand(Array.isArray(generators),'invalid-input','limited ordered forcing list');ctx.allocate(generators.length+1);
+  const key=recursiveProcedureKey(ctx,view,[f,...generators],bounds);if(limitedChecks.contains(ctx,key,e))return;
   demand(e.rule === 'recursive-limited-integration-rde-v1' && e.view === view && owner.equal(ctx, f, e.f) && e.generators.length === generators.length, 'verification-failed', 'recursive limited expected request');
   for (let i = 0; i < generators.length; i++) demand(owner.equal(ctx, generators[i], e.generators[i]), 'verification-failed', 'recursive limited ordered generators');
-  verifyRecursiveParametricRdeWithin(ctx, view, zero, f, generators, e.rde, bounds);
+  yield* resumeRecursive(verifyRecursiveParametricRdeFrames(ctx, view, zero, f, generators, e.rde, bounds));
   demand(e.kind === e.rde.kind, 'verification-failed', 'recursive limited outcome');
   verifyRecursiveConditions(ctx, owner, recursiveLimitedConditionSources(ctx, view, f, generators, e.family), e.conditions);
-  if (!e.rde.family) { demand(e.family === null && e.projection === null && !e.normalized.length, 'verification-failed', 'recursive limited negative coverage'); return; }
+  if (!e.rde.family) { demand(e.family === null && e.projection === null && !e.normalized.length, 'verification-failed', 'recursive limited negative coverage');limitedChecks.retain(ctx,key,e);return; }
   demand(e.projection !== null && e.family !== null && e.normalized.length === e.rde.family.directions.length + 1, 'verification-failed', 'recursive limited complete normalization');
   verifyLinearSolution(ctx, Q, recursiveLimitedProjectionSystem(ctx, generators.length, e.rde.family.directions), e.projection);
   verifyRecursiveLimitedFamilyMappingWithin(ctx, view, f, generators, e.rde.family, e.normalized, e.projection, e.family);
+  limitedChecks.retain(ctx,key,e);
 }
 /** Identical exact representative/constant projection mapping. Complete RDE
  * families and projection rank are separate obligations of each caller. */

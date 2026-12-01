@@ -90,7 +90,7 @@ describe('recursive differential arithmetic', () => {
     const low = new ExecutionContext({ ...ctx.limits, allocation: 10 });
     expect(() => buildExponential(low, f, 't', [x], bounds)).toThrow('resource-limit');
     expect(() => buildExponential(ctx, f, 't', [], bounds)).toThrow('invalid-input');
-    expect(() => DF.formal(ctx, f, 't', [], { ...bounds, towerHeight: Infinity })).toThrow('invalid-input');
+    expect(() => DF.formal(ctx, f, 't', [], { ...bounds,artifactDepth:Infinity })).toThrow('invalid-input');
   });
   it('rejects altered derivative targets and preserves sticky limits', () => {
     const { ctx, f, x, p } = setup(), proof = differentiate(ctx, f, x);
@@ -98,8 +98,8 @@ describe('recursive differential arithmetic', () => {
     const low = new ExecutionContext({ ...ctx.limits, work: 0 });
     expect(() => differentiate(low, f, x)).toThrow('resource-limit');
     expect(() => verifyDerivative(low, f, x, proof)).toThrow('resource-limit');
-    expect(() => DF.formal(ctx, f, 't', [], { ...bounds, towerHeight: 1 })).toThrow('tower-height');
-    expect(() => ctx.tick()).toThrow('resource-limit');
+    expect(() => DF.formal(low, f, 't', [], bounds)).toThrow('resource-limit');
+    expect(() => low.tick()).toThrow('resource-limit');expect(()=>ctx.tick()).not.toThrow();
   });
 });
 

@@ -7,6 +7,7 @@ export interface PerformanceSummary {
   stages: Readonly<Record<string, {minimum: number; median: number; maximum: number; samples: number}>>;
 }
 export function performanceStages(fixture: string): readonly string[] {
+  if(/^construction-height-(16|32)-(exponential|logarithm|mixed-exp-first|mixed-log-first|cross-levels|logarithmic-primitive|algebraic-positive|algebraic-negative|residue|polynomial|laurent|family|inconsistent|limited|primitive|hyperexponential|dependent)$/.test(fixture))return ['construction','solving','checking','encoding','decoding'];
   if (fixture.startsWith('rational-corpus-')) return ['setup', 'solving', 'checking', 'verification', 'encoding', 'replay-setup', 'decoding'];
   if (fixture.startsWith('nested-control-')) return ['construction', 'input', ...(fixture.startsWith('nested-control-stress-') ? ['ordinary-input'] : []), 'solving', 'verification', 'encoding', 'decoding'];
   if (['algebraic-performance-holomorphic', 'algebraic-performance-higher-genus', 'algebraic-performance-infinity', 'algebraic-performance-ramified-repeated'].includes(fixture)) return ['construction', 'solving', 'checking', 'verification', 'encoding', 'decoding'];
@@ -63,7 +64,7 @@ export function summarizePerformance(fixture: string, result: WatchedOperation):
         failures.push('solving: at least one sample misses the strict 1-second target');
     }
   }
-  if (fixture === 'schultz-dependent-integration' || fixture === 'schultz-order29-integration') {
+  if (fixture === 'schultz-dependent-integration' || fixture === 'schultz-order29-integration'||fixture.startsWith('construction-height-')) {
     for (let sample = 0; sample < 5; sample++) {
       const values = performanceStages(fixture).map(stage => result.events.filter(e => e.event === 'sample' && e.stage === stage && e.sample === sample));
       if (values.every(v => v.length === 1 && Number.isFinite(v[0].milliseconds)) && values.reduce((sum, v) => sum + v[0].milliseconds!, 0) >= 60000)

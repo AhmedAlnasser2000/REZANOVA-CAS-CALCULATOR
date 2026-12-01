@@ -4,7 +4,7 @@ import { rationalField as Q } from './field';
 import type { Rational } from './rational';
 import type { DifferentialElement as E, DifferentialBounds } from './differential-field';
 import type { Polynomial as P } from './polynomial';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { extendedGcd, polynomialDivide, verifyBezout, verifyDivision, type Bezout, type Division } from './polynomial-division';
 import { solveLinearSystem, verifyLinearSolution, type LinearSolution } from './linear-system';
 import { descendCoefficientSystemWithin, verifyCoefficientSystemWithin, matrixCapacity, type RationalCoefficientSystem } from './recursive-coefficient-system';
@@ -12,7 +12,8 @@ import type { CertifiedTowerView } from './recursive-certified-tower';
 import { recursivePolynomialValue, checkedDerivativePolynomial } from './recursive-rde-poles';
 import { nativeCombination, rationalVectorCombination, polynomialCombination, homogeneousPolynomialConstraints } from './recursive-rde-family';
 import type { RecursiveHomogeneousRde } from './recursive-rde-types';
-import { solveRecursiveHomogeneousRdeWithin, verifyRecursiveHomogeneousRdeWithin } from './recursive-rde';
+import { solveRecursiveHomogeneousRdeFrames, verifyRecursiveHomogeneousRdeFrames } from './recursive-rde';
+import { runRecursiveExecution, resumeRecursive, type RecursiveExecution } from './recursive-execution';
 
 export interface PolynomialConstraint {
   readonly comparison: RationalCoefficientSystem;
@@ -150,7 +151,7 @@ function removeCorrections(ctx: ExecutionContext, view: CertifiedTowerView, s: S
   }
   return {...s, C: Object.freeze(C), correction: Object.freeze(correction)};
 }
-function replayCoefficient(ctx: ExecutionContext, view: CertifiedTowerView, s: State, e: PolynomialCoefficientStep, original: number, bounds: DifferentialBounds): State {
+function* replayCoefficient(ctx: ExecutionContext, view: CertifiedTowerView, s: State, e: PolynomialCoefficientStep, original: number, bounds: DifferentialBounds): RecursiveExecution<State> {
   const owner = view.owner, ring = owner.fractions!.ring, parent = view.parent!.owner, db = ring.degree(ctx, s.B), dc = degree(ctx, view, s.C);
   if (e.kind === 'truncate') {
     demand(db > 0 && dc === e.degree && BigInt(dc - db) > s.n, 'verification-failed', 'polynomial degree constraint necessity');
@@ -170,7 +171,7 @@ function replayCoefficient(ctx: ExecutionContext, view: CertifiedTowerView, s: S
   const zero = parent.fromInteger(ctx, 0n), a = parent.add(ctx, s.B.coefficients[0] ?? zero,
     view.monomial === 'hyperexponential' ? parent.multiply(ctx, parent.fromInteger(ctx, e.degree), view.rate!) : zero);
   const inputs = s.C.map(c => coefficientAt(ctx, view, c, e.degree));
-  verifyRecursiveHomogeneousRdeWithin(ctx, view.parent!, a, inputs, e.parent, bounds);
+  yield* resumeRecursive(verifyRecursiveHomogeneousRdeFrames(ctx, view.parent!, a, inputs, e.parent, bounds));
   const vectors = e.parent.basis.map(p => p.coefficients), next = remap(ctx, view, s, vectors, original);
   const corrections = e.parent.basis.map(p => monomial(ctx, view, p.value, e.degree));
   const result = removeCorrections(ctx, view, next, corrections, e.derivatives);
@@ -182,6 +183,9 @@ function finish(ctx: ExecutionContext, view: CertifiedTowerView, s: State, termi
   return Object.freeze(next.map.map((coefficients, i) => Object.freeze({coefficients, value: next.correction[i]})));
 }
 export function solveRecursivePolynomial(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], n: bigint, bounds: DifferentialBounds): RecursivePolynomialSolution {
+  return runRecursiveExecution(ctx, solveRecursivePolynomialFrames(ctx, view, A, B, C, n, bounds));
+}
+export function* solveRecursivePolynomialFrames(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], n: bigint, bounds: DifferentialBounds): RecursiveExecution<RecursivePolynomialSolution> {
   let state = initial(ctx, view, A, B, C, n); const owner = view.owner, ring = owner.fractions!.ring, spde: SpdeStep[] = [], coefficients: PolynomialCoefficientStep[] = [];
   while (state.n >= 0n && ring.degree(ctx, state.A) > 0) {
     const step = produceSpde(ctx, view, state, bounds); ctx.allocate(1); spde.push(step); state = replaySpde(ctx, view, state, step, C.length, bounds);
@@ -202,23 +206,26 @@ export function solveRecursivePolynomial(ctx: ExecutionContext, view: CertifiedT
       } else {
         const k = state.n, parent = view.parent!.owner, zero = parent.fromInteger(ctx, 0n);
         const a = parent.add(ctx, state.B.coefficients[0] ?? zero, view.monomial === 'hyperexponential' ? parent.multiply(ctx, parent.fromInteger(ctx, state.n), view.rate!) : zero);
-        const lower = solveRecursiveHomogeneousRdeWithin(ctx, view.parent!, a, state.C.map(c => coefficientAt(ctx, view, c, k)), bounds); ctx.allocate(lower.basis.length);
+        const lower = yield* resumeRecursive(solveRecursiveHomogeneousRdeFrames(ctx, view.parent!, a, state.C.map(c => coefficientAt(ctx, view, c, k)), bounds)); ctx.allocate(lower.basis.length);
         step = Object.freeze({kind: 'parent' as const, degree: k, parent: lower,
           derivatives: Object.freeze(lower.basis.map(p => differentiate(ctx, owner, monomial(ctx, view, p.value, k))))});
       }
-      ctx.allocate(1); coefficients.push(step); state = replayCoefficient(ctx, view, state, step, C.length, bounds);
+      ctx.allocate(1); coefficients.push(step); state = yield* resumeRecursive(replayCoefficient(ctx, view, state, step, C.length, bounds));
     }
   }
   const terminal = constrain(ctx, view, state.C, bounds), basis = finish(ctx, view, state, terminal, C.length, bounds); ctx.allocate(4);
   const e = Object.freeze({spde: Object.freeze(spde), coefficients: Object.freeze(coefficients), terminal, basis});
-  verifyRecursivePolynomialSolution(ctx, view, A, B, C, n, e, bounds); return e;
+  yield* resumeRecursive(verifyRecursivePolynomialSolutionFrames(ctx, view, A, B, C, n, e, bounds)); return e;
 }
 export function verifyRecursivePolynomialSolution(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], n: bigint, e: RecursivePolynomialSolution, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx, verifyRecursivePolynomialSolutionFrames(ctx, view, A, B, C, n, e, bounds));
+}
+export function* verifyRecursivePolynomialSolutionFrames(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], n: bigint, e: RecursivePolynomialSolution, bounds: DifferentialBounds): RecursiveExecution<void> {
   let state = initial(ctx, view, A, B, C, n); const ring = view.owner.fractions!.ring;
   for (const step of e.spde) state = replaySpde(ctx, view, state, step, C.length, bounds);
   demand(state.n < 0n || ring.degree(ctx, state.A) === 0, 'verification-failed', 'complete SPDE termination');
   if (state.n >= 0n) state = scalarEquation(ctx, view, state);
-  for (const step of e.coefficients) state = replayCoefficient(ctx, view, state, step, C.length, bounds);
+  for (const step of e.coefficients) state = yield* resumeRecursive(replayCoefficient(ctx, view, state, step, C.length, bounds));
   demand(state.n < 0n || (ring.degree(ctx, state.B) > 0 && degree(ctx, view, state.C) < ring.degree(ctx, state.B)), 'verification-failed', 'complete polynomial coefficient termination');
   const basis = finish(ctx, view, state, e.terminal, C.length, bounds);
   demand(e.basis.length === basis.length, 'verification-failed', 'complete polynomial solution basis');

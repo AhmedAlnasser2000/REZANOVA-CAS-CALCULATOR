@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import type { ExactField } from './field';
 import { PolynomialRing, type Polynomial } from './polynomial';
 import { RationalFunctionField } from './rational-function';
-import type { DifferentialBounds } from './differential-field';
+import {checkDifferentialBounds,type DifferentialBounds} from './differential-field';
 import type { AlgebraicConstantField } from './algebraic-constant-field';
 import { presentationValue, type FunctionScalar } from './algebraic-presentation';
 import { reciprocalScalar, type AlgebraicIntegralModel } from './algebraic-integral-model';
@@ -14,6 +14,7 @@ import { freezeExactMatrix, equalExactMatrices, invertExactMatrix, verifyExactMa
   type ExactMatrix, type MatrixInverse } from './algebraic-matrix';
 import { verifyAlgebraicConstantBaseChangeWithin, type AlgebraicConstantBaseChange } from './algebraic-curve-base-change';
 import { ScopedProof } from './scoped-proof';
+import {differentialProofBounds} from './differential-proof-bounds';
 
 export interface AlgebraicCurveOrder {
   readonly infinity: boolean;
@@ -42,12 +43,14 @@ export interface NativeAlgebraicCurveView<E> extends AlgebraicCurveView<E> {
 const curves = new WeakSet<object>();
 const curveProofs = new ScopedProof();
 function immutableCurveEvidence(ctx: ExecutionContext, value: unknown, seen = new WeakSet<object>()): void {
-  if (value === null || typeof value !== 'object' || seen.has(value)) return;
+  ctx.allocate(1);const pending:unknown[]=[value];while(pending.length){
+  ctx.tick();const value=pending.pop();if(value===null||typeof value!=='object'||seen.has(value))continue;
   ctx.allocate(1); seen.add(value); demand(Object.isFrozen(value), 'invalid-input', 'mutable curve evidence');
-  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return;
-  for (const key of Reflect.ownKeys(value)) {
+  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) continue;
+  const keys=Reflect.ownKeys(value);ctx.allocate(keys.length);for (const key of keys) {
     const property = Object.getOwnPropertyDescriptor(value, key)!; demand('value' in property, 'invalid-input', 'curve evidence accessor');
-    ctx.tick(); immutableCurveEvidence(ctx, property.value, seen);
+    ctx.tick();ctx.allocate(1);pending.push(property.value);
+  }
   }
 }
 export function assertAlgebraicCurveOwner<E>(ctx: ExecutionContext, view: AlgebraicCurveView<E>): void {
@@ -174,21 +177,40 @@ export function reconstructAlgebraicCurveWithin<E>(ctx: ExecutionContext, owner:
     authority: Object.freeze({kind: 'native' as const, evidence})}); curves.add(view); return view;
 }
 export function certifyAlgebraicCurve<E>(ctx: ExecutionContext, owner: ExactField<E>, constants: AlgebraicConstantField<E>, bounds: DifferentialBounds): NativeAlgebraicCurveView<E> {
-  return ctx.operation(() => {
+  return ctx.operation(() => certifyAlgebraicCurveWithin(ctx,owner,constants,bounds));
+}
+/** Composition within one charged construction scope. External entries remain
+ * cold; native and full-constant authority is checked by the same procedure. */
+export function certifyAlgebraicCurveWithin<E>(ctx: ExecutionContext, owner: ExactField<E>, constants: AlgebraicConstantField<E>, bounds: DifferentialBounds): NativeAlgebraicCurveView<E> {
+  if(!ctx.operationToken)return ctx.operation(()=>certifyAlgebraicCurveWithin(ctx,owner,constants,bounds));
     const coordinates = constructAlgebraicCurveCoordinatesWithin(ctx, owner, constants, bounds);
     const finite = constructOrder(ctx, coordinates, false), infinity = constructOrder(ctx, coordinates, true);
     return reconstructAlgebraicCurveWithin(ctx, owner, {coordinates, finite, infinity}, coordinates.scalar, coordinates.relationRing, bounds);
-  });
 }
 export function verifyAlgebraicCurve<E>(ctx: ExecutionContext, owner: ExactField<E>, view: AlgebraicCurveView<E>, bounds: DifferentialBounds): void {
   ctx.operation(() => verifyAlgebraicCurveWithin(ctx, owner, view, bounds));
 }
 export function verifyAlgebraicCurveWithin<E>(ctx: ExecutionContext, owner: ExactField<E>, view: AlgebraicCurveView<E>, bounds: DifferentialBounds): void {
+  if(!ctx.operationToken)return ctx.operation(()=>verifyAlgebraicCurveWithin(ctx,owner,view,bounds));
   assertAlgebraicCurveOwner(ctx, view); demand(view.owner === owner, 'domain-mismatch', 'curve native field ownership');
   // Only private registered views qualify: their retained mathematical evidence
   // is recursively immutable and coordinate closures are constructed here from
   // that evidence. A fresh operation still replays the complete authority.
-  curveProofs.check(ctx, [view, bounds], () => verifyCurveAuthority(ctx, owner, view, bounds), [view, owner]);
+  checkDifferentialBounds(ctx,bounds);const key=differentialProofBounds(ctx,bounds);
+  curveProofs.check(ctx,[view,key],()=>{
+    ctx.allocate(3);const pending:AlgebraicCurveView<unknown>[]=[],seen=new Set<object>();let current=view as AlgebraicCurveView<unknown>;
+    for(;;){
+      assertAlgebraicCurveOwner(ctx,current);demand(!seen.has(current),'domain-mismatch','cyclic curve authority');ctx.allocate(2);seen.add(current);pending.push(current);
+      if(current.authority.kind==='native')break;current=current.authority.evidence.source;
+    }
+    while(pending.length){
+      ctx.tick();const current=pending.pop()!;
+      // Base-change verification calls the public source check. Every source is
+      // already checked here, so that call only consults exact scoped evidence.
+      if(current===view)verifyCurveAuthority(ctx,owner,view,bounds);
+      else curveProofs.check(ctx,[current,key],()=>verifyCurveAuthority(ctx,current.owner,current,bounds),[current,current.owner]);
+    }
+  },[view,owner]);
 }
 function verifyCurveAuthority<E>(ctx: ExecutionContext, owner: ExactField<E>, view: AlgebraicCurveView<E>, bounds: DifferentialBounds): void {
   if (view.authority.kind === 'native') reconstructAlgebraicCurveWithin(ctx, owner, view.authority.evidence, view.coordinates.scalar, view.coordinates.relationRing, bounds);

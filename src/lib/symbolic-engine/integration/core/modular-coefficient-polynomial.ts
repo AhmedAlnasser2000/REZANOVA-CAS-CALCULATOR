@@ -30,9 +30,14 @@ export class ModularCoefficientPolynomialRing<E> {
     ctx.integer(coefficients.characteristic); demand(coefficients.characteristic > 1n, 'invalid-input', 'positive characteristic');
     ctx.allocate(3); this.coefficients = coefficients; Object.freeze(this);
   }
-  assert(ctx: ExecutionContext, p: ModularCoefficientPolynomial<E>): void {
+  /** Native structure only, for an owning quotient's explicit coefficient
+   * traversal. This grants no coefficient or field authority. */
+  assertStructure(ctx: ExecutionContext, p: ModularCoefficientPolynomial<E>): void {
     ctx.tick(); demand(p !== null && typeof p === 'object' && this.#values.has(p), 'domain-mismatch', 'owned modular coefficient polynomial');
-    ctx.degree(p.coefficients.length - 1); for (const c of p.coefficients) this.coefficients.assert(ctx, c);
+    ctx.degree(p.coefficients.length - 1);
+  }
+  assert(ctx: ExecutionContext, p: ModularCoefficientPolynomial<E>): void {
+    this.assertStructure(ctx,p); for (const c of p.coefficients) this.coefficients.assert(ctx, c);
   }
   make(ctx: ExecutionContext, coefficients: readonly E[]): ModularCoefficientPolynomial<E> {
     demand(Array.isArray(coefficients), 'invalid-input', 'modular coefficient array');

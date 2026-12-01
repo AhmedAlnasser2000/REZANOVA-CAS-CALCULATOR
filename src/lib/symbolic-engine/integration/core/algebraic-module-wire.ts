@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q, type ExactField } from './field';
 import type { Rational } from './rational';
 import { PolynomialRing } from './polynomial';
-import type { DifferentialBounds } from './differential-field';
+import {checkDifferentialBounds,type DifferentialBounds} from './differential-field';
 import { AlgebraicField } from './algebraic-field';
 import { algebraicConstructionCodec, algebraicCoefficientCodec, algebraicFactorizationCodec } from './algebraic-wire';
 import type { MatrixInverse } from './algebraic-matrix';
@@ -14,6 +14,9 @@ import type { AlgebraicIdealizer, AlgebraicIntegralBasis } from './algebraic-int
 import { linearEvidenceCodec } from './linear-wire';
 import { normalizationKind, normalizationText } from './exponential-normalization-wire-values';
 import * as w from './decision-wire-algebra';
+import {stackCodec,codecChild,deferredCodec,memoStackCodec} from './stack-codec';
+import {differentialProofBounds} from './differential-proof-bounds';
+const auxiliaryCodecs=new WeakMap<object,WeakMap<object,Map<object,w.EvidenceCodec<AlgebraicField<unknown>>>>>();
 
 export function matrixInverseCodec<E>(ctx: ExecutionContext, scalar: w.EvidenceCodec<E>): w.EvidenceCodec<MatrixInverse<E>> {
   const matrix = w.list(ctx, w.list(ctx, scalar));
@@ -39,15 +42,27 @@ export function polynomialDenominatorCodec(ctx: ExecutionContext, r: PolynomialR
 /** Reconstruct an auxiliary irreducible owner only after its full evidence is
  * decoded. No search or field-capability flag is used. */
 export function auxiliaryAlgebraicCodec<E>(ctx: ExecutionContext, parent: ExactField<E>, bounds: DifferentialBounds): w.EvidenceCodec<AlgebraicField<E>> {
-  return {
-    encode(v) { demand(v.parent === parent, 'domain-mismatch', 'auxiliary algebraic parent'); ctx.allocate(2);
-      return Object.freeze({variable: v.ring.variable, construction: algebraicConstructionCodec(ctx, v.ring, bounds).encode(v.construction)}); },
-    decode(v) {
-      const raw = w.record(ctx, v, ['variable', 'construction']), variable = normalizationText(ctx).decode(raw.variable), r = new PolynomialRing(parent, variable);
-      const construction = algebraicConstructionCodec(ctx, r, bounds).decode(raw.construction);
-      return AlgebraicField.fromEvidence(ctx, r, construction.relation, construction, bounds);
-    },
-  };
+  if(!ctx.operationToken)return deferredCodec(ctx,()=>auxiliaryAlgebraicCodec(ctx,parent,bounds));
+  checkDifferentialBounds(ctx,bounds);const token=ctx.operationToken,key=differentialProofBounds(ctx,bounds);let owners=auxiliaryCodecs.get(token);
+  if(!owners){ctx.allocate(3);owners=new WeakMap();auxiliaryCodecs.set(token,owners);ctx.onOperationEnd(()=>auxiliaryCodecs.delete(token));}
+  let codecs=owners.get(parent);if(!codecs){ctx.allocate(3);codecs=new Map();owners.set(parent,codecs);}
+  const old=codecs.get(key);if(old)return old as w.EvidenceCodec<AlgebraicField<E>>;
+  const parts=stackCodec<AlgebraicField<E>>(ctx,(direction,value)=>{
+    if(direction==='encode'){
+      const v=value as AlgebraicField<E>;demand(v.parent===parent,'domain-mismatch','auxiliary algebraic parent');ctx.allocate(2);
+      return {children:[codecChild(normalizationText(ctx),v.ring.variable),codecChild(algebraicConstructionCodec(ctx,v.ring,bounds),v.construction)],
+        finish:values=>Object.freeze({variable:values[0],construction:values[1]})};
+    }
+    const raw=w.record(ctx,value,['variable','construction']),variable=normalizationText(ctx).decode(raw.variable),r=new PolynomialRing(parent,variable),construction=algebraicConstructionCodec(ctx,r,bounds);
+    return {children:[codecChild(construction,raw.construction)],finish:values=>{
+      const proof=values[0] as ReturnType<typeof construction.decode>;return AlgebraicField.fromEvidence(ctx,r,proof.relation,proof,bounds);
+    }};
+  });
+  // Same checked auxiliary datum and explicit expected parent/interpretation in
+  // this operation only. This never identifies or replaces supplied owners.
+  ctx.allocate(6);const tables={encode:new WeakMap<object,unknown>(),decode:new WeakMap<object,unknown>()};
+  const codec=memoStackCodec(ctx,parts,direction=>ctx.operationToken===token?tables[direction]:undefined);
+  codecs.set(key,codec as w.EvidenceCodec<AlgebraicField<unknown>>);return codec;
 }
 export function algebraicOrderCodec(ctx: ExecutionContext, model: AlgebraicIntegralModel): w.EvidenceCodec<AlgebraicOrder> {
   const f = modelBase(model), s = w.fraction(ctx, f, w.scalar(ctx)), p = w.polynomial(ctx, f.ring, w.scalar(ctx)), matrix = w.list(ctx, w.list(ctx, p));

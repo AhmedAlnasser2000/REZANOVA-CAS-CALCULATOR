@@ -411,7 +411,8 @@ Status: implementation and verification complete (2026-09-28).
 ## 33. `GRAPHING-GPU-CLOSEOUT1`
 
 - Terra: High; gate type: backend closeout.
-- Objective: matched cold/warm comparisons against Equation.io and GeoGebra with correctness reported separately from latency, committed RTX/SwiftShader budget ratchets, and closeout documentation.
+- Objective: matched cold/warm comparisons against Equation.io, GeoGebra and Desmos with correctness reported separately from latency, committed RTX/SwiftShader budget ratchets, and closeout documentation.
+- Desmos (added 2026-12-01 at the user's request) has no local mirror: it is measured on the live public calculator at desmos.com in the same browser, GPU, viewport and device-pixel ratio as the other three, by runtime observation only (no source inspection, copying or asset reuse). Record the date and the Desmos build seen, report network-bound cold loads separately from in-session latency, keep screenshots and traces in ignored `.task_tmp/` storage, and review Desmos's terms of use before any scripted run.
 
 ## 34. `GRAPHING-RIEMANN-SHEETS2D1`
 

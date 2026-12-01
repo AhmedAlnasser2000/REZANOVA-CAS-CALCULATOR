@@ -2,7 +2,7 @@ import { demand, type ExecutionContext } from './execution';
 import type { ExactField } from './field';
 import { rationalField as Q } from './field';
 import type { Rational } from './rational';
-import { factorCoefficientDomain } from './factorization-domain';
+import { factorCoefficientDomain , rationalBaseFactorCoefficientDomain} from './factorization-domain';
 import type { DifferentialBounds } from './differential-field';
 import { algebraicHeight, isAlgebraicField, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
 
@@ -27,19 +27,24 @@ export class AlgebraicEmbedding<S, T> {
   }
   static rationals<T>(ctx: ExecutionContext, target: ExactField<T>, bounds: DifferentialBounds): AlgebraicEmbedding<Rational, T> {
     algebraicHeight(ctx, target, bounds);
-    if (isAlgebraicField(target)) {
-      const parent = AlgebraicEmbedding.rationals(ctx, target.parent, bounds); ctx.allocate(6);
-      return new AlgebraicEmbedding<Rational, T>(key, Q, target, parent as unknown as AlgebraicEmbedding<unknown, T>, Object.freeze([]), 'lift');
-    }
-    factorCoefficientDomain(ctx, target, bounds.towerHeight); ctx.allocate(6);
-    return new AlgebraicEmbedding<Rational, T>(key, Q, target, null, Object.freeze([]), 'rational');
+    ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let owner = target as ExactField<unknown>;
+    while (isAlgebraicField(owner)) {ctx.tick(); ctx.allocate(1); chain.push(owner); owner = owner.parent;}
+    factorCoefficientDomain(ctx, owner); ctx.allocate(6);
+    let result = new AlgebraicEmbedding<Rational, unknown>(key, Q, owner, null, Object.freeze([]), 'rational');
+    while (chain.length) {ctx.tick(); ctx.allocate(6); result = new AlgebraicEmbedding(key, Q, chain.pop()!, result as AlgebraicEmbedding<unknown, unknown>, Object.freeze([]), 'lift');}
+    return result as AlgebraicEmbedding<Rational, T>;
   }
   static ancestor<S, T>(ctx: ExecutionContext, source: ExactField<S>, target: ExactField<T>, bounds: DifferentialBounds): AlgebraicEmbedding<S, T> {
     if (source === target as unknown as ExactField<S>) return AlgebraicEmbedding.identity(ctx, source, bounds) as unknown as AlgebraicEmbedding<S, T>;
     algebraicHeight(ctx, source, bounds); algebraicHeight(ctx, target, bounds);
-    demand(isAlgebraicField(target), 'domain-mismatch', 'embedding requires actual ancestor');
-    const parent = AlgebraicEmbedding.ancestor(ctx, source, target.parent, bounds); ctx.allocate(6);
-    return new AlgebraicEmbedding<S, T>(key, source, target, parent as unknown as AlgebraicEmbedding<unknown, T>, Object.freeze([]), 'lift');
+    ctx.allocate(1); const chain: AlgebraicField<unknown>[] = []; let owner = target as ExactField<unknown>;
+    while (owner !== source as ExactField<unknown>) {
+      ctx.tick(); demand(isAlgebraicField(owner), 'domain-mismatch', 'embedding requires actual ancestor');
+      ctx.allocate(1); chain.push(owner); owner = owner.parent;
+    }
+    let result: AlgebraicEmbedding<unknown, unknown> = AlgebraicEmbedding.identity(ctx, owner, bounds);
+    while (chain.length) {ctx.tick(); ctx.allocate(6); result = new AlgebraicEmbedding(key, source as ExactField<unknown>, chain.pop()!, result, Object.freeze([]), 'lift');}
+    return result as AlgebraicEmbedding<S, T>;
   }
   static extension<E, T>(ctx: ExecutionContext, source: AlgebraicField<E>, target: ExactField<T>,
     parent: AlgebraicEmbedding<E, T>, image: T, bounds: DifferentialBounds): AlgebraicEmbedding<AlgebraicElement<E>, T> {
@@ -57,19 +62,36 @@ export class AlgebraicEmbedding<S, T> {
     return new AlgebraicEmbedding(key, source, target, parent as unknown as AlgebraicEmbedding<unknown, T>, Object.freeze(basis), 'extension');
   }
   map(ctx: ExecutionContext, value: S): T {
-    demand(embeddings.has(this), 'domain-mismatch', 'embedding owner'); this.source.assert(ctx, value);
-    if (this.parent === null) {
-      if (this.kind === 'rational') { demand(this.source === Q as unknown as ExactField<S>, 'domain-mismatch', 'rational embedding source');
-        return factorCoefficientDomain(ctx, this.target, 1).fromRational(ctx, value as unknown as Rational); }
-      demand(this.source === this.target as unknown as ExactField<S>, 'domain-mismatch', 'identity embedding'); return value as unknown as T;
+    type Frame = {embedding: AlgebraicEmbedding<unknown, unknown>; value: unknown; children: readonly unknown[]; next: number; results: unknown[]};
+    ctx.allocate(1); const frames: Frame[] = [];
+    const enter = (embedding: AlgebraicEmbedding<unknown, unknown>, input: unknown): {ready: boolean; value?: unknown} => {
+      ctx.tick(); demand(embeddings.has(embedding), 'domain-mismatch', 'embedding owner'); embedding.source.assert(ctx, input);
+      if (embedding.parent === null) {
+        if (embedding.kind === 'rational') {
+          demand(embedding.source === Q as ExactField<unknown>, 'domain-mismatch', 'rational embedding source');
+          return {ready: true, value: rationalBaseFactorCoefficientDomain(ctx, embedding.target).fromRational(ctx, input as Rational)};
+        }
+        demand(embedding.source === embedding.target, 'domain-mismatch', 'identity embedding'); return {ready: true, value: input};
+      }
+      const lift = embedding.kind === 'lift';
+      demand(lift ? isAlgebraicField(embedding.target) : isAlgebraicField(embedding.source), 'domain-mismatch', 'embedding field');
+      const children = lift ? [input] : (input as AlgebraicElement<unknown>).representative.coefficients;
+      ctx.allocate(children.length + 6); frames.push({embedding, value: input, children, next: 0, results: []}); return {ready: false};
+    };
+    let result = enter(this as AlgebraicEmbedding<unknown, unknown>, value);
+    while (frames.length) {
+      ctx.tick(); const frame = frames[frames.length - 1], embedding = frame.embedding;
+      if (result.ready) {frame.results.push(result.value); result = {ready: false};}
+      if (frame.next < frame.children.length) {result = enter(embedding.parent!, frame.children[frame.next++]); continue;}
+      let mapped: unknown;
+      if (embedding.kind === 'lift') mapped = (embedding.target as AlgebraicField<unknown>).embed(ctx, frame.results[0]);
+      else {
+        mapped = embedding.target.fromInteger(ctx, 0n);
+        for (let i = 0; i < frame.results.length; i++) mapped = embedding.target.add(ctx, mapped,
+          embedding.target.multiply(ctx, frame.results[i], embedding.basis[i]));
+      }
+      frames.pop(); result = {ready: true, value: mapped};
     }
-    if (this.kind === 'lift') {
-      demand(isAlgebraicField(this.target), 'domain-mismatch', 'ancestor embedding target');
-      return this.target.embed(ctx, this.parent.map(ctx, value)) as unknown as T;
-    }
-    demand(isAlgebraicField(this.source), 'domain-mismatch', 'embedding extension source');
-    const p = (value as unknown as AlgebraicElement<unknown>).representative; let sum = this.target.fromInteger(ctx, 0n);
-    for (let i = 0; i < p.coefficients.length; i++) sum = this.target.add(ctx, sum, this.target.multiply(ctx, this.parent.map(ctx, p.coefficients[i]), this.basis[i]));
-    return sum;
+    return result.value as T;
   }
 }

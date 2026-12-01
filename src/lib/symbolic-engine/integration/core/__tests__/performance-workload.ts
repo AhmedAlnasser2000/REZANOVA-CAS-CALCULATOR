@@ -23,9 +23,12 @@ function measure<T>(stage:string,sample:number,ctx:InstanceType<typeof Execution
     heapUsed,rss,highWaterRss:process.resourceUsage().maxRSS*1024});return value;
 }
 try{
-  if(fixture.startsWith('rational-corpus-')) {
+  if(fixture.startsWith('construction-height-')) {
+    const {runConstructionHeightWorkload}=await get<typeof import('./construction-height-workload')>('__tests__/construction-height-workload');
+    runConstructionHeightWorkload(fixture,measure,send,fresh);
+  }else if(fixture.startsWith('rational-corpus-')) {
     const {rationalPerformanceFixtures}=await get<typeof import('./performance-rational-fixtures')>('__tests__/performance-rational-fixtures'),entry=rationalPerformanceFixtures().find(f=>fixture===`rational-corpus-${f.name}`);if(!entry)throw Error('unknown original rational corpus request');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     const prepare=(ctx:InstanceType<typeof ExecutionContext>)=>{
       const owner=new FormalPrimitiveDomain('x','z'),input=owner.fractions.make(ctx,owner.x.make(ctx,entry.n.map(n=>rational(ctx,n))),owner.x.make(ctx,entry.d.map(n=>rational(ctx,n))));return {owner,input};
     };
@@ -40,7 +43,7 @@ try{
   }else if(fixture.startsWith('nested-control-')) {
     const {exponentialSetup}=await get<typeof import('./exponential-rational-fixtures')>('__tests__/exponential-rational-fixtures'),{nestedStress}=await get<typeof import('./nested-fixtures')>('__tests__/nested-fixtures');
     const decision=await get<typeof import('../exponential-rational-decision')>('exponential-rational-decision'),wire=await get<typeof import('../exponential-rational-wire')>('exponential-rational-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),name=fixture.slice('nested-control-'.length);
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),name=fixture.slice('nested-control-'.length);
     const cases=['stress-shifted','stress-quadratic','stress-inverse','affine','repeated','algebraicResidues','nonconstantResidue','laurentObstruction','rebasedLaurent','rationalRootLogs'];if(!cases.includes(name))throw Error('unknown existing nested-arithmetic fixture');
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),s=measure('construction',sample,setup,()=>exponentialSetup(name==='stress-shifted'?[1,1]:name==='stress-quadratic'?[0,0,1]:name==='stress-inverse'?[1]:[0,1],name==='stress-inverse'?[0,1]:undefined,setup));
@@ -66,7 +69,7 @@ try{
     const {generalGenusOneFixture}=await get<typeof import('./general-genus-one-fixtures')>('__tests__/general-genus-one-fixtures');
     const decision=await get<typeof import('../algebraic-lazy-decision')>('algebraic-lazy-decision'),positive=await get<typeof import('../algebraic-native-wire')>('algebraic-native-wire'),negative=await get<typeof import('../algebraic-lazy-wire')>('algebraic-lazy-wire'),geometric=await get<typeof import('../algebraic-geometric-wire')>('algebraic-geometric-wire');
     const {quadratic}=await get<typeof import('./algebraic-support')>('__tests__/algebraic-support'),{certifyAlgebraicConstantField}=await get<typeof import('../algebraic-constant-field')>('algebraic-constant-field'),{certifyAlgebraicCurve}=await get<typeof import('../algebraic-curve')>('algebraic-curve');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),isNegative=!['genus-one-integration-positive','algebraic-performance-ramified-repeated'].includes(fixture),repeated=fixture==='genus-one-integration-repeated';
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),isNegative=!['genus-one-integration-positive','algebraic-performance-ramified-repeated'].includes(fixture),repeated=fixture==='genus-one-integration-repeated';
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),p=measure('construction',sample,setup,()=>{
         if(fixture.startsWith('algebraic-performance-')) {
@@ -88,7 +91,7 @@ try{
     const {ellipticDivisor}=await get<typeof import('./algebraic-divisor-support')>('__tests__/algebraic-divisor-support'),{hyperellipticInfinityDivisor}=await get<typeof import('./hyperelliptic-support')>('__tests__/hyperelliptic-support');
     const {constructGenusOnePresentationWithin}=await get<typeof import('../genus-one-presentation')>('genus-one-presentation'),{constructGenusOneCoordinatesWithin}=await get<typeof import('../genus-one-coordinates')>('genus-one-coordinates');
     const decision=await get<typeof import('../genus-one-torsion')>('genus-one-torsion'),wire=await get<typeof import('../genus-one-torsion-wire')>('genus-one-torsion-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='genus-one-general-negative';
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='genus-one-general-negative';
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),p=measure('construction',sample,setup,()=>setup.operation(()=>{
         const s=negative?ellipticDivisor(null,setup):hyperellipticInfinityDivisor(undefined,1n,setup),origin=s.divisor.entries[negative?1:0].place,
@@ -104,7 +107,7 @@ try{
     const fixtures=await get<typeof import('./polynomial-resultant-fixtures')>('__tests__/polynomial-resultant-fixtures');
     const resultant=await get<typeof import('../number-field-polynomial-resultant')>('number-field-polynomial-resultant'),rw=await get<typeof import('../number-field-polynomial-resultant-wire')>('number-field-polynomial-resultant-wire');
     const norm=await get<typeof import('../number-field-polynomial-norm')>('number-field-polynomial-norm'),nw=await get<typeof import('../number-field-polynomial-norm-wire')>('number-field-polynomial-norm-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh();
       const run=fixture==='modular-polynomial-resultant'?measure('construction',sample,setup,()=>{
@@ -128,7 +131,7 @@ try{
     const {compactNegativeFixture}=await get<typeof import('./transcendental-negative-fixtures')>('__tests__/transcendental-negative-fixtures');
     const decision=await get<typeof import('../transcendental-negative-evidence')>('transcendental-negative-evidence'),wire=await get<typeof import('../transcendental-negative-wire')>('transcendental-negative-wire');
     const kinds=['residue','polynomial-prefix','laurent-prefix','parent','residue-polynomial'] as const,kind=kinds.find(k=>fixture===`compact-negative-${k}`);if(!kind)throw Error('unknown compact obstruction workload');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),p=measure('construction',sample,setup,()=>compactNegativeFixture(setup,kind));
       const solve=fresh(),candidate=measure('solving',sample,solve,()=>decision.produceCompactTranscendentalDecisionCandidate(solve,p.view,p.input,bounds));if(candidate.kind!=='non-elementary')throw Error('known compact obstruction');
@@ -142,7 +145,7 @@ try{
     const rde=await get<typeof import('../compact-recursive-rde')>('compact-recursive-rde'),limited=await get<typeof import('../compact-recursive-limited')>('compact-recursive-limited');
     const rw=await get<typeof import('../compact-recursive-rde-wire')>('compact-recursive-rde-wire'),lw=await get<typeof import('../compact-recursive-limited-wire')>('compact-recursive-limited-wire');
     const kinds=['rde-resonance','rde-negative','limited-mixed','limited-negative'] as const,kind=kinds.find(k=>fixture===`compact-family-${k}`);if(!kind)throw Error('unknown compact family fixture');
-    const isRde=kind.startsWith('rde-'),bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const isRde=kind.startsWith('rde-'),bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),p=measure('construction',sample,setup,()=>compactFamilyFixture(setup,kind)),solve=fresh();
       const proof=measure('solving',sample,solve,()=>isRde?rde.solveCompactRecursiveParametricRde(solve,p.view,p.a,p.b,p.forcing,bounds):limited.solveCompactRecursiveLimitedIntegration(solve,p.view,p.b,p.forcing,bounds));
@@ -157,7 +160,7 @@ try{
     const {produceCompactTranscendentalCandidate,checkCompactTranscendentalCandidate,verifyCompactTranscendentalElementary}=await get<typeof import('../transcendental-elementary-evidence')>('transcendental-elementary-evidence');
     const {encodeCompactTranscendentalElementary,decodeCompactTranscendentalElementary}=await get<typeof import('../transcendental-elementary-wire')>('transcendental-elementary-wire');
     const kinds=['rational','mixed-log','mixed-exp','nested-log','recursive-root','height-eight'] as const, kind=kinds.find(k=>fixture===`compact-transcendental-${k}`);
-    if(!kind)throw Error('unknown compact recursive fixture'); const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    if(!kind)throw Error('unknown compact recursive fixture'); const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>compactTowerFixture(setup,kind));
       const solve=fresh(),candidate=measure('solving',sample,solve,()=>produceCompactTranscendentalCandidate(solve,prepared.view,prepared.input,bounds));
@@ -174,7 +177,7 @@ try{
     const {produceLazyAlgebraicCandidate,checkLazyAlgebraicCandidate,verifyLazyAlgebraicDecision}=await get<typeof import('../algebraic-lazy-decision')>('algebraic-lazy-decision');
     const {encodeNativeAlgebraicElementary,decodeNativeAlgebraicElementary}=await get<typeof import('../algebraic-native-wire')>('algebraic-native-wire');
     const {encodeLazyAlgebraicNegative,decodeLazyAlgebraicNegative}=await get<typeof import('../algebraic-lazy-wire')>('algebraic-lazy-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='balanced-negative-integration';
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='balanced-negative-integration';
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),prepared=measure('construction',sample,setup,()=>balancedIntegrationFixture(setup,negative));
       const solve=fresh(),candidate=measure('solving',sample,solve,()=>produceLazyAlgebraicCandidate(solve,prepared.curve,prepared.input,bounds));
@@ -193,7 +196,7 @@ try{
     const {hyperellipticInfinityDivisor}=await get<typeof import('./hyperelliptic-support')>('__tests__/hyperelliptic-support');
     const {tryDecideBalancedDivisorTorsion,verifyBalancedDivisorTorsion}=await get<typeof import('../balanced-divisor-torsion')>('balanced-divisor-torsion');
     const {encodeBalancedDivisorTorsion,decodeBalancedDivisorTorsion}=await get<typeof import('../balanced-torsion-wire')>('balanced-torsion-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='balanced-torsion-negative';
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024}),negative=fixture==='balanced-torsion-negative';
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),prepared=measure('construction',sample,setup,()=>hyperellipticInfinityDivisor(negative?[-27n,-40n,-18n,0n,1n]:undefined,1n,setup));
       const solve=fresh(),proof=measure('solving',sample,solve,()=>tryDecideBalancedDivisorTorsion(solve,prepared.curve,prepared.divisor,bounds));
@@ -209,7 +212,7 @@ try{
     const {constructBalancedCurveModelWithin}=await get<typeof import('../hyperelliptic-balanced-place')>('hyperelliptic-balanced-place');
     const {decideBalancedPrincipality,verifyBalancedPrincipality}=await get<typeof import('../hyperelliptic-balanced-divisor')>('hyperelliptic-balanced-divisor');
     const {encodeBalancedPrincipality,decodeBalancedPrincipality}=await get<typeof import('../hyperelliptic-balanced-principality-wire')>('hyperelliptic-balanced-principality-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>{
         const b=hyperellipticInfinityDivisor(undefined,fixture==='balanced-native-principal'?2n:1n,setup),model=trySplitHyperellipticModel(setup,b.curve,bounds);if(!model)throw Error('known split quartic');
@@ -227,7 +230,7 @@ try{
     const {PolynomialRing}=await get<typeof import('../polynomial')>('polynomial');
     const {constructBalancedDomain,constructBalancedMumford,multiplyBalancedMumford,verifyBalancedMumfordMultiple}=await get<typeof import('../hyperelliptic-balanced')>('hyperelliptic-balanced');
     const {encodeBalancedMumfordMultiple,decodeBalancedMumfordMultiple}=await get<typeof import('../hyperelliptic-balanced-wire')>('hyperelliptic-balanced-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>{
         const r=new PolynomialRing(Q,'X'),h=r.make(setup,[0n,-16n,33n,-12n,6n,4n,1n].map(n=>rational(setup,n))),domain=constructBalancedDomain(setup,r,h,rational(setup,1n),bounds);
@@ -245,7 +248,7 @@ try{
     const {PositivePolynomialRing}=await get<typeof import('../positive-polynomial')>('positive-polynomial');
     const {constructPositiveBalancedDomain,constructPositiveBalancedDivisor,multiplyPositiveBalancedDivisor,verifyPositiveBalancedMultiple}=await get<typeof import('../positive-balanced-cantor')>('positive-balanced-cantor');
     const {encodePositiveBalancedMultiple,decodePositiveBalancedMultiple}=await get<typeof import('../positive-balanced-wire')>('positive-balanced-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>{
         const field=new PositivePrimeField(setup,7n),r=new PositivePolynomialRing(field,'X'),h=r.make(setup,[0n,-16n,33n,-12n,6n,4n,1n].map(n=>field.fromInteger(setup,n))),
@@ -264,7 +267,7 @@ try{
     const {constructAlgebraicExtensionWithin}=await get<typeof import('../algebraic-field')>('algebraic-field');
     const {produceNumberFieldModularResultant,verifyNumberFieldModularResultant}=await get<typeof import('../number-field-modular-resultant')>('number-field-modular-resultant');
     const {encodeNumberFieldModularResultant,decodeNumberFieldModularResultant}=await get<typeof import('../number-field-resultant-wire')>('number-field-resultant-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>setup.operation(()=>{
         if(fixture==='modular-resultant-rational') {
@@ -290,7 +293,7 @@ try{
     const {rationalField: Q}=await get<typeof import('../field')>('field');
     const {solveCompactRationalLinearSystem,verifyCompactRationalLinearSystem}=await get<typeof import('../compact-rational-linear')>('compact-rational-linear');
     const {encodeCompactRationalLinearSystem,decodeCompactRationalLinearSystem}=await get<typeof import('../compact-rational-linear-wire')>('compact-rational-linear-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),input=measure('construction',sample,setup,()=>setup.operation(()=>{
         const rows=12,columns=14,rank=8; setup.allocate(rows*columns+rows);
@@ -312,7 +315,7 @@ try{
     const {schultzIntegrationFixture}=await get<typeof import('./performance-algebraic-fixtures')>('__tests__/performance-algebraic-fixtures');
     const {produceLazyAlgebraicCandidate,checkLazyAlgebraicCandidate,verifyLazyAlgebraicDecision}=await get<typeof import('../algebraic-lazy-decision')>('algebraic-lazy-decision');
     const {encodeNativeAlgebraicElementary,decodeNativeAlgebraicElementary}=await get<typeof import('../algebraic-native-wire')>('algebraic-native-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});const setup=fresh(),prepared=measure('construction',sample,setup,()=>schultzIntegrationFixture(setup,fixture==='schultz-dependent-integration'?'dependent':'order29'));
       const solve=fresh(),candidate=measure('solving',sample,solve,()=>produceLazyAlgebraicCandidate(solve,prepared.curve,prepared.input,bounds));
@@ -329,7 +332,7 @@ try{
     const {ellipticDivisor}=await get<typeof import('./algebraic-divisor-support')>('__tests__/algebraic-divisor-support');
     const {tryDecideRamifiedDivisorTorsion,verifyRamifiedDivisorTorsion}=await get<typeof import('../ramified-divisor-torsion')>('ramified-divisor-torsion');
     const {encodeRamifiedDivisorTorsion,decodeRamifiedDivisorTorsion}=await get<typeof import('../ramified-torsion-wire')>('ramified-torsion-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const expected=fixture==='ramified-cantor-negative'?null:3n,setup=fresh(),prepared=measure('construction',sample,setup,()=>ellipticDivisor(expected,setup));
       const solve=fresh(),proof=measure('solving',sample,solve,()=>tryDecideRamifiedDivisorTorsion(solve,prepared.curve,prepared.divisor,bounds));
@@ -346,7 +349,7 @@ try{
     const {constructPositiveCantorDomain,constructPositiveMumfordPair}=await get<typeof import('../positive-cantor')>('positive-cantor');
     const {decidePositiveCantorOrder,verifyPositiveCantorOrder}=await get<typeof import('../positive-cantor-order')>('positive-cantor-order');
     const {encodePositiveCantorOrder,decodePositiveCantorOrder}=await get<typeof import('../positive-cantor-order-wire')>('positive-cantor-order-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>{
         const field=new PositivePrimeField(setup,3n),r=new PositivePolynomialRing(field,'x'),h=r.make(setup,[1n,0n,0n,0n,2n,1n].map(n=>field.fromInteger(setup,n))),
@@ -365,7 +368,7 @@ try{
     const {constructAlgebraicDivisor}=await get<typeof import('../algebraic-divisor')>('algebraic-divisor');
     const {decideCantorPrincipality,verifyCantorPrincipality}=await get<typeof import('../hyperelliptic-cantor-principality')>('hyperelliptic-cantor-principality');
     const {encodeCantorPrincipality,decodeCantorPrincipality}=await get<typeof import('../hyperelliptic-cantor-wire')>('hyperelliptic-cantor-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>{
         const positive=fixture==='cantor-closed-principality',b=preparedCantor(positive?[1n,0n,0n,1n,0n,1n]:[1n,0n,0n,1n],setup),point=b.choose([0n,1n],1n);
@@ -386,7 +389,7 @@ try{
     const {hyperellipticInfinityDivisor}=await get<typeof import('./hyperelliptic-support')>('__tests__/hyperelliptic-support');
     const {tryDecideHyperellipticInfinityTorsion,verifyHyperellipticInfinityTorsion}=await get<typeof import('../hyperelliptic-infinity-torsion')>('hyperelliptic-infinity-torsion');
     const {encodeHyperellipticInfinityTorsion,decodeHyperellipticInfinityTorsion}=await get<typeof import('../hyperelliptic-torsion-wire')>('hyperelliptic-torsion-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});
       const setup=fresh(),prepared=measure('construction',sample,setup,()=>fixture==='order29-pell-torsion'?orderTwentyNineDivisor(setup):hyperellipticInfinityDivisor([1n,1n,0n,0n,1n],1n,setup));
@@ -404,7 +407,7 @@ try{
     const {scaleAlgebraicDivisorWithin}=await get<typeof import('../algebraic-divisor')>('algebraic-divisor');
     const {tryDecideHyperellipticInfinityPrincipality,verifyHyperellipticInfinityPrincipality}=await get<typeof import('../hyperelliptic-infinity-principality')>('hyperelliptic-infinity-principality');
     const {encodeHyperellipticInfinityPrincipality,decodeHyperellipticInfinityPrincipality}=await get<typeof import('../hyperelliptic-pell-wire')>('hyperelliptic-pell-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample});
       const setup=fresh(),prepared=measure('construction',sample,setup,()=>{const b=orderTwentyNineDivisor(setup);return {...b,divisor:scaleAlgebraicDivisorWithin(setup,b.curve,b.divisor,29n)};});
@@ -420,7 +423,7 @@ try{
     const {ellipticDivisor}=await get<typeof import('./algebraic-divisor-support')>('__tests__/algebraic-divisor-support');
     const {tryDecideEllipticDivisorTorsion,verifyEllipticDivisorTorsion}=await get<typeof import('../elliptic-divisor-torsion')>('elliptic-divisor-torsion');
     const {encodeEllipticDivisorTorsion,decodeEllipticDivisorTorsion}=await get<typeof import('../elliptic-wire')>('elliptic-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       const setup=fresh(),prepared=measure('setup',sample,setup,()=>ellipticDivisor(2n,setup));
       const solve=fresh(),proof=measure('solving',sample,solve,()=>tryDecideEllipticDivisorTorsion(solve,prepared.curve,prepared.divisor,bounds));
@@ -441,7 +444,7 @@ try{
     const {constructAlgebraicPrimitiveWithin}=await get<typeof import('../algebraic-primitive')>('algebraic-primitive');
     const {constructCompactAlgebraicCandidateWithin,checkCompactAlgebraicCandidate}=await get<typeof import('../algebraic-elementary-evidence')>('algebraic-elementary-evidence');
     const {encodeCompactAlgebraicElementary,decodeCompactAlgebraicElementary}=await get<typeof import('../algebraic-elementary-wire')>('algebraic-elementary-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       const ctx=fresh(),prepared=measure('setup',sample,ctx,()=>{
         const xRing=new PolynomialRing(rationalField,'x'),base=new RationalFunctionField(xRing);
@@ -469,13 +472,13 @@ try{
     const {differentiateWithin}=await get<typeof import('../differential-derivative')>('differential-derivative');
     const {certifyStructuredDifferentialExtensionWithin}=await get<typeof import('../structured-differential-admission')>('structured-differential-admission');
     const {encodeStructuredDifferentialAdmission,decodeStructuredDifferentialAdmission}=await get<typeof import('../structured-differential-admission-wire')>('structured-differential-admission-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++){
       const ctx=fresh(),top=measure('construction',sample,ctx,()=>ctx.operation(()=>{
         const q=DifferentialField.rationals(ctx,bounds),base=DifferentialField.rationalFunctions(ctx,q,'x',bounds);
         let view=CertifiedTowerView.rationalFunctions(ctx,base,bounds);
         let result:ReturnType<typeof certifyStructuredDifferentialExtensionWithin>|undefined;
-        for(let k=1;k<bounds.towerHeight;k++){
+        for(let k=1;k<8;k++){
           const parent=view,kind=fixture==='height-eight-nested-log'||fixture==='height-eight-mixed'&&k%2===1?'logarithm':'exponential';
           const argument=fixture==='height-eight-nested-log'?parent.owner.generator(ctx):kind==='logarithm'
             ?parent.owner.embed(ctx,base.make(ctx,[q.fromInteger(ctx,BigInt(k)),q.fromInteger(ctx,1n)]))
@@ -501,7 +504,7 @@ try{
     const {tryProduceGenusZeroCandidate}=await get<typeof import('../genus-zero-integration')>('genus-zero-integration');
     const {checkCompactAlgebraicCandidate,verifyCompactAlgebraicElementary}=await get<typeof import('../algebraic-elementary-evidence')>('algebraic-elementary-evidence');
     const {encodeCompactAlgebraicElementary,decodeCompactAlgebraicElementary}=await get<typeof import('../algebraic-elementary-wire')>('algebraic-elementary-wire');
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>setup.operation(()=>{
         const b=quadratic(fixture==='genus-zero-constant-extension'?[-1n,0n,-1n]:fixture==='genus-zero-hidden-constants'?[0n,0n,2n]:[1n,0n,1n],setup),constants=certifyAlgebraicConstantField(setup,b.owner,bounds),curve=certifyAlgebraicCurve(setup,b.owner,constants,bounds),x=b.owner.embed(setup,b.x),input=fixture==='genus-zero-hidden-constants'?b.owner.exactDivide(setup,b.a,b.owner.multiply(setup,x,x)):b.owner.inverse(setup,b.a);
@@ -523,7 +526,7 @@ try{
     const logarithmic=await get<typeof import('../logarithmic-rational-decision')>('logarithmic-rational-decision');
     const oldExp=await get<typeof import('../exponential-rational-wire')>('exponential-rational-wire');
     const oldLog=await get<typeof import('../logarithmic-rational-wire')>('logarithmic-rational-wire');
-    const isExp=fixture.startsWith('compact-exponential-'),bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const isExp=fixture.startsWith('compact-exponential-'),bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     if(!['compact-exponential-inverse','compact-exponential-rootlog','compact-exponential-negative','compact-logarithmic-rootlog','compact-logarithmic-repeated','compact-logarithmic-negative'].includes(fixture))throw Error(`unknown fixture ${fixture}`);
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),prepared=measure('construction',sample,setup,()=>setup.operation(()=>{
@@ -551,7 +554,7 @@ try{
       send({event:'cycle-finished',fixture,sample});
     }
   }else if(fixture.startsWith('compact-rational-')) {
-    const bounds=Object.freeze({towerHeight:8,artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
+    const bounds=Object.freeze({artifactDepth:64,artifactNodes:100000,artifactBytes:16*1024*1024});
     if(!['compact-rational-quadratic','compact-rational-quartic','compact-rational-quintic'].includes(fixture))throw Error(`unknown fixture ${fixture}`);
     for(let sample=-2;sample<5;sample++) {
       send({event:'cycle-started',fixture,sample}); const setup=fresh(),owner=new FormalPrimitiveDomain('x','z');

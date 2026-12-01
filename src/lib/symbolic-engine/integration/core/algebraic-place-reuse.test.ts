@@ -29,7 +29,7 @@ describe('exact operation-local native place and good-reduction reuse', () => {
       const mutableGeometry = {...proof.geometry}, mutable = Object.freeze({...proof, geometry: mutableGeometry});
       ctx.operation(() => {verifyAlgebraicGoodReductionWithin(ctx, b.curve, mutable, bounds); mutableGeometry.genus++;
         expect(() => verifyAlgebraicGoodReductionWithin(ctx, b.curve, mutable, bounds)).toThrow('verification-failed');});
-      expect(() => ctx.operation(() => verifyAlgebraicGoodReductionWithin(ctx, b.curve, proof, {...bounds, towerHeight: 1}))).toThrow('resource-limit');
+      expect(() => ctx.operation(() => verifyAlgebraicGoodReductionWithin(ctx, b.curve, proof, {...bounds,artifactDepth:0}))).toThrow('invalid-input');
       const stopped = new ExecutionContext({...fresh().limits, work: 1}); expect(() => stopped.operation(() => verifyAlgebraicGoodReductionWithin(stopped, b.curve, proof, bounds))).toThrow('resource-limit'); expect(() => stopped.tick()).toThrow('resource-limit');
     } finally {calls.mockRestore();}
   });

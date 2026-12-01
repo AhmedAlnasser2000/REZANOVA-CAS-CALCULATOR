@@ -7,6 +7,7 @@ import { decodeDifferentialArtifact, encodeDifferentialArtifact } from './differ
 import { ExecutionContext } from './execution';
 import * as derivatives from './differential-derivative';
 import * as admissions from './differential-admission';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
 
 function fixture(kind: 'formal' | 'exp' | 'log' = 'exp') {
   const s = setup(), { ctx, f, x, p } = s;
@@ -23,7 +24,14 @@ function fixture(kind: 'formal' | 'exp' | 'log' = 'exp') {
 }
 // Deliberately mutable JSON fixture type for attacks on otherwise immutable evidence.
 type Data = { [key: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-function mutable(wire: unknown): Data { return JSON.parse(JSON.stringify(wire)) as Data; }
+function mutable(wire: unknown): Data {
+  const envelope = wire as Data;
+  // Preserve the original version-1 mutation corpus against its original
+  // reader; version-2 graph attacks have independent coverage below.
+  const value = envelope.version === 2 ? {tag: envelope.tag, version: 1,
+    ...unpackRecursiveArtifactGraph(setup().ctx, envelope.payload, bounds) as object} : envelope;
+  return JSON.parse(JSON.stringify(value)) as Data;
+}
 
 describe('differential field artifacts', () => {
   it.each(['formal', 'exp', 'log'] as const)('reconstructs fresh %s owners and replays without producers', kind => {
@@ -98,7 +106,7 @@ describe('differential field artifacts', () => {
     expect(() => decodeDifferentialArtifact(ctx, owner, accessor, bounds)).toThrow('accessor');
     expect(getter).not.toHaveBeenCalled();
   });
-  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes', 'towerHeight'] as const)('bounds %s with sticky failure', key => {
+  it.each(['artifactDepth', 'artifactNodes', 'artifactBytes'] as const)('bounds %s with sticky failure', key => {
     const { ctx, owner, wire } = fixture();
     expect(() => decodeDifferentialArtifact(ctx, owner, wire, { ...bounds, [key]: 1 })).toThrow('resource-limit');
     expect(() => ctx.tick()).toThrow('resource-limit');

@@ -2,7 +2,7 @@ import { ArithmeticRationalDomain } from './transcendental-domain';
 export { requireFirstLevelField } from './transcendental-domain';
 import { demand, type ExecutionContext } from './execution';
 import { type DifferentialBounds, type DifferentialField, type DifferentialElement as E } from './differential-field';
-import { verifyDerivative, differentiate, type DerivativeEvidence } from './differential-derivative';
+import { verifyComposedDifferentialDerivative as verifyDerivative, composeDifferentialDerivative as differentiate, type DerivativeEvidence } from './differential-derivative';
 import { type Polynomial } from './polynomial';
 
 export type EP = Polynomial<E>;

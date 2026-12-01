@@ -1,6 +1,6 @@
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { type LogarithmicRationalDomain, assertLogarithmicRationalDomain, polynomialValue } from './logarithmic-rational-domain';
 import { solveRationalLimitedIntegration, verifyRationalLimitedIntegration, type RationalLimitedIntegrationDecision } from './rational-limited-integration';
 

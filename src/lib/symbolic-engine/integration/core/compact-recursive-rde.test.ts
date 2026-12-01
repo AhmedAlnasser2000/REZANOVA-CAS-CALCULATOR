@@ -85,11 +85,11 @@ describe('complete compact recursive paired RDE families', () => {
     expect(proof.family?.directions.every(d => d.coefficients.every(c => Q.isZero(s.ctx, c)))).toBe(false);
   });
   it('retains immutable operands, cold replay and sticky/stricter budgets', () => {
-    const s = fixture(), f = s.owner, a = f.fromInteger(s.ctx, -1n), zero = f.fromInteger(s.ctx, 0n), forcing = Object.freeze([s.t]), proof = solveCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, bounds), data = encodeCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, proof, bounds), ctx = fresh();
+    const s = fixture(), f = s.owner, a = f.fromInteger(s.ctx, -1n), zero = f.fromInteger(s.ctx, 0n),twice=f.multiply(s.ctx,f.fromInteger(s.ctx,2n),s.t), forcing = Object.freeze([twice]), proof = solveCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, bounds), data = encodeCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, proof, bounds), ctx = fresh();
     decodeCompactRecursiveParametricRde(ctx, s.view, a, zero, forcing, data, bounds); const used = ctx.usage.work; decodeCompactRecursiveParametricRde(ctx, s.view, a, zero, forcing, data, bounds); expect(ctx.usage.work).toBe(2 * used);
-    for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}, {towerHeight: 1}]) expect(() => decodeCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, data, {...bounds, ...patch})).toThrow('resource-limit');
+    for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decodeCompactRecursiveParametricRde(fresh(), s.view, a, zero, forcing, data, {...bounds, ...patch})).toThrow('resource-limit');
     for (const limit of [{work: 1}, {allocation: 1}, {integerBits: 1}, {degree: 0}]) {const stopped = new ExecutionContext({...fresh().limits, ...limit}); expect(() => decodeCompactRecursiveParametricRde(stopped, s.view, a, zero, forcing, data, bounds)).toThrow('resource-limit'); expect(() => stopped.tick()).toThrow('resource-limit');}
-    expect(Object.isFrozen(proof) && Object.isFrozen(proof.forcing) && Object.isFrozen(proof.slice.nullspace)).toBe(true); expect(forcing).toEqual([s.t]);
+    expect(Object.isFrozen(proof) && Object.isFrozen(proof.forcing) && Object.isFrozen(proof.slice.nullspace)).toBe(true); expect(forcing).toEqual([twice]);
     const other = fixture(); expect(() => solveCompactRecursiveParametricRde(fresh(), {...s.view}, a, zero, forcing, bounds)).toThrow('domain-mismatch');
     expect(() => verifyCompactRecursiveParametricRde(fresh(), other.view, a, zero, forcing, proof, bounds)).toThrow('domain-mismatch');
   });

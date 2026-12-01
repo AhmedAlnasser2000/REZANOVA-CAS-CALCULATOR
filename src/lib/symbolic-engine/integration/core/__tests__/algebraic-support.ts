@@ -4,7 +4,7 @@ import { rational, type Rational } from '../rational';
 import { PolynomialRing } from '../polynomial';
 import { RationalFunctionField } from '../rational-function';
 import { constructAlgebraicExtension } from '../algebraic-field';
-export const bounds = Object.freeze({towerHeight: 8, artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024});
+export const bounds = Object.freeze({artifactDepth: 64, artifactNodes: 100_000, artifactBytes: 16 * 1024 * 1024});
 export const fresh = () => new ExecutionContext({work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256});
 export function base(variable = 'x', ctx = fresh()) {
   const ring = new PolynomialRing(Q, variable), field = new RationalFunctionField(ring);

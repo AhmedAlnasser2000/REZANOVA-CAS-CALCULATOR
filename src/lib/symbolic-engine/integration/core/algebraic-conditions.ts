@@ -24,16 +24,21 @@ export function algebraicConditions<E>(ctx: ExecutionContext, owner: ExactField<
     out.push(Object.freeze({kind, path, value: embedding.map(ctx, value)}));
   }
   function traverse(field: ExactField<unknown>, value: unknown, path: string): void {
-    field.assert(ctx, value);
-    if (isAlgebraicField(field)) {
-      const p = (value as AlgebraicElement<unknown>).representative;
-      for (let i = 0; i < p.coefficients.length; i++) { ctx.tick(); traverse(field.parent, p.coefficients[i], `${path}.coefficient.${i}`); }
-      return;
+    ctx.allocate(4); const pending = [{field, value, path}];
+    while (pending.length) {
+      ctx.tick(); const current = pending.pop()!; current.field.assert(ctx, current.value);
+      if (isAlgebraicField(current.field)) {
+        const p = (current.value as AlgebraicElement<unknown>).representative;
+        for (let i = p.coefficients.length - 1; i >= 0; i--) {
+          ctx.allocate(current.path.length + 24); pending.push({field: current.field.parent, value: p.coefficients[i], path: `${current.path}.coefficient.${i}`});
+        }
+        continue;
+      }
+      const domain = factorCoefficientDomain(ctx, current.field);
+      if (!domain.fraction) continue;
+      const f = domain.fraction.read(ctx, current.value), ring = domain.fraction.ring;
+      add('denominator', current.field, domain.fraction.make(ctx, f.denominator, ring.one(ctx)), current.path);
     }
-    const domain = factorCoefficientDomain(ctx, field, bounds.towerHeight);
-    if (!domain.fraction) return;
-    const f = domain.fraction.read(ctx, value), ring = domain.fraction.ring;
-    add('denominator', field, domain.fraction.make(ctx, f.denominator, ring.one(ctx)), path);
   }
   for (const s of sources) {
     if (s.nonzero) {

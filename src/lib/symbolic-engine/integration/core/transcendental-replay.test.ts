@@ -87,7 +87,7 @@ describe('bounded independent transcendental decision replay',()=>{
     expect(()=>decodeTranscendentalDecision(ctx,s.view,s.input,data,bounds)).toThrow('resource-limit');
     expect(()=>verifyTranscendentalDecision(ctx,s.view,s.input,e,bounds)).toThrow('resource-limit');
   });
-  it.each([{artifactDepth:1},{artifactNodes:4},{artifactBytes:10},{towerHeight:1}])('bounds complete evidence before nested replay $0',limit=>{
+  it.each([{artifactDepth:1},{artifactNodes:4},{artifactBytes:10}])('bounds complete evidence before nested replay $0',limit=>{
     const s=fixture('positive'),e=integrateTranscendental(s.ctx,s.view,s.input,bounds),data=encodeTranscendentalDecision(fresh(),s.view,s.input,e,bounds);
     expect(()=>decodeTranscendentalDecision(fresh(),s.view,s.input,data,{...bounds,...limit})).toThrow('resource-limit');
   });

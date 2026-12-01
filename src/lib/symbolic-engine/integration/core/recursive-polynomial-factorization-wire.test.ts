@@ -10,6 +10,8 @@ import * as squareFree from './polynomial-square-free';
 import * as content from './multivariate-gcd';
 import * as entry from './recursive-polynomial-factorization';
 import * as sparseSquareFree from './factorization-sparse-square-free';
+import {unpackRecursiveArtifactGraph} from './recursive-artifact-graph';
+function legacy(data:unknown){const wire=data as {tag:string;payload:unknown};return JSON.parse(JSON.stringify({tag:wire.tag,version:1,decision:unpackRecursiveArtifactGraph(setup().ctx,wire.payload,bounds)}));}
 
 function fixture(recursive: boolean, split = false) {
   const {ctx, f, q, x, c, p} = setup(), owner = recursive ? f : q, ring = new PolynomialRing(owner, 'z');
@@ -26,7 +28,7 @@ describe('factorization artifact replay', () => {
       vi.spyOn(multivariate, 'factorMultivariatePolynomial').mockImplementation(disabled), vi.spyOn(content, 'multivariateContent').mockImplementation(disabled),
       vi.spyOn(content, 'multivariateGcd').mockImplementation(disabled), vi.spyOn(squareFree, 'squareFree').mockImplementation(disabled),
       vi.spyOn(sparseSquareFree, 'sparseFactorSquareFree').mockImplementation(disabled), vi.spyOn(sparseSquareFree, 'sparseFactorPrimitive').mockImplementation(disabled)];
-    try { const result = decode(ctx, ring, input, JSON.parse(JSON.stringify(data)), bounds); verify(ctx, ring, input, result, bounds); }
+    try {for(const value of [data,legacy(data)]){const result=decode(ctx,ring,input,JSON.parse(JSON.stringify(value)),bounds);verify(ctx,ring,input,result,bounds);}}
     finally { spies.forEach(s => s.mockRestore()); }
   });
   it.each([false, true])('retains selected lifts and replays split trees (%s)', recursive => {
@@ -37,7 +39,7 @@ describe('factorization artifact replay', () => {
   it.each([false, true])('rejects wrong targets and altered native multiplicities (%s)', recursive => {
     const {ctx, ring, input} = fixture(recursive), proof = factor(ctx, ring, input, bounds), data = encode(ctx, ring, input, proof, bounds);
     expect(() => decode(ctx, ring, ring.add(ctx, input, ring.one(ctx)), data, bounds)).toThrow('verification-failed');
-    const bad = JSON.parse(JSON.stringify(data)); bad.decision.factors[0].multiplicity = '2';
+    const bad=legacy(data);bad.decision.factors[0].multiplicity='2';
     expect(() => decode(ctx, ring, input, bad, bounds)).toThrow('verification-failed');
     bad.decision.factors[0].multiplicity = '01'; expect(() => decode(ctx, ring, input, bad, bounds)).toThrow('invalid-input');
   });
@@ -53,7 +55,7 @@ describe('factorization artifact replay', () => {
     expect(() => verify(fresh.ctx, fresh.ring, fresh.input, decision, bounds)).toThrow('domain-mismatch');
   });
   it.each(['version', 'flag', 'noncanonical', 'number', 'cycle'])('rejects malformed artifact %s', kind => {
-    const v = fixture(true), decision = factor(v.ctx, v.ring, v.input, bounds), data = JSON.parse(JSON.stringify(encode(v.ctx, v.ring, v.input, decision, bounds)));
+    const v=fixture(true),decision=factor(v.ctx,v.ring,v.input,bounds),data=legacy(encode(v.ctx,v.ring,v.input,decision,bounds));
     if (kind === 'version') data.version = 2;
     if (kind === 'flag') data.decision.verified = true;
     if (kind === 'noncanonical') data.decision.factors[0].multiplicity = '+1';

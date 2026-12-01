@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import {someRestriction} from './ordered-restrictions';
 import { setup, bounds } from './differential-test-support';
 import { buildExponential, buildLogarithm } from './differential-admission';
 import { CertifiedTowerView } from './recursive-certified-tower';
@@ -55,8 +56,8 @@ describe('seeded recursive RDE identities and exact cancellation bounds', () => 
   it.each([false, true])('retains source and normalized primitive restrictions separately (hyper=%s)', hyper => {
     const s = fixture(hyper), o = s.owner, value = o.inverse(s.ctx, o.add(s.ctx, s.t, o.embed(s.ctx, s.x))), input = differentiate(s.ctx, o, value).derivative;
     const e = solveRecursiveLimitedIntegration(s.ctx, s.view, input, [input, o.fromInteger(s.ctx, 0n)], bounds);
-    expect(e.family!.directions).toHaveLength(2); expect(e.conditions.some(c => c.path === 'generator.0')).toBe(true);
-    expect(e.conditions.some(c => c.path === 'primitive.particular')).toBe(true);
+    expect(e.family!.directions).toHaveLength(2); expect(someRestriction(s.ctx, e.conditions, c => c.path === 'generator.0')).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c => c.path === 'primitive.particular')).toBe(true);
     verifyRecursiveLimitedIntegration(s.ctx, s.view, input, [input, o.fromInteger(s.ctx, 0n)], e, bounds);
     expect(() => verifyRecursiveLimitedIntegration(s.ctx, s.view, input, [input, o.fromInteger(s.ctx, 0n)], {...e, conditions: []}, bounds)).toThrow('verification-failed');
   });

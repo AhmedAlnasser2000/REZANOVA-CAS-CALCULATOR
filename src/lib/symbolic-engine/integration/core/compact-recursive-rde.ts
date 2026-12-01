@@ -7,7 +7,7 @@ import {solveRecursiveHomogeneousReductionWithin, verifyRecursiveHomogeneousRedu
   recursiveRdeAffinePairWithin, recursiveRdeConditionSources, verifyRecursiveAffineFamilyMappingWithin} from './recursive-rde';
 import type {RecursiveHomogeneousReduction} from './recursive-rde-types';
 import type {RecursiveRdeFamily} from './recursive-rde-family';
-import {recursiveConditions, verifyRecursiveConditions, type RecursiveCondition} from './recursive-conditions';
+import {recursiveConditions, verifyRecursiveConditions, type RecursiveConditions} from './recursive-conditions';
 
 export type CompactRecursiveHomogeneousRde = RecursiveHomogeneousReduction & Readonly<{independent: CompactRationalLinearSolution}>;
 export interface CompactRecursiveParametricRde {
@@ -15,7 +15,7 @@ export interface CompactRecursiveParametricRde {
   readonly a: E; readonly b: E; readonly forcing: readonly E[];
   readonly homogeneous: CompactRecursiveHomogeneousRde; readonly slice: CompactRationalLinearSolution;
   readonly kind: 'solutions' | 'no-field-solution'; readonly family: RecursiveRdeFamily | null;
-  readonly conditions: readonly RecursiveCondition[];
+  readonly conditions: RecursiveConditions;
 }
 export function verifyCompactRecursiveHomogeneousRdeWithin(ctx: ExecutionContext, view: CertifiedTowerView, a: E, forcing: readonly E[], proof: CompactRecursiveHomogeneousRde, bounds: DifferentialBounds): void {
   verifyRecursiveHomogeneousReductionWithin(ctx, view, a, forcing, proof, bounds);

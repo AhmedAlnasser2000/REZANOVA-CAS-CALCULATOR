@@ -4,9 +4,9 @@ import { rationalField as Q } from './field';
 import type { Rational } from './rational';
 import type { DifferentialField, DifferentialElement as E, DifferentialBounds } from './differential-field';
 import type { Polynomial as P } from './polynomial';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { extendedGcd, exactDivide, polynomialDivide, verifyBezout, verifyDivision, type Bezout, type Division } from './polynomial-division';
-import { factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
+import { factorRecursivePolynomialWithin as factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
 import { solveLinearSystem, verifyLinearSolution, type LinearSystem, type LinearSolution } from './linear-system';
 import { descendCoefficientSystemWithin, verifyCoefficientSystemWithin, matrixCapacity, type RationalCoefficientSystem } from './recursive-coefficient-system';
 
@@ -57,7 +57,7 @@ function constantCombination(ctx: ExecutionContext, owner: DifferentialField, ds
   const parent = owner.parent!, zero = parent.fromInteger(ctx, 0n); let result = zero;
   demand(vector.length === ds.length, 'verification-failed', 'logarithmic descent vector coverage');
   let base = parent; while (base.parent) base = base.parent;
-  for (let i = 0; i < ds.length; i++) result = parent.add(ctx, result,
+  for (let i = 0; i < ds.length; i++) if(!Q.isZero(ctx,vector[i]))result = parent.add(ctx, result,
     parent.multiply(ctx, parent.embed(ctx, base.scalar(ctx, vector[i])), ds[i].quotient.coefficients[0] ?? zero));
   return result;
 }

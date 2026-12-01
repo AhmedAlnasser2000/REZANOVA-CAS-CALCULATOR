@@ -4,7 +4,8 @@ import type { DifferentialElement as E, DifferentialBounds } from './differentia
 import type { Polynomial as P } from './polynomial';
 import { type CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
 import { solveRecursiveLogarithmicMembershipWithin, verifyRecursiveLogarithmicMembershipWithin, type RecursiveLogarithmicMembership } from './recursive-logarithmic-membership';
-import { solveRecursiveLimitedIntegrationWithin, verifyRecursiveLimitedIntegrationWithin, type RecursiveLimitedIntegrationDecision } from './recursive-limited-integration';
+import { solveRecursiveLimitedIntegrationFrames, verifyRecursiveLimitedIntegrationFrames, type RecursiveLimitedIntegrationDecision } from './recursive-limited-integration';
+import { runRecursiveExecution, resumeRecursive, type RecursiveExecution } from './recursive-execution';
 import { solveHyperexponentialResonance, verifyHyperexponentialResonance, type HyperexponentialResonance } from './recursive-hyperexponential-resonance';
 
 export interface RecursiveDegreeBound {
@@ -43,6 +44,9 @@ export function boundRecursiveDegree(ctx: ExecutionContext, view: CertifiedTower
   return ctx.operation(() => boundRecursiveDegreeWithin(ctx, view, A, B, C, bounds));
 }
 export function boundRecursiveDegreeWithin(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], bounds: DifferentialBounds): RecursiveDegreeBound {
+  return runRecursiveExecution(ctx, boundRecursiveDegreeFrames(ctx, view, A, B, C, bounds));
+}
+export function* boundRecursiveDegreeFrames(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], bounds: DifferentialBounds): RecursiveExecution<RecursiveDegreeBound> {
   verifyCertifiedTowerWithin(ctx, view, bounds); demand(view.parent !== null && view.rate !== null, 'domain-mismatch', 'recursive infinity level');
   const d = data(ctx, view, A, B, C); let membership: RecursiveLogarithmicMembership | null = null,
     limited: RecursiveLimitedIntegrationDecision | null = null, hyper: HyperexponentialResonance | null = null;
@@ -50,16 +54,20 @@ export function boundRecursiveDegreeWithin(ctx: ExecutionContext, view: Certifie
     if (d.hyp) hyper = solveHyperexponentialResonance(ctx, view, d.alpha, bounds);
     else if (d.db === d.da) {
       membership = solveRecursiveLogarithmicMembershipWithin(ctx, view.parent, d.alpha, bounds);
-      if (membership.actual) limited = solveRecursiveLimitedIntegrationWithin(ctx, view.parent, d.beta, [view.rate], bounds);
-    } else if (d.db === d.da - 1) limited = solveRecursiveLimitedIntegrationWithin(ctx, view.parent, d.beta, [view.rate], bounds);
+      if (membership.actual) limited = yield* resumeRecursive(solveRecursiveLimitedIntegrationFrames(ctx, view.parent, d.beta, [view.rate], bounds));
+    } else if (d.db === d.da - 1) limited = yield* resumeRecursive(solveRecursiveLimitedIntegrationFrames(ctx, view.parent, d.beta, [view.rate], bounds));
   }
   const base = {baseline: d.baseline, bound: d.baseline, membership, limited, hyper}; ctx.allocate(5);
-  const e = Object.freeze({...base, bound: upper(ctx, d.baseline, base)}); verifyRecursiveDegreeBoundWithin(ctx, view, A, B, C, e, bounds); return e;
+  const e = Object.freeze({...base, bound: upper(ctx, d.baseline, base)});
+  yield* resumeRecursive(verifyRecursiveDegreeBoundFrames(ctx, view, A, B, C, e, bounds)); return e;
 }
 export function verifyRecursiveDegreeBound(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], e: RecursiveDegreeBound, bounds: DifferentialBounds): void {
   ctx.operation(() => verifyRecursiveDegreeBoundWithin(ctx, view, A, B, C, e, bounds));
 }
 export function verifyRecursiveDegreeBoundWithin(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], e: RecursiveDegreeBound, bounds: DifferentialBounds): void {
+  runRecursiveExecution(ctx, verifyRecursiveDegreeBoundFrames(ctx, view, A, B, C, e, bounds));
+}
+export function* verifyRecursiveDegreeBoundFrames(ctx: ExecutionContext, view: CertifiedTowerView, A: P<E>, B: P<E>, C: readonly P<E>[], e: RecursiveDegreeBound, bounds: DifferentialBounds): RecursiveExecution<void> {
   verifyCertifiedTowerWithin(ctx, view, bounds); demand(view.parent !== null && view.rate !== null, 'domain-mismatch', 'recursive infinity level');
   const d = data(ctx, view, A, B, C);
   demand(e.baseline === d.baseline, 'verification-failed', 'complete infinity forcing bound');
@@ -76,7 +84,7 @@ export function verifyRecursiveDegreeBoundWithin(ctx: ExecutionContext, view: Ce
     } else demand(e.membership === null, 'verification-failed', 'primitive direct cancellation coverage');
     if (d.db === d.da - 1 || e.membership?.actual) {
       demand(e.limited !== null, 'verification-failed', 'primitive next-coefficient completeness');
-      verifyRecursiveLimitedIntegrationWithin(ctx, view.parent, d.beta, [view.rate], e.limited, bounds);
+      yield* resumeRecursive(verifyRecursiveLimitedIntegrationFrames(ctx, view.parent, d.beta, [view.rate], e.limited, bounds));
     }
   }
   ctx.integer(e.bound); demand(e.bound === upper(ctx, d.baseline, e), 'verification-failed', 'complete recursive polynomial degree bound');

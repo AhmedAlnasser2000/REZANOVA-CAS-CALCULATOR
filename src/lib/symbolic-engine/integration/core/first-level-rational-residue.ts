@@ -1,7 +1,7 @@
 import { type ArithmeticRationalDomain } from './transcendental-domain';
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { type FirstLevelRationalDomain, type EP, totalPolynomialDerivative, verifyTotalPolynomialDerivative } from './first-level-rational-domain';
 import { descendConstantPolynomial, residueInputs } from './first-level-rational-residue-algebra';
 import { subresultants, verifySubresultants } from './subresultant';

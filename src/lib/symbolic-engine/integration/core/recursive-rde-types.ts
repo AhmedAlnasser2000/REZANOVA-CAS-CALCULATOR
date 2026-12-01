@@ -3,7 +3,7 @@ import type { Rational } from './rational';
 import type { LinearSolution } from './linear-system';
 import type { RationalParametricRdeDecision } from './rational-parametric-rde';
 import type { CertifiedTowerView } from './recursive-certified-tower';
-import type { RecursiveCondition } from './recursive-conditions';
+import type { RecursiveConditions } from './recursive-conditions';
 import type { RecursiveRdePair, RecursiveRdeFamily } from './recursive-rde-family';
 import type { RecursiveWeakNormalization } from './recursive-rde-normalization';
 import type { RecursiveDenominatorBound } from './recursive-rde-denominator';
@@ -36,5 +36,5 @@ export interface RecursiveParametricRdeDecision {
   readonly slice: LinearSolution<Rational>;
   readonly kind: 'solutions' | 'no-field-solution';
   readonly family: RecursiveRdeFamily | null;
-  readonly conditions: readonly RecursiveCondition[];
+  readonly conditions: RecursiveConditions;
 }

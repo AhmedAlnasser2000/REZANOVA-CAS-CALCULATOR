@@ -8,8 +8,22 @@ import * as derivative from './algebraic-derivative';
 import * as factor from './algebraic-factorization';
 import { PolynomialRing } from './polynomial';
 import { constructAlgebraicExtension } from './algebraic-field';
+import {algebraicCoordinates} from './algebraic-presentation';
 
 describe('full algebraic constant fields', () => {
+  it('shares exact coordinate plans only within one operation and supplied scalar owner',()=>{
+    const s=quadratic(),ctx=s.ctx;
+    const first=ctx.operation(()=>{
+      const plan=algebraicCoordinates(ctx,s.owner,bounds);
+      expect(algebraicCoordinates(ctx,s.owner,bounds)).toBe(plan);
+      expect(algebraicCoordinates(ctx,s.owner,bounds,plan.base)).toBe(plan);
+      const foreign=base().field,other=algebraicCoordinates(ctx,s.owner,bounds,foreign);
+      expect(other).not.toBe(plan);expect(other.base).toBe(foreign);
+      expect(s.owner.equal(ctx,other.native(ctx,other.coordinates(ctx,s.a)),s.a)).toBe(true);
+      return plan;
+    });
+    ctx.operation(()=>expect(algebraicCoordinates(ctx,s.owner,bounds)).not.toBe(first));
+  });
   it('certifies the rational base', () => {
     const b = base(), proof = constants.certifyAlgebraicConstantField(b.ctx, b.field, bounds);
     expect(proof.basis.length).toBe(1); constants.verifyAlgebraicConstantField(fresh(), b.field, proof, bounds);

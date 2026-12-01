@@ -2,9 +2,9 @@
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E, DifferentialBounds } from './differential-field';
 import type { Polynomial as P } from './polynomial';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { extendedGcd, verifyBezout, type Bezout } from './polynomial-division';
-import { factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
+import { factorRecursivePolynomialWithin as factorRecursivePolynomial, verifyRecursiveFactorizationInternal, type RecursivePolynomialFactorization } from './recursive-polynomial-factorization';
 import { type CertifiedTowerView, verifyCertifiedTowerWithin } from './recursive-certified-tower';
 import { recursiveFraction, recursivePolynomialValue, checkedDerivativePolynomial, fractionValuation, verifyFractionValuation,
   normalPoleResonance, verifyNormalPoleResonance, type FractionValuation, type NormalPoleResonance } from './recursive-rde-poles';

@@ -6,17 +6,18 @@ import type { DifferentialBounds } from './differential-field';
 import { constructAlgebraicExtensionWithin, isAlgebraicField, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
 import { differentiateAlgebraicWithin, verifyAlgebraicDerivativeWithin, verifyAlgebraicChainWithin, type AlgebraicDerivative } from './algebraic-derivative';
 import { AlgebraicEmbedding } from './algebraic-embedding';
-import { factorCoefficientDomain } from './factorization-domain';
+import {rationalBaseFactorCoefficientDomain} from './factorization-domain';
 import { solveLinearSystem, verifyLinearSolution, type LinearSolution, type LinearSystem } from './linear-system';
 import { descendCoefficientSystemWithin, verifyCoefficientSystemWithin, type RationalCoefficientSystem } from './recursive-coefficient-system';
 import { algebraicCoordinates, algebraicPrimitivePresentationWithin, verifyAlgebraicPresentationWithin, presentationValue,
-  type AlgebraicCoordinates, type AlgebraicPresentation, type FunctionScalar } from './algebraic-presentation';
+  primitiveCoordinates,type AlgebraicCoordinates,type AlgebraicPresentation,type FunctionScalar} from './algebraic-presentation';
 import { algebraicIntegralModelWithin, verifyAlgebraicIntegralModelWithin, type AlgebraicIntegralModel } from './algebraic-integral-model';
 import { algebraicIntegralBasisWithin, verifyAlgebraicIntegralBasisWithin, type AlgebraicIntegralBasis } from './algebraic-integral-basis';
 import { algebraicConstantSpaceWithin, verifyAlgebraicConstantSpaceWithin, type AlgebraicConstantSpace } from './algebraic-constant-space';
 import { freezeExactMatrix, transposeExactMatrix, invertExactMatrix, verifyExactMatrixInverse, type MatrixInverse } from './algebraic-matrix';
 import { algebraicConstructionSources, algebraicConditions, verifyAlgebraicConditions, type AlgebraicCondition, type AlgebraicConditionSource } from './algebraic-conditions';
 import { reuseAlgebraicVerification } from './algebraic-proof-reuse';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
 
 export interface AlgebraicConstantRelation {
   readonly descent: RationalCoefficientSystem;
@@ -61,7 +62,7 @@ function constantCoordinatesWithin<E>(ctx: ExecutionContext, c: AlgebraicCoordin
   const f = c.base, vector = c.coordinates(ctx, value), selected = proof.rank.pivots.map(i => vector[i]); ctx.allocate(selected.length);
   const coefficients = proof.coordinates.inverse.map(row => {
     let out = f.fromInteger(ctx, 0n); for (let i = 0; i < row.length; i++) out = f.add(ctx, out, f.multiply(ctx, row[i], selected[i]));
-    return factorCoefficientDomain(ctx, f, 1).rational(ctx, out);
+    return rationalBaseFactorCoefficientDomain(ctx, f).rational(ctx, out);
   });
   const result = proof.numberField.make(ctx, proof.numberField.ring.make(ctx, coefficients));
   const map = AlgebraicEmbedding.extension(ctx, proof.numberField, c.owner, AlgebraicEmbedding.rationals(ctx, c.owner, bounds), proof.primitive, bounds);
@@ -75,7 +76,16 @@ function conditionSources<E>(ctx: ExecutionContext, owner: ExactField<E>, basis:
     ...powers.map((value, i) => ({field: owner as ExactField<unknown>, value, path: `constants.power.${i}`}))];
 }
 export function certifyAlgebraicConstantFieldWithin<E>(ctx: ExecutionContext, owner: ExactField<E>, bounds: DifferentialBounds): AlgebraicConstantField<E> {
-  const parent = isAlgebraicField(owner) ? certifyAlgebraicConstantFieldWithin(ctx, owner.parent, bounds) : null;
+  return runRecursiveExecution(ctx,certifyAlgebraicConstantFieldFrames(ctx,owner,bounds));
+}
+function* certifyAlgebraicConstantFieldFrames<E>(ctx:ExecutionContext,owner:ExactField<E>,bounds:DifferentialBounds):RecursiveExecution<AlgebraicConstantField<E>>{
+  const parent = isAlgebraicField(owner) ? yield* resumeRecursive(certifyAlgebraicConstantFieldFrames(ctx, owner.parent, bounds)) : null;
+  // A checked degree-one relation is an exact parent isomorphism. Transport its
+  // complete auxiliary order/intersection evidence, preserving the new native
+  // owner and every supplied generator. The original full verifier checks all
+  // conversions; no constant-field search or assumed label grants authority.
+  if(parent&&isAlgebraicField(owner)&&owner.modulus.coefficients.length===2)
+    return transportLinearConstants(ctx,owner,parent,bounds) as unknown as AlgebraicConstantField<E>;
   const c = algebraicCoordinates(ctx, owner, bounds), presentation = algebraicPrimitivePresentationWithin(ctx, c, bounds);
   const finite = algebraicIntegralModelWithin(ctx, presentation.auxiliary, false, bounds), infinity = algebraicIntegralModelWithin(ctx, presentation.auxiliary, true, bounds);
   const finiteClosure = algebraicIntegralBasisWithin(ctx, finite, bounds), infinityClosure = algebraicIntegralBasisWithin(ctx, infinity, bounds);
@@ -102,12 +112,38 @@ export function certifyAlgebraicConstantFieldWithin<E>(ctx: ExecutionContext, ow
     verifyAlgebraicConstantFieldWithin(ctx, owner, proof, bounds); return proof;
   }
 }
+function transportLinearConstants(ctx:ExecutionContext,owner:AlgebraicField<unknown>,parent:AlgebraicConstantField<unknown>,bounds:DifferentialBounds):AlgebraicConstantField<AlgebraicElement<unknown>>{
+  const c=algebraicCoordinates(ctx,owner,bounds,parent.presentation.auxiliary.parent as AlgebraicCoordinates<unknown>['base']),p=parent.presentation;
+  ctx.allocate(p.combination.length+p.powers.length+parent.basis.length*3+parent.powers.length+15);
+  const partial={auxiliary:p.auxiliary,combination:Object.freeze([...p.combination,0n]),primitive:owner.embed(ctx,p.primitive),
+    powers:Object.freeze(p.powers.map(v=>owner.embed(ctx,v))),basis:p.basis,generatorCoordinates:Object.freeze([])};
+  const presentation=Object.freeze({...partial,generatorCoordinates:Object.freeze(c.generators.map(g=>primitiveCoordinates(ctx,c,partial,g)))});
+  verifyAlgebraicPresentationWithin(ctx,c,presentation,bounds);
+  const basis=Object.freeze(parent.basis.map(v=>owner.embed(ctx,v))),powers=Object.freeze(parent.powers.map(v=>owner.embed(ctx,v))),primitive=owner.embed(ctx,parent.primitive);
+  const derivatives=Object.freeze(basis.map(v=>differentiateAlgebraicWithin(ctx,owner,v,bounds)));
+  const core={...parent,parent,presentation,basis,powers,primitive,derivatives};
+  const parentCoordinates=Object.freeze(basis.map(v=>constantCoordinatesWithin(ctx,c,core,v,bounds)));
+  const conditions=algebraicConditions(ctx,owner,conditionSources(ctx,owner,basis,primitive,powers),bounds);
+  const proof=Object.freeze({...core,parentCoordinates,conditions});verifyAlgebraicConstantFieldWithin(ctx,owner,proof,bounds);return proof;
+}
 export function verifyAlgebraicConstantFieldWithin<E>(ctx: ExecutionContext, owner: ExactField<E>, proof: AlgebraicConstantField<E>, bounds: DifferentialBounds): void {
+  if(!ctx.operationToken){ctx.operation(()=>verifyAlgebraicConstantFieldWithin(ctx,owner,proof,bounds));return;}
   demand(proof !== null && typeof proof === 'object' && Array.isArray(proof.basis) && proof.presentation !== undefined, 'invalid-input', 'constant evidence record');
-  reuseAlgebraicVerification(ctx, 'constant-field', owner, proof, bounds, () => verifyConstantFieldEvidence(ctx, owner, proof, bounds));
+  reuseAlgebraicVerification(ctx, 'constant-field', owner, proof, bounds, () => {
+    ctx.allocate(3);const pending:{owner:ExactField<unknown>;proof:AlgebraicConstantField<unknown>}[]=[];
+    let current=owner as ExactField<unknown>,e=proof as AlgebraicConstantField<unknown>;
+    while(isAlgebraicField(current)){
+      demand(e!==null&&typeof e==='object'&&Array.isArray(e.basis)&&e.presentation!==undefined&&e.parent!==null,'verification-failed','constant prefix coverage');
+      ctx.allocate(3);pending.push({owner:current,proof:e});current=current.parent;e=e.parent;
+    }
+    demand(e!==null&&typeof e==='object'&&Array.isArray(e.basis)&&e.presentation!==undefined&&e.parent===null,'verification-failed','constant base coverage');
+    reuseAlgebraicVerification(ctx,'constant-field',current,e,bounds,()=>verifyConstantFieldEvidence(ctx,current,e,bounds));
+    while(pending.length){ctx.tick();const item=pending.pop()!;
+      reuseAlgebraicVerification(ctx,'constant-field',item.owner,item.proof,bounds,()=>verifyConstantFieldEvidence(ctx,item.owner,item.proof,bounds));}
+  });
 }
 function verifyConstantFieldEvidence<E>(ctx: ExecutionContext, owner: ExactField<E>, proof: AlgebraicConstantField<E>, bounds: DifferentialBounds): void {
-  if (isAlgebraicField(owner)) { demand(proof.parent !== null, 'verification-failed', 'constant prefix coverage'); verifyAlgebraicConstantFieldWithin(ctx, owner.parent, proof.parent, bounds); }
+  if (isAlgebraicField(owner)) demand(proof.parent !== null, 'verification-failed', 'constant prefix coverage');
   else demand(proof.parent === null, 'verification-failed', 'constant base coverage');
   const c = algebraicCoordinates(ctx, owner, bounds, proof.presentation.auxiliary.parent as AlgebraicCoordinates<E>['base']);
   verifyAlgebraicPresentationWithin(ctx, c, proof.presentation, bounds);

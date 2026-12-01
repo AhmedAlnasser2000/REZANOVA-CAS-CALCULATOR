@@ -6,13 +6,13 @@ import {solveCompactRecursiveParametricRdeWithin, verifyCompactRecursiveParametr
 import {solveCompactRationalLinearSystemWithin, verifyCompactRationalLinearSystemWithin, type CompactRationalLinearSolution} from './compact-rational-linear';
 import {normalizeRecursiveLimitedPair, recursiveLimitedProjectionSystem, recursiveLimitedConditionSources, verifyRecursiveLimitedFamilyMappingWithin,
   type NormalizedRepresentative, type RecursiveLimitedIntegrationDecision} from './recursive-limited-integration';
-import {recursiveConditions, verifyRecursiveConditions, type RecursiveCondition} from './recursive-conditions';
+import {recursiveConditions, verifyRecursiveConditions, type RecursiveConditions} from './recursive-conditions';
 
 export interface CompactRecursiveLimitedIntegration {
   readonly rule: 'recursive-limited-rank-family-v2'; readonly view: CertifiedTowerView; readonly f: E; readonly generators: readonly E[];
   readonly rde: CompactRecursiveParametricRde; readonly kind: 'solutions' | 'no-field-solution';
   readonly normalized: readonly NormalizedRepresentative[]; readonly projection: CompactRationalLinearSolution | null;
-  readonly family: RecursiveLimitedIntegrationDecision['family']; readonly conditions: readonly RecursiveCondition[];
+  readonly family: RecursiveLimitedIntegrationDecision['family']; readonly conditions: RecursiveConditions;
 }
 export function solveCompactRecursiveLimitedIntegrationWithin(ctx: ExecutionContext, view: CertifiedTowerView, f: E, generators: readonly E[], bounds: DifferentialBounds): CompactRecursiveLimitedIntegration {
   verifyCertifiedTowerWithin(ctx, view, bounds); const owner = view.owner;

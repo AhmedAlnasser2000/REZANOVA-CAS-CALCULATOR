@@ -3,8 +3,10 @@
  * dictionary entry carries mathematical authority. */
 import {demand,type ExecutionContext} from './execution';
 import type {ExactArtifactBounds} from './artifact-bounds';
-import {packAlgebraicArtifactEdges,unpackAlgebraicArtifactEdges} from './algebraic-artifact-edges';
+import {packAlgebraicArtifactEdges,packAlgebraicGraphEdgesWithin,unpackAlgebraicArtifactEdges} from './algebraic-artifact-edges';
 import * as w from './decision-wire-algebra';
+import {recursiveArtifactGraphWriterWithin,type RecursiveArtifactGraph} from './recursive-artifact-graph';
+import {encodeStackCodecGraph} from './stack-codec';
 type Visit=Readonly<{kind:'visit';value:unknown}>;
 function atom(value:unknown){return value===null||typeof value==='string'||typeof value==='boolean'||typeof value==='number'&&Number.isSafeInteger(value);}
 function keySignature(ctx:ExecutionContext,names:readonly string[]){let size=2;for(const name of names)size+=6*name.length+3;ctx.allocate(size);return JSON.stringify(names);}
@@ -38,3 +40,35 @@ function expand(ctx:ExecutionContext,input:unknown){
 }
 export function packAlgebraicArtifactData(ctx:ExecutionContext,input:unknown,bounds:ExactArtifactBounds){return packAlgebraicArtifactEdges(ctx,compact(ctx,input),bounds);}
 export function unpackAlgebraicArtifactData(ctx:ExecutionContext,data:unknown,bounds:ExactArtifactBounds){return expand(ctx,unpackAlgebraicArtifactEdges(ctx,data,bounds));}
+/** Same key dictionary and tuple grammar as the original reader. Discover
+ * schemas in logical preorder, then transform physical postorder nodes without
+ * expanding the native graph or constructing a hierarchical temporary. */
+function compactGraphWithin(ctx:ExecutionContext,graph:RecursiveArtifactGraph):RecursiveArtifactGraph{
+ const keys:(readonly string[])[]=[],schemas=new Map<string,number>(),recordSchemas=new Map<number,number>(),seen=new Set<number>(),pending=[graph.root];ctx.allocate(6);
+ while(pending.length){
+  ctx.tick();const id=pending.pop()!;if(seen.has(id))continue;ctx.allocate(1);seen.add(id);const node=graph.nodes[id];if(node[0]==='atom')continue;
+  if(node[0]==='record'){
+   const signature=keySignature(ctx,node[1]);let schema=schemas.get(signature);
+   if(schema===undefined){schema=keys.length;ctx.allocate(node[1].length+signature.length+3);keys.push(node[1]);schemas.set(signature,schema);}
+   ctx.allocate(2);recordSchemas.set(id,schema);
+  }
+  const edges=node[0]==='list'?node[1]:node[2];ctx.allocate(edges.length);
+  for(let i=edges.length-1;i>=0;i--)pending.push(edges[i]);
+ }
+ const writer=recursiveArtifactGraphWriterWithin(ctx);ctx.allocate(graph.nodes.length);const mapped:number[]=[];
+ for(let id=0;id<graph.nodes.length;id++){
+  ctx.tick();const node=graph.nodes[id];
+  if(node[0]==='atom'){mapped.push(writer.atom(node[1]));continue;}
+  const edges=node[0]==='list'?node[1]:node[2];ctx.allocate(edges.length+1);
+  mapped.push(writer.list([writer.atom(node[0]==='list'?-1:recordSchemas.get(id)!),...edges.map(edge=>mapped[edge])]));
+ }
+ ctx.allocate(keys.length);const dictionary=writer.list(keys.map(names=>writer.list(names.map(name=>writer.atom(name)))));
+ return writer.finish(writer.record([['keys',dictionary],['value',mapped[graph.root]]]));
+}
+export function packAlgebraicCodecData<T>(ctx:ExecutionContext,codec:w.EvidenceCodec<T>,value:T,bounds:ExactArtifactBounds):unknown{
+ const writer=recursiveArtifactGraphWriterWithin(ctx),root=encodeStackCodecGraph(codec,value,writer);
+ return packAlgebraicGraphDataWithin(ctx,writer.finish(root),bounds);
+}
+export function packAlgebraicGraphDataWithin(ctx:ExecutionContext,graph:RecursiveArtifactGraph,bounds:ExactArtifactBounds):unknown{
+ return packAlgebraicGraphEdgesWithin(ctx,compactGraphWithin(ctx,graph),bounds);
+}

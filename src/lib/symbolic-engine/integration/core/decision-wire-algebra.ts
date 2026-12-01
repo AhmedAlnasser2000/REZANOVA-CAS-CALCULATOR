@@ -9,6 +9,8 @@ import type { Bezout } from './polynomial-division';
 import type { SquareFreeDecomposition } from './polynomial-square-free';
 import type { SubresultantCertificate } from './subresultant';
 import type { QuotientElement, SquareFreeQuotientAlgebra, UnitAnalysis } from './quotient-algebra';
+import {codecChild, mappedCodec, optionalStackCodec, stackCodec} from './stack-codec';
+export {mappedCodec} from './stack-codec';
 
 export interface EvidenceCodec<T> { encode(value: T): unknown; decode(value: unknown): T }
 export function record(ctx: ExecutionContext, value: unknown, keys: readonly string[]): Record<string, unknown> {
@@ -32,61 +34,55 @@ export function array(ctx: ExecutionContext, value: unknown): readonly unknown[]
   return value;
 }
 export function list<T>(ctx: ExecutionContext, codec: EvidenceCodec<T>): EvidenceCodec<readonly T[]> {
-  return {
-    encode(values) { ctx.allocate(values.length); return Object.freeze(values.map(v => codec.encode(v))); },
-    decode(value) { return Object.freeze(array(ctx, value).map(v => codec.decode(v))); },
-  };
+  return stackCodec(ctx, (direction, value) => {
+    const values = direction === 'encode' ? value as readonly T[] : array(ctx, value); ctx.allocate(values.length);
+    return {children: values.map(v => codecChild(codec, v)), finish: out => Object.freeze([...out])};
+  });
 }
 export function structure<T extends object>(ctx: ExecutionContext, fields: { [K in keyof T]: EvidenceCodec<T[K]> }): EvidenceCodec<T> {
   const keys = Object.keys(fields) as (keyof T & string)[];
-  return {
-    encode(value) {
-      ctx.allocate(keys.length); const out: Record<string, unknown> = {};
-      for (const key of keys) { ctx.tick(); out[key] = fields[key].encode(value[key]); }
-      return Object.freeze(out);
-    },
-    decode(value) {
-      const raw = record(ctx, value, keys), out = {} as T;
-      for (const key of keys) { ctx.tick(); out[key] = fields[key].decode(raw[key]); }
-      return Object.freeze(out);
-    },
-  };
+  return stackCodec(ctx, (direction, value) => {
+    const raw = direction === 'encode' ? value as T : record(ctx, value, keys); ctx.allocate(keys.length);
+    return {children: keys.map(key => {ctx.tick(); return codecChild(fields[key], raw[key as keyof typeof raw]);}),
+      finish(values) {const out: Record<string, unknown> = {}; for (let i = 0; i < keys.length; i++) out[keys[i]] = values[i]; return Object.freeze(out);}};
+  });
 }
 export function integer(ctx: ExecutionContext, minimum = 0): EvidenceCodec<number> {
   function check(value: unknown): number { ctx.tick(); demand(typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum, 'invalid-input', 'decision integer'); return value; }
   return { encode: check, decode: check };
 }
-export function literal<T extends string | number | boolean>(ctx: ExecutionContext, ...values: T[]): EvidenceCodec<T> {
+export function literal<T extends string | number | boolean | null>(ctx: ExecutionContext, ...values: T[]): EvidenceCodec<T> {
   function check(value: unknown): T { ctx.tick(); demand(values.includes(value as T), 'invalid-input', 'decision literal'); return value as T; }
   return { encode: check, decode: check };
 }
 export function optional<T>(codec: EvidenceCodec<T>): EvidenceCodec<T | null> {
-  return { encode: value => value === null ? null : codec.encode(value), decode: value => value === null ? null : codec.decode(value) };
+  return optionalStackCodec(codec) ?? { encode: value => value === null ? null : codec.encode(value), decode: value => value === null ? null : codec.decode(value) };
 }
 export function scalar(ctx: ExecutionContext): EvidenceCodec<Rational> {
   return { encode: v => encodeRational(ctx, v), decode: v => decodeRational(ctx, v) };
 }
 export function polynomial<E, D extends ExactRing<E>>(ctx: ExecutionContext, ring: PolynomialRing<E, D>, coefficient: EvidenceCodec<E>): EvidenceCodec<Polynomial<E, D>> {
   const coefficients = list(ctx, coefficient);
-  return {
-    encode(value) { ring.assert(ctx, value); ctx.allocate(2 + ring.variable.length); return Object.freeze({ variable: ring.variable, coefficients: coefficients.encode(value.coefficients) }); },
-    decode(value) {
-      const raw = record(ctx, value, ['variable', 'coefficients']); demand(raw.variable === ring.variable, 'domain-mismatch', 'decision polynomial variable');
-      demand(Array.isArray(raw.coefficients), 'invalid-input', 'decision coefficients'); ctx.degree(raw.coefficients.length - 1);
-      const decoded = coefficients.decode(raw.coefficients), result = ring.make(ctx, decoded);
+  return stackCodec(ctx, (direction, value) => {
+    if (direction === 'encode') {
+      const p = value as Polynomial<E, D>; ring.assert(ctx, p); ctx.allocate(2 + ring.variable.length);
+      return {children: [codecChild(coefficients, p.coefficients)], finish: out => Object.freeze({variable: ring.variable, coefficients: out[0]})};
+    }
+    const raw = record(ctx, value, ['variable', 'coefficients']); demand(raw.variable === ring.variable, 'domain-mismatch', 'decision polynomial variable');
+    demand(Array.isArray(raw.coefficients), 'invalid-input', 'decision coefficients'); ctx.degree(raw.coefficients.length - 1);
+    return {children: [codecChild(coefficients, raw.coefficients)], finish(out) {
+      const decoded = out[0] as readonly E[], result = ring.make(ctx, decoded);
       demand(result.coefficients.length === decoded.length, 'invalid-input', 'noncanonical decision polynomial'); return result;
-    },
-  };
+    }};
+  });
 }
 export function fraction<E>(ctx: ExecutionContext, field: RationalFunctionField<E>, coefficient: EvidenceCodec<E>): EvidenceCodec<RationalFunction<E>> {
   const p = polynomial(ctx, field.ring, coefficient), parts = structure(ctx, { numerator: p, denominator: p });
-  return {
-    encode(value) { field.assert(ctx, value); return parts.encode(value); },
-    decode(value) {
-      const { numerator, denominator } = parts.decode(value), result = field.make(ctx, numerator, denominator);
+  return mappedCodec(ctx, parts, value => {field.assert(ctx, value); return value;},
+    ({numerator, denominator}) => {
+      const result = field.make(ctx, numerator, denominator);
       demand(field.ring.equal(ctx, numerator, result.numerator) && field.ring.equal(ctx, denominator, result.denominator), 'invalid-input', 'noncanonical decision fraction'); return result;
-    },
-  };
+    });
 }
 export function division<P>(ctx: ExecutionContext, p: EvidenceCodec<P>): EvidenceCodec<{ readonly quotient: P; readonly remainder: P }> {
   return structure(ctx, { quotient: p, remainder: p });

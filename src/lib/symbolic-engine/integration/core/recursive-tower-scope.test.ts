@@ -16,7 +16,7 @@ describe('scoped successful certified-tower verification', () => {
     try {
       s.ctx.operation(() => {
         verifyCertifiedTowerWithin(s.ctx, s.view, bounds);
-        for (let i = 0; i < 130; i++) verifyCertifiedTowerWithin(s.ctx, s.view, Object.freeze({...bounds}));
+        for (let i = 0; i < 130; i++) verifyCertifiedTowerWithin(s.ctx, s.view, Object.freeze({...bounds,artifactNodes:bounds.artifactNodes-i-1}));
         const count = spy.mock.calls.length; verifyCertifiedTowerWithin(s.ctx, s.view, bounds);
         expect(spy.mock.calls.length).toBeGreaterThan(count);
       });
@@ -33,13 +33,14 @@ describe('scoped successful certified-tower verification', () => {
       const again = spy.mock.calls.length; verifyCertifiedTower(s.ctx, s.view, bounds); expect(spy.mock.calls.length).toBeGreaterThan(again);
     } finally { vi.restoreAllMocks(); }
   });
-  it('keeps mutable bounds uncached and bounds changes distinct', () => {
+  it('snapshots current bound values and keeps subsequent changes distinct', () => {
     const s = fixture(), mutable = {...bounds}, spy = vi.spyOn(admission, 'verifyAdmission');
     try {
       s.ctx.operation(() => {
         verifyCertifiedTowerWithin(s.ctx, s.view, mutable); const count = spy.mock.calls.length;
-        verifyCertifiedTowerWithin(s.ctx, s.view, mutable); expect(spy.mock.calls.length).toBeGreaterThan(count);
-        expect(() => verifyCertifiedTowerWithin(s.ctx, s.view, {...bounds, towerHeight: 1})).toThrow('resource-limit');
+        verifyCertifiedTowerWithin(s.ctx, s.view, mutable); expect(spy.mock.calls.length).toBe(count);
+        mutable.artifactDepth--;verifyCertifiedTowerWithin(s.ctx,s.view,mutable);expect(spy.mock.calls.length).toBeGreaterThan(count);
+        expect(() => verifyCertifiedTowerWithin(s.ctx, s.view, {...bounds,artifactDepth:0})).toThrow('invalid-input');
       });
     } finally { vi.restoreAllMocks(); }
   });

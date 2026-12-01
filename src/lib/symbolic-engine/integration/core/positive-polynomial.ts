@@ -19,8 +19,12 @@ export class PositivePolynomialRing<E> {
     this.field = field; this.variable = variable; owners.add(this); Object.freeze(this);
   }
   assert(ctx: ExecutionContext, a: PositivePolynomial<E>): void {
-    ctx.tick(); demand(owners.has(this) && a !== null && typeof a === 'object' && this.#values.has(a), 'domain-mismatch', 'owned positive polynomial');
+    this.assertStructure(ctx, a);
     this.#validation.check(ctx, a, () => { ctx.degree(a.coefficients.length - 1); for (const c of a.coefficients) this.field.assert(ctx, c); });
+  }
+  assertStructure(ctx: ExecutionContext, a: PositivePolynomial<E>): void {
+    ctx.tick(); demand(owners.has(this) && a !== null && typeof a === 'object' && this.#values.has(a), 'domain-mismatch', 'owned positive polynomial');
+    ctx.degree(a.coefficients.length - 1);
   }
   make(ctx: ExecutionContext, coefficients: readonly E[]): PositivePolynomial<E> {
     demand(Array.isArray(coefficients), 'invalid-input', 'positive coefficients'); ctx.degree(coefficients.length - 1); ctx.allocate(coefficients.length + 2);

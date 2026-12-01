@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {materializeRestrictions,someRestriction} from './ordered-restrictions';
 import {setup,mixed,extend,bounds,fresh} from './__tests__/transcendental-support';
 import {CertifiedTowerView} from './recursive-certified-tower';
 import {integrateTranscendental,verifyTranscendentalDecision,type TranscendentalDecision} from './transcendental-decision';
@@ -28,8 +29,8 @@ describe('recursive decision authority and complete reduction coverage',()=>{
     const s=setup(),root=CertifiedTowerView.rationalFunctions(s.ctx,s.f,bounds),view=extend(s.ctx,root,'logarithm',s.p([1,1],[0,1]),'t'),f=view.owner,t=f.generator(s.ctx);
     const input=f.exactDivide(s.ctx,f.embed(s.ctx,view.rate!),f.multiply(s.ctx,t,t)),e=integrateTranscendental(s.ctx,view,input,bounds);
     expect(e.kind).toBe('elementary');expect(f.equal(s.ctx,e.primitive!.fieldPart,f.negate(s.ctx,f.inverse(s.ctx,t)))).toBe(true);
-    expect(e.conditions.some(c=>c.path.includes('.argument.numerator'))).toBe(true);expect(e.conditions.some(c=>c.path.includes('.argument.denominator'))).toBe(true);
-    expect(e.conditions.some(c=>f.equal(s.ctx,c.value,f.multiply(s.ctx,t,t)))).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c=>c.path.includes('.argument.numerator'))).toBe(true);expect(someRestriction(s.ctx, e.conditions, c=>c.path.includes('.argument.denominator'))).toBe(true);
+    expect(someRestriction(s.ctx, e.conditions, c=>f.equal(s.ctx,c.value,f.multiply(s.ctx,t,t)))).toBe(true);
   });
   it.each(['laurent','residue'])('propagates established parent %s non-elementarity through an admitted log extension',kind=>{
     const s=mixed(false),f=s.owner,parent=s.first.owner,t=parent.generator(s.ctx),x=parent.embed(s.ctx,s.x);
@@ -76,7 +77,7 @@ describe('recursive decision authority and complete reduction coverage',()=>{
     if(mutation==='correction')bad={...e,polynomial:{...p,steps:[{...step,correction:zero},...p.steps.slice(1)]}};
     if(mutation==='target')bad={...e,polynomial:{...p,steps:[{...step,derivative:{input:step.correction!,derivative:zero}},...p.steps.slice(1)]}};
     if(mutation==='steps')bad={...e,polynomial:{...p,steps:[]}};
-    if(mutation==='conditions')bad={...e,conditions:e.conditions.slice(1)};
+    if(mutation==='conditions')bad={...e,conditions:materializeRestrictions(s.ctx, e.conditions, bounds.artifactNodes).slice(1)};
     if(mutation==='assembly')bad={...e,primitive:{...e.primitive!,fieldPart:zero}};
     if(mutation==='rule')bad={...e,rule:'guessed' as typeof e.rule};
     expect(()=>verifyTranscendentalDecision(fresh(),s.view,input,bad,bounds)).toThrow('verification-failed');

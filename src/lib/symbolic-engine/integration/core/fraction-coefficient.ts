@@ -10,8 +10,12 @@ export interface FractionCoefficient<E, C> {
 }
 const adapters = new WeakMap<object, FractionCoefficient<unknown, unknown>>();
 const closed = new WeakSet<object>([rationalField]);
+const rationalScalars = new WeakSet<object>([rationalField]);
 /** Only the native rational differential owner calls this scalar registration. */
-export function registerRationalCoefficient(field: object): void { closed.add(field); }
+export function registerRationalCoefficient(field: object): void { closed.add(field); rationalScalars.add(field); }
+/** Exact native Q, including its owned differential wrapper. No capability
+ * flag, printed name or stored construction height establishes this fact. */
+export function isRationalCoefficient(field: object): boolean { return rationalScalars.has(field); }
 export function registerFractionCoefficient<E, C>(field: ExactField<E>, adapter: FractionCoefficient<E, C>): void {
   if (!closed.has(adapter.ring.domain)) return;
   closed.add(field);

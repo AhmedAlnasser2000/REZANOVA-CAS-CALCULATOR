@@ -4,10 +4,11 @@ import type { Rational } from './rational';
 import { PolynomialRing } from './polynomial';
 import { RationalFunctionField, type RationalFunction } from './rational-function';
 import { factorCoefficientDomain, type FactorCoefficientDomain } from './factorization-domain';
-import type { DifferentialBounds } from './differential-field';
-import { constructAlgebraicExtensionWithin, isAlgebraicField, UnsupportedAlgebraicDomain, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
+import {checkDifferentialBounds,type DifferentialBounds} from './differential-field';
+import { algebraicOwnerChain, constructAlgebraicExtensionWithin, isAlgebraicField, UnsupportedAlgebraicDomain, type AlgebraicElement, type AlgebraicField } from './algebraic-field';
 import { verifyAlgebraicChainWithin } from './algebraic-derivative';
 import { transposeExactMatrix, invertExactMatrix, verifyExactMatrixInverse, type MatrixInverse } from './algebraic-matrix';
+import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';
 
 export type FunctionScalar = RationalFunction<Rational>;
 export interface AlgebraicCoordinates<E> {
@@ -20,26 +21,33 @@ export interface AlgebraicCoordinates<E> {
 }
 /** Mechanical checked power-basis conversion. A new rational owner is auxiliary;
  * native owners and generator order are never changed. */
-export function algebraicCoordinates<E>(ctx: ExecutionContext, owner: ExactField<E>, bounds: DifferentialBounds,
-  suppliedBase?: RationalFunctionField<Rational>): AlgebraicCoordinates<E> {
-  const parent = isAlgebraicField(owner) ? algebraicCoordinates(ctx, owner.parent, bounds, suppliedBase) : null;
-  let scalar: FactorCoefficientDomain<E> | null = null;
-  if (!parent) { scalar = factorCoefficientDomain(ctx, owner, bounds.towerHeight);
-    if (!(scalar.height === 1 && scalar.fraction !== null && scalar.child !== null)) throw new UnsupportedAlgebraicDomain('function-field presentation requires Q(x)'); }
+interface CoordinatePlan {
+  readonly view: AlgebraicCoordinates<unknown>;
+  native(ctx: ExecutionContext, values: readonly FunctionScalar[]): RecursiveExecution<unknown>;
+  coordinates(ctx: ExecutionContext, value: unknown): RecursiveExecution<readonly FunctionScalar[]>;
+}
+const coordinatePlans=new WeakMap<object,WeakMap<object,Map<object|null,CoordinatePlan>>>();
+function coordinatePlan(ctx: ExecutionContext, owner: ExactField<unknown>, parentPlan: CoordinatePlan|null, bounds: DifferentialBounds,
+  suppliedBase?: RationalFunctionField<Rational>): CoordinatePlan {
+  checkDifferentialBounds(ctx,bounds);
+  const parent=parentPlan?.view??null;let scalar: FactorCoefficientDomain<unknown>|null=null;
+  if (!parent) { scalar = factorCoefficientDomain(ctx, owner);
+    if (!(scalar.fraction !== null && scalar.child !== null&&scalar.child.fraction===null)) throw new UnsupportedAlgebraicDomain('function-field presentation requires Q(x)'); }
   const base = parent?.base ?? suppliedBase ?? new RationalFunctionField(new PolynomialRing(Q, scalar!.fraction!.ring.variable));
   const d = isAlgebraicField(owner) ? owner.ring.degree(ctx, owner.modulus) : 1;
-  const size = d * (parent?.basis.length ?? 1);
-  demand(Number.isSafeInteger(size), 'invalid-input', 'algebraic basis dimension'); ctx.degree(size); ctx.allocate(size + (parent?.generators.length ?? 0) + 8);
-  const basis: E[] = [], generators: E[] = [];
+  const exactSize=BigInt(d)*BigInt(parent?.basis.length??1);
+  if(exactSize>BigInt(Number.MAX_SAFE_INTEGER)||exactSize>BigInt(ctx.limits.allocation))ctx.exhaust('algebraic basis dimension');
+  const size=Number(exactSize);ctx.degree(size);ctx.allocate(size+(parent?.generators.length??0)+8);
+  const basis: unknown[] = [], generators: unknown[] = [];
   if (isAlgebraicField(owner)) {
     const field: AlgebraicField<unknown> = owner; let power = field.fromInteger(ctx, 1n);
     for (let k = 0; k < d; k++) {
-      for (const b of parent!.basis) basis.push(field.multiply(ctx, field.embed(ctx, b), power) as E);
+      for (const b of parent!.basis) basis.push(field.multiply(ctx, field.embed(ctx, b), power));
       power = field.multiply(ctx, power, field.generator(ctx));
     }
-    for (const g of parent!.generators) generators.push(field.embed(ctx, g) as E); generators.push(field.generator(ctx) as E);
+    for (const g of parent!.generators) generators.push(field.embed(ctx, g)); generators.push(field.generator(ctx));
   } else basis.push(owner.fromInteger(ctx, 1n));
-  function coordinates(c: ExecutionContext, value: E): readonly FunctionScalar[] {
+  function* coordinates(c: ExecutionContext, value: unknown): RecursiveExecution<readonly FunctionScalar[]> {
     owner.assert(c, value); c.allocate(size);
     if (!parent) {
       const parts = scalar!.fraction!.read(c, value), r = base.ring, child = scalar!.child!;
@@ -51,10 +59,13 @@ export function algebraicCoordinates<E>(ctx: ExecutionContext, owner: ExactField
     }
     const valueParts = (value as unknown as AlgebraicElement<unknown>).representative.coefficients, out: FunctionScalar[] = [];
     const field = owner as unknown as AlgebraicField<unknown>;
-    for (let i = 0; i < d; i++) out.push(...parent.coordinates(c, valueParts[i] ?? field.parent.fromInteger(c, 0n)));
+    for (let i = 0; i < d; i++) {
+      const vector=yield* resumeRecursive(parentPlan!.coordinates(c,valueParts[i]??field.parent.fromInteger(c,0n)));
+      for(const entry of vector){c.tick();out.push(entry);}
+    }
     return Object.freeze(out);
   }
-  function native(c: ExecutionContext, values: readonly FunctionScalar[]): E {
+  function* native(c: ExecutionContext, values: readonly FunctionScalar[]): RecursiveExecution<unknown> {
     demand(values.length === size, 'invalid-input', 'algebraic coordinate coverage'); for (const v of values) base.assert(c, v);
     if (!parent) {
       const v = values[0], f = scalar!.fraction!, child = scalar!.child!;
@@ -64,9 +75,33 @@ export function algebraicCoordinates<E>(ctx: ExecutionContext, owner: ExactField
       demand(base.equal(c, v, base.make(c, reverse(back.numerator), reverse(back.denominator))), 'verification-failed', 'rational coefficient inverse reconstruction'); return result;
     }
     const field = owner as unknown as AlgebraicField<unknown>, n = parent.basis.length; c.allocate(d);
-    return field.make(c, field.ring.make(c, Array.from({length: d}, (_, i) => parent.native(c, values.slice(i * n, (i + 1) * n))))) as E;
+    const coefficients:unknown[]=[];
+    for(let i=0;i<d;i++){
+      c.allocate(n);coefficients.push(yield* resumeRecursive(parentPlan!.native(c,values.slice(i*n,(i+1)*n))));
+    }
+    return field.make(c,field.ring.make(c,coefficients));
   }
-  return Object.freeze({owner, base, basis: Object.freeze(basis), generators: Object.freeze(generators), coordinates, native});
+  const view=Object.freeze({owner,base,basis:Object.freeze(basis),generators:Object.freeze(generators),
+    coordinates:(c:ExecutionContext,value:unknown)=>runRecursiveExecution(c,coordinates(c,value)),
+    native:(c:ExecutionContext,values:readonly FunctionScalar[])=>runRecursiveExecution(c,native(c,values))});
+  ctx.allocate(5);return Object.freeze({view,native,coordinates});
+}
+export function algebraicCoordinates<E>(ctx: ExecutionContext, owner: ExactField<E>, bounds: DifferentialBounds,
+  suppliedBase?: RationalFunctionField<Rational>): AlgebraicCoordinates<E> {
+  if(!ctx.operationToken)return ctx.operation(()=>algebraicCoordinates(ctx,owner,bounds,suppliedBase));
+  const chain=isAlgebraicField(owner)?algebraicOwnerChain(ctx,owner,bounds):null;
+  const token=ctx.operationToken;let owners=coordinatePlans.get(token);
+  if(!owners){ctx.allocate(3);owners=new WeakMap();coordinatePlans.set(token,owners);ctx.onOperationEnd(()=>coordinatePlans.delete(token));}
+  const key=suppliedBase??null,existing=owners.get(owner)?.get(key);if(existing){ctx.tick();return existing.view as AlgebraicCoordinates<E>;}
+  const remember=(field:object,plan:CoordinatePlan)=>{
+    let plans=owners!.get(field);if(!plans){ctx.allocate(3);plans=new Map();owners!.set(field,plans);}
+    ctx.allocate(4);plans.set(key,plan);plans.set(plan.view.base,plan);
+  };
+  const base=chain?.base??owner as ExactField<unknown>;let plan=owners.get(base)?.get(key);
+  if(!plan){plan=coordinatePlan(ctx,base,null,bounds,suppliedBase);remember(base,plan);}
+  if(chain)for(const field of chain.owners){ctx.tick();const old=owners.get(field)?.get(key);
+    if(old)plan=old;else{plan=coordinatePlan(ctx,field,plan,bounds,suppliedBase);remember(field,plan);}}
+  return plan.view as AlgebraicCoordinates<E>;
 }
 export interface AlgebraicPresentation<E> {
   readonly auxiliary: AlgebraicField<FunctionScalar>;

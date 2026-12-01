@@ -124,7 +124,7 @@ it('starts fresh proof state, bounds complete artifacts first and preserves stic
   compact.verifyCompactExponentialElementary(ctx, s.F, input, proof, bounds); const used = ctx.usage;
   compact.verifyCompactExponentialElementary(ctx, s.F, input, proof, bounds); expect(ctx.usage).toEqual({work: 2 * used.work, allocation: 2 * used.allocation});
   const data = wire.encodeCompactExponentialElementary(fresh(), s.F, input, proof, bounds);
-  for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}, {towerHeight: 1}]) expect(() => wire.decodeCompactExponentialElementary(fresh(), s.F, input, data, {...bounds, ...patch})).toThrow('resource-limit');
+  for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => wire.decodeCompactExponentialElementary(fresh(), s.F, input, data, {...bounds, ...patch})).toThrow('resource-limit');
   expect(() => wire.decodeCompactExponentialElementary(fresh(), s.F, input, {get tag() {throw Error('getter invoked');}}, bounds)).toThrow('artifact accessor');
   const limited = new ExecutionContext({...fresh().limits, work: 1}); expect(() => wire.decodeCompactExponentialElementary(limited, s.F, input, data, bounds)).toThrow('resource-limit'); expect(() => limited.tick()).toThrow('resource-limit');
 });

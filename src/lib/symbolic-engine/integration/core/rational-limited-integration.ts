@@ -1,7 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E } from './differential-field';
 import { requireRationalVariable } from './differential-admission';
-import { differentiate, verifyDerivative, type DerivativeEvidence } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate, verifyComposedDifferentialDerivative as verifyDerivative, type DerivativeEvidence } from './differential-derivative';
 import { FormalPrimitiveDomain, type QPolynomial, type QRationalFunction } from './formal-primitive';
 import { toRationalPrimitiveInput, fromRationalPrimitiveInput } from './exponential-sum-bridge';
 import { hermiteReduce, verifyHermite, type HermiteCertificate } from './hermite-reduction';

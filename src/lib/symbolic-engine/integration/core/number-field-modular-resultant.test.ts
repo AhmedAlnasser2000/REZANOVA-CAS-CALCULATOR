@@ -1,5 +1,6 @@
 import {it, expect, vi} from 'vitest';
 import {fresh, bounds} from './__tests__/algebraic-support';
+import {originalNumberFieldArtifact} from './__tests__/number-field-wire-support';
 import {rationalField as Q} from './field';
 import {rational} from './rational';
 import {PolynomialRing} from './polynomial';
@@ -61,9 +62,10 @@ it('replays exact nonzero/zero scalar evidence without modular, field, GCD or PR
     const proof = produceNumberFieldModularResultant(fresh(), r, a, inputB, bounds), data = JSON.parse(JSON.stringify(encodeNumberFieldModularResultant(fresh(), r, a, inputB, proof, bounds))) as {evidence: Record<string, unknown>};
     const restore = disableAlgebraicIntegrationProducers(), spies = [vi.spyOn(producer, 'produceNumberFieldModularResultantWithin'), vi.spyOn(matrix, 'modularCoefficientLuWithin'), vi.spyOn(gcd, 'produceNumberFieldModularGcdWithin'), vi.spyOn(primes, 'rationalGcdPrimeFields')];
     for (const spy of spies) spy.mockImplementation(() => {throw Error('resultant producer disabled');});
-    try {expect(f.equal(ctx, decodeNumberFieldModularResultant(fresh(), r, a, inputB, data, bounds).resultant, proof.resultant)).toBe(true);} finally {for (const spy of spies) spy.mockRestore(); restore();}
+    const legacy=originalNumberFieldArtifact(fresh(),data,bounds);
+    try {for(const artifact of [data,legacy])expect(f.equal(ctx,decodeNumberFieldModularResultant(fresh(),r,a,inputB,artifact,bounds).resultant,proof.resultant)).toBe(true);}finally{for(const spy of spies)spy.mockRestore();restore();}
     expect(() => decodeNumberFieldModularResultant(fresh(), r, b, inputB, data, bounds)).toThrow('verification-failed');
-    expect(() => decodeNumberFieldModularResultant(fresh(), r, a, inputB, {...data, evidence: {...data.evidence, verified: true}}, bounds)).toThrow('invalid-input');
+    expect(()=>decodeNumberFieldModularResultant(fresh(),r,a,inputB,{...legacy,evidence:{...legacy.evidence,verified:true}},bounds)).toThrow('invalid-input');
     for (const patch of [{artifactNodes: 1}, {artifactDepth: 1}, {artifactBytes: 1}]) expect(() => decodeNumberFieldModularResultant(fresh(), r, a, inputB, data, {...bounds, ...patch})).toThrow('resource-limit');
   }
 });
@@ -72,7 +74,7 @@ it('keeps owned operands immutable, composition scopes fresh and resource failur
   const start = ctx.usage.work, proof = produceNumberFieldModularResultant(ctx, r, a, b, bounds), work = ctx.usage.work - start; produceNumberFieldModularResultant(ctx, r, a, b, bounds); expect(ctx.usage.work).toBe(start + 2 * work); expect(a.coefficients).toEqual(before);
   const foreign = new PolynomialRing(Q, 'z'); expect(() => produceNumberFieldModularResultant(fresh(), r, a, foreign.one(ctx), bounds)).toThrow('domain-mismatch'); expect(() => produceNumberFieldModularResultant(fresh(), r, {...a}, b, bounds)).toThrow('domain-mismatch');
   for (const patch of [{work: 1}, {allocation: 1}, {degree: 0}]) {const limited = new ExecutionContext({...fresh().limits, ...patch}); expect(() => produceNumberFieldModularResultant(limited, r, a, b, bounds)).toThrow('resource-limit'); expect(() => limited.tick()).toThrow('resource-limit');}
-  expect(() => verifyNumberFieldModularResultant(fresh(), r, a, b, proof, {...bounds, towerHeight: 0})).toThrow('invalid-input');
+  expect(() => verifyNumberFieldModularResultant(fresh(), r, a, b, proof, {...bounds,artifactDepth:0})).toThrow('invalid-input');
 });
 it('checks unit pivots in reducible/nonreduced quotient rings and preserves the selected permutation', () => {
   const {ctx, a: f} = nested(), descriptor = numberFieldModularDescriptor(ctx, f);
@@ -96,7 +98,7 @@ it('keeps polynomial degree limits on actual values and replays a height-eight c
     expect(owner.height).toBe(8); const ring = new PolynomialRing<ReturnType<typeof owner.generator>>(owner, 'z'), inputA = ring.make(ctx, [owner.generator(ctx), owner.fromInteger(ctx, 2n)]), inputB = ring.make(ctx, [owner.fromInteger(ctx, -1n), owner.fromInteger(ctx, 3n)]);
     const proof = produceNumberFieldModularResultant(fresh(), ring, inputA, inputB, bounds), data = encodeNumberFieldModularResultant(fresh(), ring, inputA, inputB, proof, bounds), restore = disableAlgebraicIntegrationProducers();
     try {decodeNumberFieldModularResultant(fresh(), ring, inputA, inputB, data, bounds);} finally {restore();}
-    expect(() => verifyNumberFieldModularResultant(fresh(), ring, inputA, inputB, proof, {...bounds, towerHeight: 7})).toThrow('resource-limit');
+    expect(() => verifyNumberFieldModularResultant(fresh(), ring, inputA, inputB, proof, {...bounds,artifactDepth:0})).toThrow('invalid-input');
   }
   visit(initial, 7);
 });

@@ -1,7 +1,7 @@
 import { demand, type ExecutionContext } from './execution';
 import { checkDifferentialBounds, type DifferentialBounds, type DifferentialField } from './differential-field';
 import { buildExponential } from './differential-admission';
-import { differentiate } from './differential-derivative';
+import { composeDifferentialDerivative as differentiate } from './differential-derivative';
 import { FormalPrimitiveDomain } from './formal-primitive';
 import { hyperexponentialVariable } from './hyperexponential-decision';
 import { integrateRational } from './rational-decision';

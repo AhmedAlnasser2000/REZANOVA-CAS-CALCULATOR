@@ -77,7 +77,7 @@ describe('owned algebraic fields', () => {
   it('bounds artifacts before decoding and retains fresh sticky accounting', () => {
     const s = quadratic(), data = encodeAlgebraicValue(s.ctx, s.owner, s.a, bounds);
     expect(() => decodeAlgebraicValue(fresh(), s.owner, data, {...bounds, artifactNodes: 1})).toThrow('resource-limit');
-    expect(() => decodeAlgebraicValue(fresh(), s.owner, {...data as object, version: 2}, bounds)).toThrow('invalid-input');
+    expect(() => decodeAlgebraicValue(fresh(), s.owner, {...data as object, version: 3}, bounds)).toThrow('invalid-input');
     const c = fresh(); decodeAlgebraicValue(c, s.owner, data, bounds); const first = c.usage.work;
     decodeAlgebraicValue(c, s.owner, data, bounds); expect(c.usage.work - first).toBe(first);
   });
