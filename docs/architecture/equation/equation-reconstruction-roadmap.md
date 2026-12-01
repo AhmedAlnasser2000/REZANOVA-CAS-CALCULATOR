@@ -110,6 +110,11 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
     - Stop terminates the worker and swaps in a ready spare;
     - the 3,080 runs are exported as fixtures and compared by meaning (ladder rung, solution sets), never by text;
     - budget tests are kept separate from parity runs.
+- **Numbers, memory and crashes on the web (user decisions, 2026-12-01):**
+  - **Rounding:** certified proofs stay on exact interval arithmetic built on our own big integers (dyadic rationals rounded outward in integer arithmetic, as Phase 1 already does). Phase 2's ball arithmetic also keeps an exact centre and a radius rounded upward in integer arithmetic. Hardware floating point is used only for guesses that are then proven exactly, so the platform's rounding rules never affect an answer.
+  - **Memory:** each solve runs in its worker with a WebAssembly memory maximum we set, well below the platform's ceiling. Reaching it gives the typed memory stop; the worker is discarded and a spare takes over, so the tab survives.
+  - **Crashes:** an engine crash ends the worker and is shown as "internal error, please report", never a frozen page or a silent state.
+  - These hold until the OOE resource design replaces them.
 - **The OOE resource design (disposable sandboxes, pressure and stops)** is deferred until it can be tested on a local machine; see the 2026-08-13 resource-breaker audit for its existing boundaries.
 
 ## After this roadmap: certified-numerics expansion (user decision, 2026-10-07)
@@ -332,7 +337,7 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | Points whose coordinates are not exact algebraic numbers (closed forms with transcendental parts) still verify by exact substitution, which can be slow for high degrees | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (systems) |
 | Non-real decimals and order fall back to exact real and imaginary parts (slow for high degrees) on a rounding tie, a real part that may be zero, or equal real parts of different numbers | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (presentation) |
 | Positive-dimensional and parametric systems still verify by re-deriving at samples; their timing was not measured in this gate | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (systems) |
-| MathLive keeps a phantom open fence after an unbalanced `\left(` is set programmatically: every later `setValue` (even `''`) ends in `\left(\right.`. Typing is unaffected (typing `(` inserts a balanced pair); select-all and delete clears it. Reproduced on a bare `math-field` outside the app | post-merge Playwright check, 2026-10-07 | place to be decided |
+| MathLive keeps a phantom open fence after an unbalanced `\left(` is set programmatically: every later `setValue` (even `''`) ends in `\left(\right.`. Typing is unaffected (typing `(` inserts a balanced pair); select-all and delete clears it. Reproduced on a bare `math-field` outside the app | post-merge Playwright check, 2026-10-07 | Wave 0b, in our MathLive extension package (user decision, 2026-12-01): first a minimal reproduction reported upstream, then our own workaround (balancing `\left`/`\right` before any programmatic `setValue`, and resetting a field stuck with the phantom), with a regression test |
 | Case conditions are not simplified: x²yc + x³ = axy shows "If ax − cx² = 0 and x³ = 0" where x = 0 says the same, and ax − cx² is not shown factored as x(a − cx) | user test case, 2026-10-07 | Phase 2 (presentation) |
 | ~~"Some cases could not be checked against the assumptions" appears whenever case conditions couple several parameters (x²yc + x³ = axy with a ≠ 0, a < 0 or a > 0)~~ (closed by `EQUATION-SEMIALGEBRAIC1` PR B) | user test case, 2026-10-07 | `EQUATION-SEMIALGEBRAIC1` |
 | ~~A stray vertical scrollbar beside tall answer rows (fractions), from `overflow-x: auto` on the math row~~ (fixed 2026-10-07, `overflow-y: hidden`) | user test case, 2026-10-07 | `NEW-EQUATION-RESPONSIVE1` follow-up |
