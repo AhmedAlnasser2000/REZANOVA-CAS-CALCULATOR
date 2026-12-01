@@ -20,30 +20,108 @@ It is a static check of the rows *before* solving, like a code editor's linter. 
 | Warning | amber underline | Solve still runs; probably not what was meant |
 | Hint | faint dotted underline | information only |
 
-**Checks by the shared binder** (syntax and declarations only, no mathematics, so they belong to the shared input language):
-- **Unused names:**
-  - a declaration never used (warning; the row is dimmed with an "Unused" badge, never deleted silently);
-  - a name used in only one place where a pair is expected.
-- **Conflicts:**
-  - redeclaration (error, naming both rows);
-  - a multi-letter name that splits into other declared names, such as mass with m, a and s (error);
-  - shadowing a constant or built-in such as e, π, i or sin (warning).
-- **Misuse of a declared kind:**
-  - wrong arity (a function declared with one argument and applied with two, an error);
-  - a function used without arguments, or a number applied like a function (error);
-  - two indices without a comma on a declared matrix (error, with the comma fix);
-  - recursive `let` (error);
-  - relations between names in a declaration header (error, suggesting `where`).
-- **Gaps:**
-  - a sequence with no initial values (hint: "the answer will contain free constants");
-  - an unknown in "Solve for" that appears in no row (error, as today).
-- **Mode mismatches:** an inequality in Complex mode (error, with "Switch to Real"); a Phase 3 kind in Phase 2 Equation (error naming the phase).
+### Rule catalogue (user decision, 2026-12-01)
 
-**Checks by Equation itself** (they need mathematics, so they come from Equation's own engine and are shown as diagnostics):
-- **Inconsistent guards** (`param a > 0` with `a < −1`): a warning that the assumptions leave no values.
-- **Rows that are always true or always false** for every value.
+Every check is a fixed, deterministic rule. Each rule has:
+- a name;
+- a level;
+- a fixed message;
+- an Explain text and a Guide article (§8);
+- a one-click fix where one exists.
 
-Equation never stops early or drops anything because of a warning. A diagnostic never changes an answer; it only reports.
+**Who checks what:**
+- Groups 1–5 and 7 look only at syntax and declarations, with no mathematics, so the **shared binder** checks them as part of the input language.
+- Group 6 needs mathematics, so it comes from **Equation's own engine**.
+- Mode mismatches are **Equation's capability check**.
+
+Readings that have a visible default are not diagnostics; they appear on the amber bulb and the Names chips (specification §7–§8). Examples are sin⁻¹ as arcsin, y′ as a derivative, and dy/dx.
+
+**1. Structure (the row's shape)**
+
+| Rule | Example | Level | Fix |
+| --- | --- | --- | --- |
+| Bracket not closed | pasted `(x + 1 = 3` | error: "The bracket opened here is never closed" | close it at the end of the row |
+| Invisible closing bracket | `\left( … \right.` in a row's LaTeX | warning: "This bracket is closed by an invisible fence; probably not intended" | remove the invisible fence |
+| Ambiguous absolute-value bars | \|a\|b\|c\| | error | choose \|a\|·b·\|c\| or \|a·\|b\|·c\| |
+| Empty placeholder | a template slot left empty | error | jump to the slot |
+| Dangling operator | x + = 3 | error | jump to the gap |
+| Relation chain pointing both ways | 1 < x > 2 | warning | split it into two rows |
+| Comma between digits outside an argument list, subscript, set or interval | x = 1,5 | error: two readings | 1.5, or two items |
+
+The **"invisible closing bracket"** warning is how MathLive's phantom-bracket bug shows in a row ([roadmap](equation-reconstruction-roadmap.md), MathLive ledger row, Wave 0b). The workaround in our MathLive extension package prevents the bug; this rule reports it if it ever slips through. "Bracket not closed" is the same check for brackets that are really unbalanced, typically from pasted text.
+
+**2. Notation that reads two ways** (no safe default, so an error with one fix per reading, never a guess)
+
+| Rule | Example | Fixes |
+| --- | --- | --- |
+| A function without brackets whose argument spans several letters | sin x y | sin(x)·y, or sin(xy) |
+| A slash fraction followed by a letter (typed or pasted; MathLive's built fractions are unambiguous) | 1/2x | (1/2)·x, or 1/(2x) |
+| A power tower without braces in pasted LaTeX (TeX itself rejects it as a double superscript) | `2^3^2` | 2^{3^2}, or (2^3)^2 |
+| A power on a declared function (specification §8) | f²(x) | (f(x))², or f(f(x)) |
+
+**3. Names**
+
+| Rule | Level | Fix |
+| --- | --- | --- |
+| A declaration never used (the row is dimmed with an "Unused" badge, never deleted silently) | warning | remove the row |
+| A name used in only one place where a pair is expected | warning | jump to it |
+| Redeclaration, naming both rows | error | jump to either row |
+| A multi-letter name that splits into other declared names (mass with m, a and s) | error | rename, or remove a declaration |
+| Shadowing a constant or built-in (e, π, i, sin) | warning | rename |
+| Names that differ only in case (x and X, T and t) | warning | rename, or hide the rule |
+| Names that differ only by a look-alike glyph (φ and ϕ, the letter v and the Greek ν, ε and ϵ, θ and ϑ) | warning | merge them into one name, or rename |
+| i used as a Σ or ∏ index while i is also the imaginary unit | hint: "Inside this sum, i is the index, not the imaginary unit" | rename the index |
+
+The two look-alike rules are separate, so a user who writes T and t on purpose can hide only the first one.
+
+**4. Declarations and sequences**
+
+| Rule | Example | Level | Fix |
+| --- | --- | --- | --- |
+| Wrong arity | `function f(x)` applied as f(x, y) | error | jump to the declaration |
+| A function used without arguments, or a number applied like a function | f + 1 with `function f(x)` | error | add the argument |
+| Two indices without a comma on a declared matrix | A_{ij} | error | A_{i,j} |
+| Recursive `let` | let f(x) = f(x − 1) + 1 | error | declare `sequence` or `function` and write an equation row |
+| Relations between names in a declaration header | param a, b < c | error | use `where` |
+| An initial value outside the index domain | F₋₁ = 1 with `sequence F(n), n in N0` | error | change the domain to ℤ, or remove the row |
+| A sequence with no initial values | — | hint: "the answer will contain free constants" | add an initial value |
+
+**5. The problem as a whole**
+
+| Rule | Level | Fix |
+| --- | --- | --- |
+| Duplicate rows (identical surface trees) | warning | remove the copy |
+| A row that only repeats a declaration's guard (`param a > 0` and a row a > 0) | hint | remove the row |
+| An unknown in "Solve for" that appears in no row | error (as today) | remove it from "Solve for" |
+| A name used both as a bound variable (Σ, ∫, ∀) and as a free name | warning | rename the bound variable |
+| Mode mismatch: an inequality in Complex mode | error | Switch to Real |
+| Mode mismatch: a Phase 3 kind in Phase 2 Equation | error naming the phase | — |
+
+**6. Mathematics, without solving** (Equation's own engine)
+
+| Rule | Level |
+| --- | --- |
+| Inconsistent guards (`param a > 0` with `a < −1`): "the assumptions leave no values" | warning |
+| A row that is false for every value: "the answer will be no solution" | warning |
+| A row that is true for every value: "this row adds no condition" | hint |
+| Two different initial values for one term (F₀ = 0 and F₀ = 1). The binder never compares constants, because fractions belong to each workspace | warning |
+| A constant expression that is undefined: 1/0 anywhere; log(−2) and √(−3) in Real mode | warning |
+| A condition a row adds (a denominator, logarithm or even root): "row 2 divides by x − 1, so x − 1 ≠ 0 is required." It states the condition and never solves it | hint |
+
+**7. Pasted LaTeX**
+
+| Rule | Level | Fix |
+| --- | --- | --- |
+| An unknown or unsupported command, named in the message | error | remove it, or use the palette's form |
+| Text outside a subscript in a math row (`\text{if }`). Text in subscripts, such as T_{\text{room}}, is a label and is fine | error | remove it, or rewrite it with symbols |
+| A formatting-only command (`\displaystyle`, sizes on `\left`/`\right`, spacing) | hint: harmless | remove it |
+
+### Severity and control
+
+- **Errors cannot be switched off,** because they mean the problem cannot be read correctly.
+- **Warnings and hints can be hidden per rule** in Settings. Hidden diagnostics stay listed in the Problems panel under a "hidden" filter; they are never deleted.
+- **Every rule has tests:** at least one case where it must fire and one where it must not.
+- **Equation never stops early or drops anything because of a warning.** A diagnostic never changes an answer; it only reports.
 
 **Display:**
 - underlines on the exact symbol, the gutter icon, and the lightbulb menu with its fixes;
