@@ -22,4 +22,4 @@
 - Fifth commit: Wave 0 details, lightbulb refinements and the MathLive extension package recorded; point 5 (rounding and memory) open.
 - Later commits: point 5, the page features plan, accessibility, screen readers to place to be decided, and the problem-checker rule catalogue.
 - Later commit: the symbol meanings and angles handoff for an outside review (design approved by the user, to be revised after the review).
-- Later commit: the symbol meanings and angles decisions after the review (spec §15, linter rules, roadmap items 8 and 10, AGENTS.md), and the four merged branches deleted.
+- Later commit: the symbol meanings and angles decisions after the review (spec §15, linter rules, roadmap items 8 and 10, AGENTS.md), and the branch tidy-up checked (three branches already gone; `rezanova-agent-attention` kept: unrelated history).

@@ -3668,4 +3668,4 @@
   - constants stay symbols until the units infrastructure exists, which the user will build completely after an in-depth discussion (roadmap open item 10);
   - angles: the answer unit is chosen per unknown (radians by default); D°M′S″ is one number; hints for 1/2°, (arcsin x)° and degrees on an unknown that already counts degrees.
 
-  Roadmap open item 8 (editor features) is closed. The four merged branches are deleted. PR #37 stays unmerged.
+  Roadmap open item 8 (editor features) is closed. Branch tidy-up approved: three of the four branches were already gone from the remote, and `rezanova-agent-attention` was kept because its history is unrelated to `main` (see open questions). PR #37 stays unmerged.
