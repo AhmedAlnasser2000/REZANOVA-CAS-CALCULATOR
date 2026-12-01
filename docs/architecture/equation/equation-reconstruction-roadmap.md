@@ -200,7 +200,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
      - Plot in Graphing (with requirements for Graphing's owner);
      - errors that teach.
 
-     Accessibility is still to be discussed.
+     Accessibility (full keyboard use, screen readers, contrast and zoom) was added the same day; Arabic right-to-left mixing is not included for now.
   9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)

@@ -136,9 +136,34 @@ One search box for every action on the page, as in VS Code (Ctrl+Shift+P).
 - **Work stops say clearly** that they are not proofs of no answer.
 - **Each message type is written once,** with its Guide article, and covered by a test so no refusal is left unexplained.
 
+## 9. Accessibility (user decision, 2026-12-01)
+
+**Full keyboard use:** everything on the page works without a mouse.
+- Tab and Shift+Tab move through rows, chips, buttons and answer parts in reading order, with a clearly visible focus outline.
+- Arrow keys move inside menus, the palette and the Problems panel; Enter applies, and Escape closes and returns focus to where it was.
+- Shortcuts cover the main actions:
+  - Enter to solve and Shift+Enter for a new row;
+  - Ctrl+. or Alt+Enter for a row's readings;
+  - Ctrl+K for the palette and Ctrl+Shift+M for Problems.
+- Every shortcut is listed in the palette, and none depends on a mouse gesture.
+
+**Screen readers:** rows and answers are spoken as mathematics, using MathLive's spoken form ("x squared plus 2 x plus 1 equals 0"). The following are also announced properly:
+- chips, diagnostics and the lightbulb menu;
+- progress stages and the final outcome ("Verified exactly", "Stopped: work limit");
+- case folding and try values.
+
+**Seeing better:**
+- a high-contrast theme;
+- zoom for math rows and answers without breaking the layout;
+- state never shown by colour alone (the error badge, underline styles and icons each have their own shape).
+
+**Checks:** a written checklist. Automated accessibility checks run in the browser tests, and each main task (enter a problem, declare names, fix a problem, solve, read and copy the answer) is tested once with the keyboard only.
+
+**Not now:** mixing right-to-left Arabic text with the math (user decision, 2026-12-01).
+
 ## Placement
 
 - **The binder-level checks** come with the input language (Wave 0a–0b).
 - **The page features** (palette, links, folding, try values, progress, errors that teach) come with Phase 2's presentation and page work.
 - **Plot in Graphing** needs Graphing's support first.
-- **Accessibility** (screen reading, full keyboard use, contrast and zoom, right-to-left text around math) is discussed separately and not yet decided.
+- **Accessibility (§9)** is built with each feature, not added at the end.
