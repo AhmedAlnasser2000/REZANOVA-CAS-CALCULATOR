@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-11-24
+Last updated: 2026-12-01
 
 ## Purpose
 
@@ -27,9 +27,13 @@ Historical milestone detail belongs in the dated journals, session folders, and 
 
 ## Active Context
 
-- Equation stage 17 (2026-10-15; milestone owner claude / claude-opus-5-5 / opus-5.5, live; synchronization recorded by codex / gpt-6 / sol): PR A #32 is merged at 66a6ab75 after phase-record PR #31 at 047a9276. Its attributed dossier records the complete corpus and capability ledger. PR B retirement of the old Equation workspace/engine and user-selected other-workspace cleanup remain Claude's subsequent work; New Integration and its tests are expressly preserved.
+- Development pause (2026-10-16; [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]): development is paused after the Equation, Graphing and Integration rebuilds so the user can catch up on studies; it resumes next year with no date promised. The showcase website lives in `website/` (no domain yet, preview mode); its examples come from `tools/website-examples.ts`.
 
-- Equation phases (recorded by claude / claude-opus-5-5 / opus-5.5): Phase 1 closeout PR A is landed; retirement remains. Phase 2/3 contents, ledger ownership and special-function priorities remain in the Equation roadmap and their original attributed records.
+- Equation stage 17 (2026-10-15; milestone owner claude / claude-opus-5-5 / opus-5.5, live; synchronization recorded by codex / gpt-6 / sol): PR A #32 is merged at 66a6ab75 after phase-record PR #31 at 047a9276. Its attributed dossier records the complete corpus and capability ledger. PR B #33 merged at 88f418de and preserves New Integration and its tests.
+
+- Equation stage 17 PR B (2026-10-15; claude / claude-opus-5-5 / opus-5.5, live): the old Equation workspace and engine are retired on main. Equation (New Equation) is the starting workspace; the workspaces being rebuilt are signed "Unavailable: being rebuilt" and their tests are out of CI via `tools/retired-workspace-tests.mjs`; History is wiped once. Phase 1 is complete.
+
+- Equation phases (recorded by claude / claude-opus-5-5 / opus-5.5): Phase 1 closeout PR A is landed; PR B (retirement) is merged. Phase 2/3 contents, ledger ownership and special-function priorities remain in the Equation roadmap and their original attributed records.
 
 - Matrix/Vector editors compose supported scalar, matrix, and vector expressions with exact/symbolic coefficients and explicit shape, type, divisor, and limit stops. Named values stay in their own Matrix or Vector workspace, while Calculate evaluates inline Matrix/Vector expressions as answers using its own scalar variables. The 8 by 8 Matrix and length-8 Vector editing caps remain. The latest main-based merge snapshot passed 4,554 unit and 607 UI tests, a production build, and two headed Chrome checks. No push is authorized.
 - Integration reconstruction (2026-10-15; codex / gpt-6 / sol): INTEGRATION-PERFORMANCE1 is verified complete, backend with affected ui acceptance. Exact scoped proof reuse, modular number-field GCD/resultants/norms, fraction-free/p-adic complete rational families, tagged exp/log admission, actual-constant genus-zero integration, general RR/Miller genus-one transport, Cantor/balanced/Pell principal multiples and compact positive/negative replay preserve complete general coverage and original v1 checks. All seven named hard targets, 54 wider workloads and 13 rational corpus/control workloads pass every measured sample; all 68 comparable control medians pass. Focused correctness, independent replay, app TypeScript, scoped lint, boundaries and eleven real Playwright scenarios pass. Candidate/Verified/export ordering and current rational/exponential adoption remain; no broader input adoption. Detailed evidence is in the active performance dossier; raw serial records/reports are ignored and cannot be committed without explicit user approval. Earlier resource stops remain qualified. Gate 2 is committed at 50ddd5c4; subsequent user-authorized reconciliation/push preserves all Integration source/tests and excludes raw records. Height eight remains for the completed gate; height repair targets efficient practical/deep TypeScript execution with honest extreme-case stops before broader adoption. User intends native Rust/Tauri desktop and Rust/WASM browser migration after Integration and other workspace reconstruction; no migration implementation is approved. Mixed decisions require a separate plan; trig/special-function work remains deferred.
