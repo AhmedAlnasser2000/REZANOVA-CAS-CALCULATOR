@@ -66,6 +66,10 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
 - **Order:** Wave 0 replaces "after the other workspace reconstructions":
   - 0a: a measured speed spike (one hot part ported and timed in TypeScript, WebAssembly and native), then the shared math input language (parser and binder) with its acceptance cases;
   - 0b: wiring declaration rows, chips and the lightbulb to it, plus the result-contract extension;
+  - also in 0a–0b, from the symbol-meanings decisions (2026-12-01; specification §15):
+    - the meaning menu, with meanings stored inside each token (`\mathrm{e}`, `\htmlData{sym=…}{e}`);
+    - a MathLive prototype checking Backspace on a marked letter and typing just after one;
+    - the keypad's log key changed to log₁₀;
   - 0c: Equation's Phase 1 core ported to parity.
 
   Phase 2 is then written once, in Rust.
@@ -182,7 +186,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   5. ~~**Pavings and "no partial answers".**~~ **Decided 2026-11-30:** certified pavings are allowed as certified-numeric answers, with guardrails (below).
   6. ~~**Owners not yet "Phase 2".**~~ **Decided 2026-11-30:** moved to Phase 2 in the ledger (marked "owner moved 2026-11-30"); the interval-families row is reworded.
   7. ~~**Subscripts and variable names.**~~ **Decided 2026-12-01:** the [math input language specification](../input/math-input-language-spec.md) is adopted. It covers declaration rows, a typed symbol table, a shared binder, built-in strengths, inferences as visible defaults, and Compute Engine removed from Equation's input. Its acceptance cases join the Phase 2 work.
-  8. **Editor features for rows (raised 2026-12-01, to discuss later):** which code-editor-style helps to build. Not a full code editor: the worthwhile features plus some nice-to-haves. Candidates:
+  8. ~~**Editor features for rows.**~~ **Decided 2026-12-01:** answered by the page features plan, completion, the lightbulb and the meaning menu (details below). New editor ideas are raised as new items. Raised 2026-12-01: which code-editor-style helps to build. Not a full code editor: the worthwhile features plus some nice-to-haves. Candidates:
      - completions while typing (declared names, keywords, built-in functions);
      - hover cards showing a name's type;
      - error underlines on the offending symbol;
@@ -202,6 +206,16 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
 
      Accessibility (full keyboard use, contrast and zoom; screen readers are place to be decided) was added the same day; Arabic right-to-left mixing is not included for now.
   9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
+  10. **Units and dimensions (raised 2026-12-01; in-depth discussion next):** the user will build the complete units and dimensions infrastructure. Until it exists, physical constants stay symbols and nothing substitutes their values ([math input language specification](../input/math-input-language-spec.md) §15).
+
+      Points already raised for that discussion:
+      - **Dimensions:** vectors of rational powers of the seven SI base dimensions.
+      - **Scale factors are not always rational:** the degree, rpm and the oersted involve π, and the dalton is measured.
+      - **Not plain scalings:** affine units (°C) and logarithmic units (dB, neper, pH).
+      - **Quantity kinds** (energy versus torque, frequency versus angular rate) are declared, never guessed.
+      - **An unknown whose dimension the rows do not fix** asks, rather than being assumed dimensionless.
+      - **Sharing:** whether unit arithmetic is a new sharing exception, or the dimension check sits in the shared binder while conversion stays in each workspace.
+      - **The answer unit:** the Solve-for chip's "answer in" slot becomes the target-unit slot.
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 

@@ -2,6 +2,23 @@
 
 Date: 2026-12-01. Status: **approved by the user as the design, to be revised once more after this outside review.** Not built.
 
+**Outcome of the review (2026-12-01):** recorded in the [math input language specification](math-input-language-spec.md), §15. Changes from this handoff:
+- **Plain log:** natural log by default, not base 10. The keypad's log key becomes log₁₀, and ISO lg and lb are accepted.
+- **Undeclared single letters before brackets** (I₀(…), J₀(…), W₀(…) …) read as products with a switch. Special functions bind through the palette, templates or declarations.
+- **Two meanings of one italic letter:** "write it as k_B" is the menu's top action, and answers never print look-alikes.
+- **Meanings are stored inside the token** (`\mathrm{e}`, `\htmlData{sym=…}{e}`), never as positions.
+- **"Every e in this row"** is a one-time action.
+- **Display:** Euler's e is always upright, and declared multi-letter names are italic.
+- **Constants** stay symbols until the units infrastructure exists. It will be built in full after an in-depth discussion.
+- **Degrees:**
+  - the answer unit is chosen per unknown, radians by default;
+  - D°M′S″ is one number;
+  - new hints for 1/2° and (arcsin x)°;
+  - an unknown that already counts degrees may be shown in degrees, with a hint.
+- **Corrections:**
+  - the CODATA 2022 paper's authors are Mohr, Newell, Taylor and Tiesinga;
+  - in mockup 23, the first k is a "plain name", not a "spring constant" (the engine cannot know).
+
 This handoff is written for an outside reviewer who has not seen the repository. It covers one question: **what a letter means when the same letter means different things in different subjects**, and how angles in degrees and radians are read. The [math input language specification](math-input-language-spec.md) will be updated after the review.
 
 Mockups (images, not in the repository) accompany it: scene 16 (quiet defaults) and scenes 21–26 (meanings per occurrence, degrees).

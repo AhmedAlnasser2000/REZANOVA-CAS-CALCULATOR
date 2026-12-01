@@ -97,14 +97,15 @@ Displayed as ∈, →, ≥, ≤, ≠, ℝ, ℂ, ℚ, ℤ, ℕ₀, ℕ≥1 and ×
 ## 6. Binding order
 
 1. **Explicit:** declaration rows and inline `@name`. They always shadow weak built-ins.
-2. **Strong built-ins and operators:** log_b, Li_s, Γ, ζ, ₚF_q, sin/cos/tan/exp/ln, ∂, ′, upright d, Σ, ∏, lim, ∫ … dx.
+2. **Strong built-ins and operators:** log_b, Li_s, Γ, ζ, ₚF_q, sin/cos/tan/exp/ln, a plain log (natural, §15), lg and lb, ∂, ′, upright d, Σ, ∏, lim, ∫ … dx.
 3. **Inference across all rows** (§7), always recorded and shown on a chip.
-4. **Weak built-ins** (W, J, Y, I, K, P, H, L, …): bound only when undeclared and the call matches the registered signature, with a chip.
+4. **Weak built-ins** (W, J, Y, I, K, P, H, L, …): bound only when inserted from the palette or a template, declared, or chosen with the switch on a product's chip (user decision, 2026-12-01, after an outside review). Typed by hand and undeclared, they follow the defaults below, so a physics formula such as I = I₀(e^{eV/(kT)} − 1) or L = L₀(1 + αΔT) reads correctly.
 5. **Defaults (visible, switchable):**
    - upright or constant subscripts on an undeclared base are part of a name (x₁, v_max);
    - commas separate multiple indices;
    - **adjacent undeclared letters are a product**, shown on the chip as "H·e·a·t (product)" with a one-click "make Heat one name". There is no "looks like a word" hint, because that would be a dictionary;
    - **an undeclared letter before brackets is a product** (a(x + 1) = 3), shown on a chip with a one-click switch to a function. A declared function is always applied.
+   - **the same holds with a subscript:** an undeclared I₀(…), J₀(…), P₀(…), K_p(…), H₀(…), L₀(…), Y₀(…) or W₀(…) is a product, with a one-click switch such as "read as Bessel I₀". This applies uniformly, W included.
 
 ## 7. Inference: visible defaults, never certainties
 
@@ -122,7 +123,7 @@ Each rule is a documented default with a chip, because real notation has counter
 ## 8. Subscripts, compound symbols and the built-in registry
 
 **Subscripts (ISO 80000-2):** upright subscripts are labels, italic subscripts are indices.
-- **Italic v_{max} on an undeclared base,** with no spaces, operators or commas, reads as the name v_max, shown upright, with a chip ("split into m·a·x"). If any of m, a or x is declared in the problem, the reader asks instead.
+- **Italic v_{max} on an undeclared base,** with no spaces, operators or commas, reads as the name v_max, shown with an italic base and an upright label (v_{\mathrm{max}}), with a chip ("split into m·a·x"). If any of m, a or x is declared in the problem, the reader asks instead.
 - **Single-letter italic subscripts** (x_n, x_i) on an undeclared base are names, with a chip offering "make x a sequence".
 - **Commas are the only multi-index form:**
   - A_{ij} on a declared matrix is an error with a fix to A_{i,j};
@@ -137,7 +138,8 @@ Each rule is a documented default with a chip, because real notation has counter
 
 **Initial entries:**
 - log_b, Li_s, Γ, ζ (bound only before brackets), ₚF_q (a pre-subscript and a subscript);
-- weak: W_k (branch), Bessel J/Y/I/K_ν, Legendre Pₙ and Pₙ^m, Hermite Hₙ, generalised Laguerre Lₙ^{(α)}.
+- the logarithms: ln; a plain log, which is the natural logarithm by default (§15); ISO 80000-2's lg (base 10) and lb (base 2);
+- weak: W_k (branch), Bessel J/Y/I/K_ν, Legendre Pₙ and Pₙ^m, Hermite Hₙ, generalised Laguerre Lₙ^{(α)}. They bind through the palette, templates, declarations or the switch (§6).
 
 **Collisions to register with signature matching:**
 - harmonic numbers Hₙ (no argument) vs Hermite Hₙ(x);
@@ -172,7 +174,7 @@ Each rule is a documented default with a chip, because real notation has counter
 - **MathLive stays the input box:**
   - its word-guessing smart mode stays off (the default);
   - its shortcut hook snaps a declared name into one token when the typed letters exactly equal a declared name;
-  - bound multi-letter names render as a visible single token (upright or underlined);
+  - bound multi-letter names render as one joined **italic** token (mass), never upright: upright is reserved for constants, operators, subscript labels and future units (user decision, 2026-12-01; §15);
   - templates cover upright derivatives, ∂, W_k, J_ν, Lₙ^{(α)}, ₚF_q and fractional derivatives.
 - **Completion** (decision 5): prefix lookup in declared names, keywords and the registry; it appears after two or more letters, never for single letters, and closes with Escape.
 - **The lightbulb (user decision, 2026-12-01):** readings are not printed under rows, so the page stays quiet.
@@ -199,12 +201,20 @@ Each rule is a documented default with a chip, because real notation has counter
   - The MathLive version is pinned and upgraded deliberately, with tests that exercise every internal we touch. Missing hooks are requested upstream.
   - MathLive's source is never edited directly.
 - **The problem checker (a linter):** binding-level diagnostics (errors, warnings, hints) are part of this shared layer, and Equation adds its own math-level diagnostics; see the [page features plan](../equation/equation-page-features.md).
+- **The meaning menu** (§15): clicking a letter, or Ctrl+. on it, shows its meaning and offers others, with a scope.
+- **The keypad's log key** is relabelled log₁₀ and inserts `\log_{10}`, because a plain log means the natural logarithm (§15). Planned for Wave 0b (`src/lib/virtual-keyboard/catalog.ts`).
 - **Guards keep their constants as typed** (`param a > 1/2` is stored raw). The binder never reduces fractions, because fractions belong to each workspace.
 - **Pasting LaTeX from papers** shows one review banner listing every inferred or ambiguous reading.
 
 ## 11. Representation and contract
 
 - **Surface tree (lossless):** atoms keep their base, glyph style (italic, upright, text, Greek, blackboard bold), primes, pre-subscript, comma-separated subscript parts (labels or expressions) and superscript. Adjacent items keep their order in a juxtaposition node, and `@name` is its own node.
+- **Meanings stored inside the symbol (user decision, 2026-12-01):** a meaning chosen for one occurrence is stored in that token's own LaTeX, never as a position such as "row 2, 2nd e":
+  - Euler's number is `\mathrm{e}`;
+  - another meaning is `\htmlData{sym=<id>}{e}`, which MathLive 0.108.3 supports;
+  - a function inserted from the palette or a template uses the same mechanism.
+
+  This survives editing, moving, copy and paste, undo and LaTeX round trips. Retyping a letter returns it to its default.
 - **Bound problem:** symbols are interned ids with a display form (for lossless LaTeX: α₁, v_{\mathrm{max}}, θ), a kind, guards and an origin. The origin is one of: explicit declaration (row), inline `@name`, built-in, inferred (rule), or default (rule).
 - **Result contract:** a `problemContext` with the canonical declarations, the bound symbols with their origins, and the binding notes recorded at solve time, for exact replay. This is a contract extension, approved when built.
 
@@ -216,9 +226,12 @@ Each rule is a documented default with a chip, because real notation has counter
    - Heat = 2, \mathrm{Heat} = 2, Δt = 2;
    - M(a² + b²), f(x) = x², W_0(x) = 1, W_{−1}(x) = 1, J_ν(x) = 0, log₂(x) = 3;
    - dy/dx = y, upright d, d/dx(x²) = 2, ∂u/∂x = 0, M dx + N dy = 0, y′ = y, ∫ x dx.
+   - **Amended 2026-12-01 (§6, §15):**
+     - W_0(x) = 1, W_{−1}(x) = 1 and J_ν(x) = 0 typed by hand are products with a switch; inserted from a template they are Lambert W and Bessel J;
+     - \mathrm{Heat} = 2 reads as the one name Heat, shown italic, with a chip.
 2. **Shadowing:**
    - `param W_0; W_0(x − 1) = 0` is a product;
-   - `param J; J_0(x) = 1` versus an undeclared J_0(x) = 1;
+   - `param J; J_0(x) = 1`, an undeclared J_0(x) = 1 typed by hand (both products), and J_0(x) = 1 from a template (Bessel J₀);
    - `param mass` with mass·x″(t) + k·x(t) = 0;
    - `param mass, m, a, s` is a collision error.
 3. **Scope:**
@@ -244,6 +257,23 @@ Each rule is a documented default with a chip, because real notation has counter
    - smart mode off;
    - typing "Heat" undeclared never turns into text;
    - after `param mass > 0`, typing mass snaps to one token bound to the declared name.
+8. **Symbol meanings and angles (§15):**
+   - F·r² = k·e²: e is Euler's number on a dashed chip, shown upright; its menu offers the elementary charge and a plain name.
+   - `param I_0, k, T > 0` with I = I₀(e^{eV/(kT)} − 1), the 2nd e set to the elementary charge for that occurrence:
+     - Euler's e is upright and the charge italic, with the two-meanings hint;
+     - V = (kT/e)·ln(I/I₀ + 1) when I > −I₀, and no solution when I ≤ −I₀.
+   - The same row without `param I_0`: I₀(…) is a product with a switch.
+   - ½·k·x² = ½·k·T with the 2nd k set to Boltzmann's constant: the menu's top action rewrites it as k_B; kept bare, it gets a marker, and the answer still prints x = ±√(k_B·T/k) with a footnote.
+   - E = m·c², solve for m: c is a plain parameter; m = E/c² when c ≠ 0, with the c = 0 cases.
+   - log x = 2: x = e² (natural log), printed as ln in the answer; log₁₀ x = 2 and lg x = 2: x = 100; lb x = 3: x = 8.
+   - sin 30° + cos(π/3) = 1 exactly.
+   - sin((x + 5)°) = ½: x = 25 + 360k or x = 145 + 360k, k ∈ ℤ. Showing x in degrees is allowed, with a hint.
+   - (2x + 10)° + (3x − 20)° = 180°: x = 38.
+   - sin(x + 5°) = ½: the partial-degree hint; as written, x = 5π/36 + 2πk or x = 29π/36 + 2πk.
+   - sin θ = ½ and 0° ≤ θ < 360°, θ answered in degrees: θ = 30° or θ = 150°.
+   - sin θ = 1/3 and 0° ≤ θ ≤ 90°, answered in degrees: θ = ((180/π)·arcsin(1/3))°, shown with ≈ 19.47°.
+   - x²°: an error with two fixes; 1/2°: a hint with two fixes; (arcsin x)°: a hint.
+   - 30°15′ = 121π/720, and −30°15′ = −121π/720 (one number, not (−30°) + 15′).
 
 ## 13. Placement
 
@@ -268,3 +298,70 @@ References:
 - Corless, Gonnet, Hare, Jeffrey and Knuth, Adv. Comput. Math. 5 (1996);
 - the NIST Digital Library of Mathematical Functions;
 - Podlubny, *Fractional Differential Equations* (1999).
+
+## 15. Symbol meanings and angles (user decisions, 2026-12-01)
+
+Sources:
+- the [symbol meanings handoff](symbol-meanings-handoff.md);
+- an outside review (Gemini, 2026-12-01);
+- the user's decisions.
+
+The same letter means different things across subjects (e: Euler's number or the elementary charge; k: an index, Boltzmann's constant, a spring constant). It can mean both inside one expression: the diode equation I = I₀(e^{eV/(kT)} − 1).
+
+**No subject mode.**
+- There is no Mathematics/Physics/Chemistry switch. Meanings live inside each problem, so the same rows give the same answer for everyone, in History and in replay.
+- Chemistry notation (formulas, reactions) is not part of Equation.
+
+**Fixed, quiet defaults:**
+- e is Euler's number, i is the imaginary unit, and π is pi;
+- a plain log is the natural logarithm;
+- trigonometric arguments are in radians;
+- every other letter is a plain name.
+
+Defaults never raise the amber bulb. Each default that occurs is listed as a dashed Names chip (for example "log · natural log · default"). Answers always print ln, log₁₀ or log₂, never a bare log.
+
+**Meanings belong to occurrences.** Clicking a letter, or Ctrl+. on it, opens its meaning menu. A meaning is applied to one of three scopes:
+- this occurrence;
+- every occurrence in this row, as a one-time action that marks the occurrences present at that moment (no row rule is stored, so splitting or merging rows breaks nothing);
+- the whole problem, which writes a declaration row.
+
+The narrowest scope wins: occurrence, then problem, then default. There is no limit on how many meanings one letter has in a problem, and no remembered choices across problems. Meanings are stored inside the token (§11).
+
+**Telling meanings apart:**
+- **Upright and italic.** Euler's e is always shown upright, as typed and in answers (ISO 80000-2 prints mathematical constants upright). Other meanings stay italic, and copied LaTeX keeps the difference.
+- **Two meanings of one italic letter** (k and k):
+  - the menu's top action is "write it as k_B", which rewrites that occurrence;
+  - a bare letter with an underline marker, a hover label and its own chip remains possible;
+  - answers never print two different objects that look the same: they use the constant's own symbol (k_B) or k₁ and k₂, with a one-line footnote, and copied LaTeX is disambiguated the same way.
+- **A hint** reports "e has two meanings in this problem"; it never blocks.
+- A meaning chosen from the menu is deliberate, so the shadowing warning becomes a quiet note on its declaration row.
+
+**Named constants:**
+- Constants stay symbols in answers, and their known sign (e > 0) removes impossible cases.
+- Numeric values are not substituted until the units infrastructure exists. That infrastructure will be built in full, after an in-depth discussion (roadmap open item 10).
+- Exact values follow the 2019 SI definitions. Measured values follow CODATA 2022 (Mohr, Newell, Taylor and Tiesinga, *Rev. Mod. Phys.* 97, 025002, 2025), with the edition stamped in the result so replay never changes.
+
+**Single letters before brackets.** An undeclared single letter, with or without a subscript, before brackets is a product with a switch (§6). Special functions bind through the palette, templates, declarations or that switch.
+
+**Upright is reserved** for constants, operators, subscript labels and future units. Declared multi-letter names are italic (§10).
+
+**Angles:**
+- **° means "multiply by π/180"** (SI Brochure, 9th edition, Table 8). It applies to whatever it is attached to: a number (30°), a letter (x°) or a bracket ((x + 5)°). Degrees and radians mix freely in one problem and in one row.
+- **A trigonometric argument with no ° is in radians.** Clicking a bare number inside sin offers "make it 30°" for that number only.
+- **D°M′S″ is one number:** −30°15′ = −30.25°. ′ and ″ after a number are arcminutes and arcseconds; ′ after a letter is a derivative.
+- **The answer unit is chosen per unknown,** on its Solve-for chip: radians by default, never switched automatically because the problem uses °.
+  - Exact degree answers keep ° in the mathematics, so they verify by substitution: θ = ((180/π)·arcsin(1/3))°.
+  - An unknown that already counts degrees (x in (x + 5)°) may still be shown in degrees, with a hint.
+- **No grads.** The app's global degrees/radians/grads setting never affects Equation.
+
+**Problem-checker rules** (see the [page features plan](../equation/equation-page-features.md) §1):
+- two meanings of one letter (hint);
+- ° covering only part of a sum inside a trigonometric argument (hint, with the fix (x + 5)°);
+- ° on a power (error, two fixes);
+- a slash fraction before ° (hint, two fixes);
+- ° on an inverse-trigonometric result (hint);
+- degrees chosen for an unknown that already counts degrees (hint).
+
+**Placement:**
+- The meaning menu, the in-token storage and the rules come with the input language (Wave 0a–0b).
+- The Wave 0a MathLive prototype checks that Backspace deletes a marked letter cleanly and that typing just after one does not enter the marker.

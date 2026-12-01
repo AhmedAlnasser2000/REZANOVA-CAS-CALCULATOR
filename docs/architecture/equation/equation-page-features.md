@@ -47,6 +47,10 @@ Readings that have a visible default are not diagnostics; they appear on the amb
 | Dangling operator | x + = 3 | error | jump to the gap |
 | Relation chain pointing both ways | 1 < x > 2 | warning | split it into two rows |
 | Comma between digits outside an argument list, subscript, set or interval | x = 1,5 | error: two readings | 1.5, or two items |
+| ° on a power (in LaTeX, ° is itself a superscript) | x²° | error: two readings | (x²)°, or x^{2°} |
+| ° covering only part of a sum inside a trigonometric argument | sin(x + 5°) | hint: "° applies only to 5 here, so x is in radians" | make it (x + 5)° |
+| A slash fraction before ° (° applies to the item just before it) | 1/2° | hint: "° applies only to 2 here" | (1/2)°, or keep 1/(2°) |
+| ° on an inverse-trigonometric result | (arcsin x)° | hint: "arcsin already gives radians; ° multiplies by π/180 again" | remove the ° |
 
 The **"invisible closing bracket"** warning is how MathLive's phantom-bracket bug shows in a row ([roadmap](equation-reconstruction-roadmap.md), MathLive ledger row, Wave 0b). The workaround in our MathLive extension package prevents the bug; this rule reports it if it ever slips through. "Bracket not closed" is the same check for brackets that are really unbalanced, typically from pasted text.
 
@@ -71,6 +75,7 @@ The **"invisible closing bracket"** warning is how MathLive's phantom-bracket bu
 | Names that differ only in case (x and X, T and t) | warning | rename, or hide the rule |
 | Names that differ only by a look-alike glyph (φ and ϕ, the letter v and the Greek ν, ε and ϵ, θ and ϑ) | warning | merge them into one name, or rename |
 | i used as a Σ or ∏ index while i is also the imaginary unit | hint: "Inside this sum, i is the index, not the imaginary unit" | rename the index |
+| One letter with two meanings in the problem (Euler's e and the elementary charge e; two k's), chosen from the meaning menu ([specification](../input/math-input-language-spec.md) §15) | hint: "e has two meanings in this problem (row 2)" | for a constant, write it with its own symbol (k_B) |
 
 The two look-alike rules are separate, so a user who writes T and t on purpose can hide only the first one.
 
@@ -96,6 +101,7 @@ The two look-alike rules are separate, so a user who writes T and t on purpose c
 | A name used both as a bound variable (Σ, ∫, ∀) and as a free name | warning | rename the bound variable |
 | Mode mismatch: an inequality in Complex mode | error | Switch to Real |
 | Mode mismatch: a Phase 3 kind in Phase 2 Equation | error naming the phase | — |
+| "Answer in degrees" chosen for an unknown that already counts degrees (x in (x + 5)°) | hint: "x already counts degrees in (x + 5)°; showing it in degrees multiplies by 180/π" | turn off "answer in degrees" |
 
 **6. Mathematics, without solving** (Equation's own engine)
 
