@@ -138,7 +138,7 @@ This roadmap rebuilds Equation and retires the old engine. Certified numerics ke
 | **Phase 1** | This roadmap: stages 1–17, ending with `EQUATION-RECONSTRUCTION-CLOSEOUT1`. |
 | **Phase 2** | The follow-up ledger below; ordinary differential equations (last in Phase 2, with core pFq: user decisions 2026-11-17 and 2026-11-19); recurrences, with the same operator algebra; |z|, Re, Im, arg and conj on unknowns (C1); ⌊x⌋, ⌈x⌉ and mod as kernels (E5: tier T1 and the single-floor rewrite, user decision 2026-11-30); wider ℂ coverage (C2–C7); the certified-numerics expansion above; the quantifier-elimination stack (decided 2026-11-30, below); the benchmark stage (E1); other enhancements. |
 | **Phase 3** | Special functions (S1–S9, [priority list](special-functions-priority.md)); partial differential equations (E3); after them, stochastic, delay, fractional and integral equations (user decision, 2026-11-30); the integer domain and Diophantine equations (E4); floor tiers T2–T4 (E5); matrix equations (E6, user decision 2026-11-30). |
-| **Place to be decided** | Items that need another workspace or a decision on where they live: sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
+| **Place to be decided** | Items that need another workspace or a decision on where they live: sums of floors (E5 tier T5, which belongs to a future Number Theory workspace; user decision 2026-11-30), screen-reader support for rows, answers and messages (user decision, 2026-12-01), global History, step-by-step explanations through MCP, the shared-editor MathLive bug. Not scheduled until the place is chosen. |
 
 Rules for the ledger:
 - An "unassigned" row that is plain Equation work goes to Phase 2.
@@ -200,7 +200,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
      - Plot in Graphing (with requirements for Graphing's owner);
      - errors that teach.
 
-     Accessibility (full keyboard use, screen readers, contrast and zoom) was added the same day; Arabic right-to-left mixing is not included for now.
+     Accessibility (full keyboard use, contrast and zoom; screen readers are place to be decided) was added the same day; Arabic right-to-left mixing is not included for now.
   9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)

@@ -147,10 +147,7 @@ One search box for every action on the page, as in VS Code (Ctrl+Shift+P).
   - Ctrl+K for the palette and Ctrl+Shift+M for Problems.
 - Every shortcut is listed in the palette, and none depends on a mouse gesture.
 
-**Screen readers:** rows and answers are spoken as mathematics, using MathLive's spoken form ("x squared plus 2 x plus 1 equals 0"). The following are also announced properly:
-- chips, diagnostics and the lightbulb menu;
-- progress stages and the final outcome ("Verified exactly", "Stopped: work limit");
-- case folding and try values.
+**Screen readers: place to be decided (user decision, 2026-12-01).** Spoken mathematics for rows and answers (MathLive can produce a spoken form) and announced chips, diagnostics and progress are not part of this plan for now.
 
 **Seeing better:**
 - a high-contrast theme;
