@@ -19,3 +19,4 @@
 - Second commit: open questions recorded (editor features, Rust core before Phase 2, PR #37 and branch tidy-up).
 - Third commit: the math input language specification adopted and recorded (spec, AGENTS.md, roadmap, memory).
 - Fourth commit: native-core revision and the lightbulb design recorded; decisions summary handoff written.
+- Fifth commit: Wave 0 details, lightbulb refinements and the MathLive extension package recorded; point 5 (rounding and memory) open.

@@ -184,6 +184,21 @@ Each rule is a documented default with a chip, because real notation has counter
     - **fix** (✎, problems only: rewrites the row so it has one reading);
     - **explain** (?, a card with the reason and the rule; changes nothing).
   - The menu holds only these fixed, deterministic actions; never AI. The Names chips remain the overview of every reading.
+- **Lightbulb refinements (user decision, 2026-12-01, after an outside review of the mockups):**
+  - **Distinct shapes for the two states.** Blocking problems use a red error badge, a different shape from the bulb so colour is not needed to tell them apart. Optional readings use the amber bulb. Both open the same menu.
+  - **No layout shift.** A fixed-width gutter slot beside each row number holds the icon, so nothing moves when it appears.
+  - **Keys:** Ctrl+. (Cmd+. on macOS) and Alt+Enter both open the menu. Ctrl+. alone is taken by the system emoji picker on GNOME/IBus Linux desktops.
+  - **Clicking the underlined symbol** opens the menu too.
+  - **Switches state their reach** ("adds `var xy`; affects rows 1 and 2"), and warn when the new name splits into names already in use.
+  - **A switch's title matches its structure** (v_{m·a·x}, not v·m·a·x).
+  - **Chips are strict:** what is in "Solve for" is an unknown; every other free name is a parameter.
+- **Our own MathLive extension package (user decision, 2026-12-01):**
+  - It is built on MathLive's public API first: shortcuts, keybindings, macros, the shortcut hook, layouts and element positions.
+  - Underlines, bulbs and suggestion popups are drawn in our own overlay layer above the field, which is prototyped in Wave 0a before the page wiring.
+  - Where internals are truly needed, all access sits in one small adapter file.
+  - The MathLive version is pinned and upgraded deliberately, with tests that exercise every internal we touch. Missing hooks are requested upstream.
+  - MathLive's source is never edited directly.
+- **Guards keep their constants as typed** (`param a > 1/2` is stored raw). The binder never reduces fractions, because fractions belong to each workspace.
 - **Pasting LaTeX from papers** shows one review banner listing every inferred or ambiguous reading.
 
 ## 11. Representation and contract

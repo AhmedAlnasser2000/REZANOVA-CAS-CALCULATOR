@@ -84,6 +84,33 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
   They are tested and timed against JavaScript's BigInt and checked by algebraic identities.
 - **Parity:** each of the 3,080 corpus runs must give the same mathematics (the same solution set, checked by the verifier, not by text) and be never worse on the outcome ladder. Solving what TypeScript stopped on is welcome; a wrong answer is never allowed. The TypeScript engine stays as the referee until every run passes, then it is retired.
 - **Before the TypeScript engine is removed,** Graphing's native rewrite of its complex sampling must land. How Equation reaches Integration for ODE integrals is decided separately.
+- **Wave 0 details (user decisions, 2026-12-01, after an outside review):**
+  - **The speed spike** times three kernels in TypeScript, WebAssembly and native:
+    - univariate factorization over ℚ at degrees 20, 50 and 100;
+    - subresultants and exact algebraic signs from CAD lifting;
+    - sparse Buchberger reduction in 3–4 variables.
+
+    It runs at small, medium and heavy sizes after warm-up, reports the median, 95th percentile and memory, and measures WebAssembly with and without the cost of crossing into it. Checkpoint: if WebAssembly is under 1.5× faster on the medium and heavy kernels after profiling, pause and diagnose before Wave 0c. This is a planning checkpoint, not a limit.
+  - **Big integers in two steps, both in Wave 0.**
+    - **Step 1, the complete simple set:** schoolbook multiplication, Knuth division with a precomputed reciprocal (Möller–Granlund), Euclid and Lehmer GCD, Newton roots, Montgomery arithmetic, simple decimal conversion. It unblocks the spike and the parser.
+    - **Step 2, fast tiers above size thresholds:** Karatsuba, Toom–Cook 3 (Bodrato), an exact three-prime NTT with Garner reconstruction, Burnikel–Ziegler division, Möller's half-GCD, divide-and-conquer decimal conversion. The NTT primes are 2,013,265,921 = 15·2²⁷ + 1, 1,811,939,329 = 27·2²⁶ + 1 and 469,762,049 = 7·2²⁶ + 1; they cover 32-bit digits up to 2²⁵ digits per operand, with every product fitting in 64 bits.
+
+    Each fast tier is tested against step 1 and JavaScript's BigInt at its threshold boundaries. Small values are stored inline. The classic pitfalls are asserted: leading zero digits, negative zero, unbalanced operands, negating the smallest 64-bit value.
+  - **Crates:**
+    - `rezanova-bigint` (shared integers), `rezanova-input` (the shared input language) and `rezanova-contract` (result-contract data, no math);
+    - `rezanova-equation`, depending only on those three;
+    - a small WebAssembly build for reading rows and a worker build for solving.
+
+    Reading stays apart from solving, as today's reader worker already is. Only requests and schema-7 result documents cross into WebAssembly.
+  - **Determinism:**
+    - work ticks count size-normalized work, so 32-bit WebAssembly and 64-bit native stop at the same point;
+    - ordered or fixed-seed maps only, wherever order can affect an answer;
+    - no platform math library decides a branch or an order.
+  - **Stop and parity tooling:**
+    - Stop terminates the worker and swaps in a ready spare;
+    - the 3,080 runs are exported as fixtures and compared by meaning (ladder rung, solution sets), never by text;
+    - budget tests are kept separate from parity runs.
+- **The OOE resource design (disposable sandboxes, pressure and stops)** is deferred until it can be tested on a local machine; see the 2026-08-13 resource-breaker audit for its existing boundaries.
 
 ## After this roadmap: certified-numerics expansion (user decision, 2026-10-07)
 
