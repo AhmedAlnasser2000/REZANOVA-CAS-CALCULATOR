@@ -126,7 +126,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   4. ~~**Regular chains versus option A.**~~ **Decided 2026-11-30:** inside option A, with the saturation split (see "Round-2 review decisions" below); no regular-chains framework.
   5. ~~**Pavings and "no partial answers".**~~ **Decided 2026-11-30:** certified pavings are allowed as certified-numeric answers, with guardrails (below).
   6. ~~**Owners not yet "Phase 2".**~~ **Decided 2026-11-30:** moved to Phase 2 in the ledger (marked "owner moved 2026-11-30"); the interval-families row is reworded.
-  7. **Subscripts and variable names (raised 2026-11-30, under discussion):** how input reading tells a subscripted name (x₁, v_max) from an indexed term (a_{n+1} in a recurrence), and how multi-letter names (Heat), Greek letters and Δt are read. Input reading is app infrastructure, so this is one app-wide rule.
+  7. **Subscripts and variable names (raised 2026-11-30, under discussion):** how input reading tells a subscripted name (x₁, v_max) from an indexed term (a_{n+1} in a recurrence), and how multi-letter names (Heat), Greek letters and Δt are read. Input reading is app infrastructure, so this is one app-wide rule. Since 2026-12-01 the proposal is a typed declaration layer (declaration rows, a type system, inference, chips) because Equation is universal; it is out for outside review in the [names and declarations handoff](equation-names-declarations-handoff.md).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 

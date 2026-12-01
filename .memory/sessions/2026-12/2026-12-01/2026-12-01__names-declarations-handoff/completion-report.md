@@ -1,0 +1,18 @@
+# Names and declarations handoff
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-5
+- verified_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Outcome
+
+- Docs-only: a handoff for outside review proposing a typed declaration layer for names, subscripts, functions and differentials; a mockup image (not committed) shown to the user. No decision recorded.
