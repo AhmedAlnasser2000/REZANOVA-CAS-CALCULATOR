@@ -190,7 +190,17 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
      - jump from a name to its declaration row;
      - rename across rows.
 
-     Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Decided 2026-12-01: declaration rows are a keyword picker plus a MathLive field, and completion is a prefix lookup in declared names, keywords and the built-in registry, never AI prediction. Still open: which further features, and when. They depend on the binder existing first.
+     Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Decided 2026-12-01: declaration rows are a keyword picker plus a MathLive field, and completion is a prefix lookup in declared names, keywords and the built-in registry, never AI prediction. Decided 2026-12-01: the [page features plan](equation-page-features.md):
+     - a problem checker (linter) with a Problems panel;
+     - a command palette;
+     - answer parts linked to rows;
+     - folding long answers;
+     - try values;
+     - progress during long solves;
+     - Plot in Graphing (with requirements for Graphing's owner);
+     - errors that teach.
+
+     Accessibility is still to be discussed.
   9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)

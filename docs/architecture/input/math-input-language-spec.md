@@ -198,6 +198,7 @@ Each rule is a documented default with a chip, because real notation has counter
   - Where internals are truly needed, all access sits in one small adapter file.
   - The MathLive version is pinned and upgraded deliberately, with tests that exercise every internal we touch. Missing hooks are requested upstream.
   - MathLive's source is never edited directly.
+- **The problem checker (a linter):** binding-level diagnostics (errors, warnings, hints) are part of this shared layer, and Equation adds its own math-level diagnostics; see the [page features plan](../equation/equation-page-features.md).
 - **Guards keep their constants as typed** (`param a > 1/2` is stored raw). The binder never reduces fractions, because fractions belong to each workspace.
 - **Pasting LaTeX from papers** shows one review banner listing every inferred or ambiguous reading.
 
