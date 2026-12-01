@@ -1,6 +1,8 @@
 # Names, Subscripts, Functions and Declarations — Design Handoff for Review
 
-Date: 2026-12-01. Status: **a proposal for review; nothing here is decided.** Written for outside reviewers (another AI or a person) who have **not** seen the repository. A mockup image of the proposed page is shared alongside this document.
+Date: 2026-12-01. Status: **a proposal for review; nothing here is decided.**
+
+**Outcome (2026-12-01):** adopted after an outside review, with changes; the result is the [math input language specification](../input/math-input-language-spec.md). Written for outside reviewers (another AI or a person) who have **not** seen the repository. A mockup image of the proposed page is shared alongside this document.
 
 We ask for an assessment of the proposal in §7, answers to the questions in §8, and alternatives where you know better ones, with real, checked citations.
 

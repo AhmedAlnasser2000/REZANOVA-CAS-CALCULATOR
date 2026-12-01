@@ -126,7 +126,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   4. ~~**Regular chains versus option A.**~~ **Decided 2026-11-30:** inside option A, with the saturation split (see "Round-2 review decisions" below); no regular-chains framework.
   5. ~~**Pavings and "no partial answers".**~~ **Decided 2026-11-30:** certified pavings are allowed as certified-numeric answers, with guardrails (below).
   6. ~~**Owners not yet "Phase 2".**~~ **Decided 2026-11-30:** moved to Phase 2 in the ledger (marked "owner moved 2026-11-30"); the interval-families row is reworded.
-  7. **Subscripts and variable names (raised 2026-11-30, under discussion):** how input reading tells a subscripted name (x₁, v_max) from an indexed term (a_{n+1} in a recurrence), and how multi-letter names (Heat), Greek letters and Δt are read. Input reading is app infrastructure, so this is one app-wide rule. Since 2026-12-01 the proposal is a typed declaration layer (declaration rows, a type system, inference, chips) because Equation is universal; it is out for outside review in the [names and declarations handoff](equation-names-declarations-handoff.md).
+  7. ~~**Subscripts and variable names.**~~ **Decided 2026-12-01:** the [math input language specification](../input/math-input-language-spec.md) is adopted. It covers declaration rows, a typed symbol table, a shared binder, built-in strengths, inferences as visible defaults, and Compute Engine removed from Equation's input. Its acceptance cases join the Phase 2 work.
   8. **Editor features for rows (raised 2026-12-01, to discuss later):** which code-editor-style helps to build. Not a full code editor: the worthwhile features plus some nice-to-haves. Candidates:
      - completions while typing (declared names, keywords, built-in functions);
      - hover cards showing a name's type;
@@ -135,7 +135,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
      - jump from a name to its declaration row;
      - rename across rows.
 
-     Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Open: which features, when, and the form of declaration rows (a keyword picker plus a math field, or a text editor such as CodeMirror). It depends on the type checker existing first.
+     Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Decided 2026-12-01: declaration rows are a keyword picker plus a MathLive field, and completion is a prefix lookup in declared names, keywords and the built-in registry, never AI prediction. Still open: which further features, and when. They depend on the binder existing first.
   9. **A native Rust core before Phase 2 (raised by the round-2 review, 2026-11-30; to discuss after the Phase 2 ledger and the names decision):** this would revise the 2026-10-07 decision (Rust after the other workspace rebuilds). Sub-questions:
      - whether a shared core crate with exact arithmetic is infrastructure under rule 5;
      - the big-integer choice (our own, or a pure-Rust MIT/Apache crate; GMP is LGPL C);
@@ -205,6 +205,12 @@ Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handof
   - **R3, Landau denesting:** radicals of any index and depth to minimal depth; Blömer's depth-two algorithm to be checked as a middle option.
   - Every radical form is checked against its `RootOf` by exact algebraic arithmetic.
 - **Factorization:** Equation builds its own, natively: polynomials in several variables over ℚ, factorization over number fields (Trager's norm method), and van Hoeij's LLL recombination (per the no-copying rule above).
+- **Math input language (user decision, 2026-12-01):** the [specification](../input/math-input-language-spec.md) is adopted with the user's three changes:
+  - an undeclared letter before brackets is a product shown on a chip, not a blocking question;
+  - no "looks like a word" hint;
+  - inferences are documented as visible defaults.
+
+  The binder (declaration grammar, symbol table, built-in registry, binding rules) is shared language infrastructure that never evaluates, simplifies or solves. Equation's input is parsed from MathLive's LaTeX by our own lossless parser, without Compute Engine; Compute Engine elsewhere is a later discussion. Placed early in Phase 2's input work, before recurrences and ODEs.
 - **Round-2 review decisions (user decisions, 2026-11-30, after a second outside review of the [handoff](equation-phase2-handoff.md)):**
   - **Machinery upgrades:** multi-modular F4 (Faugère 1999; msolve) with the Gröbner walk (Collart–Kalkbrener–Mall 1997) for order changes in positive dimension, always ending in an exact check over ℚ; Monagan–Tuncer sparse Hensel lifting (ICMS 2018) instead of Wang's EEZ; Trager's norm method plus relative van Hoeij factoring (Belabas–van Hoeij–Klüners–Steel 2009) over number fields; d'Alembertian solutions (Abramov–Petkovšek) added to recurrences.
   - **Radical presentation pipeline:** subfields before Ferrari or Lagrange resolvents (quartics with group V₄, C₄ or D₄ solve as two quadratics; van Hoeij–Klüners–Novocin, JSC 52, 2013; Elsenhans–Klüners, JSC 93, 2018, and J. Comput. Algebra 15, 2025, for quadratic and cyclic cubic subfields); roots with an abelian Galois group as sums of cosines (Kronecker–Weber, Gauss periods: x³ − 3x + 1 gives 2cos(2π/9)); Viète's form for other three-real-root cubics; `polredbest` only to choose a small generator for a system's number field (it cannot simplify a single `RootOf`, whose minimal polynomial is unique); denesting by Borodin–Fagin–Hopcroft–Tompa, then Blömer (Algorithmica 2000, ESA 1997), then Landau.
