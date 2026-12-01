@@ -21,3 +21,4 @@
 - Fourth commit: native-core revision and the lightbulb design recorded; decisions summary handoff written.
 - Fifth commit: Wave 0 details, lightbulb refinements and the MathLive extension package recorded; point 5 (rounding and memory) open.
 - Later commits: point 5, the page features plan, accessibility, screen readers to place to be decided, and the problem-checker rule catalogue.
+- Later commit: the symbol meanings and angles handoff for an outside review (design approved by the user, to be revised after the review).
