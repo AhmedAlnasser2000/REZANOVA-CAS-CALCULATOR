@@ -16,3 +16,4 @@
 ## Outcome
 
 - Docs-only: a handoff for outside review proposing a typed declaration layer for names, subscripts, functions and differentials; a mockup image (not committed) shown to the user. No decision recorded.
+- Second commit: open questions recorded (editor features, Rust core before Phase 2, PR #37 and branch tidy-up).

@@ -127,6 +127,21 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   5. ~~**Pavings and "no partial answers".**~~ **Decided 2026-11-30:** certified pavings are allowed as certified-numeric answers, with guardrails (below).
   6. ~~**Owners not yet "Phase 2".**~~ **Decided 2026-11-30:** moved to Phase 2 in the ledger (marked "owner moved 2026-11-30"); the interval-families row is reworded.
   7. **Subscripts and variable names (raised 2026-11-30, under discussion):** how input reading tells a subscripted name (x₁, v_max) from an indexed term (a_{n+1} in a recurrence), and how multi-letter names (Heat), Greek letters and Δt are read. Input reading is app infrastructure, so this is one app-wide rule. Since 2026-12-01 the proposal is a typed declaration layer (declaration rows, a type system, inference, chips) because Equation is universal; it is out for outside review in the [names and declarations handoff](equation-names-declarations-handoff.md).
+  8. **Editor features for rows (raised 2026-12-01, to discuss later):** which code-editor-style helps to build. Not a full code editor: the worthwhile features plus some nice-to-haves. Candidates:
+     - completions while typing (declared names, keywords, built-in functions);
+     - hover cards showing a name's type;
+     - error underlines on the offending symbol;
+     - quick fixes that write a declaration ("declare M as a function");
+     - jump from a name to its declaration row;
+     - rename across rows.
+
+     Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Open: which features, when, and the form of declaration rows (a keyword picker plus a math field, or a text editor such as CodeMirror). It depends on the type checker existing first.
+  9. **A native Rust core before Phase 2 (raised by the round-2 review, 2026-11-30; to discuss after the Phase 2 ledger and the names decision):** this would revise the 2026-10-07 decision (Rust after the other workspace rebuilds). Sub-questions:
+     - whether a shared core crate with exact arithmetic is infrastructure under rule 5;
+     - the big-integer choice (our own, or a pure-Rust MIT/Apache crate; GMP is LGPL C);
+     - how Equation reaches Integration (TypeScript, Codex) for ODE integrals;
+     - parity defined as equivalent sets and "never worse on the ladder", not identical output;
+     - Graphing's native rewrite landing before Equation's TypeScript engine is removed.
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 
