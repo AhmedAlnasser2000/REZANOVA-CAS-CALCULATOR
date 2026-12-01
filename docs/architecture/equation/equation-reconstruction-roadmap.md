@@ -62,6 +62,29 @@ Stages 15 and 16 may move before adoption if the user wants them in the first pr
 
 The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and a WebAssembly build for the web from the same code, desktop-first, giving identical answers everywhere; matching desktop speed on the web for demanding cases is not a priority. This is far off: it is not the step after this roadmap, but comes after the other workspace reconstructions (Integration first). Differential equations are a separate future roadmap as well.
 
+**Revised 2026-12-01 (user decisions): the Rust core comes first, before Phase 2.**
+- **Order:** Wave 0 replaces "after the other workspace reconstructions":
+  - 0a: a measured speed spike (one hot part ported and timed in TypeScript, WebAssembly and native), then the shared math input language (parser and binder) with its acceptance cases;
+  - 0b: wiring declaration rows, chips and the lightbulb to it, plus the result-contract extension;
+  - 0c: Equation's Phase 1 core ported to parity.
+
+  Phase 2 is then written once, in Rust.
+- **WebAssembly first, on web and desktop alike,** running in the existing worker. This replaces "desktop-first". A native desktop build comes later, once parity holds.
+- **Sharing (rule 5):** only big integers are shared between workspaces, as the replacement for JavaScript's built-in BigInt. Fractions, polynomials and everything above stay per workspace.
+- **Big integers are our own,** with no outside library, not even in tests:
+  - inline small values;
+  - schoolbook, Karatsuba, Toom–Cook 3 and FFT multiplication;
+  - Knuth and Burnikel–Ziegler division;
+  - Euclid, Lehmer and half-GCD;
+  - Newton roots and perfect-power tests;
+  - divide-and-conquer decimal conversion;
+  - Montgomery arithmetic;
+  - 32-bit digits in WebAssembly, 64-bit natively.
+
+  They are tested and timed against JavaScript's BigInt and checked by algebraic identities.
+- **Parity:** each of the 3,080 corpus runs must give the same mathematics (the same solution set, checked by the verifier, not by text) and be never worse on the outcome ladder. Solving what TypeScript stopped on is welcome; a wrong answer is never allowed. The TypeScript engine stays as the referee until every run passes, then it is retired.
+- **Before the TypeScript engine is removed,** Graphing's native rewrite of its complex sampling must land. How Equation reaches Integration for ODE integrals is decided separately.
+
 ## After this roadmap: certified-numerics expansion (user decision, 2026-10-07)
 
 This roadmap rebuilds Equation and retires the old engine. Certified numerics keeps only what PR B needs; the rest waits for the expansion roadmap that follows.
@@ -136,12 +159,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
      - rename across rows.
 
      Proposed architecture: a shared editor (app infrastructure) asks Equation's own language service (the binder and type checker) for completions, types and errors, so rule 5 holds. Decided 2026-12-01: declaration rows are a keyword picker plus a MathLive field, and completion is a prefix lookup in declared names, keywords and the built-in registry, never AI prediction. Still open: which further features, and when. They depend on the binder existing first.
-  9. **A native Rust core before Phase 2 (raised by the round-2 review, 2026-11-30; to discuss after the Phase 2 ledger and the names decision):** this would revise the 2026-10-07 decision (Rust after the other workspace rebuilds). Sub-questions:
-     - whether a shared core crate with exact arithmetic is infrastructure under rule 5;
-     - the big-integer choice (our own, or a pure-Rust MIT/Apache crate; GMP is LGPL C);
-     - how Equation reaches Integration (TypeScript, Codex) for ODE integrals;
-     - parity defined as equivalent sets and "never worse on the ladder", not identical output;
-     - Graphing's native rewrite landing before Equation's TypeScript engine is removed.
+  9. ~~**A native Rust core before Phase 2.**~~ **Decided 2026-12-01:** Rust first, WebAssembly first, only big integers shared, our own big integers, parity as defined (see "Native core" above).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 
@@ -353,7 +371,7 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | E4 | Integer domain: linear Diophantine and Pell equations, modular equations, finite fields | Phase 3 |
 | E5 | ⌊x⌋, ⌈x⌉ and mod as kernels the user can type | Phase 2: T1 and the single-floor rewrite; Phase 3: T2–T4; place to be decided: T5 (tiers in "Phase 2 decisions", 2026-11-30) |
 | E6 | Matrix equations (AX = B, Sylvester, det(A − λI) = 0, X² = A): Equation's own private linear algebra, Matrix keeping its own (no shared logic, user decision 2026-10-16) | Phase 3 (user decision, 2026-11-30): M1 linear (AX = B, Sylvester, Lyapunov, Stein by exact Kronecker vectorization), M2 quadratic (Riccati, X² = A), M3 matrix functions; matrix input is built then. Numeric methods (Bartels–Stewart) only with certified enclosures |
-| E7 | Native-core speed for scale (large Gröbner bases, decompositions in four or more variables): the Rust core above | after the other workspace reconstructions |
+| E7 | Native-core speed for scale (large Gröbner bases, decompositions in four or more variables): the Rust core above | Wave 0, before Phase 2 (user decision 2026-12-01); native desktop speed after parity |
 
 ## Attribution
 

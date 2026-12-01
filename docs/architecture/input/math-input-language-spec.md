@@ -7,7 +7,7 @@ Sources:
 - an outside review with one amendment (Gemini, 2026-12-01);
 - the user's changes and decisions.
 
-Where the parser is built (TypeScript now, or the first module of a native Rust core) is decided with the Rust question.
+The parser and binder are built in Rust, compiled to WebAssembly, as the first module of the native core (user decision, 2026-12-01).
 
 ## 1. Decisions
 
@@ -175,8 +175,15 @@ Each rule is a documented default with a chip, because real notation has counter
   - bound multi-letter names render as a visible single token (upright or underlined);
   - templates cover upright derivatives, ∂, W_k, J_ν, Lₙ^{(α)}, ₚF_q and fractional derivatives.
 - **Completion** (decision 5): prefix lookup in declared names, keywords and the registry; it appears after two or more letters, never for single letters, and closes with Escape.
-- **Notes under rows** say how names were read ("mass is read as the declared name (row 1)").
-- **Every ambiguity offers one-click fixes** that write the declaration.
+- **The lightbulb (user decision, 2026-12-01):** readings are not printed under rows, so the page stays quiet.
+  - A **yellow bulb** appears only on the row being edited, when that row contains a reading with an alternative.
+  - A **blue bulb with a red wavy underline** under the exact symbol marks a problem that blocks solving. It shows on any row until fixed, and Solve waits.
+  - Clicking the bulb, or Ctrl+., opens a menu with four kinds of line:
+    - **reading** (✓, information: what was understood and the rule);
+    - **switch** (⇄, the alternative reading, saved as a declaration and undoable);
+    - **fix** (✎, problems only: rewrites the row so it has one reading);
+    - **explain** (?, a card with the reason and the rule; changes nothing).
+  - The menu holds only these fixed, deterministic actions; never AI. The Names chips remain the overview of every reading.
 - **Pasting LaTeX from papers** shows one review banner listing every inferred or ambiguous reading.
 
 ## 11. Representation and contract
