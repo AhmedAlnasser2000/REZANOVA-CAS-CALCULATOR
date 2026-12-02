@@ -47,6 +47,7 @@
     "test:printer-contract": "vitest run src/lib/display/printer/*.test.ts src/lib/equation/presentation/printer-adapter.test.ts",
     "test:printer-migration": "node --test tools/printer-migration-ratchet.test.mjs && node tools/printer-migration-ratchet.mjs",
     "test:startup-closure": "node --test tools/startup-closure-ratchet.test.mjs && node tools/startup-closure-ratchet.mjs",
+    "test:rust-core": "node tools/run-rust-core.mjs",
     "report:printer-migration": "node tools/printer-migration-ratchet.mjs",
     "update:printer-migration": "node tools/printer-migration-ratchet.mjs --write-baseline",
     "test:detail-segment-migration": "node --test tools/detail-segment-migration-ratchet.test.mjs && node tools/detail-segment-migration-ratchet.mjs",

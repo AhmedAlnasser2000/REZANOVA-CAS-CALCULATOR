@@ -7,7 +7,7 @@ Companion: [design](equation-reconstruction-design.md), [blueprint](equation-rec
 
 ## Immediate next task
 
-**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. W0-PREP (unhooking the locked workspaces from startup) is built ([specification](w0-prep-unhook-spec.md)); the next gate to plan is W0A-1 BIGINT1.
+**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. W0-PREP (unhooking the locked workspaces from startup) and W0A-1 BIGINT1 (our own big integers in Rust, [specification](w0a1-bigint1-spec.md)) are built; the next gate to plan is W0A-2 SPIKE1.
 
 ## Implementation sequence
 

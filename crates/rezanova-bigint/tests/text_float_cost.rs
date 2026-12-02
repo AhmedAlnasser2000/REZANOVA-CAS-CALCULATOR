@@ -1,0 +1,110 @@
+//! Decimal text, float conversion and the cost model.
+
+mod common;
+
+use common::{Mix, big, random_int};
+use rezanova_bigint::{BigInt, ParseBigIntError, cost};
+
+#[test]
+fn decimal_round_trip() {
+    let mut g = Mix::new(31);
+    for i in 0..6_000 {
+        let a = random_int(&mut g, if i % 10 == 0 { 4000 } else { 300 });
+        let s = a.to_string();
+        assert_eq!(s.parse::<BigInt>().unwrap(), a);
+        assert_eq!(BigInt::from_str_decimal(&s).unwrap(), a);
+        assert!(!s.starts_with("-0"));
+    }
+    // Chunk boundaries: powers of ten around 9 and 19 digits.
+    for k in 0..60 {
+        let p = BigInt::from(10).pow(k);
+        for v in [&p - &BigInt::ONE, p.clone(), &p + &BigInt::ONE] {
+            assert_eq!(v.to_string().parse::<BigInt>().unwrap(), v);
+        }
+        assert_eq!(p.to_string(), format!("1{}", "0".repeat(k as usize)));
+    }
+}
+
+#[test]
+fn decimal_edge_inputs() {
+    assert_eq!(big("000123"), BigInt::from(123));
+    assert_eq!(big("-0"), BigInt::ZERO);
+    assert_eq!(big("+42"), BigInt::from(42));
+    assert_eq!(big("-9223372036854775808"), BigInt::from(i64::MIN));
+    assert_eq!(big("9223372036854775808"), BigInt::from(1u64 << 63));
+    assert_eq!("".parse::<BigInt>(), Err(ParseBigIntError::Empty));
+    assert_eq!("-".parse::<BigInt>(), Err(ParseBigIntError::Empty));
+    assert_eq!("12a3".parse::<BigInt>(), Err(ParseBigIntError::InvalidDigit(2)));
+    assert_eq!(" 1".parse::<BigInt>(), Err(ParseBigIntError::InvalidDigit(0)));
+    assert_eq!("1_000".parse::<BigInt>(), Err(ParseBigIntError::InvalidDigit(1)));
+    assert_eq!("0x10".parse::<BigInt>(), Err(ParseBigIntError::InvalidDigit(1)));
+    assert_eq!("--1".parse::<BigInt>(), Err(ParseBigIntError::InvalidDigit(1)));
+    assert_eq!(format!("{:>6}", BigInt::from(-12)), "   -12");
+}
+
+#[test]
+fn to_f64_rounds_to_nearest_even() {
+    let two = |k: u64| BigInt::ONE.shl(k);
+    assert_eq!(BigInt::ZERO.to_f64().to_bits(), 0.0f64.to_bits());
+    assert_eq!(two(53).to_f64(), 9007199254740992.0);
+    // 2^53 + 1 is a tie between 2^53 and 2^53 + 2: even mantissa wins (2^53).
+    assert_eq!((&two(53) + &BigInt::ONE).to_f64(), 9007199254740992.0);
+    // 2^53 + 3 ties between 2^53 + 2 and 2^53 + 4: rounds to 2^53 + 4.
+    assert_eq!((&two(53) + &BigInt::from(3)).to_f64(), 9007199254740996.0);
+    // 2^54 + 2 ties to 2^54; 2^54 + 6 ties to 2^54 + 8.
+    assert_eq!((&two(54) + &BigInt::from(2)).to_f64(), 18014398509481984.0);
+    assert_eq!((&two(54) + &BigInt::from(6)).to_f64(), 18014398509481992.0);
+    // Just above a tie rounds up.
+    assert_eq!(
+        (&(&two(80) + &two(27)) + &BigInt::ONE).to_f64(),
+        2f64.powi(80) + 2f64.powi(28)
+    );
+    // Largest finite value, the midpoint to 2^1024 (ties to the even 2^1024 → ∞), and beyond.
+    let max = &two(1024) - &two(971);
+    assert_eq!(max.to_f64(), f64::MAX);
+    assert_eq!((&max + &(&two(970) - &BigInt::ONE)).to_f64(), f64::MAX);
+    assert_eq!((&max + &two(970)).to_f64(), f64::INFINITY);
+    assert_eq!((-&two(5000)).to_f64(), f64::NEG_INFINITY);
+    assert_eq!(BigInt::from(-3).to_f64(), -3.0);
+}
+
+#[test]
+fn f64_round_trip() {
+    let mut g = Mix::new(32);
+    for _ in 0..20_000 {
+        let x = f64::from_bits(g.next());
+        match BigInt::from_f64(x) {
+            Some(v) => {
+                assert!(x.is_finite() && x == x.trunc());
+                assert_eq!(v.to_f64(), x);
+            }
+            None => assert!(!x.is_finite() || x != x.trunc()),
+        }
+        let a = random_int(&mut g, 53);
+        assert_eq!(BigInt::from_f64(a.to_f64()), Some(a), "exactly representable");
+    }
+    assert_eq!(BigInt::from_f64(-0.0), Some(BigInt::ZERO));
+    assert_eq!(BigInt::from_f64(0.5), None);
+    assert_eq!(BigInt::from_f64(f64::NAN), None);
+    assert_eq!(BigInt::from_f64(f64::INFINITY), None);
+    assert_eq!(BigInt::from_f64(f64::MIN_POSITIVE), None);
+    assert_eq!(
+        BigInt::from_f64(f64::MAX),
+        Some(&BigInt::ONE.shl(1024) - &BigInt::ONE.shl(971))
+    );
+}
+
+#[test]
+fn cost_depends_only_on_bit_lengths() {
+    let a = big("123456789012345678901234567890");
+    let b = big("-98765432109876543210");
+    assert_eq!(cost::words(&a), 2);
+    assert_eq!(cost::words(&BigInt::ZERO), 1);
+    assert_eq!(cost::mul(&a, &b), cost::Cost { work: 4, words: 4 });
+    assert_eq!(cost::add(&a, &b), cost::Cost { work: 2, words: 3 });
+    // Same bit lengths, different values: same cost.
+    let a2 = &BigInt::ONE.shl(a.bit_len() - 1) + &BigInt::ONE;
+    assert_eq!(cost::div_rem(&a, &b), cost::div_rem(&a2, &b));
+    assert_eq!(cost::pow(&BigInt::from(3), u64::MAX).work, u64::MAX, "saturates");
+    assert_eq!(cost::MODEL_VERSION, 1);
+}

@@ -55,6 +55,22 @@ describe('file-size ratchet validation', () => {
     );
   });
 
+  it('applies the caps to the Rust core in crates/, ignoring its build output', () => {
+    const rootDir = makeRoot();
+    writeFile(rootDir, 'crates/rezanova-bigint/src/lib.rs', fileWithLines(DEFAULT_MAX_LINES));
+    writeFile(rootDir, 'crates/rezanova-bigint/tests/big.rs', fileWithLines(TEST_MAX_LINES));
+    writeFile(rootDir, 'crates/target/debug/build/generated.rs', fileWithLines(DEFAULT_MAX_LINES * 3));
+    assert.equal(validateFileSizes({ rootDir, baseline: {} }).files, 2);
+
+    writeFile(rootDir, 'crates/rezanova-bigint/src/grown.rs', fileWithLines(DEFAULT_MAX_LINES + 1));
+    assert.throws(
+      () => validateFileSizes({ rootDir, baseline: {} }),
+      /crates\/rezanova-bigint\/src\/grown\.rs has 1001 lines, exceeding its cap of 1000/,
+    );
+    assert.equal(defaultMaxLinesForPath('crates/rezanova-bigint/tests/big.rs'), TEST_MAX_LINES);
+    assert.equal(defaultMaxLinesForPath('crates/rezanova-bigint/src/lib.rs'), DEFAULT_MAX_LINES);
+  });
+
   it('allows test files up to 1500 lines while retaining the production cap', () => {
     const rootDir = makeRoot();
     writeFile(rootDir, 'src/large.test.ts', fileWithLines(TEST_MAX_LINES));
