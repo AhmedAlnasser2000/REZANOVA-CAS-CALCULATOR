@@ -103,8 +103,7 @@ pub fn peak_bytes() -> usize {
 // ---------- the raw WebAssembly interface ----------
 
 thread_local! {
-    static OPERANDS: RefCell<Option<(opbench::Op, rezanova_bigint::BigInt, rezanova_bigint::BigInt)>> =
-        const { RefCell::new(None) };
+    static OPERANDS: RefCell<Option<(opbench::Op, opbench::Operands)>> = const { RefCell::new(None) };
     static LOADED: RefCell<Option<Prepared>> = const { RefCell::new(None) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
@@ -224,8 +223,8 @@ pub extern "C" fn sp_peak_bytes() -> usize {
 pub extern "C" fn sp_op_prepare(op: u32, bits: u32) -> u32 {
     match opbench::Op::from_code(op) {
         Some(op) => {
-            let (a, b) = opbench::operands(op, u64::from(bits.max(1)));
-            OPERANDS.with(|o| *o.borrow_mut() = Some((op, a, b)));
+            let operands = opbench::operands(op, u64::from(bits.max(1)));
+            OPERANDS.with(|o| *o.borrow_mut() = Some((op, operands)));
             0
         }
         None => 2,
@@ -238,7 +237,7 @@ pub extern "C" fn sp_op_run(reps: u32) -> u32 {
     OPERANDS.with(|o| {
         o.borrow()
             .as_ref()
-            .map_or(0, |(op, a, b)| opbench::run(*op, a, b, reps) as u32)
+            .map_or(0, |(op, operands)| opbench::run(*op, operands, reps) as u32)
     })
 }
 

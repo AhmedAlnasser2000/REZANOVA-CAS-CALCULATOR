@@ -119,3 +119,48 @@ fn generator_reaches_large_values() {
         "small values are generated"
     );
 }
+
+/// A positive value of exactly `digits` digits of this build in one of five styles: random, all ones (maximal
+/// carries), random with runs of zero digits, a single top bit, or random with a zero top half.
+pub fn operand(g: &mut Mix, digits: usize, style: u64) -> BigInt {
+    let bits = rezanova_bigint::tiers::threshold("DIGIT_BITS") as u64;
+    let total = digits as u64 * bits;
+    match style % 5 {
+        1 => &BigInt::ONE.shl(total) - &BigInt::ONE,
+        3 => BigInt::ONE.shl(total - 1),
+        _ => {
+            let mut v = BigInt::ZERO;
+            for i in 0..digits as u64 {
+                let zero_run = style % 5 == 2 && i % 9 < 4;
+                let zero_top = style % 5 == 4 && i < digits as u64 / 2 && i > 0;
+                let d = if zero_run || zero_top {
+                    0
+                } else {
+                    g.next() >> (64 - bits)
+                };
+                v = &v.shl(bits) + &BigInt::from(d);
+            }
+            // Keep exactly `digits` digits: set the top bit.
+            let top = BigInt::ONE.shl(total - 1);
+            if v.bit_len() < total { &v + &top } else { v }
+        }
+    }
+}
+
+/// Sizes at a crossover: one digit below, at, and one above (clamped to at least 2); none when the crossover's tier
+/// is never chosen in this build (`NEVER`).
+pub fn around(name: &str) -> Vec<usize> {
+    let t = rezanova_bigint::tiers::threshold(name);
+    if t == usize::MAX {
+        return Vec::new();
+    }
+    let t = t.max(3);
+    vec![t - 1, t, t + 1]
+}
+
+/// [`around`], or `fallback` when the crossover's tier is never chosen in this build: the tier forced at the top is
+/// still checked there.
+pub fn around_or(name: &str, fallback: usize) -> Vec<usize> {
+    let sizes = around(name);
+    if sizes.is_empty() { vec![fallback] } else { sizes }
+}

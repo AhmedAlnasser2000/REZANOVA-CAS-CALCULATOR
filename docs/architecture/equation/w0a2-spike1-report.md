@@ -2,7 +2,7 @@
 
 Date: 2026-12-02. Status: **measured. The checkpoint paused before W0C** (the CAD kernel is below 1.5× on Chromium). **The user chose option 2** (§6).
 
-**Update (W0A-3 BIGINT2 part 2a, 2026-12-02):** re-measured with fast multiplication, CAD is 1.65× on Chromium and 2.47× on Node, and every kernel is at least 1.5×. The tables below are the W0A-2 baseline. The re-measure is in the [BIGINT2 specification](w0a3-bigint2-spec.md) §6.
+**Update (W0A-3 BIGINT2 part 2a, 2026-12-02):** re-measured with fast multiplication, CAD is 1.65× on Chromium and 2.47× on Node, and every kernel is at least 1.5×. The tables below are the W0A-2 baseline. The re-measure is in the [BIGINT2 specification](w0a3-bigint2-spec.md) §6. **Part 2b** (division, GCD, conversion): CAD 1.76× on Chromium and 2.65× on Node, Gröbner 6.85× and 10.35× (§10).
 
 The spike's design, cases and protocol are in the [spec](w0a2-spike1-spec.md). JavaScriptCore figures will come from the user's own computer, as the [local-run handoff](w0a2-spike1-local-run.md) describes.
 

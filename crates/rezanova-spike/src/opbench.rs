@@ -1,6 +1,8 @@
 //! Big-integer operation loops for the spike's digit-size breakdown (`tools/spike1/op-bench.mjs`): the same
-//! operation at fixed operand sizes, timed by the caller in WebAssembly, natively, and against JavaScript's BigInt
-//! running the same loop. Operands come from a fixed xorshift stream; the checksum keeps the work observable.
+//! operation (multiply, divide, GCD, long-by-short multiply, and from W0A-3 part 2b the extended GCD and decimal
+//! conversion both ways) at fixed operand sizes, timed by the caller in WebAssembly, natively, and against
+//! JavaScript's BigInt running the same loop. Operands come from a fixed xorshift stream; the checksum keeps the work
+//! observable.
 
 use rezanova_bigint::BigInt;
 
@@ -15,19 +17,38 @@ pub enum Op {
     Gcd,
     /// `a · b` with `a` sixteen times as long as `b` (`bits`): the long-by-short shape of CAD's exact signs.
     MulLong,
+    /// The extended GCD of `a` and `b`, both `bits` long (W0A-3 part 2b).
+    ExtGcd,
+    /// The decimal text of `a` (`bits` long).
+    ToDecimal,
+    /// The value of `a`'s decimal text.
+    FromDecimal,
 }
 
 impl Op {
-    /// The operation with wire code 0, 1 or 2.
+    /// The operation with wire code 0 to 6, in the order of the variants.
     pub fn from_code(code: u32) -> Option<Op> {
         match code {
             0 => Some(Op::Mul),
             1 => Some(Op::Div),
             2 => Some(Op::Gcd),
             3 => Some(Op::MulLong),
+            4 => Some(Op::ExtGcd),
+            5 => Some(Op::ToDecimal),
+            6 => Some(Op::FromDecimal),
             _ => None,
         }
     }
+}
+
+/// The operands of one measured operation: two integers, and `a`'s decimal text for [`Op::FromDecimal`].
+pub struct Operands {
+    /// The first operand.
+    pub a: BigInt,
+    /// The second operand.
+    pub b: BigInt,
+    /// `a` in decimal, for reading back (empty for the other operations).
+    pub text: String,
 }
 
 /// A `bits`-long positive integer (top bit set) from the xorshift state.
@@ -46,7 +67,7 @@ pub fn operand(state: &mut u64, bits: u64) -> BigInt {
 }
 
 /// Prepared operands for `reps` runs of `op` at `bits`.
-pub fn operands(op: Op, bits: u64) -> (BigInt, BigInt) {
+pub fn operands(op: Op, bits: u64) -> Operands {
     let mut state = 0x9e37_79b9_7f4a_7c15u64 ^ bits;
     let a = operand(
         &mut state,
@@ -57,19 +78,28 @@ pub fn operands(op: Op, bits: u64) -> (BigInt, BigInt) {
         },
     );
     let b = operand(&mut state, bits);
-    (a, b)
+    let text = if op == Op::FromDecimal {
+        a.to_string()
+    } else {
+        String::new()
+    };
+    Operands { a, b, text }
 }
 
 /// Runs `op` on the operands `reps` times; returns a checksum of the results.
-pub fn run(op: Op, a: &BigInt, b: &BigInt, reps: u32) -> u64 {
+pub fn run(op: Op, o: &Operands, reps: u32) -> u64 {
+    let (a, b) = (&o.a, &o.b);
     let mut sum = 0u64;
     for _ in 0..reps {
         let r = match op {
-            Op::Mul | Op::MulLong => a * b,
-            Op::Div => a.div_rem_floor(b).0,
-            Op::Gcd => a.gcd(b),
+            Op::Mul | Op::MulLong => (a * b).bit_len(),
+            Op::Div => a.div_rem_floor(b).0.bit_len(),
+            Op::Gcd => a.gcd(b).bit_len(),
+            Op::ExtGcd => a.ext_gcd(b).1.bit_len(),
+            Op::ToDecimal => a.to_string().len() as u64,
+            Op::FromDecimal => o.text.parse::<BigInt>().map_or(0, |v| v.bit_len()),
         };
-        sum = sum.wrapping_add(r.bit_len());
+        sum = sum.wrapping_add(r);
     }
     sum
 }
@@ -81,10 +111,14 @@ mod tests {
     #[test]
     fn operands_have_the_requested_sizes() {
         for bits in [1, 31, 64, 65, 1000] {
-            let (a, b) = operands(Op::Div, bits);
-            assert_eq!((a.bit_len(), b.bit_len()), (2 * bits, bits));
+            let o = operands(Op::Div, bits);
+            assert_eq!((o.a.bit_len(), o.b.bit_len()), (2 * bits, bits));
         }
-        let (a, b) = operands(Op::Mul, 256);
-        assert_eq!(run(Op::Mul, &a, &b, 3), 3 * (&a * &b).bit_len());
+        let o = operands(Op::Mul, 256);
+        assert_eq!(run(Op::Mul, &o, 3), 3 * (&o.a * &o.b).bit_len());
+        let o = operands(Op::FromDecimal, 1000);
+        assert_eq!(o.text.parse::<BigInt>(), Ok(o.a.clone()));
+        assert_eq!(run(Op::FromDecimal, &o, 2), 2000);
+        assert!((0..7).all(|c| Op::from_code(c).is_some()) && Op::from_code(7).is_none());
     }
 }

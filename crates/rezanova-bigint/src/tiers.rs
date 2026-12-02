@@ -1,6 +1,6 @@
-//! Diagnostics and tests only (W0A-3 BIGINT2): runs a chosen multiplication tier at the top of a product, so the
-//! tiers can be tested at every size and timed against each other by `tools/bigint-tune.mjs`. No result depends on
-//! which tier runs; normal code never calls this.
+//! Diagnostics and tests only (W0A-3 BIGINT2): runs a chosen multiplication, division, GCD or decimal conversion tier
+//! at the top of an operation, so the tiers can be tested at every size and timed against each other by
+//! `tools/bigint-tune.mjs`. No result depends on which tier runs; normal code never calls this.
 
 use alloc::vec;
 
@@ -8,7 +8,10 @@ use crate::nat::mul::{self, scratch_for, valid, valid_sqr};
 use crate::nat::trim;
 use crate::repr::BigInt;
 
+pub use crate::gcd::GcdTier;
+pub use crate::nat::div::DivTier;
 pub use crate::nat::mul::Tier;
+pub use crate::radix_dc::ConvTier;
 
 /// Every tier, in order of the sizes it serves.
 pub const ALL: [Tier; 7] = [
@@ -21,8 +24,17 @@ pub const ALL: [Tier; 7] = [
     Tier::Ntt,
 ];
 
+/// Every division tier, in order of the sizes it serves.
+pub const DIV_ALL: [DivTier; 3] = [DivTier::Knuth, DivTier::BurnikelZiegler, DivTier::Newton];
+
+/// Every GCD tier: the reference first, then the basecase and the recursive tier.
+pub const GCD_ALL: [GcdTier; 3] = [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::HalfGcd];
+
+/// Every decimal conversion tier.
+pub const CONV_ALL: [ConvTier; 2] = [ConvTier::Chunked, ConvTier::DivideConquer];
+
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
-pub const THRESHOLDS: [(&str, usize); 10] = {
+pub const THRESHOLDS: [(&str, usize); 16] = {
     use crate::nat::thresholds as t;
     [
         ("MUL_KARATSUBA", t::MUL_KARATSUBA),
@@ -34,6 +46,12 @@ pub const THRESHOLDS: [(&str, usize); 10] = {
         ("MUL_TOOM42", t::MUL_TOOM42),
         ("MUL_NTT", t::MUL_NTT),
         ("SQR_NTT", t::SQR_NTT),
+        ("DIV_BZ", t::DIV_BZ),
+        ("DIV_NEWTON", t::DIV_NEWTON),
+        ("GCD_HGCD", t::GCD_HGCD),
+        ("GCDEXT_HGCD", t::GCDEXT_HGCD),
+        ("CONV_DC_OUT", t::CONV_DC_OUT),
+        ("CONV_DC_IN", t::CONV_DC_IN),
         ("DIGIT_BITS", crate::limb::LIMB_BITS as usize),
     ]
 };
@@ -87,4 +105,37 @@ pub fn sqr_with(tier: Tier, a: &BigInt) -> Option<BigInt> {
     mul::sqr_with_into(tier, &mut out, x, &mut scratch);
     trim(&mut out);
     Some(BigInt::from_parts(false, out))
+}
+
+/// `(⌊|a|/|b|⌋, |a| mod |b|)` with `tier` at the top (Burnikel–Ziegler splits there even below its crossover), or
+/// `None` when `b = 0`.
+pub fn div_with(tier: DivTier, a: &BigInt, b: &BigInt) -> Option<(BigInt, BigInt)> {
+    let (pa, pb) = (a.parts(), b.parts());
+    let (x, y) = (pa.1.slice(), pb.1.slice());
+    if y.is_empty() {
+        return None;
+    }
+    let (q, r) = crate::nat::div::div_with(tier, x, y, true);
+    Some((BigInt::from_parts(false, q), BigInt::from_parts(false, r)))
+}
+
+/// `gcd(a, b)` by `tier`; the half-GCD tier splits at the top even below its crossover.
+pub fn gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> BigInt {
+    a.gcd_with(tier, b)
+}
+
+/// The extended GCD by `tier` (forced at the top as in [`gcd_with`]); every tier returns the same triple as
+/// [`BigInt::ext_gcd`].
+pub fn ext_gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
+    a.ext_gcd_with(tier, b)
+}
+
+/// The decimal digits of `|a|` by `tier` (`"0"` for zero).
+pub fn to_decimal_with(tier: ConvTier, a: &BigInt) -> alloc::string::String {
+    crate::radix::decimal_with(tier, a.parts().1.slice())
+}
+
+/// The value of unsigned decimal digits by `tier`.
+pub fn from_decimal_with(tier: ConvTier, digits: &str) -> Result<BigInt, crate::ParseBigIntError> {
+    crate::radix::parse_with(tier, digits)
 }

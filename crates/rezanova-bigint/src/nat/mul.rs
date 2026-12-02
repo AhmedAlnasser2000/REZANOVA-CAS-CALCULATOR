@@ -88,16 +88,18 @@ pub fn square_basecase_into(out: &mut [Limb], a: &[Limb]) {
     debug_assert_eq!(carry, 0);
 }
 
-/// Scratch digits a Karatsuba subtree on operands of length `n` may use (`6·⌈n/2⌉ + 1` per level, recursively).
+/// Scratch digits any product whose longer operand has `n` digits may use, whichever tiers run below it. Each
+/// Karatsuba or Toom level on `m` digits takes at most `12·⌈m/2⌉ + 12` digits for itself and passes operands of at
+/// most `⌈m/2⌉ + 1` digits down; block splitting and the transform keep their own buffers.
 pub fn scratch_len(n: usize) -> usize {
     let mut total = 0;
     let mut m = n;
-    while m >= 2 {
+    while m > 3 {
         let h = m.div_ceil(2);
-        total += 6 * h + 1;
-        m = h;
+        total += 12 * h + 12;
+        m = h + 1;
     }
-    total + 8
+    total + 64
 }
 
 /// The multiplication tiers.
@@ -121,6 +123,10 @@ pub enum Tier {
 
 /// The tier for an `an × bn` product (`an ≥ bn ≥ 1`). Balanced shapes (up to 4:3) and longer ones have their own
 /// crossovers.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn choose(an: usize, bn: usize) -> Tier {
     if bn >= MUL_NTT {
         Tier::Ntt
@@ -175,6 +181,10 @@ pub fn valid_sqr(tier: Tier, n: usize) -> bool {
 }
 
 /// The tier for squaring `n` digits.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn choose_sqr(n: usize) -> Tier {
     if n < SQR_KARATSUBA {
         Tier::Basecase
@@ -188,15 +198,15 @@ pub fn choose_sqr(n: usize) -> Tier {
 }
 
 /// `out = a · b` by the given tier at the top (its sub-products choose their own), for `a.len() ≥ b.len() ≥ 1`;
-/// `out.len() == a.len() + b.len()`. The Karatsuba tier needs `scratch.len() ≥ scratch_len(a.len())`.
+/// `out.len() == a.len() + b.len()`. The Karatsuba and Toom tiers need `scratch.len() ≥ scratch_len(a.len())`.
 pub fn mul_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) {
     debug_assert!(a.len() >= b.len() && !b.is_empty() && out.len() == a.len() + b.len());
     match tier {
         Tier::Basecase => mul_basecase_into(out, a, b),
         Tier::Karatsuba => karatsuba::mul_into(out, a, b, scratch),
-        Tier::Toom3 => toom::toom3_into(out, a, b),
-        Tier::Toom32 => toom::toom32_into(out, a, b),
-        Tier::Toom42 => toom::toom42_into(out, a, b),
+        Tier::Toom3 => toom::toom3_into(out, a, b, scratch),
+        Tier::Toom32 => toom::toom32_into(out, a, b, scratch),
+        Tier::Toom42 => toom::toom42_into(out, a, b, scratch),
         Tier::Block => block_into(out, a, b),
         Tier::Ntt => ntt::mul_into(out, a, b),
     }
@@ -207,12 +217,13 @@ pub fn mul_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) 
     mul_with_into(choose(a.len(), b.len()), out, a, b, scratch);
 }
 
-/// `out = a²` by the given tier at the top; `out.len() == 2·a.len()`. Karatsuba needs `scratch_len(a.len())`.
+/// `out = a²` by the given tier at the top; `out.len() == 2·a.len()`. Karatsuba and Toom-3 need
+/// `scratch_len(a.len())`.
 pub fn sqr_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
     debug_assert!(out.len() == 2 * a.len());
     match tier {
         Tier::Basecase => square_basecase_into(out, a),
-        Tier::Toom3 => toom::toom3_sqr_into(out, a),
+        Tier::Toom3 => toom::toom3_sqr_into(out, a, scratch),
         Tier::Ntt => ntt::sqr_into(out, a),
         _ => karatsuba::sqr_into(out, a, scratch),
     }
@@ -223,9 +234,10 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
     sqr_with_into(choose_sqr(a.len()), out, a, scratch);
 }
 
-/// Scratch for a top-level product: only the Karatsuba tier uses it (deeper tiers allocate their own).
+/// Scratch for a top-level product: the Karatsuba and Toom tiers use it (block splitting and the transform keep their
+/// own buffers).
 pub fn scratch_for(tier: Tier, n: usize) -> Vec<Limb> {
-    if tier == Tier::Karatsuba {
+    if matches!(tier, Tier::Karatsuba | Tier::Toom3 | Tier::Toom32 | Tier::Toom42) {
         vec![0; scratch_len(n)]
     } else {
         Vec::new()
@@ -235,6 +247,10 @@ pub fn scratch_for(tier: Tier, n: usize) -> Vec<Limb> {
 /// Long-by-short products: `a` is cut into chunks (twice `b`'s length when Toom-42 serves that shape, otherwise
 /// `b`'s length, a balanced product), each chunk is multiplied by `b`, and the partial products are added at their
 /// offsets.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn block_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     let (an, bn) = (a.len(), b.len());
     debug_assert!(an >= bn && bn >= 1 && out.len() == an + bn);

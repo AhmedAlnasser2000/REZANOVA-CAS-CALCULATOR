@@ -1,6 +1,6 @@
 # W0A-3 BIGINT2 — `rezanova-bigint`, step 2
 
-Date: 2026-12-02. **Part 2a (fast multiplication) is built and measured; part 2b (division, half-GCD, conversion) is planned after it.** This is a gate of the [Phase 2 roadmap](equation-phase2-roadmap.md) and follows [W0A-1 BIGINT1](w0a1-bigint1-spec.md) and [W0A-2 SPIKE1](w0a2-spike1-report.md).
+Date: 2026-12-02. **Parts 2a (fast multiplication) and 2b (division, GCD, decimal conversion, allocation-free Toom) are built and measured; part 2c (a WebAssembly SIMD basecase) is planned after them.** This is a gate of the [Phase 2 roadmap](equation-phase2-roadmap.md) and follows [W0A-1 BIGINT1](w0a1-bigint1-spec.md) and [W0A-2 SPIKE1](w0a2-spike1-report.md).
 
 ## 1. Decisions
 
@@ -28,13 +28,23 @@ Date: 2026-12-02. **Part 2a (fast multiplication) is built and measured; part 2b
 - **Lopsided products** use the unbalanced Toom variants (Toom-32, Toom-42) on top of block splitting.
 - **If CAD is still below 1.5× on Chromium** after the fast tiers: stop and report.
 
+**For part 2b** (user, 2026-12-02):
+- **Division:** Burnikel–Ziegler, plus a Newton reciprocal with Barrett quotients above a measured threshold.
+- **GCD:** Möller's half-GCD for both `gcd` and `ext_gcd` (so `mod_inverse` follows), over a digit-level Lehmer basecase.
+- **Extras:** zero digits at the bottom of the divisor set aside; allocation-free Toom; a WebAssembly SIMD basecase.
+- **SIMD (part 2c):**
+  - two WebAssembly builds, plain and SIMD, chosen at load time;
+  - kept only where it is at least 15% faster in Chromium and in Node;
+  - first, check that it needs no `unsafe` under `forbid(unsafe_code)`; if it does, stop and ask.
+- **Delivery:** two pull requests. 2b (division, GCD, conversion, the extras but SIMD) with a SPIKE1 re-measure; then 2c (SIMD) with the final re-measure before W0C.
+
 ## 2. Layout (part 2a)
 
 | Path | Contents |
 | --- | --- |
 | `crates/rezanova-bigint/src/nat/mul.rs` | the schoolbook basecase (step 1) and the dispatcher: `Tier`, `choose`, `choose_sqr`, `valid`, block splitting, and setting aside zero digits at the bottom |
 | `crates/rezanova-bigint/src/nat/karatsuba.rs` | Karatsuba multiplication and squaring, subtractive form, with one scratch buffer per top-level call |
-| `crates/rezanova-bigint/src/nat/toom.rs` | Toom-3 and its squaring, Toom-32, Toom-42, and `divexact_by3` |
+| `crates/rezanova-bigint/src/nat/toom.rs` | Toom-3 and its squaring, Toom-32, Toom-42, and exact division by 3 (allocation-free since part 2b, §7) |
 | `crates/rezanova-bigint/src/nat/ntt.rs` | the three-prime NTT with Montgomery residues and Garner reconstruction |
 | `crates/rezanova-bigint/src/nat/thresholds.rs` | the crossovers per digit size, with their evidence |
 | `crates/rezanova-bigint/src/tiers.rs` | hidden (`#[doc(hidden)]`), for diagnostics and tests only: runs a chosen tier at the top of a product |
@@ -93,7 +103,7 @@ Squaring has its own crossovers. A tier's sub-products choose their own tiers.
 - **Which runtime decides:**
   - WebAssembly uses Chromium's crossovers (production runs in browsers), checked against Node's.
   - Native uses native runs.
-- **Tiers that never win:** a tier that never beat the one below it in range gets the transform's threshold, so it is not chosen.
+- **Tiers that never win:** a tier that never beat the one below it in range gets the transform's threshold, so it is not chosen (part 2b: `NEVER`, §8).
 
 | Crossover (digits) | WebAssembly, 32-bit digits (Chromium; Node) | Native, 64-bit digits |
 | --- | --- | --- |
@@ -109,8 +119,8 @@ Squaring has its own crossovers. A tier's sub-products choose their own tiers.
 
 **Notes:**
 1. Chromium's Toom-32 sweep stays at 1.04–1.23× from 75 digits up, except one dip to 0.90 at 361, which its rule counts. WebAssembly takes Node's 289.
-2. Toom-3 sits only a few percent ahead of Karatsuba wherever it is chosen. Its interpolation allocates at every step, unlike Karatsuba's scratch buffer, and a scratch-based Toom is left for later.
-3. The NTT pays from 7,384 digits (236 kbit) in WebAssembly and 20,262 (1.3 Mbit) natively.
+2. Toom-3 sits only a few percent ahead of Karatsuba wherever it is chosen. Its interpolation allocated at every step, unlike Karatsuba's scratch buffer. Part 2b made it allocation-free and re-measured the Toom crossovers (§7, §8).
+3. The NTT pays from 7,384 digits (236 kbit) in WebAssembly and 20,262 (1.3 Mbit) natively. Part 2b found the native figure to be an artifact of the sweep (§8, note 1).
 
 ## 5. Evidence
 
@@ -124,7 +134,7 @@ Squaring has its own crossovers. A tier's sub-products choose their own tiers.
   - Identities across the transform crossover ((a+b)² = a² + 2ab + b², a(b+c) = ab + ac) are run optimized, both digit sizes, as their own `test:rust-core` step.
 - **WebAssembly against BigInt:** 146,670 checks. These include the dispatcher and every tier at this build's crossovers ±1 digit, across the shapes, up to 2²¹ bits.
 - **Spike parity:** all 14 SPIKE1 cases stay byte-identical to TypeScript, natively for both digit sizes and in the WebAssembly build.
-- **Mutation checks:** §7.
+- **Mutation checks:** §11.
 
 ## 6. Part 2a results
 
@@ -225,18 +235,259 @@ Squaring has its own crossovers. A tier's sub-products choose their own tiers.
   - setting zero digits aside;
   - our much faster gcd (Lehmer, against TypeScript's Euclid).
 
-## 7. Mutation checks
+## 7. Part 2b: layout and tiers
 
-Each mutation below was applied alone, then reverted. Each one fails the unit tests:
+| Path | Contents |
+| --- | --- |
+| `crates/rezanova-bigint/src/nat/div.rs` | the division dispatcher: `DivTier`, `choose_div`, zero digits at the bottom of the divisor set aside, and Knuth's Algorithm D (step 1) as the basecase |
+| `crates/rezanova-bigint/src/nat/bz.rs` | Burnikel–Ziegler recursive division |
+| `crates/rezanova-bigint/src/nat/newton.rs` | the Newton reciprocal and Barrett quotients |
+| `crates/rezanova-bigint/src/nat/lehmer.rs` | digit-level Lehmer: `gcd`, the matrix `Matrix` and `reduce` (Lehmer with the matrix tracked) |
+| `crates/rezanova-bigint/src/nat/hgcd.rs` | Möller's half-GCD |
+| `crates/rezanova-bigint/src/gcd.rs` | the GCD dispatcher (`GcdTier`), the extended GCD on the same matrices with its normalization, and step 1's Euclid kept as the reference |
+| `crates/rezanova-bigint/src/radix_dc.rs` | divide-and-conquer decimal conversion (`ConvTier`) |
+| `crates/rezanova-bigint/src/nat/toom.rs` | now allocation-free (below) |
+| `crates/rezanova-bigint/src/tiers.rs` | gains `div_with`, `gcd_with`, `ext_gcd_with`, `to_decimal_with` and `from_decimal_with` |
+| `crates/rezanova-bigint/tests/fast_div.rs`, `fast_gcd.rs`, `fast_radix.rs` | the new tiers through the public API |
+| `crates/rezanova-bigint-check` | ops 31–35 (each new tier forced at the top); `TierCase`, which times any tier natively and in WebAssembly |
+| `tools/bigint-tune.mjs` | `--set 2b`: the new sweeps and the Toom pairs again, written to `benchmarks/bigint2/tuning-2b-*.json` |
+| `tools/spike1/op-bench.mjs` | gains the extended GCD and decimal conversion both ways |
+
+**Division** (`div_rem` on magnitudes):
+- **Zero digits first.** For `b = b'·Bˢ`, the quotient is `⌊⌊a/Bˢ⌋/b'⌋` and the remainder takes `a`'s low `s` digits back. Dyadic divisors, frequent in CAD, cost only their nonzero part.
+- **The tier** is chosen by the shorter of the divisor and the quotient (`min(bn, an − bn + 1)`), since both recursive tiers pay only when both are long:
+
+| Size | Tier |
+| --- | --- |
+| one-digit divisor | the single-digit divisor (step 1) |
+| below `DIV_BZ` | Knuth's Algorithm D (step 1) |
+| from `DIV_BZ` | **Burnikel–Ziegler** ("Fast Recursive Division", 1998): the divisor is padded to `n = j·2ᵏ` digits with `j < DIV_BZ` and normalized; the dividend is taken in `n`-digit blocks from the top; each block is a `2n/n` division, which is two `3n/2n` divisions, each a half-size `2n/n` division and a multiplication, corrected at most twice |
+| from `DIV_NEWTON` | **Newton reciprocal and Barrett:** `μ = ⌊B^(2n)/b⌋` by precision doubling (the reciprocal of `b`'s top half, one Newton step, an exact correction); each block's quotient is Barrett's estimate, at most two below, corrected |
+
+**GCD:**
+- **Digit-level Lehmer** (the basecase): the cosequence comes from a window of the top `2·LIMB_BITS − 2` bits, with entries below `2^(LIMB_BITS − 1)`, so one digit of `a·u + b·v` fits one signed double-width accumulator.
+  - Each step writes into two reused buffers swapped with `u` and `v`, so only Euclid steps allocate.
+  - When no quotient agrees, a result would be negative, or the pair would not strictly shrink, a plain Euclid step runs instead, so the loop always ends (§11).
+  - The cosequence runs in the digit size's double-width word: 64 bits for 32-bit digits, so WebAssembly needs no 128-bit arithmetic. It takes quotients below 3 by subtraction (about 58% of them, by the Gauss–Kuzmin law), and checks the second bound from the first remainder instead of dividing again. The caps on the window and the entries keep plain arithmetic from overflowing. A first version used 128-bit arithmetic with checked products and was up to 30% slower than step 1's Lehmer in WebAssembly below 4,096 bits; this one is 2.9–4.4× faster than part 2a's `gcd` there, and 1.6–3.3× natively from 256 bits (interleaved A/B on the op bench's operands).
+- **`reduce`:** the same steps with the matrix tracked: `(u, v)ᵀ = M·(u′, v′)ᵀ` with `M` non-negative and of determinant ±1, its entries also updated in reused buffers.
+- **Möller's half-GCD** ("On Schönhage's algorithm and subquadratic integer gcd computation", 2008), in GMP's recursive shape: reduce the top halves recursively, apply the matrix to the full numbers, take one Euclid step, then reduce the new top parts recursively. The result has about half the digits.
+  - Every matrix is applied only if the full numbers come out non-negative and in order; otherwise it is skipped and a Euclid step makes progress. So the GCD is exact whatever the top parts show.
+  - It recurses from `GCDEXT_HGCD` digits; below that it is `reduce`. Both weigh Lehmer with a tracked matrix against a split.
+- **`gcd`:** half-GCD steps while the smaller operand has at least `GCD_HGCD` digits, each followed by one Euclid step, then Lehmer.
+- **`ext_gcd`:** the total matrix is tracked (Lehmer's `reduce` below `GCDEXT_HGCD`, half-GCD steps above), and a Bézout pair is read from its inverse.
+  - **Normalization:** Bézout pairs are `(s + k·b/g, t − k·a/g)`. Euclid's pair (step 1) is the unique one with `|s| < (b/g)/2` once `b/g > 2`, so the pair is reduced to it.
+  - When `b/g ≤ 2` or an operand is zero, step 1's Euclid runs.
+  - So `ext_gcd`, and `mod_inverse` built on it, return step 1's results bit for bit.
+
+**Decimal conversion** (both directions in chunks of `CHUNK_DIGITS` decimal digits, one machine digit's worth: 19 for 64-bit digits, 9 for 32-bit):
+- **Powers:** `Pᵢ = C^(2ⁱ)` with `C = 10^CHUNK_DIGITS`, built per call by squaring.
+- **Out (`Display`), from `CONV_DC_OUT` digits:** divide by a power about half the value's length; write the remainder as exactly `2ⁱ` chunks (zero-padded) by splitting again; write the quotient as the leading chunks. Divisions use the fast division, so the powers' zero digits are set aside too.
+- **In (`FromStr`), from `CONV_DC_IN` chunks:** split so the lower part has exactly `2ⁱ` chunks; the value is `high·Pᵢ + low` on the fast multiplication.
+- **Basecase:** the word-at-a-time loops of step 1.
+
+**Allocation-free Toom:**
+- Toom-3 and its squaring, Toom-32 and Toom-42 keep every temporary in the top-level call's scratch buffer:
+  - the values at the points in `k + 1`-digit slices;
+  - the point products in `2k + 2`-digit slices with a sign flag, interpolated in place;
+  - `r(0)` and `r(∞)` written straight into the output, with the middle coefficients added there last.
+- The formulas are unchanged.
+- `scratch_len(n)` now covers whichever Karatsuba or Toom tier runs below a product: each level on `m` digits takes at most `12·⌈m/2⌉ + 12` digits and passes operands of at most `⌈m/2⌉ + 1` digits down.
+
+## 8. Part 2b thresholds
+
+**Method:** as in part 2a (§4): interleaved paired sweeps, two passes, WebAssembly from Chromium checked against Node, native from native. `node tools/bigint-tune.mjs --set 2b` writes `benchmarks/bigint2/tuning-2b-*.json`, with pass 1 kept as `tuning-2b-pass1-*.json`. What 2b adds:
+- **Sweeps:**
+  - division `2n/n`, by divisor length;
+  - GCD and extended GCD of equal lengths;
+  - decimal output by the value's digits, and decimal input by chunks;
+  - the Toom pairs and the transform again, after the allocation-free rewrite.
+- **Forced splits:** a recursive tier forced at the top splits there even below its crossover (Burnikel–Ziegler pads to an even block; the half-GCD recurses once), with deeper levels following the crossovers. So a sweep compares a split against the basecase, not the basecase with itself.
+- **`NEVER`:** a tier never ahead of the tier below it in the measured range gets `NEVER` (`usize::MAX`) and is never chosen. Part 2a gave such tiers the transform's threshold. It stays reachable through `tiers` and is still tested.
+- **Re-measures:**
+  - After the Lehmer cosequence was sped up (§7), both GCD sweeps were measured again, both passes, on all three targets (`--only`, which merges them into the set's files and records the re-measure under `remeasured`). The Lehmer change does not touch the other sweeps.
+  - Pass 2's Node check first ran on Node 22.23.5 (the session's default `node`) and was repeated on Node 24.22.3, part 2a's version, from the same build. Pass 1's Node check stays on Node 22; it only fed provisional constants, and WebAssembly takes Chromium's.
+- **The rule's largest size:** the tuner never forgave a dip at the largest size, contrary to its stated rule ("one later dip within 5%"). 2b fixes this. Under the fixed rule, three part-2a sweeps would have read differently (Chromium Toom-32 451, native Toom-3 squaring 929, native Toom-42 231). All three constants are re-measured here, so the 2a records stay as they were.
+
+| Crossover (digits) | WebAssembly, 32-bit digits (Chromium; Node) | Native, 64-bit digits | Part 2a (WebAssembly / native) |
+| --- | --- | --- | --- |
+| `MUL_TOOM3` | 380 (380) | 380 | 475 / 475 |
+| `SQR_TOOM3` | 304 (194) | 155 | 594 / not chosen |
+| `MUL_TOOM32` | 30 (30) | 881 | 289 / 60 |
+| `MUL_TOOM42` | 94 (118) | not chosen | 289 / not chosen |
+| `MUL_NTT` | 7,384 (7,384) | not chosen (note 1) | 7,384 / 20,262 |
+| `SQR_NTT` | 7,384 (7,384) | not chosen (note 1) | 7,384 / 20,262 |
+| `DIV_BZ` | 95 (95) | 95 | — |
+| `DIV_NEWTON` | not chosen (not chosen) | not chosen | — |
+| `GCD_HGCD` | not chosen (not chosen) | not chosen | — |
+| `GCDEXT_HGCD` | 364 (291) | 711 | — |
+| `CONV_DC_OUT` | 25 (31) | 25 | — |
+| `CONV_DC_IN` (chunks) | 31 (31) | 31 | — |
+
+`MUL_KARATSUBA`, `SQR_KARATSUBA` and `MUL_BLOCK` keep their part-2a values.
+
+**Notes:**
+1. **The native transform.** Toom-3 stays 3.4–20× faster than the transform natively up to 28,367 digits. Part 2a's native crossover (20,262) did not come from the transform winning: at that size Toom-3's own sub-products crossed the pass-1 transform threshold, and Toom-3's time jumped 8.5× in one step (`tuning-native.json`). In WebAssembly the crossover is real and unchanged (7,384).
+2. **Newton division** stays at 0.39–0.45× of Burnikel–Ziegler natively over the whole range. In WebAssembly it rises from 0.44× to 0.59× at 28,367 digits in Chromium (0.44× to 0.67× in Node) as the transform takes over its products. It needs transform-sized products throughout to pay, so its crossover lies past the range.
+3. **The half-GCD for plain `gcd`** stays below Lehmer: natively 0.50–0.84× (0.84 at 3,391 digits), in Chromium 0.34–0.78×, in Node 0.32–0.71×. Lehmer for `gcd` tracks no matrix, so per step it costs about half of the half-GCD's basecase. For the extended GCD, where Lehmer tracks the matrix too, the half-GCD pays from 364 digits in WebAssembly and 711 natively, reaching 1.58× (Chromium) and 1.35× (native) at 3,391 digits.
+4. **The Toom tiers** after the allocation-free rewrite: an interleaved A/B of the old and new builds (natively, 32-bit digits) gave 1.04–1.37× for the Toom tiers; with 64-bit digits the difference was within noise. Toom-3 now starts at 380 digits instead of 475 in both builds, and Toom-42 from 94 in WebAssembly. These tiers sit within a few percent of the tier below over long stretches, so their crossovers move with the noise between passes.
+5. **The extended GCD's crossover** is also the half-GCD's recursion threshold. Both weigh Lehmer with a tracked matrix against a split. It fell from 364 to 233 (WebAssembly) and from 1,389 to 711 (native) in the re-measure's first pass, then settled at 364 and 711. The half-GCD's basecase gains from the faster cosequence as much as Lehmer does.
+6. **Conversion** pays early: from 95 digits on, divide-and-conquer output is 2.0–5.3× faster than the chunked loop up to 889 digits, and input 1.6–6.4× up to 1,736 chunks, on every target.
+
+## 9. Part 2b evidence
+
+- **Unit tests** (both digit sizes), 33 in `rezanova-bigint`:
+  - each division tier, forced and not, against Knuth, for quotients from one digit to five times the divisor;
+  - exact reciprocals;
+  - zero digits at the bottom of the divisor;
+  - digit-level Lehmer against Euclid, including common factors and consecutive Fibonacci numbers;
+  - the half-GCD's matrix rebuilding its inputs and halving them, forced and not;
+  - every GCD tier against step 1's Euclid, `gcd` and `ext_gcd`, with signs, both orders, common factors, divisors, powers of two, consecutive values and Fibonacci pairs;
+  - conversion round trips around every power of ten the splits use, with zero runs;
+  - the allocation-free Toom tiers against the basecase at every shape.
+- **`tests/fast_div.rs`, `fast_gcd.rs`, `fast_radix.rs`:** the tiers through the public API, at each crossover and one digit either side (or a fixed size where a tier is never chosen), against each other, step 1's oracles and the dispatcher. Their large sizes run optimized for both digit sizes in `test:rust-core`, with `fast_mul.rs`.
+- **WebAssembly against BigInt:** 146,949 checks.
+  - Every new tier forced at the top, and the dispatcher, at each crossover ±1 digit: division against `/` and `%` (with dyadic divisors), the GCD and extended GCD against reference Euclid functions, conversion against `toString` and `BigInt(text)`.
+  - `ext_gcd` must now equal Euclid's pair exactly on every random case, not only satisfy Bézout.
+- **Spike parity:** all 14 SPIKE1 cases byte-identical to TypeScript, natively for both digit sizes and in the WebAssembly build.
+- **The normalization's premise** (§7): on every pair below 400 with `b/g > 2`, Euclid's `s` has `2|s| < b/g`, so the reduced pair is unique.
+
+## 10. Part 2b results
+
+**The SPIKE1 CAD checkpoint passes on both engines after part 2b:** CAD is **1.76×** on Chromium (1.65× after 2a) and **2.65×** on Node (2.47×). Every kernel is at least 1.5×. Gröbner roughly doubled (6.85× on Chromium, 10.35× on Node) with the faster `gcd`.
+
+**Setup:**
+- Same protocol and machine as W0A-2 and part 2a: Chromium 158.0.8127.36 and Node v24.22.3 (V8 13.6.233.17-node.63), engines interleaved per case, then the op bench.
+- The files are `benchmarks/spike1/results-{node,chromium,native,ops}-bigint2b.json`. `node tools/spike1/report.mjs --compare bigint2b` prints the baseline against them.
+- **Superseded runs:**
+  - A first re-measure ran Node 22 (the session's default `node`, not part 2a's Node 24). It and its op bench were discarded.
+  - Its Chromium leg predates the faster Lehmer cosequence (§7) and was re-run too.
+
+### 10.1 Checkpoint (speed-up of WebAssembly with crossing over TypeScript; geometric mean over medium and heavy cases)
+
+| Kernel | Node (baseline) | Node (2a) | Node (2b) | Chromium (baseline) | Chromium (2a) | Chromium (2b) |
+|---|---|---|---|---|---|---|
+| factor | 2.49× pass | 2.43× pass | 2.59× pass | 2.22× pass | 2.18× pass | 2.42× pass |
+| cad | 1.67× pass | 2.47× pass | 2.65× pass | 1.18× **below gate** | 1.65× pass | 1.76× pass |
+| groebner | 5.39× pass | 4.81× pass | 10.35× pass | 3.36× pass | 3.49× pass | 6.85× pass |
+
+### 10.2 Per case (TypeScript median / WebAssembly-with-crossing median, ms)
+
+| Case | Node (2a) | Node (2b) | Chromium (2a) | Chromium (2b) |
+|---|---|---|---|---|
+| factor-small | 16.3 / 6.60 = 2.47× | 14.7 / 6.16 = 2.38× | 13.7 / 6.50 = 2.11× | 16.1 / 7.60 = 2.12× |
+| factor-medium | 153 / 65.7 = 2.33× | 158 / 62.1 = 2.54× | 126 / 61.7 = 2.05× | 128 / 61.4 = 2.08× |
+| factor-heavy | 802 / 316 = 2.54× | 825 / 311 = 2.65× | 742 / 318 = 2.33× | 746 / 265 = 2.81× |
+| factor-stress-s4 | 7.90 / 2.94 = 2.68× | 8.06 / 2.99 = 2.70× | 6.80 / 3.10 = 2.19× | 8.80 / 4.20 = 2.10× |
+| factor-stress-s5 | 2337 / 1548 = 1.51× | 2608 / 1525 = 1.71× | 1543 / 1680 = 0.92× | 1632 / 1642 = 0.99× |
+| cad-small | 18.7 / 7.52 = 2.48× | 18.6 / 7.12 = 2.62× | 14.8 / 7.40 = 2.00× | 14.6 / 7.40 = 1.97× |
+| cad-small-zero | 112 / 47.8 = 2.35× | 113 / 48.9 = 2.31× | 58.6 / 48.7 = 1.20× | 54.5 / 46.9 = 1.16× |
+| cad-medium | 250 / 68.6 = 3.64× | 205 / 50.5 = 4.06× | 192 / 56.6 = 3.39× | 131 / 42.2 = 3.11× |
+| cad-medium-zero | 1089 / 650 = 1.68× | 1297 / 858 = 1.51× | 609 / 784 = 0.78× | 584 / 781 = 0.75× |
+| cad-heavy | 1999 / 404 = 4.95× | 2006 / 331 = 6.06× | 1787 / 431 = 4.14× | 1885 / 292 = 6.46× |
+| cad-heavy-zero | 2606 / 2120 = 1.23× | 2956 / 2243 = 1.32× | 1430 / 2103 = 0.68× | 1438 / 2252 = 0.64× |
+| groebner-small | 2.82 / 1.18 = 2.39× | 3.06 / 1.20 = 2.55× | 2.30 / 1.00 = 2.30× | 2.10 / 1.00 = 2.10× |
+| groebner-medium | 369 / 79.9 = 4.62× | 341 / 43.4 = 7.86× | 199 / 76.3 = 2.60× | 197 / 36.2 = 5.44× |
+| groebner-heavy | 2299 / 460 = 5.00× | 2588 / 190 = 13.65× | 1543 / 330 = 4.68× | 1655 / 192 = 8.63× |
+
+**Reading the tables:**
+- **Gröbner** gains most: its rational coefficients are normalized by `gcd` all the time, and `gcd` is now 2.9–4.4× faster than after part 2a in WebAssembly (interleaved A/B of the two builds: gröbner-medium 1.82×).
+- **The ordinary CAD cases** gain too: cad-heavy goes from 4.14× to 6.46× on Chromium.
+- **The CAD exact-zero cases are unchanged.** An interleaved A/B of the 2a and 2b builds in one process gives 2b 1.02–1.06× faster on all three. They remain long-by-short multiplication on the exact-sign path, below parity on Chromium (0.64–0.75×), and are W0A-6 SIGNREFINE1's to close.
+- **The stress case S₅** (reported, not gated): 1.71× on Node and 0.99× on Chromium (2a: 1.51× and 0.92×).
+- **Single cases drift about ±20%** on this machine between runs, and Node's TypeScript times moved by that much between the 2a and 2b runs. The interleaved A/Bs are the sharper comparison.
+
+### 10.3 Native, and the operations by size
+
+| Case | Native median / p95 ms | n | Peak heap | Peak RSS | vs TS on Node | vs WASM on Node |
+|---|---|---|---|---|---|---|
+| factor-small | 3.82 / 5.10 | 21 | 38 KiB | 3.1 MiB | 3.84× | 1.60× |
+| factor-medium | 49.7 / 52.4 | 21 | 246 KiB | 3.4 MiB | 3.17× | 1.25× |
+| factor-heavy | 244 / 265 | 11 | 845 KiB | 4.0 MiB | 3.38× | 1.31× |
+| factor-stress-s4 | 1.75 / 1.82 | 21 | 22 KiB | 3.0 MiB | 4.61× | 1.66× |
+| factor-stress-s5 | 985 / 1236 | 5 | 79 KiB | 3.2 MiB | 2.65× | 1.66× |
+| cad-small | 5.43 / 5.82 | 21 | 30 KiB | 3.1 MiB | 3.43× | 1.30× |
+| cad-small-zero | 21.5 / 21.7 | 21 | 21 KiB | 3.2 MiB | 5.26× | 2.24× |
+| cad-medium | 21.4 / 26.7 | 21 | 140 KiB | 3.4 MiB | 9.57× | 2.41× |
+| cad-medium-zero | 255 / 302 | 11 | 44 KiB | 3.2 MiB | 5.09× | 3.25× |
+| cad-heavy | 217 / 219 | 11 | 471 KiB | 3.9 MiB | 9.26× | 1.75× |
+| cad-heavy-zero | 727 / 851 | 11 | 64 KiB | 3.2 MiB | 4.07× | 2.83× |
+| groebner-small | 0.39 / 0.48 | 21 | 24 KiB | 3.0 MiB | 7.91× | 2.82× |
+| groebner-medium | 43.1 / 43.5 | 21 | 106 KiB | 3.3 MiB | 7.91× | 1.00× |
+| groebner-heavy | 122 / 189 | 11 | 191 KiB | 3.5 MiB | 21.19× | 1.59× |
+
+Native single runs drift as much as the others. Alternating the 2a and 2b native builds on factor-medium, cad-heavy and gröbner-medium showed no slowdown (cad-heavy 147–155 ms against 168–211 ms for 2a).
+
+| Operation | Bits | V8 BigInt | WASM (32-bit digits) | Native (64-bit digits) | WASM vs V8 | Native vs V8 |
+|---|---|---|---|---|---|---|
+| mul | 64 | 9 | 71 | 42 | 0.13× | 0.22× |
+| mul | 256 | 87 | 116 | 48 | 0.76× | 1.82× |
+| mul | 1024 | 624 | 888 | 215 | 0.70× | 2.90× |
+| mul | 4096 | 6802 | 9653 | 3258 | 0.70× | 2.09× |
+| mul | 16384 | 65229 | 82220 | 28423 | 0.79× | 2.29× |
+| mul | 65536 | 622347 | 574522 | 232123 | 1.08× | 2.68× |
+| div | 64 | 73 | 101 | 48 | 0.72× | 1.50× |
+| div | 256 | 248 | 347 | 129 | 0.71× | 1.92× |
+| div | 1024 | 1610 | 2045 | 557 | 0.79× | 2.89× |
+| div | 4096 | 24424 | 29765 | 5423 | 0.82× | 4.50× |
+| div | 16384 | 252584 | 231294 | 90601 | 1.09× | 2.79× |
+| div | 65536 | 2023886 | 1834921 | 628281 | 1.10× | 3.22× |
+| gcd | 64 | 928 | 154 | 160 | 6.02× | 5.81× |
+| gcd | 256 | 12433 | 1211 | 1707 | 10.27× | 7.29× |
+| gcd | 1024 | 118846 | 5793 | 7557 | 20.51× | 15.73× |
+| gcd | 4096 | 956020 | 33560 | 43023 | 28.49× | 22.22× |
+| gcd | 16384 | 22738872 | 462435 | 295832 | 49.17× | 76.86× |
+| gcd | 65536 | 524362161 | 6276608 | 2943327 | 83.54× | 178.15× |
+| mul16 | 64 | 75 | 146 | 73 | 0.52× | 1.03× |
+| mul16 | 256 | 744 | 862 | 350 | 0.86× | 2.13× |
+| mul16 | 1024 | 8582 | 18429 | 3425 | 0.47× | 2.51× |
+| mul16 | 4096 | 118447 | 133743 | 42328 | 0.89× | 2.80× |
+| mul16 | 16384 | 1360133 | 1384535 | 638794 | 0.98× | 2.13× |
+| mul16 | 65536 | 7753146 | 11378747 | 3750398 | 0.68× | 2.07× |
+| xgcd | 64 | 4375 | 3123 | 2061 | 1.40× | 2.12× |
+| xgcd | 256 | 30053 | 4763 | 3692 | 6.31× | 8.14× |
+| xgcd | 1024 | 165711 | 19577 | 12242 | 8.46× | 13.54× |
+| xgcd | 4096 | 1536200 | 188514 | 68995 | 8.15× | 22.27× |
+| xgcd | 16384 | 37387288 | 2421954 | 561522 | 15.44× | 66.58× |
+| xgcd | 65536 | 667085385 | 24576343 | 4704415 | 27.14× | 141.80× |
+| tostr | 64 | 59 | 205 | 96 | 0.29× | 0.61× |
+| tostr | 256 | 394 | 864 | 277 | 0.46× | 1.42× |
+| tostr | 1024 | 2822 | 6216 | 1448 | 0.45× | 1.95× |
+| tostr | 4096 | 30511 | 25072 | 7451 | 1.22× | 4.10× |
+| tostr | 16384 | 225548 | 248568 | 59190 | 0.91× | 3.81× |
+| tostr | 65536 | 1984865 | 2371271 | 570480 | 0.84× | 3.48× |
+| parse | 64 | 91 | 202 | 70 | 0.45× | 1.30× |
+| parse | 256 | 158 | 633 | 229 | 0.25× | 0.69× |
+| parse | 1024 | 651 | 2553 | 1051 | 0.26× | 0.62× |
+| parse | 4096 | 4099 | 23882 | 8129 | 0.17× | 0.50× |
+| parse | 16384 | 41059 | 170485 | 56641 | 0.24× | 0.72× |
+| parse | 65536 | 723421 | 1266480 | 438566 | 0.57× | 1.65× |
+
+- **`xgcd`, `tostr` and `parse`** are new in part 2b: the extended GCD (V8 runs extended Euclid with `/` and `*`), decimal text out (`toString`) and in (`BigInt(text)`).
+- **Division** in WebAssembly is now 0.71–1.10× of V8's across sizes. At 65,536 bits it was 0.30× after part 2a; Burnikel–Ziegler brings it to 1.10×.
+- **GCD** in WebAssembly is 6–84× V8's Euclid, and the extended GCD 1.4–27×.
+- **Decimal text in WebAssembly** stays below V8's: output 0.29–1.22×, input 0.17–0.57×. V8's conversions are subquadratic and run on 64-bit digits. Ours are now subquadratic too (2–6× faster than the chunked loops past 100 digits), but 32-bit digits cost about 4× per digit product. Conversion is not on the engine's hot paths.
+
+## 11. Mutation checks
+
+Each mutation below was applied alone, then reverted. Each one fails the unit tests (part 2a's three, then part 2b's seven):
 
 | Mutation | Unit tests failing |
 | --- | --- |
 | Bodrato's step `r₃ = (r₂ − r₃)/2 + 2r(∞)` changed to `+ 4r(∞)` | 2 of 19 |
 | Garner's constant `p₁⁻¹ mod p₂` off by one | 5 of 19 |
 | Karatsuba's middle sign flipped (`sa == sb` changed to `sa != sb`) | 5 of 19 |
+| Burnikel–Ziegler: a correction step leaves the quotient undecremented | 4 of 33 |
+| Half-GCD: the two matrices composed in the wrong order | 3 of 33 |
+| Conversion: one padding chunk too many | 2 of 33 |
+| Allocation-free Toom-3: `2r(∞)` changed to `4r(∞)` | 4 of 33 |
+| Extended GCD normalization: the wrong half of `b/g` | 3 of 33 |
+| Lehmer: the carry between digits dropped | 7 of 33 |
+| Division: the remainder loses the divisor's zero digits | 8 of 33 |
 
-## 8. Not in part 2a
+The Lehmer mutation first made the tests hang: a corrupted step could be accepted without shrinking the pair. A Lehmer step is now kept only if the pair strictly shrinks (Euclid's own steps always do), so the loops end whatever the window shows. The guard costs nothing measurable.
 
-- **Part 2b:** Burnikel–Ziegler division, Möller's half-GCD (gcd and the extended gcd behind the modular inverse), divide-and-conquer decimal conversion, then the final SPIKE1 re-measure.
-- **Scratch-based Toom:** a Toom implementation without allocation at each step.
-- **WebAssembly SIMD:** not used. Every build is plain integer arithmetic.
+## 12. Not in part 2b
+
+- **Part 2c:** the WebAssembly SIMD basecase for multiplication and squaring, as two builds chosen at load time. It is kept only where it is at least 15% faster in Chromium and in Node. First comes the check that it needs no `unsafe` under `forbid(unsafe_code)`; if it does, stop and ask. Then the final SPIKE1 re-measure before W0C.
+- **Tiers never chosen in the measured range** (`NEVER`, §8): Newton division, the half-GCD for plain `gcd`, and natively the transform and Toom-42. They are kept, tested, and reachable through `tiers`. Newton needs transform-sized products throughout to pay.
+- **W0A-6 SIGNREFINE1:** the CAD exact-zero cases are unchanged by part 2b and stay below parity on Chromium (0.64–0.75×).

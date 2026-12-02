@@ -1,0 +1,302 @@
+{
+ "version": 1,
+ "kind": "ops",
+ "node": "v24.22.3",
+ "v8": "13.6.233.17-node.63",
+ "rows": [
+  {
+   "op": "mul",
+   "bits": 64,
+   "v8NsPerOp": 8.988804936408897,
+   "wasmNsPerOp": 71.26451683044446,
+   "nativeNsPerOp": 41.65
+  },
+  {
+   "op": "mul",
+   "bits": 256,
+   "v8NsPerOp": 87.47103023529212,
+   "wasmNsPerOp": 115.74682617187388,
+   "nativeNsPerOp": 47.93
+  },
+  {
+   "op": "mul",
+   "bits": 1024,
+   "v8NsPerOp": 624.076934814477,
+   "wasmNsPerOp": 887.9530639648303,
+   "nativeNsPerOp": 215.45
+  },
+  {
+   "op": "mul",
+   "bits": 4096,
+   "v8NsPerOp": 6801.826232910146,
+   "wasmNsPerOp": 9653.381958007578,
+   "nativeNsPerOp": 3257.89
+  },
+  {
+   "op": "mul",
+   "bits": 16384,
+   "v8NsPerOp": 65228.76855468596,
+   "wasmNsPerOp": 82220.470703124,
+   "nativeNsPerOp": 28422.65
+  },
+  {
+   "op": "mul",
+   "bits": 65536,
+   "v8NsPerOp": 622347.093749994,
+   "wasmNsPerOp": 574522.0859375024,
+   "nativeNsPerOp": 232123.3
+  },
+  {
+   "op": "div",
+   "bits": 64,
+   "v8NsPerOp": 72.50646018982023,
+   "wasmNsPerOp": 101.15064239502036,
+   "nativeNsPerOp": 48.29
+  },
+  {
+   "op": "div",
+   "bits": 256,
+   "v8NsPerOp": 247.85903930663045,
+   "wasmNsPerOp": 347.1063079834025,
+   "nativeNsPerOp": 129.4
+  },
+  {
+   "op": "div",
+   "bits": 1024,
+   "v8NsPerOp": 1610.1293945312011,
+   "wasmNsPerOp": 2045.178955078164,
+   "nativeNsPerOp": 556.78
+  },
+  {
+   "op": "div",
+   "bits": 4096,
+   "v8NsPerOp": 24423.506347655886,
+   "wasmNsPerOp": 29764.520996092615,
+   "nativeNsPerOp": 5423.49
+  },
+  {
+   "op": "div",
+   "bits": 16384,
+   "v8NsPerOp": 252583.54687500172,
+   "wasmNsPerOp": 231294.33593749127,
+   "nativeNsPerOp": 90601.48
+  },
+  {
+   "op": "div",
+   "bits": 65536,
+   "v8NsPerOp": 2023885.8437501222,
+   "wasmNsPerOp": 1834921.1875001856,
+   "nativeNsPerOp": 628281.38
+  },
+  {
+   "op": "gcd",
+   "bits": 64,
+   "v8NsPerOp": 927.7917785643908,
+   "wasmNsPerOp": 154.17353248596555,
+   "nativeNsPerOp": 159.69
+  },
+  {
+   "op": "gcd",
+   "bits": 256,
+   "v8NsPerOp": 12432.747680663602,
+   "wasmNsPerOp": 1210.5712280273683,
+   "nativeNsPerOp": 1706.6
+  },
+  {
+   "op": "gcd",
+   "bits": 1024,
+   "v8NsPerOp": 118845.56640625022,
+   "wasmNsPerOp": 5793.121704101179,
+   "nativeNsPerOp": 7557.21
+  },
+  {
+   "op": "gcd",
+   "bits": 4096,
+   "v8NsPerOp": 956020.0781249932,
+   "wasmNsPerOp": 33560.43603515602,
+   "nativeNsPerOp": 43023.25
+  },
+  {
+   "op": "gcd",
+   "bits": 16384,
+   "v8NsPerOp": 22738871.749999817,
+   "wasmNsPerOp": 462434.8750000422,
+   "nativeNsPerOp": 295831.84
+  },
+  {
+   "op": "gcd",
+   "bits": 65536,
+   "v8NsPerOp": 524362160.99999726,
+   "wasmNsPerOp": 6276607.812500061,
+   "nativeNsPerOp": 2943327.34
+  },
+  {
+   "op": "mul16",
+   "bits": 64,
+   "v8NsPerOp": 75.37941741943277,
+   "wasmNsPerOp": 145.5196018218946,
+   "nativeNsPerOp": 73.3
+  },
+  {
+   "op": "mul16",
+   "bits": 256,
+   "v8NsPerOp": 744.1362762450888,
+   "wasmNsPerOp": 861.8495483397882,
+   "nativeNsPerOp": 349.71
+  },
+  {
+   "op": "mul16",
+   "bits": 1024,
+   "v8NsPerOp": 8582.396484375642,
+   "wasmNsPerOp": 18428.52905273418,
+   "nativeNsPerOp": 3424.79
+  },
+  {
+   "op": "mul16",
+   "bits": 4096,
+   "v8NsPerOp": 118446.8681640567,
+   "wasmNsPerOp": 133743.24218750643,
+   "nativeNsPerOp": 42327.88
+  },
+  {
+   "op": "mul16",
+   "bits": 16384,
+   "v8NsPerOp": 1360132.7812500584,
+   "wasmNsPerOp": 1384534.9687500175,
+   "nativeNsPerOp": 638794.37
+  },
+  {
+   "op": "mul16",
+   "bits": 65536,
+   "v8NsPerOp": 7753146.125000058,
+   "wasmNsPerOp": 11378747.124999791,
+   "nativeNsPerOp": 3750397.62
+  },
+  {
+   "op": "xgcd",
+   "bits": 64,
+   "v8NsPerOp": 4374.880126953862,
+   "wasmNsPerOp": 3123.017211914103,
+   "nativeNsPerOp": 2061.46
+  },
+  {
+   "op": "xgcd",
+   "bits": 256,
+   "v8NsPerOp": 30053.194824219532,
+   "wasmNsPerOp": 4762.660034179688,
+   "nativeNsPerOp": 3692.19
+  },
+  {
+   "op": "xgcd",
+   "bits": 1024,
+   "v8NsPerOp": 165710.92382812937,
+   "wasmNsPerOp": 19576.88232421617,
+   "nativeNsPerOp": 12242.06
+  },
+  {
+   "op": "xgcd",
+   "bits": 4096,
+   "v8NsPerOp": 1536200.2343749737,
+   "wasmNsPerOp": 188514.04882812517,
+   "nativeNsPerOp": 68995.47
+  },
+  {
+   "op": "xgcd",
+   "bits": 16384,
+   "v8NsPerOp": 37387288.49999825,
+   "wasmNsPerOp": 2421954.031249925,
+   "nativeNsPerOp": 561522.3
+  },
+  {
+   "op": "xgcd",
+   "bits": 65536,
+   "v8NsPerOp": 667085384.9999985,
+   "wasmNsPerOp": 24576342.750000548,
+   "nativeNsPerOp": 4704415.12
+  },
+  {
+   "op": "tostr",
+   "bits": 64,
+   "v8NsPerOp": 58.520379066465125,
+   "wasmNsPerOp": 205.2736797332755,
+   "nativeNsPerOp": 96.23
+  },
+  {
+   "op": "tostr",
+   "bits": 256,
+   "v8NsPerOp": 394.03477478028304,
+   "wasmNsPerOp": 863.5893859863519,
+   "nativeNsPerOp": 277.27
+  },
+  {
+   "op": "tostr",
+   "bits": 1024,
+   "v8NsPerOp": 2821.8353271485253,
+   "wasmNsPerOp": 6215.829711914367,
+   "nativeNsPerOp": 1447.68
+  },
+  {
+   "op": "tostr",
+   "bits": 4096,
+   "v8NsPerOp": 30510.520507810666,
+   "wasmNsPerOp": 25072.3945312501,
+   "nativeNsPerOp": 7450.56
+  },
+  {
+   "op": "tostr",
+   "bits": 16384,
+   "v8NsPerOp": 225547.98437499814,
+   "wasmNsPerOp": 248567.96875002375,
+   "nativeNsPerOp": 59190.02
+  },
+  {
+   "op": "tostr",
+   "bits": 65536,
+   "v8NsPerOp": 1984864.5937499895,
+   "wasmNsPerOp": 2371270.750000349,
+   "nativeNsPerOp": 570479.8
+  },
+  {
+   "op": "parse",
+   "bits": 64,
+   "v8NsPerOp": 90.65350532533323,
+   "wasmNsPerOp": 202.05499649048053,
+   "nativeNsPerOp": 69.93
+  },
+  {
+   "op": "parse",
+   "bits": 256,
+   "v8NsPerOp": 157.83184051512688,
+   "wasmNsPerOp": 633.0054931640294,
+   "nativeNsPerOp": 229.28
+  },
+  {
+   "op": "parse",
+   "bits": 1024,
+   "v8NsPerOp": 651.1495361327668,
+   "wasmNsPerOp": 2553.3847961427546,
+   "nativeNsPerOp": 1050.97
+  },
+  {
+   "op": "parse",
+   "bits": 4096,
+   "v8NsPerOp": 4098.995117187698,
+   "wasmNsPerOp": 23881.63818359601,
+   "nativeNsPerOp": 8129.45
+  },
+  {
+   "op": "parse",
+   "bits": 16384,
+   "v8NsPerOp": 41059.03027344482,
+   "wasmNsPerOp": 170485.09570312832,
+   "nativeNsPerOp": 56640.57
+  },
+  {
+   "op": "parse",
+   "bits": 65536,
+   "v8NsPerOp": 723420.7812498426,
+   "wasmNsPerOp": 1266479.7031250147,
+   "nativeNsPerOp": 438565.95
+  }
+ ]
+}

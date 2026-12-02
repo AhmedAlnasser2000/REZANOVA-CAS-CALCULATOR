@@ -11,7 +11,7 @@ use super::trimmed;
 use crate::limb::{Limb, sub_borrow};
 
 /// Compares `x` and `y` as numbers (either may carry zero digits on top).
-fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
+pub fn cmp_unnormalized(x: &[Limb], y: &[Limb]) -> Ordering {
     let n = x.len().max(y.len());
     for i in (0..n).rev() {
         let (u, v) = (x.get(i).copied().unwrap_or(0), y.get(i).copied().unwrap_or(0));
