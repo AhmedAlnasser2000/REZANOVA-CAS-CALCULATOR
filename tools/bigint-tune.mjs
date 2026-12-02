@@ -63,7 +63,10 @@ const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B };
 const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, CODES[sweep.kind][sweep.lower], CODES[sweep.kind][sweep.higher],
   sweep.kind === 1 || sweep.kind >= 3 ? b : Math.round(sweep.ratio * b), b]);
 
-/** The smallest size from which the higher tier stays faster (one later dip to 0.95 forgiven), or null. */
+/**
+ * The smallest size from which the higher tier stays faster (one later dip to 0.95 forgiven, the largest size
+ * included), or null. Part 2b fixed the largest size: a dip there was never forgiven, contrary to the rule.
+ */
 function crossover(sweep, ratios) {
   let found = null;
   let forgiven = false;
@@ -71,7 +74,7 @@ function crossover(sweep, ratios) {
     const r = ratios[i];
     if (r === null) break;
     if (r <= 1) {
-      if (forgiven || r < 0.95 || found === null) break;
+      if (forgiven || r < 0.95) break;
       forgiven = true;
       continue;
     }

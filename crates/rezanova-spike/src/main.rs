@@ -37,13 +37,16 @@ fn op_bench() {
         ("mul16", Op::MulLong),
         ("div", Op::Div),
         ("gcd", Op::Gcd),
+        ("xgcd", Op::ExtGcd),
+        ("tostr", Op::ToDecimal),
+        ("parse", Op::FromDecimal),
     ] {
         for bits in [64u64, 256, 1024, 4096, 16384, 65536] {
-            let (a, b) = operands(op, bits);
+            let o = operands(op, bits);
             let mut reps = 1u32;
             loop {
                 let t = Instant::now();
-                std::hint::black_box(run(op, &a, &b, reps));
+                std::hint::black_box(run(op, &o, reps));
                 if ms(t) >= 50.0 {
                     break;
                 }
@@ -52,7 +55,7 @@ fn op_bench() {
             let mut per = Vec::with_capacity(5);
             for _ in 0..5 {
                 let t = Instant::now();
-                std::hint::black_box(run(op, &a, &b, reps));
+                std::hint::black_box(run(op, &o, reps));
                 per.push(ms(t) * 1e6 / f64::from(reps));
             }
             per.sort_by(f64::total_cmp);

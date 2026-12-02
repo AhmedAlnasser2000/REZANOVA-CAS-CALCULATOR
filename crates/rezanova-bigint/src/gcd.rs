@@ -213,6 +213,10 @@ mod tests {
     use super::*;
     use crate::nat::testing::digits;
 
+    /// Sizes for these unoptimized tests: the extended GCD's crossover, at most 200 digits (the forced tiers split at
+    /// any size; `tests/fast_gcd.rs` runs the crossover itself optimized).
+    const T: usize = if GCDEXT_HGCD < 200 { GCDEXT_HGCD } else { 200 };
+
     fn value(s: &mut u64, n: usize, style: u64, negative: bool) -> BigInt {
         BigInt::from_parts(negative, nat::trimmed(&digits(s, n, style)).to_vec())
     }
@@ -231,7 +235,7 @@ mod tests {
     fn every_tier_matches_euclid() {
         // Larger sizes and every sign pattern run optimized in tests/fast_gcd.rs.
         let mut s = 51;
-        let t = GCDEXT_HGCD;
+        let t = T;
         for (an, bn) in [
             (3usize, 2usize),
             (20, 20),
@@ -255,7 +259,7 @@ mod tests {
     #[test]
     fn common_factors_divisors_and_powers_of_two() {
         let mut s = 52;
-        let n = GCDEXT_HGCD + 20;
+        let n = T + 20;
         let g = value(&mut s, n / 3, 2, false);
         let x = value(&mut s, n, 2, false);
         let y = value(&mut s, n, 3, false);
@@ -273,7 +277,7 @@ mod tests {
     #[test]
     fn fibonacci_pairs_are_the_worst_case() {
         let (mut f0, mut f1) = (BigInt::ONE, BigInt::ONE);
-        for _ in 0..(GCDEXT_HGCD as u32 * crate::limb::LIMB_BITS * 3 / 2) {
+        for _ in 0..(T as u32 * crate::limb::LIMB_BITS * 3 / 2) {
             let f2 = &f0 + &f1;
             (f0, f1) = (f1, f2);
         }
@@ -283,10 +287,10 @@ mod tests {
     #[test]
     fn modular_inverses_follow() {
         let mut s = 53;
-        let m = value(&mut s, GCDEXT_HGCD + 9, 2, false);
+        let m = value(&mut s, T + 9, 2, false);
         let m = if m.is_even() { &m + &BigInt::ONE } else { m };
         for style in 0..5 {
-            let a = value(&mut s, GCDEXT_HGCD + 3, style, style % 2 == 1);
+            let a = value(&mut s, T + 3, style, style % 2 == 1);
             if let Some(inv) = a.mod_inverse(&m) {
                 assert!(
                     (&(&a * &inv) - &BigInt::ONE)
