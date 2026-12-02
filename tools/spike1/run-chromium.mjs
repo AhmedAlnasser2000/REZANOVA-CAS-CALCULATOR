@@ -3,7 +3,7 @@
 // fresh module worker (as production runs the engine), engines interleaved. Writes benchmarks/spike1/results-chromium.json.
 // Needs `node tools/spike1/build.mjs` first and Playwright with Chromium. Set SPIKE_CHROMIUM to a Chromium executable
 // when Playwright's own download does not match (the full browser, not the headless shell, is what users run).
-// Usage: node tools/spike1/run-chromium.mjs [case-id…]
+// Usage: node tools/spike1/run-chromium.mjs [--suffix NAME] [case-id…]
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,11 @@ function loadPlaywright() {
 }
 const playwright = loadPlaywright();
 
-const only = process.argv.slice(2);
+const args = process.argv.slice(2);
+const suffixAt = args.indexOf('--suffix');
+// --suffix NAME writes results-*-NAME.json (a re-measure kept beside the W0A-2 baseline).
+const suffix = suffixAt >= 0 ? `-${args.splice(suffixAt, 2)[1]}` : '';
+const only = args;
 const { cases } = JSON.parse(readFileSync(path.join(root, 'benchmarks/spike1/cases.json'), 'utf8'));
 const selected = cases.filter((c) => only.length === 0 || only.includes(c.id));
 const server = await serve(0);
@@ -42,5 +46,5 @@ try {
   await browser.close();
   server.close();
 }
-writeFileSync(path.join(root, 'benchmarks/spike1/results-chromium.json'), `${JSON.stringify({ version: 1, runtime: 'chromium', environment, results }, null, 1)}\n`);
-console.log('Wrote benchmarks/spike1/results-chromium.json');
+writeFileSync(path.join(root, `benchmarks/spike1/results-chromium${suffix}.json`), `${JSON.stringify({ version: 1, runtime: 'chromium', environment, results }, null, 1)}\n`);
+console.log(`Wrote benchmarks/spike1/results-chromium${suffix}.json`);

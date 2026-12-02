@@ -13,6 +13,8 @@ pub enum Op {
     Div,
     /// `gcd(a, b)`, both `bits` long.
     Gcd,
+    /// `a · b` with `a` sixteen times as long as `b` (`bits`): the long-by-short shape of CAD's exact signs.
+    MulLong,
 }
 
 impl Op {
@@ -22,6 +24,7 @@ impl Op {
             0 => Some(Op::Mul),
             1 => Some(Op::Div),
             2 => Some(Op::Gcd),
+            3 => Some(Op::MulLong),
             _ => None,
         }
     }
@@ -45,7 +48,14 @@ pub fn operand(state: &mut u64, bits: u64) -> BigInt {
 /// Prepared operands for `reps` runs of `op` at `bits`.
 pub fn operands(op: Op, bits: u64) -> (BigInt, BigInt) {
     let mut state = 0x9e37_79b9_7f4a_7c15u64 ^ bits;
-    let a = operand(&mut state, if op == Op::Div { 2 * bits } else { bits });
+    let a = operand(
+        &mut state,
+        match op {
+            Op::Div => 2 * bits,
+            Op::MulLong => 16 * bits,
+            _ => bits,
+        },
+    );
     let b = operand(&mut state, bits);
     (a, b)
 }
@@ -55,7 +65,7 @@ pub fn run(op: Op, a: &BigInt, b: &BigInt, reps: u32) -> u64 {
     let mut sum = 0u64;
     for _ in 0..reps {
         let r = match op {
-            Op::Mul => a * b,
+            Op::Mul | Op::MulLong => a * b,
             Op::Div => a.div_rem_floor(b).0,
             Op::Gcd => a.gcd(b),
         };

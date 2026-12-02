@@ -26,6 +26,8 @@ mod ops;
 mod radix;
 mod repr;
 mod root;
+#[doc(hidden)]
+pub mod tiers;
 
 pub use montgomery::MontgomeryCtx;
 pub use radix::ParseBigIntError;

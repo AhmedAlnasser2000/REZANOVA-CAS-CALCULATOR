@@ -6,7 +6,7 @@
 //! `3` f64 (its 8 IEEE bytes LE). Comparison results are 0 (less), 1 (equal) or 2 (greater). `run` returns 0 with results, 1 when the operation has no result (`None`),
 //! 2 for malformed input and 3 for an unknown operation.
 
-use rezanova_bigint::{BigInt, MontgomeryCtx};
+use rezanova_bigint::{BigInt, MontgomeryCtx, tiers};
 use std::cell::RefCell;
 
 /// One value on the wire.
@@ -121,7 +121,17 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
         (25, [Int(a)]) => ints(vec![a.square()]),
         (26, [Int(a), Int(b), Int(m)]) => ints(vec![MontgomeryCtx::new(m).ok_or_else(none)?.mod_mul(a, b)]),
         (27, []) => vec![U64(u64::from(rezanova_bigint::DIGIT_BITS))],
-        (1..=27, _) => return Err(Status::BadInput),
+        // A product or square with a chosen tier at the top (W0A-3): checks every tier against BigInt.
+        (28, [U64(t), Int(a), Int(b)]) => {
+            let tier = tiers::from_code(u32::try_from(*t).map_err(|_| Status::BadInput)?).ok_or(Status::BadInput)?;
+            ints(vec![tiers::mul_with(tier, a, b).ok_or_else(none)?])
+        }
+        (29, [U64(t), Int(a)]) => {
+            let tier = tiers::from_code(u32::try_from(*t).map_err(|_| Status::BadInput)?).ok_or(Status::BadInput)?;
+            ints(vec![tiers::sqr_with(tier, a).ok_or_else(none)?])
+        }
+        (30, []) => tiers::THRESHOLDS.iter().map(|(_, v)| U64(*v as u64)).collect(),
+        (1..=30, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }
@@ -179,6 +189,73 @@ pub extern "C" fn rb_out_ptr() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rb_out_len() -> usize {
     OUT.with(|o| o.borrow().len())
+}
+
+/// Operands for tier timing: kind 0 multiplies, 1 squares.
+struct TierCase {
+    kind: u32,
+    tier: tiers::Tier,
+    a: BigInt,
+    b: BigInt,
+}
+
+thread_local! {
+    static TIER: RefCell<Option<TierCase>> = const { RefCell::new(None) };
+}
+
+/// A positive integer of exactly `digits` digits of this build, from a fixed xorshift stream.
+pub fn operand(digits: usize, seed: u64) -> BigInt {
+    let bytes_len = digits * rezanova_bigint::DIGIT_BITS as usize / 8;
+    let mut state = seed | 1;
+    let mut bytes = Vec::with_capacity(bytes_len);
+    for _ in 0..bytes_len {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        bytes.push((state >> 56) as u8);
+    }
+    if let Some(top) = bytes.last_mut() {
+        *top |= 0x80;
+    }
+    BigInt::from_le_bytes(false, &bytes)
+}
+
+/// Prepares a tier timing case (`kind` 0 multiply, 1 square; lengths in digits of this build): 0 ready, 1 the tier
+/// cannot take this shape, 2 unknown tier or kind.
+#[unsafe(no_mangle)]
+pub extern "C" fn rb_tier_prepare(kind: u32, tier: u32, a_digits: u32, b_digits: u32) -> u32 {
+    let Some(tier) = tiers::from_code(tier) else { return 2 };
+    if kind > 1 {
+        return 2;
+    }
+    let a = operand(a_digits as usize, 0x9e37_79b9 ^ u64::from(a_digits));
+    let b = operand(b_digits as usize, 0x7f4a_7c15 ^ u64::from(b_digits));
+    let ok = if kind == 0 {
+        tiers::mul_with(tier, &a, &b).is_some()
+    } else {
+        tiers::sqr_with(tier, &a).is_some()
+    };
+    TIER.with(|t| *t.borrow_mut() = ok.then_some(TierCase { kind, tier, a, b }));
+    if ok { 0 } else { 1 }
+}
+
+/// Runs the prepared tier case `reps` times; returns a checksum (0 when nothing is prepared).
+#[unsafe(no_mangle)]
+pub extern "C" fn rb_tier_run(reps: u32) -> u32 {
+    TIER.with(|t| {
+        let t = t.borrow();
+        let Some(c) = t.as_ref() else { return 0 };
+        let mut sum = 0u64;
+        for _ in 0..reps {
+            let r = if c.kind == 0 {
+                tiers::mul_with(c.tier, &c.a, &c.b)
+            } else {
+                tiers::sqr_with(c.tier, &c.a)
+            };
+            sum = sum.wrapping_add(r.map_or(0, |v| v.bit_len()));
+        }
+        sum as u32
+    })
 }
 
 #[cfg(test)]
