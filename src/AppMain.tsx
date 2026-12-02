@@ -13,7 +13,6 @@ import { flushSync } from 'react-dom';
 import type { MathfieldElement } from 'mathlive';
 import { MathNotationProvider } from './components/MathNotationContext';
 import { LanguageProvider } from './lib/language/language-context';
-import { CalculateWorkspace } from './app/workspaces/CalculateWorkspace';
 import { ActiveSurfaceHost } from './app/shell/ActiveSurfaceHost';
 import { CompartmentErrorBoundary } from './app/shell/CompartmentErrorBoundary';
 import { DisplayPanel } from './app/shell/DisplayPanel';
@@ -49,14 +48,14 @@ import {
   USER_VISIBLE_OOE_TICKET_CAPABILITY_IDS,
   useDisplayRuntimeStatus,
 } from './app/runtime/useDisplayRuntimeStatus';
-import { useLinearAlgebraTableShellRuntime } from './app/runtime/useLinearAlgebraTableShellRuntime';
+import { useDormantLinearAlgebraTableShellRuntime } from './app/runtime/dormant/useDormantLinearAlgebraTableShellRuntime';
 import { useLabsRuntime } from './app/runtime/useLabsRuntime';
-import { useTrigonometryRuntime } from './app/runtime/useTrigonometryRuntime';
-import { useStatisticsRuntime } from './app/runtime/useStatisticsRuntime';
-import { useGeometryRuntime } from './app/runtime/useGeometryRuntime';
+import { useDormantTrigonometryRuntime } from './app/runtime/dormant/useDormantTrigonometryRuntime';
+import { useDormantStatisticsRuntime } from './app/runtime/dormant/useDormantStatisticsRuntime';
+import { useDormantGeometryRuntime } from './app/runtime/dormant/useDormantGeometryRuntime';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
-import { useCalculusRuntime } from './app/runtime/useCalculusRuntime';
-import { useCalculateRuntime } from './app/runtime/useCalculateRuntime';
+import { useDormantCalculusRuntime } from './app/runtime/dormant/useDormantCalculusRuntime';
+import { useDormantCalculateRuntime } from './app/runtime/dormant/useDormantCalculateRuntime';
 import { useRetiredEquationRuntime } from './app/runtime/useRetiredEquationRuntime';
 import {
   blurLatexEditorTarget,
@@ -158,6 +157,11 @@ import {
 } from './types/calculator';
 import { formatMathTextForDisplay, getDisplayLatex, latexToVisibleText } from './lib/display/math-notation';
 import type { NotebookWorkspaceTarget } from './lib/notebook/types';
+const CalculateWorkspace = lazy(() =>
+  import('./app/workspaces/CalculateWorkspace').then((module) => ({
+    default: module.CalculateWorkspace,
+  })),
+);
 const CalculusWorkspace = lazy(() =>
   import('./app/workspaces/CalculusWorkspace').then((module) => ({
     default: module.CalculusWorkspace,
@@ -539,7 +543,7 @@ export default function App() {
     settings,
   });
 
-  const calculusRuntime = useCalculusRuntime({
+  const calculusRuntime = useDormantCalculusRuntime({
     ansLatex,
     commitOutcome,
     currentMode,
@@ -636,7 +640,7 @@ export default function App() {
   openCalculusScreenRef.current = openCalculusScreen;
   resetCalculusRuntimeRef.current = resetCalculusRuntime;
 
-  const calculateRuntime = useCalculateRuntime({
+  const calculateRuntime = useDormantCalculateRuntime({
     ansLatex,
     calculateScreenRef,
     commitOutcome,
@@ -708,7 +712,7 @@ export default function App() {
   } = calculateRuntime;
   resetCalculateRuntimeRef.current = resetCalculateRuntime;
 
-  const trigonometryRuntime = useTrigonometryRuntime({
+  const trigonometryRuntime = useDormantTrigonometryRuntime({
     activeFieldRef,
     angleUnit: settings.angleUnit,
     commitOutcome,
@@ -780,7 +784,7 @@ export default function App() {
   } = trigonometryRuntime;
   resetTrigonometryRuntimeRef.current = resetTrigonometryRuntime;
 
-  const statisticsRuntime = useStatisticsRuntime({
+  const statisticsRuntime = useDormantStatisticsRuntime({
     activeFieldRef,
     approxDigits: settings.approxDigits,
     commitOutcome,
@@ -869,7 +873,7 @@ export default function App() {
   } = statisticsRuntime;
   resetStatisticsRuntimeRef.current = resetStatisticsRuntime;
 
-  const geometryRuntime = useGeometryRuntime({
+  const geometryRuntime = useDormantGeometryRuntime({
     activeFieldRef,
     commitOutcome,
     currentMode,
@@ -1002,7 +1006,7 @@ export default function App() {
     closeLeftInspector();
     launchLauncherApp(entry, intent);
   }
-  const linearAlgebraTableShellRuntime = useLinearAlgebraTableShellRuntime({
+  const linearAlgebraTableShellRuntime = useDormantLinearAlgebraTableShellRuntime({
     activeFieldRef,
     angleUnit: settings.angleUnit,
     approxDigits: settings.approxDigits,

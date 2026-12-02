@@ -17,6 +17,7 @@ import {
   DEFAULT_TRIG_PERIOD_PHASE_STATE,
   TRIG_TARGET_FORM_LABELS,
 } from '../../lib/trigonometry/examples';
+import { DEFAULT_SPECIAL_ANGLES_EXPRESSION } from '../../lib/trigonometry/defaults';
 import {
   parseTrigDraft,
   trigDraftStyle,
@@ -95,7 +96,6 @@ type UseTrigonometryRuntimeOptions = {
   startTransition: (callback: () => void) => void;
 };
 
-const DEFAULT_SPECIAL_ANGLES_EXPRESSION = '\\cos\\left(\\frac{\\pi}{3}\\right)';
 
 export function useTrigonometryRuntime({
   activeFieldRef,

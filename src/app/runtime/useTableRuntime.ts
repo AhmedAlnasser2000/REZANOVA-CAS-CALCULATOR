@@ -22,6 +22,13 @@ import type {
 } from './workspace-instances';
 import { resolveWorkspaceOriginInputRevision } from './workspace-origin-input-revision';
 import { createCanonicalRuntimeError } from '../../lib/result-contract/runtime-outcome';
+import {
+  DEFAULT_TABLE_END,
+  DEFAULT_TABLE_PRIMARY_LATEX,
+  DEFAULT_TABLE_SECONDARY_LATEX,
+  DEFAULT_TABLE_START,
+  DEFAULT_TABLE_STEP,
+} from './table-defaults';
 
 type CommitTableOutcome = (
   outcome: CanonicalRuntimeOutcome,
@@ -71,11 +78,6 @@ type ActiveTableRuntimeState = {
   } | null;
 };
 
-const DEFAULT_TABLE_PRIMARY_LATEX = 'x^2';
-const DEFAULT_TABLE_SECONDARY_LATEX = 'x+1';
-const DEFAULT_TABLE_START = -2;
-const DEFAULT_TABLE_END = 2;
-const DEFAULT_TABLE_STEP = 1;
 
 function cloneTableResponse(response: TableResponse): TableResponse {
   return {

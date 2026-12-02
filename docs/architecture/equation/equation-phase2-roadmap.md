@@ -22,7 +22,7 @@ This file is the sequence. The decisions and their reasons stay where they were 
 
 | Gate | Content | Needs | Done when |
 | --- | --- | --- | --- |
-| **W0-PREP** | **Unhook the locked workspaces from startup** (user decision, 2026-12-02): Calculate's workspace, the locked workspaces' runtime hooks and their helpers move behind lazy loading in `AppMain`. The code is kept | — | the startup bundle no longer includes them; open pages are unchanged; the bundle report is recorded |
+| **W0-PREP** ✅ | **Unhook the locked workspaces from startup** (user decision, 2026-12-02): typed inert stand-ins replace the locked workspaces' runtime hooks in `AppMain`; `CalculateWorkspace` is lazy; the defaults moved to `defaults.ts` files; the startup-closure guard is a CI gate. The code is kept. [Specification](w0-prep-unhook-spec.md) | — | **Done 2026-12-02:** eager JavaScript 3,082 → 2,853 kB raw (839 → 785 kB gzip); the main app chunk 886 → 657 kB; all built JavaScript 7,938 → 6,198 kB; open pages unchanged |
 | **W0A-1 BIGINT1** | `rezanova-bigint`, step 1: inline small values; schoolbook multiplication; Knuth division with a precomputed reciprocal; Euclid and Lehmer GCD; Newton roots and perfect powers; Montgomery arithmetic; simple decimal conversion; 32-bit digits in WebAssembly, 64-bit natively | — | randomized and identity tests against JavaScript's BigInt pass; the classic pitfalls are asserted |
 | **W0A-2 SPIKE1** | Speed spike: univariate factorization over ℚ (degrees 20/50/100), CAD-lifting subresultants and signs, sparse Gröbner reduction in 3–4 variables; timed in TypeScript, WebAssembly and native (median, 95th percentile, memory, crossing cost) | W0A-1 | report written. **Checkpoint:** WebAssembly under 1.5× faster on medium and heavy cases → pause and diagnose with the user |
 | **W0A-3 BIGINT2** | Step 2, fast tiers: Karatsuba, Toom-3, a three-prime NTT with Garner, Burnikel–Ziegler, half-GCD, divide-and-conquer conversion | W0A-1 | each tier matches step 1 and JavaScript's BigInt across its thresholds; timed |
@@ -70,7 +70,7 @@ These are place to be decided:
 
 ## Next step
 
-Plan **W0-PREP** and **W0A-1 BIGINT1** in detail (specifications for the user's approval).
+W0-PREP is built. Plan **W0A-1 BIGINT1** in detail (a specification for the user's approval).
 
 ## Attribution
 
