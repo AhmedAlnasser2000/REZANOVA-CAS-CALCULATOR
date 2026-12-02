@@ -8,6 +8,7 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:ci-gate-alignment',
   'npm run test:seam-impact-selector',
   'npm run test:printer-migration',
+  'npm run test:startup-closure',
   'npm run test:detail-segment-migration',
   'npm run test:display-contract-inversion',
   'npm run test:mathjson-coverage',

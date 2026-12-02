@@ -8,91 +8,33 @@ import type {
   RegressionState,
   StatisticsScreen,
   StatisticsDataSummaryState,
-  StatisticsRelationshipsState,
   StatisticsWorkingSource,
   StatsDataset,
 } from '../../types/calculator';
+import {
+  DEFAULT_STATS_DATASET,
+  DEFAULT_FREQUENCY_TABLE,
+  DEFAULT_STATISTICS_DATA_SUMMARY_STATE,
+  DEFAULT_BINOMIAL_STATE,
+  DEFAULT_NORMAL_STATE,
+  DEFAULT_POISSON_STATE,
+  DEFAULT_MEAN_INFERENCE_STATE,
+  DEFAULT_REGRESSION_STATE,
+  DEFAULT_CORRELATION_STATE,
+} from './defaults';
+export {
+  DEFAULT_STATS_DATASET,
+  DEFAULT_FREQUENCY_TABLE,
+  DEFAULT_STATISTICS_DATA_SUMMARY_STATE,
+  DEFAULT_BINOMIAL_STATE,
+  DEFAULT_NORMAL_STATE,
+  DEFAULT_POISSON_STATE,
+  DEFAULT_MEAN_INFERENCE_STATE,
+  DEFAULT_REGRESSION_STATE,
+  DEFAULT_CORRELATION_STATE,
+  DEFAULT_STATISTICS_RELATIONSHIPS_STATE,
+} from './defaults';
 import { buildStatisticsStructuredDraft, serializeStatisticsRequest } from './serializer';
-
-export const DEFAULT_STATS_DATASET: StatsDataset = {
-  values: ['12', '15', '15', '18', '20'],
-};
-
-export const DEFAULT_FREQUENCY_TABLE: FrequencyTable = {
-  rows: [
-    { value: '1', frequency: '2' },
-    { value: '2', frequency: '3' },
-  ],
-};
-
-export const DEFAULT_STATISTICS_DATA_SUMMARY_STATE: StatisticsDataSummaryState = {
-  analysis: 'descriptive',
-  quartiles: 'halves',
-  context: 'compare',
-};
-
-export const DEFAULT_BINOMIAL_STATE: BinomialState = {
-  n: '10',
-  p: '0.5',
-  x: '3',
-  event: 'exactly',
-  lower: '2',
-  upper: '5',
-  lowerBound: 'inclusive',
-  upperBound: 'inclusive',
-  mode: 'pmf',
-};
-
-export const DEFAULT_NORMAL_STATE: NormalState = {
-  mean: '0',
-  standardDeviation: '1',
-  x: '1.96',
-  event: 'atMost',
-  lower: '-1',
-  upper: '1',
-  lowerBound: 'inclusive',
-  upperBound: 'inclusive',
-  mode: 'cdf',
-};
-
-export const DEFAULT_POISSON_STATE: PoissonState = {
-  lambda: '4',
-  x: '2',
-  event: 'exactly',
-  lower: '2',
-  upper: '5',
-  lowerBound: 'inclusive',
-  upperBound: 'inclusive',
-  mode: 'pmf',
-};
-
-export const DEFAULT_MEAN_INFERENCE_STATE: MeanInferenceState = {
-  mode: 'ci',
-  level: '0.95',
-  mu0: '15',
-  alternative: 'twoSided',
-};
-
-export const DEFAULT_REGRESSION_STATE: RegressionState = {
-  points: [
-    { x: '1', y: '2' },
-    { x: '2', y: '4' },
-    { x: '3', y: '6' },
-  ],
-};
-
-export const DEFAULT_CORRELATION_STATE: CorrelationState = {
-  points: [
-    { x: '1', y: '2' },
-    { x: '2', y: '5' },
-    { x: '3', y: '7' },
-  ],
-};
-
-export const DEFAULT_STATISTICS_RELATIONSHIPS_STATE: StatisticsRelationshipsState = {
-  analysis: 'regression',
-  points: DEFAULT_REGRESSION_STATE.points.map((point) => ({ ...point })),
-};
 
 export function buildStatisticsInputLatex(
   screen: StatisticsScreen,

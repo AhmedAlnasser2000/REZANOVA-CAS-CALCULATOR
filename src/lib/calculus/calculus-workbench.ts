@@ -1,7 +1,4 @@
 import {
-  DEFAULT_DERIVATIVE_VARIABLE,
-} from './derivative-target';
-import {
   buildDerivativeAtPointRequestLatex,
   buildDerivativeRequestLatex,
   firstOrderDerivativeOperator,
@@ -27,35 +24,16 @@ import type {
   LimitTargetKind,
   LimitWorkbenchState,
 } from '../../types/calculator';
+export {
+  DEFAULT_DERIVATIVE_WORKBENCH,
+  DEFAULT_DERIVATIVE_POINT_WORKBENCH,
+  DEFAULT_INTEGRAL_WORKBENCH,
+  DEFAULT_LIMIT_WORKBENCH,
+} from './calculus-workbench-defaults';
 
 type BuiltWorkbenchExpression = {
   latex: string;
   limitDirection?: LimitDirection;
-};
-
-export const DEFAULT_DERIVATIVE_WORKBENCH: DerivativeWorkbenchState = {
-  bodyLatex: '',
-  variable: DEFAULT_DERIVATIVE_VARIABLE,
-};
-
-export const DEFAULT_DERIVATIVE_POINT_WORKBENCH: DerivativePointWorkbenchState = {
-  bodyLatex: '',
-  point: '',
-  variable: DEFAULT_DERIVATIVE_VARIABLE,
-};
-
-export const DEFAULT_INTEGRAL_WORKBENCH: IntegralWorkbenchState = {
-  kind: 'indefinite',
-  bodyLatex: '',
-  lower: '0',
-  upper: '1',
-};
-
-export const DEFAULT_LIMIT_WORKBENCH: LimitWorkbenchState = {
-  bodyLatex: '',
-  target: '0',
-  direction: 'two-sided',
-  targetKind: 'finite',
 };
 
 function trimmedBody(bodyLatex: string) {

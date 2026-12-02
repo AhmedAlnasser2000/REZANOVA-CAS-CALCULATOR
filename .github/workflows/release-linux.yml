@@ -93,6 +93,9 @@ jobs:
       - name: Validate printer migration ratchet
         run: npm run test:printer-migration
 
+      - name: Validate startup closure ratchet
+        run: npm run test:startup-closure
+
       - name: Validate detail segment migration ratchet
         run: npm run test:detail-segment-migration
 

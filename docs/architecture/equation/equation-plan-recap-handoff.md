@@ -85,7 +85,7 @@ Their tests left CI, but the files stayed. Their calls into the deleted Equation
 - **Unused by open workspaces:** none of `linear-algebra`, `trigonometry`, `geometry`, `statistics`, `algebra`, the old `calculus` engine, `engine` or `kernel` is imported by the open workspaces (Equation, Integration, Graphing, Notebook). This code is dormant until each rebuild.
 - **Still in use:** `symbolic-engine` and `numeric` (Integration's engine, and the shared pieces Graphing uses).
 
-**Under the no-copying rule,** a rebuild uses the old code as a description of behaviour only, never as code to copy. None of it is part of the Rust port, which covers Equation only. **Decided (user, 2026-12-02): unhook, not delete.** Gate W0-PREP moves Calculate's workspace and the locked workspaces' runtime hooks and helpers behind lazy loading in `AppMain`, so the dormant code no longer loads at startup; the code stays for the rebuilds. The working sequence is the [Phase 2 roadmap](equation-phase2-roadmap.md).
+**Under the no-copying rule,** a rebuild uses the old code as a description of behaviour only, never as code to copy. None of it is part of the Rust port, which covers Equation only. **Decided (user, 2026-12-02): unhook, not delete.** Gate W0-PREP (built 2026-12-02, [specification](w0-prep-unhook-spec.md)) replaced the locked workspaces' runtime hooks in `AppMain` with typed inert stand-ins and made Calculate's workspace lazy, so the dormant code no longer loads at startup; a CI guard keeps it out. The code stays for the rebuilds. The working sequence is the [Phase 2 roadmap](equation-phase2-roadmap.md).
 
 ## 7. Not in Phase 2 (Phase 3)
 

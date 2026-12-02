@@ -1,0 +1,157 @@
+import { useMemo } from 'react';
+import type { MathfieldElement } from 'mathlive';
+import type { useStatisticsRuntime } from '../useStatisticsRuntime';
+import type { StatisticsSurfaceState } from '../workspace-surface-state';
+import { createCoreDraftState } from '../../../lib/modes/core-mode';
+import { defaultStatisticsScreenForSection } from '../../../lib/statistics/navigation';
+import {
+  DEFAULT_BINOMIAL_STATE,
+  DEFAULT_FREQUENCY_TABLE,
+  DEFAULT_MEAN_INFERENCE_STATE,
+  DEFAULT_NORMAL_STATE,
+  DEFAULT_POISSON_STATE,
+  DEFAULT_STATISTICS_DATA_SUMMARY_STATE,
+  DEFAULT_STATISTICS_RELATIONSHIPS_STATE,
+  DEFAULT_STATS_DATASET,
+} from '../../../lib/statistics/defaults';
+import { dormantNoop, dormantRef } from './dormant-shared';
+
+type StatisticsRuntime = ReturnType<typeof useStatisticsRuntime>;
+type StatisticsRuntimeOptions = Parameters<typeof useStatisticsRuntime>[0];
+
+/**
+ * Display strings the real hook derives from its state (the dataset text, the points text, the sync summary) stay
+ * empty here: the workspace cannot be opened, and deriving them would load its formatting code at startup.
+ */
+const INITIAL_SURFACE: StatisticsSurfaceState = {
+  statisticsScreen: 'descriptive',
+  statisticsSection: 'dataSummary',
+  statisticsInputMode: 'guided',
+  statisticsResultViewMode: 'contained',
+  statisticsSelectedVisualizations: {},
+  statisticsHistogramBinCount: 'auto',
+  statisticsExpressionDraftInitialized: false,
+  statisticsSectionScreens: {
+    dataSummary: defaultStatisticsScreenForSection('dataSummary'),
+    probability: defaultStatisticsScreenForSection('probability'),
+    inference: defaultStatisticsScreenForSection('inference'),
+    relationships: defaultStatisticsScreenForSection('relationships'),
+  },
+  statisticsSectionResults: {},
+  statisticsMenuSelection: { home: 0, probabilityHome: 0, inferenceHome: 0 },
+  statisticsWorkingSource: 'dataset',
+  statisticsSourceSyncState: { datasetStale: false, frequencyTableStale: false },
+  statsDataset: DEFAULT_STATS_DATASET,
+  statisticsDatasetDraftText: '',
+  frequencyTable: DEFAULT_FREQUENCY_TABLE,
+  dataSummaryState: DEFAULT_STATISTICS_DATA_SUMMARY_STATE,
+  binomialState: DEFAULT_BINOMIAL_STATE,
+  normalState: DEFAULT_NORMAL_STATE,
+  poissonState: DEFAULT_POISSON_STATE,
+  meanInferenceState: DEFAULT_MEAN_INFERENCE_STATE,
+  relationshipsState: DEFAULT_STATISTICS_RELATIONSHIPS_STATE,
+  statisticsDraftState: createCoreDraftState('', 'structured', 'guided', true),
+};
+
+/** The locked Statistics workspace's stand-in (W0-PREP): the real hook's shape, its starting values, no actions. */
+export function useDormantStatisticsRuntime(options: StatisticsRuntimeOptions): StatisticsRuntime {
+  const { openLauncher } = options;
+  const refs = useMemo(() => ({
+    statisticsBinomialNRef: dormantRef<HTMLInputElement>(),
+    statisticsCorrelationXRef: dormantRef<HTMLInputElement>(),
+    statisticsDatasetRef: dormantRef<HTMLTextAreaElement>(),
+    statisticsDraftFieldRef: dormantRef<MathfieldElement>(),
+    statisticsFrequencyValueRef: dormantRef<HTMLInputElement>(),
+    statisticsMeanInferenceLevelRef: dormantRef<HTMLInputElement>(),
+    statisticsMenuPanelRef: dormantRef<HTMLDivElement>(),
+    statisticsNormalMeanRef: dormantRef<HTMLInputElement>(),
+    statisticsPoissonLambdaRef: dormantRef<HTMLInputElement>(),
+    statisticsRegressionXRef: dormantRef<HTMLInputElement>(),
+  }), []);
+
+  return {
+    ...refs,
+    activeStatisticsResultIsStale: false,
+    activeStatisticsSectionResult: null,
+    activeStatisticsVisualizationKind: undefined,
+    addRegressionPoint: dormantNoop,
+    addStatisticsFrequencyRow: dormantNoop,
+    applyStatisticsRequest: dormantNoop,
+    binomialState: INITIAL_SURFACE.binomialState,
+    buildStatisticsDraftForScreen: () => '',
+    captureStatisticsSurfaceState: () => INITIAL_SURFACE,
+    changeStatisticsInputMode: dormantNoop,
+    correlationState: { points: INITIAL_SURFACE.relationshipsState.points },
+    currentStatisticsMenuIndex: 0,
+    dataSummaryState: INITIAL_SURFACE.dataSummaryState,
+    expandStatisticsTableToDataset: dormantNoop,
+    focusStatisticsEditor: dormantNoop,
+    frequencyTable: INITIAL_SURFACE.frequencyTable,
+    goBackInStatistics: openLauncher,
+    importDatasetIntoFrequencyTable: dormantNoop,
+    importStatisticsExpressionIntoGuided: () => false,
+    isStatisticsDraftFocused: () => false,
+    isStatisticsMenuOpen: false,
+    loadStatisticsDraft: dormantNoop,
+    loadStatisticsDraftForLatex: dormantNoop,
+    loadStatisticsExample: dormantNoop,
+    meanInferenceState: INITIAL_SURFACE.meanInferenceState,
+    moveCurrentStatisticsMenuSelection: dormantNoop,
+    normalState: INITIAL_SURFACE.normalState,
+    openSelectedStatisticsMenuEntry: dormantNoop,
+    openStatisticsExpressionMode: dormantNoop,
+    openStatisticsScreen: openLauncher,
+    openStatisticsSection: openLauncher,
+    poissonState: INITIAL_SURFACE.poissonState,
+    regressionState: { points: INITIAL_SURFACE.relationshipsState.points },
+    relationshipsState: INITIAL_SURFACE.relationshipsState,
+    removeRegressionPoint: dormantNoop,
+    removeStatisticsFrequencyRow: dormantNoop,
+    resetCurrentStatisticsScreen: dormantNoop,
+    resetStatisticsRuntime: dormantNoop,
+    restoreStatisticsHistoryEntry: openLauncher,
+    restoreStatisticsSurfaceState: dormantNoop,
+    runStatisticsAction: dormantNoop,
+    selectedStatisticsMenuEntry: undefined,
+    selectStatisticsVisualization: dormantNoop,
+    setBinomialState: dormantNoop,
+    setCurrentStatisticsMenuIndex: dormantNoop,
+    setDataSummaryState: dormantNoop,
+    setMeanInferenceState: dormantNoop,
+    setNormalState: dormantNoop,
+    setPoissonState: dormantNoop,
+    setStatisticsHistogramBinCount: dormantNoop,
+    setStatisticsInputMode: dormantNoop,
+    setStatisticsResultViewMode: dormantNoop,
+    setStatisticsSelectedVisualizations: dormantNoop,
+    statisticsDatasetText: INITIAL_SURFACE.statisticsDatasetDraftText,
+    statisticsDraftLatex: '',
+    statisticsDraftState: INITIAL_SURFACE.statisticsDraftState,
+    statisticsEditorIsEditable: false,
+    statisticsExpressionDraftInitialized: false,
+    statisticsExpressionError: null,
+    statisticsFilledFrequencyRowCount: 0,
+    statisticsHistogramBinCount: INITIAL_SURFACE.statisticsHistogramBinCount,
+    statisticsInputMode: INITIAL_SURFACE.statisticsInputMode,
+    statisticsMenuEntries: [],
+    statisticsMenuFooterText: '',
+    statisticsMenuSelection: INITIAL_SURFACE.statisticsMenuSelection,
+    statisticsRelationshipsText: '',
+    statisticsResultViewMode: INITIAL_SURFACE.statisticsResultViewMode,
+    statisticsRouteMeta: null,
+    statisticsScreen: INITIAL_SURFACE.statisticsScreen,
+    statisticsSection: INITIAL_SURFACE.statisticsSection,
+    statisticsSectionScreens: INITIAL_SURFACE.statisticsSectionScreens,
+    statisticsSelectedVisualizations: INITIAL_SURFACE.statisticsSelectedVisualizations,
+    statisticsSourceSyncState: INITIAL_SURFACE.statisticsSourceSyncState,
+    statisticsSourceSyncSummary: '',
+    statisticsWorkbenchExpression: '',
+    statisticsWorkingSource: INITIAL_SURFACE.statisticsWorkingSource,
+    statsDataset: INITIAL_SURFACE.statsDataset,
+    switchStatisticsSource: dormantNoop,
+    updateRegressionPointDraft: dormantNoop,
+    updateStatisticsDataset: dormantNoop,
+    updateStatisticsDraft: dormantNoop,
+    updateStatisticsFrequencyRow: dormantNoop,
+  };
+}
