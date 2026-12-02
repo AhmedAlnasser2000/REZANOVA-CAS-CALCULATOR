@@ -28,7 +28,11 @@ pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
     let (big, small) = if less { (y, x) } else { (x, y) };
     let mut borrow = 0;
     for (i, d) in out.iter_mut().enumerate() {
-        let (r, b) = sub_borrow(big.get(i).copied().unwrap_or(0), small.get(i).copied().unwrap_or(0), borrow);
+        let (r, b) = sub_borrow(
+            big.get(i).copied().unwrap_or(0),
+            small.get(i).copied().unwrap_or(0),
+            borrow,
+        );
         *d = r;
         borrow = b;
     }
@@ -39,12 +43,12 @@ pub fn abs_diff_into(out: &mut [Limb], x: &[Limb], y: &[Limb]) -> bool {
 /// `acc −= b` in place (`acc ≥ b` as numbers; `b.len() ≤ acc.len()`).
 pub fn sub_in_place(acc: &mut [Limb], b: &[Limb]) {
     let mut borrow = 0;
-    for i in 0..acc.len() {
+    for (i, slot) in acc.iter_mut().enumerate() {
         if i >= b.len() && borrow == 0 {
             break;
         }
-        let (d, br) = sub_borrow(acc[i], b.get(i).copied().unwrap_or(0), borrow);
-        acc[i] = d;
+        let (d, br) = sub_borrow(*slot, b.get(i).copied().unwrap_or(0), borrow);
+        *slot = d;
         borrow = br;
     }
     debug_assert_eq!(borrow, 0);

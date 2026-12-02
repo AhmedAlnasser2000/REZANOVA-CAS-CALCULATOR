@@ -230,7 +230,11 @@ pub extern "C" fn rb_tier_prepare(kind: u32, tier: u32, a_digits: u32, b_digits:
     }
     let a = operand(a_digits as usize, 0x9e37_79b9 ^ u64::from(a_digits));
     let b = operand(b_digits as usize, 0x7f4a_7c15 ^ u64::from(b_digits));
-    let ok = if kind == 0 { tiers::mul_with(tier, &a, &b).is_some() } else { tiers::sqr_with(tier, &a).is_some() };
+    let ok = if kind == 0 {
+        tiers::mul_with(tier, &a, &b).is_some()
+    } else {
+        tiers::sqr_with(tier, &a).is_some()
+    };
     TIER.with(|t| *t.borrow_mut() = ok.then_some(TierCase { kind, tier, a, b }));
     if ok { 0 } else { 1 }
 }
@@ -243,7 +247,11 @@ pub extern "C" fn rb_tier_run(reps: u32) -> u32 {
         let Some(c) = t.as_ref() else { return 0 };
         let mut sum = 0u64;
         for _ in 0..reps {
-            let r = if c.kind == 0 { tiers::mul_with(c.tier, &c.a, &c.b) } else { tiers::sqr_with(c.tier, &c.a) };
+            let r = if c.kind == 0 {
+                tiers::mul_with(c.tier, &c.a, &c.b)
+            } else {
+                tiers::sqr_with(c.tier, &c.a)
+            };
             sum = sum.wrapping_add(r.map_or(0, |v| v.bit_len()));
         }
         sum as u32

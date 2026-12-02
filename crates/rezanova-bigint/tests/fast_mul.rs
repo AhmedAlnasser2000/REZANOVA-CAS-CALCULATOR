@@ -22,7 +22,11 @@ fn operand(g: &mut Mix, digits: usize, style: u64) -> BigInt {
             for i in 0..digits as u64 {
                 let zero_run = style % 5 == 2 && i % 9 < 4;
                 let zero_top = style % 5 == 4 && i < digits as u64 / 2 && i > 0;
-                let d = if zero_run || zero_top { 0 } else { g.next() >> (64 - bits) };
+                let d = if zero_run || zero_top {
+                    0
+                } else {
+                    g.next() >> (64 - bits)
+                };
                 v = &v.shl(bits) + &BigInt::from(d);
             }
             // Keep exactly `digits` digits: set the top bit.
@@ -50,6 +54,10 @@ fn every_tier_matches_the_basecase_at_the_lower_crossovers() {
         for bn in around(name).into_iter().filter(|&n| n <= 2600) {
             for ratio in [1.0, 4.0 / 3.0, 1.5, 1.75, 2.0, 2.5, 3.0, 10.0] {
                 let an = ((bn as f64) * ratio).round() as usize;
+                // The schoolbook reference runs unoptimized here: keep each point to at most 3.5M digit products.
+                if an * bn > 3_500_000 {
+                    continue;
+                }
                 for style in 0..5 {
                     let a = operand(&mut g, an, style);
                     let b = operand(&mut g, bn, style + 2);

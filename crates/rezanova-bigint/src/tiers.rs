@@ -11,8 +11,15 @@ use crate::repr::BigInt;
 pub use crate::nat::mul::Tier;
 
 /// Every tier, in order of the sizes it serves.
-pub const ALL: [Tier; 7] =
-    [Tier::Basecase, Tier::Karatsuba, Tier::Toom3, Tier::Toom32, Tier::Toom42, Tier::Block, Tier::Ntt];
+pub const ALL: [Tier; 7] = [
+    Tier::Basecase,
+    Tier::Karatsuba,
+    Tier::Toom3,
+    Tier::Toom32,
+    Tier::Toom42,
+    Tier::Block,
+    Tier::Ntt,
+];
 
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
 pub const THRESHOLDS: [(&str, usize); 10] = {

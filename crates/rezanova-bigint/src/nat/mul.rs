@@ -119,14 +119,19 @@ pub enum Tier {
     Ntt,
 }
 
-/// The tier for an `an × bn` product (`an ≥ bn ≥ 1`).
+/// The tier for an `an × bn` product (`an ≥ bn ≥ 1`). Balanced shapes (up to 4:3) and longer ones have their own
+/// crossovers.
 pub fn choose(an: usize, bn: usize) -> Tier {
-    if bn < MUL_KARATSUBA {
-        Tier::Basecase
-    } else if bn >= MUL_NTT {
+    if bn >= MUL_NTT {
         Tier::Ntt
     } else if 4 * bn >= 3 * an {
-        if bn >= MUL_TOOM3 { Tier::Toom3 } else { Tier::Karatsuba }
+        if bn < MUL_KARATSUBA {
+            Tier::Basecase
+        } else if bn >= MUL_TOOM3 {
+            Tier::Toom3
+        } else {
+            Tier::Karatsuba
+        }
     } else if 7 * bn >= 4 * an && bn >= MUL_TOOM32 {
         Tier::Toom32
     } else if 5 * bn >= 2 * an && bn >= MUL_TOOM42 {
@@ -220,7 +225,11 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
 
 /// Scratch for a top-level product: only the Karatsuba tier uses it (deeper tiers allocate their own).
 pub fn scratch_for(tier: Tier, n: usize) -> Vec<Limb> {
-    if tier == Tier::Karatsuba { vec![0; scratch_len(n)] } else { Vec::new() }
+    if tier == Tier::Karatsuba {
+        vec![0; scratch_len(n)]
+    } else {
+        Vec::new()
+    }
 }
 
 /// Long-by-short products: `a` is cut into chunks (twice `b`'s length when Toom-42 serves that shape, otherwise
@@ -249,7 +258,14 @@ pub fn block_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     }
 }
 
-/// `a · b` (normalized inputs and result).
+/// The number of zero digits at the bottom of a nonzero magnitude.
+fn low_zero_digits(a: &[Limb]) -> usize {
+    a.iter().take_while(|&&d| d == 0).count()
+}
+
+/// `a · b` (normalized inputs and result). Zero digits at the bottom of either operand are set aside first (a
+/// factor `B^s`) and the result shifted back, so products with powers of two, frequent in dyadic arithmetic, cost only
+/// their nonzero part whichever tier runs.
 pub fn mul(a: &[Limb], b: &[Limb]) -> Vec<Limb> {
     if a.is_empty() || b.is_empty() {
         return Vec::new();
@@ -257,24 +273,30 @@ pub fn mul(a: &[Limb], b: &[Limb]) -> Vec<Limb> {
     if core::ptr::eq(a, b) {
         return square(a);
     }
+    let (za, zb) = (low_zero_digits(a), low_zero_digits(b));
+    let (a, b) = (&a[za..], &b[zb..]);
     let (long, short) = if a.len() >= b.len() { (a, b) } else { (b, a) };
-    let mut out = vec![0; long.len() + short.len()];
+    let shift = za + zb;
+    let mut out = vec![0; shift + long.len() + short.len()];
     let tier = choose(long.len(), short.len());
     let mut scratch = scratch_for(tier, long.len());
-    mul_with_into(tier, &mut out, long, short, &mut scratch);
+    mul_with_into(tier, &mut out[shift..], long, short, &mut scratch);
     trim(&mut out);
     out
 }
 
-/// `a²` (normalized input and result).
+/// `a²` (normalized input and result), with zero digits at the bottom set aside as in [`mul`].
 pub fn square(a: &[Limb]) -> Vec<Limb> {
     if a.is_empty() {
         return Vec::new();
     }
-    let mut out = vec![0; 2 * a.len()];
+    let z = low_zero_digits(a);
+    let a = &a[z..];
+    let shift = 2 * z;
+    let mut out = vec![0; shift + 2 * a.len()];
     let tier = choose_sqr(a.len());
     let mut scratch = scratch_for(tier, a.len());
-    sqr_with_into(tier, &mut out, a, &mut scratch);
+    sqr_with_into(tier, &mut out[shift..], a, &mut scratch);
     trim(&mut out);
     out
 }

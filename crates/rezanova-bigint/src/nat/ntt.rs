@@ -41,7 +41,12 @@ impl Prime {
         }
         let r = (1u64 << 32) % p as u64;
         let r2 = ((r * r) % p as u64) as u32;
-        Prime { p, neg_inv: inv.wrapping_neg(), r2, g }
+        Prime {
+            p,
+            neg_inv: inv.wrapping_neg(),
+            r2,
+            g,
+        }
     }
 
     /// Montgomery product `a·b·R⁻¹ mod p` for `a·b < p·R`.
@@ -337,7 +342,17 @@ mod tests {
     #[test]
     fn transform_products_match_the_basecase() {
         let mut s = 21;
-        for (an, bn) in [(1usize, 1usize), (2, 1), (5, 3), (16, 16), (17, 15), (64, 64), (100, 7), (257, 255), (600, 333)] {
+        for (an, bn) in [
+            (1usize, 1usize),
+            (2, 1),
+            (5, 3),
+            (16, 16),
+            (17, 15),
+            (64, 64),
+            (100, 7),
+            (257, 255),
+            (600, 333),
+        ] {
             for style in 0..5 {
                 let a = digits(&mut s, an, style);
                 let b = digits(&mut s, bn, style + 3);

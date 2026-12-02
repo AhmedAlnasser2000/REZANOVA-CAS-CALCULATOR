@@ -23,7 +23,10 @@ struct S {
 
 impl S {
     fn of(m: &[Limb]) -> S {
-        S { neg: false, mag: trimmed(m).to_vec() }
+        S {
+            neg: false,
+            mag: trimmed(m).to_vec(),
+        }
     }
     fn new(neg: bool, mag: Vec<Limb>) -> S {
         let neg = neg && !mag.is_empty();
@@ -115,7 +118,13 @@ fn interpolate3(r0: S, r1: S, rm1: S, rm2: S, rinf: S) -> [Vec<Limb>; 5] {
     let r3 = r2.minus(&r3).half().plus(&rinf.shl(1));
     let r2 = r2.plus(&r1).minus(&rinf);
     let r1 = r1.minus(&r3);
-    [r0.coefficient(), r1.coefficient(), r2.coefficient(), r3.coefficient(), rinf.coefficient()]
+    [
+        r0.coefficient(),
+        r1.coefficient(),
+        r2.coefficient(),
+        r3.coefficient(),
+        rinf.coefficient(),
+    ]
 }
 
 /// The values of `x₀ + x₁t + x₂t²` at 1, −1 and −2.
@@ -140,7 +149,13 @@ pub fn toom3_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     let (b0, b1, b2) = (piece(b, 0, k), piece(b, 1, k), piece(b, 2, k));
     let (pa1, pam1, pam2) = evaluate3(&a0, &a1, &a2);
     let (pb1, pbm1, pbm2) = evaluate3(&b0, &b1, &b2);
-    let c = interpolate3(a0.times(&b0), pa1.times(&pb1), pam1.times(&pbm1), pam2.times(&pbm2), a2.times(&b2));
+    let c = interpolate3(
+        a0.times(&b0),
+        pa1.times(&pb1),
+        pam1.times(&pbm1),
+        pam2.times(&pbm2),
+        a2.times(&b2),
+    );
     recompose(out, &c, k);
 }
 
@@ -180,7 +195,11 @@ pub fn toom32_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     // (r(1) + r(−1))/2 = c₀ + c₂ and (r(1) − r(−1))/2 = c₁ + c₃.
     let c2 = r1.plus(&rm1).half().minus(&r0);
     let c1 = r1.minus(&rm1).half().minus(&rinf);
-    recompose(out, &[r0.coefficient(), c1.coefficient(), c2.coefficient(), rinf.coefficient()], k);
+    recompose(
+        out,
+        &[r0.coefficient(), c1.coefficient(), c2.coefficient(), rinf.coefficient()],
+        k,
+    );
 }
 
 /// `out = a · b` by Toom-42: `a` in four pieces and `b` in two, of length `k = max(⌈a.len()/4⌉, ⌈b.len()/2⌉)`,
@@ -210,15 +229,21 @@ pub fn toom42_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     let t = r2.minus(&r0).minus(&c2.shl(2)).minus(&rinf.shl(4)).half();
     let c3 = t.minus(&d).third();
     let c1 = d.minus(&c3);
-    let coefficients = [r0.coefficient(), c1.coefficient(), c2.coefficient(), c3.coefficient(), rinf.coefficient()];
+    let coefficients = [
+        r0.coefficient(),
+        c1.coefficient(),
+        c2.coefficient(),
+        c3.coefficient(),
+        rinf.coefficient(),
+    ];
     recompose(out, &coefficients, k);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nat::testing::digits;
     use crate::nat::mul::{mul_basecase_into, square_basecase_into};
+    use crate::nat::testing::digits;
     use alloc::vec;
 
     fn check(f: fn(&mut [Limb], &[Limb], &[Limb]), shapes: &[(usize, usize)], name: &str) {
@@ -251,7 +276,20 @@ mod tests {
 
     #[test]
     fn toom3_matches_the_basecase() {
-        check(toom3_into, &[(9, 7), (12, 9), (30, 21), (31, 31), (100, 76), (200, 200), (301, 250), (700, 600)], "toom3");
+        check(
+            toom3_into,
+            &[
+                (9, 7),
+                (12, 9),
+                (30, 21),
+                (31, 31),
+                (100, 76),
+                (200, 200),
+                (301, 250),
+                (700, 600),
+            ],
+            "toom3",
+        );
     }
 
     #[test]
@@ -271,11 +309,37 @@ mod tests {
 
     #[test]
     fn toom32_matches_the_basecase() {
-        check(toom32_into, &[(7, 4), (12, 8), (32, 24), (45, 30), (100, 60), (175, 100), (300, 200), (701, 401)], "toom32");
+        check(
+            toom32_into,
+            &[
+                (7, 4),
+                (12, 8),
+                (32, 24),
+                (45, 30),
+                (100, 60),
+                (175, 100),
+                (300, 200),
+                (701, 401),
+            ],
+            "toom32",
+        );
     }
 
     #[test]
     fn toom42_matches_the_basecase() {
-        check(toom42_into, &[(10, 4), (16, 8), (42, 24), (60, 24), (100, 41), (250, 100), (500, 250), (801, 330)], "toom42");
+        check(
+            toom42_into,
+            &[
+                (10, 4),
+                (16, 8),
+                (42, 24),
+                (60, 24),
+                (100, 41),
+                (250, 100),
+                (500, 250),
+                (801, 330),
+            ],
+            "toom42",
+        );
     }
 }

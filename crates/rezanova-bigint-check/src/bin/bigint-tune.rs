@@ -14,7 +14,11 @@ use rezanova_bigint_check::operand;
 fn batch(kind: u32, tier: tiers::Tier, a: &BigInt, b: &BigInt, reps: u32) -> Option<f64> {
     let t = Instant::now();
     for _ in 0..reps {
-        let r = if kind == 0 { tiers::mul_with(tier, a, b) } else { tiers::sqr_with(tier, a) };
+        let r = if kind == 0 {
+            tiers::mul_with(tier, a, b)
+        } else {
+            tiers::sqr_with(tier, a)
+        };
         black_box(r)?;
     }
     Some(t.elapsed().as_secs_f64() * 1e9 / f64::from(reps))
