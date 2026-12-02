@@ -1,0 +1,21 @@
+[package]
+name = "rezanova-spike"
+version = "0.1.0"
+description = "W0A-2 SPIKE1 harness (not shipped): loads the spike cases, runs the rezanova-equation kernels, checks them against TypeScript's outputs, and exports them raw to WebAssembly for timing."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "spike-native"
+path = "src/main.rs"
+
+[features]
+limb32 = ["rezanova-equation/limb32"]
+
+[dependencies]
+rezanova-equation = { path = "../rezanova-equation" }
+rezanova-bigint = { path = "../rezanova-bigint" }

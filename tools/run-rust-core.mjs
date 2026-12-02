@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Runs every check of the Rust core (W0A-1 BIGINT1) in order, inside crates/ so its pinned toolchain applies:
-// policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for both
-// digit sizes, the WebAssembly release build, and the comparison with JavaScript's BigInt.
+// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1) in order, inside crates/ so its pinned toolchain
+// applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
+// both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases), the
+// WebAssembly release builds, the comparison with JavaScript's BigInt, and the spike's WebAssembly parity. Timing
+// never runs here.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,9 +21,10 @@ const steps = [
   ['clippy (32-bit digits)', 'cargo', ['clippy', '--workspace', '--all-targets', '--features', 'rezanova-bigint/limb32', '--', '-D', 'warnings'], crates],
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
-  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '--features', 'limb32'], crates],
-  ['WebAssembly build', 'cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check'], crates],
+  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['WebAssembly build', 'cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '--lib'], crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs'], root],
+  ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs'], root],
 ];
 
 for (const [name, command, args, cwd] of steps) {

@@ -7,7 +7,7 @@ Companion: [design](equation-reconstruction-design.md), [blueprint](equation-rec
 
 ## Immediate next task
 
-**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. W0-PREP (unhooking the locked workspaces from startup) and W0A-1 BIGINT1 (our own big integers in Rust, [specification](w0a1-bigint1-spec.md)) are built; the next gate to plan is W0A-2 SPIKE1.
+**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. W0-PREP (unhooking the locked workspaces from startup) and W0A-1 BIGINT1 (our own big integers in Rust, [specification](w0a1-bigint1-spec.md)) are built. W0A-2 SPIKE1 (the speed spike, [report](w0a2-spike1-report.md)) is measured, and its checkpoint paused before W0C: the CAD kernel is below 1.5× on Chromium. The user decided on W0A-3 BIGINT2 next, with the CAD checkpoint added to its acceptance, plus a separately planned faster sign refinement (W0A-6).
 
 ## Implementation sequence
 
