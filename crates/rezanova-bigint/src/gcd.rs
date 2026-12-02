@@ -215,7 +215,14 @@ mod tests {
         // Larger sizes and every sign pattern run optimized in tests/fast_gcd.rs.
         let mut s = 51;
         let t = GCD_HGCD.max(GCDEXT_HGCD);
-        for (an, bn) in [(3usize, 2usize), (20, 20), (t, t), (t + 1, t), (2 * t + 5, 2 * t), (t, 40)] {
+        for (an, bn) in [
+            (3usize, 2usize),
+            (20, 20),
+            (t, t),
+            (t + 1, t),
+            (2 * t + 5, 2 * t),
+            (t, 40),
+        ] {
             for style in 0..5 {
                 let (na, nb) = (style % 2 == 1, style % 3 == 1);
                 let a = value(&mut s, an, style, na);

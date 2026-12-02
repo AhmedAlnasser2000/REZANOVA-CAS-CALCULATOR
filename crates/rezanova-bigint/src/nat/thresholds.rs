@@ -1,4 +1,5 @@
-//! Crossover points between the multiplication tiers, in digits of this build (W0A-3 BIGINT2 part 2a).
+//! Crossover points between the multiplication, division, GCD and conversion tiers, in digits of this build (W0A-3
+//! BIGINT2 parts 2a and 2b).
 //!
 //! They change only speed, never a result: every tier computes the exact product. Each build's digit size has its
 //! own set, measured by `tools/bigint-tune.mjs` (WebAssembly constants from Chromium, checked in Node; native
@@ -40,6 +41,10 @@ mod set {
     pub const GCD_HGCD: usize = 300;
     /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
     pub const GCDEXT_HGCD: usize = 300;
+    /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
+    pub const CONV_DC_OUT: usize = 40;
+    /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
+    pub const CONV_DC_IN: usize = 120;
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
@@ -72,6 +77,10 @@ mod set {
     pub const GCD_HGCD: usize = 150;
     /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
     pub const GCDEXT_HGCD: usize = 150;
+    /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
+    pub const CONV_DC_OUT: usize = 30;
+    /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
+    pub const CONV_DC_IN: usize = 100;
 }
 
 pub use set::*;

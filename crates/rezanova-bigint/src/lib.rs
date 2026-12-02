@@ -24,6 +24,7 @@ mod montgomery;
 mod nat;
 mod ops;
 mod radix;
+mod radix_dc;
 mod repr;
 mod root;
 #[doc(hidden)]

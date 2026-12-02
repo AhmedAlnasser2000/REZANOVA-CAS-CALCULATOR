@@ -1,6 +1,6 @@
-//! Diagnostics and tests only (W0A-3 BIGINT2): runs a chosen multiplication, division or GCD tier at the top of an
-//! operation, so the tiers can be tested at every size and timed against each other by `tools/bigint-tune.mjs`. No
-//! result depends on which tier runs; normal code never calls this.
+//! Diagnostics and tests only (W0A-3 BIGINT2): runs a chosen multiplication, division, GCD or decimal conversion tier
+//! at the top of an operation, so the tiers can be tested at every size and timed against each other by
+//! `tools/bigint-tune.mjs`. No result depends on which tier runs; normal code never calls this.
 
 use alloc::vec;
 
@@ -11,6 +11,7 @@ use crate::repr::BigInt;
 pub use crate::gcd::GcdTier;
 pub use crate::nat::div::DivTier;
 pub use crate::nat::mul::Tier;
+pub use crate::radix_dc::ConvTier;
 
 /// Every tier, in order of the sizes it serves.
 pub const ALL: [Tier; 7] = [
@@ -29,8 +30,11 @@ pub const DIV_ALL: [DivTier; 3] = [DivTier::Knuth, DivTier::BurnikelZiegler, Div
 /// Every GCD tier: the reference first, then the basecase and the recursive tier.
 pub const GCD_ALL: [GcdTier; 3] = [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::HalfGcd];
 
+/// Every decimal conversion tier.
+pub const CONV_ALL: [ConvTier; 2] = [ConvTier::Chunked, ConvTier::DivideConquer];
+
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
-pub const THRESHOLDS: [(&str, usize); 14] = {
+pub const THRESHOLDS: [(&str, usize); 16] = {
     use crate::nat::thresholds as t;
     [
         ("MUL_KARATSUBA", t::MUL_KARATSUBA),
@@ -46,6 +50,8 @@ pub const THRESHOLDS: [(&str, usize); 14] = {
         ("DIV_NEWTON", t::DIV_NEWTON),
         ("GCD_HGCD", t::GCD_HGCD),
         ("GCDEXT_HGCD", t::GCDEXT_HGCD),
+        ("CONV_DC_OUT", t::CONV_DC_OUT),
+        ("CONV_DC_IN", t::CONV_DC_IN),
         ("DIGIT_BITS", crate::limb::LIMB_BITS as usize),
     ]
 };
@@ -120,4 +126,14 @@ pub fn gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> BigInt {
 /// The extended GCD by `tier`; every tier returns the same triple as [`BigInt::ext_gcd`].
 pub fn ext_gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
     a.ext_gcd_with(tier, b)
+}
+
+/// The decimal digits of `|a|` by `tier` (`"0"` for zero).
+pub fn to_decimal_with(tier: ConvTier, a: &BigInt) -> alloc::string::String {
+    crate::radix::decimal_with(tier, a.parts().1.slice())
+}
+
+/// The value of unsigned decimal digits by `tier`.
+pub fn from_decimal_with(tier: ConvTier, digits: &str) -> Result<BigInt, crate::ParseBigIntError> {
+    crate::radix::parse_with(tier, digits)
 }
