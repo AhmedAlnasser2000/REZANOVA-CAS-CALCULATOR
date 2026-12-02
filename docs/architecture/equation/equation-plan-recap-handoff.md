@@ -85,7 +85,7 @@ Their tests left CI, but the files stayed. Their calls into the deleted Equation
 - **Unused by open workspaces:** none of `linear-algebra`, `trigonometry`, `geometry`, `statistics`, `algebra`, the old `calculus` engine, `engine` or `kernel` is imported by the open workspaces (Equation, Integration, Graphing, Notebook). This code is dormant until each rebuild.
 - **Still in use:** `symbolic-engine` and `numeric` (Integration's engine, and the shared pieces Graphing uses).
 
-**Under the no-copying rule,** a rebuild uses the old code as a description of behaviour only, never as code to copy. None of it is part of the Rust port, which covers Equation only. Deleting the dormant engines (a smaller repository and bundle, and no temptation to copy) is a separate decision for the user.
+**Under the no-copying rule,** a rebuild uses the old code as a description of behaviour only, never as code to copy. None of it is part of the Rust port, which covers Equation only. **Decided (user, 2026-12-02): unhook, not delete.** Gate W0-PREP moves Calculate's workspace and the locked workspaces' runtime hooks and helpers behind lazy loading in `AppMain`, so the dormant code no longer loads at startup; the code stays for the rebuilds. The working sequence is the [Phase 2 roadmap](equation-phase2-roadmap.md).
 
 ## 7. Not in Phase 2 (Phase 3)
 
@@ -101,7 +101,6 @@ Their tests left CI, but the files stayed. Their calls into the deleted Equation
 - **Open:**
   - how Equation reaches Integration for ODE integrals;
   - each contract extension, approved when built.
-  - whether to delete the dormant old engines (§6).
 - **Place to be decided:**
   - the OOE resource design (to be tested on a local machine);
   - screen-reader support;
