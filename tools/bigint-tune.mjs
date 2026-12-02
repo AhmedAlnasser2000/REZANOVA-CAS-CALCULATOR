@@ -10,11 +10,15 @@
 // tuning-2b-*.json. The thresholds in crates/rezanova-bigint/src/nat/thresholds.rs are then set from these files
 // (WebAssembly from Chromium, checked against Node).
 // `--only NAME,…` re-measures those sweeps alone and merges them into the set's file, keeping a record of the re-measure.
+// W0A-7 BIGINT3: set 3 (native and the plain WebAssembly build) times Toom-4 against Toom-3, the transform against
+// the tiers below it, and the truncated transform against the padded one; set 3-simd (with --wasm simd) the SIMD
+// build's transform crossovers and its truncated four-lane transform. Their crossovers use the confirmation-window
+// rule (`crossoverConfirmed`); every earlier set keeps its rule. Both write benchmarks/bigint3/.
 // Part 2c: `--wasm simd` times the SIMD WebAssembly build; set 2c-keep times the SIMD transform against the scalar
 // one (the keep-or-drop evidence, tuning-2c-keep-*.json, which also holds the SIMD basecase kernels' sweeps from
 // before they were removed) and set 2c the SIMD build's full set (tuning-2c-*.json). Node timing runs only on
 // package.json's Node version.
-// Usage: node tools/bigint-tune.mjs [--set 2a|2b|2c-keep|2c] [--wasm plain|simd] [--only NAME,…] [native|node|chromium]…
+// Usage: node tools/bigint-tune.mjs [--set 2a|2b|2c-keep|2c|3|3-simd] [--wasm plain|simd] [--only NAME,…] [native|node|chromium]…
 // Needs: cargo build --release -p rezanova-bigint-check --bin bigint-tune, and the WebAssembly check module
 // (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check; for the SIMD build the same with
 // the environment of tools/wasm-builds.mjs's buildEnv('simd')). Chromium: SPIKE_CHROMIUM.
@@ -30,12 +34,14 @@ import { requireTimingNode, takeWasmOption, wasmFile } from './wasm-builds.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nativeBin = path.join(root, 'crates/target/release/bigint-tune');
 // Tier codes per kind (rezanova_bigint_check::TierCase): 0 multiply, 1 square, 2 divide, 3 GCD, 4 extended GCD,
-// 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits).
+// 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits), 7 and 8 a product and a
+// square by a transform variant (padded or truncated, scalar or four lanes).
 const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom4: 3, toom32: 4, toom42: 5, block: 6, ntt: 7, 'ntt-simd': 8 };
 const DIV = { knuth: 0, bz: 1, newton: 2 };
 const GCD = { euclid: 0, lehmer: 1, hgcd: 2 };
 const CONV = { chunked: 0, dc: 1 };
-const CODES = [TIER, TIER, DIV, GCD, GCD, CONV, CONV];
+const TRANSFORM = { padded: 0, truncated: 1, 'padded-simd': 2, 'truncated-simd': 3 };
+const CODES = [TIER, TIER, DIV, GCD, GCD, CONV, CONV, TRANSFORM, TRANSFORM];
 
 const grid = (lo, hi, step = 1.25) => {
   const out = [];
@@ -74,7 +80,40 @@ export const SWEEPS_2C_KEEP = [
 ];
 export const SWEEPS_2C = [...SWEEPS, ...SWEEPS_2B.filter((s) => !SWEEPS.includes(s))].map((s) =>
   s.higher === 'ntt' ? { ...s, higher: 'ntt-simd' } : s);
-const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C };
+// W0A-7 BIGINT3. The truncated transform's sweeps use operands of `d` digits each (`d·digitBits/32` pieces), so the
+// product has `t = 2·pieces − 1` pieces: just below a power of two, just past it, and halfway to the next one, for
+// powers 2⁹ … 2¹⁶ (native and WebAssembly digits differ, so each has its own sizes).
+const tftSizes = (perDigit) => {
+  const out = [];
+  for (let k = 9; k <= 16; k++) {
+    const d = 2 ** (k - 1) / perDigit;
+    out.push(d, d + 1, (3 * d) / 2);
+  }
+  return out;
+};
+const transformAgainst = (name, kind, lower, higher, targets) =>
+  ({ name, kind, ratio: 1, lower, higher, sizes: grid(256, 32768, 1.4), rule: 'confirm', targets });
+export const SWEEPS_3 = [
+  { name: 'MUL_TOOM4', kind: 0, ratio: 1, lower: 'toom3', higher: 'toom4', sizes: grid(256, 32768), rule: 'confirm' },
+  { name: 'SQR_TOOM4', kind: 1, ratio: 1, lower: 'toom3', higher: 'toom4', sizes: grid(256, 32768), rule: 'confirm' },
+  transformAgainst('MUL_NTT', 0, 'toom4', 'ntt'),
+  transformAgainst('SQR_NTT', 1, 'toom4', 'ntt'),
+  transformAgainst('MUL_NTT_TOOM3', 0, 'toom3', 'ntt'),
+  transformAgainst('SQR_NTT_TOOM3', 1, 'toom3', 'ntt'),
+  { name: 'TFT_MUL', kind: 7, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(1), targets: ['node', 'chromium'] },
+  { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(1), targets: ['node', 'chromium'] },
+  { name: 'TFT_MUL', kind: 7, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(2), targets: ['native'] },
+  { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(2), targets: ['native'] },
+];
+export const SWEEPS_3_SIMD = [
+  transformAgainst('MUL_NTT', 0, 'toom4', 'ntt-simd'),
+  transformAgainst('SQR_NTT', 1, 'toom4', 'ntt-simd'),
+  transformAgainst('MUL_NTT_TOOM3', 0, 'toom3', 'ntt-simd'),
+  transformAgainst('SQR_NTT_TOOM3', 1, 'toom3', 'ntt-simd'),
+  { name: 'TFT_MUL', kind: 7, ratio: 1, lower: 'padded-simd', higher: 'truncated-simd', sizes: tftSizes(1) },
+  { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded-simd', higher: 'truncated-simd', sizes: tftSizes(1) },
+];
+const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C, 3: SWEEPS_3, '3-simd': SWEEPS_3_SIMD };
 
 const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, CODES[sweep.kind][sweep.lower], CODES[sweep.kind][sweep.higher],
   sweep.kind === 1 || sweep.kind >= 3 ? b : Math.round(sweep.ratio * b), b]);
@@ -100,8 +139,28 @@ function crossover(sweep, ratios) {
 }
 
 /**
+ * BIGINT3's rule (from the outside review; user decision 2026-12-02): each size's ratio is smoothed to the median of
+ * it and its neighbours (the lower of two at the ends); the crossover is the smallest size whose smoothed ratio is
+ * at least 1.02 and stays above 1.00 at the next three sizes (or all that remain), or null.
+ */
+function crossoverConfirmed(sweep, ratios) {
+  const smooth = ratios.map((r, i) => {
+    if (r === null) return null;
+    const w = [ratios[i - 1], r, ratios[i + 1]].filter((v) => v !== null && v !== undefined).sort((x, y) => x - y);
+    return w[(w.length - 1) >> 1];
+  });
+  for (let i = 0; i < smooth.length; i++) {
+    if (smooth[i] === null || smooth[i] < 1.02) continue;
+    const next = smooth.slice(i + 1, i + 4);
+    if (next.every((v) => v !== null && v > 1)) return sweep.sizes[i];
+  }
+  return null;
+}
+
+/**
  * Times WebAssembly pairs `[kind, lower, higher, a, b]` against the check module at `globalThis.ex`, interleaved
- * in seven rounds; returns `[lowerNs, higherNs, ratio]` medians per pair. Self-contained, so the same function runs
+ * in seven rounds; returns `[lowerNs, higherNs, ratio, ratioQ1, ratioQ3]` (medians, and the ratios' quartiles) per
+ * pair. Self-contained, so the same function runs
  * in Node and, passed to Playwright, in the page.
  */
 function timeBatch(list) {
@@ -117,7 +176,7 @@ function timeBatch(list) {
     let reps = 1;
     for (;;) {
       const x = batch(kind, lo, a, b, reps);
-      if (x === null || batch(kind, hi, a, b, 1) === null) return [null, null, null];
+      if (x === null || batch(kind, hi, a, b, 1) === null) return [null, null, null, null, null];
       if (x * reps >= 1e7) break;
       reps *= 2;
     }
@@ -128,7 +187,8 @@ function timeBatch(list) {
       else { y = batch(kind, hi, a, b, reps); x = batch(kind, lo, a, b, reps); }
       l.push(x); h.push(y); r.push(x / y);
     }
-    return [med(l), med(h), med(r)];
+    const rs = [...r].sort((x, y) => x - y);
+    return [med(l), med(h), med(r), rs[1], rs[5]];
   });
 }
 
@@ -177,13 +237,16 @@ if (only && only.some((n) => !SETS[set].some((s) => s.name === n))) throw new Er
 const wasmBuild = takeWasmOption(args) ?? 'plain';
 const wasmPath = wasmFile('rezanova_bigint_check', wasmBuild);
 const targets = args.length ? args : ['native', 'node', 'chromium'];
-if (set.startsWith('2c') && (wasmBuild !== 'simd' || targets.includes('native'))) {
-  throw new Error('sets 2c-keep and 2c time the SIMD WebAssembly build: pass --wasm simd and node or chromium');
+if ((set.startsWith('2c') || set === '3-simd') && (wasmBuild !== 'simd' || targets.includes('native'))) {
+  throw new Error(`set ${set} times the SIMD WebAssembly build: pass --wasm simd and node or chromium`);
 }
+if (set === '3' && wasmBuild !== 'plain') throw new Error('set 3 times the plain WebAssembly build (set 3-simd the SIMD one)');
 if (targets.includes('node')) requireTimingNode();
-mkdirSync(path.join(root, 'benchmarks/bigint2'), { recursive: true });
+const dir = set.startsWith('3') ? 'benchmarks/bigint3' : 'benchmarks/bigint2';
+mkdirSync(path.join(root, dir), { recursive: true });
 for (const target of targets) {
-  const list = only ? SETS[set].filter((s) => only.includes(s.name)) : SETS[set];
+  const list = (only ? SETS[set].filter((s) => only.includes(s.name)) : SETS[set])
+    .filter((s) => !s.targets || s.targets.includes(target));
   const ns = await RUNNERS[target](list);
   const environment = {
     date: new Date().toISOString(),
@@ -197,9 +260,12 @@ for (const target of targets) {
   const sweeps = list.map((s, i) => ({
     name: s.name, kind: s.kind, shape: s.ratio, lower: s.lower, higher: s.higher,
     sizes: s.sizes, lowerNs: ns[i].map((v) => v[0]), higherNs: ns[i].map((v) => v[1]), ratio: ns[i].map((v) => v[2]),
-    crossover: crossover(s, ns[i].map((v) => v[2])),
+    ratioQ1: ns[i].map((v) => v[3] ?? null), ratioQ3: ns[i].map((v) => v[4] ?? null),
+    rule: s.rule ?? 'dip',
+    crossover: (s.rule === 'confirm' ? crossoverConfirmed : crossover)(s, ns[i].map((v) => v[2])),
   }));
-  const file = `benchmarks/bigint2/tuning-${set === '2a' ? '' : `${set}-`}${target}.json`;
+  const stem = { 3: 'tuning', '3-simd': 'tuning-simd', '2a': 'tuning' }[set] ?? `tuning-${set}`;
+  const file = `${dir}/${stem}-${target}.json`;
   let record = { version: 1, set, environment, sweeps };
   if (only) {
     const prev = JSON.parse(readFileSync(path.join(root, file), 'utf8'));

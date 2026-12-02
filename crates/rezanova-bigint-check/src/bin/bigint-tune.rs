@@ -1,9 +1,9 @@
 //! Native timing of chosen tiers for `tools/bigint-tune.mjs` (W0A-3 BIGINT2). Each argument is a pair
 //! `kind,lower,higher,a_digits,b_digits` (kinds and tier codes as `rezanova_bigint_check::TierCase`). The two tiers
 //! run interleaved in seven rounds of equal-length batches (each batch at least 10 ms), so slow drift of the host
-//! affects both alike; each line prints the pair, both tiers' median nanoseconds per operation, and the median of the
-//! per-round ratios lower ÷ higher (above 1: the higher tier is faster). A tier that cannot take the shape prints
-//! `null`.
+//! affects both alike; each line prints the pair, both tiers' median nanoseconds per operation, the median of the
+//! per-round ratios lower ÷ higher (above 1: the higher tier is faster), and their lower and upper quartiles (W0A-7
+//! BIGINT3). A tier that cannot take the shape prints `null`.
 
 use std::hint::black_box;
 use std::time::Instant;
@@ -23,7 +23,13 @@ fn median(mut v: Vec<f64>) -> f64 {
     v[v.len() / 2]
 }
 
-fn pair(lo: &TierCase, hi: &TierCase) -> Option<(f64, f64, f64)> {
+/// The lower and upper quartiles of seven values (the medians of the lower and upper three).
+fn quartiles(mut v: Vec<f64>) -> (f64, f64) {
+    v.sort_by(f64::total_cmp);
+    (v[1], v[5])
+}
+
+fn pair(lo: &TierCase, hi: &TierCase) -> Option<(f64, f64, f64, f64, f64)> {
     hi.run()?;
     let mut reps = 1u32;
     while batch(lo, reps)? * f64::from(reps) < 1e7 {
@@ -42,7 +48,8 @@ fn pair(lo: &TierCase, hi: &TierCase) -> Option<(f64, f64, f64)> {
         h.push(y);
         r.push(x / y);
     }
-    Some((median(l), median(h), median(r)))
+    let (q1, q3) = quartiles(r.clone());
+    Some((median(l), median(h), median(r), q1, q3))
 }
 
 fn main() {
@@ -57,8 +64,8 @@ fn main() {
             std::process::exit(2);
         };
         match pair(&l, &h) {
-            Some((x, y, r)) => println!("{point},{x:.1},{y:.1},{r:.4}"),
-            None => println!("{point},null,null,null"),
+            Some((x, y, r, q1, q3)) => println!("{point},{x:.1},{y:.1},{r:.4},{q1:.4},{q3:.4}"),
+            None => println!("{point},null,null,null,null,null"),
         }
     }
 }

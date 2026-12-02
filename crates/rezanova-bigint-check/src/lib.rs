@@ -215,7 +215,8 @@ pub extern "C" fn rb_out_len() -> usize {
 
 /// A tier timing case (W0A-3): kind 0 multiplies and 1 squares (tier codes as `tiers::ALL`), 2 divides
 /// (`tiers::DIV_ALL`), 3 and 4 take the GCD and the extended GCD (`tiers::GCD_ALL`), 5 writes and 6 reads decimal
-/// text (`tiers::CONV_ALL`). Operand lengths are in digits of this build (the dividend and the divisor for kind 2),
+/// text (`tiers::CONV_ALL`), 7 and 8 multiply and square by a transform variant (`tiers::TRANSFORM_ALL`, W0A-7
+/// BIGINT3). Operand lengths are in digits of this build (the dividend and the divisor for kind 2),
 /// except kind 6, which reads text of `a_digits` chunks (one digit's worth of decimal digits each: 19 for 64-bit
 /// digits, 9 for 32-bit), so its crossover is in the unit `CONV_DC_IN` counts.
 pub struct TierCase {
@@ -265,6 +266,7 @@ impl TierCase {
             2 => tiers::DIV_ALL.len(),
             3 | 4 => tiers::GCD_ALL.len(),
             5 | 6 => tiers::CONV_ALL.len(),
+            7 | 8 => tiers::TRANSFORM_ALL.len(),
             _ => return None,
         };
         let code = code as usize;
@@ -298,7 +300,9 @@ impl TierCase {
                 g.bit_len() ^ s.bit_len() ^ t.bit_len()
             }
             5 => tiers::to_decimal_with(tiers::CONV_ALL[c], a).len() as u64,
-            _ => tiers::from_decimal_with(tiers::CONV_ALL[c], &self.text).ok()?.bit_len(),
+            6 => tiers::from_decimal_with(tiers::CONV_ALL[c], &self.text).ok()?.bit_len(),
+            7 => tiers::transform_with(c, a, Some(b))?.bit_len(),
+            _ => tiers::transform_with(c, a, None)?.bit_len(),
         })
     }
 }
@@ -376,10 +380,10 @@ mod tests {
 
     #[test]
     fn every_timing_case_runs() {
-        for (kind, tiers) in [(0, 9), (1, 9), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2)] {
+        for (kind, tiers) in [(0, 9), (1, 9), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2), (7, 4), (8, 4)] {
             for code in 0..tiers {
                 let case = TierCase::new(kind, code, 40, 20).expect("a known case");
-                if kind > 1 {
+                if (2..=6).contains(&kind) || (kind >= 7 && code < 2) {
                     assert!(case.run().is_some(), "kind {kind} tier {code}");
                 }
             }

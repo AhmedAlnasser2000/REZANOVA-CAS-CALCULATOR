@@ -389,6 +389,27 @@ for (let t = tierCount - 1; t < tierCount; t++) {
   }
 }
 
+// ---------- the truncated transform (W0A-7 BIGINT3) ----------
+// The transform (scalar, and the four-lane one where this build has it) forced at the top of products and squares
+// whose lengths in 32-bit pieces lie just below, at and just past powers of two.
+{
+  const per = digitBits / 32;
+  for (const k of [5, 9, 12, 14]) {
+    const half = 2 ** (k - 1) / per;
+    for (const [an, bn] of [[half, half], [half + 1, half], [half + 1, half + 1], [half + 3, half - 5]]) {
+      const a = ofDigits(an, tierChecks % 3) * sign();
+      const b = ofDigits(bn, (tierChecks + 1) % 3) * sign();
+      for (const t of [tierCount - 2, tierCount - 1]) {
+        const product = call(28, U(t), I(a), I(b));
+        if (product.status === 0) expect(`transform-${t}-mul`, [an, bn], product.values, [a * b]);
+        const square = call(29, U(t), I(a));
+        if (square.status === 0) expect(`transform-${t}-square`, [an], square.values, [a * a]);
+      }
+      tierChecks++;
+    }
+  }
+}
+
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');

@@ -114,6 +114,43 @@ pub fn sqr_with(tier: Tier, a: &BigInt) -> Option<BigInt> {
     Some(BigInt::from_parts(false, out))
 }
 
+/// The transform's variants (W0A-7 BIGINT3), as `(four lanes, truncated)`: 0 padded, 1 truncated, and the
+/// four-lane 2 padded, 3 truncated, which only the SIMD build runs.
+pub const TRANSFORM_ALL: [(bool, bool); 4] = [(false, false), (false, true), (true, false), (true, true)];
+
+/// `|a| · |b|` (or `|a|²` without `b`) by the transform variant `code` of [`TRANSFORM_ALL`] at the top, or `None` for
+/// an unknown code or a four-lane variant outside the SIMD build.
+pub fn transform_with(code: usize, a: &BigInt, b: Option<&BigInt>) -> Option<BigInt> {
+    let &(simd, truncated) = TRANSFORM_ALL.get(code)?;
+    if simd && !SIMD_BUILD {
+        return None;
+    }
+    let pa = a.parts();
+    let x = pa.1.slice();
+    let mut out = match b {
+        Some(b) => {
+            let pb = b.parts();
+            let y = pb.1.slice();
+            if x.is_empty() || y.is_empty() {
+                return Some(BigInt::ZERO);
+            }
+            let mut out = vec![0; x.len() + y.len()];
+            crate::nat::ntt::mul_into_as(&mut out, x, y, simd, truncated);
+            out
+        }
+        None => {
+            if x.is_empty() {
+                return Some(BigInt::ZERO);
+            }
+            let mut out = vec![0; 2 * x.len()];
+            crate::nat::ntt::sqr_into_as(&mut out, x, simd, truncated);
+            out
+        }
+    };
+    trim(&mut out);
+    Some(BigInt::from_parts(false, out))
+}
+
 /// `(⌊|a|/|b|⌋, |a| mod |b|)` with `tier` at the top (Burnikel–Ziegler splits there even below its crossover), or
 /// `None` when `b = 0`.
 pub fn div_with(tier: DivTier, a: &BigInt, b: &BigInt) -> Option<(BigInt, BigInt)> {
