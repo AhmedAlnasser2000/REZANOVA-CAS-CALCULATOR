@@ -70,6 +70,7 @@ So the Rust outputs are byte-identical to TypeScript's. Every operation is meter
 **Where the port deliberately differs (outputs are unaffected):**
 - **No FACTORED cache.** TypeScript's per-context factorization cache is not ported: a spike run uses a fresh context and never factors the same polynomial twice. The refinement cache *is* ported, because CAD sign evaluation does reuse it within a run.
 - **Metering.** The square-free-part prime sampling may count one tick more or less than TypeScript. Budgets are never reached in the spike, so only the meter's total differs.
+- **Integer gcd.** `integer::igcd` calls `rezanova-bigint`'s Lehmer gcd. TypeScript's `igcd` loops Euclid with `%` on JavaScript's BigInt. The result is the same: each engine uses its own integer layer's primitive, and the Rust one is much faster on large operands (report §4). The polynomial-level algorithms are unchanged.
 - **No cofactor tracking in `groebner`.** The spike calls it with tracking off. W0C adds it with the rest of the systems layer.
 - **Representation choices with the same results:**
   - Gröbner exponents are `u64`, with checked addition;

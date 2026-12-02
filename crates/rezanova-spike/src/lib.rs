@@ -235,7 +235,11 @@ pub extern "C" fn sp_op_prepare(op: u32, bits: u32) -> u32 {
 /// Runs the prepared operation `reps` times; returns the low bits of a checksum (0 when nothing is prepared).
 #[unsafe(no_mangle)]
 pub extern "C" fn sp_op_run(reps: u32) -> u32 {
-    OPERANDS.with(|o| o.borrow().as_ref().map_or(0, |(op, a, b)| opbench::run(*op, a, b, reps) as u32))
+    OPERANDS.with(|o| {
+        o.borrow()
+            .as_ref()
+            .map_or(0, |(op, a, b)| opbench::run(*op, a, b, reps) as u32)
+    })
 }
 
 #[cfg(test)]

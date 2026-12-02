@@ -26,8 +26,8 @@ export type SpikeCase =
   | { readonly id: string; readonly kernel: 'groebner'; readonly size: string; readonly vars: number; readonly polys: readonly (readonly SpikeTerm[])[] };
 
 /** A budget far above any spike case: the meter runs exactly as in production, it just never stops a case. */
-const BUDGET = { work: Number.MAX_SAFE_INTEGER, allocation: Number.MAX_SAFE_INTEGER };
-export const freshContext = () => new ExecutionContext(BUDGET);
+const SPIKE_RESOURCES = { work: Number.MAX_SAFE_INTEGER, allocation: Number.MAX_SAFE_INTEGER };
+export const freshContext = () => new ExecutionContext(SPIKE_RESOURCES);
 
 const ratText = (q: Rational) => `${q.numerator}/${q.denominator}`;
 const tree = (a: RPoly): unknown => (typeof a === 'bigint' ? a.toString() : a.map(tree));

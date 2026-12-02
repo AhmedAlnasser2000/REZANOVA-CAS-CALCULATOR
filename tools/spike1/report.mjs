@@ -10,7 +10,7 @@ import { checkpoint, speedups } from './page/checkpoint.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = path.join(root, 'benchmarks/spike1');
 const { cases } = JSON.parse(readFileSync(path.join(dir, 'cases.json'), 'utf8'));
-const runs = readdirSync(dir).filter((f) => /^results-.+\.json$/.test(f)).sort()
+const runs = readdirSync(dir).filter((f) => /^results-.+\.json$/.test(f) && f !== 'results-ops.json').sort()
   .map((f) => ({ file: f, ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }));
 const native = runs.find((r) => r.runtime === 'native');
 const engines = runs.filter((r) => r.runtime !== 'native');
@@ -54,6 +54,16 @@ if (native) {
     const r = find(native.results, c.id, 'native');
     const ts = node && find(node.results, c.id, 'ts'), w = node && find(node.results, c.id, 'wasm');
     out.push(`| ${c.id} | ${ms(r?.medianMs)} / ${ms(r?.p95Ms)} | ${r?.n ?? '—'} | ${size(r?.peakHeapBytes)} | ${size(r?.peakRssBytes)} | ${times(ts && r ? ts.medianMs / r.medianMs : undefined)} | ${times(w && r ? w.medianMs / r.medianMs : undefined)} |`);
+  }
+  out.push('');
+}
+let ops;
+try { ops = JSON.parse(readFileSync(path.join(dir, 'results-ops.json'), 'utf8')); } catch { ops = undefined; }
+if (ops) {
+  out.push(`## Big-integer operations by size (V8 ${ops.v8} BigInt vs rezanova-bigint; ns per operation)`, '');
+  out.push('| Operation | Bits | V8 BigInt | WASM (32-bit digits) | Native (64-bit digits) | WASM vs V8 | Native vs V8 |', '|---|---|---|---|---|---|---|');
+  for (const r of ops.rows) {
+    out.push(`| ${r.op} | ${r.bits} | ${r.v8NsPerOp.toFixed(0)} | ${r.wasmNsPerOp.toFixed(0)} | ${r.nativeNsPerOp.toFixed(0)} | ${times(r.v8NsPerOp / r.wasmNsPerOp)} | ${times(r.v8NsPerOp / r.nativeNsPerOp)} |`);
   }
   out.push('');
 }
