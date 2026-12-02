@@ -85,12 +85,6 @@ mod imp {
         pub fn high_words(lo: U64x2, hi: U64x2) -> Self {
             U32x4(i32x4_shuffle::<1, 3, 5, 7>(lo.0, hi.0))
         }
-
-        /// The lanes in reverse order.
-        #[inline(always)]
-        pub fn reversed(self) -> Self {
-            U32x4(i32x4_shuffle::<3, 2, 1, 0>(self.0, self.0))
-        }
     }
 
     impl U64x2 {
@@ -193,11 +187,6 @@ mod imp {
         /// The high 32 bits of `lo`'s two lanes, then of `hi`'s.
         pub fn high_words(lo: U64x2, hi: U64x2) -> Self {
             U32x4([lo.0[0], lo.0[1], hi.0[0], hi.0[1]].map(|x| (x >> 32) as u32))
-        }
-
-        /// The lanes in reverse order.
-        pub fn reversed(self) -> Self {
-            U32x4([self.0[3], self.0[2], self.0[1], self.0[0]])
         }
     }
 

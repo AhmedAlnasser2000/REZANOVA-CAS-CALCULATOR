@@ -6,17 +6,25 @@
 // `xgcd` (the extended GCD; V8 runs extended Euclid with / and *), `tostr` (decimal text; V8's toString) and `parse`
 // (reading it back; V8's BigInt(text)). Writes
 // benchmarks/spike1/results-ops[-SUFFIX].json. Needs `node tools/spike1/build.mjs` first.
-// Usage: node tools/spike1/op-bench.mjs [SUFFIX]
+// The WebAssembly build is SIMD where Node supports it unless --wasm forces one (W0A-3 part 2c); runs only on
+// package.json's Node version.
+// Usage: node tools/spike1/op-bench.mjs [SUFFIX] [--wasm plain|simd]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { requireTimingNode, takeWasmOption } from '../wasm-builds.mjs';
+import { buildFile, pickBuild } from './page/wasm-runner.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const M64 = (1n << 64n) - 1n;
 const SIZES = [64, 256, 1024, 4096, 16384, 65536];
 const OPS = ['mul', 'div', 'gcd', 'mul16', 'xgcd', 'tostr', 'parse'];
-const suffix = process.argv[2] ? `-${process.argv[2]}` : '';
+requireTimingNode();
+const cli = process.argv.slice(2);
+const wasmBuild = pickBuild(takeWasmOption(cli));
+const suffix = cli[0] ? `-${cli[0]}` : '';
 
 function operand(stateRef, bits) {
   let v = 1n;
@@ -57,7 +65,7 @@ function time(batch) {
   return per.sort((x, y) => x - y)[2];
 }
 
-const { instance } = await WebAssembly.instantiate(readFileSync(path.join(root, 'benchmarks/spike1/build/rezanova_spike.wasm')), {});
+const { instance } = await WebAssembly.instantiate(readFileSync(path.join(root, 'benchmarks/spike1/build', buildFile(wasmBuild))), {});
 const ex = instance.exports;
 const native = execFileSync(path.join(root, 'crates/target/release/spike-native'), ['--op-bench']).toString().trim().split('\n').map((l) => JSON.parse(l));
 const rows = [];
@@ -74,5 +82,5 @@ for (const [code, op] of OPS.entries()) {
     console.log(`${op.padEnd(5)} ${String(bits).padStart(6)} bits  V8 ${v8.toFixed(0).padStart(9)} ns  WASM ${wasm.toFixed(0).padStart(9)} ns (${(v8 / wasm).toFixed(2)}×)  native ${nat.toFixed(0).padStart(9)} ns (${(v8 / nat).toFixed(2)}×)${sink === 2 ? '' : ''}`);
   }
 }
-writeFileSync(path.join(root, `benchmarks/spike1/results-ops${suffix}.json`), `${JSON.stringify({ version: 1, kind: 'ops', node: process.version, v8: process.versions.v8, rows }, null, 1)}\n`);
+writeFileSync(path.join(root, `benchmarks/spike1/results-ops${suffix}.json`), `${JSON.stringify({ version: 1, kind: 'ops', node: process.version, v8: process.versions.v8, wasmBuild, rows }, null, 1)}\n`);
 console.log(`Wrote benchmarks/spike1/results-ops${suffix}.json`);

@@ -65,21 +65,23 @@ fn scan(acc: &mut Acc, a: &[Limb], lo: usize, hi: usize, b: &[Limb], c0: usize) 
     // Inside b: c₀ − i ≥ 0 and c₀ − i + 3 < b.len().
     let (in_lo, in_hi) = ((c0 + 4).saturating_sub(b.len()).max(lo), c0.min(hi));
     if in_lo > in_hi {
-        for i in lo..=hi {
-            step(acc, &edge_lanes(b, c0 as isize - i as isize), a[i]);
-        }
+        edge_rows(acc, a, lo, hi + 1, b, c0);
         return;
     }
-    for i in lo..in_lo {
-        step(acc, &edge_lanes(b, c0 as isize - i as isize), a[i]);
-    }
+    edge_rows(acc, a, lo, in_lo, b, c0);
     // Rows in_lo ..= in_hi read the windows b[c₀ − in_hi …] down to b[c₀ − in_lo …], so walk the windows backwards.
     let windows = b[c0 - in_hi..c0 - in_lo + 4].windows(4).rev();
     for (&m, w) in a[in_lo..=in_hi].iter().zip(windows) {
         step(acc, w.try_into().expect("four digits"), m);
     }
-    for i in in_hi + 1..=hi {
-        step(acc, &edge_lanes(b, c0 as isize - i as isize), a[i]);
+    edge_rows(acc, a, in_hi + 1, hi + 1, b, c0);
+}
+
+/// Rows `from .. to` of [`scan`] whose digits are gathered one by one.
+#[inline(always)]
+fn edge_rows(acc: &mut Acc, a: &[Limb], from: usize, to: usize, b: &[Limb], c0: usize) {
+    for (i, &m) in (from..to).zip(&a[from..to]) {
+        step(acc, &edge_lanes(b, c0 as isize - i as isize), m);
     }
 }
 

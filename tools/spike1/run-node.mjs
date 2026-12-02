@@ -2,15 +2,22 @@
 // W0A-2 SPIKE1: times every case on TypeScript and WebAssembly in Node (a fresh process per case, engines
 // interleaved; TypeScript's memory from a second fresh process) and on the native release build (a fresh process
 // per case). Writes benchmarks/spike1/results-node.json and
-// results-native.json. Needs `node tools/spike1/build.mjs` first. Usage: node tools/spike1/run-node.mjs [--suffix NAME] [case-id…]
+// results-native.json. Needs `node tools/spike1/build.mjs` first. The WebAssembly build is SIMD where Node supports it
+// unless --wasm forces one (W0A-3 part 2c); runs only on package.json's Node version.
+// Usage: node tools/spike1/run-node.mjs [--suffix NAME] [--wasm plain|simd] [case-id…]
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { requireTimingNode, takeWasmOption } from '../wasm-builds.mjs';
+import { pickBuild } from './page/wasm-runner.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
+requireTimingNode();
+const wasmBuild = pickBuild(takeWasmOption(args));
 const suffixAt = args.indexOf('--suffix');
 // --suffix NAME writes results-*-NAME.json (a re-measure kept beside the W0A-2 baseline).
 const suffix = suffixAt >= 0 ? `-${args.splice(suffixAt, 2)[1]}` : '';
@@ -22,6 +29,7 @@ const environment = {
   date: new Date().toISOString(),
   node: process.version,
   v8: process.versions.v8,
+  wasmBuild,
   cpu: os.cpus()[0]?.model ?? 'unknown',
   cores: os.cpus().length,
   platform: `${os.platform()} ${os.release()}`,
@@ -29,7 +37,7 @@ const environment = {
 };
 const nodeResults = [];
 const nativeResults = [];
-const child = (id, mode) => JSON.parse(execFileSync(process.execPath, ['--expose-gc', path.join(root, 'tools/spike1/node-child.mjs'), id, mode], { maxBuffer: 1 << 26 }).toString().trim().split('\n').pop());
+const child = (id, mode) => JSON.parse(execFileSync(process.execPath, ['--expose-gc', path.join(root, 'tools/spike1/node-child.mjs'), id, mode, wasmBuild], { maxBuffer: 1 << 26 }).toString().trim().split('\n').pop());
 for (const c of selected) {
   const records = child(c.id, 'time');
   const memory = child(c.id, 'ts-memory')[0];
