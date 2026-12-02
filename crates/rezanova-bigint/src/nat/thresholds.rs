@@ -16,26 +16,27 @@
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod set {
-    //! The SIMD WebAssembly build (32-bit digits, `simd128`; W0A-3 BIGINT2 part 2c): Chromium 158's crossovers,
-    //! checked against Node 24's. Its transform always runs four lanes at a time and pays from 1,922 digits (7,384 in
-    //! the plain build). Toom-32 takes Node's crossover: Chromium's sweep, re-measured with it compiled in, is
-    //! 1.00–1.16× from 30 digits except two dips within 5%, and its rule forgives one. Newton division and the half-GCD
-    //! for plain `gcd` were never ahead of the tier below them in the measured range (to 28,367 and 3,391 digits).
+    //! The SIMD WebAssembly build (32-bit digits, `simd128`; W0A-3 BIGINT2 part 2c). Its transform runs four lanes
+    //! at a time and pays from 1,922 digits (7,384 in the plain build): `MUL_NTT` and `SQR_NTT` are Chromium 158's
+    //! crossovers in this build, checked against Node 24's. Every other tier runs the same scalar code as the plain
+    //! build and keeps the plain build's constants (user decision 2026-12-02): this build's own sweeps of those tiers
+    //! sit within a few percent of parity, their crossovers moved with the noise, and on the SPIKE1 cases they ran
+    //! 8–14% slower on the CAD exact-zero cases, where the plain constants are at parity.
 
     /// Balanced products: shorter operand length (digits) from which Karatsuba replaces schoolbook.
-    pub const MUL_KARATSUBA: usize = 61;
+    pub const MUL_KARATSUBA: usize = 31;
     /// Length from which Karatsuba squaring replaces schoolbook squaring.
-    pub const SQR_KARATSUBA: usize = 76;
+    pub const SQR_KARATSUBA: usize = 95;
     /// Balanced products: length from which Toom-3 replaces Karatsuba.
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 304;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
-    pub const MUL_BLOCK: usize = 95;
+    pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
-    pub const MUL_TOOM32: usize = 38;
+    pub const MUL_TOOM32: usize = 30;
     /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting.
-    pub const MUL_TOOM42: usize = 118;
+    pub const MUL_TOOM42: usize = 94;
     /// Shorter operand length from which the number-theoretic transform takes over.
     pub const MUL_NTT: usize = 1922;
     /// Length from which the transform squares.
@@ -50,7 +51,7 @@ mod set {
     /// the half-GCD recurses rather than reducing by Lehmer with a tracked matrix.
     pub const GCDEXT_HGCD: usize = 364;
     /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
-    pub const CONV_DC_OUT: usize = 20;
+    pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
 }
