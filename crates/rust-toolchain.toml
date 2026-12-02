@@ -1,0 +1,7 @@
+# The Rust core's pinned toolchain (W0A-1 BIGINT1, user decision 2026-12-02). Local builds and CI use exactly this
+# version; raising it is a deliberate change in its own pull request.
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32-unknown-unknown"]
+components = ["rustfmt", "clippy"]
+profile = "minimal"

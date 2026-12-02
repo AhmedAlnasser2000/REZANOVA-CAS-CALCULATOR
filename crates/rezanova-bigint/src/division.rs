@@ -1,0 +1,110 @@
+//! Signed division in three rounding modes, exact division and single-word remainders.
+//!
+//! * truncated: the quotient rounds toward zero and the remainder takes the dividend's sign (JavaScript's BigInt
+//!   `/` and `%`, Rust's integer `/` and `%`);
+//! * floor: the quotient rounds toward −∞ and the remainder takes the divisor's sign;
+//! * Euclidean: the remainder is always in `[0, |b|)`.
+//!
+//! The `/` and `%` operators are truncated and panic on a zero divisor, like Rust's integers; the `checked_`
+//! methods return `None` instead.
+
+use crate::limb::Limb;
+use crate::nat;
+use crate::repr::BigInt;
+
+impl BigInt {
+    /// Truncated `(quotient, remainder)`, or `None` for a zero divisor.
+    pub fn checked_div_rem_trunc(&self, b: &BigInt) -> Option<(BigInt, BigInt)> {
+        if b.is_zero() {
+            return None;
+        }
+        if let (Some(x), Some(y)) = (self.small(), b.small()) {
+            // i64::MIN / −1 overflows; everything else is exact in i64.
+            if let (Some(q), Some(r)) = (x.checked_div(y), x.checked_rem(y)) {
+                return Some((BigInt::from(q), BigInt::from(r)));
+            }
+        }
+        let (an, am) = self.parts();
+        let (bn, bm) = b.parts();
+        let (q, r) = nat::div::div_rem(am.slice(), bm.slice());
+        Some((BigInt::from_parts(an != bn, q), BigInt::from_parts(an, r)))
+    }
+
+    /// Floor `(quotient, remainder)`, or `None` for a zero divisor.
+    pub fn checked_div_rem_floor(&self, b: &BigInt) -> Option<(BigInt, BigInt)> {
+        let (q, r) = self.checked_div_rem_trunc(b)?;
+        if !r.is_zero() && r.is_negative() != b.is_negative() {
+            Some((q - BigInt::ONE, r + b))
+        } else {
+            Some((q, r))
+        }
+    }
+
+    /// Euclidean `(quotient, remainder)` with `0 ≤ remainder < |b|`, or `None` for a zero divisor.
+    pub fn checked_div_rem_euclid(&self, b: &BigInt) -> Option<(BigInt, BigInt)> {
+        let (q, r) = self.checked_div_rem_trunc(b)?;
+        if r.is_negative() {
+            if b.is_negative() {
+                Some((q + BigInt::ONE, r - b))
+            } else {
+                Some((q - BigInt::ONE, r + b))
+            }
+        } else {
+            Some((q, r))
+        }
+    }
+
+    /// Truncated `(quotient, remainder)`. Panics on a zero divisor.
+    pub fn div_rem_trunc(&self, b: &BigInt) -> (BigInt, BigInt) {
+        self.checked_div_rem_trunc(b).expect("division by zero")
+    }
+
+    /// Floor `(quotient, remainder)`. Panics on a zero divisor.
+    pub fn div_rem_floor(&self, b: &BigInt) -> (BigInt, BigInt) {
+        self.checked_div_rem_floor(b).expect("division by zero")
+    }
+
+    /// Euclidean `(quotient, remainder)`. Panics on a zero divisor.
+    pub fn div_rem_euclid(&self, b: &BigInt) -> (BigInt, BigInt) {
+        self.checked_div_rem_euclid(b).expect("division by zero")
+    }
+
+    /// The Euclidean remainder `self mod b` in `[0, |b|)`, or `None` for a zero divisor.
+    pub fn checked_rem_euclid(&self, b: &BigInt) -> Option<BigInt> {
+        self.checked_div_rem_euclid(b).map(|(_, r)| r)
+    }
+
+    /// The exact quotient `self / b`; `None` when `b` is zero or does not divide `self`.
+    pub fn div_exact(&self, b: &BigInt) -> Option<BigInt> {
+        let (q, r) = self.checked_div_rem_trunc(b)?;
+        if r.is_zero() { Some(q) } else { None }
+    }
+
+    /// `self mod m` in `[0, m)` for a single word `m > 0` (the residue used by multi-modular methods).
+    pub fn rem_euclid_u64(&self, m: u64) -> Option<u64> {
+        if m == 0 {
+            return None;
+        }
+        let (neg, mag) = self.parts();
+        let r = rem_mag_u64(mag.slice(), m);
+        Some(if neg && r != 0 { m - r } else { r })
+    }
+
+    pub(crate) fn div_trunc_ref(&self, b: &BigInt) -> BigInt {
+        self.div_rem_trunc(b).0
+    }
+
+    pub(crate) fn rem_trunc_ref(&self, b: &BigInt) -> BigInt {
+        self.div_rem_trunc(b).1
+    }
+}
+
+/// `|a| mod m` for a 64-bit `m > 0`: by a one-digit reciprocal when `m` fits a digit, otherwise by long division.
+fn rem_mag_u64(a: &[Limb], m: u64) -> u64 {
+    if let Some(d) = crate::limb::fits_digit(m) {
+        return crate::limb::to_u64(nat::div::LimbDivisor::new(d).rem(a));
+    }
+    let (digits, len) = crate::repr::u64_digits(m);
+    let (_, r) = nat::div::div_rem(a, &digits[..len]);
+    crate::repr::mag_u64(&r).unwrap_or(0)
+}

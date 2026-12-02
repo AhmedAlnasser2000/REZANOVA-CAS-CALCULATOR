@@ -1,0 +1,13 @@
+[package]
+name = "rezanova-bigint-check"
+version = "0.1.0"
+description = "Raw WebAssembly exports used only to check rezanova-bigint against JavaScript's BigInt."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }

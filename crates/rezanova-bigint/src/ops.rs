@@ -1,0 +1,183 @@
+//! Arithmetic operators, shifts and powers.
+
+use core::cmp::Ordering;
+use core::ops::{Add, Div, Mul, Neg, Rem, Sub};
+
+use crate::nat;
+use crate::repr::{BigInt, Repr};
+
+/// `(−1)^an·a + (−1)^bn·b` on magnitudes.
+pub(crate) fn add_signed(an: bool, a: &[crate::limb::Limb], bn: bool, b: &[crate::limb::Limb]) -> BigInt {
+    if an == bn {
+        return BigInt::from_parts(an, nat::add::add(a, b));
+    }
+    match nat::cmp(a, b) {
+        Ordering::Equal => BigInt::ZERO,
+        Ordering::Greater => BigInt::from_parts(an, nat::add::sub(a, b)),
+        Ordering::Less => BigInt::from_parts(bn, nat::add::sub(b, a)),
+    }
+}
+
+impl BigInt {
+    fn add_ref(&self, other: &BigInt) -> BigInt {
+        if let (Some(a), Some(b)) = (self.small(), other.small())
+            && let Some(s) = a.checked_add(b)
+        {
+            return BigInt::from(s);
+        }
+        let (an, am) = self.parts();
+        let (bn, bm) = other.parts();
+        add_signed(an, am.slice(), bn, bm.slice())
+    }
+
+    fn sub_ref(&self, other: &BigInt) -> BigInt {
+        if let (Some(a), Some(b)) = (self.small(), other.small())
+            && let Some(s) = a.checked_sub(b)
+        {
+            return BigInt::from(s);
+        }
+        let (an, am) = self.parts();
+        let (bn, bm) = other.parts();
+        add_signed(an, am.slice(), !bn, bm.slice())
+    }
+
+    fn mul_ref(&self, other: &BigInt) -> BigInt {
+        if let (Some(a), Some(b)) = (self.small(), other.small())
+            && let Some(p) = a.checked_mul(b)
+        {
+            return BigInt::from(p);
+        }
+        let (an, am) = self.parts();
+        let (bn, bm) = other.parts();
+        let mag = if core::ptr::eq(self, other) {
+            nat::mul::square(am.slice())
+        } else {
+            nat::mul::mul(am.slice(), bm.slice())
+        };
+        BigInt::from_parts(an != bn, mag)
+    }
+
+    fn neg_ref(&self) -> BigInt {
+        match &self.0 {
+            Repr::Small(v) => match v.checked_neg() {
+                Some(n) => BigInt::from(n),
+                None => BigInt::from(1u64 << 63),
+            },
+            Repr::Large { neg, mag } => BigInt::from_parts(!neg, mag.clone()),
+        }
+    }
+
+    /// `self²`.
+    pub fn square(&self) -> BigInt {
+        self.mul_ref(self)
+    }
+
+    /// `self^e` by binary exponentiation; `0^0 = 1`.
+    pub fn pow(&self, e: u64) -> BigInt {
+        if let Some(a) = self.small() {
+            if let Ok(e32) = u32::try_from(e)
+                && let Some(p) = a.checked_pow(e32)
+            {
+                return BigInt::from(p);
+            }
+            match a {
+                0 => return if e == 0 { BigInt::ONE } else { BigInt::ZERO },
+                1 => return BigInt::ONE,
+                -1 => {
+                    return if e.is_multiple_of(2) {
+                        BigInt::ONE
+                    } else {
+                        BigInt::from(-1)
+                    };
+                }
+                _ => {}
+            }
+        }
+        let mut result = BigInt::ONE;
+        let mut base = self.clone();
+        let mut e = e;
+        while e > 0 {
+            if e & 1 == 1 {
+                result = &result * &base;
+            }
+            e >>= 1;
+            if e > 0 {
+                base = base.square();
+            }
+        }
+        result
+    }
+
+    /// `self · 2^bits`.
+    pub fn shl(&self, bits: u64) -> BigInt {
+        if self.is_zero() || bits == 0 {
+            return self.clone();
+        }
+        let (neg, mag) = self.parts();
+        BigInt::from_parts(neg, nat::shift::shl(mag.slice(), bits))
+    }
+
+    /// `⌊self / 2^bits⌋` (rounds toward −∞, like JavaScript's `>>` on BigInt).
+    pub fn shr_floor(&self, bits: u64) -> BigInt {
+        if bits == 0 || self.is_zero() {
+            return self.clone();
+        }
+        let (neg, mag) = self.parts();
+        let q = nat::shift::shr(mag.slice(), bits);
+        if neg && nat::shift::low_bits_nonzero(mag.slice(), bits) {
+            // −⌈|a|/2^k⌉ = −(⌊|a|/2^k⌋ + 1) when bits were dropped.
+            BigInt::from_parts(true, nat::add::add_limb(&q, 1))
+        } else {
+            BigInt::from_parts(neg, q)
+        }
+    }
+}
+
+macro_rules! binary_op {
+    ($trait:ident, $method:ident, $imp:ident) => {
+        impl $trait<&BigInt> for &BigInt {
+            type Output = BigInt;
+            fn $method(self, rhs: &BigInt) -> BigInt {
+                self.$imp(rhs)
+            }
+        }
+        impl $trait<BigInt> for BigInt {
+            type Output = BigInt;
+            fn $method(self, rhs: BigInt) -> BigInt {
+                (&self).$imp(&rhs)
+            }
+        }
+        impl $trait<&BigInt> for BigInt {
+            type Output = BigInt;
+            fn $method(self, rhs: &BigInt) -> BigInt {
+                (&self).$imp(rhs)
+            }
+        }
+        impl $trait<BigInt> for &BigInt {
+            type Output = BigInt;
+            fn $method(self, rhs: BigInt) -> BigInt {
+                self.$imp(&rhs)
+            }
+        }
+    };
+}
+
+binary_op!(Add, add, add_ref);
+binary_op!(Sub, sub, sub_ref);
+binary_op!(Mul, mul, mul_ref);
+binary_op!(Div, div, div_trunc_ref);
+binary_op!(Rem, rem, rem_trunc_ref);
+
+impl Neg for &BigInt {
+    type Output = BigInt;
+    fn neg(self) -> BigInt {
+        self.neg_ref()
+    }
+}
+
+impl Neg for BigInt {
+    type Output = BigInt;
+    fn neg(self) -> BigInt {
+        self.neg_ref()
+    }
+}

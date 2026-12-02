@@ -7,6 +7,10 @@ export const BASELINE_REPO_PATH = 'tools/file-size-baseline.json';
 
 const SCAN_ROOT = 'src';
 const SCAN_EXTENSIONS = /\.(?:ts|tsx)$/u;
+// The Rust core (W0A-1 BIGINT1): the same 1,000-line rule; integration tests under `tests/` get the test cap.
+const RUST_SCAN_ROOT = 'crates';
+const RUST_EXTENSIONS = /\.rs$/u;
+const RUST_EXCLUDED_SEGMENTS = ['crates/target/'];
 
 const EXCLUDED_PATH_SEGMENTS = [
   'src/lib/__golden__/',
@@ -23,6 +27,7 @@ function normalizeRepoPath(filePath) {
 export function defaultMaxLinesForPath(repoPath) {
   const normalized = normalizeRepoPath(repoPath);
   return /(?:^|\/)(?:__tests__\/|[^/]+\.(?:test|spec)\.tsx?$)/u.test(normalized)
+    || /^crates\/[^/]+\/tests\//u.test(normalized)
     ? TEST_MAX_LINES
     : DEFAULT_MAX_LINES;
 }
@@ -54,11 +59,17 @@ function isExcluded(repoPath) {
 }
 
 export function listSourceFiles(rootDir = process.cwd()) {
-  return walkFiles(
+  const typescript = walkFiles(
     path.join(rootDir, SCAN_ROOT),
     (filePath) => SCAN_EXTENSIONS.test(filePath),
     rootDir,
-  )
+  );
+  const rust = walkFiles(
+    path.join(rootDir, RUST_SCAN_ROOT),
+    (filePath) => RUST_EXTENSIONS.test(filePath),
+    rootDir,
+  ).filter((repoPath) => !RUST_EXCLUDED_SEGMENTS.some((segment) => repoPath.startsWith(segment)));
+  return [...typescript, ...rust]
     .filter((repoPath) => !isExcluded(repoPath))
     .sort();
 }

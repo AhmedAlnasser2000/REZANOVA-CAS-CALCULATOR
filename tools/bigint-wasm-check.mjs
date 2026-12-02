@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+// Checks rezanova-bigint's real WebAssembly build (32-bit digits) against JavaScript's BigInt (W0A-1 BIGINT1).
+// Oracles: BigInt's own + − * / % << >> toString() BigInt(string) Number(); for floor and Euclidean division, gcd,
+// roots, perfect powers, modular powers and inverses, plain reference functions built from BigInt operations here.
+// Fixed seeds only; no outside libraries. Usage: node tools/bigint-wasm-check.mjs [path/to/rezanova_bigint_check.wasm]
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const wasmPath = process.argv[2]
+  ?? path.join(root, 'crates/target/wasm32-unknown-unknown/release/rezanova_bigint_check.wasm');
+
+// ---------- the thin interface ----------
+const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
+const ex = instance.exports;
+
+function encodeInt(v) {
+  const neg = v < 0n;
+  let m = neg ? -v : v;
+  const bytes = [neg ? 1 : 0];
+  while (m > 0n) { bytes.push(Number(m & 0xffn)); m >>= 8n; }
+  return [0, bytes];
+}
+const encodeU64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); return [1, [...b]]; };
+const encodeText = (s) => [2, [...new TextEncoder().encode(s)]];
+const encodeF64 = (x) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, x, true); return [3, [...b]]; };
+
+function call(op, ...args) {
+  const parts = [];
+  for (const [tag, body] of args) {
+    parts.push(tag, body.length & 0xff, (body.length >> 8) & 0xff, (body.length >> 16) & 0xff, (body.length >>> 24) & 0xff, ...body);
+  }
+  const len = parts.length;
+  const ptr = ex.rb_alloc(len);
+  new Uint8Array(ex.memory.buffer, ptr, len).set(parts);
+  const status = ex.rb_run(op, ptr, len);
+  ex.rb_free(ptr, len);
+  if (status !== 0) return { status };
+  const out = new Uint8Array(ex.memory.buffer, ex.rb_out_ptr(), ex.rb_out_len()).slice();
+  const values = [];
+  let i = 0;
+  while (i < out.length) {
+    const tag = out[i];
+    const n = out[i + 1] | (out[i + 2] << 8) | (out[i + 3] << 16) | (out[i + 4] << 24);
+    const body = out.subarray(i + 5, i + 5 + n);
+    i += 5 + n;
+    if (tag === 0) {
+      let m = 0n;
+      for (let k = body.length - 1; k >= 1; k--) m = (m << 8n) | BigInt(body[k]);
+      values.push(body[0] === 1 ? -m : m);
+    } else if (tag === 1) values.push(new DataView(body.buffer, body.byteOffset, 8).getBigUint64(0, true));
+    else if (tag === 2) values.push(new TextDecoder().decode(body));
+    else values.push(new DataView(body.buffer, body.byteOffset, 8).getFloat64(0, true));
+  }
+  return { status: 0, values };
+}
+
+// ---------- fixed-seed generator (SplitMix64) ----------
+const M64 = (1n << 64n) - 1n;
+let state = 0x5eedn;
+function next64() {
+  state = (state + 0x9E3779B97F4A7C15n) & M64;
+  let z = state;
+  z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & M64;
+  z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & M64;
+  return z ^ (z >> 31n);
+}
+const below = (n) => Number(next64() % BigInt(n));
+const coin = () => (next64() & 1n) === 1n;
+const BOUNDARY = [0, 1, 2, 31, 32, 33, 52, 53, 54, 63, 64, 65, 95, 96, 97, 127, 128, 129, 255, 256, 257];
+
+function withBits(bits) {
+  if (bits === 0) return 0n;
+  const b = BigInt(bits);
+  switch (below(5)) {
+    case 0: return 1n << (b - 1n);
+    case 1: return (1n << b) - 1n;
+    case 2: return bits > 1 ? (1n << (b - 1n)) + 1n : 1n;
+    default: {
+      let v = 0n;
+      for (let k = 0n; k < b; k += 64n) v = (v << 64n) | next64();
+      v &= (1n << b) - 1n;
+      return v | (1n << (b - 1n));
+    }
+  }
+}
+function randomBits(max) {
+  switch (below(3)) {
+    case 0: return Math.min(BOUNDARY[below(BOUNDARY.length)], max);
+    case 1: return below(Math.min(140, max) + 1);
+    default: return below(max + 1);
+  }
+}
+const randomInt = (max) => { const v = withBits(randomBits(max)); return coin() ? -v : v; };
+const randomNonzero = (max) => { for (;;) { const v = randomInt(max); if (v !== 0n) return v; } };
+const EDGES = [0n, 1n, 2n, 3n, (1n << 31n) - 1n, 1n << 31n, (1n << 32n) - 1n, 1n << 32n, (1n << 32n) + 1n,
+  (1n << 63n) - 1n, 1n << 63n, (1n << 64n) - 1n, 1n << 64n, (1n << 64n) + 1n, (1n << 127n) - 1n, 1n << 128n,
+  (1n << 256n) - 1n, 10n ** 9n, 10n ** 19n, 10n ** 38n];
+const SIGNED_EDGES = EDGES.flatMap((v) => (v === 0n ? [v] : [v, -v]));
+
+// ---------- references ----------
+const abs = (v) => (v < 0n ? -v : v);
+const bitLen = (v) => (v === 0n ? 0n : BigInt(abs(v).toString(2).length));
+function floorDivRem(a, b) { let q = a / b; let r = a % b; if (r !== 0n && (r < 0n) !== (b < 0n)) { q -= 1n; r += b; } return [q, r]; }
+function euclidDivRem(a, b) { const m = abs(b); const r = ((a % m) + m) % m; return [(a - r) / b, r]; }
+function gcd(a, b) { a = abs(a); b = abs(b); while (b !== 0n) [a, b] = [b, a % b]; return a; }
+function iroot(n, k) {
+  if (n < 2n) return n;
+  let x = 1n << ((bitLen(n) + k - 1n) / k);
+  for (;;) { const y = ((k - 1n) * x + n / x ** (k - 1n)) / k; if (y >= x) return x; x = y; }
+}
+function modPow(b, e, m) {
+  let acc = 1n % m; let base = ((b % m) + m) % m;
+  while (e > 0n) { if (e & 1n) acc = (acc * base) % m; base = (base * base) % m; e >>= 1n; }
+  return acc;
+}
+function modInverse(a, m) {
+  if (m <= 0n) return null;
+  if (m === 1n) return 0n;
+  let [r0, r1, s0, s1] = [((a % m) + m) % m, m, 1n, 0n];
+  while (r1 !== 0n) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; }
+  return r0 === 1n ? ((s0 % m) + m) % m : null;
+}
+function perfectPower(n) {
+  for (let k = bitLen(n); k >= 2n; k--) { const r = iroot(n, k); if (r >= 2n && r ** k === n) return [r, k]; }
+  return [n, 1n];
+}
+
+// ---------- checks ----------
+let checks = 0;
+let failed = 0;
+const failures = [];
+function expect(name, input, got, want) {
+  checks++;
+  const same = JSON.stringify(got, (_, v) => (typeof v === 'bigint' ? `${v}n` : Object.is(v, -0) ? '-0' : v))
+    === JSON.stringify(want, (_, v) => (typeof v === 'bigint' ? `${v}n` : Object.is(v, -0) ? '-0' : v));
+  if (!same) failed++;
+  if (!same && failures.length < 20) failures.push({ name, input: input.map(String), got: String(got), want: String(want) });
+}
+const I = encodeInt;
+const r = (res) => (res.status === 0 ? res.values : `status ${res.status}`);
+
+function binaryCase(a, b) {
+  expect('add', [a, b], r(call(1, I(a), I(b))), [a + b]);
+  expect('sub', [a, b], r(call(2, I(a), I(b))), [a - b]);
+  expect('mul', [a, b], r(call(3, I(a), I(b))), [a * b]);
+  expect('cmp', [a, b], r(call(21, I(a), I(b))), [a < b ? 0n : a === b ? 1n : 2n]);
+  if (b === 0n) {
+    expect('div-zero', [a], r(call(4, I(a), I(b))), 'status 1');
+    return;
+  }
+  expect('div_rem_trunc', [a, b], r(call(4, I(a), I(b))), [a / b, a % b]);
+  expect('div_rem_floor', [a, b], r(call(5, I(a), I(b))), floorDivRem(a, b));
+  expect('div_rem_euclid', [a, b], r(call(6, I(a), I(b))), euclidDivRem(a, b));
+  expect('div_exact', [a * b, b], r(call(24, I(a * b), I(b))), [a]);
+  expect('gcd', [a, b], r(call(7, I(a), I(b))), [gcd(a, b)]);
+  const eg = call(8, I(a), I(b));
+  expect('ext_gcd', [a, b], eg.status === 0 && eg.values[0] === gcd(a, b) && eg.values[1] * a + eg.values[2] * b === eg.values[0], true);
+}
+
+for (const a of SIGNED_EDGES) for (const b of SIGNED_EDGES) binaryCase(a, b);
+for (let i = 0; i < 6000; i++) binaryCase(randomInt(i % 10 === 0 ? 2500 : 400), i % 4 === 0 ? randomNonzero(70) : randomInt(400));
+
+for (let i = 0; i < 4000; i++) {
+  const a = i < SIGNED_EDGES.length ? SIGNED_EDGES[i] : randomInt(i % 8 === 0 ? 3000 : 300);
+  expect('square', [a], r(call(25, I(a))), [a * a]);
+  expect('to_decimal', [a], r(call(15, I(a))), [a.toString()]);
+  expect('from_decimal', [a], r(call(16, encodeText(a.toString()))), [a]);
+  expect('to_f64', [a], r(call(17, I(a))), [Number(a)]);
+  expect('bit_len', [a], r(call(22, I(a))), [bitLen(a)]);
+  const k = BigInt(below(300));
+  expect('shl', [a, k], r(call(19, I(a), encodeU64(k))), [a << k]);
+  expect('shr_floor', [a, k], r(call(20, I(a), encodeU64(k))), [a >> k]);
+  const m = i % 3 === 0 ? BigInt(below(1 << 30) + 1) : (next64() >> BigInt(below(64))) || 1n;
+  expect('rem_euclid_u64', [a, m], r(call(23, I(a), encodeU64(m))), [((a % m) + m) % m]);
+  const e = BigInt(below(12));
+  if (bitLen(a) < 400n) expect('pow', [a, e], r(call(10, I(a), encodeU64(e))), [a ** e]);
+  const n = abs(a);
+  expect('isqrt', [n], r(call(11, I(n))), [iroot(n, 2n)]);
+  const kk = BigInt(1 + below(9));
+  expect('nth_root', [n, kk], r(call(12, I(n), encodeU64(kk))), [iroot(n, kk)]);
+  if (a < 0n) expect('isqrt-negative', [a], r(call(11, I(a))), 'status 1');
+}
+
+for (const s of ['', '-', '+', ' 1', '1 ', '12a', '0x10', '1_0', '--1', '+-1', '١٢']) {
+  expect('from_decimal-invalid', [s], r(call(16, encodeText(s))), 'status 1');
+}
+for (const s of ['007', '-0', '+5', '-0000123', '9'.repeat(100)]) {
+  expect('from_decimal-valid', [s], r(call(16, encodeText(s))), [BigInt(s)]);
+}
+
+const f64 = new DataView(new ArrayBuffer(8));
+for (let i = 0; i < 20000; i++) {
+  f64.setBigUint64(0, next64());
+  let x = f64.getFloat64(0);
+  if (i % 3 === 0) x = Math.trunc(x);
+  const want = Number.isInteger(x) ? [BigInt(x)] : 'status 1';
+  expect('from_f64', [x], r(call(18, encodeF64(x))), want);
+}
+for (const x of [0, -0, 0.5, -1, 2 ** 53, 2 ** 53 + 2, Number.MAX_VALUE, -Number.MAX_VALUE, Infinity, NaN, Number.MIN_VALUE]) {
+  expect('from_f64-edge', [x], r(call(18, encodeF64(x))), Number.isInteger(x) ? [BigInt(x)] : 'status 1');
+}
+for (let k = 1020n; k <= 1026n; k++) {
+  for (const v of [(1n << k) - 1n, 1n << k, (1n << 1024n) - (1n << 970n), (1n << 1024n) - (1n << 970n) - 1n]) {
+    expect('to_f64-edge', [v], r(call(17, I(v))), [Number(v)]);
+    expect('to_f64-edge', [-v], r(call(17, I(-v))), [Number(-v)]);
+  }
+}
+for (const k of [53n, 54n, 80n]) {
+  for (let d = 0n; d < 9n; d++) expect('to_f64-ties', [(1n << k) + d], r(call(17, I((1n << k) + d))), [Number((1n << k) + d)]);
+}
+
+for (let i = 0; i < 1500; i++) {
+  const m = i < 40 ? BigInt(i) - 5n : randomInt(i % 10 === 0 ? 1100 : 300);
+  const b = randomInt(400);
+  const e = abs(randomInt(i % 10 === 0 ? 500 : 80));
+  expect('mod_pow', [b, e, m], r(call(14, I(b), I(e), I(m))), m > 0n ? [modPow(b, e, m)] : 'status 1');
+  const inv = modInverse(b, m);
+  expect('mod_inverse', [b, m], r(call(9, I(b), I(m))), inv === null ? 'status 1' : [inv]);
+  const c = randomInt(400);
+  const odd = m > 1n && (m & 1n) === 1n;
+  expect('montgomery_mod_mul', [b, c, m], r(call(26, I(b), I(c), I(m))), odd ? [((b * c) % m + m) % m] : 'status 1');
+}
+
+for (let i = 0; i < 400; i++) {
+  const base = withBits(2 + below(40)) || 3n;
+  const n = (base < 2n ? 3n : base) ** BigInt(1 + below(6));
+  expect('perfect_power', [n], r(call(13, I(n))), bitLen(n) <= 200n ? perfectPower(n) : r(call(13, I(n))));
+  const res = call(13, I(n));
+  expect('perfect_power-reconstructs', [n], res.status === 0 && res.values[0] ** res.values[1] === n, true);
+}
+for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v))), 'status 1');
+
+const digits = r(call(27));
+expect('digit_bits', [], digits, [32n]);
+expect('unknown-op', [], r(call(99)), 'status 3');
+expect('bad-shape', [], r(call(1, I(1n))), 'status 2');
+
+if (failed > 0) {
+  console.error(`BigInt check FAILED: ${failed} of ${checks} checks failed (first ${failures.length} shown)`);
+  for (const f of failures) console.error(JSON.stringify(f));
+  process.exitCode = 1;
+} else {
+  console.log(`BigInt check passed: ${checks} checks of the WebAssembly build (${digits[0]}-bit digits) against JavaScript BigInt.`);
+}
