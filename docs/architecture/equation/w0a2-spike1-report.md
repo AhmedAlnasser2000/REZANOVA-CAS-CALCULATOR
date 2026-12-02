@@ -1,6 +1,6 @@
 # W0A-2 SPIKE1 — report
 
-Date: 2026-12-02. Status: **measured. The checkpoint pauses before W0C:** the CAD kernel is below 1.5× on Chromium.
+Date: 2026-12-02. Status: **measured. The checkpoint paused before W0C** (the CAD kernel is below 1.5× on Chromium). **The user chose option 2** (§6).
 
 The spike's design, cases and protocol are in the [spec](w0a2-spike1-spec.md). JavaScriptCore figures will come from the user's own computer, as the [local-run handoff](w0a2-spike1-local-run.md) describes.
 
@@ -21,7 +21,7 @@ Overall: Chromium 158.0.8127.36: pause before W0C; Node v24.22.3 (V8 13.6.233.17
 - **CAD** passes on Node with 1.67× but fails on Chromium with 1.18×. The kernel's two shapes behave in opposite ways:
   - **Ordinary signs** are where WebAssembly wins: 3.6–4.5× on both engines.
   - **Exact-zero signs** (the Liouville path) are where WebAssembly *loses*: 0.57–0.84× on Node and 0.32–0.43× on Chromium. Chromium's newer V8 runs TypeScript's zero cases about 2× faster than Node does.
-- **The cause is not a porting inefficiency** (§4). It is large-integer multiplication, which W0A-3 BIGINT2 was already planned to speed up before W0C. **Your decision is needed before W0C** (§6).
+- **The cause is not a porting inefficiency** (§4). It is large-integer multiplication, which W0A-3 BIGINT2 was already planned to speed up before W0C. **The user decided** (§6): BIGINT2 next, with the CAD checkpoint added to its acceptance, plus a separately planned faster sign refinement.
 
 ## 2. Environment and correctness
 
@@ -179,9 +179,13 @@ The ordinary cases stop at small W, and their work sits at 1K–8K bits, where g
 - **The bisection is also costly in TypeScript** (1.1–2.5 s on Node for the zero cases). A refinement that gains more than one bit per evaluation would cut the work in both engines. An example is quadratic interval refinement, or Newton steps with interval checks. That is an algorithm change in the engine, a later decision.
 - **JavaScriptCore** is still to be measured on the user's computer. It may land on either side.
 
-## 6. Decision needed (checkpoint pause)
+## 6. Decision (checkpoint pause)
 
-Per the plan, the checkpoint pauses here for the user's decision before W0C. The options are below; the recommendation is in the PR description.
+Per the plan, the checkpoint paused here for the user's decision before W0C. **The user chose option 2 (2026-12-02).** In the roadmap:
+- W0A-3 BIGINT2's acceptance includes the re-measured CAD checkpoint;
+- the refinement is the planned gate W0A-6 SIGNREFINE1.
+
+The options as offered:
 
 1. **BIGINT2 next, with this spike as its acceptance test.** W0A-3 starts next, as already planned. Its "done when" gains a condition: the CAD checkpoint (and S₅) must pass on Node and Chromium with the fast tiers before W0C starts.
 2. **Option 1, plus a faster sign refinement.** Add a gate (in W0C or Phase 2) that replaces the bisection in exact sign evaluation with a refinement that gains more than one bit per step. It is an algorithm change in the engine, so it is planned and approved separately.

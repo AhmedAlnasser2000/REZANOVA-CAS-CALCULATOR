@@ -31,4 +31,4 @@
 - **Checkpoint: paused.** The CAD kernel is 1.18× on Chromium and 1.67× on Node, against the 1.5× gate. Factorization and Gröbner pass on both.
   - **Cause:** large-integer multiplication on the exact-zero sign path.
   - **Porting inefficiency:** none found.
-  - **Next:** the user decides (report §6). The JavaScriptCore run happens on the user's computer.
+  - **User decision (2026-12-02):** option 2. BIGINT2 comes next, with the CAD checkpoint in its acceptance, plus W0A-6 SIGNREFINE1 planned separately. The JavaScriptCore run happens on the user's computer.
