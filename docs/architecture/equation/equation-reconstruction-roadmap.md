@@ -88,7 +88,10 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
 
   They are tested and timed against JavaScript's BigInt and checked by algebraic identities.
 - **Parity:** each of the 3,080 corpus runs must give the same mathematics (the same solution set, checked by the verifier, not by text) and be never worse on the outcome ladder. Solving what TypeScript stopped on is welcome; a wrong answer is never allowed. The TypeScript engine stays as the referee until every run passes, then it is retired.
-- **Before the TypeScript engine is removed,** Graphing's native rewrite of its complex sampling must land. How Equation reaches Integration for ODE integrals is decided separately.
+- **Graphing's complex sampling no longer holds Equation back** (user decision, 2026-12-02, replacing the earlier condition):
+  - when the TypeScript engine is retired, the link between Graphing and the complex-sampling module under Equation is dropped;
+  - if Graphing's complex features stop working, that is accepted: Equation is the priority, and the user handles Graphing later.
+- **How Equation reaches Integration for ODE integrals** is decided before W6. The user is still developing Integration before then.
 - **Wave 0 details (user decisions, 2026-12-01, after an outside review):**
   - **The speed spike** times three kernels in TypeScript, WebAssembly and native:
     - univariate factorization over ℚ at degrees 20, 50 and 100;
@@ -247,7 +250,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
   - floor tier T5 (sums of floors);
   - global History for Equation (export, open and verify saved problems);
   - step-by-step explanations.
-- **Open: where the units, logarithmic-units and uncertainty waves sit in Phase 2.** Proposed: after W5 and before W6 ([plan recap](equation-plan-recap-handoff.md)).
+- **Decided (user, 2026-12-02): the units, logarithmic-units and uncertainty waves come after W5 and before W6** ([plan recap](equation-plan-recap-handoff.md)).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 

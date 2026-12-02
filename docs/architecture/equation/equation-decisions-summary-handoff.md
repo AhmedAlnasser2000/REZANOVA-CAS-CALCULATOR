@@ -124,7 +124,7 @@ REZANOVA is an open-source mathematics workbench (MIT licence; React and TypeScr
   - each of the 3,080 corpus runs must give the same mathematics (the same solution set, checked by the verifier, not by text) and be never worse on the ladder;
   - solving what TypeScript stopped on is welcome, and wrong is never allowed;
   - the TypeScript engine is the referee until every run passes, then it is retired.
-- **Before the TypeScript engine is removed,** Graphing rebuilds the complex sampling it still imports from Equation. How Equation reaches Integration for ODE integrals is decided separately.
+- **When the TypeScript engine is removed,** Graphing's link to the complex sampling under Equation is dropped (revised 2026-12-02: Equation does not wait for Graphing's rewrite). How Equation reaches Integration for ODE integrals is decided separately.
 
 ## 7. Still open
 

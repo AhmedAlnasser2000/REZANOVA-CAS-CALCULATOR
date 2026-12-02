@@ -3739,3 +3739,8 @@
   - **The phantom-bracket workaround and test cover every `\left`/`\right` fence type** (reproduced only with `(`).
 
   A plan recap for saving and sharing is in `docs/architecture/equation/equation-plan-recap-handoff.md`. It proposes units, logarithmic units and uncertainty after W5 and before W6 (open), and lists four seams: parser versus engine parity in 0b–0c, Integration called from Rust, Graphing's complex sampling, and `ci-linux`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] User decisions:
+  - **Wave order:** the units, logarithmic-units and uncertainty waves come after W5 and before W6.
+  - **README:** it now says development is active until 13 December 2026, then pauses (the website is unchanged).
+  - **Graphing:** Equation no longer waits for Graphing's native rewrite of the complex sampling. The link is dropped when Equation's TypeScript engine is retired, and broken Graphing complex features are accepted until the user handles Graphing.
+  - **Integration access for ODEs:** decided before W6; the user is developing Integration until then.

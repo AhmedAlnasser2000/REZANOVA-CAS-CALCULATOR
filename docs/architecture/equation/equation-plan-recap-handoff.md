@@ -20,7 +20,7 @@ The authoritative records are:
 ## 2. Where we are
 
 - **Phase 1 is done:** 17 stages and about 25,800 lines of TypeScript. On a 1,540-problem corpus (3,080 runs over ℝ and ℂ) there are no wrong answers, crashes or internal errors.
-- **Development is active until 2026-12-13.**
+- **Development is active until 2026-12-13,** then pauses.
 - **`ci-linux` is red on `main`** because of Integration test timeouts. That is for the Integration owner.
 
 ## 3. Wave 0: before Phase 2 (Rust first, WebAssembly first)
@@ -33,7 +33,7 @@ The authoritative records are:
 | 0a-4 | **The math input language in Rust** (lossless parser, binder, acceptance cases), reserving unit and uncertainty tokens and the unit-registry and kind-table formats | 0a-1 |
 | 0a-5 | **MathLive extension prototype:** the overlay layer, and meanings stored inside tokens (checks for Backspace and for typing next to a marked letter) | — |
 | 0b | **Page wiring:** declaration rows, Names chips, the lightbulb, the meaning menu, the binder-level problem-checker rules, the `problemContext` contract extension, the phantom-bracket workaround (every fence type), and the keypad's log key as log₁₀ | 0a-4, 0a-5 |
-| 0c | **Port Equation's Phase 1 core to Rust.** Parity means the same mathematics on all 3,080 runs and never worse on the ladder. The TypeScript engine is the referee, then retired | 0a-3, 0b |
+| 0c | **Port Equation's Phase 1 core to Rust.** Parity means the same mathematics on all 3,080 runs and never worse on the ladder. The TypeScript engine is the referee, then retired; Graphing's link to the complex-sampling module is dropped at that point | 0a-3, 0b |
 
 ## 4. Phase 2: written once, in Rust
 
@@ -44,20 +44,20 @@ The authoritative records are:
 | **W3: real QE and parametric systems** | A single-cell core for CAlC-1 (true/false) and NuCAD (fallback and cross-check); one `RootOf` design; witness certificates; option A (Generic RUR, the discriminant variety, KSW comprehensive Gröbner systems; the saturation split for positive dimension) | W2 |
 | **W4: complex numbers and certified numerics** | C1–C7, QE over ℂ, composed sums, unwinding numbers, contour-proven complex roots; ball arithmetic; certified pavings with guardrails; the decomposition for problems transcendental in the first variable | W2, W3 |
 | **W5: kernels, families, Galois work, presentation** | Implicit-root interval ends; floors T1 and the single-floor rewrite; radicals and Galois groups R1–R3 (subfields first, abelian roots as cosines, BFHT → Blömer → Landau, two-half proofs); the radical display setting ("when short"); the page features (Problems panel, palette, linked answers, folding, try values, progress, errors that teach, accessibility); Plot in Graphing once Graphing supports it | W3 (T1's root-valued conditions), W2 (number-field factorization) |
-| **U1: units** *(placement proposed)* | Dimension deduction (exact linear algebra), conversion to coherent SI, the answer-unit chip, temperature points and Δ°C, the kinds table, the unit checker rules | 0a-4 (tokens), W5 (presentation) |
-| **U2: logarithmic units** *(proposed)* | dB, dBm, Np, B and pH; levels versus gains; power versus field | U1 |
-| **U3: measurement uncertainty** *(proposed)* | The uncertainty token and kinds; whole-system GUM propagation (labelled estimate); exact bounds ranges; the exact k-σ ellipsoid range; the second-order note; correlations, with CODATA constants rewritten through independent ones | U1; W2 (F4, RUR); W3 (CAD/QE, CAlC-1, NuCAD); W4 (pavings, balls) |
+| **U1: units** | Dimension deduction (exact linear algebra), conversion to coherent SI, the answer-unit chip, temperature points and Δ°C, the kinds table, the unit checker rules | 0a-4 (tokens), W5 (presentation) |
+| **U2: logarithmic units** | dB, dBm, Np, B and pH; levels versus gains; power versus field | U1 |
+| **U3: measurement uncertainty** | The uncertainty token and kinds; whole-system GUM propagation (labelled estimate); exact bounds ranges; the exact k-σ ellipsoid range; the second-order note; correlations, with CODATA constants rewritten through independent ones | U1; W2 (F4, RUR); W3 (CAD/QE, CAlC-1, NuCAD); W4 (pavings, balls) |
 | **W6: last** | The verification report and benchmarks (Kamke, Mathematica, SageMath, olympiad); then ODEs and recurrences (holonomic layer, core pFq, d'Alembertian solutions), using Integration's integrals read-only and re-checking them by differentiating | everything above; the Integration access decision |
 
-**The proposed order is W1 → W2 → W3 → W4 → W5 → U1 → U2 → U3 → W6.** The placement of U1–U3 is the one open choice:
+**The order is W1 → W2 → W3 → W4 → W5 → U1 → U2 → U3 → W6** (user decision, 2026-12-02):
 - uncertainty cannot come earlier, because it needs W2–W4's machinery;
-- putting the units waves before W6 gives the ODE work units from the start.
+- the units waves before W6 give the ODE work units from the start.
 
 ## 5. Seams found while checking the order
 
 1. **Parser versus engine during 0b–0c.** From 0b the new Rust parser feeds the TypeScript engine until the port is done. The 3,080-run parity in 0c must compare the two engines **on the same parsed problems**. The new parser needs its own comparison against today's reading of the corpus, so a change in reading is never blamed on the engine, or the other way round.
-2. **Integration from Rust.** Integration's engine is TypeScript, while Equation's ODE work in W6 runs in Rust. How Equation calls it read-only (for example, a worker message boundary) is still open and must be settled before W6.
-3. **Graphing's complex sampling.** The TypeScript engine cannot be retired at the end of 0c until Graphing's own native rewrite of its complex sampling lands (Graphing's owner).
+2. **Integration from Rust.** Integration's engine is TypeScript, while Equation's ODE work in W6 runs in Rust. How Equation calls it read-only is settled before W6. Not urgent: the user is still developing Integration until then.
+3. **Graphing's complex sampling (resolved 2026-12-02).** Equation no longer waits. The link is dropped when the TypeScript engine is retired. If Graphing's complex features break, the user handles Graphing later.
 4. **`ci-linux` red on `main`.** Required checks block every pull request until the Integration timeouts are fixed.
 5. **Plot in Graphing** depends on Graphing supporting the answer kinds (the requirements are in the page features plan, §7).
 
@@ -99,7 +99,6 @@ Their tests left CI, but the files stayed. Their calls into the deleted Equation
 ## 8. Open decisions and "place to be decided"
 
 - **Open:**
-  - where U1–U3 sit (proposed in §4);
   - how Equation reaches Integration for ODE integrals;
   - each contract extension, approved when built.
   - whether to delete the dormant old engines (§6).
