@@ -3732,3 +3732,10 @@
   - CODATA test pairs mₑ/mₚ and ε₀/μ₀ (G is uncorrelated).
 
   Deduction never gives a kind (mockup 34 showed "energy" by mistake). A round-2 note for Gemini is in `docs/architecture/input/uncertainty-review-outcome-handoff.md`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] User decisions:
+  - **Development is active until 2026-12-13.** This changes the 2026-10-16 pause, which applies again after that unless the user says otherwise. The README and website still say "paused" and were not changed.
+  - **Place to be decided:** the OOE resource design (to be tested on a local machine), screen-reader support, floor tier T5, global History for Equation, step-by-step explanations.
+  - **Gemini's round-2 uncertainty answers adopted** (units spec §16): per-unknown ellipsoid ranges with an output-correlations table; U_X from u_i = U_i/k_i with k = 1 by default for the range actions; constants linked by exact relations rewritten through an independent set before range and second-order computations (correction: mₑ is derived from R∞ and α, so it is not in that set); branch presentation for bounds.
+  - **The phantom-bracket workaround and test cover every `\left`/`\right` fence type** (reproduced only with `(`).
+
+  A plan recap for saving and sharing is in `docs/architecture/equation/equation-plan-recap-handoff.md`. It proposes units, logarithmic units and uncertainty after W5 and before W6 (open), and lists four seams: parser versus engine parity in 0b–0c, Integration called from Rust, Graphing's complex sampling, and `ci-linux`.

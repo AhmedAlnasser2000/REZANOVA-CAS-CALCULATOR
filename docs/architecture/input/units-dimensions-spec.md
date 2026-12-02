@@ -333,6 +333,23 @@ In a math row, x = 2 ± 1 already means two values (1 or 3).
 10. **Out of Equation:** effective degrees of freedom (Welch–Satterthwaite) belong to Statistics. Polar varieties and SOS (sums of squares) hierarchies for high-dimensional exact optimization are a later, separate capability.
 11. **Placement:** the token is reserved in Wave 0, and the wave is built right after units in Phase 2, with the ellipsoid engine included.
 
+### Round-2 answers (Gemini, 2026-12-02), adopted
+
+- **Several solved unknowns Y₁ … Y_m:**
+  - the ellipsoid action gives each unknown's exact range, its projection of the k-σ ellipsoid (on linear systems, exactly Y_r ± k·u(Y_r));
+  - when m ≥ 2, a footnote says the joint region is a correlated subset of the product of those ranges;
+  - an expandable "Output correlations" table appears when m ≥ 2 and some r(Y_r, Y_s) ≠ 0;
+  - the second-order note is given per unknown.
+- **Inputs with different k:** U_X is always built from standard uncertainties: u_i = U_i/k_i and U_ij = r_ij·u_i·u_j (correlations do not depend on k). The ellipsoid and box actions default to k = 1, with a k control; they never pick one input's k.
+- **Constants linked by exact relations.**
+  - Before the ellipsoid, bounds or second-order computations, a constant that CODATA derives from others is rewritten in terms of an independent set: μ₀ = 2αh/(e²c), ε₀ = e²/(2αhc), a₀ = α/(4πR∞), mₑ = 2R∞h/(cα²).
+  - Exact identities such as ε₀μ₀c² = 1 then hold at every order, instead of being linearised with r = −1.
+  - **Our correction:** mₑ is itself derived from R∞ and α, so it cannot sit in the independent set beside them, as the review listed. The set is taken from CODATA's adjusted constants, so that no exact relation links its members, and their covariance is then non-degenerate.
+- **Branches inside a box of bounds:**
+  - separate branches are joined with "or" (y² = c, c ∈ [1, 4]: y ∈ [−2, −1] or y ∈ [1, 2]);
+  - merged branches give one interval and a note (c ∈ [0, 4]: y ∈ [−2, 2], "the two real roots merge at c = 0");
+  - a partly infeasible box adds a domain note (c ∈ [−1, 4]: y ∈ [−2, 2], "no real solution for c ∈ [−1, 0)").
+
 ### Examples
 
 | Input | Expected |
