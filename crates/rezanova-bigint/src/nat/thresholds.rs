@@ -19,7 +19,7 @@ mod set {
     //! The SIMD WebAssembly build (32-bit digits, `simd128`; W0A-3 BIGINT2 part 2c): Chromium 158's crossovers,
     //! checked against Node 24's. Its transform always runs four lanes at a time and pays from 1,922 digits (7,384 in
     //! the plain build). Toom-32 takes Node's crossover: Chromium's sweep, re-measured with it compiled in, is
-    //! 1.00–1.16× from 30 digits with two dips within 5%, and its rule forgives one. Newton division and the half-GCD
+    //! 1.00–1.16× from 30 digits except two dips within 5%, and its rule forgives one. Newton division and the half-GCD
     //! for plain `gcd` were never ahead of the tier below them in the measured range (to 28,367 and 3,391 digits).
 
     /// Balanced products: shorter operand length (digits) from which Karatsuba replaces schoolbook.
