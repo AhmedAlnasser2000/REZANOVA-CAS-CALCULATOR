@@ -28,4 +28,5 @@
 - `abc9ff18` In progress: SPIKE1 re-measure with the SIMD build's own set.
 - `9fc0ffbd` In progress: the SIMD build's hybrid threshold set.
 - `161366e9` In progress: AGENTS and spec decisions for part 2c.
-- W0A-3 BIGINT2 part 2c: the spec, the roadmap and the records.
+- `56328ac1` In progress: final SPIKE1 re-measure and records.
+- W0A-3 BIGINT2 part 2c: the dossier's commit log and the final checks.
