@@ -3,141 +3,243 @@
 //! Characteristic 2 and 0", WAIFI 2007), its squaring, and the unbalanced Toom-32 (3 × 2 pieces; points 0, 1, −1, ∞)
 //! and Toom-42 (4 × 2 pieces; points 0, 1, −1, 2, ∞). Values at the points are signed; the product's coefficients
 //! are not, so the recomposition only adds. Every division in the interpolation is exact: by 2 a shift, by 3 a
-//! multiplication by 3⁻¹ modulo `B` ([`divexact_by3`]).
+//! multiplication by 3⁻¹ modulo `B` ([`divexact_by3_in_place`]).
+//!
+//! Nothing is allocated (W0A-3 BIGINT2 part 2b): every temporary lives in the top-level call's scratch buffer
+//! ([`super::mul::scratch_len`]). The values at the points take `k + 1`-digit slices and the point products
+//! `2k + 2`-digit slices with a sign flag ([`Signed`]), interpolated in place; `r(0)` and `r(∞)` are written straight
+//! into `out` at their offsets, and the middle coefficients are added there last.
 
-use alloc::vec::Vec;
 use core::cmp::Ordering;
 
-use super::add::{add, add_in_place, sub};
-use super::mul::{mul, mul_basecase_into, square};
-use super::shift::{shl, shr};
-use super::{cmp, trim, trimmed};
-use crate::limb::{Limb, mul_wide};
+use super::add::add_in_place;
+use super::karatsuba::{abs_diff_into, cmp_unnormalized, sub_in_place};
+use super::mul::{mul_basecase_into, mul_into, sqr_into};
+use super::trimmed;
+use crate::limb::{LIMB_BITS, Limb, mul_wide, sub_borrow};
 
-/// A signed value: sign and normalized magnitude (zero is never negative).
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct S {
-    neg: bool,
-    mag: Vec<Limb>,
+/// `3⁻¹ mod B`: `0xAAAA…AAAB`.
+const INV3: Limb = Limb::MAX / 3 * 2 + 1;
+
+/// `x / 3` in place for a multiple of 3 (Hensel division from the low digit up, as in GMP's `mpn_divexact_by3c`).
+fn divexact_by3_in_place(x: &mut [Limb]) {
+    let mut c: Limb = 0;
+    for d in x.iter_mut() {
+        let (l, borrow) = d.overflowing_sub(c);
+        let q = l.wrapping_mul(INV3);
+        *d = q;
+        c = mul_wide(q, 3).1 + Limb::from(borrow);
+    }
+    debug_assert_eq!(c, 0, "divexact_by3 of a non-multiple of 3");
 }
 
-impl S {
-    fn of(m: &[Limb]) -> S {
-        S {
-            neg: false,
-            mag: trimmed(m).to_vec(),
+/// `x ← y − x` in place, for `y ≥ x` as numbers (`y` fits in `x`'s width).
+fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
+    debug_assert!(y.len() <= x.len());
+    let mut borrow = 0;
+    for (i, d) in x.iter_mut().enumerate() {
+        let (r, b) = sub_borrow(y.get(i).copied().unwrap_or(0), *d, borrow);
+        *d = r;
+        borrow = b;
+    }
+    debug_assert_eq!(borrow, 0);
+}
+
+/// `x ← x · 2^bits` in place, `0 < bits < LIMB_BITS` (the result fits).
+fn shl_in_place(x: &mut [Limb], bits: u32) {
+    let mut carry = 0;
+    for d in x.iter_mut() {
+        let next = *d >> (LIMB_BITS - bits);
+        *d = (*d << bits) | carry;
+        carry = next;
+    }
+    debug_assert_eq!(carry, 0, "a shifted value outgrew its slice");
+}
+
+/// `x ← x / 2` in place, for even `x`.
+fn half_in_place(x: &mut [Limb]) {
+    debug_assert!(x.first().is_none_or(|d| d & 1 == 0), "halving an odd value");
+    let mut top = 0;
+    for d in x.iter_mut().rev() {
+        let next = *d & 1;
+        *d = (*d >> 1) | (top << (LIMB_BITS - 1));
+        top = next;
+    }
+}
+
+fn is_zero(x: &[Limb]) -> bool {
+    x.iter().all(|&d| d == 0)
+}
+
+/// `dst ← src` (zero digits above `src`; `trimmed(src)` fits).
+fn copy_into(dst: &mut [Limb], src: &[Limb]) {
+    let src = trimmed(src);
+    dst[..src.len()].copy_from_slice(src);
+    dst[src.len()..].fill(0);
+}
+
+/// `out[at..] += c` (the sum fits).
+fn add_at(out: &mut [Limb], at: usize, c: &[Limb]) {
+    let c = trimmed(c);
+    debug_assert!(c.len() <= out.len() - at, "a coefficient outgrew the product");
+    let carry = add_in_place(&mut out[at..], c);
+    debug_assert_eq!(carry, 0);
+}
+
+/// A signed value in a fixed-width slice of scratch: a sign and a magnitude that may carry zero digits on top (zero
+/// is never negative). Every value the interpolations form fits its slice.
+struct Signed<'a> {
+    neg: bool,
+    mag: &'a mut [Limb],
+}
+
+impl<'a> Signed<'a> {
+    fn new(neg: bool, mag: &'a mut [Limb]) -> Self {
+        let neg = neg && !is_zero(mag);
+        Signed { neg, mag }
+    }
+
+    /// `self ← self + (−1)^yneg · |y|`.
+    fn add(&mut self, yneg: bool, y: &[Limb]) {
+        let y = trimmed(y);
+        if y.is_empty() {
+            return;
+        }
+        debug_assert!(y.len() <= self.mag.len(), "an operand outgrew the slice");
+        if self.neg == yneg {
+            let carry = add_in_place(self.mag, y);
+            debug_assert_eq!(carry, 0, "a sum outgrew its slice");
+        } else if cmp_unnormalized(self.mag, y) != Ordering::Less {
+            sub_in_place(self.mag, y);
+        } else {
+            rsub_in_place(self.mag, y);
+            self.neg = yneg;
+        }
+        if self.neg && is_zero(self.mag) {
+            self.neg = false;
         }
     }
-    fn new(neg: bool, mag: Vec<Limb>) -> S {
-        let neg = neg && !mag.is_empty();
-        S { neg, mag }
+
+    /// `self ← self − (−1)^yneg · |y|`.
+    fn sub(&mut self, yneg: bool, y: &[Limb]) {
+        self.add(!yneg, y);
     }
-    fn plus(&self, o: &S) -> S {
-        if self.neg == o.neg {
-            return S::new(self.neg, add(&self.mag, &o.mag));
-        }
-        match cmp(&self.mag, &o.mag) {
-            Ordering::Less => S::new(o.neg, sub(&o.mag, &self.mag)),
-            _ => S::new(self.neg, sub(&self.mag, &o.mag)),
-        }
+
+    /// `self ← self + other`.
+    fn plus(&mut self, other: &Signed<'_>) {
+        self.add(other.neg, other.mag);
     }
-    fn minus(&self, o: &S) -> S {
-        if self.neg != o.neg {
-            return S::new(self.neg, add(&self.mag, &o.mag));
-        }
-        match cmp(&self.mag, &o.mag) {
-            Ordering::Less => S::new(!self.neg, sub(&o.mag, &self.mag)),
-            _ => S::new(self.neg, sub(&self.mag, &o.mag)),
-        }
+
+    /// `self ← self − other`.
+    fn minus(&mut self, other: &Signed<'_>) {
+        self.sub(other.neg, other.mag);
     }
-    fn times(&self, o: &S) -> S {
-        S::new(self.neg != o.neg, mul(&self.mag, &o.mag))
+
+    fn negate(&mut self) {
+        self.neg = !self.neg && !is_zero(self.mag);
     }
-    fn squared(&self) -> S {
-        S::new(false, square(&self.mag))
+
+    fn half(&mut self) {
+        half_in_place(self.mag);
     }
-    fn shl(&self, bits: u64) -> S {
-        S::new(self.neg, shl(&self.mag, bits))
+
+    fn third(&mut self) {
+        divexact_by3_in_place(self.mag);
     }
-    /// Exact halving.
-    fn half(&self) -> S {
-        debug_assert!(self.mag.first().is_none_or(|d| d & 1 == 0));
-        S::new(self.neg, shr(&self.mag, 1))
+
+    fn shl(&mut self, bits: u32) {
+        shl_in_place(self.mag, bits);
     }
-    /// Exact division by 3.
-    fn third(&self) -> S {
-        S::new(self.neg, divexact_by3(&self.mag))
-    }
+
     /// The magnitude of a value that must be non-negative (a product coefficient).
-    fn coefficient(self) -> Vec<Limb> {
+    fn coefficient(&self) -> &[Limb] {
         debug_assert!(!self.neg, "a product coefficient came out negative");
         self.mag
     }
 }
 
-/// `3⁻¹ mod B`: `0xAAAA…AAAB`.
-const INV3: Limb = Limb::MAX / 3 * 2 + 1;
-
-/// `a / 3` for a multiple of 3 (Hensel division from the low digit up, as in GMP's `mpn_divexact_by3c`).
-pub fn divexact_by3(a: &[Limb]) -> Vec<Limb> {
-    let mut out = Vec::with_capacity(a.len());
-    let mut c: Limb = 0;
-    for &d in a {
-        let (l, borrow) = d.overflowing_sub(c);
-        let q = l.wrapping_mul(INV3);
-        out.push(q);
-        c = mul_wide(q, 3).1 + Limb::from(borrow);
+/// `out ← |x| · |y|` over all of `out`, sub-products with `scratch`.
+fn product_into(out: &mut [Limb], x: &[Limb], y: &[Limb], scratch: &mut [Limb]) {
+    let (x, y) = (trimmed(x), trimmed(y));
+    if x.is_empty() || y.is_empty() {
+        out.fill(0);
+        return;
     }
-    debug_assert_eq!(c, 0, "divexact_by3 of a non-multiple of 3");
-    trim(&mut out);
-    out
+    let (long, short) = if x.len() >= y.len() { (x, y) } else { (y, x) };
+    let n = long.len() + short.len();
+    mul_into(&mut out[..n], long, short, scratch);
+    out[n..].fill(0);
 }
 
-/// Piece `i` of length `k` (the last may be shorter), normalized.
-fn piece(a: &[Limb], i: usize, k: usize) -> S {
-    let start = (i * k).min(a.len());
-    S::of(&a[start..((i + 1) * k).min(a.len())])
-}
-
-/// Writes `Σ cᵢ·B^(i·k)` into `out` (all `cᵢ ≥ 0`).
-fn recompose(out: &mut [Limb], coefficients: &[Vec<Limb>], k: usize) {
-    out.fill(0);
-    for (i, c) in coefficients.iter().enumerate() {
-        if !c.is_empty() {
-            let carry = add_in_place(&mut out[i * k..], c);
-            debug_assert_eq!(carry, 0);
-        }
+/// `out ← x²` over all of `out`.
+fn square_into(out: &mut [Limb], x: &[Limb], scratch: &mut [Limb]) {
+    let x = trimmed(x);
+    if x.is_empty() {
+        out.fill(0);
+        return;
     }
+    sqr_into(&mut out[..2 * x.len()], x, scratch);
+    out[2 * x.len()..].fill(0);
 }
 
-/// Bodrato's interpolation for Toom-3: from `r(0), r(1), r(−1), r(−2), r(∞)` to the five coefficients.
-fn interpolate3(r0: S, r1: S, rm1: S, rm2: S, rinf: S) -> [Vec<Limb>; 5] {
-    let r3 = rm2.minus(&r1).third();
-    let r1 = r1.minus(&rm1).half();
-    let r2 = rm1.minus(&r0);
-    let r3 = r2.minus(&r3).half().plus(&rinf.shl(1));
-    let r2 = r2.plus(&r1).minus(&rinf);
-    let r1 = r1.minus(&r3);
-    [
-        r0.coefficient(),
-        r1.coefficient(),
-        r2.coefficient(),
-        r3.coefficient(),
-        rinf.coefficient(),
-    ]
+/// The values of `x₀ + x₁t + x₂t²` at 1, −1 and −2 into `k + 1`-digit slices; returns the signs at −1 and −2.
+fn evaluate3(
+    p1: &mut [Limb],
+    pm1: &mut [Limb],
+    pm2: &mut [Limb],
+    x0: &[Limb],
+    x1: &[Limb],
+    x2: &[Limb],
+) -> (bool, bool) {
+    copy_into(p1, x0);
+    add_at(p1, 0, x2);
+    let neg1 = abs_diff_into(pm1, p1, x1);
+    add_at(p1, 0, x1);
+    copy_into(pm2, pm1);
+    // x(−2) = 2·(x(−1) + x₂) − x₀.
+    let mut m2 = Signed::new(neg1, pm2);
+    m2.add(false, x2);
+    m2.shl(1);
+    m2.sub(false, x0);
+    (neg1, m2.neg)
 }
 
-/// The values of `x₀ + x₁t + x₂t²` at 1, −1 and −2.
-fn evaluate3(x0: &S, x1: &S, x2: &S) -> (S, S, S) {
-    let p0 = x0.plus(x2);
-    let p1 = p0.plus(x1);
-    let pm1 = p0.minus(x1);
-    let pm2 = pm1.plus(x2).shl(1).minus(x0);
-    (p1, pm1, pm2)
+/// Bodrato's interpolation for Toom-3, in place: from `r(1), r(−1), r(−2)` and `r(0) = out[..2k]`,
+/// `r(∞) = out[4k..]`, adds the coefficients `c₁, c₂, c₃` at their offsets. `tmp` holds `2k + 2` digits.
+fn interpolate3(
+    out: &mut [Limb],
+    k: usize,
+    mut r1: Signed<'_>,
+    mut rm1: Signed<'_>,
+    mut r3: Signed<'_>,
+    tmp: &mut [Limb],
+) {
+    {
+        let (r0, rinf) = (&out[..2 * k], &out[4 * k..]);
+        // r₃ = (r(−2) − r(1))/3, r₁ = (r(1) − r(−1))/2, r₂ = r(−1) − r(0).
+        r3.minus(&r1);
+        r3.third();
+        r1.minus(&rm1);
+        r1.half();
+        rm1.sub(false, r0);
+        // r₃ = (r₂ − r₃)/2 + 2·r(∞), r₂ = r₂ + r₁ − r(∞), r₁ = r₁ − r₃.
+        r3.negate();
+        r3.plus(&rm1);
+        r3.half();
+        copy_into(tmp, rinf);
+        shl_in_place(tmp, 1);
+        r3.add(false, tmp);
+        rm1.plus(&r1);
+        rm1.sub(false, rinf);
+        r1.minus(&r3);
+    }
+    add_at(out, k, r1.coefficient());
+    add_at(out, 2 * k, rm1.coefficient());
+    add_at(out, 3 * k, r3.coefficient());
 }
 
 /// `out = a · b` by Toom-3, for `a.len() ≥ b.len() > 2·⌈a.len()/3⌉`; `out.len() == a.len() + b.len()`.
-pub fn toom3_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
+pub fn toom3_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) {
     let (an, bn) = (a.len(), b.len());
     let k = an.div_ceil(3);
     debug_assert!(an >= bn && out.len() == an + bn);
@@ -145,22 +247,32 @@ pub fn toom3_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
         debug_assert!(false, "toom3 shape {an}x{bn}");
         return mul_basecase_into(out, a, b);
     }
-    let (a0, a1, a2) = (piece(a, 0, k), piece(a, 1, k), piece(a, 2, k));
-    let (b0, b1, b2) = (piece(b, 0, k), piece(b, 1, k), piece(b, 2, k));
-    let (pa1, pam1, pam2) = evaluate3(&a0, &a1, &a2);
-    let (pb1, pbm1, pbm2) = evaluate3(&b0, &b1, &b2);
-    let c = interpolate3(
-        a0.times(&b0),
-        pa1.times(&pb1),
-        pam1.times(&pbm1),
-        pam2.times(&pbm2),
-        a2.times(&b2),
-    );
-    recompose(out, &c, k);
+    let (ev, rest) = scratch.split_at_mut(6 * (k + 1));
+    let (r, rest) = rest.split_at_mut(3 * (2 * k + 2));
+    let (r1, r) = r.split_at_mut(2 * k + 2);
+    let (rm1, rm2) = r.split_at_mut(2 * k + 2);
+    let (n1, n2) = {
+        let (pa, pb) = ev.split_at_mut(3 * (k + 1));
+        let (pa1, pa) = pa.split_at_mut(k + 1);
+        let (pam1, pam2) = pa.split_at_mut(k + 1);
+        let (pb1, pb) = pb.split_at_mut(k + 1);
+        let (pbm1, pbm2) = pb.split_at_mut(k + 1);
+        let (sa1, sa2) = evaluate3(pa1, pam1, pam2, &a[..k], &a[k..2 * k], &a[2 * k..]);
+        let (sb1, sb2) = evaluate3(pb1, pbm1, pbm2, &b[..k], &b[k..2 * k], &b[2 * k..]);
+        product_into(r1, pa1, pb1, rest);
+        product_into(rm1, pam1, pbm1, rest);
+        product_into(rm2, pam2, pbm2, rest);
+        (sa1 != sb1, sa2 != sb2)
+    };
+    product_into(&mut out[..2 * k], &a[..k], &b[..k], rest);
+    out[2 * k..4 * k].fill(0);
+    product_into(&mut out[4 * k..], &a[2 * k..], &b[2 * k..], rest);
+    let (r1, rm1, rm2) = (Signed::new(false, r1), Signed::new(n1, rm1), Signed::new(n2, rm2));
+    interpolate3(out, k, r1, rm1, rm2, &mut ev[..2 * k + 2]);
 }
 
 /// `out = a²` by Toom-3, for `a.len() ≥ 3`; `out.len() == 2·a.len()`.
-pub fn toom3_sqr_into(out: &mut [Limb], a: &[Limb]) {
+pub fn toom3_sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
     let n = a.len();
     let k = n.div_ceil(3);
     debug_assert!(out.len() == 2 * n);
@@ -168,15 +280,39 @@ pub fn toom3_sqr_into(out: &mut [Limb], a: &[Limb]) {
         debug_assert!(false, "toom3 square of {n} digits");
         return mul_basecase_into(out, a, a);
     }
-    let (a0, a1, a2) = (piece(a, 0, k), piece(a, 1, k), piece(a, 2, k));
-    let (p1, pm1, pm2) = evaluate3(&a0, &a1, &a2);
-    let c = interpolate3(a0.squared(), p1.squared(), pm1.squared(), pm2.squared(), a2.squared());
-    recompose(out, &c, k);
+    let (ev, rest) = scratch.split_at_mut(3 * (k + 1));
+    let (r, rest) = rest.split_at_mut(3 * (2 * k + 2));
+    let (r1, r) = r.split_at_mut(2 * k + 2);
+    let (rm1, rm2) = r.split_at_mut(2 * k + 2);
+    {
+        let (p1, p) = ev.split_at_mut(k + 1);
+        let (pm1, pm2) = p.split_at_mut(k + 1);
+        evaluate3(p1, pm1, pm2, &a[..k], &a[k..2 * k], &a[2 * k..]);
+        square_into(r1, p1, rest);
+        square_into(rm1, pm1, rest);
+        square_into(rm2, pm2, rest);
+    }
+    square_into(&mut out[..2 * k], &a[..k], rest);
+    out[2 * k..4 * k].fill(0);
+    square_into(&mut out[4 * k..], &a[2 * k..], rest);
+    let (r1, rm1, rm2) = (Signed::new(false, r1), Signed::new(false, rm1), Signed::new(false, rm2));
+    interpolate3(out, k, r1, rm1, rm2, &mut ev[..2 * k + 2]);
+}
+
+/// From `r(1)` and `r(−1)` of a product, `d = (r(1) − r(−1))/2` (the odd coefficients' sum) in `r1` and
+/// `s = (r(1) + r(−1))/2` (the even coefficients' sum) in `rm1`.
+fn odd_even_sums(r1: &mut Signed<'_>, rm1: &mut Signed<'_>) {
+    r1.minus(rm1);
+    // 2·r(−1) + (r(1) − r(−1)) = r(1) + r(−1).
+    rm1.shl(1);
+    rm1.plus(r1);
+    r1.half();
+    rm1.half();
 }
 
 /// `out = a · b` by Toom-32: `a` in three pieces and `b` in two, of length `k = max(⌈a.len()/3⌉, ⌈b.len()/2⌉)`,
 /// with `a.len() > 2k` and `b.len() > k`; `out.len() == a.len() + b.len()`.
-pub fn toom32_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
+pub fn toom32_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) {
     let (an, bn) = (a.len(), b.len());
     let k = an.div_ceil(3).max(bn.div_ceil(2));
     debug_assert!(out.len() == an + bn);
@@ -184,27 +320,41 @@ pub fn toom32_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
         debug_assert!(false, "toom32 shape {an}x{bn}");
         return mul_basecase_into(out, a, b);
     }
-    let (a0, a1, a2) = (piece(a, 0, k), piece(a, 1, k), piece(a, 2, k));
-    let (b0, b1) = (piece(b, 0, k), piece(b, 1, k));
-    let p0 = a0.plus(&a2);
-    let (pa1, pam1) = (p0.plus(&a1), p0.minus(&a1));
-    let (pb1, pbm1) = (b0.plus(&b1), b0.minus(&b1));
-    let r0 = a0.times(&b0);
-    let (r1, rm1) = (pa1.times(&pb1), pam1.times(&pbm1));
-    let rinf = a2.times(&b1);
-    // (r(1) + r(−1))/2 = c₀ + c₂ and (r(1) − r(−1))/2 = c₁ + c₃.
-    let c2 = r1.plus(&rm1).half().minus(&r0);
-    let c1 = r1.minus(&rm1).half().minus(&rinf);
-    recompose(
-        out,
-        &[r0.coefficient(), c1.coefficient(), c2.coefficient(), rinf.coefficient()],
-        k,
-    );
+    let (a0, a1, a2) = (&a[..k], &a[k..2 * k], &a[2 * k..]);
+    let (b0, b1) = (&b[..k], &b[k..]);
+    let (ev, rest) = scratch.split_at_mut(4 * (k + 1));
+    let (r1, rest) = rest.split_at_mut(2 * k + 2);
+    let (rm1, rest) = rest.split_at_mut(2 * k + 2);
+    let neg = {
+        let (pa1, e) = ev.split_at_mut(k + 1);
+        let (pam1, e) = e.split_at_mut(k + 1);
+        let (pb1, pbm1) = e.split_at_mut(k + 1);
+        copy_into(pa1, a0);
+        add_at(pa1, 0, a2);
+        let na = abs_diff_into(pam1, pa1, a1);
+        add_at(pa1, 0, a1);
+        copy_into(pb1, b0);
+        add_at(pb1, 0, b1);
+        let nb = abs_diff_into(pbm1, b0, b1);
+        product_into(r1, pa1, pb1, rest);
+        product_into(rm1, pam1, pbm1, rest);
+        na != nb
+    };
+    product_into(&mut out[..2 * k], a0, b0, rest);
+    out[2 * k..3 * k].fill(0);
+    product_into(&mut out[3 * k..], a2, b1, rest);
+    let (mut r1, mut rm1) = (Signed::new(false, r1), Signed::new(neg, rm1));
+    odd_even_sums(&mut r1, &mut rm1);
+    // c₂ = s − c₀ and c₁ = d − c₃.
+    rm1.sub(false, &out[..2 * k]);
+    r1.sub(false, &out[3 * k..]);
+    add_at(out, k, r1.coefficient());
+    add_at(out, 2 * k, rm1.coefficient());
 }
 
 /// `out = a · b` by Toom-42: `a` in four pieces and `b` in two, of length `k = max(⌈a.len()/4⌉, ⌈b.len()/2⌉)`,
 /// with `a.len() > 3k` and `b.len() > k`; `out.len() == a.len() + b.len()`.
-pub fn toom42_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
+pub fn toom42_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) {
     let (an, bn) = (a.len(), b.len());
     let k = an.div_ceil(4).max(bn.div_ceil(2));
     debug_assert!(out.len() == an + bn);
@@ -212,41 +362,79 @@ pub fn toom42_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
         debug_assert!(false, "toom42 shape {an}x{bn}");
         return mul_basecase_into(out, a, b);
     }
-    let (a0, a1, a2, a3) = (piece(a, 0, k), piece(a, 1, k), piece(a, 2, k), piece(a, 3, k));
-    let (b0, b1) = (piece(b, 0, k), piece(b, 1, k));
-    let (even, odd) = (a0.plus(&a2), a1.plus(&a3));
-    let (pa1, pam1) = (even.plus(&odd), even.minus(&odd));
-    // a(2) = a₀ + 2a₁ + 4a₂ + 8a₃ = ((2a₃ + a₂)·2 + a₁)·2 + a₀.
-    let pa2 = a3.shl(1).plus(&a2).shl(1).plus(&a1).shl(1).plus(&a0);
-    let (pb1, pbm1, pb2) = (b0.plus(&b1), b0.minus(&b1), b1.shl(1).plus(&b0));
-    let r0 = a0.times(&b0);
-    let (r1, rm1, r2) = (pa1.times(&pb1), pam1.times(&pbm1), pa2.times(&pb2));
-    let rinf = a3.times(&b1);
-    // s = c₀ + c₂ + c₄, d = c₁ + c₃, t = (r(2) − c₀ − 4c₂ − 16c₄)/2 = c₁ + 4c₃.
-    let s = r1.plus(&rm1).half();
-    let d = r1.minus(&rm1).half();
-    let c2 = s.minus(&r0).minus(&rinf);
-    let t = r2.minus(&r0).minus(&c2.shl(2)).minus(&rinf.shl(4)).half();
-    let c3 = t.minus(&d).third();
-    let c1 = d.minus(&c3);
-    let coefficients = [
-        r0.coefficient(),
-        c1.coefficient(),
-        c2.coefficient(),
-        c3.coefficient(),
-        rinf.coefficient(),
-    ];
-    recompose(out, &coefficients, k);
+    let (a0, a1, a2, a3) = (&a[..k], &a[k..2 * k], &a[2 * k..3 * k], &a[3 * k..]);
+    let (b0, b1) = (&b[..k], &b[k..]);
+    let (ev, rest) = scratch.split_at_mut(6 * (k + 1));
+    let (r1, rest) = rest.split_at_mut(2 * k + 2);
+    let (rm1, rest) = rest.split_at_mut(2 * k + 2);
+    let (r2, rest) = rest.split_at_mut(2 * k + 2);
+    let neg = {
+        let (pa1, e) = ev.split_at_mut(k + 1);
+        let (pam1, e) = e.split_at_mut(k + 1);
+        let (pa2, e) = e.split_at_mut(k + 1);
+        let (pb1, e) = e.split_at_mut(k + 1);
+        let (pbm1, pb2) = e.split_at_mut(k + 1);
+        // a(±1) = (a₀ + a₂) ± (a₁ + a₃), with the odd sum in pa2 for the moment.
+        copy_into(pa1, a0);
+        add_at(pa1, 0, a2);
+        copy_into(pa2, a1);
+        add_at(pa2, 0, a3);
+        let na = abs_diff_into(pam1, pa1, pa2);
+        add_at(pa1, 0, pa2);
+        // a(2) = ((2a₃ + a₂)·2 + a₁)·2 + a₀.
+        copy_into(pa2, a3);
+        for x in [a2, a1, a0] {
+            shl_in_place(pa2, 1);
+            add_at(pa2, 0, x);
+        }
+        copy_into(pb1, b0);
+        add_at(pb1, 0, b1);
+        let nb = abs_diff_into(pbm1, b0, b1);
+        copy_into(pb2, b1);
+        shl_in_place(pb2, 1);
+        add_at(pb2, 0, b0);
+        product_into(r1, pa1, pb1, rest);
+        product_into(rm1, pam1, pbm1, rest);
+        product_into(r2, pa2, pb2, rest);
+        na != nb
+    };
+    product_into(&mut out[..2 * k], a0, b0, rest);
+    out[2 * k..4 * k].fill(0);
+    product_into(&mut out[4 * k..], a3, b1, rest);
+    let tmp = &mut ev[..2 * k + 2];
+    let (mut r1, mut rm1, mut r2) = (Signed::new(false, r1), Signed::new(neg, rm1), Signed::new(false, r2));
+    {
+        let (r0, rinf) = (&out[..2 * k], &out[4 * k..]);
+        // d = c₁ + c₃ in r1, s = c₀ + c₂ + c₄ in rm1, then c₂ = s − c₀ − c₄.
+        odd_even_sums(&mut r1, &mut rm1);
+        rm1.sub(false, r0);
+        rm1.sub(false, rinf);
+        // t = (r(2) − c₀ − 16c₄ − 4c₂)/2 = c₁ + 4c₃, c₃ = (t − d)/3, c₁ = d − c₃.
+        r2.sub(false, r0);
+        copy_into(tmp, rinf);
+        shl_in_place(tmp, 4);
+        r2.sub(false, tmp);
+        copy_into(tmp, rm1.coefficient());
+        shl_in_place(tmp, 2);
+        r2.sub(false, tmp);
+        r2.half();
+        r2.minus(&r1);
+        r2.third();
+        r1.minus(&r2);
+    }
+    add_at(out, k, r1.coefficient());
+    add_at(out, 2 * k, rm1.coefficient());
+    add_at(out, 3 * k, r2.coefficient());
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nat::mul::{mul_basecase_into, square_basecase_into};
+    use crate::nat::mul::{mul_basecase_into, scratch_len, square_basecase_into};
     use crate::nat::testing::digits;
     use alloc::vec;
 
-    fn check(f: fn(&mut [Limb], &[Limb], &[Limb]), shapes: &[(usize, usize)], name: &str) {
+    fn check(f: fn(&mut [Limb], &[Limb], &[Limb], &mut [Limb]), shapes: &[(usize, usize)], name: &str) {
         let mut s = 7;
         for &(an, bn) in shapes {
             for style in 0..5 {
@@ -255,7 +443,8 @@ mod tests {
                 let mut want = vec![0; an + bn];
                 mul_basecase_into(&mut want, &a, &b);
                 let mut got = vec![0; an + bn];
-                f(&mut got, &a, &b);
+                let mut scratch = vec![0; scratch_len(an)];
+                f(&mut got, &a, &b, &mut scratch);
                 assert_eq!(got, want, "{name} {an}x{bn} style {style}");
             }
         }
@@ -268,8 +457,10 @@ mod tests {
         for n in [1usize, 2, 5, 40] {
             for style in 0..5 {
                 let x = digits(&mut s, n, style);
-                let x3 = crate::nat::mul::mul_limb(trimmed(&x), 3);
-                assert_eq!(divexact_by3(&x3), trimmed(&x).to_vec());
+                let mut x3 = crate::nat::mul::mul_limb(trimmed(&x), 3);
+                divexact_by3_in_place(&mut x3);
+                crate::nat::trim(&mut x3);
+                assert_eq!(x3, trimmed(&x).to_vec());
             }
         }
     }
@@ -301,7 +492,8 @@ mod tests {
                 let mut want = vec![0; 2 * n];
                 square_basecase_into(&mut want, &a);
                 let mut got = vec![0; 2 * n];
-                toom3_sqr_into(&mut got, &a);
+                let mut scratch = vec![0; scratch_len(n)];
+                toom3_sqr_into(&mut got, &a, &mut scratch);
                 assert_eq!(got, want, "{n} style {style}");
             }
         }
