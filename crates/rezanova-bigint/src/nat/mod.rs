@@ -10,8 +10,14 @@ use crate::limb::Limb;
 
 pub mod add;
 pub mod div;
+pub mod karatsuba;
 pub mod mul;
+pub mod ntt;
 pub mod shift;
+#[cfg(test)]
+pub mod testing;
+pub mod thresholds;
+pub mod toom;
 
 /// Removes zero digits from the top.
 #[inline]

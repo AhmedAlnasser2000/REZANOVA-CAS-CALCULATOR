@@ -15,11 +15,16 @@ const wasmPath = process.argv[2]
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
 const ex = instance.exports;
 
+// Through hexadecimal text, so encoding and decoding stay linear for the multi-megabit products of the tier checks.
 function encodeInt(v) {
   const neg = v < 0n;
-  let m = neg ? -v : v;
+  const m = neg ? -v : v;
   const bytes = [neg ? 1 : 0];
-  while (m > 0n) { bytes.push(Number(m & 0xffn)); m >>= 8n; }
+  if (m > 0n) {
+    let hex = m.toString(16);
+    if (hex.length % 2) hex = `0${hex}`;
+    for (let i = hex.length - 2; i >= 0; i -= 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+  }
   return [0, bytes];
 }
 const encodeU64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(v), true); return [1, [...b]]; };
@@ -29,7 +34,8 @@ const encodeF64 = (x) => { const b = new Uint8Array(8); new DataView(b.buffer).s
 function call(op, ...args) {
   const parts = [];
   for (const [tag, body] of args) {
-    parts.push(tag, body.length & 0xff, (body.length >> 8) & 0xff, (body.length >> 16) & 0xff, (body.length >>> 24) & 0xff, ...body);
+    parts.push(tag, body.length & 0xff, (body.length >> 8) & 0xff, (body.length >> 16) & 0xff, (body.length >>> 24) & 0xff);
+    for (const byte of body) parts.push(byte);
   }
   const len = parts.length;
   const ptr = ex.rb_alloc(len);
@@ -46,8 +52,9 @@ function call(op, ...args) {
     const body = out.subarray(i + 5, i + 5 + n);
     i += 5 + n;
     if (tag === 0) {
-      let m = 0n;
-      for (let k = body.length - 1; k >= 1; k--) m = (m << 8n) | BigInt(body[k]);
+      let hex = '';
+      for (let k = body.length - 1; k >= 1; k--) hex += body[k].toString(16).padStart(2, '0');
+      const m = hex ? BigInt(`0x${hex}`) : 0n;
       values.push(body[0] === 1 ? -m : m);
     } else if (tag === 1) values.push(new DataView(body.buffer, body.byteOffset, 8).getBigUint64(0, true));
     else if (tag === 2) values.push(new TextDecoder().decode(body));
@@ -139,6 +146,7 @@ function expect(name, input, got, want) {
   if (!same && failures.length < 20) failures.push({ name, input: input.map(String), got: String(got), want: String(want) });
 }
 const I = encodeInt;
+const U = encodeU64;
 const r = (res) => (res.status === 0 ? res.values : `status ${res.status}`);
 
 function binaryCase(a, b) {
@@ -231,6 +239,50 @@ for (let i = 0; i < 400; i++) {
   expect('perfect_power-reconstructs', [n], res.status === 0 && res.values[0] ** res.values[1] === n, true);
 }
 for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v))), 'status 1');
+
+// ---------- the fast multiplication tiers (W0A-3 BIGINT2 part 2a) ----------
+// Every tier forced at the top (ops 28 and 29) and the dispatcher (ops 3 and 25), at each of this build's crossovers
+// and one digit either side, across the shapes the dispatcher distinguishes, against BigInt's own product.
+const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOOM3', 'MUL_BLOCK', 'MUL_TOOM32', 'MUL_TOOM42', 'MUL_NTT', 'SQR_NTT'];
+const thresholdValues = r(call(30)).map(Number);
+const T = Object.fromEntries(THRESHOLD_NAMES.map((n, i) => [n, thresholdValues[i]]));
+const digitBits = Number(r(call(27))[0]);
+const ofDigits = (n, style) => {
+  const bits = BigInt(n * digitBits);
+  if (style === 1) return (1n << bits) - 1n;
+  let v = 0n;
+  for (let k = 0n; k < bits; k += 64n) v = (v << 64n) | next64();
+  v &= (1n << bits) - 1n;
+  if (style === 2) v &= ~(((1n << (bits / 2n)) - 1n) << (bits / 4n));
+  return v | (1n << (bits - 1n));
+};
+let tierChecks = 0;
+for (const name of THRESHOLD_NAMES) {
+  for (const bn of [T[name] - 1, T[name], T[name] + 1].filter((n) => n >= 1)) {
+    const square = name.startsWith('SQR');
+    for (const ratio of square ? [1] : [1, 4 / 3, 1.5, 1.75, 2, 2.5, 3, 10]) {
+      const an = Math.round(bn * ratio);
+      if (an * digitBits > (1 << 21)) continue;
+      const style = tierChecks % 3;
+      const a = ofDigits(an, style) * (coin() ? -1n : 1n);
+      const b = ofDigits(bn, (style + 1) % 3) * (coin() ? -1n : 1n);
+      if (square) {
+        expect('square-dispatch', [a], r(call(25, I(a))), [a * a]);
+        for (let t = 0; t < 7; t++) {
+          const res = call(29, U(t), I(a));
+          if (res.status === 0) expect(`square-tier-${t}`, [a], res.values, [a * a]);
+        }
+      } else {
+        expect('mul-dispatch', [a, b], r(call(3, I(a), I(b))), [a * b]);
+        for (let t = 0; t < 7; t++) {
+          const res = call(28, U(t), I(a), I(b));
+          if (res.status === 0) expect(`mul-tier-${t}`, [a, b], res.values, [a * b]);
+        }
+      }
+      tierChecks++;
+    }
+  }
+}
 
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
