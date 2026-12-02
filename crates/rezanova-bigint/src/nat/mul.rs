@@ -247,7 +247,10 @@ pub fn scratch_for(tier: Tier, n: usize) -> Vec<Limb> {
 /// Long-by-short products: `a` is cut into chunks (twice `b`'s length when Toom-42 serves that shape, otherwise
 /// `b`'s length, a balanced product), each chunk is multiplied by `b`, and the partial products are added at their
 /// offsets.
-#[allow(clippy::absurd_extreme_comparisons, reason = "a crossover may be `NEVER` (its tier never chosen)")]
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn block_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
     let (an, bn) = (a.len(), b.len());
     debug_assert!(an >= bn && bn >= 1 && out.len() == an + bn);

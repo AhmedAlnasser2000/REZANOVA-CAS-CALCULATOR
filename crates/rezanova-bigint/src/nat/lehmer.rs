@@ -16,63 +16,76 @@ use super::add::add;
 use super::div::div_rem;
 use super::mul::mul;
 use super::{bit_len, cmp, trim};
-use crate::limb::{LIMB_BITS, Limb, Wide, to_u64};
+use crate::limb::{LIMB_BITS, Limb, Wide};
 
-/// The signed accumulator for one digit of `a·u + b·v`.
+/// The signed double-width word: the window, the cosequence and the accumulator for one digit of `a·u + b·v` (64
+/// bits for 32-bit digits, so WebAssembly needs no 128-bit arithmetic here).
 #[cfg(any(target_arch = "wasm32", feature = "limb32"))]
 type SWide = i64;
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
 type SWide = i128;
 
 /// Cosequence entries are kept at or below this.
-const ENTRY_MAX: i128 = (1i128 << (LIMB_BITS - 1)) - 1;
+const ENTRY_MAX: SWide = (1 << (LIMB_BITS - 1)) - 1;
 
 /// The window width in bits.
 const WINDOW: u64 = 2 * LIMB_BITS as u64 - 2;
 
-/// `⌊x / 2^shift⌋` for a result below `2^127`.
-fn bits_from(x: &[Limb], shift: u64) -> u128 {
+/// `⌊x / 2^shift⌋` for a result below `2^(2·LIMB_BITS − 1)`.
+fn bits_from(x: &[Limb], shift: u64) -> SWide {
     let l = u64::from(LIMB_BITS);
     let i = (shift / l) as usize;
     let off = (shift % l) as u32;
-    let mut acc: u128 = 0;
+    let mut acc: Wide = 0;
     for (j, &d) in x.iter().enumerate().skip(i) {
-        let d = u128::from(to_u64(d));
+        let d = Wide::from(d);
         let pos = (j - i) as u64 * l;
         if pos == 0 {
             acc |= d >> off;
-        } else if pos - u64::from(off) < 128 {
+        } else if pos - u64::from(off) < u64::from(Wide::BITS) {
             acc |= d << (pos - u64::from(off));
         }
     }
-    acc
+    acc as SWide
+}
+
+/// `(⌊n/d⌋, n mod d)` for `n ≥ 0`, `d > 0`, by subtraction when the quotient is below 3 (most of Euclid's quotients:
+/// 1 and 2 make up about 58% by the Gauss–Kuzmin law), so the cosequence divides only for the rest.
+fn quotient(n: SWide, d: SWide) -> (SWide, SWide) {
+    let r = n - d;
+    if r < d {
+        return if r < 0 { (0, n) } else { (1, r) };
+    }
+    let r2 = r - d;
+    if r2 < d { (2, r2) } else { (n / d, n % d) }
 }
 
 /// Algorithm L's cosequence `(a, b, c, d)` for the windows `uh ≥ vh` of `u` and `v`: `(a·u + b·v, c·u + d·v)` is
 /// a later pair of Euclid's remainder sequence. `None` when no quotient could be accepted.
-fn cosequence(mut uh: i128, mut vh: i128) -> Option<[i128; 4]> {
-    let (mut a, mut b, mut c, mut d) = (1i128, 0i128, 0i128, 1i128);
-    while let (Some(n1), Some(d1), Some(n2), Some(d2)) = (
-        uh.checked_add(a),
-        vh.checked_add(c),
-        uh.checked_add(b),
-        vh.checked_add(d),
-    ) {
+///
+/// Plain arithmetic cannot overflow: the windows stay below `2^(2·LIMB_BITS − 2)`, the entries and the accepted
+/// quotients at most `ENTRY_MAX`, so every product `q·c` and every sum stays below `2^(2·LIMB_BITS − 1)`. The
+/// remainders follow without multiplying the windows: `uh − q·vh = r₁ − a′` and `(uh + b) − q·(vh + d) = (uh − q·vh)
+/// + b′`, where `r₁` is the first bound's remainder and `a′`, `b′` the new entries.
+fn cosequence(mut uh: SWide, mut vh: SWide) -> Option<[SWide; 4]> {
+    let (mut a, mut b, mut c, mut d): (SWide, SWide, SWide, SWide) = (1, 0, 0, 1);
+    loop {
+        let (n1, d1, n2, d2) = (uh + a, vh + c, uh + b, vh + d);
         if d1 <= 0 || d2 <= 0 || n1 < 0 || n2 < 0 {
             break;
         }
-        let q = n1 / d1;
-        if q != n2 / d2 {
+        let (q, r1) = quotient(n1, d1);
+        if q > ENTRY_MAX {
             break;
         }
-        let step = (|| {
-            let na = a.checked_sub(q.checked_mul(c)?)?;
-            let nb = b.checked_sub(q.checked_mul(d)?)?;
-            let nu = uh.checked_sub(q.checked_mul(vh)?)?;
-            Some((na, nb, nu))
-        })();
-        let Some((na, nb, nu)) = step else { break };
+        let (na, nb) = (a - q * c, b - q * d);
         if na.abs() > ENTRY_MAX || nb.abs() > ENTRY_MAX {
+            break;
+        }
+        let nu = r1 - na;
+        // The second bound agrees with q when 0 ≤ (uh + b) − q·(vh + d) < vh + d.
+        let r2 = nu + nb;
+        if r2 < 0 || r2 >= d2 {
             break;
         }
         (a, c) = (c, na);
@@ -84,11 +97,10 @@ fn cosequence(mut uh: i128, mut vh: i128) -> Option<[i128; 4]> {
 
 /// `out ← a·x + b·y` for cosequence entries of opposite signs (or one zero), reusing `out`'s buffer; `false` (and
 /// `out` unspecified) if the result would be negative or the signs agree.
-fn lin_comb_into(out: &mut Vec<Limb>, x: &[Limb], y: &[Limb], a: i128, b: i128) -> bool {
+fn lin_comb_into(out: &mut Vec<Limb>, x: &[Limb], y: &[Limb], a: SWide, b: SWide) -> bool {
     if a != 0 && b != 0 && (a > 0) == (b > 0) {
         return false;
     }
-    let (a, b) = (a as SWide, b as SWide);
     let m = x.len().min(y.len());
     out.clear();
     let mut carry: SWide = 0;
@@ -114,9 +126,9 @@ fn lin_comb_into(out: &mut Vec<Limb>, x: &[Limb], y: &[Limb], a: i128, b: i128) 
 
 /// One Lehmer step on `u ≥ v > 0` of similar size: the cosequence from the top window, applied to both into `nu` and
 /// `nv` (reused buffers). `None` when it cannot make progress (the caller then takes a Euclid step).
-fn lehmer_step_into(u: &[Limb], v: &[Limb], nu: &mut Vec<Limb>, nv: &mut Vec<Limb>) -> Option<[i128; 4]> {
+fn lehmer_step_into(u: &[Limb], v: &[Limb], nu: &mut Vec<Limb>, nv: &mut Vec<Limb>) -> Option<[SWide; 4]> {
     let shift = bit_len(u).saturating_sub(WINDOW);
-    let (uh, vh) = (bits_from(u, shift) as i128, bits_from(v, shift) as i128);
+    let (uh, vh) = (bits_from(u, shift), bits_from(v, shift));
     let k = cosequence(uh, vh)?;
     if !lin_comb_into(nu, u, v, k[0], k[1]) || !lin_comb_into(nv, u, v, k[2], k[3]) {
         return None;
@@ -216,7 +228,7 @@ impl Matrix {
 
     /// `M·K⁻¹` for a cosequence `K = [[a, b], [c, d]]` (so `(u', v') = K·(u, v)`); `K⁻¹ = det·[[d, −b], [−c, a]]`
     /// is non-negative. The new entries are written into `spare`, which then holds the old ones.
-    fn push_cosequence(&mut self, k: [i128; 4], spare: &mut [Vec<Limb>; 4]) {
+    fn push_cosequence(&mut self, k: [SWide; 4], spare: &mut [Vec<Limb>; 4]) {
         let det_negative = k[0] * k[3] - k[1] * k[2] < 0;
         let sign = if det_negative { -1 } else { 1 };
         let inv = [sign * k[3], -sign * k[1], -sign * k[2], sign * k[0]];
