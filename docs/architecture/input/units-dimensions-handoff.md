@@ -2,6 +2,27 @@
 
 Date: 2026-12-01. Status: **decided by the user; one outside review requested before building.** Not built.
 
+**Outcome of the review (Gemini, 2026-12-02):** recorded in the [specification](units-dimensions-spec.md). The main changes:
+- **Answers keep units inside the formula** (b = 6 m²/a).
+- **Δ°C and Δ°F tokens:** °C is always a point, so T₁ + 20 °C is an error with the fix "20 Δ°C".
+- **Declarations:** `[dim: …]` and `[kind: …]` prefixes.
+- **Completion:** Tab inserts; Enter only after ↑/↓.
+- **Zero has any dimension,** and undetermined points or levels ask.
+- **Logarithmic levels versus gains,** with power and field dB kept apart.
+- **A kinds table** with parents, including W, VA and var.
+- **Display rules;** the prefix policy; IEC binary prefixes.
+- **Exact/Decimal and "Substitute values"** are independent controls.
+
+**Not adopted:**
+- an eighth "information" dimension (information is a kind of dimension 1);
+- the "certified interval" label for combined measured constants (replaced by the uncertainty design).
+
+**Corrections to the review:**
+- eV was already exact;
+- the bracket collision only applies to dimension symbols, which we never used;
+- WG21 P3045's latest revision found is R9;
+- the u alias clashes with the atomic mass unit u.
+
 This handoff is written for an outside reviewer who has not seen the repository. The authoritative record is the [units and dimensions specification](units-dimensions-spec.md). Mockups (images) accompany it: scenes 27–34.
 
 We ask for suggestions, risks and better alternatives (§5), with real, checked citations.

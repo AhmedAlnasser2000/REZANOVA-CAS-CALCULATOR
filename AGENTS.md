@@ -143,6 +143,8 @@
   - **Sharing:** the unit registry and the dimension check are shared language infrastructure; each workspace converts values with its own exact arithmetic.
   - **Typing:** units are explicit upright tokens, and italic letters are always names.
   - **Deduction:** dimensions are deduced by exact linear algebra, never guessed. Kinds are only declared. Declaration rows are never written automatically.
+  - **Answers:** they keep their units inside the formula. °C/°F are points and Δ°C/Δ°F are differences.
+  - **Uncertainty:** it is an explicit token, and a plain ± keeps its maths meaning. Bounds propagate by exact range; standard uncertainties by the GUM first-order law, always labelled as an estimate. Monte Carlo is not used.
 - Native core (user decision, 2026-12-01; revises 2026-10-07):
   - **Order and target:** the Rust core comes first, before Phase 2, starting with a measured speed spike; it is compiled to WebAssembly and run in the worker on web and desktop, with native desktop later.
   - **Sharing:** only big integers are shared between workspaces (the replacement for JavaScript's BigInt).

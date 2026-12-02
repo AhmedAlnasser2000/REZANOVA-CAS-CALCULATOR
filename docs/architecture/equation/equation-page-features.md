@@ -130,7 +130,12 @@ The two look-alike rules are separate, so a user who writes T and t on purpose c
 | A dimension contradiction between rows | x = 3 m and x = 2 s | error naming both rows | jump to the other row |
 | A function of a quantity with units | sin(3 m) | error | — |
 | A quantity with units raised to a non-constant power | (2 m)ⁿ | error | fix the exponent |
-| Arithmetic on a °C or °F point | pV = nRT with T = 25 °C | error | convert to K, or declare a difference |
+| Arithmetic on a °C or °F point, including adding two points | pV = nRT with T = 25 °C; T₁ + 20 °C | error | convert to K, or make it a difference (20 Δ°C) |
+| Level + level in logarithmic units | 30 dBm + 30 dBm | error | add the linear powers (mW) |
+| An undetermined point or level | a + b = 25 °C | error: asks which term is the point | choose the point |
+| A bare dB converted to a ratio | 3 dB → ratio | hint | choose power or field |
+| Mixed kinds of uncertainty | a bound and a standard uncertainty together | error | rectangular distribution (u = half-width/√3), or bounds ±k·u |
+| The GUM method where a derivative does not exist | an uncertain input at a double root | typed refusal | use bounds |
 | A second solidus without brackets | km/h·s | error: two readings | (km/h)·s, or km/(h·s) |
 | A kind mismatch (declared kinds only) | a torque answered in kW·h | warning | answer in N·m |
 | Hand-typed letters after a number that spell a unit | t = 2.5h | hint | make it the unit h |

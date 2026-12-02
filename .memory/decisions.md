@@ -3699,3 +3699,22 @@
 
 - 2026-12-01 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-5 | verified_by_agent_family: opus-5.5 | attribution_basis: live] At the user's request, `GRAPHING-GPU-CLOSEOUT1` (Move 33) compares Calcwiz against Equation.io, GeoGebra and Desmos. Desmos has no source mirror: it is measured on the live public calculator in the same browser, GPU, viewport and pixel ratio, by runtime observation only, with no source inspection, copying or asset reuse. Record the date and Desmos build, report network-bound cold loads separately, keep evidence in ignored `.task_tmp/`, and review Desmos's terms of use before any scripted run. Correctness stays reported separately from latency for all four.
 - 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PR #37 merged by squash (user, owner bypass), as `d007e432`. `main`'s ruleset allows only squash or rebase merges and requires a code-owner approval; a branch that merged `main` in with resolved conflicts can only be squash-merged. Later records go to a new pull request from the restarted `claude/confident-goodall-fbqe99`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Units revised after the outside review (user), recorded in `docs/architecture/input/units-dimensions-spec.md`:
+  - answers keep units inside the formula (b = 6 m²/a);
+  - °C and °F are always points, and Δ°C and Δ°F tokens are differences (T₁ + 20 °C is an error with a one-click fix);
+  - `[unit]`, `[dim: …]` and `[kind: …]` declarations;
+  - unit completion appears from the first letter after a number, Tab inserts, and Enter inserts only after ↑/↓;
+  - zero has any dimension; undetermined points or levels ask;
+  - logarithmic levels versus gains, with power and field dB kept apart;
+  - a kinds table with parents (W, VA, var included); information is a kind of dimension 1, not an eighth dimension;
+  - display rules, prefix policy, IEC binary prefixes;
+  - Exact/Decimal and "Substitute values" are two independent controls (changed from "Decimal uses values").
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Measurement uncertainty decided (user), recorded in the same specification, §16:
+  - an explicit uncertainty token; a plain ± keeps its maths meaning;
+  - four kinds: standard u, expanded U with k, bounds, relative;
+  - exact range for bounds; the GUM first-order law for standard uncertainties, evaluated exactly, always labelled as an estimate, with an "exact range over ±k·u" action and a typed refusal where a derivative does not exist (approved by the user as a labelled method);
+  - no Monte Carlo; independent by default, shown on a chip, with CODATA correlations for constants;
+  - mixed kinds are an error with explicit fixes; GUM §7 display;
+  - built right after units in Phase 2.
+
+  A handoff for one outside review is in `docs/architecture/input/uncertainty-handoff.md`.

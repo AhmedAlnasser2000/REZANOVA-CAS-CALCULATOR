@@ -339,9 +339,8 @@ The narrowest scope wins: occurrence, then problem, then default. There is no li
 **Named constants:**
 - Constants stay symbols in answers, and their known sign (e > 0) removes impossible cases.
 - Numeric values are not substituted until the units infrastructure exists. It is specified in the [units and dimensions specification](units-dimensions-spec.md) (decided 2026-12-01):
-  - Exact mode keeps symbols, with a "substitute values" action;
-  - Decimal mode uses the values;
-  - Both shows each.
+  - "Substitute values" alone decides whether constants become numbers;
+  - Exact, Decimal and Both only change how numbers are written (two independent controls, revised 2026-12-02).
 - Exact values follow the 2019 SI definitions. Measured values follow CODATA 2022 (Mohr, Newell, Taylor and Tiesinga, *Rev. Mod. Phys.* 97, 025002, 2025), with the edition stamped in the result so replay never changes.
 
 **Single letters before brackets.** An undeclared single letter, with or without a subscript, before brackets is a product with a switch (§6). Special functions bind through the palette, templates, declarations or that switch.

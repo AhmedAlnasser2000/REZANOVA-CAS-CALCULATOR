@@ -17,3 +17,4 @@
 
 - PR #37 squash-merged by the user (`d007e432`); the branch restarted from `main`.
 - Memory records the merge and the `ci-linux` failure on `main` (Integration test timeouts) as an open question.
+- Later commit: units revised after the outside review; measurement uncertainty decided; uncertainty handoff written.

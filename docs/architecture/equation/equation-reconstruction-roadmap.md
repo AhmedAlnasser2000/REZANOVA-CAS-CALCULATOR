@@ -220,7 +220,17 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
       - Wave 0 reserves unit tokens; a Phase 2 wave builds the rest;
       - Equation first.
 
-      It awaits one outside review ([handoff](../input/units-dimensions-handoff.md)).
+      It awaited one outside review ([handoff](../input/units-dimensions-handoff.md)).
+      - **Revised 2026-12-02 after the review** (outcome note in the handoff).
+      - **Measurement uncertainty decided the same day** (specification §16):
+        - an explicit uncertainty token;
+        - standard, expanded, bounds and relative kinds;
+        - exact range for bounds, and the GUM first-order law for standard uncertainties, labelled and evaluated exactly;
+        - independent by default, shown on a chip;
+        - no Monte Carlo;
+        - built right after units in Phase 2.
+
+        It awaits one outside review ([uncertainty handoff](../input/uncertainty-handoff.md)).
 
       Points raised while discussing it, all covered in the specification:
       - **Dimensions:** vectors of rational powers of the seven SI base dimensions.
