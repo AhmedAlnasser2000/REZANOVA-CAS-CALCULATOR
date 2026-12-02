@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1) in order, inside crates/ so its pinned toolchain
+// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2) in order, inside crates/ so its pinned toolchain
 // applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, and the spike's WebAssembly parity. Timing
@@ -22,6 +22,8 @@ const steps = [
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
   ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', '--test', 'fast_mul', '--', '--include-ignored'], crates],
+  ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', '--test', 'fast_mul', '--features', 'limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '--lib'], crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs'], root],
   ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs'], root],

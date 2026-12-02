@@ -109,7 +109,9 @@ fn signs_follow_the_operands() {
     assert_eq!(&a * &BigInt::ZERO, BigInt::ZERO);
 }
 
+/// Operands of tens of thousands of digits: run optimized (`test:rust-core` runs this file with `--release`).
 #[test]
+#[cfg_attr(debug_assertions, ignore = "slow unoptimized; test:rust-core runs it with --release")]
 fn identities_hold_across_the_transform_crossover() {
     let mut g = Mix::new(204);
     for name in ["MUL_NTT", "SQR_NTT"] {

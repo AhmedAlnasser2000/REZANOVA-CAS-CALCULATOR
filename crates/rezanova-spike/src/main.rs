@@ -32,7 +32,12 @@ fn ms(t: Instant) -> f64 {
 /// median of five such batches is reported.
 fn op_bench() {
     use rezanova_spike::opbench::{Op, operands, run};
-    for (name, op) in [("mul", Op::Mul), ("mul16", Op::MulLong), ("div", Op::Div), ("gcd", Op::Gcd)] {
+    for (name, op) in [
+        ("mul", Op::Mul),
+        ("mul16", Op::MulLong),
+        ("div", Op::Div),
+        ("gcd", Op::Gcd),
+    ] {
         for bits in [64u64, 256, 1024, 4096, 16384, 65536] {
             let (a, b) = operands(op, bits);
             let mut reps = 1u32;
