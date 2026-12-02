@@ -9,7 +9,8 @@
 // sub-products already use near-tuned tiers. Karatsuba and block splitting come from part 2a
 // (`benchmarks/bigint2/tuning-{native,node,chromium}.json`, pass 1 in `tuning-pass1-*.json`); every other crossover
 // from part 2b (`tuning-2b-*.json`, pass 1 in `tuning-2b-pass1-*.json`). A tier that never beat the one below it in
-// the measured range is `NEVER`: not chosen.
+// the measured range is `NEVER`: not chosen. The two GCD crossovers were re-measured (both passes) after the Lehmer
+// cosequence was sped up; the files record it under `remeasured`.
 
 #[cfg(any(target_arch = "wasm32", feature = "limb32"))]
 mod set {
@@ -82,7 +83,7 @@ mod set {
     pub const GCD_HGCD: usize = super::NEVER;
     /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer; also the length from which
     /// the half-GCD recurses rather than reducing by Lehmer with a tracked matrix.
-    pub const GCDEXT_HGCD: usize = 1389;
+    pub const GCDEXT_HGCD: usize = 711;
     /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.

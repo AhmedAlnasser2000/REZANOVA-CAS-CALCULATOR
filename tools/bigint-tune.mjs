@@ -9,7 +9,8 @@
 // (part 2b: division, GCD, conversion, and the Toom pairs again after the allocation-free rewrite) writes
 // tuning-2b-*.json. The thresholds in crates/rezanova-bigint/src/nat/thresholds.rs are then set from these files
 // (WebAssembly from Chromium, checked against Node).
-// Usage: node tools/bigint-tune.mjs [--set 2a|2b] [native|node|chromium]…
+// `--only NAME,…` re-measures those sweeps alone and merges them into the set's file, keeping a record of the re-measure.
+// Usage: node tools/bigint-tune.mjs [--set 2a|2b] [--only NAME,…] [native|node|chromium]…
 // Needs: cargo build --release -p rezanova-bigint-check --bin bigint-tune, and the WebAssembly check module
 // (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check). Chromium: SPIKE_CHROMIUM.
 import { execFileSync, execSync } from 'node:child_process';
@@ -155,10 +156,13 @@ const args = process.argv.slice(2);
 const setAt = args.indexOf('--set');
 const set = setAt >= 0 ? args.splice(setAt, 2)[1] : '2a';
 if (!SETS[set]) throw new Error(`unknown set ${set}`);
+const onlyAt = args.indexOf('--only');
+const only = onlyAt >= 0 ? args.splice(onlyAt, 2)[1].split(',') : null;
+if (only && only.some((n) => !SETS[set].some((s) => s.name === n))) throw new Error(`unknown sweep in ${only}`);
 const targets = args.length ? args : ['native', 'node', 'chromium'];
 mkdirSync(path.join(root, 'benchmarks/bigint2'), { recursive: true });
 for (const target of targets) {
-  const list = SETS[set];
+  const list = only ? SETS[set].filter((s) => only.includes(s.name)) : SETS[set];
   const ns = await RUNNERS[target](list);
   const environment = {
     date: new Date().toISOString(),
@@ -174,6 +178,15 @@ for (const target of targets) {
     crossover: crossover(s, ns[i].map((v) => v[2])),
   }));
   const file = `benchmarks/bigint2/tuning-${set === '2a' ? '' : `${set}-`}${target}.json`;
-  writeFileSync(path.join(root, file), `${JSON.stringify({ version: 1, set, environment, sweeps }, null, 1)}\n`);
+  let record = { version: 1, set, environment, sweeps };
+  if (only) {
+    const prev = JSON.parse(readFileSync(path.join(root, file), 'utf8'));
+    record = {
+      ...prev,
+      remeasured: [...(prev.remeasured ?? []), { sweeps: only, environment }],
+      sweeps: prev.sweeps.map((s) => sweeps.find((n) => n.name === s.name) ?? s),
+    };
+  }
+  writeFileSync(path.join(root, file), `${JSON.stringify(record, null, 1)}\n`);
   console.log(`${target}: ${sweeps.map((s) => `${s.name}=${s.crossover ?? 'none'}`).join('  ')}`);
 }
