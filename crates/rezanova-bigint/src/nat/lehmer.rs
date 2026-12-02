@@ -133,7 +133,9 @@ fn lehmer_step_into(u: &[Limb], v: &[Limb], nu: &mut Vec<Limb>, nv: &mut Vec<Lim
     if !lin_comb_into(nu, u, v, k[0], k[1]) || !lin_comb_into(nv, u, v, k[2], k[3]) {
         return None;
     }
-    if cmp(nu, nv) == Ordering::Less {
+    // A step is kept only if the pair stays in order and strictly shrinks, so the loops end whatever the window
+    // shows (Euclid's own steps always shrink it).
+    if cmp(nu, nv) == Ordering::Less || cmp(nu, u) != Ordering::Less {
         return None;
     }
     Some(k)
