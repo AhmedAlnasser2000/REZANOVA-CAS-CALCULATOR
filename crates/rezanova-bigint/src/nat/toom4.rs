@@ -131,7 +131,9 @@ pub fn fits(an: usize, bn: usize) -> bool {
     an >= bn && bn > 3 * k
 }
 
-/// `out = a · b` by Toom-4, for `a.len() ≥ b.len() > 3·⌈a.len()/4⌉`; `out.len() == a.len() + b.len()`.
+/// `out = a · b` by Toom-4, for `a.len() ≥ b.len() > 3·⌈a.len()/4⌉`; `out.len() == a.len() + b.len()`. Never
+/// inlined: it runs only on long operands, and inlined into the dispatcher it slows the short products' path.
+#[inline(never)]
 pub fn toom4_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]) {
     let (an, bn) = (a.len(), b.len());
     let k = an.div_ceil(4);
@@ -154,7 +156,9 @@ pub fn toom4_into(out: &mut [Limb], a: &[Limb], b: &[Limb], scratch: &mut [Limb]
     finish(out, k, r, [sa1 != sb1, sa2 != sb2], &mut ev[..2 * k + 2]);
 }
 
-/// `out = a²` by Toom-4, for `a.len() > 3·⌈a.len()/4⌉`; `out.len() == 2·a.len()`.
+/// `out = a²` by Toom-4, for `a.len() > 3·⌈a.len()/4⌉`; `out.len() == 2·a.len()`. Never inlined, as
+/// [`toom4_into`].
+#[inline(never)]
 pub fn toom4_sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
     let n = a.len();
     let k = n.div_ceil(4);
