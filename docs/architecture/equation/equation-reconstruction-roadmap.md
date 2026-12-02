@@ -7,29 +7,7 @@ Companion: [design](equation-reconstruction-design.md), [blueprint](equation-rec
 
 ## Immediate next task
 
-`EQUATION-ADOPTION1` (stage 14) is verified in one PR with two commits (see its [specification](equation-adoption1-spec.md)).
-
-Part A:
-- rows read as relations, with automatic unknowns;
-- assumptions applied exactly with independent evidence, and recorded in V6 (an optional `assumptions` field);
-- the New Equation worker service, OOE runtime shell and Rust descriptors;
-- drafts per tab.
-
-Part B:
-- the New Equation page (rows, Enter / Shift+Enter, Solve for chips, Real | Complex, Exact | Decimal | Both, the verified line, conditions used, copy, the outdated state, Stop, limits);
-- the menu entry and tabs;
-- the Guide article;
-- Playwright evidence on the real app.
-
-This completes stage 14.
-
-Done: stage 15 `EQUATION-CERTIFIED-NUMERICS1`, renumbered from 16 (see the order change below the stage table; [specification](equation-certified-numerics1-spec.md)). PR A (one variable, #25): certified isolated real roots as the schema-7 binder `isolated-real-root`, range rows, an independent exclusion verifier and the "Certified" line. PR B (square systems): the schema-7 binder `isolated-real-point`, HC4 contraction, floating-point Newton guesses proven by the exact Krawczyk test, branch and prune with an independent exclusion cover, and a fix for systems eliminated to one numeric root. Done: stage 16 `EQUATION-SEMIALGEBRAIC1` ([specification](equation-semialgebraic1-spec.md)). PR A (#27): rows with ∧, ∨ and ¬; cylindrical algebraic decomposition (Lazard's projection, equational constraints, partial lifting); Reduce-style regions as the schema-7 set kind `cylindrical`; a verifier by samples and a reversed variable order; Logic keys and symbol tooltips. PR B: every free name an unknown when no row is an equation; ∀ and ∃ by quantifier elimination with True/False statements (schema-7 `truth`); parameters through the decomposition as Reduce-style cases; coupled assumptions decided exactly. Stage 17 `EQUATION-RECONSTRUCTION-CLOSEOUT1` ([specification](equation-reconstruction-closeout1-spec.md)), approved 2026-10-14. PR A is the corpus: 1,540 problems from the old engine's tests, ending with 0 runs past 60 s and 0 failures; the [capability ledger](equation-capability-ledger.md) records it. PR B retired the old Equation workspace and engine: New Equation is now "Equation", the starting workspace; the workspaces being rebuilt stay visible with "Unavailable: being rebuilt"; History was wiped once; Graphing's complex sampling moved under New Equation (temporary, C5). **Phase 1 is complete.**
-
-Before the roadmap resumes, one PR (2026-10-07) carries [`TESTS-LEGACY-EQUATION-INERT1`](tests-legacy-equation-inert1.md) and [`NEW-EQUATION-RESPONSIVE1`](new-equation-responsive1.md):
-- rows read off the main thread;
-- the answer shown before it is checked;
-- finite systems verified in one number field;
-- the development-only 60-second slow-case probe.
+**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. The next gates to plan are W0-PREP (unhooking the locked workspaces from startup) and W0A-1 BIGINT1.
 
 ## Implementation sequence
 
