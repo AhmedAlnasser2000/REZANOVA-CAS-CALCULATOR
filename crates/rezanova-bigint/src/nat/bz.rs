@@ -40,9 +40,10 @@ fn decrement(x: &[Limb]) -> Vec<Limb> {
     sub(x, &[1])
 }
 
-/// `(⌊a/b⌋, a mod b)` for `a < b·Bⁿ`, `b` normalized with exactly `n` digits.
-fn div_2n_1n(a: &[Limb], b: &[Limb], n: usize) -> (Vec<Limb>, Vec<Limb>) {
-    if n % 2 == 1 || n < DIV_BZ {
+/// `(⌊a/b⌋, a mod b)` for `a < b·Bⁿ`, `b` normalized with exactly `n` digits. With `force`, an even `n` is split
+/// even below the crossover (tier timing); the halves follow the crossover.
+fn div_2n_1n(a: &[Limb], b: &[Limb], n: usize, force: bool) -> (Vec<Limb>, Vec<Limb>) {
+    if n % 2 == 1 || (n < DIV_BZ && !force) {
         return knuth_or_small(a, b);
     }
     let h = n / 2;
@@ -63,7 +64,7 @@ fn div_3n_2n(a: &[Limb], b: &[Limb], h: usize) -> (Vec<Limb>, Vec<Limb>) {
     let a12 = digits(a, h, 3 * h);
     let a1 = digits(a, 2 * h, 3 * h);
     let (mut qhat, r1) = if cmp(&a1, &b1) == Ordering::Less {
-        div_2n_1n(&a12, &b1, h)
+        div_2n_1n(&a12, &b1, h, false)
     } else {
         // a₁ = b₁ (a < b·Bʰ): q̂ = Bʰ − 1 and r₁ = a₁₂ − q̂·b₁ = a₁₂ − b₁·Bʰ + b₁.
         let qmax = vec![Limb::MAX; h];
@@ -86,18 +87,20 @@ fn div_3n_2n(a: &[Limb], b: &[Limb], h: usize) -> (Vec<Limb>, Vec<Limb>) {
     (qhat, r)
 }
 
-/// The block size: the smallest `n = j·2ᵏ ≥ len` with `j < DIV_BZ` (so the recursion halves down to Knuth).
-fn block_size(len: usize) -> usize {
-    let mut m = 1;
+/// The block size: the smallest `n = j·2ᵏ ≥ len` with `j < DIV_BZ` (so the recursion halves down to Knuth); with
+/// `force`, at least one halving (`k ≥ 1`).
+fn block_size(len: usize, force: bool) -> usize {
+    let mut m = if force { 2 } else { 1 };
     while len.div_ceil(m) >= DIV_BZ.max(2) {
         m *= 2;
     }
     len.div_ceil(m) * m
 }
 
-/// `(⌊a/b⌋, a mod b)` for normalized `a ≥ b` and `b` of at least two digits.
-pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
-    let n = block_size(b.len());
+/// `(⌊a/b⌋, a mod b)` for normalized `a ≥ b` and `b` of at least two digits. With `force`, every block's division
+/// splits at least once, even below the crossover (tier timing).
+pub fn div_rem(a: &[Limb], b: &[Limb], force: bool) -> (Vec<Limb>, Vec<Limb>) {
+    let n = block_size(b.len(), force);
     let pad = n - b.len();
     let bits = u64::from(b[b.len() - 1].leading_zeros()) + pad as u64 * u64::from(LIMB_BITS);
     let bb = shl(b, bits);
@@ -109,7 +112,7 @@ pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     let mut q = vec![0; (t - 1) * n];
     let mut r = Vec::new();
     for i in (0..t - 1).rev() {
-        let (qi, ri) = div_2n_1n(&z, &bb, n);
+        let (qi, ri) = div_2n_1n(&z, &bb, n, force);
         q[i * n..i * n + qi.len()].copy_from_slice(&qi);
         if i > 0 {
             z = add(&shift_digits(&ri, n), &digits(&aa, (i - 1) * n, i * n));

@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use super::div::div_rem;
 use super::lehmer::{Matrix, reduce};
-use super::thresholds::GCD_HGCD;
+use super::thresholds::GCDEXT_HGCD;
 
 /// `⌊x / Bᵖ⌋`.
 fn top(x: &[super::Limb], p: usize) -> Vec<super::Limb> {
@@ -19,12 +19,19 @@ fn top(x: &[super::Limb], p: usize) -> Vec<super::Limb> {
 /// The half-GCD of `u ≥ v > 0`: `(M, u', v')` with `(u, v)ᵀ = M·(u', v')ᵀ`, `u' ≥ v'`, and `v'` reduced to about
 /// `⌊n/2⌋ + 1` digits for `n = u.len()` (the identity when no reduction applies).
 pub fn hgcd(u: &[super::Limb], v: &[super::Limb]) -> (Matrix, Vec<super::Limb>, Vec<super::Limb>) {
+    hgcd_at(u, v, false)
+}
+
+/// [`hgcd`], recursing at the top even below the crossover when `force` is set (tier timing); deeper levels follow
+/// the crossover.
+pub fn hgcd_at(u: &[super::Limb], v: &[super::Limb], force: bool) -> (Matrix, Vec<super::Limb>, Vec<super::Limb>) {
     let n = u.len();
     let s = n / 2 + 1;
     if v.len() <= s {
         return (Matrix::identity(), u.to_vec(), v.to_vec());
     }
-    if n < GCD_HGCD.max(8) {
+    // The recursion's own crossover is the extended GCD's: both weigh Lehmer with a tracked matrix against a split.
+    if n < 8 || (n < GCDEXT_HGCD && !force) {
         return reduce(u, v, s);
     }
     let p = n / 2;
@@ -71,12 +78,15 @@ mod tests {
                 if cmp(&a, &b) == core::cmp::Ordering::Less {
                     core::mem::swap(&mut a, &mut b);
                 }
-                let (m, u, v) = hgcd(&a, &b);
-                assert_eq!(add(&mul(&m.m[0], &u), &mul(&m.m[1], &v)), a, "{n} style {style}");
-                assert_eq!(add(&mul(&m.m[2], &u), &mul(&m.m[3], &v)), b, "{n} style {style}");
-                assert!(cmp(&u, &v) != core::cmp::Ordering::Less);
-                // Each recursion level can leave a digit or two of slack above ⌊n/2⌋ + 1.
-                assert!(v.len() <= n / 2 + 8, "{n} style {style}: {} digits left", v.len());
+                for force in [false, true] {
+                    let (m, u, v) = hgcd_at(&a, &b, force);
+                    let what = alloc::format!("{n} style {style} forced {force}");
+                    assert_eq!(add(&mul(&m.m[0], &u), &mul(&m.m[1], &v)), a, "{what}");
+                    assert_eq!(add(&mul(&m.m[2], &u), &mul(&m.m[3], &v)), b, "{what}");
+                    assert!(cmp(&u, &v) != core::cmp::Ordering::Less, "{what}");
+                    // Each recursion level can leave a digit or two of slack above ⌊n/2⌋ + 1.
+                    assert!(v.len() <= n / 2 + 8, "{what}: {} digits left", v.len());
+                }
             }
         }
     }

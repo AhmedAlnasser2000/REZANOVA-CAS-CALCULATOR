@@ -5,45 +5,12 @@
 
 mod common;
 
-use common::Mix;
+use common::{Mix, around, operand};
 use rezanova_bigint::BigInt;
 use rezanova_bigint::tiers::{self, Tier, threshold};
 
-/// A positive value of exactly `digits` digits of this build in one of five styles: random, all ones (maximal
-/// carries), random with runs of zero digits, a single top bit, or random with a zero top half.
-fn operand(g: &mut Mix, digits: usize, style: u64) -> BigInt {
-    let bits = threshold("DIGIT_BITS") as u64;
-    let total = digits as u64 * bits;
-    match style % 5 {
-        1 => &BigInt::ONE.shl(total) - &BigInt::ONE,
-        3 => BigInt::ONE.shl(total - 1),
-        _ => {
-            let mut v = BigInt::ZERO;
-            for i in 0..digits as u64 {
-                let zero_run = style % 5 == 2 && i % 9 < 4;
-                let zero_top = style % 5 == 4 && i < digits as u64 / 2 && i > 0;
-                let d = if zero_run || zero_top {
-                    0
-                } else {
-                    g.next() >> (64 - bits)
-                };
-                v = &v.shl(bits) + &BigInt::from(d);
-            }
-            // Keep exactly `digits` digits: set the top bit.
-            let top = BigInt::ONE.shl(total - 1);
-            if v.bit_len() < total { &v + &top } else { v }
-        }
-    }
-}
-
 fn reference(a: &BigInt, b: &BigInt) -> BigInt {
     tiers::mul_with(Tier::Basecase, a, b).expect("the basecase takes every shape")
-}
-
-/// Sizes at a crossover: one digit below, at, and one above (clamped to at least 2).
-fn around(name: &str) -> [usize; 3] {
-    let t = threshold(name).max(3);
-    [t - 1, t, t + 1]
 }
 
 #[test]
@@ -115,7 +82,9 @@ fn signs_follow_the_operands() {
 fn identities_hold_across_the_transform_crossover() {
     let mut g = Mix::new(204);
     for name in ["MUL_NTT", "SQR_NTT"] {
+        // Where the transform is never chosen, it is still checked against Toom-3 at a size past the measured range.
         let n = threshold(name);
+        let n = if n == usize::MAX { 30_000 } else { n };
         for size in [n - 1, n + 1] {
             let a = operand(&mut g, size, 0);
             let b = operand(&mut g, size, 2);

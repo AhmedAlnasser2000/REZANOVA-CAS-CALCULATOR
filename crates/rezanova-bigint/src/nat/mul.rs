@@ -123,6 +123,10 @@ pub enum Tier {
 
 /// The tier for an `an × bn` product (`an ≥ bn ≥ 1`). Balanced shapes (up to 4:3) and longer ones have their own
 /// crossovers.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn choose(an: usize, bn: usize) -> Tier {
     if bn >= MUL_NTT {
         Tier::Ntt
@@ -177,6 +181,10 @@ pub fn valid_sqr(tier: Tier, n: usize) -> bool {
 }
 
 /// The tier for squaring `n` digits.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn choose_sqr(n: usize) -> Tier {
     if n < SQR_KARATSUBA {
         Tier::Basecase

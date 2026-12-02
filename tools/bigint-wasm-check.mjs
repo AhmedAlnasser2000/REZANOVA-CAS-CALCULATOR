@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks rezanova-bigint's real WebAssembly build (32-bit digits) against JavaScript's BigInt (W0A-1 BIGINT1).
 // Oracles: BigInt's own + − * / % << >> toString() BigInt(string) Number(); for floor and Euclidean division, gcd,
-// roots, perfect powers, modular powers and inverses, plain reference functions built from BigInt operations here.
+// the extended GCD (exactly Euclid's pair), roots, perfect powers, modular powers and inverses, plain reference
+// functions built from BigInt operations here.
 // Fixed seeds only; no outside libraries. Usage: node tools/bigint-wasm-check.mjs [path/to/rezanova_bigint_check.wasm]
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -112,6 +113,17 @@ const bitLen = (v) => (v === 0n ? 0n : BigInt(abs(v).toString(2).length));
 function floorDivRem(a, b) { let q = a / b; let r = a % b; if (r !== 0n && (r < 0n) !== (b < 0n)) { q -= 1n; r += b; } return [q, r]; }
 function euclidDivRem(a, b) { const m = abs(b); const r = ((a % m) + m) % m; return [(a - r) / b, r]; }
 function gcd(a, b) { a = abs(a); b = abs(b); while (b !== 0n) [a, b] = [b, a % b]; return a; }
+/** Step 1's extended Euclid on |a|, |b|, signs applied after: the exact triple `ext_gcd` must return. */
+function extEuclid(a, b) {
+  let [r0, r1, s0, s1, t0, t1] = [abs(a), abs(b), 1n, 0n, 0n, 1n];
+  while (r1 !== 0n) {
+    const q = r0 / r1;
+    [r0, r1] = [r1, r0 - q * r1];
+    [s0, s1] = [s1, s0 - q * s1];
+    [t0, t1] = [t1, t0 - q * t1];
+  }
+  return [r0, a < 0n ? -s0 : s0, b < 0n ? -t0 : t0];
+}
 function iroot(n, k) {
   if (n < 2n) return n;
   let x = 1n << ((bitLen(n) + k - 1n) / k);
@@ -163,8 +175,7 @@ function binaryCase(a, b) {
   expect('div_rem_euclid', [a, b], r(call(6, I(a), I(b))), euclidDivRem(a, b));
   expect('div_exact', [a * b, b], r(call(24, I(a * b), I(b))), [a]);
   expect('gcd', [a, b], r(call(7, I(a), I(b))), [gcd(a, b)]);
-  const eg = call(8, I(a), I(b));
-  expect('ext_gcd', [a, b], eg.status === 0 && eg.values[0] === gcd(a, b) && eg.values[1] * a + eg.values[2] * b === eg.values[0], true);
+  expect('ext_gcd', [a, b], r(call(8, I(a), I(b))), extEuclid(a, b));
 }
 
 for (const a of SIGNED_EDGES) for (const b of SIGNED_EDGES) binaryCase(a, b);
@@ -244,8 +255,9 @@ for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v
 // Every tier forced at the top (ops 28 and 29) and the dispatcher (ops 3 and 25), at each of this build's crossovers
 // and one digit either side, across the shapes the dispatcher distinguishes, against BigInt's own product.
 const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOOM3', 'MUL_BLOCK', 'MUL_TOOM32', 'MUL_TOOM42', 'MUL_NTT', 'SQR_NTT'];
+const THRESHOLD_NAMES_2B = ['DIV_BZ', 'DIV_NEWTON', 'GCD_HGCD', 'GCDEXT_HGCD', 'CONV_DC_OUT', 'CONV_DC_IN'];
 const thresholdValues = r(call(30)).map(Number);
-const T = Object.fromEntries(THRESHOLD_NAMES.map((n, i) => [n, thresholdValues[i]]));
+const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B].map((n, i) => [n, thresholdValues[i]]));
 const digitBits = Number(r(call(27))[0]);
 const ofDigits = (n, style) => {
   const bits = BigInt(n * digitBits);
@@ -282,6 +294,74 @@ for (const name of THRESHOLD_NAMES) {
       tierChecks++;
     }
   }
+}
+
+// ---------- division, GCD and decimal conversion tiers (W0A-3 BIGINT2 part 2b) ----------
+// Every tier forced at the top (ops 31–35; Burnikel–Ziegler and the half-GCD split there even below their crossovers)
+// and the dispatcher (ops 4, 7, 8, 15, 16), at each of this build's crossovers and one digit either side.
+const MAX_BITS = 1 << 21;
+const sign = () => (coin() ? -1n : 1n);
+for (const name of ['DIV_BZ', 'DIV_NEWTON']) {
+  for (const bn of [T[name] - 1, T[name], T[name] + 1]) {
+    for (const qn of [1, Math.ceil(bn / 2), bn, 3 * bn]) {
+      if ((bn + qn + 3) * digitBits > MAX_BITS) continue;
+      const style = tierChecks % 3;
+      const a = ofDigits(bn + qn, style) * sign();
+      // Every other divisor carries three zero digits at the bottom (dyadic divisors, set aside before dividing).
+      const b = ofDigits(bn, (style + 1) % 3) * sign() << BigInt(qn % 2 === 0 ? 3 * digitBits : 0);
+      expect('div-dispatch', [a, b], r(call(4, I(a), I(b))), [a / b, a % b]);
+      for (let t = 0; t < 3; t++) expect(`div-tier-${t}`, [a, b], r(call(31, U(t), I(a), I(b))), [abs(a) / abs(b), abs(a) % abs(b)]);
+      tierChecks++;
+    }
+  }
+}
+const fibonacciNear = (bits) => { let [x, y] = [1n, 1n]; while (bitLen(y) < BigInt(bits)) [x, y] = [y, x + y]; return [y, x]; };
+for (const name of ['GCD_HGCD', 'GCDEXT_HGCD']) {
+  for (const n of [T[name] - 1, T[name], T[name] + 1]) {
+    if (n * digitBits > MAX_BITS / 8) continue;
+    const g = ofDigits(Math.max(1, n >> 2), 0);
+    const shapes = [
+      [ofDigits(n, 0), ofDigits(n, 2)],
+      [ofDigits(n, 2), ofDigits(Math.max(1, n >> 1), 0)],
+      [ofDigits(n - (n >> 2), 0) * g, ofDigits(n - (n >> 2), 2) * g],
+      fibonacciNear(n * digitBits),
+    ];
+    for (const [x, y] of shapes) {
+      const [a, b] = [x * sign(), y * sign()];
+      const want = extEuclid(a, b);
+      expect('gcd-dispatch', [a, b], r(call(7, I(a), I(b))), [want[0]]);
+      expect('ext_gcd-dispatch', [a, b], r(call(8, I(a), I(b))), want);
+      for (let t = 0; t < 3; t++) {
+        expect(`gcd-tier-${t}`, [a, b], r(call(32, U(t), I(a), I(b))), [want[0]]);
+        expect(`ext_gcd-tier-${t}`, [a, b], r(call(33, U(t), I(a), I(b))), want);
+      }
+      tierChecks++;
+    }
+  }
+}
+const chunkDigits = digitBits === 64 ? 19 : 9;
+for (const n of [T.CONV_DC_OUT - 1, T.CONV_DC_OUT, T.CONV_DC_OUT + 1, 4 * T.CONV_DC_OUT, 16 * T.CONV_DC_OUT]) {
+  if (n * digitBits > MAX_BITS) continue;
+  const x = ofDigits(n, tierChecks % 3);
+  // Values around the powers of ten the splits use, and a long run of zero decimal digits.
+  const k = BigInt(Math.floor((n * digitBits) / 3.33));
+  const p = 10n ** k;
+  for (const v of [x, -x, p - 1n, p, p + 1n, p * 10n ** (k / 2n) + 7n]) {
+    expect('to_decimal-dispatch', [v], r(call(15, I(v))), [v.toString()]);
+    for (let t = 0; t < 2; t++) expect(`to_decimal-tier-${t}`, [v], r(call(34, U(t), I(v))), [abs(v).toString()]);
+  }
+  tierChecks++;
+}
+for (const m of [T.CONV_DC_IN - 1, T.CONV_DC_IN, T.CONV_DC_IN + 1, 4 * T.CONV_DC_IN, 16 * T.CONV_DC_IN]) {
+  if (m * chunkDigits * 3.33 > MAX_BITS) continue;
+  let text = '';
+  while (text.length < m * chunkDigits) text += next64().toString().padStart(20, '0');
+  text = text.slice(0, m * chunkDigits);
+  for (const s of [text, `000${text.slice(3)}`, `9${'0'.repeat(m * chunkDigits - 1)}`]) {
+    expect('from_decimal-dispatch', [s.length], r(call(16, encodeText(s))), [BigInt(s)]);
+    for (let t = 0; t < 2; t++) expect(`from_decimal-tier-${t}`, [s.length], r(call(35, U(t), encodeText(s))), [BigInt(s)]);
+  }
+  tierChecks++;
 }
 
 const digits = r(call(27));

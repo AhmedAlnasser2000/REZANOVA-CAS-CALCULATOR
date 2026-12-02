@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// W0A-3 BIGINT2: measures where each multiplication tier of rezanova-bigint overtakes the one below it, in digits of
-// each build: natively (64-bit digits, `bigint-tune`), and in WebAssembly (32-bit digits) in Node and in Chromium.
+// W0A-3 BIGINT2: measures where each multiplication, division, GCD and conversion tier of rezanova-bigint overtakes
+// the one below it, in digits of each build: natively (64-bit digits, `bigint-tune`), and in WebAssembly (32-bit
+// digits) in Node and in Chromium.
 // Each sweep times the lower and the higher tier at the top of the same product over a geometric grid of sizes,
 // interleaved in seven rounds (the host drifts by about 20% for seconds at a time), and takes the median of the
 // per-round ratios; the crossover is the smallest size from which the higher tier stays faster, allowing one later
-// size within 5% of even (noise). Writes benchmarks/bigint2/tuning-*.json.
-// The thresholds in crates/rezanova-bigint/src/nat/thresholds.rs are then set from these files (WebAssembly from
-// Chromium, checked against Node). Usage: node tools/bigint-tune.mjs [native|node|chromium]…
+// size within 5% of even (noise). Set 2a (part 2a: multiplication) writes benchmarks/bigint2/tuning-*.json; set 2b
+// (part 2b: division, GCD, conversion, and the Toom pairs again after the allocation-free rewrite) writes
+// tuning-2b-*.json. The thresholds in crates/rezanova-bigint/src/nat/thresholds.rs are then set from these files
+// (WebAssembly from Chromium, checked against Node).
+// Usage: node tools/bigint-tune.mjs [--set 2a|2b] [native|node|chromium]…
 // Needs: cargo build --release -p rezanova-bigint-check --bin bigint-tune, and the WebAssembly check module
 // (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check). Chromium: SPIKE_CHROMIUM.
 import { execFileSync, execSync } from 'node:child_process';
@@ -19,14 +22,20 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const wasmPath = path.join(root, 'crates/target/wasm32-unknown-unknown/release/rezanova_bigint_check.wasm');
 const nativeBin = path.join(root, 'crates/target/release/bigint-tune');
+// Tier codes per kind (rezanova_bigint_check::TierCase): 0 multiply, 1 square, 2 divide, 3 GCD, 4 extended GCD,
+// 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits).
 const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom32: 3, toom42: 4, block: 5, ntt: 6 };
+const DIV = { knuth: 0, bz: 1, newton: 2 };
+const GCD = { euclid: 0, lehmer: 1, hgcd: 2 };
+const CONV = { chunked: 0, dc: 1 };
+const CODES = [TIER, TIER, DIV, GCD, GCD, CONV, CONV];
 
 const grid = (lo, hi, step = 1.25) => {
   const out = [];
   for (let s = lo; s <= hi; s = Math.max(s + 1, Math.round(s * step))) out.push(s);
   return out;
 };
-// kind 0 multiplies (a = ratio·b digits), 1 squares.
+// kind 0 multiplies (a = ratio·b digits), 1 squares; kind 2 divides a = ratio·b digits by b.
 export const SWEEPS = [
   { name: 'MUL_KARATSUBA', kind: 0, ratio: 1, lower: 'basecase', higher: 'karatsuba', sizes: grid(8, 256) },
   { name: 'SQR_KARATSUBA', kind: 1, ratio: 1, lower: 'basecase', higher: 'karatsuba', sizes: grid(8, 256) },
@@ -39,7 +48,20 @@ export const SWEEPS = [
   { name: 'SQR_NTT', kind: 1, ratio: 1, lower: 'toom3', higher: 'ntt', sizes: grid(256, 32768, 1.4) },
 ];
 
-const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, TIER[sweep.lower], TIER[sweep.higher], sweep.kind === 1 ? b : Math.round(sweep.ratio * b), b]);
+const again = (name) => SWEEPS.find((s) => s.name === name);
+export const SWEEPS_2B = [
+  again('MUL_TOOM3'), again('SQR_TOOM3'), again('MUL_TOOM32'), again('MUL_TOOM42'), again('MUL_NTT'), again('SQR_NTT'),
+  { name: 'DIV_BZ', kind: 2, ratio: 2, lower: 'knuth', higher: 'bz', sizes: grid(16, 1024) },
+  { name: 'DIV_NEWTON', kind: 2, ratio: 2, lower: 'bz', higher: 'newton', sizes: grid(256, 32768, 1.4) },
+  { name: 'GCD_HGCD', kind: 3, ratio: 1, lower: 'lehmer', higher: 'hgcd', sizes: grid(16, 4096) },
+  { name: 'GCDEXT_HGCD', kind: 4, ratio: 1, lower: 'lehmer', higher: 'hgcd', sizes: grid(16, 4096) },
+  { name: 'CONV_DC_OUT', kind: 5, ratio: 1, lower: 'chunked', higher: 'dc', sizes: grid(4, 1024) },
+  { name: 'CONV_DC_IN', kind: 6, ratio: 1, lower: 'chunked', higher: 'dc', sizes: grid(4, 2048) },
+];
+const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B };
+
+const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, CODES[sweep.kind][sweep.lower], CODES[sweep.kind][sweep.higher],
+  sweep.kind === 1 || sweep.kind >= 3 ? b : Math.round(sweep.ratio * b), b]);
 
 /** The smallest size from which the higher tier stays faster (one later dip to 0.95 forgiven), or null. */
 function crossover(sweep, ratios) {
@@ -126,10 +148,15 @@ async function runChromium(sweeps) {
 }
 
 const RUNNERS = { native: runNative, node: runNode, chromium: runChromium };
-const targets = process.argv.slice(2).length ? process.argv.slice(2) : ['native', 'node', 'chromium'];
+const args = process.argv.slice(2);
+const setAt = args.indexOf('--set');
+const set = setAt >= 0 ? args.splice(setAt, 2)[1] : '2a';
+if (!SETS[set]) throw new Error(`unknown set ${set}`);
+const targets = args.length ? args : ['native', 'node', 'chromium'];
 mkdirSync(path.join(root, 'benchmarks/bigint2'), { recursive: true });
 for (const target of targets) {
-  const ns = await RUNNERS[target](SWEEPS);
+  const list = SETS[set];
+  const ns = await RUNNERS[target](list);
   const environment = {
     date: new Date().toISOString(),
     target,
@@ -138,11 +165,12 @@ for (const target of targets) {
     ...(target === 'node' ? { node: process.version, v8: process.versions.v8 } : {}),
     ...(target === 'chromium' ? { browser: `Chromium ${ns.version}` } : {}),
   };
-  const sweeps = SWEEPS.map((s, i) => ({
-    name: s.name, kind: s.kind, ratio: s.ratio, lower: s.lower, higher: s.higher,
+  const sweeps = list.map((s, i) => ({
+    name: s.name, kind: s.kind, shape: s.ratio, lower: s.lower, higher: s.higher,
     sizes: s.sizes, lowerNs: ns[i].map((v) => v[0]), higherNs: ns[i].map((v) => v[1]), ratio: ns[i].map((v) => v[2]),
     crossover: crossover(s, ns[i].map((v) => v[2])),
   }));
-  writeFileSync(path.join(root, `benchmarks/bigint2/tuning-${target}.json`), `${JSON.stringify({ version: 1, environment, sweeps }, null, 1)}\n`);
+  const file = `benchmarks/bigint2/tuning-${set === '2a' ? '' : `${set}-`}${target}.json`;
+  writeFileSync(path.join(root, file), `${JSON.stringify({ version: 1, set, environment, sweeps }, null, 1)}\n`);
   console.log(`${target}: ${sweeps.map((s) => `${s.name}=${s.crossover ?? 'none'}`).join('  ')}`);
 }

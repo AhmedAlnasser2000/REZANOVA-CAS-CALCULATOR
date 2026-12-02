@@ -1,8 +1,9 @@
 //! Lehmer's GCD on digit vectors (Knuth, TAOCP vol. 2, §4.5.2, Algorithm L), with the cosequence computed on a
 //! window of the top `2·LIMB_BITS − 2` bits and applied to the full numbers digit by digit, without a `BigInt`
-//! allocation per step. Cosequence entries stay below `2^(LIMB_BITS − 1)`, so each digit of `a·u + b·v` fits one
-//! signed double-width accumulator. When a cosequence cannot be applied (no quotient agreed, or a result would be
-//! negative), a plain Euclid step runs instead, so the result is exact whatever the window shows.
+//! allocation per step: each step writes into reused buffers. Cosequence entries stay below `2^(LIMB_BITS − 1)`, so
+//! each digit of `a·u + b·v` fits one signed double-width accumulator. When a cosequence cannot be applied (no
+//! quotient agreed, or a result would be negative), a plain Euclid step runs instead, so the result is exact whatever
+//! the window shows.
 //!
 //! The matrix-tracking form ([`reduce`]) records every step as `(a, b)ᵀ = M·(u, v)ᵀ` with a non-negative `M` of
 //! determinant ±1; the half-GCD and the extended GCD build on it.
@@ -13,9 +14,9 @@ use core::cmp::Ordering;
 
 use super::add::add;
 use super::div::div_rem;
-use super::mul::{mul, mul_limb};
+use super::mul::mul;
 use super::{bit_len, cmp, trim};
-use crate::limb::{LIMB_BITS, Limb, to_u64};
+use crate::limb::{LIMB_BITS, Limb, Wide, to_u64};
 
 /// The signed accumulator for one digit of `a·u + b·v`.
 #[cfg(any(target_arch = "wasm32", feature = "limb32"))]
@@ -81,45 +82,49 @@ fn cosequence(mut uh: i128, mut vh: i128) -> Option<[i128; 4]> {
     if b == 0 { None } else { Some([a, b, c, d]) }
 }
 
-/// `a·x + b·y` for cosequence entries of opposite signs (or one zero); `None` if the result would be negative or the
-/// signs agree.
-fn lin_comb(x: &[Limb], y: &[Limb], a: i128, b: i128) -> Option<Vec<Limb>> {
+/// `out ← a·x + b·y` for cosequence entries of opposite signs (or one zero), reusing `out`'s buffer; `false` (and
+/// `out` unspecified) if the result would be negative or the signs agree.
+fn lin_comb_into(out: &mut Vec<Limb>, x: &[Limb], y: &[Limb], a: i128, b: i128) -> bool {
     if a != 0 && b != 0 && (a > 0) == (b > 0) {
-        return None;
+        return false;
     }
     let (a, b) = (a as SWide, b as SWide);
-    let n = x.len().max(y.len());
-    let mut out = Vec::with_capacity(n + 1);
+    let m = x.len().min(y.len());
+    out.clear();
     let mut carry: SWide = 0;
-    for i in 0..n {
-        let xi = x.get(i).copied().unwrap_or(0) as SWide;
-        let yi = y.get(i).copied().unwrap_or(0) as SWide;
-        let acc = carry + a * xi + b * yi;
+    for (&xi, &yi) in x[..m].iter().zip(&y[..m]) {
+        let acc = carry + a * xi as SWide + b * yi as SWide;
+        out.push(acc as Limb);
+        carry = acc >> LIMB_BITS;
+    }
+    for (&d, f) in x[m..].iter().map(|d| (d, a)).chain(y[m..].iter().map(|d| (d, b))) {
+        let acc = carry + f * d as SWide;
         out.push(acc as Limb);
         carry = acc >> LIMB_BITS;
     }
     if carry < 0 {
-        return None;
+        return false;
     }
     if carry > 0 {
         out.push(carry as Limb);
     }
-    trim(&mut out);
-    Some(out)
+    trim(out);
+    true
 }
 
-/// One Lehmer step on `u ≥ v > 0` of similar size: the cosequence from the top window, applied to both. `None` when
-/// it cannot make progress (the caller then takes a Euclid step).
-fn lehmer_step(u: &[Limb], v: &[Limb]) -> Option<([i128; 4], Vec<Limb>, Vec<Limb>)> {
+/// One Lehmer step on `u ≥ v > 0` of similar size: the cosequence from the top window, applied to both into `nu` and
+/// `nv` (reused buffers). `None` when it cannot make progress (the caller then takes a Euclid step).
+fn lehmer_step_into(u: &[Limb], v: &[Limb], nu: &mut Vec<Limb>, nv: &mut Vec<Limb>) -> Option<[i128; 4]> {
     let shift = bit_len(u).saturating_sub(WINDOW);
     let (uh, vh) = (bits_from(u, shift) as i128, bits_from(v, shift) as i128);
     let k = cosequence(uh, vh)?;
-    let nu = lin_comb(u, v, k[0], k[1])?;
-    let nv = lin_comb(u, v, k[2], k[3])?;
-    if cmp(&nu, &nv) == Ordering::Less {
+    if !lin_comb_into(nu, u, v, k[0], k[1]) || !lin_comb_into(nv, u, v, k[2], k[3]) {
         return None;
     }
-    Some((k, nu, nv))
+    if cmp(nu, nv) == Ordering::Less {
+        return None;
+    }
+    Some(k)
 }
 
 /// Whether the magnitude fits 64 bits.
@@ -131,13 +136,15 @@ fn small(x: &[Limb]) -> Option<u64> {
     }
 }
 
-/// `gcd(u, v)` for normalized magnitudes.
+/// `gcd(u, v)` for normalized magnitudes. Each Lehmer step writes into two buffers swapped with `u` and `v`, so the
+/// loop allocates only for its Euclid steps.
 pub fn gcd(u: &[Limb], v: &[Limb]) -> Vec<Limb> {
     let (mut u, mut v) = if cmp(u, v) == Ordering::Less {
         (v.to_vec(), u.to_vec())
     } else {
         (u.to_vec(), v.to_vec())
     };
+    let (mut nu, mut nv) = (Vec::with_capacity(u.len() + 1), Vec::with_capacity(u.len() + 1));
     loop {
         if v.is_empty() {
             return u;
@@ -146,19 +153,32 @@ pub fn gcd(u: &[Limb], v: &[Limb]) -> Vec<Limb> {
             let (d, len) = crate::repr::u64_digits(crate::gcd::gcd_u64(a, b));
             return d[..len].to_vec();
         }
-        let step = if u.len() > v.len() + 1 {
-            None
+        let stepped = u.len() <= v.len() + 1 && lehmer_step_into(&u, &v, &mut nu, &mut nv).is_some();
+        if stepped {
+            core::mem::swap(&mut u, &mut nu);
+            core::mem::swap(&mut v, &mut nv);
         } else {
-            lehmer_step(&u, &v)
-        };
-        match step {
-            Some((_, nu, nv)) => (u, v) = (nu, nv),
-            None => {
-                let (_, r) = div_rem(&u, &v);
-                (u, v) = (v, r);
-            }
+            let (_, r) = div_rem(&u, &v);
+            u = core::mem::replace(&mut v, r);
         }
     }
+}
+
+/// `out ← ex·x + ey·y` for non-negative factors below `2^(LIMB_BITS − 1)`, reusing `out`'s buffer.
+fn comb_into(out: &mut Vec<Limb>, x: &[Limb], ex: Limb, y: &[Limb], ey: Limb) {
+    out.clear();
+    let mut carry: Wide = 0;
+    for i in 0..x.len().max(y.len()) {
+        let (xi, yi) = (x.get(i).copied().unwrap_or(0), y.get(i).copied().unwrap_or(0));
+        // At most (2^L − 1)² in all, so the sum fits the double-width word.
+        let acc = carry + Wide::from(xi) * Wide::from(ex) + Wide::from(yi) * Wide::from(ey);
+        out.push(acc as Limb);
+        carry = acc >> LIMB_BITS;
+    }
+    if carry > 0 {
+        out.push(carry as Limb);
+    }
+    trim(out);
 }
 
 /// A non-negative 2×2 matrix of determinant ±1, `[m00, m01, m10, m11]`, with `(a, b)ᵀ = M·(u, v)ᵀ` for the pair it
@@ -195,21 +215,23 @@ impl Matrix {
     }
 
     /// `M·K⁻¹` for a cosequence `K = [[a, b], [c, d]]` (so `(u', v') = K·(u, v)`); `K⁻¹ = det·[[d, −b], [−c, a]]`
-    /// is non-negative.
-    fn push_cosequence(&mut self, k: [i128; 4]) {
+    /// is non-negative. The new entries are written into `spare`, which then holds the old ones.
+    fn push_cosequence(&mut self, k: [i128; 4], spare: &mut [Vec<Limb>; 4]) {
         let det_negative = k[0] * k[3] - k[1] * k[2] < 0;
         let sign = if det_negative { -1 } else { 1 };
         let inv = [sign * k[3], -sign * k[1], -sign * k[2], sign * k[0]];
-        debug_assert!(inv.iter().all(|&e| e >= 0), "cosequence inverse not non-negative");
+        debug_assert!(
+            inv.iter().all(|&e| (0..=ENTRY_MAX).contains(&e)),
+            "cosequence inverse out of range"
+        );
         let e = inv.map(|x| x as Limb);
         let [m00, m01, m10, m11] = &self.m;
-        let comb = |x: &[Limb], ex: Limb, y: &[Limb], ey: Limb| add(&mul_limb(x, ex), &mul_limb(y, ey));
-        self.m = [
-            comb(m00, e[0], m01, e[2]),
-            comb(m00, e[1], m01, e[3]),
-            comb(m10, e[0], m11, e[2]),
-            comb(m10, e[1], m11, e[3]),
-        ];
+        let [s0, s1, s2, s3] = spare;
+        comb_into(s0, m00, e[0], m01, e[2]);
+        comb_into(s1, m00, e[1], m01, e[3]);
+        comb_into(s2, m10, e[0], m11, e[2]);
+        comb_into(s3, m10, e[1], m11, e[3]);
+        core::mem::swap(&mut self.m, spare);
         self.negative ^= det_negative;
     }
 
@@ -252,25 +274,28 @@ impl Matrix {
 }
 
 /// Lehmer and Euclid steps on `u ≥ v` until `v` has at most `stop` digits (or is zero), tracking the matrix:
-/// returns `(M, u', v')` with `(u, v)ᵀ = M·(u', v')ᵀ`.
+/// returns `(M, u', v')` with `(u, v)ᵀ = M·(u', v')ᵀ`. Lehmer steps reuse their buffers, as in [`gcd`].
 pub fn reduce(u: &[Limb], v: &[Limb], stop: usize) -> (Matrix, Vec<Limb>, Vec<Limb>) {
     let (mut u, mut v) = (u.to_vec(), v.to_vec());
+    let (mut nu, mut nv) = (Vec::with_capacity(u.len() + 1), Vec::with_capacity(u.len() + 1));
     let mut m = Matrix::identity();
+    let mut spare: [Vec<Limb>; 4] = Default::default();
     while !v.is_empty() && v.len() > stop {
-        let step = if u.len() > v.len() + 1 {
+        let k = if u.len() > v.len() + 1 {
             None
         } else {
-            lehmer_step(&u, &v)
+            lehmer_step_into(&u, &v, &mut nu, &mut nv)
         };
-        match step {
-            Some((k, nu, nv)) => {
-                m.push_cosequence(k);
-                (u, v) = (nu, nv);
+        match k {
+            Some(k) => {
+                m.push_cosequence(k, &mut spare);
+                core::mem::swap(&mut u, &mut nu);
+                core::mem::swap(&mut v, &mut nv);
             }
             None => {
                 let (q, r) = div_rem(&u, &v);
                 m.push_quotient(&q);
-                (u, v) = (v, r);
+                u = core::mem::replace(&mut v, r);
             }
         }
     }

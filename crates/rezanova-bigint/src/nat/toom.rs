@@ -434,7 +434,10 @@ mod tests {
     use crate::nat::testing::digits;
     use alloc::vec;
 
-    fn check(f: fn(&mut [Limb], &[Limb], &[Limb], &mut [Limb]), shapes: &[(usize, usize)], name: &str) {
+    /// A Toom product: `(out, a, b, scratch)`.
+    type Product = fn(&mut [Limb], &[Limb], &[Limb], &mut [Limb]);
+
+    fn check(f: Product, shapes: &[(usize, usize)], name: &str) {
         let mut s = 7;
         for &(an, bn) in shapes {
             for style in 0..5 {

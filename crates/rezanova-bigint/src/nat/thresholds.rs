@@ -20,31 +20,32 @@ mod set {
     /// Length from which Karatsuba squaring replaces schoolbook squaring.
     pub const SQR_KARATSUBA: usize = 95;
     /// Balanced products: length from which Toom-3 replaces Karatsuba.
-    pub const MUL_TOOM3: usize = 475;
+    pub const MUL_TOOM3: usize = 194;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
-    pub const SQR_TOOM3: usize = 594;
+    pub const SQR_TOOM3: usize = 304;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
-    pub const MUL_TOOM32: usize = 289;
+    pub const MUL_TOOM32: usize = 185;
     /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting.
-    pub const MUL_TOOM42: usize = 289;
+    pub const MUL_TOOM42: usize = 881;
     /// Shorter operand length from which the number-theoretic transform takes over.
     pub const MUL_NTT: usize = 7384;
     /// Length from which the transform squares.
     pub const SQR_NTT: usize = 7384;
     /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
-    pub const DIV_BZ: usize = 80;
+    pub const DIV_BZ: usize = 95;
     /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
-    pub const DIV_NEWTON: usize = 6000;
+    pub const DIV_NEWTON: usize = super::NEVER;
     /// GCD: the smaller operand's length (digits) from which half-GCD steps replace Lehmer.
-    pub const GCD_HGCD: usize = 300;
-    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
-    pub const GCDEXT_HGCD: usize = 300;
+    pub const GCD_HGCD: usize = super::NEVER;
+    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer; also the length from which
+    /// the half-GCD recurses rather than reducing by Lehmer with a tracked matrix.
+    pub const GCDEXT_HGCD: usize = 291;
     /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
-    pub const CONV_DC_OUT: usize = 40;
+    pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
-    pub const CONV_DC_IN: usize = 120;
+    pub const CONV_DC_IN: usize = 31;
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
@@ -56,31 +57,36 @@ mod set {
     /// Length from which Karatsuba squaring replaces schoolbook squaring.
     pub const SQR_KARATSUBA: usize = 49;
     /// Balanced products: length from which Toom-3 replaces Karatsuba.
-    pub const MUL_TOOM3: usize = 475;
-    /// Length from which Toom-3 squaring replaces Karatsuba squaring (never ahead in range: unused).
-    pub const SQR_TOOM3: usize = SQR_NTT;
+    pub const MUL_TOOM3: usize = 155;
+    /// Length from which Toom-3 squaring replaces Karatsuba squaring.
+    pub const SQR_TOOM3: usize = 155;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 31;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
-    pub const MUL_TOOM32: usize = 60;
-    /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting (never ahead: unused).
-    pub const MUL_TOOM42: usize = MUL_NTT;
+    pub const MUL_TOOM32: usize = 30;
+    /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting.
+    pub const MUL_TOOM42: usize = 118;
     /// Shorter operand length from which the number-theoretic transform takes over.
-    pub const MUL_NTT: usize = 20262;
+    pub const MUL_NTT: usize = super::NEVER;
     /// Length from which the transform squares.
-    pub const SQR_NTT: usize = 20262;
+    pub const SQR_NTT: usize = super::NEVER;
     /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
-    pub const DIV_BZ: usize = 50;
+    pub const DIV_BZ: usize = 149;
     /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
-    pub const DIV_NEWTON: usize = 6000;
+    pub const DIV_NEWTON: usize = super::NEVER;
     /// GCD: the smaller operand's length (digits) from which half-GCD steps replace Lehmer.
-    pub const GCD_HGCD: usize = 150;
-    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
-    pub const GCDEXT_HGCD: usize = 150;
+    pub const GCD_HGCD: usize = super::NEVER;
+    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer; also the length from which
+    /// the half-GCD recurses rather than reducing by Lehmer with a tracked matrix.
+    pub const GCDEXT_HGCD: usize = 186;
     /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
-    pub const CONV_DC_OUT: usize = 30;
+    pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
-    pub const CONV_DC_IN: usize = 100;
+    pub const CONV_DC_IN: usize = 31;
 }
+
+/// The value of a crossover whose tier was never ahead of the tier below it in the measured range: that tier is never
+/// chosen (it stays available to `tiers` and the tests).
+pub const NEVER: usize = usize::MAX;
 
 pub use set::*;

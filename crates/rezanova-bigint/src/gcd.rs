@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use crate::limb::Limb;
 use crate::nat::lehmer::{Matrix, reduce};
 use crate::nat::thresholds::{GCD_HGCD, GCDEXT_HGCD};
-use crate::nat::{self, cmp, div::div_rem, hgcd::hgcd};
+use crate::nat::{self, cmp, div::div_rem, hgcd::hgcd_at};
 use crate::repr::BigInt;
 
 /// Binary GCD of two words.
@@ -57,9 +57,14 @@ fn ordered(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>, bool) {
     }
 }
 
+/// Whether a half-GCD step applies to an `n`-digit smaller operand at `threshold` (with `force`, from 8 digits).
+fn hgcd_applies(n: usize, threshold: usize, force: bool) -> bool {
+    n >= 8 && (n >= threshold || force)
+}
+
 /// `gcd(a, b)` of magnitudes by the given tier (half-GCD steps while the smaller operand has at least `GCD_HGCD`
-/// digits, then Lehmer).
-pub(crate) fn gcd_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> Vec<Limb> {
+/// digits, then Lehmer). With `force`, the first half-GCD step runs, and recurses, even below the crossover.
+pub(crate) fn gcd_mag(tier: GcdTier, a: &[Limb], b: &[Limb], mut force: bool) -> Vec<Limb> {
     let (mut u, mut v, _) = ordered(a, b);
     if tier == GcdTier::Euclid {
         while !v.is_empty() {
@@ -68,8 +73,9 @@ pub(crate) fn gcd_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> Vec<Limb> {
         }
         return u;
     }
-    while tier == GcdTier::HalfGcd && v.len() >= GCD_HGCD.max(8) {
-        let (m, a2, b2) = hgcd(&u, &v);
+    while tier == GcdTier::HalfGcd && hgcd_applies(v.len(), GCD_HGCD, force) {
+        let (m, a2, b2) = hgcd_at(&u, &v, force);
+        force = false;
         if !m.is_identity() {
             (u, v) = (a2, b2);
         }
@@ -82,18 +88,20 @@ pub(crate) fn gcd_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> Vec<Limb> {
     nat::lehmer::gcd(&u, &v)
 }
 
-/// A Bézout pair `(g, s, t)` for magnitudes `a, b` (`s·a + t·b = g`) by the given tier, before normalization.
-fn ext_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> (Vec<Limb>, BigInt, BigInt) {
+/// A Bézout pair `(g, s, t)` for magnitudes `a, b` (`s·a + t·b = g`) by the given tier, before normalization
+/// (`force` as in [`gcd_mag`], with `GCDEXT_HGCD`).
+fn ext_mag(tier: GcdTier, a: &[Limb], b: &[Limb], mut force: bool) -> (Vec<Limb>, BigInt, BigInt) {
     let (mut u, mut v, swapped) = ordered(a, b);
     let mut total = Matrix::identity();
     while !v.is_empty() {
-        if tier != GcdTier::HalfGcd || v.len() < GCDEXT_HGCD.max(8) {
+        if tier != GcdTier::HalfGcd || !hgcd_applies(v.len(), GCDEXT_HGCD, force) {
             let (k, u2, _) = reduce(&u, &v, 0);
             total = total.times(&k);
             u = u2;
             break;
         }
-        let (k, a2, b2) = hgcd(&u, &v);
+        let (k, a2, b2) = hgcd_at(&u, &v, force);
+        force = false;
         if k.is_identity() {
             let (q, r) = div_rem(&u, &v);
             total.push_quotient(&q);
@@ -117,28 +125,37 @@ impl BigInt {
         if let (Some(a), Some(b)) = (self.abs().to_u64(), other.abs().to_u64()) {
             return BigInt::from(gcd_u64(a, b));
         }
-        self.gcd_with(GcdTier::HalfGcd, other)
+        self.gcd_tier(GcdTier::HalfGcd, false, other)
     }
 
-    /// The GCD by a chosen tier (diagnostics and tests; see `tiers`).
+    /// The GCD by a chosen tier, forced at the top (diagnostics and tests; see `tiers`).
     pub(crate) fn gcd_with(&self, tier: GcdTier, other: &BigInt) -> BigInt {
+        self.gcd_tier(tier, true, other)
+    }
+
+    fn gcd_tier(&self, tier: GcdTier, force: bool, other: &BigInt) -> BigInt {
         let (_, a) = self.parts();
         let (_, b) = other.parts();
-        BigInt::from_parts(false, gcd_mag(tier, a.slice(), b.slice()))
+        BigInt::from_parts(false, gcd_mag(tier, a.slice(), b.slice(), force))
     }
 
     /// The extended GCD `(g, s, t)` with `s·self + t·other = g ≥ 0`: the pair Euclid's algorithm returns.
     pub fn ext_gcd(&self, other: &BigInt) -> (BigInt, BigInt, BigInt) {
-        self.ext_gcd_with(GcdTier::HalfGcd, other)
+        self.ext_gcd_tier(GcdTier::HalfGcd, false, other)
     }
 
-    /// The extended GCD by a chosen tier; every tier returns the same triple (diagnostics and tests).
+    /// The extended GCD by a chosen tier, forced at the top; every tier returns the same triple (diagnostics and
+    /// tests).
     pub(crate) fn ext_gcd_with(&self, tier: GcdTier, other: &BigInt) -> (BigInt, BigInt, BigInt) {
+        self.ext_gcd_tier(tier, true, other)
+    }
+
+    fn ext_gcd_tier(&self, tier: GcdTier, force: bool, other: &BigInt) -> (BigInt, BigInt, BigInt) {
         let (a, b) = (self.abs(), other.abs());
         if tier == GcdTier::Euclid || a.is_zero() || b.is_zero() {
             return self.ext_gcd_euclid(other);
         }
-        let (g, s, _) = ext_mag(tier, a.parts().1.slice(), b.parts().1.slice());
+        let (g, s, _) = ext_mag(tier, a.parts().1.slice(), b.parts().1.slice(), force);
         let g = BigInt::from_parts(false, g);
         // Bézout pairs are (s + k·b/g, t − k·a/g); Euclid's has |s| < (b/g)/2, unique once b/g > 2.
         let bg = b.div_exact(&g).expect("the GCD divides b");
@@ -214,7 +231,7 @@ mod tests {
     fn every_tier_matches_euclid() {
         // Larger sizes and every sign pattern run optimized in tests/fast_gcd.rs.
         let mut s = 51;
-        let t = GCD_HGCD.max(GCDEXT_HGCD);
+        let t = GCDEXT_HGCD;
         for (an, bn) in [
             (3usize, 2usize),
             (20, 20),

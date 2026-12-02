@@ -107,23 +107,25 @@ pub fn sqr_with(tier: Tier, a: &BigInt) -> Option<BigInt> {
     Some(BigInt::from_parts(false, out))
 }
 
-/// `(⌊|a|/|b|⌋, |a| mod |b|)` with `tier` at the top, or `None` when `b = 0`.
+/// `(⌊|a|/|b|⌋, |a| mod |b|)` with `tier` at the top (Burnikel–Ziegler splits there even below its crossover), or
+/// `None` when `b = 0`.
 pub fn div_with(tier: DivTier, a: &BigInt, b: &BigInt) -> Option<(BigInt, BigInt)> {
     let (pa, pb) = (a.parts(), b.parts());
     let (x, y) = (pa.1.slice(), pb.1.slice());
     if y.is_empty() {
         return None;
     }
-    let (q, r) = crate::nat::div::div_with(tier, x, y);
+    let (q, r) = crate::nat::div::div_with(tier, x, y, true);
     Some((BigInt::from_parts(false, q), BigInt::from_parts(false, r)))
 }
 
-/// `gcd(a, b)` by `tier`.
+/// `gcd(a, b)` by `tier`; the half-GCD tier splits at the top even below its crossover.
 pub fn gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> BigInt {
     a.gcd_with(tier, b)
 }
 
-/// The extended GCD by `tier`; every tier returns the same triple as [`BigInt::ext_gcd`].
+/// The extended GCD by `tier` (forced at the top as in [`gcd_with`]); every tier returns the same triple as
+/// [`BigInt::ext_gcd`].
 pub fn ext_gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
     a.ext_gcd_with(tier, b)
 }

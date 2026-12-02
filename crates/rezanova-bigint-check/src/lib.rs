@@ -78,6 +78,14 @@ fn ints(v: Vec<BigInt>) -> Vec<Arg> {
     v.into_iter().map(Arg::Int).collect()
 }
 
+/// The tier with wire code `code` from `all`.
+fn pick<T>(all: &[T], code: u64) -> Result<&T, Status> {
+    usize::try_from(code)
+        .ok()
+        .and_then(|i| all.get(i))
+        .ok_or(Status::BadInput)
+}
+
 /// Runs one operation on decoded arguments.
 pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
     use Arg::{F64, Int, Text, U64};
@@ -131,7 +139,18 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
             ints(vec![tiers::sqr_with(tier, a).ok_or_else(none)?])
         }
         (30, []) => tiers::THRESHOLDS.iter().map(|(_, v)| U64(*v as u64)).collect(),
-        (1..=30, _) => return Err(Status::BadInput),
+        // Division, GCD and decimal conversion with a chosen tier at the top (W0A-3 part 2b).
+        (31, [U64(t), Int(a), Int(b)]) => return pair(tiers::div_with(*pick(&tiers::DIV_ALL, *t)?, a, b)),
+        (32, [U64(t), Int(a), Int(b)]) => ints(vec![tiers::gcd_with(*pick(&tiers::GCD_ALL, *t)?, a, b)]),
+        (33, [U64(t), Int(a), Int(b)]) => {
+            let (g, s, t) = tiers::ext_gcd_with(*pick(&tiers::GCD_ALL, *t)?, a, b);
+            ints(vec![g, s, t])
+        }
+        (34, [U64(t), Int(a)]) => vec![Text(tiers::to_decimal_with(*pick(&tiers::CONV_ALL, *t)?, a))],
+        (35, [U64(t), Text(s)]) => ints(vec![
+            tiers::from_decimal_with(*pick(&tiers::CONV_ALL, *t)?, s).map_err(|_| Status::NoResult)?,
+        ]),
+        (1..=35, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }
@@ -191,16 +210,17 @@ pub extern "C" fn rb_out_len() -> usize {
     OUT.with(|o| o.borrow().len())
 }
 
-/// Operands for tier timing: kind 0 multiplies, 1 squares.
-struct TierCase {
+/// A tier timing case (W0A-3): kind 0 multiplies and 1 squares (tier codes as `tiers::ALL`), 2 divides
+/// (`tiers::DIV_ALL`), 3 and 4 take the GCD and the extended GCD (`tiers::GCD_ALL`), 5 writes and 6 reads decimal
+/// text (`tiers::CONV_ALL`). Operand lengths are in digits of this build (the dividend and the divisor for kind 2),
+/// except kind 6, which reads text of `a_digits` chunks (one digit's worth of decimal digits each: 19 for 64-bit
+/// digits, 9 for 32-bit), so its crossover is in the unit `CONV_DC_IN` counts.
+pub struct TierCase {
     kind: u32,
-    tier: tiers::Tier,
+    code: usize,
     a: BigInt,
     b: BigInt,
-}
-
-thread_local! {
-    static TIER: RefCell<Option<TierCase>> = const { RefCell::new(None) };
+    text: String,
 }
 
 /// A positive integer of exactly `digits` digits of this build, from a fixed xorshift stream.
@@ -220,22 +240,78 @@ pub fn operand(digits: usize, seed: u64) -> BigInt {
     BigInt::from_le_bytes(false, &bytes)
 }
 
-/// Prepares a tier timing case (`kind` 0 multiply, 1 square; lengths in digits of this build): 0 ready, 1 the tier
-/// cannot take this shape, 2 unknown tier or kind.
+/// `len` decimal digits (the first nonzero) from a fixed xorshift stream.
+fn decimal_text(len: usize, seed: u64) -> String {
+    let mut state = (0x2545_f491 ^ seed) | 1;
+    (0..len)
+        .map(|i| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let d = (state >> 32) % if i == 0 { 9 } else { 10 };
+            char::from(b'0' + d as u8 + u8::from(i == 0))
+        })
+        .collect()
+}
+
+impl TierCase {
+    /// The case, or `None` for an unknown kind or tier.
+    pub fn new(kind: u32, code: u32, a_digits: u32, b_digits: u32) -> Option<TierCase> {
+        let tiers = match kind {
+            0 | 1 => tiers::ALL.len(),
+            2 => tiers::DIV_ALL.len(),
+            3 | 4 => tiers::GCD_ALL.len(),
+            5 | 6 => tiers::CONV_ALL.len(),
+            _ => return None,
+        };
+        let code = code as usize;
+        if code >= tiers {
+            return None;
+        }
+        let a = operand(a_digits as usize, 0x9e37_79b9 ^ u64::from(a_digits));
+        let b = operand(b_digits as usize, 0x7f4a_7c15 ^ u64::from(b_digits));
+        let chunk = if rezanova_bigint::DIGIT_BITS == 64 { 19 } else { 9 };
+        let text = if kind == 6 {
+            decimal_text(a_digits as usize * chunk, u64::from(a_digits))
+        } else {
+            String::new()
+        };
+        Some(TierCase { kind, code, a, b, text })
+    }
+
+    /// Runs the case once: a checksum of the result, or `None` when the tier cannot take this shape.
+    pub fn run(&self) -> Option<u64> {
+        let (a, b, c) = (&self.a, &self.b, self.code);
+        Some(match self.kind {
+            0 => tiers::mul_with(tiers::ALL[c], a, b)?.bit_len(),
+            1 => tiers::sqr_with(tiers::ALL[c], a)?.bit_len(),
+            2 => {
+                let (q, r) = tiers::div_with(tiers::DIV_ALL[c], a, b)?;
+                q.bit_len() ^ r.bit_len()
+            }
+            3 => tiers::gcd_with(tiers::GCD_ALL[c], a, b).bit_len(),
+            4 => {
+                let (g, s, t) = tiers::ext_gcd_with(tiers::GCD_ALL[c], a, b);
+                g.bit_len() ^ s.bit_len() ^ t.bit_len()
+            }
+            5 => tiers::to_decimal_with(tiers::CONV_ALL[c], a).len() as u64,
+            _ => tiers::from_decimal_with(tiers::CONV_ALL[c], &self.text).ok()?.bit_len(),
+        })
+    }
+}
+
+thread_local! {
+    static TIER: RefCell<Option<TierCase>> = const { RefCell::new(None) };
+}
+
+/// Prepares a tier timing case ([`TierCase`]): 0 ready, 1 the tier cannot take this shape, 2 unknown tier or kind.
 #[unsafe(no_mangle)]
 pub extern "C" fn rb_tier_prepare(kind: u32, tier: u32, a_digits: u32, b_digits: u32) -> u32 {
-    let Some(tier) = tiers::from_code(tier) else { return 2 };
-    if kind > 1 {
+    let Some(case) = TierCase::new(kind, tier, a_digits, b_digits) else {
         return 2;
-    }
-    let a = operand(a_digits as usize, 0x9e37_79b9 ^ u64::from(a_digits));
-    let b = operand(b_digits as usize, 0x7f4a_7c15 ^ u64::from(b_digits));
-    let ok = if kind == 0 {
-        tiers::mul_with(tier, &a, &b).is_some()
-    } else {
-        tiers::sqr_with(tier, &a).is_some()
     };
-    TIER.with(|t| *t.borrow_mut() = ok.then_some(TierCase { kind, tier, a, b }));
+    let ok = case.run().is_some();
+    TIER.with(|t| *t.borrow_mut() = ok.then_some(case));
     if ok { 0 } else { 1 }
 }
 
@@ -247,12 +323,7 @@ pub extern "C" fn rb_tier_run(reps: u32) -> u32 {
         let Some(c) = t.as_ref() else { return 0 };
         let mut sum = 0u64;
         for _ in 0..reps {
-            let r = if c.kind == 0 {
-                tiers::mul_with(c.tier, &c.a, &c.b)
-            } else {
-                tiers::sqr_with(c.tier, &c.a)
-            };
-            sum = sum.wrapping_add(r.map_or(0, |v| v.bit_len()));
+            sum = sum.wrapping_add(c.run().unwrap_or(0));
         }
         sum as u32
     })
@@ -285,5 +356,29 @@ mod tests {
         assert_eq!(dispatch(99, &[]), Err(Status::UnknownOp));
         assert_eq!(dispatch(21, &[i(1), i(2)]), Ok(vec![Arg::U64(0)]));
         assert_eq!(dispatch(21, &[i(2), i(2)]), Ok(vec![Arg::U64(1)]));
+        assert_eq!(dispatch(31, &[Arg::U64(1), i(17), i(5)]), Ok(vec![i(3), i(2)]));
+        assert_eq!(dispatch(31, &[Arg::U64(9), i(17), i(5)]), Err(Status::BadInput));
+        assert_eq!(
+            dispatch(33, &[Arg::U64(2), i(240), i(46)]),
+            Ok(vec![i(2), i(-9), i(47)])
+        );
+        assert_eq!(dispatch(34, &[Arg::U64(1), i(-120)]), Ok(vec![Arg::Text("120".into())]));
+        assert_eq!(
+            dispatch(35, &[Arg::U64(0), Arg::Text("x".into())]),
+            Err(Status::NoResult)
+        );
+    }
+
+    #[test]
+    fn every_timing_case_runs() {
+        for (kind, tiers) in [(0, 7), (1, 7), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2)] {
+            for code in 0..tiers {
+                let case = TierCase::new(kind, code, 40, 20).expect("a known case");
+                if kind > 1 {
+                    assert!(case.run().is_some(), "kind {kind} tier {code}");
+                }
+            }
+            assert!(TierCase::new(kind, tiers, 40, 20).is_none());
+        }
     }
 }

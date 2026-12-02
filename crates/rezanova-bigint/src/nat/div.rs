@@ -93,6 +93,10 @@ pub enum DivTier {
 
 /// The tier for dividing `an` digits by `bn ≥ 2` digits: by the shorter of the divisor and the quotient, since
 /// both recursive tiers only pay when both are long.
+#[allow(
+    clippy::absurd_extreme_comparisons,
+    reason = "a crossover may be `NEVER` (its tier never chosen)"
+)]
 pub fn choose_div(an: usize, bn: usize) -> DivTier {
     let size = bn.min(an.saturating_sub(bn) + 1);
     if size < DIV_BZ {
@@ -119,7 +123,7 @@ pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
         } else {
             choose_div(a.len(), b.len())
         };
-        return div_with(tier, a, b);
+        return div_with(tier, a, b, false);
     }
     let high = super::trimmed(&a[s..]);
     let (q, r) = div_rem(high, &b[s..]);
@@ -129,14 +133,15 @@ pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     (q, rem)
 }
 
-/// `(⌊a/b⌋, a mod b)` by the given tier (normalized inputs, `b` nonzero).
-pub fn div_with(tier: DivTier, a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
+/// `(⌊a/b⌋, a mod b)` by the given tier (normalized inputs, `b` nonzero). With `force`, Burnikel–Ziegler splits at
+/// the top even below its crossover (tier timing and tests).
+pub fn div_with(tier: DivTier, a: &[Limb], b: &[Limb], force: bool) -> (Vec<Limb>, Vec<Limb>) {
     if super::cmp(a, b) == core::cmp::Ordering::Less || b.len() == 1 {
         return knuth_or_small(a, b);
     }
     match tier {
         DivTier::Knuth => knuth(a, b),
-        DivTier::BurnikelZiegler => super::bz::div_rem(a, b),
+        DivTier::BurnikelZiegler => super::bz::div_rem(a, b, force),
         DivTier::Newton => super::newton::div_rem(a, b),
     }
 }
@@ -281,11 +286,13 @@ mod tier_tests {
                 for style in 0..5 {
                     let (a, b) = pair(&mut s, bn, qn, style);
                     let want = knuth_or_small(&a, &b);
-                    assert_eq!(
-                        div_with(tier, &a, &b),
-                        want,
-                        "{tier:?} {bn} digits, quotient {qn}, style {style}"
-                    );
+                    for force in [false, true] {
+                        assert_eq!(
+                            div_with(tier, &a, &b, force),
+                            want,
+                            "{tier:?} {bn} digits, quotient {qn}, style {style}, forced {force}"
+                        );
+                    }
                 }
             }
         }
