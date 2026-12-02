@@ -20,8 +20,8 @@ mod set {
     //! at a time and pays from 1,922 digits (7,384 in the plain build): `MUL_NTT` and `SQR_NTT` are Chromium 158's
     //! crossovers in this build, checked against Node 24's. Every other tier runs the same scalar code as the plain
     //! build and keeps the plain build's constants (user decision 2026-12-02): this build's own sweeps of those tiers
-    //! sit within a few percent of parity, their crossovers moved with the noise, and on the SPIKE1 cases they ran
-    //! 8–14% slower on the CAD exact-zero cases, where the plain constants are at parity.
+    //! sit within a few percent of parity, their crossovers moved with the noise, and with them the SPIKE1 CAD
+    //! exact-zero cases took 8–14% longer; with the plain constants every SPIKE1 case is at parity.
 
     /// Balanced products: shorter operand length (digits) from which Karatsuba replaces schoolbook.
     pub const MUL_KARATSUBA: usize = 31;

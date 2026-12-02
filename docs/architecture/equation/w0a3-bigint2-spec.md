@@ -501,3 +501,201 @@ The Lehmer mutation first made the tests hang: a corrupted step could be accepte
 - **Part 2c:** the WebAssembly SIMD build, built and measured in §13–§18.
 - **Tiers never chosen in the measured range** (`NEVER`, §8): Newton division, the half-GCD for plain `gcd`, and natively the transform and Toom-42. They are kept, tested, and reachable through `tiers`. Newton needs transform-sized products throughout to pay.
 - **W0A-6 SIGNREFINE1:** the CAD exact-zero cases are unchanged by part 2b and stay below parity on Chromium (0.64–0.75×).
+
+## 13. Part 2c: the SIMD build
+
+**The gate check** (decision, §1): with `-C target-feature=+simd128`, the `core::arch::wasm32` lane constructors, widening multiplies (`u64x2_extmul_*`), adds, shifts, shuffles and lane extracts are safe functions, and they compile under `forbid(unsafe_code)` with the pinned 1.100.1. Only raw-pointer loads and stores (`v128_load`, `v128_store`) are `unsafe`. The kernels build lanes from digits and read them back by lane, so the crate stays `unsafe`-free and nothing had to be asked.
+
+**Two builds:**
+- **Plain:** as before.
+- **SIMD:** the same crates with `RUSTFLAGS="-C target-feature=+simd128"`, built into `crates/target/simd/` so the two builds do not rebuild each other. SIMD code is gated by `cfg(all(target_arch = "wasm32", target_feature = "simd128"))`. `tools/wasm-builds.mjs` holds the build environment and the module paths for every tool.
+- **Results are identical** in both builds: the SIMD build only runs the transform's arithmetic four lanes at a time.
+
+| Path | Contents |
+| --- | --- |
+| `crates/rezanova-bigint/src/nat/lanes.rs` | `U32x4`: the few lane operations the four-lane transform uses, as `wasm32` intrinsics in the SIMD build and as a scalar stand-in with the same lane semantics in native `limb32` unit tests |
+| `crates/rezanova-bigint/src/nat/ntt.rs` | `mod vector`: the Montgomery butterflies, pointwise products and scaling four lanes at a time; `mul_into_with` and `sqr_into_with` choose the scalar or the four-lane transform |
+| `crates/rezanova-bigint/src/nat/mul.rs` | `Tier::NttSimd` (code 7), refused outside the SIMD build; the SIMD build's transform tier |
+| `crates/rezanova-bigint/src/nat/thresholds.rs` | a third set, for the SIMD build (§15) |
+| `crates/rezanova-bigint/src/tiers.rs` | `ALL` gains `Tier::NttSimd`; `SIMD_BUILD` |
+| `crates/rezanova-bigint-check` | op 36: which build this is, and how many multiplication tiers it names |
+| `tools/wasm-builds.mjs` | the two builds' environments and module paths; `--wasm plain\|simd`; the Node guard |
+| `tools/spike1/page/wasm-runner.mjs` | `pickBuild()`: `WebAssembly.validate` on a minimal SIMD probe module (`i8x16.popcnt` of a splat) |
+| `tools/spike1/*` | `build.mjs` builds `rezanova_spike.wasm` and `rezanova_spike.simd.wasm`; the Node child, the bench worker and the op bench load the build `pickBuild()` chooses (or `--wasm`), and record it as `wasmBuild` |
+| `tools/bigint-tune.mjs` | `--wasm simd`; sets `2c-keep` and `2c` |
+| `tools/bigint-wasm-check.mjs`, `tools/run-rust-core.mjs` | the BigInt check and spike parity on both modules; clippy for the SIMD build |
+
+**Loading** is chosen once, at load time, by validating the probe module. Only the spike harness and the checks load the builds; the product's loader comes with W0C.
+
+**The Node guard:** `bigint-tune.mjs`, `spike1/run-node.mjs` and `spike1/op-bench.mjs` refuse to time unless Node's major version matches `package.json`'s `engines` (24). Part 2b's first re-measure ran on the session's default Node 22 by mistake.
+
+## 14. Part 2c: the kernels, kept or dropped
+
+Three kernels were built (decision, §1), each tested against the scalar one at every shape:
+- **The multiplication basecase,** by product scanning. For each block of four output columns, every row adds a row digit times four consecutive digits of the other operand. Products are split into their 32-bit halves and summed in 64-bit lanes held in locals, and one carry pass turns the column sums into digits. No column sum can overflow.
+- **The squaring basecase:** the same over the triangle `i < j`, the sums doubled, the diagonal squares added.
+- **The transform's butterflies:** the Montgomery butterflies of all three primes, the pointwise products and the final scaling, four residues at a time. The Montgomery product is two 32-bit lane multiplies (`m = a·b·(−p⁻¹)` modulo 2³²), four widening multiplies, a shuffle of the high words and a lane minimum for the conditional subtraction.
+
+**The keep rule** (decision, §1): each kernel against the scalar one at the sizes where it would be chosen, interleaved in one page, in Chromium and in Node. It stays if its median ratio there is at least 1.15 on both. `node tools/bigint-tune.mjs --set 2c-keep --wasm simd node chromium` wrote `benchmarks/bigint2/tuning-2c-keep-*.json`.
+
+| Kernel | Sizes where it would be chosen (digits) | Node 24 | Chromium | Verdict |
+| --- | --- | --- | --- | --- |
+| Multiplication basecase, balanced | 4–25 (below `MUL_KARATSUBA` = 31) | 0.61× (0.57–0.72) | 0.61× (0.49–0.73) | dropped |
+| Multiplication basecase, 8:1 | 4–25 | 0.52× (0.39–0.80) | 0.57× (0.32–0.75) | dropped |
+| Squaring basecase | 4–76 (below `SQR_KARATSUBA` = 95) | 0.66× (0.59–0.81) | 0.64× (0.59–0.83) | dropped |
+| Transform, products | 7,384–28,367 (from `MUL_NTT`) | 1.55× (1.43–1.57) | 1.90× (1.77–1.96) | **kept** |
+| Transform, squares | 7,384–28,367 (from `SQR_NTT`) | 1.57× (1.52–1.78) | 1.75× (1.70–1.80) | **kept** |
+
+Medians, with the range over those sizes in brackets. The basecase kernels reach parity only from about 150–190 digits (squares barely), where Karatsuba and Toom run instead; at 128 and 256 digits they were also 0.77–0.92× of Karatsuba in Node. The transform kernel is ahead at every measured size from 256 digits (1.31–1.96×). Since the transform runs only from `MUL_NTT`, the SIMD build always runs it four lanes at a time, with no crossover of its own.
+
+**Why the basecase lost.** In WebAssembly with 32-bit digits, the scalar basecase costs about one 64-bit multiply and two adds per digit product. The SIMD kernel makes two products per widening multiply, but it pays to build lanes from digits (raw-pointer loads would need `unsafe`), to split each product into halves, to keep four accumulators, and to extract the column sums. That is more work per product than it saves. Three redesigns gave 0.55–0.81× in Node before the sweeps. The transform gains because each scalar residue product is three multiplies and a correction, and four consecutive residues fill the four lanes directly, with no splitting into halves.
+
+**What the compiler does to lane code** (found while building the kernels; each was confirmed in the emitted WebAssembly):
+1. A widening multiply whose multiplicand is a known splat, or loop-invariant, is rewritten as two extends and a 64-bit lane multiply (`i64x2.mul`), which V8 emulates slowly on x64. Passing the multiplicand through `core::hint::black_box` inside the loop keeps the widening multiply. The transform does this for `p` and the scaling constant.
+2. A four-lane vector whose halves feed `extmul_low` and `extmul_high` separately is loaded as lane pairs, and the high multiply is again rewritten as `i64x2.mul`. The basecase used two two-lane vectors, each through the low multiply only.
+3. Closures taking `&mut` accumulators are outlined, and the accumulators spill to memory. Inline loops keep them in locals.
+
+The dropped kernels' code was removed: `nat/simd.rs`, `Tier::Simd` (which moved the four-lane transform from code 8 to code 7), the constants `MUL_SIMD`, `SQR_SIMD` and `NTT_SIMD`, the lane operations only they used, and their sweeps in the tuner. Their sweeps stay in `tuning-2c-keep-*.json`, recorded under the old tier names.
+
+## 15. Part 2c thresholds
+
+**Method:** as in parts 2a and 2b (§4, §8). `node tools/bigint-tune.mjs --set 2c --wasm simd node chromium` runs every 2a and 2b sweep in the SIMD module, in two passes, with Chromium deciding and Node checking. The transform crossovers are measured against the four-lane transform the SIMD build runs. The results are in `benchmarks/bigint2/tuning-2c-*.json`, with pass 1 kept as `tuning-2c-pass1-*.json`. The plain WebAssembly and native sets stay as part 2b measured them.
+
+**What the SIMD build ships** (user decision, 2026-12-02, after the measurements below):
+- **The transform crossovers** come from its own sweeps.
+- **Every other constant** is the plain build's, because those tiers run the same scalar code.
+- **Why:** with its own constants for those tiers, the CAD exact-zero cases took 8–14% longer in the SIMD build than in the plain build (§17). With the plain constants, every SPIKE1 case is at parity.
+
+| Crossover (digits) | SIMD build ships | Its own sweeps, pass 2 (Chromium; Node) | Plain WebAssembly build |
+| --- | --- | --- | --- |
+| `MUL_KARATSUBA` | 31 | 61 (39) | 31 |
+| `SQR_KARATSUBA` | 95 | 76 (76) | 95 |
+| `MUL_TOOM3` | 380 | 380 (743) | 380 |
+| `SQR_TOOM3` | 304 | 304 (243) | 304 |
+| `MUL_BLOCK` | 39 | 95 (61) | 39 |
+| `MUL_TOOM32` | 30 | 705 (38), re-measured (note 2) | 30 |
+| `MUL_TOOM42` | 94 | 118 (881) | 94 |
+| `MUL_NTT` | **1,922** | 1,922 (3,767) | 7,384 |
+| `SQR_NTT` | **1,922** | 1,922 (3,767) | 7,384 |
+| `DIV_BZ` | 95 | 95 (95) | 95 |
+| `DIV_NEWTON` | not chosen | not chosen (not chosen) | not chosen |
+| `GCD_HGCD` | not chosen | not chosen (not chosen) | not chosen |
+| `GCDEXT_HGCD` | 364 | 364 (291) | 364 |
+| `CONV_DC_OUT` | 25 | 20 (31) | 25 |
+| `CONV_DC_IN` (chunks) | 31 | 31 (31) | 31 |
+
+**Notes:**
+1. **The transform** pays from 1,922 digits in the SIMD build, a quarter of the plain build's 7,384. Past the crossover its lead over Toom-3 alternates with how well a size fills the transform's power-of-two length. In Chromium it is 1.18× at 1,922, 1.06× at 2,691, 1.54× at 3,767, and 1.2–2.4× from 5,274 to 28,367 digits. Node's rule gives 3,767 (0.88 at 2,691).
+2. **Toom-32.** Pass 1's Chromium crossover (1,101) came from one dip: 0.91 at 881, in a sweep otherwise at 0.98–1.24.
+   - Compiled into pass 2, it kept Toom-32 out of block splitting's own sub-products below 1,101 digits, so pass 2 measured Toom-32 1.8–3.8× ahead there on both engines.
+   - The sweep was re-measured with 38 compiled in (`--only`, recorded under `remeasured`). Toom-32 is 1.01–1.20× ahead from 30 digits (Chromium) and 38 (Node) up to 185. Above that the two tiers are within noise, since block splitting's pieces also go through Toom-32.
+   - Chromium's rule gives 705: it forgives only one of two dips within 5% (0.99 at 564, 0.95 at 1,376).
+3. **The scalar tiers below the transform.** Their sweeps in the SIMD build sit within a few percent of parity over long stretches, and their crossovers moved with the noise. For example, Karatsuba is 0.89–1.01× of the basecase from 31 to 61 digits in Chromium, and pass 1 gave 39.
+   - Compiled in, those constants made the CAD exact-zero cases take 8–14% longer than in the plain build, in an interleaved A/B (§17). `MUL_BLOCK` (95 against 39) accounts for about two-thirds of it, since those cases are mostly long-by-short products.
+   - With the plain constants, the SIMD build is at parity on every case. This is the set the user chose.
+4. **Newton division** gains from the faster transform: in Chromium it reaches 0.83× of Burnikel–Ziegler at 20,262 and 28,367 digits (0.59× in the plain build). It is still never ahead in range.
+
+## 16. Part 2c evidence
+
+- **Unit tests** (`limb32`, through the lane stand-in): products and squares by the four-lane transform against the scalar transform, from 1×1 to 1,024×513 digits, in five operand styles, plus a 600-digit all-ones square (the largest residues in every lane).
+  - The dropped basecase kernels were tested the same way before removal: every shape up to 40×40 and larger ones, five operand styles, all ones (the largest column sums), and squares up to 80 digits and at the crossovers.
+- **WebAssembly against BigInt** on both modules: 146,958 checks of the plain module and 147,132 of the SIMD module.
+  - The four-lane transform is forced at the top from 1×1 to 9,000×4,000 digits, products and squares, with signs. The plain module refuses it (status 1).
+  - The dispatcher runs it in the SIMD module from `MUL_NTT`, and is checked at each crossover ±1 digit as before.
+- **Spike parity:** all 14 SPIKE1 cases byte-identical to TypeScript in both modules, and natively for both digit sizes.
+- **`test:rust-core`** builds both modules, runs clippy for the SIMD build (`-D warnings`), and runs the BigInt check and spike parity on both.
+
+## 17. Part 2c results
+
+**The SPIKE1 CAD checkpoint passes with the SIMD build on both engines:** CAD is **1.91×** on Chromium (1.76× after 2b) and **2.61×** on Node (2.65×). Every kernel is at least 1.5×, and W0C can start.
+
+**Setup:**
+- Same protocol and machine as part 2b: Chromium 158.0.8127.36 and Node v24.22.3.
+- Both runners picked the SIMD build at load time (`wasmBuild: "simd"` in the files).
+- The files are `benchmarks/spike1/results-{node,chromium,native,ops}-bigint2c.json`.
+- **Superseded run:** a first re-measure with the SIMD build's own constants (§15) is kept as `results-*-bigint2c-ownset.json`.
+
+### 17.1 Checkpoint (speed-up of WebAssembly with crossing over TypeScript; geometric mean over medium and heavy cases)
+
+| Kernel | Node (baseline) | Node (2b) | Node (2c) | Chromium (baseline) | Chromium (2b) | Chromium (2c) |
+|---|---|---|---|---|---|---|
+| factor | 2.49× pass | 2.59× pass | 2.36× pass | 2.22× pass | 2.42× pass | 2.24× pass |
+| cad | 1.67× pass | 2.65× pass | 2.61× pass | 1.18× **below gate** | 1.76× pass | 1.91× pass |
+| groebner | 5.39× pass | 10.35× pass | 9.72× pass | 3.36× pass | 6.85× pass | 6.46× pass |
+
+### 17.2 Per case (TypeScript median / WebAssembly-with-crossing median, ms)
+
+| Case | Node (2b) | Node (2c) | Chromium (2b) | Chromium (2c) |
+|---|---|---|---|---|
+| factor-small | 14.7 / 6.16 = 2.38× | 14.6 / 5.29 = 2.76× | 16.1 / 7.60 = 2.12× | 14.2 / 6.50 = 2.18× |
+| factor-medium | 158 / 62.1 = 2.54× | 143 / 62.4 = 2.28× | 128 / 61.4 = 2.08× | 132 / 63.0 = 2.09× |
+| factor-heavy | 825 / 311 = 2.65× | 791 / 324 = 2.44× | 746 / 265 = 2.81× | 711 / 295 = 2.41× |
+| factor-stress-s4 | 8.06 / 2.99 = 2.70× | 7.87 / 3.09 = 2.55× | 8.80 / 4.20 = 2.10× | 10.1 / 3.90 = 2.59× |
+| factor-stress-s5 | 2608 / 1525 = 1.71× | 2134 / 1546 = 1.38× | 1632 / 1642 = 0.99× | 1431 / 1606 = 0.89× |
+| cad-small | 18.6 / 7.12 = 2.62× | 18.4 / 7.24 = 2.54× | 14.6 / 7.40 = 1.97× | 12.7 / 6.10 = 2.08× |
+| cad-small-zero | 113 / 48.9 = 2.31× | 123 / 48.6 = 2.53× | 54.5 / 46.9 = 1.16× | 55.3 / 41.5 = 1.33× |
+| cad-medium | 205 / 50.5 = 4.06× | 133 / 36.0 = 3.69× | 131 / 42.2 = 3.11× | 180 / 49.8 = 3.62× |
+| cad-medium-zero | 1297 / 858 = 1.51× | 1155 / 743 = 1.56× | 584 / 781 = 0.75× | 613 / 802 = 0.76× |
+| cad-heavy | 2006 / 331 = 6.06× | 1861 / 306 = 6.07× | 1885 / 292 = 6.46× | 2141 / 299 = 7.15× |
+| cad-heavy-zero | 2956 / 2243 = 1.32× | 2585 / 1952 = 1.32× | 1438 / 2252 = 0.64× | 1350 / 2004 = 0.67× |
+| groebner-small | 3.06 / 1.20 = 2.55× | 2.45 / 0.98 = 2.50× | 2.10 / 1.00 = 2.10× | 2.90 / 1.20 = 2.42× |
+| groebner-medium | 341 / 43.4 = 7.86× | 347 / 43.3 = 8.00× | 197 / 36.2 = 5.44× | 152 / 34.4 = 4.42× |
+| groebner-heavy | 2588 / 190 = 13.65× | 2175 / 184 = 11.80× | 1655 / 192 = 8.63× | 1621 / 171 = 9.46× |
+
+### 17.3 Interleaved A/B (the sharper comparison)
+
+Single runs drift by about ±20% on this machine, so the builds were also compared in one Node 24 process. The two modules alternate within each round, and the result is the median of the per-round ratios over 21 rounds (31 for Gröbner in the first column). The ratio is the other build's time over the SIMD build's, so above 1 means the SIMD build is faster.
+
+| Case | SIMD, own constants, vs plain | SIMD as shipped vs plain | SIMD as shipped vs part 2b |
+|---|---|---|---|
+| factor-medium | 0.949 | 0.986 | 0.984 |
+| factor-heavy | 0.980 | 1.000 | 0.971 |
+| cad-medium | 0.975 | 0.994 | 1.000 |
+| cad-heavy | 0.977 | 0.989 | 0.993 |
+| cad-small-zero | 0.999 | 0.997 | — |
+| cad-medium-zero | **0.878** | 1.024 | 0.979 |
+| cad-heavy-zero | **0.927** | 1.021 | 1.018 |
+| groebner-medium | 0.978 | 0.979 | 0.972 |
+| groebner-heavy | 0.992 | 0.981 | 0.991 |
+| factor-stress-s5 | 1.021 | 1.022 | 0.973 |
+
+**Reading the tables:**
+- **The spike's numbers stay below the transform's sizes,** so the SIMD build cannot speed its cases up. As shipped, it runs them at 0.98–1.02× of the plain build and 0.97–1.02× of part 2b's build.
+- **Two cases are consistently 2–3% slower** (groebner-medium, factor-medium, with quartiles below 1). They run the same scalar code compiled with `simd128` available; the cause was not isolated.
+- **The SIMD build's own constants** made the CAD exact-zero cases take 8–14% longer; with `MUL_BLOCK` alone set back to 39, about two-thirds of that went away (§15, note 3). This led to the hybrid set.
+- **The checkpoint differences from part 2b** (factor 2.59× → 2.36× on Node, for example) are run-to-run drift: against part 2b's build in one process, the cases are at 0.97–1.02×.
+- **The CAD exact-zero cases** are still below parity on Chromium (0.67–0.76×). They stay W0A-6 SIGNREFINE1's to close.
+- **The stress case S₅** (reported, not gated): 1.38× on Node and 0.89× on Chromium (part 2b: 1.71× and 0.99×). Against part 2b's build in one process it is 0.973.
+
+### 17.4 Large operations
+
+Where the transform runs, the SIMD build is faster. These are the op bench's loops on the plain and shipped SIMD modules, interleaved in one Node 24 process (median of nine rounds; plain time over SIMD time):
+
+| Operation | 4,096 bits | 16,384 | 65,536 | 131,072 | 262,144 |
+|---|---|---|---|---|---|
+| `mul` | 0.98 | 0.99 | 1.20 | **1.85** | **1.62** |
+| `mul16` (long by short, 16:1) | 1.00 | 0.95 | 1.03 | **1.56** | — |
+| `div` (2n by n bits) | — | — | 1.01 | — | 1.26 |
+| `xgcd`, `parse` | — | — | 1.02, 1.00 | — | — |
+
+The op bench's own run (`results-ops-bigint2c.json`) runs each build once, and at small sizes it drifts by more than these differences between runs, so the A/B is the comparison. Native code is unchanged by part 2c (the SIMD build is WebAssembly only); its re-measure is in `results-native-bigint2c.json`.
+
+## 18. Mutation checks (part 2c)
+
+Each mutation of the four-lane transform below was applied alone, then reverted. Each one fails both checks:
+- the `limb32` unit tests: 1 of 34 fails, the four-lane transform's own test;
+- the BigInt check of a SIMD module built with the mutation: forced four-lane products fail against BigInt.
+
+| Mutation | Unit tests failing | SIMD module against BigInt |
+| --- | --- | --- |
+| Montgomery product: the conditional subtraction dropped | 1 of 34 | fails |
+| Twiddles: the four lanes in reverse order | 1 of 34 | fails |
+| Montgomery product: the high half taken from the wrong lanes | 1 of 34 | fails |
+| Inverse butterfly: the sum and the difference swapped | 1 of 34 | fails |
+
+## 19. Not in part 2c
+
+- **The product's loader:** choosing the build at load time in the app's worker comes with W0C. The spike harness and the checks load both builds now.
+- **A SIMD basecase:** measured and dropped (§14).
+- **W0A-6 SIGNREFINE1:** the CAD exact-zero cases stay below parity on Chromium (0.67–0.76×).
+- **JavaScriptCore:** the user's local run (W0A-2's handoff) picks the build at load time too; the bench page takes `?wasm=plain|simd` to force one.
