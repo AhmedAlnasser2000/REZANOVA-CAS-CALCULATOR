@@ -182,7 +182,7 @@ mod tests {
     use super::*;
     use crate::limb::Limb;
     use crate::nat::mul::{mul_basecase_into, square_basecase_into};
-    use crate::nat::ntt::{P1, P2, P3, mul_into_as, sqr_into_as};
+    use crate::nat::ntt::{P1, P2, P3, Variant, mul_into_as, sqr_into_as};
     use crate::nat::testing::digits;
 
     /// Pieces per digit: the transform works on 32-bit pieces.
@@ -209,7 +209,7 @@ mod tests {
                 let a = digits(&mut s, an, style);
                 let b = digits(&mut s, bn, style + 1);
                 let mut want = vec![0; an + bn];
-                mul_into_as(&mut want, &a, &b, false, false);
+                mul_into_as(&mut want, &a, &b, false, Variant::Padded);
                 if an * bn <= 40_000 {
                     let mut basecase = vec![0; an + bn];
                     mul_basecase_into(&mut basecase, &a, &b);
@@ -217,7 +217,10 @@ mod tests {
                 }
                 for simd in [false, true] {
                     let mut got = vec![0; an + bn];
-                    mul_into_as(&mut got, &a, &b, simd, true);
+                    mul_into_as(&mut got, &a, &b, simd, Variant::Truncated);
+                    let mut measured = vec![0; an + bn];
+                    mul_into_as(&mut measured, &a, &b, simd, Variant::Measured);
+                    assert_eq!(measured, want, "measured {an}x{bn} style {style} simd {simd}");
                     assert_eq!(got, want, "truncated {an}x{bn} style {style} simd {simd}");
                 }
             }
@@ -231,7 +234,7 @@ mod tests {
             for style in 0..5 {
                 let a = digits(&mut s, an, style);
                 let mut want = vec![0; 2 * an];
-                sqr_into_as(&mut want, &a, false, false);
+                sqr_into_as(&mut want, &a, false, Variant::Padded);
                 if an <= 200 {
                     let mut basecase = vec![0; 2 * an];
                     square_basecase_into(&mut basecase, &a);
@@ -239,7 +242,7 @@ mod tests {
                 }
                 for simd in [false, true] {
                     let mut got = vec![0; 2 * an];
-                    sqr_into_as(&mut got, &a, simd, true);
+                    sqr_into_as(&mut got, &a, simd, Variant::Truncated);
                     assert_eq!(got, want, "truncated square {an} style {style} simd {simd}");
                 }
             }
@@ -247,8 +250,8 @@ mod tests {
         // The largest residues in every point.
         let a = vec![Limb::MAX; 1000 / PER + 3];
         let (mut want, mut got) = (vec![0; 2 * a.len()], vec![0; 2 * a.len()]);
-        sqr_into_as(&mut want, &a, false, false);
-        sqr_into_as(&mut got, &a, false, true);
+        sqr_into_as(&mut want, &a, false, Variant::Padded);
+        sqr_into_as(&mut got, &a, false, Variant::Truncated);
         assert_eq!(got, want, "all ones");
     }
 

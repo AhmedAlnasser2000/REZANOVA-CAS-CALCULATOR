@@ -257,7 +257,7 @@ for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v
 const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOOM3', 'MUL_BLOCK', 'MUL_TOOM32', 'MUL_TOOM42', 'MUL_NTT', 'SQR_NTT'];
 const THRESHOLD_NAMES_2B = ['DIV_BZ', 'DIV_NEWTON', 'GCD_HGCD', 'GCDEXT_HGCD', 'CONV_DC_OUT', 'CONV_DC_IN'];
 const thresholdValues = r(call(30)).map(Number);
-const THRESHOLD_NAMES_3 = ['MUL_TOOM4', 'SQR_TOOM4'];
+const THRESHOLD_NAMES_3 = ['MUL_TOOM4', 'SQR_TOOM4', 'TFT_FILL'];
 const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B, ...THRESHOLD_NAMES_3].map((n, i) => [n, thresholdValues[i]]));
 // The build (W0A-3 part 2c): the SIMD build's four-lane transform is a tier only it accepts.
 const [simdBuild, tierCount] = r(call(36)).map(Number);
@@ -274,8 +274,8 @@ const ofDigits = (n, style) => {
 let tierChecks = 0;
 // Toom-4's crossovers (W0A-7 BIGINT3) are checked at 401 digits where the tier is never chosen.
 const NEVER_AT = 2 ** 53;
-for (const name of [...THRESHOLD_NAMES, ...THRESHOLD_NAMES_3]) {
-  const at = THRESHOLD_NAMES_3.includes(name) && T[name] >= NEVER_AT ? 401 : T[name];
+for (const name of [...THRESHOLD_NAMES, 'MUL_TOOM4', 'SQR_TOOM4']) {
+  const at = name.endsWith('TOOM4') && T[name] >= NEVER_AT ? 401 : T[name];
   for (const bn of [at - 1, at, at + 1].filter((n) => n >= 1)) {
     const square = name.startsWith('SQR');
     for (const ratio of square ? [1] : [1, 4 / 3, 1.5, 1.75, 2, 2.5, 3, 10]) {

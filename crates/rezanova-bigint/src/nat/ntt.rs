@@ -14,6 +14,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::add::add_in_place;
+use super::thresholds::TFT_FILL;
 use crate::limb::{LIMB_BITS, Limb, low_digit, to_u64};
 
 /// The most points one transform may have (the two smaller primes have 2²⁶ as their largest power-of-two order).
@@ -421,16 +422,33 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb]) {
     sqr_into_with(out, a, false);
 }
 
-/// Whether products use the truncated transform (`tft.rs`, W0A-7 BIGINT3) rather than padding to a power of two.
-pub const TRUNCATED: bool = true;
+/// Which transform a product runs: the padded one, the truncated one (`tft.rs`, W0A-7 BIGINT3), or the measured
+/// choice: truncated while the product fills at most `TFT_FILL` thousandths of its power of two, padded above (just
+/// below a power of two the truncated transform's extra passes cost more than they save).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Variant {
+    Padded,
+    Truncated,
+    Measured,
+}
+
+/// Whether a product of `len` pieces on `n` points runs truncated.
+fn truncated(variant: Variant, len: usize, n: usize) -> bool {
+    len < n
+        && match variant {
+            Variant::Padded => false,
+            Variant::Truncated => true,
+            Variant::Measured => len * 1000 <= TFT_FILL * n,
+        }
+}
 
 /// [`mul_into`], with the four-lane butterflies when `simd` is set and this build has them.
 pub fn mul_into_with(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool) {
-    mul_into_as(out, a, b, simd, TRUNCATED);
+    mul_into_as(out, a, b, simd, Variant::Measured);
 }
 
-/// [`mul_into_with`], truncated or padded as asked (the padded transform is the reference in tests and timing).
-pub fn mul_into_as(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool, truncated: bool) {
+/// [`mul_into_with`] by the given variant (the padded transform is the reference in tests and timing).
+pub fn mul_into_as(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool, variant: Variant) {
     debug_assert_eq!(out.len(), a.len() + b.len());
     let (pa, pb) = (pieces(a), pieces(b));
     if pa.is_empty() || pb.is_empty() {
@@ -443,7 +461,7 @@ pub fn mul_into_as(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool, truncat
     }
     let n = len.next_power_of_two();
     let [c1, c2, c3] = [&P1, &P2, &P3].map(|p| {
-        if truncated && len < n {
+        if truncated(variant, len, n) {
             p.convolve_truncated(&pa, Some(&pb), n, len, simd)
         } else {
             p.convolve(&pa, Some(&pb), n, simd)
@@ -454,11 +472,11 @@ pub fn mul_into_as(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool, truncat
 
 /// [`sqr_into`], with the four-lane butterflies when `simd` is set and this build has them.
 pub fn sqr_into_with(out: &mut [Limb], a: &[Limb], simd: bool) {
-    sqr_into_as(out, a, simd, TRUNCATED);
+    sqr_into_as(out, a, simd, Variant::Measured);
 }
 
-/// [`sqr_into_with`], truncated or padded as asked.
-pub fn sqr_into_as(out: &mut [Limb], a: &[Limb], simd: bool, truncated: bool) {
+/// [`sqr_into_with`] by the given variant.
+pub fn sqr_into_as(out: &mut [Limb], a: &[Limb], simd: bool, variant: Variant) {
     debug_assert_eq!(out.len(), 2 * a.len());
     let pa = pieces(a);
     if pa.is_empty() {
@@ -471,7 +489,7 @@ pub fn sqr_into_as(out: &mut [Limb], a: &[Limb], simd: bool, truncated: bool) {
     }
     let n = len.next_power_of_two();
     let [c1, c2, c3] = [&P1, &P2, &P3].map(|p| {
-        if truncated && len < n {
+        if truncated(variant, len, n) {
             p.convolve_truncated(&pa, None, n, len, simd)
         } else {
             p.convolve(&pa, None, n, simd)

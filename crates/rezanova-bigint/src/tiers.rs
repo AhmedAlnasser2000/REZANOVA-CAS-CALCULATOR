@@ -39,7 +39,7 @@ pub const GCD_ALL: [GcdTier; 3] = [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::Ha
 pub const CONV_ALL: [ConvTier; 2] = [ConvTier::Chunked, ConvTier::DivideConquer];
 
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
-pub const THRESHOLDS: [(&str, usize); 18] = {
+pub const THRESHOLDS: [(&str, usize); 19] = {
     use crate::nat::thresholds as t;
     [
         ("MUL_KARATSUBA", t::MUL_KARATSUBA),
@@ -59,6 +59,7 @@ pub const THRESHOLDS: [(&str, usize); 18] = {
         ("CONV_DC_IN", t::CONV_DC_IN),
         ("MUL_TOOM4", t::MUL_TOOM4),
         ("SQR_TOOM4", t::SQR_TOOM4),
+        ("TFT_FILL", t::TFT_FILL),
         ("DIGIT_BITS", crate::limb::LIMB_BITS as usize),
     ]
 };
@@ -118,6 +119,14 @@ pub fn sqr_with(tier: Tier, a: &BigInt) -> Option<BigInt> {
 /// four-lane 2 padded, 3 truncated, which only the SIMD build runs.
 pub const TRANSFORM_ALL: [(bool, bool); 4] = [(false, false), (false, true), (true, false), (true, true)];
 
+fn variant(truncated: bool) -> crate::nat::ntt::Variant {
+    if truncated {
+        crate::nat::ntt::Variant::Truncated
+    } else {
+        crate::nat::ntt::Variant::Padded
+    }
+}
+
 /// `|a| · |b|` (or `|a|²` without `b`) by the transform variant `code` of [`TRANSFORM_ALL`] at the top, or `None` for
 /// an unknown code or a four-lane variant outside the SIMD build.
 pub fn transform_with(code: usize, a: &BigInt, b: Option<&BigInt>) -> Option<BigInt> {
@@ -135,7 +144,7 @@ pub fn transform_with(code: usize, a: &BigInt, b: Option<&BigInt>) -> Option<Big
                 return Some(BigInt::ZERO);
             }
             let mut out = vec![0; x.len() + y.len()];
-            crate::nat::ntt::mul_into_as(&mut out, x, y, simd, truncated);
+            crate::nat::ntt::mul_into_as(&mut out, x, y, simd, variant(truncated));
             out
         }
         None => {
@@ -143,7 +152,7 @@ pub fn transform_with(code: usize, a: &BigInt, b: Option<&BigInt>) -> Option<Big
                 return Some(BigInt::ZERO);
             }
             let mut out = vec![0; 2 * x.len()];
-            crate::nat::ntt::sqr_into_as(&mut out, x, simd, truncated);
+            crate::nat::ntt::sqr_into_as(&mut out, x, simd, variant(truncated));
             out
         }
     };

@@ -31,10 +31,13 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 304;
-    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
-    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; pass 1, provisional until pass 2).
+    pub const MUL_TOOM4: usize = 1906;
     /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
-    pub const SQR_TOOM4: usize = super::NEVER;
+    pub const SQR_TOOM4: usize = 2979;
+    /// The truncated transform runs while a product fills at most this many thousandths of its power of two
+    /// (provisional until its sweeps).
+    pub const TFT_FILL: usize = 850;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
@@ -42,9 +45,9 @@ mod set {
     /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting.
     pub const MUL_TOOM42: usize = 94;
     /// Shorter operand length from which the number-theoretic transform takes over.
-    pub const MUL_NTT: usize = 1922;
+    pub const MUL_NTT: usize = 2691;
     /// Length from which the transform squares.
-    pub const SQR_NTT: usize = 1922;
+    pub const SQR_NTT: usize = 2691;
     /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
     pub const DIV_BZ: usize = 95;
     /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
@@ -75,10 +78,13 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 304;
-    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
-    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; pass 1, provisional until pass 2).
+    pub const MUL_TOOM4: usize = 1906;
     /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
-    pub const SQR_TOOM4: usize = super::NEVER;
+    pub const SQR_TOOM4: usize = 2979;
+    /// The truncated transform runs while a product fills at most this many thousandths of its power of two
+    /// (provisional until its sweeps).
+    pub const TFT_FILL: usize = 850;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
@@ -117,10 +123,13 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 155;
-    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
-    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; pass 1, provisional until pass 2).
+    pub const MUL_TOOM4: usize = 1525;
     /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
-    pub const SQR_TOOM4: usize = super::NEVER;
+    pub const SQR_TOOM4: usize = 976;
+    /// The truncated transform runs while a product fills at most this many thousandths of its power of two
+    /// (provisional until its sweeps).
+    pub const TFT_FILL: usize = 850;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 31;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.

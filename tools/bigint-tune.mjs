@@ -91,6 +91,15 @@ const tftSizes = (perDigit) => {
   }
   return out;
 };
+// TFT_FILL: products and squares filling a fraction of 2ᵏ points (k = 12, 14, 16), the truncated transform as the
+// lower tier; the crossover is where padding to 2ᵏ wins again.
+const FILLS = [0.55, 0.65, 0.75, 0.8, 0.85, 0.88, 0.91, 0.94, 0.97, 0.995];
+const fillSizes = (perDigit, k) =>
+  FILLS.map((f) => Math.min(2 ** k / (2 * perDigit), Math.round((f * 2 ** k + 1) / (2 * perDigit))));
+const fillSweeps = (lower, higher, perDigit, targets) => [12, 14, 16].flatMap((k) => [
+  { name: `TFT_FILL_MUL_${k}`, kind: 7, ratio: 1, lower, higher, sizes: fillSizes(perDigit, k), rule: 'confirm', targets },
+  { name: `TFT_FILL_SQR_${k}`, kind: 8, ratio: 1, lower, higher, sizes: fillSizes(perDigit, k), rule: 'confirm', targets },
+]);
 const transformAgainst = (name, kind, lower, higher, targets) =>
   ({ name, kind, ratio: 1, lower, higher, sizes: grid(256, 32768, 1.4), rule: 'confirm', targets });
 export const SWEEPS_3 = [
@@ -104,6 +113,8 @@ export const SWEEPS_3 = [
   { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(1), targets: ['node', 'chromium'] },
   { name: 'TFT_MUL', kind: 7, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(2), targets: ['native'] },
   { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded', higher: 'truncated', sizes: tftSizes(2), targets: ['native'] },
+  ...fillSweeps('truncated', 'padded', 1, ['node', 'chromium']),
+  ...fillSweeps('truncated', 'padded', 2, ['native']),
 ];
 export const SWEEPS_3_SIMD = [
   transformAgainst('MUL_NTT', 0, 'toom4', 'ntt-simd'),
@@ -112,6 +123,7 @@ export const SWEEPS_3_SIMD = [
   transformAgainst('SQR_NTT_TOOM3', 1, 'toom3', 'ntt-simd'),
   { name: 'TFT_MUL', kind: 7, ratio: 1, lower: 'padded-simd', higher: 'truncated-simd', sizes: tftSizes(1) },
   { name: 'TFT_SQR', kind: 8, ratio: 1, lower: 'padded-simd', higher: 'truncated-simd', sizes: tftSizes(1) },
+  ...fillSweeps('truncated-simd', 'padded-simd', 1),
 ];
 const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C, 3: SWEEPS_3, '3-simd': SWEEPS_3_SIMD };
 
