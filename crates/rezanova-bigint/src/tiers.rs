@@ -13,8 +13,8 @@ pub use crate::nat::div::DivTier;
 pub use crate::nat::mul::Tier;
 pub use crate::radix_dc::ConvTier;
 
-/// Every tier, in order of the sizes it serves.
-pub const ALL: [Tier; 7] = [
+/// Every tier, in order of the sizes it serves, then the SIMD build's kernels (part 2c), which other builds refuse.
+pub const ALL: [Tier; 9] = [
     Tier::Basecase,
     Tier::Karatsuba,
     Tier::Toom3,
@@ -22,7 +22,12 @@ pub const ALL: [Tier; 7] = [
     Tier::Toom42,
     Tier::Block,
     Tier::Ntt,
+    Tier::Simd,
+    Tier::NttSimd,
 ];
+
+/// Whether this is the SIMD WebAssembly build (part 2c).
+pub const SIMD_BUILD: bool = crate::nat::mul::SIMD_BUILD;
 
 /// Every division tier, in order of the sizes it serves.
 pub const DIV_ALL: [DivTier; 3] = [DivTier::Knuth, DivTier::BurnikelZiegler, DivTier::Newton];
@@ -34,7 +39,7 @@ pub const GCD_ALL: [GcdTier; 3] = [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::Ha
 pub const CONV_ALL: [ConvTier; 2] = [ConvTier::Chunked, ConvTier::DivideConquer];
 
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
-pub const THRESHOLDS: [(&str, usize); 16] = {
+pub const THRESHOLDS: [(&str, usize); 19] = {
     use crate::nat::thresholds as t;
     [
         ("MUL_KARATSUBA", t::MUL_KARATSUBA),
@@ -52,6 +57,9 @@ pub const THRESHOLDS: [(&str, usize); 16] = {
         ("GCDEXT_HGCD", t::GCDEXT_HGCD),
         ("CONV_DC_OUT", t::CONV_DC_OUT),
         ("CONV_DC_IN", t::CONV_DC_IN),
+        ("MUL_SIMD", t::MUL_SIMD),
+        ("SQR_SIMD", t::SQR_SIMD),
+        ("NTT_SIMD", t::NTT_SIMD),
         ("DIGIT_BITS", crate::limb::LIMB_BITS as usize),
     ]
 };

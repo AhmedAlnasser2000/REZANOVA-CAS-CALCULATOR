@@ -13,11 +13,21 @@ pub mod bz;
 pub mod div;
 pub mod hgcd;
 pub mod karatsuba;
+#[cfg(any(
+    all(target_arch = "wasm32", target_feature = "simd128"),
+    all(test, feature = "limb32")
+))]
+pub mod lanes;
 pub mod lehmer;
 pub mod mul;
 pub mod newton;
 pub mod ntt;
 pub mod shift;
+#[cfg(any(
+    all(target_arch = "wasm32", target_feature = "simd128"),
+    all(test, feature = "limb32")
+))]
+pub mod simd;
 #[cfg(test)]
 pub mod testing;
 pub mod thresholds;

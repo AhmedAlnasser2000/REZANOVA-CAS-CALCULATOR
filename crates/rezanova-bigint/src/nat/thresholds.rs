@@ -1,5 +1,6 @@
 //! Crossover points between the multiplication, division, GCD and conversion tiers, in digits of this build (W0A-3
-//! BIGINT2 parts 2a and 2b).
+//! BIGINT2 parts 2a, 2b and 2c). There are three sets: the SIMD WebAssembly build, the plain WebAssembly build (and
+//! native `limb32`), and native 64-bit digits.
 //!
 //! They change only speed, never a result: every tier computes the exact product. Each build's digit size has its
 //! own set, measured by `tools/bigint-tune.mjs` (WebAssembly constants from Chromium, checked in Node; native
@@ -12,7 +13,51 @@
 // the measured range is `NEVER`: not chosen. The two GCD crossovers were re-measured (both passes) after the Lehmer
 // cosequence was sped up; the files record it under `remeasured`.
 
-#[cfg(any(target_arch = "wasm32", feature = "limb32"))]
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod set {
+    //! The SIMD WebAssembly build (32-bit digits, `simd128`; W0A-3 BIGINT2 part 2c): provisional, the plain
+    //! WebAssembly set until the SIMD build's own sweeps.
+
+    /// Balanced products: shorter operand length (digits) from which Karatsuba replaces schoolbook.
+    pub const MUL_KARATSUBA: usize = 31;
+    /// Length from which Karatsuba squaring replaces schoolbook squaring.
+    pub const SQR_KARATSUBA: usize = 95;
+    /// Balanced products: length from which Toom-3 replaces Karatsuba.
+    pub const MUL_TOOM3: usize = 380;
+    /// Length from which Toom-3 squaring replaces Karatsuba squaring.
+    pub const SQR_TOOM3: usize = 304;
+    /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
+    pub const MUL_BLOCK: usize = 39;
+    /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
+    pub const MUL_TOOM32: usize = 30;
+    /// Shapes up to 5:2: shorter operand length from which Toom-42 replaces block splitting.
+    pub const MUL_TOOM42: usize = 94;
+    /// Shorter operand length from which the number-theoretic transform takes over.
+    pub const MUL_NTT: usize = 7384;
+    /// Length from which the transform squares.
+    pub const SQR_NTT: usize = 7384;
+    /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
+    pub const DIV_BZ: usize = 95;
+    /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
+    pub const DIV_NEWTON: usize = super::NEVER;
+    /// GCD: the smaller operand's length (digits) from which half-GCD steps replace Lehmer.
+    pub const GCD_HGCD: usize = super::NEVER;
+    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer; also the length from which
+    /// the half-GCD recurses rather than reducing by Lehmer with a tracked matrix.
+    pub const GCDEXT_HGCD: usize = 364;
+    /// Decimal output: the value's length (digits) from which it is split by powers of ten instead of chunked.
+    pub const CONV_DC_OUT: usize = 25;
+    /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
+    pub const CONV_DC_IN: usize = 31;
+    /// The SIMD basecase replaces the scalar one from this shorter-operand length.
+    pub const MUL_SIMD: usize = 8;
+    /// The SIMD basecase squares from this length.
+    pub const SQR_SIMD: usize = 8;
+    /// The transform's four-lane butterflies replace the scalar ones from this length.
+    pub const NTT_SIMD: usize = 0;
+}
+
+#[cfg(all(any(target_arch = "wasm32", feature = "limb32"), not(target_feature = "simd128")))]
 mod set {
     //! WebAssembly and `limb32` (32-bit digits): Chromium 158's crossovers, checked against Node 24's. Karatsuba and
     //! block splitting are part 2a's; the rest are part 2b's (the Toom tiers re-measured after their allocation-free
@@ -50,6 +95,12 @@ mod set {
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
+    /// The SIMD basecase replaces the scalar one from this shorter-operand length (the SIMD build only).
+    pub const MUL_SIMD: usize = super::NEVER;
+    /// The SIMD basecase squares from this length (the SIMD build only).
+    pub const SQR_SIMD: usize = super::NEVER;
+    /// The transform's four-lane butterflies replace the scalar ones from this length (the SIMD build only).
+    pub const NTT_SIMD: usize = super::NEVER;
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
@@ -88,6 +139,12 @@ mod set {
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
+    /// The SIMD basecase replaces the scalar one from this shorter-operand length (the SIMD build only).
+    pub const MUL_SIMD: usize = super::NEVER;
+    /// The SIMD basecase squares from this length (the SIMD build only).
+    pub const SQR_SIMD: usize = super::NEVER;
+    /// The transform's four-lane butterflies replace the scalar ones from this length (the SIMD build only).
+    pub const NTT_SIMD: usize = super::NEVER;
 }
 
 /// The value of a crossover whose tier was never ahead of the tier below it in the measured range: that tier is never
