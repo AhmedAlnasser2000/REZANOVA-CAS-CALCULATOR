@@ -8,10 +8,12 @@
 //! prepared; `sp_run() → status` runs the prepared case with a fresh metered context; `sp_out_ptr()` and
 //! `sp_out_len()` locate the last output (the canonical result text, or the failure reason); `sp_reset_peak()`
 //! and `sp_peak_bytes()` bracket a run's peak heap above what was live at the reset. Status: 0 ok, 1 nothing
-//! loaded, 2 malformed case, 3 engine failure.
+//! loaded, 2 malformed case, 3 engine failure. For the digit-size breakdown, `sp_op_prepare(op, bits)` and
+//! `sp_op_run(reps)` run one big-integer operation in a loop (see [`opbench`]).
 
 pub mod json;
 pub mod kernels;
+pub mod opbench;
 pub mod protocol;
 
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -101,6 +103,8 @@ pub fn peak_bytes() -> usize {
 // ---------- the raw WebAssembly interface ----------
 
 thread_local! {
+    static OPERANDS: RefCell<Option<(opbench::Op, rezanova_bigint::BigInt, rezanova_bigint::BigInt)>> =
+        const { RefCell::new(None) };
     static LOADED: RefCell<Option<Prepared>> = const { RefCell::new(None) };
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
@@ -213,6 +217,25 @@ pub extern "C" fn sp_reset_peak() {
 #[unsafe(no_mangle)]
 pub extern "C" fn sp_peak_bytes() -> usize {
     peak_bytes()
+}
+
+/// Prepares operands for an operation loop (op 0 multiply, 1 divide, 2 gcd); returns 0, or 2 for an unknown op.
+#[unsafe(no_mangle)]
+pub extern "C" fn sp_op_prepare(op: u32, bits: u32) -> u32 {
+    match opbench::Op::from_code(op) {
+        Some(op) => {
+            let (a, b) = opbench::operands(op, u64::from(bits.max(1)));
+            OPERANDS.with(|o| *o.borrow_mut() = Some((op, a, b)));
+            0
+        }
+        None => 2,
+    }
+}
+
+/// Runs the prepared operation `reps` times; returns the low bits of a checksum (0 when nothing is prepared).
+#[unsafe(no_mangle)]
+pub extern "C" fn sp_op_run(reps: u32) -> u32 {
+    OPERANDS.with(|o| o.borrow().as_ref().map_or(0, |(op, a, b)| opbench::run(*op, a, b, reps) as u32))
 }
 
 #[cfg(test)]

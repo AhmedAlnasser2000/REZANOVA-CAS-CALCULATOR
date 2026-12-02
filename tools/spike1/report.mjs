@@ -16,7 +16,7 @@ const native = runs.find((r) => r.runtime === 'native');
 const engines = runs.filter((r) => r.runtime !== 'native');
 
 const ms = (x) => (x === undefined ? '—' : x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2));
-const mib = (b) => (b === undefined || b === null ? '—' : (b / 1048576).toFixed(1));
+const size = (b) => (b === undefined || b === null ? '—' : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MiB` : `${Math.max(1, Math.round(b / 1024))} KiB`);
 const times = (x) => (x === undefined ? '—' : `${x.toFixed(2)}×`);
 const find = (results, id, engine) => results.find((r) => r.id === id && r.engine === engine);
 const label = (run) => (run.runtime === 'node' ? `Node ${run.environment.node} (V8 ${run.environment.v8})`
@@ -40,8 +40,8 @@ for (const run of engines) {
   out.push('|---|---|---|---|---|---|---|---|');
   for (const s of speedups(run.results, cases)) {
     const ts = find(run.results, s.id, 'ts'), cr = find(run.results, s.id, 'wasm+crossing'), w = find(run.results, s.id, 'wasm');
-    const memory = w ? `TS ${mib(ts?.rssAboveBaselineBytes)} MiB RSS; WASM heap ${mib(w.peakHeapBytes)} MiB, linear ${mib(w.memoryBytes)} MiB` : '—';
-    out.push(`| ${s.id} | ${ms(ts?.medianMs)} / ${ms(ts?.p95Ms)} | ${ms(cr?.medianMs)} / ${ms(cr?.p95Ms)} | ${ms(w?.medianMs)} / ${ms(w?.p95Ms)} | ${times(s.speedCrossing)} | ${times(s.speedBare)} | ${ts?.n ?? '—'}/${w?.n ?? '—'} | ${memory.replace('TS — MiB RSS; ', '')} |`);
+    const memory = w ? `TS ${size(ts?.rssAboveBaselineBytes)} RSS; WASM heap ${size(w.peakHeapBytes)}, linear ${size(w.memoryBytes)}` : '—';
+    out.push(`| ${s.id} | ${ms(ts?.medianMs)} / ${ms(ts?.p95Ms)} | ${ms(cr?.medianMs)} / ${ms(cr?.p95Ms)} | ${ms(w?.medianMs)} / ${ms(w?.p95Ms)} | ${times(s.speedCrossing)} | ${times(s.speedBare)} | ${ts?.n ?? '—'}/${w?.n ?? '—'} | ${memory.replace('TS — RSS; ', '')} |`);
   }
   out.push('');
 }
@@ -49,11 +49,11 @@ for (const run of engines) {
 if (native) {
   const node = engines.find((r) => r.runtime === 'node');
   out.push(`## Native (${native.environment.rustc})`, '');
-  out.push('| Case | Native median / p95 ms | n | Peak heap MiB | Peak RSS MiB | vs TS on Node | vs WASM on Node |', '|---|---|---|---|---|---|---|');
+  out.push('| Case | Native median / p95 ms | n | Peak heap | Peak RSS | vs TS on Node | vs WASM on Node |', '|---|---|---|---|---|---|---|');
   for (const c of cases) {
     const r = find(native.results, c.id, 'native');
     const ts = node && find(node.results, c.id, 'ts'), w = node && find(node.results, c.id, 'wasm');
-    out.push(`| ${c.id} | ${ms(r?.medianMs)} / ${ms(r?.p95Ms)} | ${r?.n ?? '—'} | ${mib(r?.peakHeapBytes)} | ${mib(r?.peakRssBytes)} | ${times(ts && r ? ts.medianMs / r.medianMs : undefined)} | ${times(w && r ? w.medianMs / r.medianMs : undefined)} |`);
+    out.push(`| ${c.id} | ${ms(r?.medianMs)} / ${ms(r?.p95Ms)} | ${r?.n ?? '—'} | ${size(r?.peakHeapBytes)} | ${size(r?.peakRssBytes)} | ${times(ts && r ? ts.medianMs / r.medianMs : undefined)} | ${times(w && r ? w.medianMs / r.medianMs : undefined)} |`);
   }
   out.push('');
 }

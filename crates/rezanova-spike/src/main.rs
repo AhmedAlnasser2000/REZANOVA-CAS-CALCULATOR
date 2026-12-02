@@ -1,6 +1,7 @@
 //! `spike-native`: checks every selected spike case against TypeScript's output, then times it with the shared
 //! protocol and prints one JSON result line per case. Usage:
-//! `spike-native [--cases FILE] [--expected FILE] [--case ID]… [--check-only]`.
+//! `spike-native [--cases FILE] [--expected FILE] [--case ID]… [--check-only]`, or `spike-native --op-bench` for the
+//! big-integer digit-size breakdown (one JSON line per operation and size).
 
 use std::process::ExitCode;
 use std::time::Instant;
@@ -27,8 +28,40 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1000.0
 }
 
+/// Nanoseconds per operation for each op and size: repetitions grow until a batch takes at least 50 ms, and the
+/// median of five such batches is reported.
+fn op_bench() {
+    use rezanova_spike::opbench::{Op, operands, run};
+    for (name, op) in [("mul", Op::Mul), ("div", Op::Div), ("gcd", Op::Gcd)] {
+        for bits in [64u64, 256, 1024, 4096, 16384] {
+            let (a, b) = operands(op, bits);
+            let mut reps = 1u32;
+            loop {
+                let t = Instant::now();
+                std::hint::black_box(run(op, &a, &b, reps));
+                if ms(t) >= 50.0 {
+                    break;
+                }
+                reps *= 2;
+            }
+            let mut per = Vec::with_capacity(5);
+            for _ in 0..5 {
+                let t = Instant::now();
+                std::hint::black_box(run(op, &a, &b, reps));
+                per.push(ms(t) * 1e6 / f64::from(reps));
+            }
+            per.sort_by(f64::total_cmp);
+            println!("{{\"op\":\"{name}\",\"bits\":{bits},\"nsPerOp\":{:.2}}}", per[2]);
+        }
+    }
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--op-bench") {
+        op_bench();
+        return Ok(());
+    }
     let (mut cases_path, mut expected_path) = (
         "../benchmarks/spike1/cases.json".to_string(),
         "../benchmarks/spike1/expected.json".to_string(),
