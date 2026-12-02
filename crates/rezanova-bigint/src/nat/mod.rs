@@ -9,9 +9,13 @@ use core::cmp::Ordering;
 use crate::limb::Limb;
 
 pub mod add;
+pub mod bz;
 pub mod div;
+pub mod hgcd;
 pub mod karatsuba;
+pub mod lehmer;
 pub mod mul;
+pub mod newton;
 pub mod ntt;
 pub mod shift;
 #[cfg(test)]

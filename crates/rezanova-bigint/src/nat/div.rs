@@ -1,9 +1,11 @@
-//! Magnitude division: one-digit divisors with a precomputed reciprocal, and Knuth's Algorithm D (TAOCP vol. 2,
-//! §4.3.1) for longer divisors, with each quotient digit estimated by the Möller–Granlund 3-by-2 division.
+//! Magnitude division: one-digit divisors with a precomputed reciprocal, Knuth's Algorithm D (TAOCP vol. 2, §4.3.1)
+//! with each quotient digit estimated by the Möller–Granlund 3-by-2 division, and the dispatcher over the fast tiers
+//! of W0A-3 BIGINT2 part 2b (Burnikel–Ziegler in `bz`, Newton reciprocal and Barrett in `newton`).
 
 use alloc::vec;
 use alloc::vec::Vec;
 
+use super::thresholds::{DIV_BZ, DIV_NEWTON};
 use super::{shift, trim};
 use crate::limb::{LIMB_BITS, Limb, div_2by1, div_3by2, mul_add2, reciprocal_3by2, reciprocal_word, sub_borrow};
 
@@ -78,9 +80,69 @@ impl LimbDivisor {
     }
 }
 
-/// `(⌊a/b⌋, a mod b)` for normalized `a` and nonzero normalized `b`.
+/// The division tiers (W0A-3 BIGINT2 part 2b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DivTier {
+    /// Knuth's Algorithm D (and one-digit divisors).
+    Knuth,
+    /// Burnikel–Ziegler recursive division.
+    BurnikelZiegler,
+    /// A Newton reciprocal with Barrett quotients.
+    Newton,
+}
+
+/// The tier for dividing `an` digits by `bn ≥ 2` digits: by the shorter of the divisor and the quotient, since
+/// both recursive tiers only pay when both are long.
+pub fn choose_div(an: usize, bn: usize) -> DivTier {
+    let size = bn.min(an.saturating_sub(bn) + 1);
+    if size < DIV_BZ {
+        DivTier::Knuth
+    } else if size >= DIV_NEWTON {
+        DivTier::Newton
+    } else {
+        DivTier::BurnikelZiegler
+    }
+}
+
+/// `(⌊a/b⌋, a mod b)` for normalized `a` and nonzero normalized `b`. Zero digits at the bottom of `b` are set aside
+/// first (`b = b'·Bˢ`: the quotient is `⌊⌊a/Bˢ⌋/b'⌋` and the remainder takes `a`'s low digits back), so dividing by
+/// powers of two, frequent in dyadic arithmetic, costs only the nonzero part.
 pub fn div_rem(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     assert!(!b.is_empty(), "division by zero");
+    if super::cmp(a, b) == core::cmp::Ordering::Less {
+        return (Vec::new(), a.to_vec());
+    }
+    let s = b.iter().take_while(|&&d| d == 0).count();
+    if s == 0 {
+        let tier = if b.len() == 1 {
+            DivTier::Knuth
+        } else {
+            choose_div(a.len(), b.len())
+        };
+        return div_with(tier, a, b);
+    }
+    let high = super::trimmed(&a[s..]);
+    let (q, r) = div_rem(high, &b[s..]);
+    let mut rem = a[..s].to_vec();
+    rem.extend_from_slice(&r);
+    trim(&mut rem);
+    (q, rem)
+}
+
+/// `(⌊a/b⌋, a mod b)` by the given tier (normalized inputs, `b` nonzero).
+pub fn div_with(tier: DivTier, a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
+    if super::cmp(a, b) == core::cmp::Ordering::Less || b.len() == 1 {
+        return knuth_or_small(a, b);
+    }
+    match tier {
+        DivTier::Knuth => knuth(a, b),
+        DivTier::BurnikelZiegler => super::bz::div_rem(a, b),
+        DivTier::Newton => super::newton::div_rem(a, b),
+    }
+}
+
+/// Knuth's division for any normalized `a` and nonzero normalized `b` (the recursive tiers' basecase).
+pub fn knuth_or_small(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>) {
     if super::cmp(a, b) == core::cmp::Ordering::Less {
         return (Vec::new(), a.to_vec());
     }
@@ -193,5 +255,85 @@ mod tests {
         }
         let after = TOP_EQUAL.load(core::sync::atomic::Ordering::Relaxed);
         assert!(after >= before + 3, "the q̂ = B − 1 branch did not run");
+    }
+}
+
+#[cfg(test)]
+mod tier_tests {
+    use super::*;
+    use crate::nat::testing::digits;
+    use crate::nat::{newton, trimmed};
+
+    /// Normalized operands `(a, b)` with `b` of `bn` digits (nonzero) and a quotient of about `qn` digits.
+    fn pair(s: &mut u64, bn: usize, qn: usize, style: u64) -> (Vec<Limb>, Vec<Limb>) {
+        let mut b = digits(s, bn, style + 1);
+        if let Some(top) = b.last_mut() {
+            *top |= 1;
+        }
+        let a = trimmed(&digits(s, bn + qn, style)).to_vec();
+        (a, b)
+    }
+
+    fn check(tier: DivTier, sizes: &[usize]) {
+        let mut s = 99;
+        for &bn in sizes {
+            for qn in [1, 2, bn / 2 + 1, bn, 2 * bn + 1, 5 * bn] {
+                for style in 0..5 {
+                    let (a, b) = pair(&mut s, bn, qn, style);
+                    let want = knuth_or_small(&a, &b);
+                    assert_eq!(
+                        div_with(tier, &a, &b),
+                        want,
+                        "{tier:?} {bn} digits, quotient {qn}, style {style}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn burnikel_ziegler_matches_knuth() {
+        check(
+            DivTier::BurnikelZiegler,
+            &[2, 3, 7, DIV_BZ - 1, DIV_BZ, DIV_BZ + 1, 2 * DIV_BZ + 3, 200, 333],
+        );
+    }
+
+    #[test]
+    fn newton_matches_knuth() {
+        check(DivTier::Newton, &[2, 5, 16, 17, 33, 64, 100, 257, 300]);
+    }
+
+    #[test]
+    fn reciprocals_are_exact_floors() {
+        let mut s = 5;
+        for n in [2usize, 16, 17, 31, 64, 129, 400] {
+            for style in 0..5 {
+                let mut b = digits(&mut s, n, style);
+                b[n - 1] |= 1 << (crate::limb::LIMB_BITS - 1);
+                let mut target = vec![0; 2 * n];
+                target.push(1);
+                assert_eq!(
+                    newton::reciprocal(&b),
+                    knuth_or_small(&target, &b).0,
+                    "{n} style {style}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn zero_digits_at_the_bottom_of_the_divisor_are_set_aside() {
+        let mut s = 7;
+        for (zeros, bn, an) in [(1usize, 3usize, 9usize), (5, 2, 30), (20, 40, 200), (3, 1, 12)] {
+            for style in 0..5 {
+                let mut b = vec![0; zeros];
+                let mut top = digits(&mut s, bn, style + 2);
+                top[bn - 1] |= 1;
+                b.extend_from_slice(&top);
+                let a = trimmed(&digits(&mut s, an, style)).to_vec();
+                assert_eq!(div_rem(&a, &b), knuth_or_small(&a, &b), "{zeros} zeros, style {style}");
+            }
+        }
     }
 }

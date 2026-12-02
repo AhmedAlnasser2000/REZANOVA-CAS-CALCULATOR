@@ -1,9 +1,18 @@
-//! Greatest common divisors: binary GCD on single words, Lehmer's algorithm (Knuth, TAOCP vol. 2, §4.5.2,
-//! Algorithm L) on longer values, the extended GCD, and the modular inverse.
+//! Greatest common divisors: binary GCD on single words, Lehmer's algorithm on digit vectors (`nat::lehmer`), Möller's
+//! half-GCD above a measured size (`nat::hgcd`, W0A-3 BIGINT2 part 2b), the extended GCD on the same matrices, and the
+//! modular inverse.
 //!
-//! Lehmer's algorithm only accelerates Euclid: each simulated quotient is accepted only when both bounds agree,
-//! and every combination step is unimodular, so the result is exactly Euclid's.
+//! Every reduction is a unimodular transform applied only when its results are non-negative, so the GCD is exact
+//! whichever tier runs. The extended GCD rebuilds a Bézout pair from the tracked matrix and normalizes it to the
+//! unique pair with `|s| < |b|/(2g)`, which is exactly what Euclid's algorithm returns (step 1), so its output does not
+//! depend on the tier either.
 
+use alloc::vec::Vec;
+
+use crate::limb::Limb;
+use crate::nat::lehmer::{Matrix, reduce};
+use crate::nat::thresholds::{GCD_HGCD, GCDEXT_HGCD};
+use crate::nat::{self, cmp, div::div_rem, hgcd::hgcd};
 use crate::repr::BigInt;
 
 /// Binary GCD of two words.
@@ -28,86 +37,126 @@ pub(crate) fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
     }
 }
 
-/// One Euclid step: `(u, v) → (v, u mod v)` for `u ≥ v > 0`.
-fn euclid_step(u: &BigInt, v: &BigInt) -> (BigInt, BigInt) {
-    let (_, r) = u.div_rem_trunc(v);
-    (v.clone(), r)
+/// The GCD tiers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GcdTier {
+    /// Euclid's algorithm with full divisions (step 1's extended GCD; the reference).
+    Euclid,
+    /// Lehmer's algorithm on digit vectors.
+    Lehmer,
+    /// Möller's half-GCD over Lehmer.
+    HalfGcd,
 }
 
-/// Simulates Euclid on the leading bits (Algorithm L, steps L2–L3). Returns the cosequence `(a, b, c, d)` when at
-/// least one quotient was accepted, so that `(a·u + b·v, c·u + d·v)` continues Euclid exactly.
-fn lehmer_cosequence(u: &BigInt, v: &BigInt) -> Option<(i64, i64, i64, i64)> {
-    let shift = u.bit_len().saturating_sub(62);
-    let mut uh = u.shr_floor(shift).to_i64()?;
-    let mut vh = v.shr_floor(shift).to_i64()?;
-    let (mut a, mut b, mut c, mut d) = (1i64, 0i64, 0i64, 1i64);
-    while let (Some(n1), Some(d1), Some(n2), Some(d2)) = (
-        uh.checked_add(a),
-        vh.checked_add(c),
-        uh.checked_add(b),
-        vh.checked_add(d),
-    ) {
-        if d1 <= 0 || d2 <= 0 || n1 < 0 || n2 < 0 {
-            break;
-        }
-        let q = n1 / d1;
-        if q != n2 / d2 {
-            break;
-        }
-        let step = (|| {
-            let na = a.checked_sub(q.checked_mul(c)?)?;
-            let nb = b.checked_sub(q.checked_mul(d)?)?;
-            let nu = uh.checked_sub(q.checked_mul(vh)?)?;
-            Some((na, nb, nu))
-        })();
-        let Some((na, nb, nu)) = step else { break };
-        (a, c) = (c, na);
-        (b, d) = (d, nb);
-        (uh, vh) = (vh, nu);
+/// `(u, v)` ordered so that `u ≥ v`, and whether they were swapped.
+fn ordered(a: &[Limb], b: &[Limb]) -> (Vec<Limb>, Vec<Limb>, bool) {
+    if cmp(a, b) == core::cmp::Ordering::Less {
+        (b.to_vec(), a.to_vec(), true)
+    } else {
+        (a.to_vec(), b.to_vec(), false)
     }
-    if b == 0 { None } else { Some((a, b, c, d)) }
+}
+
+/// `gcd(a, b)` of magnitudes by the given tier (half-GCD steps while the smaller operand has at least `GCD_HGCD`
+/// digits, then Lehmer).
+pub(crate) fn gcd_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> Vec<Limb> {
+    let (mut u, mut v, _) = ordered(a, b);
+    if tier == GcdTier::Euclid {
+        while !v.is_empty() {
+            let (_, r) = div_rem(&u, &v);
+            (u, v) = (v, r);
+        }
+        return u;
+    }
+    while tier == GcdTier::HalfGcd && v.len() >= GCD_HGCD.max(8) {
+        let (m, a2, b2) = hgcd(&u, &v);
+        if !m.is_identity() {
+            (u, v) = (a2, b2);
+        }
+        if v.is_empty() {
+            return u;
+        }
+        let (_, r) = div_rem(&u, &v);
+        (u, v) = (v, r);
+    }
+    nat::lehmer::gcd(&u, &v)
+}
+
+/// A Bézout pair `(g, s, t)` for magnitudes `a, b` (`s·a + t·b = g`) by the given tier, before normalization.
+fn ext_mag(tier: GcdTier, a: &[Limb], b: &[Limb]) -> (Vec<Limb>, BigInt, BigInt) {
+    let (mut u, mut v, swapped) = ordered(a, b);
+    let mut total = Matrix::identity();
+    while !v.is_empty() {
+        if tier != GcdTier::HalfGcd || v.len() < GCDEXT_HGCD.max(8) {
+            let (k, u2, _) = reduce(&u, &v, 0);
+            total = total.times(&k);
+            u = u2;
+            break;
+        }
+        let (k, a2, b2) = hgcd(&u, &v);
+        if k.is_identity() {
+            let (q, r) = div_rem(&u, &v);
+            total.push_quotient(&q);
+            (u, v) = (v, r);
+        } else {
+            total = total.times(&k);
+            (u, v) = (a2, b2);
+        }
+    }
+    // (u₀, v₀) = M·(g, 0), and M⁻¹ = det·[[m₁₁, −m₀₁], [−m₁₀, m₀₀]] gives g = det·(m₁₁·u₀ − m₀₁·v₀).
+    let det = if total.negative { -1 } else { 1 };
+    let first = BigInt::from_parts(det < 0, total.m[3].clone());
+    let second = BigInt::from_parts(det > 0, total.m[1].clone());
+    let (s, t) = if swapped { (second, first) } else { (first, second) };
+    (u, s, t)
 }
 
 impl BigInt {
     /// The non-negative greatest common divisor; `gcd(0, 0) = 0`.
     pub fn gcd(&self, other: &BigInt) -> BigInt {
-        let mut u = self.abs();
-        let mut v = other.abs();
-        if u < v {
-            core::mem::swap(&mut u, &mut v);
+        if let (Some(a), Some(b)) = (self.abs().to_u64(), other.abs().to_u64()) {
+            return BigInt::from(gcd_u64(a, b));
         }
-        loop {
-            if v.is_zero() {
-                return u;
-            }
-            if let (Some(a), Some(b)) = (u.to_u64(), v.to_u64()) {
-                return BigInt::from(gcd_u64(a, b));
-            }
-            // Lehmer needs operands of similar size; otherwise a plain division step shrinks u quickly.
-            if u.bit_len() - v.bit_len() >= 32 {
-                (u, v) = euclid_step(&u, &v);
-                continue;
-            }
-            match lehmer_cosequence(&u, &v) {
-                None => (u, v) = euclid_step(&u, &v),
-                Some((a, b, c, d)) => {
-                    let t = &(&BigInt::from(a) * &u) + &(&BigInt::from(b) * &v);
-                    let w = &(&BigInt::from(c) * &u) + &(&BigInt::from(d) * &v);
-                    if t.is_negative() || w.is_negative() {
-                        // Not reachable by Knuth's analysis; a plain step keeps the result exact regardless.
-                        (u, v) = euclid_step(&u, &v);
-                    } else if t >= w {
-                        (u, v) = (t, w);
-                    } else {
-                        (u, v) = (w, t);
-                    }
-                }
-            }
-        }
+        self.gcd_with(GcdTier::HalfGcd, other)
     }
 
-    /// The extended GCD `(g, s, t)` with `s·self + t·other = g ≥ 0`.
+    /// The GCD by a chosen tier (diagnostics and tests; see `tiers`).
+    pub(crate) fn gcd_with(&self, tier: GcdTier, other: &BigInt) -> BigInt {
+        let (_, a) = self.parts();
+        let (_, b) = other.parts();
+        BigInt::from_parts(false, gcd_mag(tier, a.slice(), b.slice()))
+    }
+
+    /// The extended GCD `(g, s, t)` with `s·self + t·other = g ≥ 0`: the pair Euclid's algorithm returns.
     pub fn ext_gcd(&self, other: &BigInt) -> (BigInt, BigInt, BigInt) {
+        self.ext_gcd_with(GcdTier::HalfGcd, other)
+    }
+
+    /// The extended GCD by a chosen tier; every tier returns the same triple (diagnostics and tests).
+    pub(crate) fn ext_gcd_with(&self, tier: GcdTier, other: &BigInt) -> (BigInt, BigInt, BigInt) {
+        let (a, b) = (self.abs(), other.abs());
+        if tier == GcdTier::Euclid || a.is_zero() || b.is_zero() {
+            return self.ext_gcd_euclid(other);
+        }
+        let (g, s, _) = ext_mag(tier, a.parts().1.slice(), b.parts().1.slice());
+        let g = BigInt::from_parts(false, g);
+        // Bézout pairs are (s + k·b/g, t − k·a/g); Euclid's has |s| < (b/g)/2, unique once b/g > 2.
+        let bg = b.div_exact(&g).expect("the GCD divides b");
+        if bg <= BigInt::from(2) {
+            return self.ext_gcd_euclid(other);
+        }
+        let mut s = s.checked_rem_euclid(&bg).expect("b/g > 0");
+        if &s + &s > bg {
+            s = &s - &bg;
+        }
+        let t = (&g - &(&s * &a)).div_exact(&b).expect("a Bézout pair");
+        let s = if self.is_negative() { -s } else { s };
+        let t = if other.is_negative() { -t } else { t };
+        (g, s, t)
+    }
+
+    /// Step 1's extended Euclid, kept as the reference and for the cases the fast path leaves to it.
+    pub(crate) fn ext_gcd_euclid(&self, other: &BigInt) -> (BigInt, BigInt, BigInt) {
         let (mut r0, mut r1) = (self.abs(), other.abs());
         let (mut s0, mut s1) = (BigInt::ONE, BigInt::ZERO);
         let (mut t0, mut t1) = (BigInt::ZERO, BigInt::ONE);
@@ -139,5 +188,90 @@ impl BigInt {
             return None;
         }
         s.checked_rem_euclid(m)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::nat::testing::digits;
+
+    fn value(s: &mut u64, n: usize, style: u64, negative: bool) -> BigInt {
+        BigInt::from_parts(negative, nat::trimmed(&digits(s, n, style)).to_vec())
+    }
+
+    fn check_all(a: &BigInt, b: &BigInt, what: &str) {
+        let want = a.ext_gcd_euclid(b);
+        for tier in [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::HalfGcd] {
+            assert_eq!(a.gcd_with(tier, b), want.0, "gcd {tier:?} {what}");
+            assert_eq!(a.ext_gcd_with(tier, b), want, "ext_gcd {tier:?} {what}");
+        }
+        assert_eq!(a.gcd(b), want.0, "gcd {what}");
+        assert_eq!(a.ext_gcd(b), want, "ext_gcd {what}");
+    }
+
+    #[test]
+    fn every_tier_matches_euclid() {
+        // Larger sizes and every sign pattern run optimized in tests/fast_gcd.rs.
+        let mut s = 51;
+        let t = GCD_HGCD.max(GCDEXT_HGCD);
+        for (an, bn) in [(3usize, 2usize), (20, 20), (t, t), (t + 1, t), (2 * t + 5, 2 * t), (t, 40)] {
+            for style in 0..5 {
+                let (na, nb) = (style % 2 == 1, style % 3 == 1);
+                let a = value(&mut s, an, style, na);
+                let b = value(&mut s, bn, style + 2, nb);
+                check_all(&a, &b, &alloc::format!("{an}x{bn} style {style}"));
+                if style == 0 {
+                    check_all(&b, &a, &alloc::format!("{bn}x{an} swapped"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn common_factors_divisors_and_powers_of_two() {
+        let mut s = 52;
+        let n = GCDEXT_HGCD + 20;
+        let g = value(&mut s, n / 3, 2, false);
+        let x = value(&mut s, n, 2, false);
+        let y = value(&mut s, n, 3, false);
+        check_all(&(&x * &g), &(&y * &g), "common factor");
+        check_all(&(&x * &y), &x, "one divides the other");
+        check_all(&x, &x, "equal");
+        check_all(
+            &BigInt::ONE.shl(64 * n as u64),
+            &BigInt::ONE.shl(32 * n as u64 + 7),
+            "powers of two",
+        );
+        check_all(&(&x + &BigInt::ONE), &x, "consecutive");
+    }
+
+    #[test]
+    fn fibonacci_pairs_are_the_worst_case() {
+        let (mut f0, mut f1) = (BigInt::ONE, BigInt::ONE);
+        for _ in 0..(GCDEXT_HGCD as u32 * crate::limb::LIMB_BITS * 3 / 2) {
+            let f2 = &f0 + &f1;
+            (f0, f1) = (f1, f2);
+        }
+        check_all(&f1, &f0, "consecutive Fibonacci");
+    }
+
+    #[test]
+    fn modular_inverses_follow() {
+        let mut s = 53;
+        let m = value(&mut s, GCDEXT_HGCD + 9, 2, false);
+        let m = if m.is_even() { &m + &BigInt::ONE } else { m };
+        for style in 0..5 {
+            let a = value(&mut s, GCDEXT_HGCD + 3, style, style % 2 == 1);
+            if let Some(inv) = a.mod_inverse(&m) {
+                assert!(
+                    (&(&a * &inv) - &BigInt::ONE)
+                        .checked_rem_euclid(&m)
+                        .is_some_and(|r| r.is_zero())
+                );
+            } else {
+                assert!(!a.gcd(&m).is_one());
+            }
+        }
     }
 }

@@ -32,6 +32,14 @@ mod set {
     pub const MUL_NTT: usize = 7384;
     /// Length from which the transform squares.
     pub const SQR_NTT: usize = 7384;
+    /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
+    pub const DIV_BZ: usize = 80;
+    /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
+    pub const DIV_NEWTON: usize = 6000;
+    /// GCD: the smaller operand's length (digits) from which half-GCD steps replace Lehmer.
+    pub const GCD_HGCD: usize = 300;
+    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
+    pub const GCDEXT_HGCD: usize = 300;
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
@@ -56,6 +64,14 @@ mod set {
     pub const MUL_NTT: usize = 20262;
     /// Length from which the transform squares.
     pub const SQR_NTT: usize = 20262;
+    /// Division: the shorter of divisor and quotient (digits) from which Burnikel–Ziegler replaces Knuth.
+    pub const DIV_BZ: usize = 50;
+    /// Division: the shorter of divisor and quotient from which the Newton reciprocal replaces Burnikel–Ziegler.
+    pub const DIV_NEWTON: usize = 6000;
+    /// GCD: the smaller operand's length (digits) from which half-GCD steps replace Lehmer.
+    pub const GCD_HGCD: usize = 150;
+    /// Extended GCD: the smaller operand's length from which half-GCD steps replace Lehmer.
+    pub const GCDEXT_HGCD: usize = 150;
 }
 
 pub use set::*;
