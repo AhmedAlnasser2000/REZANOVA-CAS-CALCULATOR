@@ -1,6 +1,6 @@
 # W0A-3 BIGINT2 — `rezanova-bigint`, step 2
 
-Date: 2026-12-02. **Parts 2a (fast multiplication) and 2b (division, GCD, decimal conversion, allocation-free Toom) are built and measured; part 2c (a WebAssembly SIMD basecase) is planned after them.** This is a gate of the [Phase 2 roadmap](equation-phase2-roadmap.md) and follows [W0A-1 BIGINT1](w0a1-bigint1-spec.md) and [W0A-2 SPIKE1](w0a2-spike1-report.md).
+Date: 2026-12-02. **Parts 2a (fast multiplication), 2b (division, GCD, decimal conversion, allocation-free Toom) and 2c (a WebAssembly SIMD build) are built and measured.** In part 2c, the SIMD transform was kept and the SIMD basecase was dropped. This is a gate of the [Phase 2 roadmap](equation-phase2-roadmap.md) and follows [W0A-1 BIGINT1](w0a1-bigint1-spec.md) and [W0A-2 SPIKE1](w0a2-spike1-report.md).
 
 ## 1. Decisions
 
@@ -37,6 +37,16 @@ Date: 2026-12-02. **Parts 2a (fast multiplication) and 2b (division, GCD, decima
   - kept only where it is at least 15% faster in Chromium and in Node;
   - first, check that it needs no `unsafe` under `forbid(unsafe_code)`; if it does, stop and ask.
 - **Delivery:** two pull requests. 2b (division, GCD, conversion, the extras but SIMD) with a SPIKE1 re-measure; then 2c (SIMD) with the final re-measure before W0C.
+
+**For part 2c** (user, 2026-12-02):
+- **SIMD kernels:** the multiplication basecase, the squaring basecase and the transform's butterflies.
+- **Keep rule:**
+  - Each kernel is timed against the scalar one at the sizes where it would be chosen, interleaved in one page.
+  - A kernel is kept only if it is at least 15% faster in Chromium and in Node; a dropped kernel is removed and recorded.
+  - The SIMD build stays only if a kernel survives and the SPIKE1 checkpoint does not get worse.
+- **Thresholds:** the SIMD build gets its own full set: two passes, Chromium deciding, Node as the check.
+  - After the measurements (§15), the user chose a hybrid. The SIMD build ships its own transform crossovers and the plain build's constants for the tiers that run the same scalar code.
+- **Loader:** the spike harness and the checks only; the product's loader comes with W0C.
 
 ## 2. Layout (part 2a)
 
@@ -488,6 +498,6 @@ The Lehmer mutation first made the tests hang: a corrupted step could be accepte
 
 ## 12. Not in part 2b
 
-- **Part 2c:** the WebAssembly SIMD basecase for multiplication and squaring, as two builds chosen at load time. It is kept only where it is at least 15% faster in Chromium and in Node. First comes the check that it needs no `unsafe` under `forbid(unsafe_code)`; if it does, stop and ask. Then the final SPIKE1 re-measure before W0C.
+- **Part 2c:** the WebAssembly SIMD build, built and measured in §13–§18.
 - **Tiers never chosen in the measured range** (`NEVER`, §8): Newton division, the half-GCD for plain `gcd`, and natively the transform and Toom-42. They are kept, tested, and reachable through `tiers`. Newton needs transform-sized products throughout to pay.
 - **W0A-6 SIGNREFINE1:** the CAD exact-zero cases are unchanged by part 2b and stay below parity on Chromium (0.64–0.75×).
