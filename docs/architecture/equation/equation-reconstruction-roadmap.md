@@ -7,29 +7,7 @@ Companion: [design](equation-reconstruction-design.md), [blueprint](equation-rec
 
 ## Immediate next task
 
-`EQUATION-ADOPTION1` (stage 14) is verified in one PR with two commits (see its [specification](equation-adoption1-spec.md)).
-
-Part A:
-- rows read as relations, with automatic unknowns;
-- assumptions applied exactly with independent evidence, and recorded in V6 (an optional `assumptions` field);
-- the New Equation worker service, OOE runtime shell and Rust descriptors;
-- drafts per tab.
-
-Part B:
-- the New Equation page (rows, Enter / Shift+Enter, Solve for chips, Real | Complex, Exact | Decimal | Both, the verified line, conditions used, copy, the outdated state, Stop, limits);
-- the menu entry and tabs;
-- the Guide article;
-- Playwright evidence on the real app.
-
-This completes stage 14.
-
-Done: stage 15 `EQUATION-CERTIFIED-NUMERICS1`, renumbered from 16 (see the order change below the stage table; [specification](equation-certified-numerics1-spec.md)). PR A (one variable, #25): certified isolated real roots as the schema-7 binder `isolated-real-root`, range rows, an independent exclusion verifier and the "Certified" line. PR B (square systems): the schema-7 binder `isolated-real-point`, HC4 contraction, floating-point Newton guesses proven by the exact Krawczyk test, branch and prune with an independent exclusion cover, and a fix for systems eliminated to one numeric root. Done: stage 16 `EQUATION-SEMIALGEBRAIC1` ([specification](equation-semialgebraic1-spec.md)). PR A (#27): rows with ∧, ∨ and ¬; cylindrical algebraic decomposition (Lazard's projection, equational constraints, partial lifting); Reduce-style regions as the schema-7 set kind `cylindrical`; a verifier by samples and a reversed variable order; Logic keys and symbol tooltips. PR B: every free name an unknown when no row is an equation; ∀ and ∃ by quantifier elimination with True/False statements (schema-7 `truth`); parameters through the decomposition as Reduce-style cases; coupled assumptions decided exactly. Stage 17 `EQUATION-RECONSTRUCTION-CLOSEOUT1` ([specification](equation-reconstruction-closeout1-spec.md)), approved 2026-10-14. PR A is the corpus: 1,540 problems from the old engine's tests, ending with 0 runs past 60 s and 0 failures; the [capability ledger](equation-capability-ledger.md) records it. PR B retired the old Equation workspace and engine: New Equation is now "Equation", the starting workspace; the workspaces being rebuilt stay visible with "Unavailable: being rebuilt"; History was wiped once; Graphing's complex sampling moved under New Equation (temporary, C5). **Phase 1 is complete.**
-
-Before the roadmap resumes, one PR (2026-10-07) carries [`TESTS-LEGACY-EQUATION-INERT1`](tests-legacy-equation-inert1.md) and [`NEW-EQUATION-RESPONSIVE1`](new-equation-responsive1.md):
-- rows read off the main thread;
-- the answer shown before it is checked;
-- finite systems verified in one number field;
-- the development-only 60-second slow-case probe.
+**Phase 1 is closed** (stages 1–17). The work now follows the [Phase 2 roadmap](equation-phase2-roadmap.md): Wave 0 (Rust first), then Phase 2's waves W1–W5, U1–U3 and W6. The next gates to plan are W0-PREP (unhooking the locked workspaces from startup) and W0A-1 BIGINT1.
 
 ## Implementation sequence
 
@@ -88,7 +66,10 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
 
   They are tested and timed against JavaScript's BigInt and checked by algebraic identities.
 - **Parity:** each of the 3,080 corpus runs must give the same mathematics (the same solution set, checked by the verifier, not by text) and be never worse on the outcome ladder. Solving what TypeScript stopped on is welcome; a wrong answer is never allowed. The TypeScript engine stays as the referee until every run passes, then it is retired.
-- **Before the TypeScript engine is removed,** Graphing's native rewrite of its complex sampling must land. How Equation reaches Integration for ODE integrals is decided separately.
+- **Graphing's complex sampling no longer holds Equation back** (user decision, 2026-12-02, replacing the earlier condition):
+  - when the TypeScript engine is retired, the link between Graphing and the complex-sampling module under Equation is dropped;
+  - if Graphing's complex features stop working, that is accepted: Equation is the priority, and the user handles Graphing later.
+- **How Equation reaches Integration for ODE integrals** is decided before W6. The user is still developing Integration before then.
 - **Wave 0 details (user decisions, 2026-12-01, after an outside review):**
   - **The speed spike** times three kernels in TypeScript, WebAssembly and native:
     - univariate factorization over ℚ at degrees 20, 50 and 100;
@@ -120,7 +101,7 @@ The Equation core is to be rewritten in Rust: a native desktop build (Tauri) and
   - **Memory:** each solve runs in its worker with a WebAssembly memory maximum we set, well below the platform's ceiling. Reaching it gives the typed memory stop; the worker is discarded and a spare takes over, so the tab survives.
   - **Crashes:** an engine crash ends the worker and is shown as "internal error, please report", never a frozen page or a silent state.
   - These hold until the OOE resource design replaces them.
-- **The OOE resource design (disposable sandboxes, pressure and stops)** is deferred until it can be tested on a local machine; see the 2026-08-13 resource-breaker audit for its existing boundaries.
+- **The OOE resource design (disposable sandboxes, pressure and stops)** is place to be decided (user decision, 2026-12-02); it must be tested on a local machine; see the 2026-08-13 resource-breaker audit for its existing boundaries.
 
 ## After this roadmap: certified-numerics expansion (user decision, 2026-10-07)
 
@@ -220,7 +201,17 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
       - Wave 0 reserves unit tokens; a Phase 2 wave builds the rest;
       - Equation first.
 
-      It awaits one outside review ([handoff](../input/units-dimensions-handoff.md)).
+      It awaited one outside review ([handoff](../input/units-dimensions-handoff.md)).
+      - **Revised 2026-12-02 after the review** (outcome note in the handoff).
+      - **Measurement uncertainty decided the same day** (specification §16):
+        - an explicit uncertainty token;
+        - standard, expanded, bounds and relative kinds;
+        - exact range for bounds, and the GUM first-order law for standard uncertainties, labelled and evaluated exactly;
+        - independent by default, shown on a chip;
+        - no Monte Carlo;
+        - built right after units in Phase 2.
+
+        It was revised after one outside review (2026-12-02): whole-system propagation, and the exact k-σ ellipsoid range in the wave. Round-2 questions are in the [outcome handoff](../input/uncertainty-review-outcome-handoff.md).
 
       Points raised while discussing it, all covered in the specification:
       - **Dimensions:** vectors of rational powers of the seven SI base dimensions.
@@ -230,6 +221,14 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
       - **An unknown whose dimension the rows do not fix** asks, rather than being assumed dimensionless.
       - **Sharing:** whether unit arithmetic is a new sharing exception, or the dimension check sits in the shared binder while conversion stays in each workspace.
       - **The answer unit:** the Solve-for chip's "answer in" slot becomes the target-unit slot.
+
+- **Place to be decided (user decision, 2026-12-02):**
+  - the OOE resource design;
+  - screen-reader support;
+  - floor tier T5 (sums of floors);
+  - global History for Equation (export, open and verify saved problems);
+  - step-by-step explanations.
+- **Decided (user, 2026-12-02): the units, logarithmic-units and uncertainty waves come after W5 and before W6** ([plan recap](equation-plan-recap-handoff.md)).
 
 ## Phase 2 decisions (user decisions, 2026-11-30)
 
@@ -375,7 +374,7 @@ The user asked for one ledger of everything the gates deferred (2026-10-04, `EQU
 | Points whose coordinates are not exact algebraic numbers (closed forms with transcendental parts) still verify by exact substitution, which can be slow for high degrees | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (systems) |
 | Non-real decimals and order fall back to exact real and imaginary parts (slow for high degrees) on a rounding tie, a real part that may be zero, or equal real parts of different numbers | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (presentation) |
 | Positive-dimensional and parametric systems still verify by re-deriving at samples; their timing was not measured in this gate | `NEW-EQUATION-RESPONSIVE1` | Phase 2 (systems) |
-| MathLive keeps a phantom open fence after an unbalanced `\left(` is set programmatically: every later `setValue` (even `''`) ends in `\left(\right.`. Typing is unaffected (typing `(` inserts a balanced pair); select-all and delete clears it. Reproduced on a bare `math-field` outside the app | post-merge Playwright check, 2026-10-07 | Wave 0b, in our MathLive extension package (user decision, 2026-12-01): first a minimal reproduction reported upstream, then our own workaround (balancing `\left`/`\right` before any programmatic `setValue`, and resetting a field stuck with the phantom), with a regression test. The problem checker's "invisible closing bracket" warning reports it if it ever slips through ([page features](equation-page-features.md) §1) |
+| MathLive keeps a phantom open fence after an unbalanced `\left(` is set programmatically: every later `setValue` (even `''`) ends in `\left(\right.`. Typing is unaffected (typing `(` inserts a balanced pair); select-all and delete clears it. Reproduced on a bare `math-field` outside the app | post-merge Playwright check, 2026-10-07 | Wave 0b, in our MathLive extension package (user decision, 2026-12-01): first a minimal reproduction reported upstream, then our own workaround (balancing `\left`/`\right` before any programmatic `setValue`, and resetting a field stuck with the phantom), with a regression test. Both cover every delimiter MathLive fences with `\left`/`\right` ((), [], {}, |·|, ⟨⟩, ⌊⌋, ⌈⌉). The bug was reproduced with `(` only, so the reproduction checks each type (user question, 2026-12-02). The problem checker's "invisible closing bracket" warning reports it if it ever slips through ([page features](equation-page-features.md) §1) |
 | Case conditions are not simplified: x²yc + x³ = axy shows "If ax − cx² = 0 and x³ = 0" where x = 0 says the same, and ax − cx² is not shown factored as x(a − cx) | user test case, 2026-10-07 | Phase 2 (presentation) |
 | ~~"Some cases could not be checked against the assumptions" appears whenever case conditions couple several parameters (x²yc + x³ = axy with a ≠ 0, a < 0 or a > 0)~~ (closed by `EQUATION-SEMIALGEBRAIC1` PR B) | user test case, 2026-10-07 | `EQUATION-SEMIALGEBRAIC1` |
 | ~~A stray vertical scrollbar beside tall answer rows (fractions), from `overflow-x: auto` on the math row~~ (fixed 2026-10-07, `overflow-y: hidden`) | user test case, 2026-10-07 | `NEW-EQUATION-RESPONSIVE1` follow-up |

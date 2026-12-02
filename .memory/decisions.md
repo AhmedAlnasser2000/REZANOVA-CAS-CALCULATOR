@@ -3698,3 +3698,50 @@
 ## 2026-12-01 - Desmos joins the Move 33 graphing benchmark
 
 - 2026-12-01 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | verified_by_agent: claude | verified_by_agent_model: claude-opus-5-5 | verified_by_agent_family: opus-5.5 | attribution_basis: live] At the user's request, `GRAPHING-GPU-CLOSEOUT1` (Move 33) compares Calcwiz against Equation.io, GeoGebra and Desmos. Desmos has no source mirror: it is measured on the live public calculator in the same browser, GPU, viewport and pixel ratio, by runtime observation only, with no source inspection, copying or asset reuse. Record the date and Desmos build, report network-bound cold loads separately, keep evidence in ignored `.task_tmp/`, and review Desmos's terms of use before any scripted run. Correctness stays reported separately from latency for all four.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PR #37 merged by squash (user, owner bypass), as `d007e432`. `main`'s ruleset allows only squash or rebase merges and requires a code-owner approval; a branch that merged `main` in with resolved conflicts can only be squash-merged. Later records go to a new pull request from the restarted `claude/confident-goodall-fbqe99`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Units revised after the outside review (user), recorded in `docs/architecture/input/units-dimensions-spec.md`:
+  - answers keep units inside the formula (b = 6 m²/a);
+  - °C and °F are always points, and Δ°C and Δ°F tokens are differences (T₁ + 20 °C is an error with a one-click fix);
+  - `[unit]`, `[dim: …]` and `[kind: …]` declarations;
+  - unit completion appears from the first letter after a number, Tab inserts, and Enter inserts only after ↑/↓;
+  - zero has any dimension; undetermined points or levels ask;
+  - logarithmic levels versus gains, with power and field dB kept apart;
+  - a kinds table with parents (W, VA, var included); information is a kind of dimension 1, not an eighth dimension;
+  - display rules, prefix policy, IEC binary prefixes;
+  - Exact/Decimal and "Substitute values" are two independent controls (changed from "Decimal uses values").
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Measurement uncertainty decided (user), recorded in the same specification, §16:
+  - an explicit uncertainty token; a plain ± keeps its maths meaning;
+  - four kinds: standard u, expanded U with k, bounds, relative;
+  - exact range for bounds; the GUM first-order law for standard uncertainties, evaluated exactly, always labelled as an estimate, with an "exact range over ±k·u" action and a typed refusal where a derivative does not exist (approved by the user as a labelled method);
+  - no Monte Carlo; independent by default, shown on a chip, with CODATA correlations for constants;
+  - mixed kinds are an error with explicit fixes; GUM §7 display;
+  - built right after units in Phase 2.
+
+  A handoff for one outside review is in `docs/architecture/input/uncertainty-handoff.md`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Uncertainty revised after the outside review (user), recorded in the units specification, §16:
+  - whole-system implicit propagation (J = −(∂F/∂Y)⁻¹(∂F/∂X), U_Y = J U_X Jᵀ);
+  - the exact k-σ ellipsoid range included in the Phase 2 uncertainty wave (P D Pᵀ over ℚ, Lagrange critical points with F4 and RUR, NuCAD fallback);
+  - second-order GUM terms as an expandable note only, with no hint and the GUM's third-derivative term included;
+  - the box labelled "exact worst-case range on the ±k·u box";
+  - the uncertainty of °C or dBm values is a difference or a gain;
+  - parentheses before the unit; the "(150 ±ᵤ 1) km" fix;
+  - `corr`/`cov` declarations with an exact validity check; inline literals are independent, a named symbol is shared;
+  - asymmetric bounds;
+  - standard u by default, with an opt-in expanded chip;
+  - the 60.0(2.4) concise form; the single-occurrence fast path;
+  - CODATA test pairs mₑ/mₚ and ε₀/μ₀ (G is uncorrelated).
+
+  Deduction never gives a kind (mockup 34 showed "energy" by mistake). A round-2 note for Gemini is in `docs/architecture/input/uncertainty-review-outcome-handoff.md`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] User decisions:
+  - **Development is active until 2026-12-13.** This changes the 2026-10-16 pause, which applies again after that unless the user says otherwise. The README and website still say "paused" and were not changed.
+  - **Place to be decided:** the OOE resource design (to be tested on a local machine), screen-reader support, floor tier T5, global History for Equation, step-by-step explanations.
+  - **Gemini's round-2 uncertainty answers adopted** (units spec §16): per-unknown ellipsoid ranges with an output-correlations table; U_X from u_i = U_i/k_i with k = 1 by default for the range actions; constants linked by exact relations rewritten through an independent set before range and second-order computations (correction: mₑ is derived from R∞ and α, so it is not in that set); branch presentation for bounds.
+  - **The phantom-bracket workaround and test cover every `\left`/`\right` fence type** (reproduced only with `(`).
+
+  A plan recap for saving and sharing is in `docs/architecture/equation/equation-plan-recap-handoff.md`. It proposes units, logarithmic units and uncertainty after W5 and before W6 (open), and lists four seams: parser versus engine parity in 0b–0c, Integration called from Rust, Graphing's complex sampling, and `ci-linux`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] User decisions:
+  - **Wave order:** the units, logarithmic-units and uncertainty waves come after W5 and before W6.
+  - **README:** it now says development is active until 13 December 2026, then pauses (the website is unchanged).
+  - **Graphing:** Equation no longer waits for Graphing's native rewrite of the complex sampling. The link is dropped when Equation's TypeScript engine is retired, and broken Graphing complex features are accepted until the user handles Graphing.
+  - **Integration access for ODEs:** decided before W6; the user is developing Integration until then.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The locked workspaces are unhooked from startup, not deleted (user): Calculate's workspace, their runtime hooks and helpers move behind lazy loading in `AppMain`, as gate W0-PREP. The working sequence is the new `docs/architecture/equation/equation-phase2-roadmap.md`: Wave 0 gates (W0-PREP, W0A-1…5, W0B-1…2, W0C-1…2), then W1–W5, U1–U3 and W6. The main roadmap's "Immediate next task" points to it.

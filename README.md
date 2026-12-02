@@ -23,7 +23,7 @@ When a problem can be decided, REZANOVA gives the exact answer with its conditio
 
 - **Current version:** `0.3.0` (last packaged release); the source tree is far ahead of it.
 - **License:** MIT. **Platforms:** browser, and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
-- **Development is paused.** It will resume next year, with no date promised.
+- **Development is active until 13 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
 
 ### Why REZANOVA was rebuilt
 
@@ -36,7 +36,7 @@ That limitation saddened me, so instead of adding the next family I started over
 
 ### Where it stands
 
-Equation, Graphing and Integration came out of this far stronger. The other workspaces will be rebuilt the same way and can't be opened until then. Development is paused now so I can catch up on my studies; it will resume next year.
+Equation, Graphing and Integration came out of this far stronger. The other workspaces will be rebuilt the same way and can't be opened until then. Development continues until 13 December 2026, then pauses so I can catch up on my studies; it will resume next year.
 
 | Open now | Being rebuilt (visible, signed "Unavailable: being rebuilt") |
 | --- | --- |

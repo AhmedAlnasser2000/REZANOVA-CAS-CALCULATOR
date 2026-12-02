@@ -1,0 +1,83 @@
+# Equation — Phase 2 Roadmap (with Wave 0)
+
+Date: 2026-12-02. Status: **the working roadmap for Wave 0 and Phase 2, in order.** Each gate is planned in detail (a specification) before it is built.
+
+This file is the sequence. The decisions and their reasons stay where they were recorded:
+- [the main Equation roadmap](equation-reconstruction-roadmap.md) (Phase 2 decisions, native core, ledger);
+- [the math input language](../input/math-input-language-spec.md);
+- [units, dimensions and uncertainty](../input/units-dimensions-spec.md);
+- [the page features plan](equation-page-features.md);
+- the shareable [plan recap](equation-plan-recap-handoff.md).
+
+## Rules for every gate
+
+- **Answers:** exact and verified; no partial answers; no caps (only typed work, memory and Stop limits).
+- **Methods:** no heuristics without the user's approval. Choosing among complete methods is not a heuristic.
+- **Code:** our own code, no outside math libraries even in tests; files under 1,000 lines.
+- **Sharing:** no shared or copied math between workspaces, except the input language (with its unit registry and dimension check), big integers, and Integration read-only.
+- **Each gate:** a specification first, approved by the user; then focused tests; evidence recorded in memory; one pull request per gate (or per part), squash-merged.
+- **The outcome ladder grades every benchmark:** pass, weaker form, gap, fail. Time is measured, never a grade.
+
+## Wave 0: Rust first, WebAssembly first
+
+| Gate | Content | Needs | Done when |
+| --- | --- | --- | --- |
+| **W0-PREP** | **Unhook the locked workspaces from startup** (user decision, 2026-12-02): Calculate's workspace, the locked workspaces' runtime hooks and their helpers move behind lazy loading in `AppMain`. The code is kept | — | the startup bundle no longer includes them; open pages are unchanged; the bundle report is recorded |
+| **W0A-1 BIGINT1** | `rezanova-bigint`, step 1: inline small values; schoolbook multiplication; Knuth division with a precomputed reciprocal; Euclid and Lehmer GCD; Newton roots and perfect powers; Montgomery arithmetic; simple decimal conversion; 32-bit digits in WebAssembly, 64-bit natively | — | randomized and identity tests against JavaScript's BigInt pass; the classic pitfalls are asserted |
+| **W0A-2 SPIKE1** | Speed spike: univariate factorization over ℚ (degrees 20/50/100), CAD-lifting subresultants and signs, sparse Gröbner reduction in 3–4 variables; timed in TypeScript, WebAssembly and native (median, 95th percentile, memory, crossing cost) | W0A-1 | report written. **Checkpoint:** WebAssembly under 1.5× faster on medium and heavy cases → pause and diagnose with the user |
+| **W0A-3 BIGINT2** | Step 2, fast tiers: Karatsuba, Toom-3, a three-prime NTT with Garner, Burnikel–Ziegler, half-GCD, divide-and-conquer conversion | W0A-1 | each tier matches step 1 and JavaScript's BigInt across its thresholds; timed |
+| **W0A-4 INPUT1** | `rezanova-input`: lossless surface tree, parser, two-pass binder, built-in registry, meanings stored inside tokens; reserved unit and uncertainty tokens; unit-registry and kind-table formats; binder-level problem-checker rules | W0A-1 | the specification's acceptance cases pass; the new parser is compared with today's reading on the corpus (seam 1) |
+| **W0A-5 MATHLIVE1** | Our MathLive extension package: the overlay layer (underlines, bulbs, popups), in-token meanings (Backspace and typing-after checks), and a reproduction of the phantom bracket for every fence type | — | the prototype works on the pinned MathLive; the upstream report is filed |
+| **W0B-1 WIRING1** | The page: declaration rows and `[+ where]`/`[+ unit]` slots, Names chips, the lightbulb, the meaning menu, the Problems panel with binder rules, completion (two letters; one after a number; Tab inserts), the keypad's log₁₀ key, the phantom-bracket workaround | W0A-4, W0A-5 | Playwright evidence on the real app, keyboard-only included |
+| **W0B-2 CONTRACT1** | The `problemContext` contract extension: declarations, bound symbols and their origins, binding notes, the stored meanings | W0A-4 | approved by the user; History replay is exact |
+| **W0C-1 PORT1…n** | `rezanova-equation`: the Phase 1 core ported in parts (representation and arithmetic, polynomials, solving routes, CAD, certified numerics, verifier), in the worker with Stop, the memory maximum, crash reporting and deterministic ticks | W0A-3, W0B-2 | each part passes its share of the corpus |
+| **W0C-2 PARITY1** | All 3,080 runs give the same mathematics, never worse on the ladder, compared on the same parsed problems. The TypeScript engine is retired, and Graphing's link to the complex-sampling module is dropped | W0C-1 | parity report; TypeScript engine removed |
+
+## Phase 2 waves (in Rust)
+
+| Wave | Gates (planned in detail when reached) | Needs |
+| --- | --- | --- |
+| **W1: housekeeping and measurement** | Delete `unconfirmed`; fix the nested-absolute-value bug; the benchmark harness with ladder grading; olympiad cases as permanent tests (per pull request up to 10 s each, weekly above) | Wave 0 |
+| **W2: algebra and CAD speed spine** | Native factorization (several variables, Monagan–Tuncer; number fields, Trager plus relative van Hoeij; LLL recombination); multi-modular F4 with the Gröbner walk and exact checks; Strzebonski's exact zero test; homogeneity by cases; verifier orders; virtual substitution | W1 |
+| **W3: real QE and parametric systems** | The single-cell core for CAlC-1 and NuCAD; one `RootOf` design; witness certificates; option A (Generic RUR, the discriminant variety, KSW; the saturation split) | W2 |
+| **W4: complex numbers and certified numerics** | C1–C7; QE over ℂ; composed sums; unwinding numbers; contour-proven complex roots; ball arithmetic; certified pavings with guardrails; the transcendental-first-variable decomposition | W2, W3 |
+| **W5: kernels, families, Galois work, presentation** | Implicit-root interval ends; floors T1 and the single-floor rewrite; R1–R3 radicals and Galois groups; the radical display setting; the page features (palette, linked answers, folding, try values, progress, errors that teach, accessibility); Plot in Graphing when Graphing supports it | W2, W3 |
+| **U1: units** | Dimension deduction, conversion to coherent SI, answers keeping units inside, the answer-unit chip, temperature points and Δ°C, kinds, the unit checker rules | W5 |
+| **U2: logarithmic units** | Levels and gains; power and field dB; pH | U1 |
+| **U3: measurement uncertainty** | The token and kinds; whole-system GUM propagation; exact bounds ranges; the k-σ ellipsoid range; the second-order note; correlations and CODATA rewriting | U1, W2–W4 |
+| **W6: last** | The verification report and benchmarks (Kamke, Mathematica, SageMath, olympiad); then ODEs and recurrences (holonomic layer, core pFq, d'Alembertian solutions), with Integration's integrals read-only and re-checked | everything above; the Integration access decision |
+
+## Not in Phase 2
+
+These go to Phase 3:
+- matrix equations (including matrices whose entries have different units);
+- deflation and topological degree;
+- floor tiers T2–T4;
+- PDEs, and special functions beyond core pFq;
+- stochastic, delay, fractional and integral equations.
+
+These are place to be decided:
+- the OOE resource design;
+- screen readers;
+- floor tier T5;
+- global History;
+- step-by-step explanations.
+
+## Open before the gates that need them
+
+- **How Equation's Rust ODE work calls Integration** (before W6).
+- **Each contract extension,** approved when its gate is specified.
+
+## Next step
+
+Plan **W0-PREP** and **W0A-1 BIGINT1** in detail (specifications for the user's approval).
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
