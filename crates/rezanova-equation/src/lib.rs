@@ -1,0 +1,27 @@
+//! `rezanova-equation`: Equation's exact core in Rust (Wave 0).
+//!
+//! W0A-2 SPIKE1 seeds this crate with faithful ports of the TypeScript engine's three timed kernels: univariate
+//! factorization over ℚ (square-free decomposition, Cantor–Zassenhaus modulo a word prime, multifactor Hensel
+//! lifting, Zassenhaus recombination), CAD projection and exact signs at real algebraic points (subresultant
+//! resultants, real root isolation, interval evaluation with the Liouville bound), and reduced Gröbner bases
+//! (Buchberger with the Gebauer–Möller criteria). Same algorithms, prime choices and seeded generator as
+//! TypeScript, so outputs are identical; every operation is metered through [`execution::Ctx`] as in production.
+//! W0C keeps and extends this crate.
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod division;
+pub mod execution;
+pub mod factor;
+pub mod finite_field;
+pub mod gcd;
+pub mod groebner;
+pub mod hensel;
+pub mod integer;
+pub mod modular;
+pub mod poly;
+pub mod rational;
+pub mod real_roots;
+pub mod recursive;
+pub mod sign;

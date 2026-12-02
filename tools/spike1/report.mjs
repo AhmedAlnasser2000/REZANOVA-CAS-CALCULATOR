@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// W0A-2 SPIKE1: turns benchmarks/spike1/results-*.json into the report's Markdown tables and the checkpoint verdict.
+// Every results file present is included (node, chromium, native, and any browser run saved from the bench page,
+// e.g. results-webkit.json). Usage: node tools/spike1/report.mjs > summary.md
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkpoint, speedups } from './page/checkpoint.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const dir = path.join(root, 'benchmarks/spike1');
+const { cases } = JSON.parse(readFileSync(path.join(dir, 'cases.json'), 'utf8'));
+const runs = readdirSync(dir).filter((f) => /^results-.+\.json$/.test(f)).sort()
+  .map((f) => ({ file: f, ...JSON.parse(readFileSync(path.join(dir, f), 'utf8')) }));
+const native = runs.find((r) => r.runtime === 'native');
+const engines = runs.filter((r) => r.runtime !== 'native');
+
+const ms = (x) => (x === undefined ? '—' : x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2));
+const mib = (b) => (b === undefined || b === null ? '—' : (b / 1048576).toFixed(1));
+const times = (x) => (x === undefined ? '—' : `${x.toFixed(2)}×`);
+const find = (results, id, engine) => results.find((r) => r.id === id && r.engine === engine);
+const label = (run) => (run.runtime === 'node' ? `Node ${run.environment.node} (V8 ${run.environment.v8})`
+  : run.runtime === 'chromium' ? `${run.environment.browser}` : `${run.runtime}: ${run.environment.userAgent ?? ''}`);
+
+const out = [];
+out.push('## Checkpoint (gate 1.5×: per kernel, geometric mean over medium and heavy cases, WebAssembly with crossing)', '');
+out.push(`| Kernel | ${engines.map(label).join(' | ')} |`, `|---|${engines.map(() => '---').join('|')}|`);
+const verdicts = engines.map((r) => checkpoint(r.results, cases));
+for (const [i, kernel] of ['factor', 'cad', 'groebner'].entries()) {
+  out.push(`| ${kernel} | ${verdicts.map((v) => {
+    const k = v.kernels[i];
+    return k.complete ? `${times(k.speedUp)} ${k.pass ? 'pass' : '**below gate**'} (bare ${times(k.speedUpWithoutCrossing)})` : 'incomplete';
+  }).join(' | ')} |`);
+}
+out.push('', `Overall: ${verdicts.map((v, i) => `${label(engines[i])}: ${v.pass ? 'pass' : 'pause before W0C'}`).join('; ')}.`, '');
+
+for (const run of engines) {
+  out.push(`## ${label(run)}`, '');
+  out.push('| Case | TS median / p95 ms | WASM+crossing median / p95 ms | WASM median / p95 ms | Speed-up (crossing) | Speed-up (bare) | n (TS/WASM) | Memory |');
+  out.push('|---|---|---|---|---|---|---|---|');
+  for (const s of speedups(run.results, cases)) {
+    const ts = find(run.results, s.id, 'ts'), cr = find(run.results, s.id, 'wasm+crossing'), w = find(run.results, s.id, 'wasm');
+    const memory = w ? `TS ${mib(ts?.rssAboveBaselineBytes)} MiB RSS; WASM heap ${mib(w.peakHeapBytes)} MiB, linear ${mib(w.memoryBytes)} MiB` : '—';
+    out.push(`| ${s.id} | ${ms(ts?.medianMs)} / ${ms(ts?.p95Ms)} | ${ms(cr?.medianMs)} / ${ms(cr?.p95Ms)} | ${ms(w?.medianMs)} / ${ms(w?.p95Ms)} | ${times(s.speedCrossing)} | ${times(s.speedBare)} | ${ts?.n ?? '—'}/${w?.n ?? '—'} | ${memory.replace('TS — MiB RSS; ', '')} |`);
+  }
+  out.push('');
+}
+
+if (native) {
+  const node = engines.find((r) => r.runtime === 'node');
+  out.push(`## Native (${native.environment.rustc})`, '');
+  out.push('| Case | Native median / p95 ms | n | Peak heap MiB | Peak RSS MiB | vs TS on Node | vs WASM on Node |', '|---|---|---|---|---|---|---|');
+  for (const c of cases) {
+    const r = find(native.results, c.id, 'native');
+    const ts = node && find(node.results, c.id, 'ts'), w = node && find(node.results, c.id, 'wasm');
+    out.push(`| ${c.id} | ${ms(r?.medianMs)} / ${ms(r?.p95Ms)} | ${r?.n ?? '—'} | ${mib(r?.peakHeapBytes)} | ${mib(r?.peakRssBytes)} | ${times(ts && r ? ts.medianMs / r.medianMs : undefined)} | ${times(w && r ? w.medianMs / r.medianMs : undefined)} |`);
+  }
+  out.push('');
+}
+console.log(out.join('\n'));

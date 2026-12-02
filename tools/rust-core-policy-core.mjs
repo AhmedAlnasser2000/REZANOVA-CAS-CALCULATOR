@@ -6,10 +6,12 @@ import path from 'node:path';
  * - our own code only: every package in `crates/Cargo.lock` is a `rezanova-*` crate from this repository (no
  *   registry or git source), and every dependency line is a `path` dependency on another `rezanova-*` crate;
  * - the toolchain is pinned to one exact version in `crates/rust-toolchain.toml`;
- * - library crates forbid `unsafe`; only the listed boundary crates (raw WebAssembly exports) may use it.
+ * - library crates forbid `unsafe`; only the listed boundary crates may use it: raw WebAssembly exports
+ *   (`rezanova-bigint-check`, W0A-1) and the speed-spike harness's exports and counting allocator
+ *   (`rezanova-spike`, W0A-2), neither of which ships.
  */
 export const CRATES_DIR = 'crates';
-export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check']);
+export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike']);
 
 function read(rootDir, repoPath) {
   const full = path.join(rootDir, repoPath);
