@@ -699,3 +699,5 @@ Each mutation of the four-lane transform below was applied alone, then reverted.
 - **A SIMD basecase:** measured and dropped (§14).
 - **W0A-6 SIGNREFINE1:** the CAD exact-zero cases stay below parity on Chromium (0.67–0.76×).
 - **JavaScriptCore:** the user's local run (W0A-2's handoff) picks the build at load time too; the bench page takes `?wasm=plain|simd` to force one.
+
+A summary of both big-integer gates for outside review, including whether SIMD paid off, is in the [big-integer handoff](w0a3-bigint-handoff.md).
