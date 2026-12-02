@@ -2,7 +2,7 @@
 
 Date: 2026-12-02. Status: **measured. The checkpoint paused before W0C** (the CAD kernel is below 1.5× on Chromium). **The user chose option 2** (§6).
 
-**Update (W0A-3 BIGINT2 part 2a, 2026-12-02):** re-measured with fast multiplication, CAD is 1.65× on Chromium and 2.47× on Node, and every kernel is at least 1.5×. The tables below are the W0A-2 baseline. The re-measure is in the [BIGINT2 specification](w0a3-bigint2-spec.md) §6. **Part 2b** (division, GCD, conversion): CAD 1.76× on Chromium and 2.65× on Node, Gröbner 6.85× and 10.35× (§10). **Part 2c** (the WebAssembly SIMD build, the final re-measure before W0C): CAD 1.91× on Chromium and 2.61× on Node, Gröbner 6.46× and 9.72× (§17).
+**Update (W0A-3 BIGINT2 part 2a, 2026-12-02):** re-measured with fast multiplication, CAD is 1.65× on Chromium and 2.47× on Node, and every kernel is at least 1.5×. The tables below are the W0A-2 baseline. The re-measure is in the [BIGINT2 specification](w0a3-bigint2-spec.md) §6. **Part 2b** (division, GCD, conversion): CAD 1.76× on Chromium and 2.65× on Node, Gröbner 6.85× and 10.35× (§10). **Part 2c** (the WebAssembly SIMD build, the final re-measure before W0C): CAD 1.91× on Chromium and 2.61× on Node, Gröbner 6.46× and 9.72× (§17). **W0A-7 BIGINT3** (Toom-4, the truncated transform): CAD 1.79× on Chromium and 2.48× on Node, every case at parity with part 2c in one process ([BIGINT3 specification](w0a7-bigint3-spec.md) §8).
 
 The spike's design, cases and protocol are in the [spec](w0a2-spike1-spec.md). JavaScriptCore figures will come from the user's own computer, as the [local-run handoff](w0a2-spike1-local-run.md) describes.
 
