@@ -1,8 +1,8 @@
 # Units, Dimensions and Uncertainty — Specification
 
-Date: 2026-12-01, revised 2026-12-02. Status: **decided by the user. Units were revised after one outside review (Gemini, 2026-12-02); measurement uncertainty (§16) is decided and awaits one outside review** ([units handoff](units-dimensions-handoff.md), [uncertainty handoff](uncertainty-handoff.md)). Not built.
+Date: 2026-12-01, revised 2026-12-02. Status: **decided by the user. Units and measurement uncertainty (§16) were each revised after one outside review (Gemini, 2026-12-02)** ([units handoff](units-dimensions-handoff.md), [uncertainty handoff](uncertainty-handoff.md)). Not built.
 
-Mockups (images, not in the repository): scenes 27–36. Scenes 27, 28, 29, 30, 32, 33 and 34 were corrected after the review; scene 35 shows uncertainty, and scene 36 shows adding two temperature points.
+Mockups (images, not in the repository): scenes 27–36. Scenes 27, 28, 29, 30, 32, 33 and 34 were corrected after the review; scene 35 shows uncertainty, and scene 36 shows adding two temperature points; 32, 34, 35 and 36 were corrected again after the uncertainty review.
 
 Units extend the [math input language](math-input-language-spec.md) and follow its rules:
 - no silent guessing;
@@ -158,6 +158,7 @@ Kinds are only declared and never guessed. They are a small table covering the d
 - siblings join to the parent (work + heat = energy, in J);
 - different kinds with one dimension warn (energy + torque; P + Q);
 - multiplying or dividing drops the kind unless the target declares one.
+- **Deduction never gives a kind, and never changes what a letter is.** In E = h·f, E stays an ordinary variable; only its dimension (kg·m²/s²) is deduced. Because J and N·m share that dimension, the answer shows the base form with a chip offering J or N·m, unless E declares a unit or a kind.
 
 **Information is a kind of dimension 1, not an eighth dimension** (user decision). That is the same choice as rad = 1, so that entropy formulas such as H = −Σ p·log₂ p stay valid. A declared kind still separates MB/s from Hz.
 
@@ -195,7 +196,7 @@ The radian is a pure number (rad = 1), as in SI. ° = π/180.
 - **Exact / Decimal / Both** only changes how numbers are written;
 - **Substitute values** alone decides whether named constants become numbers.
 
-So Decimal with substitution off keeps h as a symbol. Exact with substitution on gives E = 3.313035075 × 10⁻¹⁹ J, which is exact because h is exact.
+So Decimal with substitution off keeps h as a symbol. Exact with substitution on gives E = 3.313035075 × 10⁻¹⁹ kg·m²/s² (a chip offers J or N·m), which is exact because h is exact.
 
 **The data:**
 - **Exact constants** follow the 2019 SI definitions.
@@ -243,7 +244,7 @@ These are added to the [page features plan](../equation/equation-page-features.m
 10. 30 dBm + 3 dB = 33 dBm; 30 dBm + 30 dBm: an error with the linear-power hint; a bare 3 dB to a ratio: asks power or field.
 11. 1 eV = 1.602176634 × 10⁻¹⁹ J, exact; 3 Da to kg: CODATA 2022 value and uncertainty (§16).
 12. 1 KiB = 1024 B; 1 kB = 1000 B; MB/s + Hz with declared kinds information rate and frequency: a kind warning.
-13. E = h·f with f = 5 × 10¹⁴ Hz: Decimal without substitution keeps h; Exact with substitution gives 3.313035075 × 10⁻¹⁹ J.
+13. E = h·f with f = 5 × 10¹⁴ Hz: Decimal without substitution keeps h; Exact with substitution gives 3.313035075 × 10⁻¹⁹ kg·m²/s², with a chip offering J or N·m; E's chip shows the dimension, never the kind "energy".
 14. Conversions: as in §5; mm² → cm³ refused; sin(3 m) and (2 m)ⁿ errors; 1 statC refused.
 15. t = 2.5h typed by hand in a problem with units: the hint; without units: none.
 16. Completion: typing k after 150 lists km … with nothing highlighted; Enter solves; Tab, or ↑ then Enter, inserts.
@@ -263,7 +264,7 @@ These are added to the [page features plan](../equation/equation-page-features.m
   - its eighth dimension for information was rejected (a kind instead);
   - P3045's latest revision is R9, not R10.
 
-## 16. Measurement uncertainty (user decisions, 2026-12-02; awaiting one outside review)
+## 16. Measurement uncertainty (user decisions, 2026-12-02; revised after one outside review the same day)
 
 **Why it needs care.** "12.3 ± 0.1 m" means different things:
 - a standard uncertainty (1σ);
@@ -276,46 +277,87 @@ In a math row, x = 2 ± 1 already means two values (1 or 3).
 
 1. **Explicit uncertainty token.**
    - A plain ± keeps its maths meaning.
-   - Uncertainty is a dedicated token, which looks different on screen. It comes from the keypad, from completion, from the meaning menu on ± ("± two values ✓ · measurement uncertainty"), or from paste (siunitx `\qty{12.3(1)}{m}`, `12.3 ± 0.1` inside `\qty`).
+   - Uncertainty is a dedicated token, which looks different on screen. It comes from the keypad, from completion, from the meaning menu on ±, or from paste (siunitx `\qty{12.3(1)}{m}`).
    - It is stored inside the token, like units.
-2. **Four kinds of input:**
-   - standard uncertainty u (GUM 1σ, also written concisely as 12.3(1) m);
-   - expanded uncertainty U with its coverage factor k stated, stored exactly as u = U/k with k recorded;
-   - bounds, or tolerance (a guaranteed interval);
-   - relative uncertainty (± 0.8 %), an input form of any of the above.
-3. **Propagation (user-approved methods):**
-   - **Bounds: exact range.** The answer is the exact set of values while the inputs range over their bounds, computed by Equation's own engine (CAD/QE). It is guaranteed. Hard cases may end in a typed work stop, never a time cap.
-   - **Standard and expanded uncertainty: the GUM law of propagation**, u_c² = Σ (∂f/∂xᵢ)² u(xᵢ)² + 2 Σᵢ<ⱼ (∂f/∂xᵢ)(∂f/∂xⱼ) u(xᵢ, xⱼ).
-     - The derivatives are exact, implicit solutions included (implicit function theorem), and the formula is evaluated exactly.
-     - It is always labelled **"GUM first-order estimate"**: it is an approximation, approved by the user as a labelled method, not an exact result.
-     - An action, **"show the exact range over ±k·u"**, computes the guaranteed range for comparison. No threshold decides anything.
-     - Where a needed derivative does not exist (a double root, a pole), a typed refusal suggests using bounds.
-   - **Monte Carlo (GUM Supplement 1) is not used:** it is random and not deterministic.
-4. **Correlations.**
-   - User inputs are treated as **independent by default, shown on a chip**; a correlation can be declared.
-   - CODATA constants use CODATA's published correlation coefficients.
-5. **Mixed kinds** (a bound and a standard uncertainty in one problem) are a blocking error with one-click choices:
-   - treat the bound as a rectangular distribution, u = half-width/√3 (GUM 4.3.7);
-   - or treat the standard uncertainty as bounds ±k·u, with k chosen by the user.
-6. **Display (GUM §7):**
-   - **Decimal:** value ± u, with u rounded to two significant digits and the value to match (60.0 ± 2.4 km/h). The kind is stated, and k when expanded; a concise option gives 60.0(24) km/h.
-   - **Exact:** the exact value and the exact uncertainty expression. Both shows each.
-   - **Bounds answers:** the exact interval.
-   - **No significant-figures rules.**
-7. **Measured constants and factors use the same machinery.**
-   - A single measured constant shows its CODATA value ± u.
-   - Answers combining several use the GUM method with CODATA correlations, labelled as such.
-   - Until the uncertainty wave exists, those answers keep the symbols in Decimal mode.
-8. **Placement:** the token is reserved in Wave 0, and the wave is built right after units in Phase 2. Uncertainty belongs to Equation; Statistics keeps its own code.
+   - **Units:** both `150 km ±ᵤ 1 km` and `(150 ±ᵤ 1) km` are accepted. A bare `150 ±ᵤ 1 km` is an error with the one-click fix `(150 ±ᵤ 1) km`; km is never spread silently.
+2. **Kinds of input:**
+   - standard uncertainty u (GUM 1σ);
+   - expanded uncertainty U with its coverage factor k stated, stored exactly as u = U/k;
+   - bounds, including asymmetric ones ([a, b] or x with +b/−a);
+   - relative uncertainty (an input form of the others).
+
+   **Not separate kinds:**
+   - one-sided limits stay ordinary inequalities (x ≥ 10 m);
+   - asymmetric standard uncertainties are refused;
+   - digits alone (12.30) are exact (123/10), and no ± is ever inferred from them.
+3. **Points and levels.** The uncertainty of a °C or °F value is a difference, and that of a dBm value is a gain. So 25 °C ±ᵤ 0.5 °C is (298.15 ± 0.5) K, never 273.65 K. 30 dBm ±ᵤ 0.5 dBm is an error with the fix "± 0.5 dB".
+4. **Propagation through the whole system at once** (JCGM 102:2011; JCGM GUM-6:2020), never row by row.
+   - The solved unknowns Y and the inputs X are linked by all the rows F(Y, X) = 0.
+   - J = −(∂F/∂Y)⁻¹ (∂F/∂X), evaluated exactly at the nominal solution, and U_Y = J U_X Jᵀ.
+   - So shared sources cancel: a = d + 1, b = d − 1, y = a − b gives u(y) = 0. Cross-correlations between unknowns are exact.
+5. **Methods (approved by the user):**
+   - **Bounds: exact range.**
+     - The answer is the exact set of values while the inputs range over their bounds, computed by Equation's own engine (CAD/QE).
+     - There is an exact fast path when every input appears once in the formula (interval arithmetic is then exact).
+     - Edge cases:
+       - a partly infeasible box gives the full real range plus a note naming the infeasible part (y² = c with c ∈ [−0.1, 0.2] gives y ∈ [−√0.2, √0.2], with a note that c < 0 has no real solution);
+       - separate branches stay labelled;
+       - a pole inside the box gives unbounded rays.
+   - **Standard and expanded uncertainty: the GUM law of propagation,** evaluated exactly.
+     - It is always labelled **"GUM first-order estimate"**.
+     - It is evaluated at every simple root separately.
+     - Where a derivative does not exist (a double root, a pole), a typed refusal suggests using bounds.
+   - **Two exact comparisons, offered as actions:**
+     - **"Exact worst-case range on the ±k·u box"**: guaranteed, but not a σ statement (for z = x + y it gives uₓ + u_y, not the GUM's √(uₓ² + u_y²)). It is never used as a nonlinearity measure.
+     - **"Exact range over the k-σ ellipsoid"** {X : (X − X₀)ᵀ U_X⁻¹ (X − X₀) ≤ k²}. For every linear formula it equals k·u_c exactly (Cauchy–Schwarz), so any difference is exactly the effect of nonlinearity.
+       - **Algorithm:** an exact rank-revealing U_X = P D Pᵀ factorization over ℚ (no inverse, so singular correlations work); a substitution to an axis-aligned ellipsoid; checks for poles and folds with CAlC-1; interior and boundary Lagrange critical points with F4 and Generic RUR; NuCAD for degenerate cases; for monotone outer functions, the range of the inner expression (exact); certified pavings for other transcendental cases.
+       - Results are exact algebraic numbers. Hard cases end in typed work stops.
+   - **Second-order GUM terms in an expandable note** (no hint, nothing triggered).
+     - The bias ½·Tr(H U_X), and the extra variance from the GUM §5.1.2 note, including its third-derivative term.
+     - Labelled "assumes normally distributed inputs".
+   - **Monte Carlo is not used** (it is not deterministic).
+6. **Correlations.**
+   - User inputs are independent by default, shown on a chip.
+   - `corr(x, y) = ρ` and `cov(x, y) = c` can be declared. The exact P D Pᵀ factorization rejects impossible matrices before solving (correlations 0.9, 0.9 and −0.9 among three inputs).
+   - CODATA constants use CODATA 2022's correlations: for example, mₑ with mₚ, and ε₀ with μ₀ (correlation −1, since ε₀μ₀c² = 1 exactly, so u(ε₀μ₀c²) = 0). G is uncorrelated with the other constants.
+   - **Two inline values** (10 ±ᵤ 0.1) − (10 ±ᵤ 0.1) are independent measurements (u = 0.1·√2). **One named symbol,** x − x, gives u = 0.
+7. **Mixed kinds** (a bound and a standard uncertainty in one problem) are a blocking error with fixes: treat the bound as rectangular, u = half-width/√3 (GUM 4.3.7); or treat u as bounds ±k·u, with k chosen by the user.
+8. **Display (GUM §7, SI Brochure §5.4):**
+   - **Decimal:** **(60.0 ± 2.4) km/h**, with parentheses before the unit and u to two significant digits.
+     - The standard uncertainty is shown by default, with an opt-in chip "expanded, k = 2 (assumes approximately normal)". The k of the inputs is never applied to the output by itself.
+     - Concise form: 60.0(2.4) km/h when u crosses the decimal point (GUM §7.2.2), otherwise 12.3(1) m.
+   - **Exact:** the exact value and the exact uncertainty expression.
+   - **Bounds:** the exact interval or intervals.
+   - **No significant-figures rules.** Intermediate values are never rounded; History keeps the exact uncertainties, kinds, correlations and the `CODATA-2022` stamp.
+9. **Measured constants and factors** use the same machinery. Until the uncertainty wave exists, answers combining them keep the symbols.
+10. **Out of Equation:** effective degrees of freedom (Welch–Satterthwaite) belong to Statistics. Polar varieties and SOS (sums of squares) hierarchies for high-dimensional exact optimization are a later, separate capability.
+11. **Placement:** the token is reserved in Wave 0, and the wave is built right after units in Phase 2, with the ellipsoid engine included.
 
 ### Examples
 
 | Input | Expected |
 | --- | --- |
-| d = 150 km ± 1 km (standard u), t = 2.5 h ± 0.1 h (standard u), v = d/t | v = 60 km/h; u(v) = √((1/2.5)² + (150 · 0.1/2.5²)²) km/h = √(0.16 + 5.76) = √5.92 ≈ 2.43 km/h; displayed 60.0 ± 2.4 km/h, "GUM first-order estimate, inputs independent" |
-| The same inputs as bounds | v ∈ [149/2.6, 151/2.4] km/h = [57.3…, 62.9…] km/h exactly (as fractions) |
-| x = 2 ± 1, plain ± | two values, 1 and 3 (maths meaning, unchanged) |
-| A bound and a standard uncertainty together | the mixed-kinds error with its two fixes |
+| d = 150 km ±ᵤ 1 km, t = 2.5 h ±ᵤ 0.1 h, v = d/t | v = 50/3 m/s by default; in km/h: (60.0 ± 2.4) km/h, with u(v) = (2√37/5) km/h ≈ 2.43, "GUM first-order estimate, inputs independent" |
+| The same as bounds | v ∈ [149/2.6, 151/2.4] km/h exactly (60 + 2.92 / − 2.69) |
+| z = 3x − 2y, x = 10 ±ᵤ 1, y = 5 ±ᵤ 2, corr(x, y) = 1/2 | u_c = √13; the 1σ ellipsoid half-width is √13; the ±1u box half-width is 7 |
+| d = 150 ±ᵤ 1; a = d + 1; b = d − 1; y = a − b | y = 2, u(y) = 0 |
+| 25 °C ±ᵤ 0.5 °C in K | (298.15 ± 0.5) K |
+| corr 0.9, 0.9, −0.9 among three inputs | refused (not a valid correlation matrix) |
+| y² = c, c ∈ [−0.1, 0.2] (bounds) | y ∈ [−√0.2, √0.2], with the infeasibility note |
+| x = 2 ± 1, plain ± | two values, 1 and 3 |
+| ε₀ and μ₀ together | u(ε₀μ₀c²) = 0, with the singular correlation handled without an inverse |
+
+### Sources
+
+- **JCGM 100:2008** (GUM), §4.3.7, §5.1.2 and §7.
+- **JCGM 102:2011** (Supplement 2, multivariate).
+- **JCGM GUM-6:2020** (measurement models).
+- **CODATA 2022.**
+- **Greuet and Safey El Din,** *SIAM J. Optim.* 24 (2014), for later work.
+- **The outside review** (Gemini, 2026-12-02). Corrections to it:
+  - the second-order variance needs the GUM's third-derivative term;
+  - the cited "Mana and Pennecchi, *Metrologia* 44 (2007)" could not be verified (a related paper: Bich, Callegaro and Pennecchi, *Metrologia* 43, 2006);
+  - its "monotone peeling" is an exact range rule, not the old engine's peeling.
 
 ## Attribution
 

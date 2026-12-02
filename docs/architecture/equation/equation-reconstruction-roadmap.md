@@ -230,7 +230,7 @@ The Matrix workspace itself has no design and no schedule yet; it will be design
         - no Monte Carlo;
         - built right after units in Phase 2.
 
-        It awaits one outside review ([uncertainty handoff](../input/uncertainty-handoff.md)).
+        It was revised after one outside review (2026-12-02): whole-system propagation, and the exact k-σ ellipsoid range in the wave. Round-2 questions are in the [outcome handoff](../input/uncertainty-review-outcome-handoff.md).
 
       Points raised while discussing it, all covered in the specification:
       - **Dimensions:** vectors of rational powers of the seven SI base dimensions.

@@ -3718,3 +3718,17 @@
   - built right after units in Phase 2.
 
   A handoff for one outside review is in `docs/architecture/input/uncertainty-handoff.md`.
+- 2026-12-02 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Uncertainty revised after the outside review (user), recorded in the units specification, §16:
+  - whole-system implicit propagation (J = −(∂F/∂Y)⁻¹(∂F/∂X), U_Y = J U_X Jᵀ);
+  - the exact k-σ ellipsoid range included in the Phase 2 uncertainty wave (P D Pᵀ over ℚ, Lagrange critical points with F4 and RUR, NuCAD fallback);
+  - second-order GUM terms as an expandable note only, with no hint and the GUM's third-derivative term included;
+  - the box labelled "exact worst-case range on the ±k·u box";
+  - the uncertainty of °C or dBm values is a difference or a gain;
+  - parentheses before the unit; the "(150 ±ᵤ 1) km" fix;
+  - `corr`/`cov` declarations with an exact validity check; inline literals are independent, a named symbol is shared;
+  - asymmetric bounds;
+  - standard u by default, with an opt-in expanded chip;
+  - the 60.0(2.4) concise form; the single-occurrence fast path;
+  - CODATA test pairs mₑ/mₚ and ε₀/μ₀ (G is uncorrelated).
+
+  Deduction never gives a kind (mockup 34 showed "energy" by mistake). A round-2 note for Gemini is in `docs/architecture/input/uncertainty-review-outcome-handoff.md`.

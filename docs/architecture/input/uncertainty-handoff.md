@@ -2,6 +2,15 @@
 
 Date: 2026-12-02. Status: **decided by the user; one outside review requested before building.** Not built.
 
+**Outcome of the review (Gemini, 2026-12-02):** recorded in the [specification](units-dimensions-spec.md), §16. The decisions and our corrections to the review are in the [round-2 handoff](uncertainty-review-outcome-handoff.md). In short:
+- whole-system implicit propagation;
+- the exact k-σ ellipsoid range, included in the Phase 2 wave;
+- second-order terms as an expandable note only;
+- the worst-case box labelled as such;
+- parentheses before the unit;
+- °C and dBm uncertainties are differences or gains;
+- CODATA examples fixed (G is uncorrelated with the other constants).
+
 This handoff is written for an outside reviewer who has not seen the repository. The authoritative record is the [units, dimensions and uncertainty specification](units-dimensions-spec.md), §16. Mockup 35 accompanies it (with units mockups 27–34 and 36 for context).
 
 We ask for suggestions, risks and better alternatives (§5), with real, checked citations.
