@@ -5,6 +5,20 @@
 
 const STATUS = ['ok', 'no case loaded', 'malformed case', 'engine failure'];
 
+/**
+ * Whether this engine runs WebAssembly SIMD (W0A-3 part 2c): a minimal module returning a v128 (`i32.const 0`,
+ * `i8x16.splat`, `i8x16.popcnt`) must validate.
+ */
+export const simdSupported = () => WebAssembly.validate(new Uint8Array([
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
+]));
+
+/** The build to load: `force` ('plain' or 'simd') when given, otherwise SIMD where the engine supports it. */
+export const pickBuild = (force) => force ?? (simdSupported() ? 'simd' : 'plain');
+
+/** The spike module's file name for a build. */
+export const buildFile = (build) => (build === 'simd' ? 'rezanova_spike.simd.wasm' : 'rezanova_spike.wasm');
+
 export async function createWasmRunner(bytes) {
   const { instance } = await WebAssembly.instantiate(bytes, {});
   const ex = instance.exports;

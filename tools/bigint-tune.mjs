@@ -10,9 +10,14 @@
 // tuning-2b-*.json. The thresholds in crates/rezanova-bigint/src/nat/thresholds.rs are then set from these files
 // (WebAssembly from Chromium, checked against Node).
 // `--only NAME,…` re-measures those sweeps alone and merges them into the set's file, keeping a record of the re-measure.
-// Usage: node tools/bigint-tune.mjs [--set 2a|2b] [--only NAME,…] [native|node|chromium]…
+// Part 2c: `--wasm simd` times the SIMD WebAssembly build; set 2c-keep times the SIMD transform against the scalar
+// one (the keep-or-drop evidence, tuning-2c-keep-*.json, which also holds the SIMD basecase kernels' sweeps from
+// before they were removed) and set 2c the SIMD build's full set (tuning-2c-*.json). Node timing runs only on
+// package.json's Node version.
+// Usage: node tools/bigint-tune.mjs [--set 2a|2b|2c-keep|2c] [--wasm plain|simd] [--only NAME,…] [native|node|chromium]…
 // Needs: cargo build --release -p rezanova-bigint-check --bin bigint-tune, and the WebAssembly check module
-// (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check). Chromium: SPIKE_CHROMIUM.
+// (cargo build --release --target wasm32-unknown-unknown -p rezanova-bigint-check; for the SIMD build the same with
+// the environment of tools/wasm-builds.mjs's buildEnv('simd')). Chromium: SPIKE_CHROMIUM.
 import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,12 +25,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { requireTimingNode, takeWasmOption, wasmFile } from './wasm-builds.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const wasmPath = path.join(root, 'crates/target/wasm32-unknown-unknown/release/rezanova_bigint_check.wasm');
 const nativeBin = path.join(root, 'crates/target/release/bigint-tune');
 // Tier codes per kind (rezanova_bigint_check::TierCase): 0 multiply, 1 square, 2 divide, 3 GCD, 4 extended GCD,
 // 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits).
-const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom32: 3, toom42: 4, block: 5, ntt: 6 };
+const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom32: 3, toom42: 4, block: 5, ntt: 6, 'ntt-simd': 7 };
 const DIV = { knuth: 0, bz: 1, newton: 2 };
 const GCD = { euclid: 0, lehmer: 1, hgcd: 2 };
 const CONV = { chunked: 0, dc: 1 };
@@ -59,7 +65,16 @@ export const SWEEPS_2B = [
   { name: 'CONV_DC_OUT', kind: 5, ratio: 1, lower: 'chunked', higher: 'dc', sizes: grid(4, 1024) },
   { name: 'CONV_DC_IN', kind: 6, ratio: 1, lower: 'chunked', higher: 'dc', sizes: grid(4, 2048) },
 ];
-const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B };
+// Part 2c (the SIMD WebAssembly build only): the four-lane transform against the scalar one, then the SIMD build's
+// full set: every 2a and 2b sweep, with the transform crossovers measured against the transform that build runs.
+// The SIMD basecase kernels (sweeps MUL_SIMD, MUL_SIMD_LONG and SQR_SIMD of tuning-2c-keep-*.json) were dropped.
+export const SWEEPS_2C_KEEP = [
+  { name: 'NTT_SIMD', kind: 0, ratio: 1, lower: 'ntt', higher: 'ntt-simd', sizes: grid(256, 32768, 1.4) },
+  { name: 'NTT_SIMD_SQR', kind: 1, ratio: 1, lower: 'ntt', higher: 'ntt-simd', sizes: grid(256, 32768, 1.4) },
+];
+export const SWEEPS_2C = [...SWEEPS, ...SWEEPS_2B.filter((s) => !SWEEPS.includes(s))].map((s) =>
+  s.higher === 'ntt' ? { ...s, higher: 'ntt-simd' } : s);
+const SETS = { '2a': SWEEPS, '2b': SWEEPS_2B, '2c-keep': SWEEPS_2C_KEEP, '2c': SWEEPS_2C };
 
 const pairs = (sweep) => sweep.sizes.map((b) => [sweep.kind, CODES[sweep.kind][sweep.lower], CODES[sweep.kind][sweep.higher],
   sweep.kind === 1 || sweep.kind >= 3 ? b : Math.round(sweep.ratio * b), b]);
@@ -159,7 +174,13 @@ if (!SETS[set]) throw new Error(`unknown set ${set}`);
 const onlyAt = args.indexOf('--only');
 const only = onlyAt >= 0 ? args.splice(onlyAt, 2)[1].split(',') : null;
 if (only && only.some((n) => !SETS[set].some((s) => s.name === n))) throw new Error(`unknown sweep in ${only}`);
+const wasmBuild = takeWasmOption(args) ?? 'plain';
+const wasmPath = wasmFile('rezanova_bigint_check', wasmBuild);
 const targets = args.length ? args : ['native', 'node', 'chromium'];
+if (set.startsWith('2c') && (wasmBuild !== 'simd' || targets.includes('native'))) {
+  throw new Error('sets 2c-keep and 2c time the SIMD WebAssembly build: pass --wasm simd and node or chromium');
+}
+if (targets.includes('node')) requireTimingNode();
 mkdirSync(path.join(root, 'benchmarks/bigint2'), { recursive: true });
 for (const target of targets) {
   const list = only ? SETS[set].filter((s) => only.includes(s.name)) : SETS[set];
@@ -168,6 +189,7 @@ for (const target of targets) {
     date: new Date().toISOString(),
     target,
     digitBits: target === 'native' ? 64 : 32,
+    ...(target === 'native' ? {} : { wasmBuild }),
     cpu: os.cpus()[0]?.model ?? 'unknown',
     ...(target === 'node' ? { node: process.version, v8: process.versions.v8 } : {}),
     ...(target === 'chromium' ? { browser: `Chromium ${ns.version}` } : {}),

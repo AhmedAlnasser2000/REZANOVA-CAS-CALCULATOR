@@ -105,12 +105,23 @@ impl Prime {
         out
     }
 
-    /// In-place forward transform (decimation in frequency; output in bit-reversed order).
-    fn forward(&self, a: &mut [u32], tw: &[u32]) {
+    /// In-place forward transform (decimation in frequency; output in bit-reversed order). With `simd`, levels of at
+    /// least four butterflies per group run four lanes at a time.
+    fn forward(&self, a: &mut [u32], tw: &[u32], simd: bool) {
         let n = a.len();
         let mut len = n / 2;
         while len >= 1 {
             let stride = n / (2 * len);
+            #[cfg(any(
+                all(target_arch = "wasm32", target_feature = "simd128"),
+                all(test, feature = "limb32")
+            ))]
+            if simd && len >= 4 {
+                self.forward_level4(a, tw, len, stride);
+                len /= 2;
+                continue;
+            }
+            let _ = simd;
             for start in (0..n).step_by(2 * len) {
                 for j in 0..len {
                     let (u, v) = (a[start + j], a[start + j + len]);
@@ -122,12 +133,23 @@ impl Prime {
         }
     }
 
-    /// In-place inverse transform without the `1/n` factor (decimation in time; bit-reversed input).
-    fn inverse(&self, a: &mut [u32], tw: &[u32]) {
+    /// In-place inverse transform without the `1/n` factor (decimation in time; bit-reversed input); `simd` as in
+    /// [`Prime::forward`].
+    fn inverse(&self, a: &mut [u32], tw: &[u32], simd: bool) {
         let n = a.len();
         let mut len = 1;
         while len < n {
             let stride = n / (2 * len);
+            #[cfg(any(
+                all(target_arch = "wasm32", target_feature = "simd128"),
+                all(test, feature = "limb32")
+            ))]
+            if simd && len >= 4 {
+                self.inverse_level4(a, tw, len, stride);
+                len *= 2;
+                continue;
+            }
+            let _ = simd;
             for start in (0..n).step_by(2 * len) {
                 for j in 0..len {
                     let u = a[start + j];
@@ -140,8 +162,10 @@ impl Prime {
         }
     }
 
-    /// The cyclic convolution of `x` and `y` (or `x` with itself) over `n` points, as plain residues.
-    fn convolve(&self, x: &[u32], y: Option<&[u32]>, n: usize) -> Vec<u32> {
+    /// The cyclic convolution of `x` and `y` (or `x` with itself) over `n` points, as plain residues; with `simd`
+    /// (SIMD build only), the butterflies, pointwise products and scaling run four lanes at a time.
+    fn convolve(&self, x: &[u32], y: Option<&[u32]>, n: usize, simd: bool) -> Vec<u32> {
+        let simd = simd && VECTOR;
         let (fw, inv) = (self.twiddles(n, false), self.twiddles(n, true));
         let load = |v: &[u32]| {
             let mut out = vec![0u32; n];
@@ -151,12 +175,27 @@ impl Prime {
             out
         };
         let mut fx = load(x);
-        self.forward(&mut fx, &fw);
-        match y {
-            Some(y) => {
-                let mut fy = load(y);
-                self.forward(&mut fy, &fw);
-                for (a, b) in fx.iter_mut().zip(&fy) {
+        self.forward(&mut fx, &fw, simd);
+        let fy = y.map(|y| {
+            let mut fy = load(y);
+            self.forward(&mut fy, &fw, simd);
+            fy
+        });
+        // Leave Montgomery form and divide by n at once after the inverse: mul(x·R, n⁻¹) = x·n⁻¹.
+        let n_inv = self.pow(n as u32 % self.p, u64::from(self.p - 2));
+        #[cfg(any(
+            all(target_arch = "wasm32", target_feature = "simd128"),
+            all(test, feature = "limb32")
+        ))]
+        if simd && n >= 4 {
+            self.pointwise4(&mut fx, fy.as_deref());
+            self.inverse(&mut fx, &inv, simd);
+            self.scale4(&mut fx, n_inv);
+            return fx;
+        }
+        match &fy {
+            Some(fy) => {
+                for (a, b) in fx.iter_mut().zip(fy) {
                     *a = self.mul(*a, *b);
                 }
             }
@@ -166,13 +205,123 @@ impl Prime {
                 }
             }
         }
-        self.inverse(&mut fx, &inv);
-        // Leave Montgomery form and divide by n at once: mul(x·R, n⁻¹) = x·n⁻¹.
-        let n_inv = self.pow(n as u32 % self.p, u64::from(self.p - 2));
+        self.inverse(&mut fx, &inv, simd);
         for a in fx.iter_mut() {
             *a = self.mul(*a, n_inv);
         }
         fx
+    }
+}
+
+/// Whether this build has the four-lane butterflies (the SIMD WebAssembly build, and native tests with 32-bit
+/// digits through the scalar stand-in).
+const VECTOR: bool = cfg!(any(
+    all(target_arch = "wasm32", target_feature = "simd128"),
+    all(test, feature = "limb32")
+));
+
+/// Four butterflies at a time (W0A-3 BIGINT2 part 2c): Montgomery arithmetic on four lanes. Low product halves come
+/// from 32-bit lane multiplies, full products from widening ones, and `min(x, x − p)` reduces without branches (every
+/// prime is below `2³¹`, so no sum overflows).
+#[cfg(any(
+    all(target_arch = "wasm32", target_feature = "simd128"),
+    all(test, feature = "limb32")
+))]
+mod vector {
+    use super::Prime;
+    use crate::nat::lanes::U32x4;
+
+    fn load(a: &[u32], i: usize) -> U32x4 {
+        U32x4::load(a[i..i + 4].try_into().expect("four residues"))
+    }
+
+    fn store(a: &mut [u32], i: usize, v: U32x4) {
+        a[i..i + 4].copy_from_slice(&v.to_array());
+    }
+
+    impl Prime {
+        /// `p` in four lanes, opaque to the compiler: a known splat would turn the widening multiply `m·p` into a
+        /// 64-bit lane multiply, which engines emulate slowly.
+        #[inline(always)]
+        fn p4(&self) -> U32x4 {
+            core::hint::black_box(U32x4::splat(self.p))
+        }
+
+        #[inline(always)]
+        fn add4(a: U32x4, b: U32x4, p: U32x4) -> U32x4 {
+            let s = a.wrapping_add(b);
+            s.min(s.wrapping_sub(p))
+        }
+
+        #[inline(always)]
+        fn sub4(a: U32x4, b: U32x4, p: U32x4) -> U32x4 {
+            let d = a.wrapping_sub(b);
+            d.min(d.wrapping_add(p))
+        }
+
+        /// Montgomery products `aᵢ·bᵢ·R⁻¹ mod p` in four lanes (`p` from [`Prime::p4`]). `p` passes through
+        /// `black_box` here too, inside the loop: a loop-invariant multiplicand gets its widening hoisted and the
+        /// multiply rewritten as a 64-bit lane multiply.
+        #[inline(always)]
+        fn mul4(&self, a: U32x4, b: U32x4, p: U32x4) -> U32x4 {
+            let m = a.wrapping_mul(b).wrapping_mul(U32x4::splat(self.neg_inv));
+            let q = core::hint::black_box(p);
+            let lo = a.mul_low(b).add(m.mul_low(q));
+            let hi = a.mul_high(b).add(m.mul_high(q));
+            let u = U32x4::high_words(lo, hi);
+            u.min(u.wrapping_sub(p))
+        }
+
+        /// The twiddles `tw[j·stride], …, tw[(j + 3)·stride]`.
+        #[inline(always)]
+        fn twiddles4(tw: &[u32], j: usize, stride: usize) -> U32x4 {
+            U32x4::load(&core::array::from_fn(|k| tw[(j + k) * stride]))
+        }
+
+        /// One forward level of groups of `2·len` (`len` a multiple of 4).
+        pub(super) fn forward_level4(&self, a: &mut [u32], tw: &[u32], len: usize, stride: usize) {
+            let p = self.p4();
+            for start in (0..a.len()).step_by(2 * len) {
+                for j in (0..len).step_by(4) {
+                    let (u, v) = (load(a, start + j), load(a, start + j + len));
+                    store(a, start + j, Self::add4(u, v, p));
+                    let d = Self::sub4(u, v, p);
+                    store(a, start + j + len, self.mul4(d, Self::twiddles4(tw, j, stride), p));
+                }
+            }
+        }
+
+        /// One inverse level of groups of `2·len` (`len` a multiple of 4).
+        pub(super) fn inverse_level4(&self, a: &mut [u32], tw: &[u32], len: usize, stride: usize) {
+            let p = self.p4();
+            for start in (0..a.len()).step_by(2 * len) {
+                for j in (0..len).step_by(4) {
+                    let u = load(a, start + j);
+                    let v = self.mul4(load(a, start + j + len), Self::twiddles4(tw, j, stride), p);
+                    store(a, start + j, Self::add4(u, v, p));
+                    store(a, start + j + len, Self::sub4(u, v, p));
+                }
+            }
+        }
+
+        /// `x ← x·y` (or `x·x`) pointwise, `x.len()` a multiple of 4.
+        pub(super) fn pointwise4(&self, x: &mut [u32], y: Option<&[u32]>) {
+            let p = self.p4();
+            for i in (0..x.len()).step_by(4) {
+                let a = load(x, i);
+                let b = y.map_or(a, |y| load(y, i));
+                store(x, i, self.mul4(a, b, p));
+            }
+        }
+
+        /// `x ← x·c` (Montgomery), `x.len()` a multiple of 4.
+        pub(super) fn scale4(&self, x: &mut [u32], c: u32) {
+            let (p, c) = (self.p4(), core::hint::black_box(U32x4::splat(c)));
+            for i in (0..x.len()).step_by(4) {
+                let a = load(x, i);
+                store(x, i, self.mul4(a, c, p));
+            }
+        }
     }
 }
 
@@ -259,6 +408,16 @@ fn assemble(out: &mut [Limb], c1: &[u32], c2: &[u32], c3: &[u32], len: usize) {
 
 /// `out = a · b` (any lengths, `out.len() == a.len() + b.len()`).
 pub fn mul_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
+    mul_into_with(out, a, b, false);
+}
+
+/// `out = a²` (`out.len() == 2·a.len()`).
+pub fn sqr_into(out: &mut [Limb], a: &[Limb]) {
+    sqr_into_with(out, a, false);
+}
+
+/// [`mul_into`], with the four-lane butterflies when `simd` is set and this build has them.
+pub fn mul_into_with(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool) {
     debug_assert_eq!(out.len(), a.len() + b.len());
     let (pa, pb) = (pieces(a), pieces(b));
     if pa.is_empty() || pb.is_empty() {
@@ -270,14 +429,14 @@ pub fn mul_into(out: &mut [Limb], a: &[Limb], b: &[Limb]) {
         return split_into(out, a, b);
     }
     let n = len.next_power_of_two();
-    let c1 = P1.convolve(&pa, Some(&pb), n);
-    let c2 = P2.convolve(&pa, Some(&pb), n);
-    let c3 = P3.convolve(&pa, Some(&pb), n);
+    let c1 = P1.convolve(&pa, Some(&pb), n, simd);
+    let c2 = P2.convolve(&pa, Some(&pb), n, simd);
+    let c3 = P3.convolve(&pa, Some(&pb), n, simd);
     assemble(out, &c1, &c2, &c3, len);
 }
 
-/// `out = a²` (`out.len() == 2·a.len()`).
-pub fn sqr_into(out: &mut [Limb], a: &[Limb]) {
+/// [`sqr_into`], with the four-lane butterflies when `simd` is set and this build has them.
+pub fn sqr_into_with(out: &mut [Limb], a: &[Limb], simd: bool) {
     debug_assert_eq!(out.len(), 2 * a.len());
     let pa = pieces(a);
     if pa.is_empty() {
@@ -289,9 +448,9 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb]) {
         return split_into(out, a, a);
     }
     let n = len.next_power_of_two();
-    let c1 = P1.convolve(&pa, None, n);
-    let c2 = P2.convolve(&pa, None, n);
-    let c3 = P3.convolve(&pa, None, n);
+    let c1 = P1.convolve(&pa, None, n, simd);
+    let c2 = P2.convolve(&pa, None, n, simd);
+    let c3 = P3.convolve(&pa, None, n, simd);
     assemble(out, &c1, &c2, &c3, len);
 }
 
@@ -406,5 +565,44 @@ mod tests {
         let mut got = vec![0; 420];
         split_into(&mut got, &a, &b);
         assert_eq!(got, want);
+    }
+
+    /// The four-lane butterflies (through the scalar stand-in natively) against the scalar transform, products and
+    /// squares, from the smallest transforms to the split path's neighbourhood.
+    #[cfg(feature = "limb32")]
+    #[test]
+    fn four_lane_butterflies_match_the_scalar_transform() {
+        let mut s = 81;
+        for (an, bn) in [
+            (1usize, 1usize),
+            (2, 1),
+            (3, 2),
+            (4, 4),
+            (7, 5),
+            (16, 16),
+            (33, 17),
+            (100, 3),
+            (300, 299),
+            (1024, 513),
+        ] {
+            for style in 0..5 {
+                let a = digits(&mut s, an, style);
+                let b = digits(&mut s, bn, style + 1);
+                let (mut want, mut got) = (vec![0; an + bn], vec![0; an + bn]);
+                mul_into_with(&mut want, &a, &b, false);
+                mul_into_with(&mut got, &a, &b, true);
+                assert_eq!(got, want, "{an}x{bn} style {style}");
+                let (mut want, mut got) = (vec![0; 2 * an], vec![0; 2 * an]);
+                sqr_into_with(&mut want, &a, false);
+                sqr_into_with(&mut got, &a, true);
+                assert_eq!(got, want, "square {an} style {style}");
+            }
+        }
+        // The largest residues in every lane.
+        let a = vec![Limb::MAX; 600];
+        let (mut want, mut got) = (vec![0; 1200], vec![0; 1200]);
+        sqr_into_with(&mut want, &a, false);
+        sqr_into_with(&mut got, &a, true);
+        assert_eq!(got, want, "all ones");
     }
 }

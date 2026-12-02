@@ -258,6 +258,8 @@ const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOO
 const THRESHOLD_NAMES_2B = ['DIV_BZ', 'DIV_NEWTON', 'GCD_HGCD', 'GCDEXT_HGCD', 'CONV_DC_OUT', 'CONV_DC_IN'];
 const thresholdValues = r(call(30)).map(Number);
 const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B].map((n, i) => [n, thresholdValues[i]]));
+// The build (W0A-3 part 2c): the SIMD build's four-lane transform is a tier only it accepts.
+const [simdBuild, tierCount] = r(call(36)).map(Number);
 const digitBits = Number(r(call(27))[0]);
 const ofDigits = (n, style) => {
   const bits = BigInt(n * digitBits);
@@ -280,13 +282,13 @@ for (const name of THRESHOLD_NAMES) {
       const b = ofDigits(bn, (style + 1) % 3) * (coin() ? -1n : 1n);
       if (square) {
         expect('square-dispatch', [a], r(call(25, I(a))), [a * a]);
-        for (let t = 0; t < 7; t++) {
+        for (let t = 0; t < tierCount; t++) {
           const res = call(29, U(t), I(a));
           if (res.status === 0) expect(`square-tier-${t}`, [a], res.values, [a * a]);
         }
       } else {
         expect('mul-dispatch', [a, b], r(call(3, I(a), I(b))), [a * b]);
-        for (let t = 0; t < 7; t++) {
+        for (let t = 0; t < tierCount; t++) {
           const res = call(28, U(t), I(a), I(b));
           if (res.status === 0) expect(`mul-tier-${t}`, [a, b], res.values, [a * b]);
         }
@@ -364,6 +366,25 @@ for (const m of [T.CONV_DC_IN - 1, T.CONV_DC_IN, T.CONV_DC_IN + 1, 4 * T.CONV_DC
   tierChecks++;
 }
 
+// ---------- the SIMD build's transform (W0A-3 BIGINT2 part 2c) ----------
+// Tiers from code 7 on are the SIMD build's (the four-lane transform): forced at the top, from the smallest sizes to
+// those it serves, against BigInt in the SIMD build; refused (status 1) in the plain build.
+for (let t = 7; t < tierCount; t++) {
+  for (const [an, bn] of [[1, 1], [3, 2], [5, 5], [16, 9], [33, 33], [64, 8], [200, 200], [3000, 2999], [9000, 4000]]) {
+    const a = ofDigits(an, tierChecks % 3) * sign();
+    const b = ofDigits(bn, (tierChecks + 1) % 3) * sign();
+    const product = call(28, U(t), I(a), I(b));
+    const square = call(29, U(t), I(a));
+    if (simdBuild) {
+      expect(`simd-mul-tier-${t}`, [an, bn], r(product), [a * b]);
+      expect(`simd-square-tier-${t}`, [an], r(square), [a * a]);
+    } else {
+      expect(`simd-tier-${t}-refused`, [an, bn], [product.status, square.status], [1, 1]);
+    }
+    tierChecks++;
+  }
+}
+
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');
@@ -374,5 +395,5 @@ if (failed > 0) {
   for (const f of failures) console.error(JSON.stringify(f));
   process.exitCode = 1;
 } else {
-  console.log(`BigInt check passed: ${checks} checks of the WebAssembly build (${digits[0]}-bit digits) against JavaScript BigInt.`);
+  console.log(`BigInt check passed: ${checks} checks of the ${simdBuild ? 'SIMD' : 'plain'} WebAssembly build (${digits[0]}-bit digits) against JavaScript BigInt.`);
 }

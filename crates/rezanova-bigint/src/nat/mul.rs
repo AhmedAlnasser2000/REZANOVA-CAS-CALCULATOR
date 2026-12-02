@@ -1,7 +1,8 @@
 //! Multiplication and squaring: the schoolbook basecase (step 1) and the dispatcher over the fast tiers (W0A-3
 //! BIGINT2 part 2a): Karatsuba, Toom-3, the unbalanced Toom-32 and Toom-42, block splitting for long-by-short
-//! products, and the three-prime number-theoretic transform. Every tier computes the exact product, so which one
-//! runs changes only speed; the crossovers are in [`super::thresholds`].
+//! products, and the three-prime number-theoretic transform, whose butterflies run four lanes at a time in the SIMD
+//! WebAssembly build (part 2c). Every tier computes the exact product, so which one runs changes only speed; the
+//! crossovers are in [`super::thresholds`].
 //!
 //! The `*_into` kernels write a product into a caller's slice of exactly `a.len() + b.len()` digits and accept
 //! unnormalized inputs (zero digits on top), as the pieces of a split operand are.
@@ -119,7 +120,15 @@ pub enum Tier {
     Block,
     /// The three-prime number-theoretic transform.
     Ntt,
+    /// The transform with four-lane butterflies (W0A-3 BIGINT2 part 2c; the SIMD WebAssembly build only).
+    NttSimd,
 }
+
+/// Whether this is the SIMD WebAssembly build, the only one with the [`Tier::NttSimd`] kernel.
+pub const SIMD_BUILD: bool = cfg!(all(target_arch = "wasm32", target_feature = "simd128"));
+
+/// This build's transform: four lanes at a time in the SIMD build, which was ahead at every measured size (part 2c).
+const TRANSFORM: Tier = if SIMD_BUILD { Tier::NttSimd } else { Tier::Ntt };
 
 /// The tier for an `an × bn` product (`an ≥ bn ≥ 1`). Balanced shapes (up to 4:3) and longer ones have their own
 /// crossovers.
@@ -129,7 +138,7 @@ pub enum Tier {
 )]
 pub fn choose(an: usize, bn: usize) -> Tier {
     if bn >= MUL_NTT {
-        Tier::Ntt
+        TRANSFORM
     } else if 4 * bn >= 3 * an {
         if bn < MUL_KARATSUBA {
             Tier::Basecase
@@ -157,6 +166,7 @@ pub fn valid(tier: Tier, an: usize, bn: usize) -> bool {
     }
     match tier {
         Tier::Basecase | Tier::Block | Tier::Ntt => true,
+        Tier::NttSimd => SIMD_BUILD,
         Tier::Karatsuba => an >= 2 && bn > an.div_ceil(2),
         Tier::Toom3 => bn > 2 * an.div_ceil(3),
         Tier::Toom32 => {
@@ -174,6 +184,7 @@ pub fn valid(tier: Tier, an: usize, bn: usize) -> bool {
 pub fn valid_sqr(tier: Tier, n: usize) -> bool {
     match tier {
         Tier::Basecase | Tier::Ntt => n >= 1,
+        Tier::NttSimd => SIMD_BUILD && n >= 1,
         Tier::Karatsuba => n >= 2,
         Tier::Toom3 => n > 2 * n.div_ceil(3),
         _ => false,
@@ -189,7 +200,7 @@ pub fn choose_sqr(n: usize) -> Tier {
     if n < SQR_KARATSUBA {
         Tier::Basecase
     } else if n >= SQR_NTT {
-        Tier::Ntt
+        TRANSFORM
     } else if n >= SQR_TOOM3 {
         Tier::Toom3
     } else {
@@ -209,6 +220,7 @@ pub fn mul_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], b: &[Limb], scrat
         Tier::Toom42 => toom::toom42_into(out, a, b, scratch),
         Tier::Block => block_into(out, a, b),
         Tier::Ntt => ntt::mul_into(out, a, b),
+        Tier::NttSimd => ntt::mul_into_with(out, a, b, true),
     }
 }
 
@@ -225,6 +237,7 @@ pub fn sqr_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], scratch: &mut [Li
         Tier::Basecase => square_basecase_into(out, a),
         Tier::Toom3 => toom::toom3_sqr_into(out, a, scratch),
         Tier::Ntt => ntt::sqr_into(out, a),
+        Tier::NttSimd => ntt::sqr_into_with(out, a, true),
         _ => karatsuba::sqr_into(out, a, scratch),
     }
 }
