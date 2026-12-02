@@ -1,15 +1,15 @@
-//! The few 128-bit lane operations the SIMD kernels use (W0A-3 BIGINT2 part 2c), over 32-bit digits.
+//! The few 128-bit lane operations the four-lane transform uses (W0A-3 BIGINT2 part 2c), over 32-bit digits.
 //!
 //! In the SIMD WebAssembly build (`target_feature = "simd128"`) they are `core::arch::wasm32` intrinsics, all safe
 //! functions: values are built from digits and read back by lane, never through raw pointers, so no `unsafe` is
 //! needed. In native unit tests with 32-bit digits a scalar stand-in with the same lane semantics runs instead, so the
-//! kernels' algorithms are tested on every platform.
+//! kernel's algorithm is tested on every platform.
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod imp {
     use core::arch::wasm32::{
         i32x4_shuffle, u32x4, u32x4_add, u32x4_extract_lane, u32x4_min, u32x4_mul, u32x4_splat, u32x4_sub, u64x2_add,
-        u64x2_extmul_high_u32x4, u64x2_extmul_low_u32x4, u64x2_extract_lane, u64x2_shr, u64x2_splat, v128, v128_and,
+        u64x2_extmul_high_u32x4, u64x2_extmul_low_u32x4, v128,
     };
 
     /// Four 32-bit lanes.
@@ -88,40 +88,10 @@ mod imp {
     }
 
     impl U64x2 {
-        /// Both lanes zero.
-        #[inline(always)]
-        pub fn zero() -> Self {
-            U64x2(u64x2_splat(0))
-        }
-
-        /// Lane-wise sum (wrapping; the kernels keep sums far below `2^64`).
+        /// Lane-wise sum (wrapping; the transform keeps sums below `2^64`).
         #[inline(always)]
         pub fn add(self, o: Self) -> Self {
             U64x2(u64x2_add(self.0, o.0))
-        }
-
-        /// Each lane's low 32 bits.
-        #[inline(always)]
-        pub fn low_halves(self) -> Self {
-            U64x2(v128_and(self.0, u64x2_splat(0xffff_ffff)))
-        }
-
-        /// Each lane's high 32 bits.
-        #[inline(always)]
-        pub fn high_halves(self) -> Self {
-            U64x2(u64x2_shr(self.0, 32))
-        }
-
-        /// Lane 0.
-        #[inline(always)]
-        pub fn lane0(self) -> u64 {
-            u64x2_extract_lane::<0>(self.0)
-        }
-
-        /// Lane 1.
-        #[inline(always)]
-        pub fn lane1(self) -> u64 {
-            u64x2_extract_lane::<1>(self.0)
         }
     }
 }
@@ -191,36 +161,11 @@ mod imp {
     }
 
     impl U64x2 {
-        /// Both lanes zero.
-        pub fn zero() -> Self {
-            U64x2([0; 2])
-        }
-
         /// Lane-wise sum (wrapping, as the instruction does).
         pub fn add(self, o: Self) -> Self {
             U64x2([self.0[0].wrapping_add(o.0[0]), self.0[1].wrapping_add(o.0[1])])
         }
-
-        /// Each lane's low 32 bits.
-        pub fn low_halves(self) -> Self {
-            U64x2(self.0.map(|x| x & 0xffff_ffff))
-        }
-
-        /// Each lane's high 32 bits.
-        pub fn high_halves(self) -> Self {
-            U64x2(self.0.map(|x| x >> 32))
-        }
-
-        /// Lane 0.
-        pub fn lane0(self) -> u64 {
-            self.0[0]
-        }
-
-        /// Lane 1.
-        pub fn lane1(self) -> u64 {
-            self.0[1]
-        }
     }
 }
 
-pub use imp::{U32x4, U64x2};
+pub use imp::U32x4;

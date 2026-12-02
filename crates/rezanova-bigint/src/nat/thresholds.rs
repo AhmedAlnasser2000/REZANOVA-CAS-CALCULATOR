@@ -16,7 +16,7 @@
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod set {
     //! The SIMD WebAssembly build (32-bit digits, `simd128`; W0A-3 BIGINT2 part 2c): provisional, the plain
-    //! WebAssembly set until the SIMD build's own sweeps.
+    //! WebAssembly set until the SIMD build's own sweeps. Its transform always runs four lanes at a time.
 
     /// Balanced products: shorter operand length (digits) from which Karatsuba replaces schoolbook.
     pub const MUL_KARATSUBA: usize = 31;
@@ -49,12 +49,6 @@ mod set {
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
-    /// The SIMD basecase replaces the scalar one from this shorter-operand length.
-    pub const MUL_SIMD: usize = 8;
-    /// The SIMD basecase squares from this length.
-    pub const SQR_SIMD: usize = 8;
-    /// The transform's four-lane butterflies replace the scalar ones from this length.
-    pub const NTT_SIMD: usize = 0;
 }
 
 #[cfg(all(any(target_arch = "wasm32", feature = "limb32"), not(target_feature = "simd128")))]
@@ -95,12 +89,6 @@ mod set {
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
-    /// The SIMD basecase replaces the scalar one from this shorter-operand length (the SIMD build only).
-    pub const MUL_SIMD: usize = super::NEVER;
-    /// The SIMD basecase squares from this length (the SIMD build only).
-    pub const SQR_SIMD: usize = super::NEVER;
-    /// The transform's four-lane butterflies replace the scalar ones from this length (the SIMD build only).
-    pub const NTT_SIMD: usize = super::NEVER;
 }
 
 #[cfg(not(any(target_arch = "wasm32", feature = "limb32")))]
@@ -139,12 +127,6 @@ mod set {
     pub const CONV_DC_OUT: usize = 25;
     /// Decimal input: the number of decimal chunks (one digit's worth each) from which the text is split in halves.
     pub const CONV_DC_IN: usize = 31;
-    /// The SIMD basecase replaces the scalar one from this shorter-operand length (the SIMD build only).
-    pub const MUL_SIMD: usize = super::NEVER;
-    /// The SIMD basecase squares from this length (the SIMD build only).
-    pub const SQR_SIMD: usize = super::NEVER;
-    /// The transform's four-lane butterflies replace the scalar ones from this length (the SIMD build only).
-    pub const NTT_SIMD: usize = super::NEVER;
 }
 
 /// The value of a crossover whose tier was never ahead of the tier below it in the measured range: that tier is never

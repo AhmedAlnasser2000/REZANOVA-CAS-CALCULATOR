@@ -151,7 +151,7 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
             tiers::from_decimal_with(*pick(&tiers::CONV_ALL, *t)?, s).map_err(|_| Status::NoResult)?,
         ]),
         // Which build this is (1 for the SIMD WebAssembly build, W0A-3 part 2c) and how many multiplication tiers it
-        // names (codes 0 to n − 1; the SIMD build's kernels are refused elsewhere).
+        // names (codes 0 to n − 1; the SIMD build's transform, code 7, is refused elsewhere).
         (36, []) => vec![U64(u64::from(tiers::SIMD_BUILD)), U64(tiers::ALL.len() as u64)],
         (1..=36, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
@@ -370,13 +370,13 @@ mod tests {
             dispatch(35, &[Arg::U64(0), Arg::Text("x".into())]),
             Err(Status::NoResult)
         );
-        assert_eq!(dispatch(36, &[]), Ok(vec![Arg::U64(0), Arg::U64(9)]));
+        assert_eq!(dispatch(36, &[]), Ok(vec![Arg::U64(0), Arg::U64(8)]));
         assert_eq!(dispatch(36, &[i(1)]), Err(Status::BadInput));
     }
 
     #[test]
     fn every_timing_case_runs() {
-        for (kind, tiers) in [(0, 9), (1, 9), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2)] {
+        for (kind, tiers) in [(0, 8), (1, 8), (2, 3), (3, 3), (4, 3), (5, 2), (6, 2)] {
             for code in 0..tiers {
                 let case = TierCase::new(kind, code, 40, 20).expect("a known case");
                 if kind > 1 {

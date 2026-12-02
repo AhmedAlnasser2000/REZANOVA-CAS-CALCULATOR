@@ -256,10 +256,9 @@ for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v
 // and one digit either side, across the shapes the dispatcher distinguishes, against BigInt's own product.
 const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOOM3', 'MUL_BLOCK', 'MUL_TOOM32', 'MUL_TOOM42', 'MUL_NTT', 'SQR_NTT'];
 const THRESHOLD_NAMES_2B = ['DIV_BZ', 'DIV_NEWTON', 'GCD_HGCD', 'GCDEXT_HGCD', 'CONV_DC_OUT', 'CONV_DC_IN'];
-const THRESHOLD_NAMES_2C = ['MUL_SIMD', 'SQR_SIMD', 'NTT_SIMD'];
 const thresholdValues = r(call(30)).map(Number);
-const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B, ...THRESHOLD_NAMES_2C].map((n, i) => [n, thresholdValues[i]]));
-// The build (W0A-3 part 2c): the SIMD build's kernels are tiers only it accepts.
+const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B].map((n, i) => [n, thresholdValues[i]]));
+// The build (W0A-3 part 2c): the SIMD build's four-lane transform is a tier only it accepts.
 const [simdBuild, tierCount] = r(call(36)).map(Number);
 const digitBits = Number(r(call(27))[0]);
 const ofDigits = (n, style) => {
@@ -367,9 +366,9 @@ for (const m of [T.CONV_DC_IN - 1, T.CONV_DC_IN, T.CONV_DC_IN + 1, 4 * T.CONV_DC
   tierChecks++;
 }
 
-// ---------- the SIMD build's kernels (W0A-3 BIGINT2 part 2c) ----------
-// Tiers from code 7 on are the SIMD build's: every one of them forced at the top, at the sizes they serve and at the
-// smallest, against BigInt in the SIMD build; refused (status 1) in the plain build.
+// ---------- the SIMD build's transform (W0A-3 BIGINT2 part 2c) ----------
+// Tiers from code 7 on are the SIMD build's (the four-lane transform): forced at the top, from the smallest sizes to
+// those it serves, against BigInt in the SIMD build; refused (status 1) in the plain build.
 for (let t = 7; t < tierCount; t++) {
   for (const [an, bn] of [[1, 1], [3, 2], [5, 5], [16, 9], [33, 33], [64, 8], [200, 200], [3000, 2999], [9000, 4000]]) {
     const a = ofDigits(an, tierChecks % 3) * sign();
