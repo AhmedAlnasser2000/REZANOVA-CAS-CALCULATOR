@@ -128,11 +128,112 @@ Squaring has its own crossovers. A tier's sub-products choose their own tiers.
 
 ## 6. Part 2a results
 
-(Filled in from the re-measure: §6.1–6.3.)
+**The SPIKE1 CAD checkpoint passes on both engines after part 2a.** On Chromium, CAD went from 1.18× to **1.65×**. Every kernel is now at least 1.5×.
+
+**Setup:**
+- The full spike was re-run with the same protocol and machine as W0A-2: Chromium 158.0.8127.36 and Node v24.22.3 (V8 13.6.233.17-node.63), engines interleaved per case.
+- The files are `benchmarks/spike1/results-{node,chromium,native}-bigint2a.json`. The W0A-2 files stay as the baseline.
+- `node tools/spike1/report.mjs --compare bigint2a` prints these tables.
+
+### 6.1 Checkpoint (speed-up of WebAssembly with crossing over TypeScript; geometric mean over medium and heavy cases)
+
+| Kernel | Node (baseline) | Node (bigint2a) | Chromium (baseline) | Chromium (bigint2a) |
+|---|---|---|---|---|
+| factor | 2.49× pass | 2.43× pass | 2.22× pass | 2.18× pass |
+| cad | 1.67× pass | 2.47× pass | 1.18× **below gate** | 1.65× pass |
+| groebner | 5.39× pass | 4.81× pass | 3.36× pass | 3.49× pass |
+
+### 6.2 Per case (TypeScript median / WebAssembly-with-crossing median, ms)
+
+| Case | Node TS/WASM+crossing (baseline) | Node (bigint2a) | Chromium (baseline) | Chromium (bigint2a) |
+|---|---|---|---|---|
+| factor-small | 15.4 / 6.13 = 2.51× | 16.3 / 6.60 = 2.47× | 13.8 / 6.30 = 2.19× | 13.7 / 6.50 = 2.11× |
+| factor-medium | 116 / 49.1 = 2.37× | 153 / 65.7 = 2.33× | 130 / 61.8 = 2.10× | 126 / 61.7 = 2.05× |
+| factor-heavy | 788 / 300 = 2.63× | 802 / 316 = 2.54× | 725 / 310 = 2.34× | 742 / 318 = 2.33× |
+| factor-stress-s4 | 7.93 / 2.82 = 2.81× | 7.90 / 2.94 = 2.68× | 5.40 / 2.30 = 2.35× | 6.80 / 3.10 = 2.19× |
+| factor-stress-s5 | 2205 / 1370 = 1.61× | 2337 / 1548 = 1.51× | 1410 / 1503 = 0.94× | 1543 / 1680 = 0.92× |
+| cad-small | 19.3 / 7.48 = 2.59× | 18.7 / 7.52 = 2.48× | 14.2 / 7.20 = 1.97× | 14.8 / 7.40 = 2.00× |
+| cad-small-zero | 115 / 76.1 = 1.51× | 112 / 47.8 = 2.35× | 57.8 / 75.9 = 0.76× | 58.6 / 48.7 = 1.20× |
+| cad-medium | 155 / 39.6 = 3.92× | 250 / 68.6 = 3.64× | 179 / 49.1 = 3.64× | 192 / 56.6 = 3.39× |
+| cad-medium-zero | 1146 / 1368 = 0.84× | 1089 / 650 = 1.68× | 559 / 1391 = 0.40× | 609 / 784 = 0.78× |
+| cad-heavy | 1755 / 428 = 4.10× | 1999 / 404 = 4.95× | 1802 / 426 = 4.23× | 1787 / 431 = 4.14× |
+| cad-heavy-zero | 2524 / 4404 = 0.57× | 2606 / 2120 = 1.23× | 1366 / 4311 = 0.32× | 1430 / 2103 = 0.68× |
+| groebner-small | 2.83 / 1.28 = 2.21× | 2.82 / 1.18 = 2.39× | 2.30 / 1.00 = 2.30× | 2.30 / 1.00 = 2.30× |
+| groebner-medium | 340 / 71.8 = 4.73× | 369 / 79.9 = 4.62× | 207 / 76.9 = 2.69× | 199 / 76.3 = 2.60× |
+| groebner-heavy | 2246 / 366 = 6.13× | 2299 / 460 = 5.00× | 1626 / 387 = 4.20× | 1543 / 330 = 4.68× |
+
+**Reading the tables:**
+- **The CAD exact-zero cases** improved most. cad-medium-zero went from 0.84× to 1.68× on Node and from 0.40× to 0.78× on Chromium. cad-heavy-zero went from 0.57× to 1.23× on Node and from 0.32× to 0.68× on Chromium.
+- **On Chromium those two cases are still slower than TypeScript.** Chromium's V8 runs TypeScript's BigInt about twice as fast as Node 24 does on these sizes.
+- **The kernel passes because its ordinary cases** are 3.4–5.0× faster in WebAssembly.
+- **What would close the rest:**
+  - part 2b (division at the same sizes is 0.3–0.9× of V8's);
+  - W0A-6 SIGNREFINE1 (fewer, cheaper evaluations).
+- **The stress case S₅** (reported, not gated): 1.51× on Node and 0.92× on Chromium.
+- **Single cases drift about ±20%** on this machine. Factorization and Gröbner are unchanged within that noise (their products are small).
+
+### 6.3 Native, and the operations by size
+
+| Case | Native median / p95 ms | n | Peak heap | Peak RSS | vs TS on Node | vs WASM on Node |
+|---|---|---|---|---|---|---|
+| factor-small | 3.54 / 3.71 | 21 | 38 KiB | 3.1 MiB | 4.60× | 1.78× |
+| factor-medium | 36.8 / 52.6 | 21 | 246 KiB | 3.4 MiB | 4.15× | 1.70× |
+| factor-heavy | 229 / 293 | 11 | 845 KiB | 4.0 MiB | 3.50× | 1.34× |
+| factor-stress-s4 | 1.55 / 3.92 | 21 | 22 KiB | 3.0 MiB | 5.11× | 1.73× |
+| factor-stress-s5 | 903 / 1227 | 5 | 79 KiB | 3.2 MiB | 2.59× | 1.57× |
+| cad-small | 5.23 / 6.59 | 21 | 30 KiB | 3.1 MiB | 3.57× | 1.52× |
+| cad-small-zero | 19.5 / 28.2 | 21 | 21 KiB | 3.2 MiB | 5.76× | 2.69× |
+| cad-medium | 24.6 / 29.2 | 21 | 140 KiB | 3.3 MiB | 10.17× | 2.76× |
+| cad-medium-zero | 296 / 392 | 11 | 44 KiB | 3.2 MiB | 3.67× | 2.72× |
+| cad-heavy | 173 / 195 | 11 | 429 KiB | 3.8 MiB | 11.57× | 2.12× |
+| cad-heavy-zero | 707 / 939 | 11 | 64 KiB | 3.2 MiB | 3.69× | 2.95× |
+| groebner-small | 0.40 / 0.43 | 21 | 24 KiB | 3.0 MiB | 7.01× | 2.77× |
+| groebner-medium | 31.7 / 46.6 | 21 | 106 KiB | 3.3 MiB | 11.64× | 2.56× |
+| groebner-heavy | 225 / 268 | 11 | 191 KiB | 3.5 MiB | 10.22× | 2.06× |
+
+| Operation | Bits | V8 BigInt | WASM (32-bit digits) | Native (64-bit digits) | WASM vs V8 | Native vs V8 |
+|---|---|---|---|---|---|---|
+| mul | 64 | 6 | 54 | 49 | 0.11× | 0.12× |
+| mul | 256 | 70 | 106 | 56 | 0.67× | 1.26× |
+| mul | 1024 | 781 | 841 | 180 | 0.93× | 4.34× |
+| mul | 4096 | 5830 | 10026 | 3715 | 0.58× | 1.57× |
+| mul | 16384 | 42686 | 129599 | 31306 | 0.33× | 1.36× |
+| mul | 65536 | 549827 | 638434 | 242264 | 0.86× | 2.27× |
+| div | 64 | 94 | 124 | 43 | 0.76× | 2.21× |
+| div | 256 | 321 | 227 | 132 | 1.41× | 2.43× |
+| div | 1024 | 1491 | 2164 | 417 | 0.69× | 3.58× |
+| div | 4096 | 27818 | 30585 | 4900 | 0.91× | 5.68× |
+| div | 16384 | 241419 | 366202 | 68821 | 0.66× | 3.51× |
+| div | 65536 | 2197822 | 7303670 | 1351962 | 0.30× | 1.63× |
+| gcd | 64 | 1146 | 205 | 174 | 5.59× | 6.59× |
+| gcd | 256 | 10280 | 4802 | 2851 | 2.14× | 3.61× |
+| gcd | 1024 | 76416 | 29721 | 11801 | 2.57× | 6.48× |
+| gcd | 4096 | 911476 | 169053 | 130424 | 5.39× | 6.99× |
+| gcd | 16384 | 23561529 | 1554386 | 979994 | 15.16× | 24.04× |
+| gcd | 65536 | 471018679 | 19546699 | 11344301 | 24.10× | 41.52× |
+| mul16 | 64 | 72 | 106 | 55 | 0.67× | 1.30× |
+| mul16 | 256 | 599 | 984 | 332 | 0.61× | 1.80× |
+| mul16 | 1024 | 8624 | 13746 | 3467 | 0.63× | 2.49× |
+| mul16 | 4096 | 81173 | 188193 | 35558 | 0.43× | 2.28× |
+| mul16 | 16384 | 913610 | 1130424 | 503849 | 0.81× | 1.81× |
+| mul16 | 65536 | 6107217 | 11042106 | 6181354 | 0.55× | 0.99× |
+
+- **`mul16`** is a 16:1 long-by-short product, the shape of CAD's exact signs.
+- **Natively,** our build now beats V8's BigInt at every size from 256 bits up, except the largest 16:1 product, which ties (0.99×).
+- **In WebAssembly,** 32-bit digits cost about 4× per digit product compared with V8's native 64-bit digits. So multiplication there is about 0.3–0.9× of V8's at large sizes, and the gains on the spike come from:
+  - the tiers;
+  - setting zero digits aside;
+  - our much faster gcd (Lehmer, against TypeScript's Euclid).
 
 ## 7. Mutation checks
 
-(Filled in.)
+Each mutation below was applied alone, then reverted. Each one fails the unit tests:
+
+| Mutation | Unit tests failing |
+| --- | --- |
+| Bodrato's step `r₃ = (r₂ − r₃)/2 + 2r(∞)` changed to `+ 4r(∞)` | 2 of 19 |
+| Garner's constant `p₁⁻¹ mod p₂` off by one | 5 of 19 |
+| Karatsuba's middle sign flipped (`sa == sb` changed to `sa != sb`) | 5 of 19 |
 
 ## 8. Not in part 2a
 
