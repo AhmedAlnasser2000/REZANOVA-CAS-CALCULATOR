@@ -31,7 +31,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nativeBin = path.join(root, 'crates/target/release/bigint-tune');
 // Tier codes per kind (rezanova_bigint_check::TierCase): 0 multiply, 1 square, 2 divide, 3 GCD, 4 extended GCD,
 // 5 decimal output, 6 decimal input (sized in chunks of one digit's worth of decimal digits).
-const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom32: 3, toom42: 4, block: 5, ntt: 6, 'ntt-simd': 7 };
+const TIER = { basecase: 0, karatsuba: 1, toom3: 2, toom4: 3, toom32: 4, toom42: 5, block: 6, ntt: 7, 'ntt-simd': 8 };
 const DIV = { knuth: 0, bz: 1, newton: 2 };
 const GCD = { euclid: 0, lehmer: 1, hgcd: 2 };
 const CONV = { chunked: 0, dc: 1 };

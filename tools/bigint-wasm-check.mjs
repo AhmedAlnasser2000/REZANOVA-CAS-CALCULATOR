@@ -257,7 +257,8 @@ for (let v = -3n; v < 2n; v++) expect('perfect_power-small', [v], r(call(13, I(v
 const THRESHOLD_NAMES = ['MUL_KARATSUBA', 'SQR_KARATSUBA', 'MUL_TOOM3', 'SQR_TOOM3', 'MUL_BLOCK', 'MUL_TOOM32', 'MUL_TOOM42', 'MUL_NTT', 'SQR_NTT'];
 const THRESHOLD_NAMES_2B = ['DIV_BZ', 'DIV_NEWTON', 'GCD_HGCD', 'GCDEXT_HGCD', 'CONV_DC_OUT', 'CONV_DC_IN'];
 const thresholdValues = r(call(30)).map(Number);
-const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B].map((n, i) => [n, thresholdValues[i]]));
+const THRESHOLD_NAMES_3 = ['MUL_TOOM4', 'SQR_TOOM4'];
+const T = Object.fromEntries([...THRESHOLD_NAMES, ...THRESHOLD_NAMES_2B, ...THRESHOLD_NAMES_3].map((n, i) => [n, thresholdValues[i]]));
 // The build (W0A-3 part 2c): the SIMD build's four-lane transform is a tier only it accepts.
 const [simdBuild, tierCount] = r(call(36)).map(Number);
 const digitBits = Number(r(call(27))[0]);
@@ -271,8 +272,11 @@ const ofDigits = (n, style) => {
   return v | (1n << (bits - 1n));
 };
 let tierChecks = 0;
-for (const name of THRESHOLD_NAMES) {
-  for (const bn of [T[name] - 1, T[name], T[name] + 1].filter((n) => n >= 1)) {
+// Toom-4's crossovers (W0A-7 BIGINT3) are checked at 401 digits where the tier is never chosen.
+const NEVER_AT = 2 ** 53;
+for (const name of [...THRESHOLD_NAMES, ...THRESHOLD_NAMES_3]) {
+  const at = THRESHOLD_NAMES_3.includes(name) && T[name] >= NEVER_AT ? 401 : T[name];
+  for (const bn of [at - 1, at, at + 1].filter((n) => n >= 1)) {
     const square = name.startsWith('SQR');
     for (const ratio of square ? [1] : [1, 4 / 3, 1.5, 1.75, 2, 2.5, 3, 10]) {
       const an = Math.round(bn * ratio);
@@ -367,9 +371,9 @@ for (const m of [T.CONV_DC_IN - 1, T.CONV_DC_IN, T.CONV_DC_IN + 1, 4 * T.CONV_DC
 }
 
 // ---------- the SIMD build's transform (W0A-3 BIGINT2 part 2c) ----------
-// Tiers from code 7 on are the SIMD build's (the four-lane transform): forced at the top, from the smallest sizes to
+// The last tier code is the SIMD build's (the four-lane transform): forced at the top, from the smallest sizes to
 // those it serves, against BigInt in the SIMD build; refused (status 1) in the plain build.
-for (let t = 7; t < tierCount; t++) {
+for (let t = tierCount - 1; t < tierCount; t++) {
   for (const [an, bn] of [[1, 1], [3, 2], [5, 5], [16, 9], [33, 33], [64, 8], [200, 200], [3000, 2999], [9000, 4000]]) {
     const a = ofDigits(an, tierChecks % 3) * sign();
     const b = ofDigits(bn, (tierChecks + 1) % 3) * sign();

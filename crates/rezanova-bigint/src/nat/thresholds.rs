@@ -31,6 +31,10 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 304;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
+    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
+    pub const SQR_TOOM4: usize = super::NEVER;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
@@ -71,6 +75,10 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 304;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
+    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
+    pub const SQR_TOOM4: usize = super::NEVER;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 39;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.
@@ -109,6 +117,10 @@ mod set {
     pub const MUL_TOOM3: usize = 380;
     /// Length from which Toom-3 squaring replaces Karatsuba squaring.
     pub const SQR_TOOM3: usize = 155;
+    /// Balanced products: length from which Toom-4 replaces Toom-3 (W0A-7 BIGINT3; provisional until its sweeps).
+    pub const MUL_TOOM4: usize = super::NEVER;
+    /// Length from which Toom-4 squaring replaces Toom-3 squaring (provisional).
+    pub const SQR_TOOM4: usize = super::NEVER;
     /// Shapes past 4:3: shorter operand length from which block splitting replaces schoolbook.
     pub const MUL_BLOCK: usize = 31;
     /// Shapes up to 7:4: shorter operand length from which Toom-32 replaces block splitting.

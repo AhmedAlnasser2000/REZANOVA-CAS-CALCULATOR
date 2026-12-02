@@ -27,6 +27,7 @@ pub mod shift;
 pub mod testing;
 pub mod thresholds;
 pub mod toom;
+pub mod toom4;
 
 /// Removes zero digits from the top.
 #[inline]

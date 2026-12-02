@@ -11,9 +11,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::thresholds::{
-    MUL_BLOCK, MUL_KARATSUBA, MUL_NTT, MUL_TOOM3, MUL_TOOM32, MUL_TOOM42, SQR_KARATSUBA, SQR_NTT, SQR_TOOM3,
+    MUL_BLOCK, MUL_KARATSUBA, MUL_NTT, MUL_TOOM3, MUL_TOOM4, MUL_TOOM32, MUL_TOOM42, SQR_KARATSUBA, SQR_NTT, SQR_TOOM3,
+    SQR_TOOM4,
 };
-use super::{add, karatsuba, ntt, toom, trim};
+use super::{add, karatsuba, ntt, toom, toom4, trim};
 use crate::limb::{Limb, mul_add2};
 
 /// `acc[0..] += a · m`, returning the carry digit out of `acc[a.len()]`'s position. `acc.len() ≥ a.len()`.
@@ -90,14 +91,15 @@ pub fn square_basecase_into(out: &mut [Limb], a: &[Limb]) {
 }
 
 /// Scratch digits any product whose longer operand has `n` digits may use, whichever tiers run below it. Each
-/// Karatsuba or Toom level on `m` digits takes at most `12·⌈m/2⌉ + 12` digits for itself and passes operands of at
-/// most `⌈m/2⌉ + 1` digits down; block splitting and the transform keep their own buffers.
+/// Karatsuba or Toom-3 level on `m` digits takes at most `12·⌈m/2⌉ + 12` digits for itself, a Toom-4 level at most
+/// `20·(⌈m/4⌉ + 1)`, and each passes operands of at most `⌈m/2⌉ + 1` digits down; block splitting and the transform
+/// keep their own buffers.
 pub fn scratch_len(n: usize) -> usize {
     let mut total = 0;
     let mut m = n;
     while m > 3 {
         let h = m.div_ceil(2);
-        total += 12 * h + 12;
+        total += (12 * h + 12).max(toom4::level_scratch(m));
         m = h + 1;
     }
     total + 64
@@ -112,6 +114,8 @@ pub enum Tier {
     Karatsuba,
     /// Toom-3 (balanced).
     Toom3,
+    /// Toom-4 (balanced; W0A-7 BIGINT3).
+    Toom4,
     /// Toom-32 (shapes up to 7:4).
     Toom32,
     /// Toom-42 (shapes up to 5:2).
@@ -142,6 +146,8 @@ pub fn choose(an: usize, bn: usize) -> Tier {
     } else if 4 * bn >= 3 * an {
         if bn < MUL_KARATSUBA {
             Tier::Basecase
+        } else if bn >= MUL_TOOM4 && toom4::fits(an, bn) {
+            Tier::Toom4
         } else if bn >= MUL_TOOM3 {
             Tier::Toom3
         } else {
@@ -169,6 +175,7 @@ pub fn valid(tier: Tier, an: usize, bn: usize) -> bool {
         Tier::NttSimd => SIMD_BUILD,
         Tier::Karatsuba => an >= 2 && bn > an.div_ceil(2),
         Tier::Toom3 => bn > 2 * an.div_ceil(3),
+        Tier::Toom4 => toom4::fits(an, bn),
         Tier::Toom32 => {
             let k = an.div_ceil(3).max(bn.div_ceil(2));
             an > 2 * k && bn > k
@@ -187,6 +194,7 @@ pub fn valid_sqr(tier: Tier, n: usize) -> bool {
         Tier::NttSimd => SIMD_BUILD && n >= 1,
         Tier::Karatsuba => n >= 2,
         Tier::Toom3 => n > 2 * n.div_ceil(3),
+        Tier::Toom4 => toom4::fits(n, n),
         _ => false,
     }
 }
@@ -201,6 +209,8 @@ pub fn choose_sqr(n: usize) -> Tier {
         Tier::Basecase
     } else if n >= SQR_NTT {
         TRANSFORM
+    } else if n >= SQR_TOOM4 && toom4::fits(n, n) {
+        Tier::Toom4
     } else if n >= SQR_TOOM3 {
         Tier::Toom3
     } else {
@@ -216,6 +226,7 @@ pub fn mul_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], b: &[Limb], scrat
         Tier::Basecase => mul_basecase_into(out, a, b),
         Tier::Karatsuba => karatsuba::mul_into(out, a, b, scratch),
         Tier::Toom3 => toom::toom3_into(out, a, b, scratch),
+        Tier::Toom4 => toom4::toom4_into(out, a, b, scratch),
         Tier::Toom32 => toom::toom32_into(out, a, b, scratch),
         Tier::Toom42 => toom::toom42_into(out, a, b, scratch),
         Tier::Block => block_into(out, a, b),
@@ -236,6 +247,7 @@ pub fn sqr_with_into(tier: Tier, out: &mut [Limb], a: &[Limb], scratch: &mut [Li
     match tier {
         Tier::Basecase => square_basecase_into(out, a),
         Tier::Toom3 => toom::toom3_sqr_into(out, a, scratch),
+        Tier::Toom4 => toom4::toom4_sqr_into(out, a, scratch),
         Tier::Ntt => ntt::sqr_into(out, a),
         Tier::NttSimd => ntt::sqr_into_with(out, a, true),
         _ => karatsuba::sqr_into(out, a, scratch),
@@ -250,7 +262,10 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
 /// Scratch for a top-level product: the Karatsuba and Toom tiers use it (block splitting and the transform keep their
 /// own buffers).
 pub fn scratch_for(tier: Tier, n: usize) -> Vec<Limb> {
-    if matches!(tier, Tier::Karatsuba | Tier::Toom3 | Tier::Toom32 | Tier::Toom42) {
+    if matches!(
+        tier,
+        Tier::Karatsuba | Tier::Toom3 | Tier::Toom4 | Tier::Toom32 | Tier::Toom42
+    ) {
         vec![0; scratch_len(n)]
     } else {
         Vec::new()
