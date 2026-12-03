@@ -33,6 +33,12 @@
 
   On CI they took 17.7, 19.4 and 39.6 minutes.
 
-## Pending
+## CI (PR #63, merged as `45e1200b` on 2026-12-03)
 
-- This pull request's CI: the four shards' times, and the "Integration slow cases" run.
+- **The four shards** (run 47187724109): 10.5, 10.5, 10.6 and 15.0 minutes, all passing. Before: 48.3 and 30.5 minutes. On `main` after the merge they took 10–17 minutes.
+- **"Integration slow cases"** (run 47187724475): all 3 files and 6 tests passed, side by side in 32.7 minutes:
+  - `algebraic-torsion-order29`: 13.6 minutes; its one test took 815 s of its 1,200 s limit;
+  - `algebraic-decision-order29`: 22.5 minutes; 1,352 s of 1,800 s;
+  - `algebraic-decision-divisors`: 32.7 minutes; its slowest test ("Schultz") took 1,082 s of 1,800 s.
+- **The moved isolation test** ran in `ci-linux` (7.9 s) and passed.
+- **`ci-linux` failed, but not because of CI-LANES4.** It failed 8 Notebook UI tests from DEPS-SECURITY1's editor upgrade; `main` failed them the same way without CI-LANES4. NOTEBOOK-UI-TESTS1 (`9c36d2e4`) fixed them. `ci-linux` now takes about 21 minutes with DEPS-SECURITY1's desktop Rust tests, so it is the longest job.
