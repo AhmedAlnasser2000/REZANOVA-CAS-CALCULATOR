@@ -33,6 +33,7 @@
   - `astra` (user-approved for attribution from `2026-09-08`; actual model identifier remains explicit)
   - `opus-5.5` (user-approved for attribution from `2026-09-27` for agent `claude` with model `claude-opus-5-5`)
   - `sonnet-5.5` (user-approved for attribution from `2026-09-29` for agent `claude` with model `claude-sonnet-5-5`)
+  - `fable-5.2` (user-approved for attribution from `2026-12-02` for agent `claude` with model `claude-fable-5-2`)
 - Allowed `attribution_basis` values:
   - `live`
   - `historical-user-confirmed`

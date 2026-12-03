@@ -43,10 +43,11 @@
   - `verified_by_agent_family`
   - `attribution_basis`
 - Add `contributors`, `committed_by_agent`, `committed_by_agent_model`, and `committed_by_agent_family` when they materially apply.
-- Allowed agent-family values are lowercase `sol`, `terra`, `luna`, `k3`, `astra`, `opus-5.5`, and `sonnet-5.5`.
+- Allowed agent-family values are lowercase `sol`, `terra`, `luna`, `k3`, `astra`, `opus-5.5`, `sonnet-5.5`, and `fable-5.2`.
 - `astra` is approved for attribution from 2026-09-08; record the actual model identifier (for example, `gpt-6-astra`). This does not change delegated role assignments or spawning authority.
 - `opus-5.5` is approved for attribution from 2026-09-27 for agent `claude` with model `claude-opus-5-5`. It likewise does not change delegated role assignments or spawning authority.
 - `sonnet-5.5` is approved for attribution from 2026-09-29 for agent `claude` with model `claude-sonnet-5-5`. It likewise does not change delegated role assignments or spawning authority.
+- `fable-5.2` is approved for attribution from 2026-12-02 for agent `claude` with model `claude-fable-5-2`. It likewise does not change delegated role assignments or spawning authority.
 - Family fields are prospective from `2026-07-09`. Do not infer or backfill a family for older artifacts.
 - The user-confirmed attribution correction maps exact model-field values `gpt-5` and `gpt-5-codex` to `gpt-5.5`. Explicit `gpt-5.4`, `gpt-5.3-codex`, and lower/versioned historical values are protected and must not be rewritten by that correction.
 - `primary_agent` means milestone owner, not merely the last editor.
@@ -151,6 +152,7 @@
 - Native core (user decision, 2026-12-01; revises 2026-10-07):
   - **Order and target:** the Rust core comes first, before Phase 2, starting with a measured speed spike; it is compiled to WebAssembly and run in the worker on web and desktop, with native desktop later.
   - **Sharing:** only big integers are shared between workspaces (the replacement for JavaScript's BigInt).
+  - **Graphing (user decision, 2026-12-02):** Graphing's private numeric kernel (evaluators, intervals, elementary functions, finders, proofs) moves to Rust as its own crate in `crates/`, depending only on `rezanova-bigint`, `rezanova-input` when it exists, and pure-data contracts; it never imports another workspace's math. Nothing new is built for that kernel in TypeScript: the TypeScript engine stays as the parity referee until the Rust kernel replaces it. The scene, renderers, GPU path and UI stay in TypeScript. WebAssembly has no directed rounding, so outward rounding is done in software there.
   - **No outside libraries:** big integers are our own, with no outside math library at runtime or in tests; they are checked against JavaScript's BigInt.
   - **Parity:** the port must reach it on the 3,080 corpus runs: the same mathematics, never worse on the outcome ladder, with the TypeScript engine as referee until done.
   - Rust files stay under 1,000 lines like all others.
