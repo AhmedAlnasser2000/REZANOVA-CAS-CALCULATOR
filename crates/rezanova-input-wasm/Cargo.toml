@@ -1,0 +1,20 @@
+[package]
+name = "rezanova-input-wasm"
+version = "0.1.0"
+description = "The input language's WebAssembly boundary (W0A-4 INPUT1 part 4c-1): rows in, the bound problem out, as versioned JSON through raw exports."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-input/limb32"]
+
+[dependencies]
+rezanova-input = { path = "../rezanova-input" }

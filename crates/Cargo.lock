@@ -28,6 +28,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-input-wasm"
+version = "0.1.0"
+dependencies = [
+ "rezanova-input",
+]
+
+[[package]]
 name = "rezanova-spike"
 version = "0.1.0"
 dependencies = [
