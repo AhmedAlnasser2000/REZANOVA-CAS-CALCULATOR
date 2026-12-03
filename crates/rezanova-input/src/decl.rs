@@ -1,0 +1,787 @@
+//! Declaration rows (spec §4): a keyword, a MathLive field, and for `var` and `param` an optional `where` field.
+//! Part 4a reads their structure only; what the names mean (kinds, collisions, the two passes) is the binder's.
+//!
+//! | Keyword | Field (LaTeX) |
+//! | --- | --- |
+//! | `let` | `c = 3`, `V(x, y) = x^2 + y^2` |
+//! | `var`, `param` | `a, b > 0`, `x, y \in \mathbb{R}`, `m [kg] > 0`, `v [\text{dim: length/time}]`; `where a < b, …` |
+//! | `function`, `field` | `y(t)`, `u(x, t): \mathbb{R}^2 \to \mathbb{R}` (a field always has its signature) |
+//! | `sequence` | `F(n)`, `F(n \in \mathbb{N}_0): \to \mathbb{R}` |
+//! | `index` | `n, k \in \mathbb{Z}` |
+//! | `matrix` | `A \in \mathbb{R}^{2 \times 2}` |
+//!
+//! - A name is adjacent symbols read as one name (`mass`, `\Delta t`); only the last may carry primes and a
+//!   subscript (`x'`, `v_{\mathrm{max}}`).
+//! - Guards (`> 0`, `\in \mathbb{Z}`) and an annotation (`[…]`) follow the last name and apply to every name.
+//! - Sets are ℝ, ℂ, ℚ, ℤ, ℕ₀ and ℕ≥1 (`\mathbb{N}_0`, `\mathbb{N}_{\ge 1}`), with an optional power. A bare ℕ is
+//!   never stored.
+//! - The canonical text form is the keyword, the field and ` where ` with the where field: `param a, b > 0 where a < b`.
+//! - Errors carry the field they come from; a structural error spans the whole field.
+
+use alloc::boxed::Box;
+use alloc::string::String;
+use alloc::vec::Vec;
+use alloc::{format, vec};
+
+use crate::error::{ErrorKind, ParseError};
+use crate::lex::{Lexer, Tok};
+use crate::math::parse_range;
+use crate::print::{op_latex, print};
+use crate::tree::{Atom, Base, Delim, Level, Node, Op, Style};
+
+/// A declaration keyword.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Keyword {
+    /// `let`
+    Let,
+    /// `var`
+    Var,
+    /// `param`
+    Param,
+    /// `function`
+    Function,
+    /// `sequence`
+    Sequence,
+    /// `index`
+    Index,
+    /// `matrix` (Phase 3)
+    Matrix,
+    /// `field` (Phase 3)
+    Field,
+}
+
+impl Keyword {
+    /// The keyword for a word.
+    pub fn from_word(word: &str) -> Option<Keyword> {
+        Some(match word {
+            "let" => Keyword::Let,
+            "var" => Keyword::Var,
+            "param" => Keyword::Param,
+            "function" => Keyword::Function,
+            "sequence" => Keyword::Sequence,
+            "index" => Keyword::Index,
+            "matrix" => Keyword::Matrix,
+            "field" => Keyword::Field,
+            _ => return None,
+        })
+    }
+
+    /// The word.
+    pub fn word(self) -> &'static str {
+        match self {
+            Keyword::Let => "let",
+            Keyword::Var => "var",
+            Keyword::Param => "param",
+            Keyword::Function => "function",
+            Keyword::Sequence => "sequence",
+            Keyword::Index => "index",
+            Keyword::Matrix => "matrix",
+            Keyword::Field => "field",
+        }
+    }
+}
+
+/// A declared name: one symbol, or adjacent symbols read as one name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Name {
+    /// The symbols in order; only the last may carry primes and a subscript.
+    pub parts: Vec<Atom>,
+}
+
+impl Name {
+    /// The name's LaTeX.
+    pub fn latex(&self) -> String {
+        let mut nodes: Vec<Node> = self.parts.iter().cloned().map(Node::Atom).collect();
+        print(&if nodes.len() == 1 {
+            nodes.remove(0)
+        } else {
+            Node::Juxt(nodes)
+        })
+    }
+}
+
+/// A scalar set of the grammar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScalarDomain {
+    /// ℝ
+    R,
+    /// ℂ
+    C,
+    /// ℚ
+    Q,
+    /// ℤ
+    Z,
+    /// ℕ₀ = {0, 1, 2, …}
+    N0,
+    /// ℕ≥1 = {1, 2, …}
+    N1,
+}
+
+impl ScalarDomain {
+    /// The canonical LaTeX.
+    pub fn latex(self) -> &'static str {
+        match self {
+            ScalarDomain::R => "\\mathbb{R}",
+            ScalarDomain::C => "\\mathbb{C}",
+            ScalarDomain::Q => "\\mathbb{Q}",
+            ScalarDomain::Z => "\\mathbb{Z}",
+            ScalarDomain::N0 => "\\mathbb{N}_{0}",
+            ScalarDomain::N1 => "\\mathbb{N}_{\\ge1}",
+        }
+    }
+
+    fn is_integral(self) -> bool {
+        matches!(self, ScalarDomain::Z | ScalarDomain::N0 | ScalarDomain::N1)
+    }
+}
+
+/// A set with an optional power (ℝ², ℝ^{2×2}).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Domain {
+    /// The scalar set.
+    pub scalar: ScalarDomain,
+    /// The power, as written.
+    pub power: Option<Box<Node>>,
+}
+
+impl Domain {
+    /// The canonical LaTeX.
+    pub fn latex(&self) -> String {
+        match &self.power {
+            Some(p) => format!("{}^{{{}}}", self.scalar.latex(), print(p)),
+            None => self.scalar.latex().into(),
+        }
+    }
+}
+
+/// A guard on declared names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Guard {
+    /// `\in` a set.
+    In(Domain),
+    /// A comparison with a constant, kept as typed (spec §10): `>`, `≥`, `<`, `≤` or `≠`.
+    Cmp(Op, Node),
+}
+
+/// A reserved annotation in brackets (units spec §3). Part 4a keeps it uninterpreted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Annotation {
+    /// `[km/h]`: a unit expression.
+    Unit(Node),
+    /// `[\text{dim: length/time}]`: a dimension.
+    Dim(String),
+    /// `[\text{kind: torque}]`: a quantity kind.
+    Kind(String),
+}
+
+/// A declaration row's structure.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Decl {
+    /// `let name = value` or `let name(params) = value`.
+    Let {
+        /// The name.
+        name: Name,
+        /// The parameters, if any.
+        params: Vec<Name>,
+        /// The value.
+        value: Node,
+    },
+    /// `var` or `param`.
+    Symbols {
+        /// [`Keyword::Var`] or [`Keyword::Param`].
+        keyword: Keyword,
+        /// The names.
+        names: Vec<Name>,
+        /// The annotation, if any.
+        annotation: Option<Annotation>,
+        /// The guards, in order.
+        guards: Vec<Guard>,
+        /// The `where` relations, in order.
+        conditions: Vec<Node>,
+    },
+    /// `function` or `field`.
+    Function {
+        /// [`Keyword::Function`] or [`Keyword::Field`].
+        keyword: Keyword,
+        /// The name.
+        name: Name,
+        /// The arguments.
+        args: Vec<Name>,
+        /// The signature (domain, codomain), if written; a field always has one.
+        signature: Option<(Domain, Domain)>,
+    },
+    /// `sequence`.
+    Sequence {
+        /// The name.
+        name: Name,
+        /// The index.
+        index: Name,
+        /// The index's set, if written.
+        index_domain: Option<ScalarDomain>,
+        /// The codomain, if written.
+        codomain: Option<Domain>,
+    },
+    /// `index`.
+    Index {
+        /// The names.
+        names: Vec<Name>,
+        /// Their set, if written.
+        domain: Option<ScalarDomain>,
+    },
+    /// `matrix`.
+    Matrix {
+        /// The names.
+        names: Vec<Name>,
+        /// The entries' set.
+        scalar: ScalarDomain,
+        /// The number of rows, as written.
+        rows: Box<Node>,
+        /// The number of columns, as written.
+        cols: Box<Node>,
+    },
+}
+
+/// Which part of a declaration row an error comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Part {
+    /// The keyword.
+    Keyword,
+    /// The main field.
+    Main,
+    /// The `where` field.
+    Where,
+}
+
+/// A declaration error and the part of the row it comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeclError {
+    /// The part.
+    pub part: Part,
+    /// The error, with byte offsets into that part.
+    pub error: ParseError,
+}
+
+type Res<T> = Result<T, ErrorKind>;
+
+/// Reads a declaration row: its keyword, its main field, and its `where` field (for `var` and `param` only).
+pub fn parse_decl(keyword: &str, main: &str, where_field: Option<&str>) -> Result<Decl, DeclError> {
+    let kw = Keyword::from_word(keyword.trim()).ok_or_else(|| DeclError {
+        part: Part::Keyword,
+        error: ParseError::new(ErrorKind::UnknownKeyword(keyword.trim().into()), 0, keyword.len()),
+    })?;
+    let whole = |kind| DeclError {
+        part: Part::Main,
+        error: ParseError::new(kind, 0, main.len()),
+    };
+    let conditions = match where_field {
+        Some(w) if matches!(kw, Keyword::Var | Keyword::Param) => {
+            let tree = parse_range(w, 0, w.len()).map_err(|error| DeclError {
+                part: Part::Where,
+                error,
+            })?;
+            let items = commas(tree);
+            if items.iter().any(|c| !is_relation(c)) {
+                let error = ParseError::new(ErrorKind::NotARelation, 0, w.len());
+                return Err(DeclError {
+                    part: Part::Where,
+                    error,
+                });
+            }
+            items
+        }
+        Some(w) => {
+            let error = ParseError::new(
+                ErrorKind::Unexpected(format!("a where clause on {}", kw.word())),
+                0,
+                w.len(),
+            );
+            return Err(DeclError {
+                part: Part::Where,
+                error,
+            });
+        }
+        None => Vec::new(),
+    };
+    let parse_main = |s: &str, start: usize, end: usize| {
+        parse_range(s, start, end).map_err(|error| DeclError {
+            part: Part::Main,
+            error,
+        })
+    };
+    match kw {
+        Keyword::Sequence | Keyword::Function | Keyword::Field => {
+            let (head, sig) = split_colon(main);
+            let head = parse_main(main, head.0, head.1)?;
+            let sig = match sig {
+                Some((s, e)) => Some(signature(main, kw, s, e).map_err(|e| match e {
+                    Ok(kind) => whole(kind),
+                    Err(error) => DeclError {
+                        part: Part::Main,
+                        error,
+                    },
+                })?),
+                None => None,
+            };
+            function_like(kw, head, sig).map_err(whole)
+        }
+        _ => {
+            let tree = parse_main(main, 0, main.len())?;
+            symbols_like(kw, tree, conditions).map_err(whole)
+        }
+    }
+}
+
+/// Reads the canonical text form: the keyword, the main field, and ` where ` with the where field.
+pub fn parse_decl_text(text: &str) -> Result<Decl, DeclError> {
+    let text = text.trim();
+    let (keyword, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
+    let mut split = None;
+    for (i, _) in rest.match_indices("where") {
+        let before = rest[..i].chars().next_back().is_none_or(char::is_whitespace);
+        let after = rest[i + 5..].chars().next().is_none_or(char::is_whitespace);
+        if before && after && i > 0 {
+            split = Some(i);
+            break;
+        }
+    }
+    match split {
+        Some(i) => parse_decl(keyword, rest[..i].trim_end(), Some(rest[i + 5..].trim())),
+        None => parse_decl(keyword, rest, None),
+    }
+}
+
+/// The top-level `:` of a field, splitting a head from its signature (spans of each side).
+fn split_colon(src: &str) -> ((usize, usize), Option<(usize, usize)>) {
+    let mut lx = Lexer::new(src, 0, src.len());
+    let mut depth = 0usize;
+    loop {
+        let t = lx.bump();
+        match t.tok {
+            Tok::End => return ((0, src.len()), None),
+            Tok::Open | Tok::Char('(' | '[') | Tok::Command("left") => depth += 1,
+            Tok::Close | Tok::Char(')' | ']') | Tok::Command("right") => depth = depth.saturating_sub(1),
+            Tok::Char(':') | Tok::Command("colon") if depth == 0 => return ((0, t.start), Some((t.end, src.len()))),
+            _ => {}
+        }
+    }
+}
+
+/// A signature after the colon: `D \to D` for functions and fields, `\to D` for sequences.
+fn signature(src: &str, kw: Keyword, start: usize, end: usize) -> Result<Sig, Result<ErrorKind, ParseError>> {
+    if kw == Keyword::Sequence {
+        let mut lx = Lexer::new(src, start, end);
+        let arrow = lx.bump();
+        if !matches!(arrow.tok, Tok::Command("to" | "rightarrow")) {
+            return Err(Ok(ErrorKind::BadSignature("a sequence's signature is : → set".into())));
+        }
+        let codomain = parse_range(src, arrow.end, end).map_err(Err)?;
+        return Ok(Sig::To(domain(&codomain).map_err(Ok)?));
+    }
+    let tree = parse_range(src, start, end).map_err(Err)?;
+    match tree {
+        Node::Infix(from, rest) if rest.len() == 1 && rest[0].0 == Op::To => {
+            Ok(Sig::FromTo(domain(&from).map_err(Ok)?, domain(&rest[0].1).map_err(Ok)?))
+        }
+        _ => Err(Ok(ErrorKind::BadSignature("a signature is set → set".into()))),
+    }
+}
+
+enum Sig {
+    FromTo(Domain, Domain),
+    To(Domain),
+}
+
+fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
+    let (name, args) = head_of(head)?;
+    let Some(args) = args else {
+        return Err(ErrorKind::BadSignature(format!(
+            "a {} is written with its arguments, f(x)",
+            kw.word()
+        )));
+    };
+    if kw == Keyword::Sequence {
+        let [arg]: [Node; 1] = args
+            .try_into()
+            .map_err(|_| ErrorKind::BadSignature("a sequence has one index, F(n)".into()))?;
+        let (index, index_domain) = match arg {
+            Node::Infix(n, rest) if rest.len() == 1 && rest[0].0 == Op::In => {
+                let d = domain(&rest[0].1)?;
+                if !d.scalar.is_integral() || d.power.is_some() {
+                    return Err(ErrorKind::BadDomain("an index ranges over ℤ, ℕ₀ or ℕ≥1".into()));
+                }
+                (name_of(&n)?, Some(d.scalar))
+            }
+            other => (name_of(&other)?, None),
+        };
+        let codomain = match sig {
+            Some(Sig::To(d)) => Some(d),
+            _ => None,
+        };
+        return Ok(Decl::Sequence {
+            name,
+            index,
+            index_domain,
+            codomain,
+        });
+    }
+    let args = args.iter().map(name_of).collect::<Res<Vec<Name>>>()?;
+    let signature = match sig {
+        Some(Sig::FromTo(a, b)) => Some((a, b)),
+        _ if kw == Keyword::Field => return Err(ErrorKind::BadSignature("a field needs its signature".into())),
+        _ => None,
+    };
+    Ok(Decl::Function {
+        keyword: kw,
+        name,
+        args,
+        signature,
+    })
+}
+
+fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
+    if kw == Keyword::Let {
+        let Node::Infix(lhs, mut rest) = tree else {
+            return Err(ErrorKind::BadSignature("a let row is name = value".into()));
+        };
+        if rest.len() != 1 || rest[0].0 != Op::Eq {
+            return Err(ErrorKind::BadSignature("a let row is name = value".into()));
+        }
+        let value = rest.remove(0).1;
+        let (name, params) = head_of(*lhs)?;
+        let params = params
+            .unwrap_or_default()
+            .iter()
+            .map(name_of)
+            .collect::<Res<Vec<Name>>>()?;
+        return Ok(Decl::Let { name, params, value });
+    }
+    let mut items = commas(tree);
+    let last = items.pop().ok_or(ErrorKind::BadName("nothing".into()))?;
+    let (last, raw_guards) = match last {
+        Node::Infix(first, rest) if is_relation_chain(&rest) => (*first, rest),
+        other => (other, Vec::new()),
+    };
+    let mut names = items.iter().map(name_of).collect::<Res<Vec<Name>>>()?;
+    let (name, annotation) = annotated_name(last)?;
+    names.push(name);
+    let mut guards = Vec::new();
+    for (op, rhs) in raw_guards {
+        guards.push(match op {
+            Op::In => Guard::In(domain(&rhs)?),
+            Op::Gt | Op::Ge | Op::Lt | Op::Le | Op::Ne => Guard::Cmp(op, rhs),
+            Op::Eq => return Err(ErrorKind::BadGuard("use let for a known value".into())),
+            other => return Err(ErrorKind::BadGuard(format!("{} is not a guard", op_latex(&other)))),
+        });
+    }
+    match kw {
+        Keyword::Var | Keyword::Param => Ok(Decl::Symbols {
+            keyword: kw,
+            names,
+            annotation,
+            guards,
+            conditions,
+        }),
+        Keyword::Index => {
+            no_annotation(&annotation)?;
+            let domain = match guards.as_slice() {
+                [] => None,
+                [Guard::In(d)] if d.scalar.is_integral() && d.power.is_none() => Some(d.scalar),
+                _ => return Err(ErrorKind::BadGuard("an index takes only ∈ ℤ, ℕ₀ or ℕ≥1".into())),
+            };
+            Ok(Decl::Index { names, domain })
+        }
+        _ => {
+            no_annotation(&annotation)?;
+            let shape = match guards.as_slice() {
+                [Guard::In(Domain { scalar, power: Some(p) })] => match p.as_ref() {
+                    Node::Infix(r, rest) if rest.len() == 1 && rest[0].0 == Op::Times => {
+                        Some((*scalar, r.clone(), Box::new(rest[0].1.clone())))
+                    }
+                    _ => None,
+                },
+                _ => None,
+            };
+            let (scalar, rows, cols) =
+                shape.ok_or_else(|| ErrorKind::BadDomain("a matrix is written A ∈ S^{m×n}".into()))?;
+            Ok(Decl::Matrix {
+                names,
+                scalar,
+                rows,
+                cols,
+            })
+        }
+    }
+}
+
+fn no_annotation(a: &Option<Annotation>) -> Res<()> {
+    match a {
+        Some(_) => Err(ErrorKind::BadAnnotation("only var and param take an annotation".into())),
+        None => Ok(()),
+    }
+}
+
+/// The items of a top-level comma chain.
+fn commas(tree: Node) -> Vec<Node> {
+    match tree {
+        Node::Infix(first, rest) if rest.iter().all(|(op, _)| *op == Op::Comma) => {
+            let mut items = vec![*first];
+            items.extend(rest.into_iter().map(|(_, x)| x));
+            items
+        }
+        other => vec![other],
+    }
+}
+
+fn is_relation_chain(rest: &[(Op, Node)]) -> bool {
+    rest.iter().all(|(op, _)| op.level() == Level::Relation)
+}
+
+fn is_relation(node: &Node) -> bool {
+    matches!(node, Node::Infix(_, rest) if is_relation_chain(rest))
+}
+
+/// The items of a head: name symbols, then possibly one group.
+fn split_head(node: Node) -> (Vec<Node>, Option<crate::tree::Group>) {
+    let mut items = match node {
+        Node::Juxt(items) => items,
+        other => vec![other],
+    };
+    match items.last() {
+        Some(Node::Group(_)) => match items.pop() {
+            Some(Node::Group(g)) => (items, Some(g)),
+            _ => (items, None),
+        },
+        _ => (items, None),
+    }
+}
+
+/// A name and, if written, its parenthesised arguments.
+fn head_of(node: Node) -> Res<(Name, Option<Vec<Node>>)> {
+    let (items, group) = split_head(node);
+    let args = match group {
+        Some(g) if g.open == Delim::Paren && g.close == Delim::Paren => Some(commas(*g.body)),
+        Some(g) => return Err(ErrorKind::BadName(print(&Node::Group(g)))),
+        None => None,
+    };
+    Ok((name_from(items)?, args))
+}
+
+/// A name and, if written, its bracketed annotation.
+fn annotated_name(node: Node) -> Res<(Name, Option<Annotation>)> {
+    let (items, group) = split_head(node);
+    let annotation = match group {
+        Some(g) if g.open == Delim::Bracket && g.close == Delim::Bracket => Some(annotation(*g.body)?),
+        Some(g) => return Err(ErrorKind::BadName(print(&Node::Group(g)))),
+        None => None,
+    };
+    Ok((name_from(items)?, annotation))
+}
+
+fn annotation(body: Node) -> Res<Annotation> {
+    if let Node::Text(t) = &body {
+        let t = t.trim();
+        for (prefix, make) in [
+            ("dim:", Annotation::Dim as fn(String) -> Annotation),
+            ("kind:", Annotation::Kind),
+        ] {
+            if let Some(rest) = t.strip_prefix(prefix) {
+                if rest.trim().is_empty() {
+                    return Err(ErrorKind::BadAnnotation(format!("{prefix} needs its value")));
+                }
+                return Ok(make(rest.trim().into()));
+            }
+        }
+        return Err(ErrorKind::BadAnnotation(
+            "bare brackets hold units; write dim: or kind: before others".into(),
+        ));
+    }
+    Ok(Annotation::Unit(body))
+}
+
+fn name_of(node: &Node) -> Res<Name> {
+    match annotated_name(node.clone())? {
+        (name, None) => Ok(name),
+        (_, Some(_)) => Err(ErrorKind::BadAnnotation(
+            "write the annotation after the last name; it applies to all".into(),
+        )),
+    }
+}
+
+/// A name from its symbols.
+fn name_from(items: Vec<Node>) -> Res<Name> {
+    if items.is_empty() {
+        return Err(ErrorKind::BadName("nothing".into()));
+    }
+    let last = items.len() - 1;
+    let mut parts = Vec::new();
+    for (i, item) in items.into_iter().enumerate() {
+        let ok = match &item {
+            Node::Atom(a) => {
+                matches!(a.base, Base::Letter(_) | Base::Greek(_) | Base::Word(_))
+                    && matches!(a.style, Style::Italic | Style::Upright | Style::Bold)
+                    && a.sup.is_none()
+                    && a.pre_sub.is_none()
+                    && a.pre_sup.is_none()
+                    && a.meaning.is_none()
+                    && (i == last || a.sub.is_none() && a.primes == 0)
+            }
+            _ => false,
+        };
+        match item {
+            Node::Atom(a) if ok => parts.push(a),
+            other => return Err(ErrorKind::BadName(print(&other))),
+        }
+    }
+    Ok(Name { parts })
+}
+
+/// A set of the grammar.
+fn domain(node: &Node) -> Res<Domain> {
+    let bad = || ErrorKind::BadDomain("expected ℝ, ℂ, ℚ, ℤ, ℕ₀ or ℕ≥1".into());
+    let Node::Atom(a) = node else { return Err(bad()) };
+    let Base::Letter(c) = a.base else { return Err(bad()) };
+    if a.style != Style::Blackboard || a.primes > 0 || a.pre_sub.is_some() || a.pre_sup.is_some() || a.meaning.is_some()
+    {
+        return Err(bad());
+    }
+    let sub = a.sub.as_deref();
+    let scalar = match (c, sub) {
+        ('R', None) => ScalarDomain::R,
+        ('C', None) => ScalarDomain::C,
+        ('Q', None) => ScalarDomain::Q,
+        ('Z', None) => ScalarDomain::Z,
+        ('N', None) => return Err(ErrorKind::BareNaturals),
+        ('N', Some(Node::Number(n))) if n == "0" => ScalarDomain::N0,
+        ('N', Some(Node::Number(n))) if n == "1" => ScalarDomain::N1,
+        ('N', Some(Node::Bound(Op::Ge, b))) if matches!(b.as_ref(), Node::Number(n) if n == "1") => ScalarDomain::N1,
+        ('R' | 'C' | 'Q' | 'Z' | 'N', Some(_)) => {
+            return Err(ErrorKind::BadDomain(
+                "write a bound on a set as a guard (> 0) or in where".into(),
+            ));
+        }
+        _ => return Err(bad()),
+    };
+    Ok(Domain {
+        scalar,
+        power: a.sup.clone(),
+    })
+}
+
+fn names_latex(names: &[Name]) -> String {
+    names.iter().map(Name::latex).collect::<Vec<_>>().join(",")
+}
+
+fn args_latex(name: &Name, args: &[Name]) -> String {
+    format!("{}({})", name.latex(), names_latex(args))
+}
+
+impl Decl {
+    /// The keyword.
+    pub fn keyword(&self) -> Keyword {
+        match self {
+            Decl::Let { .. } => Keyword::Let,
+            Decl::Symbols { keyword, .. } | Decl::Function { keyword, .. } => *keyword,
+            Decl::Sequence { .. } => Keyword::Sequence,
+            Decl::Index { .. } => Keyword::Index,
+            Decl::Matrix { .. } => Keyword::Matrix,
+        }
+    }
+
+    /// The main field's canonical LaTeX.
+    pub fn main_latex(&self) -> String {
+        match self {
+            Decl::Let { name, params, value } => {
+                let head = if params.is_empty() {
+                    name.latex()
+                } else {
+                    args_latex(name, params)
+                };
+                format!("{head}={}", print(value))
+            }
+            Decl::Symbols {
+                names,
+                annotation,
+                guards,
+                ..
+            } => {
+                let mut out = names_latex(names);
+                match annotation {
+                    Some(Annotation::Unit(u)) => out.push_str(&format!("[{}]", print(u))),
+                    Some(Annotation::Dim(d)) => out.push_str(&format!("[\\text{{dim: {d}}}]")),
+                    Some(Annotation::Kind(k)) => out.push_str(&format!("[\\text{{kind: {k}}}]")),
+                    None => {}
+                }
+                for g in guards {
+                    match g {
+                        Guard::In(d) => out.push_str(&format!("\\in {}", d.latex())),
+                        Guard::Cmp(op, rhs) => out.push_str(&print(&Node::Bound(op.clone(), Box::new(rhs.clone())))),
+                    }
+                }
+                out
+            }
+            Decl::Function {
+                name, args, signature, ..
+            } => {
+                let mut out = args_latex(name, args);
+                if let Some((a, b)) = signature {
+                    out.push_str(&format!(":{}\\to {}", a.latex(), b.latex()));
+                }
+                out
+            }
+            Decl::Sequence {
+                name,
+                index,
+                index_domain,
+                codomain,
+            } => {
+                let index = match index_domain {
+                    Some(d) => format!("{}\\in {}", index.latex(), d.latex()),
+                    None => index.latex(),
+                };
+                let mut out = format!("{}({index})", name.latex());
+                if let Some(c) = codomain {
+                    out.push_str(&format!(":\\to {}", c.latex()));
+                }
+                out
+            }
+            Decl::Index { names, domain } => match domain {
+                Some(d) => format!("{}\\in {}", names_latex(names), d.latex()),
+                None => names_latex(names),
+            },
+            Decl::Matrix {
+                names,
+                scalar,
+                rows,
+                cols,
+            } => {
+                format!(
+                    "{}\\in {}^{{{}\\times {}}}",
+                    names_latex(names),
+                    scalar.latex(),
+                    print(rows),
+                    print(cols)
+                )
+            }
+        }
+    }
+
+    /// The `where` field's canonical LaTeX, if any.
+    pub fn where_latex(&self) -> Option<String> {
+        match self {
+            Decl::Symbols { conditions, .. } if !conditions.is_empty() => {
+                Some(conditions.iter().map(print).collect::<Vec<_>>().join(","))
+            }
+            _ => None,
+        }
+    }
+
+    /// The canonical text form.
+    pub fn text(&self) -> String {
+        let mut out = format!("{} {}", self.keyword().word(), self.main_latex());
+        if let Some(w) = self.where_latex() {
+            out.push_str(" where ");
+            out.push_str(&w);
+        }
+        out
+    }
+}

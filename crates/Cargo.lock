@@ -21,6 +21,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-input"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+]
+
+[[package]]
 name = "rezanova-spike"
 version = "0.1.0"
 dependencies = [
