@@ -13,6 +13,7 @@ import {
 import { NotebookEvidenceNodeView } from './NotebookEvidenceNodeView';
 import { NotebookFloatingAnchorRepair } from './NotebookFloatingAnchorRepairExtension';
 import { NotebookFontSize } from './NotebookFontSizeExtension';
+import { NotebookHistorySelection } from './NotebookHistorySelectionExtension';
 import {
   createNotebookImageNodeView,
   type NotebookImageNodeViewOptions,
@@ -386,6 +387,7 @@ export function createNotebookExtensions(
 ) {
   return [
     StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+    NotebookHistorySelection,
     Highlight.configure({ multicolor: true }),
     TextStyle,
     NotebookFontSize,

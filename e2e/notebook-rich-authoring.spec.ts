@@ -471,3 +471,43 @@ test('Notebook keeps math size and cancellation scoped to an explicit selected t
     contentType: 'image/png',
   });
 });
+
+// Clicks that jsdom cannot place (its elements have no size), checked in a real browser
+// instead (NOTEBOOK-UI-TESTS1).
+test('Notebook selects a separate equation by clicking it and converts it back to inline', async ({ page }) => {
+  await page.setViewportSize({ width: 1487, height: 1058 });
+  await openBlankNotebook(page);
+  await page.getByRole('tab', { name: 'Insert' }).click();
+  await page.getByRole('button', { name: 'In text' }).click();
+  await page.getByTestId('notebook-inline-math-field').first().click();
+  const inspector = page.getByTestId('notebook-inspector');
+  await inspector.getByRole('button', { name: 'Separate equation' }).click();
+  await expect(page.getByTestId('notebook-display-math-node')).toHaveCount(1);
+
+  // Move the caret away first, so the click itself has to select the equation.
+  const canvas = page.getByLabel('Notebook rich document');
+  await canvas.locator('xpath=.//p[not(ancestor::*[@data-testid="notebook-display-math-node"])]').last().click();
+  await page.getByTestId('notebook-display-math-field').first().click();
+  await inspector.getByRole('button', { name: 'In text' }).click();
+  await expect(page.getByTestId('notebook-inline-math-node')).toHaveCount(1);
+  await expect(page.getByTestId('notebook-display-math-node')).toHaveCount(0);
+});
+
+test('Notebook selects a container again from its label after the caret left it', async ({ page }) => {
+  await page.setViewportSize({ width: 1487, height: 1058 });
+  await openBlankNotebook(page);
+  await page.getByRole('tab', { name: 'Insert' }).click();
+  await page.getByRole('button', { name: 'Insert academic container' }).click();
+  await page.getByRole('menu', { name: 'Academic containers' })
+    .getByRole('menuitem', { name: /Theorem/ }).click();
+  const theorem = page.getByTestId('notebook-semantic-theorem');
+  const label = theorem.locator('header').getByText('Theorem', { exact: true }).first();
+  await label.click();
+  await expect(page.getByTestId('notebook-inspector')).toContainText('Academic container');
+
+  const canvas = page.getByLabel('Notebook rich document');
+  await canvas.locator('xpath=.//p[not(ancestor::*[@data-testid="notebook-semantic-theorem"])]').last().click();
+  await expect(page.getByTestId('notebook-inspector')).toHaveCount(0);
+  await label.click();
+  await expect(page.getByTestId('notebook-inspector')).toContainText('Academic container');
+});
