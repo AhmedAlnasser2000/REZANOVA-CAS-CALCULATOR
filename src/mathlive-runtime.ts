@@ -23,8 +23,9 @@ export function configureMathLiveRuntime(
 
 /**
  * Warms what typed math needs before the first keystroke: the math fonts and
- * MathLive's math-mode typesetting (which builds the Compute Engine
- * dictionary it consults for function names). Placeholders are upright
+ * MathLive's math-mode typesetting (since MathLive 0.111 it no longer consults
+ * Compute Engine while typesetting; it uses it only for MathJSON and the
+ * clipboard, when the app has registered one). Placeholders are upright
  * `\text{}` words (MATHFIELD-PLACEHOLDER1), so nothing on screen does this
  * until the user types; without it, the first edit pays for all of it.
  */
