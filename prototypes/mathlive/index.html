@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <title>Equation Input Prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="top">
+        <div>
+          <h1>Equation input prototype</h1>
+          <p class="lede">Type rows as on the Equation page. The new input language reads them as you type: problems are underlined under the exact symbol, and the gutter offers what to do.</p>
+        </div>
+        <label class="example">Example
+          <select id="examples" aria-label="Example problem"></select>
+        </label>
+      </header>
+
+      <div class="layout">
+        <div class="main-column">
+        <section class="panel rows-panel" aria-label="Rows">
+          <ol id="rows" class="rows"></ol>
+          <div class="actions">
+            <button type="button" id="add-math">+ Add row</button>
+            <button type="button" id="add-decl">+ Declaration</button>
+          </div>
+          <p class="tip">Ctrl+. or Alt+Enter on a symbol opens its menu · Tab accepts a suggestion · Escape closes</p>
+        </section>
+        <p class="note" id="status">Loading the input language…</p>
+        <p class="note">A prototype for W0A-5: the readings come from the new binder (WebAssembly); nothing is solved, and the sample problems are examples.</p>
+        </div>
+
+        <aside class="side" aria-label="Names and problems">
+          <section class="panel names" aria-labelledby="names-title">
+            <h2 id="names-title">Names</h2>
+            <div class="chip-group"><span class="chip-label">Solve for</span><div id="solve-for" class="chips"></div></div>
+            <div class="chip-group"><span class="chip-label">Parameters</span><div id="params" class="chips"></div></div>
+            <div class="chip-group"><span class="chip-label">Readings</span><div id="readings" class="chips"></div></div>
+          </section>
+          <section class="panel problems" aria-labelledby="problems-title">
+            <h2 id="problems-title">Problems <span id="counts" class="counts"></span></h2>
+            <ul id="problems" class="problem-list"></ul>
+          </section>
+        </aside>
+      </div>
+
+      <div id="toast" class="toast" role="status" hidden></div>
+    </main>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

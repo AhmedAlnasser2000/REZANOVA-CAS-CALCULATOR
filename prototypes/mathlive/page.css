@@ -1,0 +1,63 @@
+/* VOICE work: the Equation page itself, quiet, so the marks and menus are what you notice
+   IDEA the real Equation page, widened: rows on the left, the Names chips and Problems list on the right
+   PICTURE the rows with their underlines and gutter icons; the side panel follows them as you type
+   COLOUR the app's ground (deep green-black at night, white by day), white math fields, one blue, red/amber/grey marks
+   TYPE Fira Sans Condensed, as the app
+   LAYOUT laptop: rows 1fr | side 340px; under 1000px the side panel moves under the rows; phone: one column */
+:root { color-scheme: light dark; --bg: light-dark(#f4f6f4, #0c1412); --panel: light-dark(#ffffff, #111c19); --ink: light-dark(#14201c, #e6ebe8); --muted: light-dark(#55625c, #9aa8a2); --edge: light-dark(#c9d1cd, #2e3d38); --blue: light-dark(#275dad, #6f9be0); --chip: light-dark(#275dad1a, #6f9be026); --red: #d63a3a; --amber: #e8a317; }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Fira Sans Condensed', system-ui, sans-serif; overflow-x: clip; --mle-panel: var(--panel); --mle-ink: var(--ink); --mle-muted: var(--muted); --mle-edge: var(--edge); --mle-font: 'Fira Sans Condensed', system-ui, sans-serif; --mle-focus: var(--blue); }
+.page { max-width: 1400px; margin: 0 auto; padding-block: clamp(20px, 3vw, 36px); padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 18px; }
+h1 { margin: 0 0 4px; font-size: clamp(28px, 3.2vw, 36px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; }
+.lede { margin: 0; max-width: 64ch; color: var(--muted); }
+h2 { margin: 0 0 10px; font-size: 18px; font-weight: 600; }
+.example { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+select, button { font: inherit; color: inherit; }
+select { padding: 6px 8px; border: 1px solid var(--edge); border-radius: 7px; background: var(--panel); }
+button { padding: 7px 13px; border: 1px solid var(--edge); border-radius: 7px; background: transparent; cursor: pointer; }
+button:hover { border-color: var(--blue); }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.main-column { display: grid; gap: 4px; }
+.panel { padding: 16px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+.side { display: grid; gap: 16px; position: sticky; top: 12px; }
+.rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 52px 112px minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.gutter { display: grid; grid-template-columns: 20px 28px; align-items: center; height: 52px; color: var(--muted); font-size: 14px; }
+.gutter .num { text-align: right; padding-right: 4px; }
+.gutter-icon { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; visibility: hidden; }
+.gutter-icon[data-state] { visibility: visible; }
+.gutter-icon svg { width: 22px; height: 22px; }
+.kind { height: 52px; }
+.field-host { position: relative; }
+.field-host math-field { display: block; width: 100%; min-height: 52px; font-size: 1.35rem; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: #111; }
+.row[data-kind='decl'] .field-host math-field { background: #f7f9ff; }
+.remove { height: 52px; padding: 0 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tip { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.chip-group { display: grid; gap: 6px; margin-bottom: 12px; }
+.chip-label { font-size: 14px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 11px; border: 1px solid transparent; border-radius: 999px; background: var(--chip); font-size: 15px; }
+.chip--reading { background: transparent; border: 1.5px dashed var(--blue); cursor: pointer; }
+.chip .ML__latex { font-size: 1.05em; }
+.empty { color: var(--muted); font-size: 14px; }
+.counts { font-weight: 400; color: var(--muted); font-size: 15px; margin-left: 6px; }
+.problem-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.problem { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; padding: 8px; border-radius: 8px; border: 1px solid var(--edge); }
+.problem-mark { font-weight: 700; text-align: center; }
+.problem[data-level='error'] .problem-mark { color: var(--red); }
+.problem[data-level='warning'] .problem-mark { color: var(--amber); }
+.problem[data-level='hint'] .problem-mark { color: var(--muted); }
+.problem-text { cursor: pointer; overflow-wrap: anywhere; }
+.problem-text small { display: block; color: var(--muted); }
+.problem-fixes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.problem-fixes button { padding: 3px 9px; font-size: 14px; }
+.note { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+.toast { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 12px; align-items: center; max-width: calc(100vw - 32px); padding: 10px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+@media (max-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr); } .side { position: static; } }
+@media (max-width: 600px) { .row { grid-template-columns: 44px minmax(0, 1fr) auto; } .row .kind { grid-column: 2 / 4; height: 36px; } .row .field-host { grid-column: 2; } .gutter { grid-row: span 2; } }

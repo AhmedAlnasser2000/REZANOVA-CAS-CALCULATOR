@@ -6,3 +6,7 @@
 // tests, and the MathLive version stays pinned exactly (package.json). W0B-1 wires it into the Equation page.
 export { caretOutside, keepCaretOutsideTokens, meaningAt, meaningToken, tokenSpans, type CaretDirection, type TokenSpan } from './meanings';
 export { declaredNameShortcut, snappingNames } from './snap';
+export { complete, insertCompletion, wordBeforeCaret, type Completion } from './overlay/completion';
+export { MarkLayer, rangeAtPoint, readGeometry, rectOfRange, type FieldGeometry, type Mark, type MarkKind } from './overlay/layer';
+export { openedMenu, openMenu, type MenuLine, type MenuLineKind, type OpenMenu } from './overlay/menu';
+export { placeAtoms, type PlacedAtom, type Rect } from './overlay/positions';
