@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `rezanova-equation`: Equation's exact core in Rust (Wave 0).
 //!
 //! W0A-2 SPIKE1 seeds this crate with faithful ports of the TypeScript engine's three timed kernels: univariate

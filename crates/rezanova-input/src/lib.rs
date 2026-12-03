@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `rezanova-input`: the shared math input language (Wave 0, W0A-4 INPUT1; math input language spec).
 //!
 //! Part 4a reads MathLive LaTeX into a lossless surface tree and prints it back:

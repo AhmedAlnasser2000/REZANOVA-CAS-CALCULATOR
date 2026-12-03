@@ -3809,3 +3809,11 @@
   - **Its own gate:** the slow lane's CI fix comes before PORT1's G2, delivered as its own small pull request from `main` so `main` turns green sooner.
   - **The fix:** two kernel tests create their git-ignored output folder; the lane's default test limit rises from 300 s to 900 s; and two 500 s limits in `algebraic-decision-divisors.test.ts` rise to 1,800 s. No kernel code changes.
   - **A stopgap only:** the owner's condition is that the slow cases are fixed later (open question "slow referee tests", roadmap row SLOW-CASES).
+- 2026-12-03 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] AUTHORSHIP1 (user decisions): protecting REZANOVA's authorship and name is critical.
+  - **The author:** Ahmed Faisal Alnasser is REZANOVA's author and the mind behind it. Claude and Codex are his co-authors (Codex is ruled out of future work but stays credited); Gemini is a research and review aid.
+  - **Public credit:** the code is AI-written, and public text says so. It must also say that the engineering decisions are his: the discipline, OOE, workspaces as experiences with private cores, the menus and history, Graphing at Desmos level with Equation.io's power, the Supercarrier architecture, the algorithms and advanced reconstructions, and the no-heuristics rule.
+  - **Commits:** from now on they are authored in his name, with Claude as co-author. The three unpublished PORT1 commits were switched to his authorship; history already on GitHub is never rewritten.
+  - **License and names:** the code stays MIT, unchanged. The names belong to him: REZANOVA CAS (the official name), REZANOVA, REZANOVA CALCWIZ and REZANOVA WORKBENCH. REZANOVA CLASSWIZ is dropped (owner decision), because ClassWiz is Casio's trademark.
+  - **The files:** `TRADEMARK.md`, `CITATION.cff`, the README's authorship section, the metadata and the license headers.
+  - **His own steps** (agents never touch them): SSH commit signing, the GitHub settings, Software Heritage and Zenodo, the domain lock, package scopes, and SAIP.
+
