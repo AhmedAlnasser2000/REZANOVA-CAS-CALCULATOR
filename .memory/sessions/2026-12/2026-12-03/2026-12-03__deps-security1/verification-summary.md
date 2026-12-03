@@ -31,3 +31,20 @@ Baseline on `origin/main` `484e0f1b` (Tiptap 3.27.3), then the same checks after
 - The after-build bundle contains code found only in the new versions (`selectionInside`, `lineboundary`), so the browser run used them.
 - A clean `npm ci` from the new lockfile installs Tiptap 3.35.1 and `prosemirror-view` 1.44.0.
 - Isolation: Tiptap 3.35.1 with `prosemirror-view` 1.42.9 (installed with `--no-save`, then reverted by `npm ci`) leaves 3 of the 8 UI failures.
+
+## Gate 2 (`backend`)
+
+Logs are in the ignored `.task_tmp/deps-security1/gate2/`.
+
+| Check | `zip` 3.0.0 | `zip` 9.9.0 |
+| --- | --- | --- |
+| `cargo test` on `src-tauri` (all targets) | 77 pass | 79 pass (77 + the two fixture tests) |
+| Notebook storage tests (filter `notebook_storage`) | 21 pass | 23 pass |
+| Import fixture test | pass | pass |
+| Byte-exact export test | — | pass |
+| `cargo check` on `src-tauri` | pass | pass, no warnings |
+| `rustfmt --check` on the two edited files | — | clean |
+| `npm run test:file-sizes`, `git diff --check` | — | pass |
+
+- **Reverse direction:** a package exported by the 9.9.0 build from the fixture's record is byte-identical to the 3.0.0 fixture (`cmp`); its layout is three stored entries with ZIP64 extra fields, no data descriptors and no ZIP64 end record.
+- **Mutation check:** one byte changed inside the fixture's document makes the fixture test fail (hash mismatch); restoring the file (SHA-256 `b3403933…`) makes it pass. Turning `large_file` off in `package.rs` makes the export test fail while the import test passes; reverted.

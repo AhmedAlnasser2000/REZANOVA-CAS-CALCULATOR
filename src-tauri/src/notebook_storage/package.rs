@@ -134,7 +134,10 @@ fn read_archive_entries(bytes: &[u8]) -> Result<HashMap<String, Vec<u8>>, String
         let mut entry = archive
             .by_index(index)
             .map_err(|error| format!("Notebook package entry could not be read: {error}"))?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|_| "Notebook package contains an unsafe path.".to_string())?
+            .into_owned();
         validate_entry_name(&name)?;
         if entry.enclosed_name() != Some(PathBuf::from(&name))
             || !entry.is_file()

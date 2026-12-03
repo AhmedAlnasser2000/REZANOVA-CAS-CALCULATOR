@@ -17,8 +17,8 @@
 
 - One pull request, one commit per gate, latest release in each major; route `CRITICAL`, root only.
 - Gate 1 (`ui`): Tiptap 3.27.3 → 3.35.1 and `prosemirror-view` 1.42.1 → 1.44.0 (paste XSS GHSA-c8x8-7fp4-3x9w; Tiptap `mergeAttributes` GHSA-cp6q-959q-f8rh and Markdown ReDoS GHSA-j95f-988m-3j2f).
-- Gate 2 (`backend`): `zip` 3.0.0 → 9.9.0 in `src-tauri`. Gate 3 (`backend`): `zod` 4.3.6 → 4.6.7.
-- Excluded: MathLive (its own milestone, MATHLIVE-UPGRADE1), the development-only alerts, Dependabot's npm and Cargo coverage, pull requests #3, #4, #5 and #30.
+- Gate 2 (`backend`): `zip` 3.0.0 → 9.9.0 in `src-tauri`, with a committed package written by `zip` 3.0.0 as a permanent import test. Gate 3 (`backend`): `zod` 4.3.6 → 4.6.7. Gate 4 (`backend`, added by the user): Tauri 2.10.2 → latest 2.x.
+- Excluded: MathLive (its own milestone, MATHLIVE-UPGRADE1), the other `src-tauri` alerts not cleared by Tauri (`glib`, `rand`), the development-only alerts, Dependabot's npm and Cargo coverage, pull requests #3, #4, #5 and #30.
 
 ## Gate 1 (`ui`): Tiptap and ProseMirror
 
@@ -29,3 +29,16 @@
   - 3 come with Tiptap 3.35.1 itself and are not yet classified: the accent-contrast warning, the underline reset after undo, and a section rename (`NotebookPage.ui.test.tsx` lines 243, 487 and 1214).
 - **Behaviour change seen in Tiptap's code, not measured in the app:** `@tiptap/react` now sets a node view's `selected` only for a node selection; 3.27.3 also set it when a range covered the node. Notebook's math, image, evidence, semantic and section views use it for their highlight.
 - **Not done:** no Playwright probe of a hostile paste (the advisory publishes no payload; the fix is confirmed by version), and no WebKit run.
+
+## Gate 2 (`backend`): `zip` 3.0.0 → 9.9.0
+
+- **Changed:**
+  - `src-tauri/Cargo.toml`: `zip = { version = "9.9.0", default-features = false }`; `rust-version` 1.77.2 → 1.89 (zip 9.8 and later need it).
+  - `src-tauri/Cargo.lock`, by `cargo update -p zip --precise 9.9.0` only: `zip` 3.0.0 → 9.9.0; added `constant_time_eq`, `nix` 0.32, `typed-path`, `zeroize`, `zeroize_derive`; removed `arbitrary`, `derive_arbitrary`; `libc` 0.2.182 → 0.2.191 and `cfg_aliases` 0.2.1 → 0.2.2 for the new `nix`.
+  - `package.rs`: `ZipFile::name()` now returns a `Result` (names are decoded on demand since 9.0). A name that is neither UTF-8 nor CP437 is refused with the existing "unsafe path" message, so no user-facing message changes.
+  - A permanent guard: `fixtures/zip3-package.cwiznb` (3,259 bytes; a document with a paragraph and a display formula, and one SVG asset), exported through `NotebookStorage::export_package` with `zip` 3.0.0, and the test `imports_a_package_written_with_zip3_unchanged`. The test compares against a frozen copy of the document, so later changes to shared test helpers cannot move it. The generator was throwaway code and is not committed.
+  - `.gitattributes`: `*.cwiznb binary`.
+- **Alerts closed:** GHSA-m665-v7pm-7grj (critical), the symbolic-link allocation alert (high) and the AES authentication alert (medium); all are fixed by 9.0.5. None was reachable from `package.rs`, which reads in memory with `ZipArchive`, never extracts, and refuses links and encryption.
+- **Package layout:** `zip` 7.0 and later write ZIP64 data descriptors when `large_file` is on, but only when the writer cannot seek; `package.rs` writes to an in-memory cursor. The same record exported with 9.9.0 is byte-identical to the 3.0.0 fixture, so packages from the new build open in today's release (the fixture test passed on 3.0.0).
+- **Writer guard (user decision, 2026-12-03):** a second test, `exports_the_zip3_fixture_byte_for_byte`, exports the fixture's record and requires the fixture's exact bytes, so a future layout change is reviewed instead of shipped. If a deliberate format change breaks it, it gets its own expected file; the zip 3 fixture is never replaced.
+- **Left alone:** `cargo fmt --check` fails on `src-tauri/src/lib.rs`, which was already unformatted before this gate; the two files this gate edits are formatted.

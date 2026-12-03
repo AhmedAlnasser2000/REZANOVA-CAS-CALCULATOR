@@ -20,4 +20,5 @@
 
 Authored in the user's name with Claude as co-author (AUTHORSHIP1). One commit per gate (user decision); branch `claude/deps-security1` from `origin/main` `484e0f1b`.
 
-- Gate 1: Tiptap 3.35.1 and `prosemirror-view` 1.44.0 (this commit).
+- Gate 1: Tiptap 3.35.1 and `prosemirror-view` 1.44.0, `91458ac6` (rebased onto `51940098`; first written as `3c3da695`).
+- Gate 2: `zip` 9.9.0 with the zip 3 package fixture and its import and byte-exact export tests (this commit).
