@@ -90,20 +90,24 @@ fn every_readable_corpus_row_binds() {
     assert_eq!(counts, EXPECTED_RULES, "binding rules changed");
 }
 
-/// Rows bound, rows with no reading or diagnostic, and rows an error blocks: 32 wait for part 4b-2 (sin², dy/dx,
-/// and the app's own `\text{Conditions: …}` output rows), 8 name an unknown operator (the app's output forms
-/// `\operatorname{cis}`, `PrincipalRoot`, `Cardano`, …), and `t = \sin` has no argument.
-const EXPECTED_BINDING: (usize, usize, usize) = (1486, 1242, 41);
+/// Rows bound, rows with no reading or diagnostic, and rows an error blocks: 14 wait for part 4b-2b (the app's own
+/// `\text{Conditions: …}` and `\text{Exclusions: …}` output rows), 8 name an unknown operator (the app's output
+/// forms `\operatorname{cis}`, `PrincipalRoot`, `Cardano`, …), `\ln_{3}` has a subscript ln has no slot for, and
+/// `t = \sin` has no argument.
+const EXPECTED_BINDING: (usize, usize, usize) = (1486, 1256, 24);
 
 /// The rows each binder rule occurs in (a row counts once per rule; reviewed). Words typed as letters (`abs(z)`,
-/// `mass`, `Start`) are products with the chip "make … one name": there is no dictionary (spec §6).
+/// `mass`, `Start`) are products with the chip "make … one name": there is no dictionary (spec §6). Part 4b-2a reads
+/// sin², dy/dx and d/dx(…), which part 4b-1 left pending.
 const EXPECTED_RULES: &[(&str, usize)] = &[
     ("adjacent-letters", 75),
     ("default-meaning", 134),
     ("indexed-name", 2),
+    ("leibniz", 3),
     ("letter-before-brackets", 16),
     ("missing-argument", 1),
-    ("read-in-4b-2", 32),
+    ("no-such-slot", 1),
+    ("read-in-4b-2", 14),
     ("unknown-function", 8),
     ("upright-word", 3),
 ];

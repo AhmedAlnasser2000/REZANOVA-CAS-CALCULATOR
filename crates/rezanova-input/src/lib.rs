@@ -10,8 +10,10 @@
 //!
 //! Part 4b-1 binds rows ([`bind::bind`]): names to symbols with kinds, guards, origins and solve-for targets; built-in
 //! functions and meanings; local variables; the visible defaults as readings with their switches; and diagnostics
-//! with one-click fixes. Nothing here evaluates or simplifies. What part 4b-2 reads (inference, superscripts on
-//! function heads, angles) gives the diagnostic `read-in-4b-2` until then.
+//! with one-click fixes. Part 4b-2a adds inference across rows (functions from primes and dots, sequences from
+//! subscripts, differential forms), Leibniz and partial derivatives, superscripts on function heads, and the rules for
+//! notation that reads two ways. Nothing here evaluates or simplifies. What part 4b-2b reads (angles, the rest of the
+//! checker catalogue) gives the diagnostic `read-in-4b-2` until then.
 
 #![no_std]
 #![forbid(unsafe_code)]

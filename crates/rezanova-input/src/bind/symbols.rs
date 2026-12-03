@@ -48,6 +48,9 @@ pub enum SymKind {
     Constant(&'static str),
     /// A variable local to a Σ, ∏, ∫, lim, ∀, ∃ or `let` parameter list.
     Local,
+    /// A function's independent variable: a declared function's argument (`function y(t)`), or the variable of a
+    /// derivative (spec §7).
+    Independent,
     /// An undeclared name: Equation picks its unknowns among these (user decision, 2026-12-03).
     Free,
 }
@@ -74,6 +77,8 @@ pub enum Origin {
     },
     /// A visible default.
     Default(Rule),
+    /// Inferred from how the rows use it (spec §7), shown on a chip.
+    Inferred(Rule),
     /// A local variable's binder.
     Local {
         /// The row.
@@ -107,6 +112,23 @@ pub struct Symbol {
     pub target: bool,
     /// Its guards.
     pub guards: Vec<BoundGuard>,
+    /// A function's independent variables, or a sequence's index, declared or inferred.
+    pub vars: Vec<SymbolId>,
+}
+
+impl Symbol {
+    /// A symbol with no guards and no variables, not a target.
+    pub fn new(key: String, display: String, kind: SymKind, origin: Origin) -> Symbol {
+        Symbol {
+            key,
+            display,
+            kind,
+            origin,
+            target: false,
+            guards: Vec::new(),
+            vars: Vec::new(),
+        }
+    }
 }
 
 /// The table and its scopes.
@@ -162,6 +184,7 @@ impl Table {
             origin: Origin::Local { row },
             target: false,
             guards: Vec::new(),
+            vars: Vec::new(),
         });
         self.locals.push((key, id));
         (id, mark)

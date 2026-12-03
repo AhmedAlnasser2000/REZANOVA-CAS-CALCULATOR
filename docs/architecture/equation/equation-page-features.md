@@ -68,7 +68,7 @@ The **"invisible closing bracket"** warning is how MathLive's phantom-bracket bu
 | Rule | Level | Fix |
 | --- | --- | --- |
 | A declaration never used (the row is dimmed with an "Unused" badge, never deleted silently) | warning | remove the row |
-| A name used in only one place where a pair is expected | warning | jump to it |
+| An undeclared name used exactly once in a problem of two or more rows, a likely typo (`mas` beside `mass`). Reworded 2026-12-03: the earlier wording "a name used in only one place where a pair is expected" was Claude's, never the user's; the user kept it as this typo catch | warning | jump to it |
 | Redeclaration, naming both rows | error | jump to either row |
 | A multi-letter name that splits into other declared names (mass with m, a and s) | error | rename, or remove a declaration |
 | Shadowing a constant or built-in (e, π, i, sin) | warning | rename |

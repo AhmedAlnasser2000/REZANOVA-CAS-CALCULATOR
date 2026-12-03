@@ -20,7 +20,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use super::expr::{Expr, ExprKind};
+use super::expr::{Convention, Expr, ExprKind};
 use super::registry::Slot;
 use super::rules::{Field, Fix, Level, Location};
 use super::symbols::{BoundGuard, Origin, SymKind, SymbolId};
@@ -162,6 +162,7 @@ fn kind(k: &SymKind) -> String {
         SymKind::Builtin(id) => format!("builtin({id})"),
         SymKind::Constant(id) => format!("constant({id})"),
         SymKind::Local => "local".into(),
+        SymKind::Independent => "independent".into(),
         SymKind::Free => "free".into(),
     }
 }
@@ -173,6 +174,7 @@ fn origin(o: &Origin) -> String {
         Origin::Builtin => "builtin".into(),
         Origin::Meaning { row } => format!("meaning({row})"),
         Origin::Default(rule) => format!("default({})", rule.id()),
+        Origin::Inferred(rule) => format!("inferred({})", rule.id()),
         Origin::Local { row } => format!("local({row})"),
         Origin::Undeclared => "undeclared".into(),
     }
@@ -346,6 +348,53 @@ pub fn expr(b: &Bound, e: &Expr) -> String {
             out
         }
         ExprKind::Unit(id) => format!("(unit {id})"),
+        ExprKind::Derivative {
+            head,
+            slots,
+            order,
+            args,
+        } => {
+            let mut out = format!("(d^{} {}", expr(b, order), sym(b, *head));
+            for (s, x) in slots {
+                let _ = write!(out, " :{} {}", slot(*s), expr(b, x));
+            }
+            if !args.is_empty() {
+                let _ = write!(out, " {}", all(args));
+            }
+            out.push(')');
+            out
+        }
+        ExprKind::Diff { body, wrt } => {
+            let vars: Vec<String> = wrt.iter().map(|(v, n)| format!("{}^{n}", sym(b, *v))).collect();
+            format!("(diff [{}] {})", vars.join(" "), expr(b, body))
+        }
+        ExprKind::Differential(v) => format!("(dx {})", sym(b, *v)),
+        ExprKind::FracDeriv {
+            convention,
+            lower,
+            var,
+            order,
+            body,
+        } => {
+            let c = match convention {
+                Some(Convention::Caputo) => "caputo",
+                Some(Convention::RiemannLiouville) => "riemann-liouville",
+                None => "unknown",
+            };
+            let mut out = format!("(fracderiv {c} :order {}", expr(b, order));
+            if let Some(l) = lower {
+                let _ = write!(out, " :from {}", expr(b, l));
+            }
+            if let Some(v) = var {
+                let _ = write!(out, " :in {}", sym(b, *v));
+            }
+            let _ = write!(out, " {})", expr(b, body));
+            out
+        }
+        ExprKind::Nabla { power, body } => match body {
+            Some(x) => format!("(nabla^{power} {})", expr(b, x)),
+            None => format!("nabla^{power}"),
+        },
         ExprKind::Pending => "pending".into(),
     }
 }

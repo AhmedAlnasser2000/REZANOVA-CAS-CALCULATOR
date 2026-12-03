@@ -93,6 +93,35 @@ fn refs(e: &Expr, out: &mut Vec<SymbolId>) {
             condition.iter().for_each(|x| refs(x, out));
             refs(body, out);
         }
+        ExprKind::Derivative {
+            head,
+            slots,
+            order,
+            args,
+        } => {
+            out.push(*head);
+            slots.iter().for_each(|(_, x)| refs(x, out));
+            refs(order, out);
+            args.iter().for_each(|x| refs(x, out));
+        }
+        ExprKind::Diff { body, wrt } => {
+            out.extend(wrt.iter().map(|(v, _)| *v));
+            refs(body, out);
+        }
+        ExprKind::Differential(v) => out.push(*v),
+        ExprKind::FracDeriv {
+            lower,
+            var,
+            order,
+            body,
+            ..
+        } => {
+            lower.iter().for_each(|x| refs(x, out));
+            out.extend(var.iter().copied());
+            refs(order, out);
+            refs(body, out);
+        }
+        ExprKind::Nabla { body, .. } => body.iter().for_each(|x| refs(x, out)),
         ExprKind::Number(_) | ExprKind::Dms(_) | ExprKind::Unit(_) | ExprKind::Pending => {}
     }
 }
@@ -174,6 +203,7 @@ impl Binder {
                 origin,
                 target,
                 guards: Vec::new(),
+                vars: Vec::new(),
             };
             let id = self.table.add_global(sym);
             let at = self.name_loc(self.row, name);
@@ -184,6 +214,38 @@ impl Binder {
             ids.push(id);
         }
         ids
+    }
+
+    /// After pass 1: a function's or field's arguments and a sequence's index become its variables. A name declared
+    /// elsewhere (`var t`) is used as it is; otherwise it becomes an independent variable (or an index), never a
+    /// target, so `t` in `function y(t)` is not a free name.
+    pub(crate) fn declare_vars(&mut self, d: &Decl, ids: &[SymbolId]) {
+        let (args, kind): (Vec<&Name>, SymKind) = match d {
+            Decl::Function { args, .. } => (args.iter().collect(), SymKind::Independent),
+            Decl::Sequence {
+                index, index_domain, ..
+            } => (vec![index], SymKind::Index(*index_domain)),
+            _ => return,
+        };
+        let Some(&fid) = ids.first() else { return };
+        let mut vars = Vec::new();
+        for arg in args {
+            let k = key(&name_parts(arg));
+            let id = match self.table.global(&k) {
+                Some(id) => id,
+                None => self.table.add_global(Symbol::new(
+                    k,
+                    arg.latex(),
+                    kind.clone(),
+                    Origin::Declared { row: self.row },
+                )),
+            };
+            vars.push(id);
+        }
+        self.table.get_mut(fid).vars = vars;
+        if let Decl::Sequence { .. } = d {
+            self.seq_decls.push((fid, self.row, d.clone()));
+        }
     }
 
     /// A multi-part name that reads as other declared names (`param mass, m, a, s`).

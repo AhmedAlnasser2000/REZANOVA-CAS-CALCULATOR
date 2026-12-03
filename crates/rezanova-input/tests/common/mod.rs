@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+use rezanova_input::bind::dump::dump;
 use rezanova_input::bind::{Bound, Field, Location, RowInput, Rule, apply, bind};
 use rezanova_input::sexp::sexp;
 use rezanova_input::{parse_math, print};
@@ -278,4 +279,12 @@ pub fn check_bound(rows: &[RowInput], b: &Bound) {
     for d in &b.diagnostics {
         check_location(rows, &d.at, d.rule.id());
     }
+}
+
+/// Binds the rows of a compact form, compares the dump with `want`, and checks the bound problem's ranges and fixes.
+pub fn case(spec: &[&str], want: &str) {
+    let input = rows(spec);
+    let bound = bind(&input);
+    assert_eq!(dump(&bound), want.trim_start(), "{spec:?}");
+    check_bound(&input, &bound);
 }

@@ -265,6 +265,30 @@ pub fn by_word(w: &str) -> Option<&'static Builtin> {
         .find(|b| matches!(b.written, Written::Word(x) if x == w))
 }
 
+/// The inverse of a trigonometric or hyperbolic function, for sin⁻¹ (spec §8).
+pub fn inverse(id: &str) -> Option<&'static Builtin> {
+    let inv = match id {
+        "sin" => "arcsin",
+        "cos" => "arccos",
+        "tan" => "arctan",
+        "cot" => "arccot",
+        "sec" => "arcsec",
+        "csc" => "arccsc",
+        "sinh" => "arsinh",
+        "cosh" => "arcosh",
+        "tanh" => "artanh",
+        _ => return None,
+    };
+    by_id(inv)
+}
+
+/// The weak built-ins written as this letter whose signature matches what is written: a subscript or none, and
+/// brackets (an argument) or none. Hₙ alone is the harmonic number and Hₙ(x) Hermite's; K(k) is the elliptic
+/// integral and K_ν(x) Bessel's (spec §8).
+pub fn matching(c: char, has_sub: bool, has_args: bool) -> impl Iterator<Item = &'static Builtin> {
+    weak_letters(c).filter(move |b| b.slots.sub.is_some() == has_sub && (b.arity > 0) == has_args)
+}
+
 /// The weak built-ins written as this letter (several when they collide, as Hermite H and harmonic H).
 pub fn weak_letters(c: char) -> impl Iterator<Item = &'static Builtin> {
     BUILTINS
@@ -288,6 +312,12 @@ mod tests {
             }
         }
         assert_eq!(weak_letters('H').count(), 2);
+        let ids = |c, s, a| matching(c, s, a).map(|b| b.id).collect::<alloc::vec::Vec<_>>();
+        assert_eq!(ids('H', true, false), ["harmonic"]);
+        assert_eq!(ids('H', true, true), ["hermite-h"]);
+        assert_eq!(ids('K', false, true), ["elliptic-k"]);
+        assert_eq!(ids('K', true, true), ["bessel-k"]);
+        assert_eq!(inverse("sin").map(|b| b.id), Some("arcsin"));
         assert_eq!(by_word("log").map(|b| b.slots.sub), Some(Some(Slot::Base)));
     }
 }

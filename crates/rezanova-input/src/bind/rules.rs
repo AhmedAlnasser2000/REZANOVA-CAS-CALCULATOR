@@ -110,6 +110,50 @@ pub enum Rule {
     MissingArgument,
     /// A bare ℕ, which is never stored (ℕ₀ or ℕ≥1).
     BareNaturals,
+    /// A function's derivative inferred from primes or dots, with its independent variable (spec §7).
+    Derivative,
+    /// An italic dy/dx read as a derivative (spec §7).
+    Leibniz,
+    /// Italic differentials read as a differential form (spec §7, §9).
+    DifferentialForm,
+    /// sin⁻¹ read as arcsin (spec §8).
+    InverseFunction,
+    /// A built-in's superscript read as its parameter, not a derivative (Lₙ^{(α)}, spec §8).
+    ParameterSlot,
+    /// A sequence inferred from an operation in a subscript or a Σ/∏ index (spec §7).
+    Sequence,
+    /// ∂ before a name read as a boundary (∂Ω, spec §7).
+    Boundary,
+    /// Primes or dots on a declared variable.
+    PrimeOnVariable,
+    /// A sequence used without an index.
+    SequenceConflict,
+    /// An operation in a subscript where no sequence can be inferred (the index or the base is declared otherwise).
+    SubscriptOperation,
+    /// A derivative whose orders do not add up (∂²u/∂x).
+    DerivativeOrder,
+    /// An italic dy/dx with d used elsewhere in the problem.
+    LeibnizAmbiguous,
+    /// A differential form with a term that has no differential.
+    DifferentialFormShape,
+    /// A power on a declared function: (f(x))² or f(f(x))? (spec §8).
+    FunctionPower,
+    /// A function without brackets whose argument spans several letters: sin x y.
+    TwoReadings,
+    /// A slash fraction followed by adjacent items: 1/2x.
+    SlashJuxtaposition,
+    /// Two superscripts on one base, in pasted LaTeX: 2^3^2.
+    DoubleScript,
+    /// Two indices without a comma on a declared matrix: A_{ij}.
+    MatrixIndexComma,
+    /// A constant index below the sequence's index set: F₋₁ with ℕ₀.
+    InitialValueDomain,
+    /// A sequence with no initial values (the answer will contain free constants).
+    NoInitialValues,
+    /// A fractional derivative without its convention: D^α y(t) (spec §9).
+    FractionalConvention,
+    /// A script a function has no slot for (\sin_2), or a subscript on brackets.
+    NoSuchSlot,
     /// A construct read by part 4b-2 (internal until then).
     ReadIn4b2,
 }
@@ -139,6 +183,28 @@ impl Rule {
             Rule::WrongArity => "wrong-arity",
             Rule::MissingArgument => "missing-argument",
             Rule::BareNaturals => "bare-naturals",
+            Rule::Derivative => "derivative",
+            Rule::Leibniz => "leibniz",
+            Rule::DifferentialForm => "differential-form",
+            Rule::InverseFunction => "inverse-function",
+            Rule::ParameterSlot => "parameter-slot",
+            Rule::Sequence => "sequence",
+            Rule::Boundary => "boundary",
+            Rule::PrimeOnVariable => "prime-on-variable",
+            Rule::SequenceConflict => "sequence-conflict",
+            Rule::SubscriptOperation => "subscript-operation",
+            Rule::DerivativeOrder => "derivative-order",
+            Rule::LeibnizAmbiguous => "leibniz-ambiguous",
+            Rule::DifferentialFormShape => "differential-form-shape",
+            Rule::FunctionPower => "function-power",
+            Rule::TwoReadings => "two-readings",
+            Rule::SlashJuxtaposition => "slash-juxtaposition",
+            Rule::DoubleScript => "double-script",
+            Rule::MatrixIndexComma => "matrix-index-comma",
+            Rule::InitialValueDomain => "initial-value-domain",
+            Rule::NoInitialValues => "no-initial-values",
+            Rule::FractionalConvention => "fractional-convention",
+            Rule::NoSuchSlot => "no-such-slot",
             Rule::ReadIn4b2 => "read-in-4b-2",
         }
     }
@@ -147,6 +213,7 @@ impl Rule {
     pub fn level(self) -> Level {
         match self {
             Rule::Shadowing | Rule::Unused => Level::Warning,
+            Rule::NoInitialValues => Level::Hint,
             _ => Level::Error,
         }
     }
