@@ -34,6 +34,8 @@ pub enum Code {
     Resource(Stop),
     /// A self-check failed (never expected; it means a bug).
     VerificationFailed,
+    /// Valid input outside what this slice of the port decides (for example exponentials before PORT2).
+    Unsupported,
 }
 
 /// A typed failure with its reason.
@@ -45,17 +47,24 @@ pub struct Error {
     pub reason: String,
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let code = match self.code {
+impl Code {
+    /// The TypeScript kernel's name for this kind (`AlgebraErrorCode`).
+    pub fn name(self) -> &'static str {
+        match self {
             Code::InvalidInput => "invalid-input",
             Code::DomainMismatch => "domain-mismatch",
             Code::DivisionByZero => "division-by-zero",
             Code::NonexactDivision => "nonexact-division",
             Code::Resource(_) => "resource-limit",
             Code::VerificationFailed => "verification-failed",
-        };
-        write!(f, "{code}: {}", self.reason)
+            Code::Unsupported => "unsupported",
+        }
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code.name(), self.reason)
     }
 }
 

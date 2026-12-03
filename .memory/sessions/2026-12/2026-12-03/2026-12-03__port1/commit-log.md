@@ -25,4 +25,12 @@
   - the crate's place in `tools/run-rust-core.mjs` and in the crates README;
   - the records.
   
-  Committed after the results report to the owner (user rule, 2026-12-03).
+  Committed after the results report to the owner (user rule, 2026-12-03). Commit `78234d9f`.
+- **CI gate (CI-LANES3):** delivered as its own pull request (#50) from `main`, by the owner's decision; it is not part of this branch.
+- **G2, the rational decision:**
+  - the normalization, Hermite, formal-primitive, LRT and candidate modules, with their tests;
+  - the corpus (`tools/integration-port/corpus.json`), the G2 exporter (`vectors-g2.ts`), and the printers shared with G1 (`text.ts`);
+  - 119 differential vectors;
+  - the records.
+  
+  Committed after the results report and the owner's OK (2026-12-03).

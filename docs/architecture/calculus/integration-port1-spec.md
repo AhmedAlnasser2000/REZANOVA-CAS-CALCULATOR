@@ -57,17 +57,36 @@ The import closure (PORT-DESIGN1 §2: 85 files) overstates what the rational pat
 
 See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g1-foundation.md`.
 
+### CI gate: CI-LANES3 (delivered as its own pull request)
+
+After CI-LANES2, the slow lane failed on CI: a missing git-ignored output folder, and two per-test limits too low for CI's runners. By the owner's decision (2026-12-03), the fix is PORT1's gate before G2, delivered as its own pull request (#50) so `main` turns green sooner. The raised limits are a stopgap; the slow cases are to be fixed later (SLOW-CASES). Dossier: `2026-12-03__ci-lanes3`.
+
 ### G2: the rational decision (backend)
 
 - **Hermite reduction,** with constant Hermite steps.
 - **Lazard–Rioboo–Trager:** residue algebra, components, the bivariate PRS.
 - **The formal root-log primitive:** rational part plus all-roots log sums, as in `formal-primitive`.
-- **Shared denominators and conditions:** restrictions with their provenance.
+- **Conditions:** the integrand's restrictions with their provenance, and the answer's conditions.
 - **The candidate,** in the solver/verifier separation.
+
+**Boundary:** the LaTeX lowering stays TypeScript (PORT-DESIGN1). Rust receives the lowered expression tree as plain data: a flat list of nodes in the TypeScript kernel's visiting order, its root, and the supplied restrictions. Exponential atoms are PORT2's and return `unsupported`.
+
+**Result (2026-12-03):** reported to the owner, then committed.
+- **Modules:** `normalize`, `hermite`, `primitive`, `lrt` and `decision` in `crates/rezanova-integration`.
+- **Parity:** all 119 vectors from the corpus `tools/integration-port/corpus.json` match the TypeScript kernel byte for byte:
+  - the restrictions with their nodes and provenance;
+  - the rational part;
+  - the LRT terms in TypeScript's order;
+  - the norms and conditions;
+  - the error codes.
+- **Speed:** on those inputs Rust is 111× faster natively (median 115×).
+- **Moved:** `shared-denominator` moves to G3, because only the verifier uses it.
+
+See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g2-decision.md`.
 
 ### G3: the verifier and Rust proof formats (backend)
 
-- **Independent verification** of a candidate against the separately supplied target: the derivative identity, units, traces and log identities, as `primitive-verification-internal` and `rational-proof-arithmetic` do.
+- **Independent verification** of a candidate against the separately supplied target: the derivative identity, units, traces and log identities, as `primitive-verification-internal` and `rational-proof-arithmetic` do. It includes `shared-denominator`'s proof arithmetic (moved here from G2).
 - **Rust proof format, version 1:**
   - a format identifier and version;
   - canonical bytes;

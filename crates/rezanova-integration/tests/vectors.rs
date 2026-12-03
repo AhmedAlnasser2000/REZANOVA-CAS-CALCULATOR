@@ -2,100 +2,19 @@
 //! results (written by `tools/integration-port/vectors.ts`). Rust recomputes them, prints them in the same
 //! canonical text, and must match byte for byte.
 
-use rezanova_bigint::BigInt;
-use rezanova_integration::execution::{Ctx, Limits};
+mod common;
+
+use common::{Node, QT, ctx, parse, px, pxt, q, qtx, qx};
+use rezanova_integration::execution::Ctx;
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::RationalField;
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd, pseudo_divide};
 use rezanova_integration::quotient::Quotient;
-use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::{IndexKind, Subresultants, subresultants};
 
 const VECTORS: &str = include_str!("vectors/g1.tsv");
-
-fn ctx() -> Ctx {
-    Ctx::new(Limits {
-        work: u64::MAX / 4,
-        allocation: u64::MAX / 4,
-    })
-}
-
-/// A parsed value: an atom or a bracketed list.
-enum Node {
-    Atom(String),
-    List(Vec<Node>),
-}
-
-fn parse(text: &str) -> Node {
-    fn go(tokens: &[String], at: &mut usize) -> Node {
-        let token = &tokens[*at];
-        *at += 1;
-        if token != "[" {
-            return Node::Atom(token.clone());
-        }
-        let mut items = Vec::new();
-        while tokens[*at] != "]" {
-            items.push(go(tokens, at));
-        }
-        *at += 1;
-        Node::List(items)
-    }
-    let spaced = text.replace('[', " [ ").replace(']', " ] ");
-    let tokens: Vec<String> = spaced.split_whitespace().map(String::from).collect();
-    go(&tokens, &mut 0)
-}
-
-fn rational(c: &mut Ctx, node: &Node) -> Rational {
-    let Node::Atom(s) = node else {
-        panic!("expected a rational")
-    };
-    let (n, d) = s.split_once('/').unwrap_or((s, "1"));
-    let (n, d) = (
-        BigInt::from_str_decimal(n).unwrap(),
-        BigInt::from_str_decimal(d).unwrap(),
-    );
-    Rational::new(c, &n, &d).unwrap()
-}
-
-fn qx(c: &mut Ctx, r: &PolyRing<RationalField>, node: &Node) -> Poly<Rational> {
-    let Node::List(items) = node else {
-        panic!("expected a polynomial")
-    };
-    let cs = items.iter().map(|n| rational(c, n)).collect();
-    r.make(c, cs).unwrap()
-}
-
-type QT = PolyRing<PolyRing<RationalField>>;
-
-fn qtx(c: &mut Ctx, r: &QT, node: &Node) -> Poly<Poly<Rational>> {
-    let Node::List(items) = node else {
-        panic!("expected a polynomial over Q[t]")
-    };
-    let cs = items.iter().map(|n| qx(c, &r.base, n)).collect();
-    r.make(c, cs).unwrap()
-}
-
-fn q(v: &Rational) -> String {
-    if v.is_integer() {
-        v.numerator().to_string_decimal()
-    } else {
-        format!(
-            "{}/{}",
-            v.numerator().to_string_decimal(),
-            v.denominator().to_string_decimal()
-        )
-    }
-}
-
-fn px(p: &Poly<Rational>) -> String {
-    format!("[{}]", p.coefficients().iter().map(q).collect::<Vec<_>>().join(" "))
-}
-
-fn pxt(p: &Poly<Poly<Rational>>) -> String {
-    format!("[{}]", p.coefficients().iter().map(px).collect::<Vec<_>>().join(" "))
-}
 
 fn certificate<E>(
     s: &Subresultants<E>,

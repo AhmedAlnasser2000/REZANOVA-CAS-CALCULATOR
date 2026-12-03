@@ -2,8 +2,7 @@
 // result as canonical text, which crates/rezanova-integration/tests/vectors.rs prints the same way from Rust and
 // compares byte for byte. Run from the repository root:
 //   node_modules/.bin/vite-node tools/integration-port/vectors.ts crates/rezanova-integration/tests/vectors/g1.tsv
-// Text forms: a rational is `n` or `n/d`; a polynomial is `[c0 c1 …]` (low to high, `[]` for zero), nested for
-// polynomials over Q[t]. One case per line: operation, inputs, `=>`, outputs, separated by tabs.
+// Text forms are in ./text.ts. One case per line: operation, inputs, `=>`, outputs, separated by tabs.
 import { writeFileSync } from 'node:fs';
 import { ExecutionContext } from '../../src/lib/symbolic-engine/integration/core/execution';
 import { rationalField as Q, type ExactIntegralDomain } from '../../src/lib/symbolic-engine/integration/core/field';
@@ -18,6 +17,7 @@ import { subresultants, type SubresultantCertificate } from '../../src/lib/symbo
 import { SquareFreeQuotientAlgebra } from '../../src/lib/symbolic-engine/integration/core/quotient-algebra';
 import { quotientTrace } from '../../src/lib/symbolic-engine/integration/core/quotient-trace';
 import { factorRationalPolynomial } from '../../src/lib/symbolic-engine/integration/core/factorization-rational';
+import { px, pxt, q } from './text';
 
 const out = process.argv[2];
 if (!out) throw new Error('usage: vectors.ts <output file>');
@@ -31,9 +31,6 @@ let seed = 20261203n;
 const next = () => (seed = (seed * 1664525n + 1013904223n) % 4294967296n);
 const small = (range: number) => Number(next() % BigInt(range));
 
-const q = (v: Rational) => (v.denominator === 1n ? `${v.numerator}` : `${v.numerator}/${v.denominator}`);
-const px = (p: Polynomial<Rational>) => `[${p.coefficients.map(q).join(' ')}]`;
-const pxt = (p: Polynomial<Polynomial<Rational>, PolynomialDomain<Rational>>) => `[${p.coefficients.map(px).join(' ')}]`;
 
 function randomQ(degree: number, rationals: boolean): Polynomial<Rational> {
   const cs: Rational[] = [];

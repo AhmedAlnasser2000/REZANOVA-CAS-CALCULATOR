@@ -7,7 +7,7 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - `rezanova-equation/`: Equation's exact core in Rust: faithful ports of the TypeScript engine, starting with the speed-spike kernels.
 - `rezanova-input/`: the shared math input language: the reader, the binder and the bound-problem contract ([INPUT1 specification](../docs/architecture/input/w0a4-input1-spec.md)).
 - `rezanova-input-wasm/`: the input language's WebAssembly boundary: rows in, the bound problem out, as versioned JSON.
-- `rezanova-integration/`: Integration's kernel in Rust, ported slice by slice from the frozen TypeScript kernel, which stays the parity referee ([PORT-DESIGN1](../docs/architecture/calculus/integration-port-design1-spec.md), [PORT1](../docs/architecture/calculus/integration-port1-spec.md)). Its differential vectors come from `tools/integration-port/vectors.ts`.
+- `rezanova-integration/`: Integration's kernel in Rust, ported slice by slice from the frozen TypeScript kernel, which stays the parity referee ([PORT-DESIGN1](../docs/architecture/calculus/integration-port-design1-spec.md), [PORT1](../docs/architecture/calculus/integration-port1-spec.md)). Its differential vectors come from `tools/integration-port/vectors.ts` (G1) and `vectors-g2.ts` (G2, on `corpus.json`).
 - `rezanova-spike/`: the speed spike's harness (not shipped).
 
 **Rules:**

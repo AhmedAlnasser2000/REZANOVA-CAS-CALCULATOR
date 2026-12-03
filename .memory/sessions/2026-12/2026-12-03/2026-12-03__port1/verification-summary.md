@@ -28,3 +28,15 @@
 - **Differential vectors:** `node_modules/.bin/vite-node tools/integration-port/vectors.ts crates/rezanova-integration/tests/vectors/g1.tsv` writes 273 vectors. A rerun reproduces the file byte for byte, and Rust matches every line. A deliberately corrupted line fails the test.
 - **Lint and policy:** clippy `-D warnings` passes for 64-bit, 32-bit, wasm32 and wasm32 SIMD; so do `cargo fmt --all --check`, `node tools/rust-core-policy.mjs` with its tests, `npm run test:file-sizes`, and ESLint on the exporter.
 - **Timings:** see [g1-foundation.md](g1-foundation.md).
+
+## CI gate (CI-LANES3)
+
+Delivered as its own pull request (#50) from `main`, per the owner's decision. Its checks are in the dossier `2026-12-03__ci-lanes3`.
+
+## G2
+
+- **Tests:** `cargo test -p rezanova-integration` passes 38 unit tests plus 3 integration tests: the G1 vectors, the G2 vectors and the stop sweep. `--features limb32` passes the same.
+- **Differential vectors:** `node_modules/.bin/vite-node tools/integration-port/vectors-g2.ts crates/rezanova-integration/tests/vectors/g2.tsv` writes 119 vectors from `corpus.json`. A rerun is identical, and Rust matches every line. A corrupted line fails the test. The G1 vectors regenerate identically after the printers moved to `tools/integration-port/text.ts`.
+- **Lint, types and policy:** clippy `-D warnings` passes for 64-bit, 32-bit, wasm32 and wasm32 SIMD; so do `cargo fmt --all --check`, ESLint and a strict `tsc` check on the exporters, and `npm run test:file-sizes`.
+- **Timings:** see [g2-decision.md](g2-decision.md).
+

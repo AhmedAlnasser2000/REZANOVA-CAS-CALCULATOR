@@ -3,13 +3,18 @@
 //! stays stopped afterwards.
 
 use rezanova_bigint::BigInt;
+use rezanova_integration::decision::{integrate_rational, rational_candidate};
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
+use rezanova_integration::hermite::hermite_reduce;
 use rezanova_integration::linear::{LinearSystem, solve_linear_system};
+use rezanova_integration::lrt::lrt_reduce;
 use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
+use rezanova_integration::normalize::{Node, NormalizationInput};
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
+use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
@@ -130,4 +135,26 @@ fn every_module_stops_cleanly() {
     sweep("factorization", |c| factor_rational(c, &x, &quartic));
     let inverse = |c: &mut Ctx| RationalField.inverse(c, &q(7));
     sweep("rationals", inverse);
+    // G2: (x^3 + 1) / ((x^2 + 1)^2 (x − 2)) has Hermite steps and an LRT split; 1/(x^3 − 2) has a cubic modulus.
+    let o = FormalDomain::new("x").unwrap();
+    let mut c = unlimited();
+    let (n, d1, d2) = (p(&[1, 0, 0, 1]), p(&[1, 0, 1]), p(&[-2, 1]));
+    let d = o.x.power(&mut c, &d1, 2).unwrap();
+    let d = o.x.mul(&mut c, &d, &d2).unwrap();
+    let f = o.fractions.make(&mut c, &n, &d).unwrap();
+    let g = o.fractions.make(&mut c, &p(&[1]), &p(&[-2, 0, 0, 1])).unwrap();
+    sweep("hermite", |c| hermite_reduce(c, &o.fractions, &f));
+    sweep("lrt", |c| lrt_reduce(c, &o, &g));
+    sweep("candidate", |c| rational_candidate(c, &o, &f));
+    let atom = |v| Node::Rational(v);
+    let input = NormalizationInput {
+        nodes: vec![
+            atom(o.fractions.from_poly(n.clone())),
+            atom(o.fractions.from_poly(d.clone())),
+            Node::Divide(0, 1),
+        ],
+        root: 2,
+        supplied: vec![],
+    };
+    sweep("normalization and candidate", |c| integrate_rational(c, &o, &input));
 }

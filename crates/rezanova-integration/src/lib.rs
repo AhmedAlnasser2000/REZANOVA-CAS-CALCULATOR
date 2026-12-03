@@ -16,7 +16,9 @@
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
-//! - L3 [`factor`]: complete factorization over Q.
+//! - L3 [`factor`]: complete factorization over Q;
+//! - L4 [`normalize`], [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
+//!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -24,14 +26,19 @@
 
 extern crate alloc;
 
+pub mod decision;
 pub mod execution;
 pub mod factor;
 pub mod field;
 pub mod finite;
+pub mod hermite;
 pub mod integer;
 pub mod linear;
+pub mod lrt;
 pub mod multivariate;
+pub mod normalize;
 pub mod poly;
+pub mod primitive;
 pub mod quotient;
 pub mod rational;
 pub mod rational_function;
