@@ -10,8 +10,11 @@ import {
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_INTEGRATION_HEAVY_COMMAND,
   GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND,
+  GUARDED_INTEGRATION_SLOW_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
   INTEGRATION_HEAVY_COMMAND,
+  INTEGRATION_HEAVY_SHARDS,
+  INTEGRATION_SLOW_COMMAND,
   NODE_VERSION_POLICY,
   PACKAGE_COMMAND,
   RELEASE_NAME_POLICY,
@@ -61,7 +64,7 @@ function fixture(overrides = {}) {
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
       '  integration-heavy:',
-      '        shard: [1, 2]',
+      `        ${INTEGRATION_HEAVY_SHARDS}`,
       `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
       '  website:',
     ].join('\n'),
@@ -299,10 +302,20 @@ describe('CI gate alignment validation', () => {
     }
   });
 
-  it('requires the two-shard matrix on the integration-heavy job', () => {
-    const input = fixture();
-    input.ciWorkflow = input.ciWorkflow.replace('        shard: [1, 2]\n', '');
-    assert.throws(() => validateCiGateAlignment(input), /integration-heavy job matrix/u);
+  it('requires the four-shard matrix on the integration-heavy job', () => {
+    for (const matrix of ['', '        shard: [1, 2]\n']) {
+      const input = fixture();
+      input.ciWorkflow = input.ciWorkflow.replace(`        ${INTEGRATION_HEAVY_SHARDS}\n`, matrix);
+      assert.throws(() => validateCiGateAlignment(input), /integration-heavy job matrix/u);
+    }
+  });
+
+  it('keeps the slow cases out of the CI and release workflows', () => {
+    for (const field of ['ciWorkflow', 'releaseWorkflow']) {
+      const input = fixture();
+      input[field] += `\n      - run: ${GUARDED_INTEGRATION_SLOW_COMMAND}`;
+      assert.throws(() => validateCiGateAlignment(input), /must not run the slow cases/u);
+    }
   });
 
   it('rejects a missing or dependent integration-heavy job', () => {
@@ -315,10 +328,18 @@ describe('CI gate alignment validation', () => {
   });
 
   it('checks the slow-Integration test list against the files and both Vitest configs', () => {
+    const slowFile = 'src/a/slow.test.ts';
     const lane = {
       heavyTests: ['src/a/**/*.test.ts', 'src/b.test.ts'],
       vitestConfig: 'exclude: [...configDefaults.exclude, ...RETIRED_VITEST_EXCLUDES, ...INTEGRATION_HEAVY_TESTS],',
-      heavyConfig: 'include: [...INTEGRATION_HEAVY_TESTS],',
+      heavyConfig: [
+        'include: [...INTEGRATION_HEAVY_TESTS],',
+        'exclude: [...configDefaults.exclude, ...INTEGRATION_SLOW_TESTS],',
+        'sequence: { sequencer: TimedSequencer },',
+      ].join('\n'),
+      slowTests: [slowFile],
+      slowConfig: 'include: [...INTEGRATION_SLOW_TESTS],',
+      slowWorkflow: `    paths:\n      - ${slowFile}\n      - run: ${GUARDED_INTEGRATION_SLOW_COMMAND}`,
       countMatches: () => 1,
     };
     assert.equal(validateIntegrationHeavyLane(lane), 2);
@@ -327,6 +348,34 @@ describe('CI gate alignment validation', () => {
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: [] }), /at least one/u);
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, vitestConfig: 'exclude: [...configDefaults.exclude],' }), /vitest\.config\.ts exclude list/u);
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyConfig: 'include: [],' }), /vitest\.integration-heavy\.config\.ts/u);
+  });
+
+  it('checks the slow cases: their files, both configs and their own workflow', () => {
+    const slowFile = 'src/a/slow.test.ts';
+    const lane = {
+      heavyTests: ['src/a/**/*.test.ts'],
+      vitestConfig: 'exclude: [...configDefaults.exclude, ...INTEGRATION_HEAVY_TESTS],',
+      heavyConfig: [
+        'include: [...INTEGRATION_HEAVY_TESTS],',
+        'exclude: [...configDefaults.exclude, ...INTEGRATION_SLOW_TESTS],',
+        'sequence: { sequencer: TimedSequencer },',
+      ].join('\n'),
+      slowTests: [slowFile],
+      slowConfig: 'include: [...INTEGRATION_SLOW_TESTS],',
+      slowWorkflow: `    paths:\n      - ${slowFile}\n      - run: ${GUARDED_INTEGRATION_SLOW_COMMAND}`,
+      countMatches: () => 1,
+    };
+    assert.equal(validateIntegrationHeavyLane(lane), 1);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowTests: [] }), /must list the slow cases/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowTests: [slowFile, slowFile] }), /must list the slow cases/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, countMatches: (p) => (p === slowFile ? 0 : 1) }), /must name one existing test file/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowTests: ['src/a/*.test.ts'] }), /must name one existing test file/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowTests: ['src/other/slow.test.ts'], slowWorkflow: `      - src/other/slow.test.ts\n      - run: ${GUARDED_INTEGRATION_SLOW_COMMAND}` }), /outside the slow Integration lane/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyConfig: lane.heavyConfig.replace(', ...INTEGRATION_SLOW_TESTS', '') }), /vitest\.integration-heavy\.config\.ts/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyConfig: lane.heavyConfig.replace('sequence: { sequencer: TimedSequencer },', '') }), /vitest\.integration-heavy\.config\.ts/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowConfig: 'include: [],' }), /vitest\.integration-slow\.config\.ts/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowWorkflow: `      - run: ${GUARDED_INTEGRATION_SLOW_COMMAND}` }), /workflow paths/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, slowWorkflow: `      - ${slowFile}\n      - run: ${INTEGRATION_SLOW_COMMAND}` }), /slow-cases workflow/u);
   });
 
   it('rejects Node policy drift in package or workflow metadata', () => {
