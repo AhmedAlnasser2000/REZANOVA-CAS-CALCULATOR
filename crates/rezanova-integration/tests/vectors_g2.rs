@@ -5,74 +5,12 @@
 
 mod common;
 
-use common::{ctx, parse, px, pxt, qx};
-use rezanova_bigint::BigInt;
+use common::{ctx, input, px, pxt, show};
 use rezanova_integration::decision::integrate_rational;
 use rezanova_integration::execution::{Code, Ctx};
-use rezanova_integration::normalize::{Node, NormalizationInput, QFraction, Supplied};
 use rezanova_integration::primitive::FormalDomain;
 
 const VECTORS: &str = include_str!("vectors/g2.tsv");
-
-fn fraction(c: &mut Ctx, o: &FormalDomain, text: &str) -> QFraction {
-    let (n, d) = text.split_once("]/[").expect("a fraction");
-    let (n, d) = (
-        qx(c, &o.x, &parse(&format!("{n}]"))),
-        qx(c, &o.x, &parse(&format!("[{d}"))),
-    );
-    o.fractions.make(c, &n, &d).unwrap()
-}
-
-fn show(f: &QFraction) -> String {
-    format!("{}/{}", px(f.numerator()), px(f.denominator()))
-}
-
-fn pair(s: &str) -> (usize, usize) {
-    let (l, r) = s.split_once(',').unwrap();
-    (l.parse().unwrap(), r.parse().unwrap())
-}
-
-fn input(c: &mut Ctx, o: &FormalDomain, nodes: &str, root: &str, supplied: &str) -> NormalizationInput {
-    let nodes = nodes
-        .split(';')
-        .map(|token| {
-            let (kind, rest) = token.split_once(':').unwrap();
-            match kind {
-                "q" => Node::Rational(fraction(c, o, rest)),
-                "exp" => Node::Exponential(fraction(c, o, rest)),
-                "add" => Node::Add(pair(rest).0, pair(rest).1),
-                "sub" => Node::Subtract(pair(rest).0, pair(rest).1),
-                "mul" => Node::Multiply(pair(rest).0, pair(rest).1),
-                "div" => Node::Divide(pair(rest).0, pair(rest).1),
-                "neg" => Node::Negate(rest.parse().unwrap()),
-                "pow" => {
-                    let (v, e) = rest.split_once(',').unwrap();
-                    Node::Power(v.parse().unwrap(), BigInt::from_str_decimal(e).unwrap())
-                }
-                other => panic!("unknown node {other}"),
-            }
-        })
-        .collect();
-    let supplied = if supplied == "-" {
-        Vec::new()
-    } else {
-        supplied
-            .split(';')
-            .map(|s| {
-                let (root, provenance) = s.split_once(':').unwrap();
-                Supplied {
-                    root: root.parse().unwrap(),
-                    provenance: provenance.into(),
-                }
-            })
-            .collect()
-    };
-    NormalizationInput {
-        nodes,
-        root: root.parse().unwrap(),
-        supplied,
-    }
-}
 
 fn run(c: &mut Ctx, variable: &str, nodes: &str, root: &str, supplied: &str) -> Vec<String> {
     let o = FormalDomain::new(variable).unwrap();

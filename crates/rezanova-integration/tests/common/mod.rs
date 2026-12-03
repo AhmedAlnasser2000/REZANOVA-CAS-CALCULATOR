@@ -4,7 +4,9 @@
 use rezanova_bigint::BigInt;
 use rezanova_integration::execution::{Ctx, Limits};
 use rezanova_integration::field::RationalField;
+use rezanova_integration::normalize::{Node as Expr, NormalizationInput, QFraction, Supplied};
 use rezanova_integration::poly::{Poly, PolyRing};
+use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::rational::Rational;
 
 /// A generous context for replaying vectors.
@@ -96,4 +98,67 @@ pub fn px(p: &Poly<Rational>) -> String {
 /// The text of a polynomial over Q[t].
 pub fn pxt(p: &Poly<Poly<Rational>>) -> String {
     format!("[{}]", p.coefficients().iter().map(px).collect::<Vec<_>>().join(" "))
+}
+
+/// A canonical fraction from `[num]/[den]` text.
+pub fn fraction(c: &mut Ctx, o: &FormalDomain, text: &str) -> QFraction {
+    let (n, d) = text.split_once("]/[").expect("a fraction");
+    let (n, d) = (
+        qx(c, &o.x, &parse(&format!("{n}]"))),
+        qx(c, &o.x, &parse(&format!("[{d}"))),
+    );
+    o.fractions.make(c, &n, &d).unwrap()
+}
+
+/// The text of a fraction.
+pub fn show(f: &QFraction) -> String {
+    format!("{}/{}", px(f.numerator()), px(f.denominator()))
+}
+
+fn pair(s: &str) -> (usize, usize) {
+    let (l, r) = s.split_once(',').unwrap();
+    (l.parse().unwrap(), r.parse().unwrap())
+}
+
+/// A lowered integrand from the vector's node, root and supplied-restriction fields.
+pub fn input(c: &mut Ctx, o: &FormalDomain, nodes: &str, root: &str, supplied: &str) -> NormalizationInput {
+    let nodes = nodes
+        .split(';')
+        .map(|token| {
+            let (kind, rest) = token.split_once(':').unwrap();
+            match kind {
+                "q" => Expr::Rational(fraction(c, o, rest)),
+                "exp" => Expr::Exponential(fraction(c, o, rest)),
+                "add" => Expr::Add(pair(rest).0, pair(rest).1),
+                "sub" => Expr::Subtract(pair(rest).0, pair(rest).1),
+                "mul" => Expr::Multiply(pair(rest).0, pair(rest).1),
+                "div" => Expr::Divide(pair(rest).0, pair(rest).1),
+                "neg" => Expr::Negate(rest.parse().unwrap()),
+                "pow" => {
+                    let (v, e) = rest.split_once(',').unwrap();
+                    Expr::Power(v.parse().unwrap(), BigInt::from_str_decimal(e).unwrap())
+                }
+                other => panic!("unknown node {other}"),
+            }
+        })
+        .collect();
+    let supplied = if supplied == "-" {
+        Vec::new()
+    } else {
+        supplied
+            .split(';')
+            .map(|s| {
+                let (root, provenance) = s.split_once(':').unwrap();
+                Supplied {
+                    root: root.parse().unwrap(),
+                    provenance: provenance.into(),
+                }
+            })
+            .collect()
+    };
+    NormalizationInput {
+        nodes,
+        root: root.parse().unwrap(),
+        supplied,
+    }
 }

@@ -40,3 +40,19 @@ Delivered as its own pull request (#50) from `main`, per the owner's decision. I
 - **Lint, types and policy:** clippy `-D warnings` passes for 64-bit, 32-bit, wasm32 and wasm32 SIMD; so do `cargo fmt --all --check`, ESLint and a strict `tsc` check on the exporters, and `npm run test:file-sizes`.
 - **Timings:** see [g2-decision.md](g2-decision.md).
 
+## G3
+
+- **The rebase:** before G3, the branch was rebased onto `main` at `e9235671`, with commits signed in the owner's name. The crate's tests, including the G1 and G2 vectors byte for byte, pass unchanged.
+- **Tests:** `cargo test -p rezanova-integration` passes 38 unit tests plus 4 integration test files: the G1 vectors, the G2 vectors, the stop sweep (now with certify, check, encode, decode and replay), and `tests/proof.rs` with 6 tests:
+  - corpus round trips;
+  - tampered values;
+  - tampered, truncated and extended bytes;
+  - binding to the problem;
+  - decoding bounds;
+  - the source check that the replay path names no producer.
+  
+  `--features limb32` passes the same.
+- **The whole Rust core:** `npm run test:rust-core` passes in the worktree, with clippy for both digit sizes, wasm32 and SIMD.
+- **Sizes and records:** `npm run test:file-sizes` passes (3,950 production code lines, largest file 358); so does `npm run test:memory-protocol`.
+- **Timings and sizes:** see [g3-verifier.md](g3-verifier.md).
+

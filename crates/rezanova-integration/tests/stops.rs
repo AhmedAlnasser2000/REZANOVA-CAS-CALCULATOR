@@ -15,11 +15,13 @@ use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
 use rezanova_integration::normalize::{Node, NormalizationInput};
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
 use rezanova_integration::primitive::FormalDomain;
+use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational, encode_rational, replay_rational};
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::subresultants;
+use rezanova_integration::verify::{certify_rational, check_rational};
 
 fn unlimited() -> Ctx {
     Ctx::new(Limits {
@@ -157,4 +159,20 @@ fn every_module_stops_cleanly() {
         supplied: vec![],
     };
     sweep("normalization and candidate", |c| integrate_rational(c, &o, &input));
+    // G3: certify, check, encode, decode and replay the same candidate.
+    let (normalization, candidate) = integrate_rational(&mut unlimited(), &o, &input).unwrap();
+    let target = normalization.integrand.clone();
+    sweep("certify", |c| certify_rational(c, &o, &target, &candidate));
+    let certificate = certify_rational(&mut unlimited(), &o, &target, &candidate).unwrap();
+    sweep("check", |c| check_rational(c, &o, &target, &candidate, &certificate));
+    let proof = RationalProof {
+        candidate: candidate.clone(),
+        certificate: certificate.clone(),
+    };
+    sweep("encode", |c| encode_rational(c, &proof));
+    let bytes = encode_rational(&mut unlimited(), &proof).unwrap();
+    sweep("decode", |c| decode_rational(c, &o, &bytes, DEFAULT_BOUNDS));
+    sweep("replay", |c| {
+        replay_rational(c, &o, &input, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+    });
 }

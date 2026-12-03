@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `rezanova-integration`: Integration's kernel in Rust (PORT1 onward; design in
 //! `docs/architecture/calculus/integration-port-design1-spec.md`, plan in `integration-port1-spec.md`).
 //!
@@ -19,6 +22,8 @@
 //! - L3 [`factor`]: complete factorization over Q;
 //! - L4 [`normalize`], [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
+//! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
+//!   v1 (canonical binary, bounded decoding, replay without producers).
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -39,8 +44,10 @@ pub mod multivariate;
 pub mod normalize;
 pub mod poly;
 pub mod primitive;
+pub mod proof;
 pub mod quotient;
 pub mod rational;
 pub mod rational_function;
 pub mod square_free;
 pub mod subresultant;
+pub mod verify;

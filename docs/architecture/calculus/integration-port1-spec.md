@@ -95,6 +95,20 @@ See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g2-decision.md`.
   - export.
 - **Mutation tests:** tampered proofs must be rejected.
 
+**Owner decisions (2026-12-03):**
+- the proof file is compact binary; the display is unaffected;
+- a saved proof holds the answer plus its derivative certificate, so reopening checks identities and never reruns a producer.
+
+**Result (2026-12-03):** reported to the owner, then committed.
+- **Modules:** `verify` (with `verify/check`) and `proof` (with `proof/wire`).
+- **The corpus:** all 114 corpus answers certify, export, replay and re-encode to the same bytes.
+- **Mutation tests:** every tampered value and byte is rejected. They exposed three non-canonical forms, now rejected: an added constant, a scaled log argument, and a weight that is not the residue.
+- **Speed:** verification is 75× faster natively; export is about 12,000× faster.
+- **Size:** saved proofs are 230× smaller.
+- **The cap cases:** Rust verifies the three cases TypeScript stops on at its 2,048-bit cap.
+
+See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g3-verifier.md`.
+
 ### G4: the readability algebra for rational answers (backend)
 
 New algorithms with no TypeScript counterpart, so no parity applies; each result is checked by exact differentiation instead:
