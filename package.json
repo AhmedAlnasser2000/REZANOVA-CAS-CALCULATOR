@@ -97,6 +97,7 @@
     "test:bundle-size": "node tools/report-bundle-size.mjs --check",
     "test:unit": "vitest run --maxWorkers=4",
     "test:unit:ci": "vitest run --maxWorkers=4 --testTimeout=120000",
+    "test:unit:integration-heavy": "vitest run --config vitest.integration-heavy.config.ts --maxWorkers=4",
     "test:playground": "vitest run --config vitest.playground.config.ts",
     "playground:ssh-vm": "vite-node playground/level-0-research/external-compute/operator-entrypoint.ts",
     "test:ui": "vitest run --config vitest.ui.config.ts --maxWorkers=2",

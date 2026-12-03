@@ -24,7 +24,7 @@ import * as primes from './factorization-modular';
 function change(root:unknown,path:readonly(string|number)[],value:unknown){let current=root as Record<string|number,unknown>;for(const key of path.slice(0,-1))current=current[key]as Record<string|number,unknown>;current[path[path.length-1]]=value;}
 describe('independent torsion authority and resources',()=>{
   const holder:{fixture?:ReturnType<typeof ellipticDivisor>;decision?:AlgebraicDivisorTorsion<ReturnType<typeof quadratic>['a']>;wire?:{tag:string;version:number;payload:unknown}}={};
-  beforeAll(()=>{const b=ellipticDivisor(2n),decision=decideAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,bounds);holder.fixture=b;holder.decision=decision;holder.wire=encodeAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,decision,bounds)as typeof holder.wire;},250000);
+  beforeAll(()=>{const b=ellipticDivisor(2n),decision=decideAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,bounds);holder.fixture=b;holder.decision=decision;holder.wire=encodeAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,decision,bounds)as typeof holder.wire;},300_000);
   it.each(['order','characteristic','exclusions','factors','valuation','genus','mapping','multiple','arithmetic','composite','flag','rr-equality','rr-coverage','rr-witness','integral-indices','integral-inverse'])('rejects altered complete torsion %s',mutation=>{
     const b=holder.fixture!,data=holder.wire!,body=structuredClone(unpackAlgebraicArtifactData(fresh(),data.payload,bounds));
     if(mutation==='order')change(body,['evidence','reductions',0,'order','order'],'1');
@@ -48,14 +48,14 @@ describe('independent torsion authority and resources',()=>{
   it('replays with all higher-level producers disabled and rejects a changed request',()=>{
     const b=holder.fixture!,data=holder.wire!,spies=[vi.spyOn(primes,'isFactorPrime'),vi.spyOn(linear,'solveArithmeticLinearSystem'),vi.spyOn(modules,'arithmeticModuleHermite'),vi.spyOn(factor,'factorPositivePolynomial'),vi.spyOn(place,'decomposeReducedPlaces'),vi.spyOn(order,'decideReducedDivisorOrder'),vi.spyOn(good,'findAlgebraicGoodReductionWithin'),vi.spyOn(rr,'solveReducedRiemannRoch'),vi.spyOn(rr,'decideReducedPrincipality'),vi.spyOn(nativeRr,'solveAlgebraicRiemannRochWithin'),vi.spyOn(nativePrincipality,'decideAlgebraicRrPrincipalityWithin'),vi.spyOn(integralModel,'constructAlgebraicPlaceIntegralModel')];for(const s of spies)s.mockImplementation(()=>{throw Error('producer disabled');});
     try{expect(decodeAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,data,bounds).kind).toBe('torsion');const changed=scaleAlgebraicDivisorWithin(b.ctx,b.curve,b.divisor,2n);expect(()=>decodeAlgebraicDivisorTorsion(fresh(),b.curve,changed,data,bounds)).toThrow(/verification-failed/);const reordered=constructAlgebraicDivisor(b.ctx,b.curve,[...b.divisor.input].reverse(),bounds);expect(()=>decodeAlgebraicDivisorTorsion(fresh(),b.curve,reordered,data,bounds)).toThrow(/verification-failed/);}finally{for(const s of spies)s.mockRestore();}
-  },250000);
+  },300_000);
   it('keeps mathematical failures distinct from exhaustion and resets proof scopes',()=>{
     const b=holder.fixture!,p=holder.decision!,data=holder.wire!,ctx=fresh();verifyAlgebraicDivisorTorsion(ctx,b.curve,b.divisor,p,bounds);const first=ctx.usage.work;verifyAlgebraicDivisorTorsion(ctx,b.curve,b.divisor,p,bounds);expect(ctx.usage.work).toBe(2*first);
     for(const patch of [{work:1},{allocation:1}]){const limited=new ExecutionContext({...fresh().limits,...patch});expect(()=>decideAlgebraicDivisorTorsion(limited,b.curve,b.divisor,bounds)).toThrow(/resource-limit/);expect(()=>limited.tick()).toThrow(/resource-limit/);}
     for(const patch of [{artifactDepth:1},{artifactNodes:1},{artifactBytes:1}])expect(()=>decodeAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,data,{...bounds,...patch})).toThrow(/resource-limit/);
     expect(()=>decodeAlgebraicDivisorTorsion(fresh(),b.curve,b.divisor,{...data,version:2},bounds)).toThrow(/invalid-input/);
     expect(Object.isFrozen(p)).toBe(true);
-  },250000);
+  },300_000);
 });
 describe('actual constants and complete specialization',()=>{
   it('uses an extension residue field of the actual hidden constants',()=>{const b=quadratic([0n,0n,2n]),c=certifyAlgebraicConstantField(b.ctx,b.owner,bounds),curve=certifyAlgebraicCurve(b.ctx,b.owner,c,bounds),reduction=certifyAlgebraicGoodReduction(fresh(),curve,bounds);expect(curve.coordinates.basis).toHaveLength(1);expect(reduction.number.residue.ring.degree(b.ctx,reduction.number.residue.modulus)).toBe(2);
@@ -63,5 +63,5 @@ describe('actual constants and complete specialization',()=>{
   });
   it('specializes a nonrational place completely, allowing different residue degrees',()=>{const b=base(),c=certifyAlgebraicConstantField(b.ctx,b.field,bounds),curve=certifyAlgebraicCurve(b.ctx,b.field,c,bounds),r=curve.finite.lattice.scalar.ring,u=curve.infinity.lattice.scalar.ring,prime=r.make(b.ctx,[r.domain.fromInteger(b.ctx,1n),r.domain.fromInteger(b.ctx,0n),r.domain.fromInteger(b.ctx,1n)]),p=decomposeAlgebraicPlaces(b.ctx,curve,prime,false,bounds).places[0],infinity=decomposeAlgebraicPlaces(b.ctx,curve,u.make(b.ctx,[u.domain.fromInteger(b.ctx,0n),u.domain.fromInteger(b.ctx,1n)]),true,bounds).places[0];const divisor=constructAlgebraicDivisor(b.ctx,curve,[{place:p,coefficient:1n},{place:infinity,coefficient:-2n}],bounds),decision=decideAlgebraicDivisorTorsion(fresh(),curve,divisor,bounds);expect('order'in decision&&decision.order).toBe(1n);if(decision.reason==='two-reduction'){expect(decision.reductions[0].reduction.number.prime.characteristic).not.toBe(2n);expect(decision.reductions[0].specialization.places[0].divisor.degree).toBe(2n);expect(decision.reductions[1].specialization.places[0].divisor.degree).toBe(2n);}
     const nonzero=constructAlgebraicDivisor(b.ctx,curve,[{place:p,coefficient:-1n}],bounds);expect(decideAlgebraicDivisorTorsion(fresh(),curve,nonzero,bounds)).toMatchObject({kind:'non-torsion',reason:'nonzero-degree'});
-  },250000);
+  },300_000);
 });

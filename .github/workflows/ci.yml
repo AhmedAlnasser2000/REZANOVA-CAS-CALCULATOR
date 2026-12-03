@@ -227,6 +227,26 @@ jobs:
       - name: Run focused browser smoke
         run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-capability-evidence.spec.ts --project=chromium
 
+  integration-heavy:
+    name: integration-heavy
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run slow Integration tests
+        run: timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy
+
   website:
     name: website
     runs-on: ubuntu-24.04

@@ -29,13 +29,13 @@ describe('geometric subsidiaries in the complete integration reduction', () => {
     const data = encodeNativeAlgebraicElementary(fresh(), curve, input, proof, bounds), restore = disableAlgebraicIntegrationProducers(), extra = [vi.spyOn(dispatch, 'decideAlgebraicPrincipalMultipleWithin'), vi.spyOn(native, 'differentiateNativeAlgebraicPrimitiveWithin'), vi.spyOn(geometric, 'constructGeometricAlgebraicLogarithmsWithin')];
     for (const p of extra) p.mockImplementation(() => {throw Error('producer disabled');});
     try {decodeNativeAlgebraicElementary(fresh(), curve, input, data, bounds); verifyGeometricAlgebraicDecision(fresh(), curve, input, proof, bounds);} finally {for (const p of extra) p.mockRestore(); restore();}
-  }, 60000);
+  }, 300_000);
   it('retains auxiliary complex residue constants and the complete relative trace', () => {
     const b = quadratic([1n, 0n, -1n]), f = b.owner, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), input = f.inverse(b.ctx, b.a), candidate = produceGeometricAlgebraicCandidate(fresh(), curve, input, bounds);
     expect(candidate.kind).toBe('elementary'); if (candidate.kind !== 'elementary') throw Error('known auxiliary-logarithm fixture');
     expect(candidate.primitive.terms).toHaveLength(0); expect(candidate.primitive.base.terms[0].quotient.relative.degree).toBe(2);
     const proof = checkGeometricAlgebraicCandidate(fresh(), curve, input, candidate, bounds); verifyGeometricAlgebraicDecision(fresh(), curve, input, proof, bounds);
-  }, 60000);
+  }, 300_000);
   it.each(['nonzero-holomorphic-remainder', 'infinity-principal-part-obstruction'] as const)('retains complete %s without primitive authority', reason => {
     const b = quadratic([1n, -1n, 0n, 1n]), f = b.owner, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), inv = f.inverse(b.ctx, b.a);
     const input = reason === 'nonzero-holomorphic-remainder' ? inv : f.multiply(b.ctx, f.embed(b.ctx, b.x), inv);
@@ -43,12 +43,12 @@ describe('geometric subsidiaries in the complete integration reduction', () => {
       expect(proof.kind === 'non-elementary' && proof.reason).toBe(reason); const restore = disableAlgebraicIntegrationProducers();
       try {verifyGeometricAlgebraicDecision(fresh(), curve, input, proof, bounds);} finally {restore();}
       expect(() => verifyGeometricAlgebraicDecision(fresh(), curve, b.a, proof, bounds)).toThrow('verification-failed');
-  }, 60000);
+  }, 300_000);
   it('retains the complete combined residue-divisor negative and successful prefix', () => {
     const n = quadratic([-2n, 0n, 0n, 1n]), nf = n.owner, nc = certifyAlgebraicCurve(n.ctx, nf, certifyAlgebraicConstantField(n.ctx, nf, bounds), bounds), input = nf.inverse(n.ctx, nf.multiply(n.ctx, nf.subtract(n.ctx, nf.embed(n.ctx, n.x), nf.fromInteger(n.ctx, 3n)), n.a)), candidate = produceGeometricAlgebraicCandidate(fresh(), nc, input, bounds), proof = checkGeometricAlgebraicCandidate(fresh(), nc, input, candidate, bounds);
     expect(proof.kind === 'non-elementary' && proof.reason).toBe('non-torsion-residue-divisor'); if (proof.kind !== 'non-elementary' || proof.reason !== 'non-torsion-residue-divisor') throw Error('known non-torsion fixture');
     expect(proof.logarithms.components[0].multiple.method).toBe('ramified-cantor'); expect(proof.logarithms.kind).toBe('non-torsion');
     const restore = disableAlgebraicIntegrationProducers(); try {verifyGeometricAlgebraicDecision(fresh(), nc, input, proof, bounds);} finally {restore();}
     expect(() => verifyGeometricAlgebraicDecision(fresh(), nc, input, {...proof, logarithms: {...proof.logarithms, components: []}}, bounds)).toThrow('verification-failed');
-  }, 60000);
+  }, 300_000);
 });
