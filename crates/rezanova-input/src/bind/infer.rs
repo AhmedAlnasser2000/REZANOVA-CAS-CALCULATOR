@@ -17,7 +17,7 @@ use super::Binder;
 use super::names::{atom_parts, key};
 use super::rules::{Field, Location, Rule};
 use super::symbols::{Origin, SymKind, Symbol, SymbolId};
-use super::walk::{SubKind, atom, comma_items, is_paren, italic_d, sub_kind};
+use super::walk::{SubKind, atom, comma_items, differentials, is_paren, italic_d, sub_kind};
 use crate::print::print;
 use crate::tree::{Accent, Atom, Base, BigOpKind, Node, NodeKind, Op, Src, Style};
 
@@ -166,15 +166,16 @@ impl Evidence {
                                 .partition(|(l, _)| in_scope(&scopes, scope, l));
                             if matches!(sub_kind(sub), SubKind::Operation) || !local.is_empty() {
                                 let at = Self::place(row, node.src);
-                                self.sequences.entry(k).or_insert((
+                                let entry = self.sequences.entry(k).or_insert((
                                     Use {
                                         display,
                                         at,
                                         dotted: false,
                                         primed: false,
                                     },
-                                    letters,
+                                    Vec::new(),
                                 ));
+                                extend_vars(&mut entry.1, letters);
                             }
                         }
                     }
@@ -315,11 +316,10 @@ impl Evidence {
                             };
                             stack.push((&b.body, inner));
                         }
-                        // ∫ … d⟨x⟩: the integral's own differential is not evidence.
-                        (BigOpKind::Int, NodeKind::Juxt(items))
-                            if items.len() >= 3 && atom(&items[items.len() - 2]).is_some_and(italic_d) =>
-                        {
-                            stack.extend(items[..items.len() - 2].iter().map(|n| (n, scope)));
+                        // ∫ … d⟨x⟩: the integral's own differentials are not evidence.
+                        (kind, NodeKind::Juxt(items)) if differentials(*kind, items).is_some() => {
+                            let start = differentials(*kind, items).unwrap_or(items.len());
+                            stack.extend(items[..start].iter().map(|n| (n, scope)));
                         }
                         _ => stack.push((&b.body, scope)),
                     }
@@ -453,9 +453,23 @@ impl Binder {
             if blocked {
                 continue;
             }
-            let ids: Vec<SymbolId> = index
+            // The index: a letter with no other role, the usual index letters first (letters from every term).
+            let free: Vec<&(String, String)> = index
                 .iter()
-                .take(1)
+                .filter(|(v, _)| {
+                    self.table
+                        .global(v)
+                        .is_none_or(|id| matches!(self.table.get(id).kind, SymKind::Index(_)))
+                })
+                .collect();
+            let usual = ["n", "k", "m", "i", "j", "l"];
+            let pick = usual
+                .iter()
+                .find_map(|u| free.iter().find(|(v, _)| v == u))
+                .or(free.first())
+                .copied();
+            let ids: Vec<SymbolId> = pick
+                .into_iter()
                 .map(|(v, d)| self.var_symbol(v, d, SymKind::Index(None), Rule::Sequence))
                 .collect();
             let mut sym = Symbol::new(k, display, SymKind::Sequence, Origin::Inferred(Rule::Sequence));

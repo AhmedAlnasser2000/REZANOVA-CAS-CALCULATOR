@@ -122,7 +122,7 @@ fn refs(e: &Expr, out: &mut Vec<SymbolId>) {
             refs(body, out);
         }
         ExprKind::Nabla { body, .. } => body.iter().for_each(|x| refs(x, out)),
-        ExprKind::Number(_) | ExprKind::Dms(_) | ExprKind::Unit(_) | ExprKind::Pending => {}
+        ExprKind::Number(_) | ExprKind::Dms(_) | ExprKind::Unit(_) | ExprKind::Invalid => {}
     }
 }
 
@@ -532,10 +532,58 @@ impl Binder {
                         ..Fix::default()
                     }
                 };
-                let message = format!("{} is declared but not used.", names[i].latex());
-                self.diag(Rule::Unused, names[i].src, message, vec![fix]);
+                let mut message = format!("{} is declared but not used.", names[i].latex());
+                let mut fixes = self.near_spellings(&name_parts(names[i]), &names[i].latex(), &mut message);
+                fixes.push(fix);
+                self.diag(Rule::Unused, names[i].src, message, fixes);
             }
         }
+    }
+}
+
+impl Binder {
+    /// The typo fix on an unused declaration (user decision, 2026-12-03): a run of letters read as a product that is
+    /// one letter from the declared name (added, dropped, changed, or two swapped): "make it mass", first, with the
+    /// message naming the row. Names of one letter never match.
+    fn near_spellings(&self, parts: &[String], latex: &str, message: &mut String) -> Vec<Fix> {
+        if parts.len() < 2 {
+            return Vec::new();
+        }
+        let near: Vec<&(Vec<String>, Location)> = self.runs.iter().filter(|(run, _)| one_apart(run, parts)).collect();
+        if let Some((run, at)) = near.first() {
+            message.push_str(&format!(" Row {} has {}, one letter away.", at.row + 1, run.concat()));
+        }
+        near.iter()
+            .take(3)
+            .map(|(_, at)| Fix {
+                title: format!("make it {latex} (row {})", at.row + 1),
+                edits: vec![Edit {
+                    at: *at,
+                    text: format!("{latex} "),
+                }],
+                ..Fix::default()
+            })
+            .collect()
+    }
+}
+
+/// Whether two spellings are one edit apart: a part added, dropped or changed, or two adjacent parts swapped.
+fn one_apart(a: &[String], b: &[String]) -> bool {
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    match long.len() - short.len() {
+        0 => {
+            let diff: Vec<usize> = (0..a.len()).filter(|&k| a[k] != b[k]).collect();
+            match diff.as_slice() {
+                [_] => true,
+                [x, y] => *y == x + 1 && a[*x] == b[*y] && a[*y] == b[*x],
+                _ => false,
+            }
+        }
+        1 => {
+            let k = (0..short.len()).find(|&k| short[k] != long[k]).unwrap_or(short.len());
+            short[k..] == long[k + 1..]
+        }
+        _ => false,
     }
 }
 

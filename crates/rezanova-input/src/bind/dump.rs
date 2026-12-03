@@ -302,7 +302,7 @@ pub fn expr(b: &Bound, e: &Expr) -> String {
         ExprKind::Restricted(set, op, x) => format!("(restrict {} {} {})", expr(b, set), op_latex(op), expr(b, x)),
         ExprKind::BigOp {
             kind,
-            local,
+            locals,
             lower,
             upper,
             body,
@@ -317,7 +317,7 @@ pub fn expr(b: &Bound, e: &Expr) -> String {
                 BigOpKind::Lim => "lim",
             };
             let mut out = format!("({name}");
-            if let Some(l) = local {
+            for l in locals {
                 let _ = write!(out, " {}", sym(b, *l));
             }
             if let Some(l) = lower {
@@ -395,6 +395,6 @@ pub fn expr(b: &Bound, e: &Expr) -> String {
             Some(x) => format!("(nabla^{power} {})", expr(b, x)),
             None => format!("nabla^{power}"),
         },
-        ExprKind::Pending => "pending".into(),
+        ExprKind::Invalid => "invalid".into(),
     }
 }

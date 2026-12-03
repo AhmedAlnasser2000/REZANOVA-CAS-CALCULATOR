@@ -4,7 +4,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::names::atom_parts;
-use crate::tree::{Atom, Base, Delim, Node, NodeKind, Op, PreOp, Style};
+use crate::tree::{Atom, Base, BigOpKind, Delim, Node, NodeKind, Op, PreOp, Style};
 use alloc::string::String;
 
 pub(super) fn is_paren(node: Option<&Node>) -> bool {
@@ -39,6 +39,25 @@ pub(super) fn comma_items(node: &Node) -> Vec<&Node> {
         }
         _ => vec![node],
     }
+}
+
+/// Where the differentials of ∫, ∮, ∬ or ∭ start in its body's items: the body ends with as many d⟨x⟩ pairs as
+/// the integral needs (one, two or three; d italic or upright), after an integrand.
+pub(super) fn differentials(kind: BigOpKind, items: &[Node]) -> Option<usize> {
+    let count = match kind {
+        BigOpKind::Int | BigOpKind::Oint => 1,
+        BigOpKind::Iint => 2,
+        BigOpKind::Iiint => 3,
+        _ => return None,
+    };
+    let start = items.len().checked_sub(2 * count).filter(|s| *s > 0)?;
+    let plain = |a: &Atom| a.sub.is_none() && a.sup.is_none() && a.primes == 0;
+    let pair = |k: usize| {
+        atom(&items[start + 2 * k]).is_some_and(|a| {
+            a.base == Base::Letter('d') && plain(a) && matches!(a.style, Style::Italic | Style::Upright)
+        }) && atom(&items[start + 2 * k + 1]).is_some_and(|a| plain(a) && atom_parts(a).is_some())
+    };
+    (0..count).all(pair).then_some(start)
 }
 
 pub(super) fn letter_of(a: &Atom) -> Option<char> {
