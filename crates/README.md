@@ -22,3 +22,5 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - the native tests for both digit sizes;
 - the WebAssembly builds, plain and SIMD;
 - the BigInt comparison, the spike's parity and the input language's module check (`tools/input-wasm-check.mjs`).
+
+**After changing `rezanova-input`:** also `npm run report:input-seam1`, the comparison with today's Compute Engine reading (W0A-4 INPUT1 spec §15), until W0B-1 retires that reading.

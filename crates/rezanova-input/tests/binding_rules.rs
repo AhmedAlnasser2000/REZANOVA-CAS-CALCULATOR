@@ -52,6 +52,25 @@ readings
 diagnostics
 "##,
     );
+    // A power on the argument's brackets is on the function's value: sin(x)² is (sin x)², as sin² x is (seam 1, 4c-2).
+    case(
+        &[r"\sin(x)^2-5\sin(x)+\ln(b)^{2}=\sin^{-1}(y)^3"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=3
+  #1 x free undeclared uses=2
+  #2 \ln builtin(ln) builtin uses=1
+  #3 b free undeclared uses=1
+  #4 y free undeclared uses=1
+  #5 \arcsin builtin(arcsin) builtin uses=1
+rows
+  0 math (((^ (\sin x) 2) - (* 5 (\sin x)) + (^ (\ln b) 2)) = (^ (\arcsin y) 3))
+readings
+  r0:30..39 inverse-function "\\sin^{-1} · inverse sine · default"
+    switch "1/sin, a reciprocal" r0:30..42="\\frac{1}{\\sin(y)}"
+diagnostics
+"##,
+    );
     case(
         &[r"\sin^{-1}(x)=\arcsin(y)"],
         r##"

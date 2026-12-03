@@ -1,0 +1,1391 @@
+{
+ "counts": {
+  "same": 1397,
+  "unread": 110,
+  "explained": 9,
+  "new-only": 11,
+  "today-only": 13,
+  "unexplained": 0
+ },
+ "rows": [
+  {
+   "id": "A3",
+   "latex": "|||x|-1|-2|-3|=1",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L58",
+   "latex": "x=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L76",
+   "latex": "\\sin(z)+\\log(z)+2^z=0",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "default-meaning"
+   ],
+   "fix": "log base 10"
+  },
+  {
+   "id": "L84",
+   "latex": "\\operatorname{Re}(z)=1",
+   "today": "read",
+   "fresh": "unsupported the function re",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: Re is the real part (Compute Engine reads a name Re)"
+   ]
+  },
+  {
+   "id": "L85",
+   "latex": "\\operatorname{Im}(z)=1",
+   "today": "read",
+   "fresh": "unsupported the function im",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: Im is the imaginary part (Compute Engine reads a name Im)"
+   ]
+  },
+  {
+   "id": "L86",
+   "latex": "\\overline{z}=1",
+   "today": "unsupported OverBar",
+   "fresh": "unsupported accent",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L87",
+   "latex": "\\operatorname{conj}(z)=1",
+   "today": "read",
+   "fresh": "unsupported the function conj",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: conj is the conjugate (Compute Engine reads a name conj)"
+   ]
+  },
+  {
+   "id": "L90",
+   "latex": "\\operatorname{Re}(a)=1",
+   "today": "read",
+   "fresh": "unsupported the function re",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: Re is the real part (Compute Engine reads a name Re)"
+   ]
+  },
+  {
+   "id": "L104",
+   "latex": "\\omega_{1}=\\cos\\left(\\frac{2\\pi}{5}\\right)+i\\sin\\left(\\frac{2\\pi}{5}\\right)",
+   "today": "unsupported Subscript",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: a constant subscript is part of the name (the core has no Subscript)"
+   ]
+  },
+  {
+   "id": "L105",
+   "latex": "\\omega_{1}=\\operatorname{cis}\\left(\\frac{2\\pi}{5}\\right)",
+   "today": "unsupported Subscript",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L106",
+   "latex": "\\omega_{1}=\\cos\\left(\\frac{2\\pi}{5}\\right)",
+   "today": "unsupported Subscript",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: a constant subscript is part of the name (the core has no Subscript)"
+   ]
+  },
+  {
+   "id": "L117",
+   "latex": "x+\\imaginaryIx=0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L141",
+   "latex": "x=\\sqrt[3]",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unreadable"
+   ]
+  },
+  {
+   "id": "L158",
+   "latex": "x=\\operatorname{cis}\\left(-\\frac{\\pi}{2}\\right)",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L203",
+   "latex": "~=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L208",
+   "latex": "x^{2}+y=10\\quad;\\quadx-y=2",
+   "today": "Write one relation per row.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L211",
+   "latex": "x=1,\\;y=2,\\;z=3",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L214",
+   "latex": "x=1,\\;y=2",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L225",
+   "latex": "x<-2\\;\\cup\\;x>2",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L227",
+   "latex": "x\\le-2\\;\\cup\\;x\\ge2",
+   "today": "unsupported GreaterEqual",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L231",
+   "latex": "x<1\\;\\cup\\;x>1",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L235",
+   "latex": "(x-1)^2<=0",
+   "today": "read",
+   "fresh": "unreadable",
+   "class": "today-only",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L236",
+   "latex": "(x-1)^2 < = 0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L237",
+   "latex": "(x-1)^2 =< 0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L242",
+   "latex": "x<-2\\;\\cup\\;x>1",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L245",
+   "latex": "x\\le-2\\;\\cup\\;2\\le x<3",
+   "today": "unsupported Union",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L248",
+   "latex": "x<\\frac{-7}{2}\\;\\cup\\;x>\\frac{-5}{4}",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L250",
+   "latex": "x\\le-3\\;\\cup\\;x\\ge1",
+   "today": "unsupported GreaterEqual",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L253",
+   "latex": "x<\\frac{1+2e^{4}}{1-e^{4}}\\;\\cup\\;x>1",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L257",
+   "latex": "x\\le-3\\;\\cup\\;x\\ge2",
+   "today": "unsupported GreaterEqual",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L263",
+   "latex": "-\\sqrt{10}\\le x\\le -1\\;\\cup\\;1\\le x\\le \\sqrt{10}",
+   "today": "unsupported Union",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L279",
+   "latex": "x\\ne90^{\\circ}",
+   "today": "unsupported Degrees",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §15: x° is x·π/180 (the core has no Degrees)"
+   ]
+  },
+  {
+   "id": "L283",
+   "latex": "-\\sqrt{1+e^{8}}<x<-1\\;\\cup\\;1<x<\\sqrt{1+e^{8}}",
+   "today": "unsupported Union",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L314",
+   "latex": "p=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L317",
+   "latex": "z=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L324",
+   "latex": "\\frac{5f+4^{@mass}}{g+v}+cx=34",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L325",
+   "latex": "4^{\\mathrm{mass}}=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L326",
+   "latex": "mass=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L335",
+   "latex": "u=\\pm \\sqrt{a}",
+   "today": "unsupported PlusMinus",
+   "fresh": "unsupported the prefix pm",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L338",
+   "latex": "u=\\pm \\sqrt[4]{a}",
+   "today": "unsupported PlusMinus",
+   "fresh": "unsupported the prefix pm",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L340",
+   "latex": "v^3=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L341",
+   "latex": "v=\\sqrt[3]",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unreadable"
+   ]
+  },
+  {
+   "id": "L348",
+   "latex": "\\ge0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L349",
+   "latex": ">0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L351",
+   "latex": "\\text{Exclusions: } b\\ne0,\\;c\\ne0",
+   "today": "Write one relation per row.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ]
+  },
+  {
+   "id": "L411",
+   "latex": "\\log(x^2+9x-5)=\\log(8x+\\ln 4)",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "default-meaning"
+   ],
+   "fix": "log base 10"
+  },
+  {
+   "id": "L412",
+   "latex": "2\\log\\left(x\\right)-1=0",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "default-meaning"
+   ],
+   "fix": "log base 10"
+  },
+  {
+   "id": "L426",
+   "latex": "\\log_{4}\\left(4x\\right)+\\log\\left(6x\\right)=5",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "default-meaning"
+   ],
+   "fix": "log base 10"
+  },
+  {
+   "id": "L443",
+   "latex": "\\frac{dy}{dx}=-\\frac{x}{y}",
+   "today": "read",
+   "fresh": "unsupported diff",
+   "class": "explained",
+   "rules": [
+    "leibniz"
+   ],
+   "fix": "(d·y)/(d·x), a product"
+  },
+  {
+   "id": "L446",
+   "latex": "\\frac{dy}{dx}=\\frac{1-y}{x+\\cos(y)}",
+   "today": "read",
+   "fresh": "unsupported diff",
+   "class": "explained",
+   "rules": [
+    "leibniz"
+   ],
+   "fix": "(d·y)/(d·x), a product"
+  },
+  {
+   "id": "L526",
+   "latex": "t=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L550",
+   "latex": "\\substack{z^3+z+1=b",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L551",
+   "latex": "\\substack{z^3+z+1=-b",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L564",
+   "latex": "\\substack{z^3-z=1",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L565",
+   "latex": "\\substack{z^3-z=-1",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L574",
+   "latex": "\\substack{z^3+z+1=\\sqrt{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L575",
+   "latex": "\\substack{z^3+z+1=-\\sqrt{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L600",
+   "latex": "\\substack{z^3+z+1=\\sqrt[4]{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L601",
+   "latex": "\\substack{z^3+z+1=-\\sqrt[4]{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L616",
+   "latex": "\\substack{z^3+z+1=b^3",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L654",
+   "latex": "C=\\frac{d}{a}",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "INPUT1 spec §11: a lone d is a name (Compute Engine starts a derivative)"
+   ]
+  },
+  {
+   "id": "L656",
+   "latex": "U_{0}=\\operatorname{PrincipalRoot}_{3}\\left(R\\right)\\omega_{0}",
+   "today": "unsupported Subscript",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L661",
+   "latex": "\\Delta=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L662",
+   "latex": "R=-\\frac{q}{2}+\\sqrt{",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unclosed"
+   ]
+  },
+  {
+   "id": "L667",
+   "latex": "\\Delta=0,\\ p=0,\\ q=0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L668",
+   "latex": "\\Delta<0,\\ p<0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L671",
+   "latex": "\\left\\{-\\frac{A}{3}+2\\sqrt{-\\frac{p}{3}}\\cos\\left(\\frac{1}{3}\\arccos\\left(\\frac{3q}{2p}\\sqrt{-\\frac{3}{p}}\\right)-\\frac{2\\pi k}{3}\\right)\\mid k=0,1,2\\right\\}",
+   "today": "This row is incomplete.",
+   "fresh": "unsupported the operator mid",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L677",
+   "latex": "\\Delta=0,\\ p\\ne0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L679",
+   "latex": "k=0,1,2",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L694",
+   "latex": "\\log\\left(z+a\\right)=b",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "default-meaning"
+   ],
+   "fix": "log base 10"
+  },
+  {
+   "id": "L755",
+   "latex": ").join('')}=0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L791",
+   "latex": "z=\\operatorname{Cardano}",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L792",
+   "latex": "z=\\operatorname{Ferrari}",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L797",
+   "latex": "U_k=\\operatorname{PrincipalRoot}_{3}(R)\\omega_k",
+   "today": "unsupported Subscript",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L798",
+   "latex": "z=\\operatorname{ShouldNotBeParsed}",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L800",
+   "latex": "z_0,\\quad\\Delta>0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L801",
+   "latex": "z_k,\\quad\\Delta<0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L802",
+   "latex": "z_0, \\Delta>0",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L803",
+   "latex": "z=\\tilde\\infty",
+   "today": "unsupported ComplexInfinity",
+   "fresh": "unsupported accent",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L849",
+   "latex": "U=\\operatorname{PrincipalRoot}_{3}\\left(R\\right)",
+   "today": "unsupported Subscript",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "unknown-function"
+   ]
+  },
+  {
+   "id": "L853",
+   "latex": "x=\\pm\\sqrt{s_{\\pm}}",
+   "today": "unsupported PlusMinus",
+   "fresh": "unsupported the prefix pm",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L913",
+   "latex": "-1\\le",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L941",
+   "latex": "(x, y) ~= (2, 1)",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L948",
+   "latex": "y=x^2\\quad+\\quad 4x",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "formatting-only"
+   ],
+   "fix": "remove them"
+  },
+  {
+   "id": "L949",
+   "latex": "y=5x\\quad+\\quad 6",
+   "today": "read",
+   "fresh": "read",
+   "class": "explained",
+   "rules": [
+    "formatting-only"
+   ],
+   "fix": "remove them"
+  },
+  {
+   "id": "L972",
+   "latex": "x=+\\frac{-1}{2}+\\sqrt{5}\\\\x=-\\frac{-1}{2}\\\\x=1+ii",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L973",
+   "latex": "x=a,\\ y=b",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L978",
+   "latex": "\\ne0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L982",
+   "latex": "\\operatorname{Re}\\left(a\\right)>0\\ \\lor\\ \\left(\\operatorname{Re}\\left(a\\right)=0\\ \\land\\ \\operatorname{Im}\\left(a\\right)\\ge0\\right)",
+   "today": "read",
+   "fresh": "unsupported the function re",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: Re is the real part (Compute Engine reads a name Re)"
+   ]
+  },
+  {
+   "id": "L983",
+   "latex": "a=0\\ \\lor\\ -\\frac{\\pi}{5}<\\arg\\left(a\\right)\\le\\frac{\\pi}{5}",
+   "today": "unsupported Less",
+   "fresh": "unsupported the function arg",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L984",
+   "latex": "F_{+}=-\\left(3p+2Y+\\frac{2q}{S}\\right)",
+   "today": "unsupported Subplus",
+   "fresh": "unsupported the name F_{+}",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L985",
+   "latex": "F_{-}=-\\left(3p+2Y-\\frac{2q}{S}\\right)",
+   "today": "unsupported Subminus",
+   "fresh": "unsupported the name F_{-}",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L987",
+   "latex": "Factor z-a=0 has multiplicity 3.",
+   "today": "Write one relation per row.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unreadable"
+   ]
+  },
+  {
+   "id": "L990",
+   "latex": "\\text{Conditions: } x+3\\ge0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L999",
+   "latex": "\\text{Conditions: } \\frac{x}{2}+\\frac{3}{2}\\ge0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1005",
+   "latex": "\\text{Conditions: } x+1\\ge0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1028",
+   "latex": "\\text{Conditions: } x\\ge0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1061",
+   "latex": "\\text{Exclusions: } x-1\\ne0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1083",
+   "latex": "\\text{Conditions: } x+2>0,\\;x+5\\ge0",
+   "today": "Write one relation per row.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ]
+  },
+  {
+   "id": "L1090",
+   "latex": "=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1094",
+   "latex": "(x,y)=(1,2)",
+   "today": "Write one relation per row.",
+   "fresh": "unsupported the operator comma",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1096",
+   "latex": "Substitute x=1.",
+   "today": "Write one relation per row.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unreadable"
+   ]
+  },
+  {
+   "id": "L1099",
+   "latex": "\\sqrt{\\ln_{3}((x+1)^2)}=2",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "no-such-slot"
+   ]
+  },
+  {
+   "id": "L1105",
+   "latex": "\\text{Conditions: } x+1>0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1107",
+   "latex": "\\text{Conditions: } x+1\\ge0,\\;x-1\\ge0",
+   "today": "Write one relation per row.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ]
+  },
+  {
+   "id": "L1108",
+   "latex": "\\text{Exclusions: } x\\ne0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1109",
+   "latex": "\\text{Conditions: } x\\ge0,\\;\\frac{1}{x}\\ge0",
+   "today": "Write one relation per row.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ]
+  },
+  {
+   "id": "L1111",
+   "latex": "\\text{Conditions: } x>0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1113",
+   "latex": "\\text{Conditions: } (x+1)^2>0,\\;\\log_{3}((x+1)^2)\\ge0",
+   "today": "Write one relation per row.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ]
+  },
+  {
+   "id": "L1123",
+   "latex": "t = \\sin",
+   "today": "read",
+   "fresh": "blocked",
+   "class": "today-only",
+   "rules": [
+    "missing-argument"
+   ]
+  },
+  {
+   "id": "L1135",
+   "latex": "2x+1=e^(3)",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1141",
+   "latex": "=4^{5}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1151",
+   "latex": "@hello=5",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L1152",
+   "latex": "x+@mass=7",
+   "today": "Write one relation per row.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L1165",
+   "latex": "@mass+1=2",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L1183",
+   "latex": "u=\\pm",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1227",
+   "latex": "\\omega_{1}=\\cos\\left(\\frac{2\\pi}{3}\\right)+i\\sin\\left(\\frac{2\\pi}{3}\\right)",
+   "today": "unsupported Subscript",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: a constant subscript is part of the name (the core has no Subscript)"
+   ]
+  },
+  {
+   "id": "L1288",
+   "latex": "a=0\\ \\lor\\ -\\frac{\\pi}{3}<\\arg\\left(a\\right)\\le\\frac{\\pi}{3}",
+   "today": "unsupported Less",
+   "fresh": "unsupported the function arg",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1289",
+   "latex": "\\operatorname{Re}\\left(\\frac{d-c}{a}\\right)>0",
+   "today": "read",
+   "fresh": "unsupported the function re",
+   "class": "today-only",
+   "rules": [
+    "language spec §8: Re is the real part (Compute Engine reads a name Re)"
+   ]
+  },
+  {
+   "id": "L1364",
+   "latex": "x<0\\;\\cup\\;x>1",
+   "today": "unsupported Greater",
+   "fresh": "unsupported the operator cup",
+   "class": "unread",
+   "rules": [],
+   "fix": "relation-both-ways: write ∨ (or) for ∪"
+  },
+  {
+   "id": "L1388",
+   "latex": "\\le C\\le",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1410",
+   "latex": "\\sin(x!)=0",
+   "today": "unsupported Factorial",
+   "fresh": "unsupported the postfix factorial",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1438",
+   "latex": "=b",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1439",
+   "latex": "=-b",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1444",
+   "latex": "=\\sqrt{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1445",
+   "latex": "=-\\sqrt{b}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1459",
+   "latex": "-1\\le\\sin(\\cdot)\\le1",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1460",
+   "latex": "-1\\le\\cos(\\cdot)\\le1",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1462",
+   "latex": "\\left|\\cdot\\right|\\ge0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1463",
+   "latex": "\\sqrt{\\cdot}\\ge0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1473",
+   "latex": "\\max(x^7-x,0)=5",
+   "today": "unsupported Max",
+   "fresh": "unsupported max of 2 arguments",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1474",
+   "latex": "\\min(x^7-x,0)=-5",
+   "today": "unsupported Min",
+   "fresh": "unsupported min of 2 arguments",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1487",
+   "latex": "12+\\frac{d}{dx}(5x)+6x=5",
+   "today": "Add a relation sign: =, ≠, <, ≤, > or ≥.",
+   "fresh": "unsupported diff",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1488",
+   "latex": "=5",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1494",
+   "latex": "\\text{Exclusions: } x+\\sqrt{2}\\ne0",
+   "today": "Text is not part of an equation.",
+   "fresh": "blocked",
+   "class": "unread",
+   "rules": [
+    "text-in-math"
+   ],
+   "fix": "text-in-math: remove it"
+  },
+  {
+   "id": "L1500",
+   "latex": "\\int x\\,dx+x=3",
+   "today": "unsupported Integrate",
+   "fresh": "unsupported bigOp",
+   "class": "unread",
+   "rules": []
+  },
+  {
+   "id": "L1505",
+   "latex": "@mass+2=7",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L1508",
+   "latex": "@mass^2-a=0",
+   "today": "This row is incomplete.",
+   "fresh": "read",
+   "class": "new-only",
+   "rules": [
+    "language spec §6: @name is an explicit name (Compute Engine cannot read @)"
+   ]
+  },
+  {
+   "id": "L1512",
+   "latex": "tuple<",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1513",
+   "latex": "x=\\mathtip{\\error{\\blacksquare}}{tuple<bad>}",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "unknown-command"
+   ]
+  },
+  {
+   "id": "L1514",
+   "latex": "\\mathrm{mass}=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1528",
+   "latex": "y=",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  },
+  {
+   "id": "L1534",
+   "latex": "=0",
+   "today": "This row is incomplete.",
+   "fresh": "unreadable",
+   "class": "unread",
+   "rules": [
+    "dangling-operator"
+   ]
+  }
+ ]
+}
