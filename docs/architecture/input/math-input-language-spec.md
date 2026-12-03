@@ -15,6 +15,7 @@ The parser and binder are built in Rust, compiled to WebAssembly, as the first m
 2. **The binder is shared language infrastructure (user decision).** This covers the declaration grammar, the typed symbol table, the built-in function registry and the binding rules, so one input means the same in every workspace.
    - It never evaluates, simplifies or solves.
    - Each workspace only checks whether it can solve the bound problem's kinds, and gives a typed refusal if not (e.g. a `field` in Phase 2 Equation).
+   - **Narrowed (user decision, 2026-12-03; §16.1):** declared input means the same everywhere. Undeclared input is read by the workspace's default profile, and each such reading stays a visible, switchable default.
 3. **Compute Engine leaves Equation (user decision).**
    - Equation's input is parsed from MathLive's LaTeX by our own lossless parser. Compute Engine reorders letters even in raw mode (mass → a·m·s·s, yx → x·y, Heat → e·H·a·t), so a declared name cannot be recovered from its output.
    - Equation's temporary complex-sampling module, which also imports it, goes when C5 replaces it.
@@ -368,3 +369,68 @@ The narrowest scope wins: occurrence, then problem, then default. There is no li
 - The meaning menu, the in-token storage and the rules come with the input language (Wave 0a–0b).
 - The Wave 0a MathLive prototype checks that Backspace deletes a marked letter cleanly and that typing just after one does not enter the marker.
 - Wave 0 also reserves unit tokens in the parser and the surface tree, and fixes the unit registry's format ([units and dimensions specification](units-dimensions-spec.md) §13).
+
+## 16. Graphing's requirements (recorded 2026-12-03)
+
+Status: **requirements only; not designed, not built, and not part of W0A-4.** The user approved recording them here (2026-12-03). They say what Graphing needs from the shared reader and binder. Nothing in §1–§15 changes for Equation. Each item gets its own design, and the user's approval, when its turn comes.
+
+Sources:
+- the user's Graphing decisions of 2026-12-02 and 2026-12-03 (`.memory/decisions.md`);
+- the [Graphing research handoff](../graphing/graphing-research-handoff.md);
+- Desmos's input conventions, which Graphing follows as a strong default that may be broken where there is a reason (user decision, 2026-12-02).
+
+### 16.1 Default profiles (user decision, 2026-12-03)
+
+- **One grammar, one binder, one contract.** A *default profile* is a named, versioned table that picks one reading for each default rule of §6 (item 5), §7 and §15.
+- **A profile is data, not a second language.** It cannot add a rule, a keyword or a grammar form. It never overrides a declaration row, an inline `@name` or a chosen meaning.
+- **One profile per workspace:** `equation` (today's defaults, unchanged) and `graphing` (§16.2).
+- **Every reading a profile makes is still a visible default:** it has a chip and a switch, and its origin is `default` with its rule.
+- **Replay stays exact:** the bound problem records the profile's name and version.
+- **Moving rows between workspaces** first writes the applied defaults out as declaration rows, so a row never changes meaning in transit.
+- **Contract:** `bind` takes no options today, and version 1 of the rows contract refuses unknown keys. A profile therefore arrives with a new version of both contracts.
+- **Open (not decided): how a profile is customised.** The proposal under discussion: by occurrence, by row and by graph, stored inside the saved graph, and never by user account or app setting (§15 already rules out choices remembered across problems).
+
+### 16.2 The `graphing` profile: where it differs from `equation`
+
+| Input (names undeclared) | `equation` | `graphing` |
+| --- | --- | --- |
+| `f(x) = x²`: one letter, then bracketed plain letters, then `=` | the product f·x, with a switch to a function | defines the function f, as `let f(x) = x²` would; a switch reads it as a relation instead |
+| `a = 2`: one name on the left, no coordinate letter on the right | an equation in a | defines a, as `let a = 2` would; a literal number gets a slider |
+| x, y; r, θ; t | plain names | the plot's coordinates: x and y Cartesian, r and θ polar, t a curve's parameter. A declaration overrides this. |
+| z | a plain name | set by the graph's mode (complex variable, or third coordinate in 3D); to be designed |
+| any other free letter | a parameter, on a chip | an undefined name: the row waits and offers "add slider", which writes a definition |
+| the angle unit inside sin, cos, … | radians, fixed | open: Desmos has a per-graph radians/degrees setting |
+| a plain `log` | the natural logarithm | open: Desmos reads `log` as base 10, which conflicts with §15 |
+
+### 16.3 Kinds and forms Graphing needs (grammar and kinds, the same in every profile)
+
+Written in Desmos's forms where it has one; the exact forms are decided at design time.
+
+- **Lists:**
+  - literals `[1, 2, 3]` and ranges `[1...10]`, `[0, 0.5...3]`;
+  - indexing `L[2]`, slices `L[2...4]`, filters `L[L > 0]`, and length;
+  - comprehensions `[n² for n = [1...5]]`;
+  - scalar operations and functions applied element by element;
+  - a list where a number is expected plots one curve or point per element.
+- **Points and tuples:**
+  - `(a, b)` and `(a, b, c)`, components `P.x` and `P.y`, and arithmetic on points;
+  - a point whose components use the curve parameter is a parametric curve;
+  - it must be told apart from grouping and from the open interval `(a, b)`, which the reader already has as a node.
+- **Conditions in braces:**
+  - a restriction, `y = x² {0 < x < 1}`;
+  - a piecewise value, `{x < 0: −x, x}`, beside the `cases` environment;
+  - both lower to the same conditions as `where` and the existing `restricted` node.
+- **Ranges for parameters:** bounds and a step for a slider or a curve parameter, such as `param a in [0, 10]` and `0 ≤ t ≤ 2π`. Today a guard's domain is a number set only.
+- **Relations as rows:** an equation in x and y (an implicit curve), an inequality (a region), and chains such as `0 < y < x²`.
+- **Coordinate systems:** polar `r = f(θ)`, parametric curves, complex maps `w = f(z)`, and 3D surfaces `z = f(x, y)` with triples.
+- **Data:** a subscripted name bound to a list (`x₁ = [1, 2, 3]`), and a table as lists by column.
+- **Slope fields:** `y′ = f(x, y)` is already a derivative by §7; plotting it as a slope field is Graphing's own step.
+- **Statistics:** probability distributions enter through the built-in registry (§8). Whether data statistics and regression (Desmos's `y₁ ~ m·x₁ + b`) are included is open.
+- **Time:** a reserved name for a graph-wide time variable, for animation; to be designed.
+
+### 16.4 Consequences
+
+- **Graphing reads through this parser.** Its kernel moves to Rust and takes the bound problem (`AGENTS.md`, Native core). Compute Engine then leaves Graphing as it leaves Equation (decision 3 left the other workspaces open); the user confirms this when it is designed.
+- **Refusals stay with the workspace** (decision 2): Graphing gives a typed refusal for a kind it cannot plot, and Equation for a list or a point it cannot solve with.
+- **The syntax principle** (user, 2026-12-02): the simple case is as easy as in Desmos, declaration rows are the path for power users, and an advanced form never makes the simple case harder.
+- **Order by prerequisite:** the profile mechanism and its contract version come first; lists and points next; the other forms after them.

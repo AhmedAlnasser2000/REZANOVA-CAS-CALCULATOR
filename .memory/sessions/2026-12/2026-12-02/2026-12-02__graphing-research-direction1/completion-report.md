@@ -34,3 +34,12 @@
 ## Durable memory updated
 
 - `.memory/journal/2026-12/2026-12-02.md`, `.memory/decisions.md`, `.memory/open-questions.md`, `.memory/current-state.md`, this dossier.
+
+## Continued 2026-12-03
+
+- **Committed earlier:** the records above, as `1066a26e`.
+- **Graphing input (user decisions):** default profiles are approved; Graphing's requirements are written into `docs/architecture/input/math-input-language-spec.md` as §16 (requirements only, not built). Still open: how profiles are customised, a plain `log`, the angle unit, and what "statistics" covers.
+- **Dependency security (planning only):** 112 Dependabot alerts and four open pull requests read against the code. The user set milestone `DEPS-SECURITY1`: one pull request, one commit per gate (Tiptap with ProseMirror, then `zip`, then `zod`), latest release in each major, MathLive excluded, the rest in a later pull request. Not started; it waits for the user's go on the `CRITICAL` route.
+- **Model:** this continuation was recorded by `claude-opus-5-5` (`opus-5.5`) after the user switched models; the earlier work was `claude-fable-5-2` (`fable-5.2`).
+- **Verification:** `npm run test:memory-protocol` passes.
+- **Durable memory updated:** `.memory/decisions.md`, `.memory/open-questions.md`, `.memory/journal/2026-12/2026-12-03.md`, this dossier.
