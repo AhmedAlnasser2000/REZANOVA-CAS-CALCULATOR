@@ -603,7 +603,7 @@ export function HistoryPage({
   return (
     <section className="app-page app-page--history" data-testid="history-page">
       <div className="app-page-shell-header">
-        <span>REZANOVA CLASSWIZ CALCULATOR</span>
+        <span>REZANOVA CAS</span>
       </div>
       <header className="history-page-hero">
         <div>

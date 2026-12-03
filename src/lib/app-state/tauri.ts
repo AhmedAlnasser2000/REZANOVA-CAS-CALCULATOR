@@ -33,7 +33,10 @@ import {
   storedVariableValueSchema,
 } from './schemas';
 
-export const WEB_PREVIEW_APP_STATE_STORAGE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
+export const WEB_PREVIEW_APP_STATE_STORAGE_KEY = 'rezanova-cas:app-state:v1';
+/** The key before the app was renamed REZANOVA CAS (RENAME-CAS1, 2026-12-03). Its data is read until the next save
+ * moves it to the new key; the old copy is removed only after that save succeeds, so nothing is lost. */
+export const LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
 export const HISTORY_ENTRY_LIMIT = 80;
 export const HISTORY_ENTRY_MAX_SERIALIZED_BYTES = 2_000_000;
 
@@ -246,7 +249,9 @@ function readWebPreviewState(): WebPreviewState {
     return emptyWebPreviewState();
   }
 
-  const raw = storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY);
+  const current = storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY);
+  const key = current === null ? LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY : WEB_PREVIEW_APP_STATE_STORAGE_KEY;
+  const raw = current ?? storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY);
   if (!raw) {
     return emptyWebPreviewState();
   }
@@ -266,7 +271,7 @@ function readWebPreviewState(): WebPreviewState {
         ? parseHistoryLedger(payload.calculatorMemory.history).removedCount : 0,
     };
   } catch {
-    storage.removeItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY);
+    storage.removeItem(key);
     return emptyWebPreviewState();
   }
 }
@@ -282,6 +287,8 @@ function writeWebPreviewState(updater: (state: WebPreviewState) => WebPreviewSta
     variableMemory: nextState.variableMemory,
     calculatorMemory: nextState.calculatorMemory,
   }));
+  // Reached only when the write succeeded: the state now lives under the new key.
+  storage?.removeItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY);
   return nextState;
 }
 

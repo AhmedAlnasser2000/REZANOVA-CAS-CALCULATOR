@@ -10,6 +10,10 @@ The MIT License grants no trademark rights. The following belong to **Ahmed Fais
 - their logos and visual marks;
 - the official domain `rezanova-cas.com`.
 
+## Former name
+
+Early preview versions of this project (v0.1.0 to v0.3.0, 2026) were published under the name "REZANOVA CLASSWIZ CALCULATOR". That name was a mistake made early in development. It has been abandoned completely, and the author claims no rights to it. **ClassWiz** is a trademark of CASIO COMPUTER CO., LTD. REZANOVA is not affiliated with, endorsed by or sponsored by Casio.
+
 ## Uses that need no permission
 
 - **Truthful attribution:** keeping the MIT copyright notice and crediting REZANOVA as the upstream source (for example "Based on REZANOVA" or "Powered by REZANOVA").

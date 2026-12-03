@@ -401,7 +401,7 @@ export function NotebookOutline({
       </div>
       <div className="notebook-brand">
         <BookOpen aria-hidden="true" size={18} />
-        <div><strong>REZANOVA</strong><span>CLASSWIZ NOTEBOOK</span></div>
+        <div><strong>REZANOVA</strong><span>NOTEBOOK</span></div>
       </div>
     </aside>
   );

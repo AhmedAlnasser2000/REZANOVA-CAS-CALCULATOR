@@ -767,7 +767,7 @@ export function SettingsPage({
   return (
     <section className="app-page app-page--settings" data-testid="settings-page">
       <div className="app-page-shell-header">
-        <span>REZANOVA CLASSWIZ CALCULATOR</span>
+        <span>REZANOVA CAS</span>
       </div>
       <div className="settings-page-workbench">
         <aside className="settings-page-nav" aria-label="Settings categories">
@@ -797,7 +797,7 @@ export function SettingsPage({
             <Sparkles aria-hidden="true" size={22} />
             <div>
               <strong>REZANOVA</strong>
-              <span>CLASSWIZ CALCULATOR</span>
+              <span>CAS</span>
             </div>
           </div>
         </aside>

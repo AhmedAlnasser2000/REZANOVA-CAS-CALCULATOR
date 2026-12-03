@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openLauncherApp, setMathFieldLatex } from './helpers';
 
-const APP_STATE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
+const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
 
 async function latestPeriodPhaseSummary(page: Page) {
   return page.evaluate((key) => {
