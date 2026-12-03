@@ -24,5 +24,6 @@
   - Covered: the canaries, Graphing, Equation, the guide, History, and persistence.
   - The two failures (`graphing-ptx2` z-map dot, `graphing-performance` throttled checkpoint) fail the same way on a 0.108.3 build.
 - **Behaviour probe** on the built app, both versions: typing, the context menu, the virtual keyboard, and the textbox label.
+- **Phantom bracket** (Playwright on a bare `math-field`, one fresh field per fence): `x=\left<fence>`, then `''`, then `y=2`. On 0.108.3 all ten fences stay stuck; on 0.111.4 none does. Through the Equation row on a built app it reproduces on 0.108.3, and on 0.111.4 the field never sticks.
 - **Gates:** `test:mathfield-placeholders`, `test:file-sizes`, `test:ci-gate-alignment`, `test:memory-protocol` and `test:app-identity` (Node 24).
 - **Not run:** Integration tests (user's standing instruction), Notebook's (user), and WebKitGTK, which the desktop app uses (not installed here; the user is asked to type in the desktop build once).

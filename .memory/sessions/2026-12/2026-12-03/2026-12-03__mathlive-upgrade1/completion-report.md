@@ -25,6 +25,7 @@
   - the virtual keyboard inserts;
   - the context menu has no Evaluate, Simplify or Solve;
   - an upstream label defect (SSML marks in the textbox's label) is noted for W0A-5's upstream report.
+- **The phantom bracket is fixed by the upgrade** (ledger). An open fence set with nothing after it (`x=\left(`) left a stuck `\left…\right.` on 0.108.3 for all ten fence spellings tried, and on 0.111.4 for none. W0A-5 keeps a regression test instead of a workaround.
 - **Bundle:** `vendor-mathlive` grows by 5.5 kB raw (2.3 kB gzip). There was no duplicate Compute Engine in the bundle to drop.
 - **Records:**
   - decisions (W0A-5 and Notebook), the journal and the current state;
