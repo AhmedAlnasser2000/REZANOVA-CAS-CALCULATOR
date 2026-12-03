@@ -6,8 +6,12 @@
 //! - [`tokens`] holds the in-token markers for meanings, units and uncertainty;
 //! - [`units`] fixes the unit-record and kind formats (units spec §5, §7, §13).
 //!
-//! Nothing here binds, evaluates or simplifies: binding is part 4b, and every unknown construct is a typed
-//! [`ParseError`], never a dropped or guessed token.
+//! Every unknown construct is a typed [`ParseError`], never a dropped or guessed token.
+//!
+//! Part 4b-1 binds rows ([`bind::bind`]): names to symbols with kinds, guards, origins and solve-for targets; built-in
+//! functions and meanings; local variables; the visible defaults as readings with their switches; and diagnostics
+//! with one-click fixes. Nothing here evaluates or simplifies. What part 4b-2 reads (inference, superscripts on
+//! function heads, angles) gives the diagnostic `read-in-4b-2` until then.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -16,6 +20,7 @@
 extern crate alloc;
 
 mod atoms;
+pub mod bind;
 pub mod decl;
 pub mod error;
 pub mod lex;

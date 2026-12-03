@@ -1,0 +1,294 @@
+//! The binder (W0A-4 INPUT1 part 4b-1; spec §5–§8, §11, §15): rows to a bound problem.
+//!
+//! - **Pass 1** registers every declaration in any order: redeclarations, names that split into other declared
+//!   names, and shadowed constants and built-ins are reported.
+//! - **Pass 2** binds `let` values (checked acyclic), guards (checked constant), `where` clauses and math rows, in
+//!   the binding order of §6: explicit names, meanings stored in tokens, strong built-ins, then the visible
+//!   defaults, each recorded as a reading with its switches.
+//!
+//! The binder never evaluates, simplifies or solves, and never guesses silently: every default is a reading, and
+//! every construct it does not read yet (part 4b-2's) gives the diagnostic `read-in-4b-2`. Undeclared names are
+//! reported as free; Equation picks its unknowns among them (user decision, 2026-12-03).
+
+mod decls;
+pub mod dump;
+pub mod expr;
+pub mod meanings;
+mod names;
+pub mod registry;
+mod rows;
+pub mod rules;
+pub mod symbols;
+
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::decl::{Decl, DeclError, Part, parse_decl};
+use crate::math::parse_math;
+use crate::tree::{Node, Src};
+pub use expr::{Expr, ExprKind};
+pub use rules::{Diagnostic, Edit, Field, Fix, Level, Location, Reading, Rule, apply};
+use symbols::Table;
+pub use symbols::{BoundGuard, Origin, SymKind, Symbol, SymbolId};
+
+/// One row of a problem, as the page holds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RowInput {
+    /// A math row's LaTeX.
+    Math(String),
+    /// A declaration row: its keyword, main field and `where` field.
+    Decl {
+        /// The keyword (`let`, `var`, …).
+        keyword: String,
+        /// The main field's LaTeX.
+        main: String,
+        /// The `where` field's LaTeX, if any.
+        where_field: Option<String>,
+    },
+}
+
+/// One bound row.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BoundRow {
+    /// A blank math row.
+    Empty,
+    /// A math row.
+    Math(Expr),
+    /// A declaration row: the symbols it declares, a `let` value, and its `where` conditions.
+    Decl {
+        /// The declaration's structure.
+        decl: Box<Decl>,
+        /// The symbols it declares, in order.
+        symbols: Vec<SymbolId>,
+        /// A `let` row's bound value.
+        value: Option<Expr>,
+        /// The bound `where` conditions.
+        conditions: Vec<Expr>,
+    },
+    /// A row that could not be read; its diagnostic says why.
+    Unreadable,
+}
+
+/// A bound problem.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bound {
+    /// The symbols, indexed by [`SymbolId`].
+    pub symbols: Vec<Symbol>,
+    /// How often each symbol is used in math rows, `where` clauses and `let` values.
+    pub uses: Vec<u32>,
+    /// The rows, in order.
+    pub rows: Vec<BoundRow>,
+    /// The visible defaults.
+    pub readings: Vec<Reading>,
+    /// The diagnostics.
+    pub diagnostics: Vec<Diagnostic>,
+}
+
+impl Bound {
+    /// The undeclared names, among which Equation picks its unknowns.
+    pub fn free_names(&self) -> Vec<SymbolId> {
+        self.ids().filter(|id| self.symbol(*id).kind == SymKind::Free).collect()
+    }
+
+    /// The automatic solve-for targets (declared `var`, `function`, `sequence`, `matrix` and `field` names).
+    pub fn targets(&self) -> Vec<SymbolId> {
+        self.ids().filter(|id| self.symbol(*id).target).collect()
+    }
+
+    /// Whether an error blocks solving.
+    pub fn blocked(&self) -> bool {
+        self.diagnostics.iter().any(|d| d.level == Level::Error)
+    }
+
+    /// A symbol.
+    pub fn symbol(&self, id: SymbolId) -> &Symbol {
+        &self.symbols[id.0 as usize]
+    }
+
+    fn ids(&self) -> impl Iterator<Item = SymbolId> {
+        (0..self.symbols.len() as u32).map(SymbolId)
+    }
+}
+
+/// The binder's working state.
+pub(crate) struct Binder {
+    pub(crate) table: Table,
+    pub(crate) readings: Vec<Reading>,
+    pub(crate) diagnostics: Vec<Diagnostic>,
+    /// The row and field being bound, and that field's text.
+    pub(crate) row: usize,
+    pub(crate) field: Field,
+    pub(crate) text: String,
+    /// Declared names with two or more parts, for splitting runs of letters.
+    pub(crate) multi_names: Vec<Vec<String>>,
+    /// Where each declared name is written.
+    pub(crate) decl_at: Vec<(SymbolId, Location)>,
+    /// Whether the math row being bound has a differential form (two or more different d⟨x⟩).
+    pub(crate) differential_form: bool,
+    /// The sorted ranges of the brace-less arguments in the node being bound.
+    pub(crate) bare_args: Vec<(usize, usize)>,
+}
+
+impl Binder {
+    pub(crate) fn at(&mut self, row: usize, field: Field, text: &str) {
+        self.row = row;
+        self.field = field;
+        self.text = text.into();
+        self.bare_args.clear();
+    }
+
+    pub(crate) fn loc(&self, src: Src) -> Location {
+        Location {
+            row: self.row,
+            field: self.field,
+            start: src.start,
+            end: src.end,
+        }
+    }
+
+    pub(crate) fn source(&self, src: Src) -> &str {
+        self.text.get(src.start..src.end).unwrap_or("")
+    }
+
+    pub(crate) fn diag(&mut self, rule: Rule, src: Src, message: String, fixes: Vec<Fix>) {
+        let at = self.loc(src);
+        self.diagnostics.push(Diagnostic {
+            rule,
+            level: rule.level(),
+            at,
+            message,
+            fixes,
+        });
+    }
+
+    pub(crate) fn reading(&mut self, rule: Rule, src: Src, text: String, switches: Vec<Fix>) {
+        let at = self.loc(src);
+        self.readings.push(Reading {
+            rule,
+            at,
+            text,
+            switches,
+        });
+    }
+
+    /// A construct part 4b-2 reads: its diagnostic, and a pending node.
+    pub(crate) fn pending(&mut self, src: Src, what: &str) -> Expr {
+        self.diag(Rule::ReadIn4b2, src, format!("{what}: read by part 4b-2."), Vec::new());
+        Expr::new(ExprKind::Pending, src)
+    }
+}
+
+enum Parsed {
+    Empty,
+    Math(Node),
+    Decl(Decl),
+    Error,
+}
+
+/// Binds a problem's rows.
+pub fn bind(rows: &[RowInput]) -> Bound {
+    let mut b = Binder {
+        table: Table::default(),
+        readings: Vec::new(),
+        diagnostics: Vec::new(),
+        row: 0,
+        field: Field::Main,
+        text: String::new(),
+        multi_names: Vec::new(),
+        decl_at: Vec::new(),
+        differential_form: false,
+        bare_args: Vec::new(),
+    };
+    // Reading: 4a's typed errors become diagnostics on their row.
+    let parsed: Vec<Parsed> = rows
+        .iter()
+        .enumerate()
+        .map(|(row, input)| match input {
+            RowInput::Math(text) if text.trim().is_empty() => Parsed::Empty,
+            RowInput::Math(text) => match parse_math(text) {
+                Ok(node) => Parsed::Math(node),
+                Err(e) => {
+                    b.at(row, Field::Main, text);
+                    b.diag(Rule::Unreadable, Src::new(e.start, e.end), e.kind.message(), Vec::new());
+                    Parsed::Error
+                }
+            },
+            RowInput::Decl {
+                keyword,
+                main,
+                where_field,
+            } => match parse_decl(keyword, main, where_field.as_deref()) {
+                Ok(d) => Parsed::Decl(d),
+                Err(DeclError { part, error }) => {
+                    let (field, text) = match part {
+                        Part::Where => (Field::Where, where_field.as_deref().unwrap_or("")),
+                        _ => (Field::Main, main.as_str()),
+                    };
+                    b.at(row, field, text);
+                    let src = if part == Part::Keyword {
+                        Src::default()
+                    } else {
+                        Src::new(error.start, error.end)
+                    };
+                    b.diag(Rule::Unreadable, src, error.kind.message(), Vec::new());
+                    Parsed::Error
+                }
+            },
+        })
+        .collect();
+    // Pass 1: every declaration, in any order.
+    let mut declared: Vec<Vec<SymbolId>> = alloc::vec![Vec::new(); rows.len()];
+    for (row, p) in parsed.iter().enumerate() {
+        if let (Parsed::Decl(d), RowInput::Decl { main, .. }) = (p, &rows[row]) {
+            b.at(row, Field::Main, main);
+            declared[row] = b.declare(d);
+        }
+    }
+    b.check_collisions(&parsed_decls(&parsed), rows);
+    // Pass 2: declaration values, guards and conditions; then math rows.
+    let mut bound: Vec<BoundRow> = Vec::with_capacity(rows.len());
+    let mut lets: Vec<decls::LetRow> = Vec::new();
+    for (row, p) in parsed.iter().enumerate() {
+        bound.push(match p {
+            Parsed::Empty => BoundRow::Empty,
+            Parsed::Error => BoundRow::Unreadable,
+            Parsed::Math(_) => BoundRow::Empty,
+            Parsed::Decl(d) => {
+                let (value, conditions) = b.bind_decl(row, d, &declared[row], &rows[row], &mut lets);
+                BoundRow::Decl {
+                    decl: Box::new(d.clone()),
+                    symbols: declared[row].clone(),
+                    value,
+                    conditions,
+                }
+            }
+        });
+    }
+    b.check_let_cycles(&lets, rows);
+    for (row, p) in parsed.iter().enumerate() {
+        if let (Parsed::Math(node), RowInput::Math(text)) = (p, &rows[row]) {
+            b.at(row, Field::Main, text);
+            b.differential_form = rows::differential_form(node);
+            b.arguments(node);
+            bound[row] = BoundRow::Math(b.bind(node));
+            b.differential_form = false;
+        }
+    }
+    b.check_unused(&parsed_decls(&parsed), &declared, rows);
+    Bound {
+        symbols: b.table.symbols,
+        uses: b.table.uses,
+        rows: bound,
+        readings: b.readings,
+        diagnostics: b.diagnostics,
+    }
+}
+
+fn parsed_decls(parsed: &[Parsed]) -> Vec<Option<&Decl>> {
+    parsed
+        .iter()
+        .map(|p| if let Parsed::Decl(d) = p { Some(d) } else { None })
+        .collect()
+}

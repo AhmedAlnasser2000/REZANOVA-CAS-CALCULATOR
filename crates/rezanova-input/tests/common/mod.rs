@@ -1,8 +1,9 @@
-//! Test helpers: a small JSON reader of our own (no outside crates), the round-trip check, and the s-expression of
-//! a source string.
+//! Test helpers: a small JSON reader of our own (no outside crates), the round-trip check, the s-expression of a
+//! source string, and for the binder, rows from a compact form and the check of a bound problem's ranges and fixes.
 
 #![allow(dead_code)]
 
+use rezanova_input::bind::{Bound, Field, Location, RowInput, Rule, apply, bind};
 use rezanova_input::sexp::sexp;
 use rezanova_input::{parse_math, print};
 
@@ -191,4 +192,90 @@ pub fn round_trip(src: &str) -> String {
     assert_eq!(again, tree, "{src:?} printed as {printed:?} reads differently");
     assert_eq!(print(&again), printed, "{src:?}: printing is not idempotent");
     printed
+}
+
+/// Rows from a compact form: a declaration row starts with `!`, then its keyword, its main field, and ` where ` with
+/// its `where` field; any other string is a math row.
+pub fn rows(spec: &[&str]) -> Vec<RowInput> {
+    spec.iter()
+        .map(|s| match s.strip_prefix('!') {
+            Some(rest) => {
+                let (keyword, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+                let (main, where_field) = match rest.split_once(" where ") {
+                    Some((m, w)) => (m, Some(w.to_string())),
+                    None => (rest, None),
+                };
+                RowInput::Decl {
+                    keyword: keyword.into(),
+                    main: main.into(),
+                    where_field,
+                }
+            }
+            None => RowInput::Math(s.to_string()),
+        })
+        .collect()
+}
+
+/// The text of a location's field.
+fn field<'a>(rows: &'a [RowInput], at: &Location) -> &'a str {
+    match (&rows[at.row], at.field) {
+        (RowInput::Math(t), Field::Main) => t,
+        (RowInput::Decl { main, .. }, Field::Main) => main,
+        (RowInput::Decl { where_field, .. }, Field::Where) => where_field.as_deref().unwrap_or(""),
+        (row, field) => panic!("{row:?} has no {field:?} field"),
+    }
+}
+
+fn check_location(rows: &[RowInput], at: &Location, what: &str) {
+    assert!(at.row < rows.len(), "{what}: row {} of {}", at.row, rows.len());
+    let text = field(rows, at);
+    assert!(at.start <= at.end && at.end <= text.len(), "{what}: {at:?} in {text:?}");
+    assert!(
+        text.is_char_boundary(at.start) && text.is_char_boundary(at.end),
+        "{what}: {at:?} in {text:?}"
+    );
+}
+
+/// How often a rule occurs, as a reading or a diagnostic.
+fn occurrences(b: &Bound, rule: Rule) -> usize {
+    b.readings.iter().filter(|r| r.rule == rule).count() + b.diagnostics.iter().filter(|d| d.rule == rule).count()
+}
+
+/// Checks a bound problem against its rows: every range lies inside its field on character boundaries, and every
+/// fix applies cleanly (fixes that only move the cursor aside): the rows it gives read wherever the original rows
+/// did, and bind with fewer occurrences of the rule the fix answers.
+pub fn check_bound(rows: &[RowInput], b: &Bound) {
+    let unreadable = occurrences(b, Rule::Unreadable);
+    let fixes = b
+        .readings
+        .iter()
+        .flat_map(|r| r.switches.iter().map(move |f| (r.rule, &r.at, f)))
+        .chain(
+            b.diagnostics
+                .iter()
+                .flat_map(|d| d.fixes.iter().map(move |f| (d.rule, &d.at, f))),
+        );
+    for (rule, at, fix) in fixes {
+        let what = format!("{} {:?} in {rows:?}", rule.id(), fix.title);
+        check_location(rows, at, &what);
+        fix.edits.iter().for_each(|e| check_location(rows, &e.at, &what));
+        if let Some(j) = &fix.jump {
+            check_location(rows, j, &what);
+            continue;
+        }
+        let fixed = apply(rows, fix);
+        let again = bind(&fixed);
+        assert!(
+            occurrences(&again, Rule::Unreadable) <= unreadable,
+            "{what}: gives unreadable rows {fixed:?}"
+        );
+        assert!(
+            occurrences(&again, rule) < occurrences(b, rule),
+            "{what}: {fixed:?} still has as many {}",
+            rule.id()
+        );
+    }
+    for d in &b.diagnostics {
+        check_location(rows, &d.at, d.rule.id());
+    }
 }

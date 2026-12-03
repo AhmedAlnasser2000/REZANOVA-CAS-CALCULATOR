@@ -1,12 +1,14 @@
 //! The Equation parity corpus (`tools/equation-parity/corpus.json`, 1,540 rows): every row either reads or gives a
 //! typed error, nothing panics, and every row that reads survives the round trip. The error classes are counted and
-//! pinned, so any change in what the reader accepts is a visible, reviewed change.
+//! pinned, so any change in what the reader accepts is a visible, reviewed change. Every row that reads also binds
+//! (part 4b-1), with its ranges and fixes checked, and the rows each binder rule occurs in are counted and pinned.
 
 mod common;
 
 use std::collections::BTreeMap;
 
-use common::{parse_json, round_trip};
+use common::{check_bound, parse_json, round_trip};
+use rezanova_input::bind::{RowInput, bind};
 use rezanova_input::parse_math;
 
 fn corpus() -> Vec<String> {
@@ -58,4 +60,50 @@ const EXPECTED_ERRORS: &[(&str, usize)] = &[
     ("unclosed", 1),
     ("unexpected", 2),
     ("unknown-command", 13),
+];
+
+#[test]
+fn every_readable_corpus_row_binds() {
+    let mut by_rule: BTreeMap<&str, usize> = BTreeMap::new();
+    let (mut bound, mut clean, mut blocked) = (0, 0, 0);
+    for row in corpus() {
+        if parse_math(&row).is_err() {
+            continue;
+        }
+        let input = [RowInput::Math(row.clone())];
+        let b = bind(&input);
+        check_bound(&input, &b);
+        bound += 1;
+        let mut rules: Vec<&str> = b.readings.iter().map(|r| r.rule.id()).collect();
+        rules.extend(b.diagnostics.iter().map(|d| d.rule.id()));
+        rules.sort_unstable();
+        rules.dedup();
+        clean += usize::from(rules.is_empty());
+        blocked += usize::from(b.blocked());
+        for r in rules {
+            *by_rule.entry(r).or_default() += 1;
+        }
+    }
+    let counts: Vec<(&str, usize)> = by_rule.into_iter().collect();
+    println!("bound {bound}, clean {clean}, blocked {blocked}: {counts:?}");
+    assert_eq!((bound, clean, blocked), EXPECTED_BINDING, "binding outcomes changed");
+    assert_eq!(counts, EXPECTED_RULES, "binding rules changed");
+}
+
+/// Rows bound, rows with no reading or diagnostic, and rows an error blocks: 32 wait for part 4b-2 (sin², dy/dx,
+/// and the app's own `\text{Conditions: …}` output rows), 8 name an unknown operator (the app's output forms
+/// `\operatorname{cis}`, `PrincipalRoot`, `Cardano`, …), and `t = \sin` has no argument.
+const EXPECTED_BINDING: (usize, usize, usize) = (1486, 1242, 41);
+
+/// The rows each binder rule occurs in (a row counts once per rule; reviewed). Words typed as letters (`abs(z)`,
+/// `mass`, `Start`) are products with the chip "make … one name": there is no dictionary (spec §6).
+const EXPECTED_RULES: &[(&str, usize)] = &[
+    ("adjacent-letters", 75),
+    ("default-meaning", 134),
+    ("indexed-name", 2),
+    ("letter-before-brackets", 16),
+    ("missing-argument", 1),
+    ("read-in-4b-2", 32),
+    ("unknown-function", 8),
+    ("upright-word", 3),
 ];
