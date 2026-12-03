@@ -3813,7 +3813,7 @@
   - **The author:** Ahmed Faisal Alnasser is REZANOVA's author and the mind behind it. Claude and Codex are his co-authors (Codex is ruled out of future work but stays credited); Gemini is a research and review aid.
   - **Public credit:** the code is AI-written, and public text says so. It must also say that the engineering decisions are his: the discipline, OOE, workspaces as experiences with private cores, the menus and history, Graphing at Desmos level with Equation.io's power, the Supercarrier architecture, the algorithms and advanced reconstructions, and the no-heuristics rule.
   - **Commits:** from now on they are authored in his name, with Claude as co-author. The three unpublished PORT1 commits were switched to his authorship; history already on GitHub is never rewritten.
-  - **License and names:** the code stays MIT, unchanged. The names belong to him: REZANOVA CAS (the official name), REZANOVA, REZANOVA CALCWIZ and REZANOVA WORKBENCH. REZANOVA CLASSWIZ is held back until he confirms, because ClassWiz is Casio's trademark.
+  - **License and names:** the code stays MIT, unchanged. The names belong to him: REZANOVA CAS (the official name), REZANOVA, REZANOVA CALCWIZ and REZANOVA WORKBENCH. REZANOVA CLASSWIZ is dropped (owner decision), because ClassWiz is Casio's trademark.
   - **The files:** `TRADEMARK.md`, `CITATION.cff`, the README's authorship section, the metadata and the license headers.
   - **His own steps** (agents never touch them): SSH commit signing, the GitHub settings, Software Heritage and Zenodo, the domain lock, package scopes, and SAIP.
 

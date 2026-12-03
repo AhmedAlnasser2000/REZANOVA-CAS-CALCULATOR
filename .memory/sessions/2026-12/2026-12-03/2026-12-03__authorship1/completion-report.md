@@ -33,7 +33,7 @@
 
 ## Handoff
 
-- **REZANOVA CLASSWIZ:** waits for the owner's confirmation, because ClassWiz is a Casio trademark.
+- **REZANOVA CLASSWIZ:** dropped by the owner, because ClassWiz is a Casio trademark.
 - **The owner's steps:** SSH commit signing, GitHub's About link and organization name, Software Heritage, Zenodo, the domain lock, package scopes, and SAIP.
 - **When `rezanova-integration` lands** (PORT1), it inherits the same metadata and gets the header.
 - **The website footer** could carry the same notice, as a separate step.
