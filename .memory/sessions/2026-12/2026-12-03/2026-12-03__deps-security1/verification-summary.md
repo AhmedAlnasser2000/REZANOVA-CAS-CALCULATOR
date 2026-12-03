@@ -63,3 +63,22 @@ Logs are in the ignored `.task_tmp/deps-security1/gate3/`. The focused set is ev
 
 - **The fix, measured:** `z.array(z.string()).max(10).safeParse` on 1,000,000 numbers gives 1,000,001 issues in 1,242 ms on 4.3.6 and one `too_big` issue in 4 ms on 4.6.7 (4.3.6 installed with `--no-save`, then reverted by `npm ci`; the lockfile was unchanged).
 - **The full unit suite** runs on the pull request's CI (user decision).
+
+## Gate 4 (`backend`, desktop)
+
+Logs are in the ignored `.task_tmp/deps-security1/gate4/`.
+
+| Check | Tauri 2.10.2 | Tauri 2.13.0 |
+| --- | --- | --- |
+| `cargo test` on `src-tauri` | 79 pass | 79 pass, no source change |
+| `npm run test:clipboard-tauri` | 1 pass | 1 pass |
+| `npm run test:clipboard-contract` | 19 + 33 pass, audit pass | 19 + 33 pass, audit pass |
+| `cargo check` | pass | pass, no warnings |
+| `npx tauri build --debug --no-bundle` (includes the npm/crate mismatch check) | pass | pass |
+| `npm run test:desktop-smoke` (WebGL2, field shader, 3D surface, complex and real GPU paths) | 2 layout failures | 0 failures |
+| `test:ci-gate-alignment`, `npm audit signatures` (709 verified), `test:file-sizes`, `git diff --check` | — | pass |
+| User's hand check: window, package import, clipboard | — | pass |
+| User's hand check: export | freezes (probe) | freezes (probe and by hand) |
+
+- **Lockfile versions:** `tauri` 2.13.0, `cookie` 0.18.3, `serde_with` 3.22.0, `glib` 0.22.11, no `rand`, `zip` 9.9.0, each past its advisory's fixed version.
+- **Export freeze probe** (`.task_tmp/deps-security1/gate4/export-hang-probe.mjs`, WebDriver, own `XDG_DATA_HOME` per run): the page answers before the call (7–76 ms); the script that only starts `notebook_begin_export_save` never returns on either 2.10 (a separate worktree at gate 3, `75a3a714`) or 2.13.
