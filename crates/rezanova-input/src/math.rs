@@ -29,7 +29,8 @@ pub fn parse_math(src: &str) -> Result<Node, ParseError> {
 /// input is a typed [`ErrorKind::TooDeep`], never a stack overflow. 32 levels is far beyond hand-written
 /// mathematics (the parity corpus never passes 7: seven nested cosines). Reading, printing and dropping a tree at the
 /// limit fits a 1 MiB stack even unoptimised (`tests/sweeps.rs` checks every kind of nesting there); optimised
-/// builds use at most about a seventh of it.
+/// builds use at most about a seventh of it. At Phase 2's close-out the bound rises to 256 with an 8 MiB stack for
+/// every WebAssembly module (user decision, 2026-12-03); depth tests use this constant, never a literal.
 pub const MAX_DEPTH: u32 = 32;
 
 /// Reads `src[start..end]` as a whole expression.

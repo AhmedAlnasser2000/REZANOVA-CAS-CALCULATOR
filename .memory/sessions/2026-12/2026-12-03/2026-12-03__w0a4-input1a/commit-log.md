@@ -19,4 +19,6 @@
 ## Commits
 
 - Merge `main` after the squash-merge of PR #45 (W0A-7 BIGINT3).
-- W0A-4 INPUT1 part 4a: the reader, the declaration rows, the reserved formats, the spec, the roadmap and the records.
+- `48c3b8f0` W0A-4 INPUT1 part 4a: the reader, the declaration rows, the reserved formats, the spec, the roadmap and the records.
+- Merge `main` (CI-LANES1, FILESIZE-CODELINES1, the Graphing and Integration records).
+- The nesting decision: the close-out row, the walker rule, the spec's measurements.

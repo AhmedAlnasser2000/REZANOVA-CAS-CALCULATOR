@@ -9,7 +9,7 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - The toolchain is pinned in `rust-toolchain.toml`. Run cargo from this folder so the pin applies.
 - No outside crates.
 - Libraries `#![forbid(unsafe_code)]`.
-- Files stay under 1,000 lines (1,500 for tests).
+- Files stay within 1,300 code lines (1,500 for tests); comments and blank lines do not count.
 
 **Every check:** `npm run test:rust-core` from the repository root. It runs:
 - the policy check;

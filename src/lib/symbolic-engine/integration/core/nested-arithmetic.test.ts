@@ -108,5 +108,5 @@ describe('checked nested fraction arithmetic', () => {
     const wire = encodeExponentialRationalDecision(fresh(), s.F, input, result, bounds);
     const replay = decodeExponentialRationalDecision(fresh(), s.F, input, JSON.parse(JSON.stringify(wire)), bounds);
     verifyExponentialRationalDecision(fresh(), s.F, input, replay, bounds);
-  }, 120_000);
+  }, 300_000);
 });

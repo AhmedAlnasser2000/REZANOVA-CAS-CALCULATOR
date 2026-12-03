@@ -315,6 +315,17 @@ test('validator accepts user-approved Sonnet 5.5 attribution across prospective 
   await assert.doesNotReject(() => validateRepo(root));
 });
 
+test('validator accepts user-approved Fable 5.2 attribution across prospective artifacts', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'calcwiz-memory-protocol-fable-5-2-'));
+  await seedRepo(root, {
+    artifactDate: '2026-12-02',
+    includeFamilies: true,
+    useJournalPrefix: true,
+    agentFamily: 'fable-5.2',
+  });
+  await assert.doesNotReject(() => validateRepo(root));
+});
+
 test('validator fails when a prospective current state omits a required family field', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'calcwiz-memory-protocol-family-state-'));
   await seedRepo(root, {

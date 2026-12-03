@@ -20,12 +20,15 @@ This gate builds the [math input language specification](math-input-language-spe
   - every difference must be explained by a named rule of the specification;
   - no unexplained difference may remain.
 
-**Taken while building 4a** (for the user to confirm):
-- **Nesting is bounded at 32 levels** (`MAX_DEPTH`): deeper input is the typed error `too-deep`, never a stack overflow.
-  - Without a bound, about 130 nested brackets crashed an optimised build on a 1 MiB stack (25 unoptimised).
-  - A crash cannot be a typed refusal, so this is a work stop on input, not a cap on any answer.
-  - The parity corpus never needs more than 7 levels. 32 levels fit 1 MiB even unoptimised; optimised builds use at most about a seventh of it (§8).
-- **A unit token's display is kept verbatim**, not read as mathematics. The token's id is what it means, and a display such as °C (`{}^{\circ}\mathrm{C}`) is not an expression on its own.
+**Nesting depth** (user decision, 2026-12-03, after the measurements in §8):
+- **Bounded now at 32 levels** (`MAX_DEPTH`): deeper input is the typed error `too-deep`, never a stack overflow.
+  - A level is one thing inside another: a bracket, a fraction's top or bottom, a root, a script's contents, a Σ or ∫ body, a sign or `!` stacked on another. Terms side by side and the number of rows never count.
+  - Without a bound the reader crashed, and in WebAssembly the crash left the module unusable for every later row until it was reloaded.
+  - Hand-written formulas from every field tried use 2–7 levels; 32 is also the limit Calculus's limit route already uses.
+- **Option B, at Phase 2's close-out:** after every other wave lands, the bound rises to **256 levels** and every WebAssembly module gets an **8 MiB stack**, tested once then rather than in every gate. 256 covers machine-shaped input pasted from code or a CAS: Horner polynomials to degree 255, continued fractions and nested commutators to 256 terms.
+- **Until then** (so the raise is a constant and one test round, not a rewrite): every crate that walks a user's tree (the binder, the solver, the Graphing and Integration kernels) keeps its stack use per level small, and writes its depth tests against `MAX_DEPTH`, never a literal.
+
+**Taken while building 4a** (for the user to confirm): **a unit token's display is kept verbatim**, not read as mathematics. The token's id is what it means, and a display such as °C (`{}^{\circ}\mathrm{C}`) is not an expression on its own.
 
 ## 2. Layout
 
@@ -200,6 +203,13 @@ Each kind has its parent, dimension and coherent units.
 Measured before the bound, on 1 MiB:
 - with one recursive call per precedence level: about 130 nested brackets optimised and 25 unoptimised;
 - with precedence climbing: 365 and 56, and 217 and 35 nested fractions.
+
+**In WebAssembly** (a probe module outside the repository, Node 24; reading and printing):
+- Without the bound, on the default 1 MiB stack: 411 nested fractions, 414 sized brackets and 703 superscripts read; one more failed in under 2 ms with `RuntimeError: memory access out of bounds`. After that failure every later row on the same module failed too, even `x+1=2`, because the module's stack pointer stays where the failure left it.
+- With the bound: a 5,000-deep row gives `too-deep` and the next rows read. A typical row takes 0.007–0.016 ms, a 34 KB row with 4,000 terms 2.2 ms, and 32 nested fractions 0.04 ms.
+- With an 8 MiB stack and no bound: 882 nested fractions, 835 sized brackets and 1,182 superscripts; at 1,000 fractions the engine's own call stack ran out (`RangeError: Maximum call stack size exceeded`). That ceiling belongs to the engine and differs between browsers and between a page and a worker, so the close-out measures it in Node and Chromium, page and worker.
+
+**Levels used by real formulas** (the reader's own count): the Einstein field equations 2; the normal distribution, Schrödinger, Planck's law, Black–Scholes d₁, Cardano, the Lorentz factor, the Feynman propagator, the oscillator eigenstate, the hydrogen orbital and Fermi–Dirac 4; the Gumbel CDF, a PID loop and a power tower of 6 5; the path integral and Ramanujan's radical to 6 levels 6; the Rogers–Ramanujan continued fraction to 5 levels 7. Generated forms grow with their size: a Horner polynomial of degree n uses n + 1, a continued fraction or nested commutator of n terms uses n. Of 4,453 LaTeX strings in the repository's tests, none nests deeper than 7; Calculus's 40 nested `sin(` exists to test its own refusal.
 
 **Mutation checks** (each alone, then reverted; tests failing):
 

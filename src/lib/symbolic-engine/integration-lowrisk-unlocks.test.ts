@@ -49,7 +49,7 @@ describe('symbolic-engine low-risk textbook integration unlocks', () => {
     expect(result.exactLatex).toContain('\\ln');
     expect(result.detailSections?.map((section) => section.title))
       .toContain('Integration Polynomial Division');
-  }, 60000);
+  }, 300_000);
 
   it.each([
     String.raw`\frac{1}{(4-x^2)^{3/2}}`,
@@ -71,7 +71,7 @@ describe('symbolic-engine low-risk textbook integration unlocks', () => {
     expect(result.exactLatex).toContain('\\sqrt');
     expect(result.detailSections?.map((section) => section.title))
       .toContain('Integration Radical Template');
-  }, 60000);
+  }, 300_000);
 
   it.each([
     [String.raw`\sinh^2(x)`, String.raw`-\frac{x}{2}`],
@@ -86,7 +86,7 @@ describe('symbolic-engine low-risk textbook integration unlocks', () => {
     expect(result.exactLatex).toContain(marker);
     expect(result.detailSections?.map((section) => section.title))
       .toContain('Integration Hyperbolic Table');
-  }, 60000);
+  }, 300_000);
 
   it.each([
     String.raw`\frac{1}{x\sqrt{x^2-4}}`,

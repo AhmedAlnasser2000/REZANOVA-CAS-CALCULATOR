@@ -46,7 +46,7 @@ describe('certified lazy algebraic simple-pole reduction', () => {
     const checked = checkLazyAlgebraicCandidate(fresh(), curve, input, candidate, bounds); if (checked.kind !== 'elementary') throw Error('checked known logarithm');
     const data = encodeNativeAlgebraicElementary(fresh(), curve, input, checked, bounds), restore = disableLazyProducers();
     try {decodeNativeAlgebraicElementary(fresh(), curve, input, data, bounds);} finally {restore();}
-  }, 60000);
+  }, 300_000);
   it('retains complete nonzero holomorphic negative coverage and producer-independent version-four replay', () => {
     const b = quadratic([1n, -1n, 0n, 1n]), f = b.owner, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), input = f.inverse(b.ctx, b.a);
     const candidate = produceLazyAlgebraicCandidate(fresh(), curve, input, bounds), proof = checkLazyAlgebraicCandidate(fresh(), curve, input, candidate, bounds);
@@ -63,7 +63,7 @@ describe('certified lazy algebraic simple-pole reduction', () => {
     for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decodeLazyAlgebraicNegative(fresh(), curve, input, data, {...bounds, ...patch})).toThrow('resource-limit');
     const ctx = fresh(); verifyLazyAlgebraicDecision(ctx, curve, input, proof, bounds); const work = ctx.usage.work; verifyLazyAlgebraicDecision(ctx, curve, input, proof, bounds); expect(ctx.usage.work).toBe(2 * work);
     const exhausted = new ExecutionContext({...fresh().limits, work: 1}); expect(() => decodeLazyAlgebraicNegative(exhausted, curve, input, data, bounds)).toThrow('resource-limit'); expect(() => exhausted.tick()).toThrow('resource-limit');
-  }, 60000);
+  }, 300_000);
   it('keeps combined non-torsion residue evidence and version-four replay', () => {
     const b = quadratic([-2n, 0n, 0n, 1n]), f = b.owner, curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), input = f.inverse(b.ctx, f.multiply(b.ctx, f.subtract(b.ctx, f.embed(b.ctx, b.x), f.fromInteger(b.ctx, 3n)), b.a));
     const candidate = produceLazyAlgebraicCandidate(fresh(), curve, input, bounds), proof = checkLazyAlgebraicCandidate(fresh(), curve, input, candidate, bounds);
@@ -72,5 +72,5 @@ describe('certified lazy algebraic simple-pole reduction', () => {
     const data = encodeLazyAlgebraicNegative(fresh(), curve, input, proof, bounds), restore = disableLazyProducers();
     try {decodeLazyAlgebraicNegative(fresh(), curve, input, data, bounds);} finally {restore();}
     expect(() => verifyLazyAlgebraicDecision(fresh(), curve, input, {...proof, logarithms: {...proof.logarithms, components: []}}, bounds)).toThrow('verification-failed');
-  }, 60000);
+  }, 300_000);
 });

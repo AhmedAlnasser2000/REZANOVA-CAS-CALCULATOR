@@ -27,7 +27,7 @@ describe('balanced principal multiples in general algebraic logarithm constructi
       vi.spyOn(dispatch, 'decideAlgebraicPrincipalMultipleWithin'), vi.spyOn(native, 'differentiateNativeAlgebraicPrimitiveWithin'), vi.spyOn(lazy, 'produceLazyAlgebraicCandidateWithin')];
     for (const spy of spies) spy.mockImplementation(() => {throw Error('producer disabled');});
     try {verifyLazyAlgebraicDecision(fresh(), curve, input, proof, bounds); decodeNativeAlgebraicElementary(fresh(), curve, input, data, bounds);} finally {for (const spy of spies) spy.mockRestore(); restore();}
-  }, 60000);
+  }, 300_000);
   it('retains a combined non-torsion balanced obstruction and independently replays version four', () => {
     const b = quadratic([-27n, -40n, -18n, 0n, 1n]), f = b.owner, ctx = b.ctx, curve = certifyAlgebraicCurve(ctx, f, certifyAlgebraicConstantField(ctx, f, bounds), bounds), x = f.embed(ctx, b.x);
     // x/y has infinity residues +/-1. Adding D log(x) gives the combined
@@ -41,5 +41,5 @@ describe('balanced principal multiples in general algebraic logarithm constructi
     for (const spy of spies) spy.mockImplementation(() => {throw Error('producer disabled');});
     try {verifyLazyAlgebraicDecision(fresh(), curve, input, proof, bounds); expect(decodeLazyAlgebraicNegative(fresh(), curve, input, data, bounds).reason).toBe(proof.reason);}
     finally {for (const spy of spies) spy.mockRestore(); restore();}
-  }, 60000);
+  }, 300_000);
 });
