@@ -22,6 +22,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:mathfield-placeholders',
   'npm run test:canary-registry',
   'npm run test:runtime-probes',
+  // The desktop crate's library tests (DEPS-SECURITY1 gate 6): CI used to run only `cargo check` there.
+  'npm run test:desktop-rust',
 ];
 
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
