@@ -18,4 +18,11 @@
 
 ## Commits
 
-- **G0, scope by execution:** the plan, the measured scope and the records (docs and memory only). One pull request with one commit per gate (user decision 2026-12-03).
+- **G0, scope by execution** (`00426c2a`): the plan, the measured scope and the records (docs and memory only). One pull request with one commit per gate (user decision 2026-12-03).
+- **G1, the foundation:**
+  - `crates/rezanova-integration` (layers L0–L3), its 37 tests and the 273 differential vectors;
+  - the vector exporter `tools/integration-port/vectors.ts`;
+  - the crate's place in `tools/run-rust-core.mjs` and in the crates README;
+  - the records.
+  
+  Committed after the results report to the owner (user rule, 2026-12-03).

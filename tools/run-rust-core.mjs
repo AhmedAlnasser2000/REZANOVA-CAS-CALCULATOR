@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1) in order, inside crates/ so its pinned toolchain
+// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1) in order, inside crates/ so its pinned toolchain
 // applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
-// both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases), the
+// both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
+// rezanova-integration's differential vectors from the TypeScript Integration kernel), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, and the input
 // language module's check, for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing never runs here.
 import { spawnSync } from 'node:child_process';
@@ -23,7 +24,7 @@ const steps = [
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
-  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],

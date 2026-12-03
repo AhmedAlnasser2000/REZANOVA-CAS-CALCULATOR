@@ -1,0 +1,39 @@
+//! `rezanova-integration`: Integration's kernel in Rust (PORT1 onward; design in
+//! `docs/architecture/calculus/integration-port-design1-spec.md`, plan in `integration-port1-spec.md`).
+//!
+//! Native ports of the TypeScript reconstruction kernel (`src/lib/symbolic-engine/integration/core/`), which stays
+//! frozen as the parity referee. The mathematics and its results are ported exactly (normalizations, signs, order);
+//! the TypeScript-specific plumbing (owner registries, forged-prototype checks, frames that emulate explicit stacks)
+//! is replaced by Rust ownership. Only work and allocation budgets limit a computation (no size or degree caps).
+//!
+//! Layers (a module imports only lower layers):
+//! - L0 [`execution`]: the metered context and typed errors;
+//! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
+//! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
+//! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
+//! - L2 [`multivariate`]: sparse multivariate polynomials and their GCD;
+//! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
+//!   linear systems;
+//! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
+//! - L3 [`factor`]: complete factorization over Q.
+
+#![no_std]
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+extern crate alloc;
+
+pub mod execution;
+pub mod factor;
+pub mod field;
+pub mod finite;
+pub mod integer;
+pub mod linear;
+pub mod multivariate;
+pub mod poly;
+pub mod quotient;
+pub mod rational;
+pub mod rational_function;
+pub mod square_free;
+pub mod subresultant;

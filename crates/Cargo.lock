@@ -35,6 +35,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-integration"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+]
+
+[[package]]
 name = "rezanova-spike"
 version = "0.1.0"
 dependencies = [

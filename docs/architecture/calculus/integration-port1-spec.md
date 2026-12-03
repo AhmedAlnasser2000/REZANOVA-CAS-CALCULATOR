@@ -49,6 +49,14 @@ The import closure (PORT-DESIGN1 §2: 85 files) overstates what the rational pat
 - deterministic pseudo-random families, with the same seeds as the TypeScript tests;
 - differential vectors exported from the TypeScript kernel and compared byte for byte.
 
+**Result (2026-12-03):** reported to the owner, then committed.
+- L0–L3 are in `crates/rezanova-integration`.
+- 273 differential vectors from the TypeScript kernel match byte for byte.
+- On those inputs Rust is 42× faster natively than the TypeScript kernel (24–115× per operation).
+- The differential field, the input normalization and the shared denominator move to G2, because they belong to the decision.
+
+See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g1-foundation.md`.
+
 ### G2: the rational decision (backend)
 
 - **Hermite reduction,** with constant Hermite steps.

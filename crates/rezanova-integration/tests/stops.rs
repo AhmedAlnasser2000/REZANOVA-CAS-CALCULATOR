@@ -1,0 +1,133 @@
+//! Resource stops: every G1 module, run under every budget from zero up to what it needs, either finishes with the
+//! unlimited answer or stops with a typed work or allocation stop; never a panic or another error, and the context
+//! stays stopped afterwards.
+
+use rezanova_bigint::BigInt;
+use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
+use rezanova_integration::factor::factor_rational;
+use rezanova_integration::field::{Field, RationalField, Ring};
+use rezanova_integration::finite::{PrimeField, berlekamp};
+use rezanova_integration::linear::{LinearSystem, solve_linear_system};
+use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
+use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
+use rezanova_integration::quotient::Quotient;
+use rezanova_integration::rational::Rational;
+use rezanova_integration::rational_function::FractionField;
+use rezanova_integration::square_free::square_free;
+use rezanova_integration::subresultant::subresultants;
+
+fn unlimited() -> Ctx {
+    Ctx::new(Limits {
+        work: u64::MAX / 4,
+        allocation: u64::MAX / 4,
+    })
+}
+
+fn p(v: &[i64]) -> Poly<Rational> {
+    let r = PolyRing::new(RationalField, "x").unwrap();
+    r.make(
+        &mut unlimited(),
+        v.iter().map(|&n| Rational::integer(BigInt::from(n))).collect(),
+    )
+    .unwrap()
+}
+
+/// Runs `job` unlimited, then under every work budget and every allocation budget below what it used.
+fn sweep<T: PartialEq + core::fmt::Debug>(name: &str, job: impl Fn(&mut Ctx) -> Res<T>) {
+    let mut full = unlimited();
+    let answer = job(&mut full).unwrap();
+    let used = full.usage();
+    let points = |n: u64| -> Vec<u64> {
+        let mut v: Vec<u64> = (0..n.min(64)).collect();
+        v.extend((1..=24).map(|k| n * k / 25));
+        v
+    };
+    for (stop, budgets) in [
+        (Stop::Work, points(used.work)),
+        (Stop::Allocation, points(used.allocation)),
+    ] {
+        for budget in budgets {
+            let limits = match stop {
+                Stop::Work => Limits {
+                    work: budget,
+                    allocation: u64::MAX / 4,
+                },
+                Stop::Allocation => Limits {
+                    work: u64::MAX / 4,
+                    allocation: budget,
+                },
+            };
+            let mut c = Ctx::new(limits);
+            match job(&mut c) {
+                Ok(v) => assert_eq!(v, answer, "{name}: a finished run differs at budget {budget}"),
+                Err(e) => {
+                    assert_eq!(
+                        e.code,
+                        Code::Resource(stop),
+                        "{name}: wrong stop at budget {budget}: {e}"
+                    );
+                    assert_eq!(
+                        c.tick(0).unwrap_err().code,
+                        Code::Resource(stop),
+                        "{name}: context must stay stopped"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn every_module_stops_cleanly() {
+    let x = PolyRing::new(RationalField, "x").unwrap();
+    let (a, b) = (p(&[-6, 11, -6, 1]), p(&[2, -3, 1]));
+    sweep("extended gcd", |c| extended_gcd(c, &x, &a, &b));
+    sweep("subresultants", |c| subresultants(c, &x, &a, &b).map(|s| s.resultant));
+    let repeated = p(&[4, -12, 13, -6, 1]);
+    sweep("square-free", |c| {
+        square_free(c, &x, &repeated).map(|s| s.factors.len())
+    });
+    let k = FractionField::new(x.clone());
+    sweep("rational functions", |c| {
+        let f = k.make(c, &a, &b)?;
+        let g = k.derivative(c, &f)?;
+        k.add(c, &f, &g)
+    });
+    let m = p(&[5, -2, 0, 1]);
+    sweep("quotient trace", |c| {
+        let q = Quotient::new(c, x.clone(), m.clone())?;
+        let v = p(&[1, 2, 3]);
+        let unit = q.analyze_unit(c, &v)?;
+        Ok((q.trace(c, &v)?, unit))
+    });
+    let q = |n: i64| Rational::integer(BigInt::from(n));
+    let system = LinearSystem {
+        columns: 3,
+        matrix: vec![vec![q(1), q(2), q(1)], vec![q(2), q(4), q(3)]],
+        rhs: vec![q(3), q(7)],
+    };
+    sweep("linear system", |c| {
+        solve_linear_system(c, &RationalField, &system).map(|s| s.outcome)
+    });
+    let ring = MvRing::new(RationalField, 2);
+    let term = |k: i64, e: [u64; 2]| Term {
+        powers: e.to_vec(),
+        coefficient: q(k),
+    };
+    sweep("multivariate gcd", |c| {
+        let g = ring.make(c, vec![term(2, [1, 1]), term(1, [0, 0])])?;
+        let u = ring.make(c, vec![term(1, [1, 0]), term(-1, [0, 2])])?;
+        let v = ring.make(c, vec![term(3, [0, 1]), term(1, [0, 0])])?;
+        let (gu, gv) = (ring.mul(c, &g, &u)?, ring.mul(c, &g, &v)?);
+        mv_gcd(c, &ring, &gu, &gv).map(|r| r.gcd)
+    });
+    sweep("berlekamp", |c| {
+        let r = PolyRing::new(PrimeField::new(c, 5)?, "x")?;
+        let f = r.make(c, vec![1, 0, 0, 0, 1])?;
+        berlekamp(c, &r, &f)
+    });
+    let quartic = p(&[1, 0, 0, 0, 1]);
+    sweep("factorization", |c| factor_rational(c, &x, &quartic));
+    let inverse = |c: &mut Ctx| RationalField.inverse(c, &q(7));
+    sweep("rationals", inverse);
+}
