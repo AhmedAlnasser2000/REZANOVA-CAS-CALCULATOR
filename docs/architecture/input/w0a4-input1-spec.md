@@ -1,6 +1,6 @@
 # W0A-4 INPUT1 — The Input Language in Rust
 
-Date: 2026-12-03. **Parts 4a and 4b-1 built; parts 4b-2 and 4c planned.**
+Date: 2026-12-03. **Parts 4a, 4b-1 and 4b-2a built; parts 4b-2b and 4c planned.**
 
 This gate builds the [math input language specification](math-input-language-spec.md) in Rust as `rezanova-input`, compiled to WebAssembly, together with the reserved parts of the [units and dimensions specification](units-dimensions-spec.md) (§3, §5, §7, §13 and §16). It is part of the [Phase 2 roadmap](../equation/equation-phase2-roadmap.md)'s Wave 0, on the critical path W0A-4 → W0B-2 → W0C-1.
 
@@ -13,7 +13,7 @@ This gate builds the [math input language specification](math-input-language-spe
   - Each such case is listed with the gate that owns it (§9).
 - **Three parts, one pull request each:**
   - **4a** (this part): the lexer, the lossless surface tree, the round trip, and the reserved unit and uncertainty tokens and record formats;
-  - **4b**: the binder, in two pull requests (user decision, 2026-12-03): **4b-1**, the binding core (§11), and **4b-2**, the inference of §7, superscripts on function heads (§8), angles (§15) and the rest of the checker catalogue;
+  - **4b**: the binder, in three pull requests (user decisions, 2026-12-03): **4b-1**, the binding core (§11); **4b-2a**, inference and two readings (§12); and **4b-2b**, angles (§15) and the rest of the checker catalogue;
   - **4c**: the contract, the WebAssembly build and the corpus comparison.
 - **Seam 1 is a structural comparison** with today's Compute Engine reading on the 1,540-row parity corpus (4c):
   - both readings are lowered to one canonical exact form;
@@ -44,7 +44,7 @@ This gate builds the [math input language specification](math-input-language-spe
 | `crates/rezanova-input/src/decl.rs` | declaration rows: structure, canonical text, round trip |
 | `crates/rezanova-input/src/units.rs` | the unit-record and kind-table formats; the exact rational over `rezanova-bigint` |
 | `crates/rezanova-input/src/error.rs` | typed errors with byte spans |
-| `crates/rezanova-input/src/bind/` | the binder (part 4b-1, §11) |
+| `crates/rezanova-input/src/bind/` | the binder (parts 4b-1 and 4b-2a, §11 and §12) |
 | `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the corpus, sweeps, source ranges |
 
 The crate is `no_std` with `alloc`, forbids `unsafe`, and depends only on `rezanova-bigint`.
@@ -235,23 +235,21 @@ Measured before the bound, on 1 MiB:
 
 | §12 | Part 4a (here) | Owner of the rest |
 | --- | --- | --- |
-| 1. the measured table | trees and round trips, typed and template-inserted | 4b-1 ✅: symbols, origins, chips and switches; 4b-2: sequences, derivatives, differentials |
-| 2. shadowing | trees; declarations read | 4b-1 ✅: products, Bessel J₀ from the template, the collision error; 4b-2: mass·x″(t)'s derivative |
+| 1. the measured table | trees and round trips, typed and template-inserted | 4b-1 ✅: symbols, origins, chips and switches; 4b-2a ✅: sequences, derivatives, differentials |
+| 2. shadowing | trees; declarations read | 4b-1 ✅: products, Bessel J₀ from the template, the collision error; 4b-2a ✅: mass·x″(t)'s derivative |
 | 3. scope | trees; declarations read | 4b-1 ✅: order independence, the local index, the recursive-`let` and conflict errors |
-| 4. superscripts and inference | trees | 4b-2: parameter slot, derivative, the f²(x) question, the switch, sequences |
-| 5. Phase 3 forms | trees; `matrix` reads | 4b-2: the comma fix and the convention question; typed refusals: W0C (the workspace's capability check) |
+| 4. superscripts and inference | trees | 4b-2a ✅: parameter slot, derivative, the f²(x) question, the switch, sequences |
+| 5. Phase 3 forms | trees; `matrix` reads | 4b-2a ✅: the comma fix and the convention question; typed refusals: W0C (the workspace's capability check) |
 | 6. `where` | trees; declarations read | 4b-1 ✅: the lowering and the relation-between-names hint |
 | 7. editor | — | W0A-5 MATHLIVE1 and W0B-1 WIRING1 |
-| 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2: the two-meanings hint, the degree checker rules; W0C and later: the solved answers |
+| 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2b: the two-meanings hint, the degree checker rules; W0C and later: the solved answers |
 
-## 10. Parts 4b-2 and 4c (outline; each planned in its own round)
+## 10. Parts 4b-2b and 4c (outline)
 
-**4b-2, the rest of the binder:**
-- **§7 inference:** primes as derivatives (with the independent-variable chip; x′ switchable to a name), sequences from operations in subscripts or Σ indices, partial derivatives, italic dy/dx, differential forms, d/dx as a unary prefix;
-- **§8 superscripts on function heads:** primes before application, f^{(k)} and parameter slots, sin², sin⁻¹ with its chip, f²(x) asks; Δt's chip;
-- **§15 angles:** ° multiplies by π/180, trigonometric arguments in radians, the degree rules;
-- **the rest of the checker catalogue** (page features plan, groups 1–5 and 7), each rule with its fix;
-- **§12** groups 4, 5 and 8 at reading level; every `read-in-4b-2` diagnostic of 4b-1 is replaced by a reading or a rule.
+**4b-2b, angles and the checker** (planned and decided 2026-12-03, with 4b-2a):
+- **§15 angles:** ° multiplies by π/180; D°M′S″ is one exact number; the radians chip only on a bare-number trigonometric argument, with "make it 30°" (user decision); the degree rules (x²°, sin(x + 5°), 1/2°, (arcsin x)°);
+- **the rest of the checker catalogue:** structure (unclosed and invisible brackets, ambiguous bars, empty slots, dangling operators, relations pointing both ways, a comma between digits); names (case, look-alike glyphs, i as a Σ index, two meanings of one letter, and the lone-name typo catch: an undeclared name used exactly once in a problem of two or more rows, user decision); the rest of group 4; group 5 (duplicate rows, a row repeating a guard, a name both bound and free); group 7 (unknown commands, text in a math row, formatting-only commands);
+- **§12 group 8** at reading level; the last `read-in-4b-2` diagnostics become named rules, and the rule is deleted.
 
 **4c, contract and comparison:**
 - the bound-problem contract (versioned JSON);
@@ -340,3 +338,109 @@ Measured before the bound, on 1 MiB:
 | `where` chains not lowered | 2 |
 
 **Gates:** `npm run test:rust-core` (policy, formatting, clippy for 64-bit, 32-bit, wasm32 and wasm32 SIMD, tests with both digit sizes, the WebAssembly checks), `test:file-sizes`, `test:ci-gate-alignment` and the memory validator.
+
+## 12. Part 4b-2a: inference and two readings
+
+**Decisions** (user, 2026-12-03):
+- **Part 4b-2 ships as two pull requests:** 4b-2a (this part) and 4b-2b (§10).
+- **The independent variable** of a derivative written without its argument (y′ = y) comes from the problem: a declaration's argument (`function y(t)`), else the argument the function is written with in another row (y(t)), else x. It is shown on a chip either way.
+- **The radians chip** and **the lone-name rule** are 4b-2b's (§10).
+
+**Taken while building 4b-2a** (for the user to confirm):
+- **Inference runs before any math row binds** (`bind/infer.rs`, one walk per row with its own stack). It registers every inferred function and sequence, and every derivative's and differential's variable, so a letter means the same in every row whatever their order. The sweeps found the order dependence when variables were still registered while binding.
+- **`function y(t)` and `sequence F(n)` register t and n** as the function's variable and the sequence's index: neither is a free name for Equation's pick, nor a target.
+- **The default variable** is x, or t for dots, but never the function's own name: x′ = x cos θ − y sin θ makes x a function of t.
+- **A bare function beside its derivative** (y in y″ + y = 0) is the function itself. With no derivative anywhere in the problem, a declared function written alone is still an error.
+- **Chips:**
+  - one per inferred sequence ("a · a sequence in n · inferred", with the switch that declares it);
+  - one per derivative occurrence ("y · a function of x · default", with the other usual variable and "y′ is a name", the rotated-coordinate switch).
+- **Letters in a sequence's or matrix's index are plain index names:** i in A_{i,j} is not the imaginary unit.
+- **sin 2x is sin(2x).** Only several letters after a function without brackets (sin x y) read two ways.
+- **A Σ/∏ index marks a sequence but is not its index:** Σ a_k makes a a sequence; k stays local.
+- **A subscript in error is still read,** so an error inside it is reported at once, not after the first is fixed.
+- **The fix that declares a blocked sequence** uses the letter that blocked it (n in `var n ∈ ℝ`).
+- **J_ν′(x) typed by hand** is the derivative of an inferred function J_ν, with the switch to Bessel J's derivative.
+- **One italic d⟨x⟩ is a product; two or more different ones are a differential form,** now problem-wide: dy = 2x dx has two.
+
+**Layout:**
+- `rows.rs` was split into `walk.rs` (surface helpers and whole-row walks), `consts.rs` (constants and sets), `heads.rs` (function heads), `scopes.rs` (local variables) and `rows.rs` (the rest), as moves only;
+- then `infer.rs` (cross-row inference) and `calculus.rs` (derivatives and differentials) were added.
+
+**The bound tree gains:**
+- `Derivative` (primes, dots, f^{(k)}, on a function with its slots);
+- `Diff` (Leibniz and partial derivatives of an expression);
+- `Differential`;
+- `FracDeriv` (with its convention);
+- `Nabla`.
+
+**Symbols gain:**
+- the origin `Inferred(rule)`;
+- the kind `Independent`;
+- `vars`: a function's variables or a sequence's index.
+
+**Rules:**
+
+| Rule | Kind | Fix or switch |
+| --- | --- | --- |
+| `derivative` | reading: y′, ẋ, (…)′ | the other usual variable (declares `function y(t)`); "y′ is a name" (`var y'`); for J_ν′, the weak built-in's derivative |
+| `leibniz` | reading: italic dy/dx, d/dx | (d·y)/(d·x), a product (not for the operator d/dx) |
+| `differential-form` | reading: M dx + N dy = 0 | d is a coefficient (`param d`) |
+| `inverse-function` | reading: sin⁻¹ as arcsin | 1/sin, a reciprocal |
+| `parameter-slot` | reading: Lₙ^{(α)} | — |
+| `sequence` | reading: an inferred sequence | declare it |
+| `boundary` | reading: ∂Ω, one name | — |
+| `prime-on-variable` | error | the primed name (`var x'`); the variable as a function of t |
+| `sequence-conflict` | error: a bare F beside F_{n+1} | jump to the indexed use or the declaration |
+| `subscript-operation` | error: no sequence can be inferred | declare the sequence |
+| `derivative-order` | error: ∂²u/∂x | the right order |
+| `leibniz-ambiguous` | error: dy/dx with d used elsewhere | an upright d; a product |
+| `differential-form-shape` | error: a term without a differential | d is a coefficient |
+| `function-power` | error: f²(x) | (f(x))²; f(f(x)) |
+| `two-readings` | error: sin x y | sin(x)·y; sin(xy) |
+| `slash-juxtaposition` | error: 1/2x | (1/2)·x; 1/(2x) |
+| `double-script` | error: 2^3^2 (pasted) | 2^{3^2}; (2^3)^2 |
+| `matrix-index-comma` | error: A_{ij} | A_{i,j} |
+| `initial-value-domain` | error: F₋₁ with ℕ₀ | the index set ℤ; remove the row |
+| `no-initial-values` | hint | — |
+| `fractional-convention` | error: a bare D^α | Caputo; Riemann–Liouville |
+| `no-such-slot` | error: \sin_2, (x + 1)_n | — |
+
+**Evidence:**
+- **§12 at reading level** (`tests/binding.rs` and `tests/binding_rules.rs`, 20 tests, 99 cases):
+  - groups 1 to 6, each input a problem of its own;
+  - every rule fires once and stays quiet once;
+  - each case pins the dump, and every fix and switch is applied and the rows re-bound.
+- **The corpus:**
+  - all 1,486 rows that read still bind with their ranges and fixes checked; 1,256 have no reading or diagnostic;
+  - 24 are blocked: 14 wait for 4b-2b (the app's `\text{Conditions: …}` and `\text{Exclusions: …}` output rows), 8 name operators the registry lacks, `\ln_{3}` has a subscript ln has no slot for, and `t = \sin` has no argument;
+  - sin², dy/dx and d/dx(…) now read.
+- **Sweeps:**
+  - the generator gained primes, dots, Leibniz fractions, sequences, ∂, ∇, D^α, f^{(2)}, sin⁻¹ and sin²;
+  - 2,000 generated rows bind under eight sets of declarations;
+  - d/dx, primes on brackets and ∂_x nested to `MAX_DEPTH` bind and dump on the 1 MiB and 2 MiB stacks.
+- **Found by the sweeps and fixed:**
+  - variables registered while binding made readings depend on order;
+  - sin⁻¹ without its argument had no chip, so a switch elsewhere uncovered one;
+  - a set symbol was taken as a sequence's index;
+  - the fix that declares a sequence picked a letter with another role;
+  - an erroring subscript was not read;
+  - "make the order 1" wrote `\partialu`.
+- **Time** (native, optimised): a 64 KB row of derivatives, sequence terms, dy/dx, sin⁻¹, ∂_x and ẋ with 5,000 chips binds in 35 ms (reading it takes 11 ms).
+
+**Mutation checks** (each alone, then reverted; tests failing):
+
+| Mutation | Failing tests |
+| --- | --- |
+| the written argument ignored for the variable | 2 |
+| a sequence inferred over a declared real index | 1 |
+| italic dy/dx a derivative even with d used elsewhere | 1 |
+| one d⟨x⟩ makes a differential form | 1 |
+| a run of letters swallows a differential's d | 1 |
+| sin x y reads one way | 1 |
+| a power on a declared function does not ask | 1 |
+| signature matching ignores the subscript | 1 |
+| index letters take default meanings | 1 |
+| y beside y′ needs an argument | 2 |
+| sin⁻¹'s switch writes the wrong reciprocal | 1 |
+
+**Gates:** `npm run test:rust-core`, `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
