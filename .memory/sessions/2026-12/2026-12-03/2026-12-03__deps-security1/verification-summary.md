@@ -48,3 +48,18 @@ Logs are in the ignored `.task_tmp/deps-security1/gate2/`.
 
 - **Reverse direction:** a package exported by the 9.9.0 build from the fixture's record is byte-identical to the 3.0.0 fixture (`cmp`); its layout is three stored entries with ZIP64 extra fields, no data descriptors and no ZIP64 end record.
 - **Mutation check:** one byte changed inside the fixture's document makes the fixture test fail (hash mismatch); restoring the file (SHA-256 `b3403933…`) makes it pass. Turning `large_file` off in `package.rs` makes the export test fail while the import test passes; reverted.
+
+## Gate 3 (`backend`)
+
+Logs are in the ignored `.task_tmp/deps-security1/gate3/`. The focused set is every zod user and its consumers: `src/lib/result-contract`, `src/lib/graphing/contracts`, `src/lib/graphing/ooe`, `src/lib/ooe`, `src/lib/app-state`, `src/lib/compartments`, `src/lib/display/printer` and `src/lib/symbolic-engine/equation/result.test.ts`.
+
+| Check | `zod` 4.3.6 | `zod` 4.6.7 |
+| --- | --- | --- |
+| Focused tests (`vitest`, 4 workers, 61 files) | 535 pass | 535 pass |
+| `npm run test:canonical-result-v2-enforcement` | pass (12 vitest, 29 node) | pass (12 vitest, 29 node) |
+| `npm run build` (`tsc -b`, Vite) | pass (after gate 1's rebase) | pass |
+| `npm run test:ci-gate-alignment` | — | pass |
+| `npm audit signatures` | — | 710 signatures verified, 123 attestations (zod among them), none invalid or missing |
+
+- **The fix, measured:** `z.array(z.string()).max(10).safeParse` on 1,000,000 numbers gives 1,000,001 issues in 1,242 ms on 4.3.6 and one `too_big` issue in 4 ms on 4.6.7 (4.3.6 installed with `--no-save`, then reverted by `npm ci`; the lockfile was unchanged).
+- **The full unit suite** runs on the pull request's CI (user decision).
