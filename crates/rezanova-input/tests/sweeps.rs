@@ -319,8 +319,9 @@ fn declaration_soup_never_panics() {
     assert!(read > 100, "the declaration soup should read sometimes ({read})");
 }
 
-/// Every kind of nesting reads, prints and drops at [`MAX_DEPTH`] levels on a 1 MiB stack, even unoptimised, and one
-/// level more is the typed error, never a stack overflow.
+/// Every kind of nesting reads, prints and drops at [`MAX_DEPTH`] levels on a 1 MiB stack when optimised (as the
+/// shipped WebAssembly build is) and a 2 MiB stack unoptimised, and one level more is the typed error, never a stack
+/// overflow.
 #[test]
 fn nesting_is_bounded_and_fits_a_small_stack() {
     type Make = fn(usize) -> String;
@@ -338,7 +339,7 @@ fn nesting_is_bounded_and_fits_a_small_stack() {
         let fits = make(MAX_DEPTH as usize);
         let deeper = make(MAX_DEPTH as usize + 1);
         let outcome = std::thread::Builder::new()
-            .stack_size(1 << 20)
+            .stack_size(if cfg!(debug_assertions) { 2 << 20 } else { 1 << 20 })
             .spawn(move || {
                 let tree = parse_math(&fits).map_err(|e| format!("{name} at the limit: {e:?}"))?;
                 let printed = print(&tree);

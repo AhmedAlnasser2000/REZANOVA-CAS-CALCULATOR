@@ -9,7 +9,9 @@
 use alloc::format;
 use alloc::string::String;
 
-use crate::tree::{Accent, Atom, Base, BigOpKind, Delim, LoneOp, Node, Op, PostOp, PreOp, QuantKind, Style, UncKind};
+use crate::tree::{
+    Accent, Atom, Base, BigOpKind, Delim, LoneOp, Node, NodeKind, Op, PostOp, PreOp, QuantKind, Style, UncKind,
+};
 
 /// The text form of a node.
 pub fn sexp(node: &Node) -> String {
@@ -19,38 +21,38 @@ pub fn sexp(node: &Node) -> String {
 }
 
 fn write(node: &Node, out: &mut String) {
-    match node {
-        Node::Number(n) => out.push_str(n),
-        Node::Atom(a) => atom(a, out),
-        Node::Inline(name) => {
+    match &node.kind {
+        NodeKind::Number(n) => out.push_str(n),
+        NodeKind::Atom(a) => atom(a, out),
+        NodeKind::Inline(name) => {
             out.push('@');
             out.push_str(name);
         }
-        Node::Text(t) => out.push_str(&format!("{t:?}")),
-        Node::Placeholder => out.push('?'),
-        Node::Unit(u) => {
+        NodeKind::Text(t) => out.push_str(&format!("{t:?}")),
+        NodeKind::Placeholder => out.push('?'),
+        NodeKind::Unit(u) => {
             out.push_str("(unit ");
             out.push_str(&u.id);
             out.push(' ');
             out.push_str(&format!("\"{}\"", u.display));
             out.push(')');
         }
-        Node::LoneOp(op) => out.push_str(lone(*op)),
-        Node::Bound(op, rhs) => form(out, "bound", &[op_text(op).as_str()], &[rhs]),
-        Node::Dms(d) => {
+        NodeKind::LoneOp(op) => out.push_str(lone(*op)),
+        NodeKind::Bound(op, rhs) => form(out, "bound", &[op_text(op).as_str()], &[rhs]),
+        NodeKind::Dms(d) => {
             let part = |p: &Option<String>| p.clone().unwrap_or_else(|| "_".into());
             out.push_str(&format!("(dms {} {} {})", part(&d.deg), part(&d.min), part(&d.sec)));
         }
-        Node::Group(g) => {
+        NodeKind::Group(g) => {
             let delims = format!("{}{}{}", if g.sized { "L" } else { "" }, open(g.open), close(g.close));
             form(out, "group", &[delims.as_str()], &[&g.body]);
         }
-        Node::Frac(a, b) => form(out, "frac", &[], &[a, b]),
-        Node::Binom(a, b) => form(out, "binom", &[], &[a, b]),
-        Node::Root { index: Some(n), body } => form(out, "root", &[], &[n, body]),
-        Node::Root { index: None, body } => form(out, "sqrt", &[], &[body]),
-        Node::Accent(a, body) => form(out, accent(*a), &[], &[body]),
-        Node::Scripts(s) => {
+        NodeKind::Frac(a, b) => form(out, "frac", &[], &[a, b]),
+        NodeKind::Binom(a, b) => form(out, "binom", &[], &[a, b]),
+        NodeKind::Root { index: Some(n), body } => form(out, "root", &[], &[n, body]),
+        NodeKind::Root { index: None, body } => form(out, "sqrt", &[], &[body]),
+        NodeKind::Accent(a, body) => form(out, accent(*a), &[], &[body]),
+        NodeKind::Scripts(s) => {
             out.push_str("(scripts ");
             write(&s.base, out);
             for _ in 0..s.primes {
@@ -66,7 +68,7 @@ fn write(node: &Node, out: &mut String) {
             }
             out.push(')');
         }
-        Node::Postfix(op, x) => {
+        NodeKind::Postfix(op, x) => {
             let name = match op {
                 PostOp::Factorial => "!",
                 PostOp::Degree => "deg",
@@ -74,7 +76,7 @@ fn write(node: &Node, out: &mut String) {
             };
             form(out, name, &[], &[x]);
         }
-        Node::Prefix(op, x) => {
+        NodeKind::Prefix(op, x) => {
             let name = match op {
                 PreOp::Neg => "neg",
                 PreOp::Plus => "pos",
@@ -84,7 +86,7 @@ fn write(node: &Node, out: &mut String) {
             };
             form(out, name, &[], &[x]);
         }
-        Node::Quant(q) => {
+        NodeKind::Quant(q) => {
             let name = if q.kind == QuantKind::Forall {
                 "forall"
             } else {
@@ -92,7 +94,7 @@ fn write(node: &Node, out: &mut String) {
             };
             form(out, name, &[], &[&q.binder, &q.body]);
         }
-        Node::BigOp(b) => {
+        NodeKind::BigOp(b) => {
             out.push('(');
             out.push_str(big(b.kind));
             if let Some(sub) = &b.sub {
@@ -107,7 +109,7 @@ fn write(node: &Node, out: &mut String) {
             write(&b.body, out);
             out.push(')');
         }
-        Node::Juxt(items) => {
+        NodeKind::Juxt(items) => {
             out.push_str("(juxt");
             for item in items {
                 out.push(' ');
@@ -115,7 +117,7 @@ fn write(node: &Node, out: &mut String) {
             }
             out.push(')');
         }
-        Node::Infix(first, rest) => {
+        NodeKind::Infix(first, rest) => {
             out.push('(');
             write(first, out);
             for (op, x) in rest {

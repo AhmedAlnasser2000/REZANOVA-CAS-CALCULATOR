@@ -9,7 +9,7 @@ use crate::error::{ErrorKind, ParseError};
 use crate::lex::{Spanned, Tok};
 use crate::math::{MarkerAt, Parser, describe, letter};
 use crate::tokens::Marker;
-use crate::tree::{Accent, Atom, Base, BigOp, BigOpKind, Delim, Group, Level, Node, Style, Unit};
+use crate::tree::{Accent, Atom, Base, BigOp, BigOpKind, Delim, Group, Level, Node, NodeKind, Src, Style, Unit};
 
 /// Greek letters, by command name.
 pub const GREEK: &[&str] = &[
@@ -145,8 +145,14 @@ fn text_of(src: &str, t: &Spanned<'_>) -> String {
 }
 
 impl Parser<'_> {
-    /// One term, before its postfix operators and scripts.
+    /// One term, before its postfix operators and scripts, with its source range.
     pub(crate) fn atom(&mut self) -> Result<Node, ParseError> {
+        let start = self.peek().start;
+        let kind = self.atom_kind()?;
+        Ok(Node::at(kind, Src::new(start, self.lx.pos())))
+    }
+
+    fn atom_kind(&mut self) -> Result<NodeKind, ParseError> {
         let t = self.peek();
         match t.tok {
             Tok::Letter(c) => {
@@ -155,7 +161,7 @@ impl Parser<'_> {
             }
             Tok::Number(n) => {
                 self.bump();
-                Ok(Node::Number(n.into()))
+                Ok(NodeKind::Number(n.into()))
             }
             Tok::Char('(') => self.group(Delim::Paren, &t),
             Tok::Char('[') => self.group(Delim::Bracket, &t),
@@ -168,7 +174,7 @@ impl Parser<'_> {
             Tok::Char('@') => {
                 self.bump();
                 match self.lx.read_ident() {
-                    Some((s, e)) => Ok(Node::Inline(self.lx.src()[s..e].into())),
+                    Some((s, e)) => Ok(NodeKind::Inline(self.lx.src()[s..e].into())),
                     None => self.err(ErrorKind::BadInline, &t),
                 }
             }
@@ -176,7 +182,7 @@ impl Parser<'_> {
                 self.lx.seek(t.start);
                 let span = self.lx.read_arg("{")?;
                 let body = self.sub_range(span.0, span.1)?;
-                Ok(Node::Group(group(Delim::Invisible, Delim::Invisible, false, body)))
+                Ok(NodeKind::Group(group(Delim::Invisible, Delim::Invisible, false, body)))
             }
             Tok::PreScripts => self.pre_scripts(&t),
             Tok::Command(name) => self.command(name, &t),
@@ -204,7 +210,7 @@ impl Parser<'_> {
     }
 
     /// An unsized group opened by `t`.
-    fn group(&mut self, open: Delim, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn group(&mut self, open: Delim, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         self.bump();
         let body = self.inner()?;
         let c = self.peek();
@@ -226,11 +232,11 @@ impl Parser<'_> {
             _ => return self.err(ErrorKind::Unexpected(describe(&c)), &c),
         };
         self.bump();
-        Ok(Node::Group(group(open, close, false, body)))
+        Ok(NodeKind::Group(group(open, close, false, body)))
     }
 
     /// `| … |` or `‖ … ‖` without `\left`: closed by the next bar that cannot start a term.
-    fn bar_group(&mut self, double: bool, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn bar_group(&mut self, double: bool, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         self.bump();
         let saved = (self.bars, self.double_bars);
         if double {
@@ -255,11 +261,11 @@ impl Parser<'_> {
         }
         self.bump();
         let d = if double { Delim::DoubleBar } else { Delim::Bar };
-        Ok(Node::Group(group(d, d, false, body)))
+        Ok(NodeKind::Group(group(d, d, false, body)))
     }
 
     /// `\left … \right …`.
-    fn sized_group(&mut self, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn sized_group(&mut self, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         self.bump();
         let d = self.bump();
         let Some(open) = open_delim(d.tok) else {
@@ -287,11 +293,11 @@ impl Parser<'_> {
                 &c,
             );
         }
-        Ok(Node::Group(group(open, close, true, body)))
+        Ok(NodeKind::Group(group(open, close, true, body)))
     }
 
     /// `{}` scripts and the symbol they belong to.
-    fn pre_scripts(&mut self, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn pre_scripts(&mut self, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         self.bump();
         let (mut sub, mut sup) = (None, None);
         loop {
@@ -310,30 +316,34 @@ impl Parser<'_> {
         }
         let at = self.peek();
         let starts = matches!(at.tok, Tok::Letter(_) | Tok::Command(_));
-        match if starts { self.atom()? } else { Node::Placeholder } {
-            Node::Atom(mut a) if a.pre_sub.is_none() && a.pre_sup.is_none() => {
+        match if starts {
+            self.atom()?.kind
+        } else {
+            NodeKind::Placeholder
+        } {
+            NodeKind::Atom(mut a) if a.pre_sub.is_none() && a.pre_sup.is_none() => {
                 (a.pre_sub, a.pre_sup) = (sub, sup);
-                Ok(Node::Atom(a))
+                Ok(NodeKind::Atom(a))
             }
             _ => self.err(ErrorKind::PreScriptsWithoutSymbol, t),
         }
     }
 
     /// A command that starts a term.
-    fn command(&mut self, name: &str, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn command(&mut self, name: &str, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         if GREEK.contains(&name) {
             self.bump();
-            return Ok(Node::Atom(Atom::new(Base::Greek(name.into()), Style::Italic)));
+            return Ok(NodeKind::Atom(Atom::new(Base::Greek(name.into()), Style::Italic)));
         }
         if SYMBOLS.contains(&name) {
             self.bump();
-            return Ok(Node::Atom(Atom::new(Base::Symbol(name.into()), Style::Italic)));
+            return Ok(NodeKind::Atom(Atom::new(Base::Symbol(name.into()), Style::Italic)));
         }
         if OPERATOR_NAMES.contains(&name) {
             self.bump();
-            return Ok(Node::Atom(Atom::new(Base::Word(name.into()), Style::Operator)));
+            return Ok(NodeKind::Atom(Atom::new(Base::Word(name.into()), Style::Operator)));
         }
-        let fixed = |base, style| Ok(Node::Atom(Atom::new(base, style)));
+        let fixed = |base, style| Ok(NodeKind::Atom(Atom::new(base, style)));
         match name {
             "R" | "N" | "Z" | "Q" | "C" => {
                 self.bump();
@@ -350,10 +360,10 @@ impl Parser<'_> {
                 let (a, b) = (self.lx.read_arg(&cmd)?, self.lx.read_arg(&cmd)?);
                 if name.ends_with("frac") {
                     let (a, b) = (self.arg(a, "numerator")?, self.arg(b, "denominator")?);
-                    Ok(Node::Frac(Box::new(a), Box::new(b)))
+                    Ok(NodeKind::Frac(Box::new(a), Box::new(b)))
                 } else {
                     let (a, b) = (self.arg(a, "binomial's top")?, self.arg(b, "binomial's bottom")?);
-                    Ok(Node::Binom(Box::new(a), Box::new(b)))
+                    Ok(NodeKind::Binom(Box::new(a), Box::new(b)))
                 }
             }
             "sqrt" => {
@@ -363,7 +373,7 @@ impl Parser<'_> {
                     None => None,
                 };
                 let body = self.lx.read_arg("\\sqrt")?;
-                Ok(Node::Root {
+                Ok(NodeKind::Root {
                     index,
                     body: Box::new(self.arg(body, "radicand")?),
                 })
@@ -375,7 +385,7 @@ impl Parser<'_> {
                 if text.trim().is_empty() {
                     return Err(ParseError::new(ErrorKind::EmptySlot("text"), s, e));
                 }
-                Ok(Node::Text(text.into()))
+                Ok(NodeKind::Text(text.into()))
             }
             "placeholder" => {
                 self.bump();
@@ -384,7 +394,7 @@ impl Parser<'_> {
                 if !self.lx.src()[s..e].trim().is_empty() {
                     return self.err(ErrorKind::Unexpected("a filled placeholder".into()), t);
                 }
-                Ok(Node::Placeholder)
+                Ok(NodeKind::Placeholder)
             }
             "htmlData" => self.marker(t),
             "begin" => {
@@ -407,7 +417,7 @@ impl Parser<'_> {
                 if let Some(a) = accent(name) {
                     self.bump();
                     let span = self.lx.read_arg(&format!("\\{name}"))?;
-                    return Ok(Node::Accent(a, Box::new(self.arg(span, "accent's argument")?)));
+                    return Ok(NodeKind::Accent(a, Box::new(self.arg(span, "accent's argument")?)));
                 }
                 self.err(ErrorKind::UnknownCommand(name.into()), t)
             }
@@ -415,7 +425,7 @@ impl Parser<'_> {
     }
 
     /// `\mathrm{…}` and the other style commands: letters (and digits after the first letter), or one Greek letter.
-    fn styled(&mut self, name: &str, style: Style, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn styled(&mut self, name: &str, style: Style, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         self.bump();
         let raw = self.lx.read_arg(&format!("\\{name}"))?;
         let span = self.lx.trim(raw);
@@ -442,20 +452,20 @@ impl Parser<'_> {
             Some('\\') if GREEK.contains(&&text[1..]) => Base::Greek(text[1..].into()),
             _ => return bad(),
         };
-        Ok(Node::Atom(Atom::new(base, style)))
+        Ok(NodeKind::Atom(Atom::new(base, style)))
     }
 
     /// An in-token marker in term position: a meaning on one symbol, or a unit.
-    fn marker(&mut self, t: &Spanned<'_>) -> Result<Node, ParseError> {
+    fn marker(&mut self, t: &Spanned<'_>) -> Result<NodeKind, ParseError> {
         let Some(MarkerAt { marker, body, after }) = self.peek_marker()? else {
             return self.err(ErrorKind::Unexpected(describe(t)), t);
         };
         self.lx.seek(after);
         match marker {
-            Marker::Sym(id) => match self.sub_range(body.0, body.1)? {
-                Node::Atom(mut a) if a.meaning.is_none() => {
+            Marker::Sym(id) => match self.sub_range(body.0, body.1)?.kind {
+                NodeKind::Atom(mut a) if a.meaning.is_none() => {
                     a.meaning = Some(id);
-                    Ok(Node::Atom(a))
+                    Ok(NodeKind::Atom(a))
                 }
                 _ => Err(ParseError::new(
                     ErrorKind::BadMarker("a meaning marks one symbol".into()),
@@ -468,7 +478,7 @@ impl Parser<'_> {
                 if display.trim().is_empty() {
                     return Err(ParseError::new(ErrorKind::EmptySlot("unit's display"), body.0, body.1));
                 }
-                Ok(Node::Unit(Unit {
+                Ok(NodeKind::Unit(Unit {
                     id,
                     display: display.into(),
                 }))
@@ -484,7 +494,7 @@ impl Parser<'_> {
     }
 
     /// Σ, ∏, ∫, lim: limits in either order (`\limits` and `\nolimits` ignored), then the body.
-    fn big_op(&mut self, kind: BigOpKind) -> Result<Node, ParseError> {
+    fn big_op(&mut self, kind: BigOpKind) -> Result<NodeKind, ParseError> {
         self.bump();
         let (mut sub, mut sup) = (None, None);
         loop {
@@ -507,7 +517,7 @@ impl Parser<'_> {
             *slot = Some(Box::new(self.script(span)?));
         }
         let body = self.expr(Level::Multiplicative)?;
-        Ok(Node::BigOp(BigOp {
+        Ok(NodeKind::BigOp(BigOp {
             kind,
             sub,
             sup,

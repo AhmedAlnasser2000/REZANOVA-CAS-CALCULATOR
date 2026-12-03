@@ -18,7 +18,7 @@ use alloc::vec::Vec;
 use crate::error::{ErrorKind, ParseError};
 use crate::lex::{Lexer, Spanned, Tok};
 use crate::tokens::{Marker, parse_marker};
-use crate::tree::{Atom, Dms, Level, LoneOp, Node, Op, PostOp, PreOp, Quant, QuantKind, Scripts};
+use crate::tree::{Atom, Dms, Level, LoneOp, Node, NodeKind, Op, PostOp, PreOp, Quant, QuantKind, Scripts, Src};
 
 /// Reads one math row.
 pub fn parse_math(src: &str) -> Result<Node, ParseError> {
@@ -28,8 +28,7 @@ pub fn parse_math(src: &str) -> Result<Node, ParseError> {
 /// How deeply terms may nest: brackets, fractions, scripts, signs and postfix operators each add a level. Deeper
 /// input is a typed [`ErrorKind::TooDeep`], never a stack overflow. 32 levels is far beyond hand-written
 /// mathematics (the parity corpus never passes 7: seven nested cosines). Reading, printing and dropping a tree at the
-/// limit fits a 1 MiB stack even unoptimised (`tests/sweeps.rs` checks every kind of nesting there); optimised
-/// builds use at most about a seventh of it. At Phase 2's close-out the bound rises to 256 with an 8 MiB stack for
+/// limit fits a 1 MiB stack optimised and 2 MiB unoptimised (`tests/sweeps.rs` checks every kind of nesting). At Phase 2's close-out the bound rises to 256 with an 8 MiB stack for
 /// every WebAssembly module (user decision, 2026-12-03); depth tests use this constant, never a literal.
 pub const MAX_DEPTH: u32 = 32;
 
@@ -289,7 +288,8 @@ impl<'a> Parser<'a> {
                 self.lx.seek(after);
                 rest.push((op, self.expr(level.next())?));
             }
-            lhs = Node::Infix(Box::new(lhs), rest);
+            let src = Src::new(lhs.src.start, self.lx.pos());
+            lhs = Node::at(NodeKind::Infix(Box::new(lhs), rest), src);
         }
         Ok(lhs)
     }
@@ -304,10 +304,10 @@ impl<'a> Parser<'a> {
 
     fn operand_inner(&mut self, min: Level) -> Result<Node, ParseError> {
         let t = self.peek();
-        match t.tok {
+        let kind = match t.tok {
             Tok::Command("lnot" | "neg") if min <= Level::Not => {
                 self.bump();
-                Ok(Node::Prefix(PreOp::Not, Box::new(self.expr(Level::Not)?)))
+                NodeKind::Prefix(PreOp::Not, Box::new(self.expr(Level::Not)?))
             }
             Tok::Command(q @ ("forall" | "exists")) if min <= Level::Not => {
                 self.bump();
@@ -323,11 +323,11 @@ impl<'a> Parser<'a> {
                 }
                 self.bump();
                 let body = self.expr(Level::Iff)?;
-                Ok(Node::Quant(Quant {
+                NodeKind::Quant(Quant {
                     kind,
                     binder: Box::new(binder),
                     body: Box::new(body),
-                }))
+                })
             }
             _ => {
                 let op = match t.tok {
@@ -338,9 +338,10 @@ impl<'a> Parser<'a> {
                     _ => return self.juxt(),
                 };
                 self.bump();
-                Ok(Node::Prefix(op, Box::new(self.operand(Level::Unary)?)))
+                NodeKind::Prefix(op, Box::new(self.operand(Level::Unary)?))
             }
-        }
+        };
+        Ok(Node::at(kind, Src::new(t.start, self.lx.pos())))
     }
 
     /// Whether the next token starts a term. A bar always opens a group where a term must start (`first`), and
@@ -369,10 +370,20 @@ impl<'a> Parser<'a> {
         let mut items: Vec<Node> = Vec::new();
         while self.starts_term(items.is_empty())? {
             let item = self.postfix()?;
-            let big = matches!(item, Node::BigOp(_));
-            match (items.last_mut(), item) {
-                (Some(Node::Dms(a)), Node::Dms(b)) if dms_follows(a, &b) => merge_dms(a, b),
-                (_, item) => items.push(item),
+            let big = matches!(item.kind, NodeKind::BigOp(_));
+            let merged = match (items.last_mut(), &item.kind) {
+                (Some(last), NodeKind::Dms(b)) => match &mut last.kind {
+                    NodeKind::Dms(a) if dms_follows(a, b) => {
+                        merge_dms(a, b.clone());
+                        last.src = last.src.cover(item.src);
+                        true
+                    }
+                    _ => false,
+                },
+                _ => false,
+            };
+            if !merged {
+                items.push(item);
             }
             if big {
                 break;
@@ -389,16 +400,20 @@ impl<'a> Parser<'a> {
                 }
             }
             1 => Ok(items.remove(0)),
-            _ => Ok(Node::Juxt(items)),
+            _ => {
+                let src = items[0].src.cover(items[items.len() - 1].src);
+                Ok(Node::at(NodeKind::Juxt(items), src))
+            }
         }
     }
 
     /// A term and its postfix operators and scripts; each operator wrapping the term adds a nesting level.
     fn postfix(&mut self) -> Result<Node, ParseError> {
         let mut node = self.atom()?;
-        if matches!(node, Node::BigOp(_)) {
+        if matches!(node.kind, NodeKind::BigOp(_)) {
             return Ok(node);
         }
+        let start = node.src.start;
         let mut s = Pending::default();
         let mut wraps = 0;
         loop {
@@ -409,13 +424,15 @@ impl<'a> Parser<'a> {
                     return self.err(ErrorKind::TooDeep, &t);
                 }
             }
+            let before = self.lx.pos();
             match t.tok {
                 Tok::Sup => {
                     self.bump();
                     let span = self.lx.read_arg("^")?;
                     match self.classify_sup(span) {
                         SupKind::Degree => {
-                            node = degree(attach(node, core::mem::take(&mut s), &t)?);
+                            let base = attach(node, core::mem::take(&mut s), &t, before)?;
+                            node = degree(base, self.lx.pos());
                         }
                         SupKind::Primes(n, rest) => {
                             if s.primes > 0 || s.sup.is_some() {
@@ -449,23 +466,26 @@ impl<'a> Parser<'a> {
                     }
                     s.primes += 1;
                 }
-                Tok::Char('!') => {
+                Tok::Char('!') | Tok::Command("%") => {
                     self.bump();
-                    node = Node::Postfix(PostOp::Factorial, Box::new(attach(node, core::mem::take(&mut s), &t)?));
-                }
-                Tok::Command("%") => {
-                    self.bump();
-                    node = Node::Postfix(PostOp::Percent, Box::new(attach(node, core::mem::take(&mut s), &t)?));
+                    let op = if t.tok == Tok::Char('!') {
+                        PostOp::Factorial
+                    } else {
+                        PostOp::Percent
+                    };
+                    let base = attach(node, core::mem::take(&mut s), &t, before)?;
+                    node = Node::at(NodeKind::Postfix(op, Box::new(base)), Src::new(start, self.lx.pos()));
                 }
                 Tok::Command("degree") => {
                     self.bump();
-                    node = degree(attach(node, core::mem::take(&mut s), &t)?);
+                    let base = attach(node, core::mem::take(&mut s), &t, before)?;
+                    node = degree(base, self.lx.pos());
                 }
                 _ => break,
             }
         }
         let end = self.peek();
-        attach(node, s, &end)
+        attach(node, s, &end, self.lx.pos())
     }
 
     fn classify_sup(&self, span: (usize, usize)) -> SupKind {
@@ -511,7 +531,7 @@ impl<'a> Parser<'a> {
             let mut q = Parser::new(src, span.0, span.1);
             q.bump();
             if q.peek().tok == Tok::End {
-                return Ok(Node::LoneOp(lone));
+                return Ok(Node::at(NodeKind::LoneOp(lone), Src::new(first.start, first.end)));
             }
         }
         if let Some((op, after)) = p.peek_op()?
@@ -520,32 +540,38 @@ impl<'a> Parser<'a> {
             p.lx.seek(after);
             let rhs = p.expr(Level::Set)?;
             p.expect_end()?;
-            return Ok(Node::Bound(op, Box::new(rhs)));
+            let src = Src::new(first.start, p.lx.pos());
+            return Ok(Node::at(NodeKind::Bound(op, Box::new(rhs)), src));
         }
         self.sub_range(span.0, span.1)
     }
 }
 
-/// Wraps a base in a degree sign: a number becomes degrees of an angle.
-fn degree(node: Node) -> Node {
-    match node {
-        Node::Number(n) => Node::Dms(Dms {
-            deg: Some(n),
-            min: None,
-            sec: None,
-        }),
-        other => Node::Postfix(PostOp::Degree, Box::new(other)),
+/// Wraps a base in a degree sign ending at `end`: a number becomes degrees of an angle.
+fn degree(node: Node, end: usize) -> Node {
+    let src = Src::new(node.src.start, end);
+    match node.kind {
+        NodeKind::Number(n) => Node::at(
+            NodeKind::Dms(Dms {
+                deg: Some(n),
+                min: None,
+                sec: None,
+            }),
+            src,
+        ),
+        _ => Node::at(NodeKind::Postfix(PostOp::Degree, Box::new(node)), src),
     }
 }
 
-/// Attaches scripts to their base.
-fn attach(node: Node, s: Pending, at: &Spanned<'_>) -> Result<Node, ParseError> {
+/// Attaches scripts ending at `end` to their base.
+fn attach(node: Node, s: Pending, at: &Spanned<'_>, end: usize) -> Result<Node, ParseError> {
     if s.primes == 0 && s.sub.is_none() && s.sup.is_none() {
         return Ok(node);
     }
+    let src = Src::new(node.src.start, end);
     let double = |c| Err(ParseError::new(ErrorKind::DoubleScript(c), at.start, at.end));
-    match node {
-        Node::Atom(mut a) => {
+    match node.kind {
+        NodeKind::Atom(mut a) => {
             if s.primes > 0 {
                 if a.primes > 0 || a.sup.is_some() {
                     return double('\'');
@@ -564,32 +590,39 @@ fn attach(node: Node, s: Pending, at: &Spanned<'_>) -> Result<Node, ParseError> 
                 }
                 a.sup = Some(sup);
             }
-            Ok(Node::Atom(a))
+            Ok(Node::at(NodeKind::Atom(a), src))
         }
-        Node::Number(n) if s.primes > 0 => {
+        NodeKind::Number(n) if s.primes > 0 => {
             if s.sub.is_some() || s.sup.is_some() {
                 return double('\'');
             }
-            match s.primes {
-                1 => Ok(Node::Dms(Dms {
+            let dms = match s.primes {
+                1 => Dms {
                     deg: None,
                     min: Some(n),
                     sec: None,
-                })),
-                2 => Ok(Node::Dms(Dms {
+                },
+                2 => Dms {
                     deg: None,
                     min: None,
                     sec: Some(n),
-                })),
-                _ => Err(ParseError::new(ErrorKind::TooManyPrimes, at.start, at.end)),
-            }
+                },
+                _ => return Err(ParseError::new(ErrorKind::TooManyPrimes, at.start, at.end)),
+            };
+            Ok(Node::at(NodeKind::Dms(dms), src))
         }
-        base => Ok(Node::Scripts(Scripts {
-            base: Box::new(base),
-            primes: s.primes,
-            sub: s.sub,
-            sup: s.sup,
-        })),
+        kind => {
+            let base = Box::new(Node::at(kind, node.src));
+            Ok(Node::at(
+                NodeKind::Scripts(Scripts {
+                    base,
+                    primes: s.primes,
+                    sub: s.sub,
+                    sup: s.sup,
+                }),
+                src,
+            ))
+        }
     }
 }
 
@@ -611,8 +644,8 @@ fn merge_dms(a: &mut Dms, b: Dms) {
 }
 
 /// A bare letter in italic.
-pub(crate) fn letter(c: char) -> Node {
-    Node::Atom(Atom::new(crate::tree::Base::Letter(c), crate::tree::Style::Italic))
+pub(crate) fn letter(c: char) -> NodeKind {
+    NodeKind::Atom(Atom::new(crate::tree::Base::Letter(c), crate::tree::Style::Italic))
 }
 
 #[cfg(test)]
