@@ -22,5 +22,9 @@
   - **The scope to port:** 30 kernel files (2,016 code lines), plus the exponential branches of files PORT1 ported.
   - **Moved to PORT3:** 38 never-run files (3,513 code lines): the recursive RDE, limited integration and the logarithmic decision.
   - **Not ported:** TypeScript's 11 saved-format files.
-- **G1, the exponential field and normalization:** next.
-- **G2–G5:** not started.
+- **G1, the exponential field and normalization: done (2026-12-04), reported before the commit.** See [g1-exponential-field.md](g1-exponential-field.md).
+  - The `Differential` trait (the owner's design), Q(x)(t), its admission, the generalized normalization and the execution input.
+  - All 86 corpus vectors and 34 law vectors match TypeScript byte for byte, natively and in both WebAssembly builds. PORT1's records are unchanged where compared.
+  - Rust is 53× faster on normalization, admission and input, and 2,415× faster on derivatives in Q(x)(t).
+- **G2, the exponential decision:** next.
+- **G3–G5:** not started.

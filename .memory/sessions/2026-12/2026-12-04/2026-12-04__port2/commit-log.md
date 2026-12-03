@@ -26,4 +26,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - CI-LANES4's CI results and the slow-cases decision;
   - the records.
 
-  Docs and memory only. Committed after the results report and the owner's OK.
+  Docs and memory only. Committed after the results report and the owner's OK. Commit `09aaa9d3`.
+- **G1, the exponential field and normalization:**
+  - `differential`, `admission`, `execution_input`, and the generalized `normalize` (with `basis` and `classify`), with their tests;
+  - the harness's `exp` replay and the WebAssembly harness kinds 3 and 4;
+  - the exponential corpus (`corpus-exponential.json`), the exporter `vectors-exp-g1.ts` and its text forms, `exp-g1.tsv` and `exp-laws.tsv`;
+  - the records digest re-pinned (usage only);
+  - the records.
+
+  Committed after the results report and the owner's OK.

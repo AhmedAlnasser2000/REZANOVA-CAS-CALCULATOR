@@ -1,10 +1,13 @@
-//! Resource stops: every G1 module, run under every budget from zero up to what it needs, either finishes with the
-//! unlimited answer or stops with a typed work or allocation stop; never a panic or another error, and the context
-//! stays stopped afterwards.
+//! Resource stops: every module (PORT1, and PORT2 from G1), run under every budget from zero up to what it needs,
+//! either finishes with the unlimited answer or stops with a typed work or allocation stop; never a panic or another
+//! error, and the context stays stopped afterwards.
 
 use rezanova_bigint::BigInt;
+use rezanova_integration::admission::build_exponential;
 use rezanova_integration::decision::{integrate_rational, rational_candidate};
+use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
+use rezanova_integration::execution_input::{ExecutionInput, construct_execution_input};
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
@@ -12,7 +15,7 @@ use rezanova_integration::hermite::hermite_reduce;
 use rezanova_integration::linear::{LinearSystem, solve_linear_system};
 use rezanova_integration::lrt::lrt_reduce;
 use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
-use rezanova_integration::normalize::{Node, NormalizationInput};
+use rezanova_integration::normalize::{Node, NormalizationInput, normalize_exponential};
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
 use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational, encode_rational, replay_rational};
@@ -182,4 +185,40 @@ fn every_module_stops_cleanly() {
     sweep("check readable", |c| {
         check_readable(c, &o, &normalization, &candidate, &readable)
     });
+}
+
+#[test]
+fn the_exponential_field_and_normalization_stop_cleanly() {
+    let o = FormalDomain::new("x").unwrap();
+    let k = &o.fractions;
+    let (one, x) = (k.one(), k.from_poly(p(&[0, 1])));
+    let x2 = k.from_poly(p(&[0, 2]));
+    // (x e^x + 1) / (e^{2x} + x), visited in post-order.
+    let input = NormalizationInput {
+        nodes: vec![
+            Node::Rational(x.clone()),
+            Node::Exponential(x.clone()),
+            Node::Multiply(0, 1),
+            Node::Rational(one.clone()),
+            Node::Add(2, 3),
+            Node::Exponential(x2.clone()),
+            Node::Rational(x.clone()),
+            Node::Add(5, 6),
+            Node::Divide(4, 7),
+        ],
+        root: 8,
+        supplied: vec![],
+    };
+    sweep("exponential normalization", |c| normalize_exponential(c, k, &input));
+    sweep("admission", |c| build_exponential(c, k, "t", &[x.clone(), x2.clone()]));
+    let normalization = normalize_exponential(&mut unlimited(), k, &input).unwrap();
+    sweep("execution input", |c| {
+        construct_execution_input(c, k, "x", &normalization.classification)
+    });
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &normalization.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential derivative", |c| e.field.derive(c, &e.input));
 }

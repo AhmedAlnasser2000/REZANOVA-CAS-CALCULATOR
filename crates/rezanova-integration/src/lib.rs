@@ -22,7 +22,10 @@
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
 //! - L3 [`factor`]: complete factorization over Q;
-//! - L4 [`normalize`], [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
+//! - L3 [`differential`], [`admission`]: differential fields (PORT2 G1): the [`differential::Differential`] trait, Q(x)
+//!   with d/dx, one exponential t = e^{a(x)} over any differential base, and the admission of Q(x)(t);
+//! - L4 [`execution_input`] (PORT2 G1): the integrand as the decision receives it, in Q(x) or Q(x)(t);
+//! - L4 [`normalize`] (generalized to the exponential basis and classification in PORT2 G1), [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
 //! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
 //!   and scaled logs, and always-true conditions, proved by differentiation;
@@ -38,9 +41,12 @@
 
 extern crate alloc;
 
+pub mod admission;
 pub mod contract;
 pub mod decision;
+pub mod differential;
 pub mod execution;
+pub mod execution_input;
 pub mod factor;
 pub mod field;
 pub mod finite;

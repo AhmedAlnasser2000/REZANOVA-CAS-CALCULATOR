@@ -62,6 +62,21 @@ Gates are checkpoints inside the one pull request, each verified and recorded in
   - every classification kind, so that an integrand comes out rational, one exponential family over Q(x), or unsupported for the same reasons TypeScript gives.
 - **Tests:** laws (the derivation is a derivation; t′ = a′t), edge cases and resource stops at both digit sizes, plus differential vectors from the TypeScript kernel compared byte for byte, as in PORT1 G1–G2.
 
+**Owner decision (2026-12-04): a permanent trait, with the exponential built on it now.**
+- `Differential` is the lasting contract ("a field with a derivative").
+- Q(x) and one exponential over any differential base implement it now.
+- PORT3 adds the logarithm and a run-time stacker for towers on the same trait, reusing PORT2's math.
+- No logarithmic or multi-level code is written in PORT2.
+
+**Result (2026-12-04):** reported to the owner before the commit.
+- **Modules:** `differential`, `admission`, `execution_input`, and `normalize` generalized (with `normalize/basis` and `normalize/classify`).
+- **Parity:** all 86 exponential corpus vectors and 34 field-law vectors match TypeScript byte for byte, natively at both digit sizes and in both WebAssembly builds.
+- **PORT1 unchanged where it is compared:** 175 identical and 3 better on the rational records. The digest was re-pinned because usage rose slightly on the general normalization.
+- **Fractions over Q(x)** are reduced through Brown's subresultant PRS over Q[x], instead of Euclid over Q(x), which took seconds per derivative.
+- **Speed:** Rust is 53× faster on normalization, admission and input, and 2,415× faster on the integrand's derivative (TypeScript 54 s, Rust 22 ms on the corpus).
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g1-exponential-field.md`.
+
 ### G2: the exponential decision (backend)
 
 - **Hermite reduction in t** (`first-level-rational-hermite`, `exponential-rational-hermite`).

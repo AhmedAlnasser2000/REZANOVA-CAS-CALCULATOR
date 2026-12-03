@@ -23,3 +23,17 @@
   - no file from PORT3 or PORT4 runs.
 - **Imports into the files that never run** were checked one by one. Each serves another class. The RDE's `resonance` branch is shown unreachable for k·a′(x) (see [g0-scope.md](g0-scope.md)).
 - **Records:** `npm run test:memory-protocol` and `npm run test:file-sizes` pass.
+
+## G1
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - 50 unit tests, 6 of them new (the derivation's laws, the Q(x) GCD, canonical powers and fractions; admission scaling, refusals and the check's rejections);
+  - `tests/vectors_exp_g1.rs` (86 corpus and 34 law vectors);
+  - the stop sweep with the four new stages;
+  - every PORT1 test: the G1 and G2 vectors, the proof and readable tests, and the records at 175 identical and 3 better, with the digest re-pinned to `187e053e0d49885f`.
+- **Usage only:** a scratch comparison with `09aaa9d3`'s crate, outside git, showed every one of the 178 full results byte-identical apart from usage.
+- **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds, now also replaying `exp-g1.tsv` (86) and `exp-laws.tsv` (34). The product modules export only the six product functions and hold no harness code.
+- **The whole Rust core:** `npm run test:rust-core` passes, with clippy for 64-bit, 32-bit, wasm32 and SIMD, and formatting.
+- **TypeScript:** ESLint and a strict `tsc` pass on the exporters and `text.ts`. The exporter regenerates both files identically.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass. `git status` lists only the milestone's files; the scratch tools stay in the ignored `.task_tmp/`.
+- **Timings:** see [g1-exponential-field.md](g1-exponential-field.md).
