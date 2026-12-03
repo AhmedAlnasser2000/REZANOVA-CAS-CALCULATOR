@@ -14,14 +14,18 @@
 //! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
 //! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
 //! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L1 [`quadratic`]: real quadratic fields Q(√d) and the exact real-field operations of the readability algebra;
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
 //! - L2 [`multivariate`]: sparse multivariate polynomials and their GCD;
+//! - L2 [`sturm`]: exact real-root counting by Sturm sequences;
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
 //! - L3 [`factor`]: complete factorization over Q;
 //! - L4 [`normalize`], [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
+//! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
+//!   and scaled logs, and always-true conditions, proved by differentiation;
 //! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
 //!   v1 (canonical binary, bounded decoding, replay without producers).
 
@@ -45,9 +49,13 @@ pub mod normalize;
 pub mod poly;
 pub mod primitive;
 pub mod proof;
+pub mod quadratic;
 pub mod quotient;
 pub mod rational;
 pub mod rational_function;
+pub mod readable;
+pub mod realform;
 pub mod square_free;
+pub mod sturm;
 pub mod subresultant;
 pub mod verify;

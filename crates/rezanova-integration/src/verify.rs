@@ -85,6 +85,38 @@ pub fn lift_argument(
     ra.make(ctx, coefficients)
 }
 
+/// The certificate of one root-log term, the sum of w(a)·log S(a, x) over the roots a of `modulus`: S⁻¹, h and the
+/// trace, which is the term's derivative.
+pub fn certify_term(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    ra: &PolyRing<FractionField<RationalField>>,
+    modulus: &QPoly,
+    weight: &QPoly,
+    argument: &QPolyPoly,
+) -> Res<TermCertificate> {
+    let q = lift_residue(ctx, o, ra, modulus)?;
+    let algebra = Quotient::new(ctx, ra.clone(), q)?;
+    let lifted = lift_argument(ctx, o, ra, argument)?;
+    let s = algebra.make(ctx, &lifted)?;
+    let UnitAnalysis::Unit { inverse, .. } = algebra.analyze_unit(ctx, &s)? else {
+        return fail(Code::VerificationFailed, "a nonzero norm must give a unit log argument");
+    };
+    let w = lift_residue(ctx, o, ra, weight)?;
+    let w = algebra.make(ctx, &w)?;
+    let ds = o.arguments.derivative(ctx, argument)?;
+    let ds = lift_argument(ctx, o, ra, &ds)?;
+    let ds = algebra.make(ctx, &ds)?;
+    let wds = algebra.mul(ctx, &w, &ds)?;
+    let log_derivative = algebra.mul(ctx, &wds, &inverse)?;
+    let trace = algebra.trace(ctx, &log_derivative)?;
+    Ok(TermCertificate {
+        inverse,
+        log_derivative,
+        trace,
+    })
+}
+
 /// Computes the derivative certificate of `candidate` and checks it against `target`.
 pub fn certify_rational(
     ctx: &mut Ctx,
@@ -97,27 +129,9 @@ pub fn certify_rational(
     let mut terms = Vec::with_capacity(candidate.terms.len());
     for t in &candidate.terms {
         ctx.tick(1)?;
-        let q = lift_residue(ctx, o, &ra, &t.modulus)?;
-        let algebra = Quotient::new(ctx, ra.clone(), q)?;
-        let lifted = lift_argument(ctx, o, &ra, &t.argument)?;
-        let s = algebra.make(ctx, &lifted)?;
-        let UnitAnalysis::Unit { inverse, .. } = algebra.analyze_unit(ctx, &s)? else {
-            return fail(Code::VerificationFailed, "a nonzero norm must give a unit log argument");
-        };
-        let weight = lift_residue(ctx, o, &ra, &t.weight)?;
-        let w = algebra.make(ctx, &weight)?;
-        let ds = o.arguments.derivative(ctx, &t.argument)?;
-        let ds = lift_argument(ctx, o, &ra, &ds)?;
-        let ds = algebra.make(ctx, &ds)?;
-        let wds = algebra.mul(ctx, &w, &ds)?;
-        let log_derivative = algebra.mul(ctx, &wds, &inverse)?;
-        let trace = algebra.trace(ctx, &log_derivative)?;
-        derivative = o.fractions.add(ctx, &derivative, &trace)?;
-        terms.push(TermCertificate {
-            inverse,
-            log_derivative,
-            trace,
-        });
+        let term = certify_term(ctx, o, &ra, &t.modulus, &t.weight, &t.argument)?;
+        derivative = o.fractions.add(ctx, &derivative, &term.trace)?;
+        terms.push(term);
     }
     let certificate = Certificate { terms, derivative };
     check_rational(ctx, o, target, candidate, &certificate)?;

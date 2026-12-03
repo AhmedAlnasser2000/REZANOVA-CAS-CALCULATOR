@@ -56,3 +56,10 @@ Delivered as its own pull request (#50) from `main`, per the owner's decision. I
 - **Sizes and records:** `npm run test:file-sizes` passes (3,950 production code lines, largest file 358); so does `npm run test:memory-protocol`.
 - **Timings and sizes:** see [g3-verifier.md](g3-verifier.md).
 
+## G4
+
+- **Tests:** `cargo test -p rezanova-integration` passes 43 unit tests (G4 adds Q(√d), Sturm, the classic integrals' exact forms, always-true conditions and readable mutations) plus 5 integration test files. The new `tests/readable.rs` builds and checks a readable form for all 114 corpus answers and pins the coverage counts. The stop sweep now includes `readable_rational` and `check_readable`. `--features limb32` passes the same.
+- **The whole Rust core:** `npm run test:rust-core` passes, with clippy for both digit sizes, wasm32 and SIMD.
+- **Sizes and records:** `npm run test:file-sizes` passes (5,150 production code lines; largest file 500); so does `npm run test:memory-protocol`.
+- **Coverage and timings:** see [g4-readable.md](g4-readable.md).
+

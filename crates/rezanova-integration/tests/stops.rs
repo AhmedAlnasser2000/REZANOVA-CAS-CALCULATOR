@@ -19,6 +19,7 @@ use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
+use rezanova_integration::readable::{check_readable, readable_rational};
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::subresultants;
 use rezanova_integration::verify::{certify_rational, check_rational};
@@ -174,5 +175,11 @@ fn every_module_stops_cleanly() {
     sweep("decode", |c| decode_rational(c, &o, &bytes, DEFAULT_BOUNDS));
     sweep("replay", |c| {
         replay_rational(c, &o, &input, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+    });
+    // G4: the readable form and its check.
+    sweep("readable", |c| readable_rational(c, &o, &normalization, &candidate));
+    let readable = readable_rational(&mut unlimited(), &o, &normalization, &candidate).unwrap();
+    sweep("check readable", |c| {
+        check_readable(c, &o, &normalization, &candidate, &readable)
     });
 }

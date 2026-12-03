@@ -43,4 +43,10 @@
   - the Integration crate's AUTHORSHIP1 metadata and license header;
   - the records.
   
+  Committed after the results report and the owner's OK (2026-12-03). Commit `e48c74ab`.
+- **G4, the readability algebra:**
+  - `quadratic`, `sturm`, `realform` and `readable`, with their tests;
+  - the corpus coverage test;
+  - the records.
+  
   Committed after the results report and the owner's OK.

@@ -120,6 +120,20 @@ New algorithms with no TypeScript counterpart, so no parity applies; each result
 
 **The output** is a readable-form record beside the canonical result. How it reaches the screen is READABLE-UI2's question, including the still-open choice of building it at display time with no schema change.
 
+**Owner decisions (2026-12-03):**
+- **Coverage, up to one square root:** rational residues, quadratic factors, and higher factors whose roots' real and imaginary parts lie in one real Q(√d), such as 1/(x⁴+1). Anything else stays a root sum.
+- **Log style:** logs with equal coefficients merge into one log of a product or a quotient.
+- **Conditions:** those proved always true for real x drop from the main line and stay in the Exact form list.
+
+**Result (2026-12-03):** reported to the owner, then committed.
+- **Modules:** `quadratic`, `sturm`, `realform` and `readable`.
+- **The check:** every one of the 114 corpus answers gets a readable form that passes the derivative check.
+- **Coverage:** 85 answers are fully familiar, 1 partly, 14 stay root sums (irreducible cubic or higher residues), and 14 have no log part.
+- **Conditions:** 145 of 293 are proved always true.
+- **Textbook forms:** the classic integrals read as in a textbook, ∫1/(x⁴+1) included.
+
+See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g4-readable.md`.
+
 ### G5: the referee harness and the parity report (backend)
 
 - **Output record:** a TypeScript function turns the TypeScript kernel's rational result into PORT-DESIGN1's plain-data output record. A second function projects a record into schema 7. The round trip must reproduce today's schema-7 document byte for byte on the whole corpus; that proves the record carries everything.
