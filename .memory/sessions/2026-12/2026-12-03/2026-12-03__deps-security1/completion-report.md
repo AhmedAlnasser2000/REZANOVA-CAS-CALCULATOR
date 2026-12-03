@@ -42,3 +42,11 @@
 - **Package layout:** `zip` 7.0 and later write ZIP64 data descriptors when `large_file` is on, but only when the writer cannot seek; `package.rs` writes to an in-memory cursor. The same record exported with 9.9.0 is byte-identical to the 3.0.0 fixture, so packages from the new build open in today's release (the fixture test passed on 3.0.0).
 - **Writer guard (user decision, 2026-12-03):** a second test, `exports_the_zip3_fixture_byte_for_byte`, exports the fixture's record and requires the fixture's exact bytes, so a future layout change is reviewed instead of shipped. If a deliberate format change breaks it, it gets its own expected file; the zip 3 fixture is never replaced.
 - **Left alone:** `cargo fmt --check` fails on `src-tauri/src/lib.rs`, which was already unformatted before this gate; the two files this gate edits are formatted.
+
+## Gate 3 (`backend`): `zod` 4.3.6 → 4.6.7
+
+- **Changed:** `package.json` `zod` `^4.3.6` → `^4.6.7`; in the lockfile only `zod` (version, URL, integrity) and the root range. npm dropped the lockfile root's `devEngines` block a third time; it is restored.
+- **Alert closed:** GHSA-mrhx-c7xc-m3w5 (memory exhaustion; two Dependabot alerts on the same advisory).
+- **Scope (user):** the version bump only. The fix checks an array's `.max()` before parsing elements, so it protects capped arrays; 38 of the 41 arrays in the two schemas that read saved data have no cap, and stay that way.
+- **Behaviour:** none of the zod features whose behaviour changed between 4.3.6 and 4.6.7 matters to our schemas (no IPv6, ULID, URL, email or emoji validators, no intersections, no `.catch`); no test checks zod's own wording. Every focused test and the build pass unchanged.
+- **Supply chain:** zod 4.6.6 reported six malicious commits on its `main` (2026-09-21), reverted and never published to npm. `npm audit signatures` verifies registry signatures on all 710 installed packages, and zod 4.6.7 is among the 123 with a verified build attestation; none invalid or missing.
