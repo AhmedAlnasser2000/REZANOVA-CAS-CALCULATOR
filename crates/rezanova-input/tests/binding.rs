@@ -620,6 +620,21 @@ diagnostics
     fix "f(f(x)), a composition" r1:0..6="f\\left(f(x)\\right)"
 "##,
     );
+    // A power after the brackets is on the value and reads one way: f(t)² is (f(t))² (seam 1, 4c-2).
+    case(
+        &[r"!function f(x)", r"f(t)^2=1"],
+        r##"
+symbols
+  #0 f function/1 declared(0) target uses=1
+  #1 x independent declared(0) uses=0
+  #2 t free undeclared uses=1
+rows
+  0 decl function #0
+  1 math ((^ (f t) 2) = 1)
+readings
+diagnostics
+"##,
+    );
     case(
         &[r"x'=x\cos\theta-y\sin\theta"],
         r##"

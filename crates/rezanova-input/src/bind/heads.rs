@@ -201,7 +201,13 @@ impl Binder {
             );
         }
         self.table.used(sym);
-        let next = items.get(i + 1);
+        // sin(x)² is (sin x)²: a power on the argument's brackets applies to the function's value.
+        let (next, outer) = match items.get(i + 1).map(|n| &n.kind) {
+            Some(NodeKind::Scripts(sc)) if sc.sub.is_none() && sc.primes == 0 && is_paren(Some(&sc.base)) => {
+                (Some(&*sc.base), sc.sup.as_deref())
+            }
+            _ => (items.get(i + 1), None),
+        };
         let differentiated = builtin.is_none() && self.evidence.differentiated.contains(&sym);
         let (args, used, end) = if is_paren(next) {
             let g = next.map_or(item.src, |n| n.src);
@@ -321,6 +327,10 @@ impl Binder {
                 self.function_power(item, src, &glyph, &rest, p);
             }
             e = Expr::new(ExprKind::Power(Box::new(e), Box::new(self.bind(p))), src);
+        }
+        if let Some(p) = outer {
+            let whole = Src::new(item.src.start, items[i + 1].src.end);
+            e = Expr::new(ExprKind::Power(Box::new(e), Box::new(self.bind(p))), whole);
         }
         out.push(e);
         i + used

@@ -1,6 +1,6 @@
 # W0A-4 INPUT1 — The Input Language in Rust
 
-Date: 2026-12-03. **Parts 4a, 4b-1, 4b-2a, 4b-2b and 4c-1 built; part 4c-2 planned.**
+Date: 2026-12-03. **All parts built: 4a, 4b-1, 4b-2a, 4b-2b, 4c-1 and 4c-2.**
 
 This gate builds the [math input language specification](math-input-language-spec.md) in Rust as `rezanova-input`, compiled to WebAssembly, together with the reserved parts of the [units and dimensions specification](units-dimensions-spec.md) (§3, §5, §7, §13 and §16). It is part of the [Phase 2 roadmap](../equation/equation-phase2-roadmap.md)'s Wave 0, on the critical path W0A-4 → W0B-2 → W0C-1.
 
@@ -14,7 +14,7 @@ This gate builds the [math input language specification](math-input-language-spe
 - **Three parts, one pull request each:**
   - **4a** (this part): the lexer, the lossless surface tree, the round trip, and the reserved unit and uncertainty tokens and record formats;
   - **4b**: the binder, in three pull requests (user decisions, 2026-12-03): **4b-1**, the binding core (§11); **4b-2a**, inference and two readings (§12); and **4b-2b**, angles (§15) and the rest of the checker catalogue (§13);
-  - **4c**: the contract, the WebAssembly build and the corpus comparison, in two pull requests (user decision, 2026-12-03): **4c-1**, the contract, the WebAssembly boundary and its Node check (§14); **4c-2**, the seam-1 comparison and its report (§10).
+  - **4c**: the contract, the WebAssembly build and the corpus comparison, in two pull requests (user decision, 2026-12-03): **4c-1**, the contract, the WebAssembly boundary and its Node check (§14); **4c-2**, the seam-1 comparison and its report (§15).
 - **Seam 1 is a structural comparison** with today's Compute Engine reading on the 1,540-row parity corpus (4c):
   - both readings are lowered to one canonical exact form;
   - every difference must be explained by a named rule of the specification;
@@ -52,6 +52,7 @@ This gate builds the [math input language specification](math-input-language-spe
 | `crates/rezanova-input/src/contract/` | the bound-problem contract: our own JSON, rows in and the bound problem out (part 4c-1, §14) |
 | `crates/rezanova-input-wasm/` | the WebAssembly boundary: raw exports over the contract (§14) |
 | `tools/input-wasm-check.mjs` | the module's check in Node, run by `npm run test:rust-core` for both WebAssembly builds |
+| `tools/input-parity/` | seam 1 (part 4c-2, §15): the contract's TypeScript decoder, the conversion to MathJSON, the comparison; its report is `docs/architecture/input/seam1-report.md` |
 | `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the checker, the corpus, sweeps, source ranges |
 
 The crate is `no_std` with `alloc`, forbids `unsafe`, and depends only on `rezanova-bigint`.
@@ -251,15 +252,18 @@ Measured before the bound, on 1 MiB:
 | 7. editor | — | W0A-5 MATHLIVE1 and W0B-1 WIRING1 |
 | 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2b ✅: the two-meanings hint, k_B, the radians chip, ° and D°M′S″, the degree rules; W0C and later: the solved answers and "answer in degrees" |
 
-## 10. Part 4c-2 (outline)
+**Not checked in INPUT1, each with its owner** (complete with 4c-2):
+- **group 5:** the typed refusals of `matrix` and of the delay equation in Phase 2's Equation: W0C-1 (the workspace's capability check);
+- **group 7:** smart mode off, an undeclared "Heat" never becoming text, and mass snapping to one token after `param mass > 0`: W0A-5 MATHLIVE1 (the editor prototype) and W0B-1 WIRING1 (Playwright on the real page);
+- **group 8, the display:** Euler's e upright and the charge italic, the markers, the meaning menu's k_B rewrite and the footnote: W0B-1 WIRING1;
+- **group 8, the answers:** V = (kT/e)·ln(I/I₀ + 1) with its two cases, x = ±√(k_B·T/k), m = E/c² with the c = 0 cases, x = e², 100 and 8 for the four logarithms, sin 30° + cos(π/3) = 1, the degree equations and their answers in degrees, and 30°15′ = 121π/720 as a value: W0C-1 and later (the Equation engine on the new reading);
+- **every case, end to end in the app:** W0B-1 sends the page's rows through the contract, and W0B-2 CONTRACT1 stores the bound problem in History.
 
-**4c-1** (the contract, `rezanova-input-wasm` and its Node check) is built (§14).
+The reading of every case above is checked here (§11–§13); seam 1 (§15) checks the new reading against today's on the corpus.
 
-**4c-2, the seam-1 comparison** (decided in §1):
-- `tools/input-parity/compare.ts` (run with `vite-node`) reads every corpus row twice into one expression store: today's reading (`parseRow`, `readRelations`) and the new one (the module, a strict decoder of contract version 1, a conversion to MathJSON, `readRelations`); `\log` becomes the natural log, ° becomes ·π/180;
-- each row is the same, unreadable on both sides, a difference explained by a rule (its switch or fix closes it), read by one side only (named by the new reader's rule), or unexplained (the tool fails);
-- the report (`docs/architecture/input/seam1-report.md`) with counts per class and per rule, pinned here; binder bugs it finds are fixed with tests;
-- the remaining §12 cases tagged with their owning gates.
+## 10. Part 4c
+
+Both parts are built: **4c-1**, the contract, `rezanova-input-wasm` and its Node check (§14), and **4c-2**, the seam-1 comparison and its report (§15).
 
 ## 11. Part 4b-1: the binding core
 
@@ -625,3 +629,86 @@ It is listed with the policy's boundary crates, and built and checked with both 
 | a refusal reported as success | the module check |
 
 **Gates:** `npm run test:rust-core` (with the module check for both builds), `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
+
+## 15. Part 4c-2: the seam-1 comparison
+
+**Decisions** (user, 2026-12-03), as §1 says:
+- the canonical exact form is the TypeScript Equation engine's expression store;
+- a tool and a pinned report, run on every input-language pull request until W0B-1 retires the Compute Engine reading, with no CI job (recorded in `AGENTS.md`);
+- "explained" is strict.
+
+**The tool** (`tools/input-parity/`, tool code only: nothing in `src/` imports it):
+- **`contract.ts`:** contract version 1 as TypeScript types, and a strict decoder. Every object must have exactly its keys in the writer's order, every value its type, every node a known kind, and every symbol id must exist. The decoder moves into `src/` with W0B-1.
+- **`to-mathjson.ts`:** a bound tree as the MathJSON heads the engine reads, with the new language's meanings:
+  - a plain log is `Ln`, log_b is `Log` with base b, and lg and lb are `Lg` and `Lb`;
+  - x° is x·π/180, D°M′S″ is (D + M/60 + S/3600)·π/180, and x% is x/100;
+  - e, i and π are the engine's constants;
+  - names are spelled as Compute Engine spells them, so both readings meet in one store: x_1, alpha, and mass for `\mathrm{mass}`;
+  - what the engine cannot hold is `unsupported` and names the kind: derivatives, Σ and ∫, sets and intervals, built-ins it lacks (Re, arg, max).
+- **`compare.ts`:**
+  - each corpus row is bound through the plain WebAssembly build;
+  - both readings go into one store and are compared by relation keys (`readRelations`, or `readFormula` for rows with ∨, ¬, ∀ or ∃);
+  - each row is put in a class, and the report is written or checked against the pinned one;
+  - first, a self-check: seven corruptions of a real document must each be refused by the decoder's own check.
+- **Running it:**
+  - `npm run report:input-seam1` builds the module and checks the pinned report (`docs/architecture/input/seam1-report.md` and `tools/input-parity/report.json`);
+  - `npm run update:input-seam1` writes both after a reviewed change.
+
+**Classes:**
+- **same:** equal relation keys.
+- **unread:** neither side reads it as an Equation row. A rule whose fix makes both sides read it alike is recorded.
+- **explained:** the rule's switches or fixes (grouped by rule and title) are applied to the row, both sides read the edited row again, and they agree.
+- **new-only** and **today-only:** one side reads it.
+  - A row only today's reader reads is named by the new reader's error on it.
+  - Otherwise it is named by the rule behind the new reading, from a pinned table in the tool.
+- **unexplained:** none of these; the tool fails.
+
+**Result** (1,540 rows, about 2.5 s):
+
+| Class | Rows | What |
+| --- | ---: | --- |
+| same | 1,397 | the new reading equals today's |
+| unread | 110 | 18 read alike on both sides after the new reader's own fix: 9 `relation-both-ways` (∪ between relations written ∨) and 9 `text-in-math` (the text removed) |
+| explained | 9 | 5 plain logs (`default-meaning`: the switch to log₁₀ is today's reading), 2 dy/dx (`leibniz`: the switch to a product is today's reading), 2 `\quad+\quad` (`formatting-only`: today reads the + between spaces as a product; with the spacing removed both read a sum) |
+| new-only | 11 | `@name` (6, language spec §6), ω₁ as one name (3, §6), x ≠ 90° (1, §15), C = d/a (1, a lone d is a name, §11 here) |
+| today-only | 13 | Re, Im and conj (6: the new reader reads the functions, which the engine lacks; today reads a name Re times its argument), `unknown-function` (4: cis, Cardano, Ferrari, ShouldNotBeParsed), `dangling-operator` (an ASCII `<=`), `no-such-slot` (`\ln_{3}`), `missing-argument` (`t = \sin`) |
+| unexplained | 0 | |
+
+**A binder bug found and fixed:**
+- **The bug:** a power on a function's argument brackets went inside the function. `\sin(x)^2` bound as sin(x²), because the surface tree puts the power on the bracket group and the binder took the group with its power as the argument.
+- **The fix:** it is now (sin x)², as sin² x is and as mathematics is read. The same holds for `\ln(b)^2`, for a declared f(t)² (no question asked, unlike f²(t)), and for sin⁻¹(y)³, whose reciprocal switch keeps the power outside.
+- **Corpus:** six rows were affected.
+- **Tests:** in `binding_rules.rs` and `binding.rs`, and the corpus contract digest is re-pinned.
+
+**Where today's reading is wrong** (named in the report, for W0B-1 when the Compute Engine reading retires):
+- `5x\quad+\quad 6` is read as 5·x·6;
+- `\operatorname{Re}(z)` is read as a name Re times z;
+- `\frac{d}{a}` is read as an unfinished derivative;
+- ° and `@name` are not read at all.
+
+**Taken while building 4c-2** (for the user to confirm):
+- **"Explained" reads both sides again** after the rule's switch or fix. Two kinds of rule close a row this way: a switch to today's meaning (a plain log to log₁₀), and a rule naming what today misreads (spacing read as an operand).
+- **A row only the new reader reads is named by the rule behind its reading** (language spec §6, §8 and §15, and §11 here), not by the chips on the row. Those chips (π and i on the ω₁ rows) are not why today fails.
+- **A row today reads into something the engine lacks** (Re, Im, conj) is named by the registry rule (language spec §8).
+- **An ASCII `<=` stays a `dangling-operator` error** (4a: it is not LaTeX, and MathLive writes ≤), and `\ln_{3}` stays `no-such-slot`.
+- **One row at a time:** the corpus has no declarations or `where` fields. Problems of several rows are compared when the page sends them (W0B-1).
+- **The npm scripts build the plain module first,** so the comparison never runs a stale build.
+
+**Mutation checks** (each alone, then reverted):
+
+| Mutation | Caught by |
+| --- | --- |
+| the decoder not checking an object's keys | the self-check (an unknown key, reordered keys) |
+| the decoder not checking node kinds | the self-check (an unknown kind) |
+| the decoder not checking ranges | the self-check (a range ending before it starts) |
+| a plain log converted as base 10 | the pinned report |
+| degrees dropped in the conversion | the pinned report |
+| relation sides swapped in the conversion | 177 unexplained rows |
+| today's side not read again after a fix | 2 unexplained rows (the `\quad` rows) |
+| the binder fix reverted | 6 unexplained rows |
+
+**Gates:**
+- `npm run test:rust-core` (the binder fix);
+- `npm run report:input-seam1`;
+- ESLint and TypeScript on the tool;
+- `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
