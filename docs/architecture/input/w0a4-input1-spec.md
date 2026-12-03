@@ -1,6 +1,6 @@
 # W0A-4 INPUT1 — The Input Language in Rust
 
-Date: 2026-12-03. **Parts 4a, 4b-1, 4b-2a and 4b-2b built; part 4c planned.**
+Date: 2026-12-03. **Parts 4a, 4b-1, 4b-2a, 4b-2b and 4c-1 built; part 4c-2 planned.**
 
 This gate builds the [math input language specification](math-input-language-spec.md) in Rust as `rezanova-input`, compiled to WebAssembly, together with the reserved parts of the [units and dimensions specification](units-dimensions-spec.md) (§3, §5, §7, §13 and §16). It is part of the [Phase 2 roadmap](../equation/equation-phase2-roadmap.md)'s Wave 0, on the critical path W0A-4 → W0B-2 → W0C-1.
 
@@ -14,11 +14,15 @@ This gate builds the [math input language specification](math-input-language-spe
 - **Three parts, one pull request each:**
   - **4a** (this part): the lexer, the lossless surface tree, the round trip, and the reserved unit and uncertainty tokens and record formats;
   - **4b**: the binder, in three pull requests (user decisions, 2026-12-03): **4b-1**, the binding core (§11); **4b-2a**, inference and two readings (§12); and **4b-2b**, angles (§15) and the rest of the checker catalogue (§13);
-  - **4c**: the contract, the WebAssembly build and the corpus comparison.
+  - **4c**: the contract, the WebAssembly build and the corpus comparison, in two pull requests (user decision, 2026-12-03): **4c-1**, the contract, the WebAssembly boundary and its Node check (§14); **4c-2**, the seam-1 comparison and its report (§10).
 - **Seam 1 is a structural comparison** with today's Compute Engine reading on the 1,540-row parity corpus (4c):
   - both readings are lowered to one canonical exact form;
   - every difference must be explained by a named rule of the specification;
   - no unexplained difference may remain.
+- **How seam 1 is run** (user decisions, 2026-12-03, for 4c-2):
+  - **the canonical exact form is the TypeScript Equation engine's expression store:** the new bound problem is converted to MathJSON in a comparison tool, and both readings go through the same `readRelations` into one store, compared by relation keys (tool code only, nothing in the app);
+  - **a tool and a pinned report:** the tool fails on any unexplained difference, and it runs on every input-language pull request until W0B-1 retires the Compute Engine reading; no CI job;
+  - **"explained" is strict:** applying the rule's switch or fix and reading again makes both readings agree; a row only one side reads is explained by the new reader's reading or error on it.
 
 **Nesting depth** (user decision, 2026-12-03, after the measurements in §8):
 - **Bounded now at 32 levels** (`MAX_DEPTH`): deeper input is the typed error `too-deep`, never a stack overflow.
@@ -45,6 +49,9 @@ This gate builds the [math input language specification](math-input-language-spe
 | `crates/rezanova-input/src/units.rs` | the unit-record and kind-table formats; the exact rational over `rezanova-bigint` |
 | `crates/rezanova-input/src/error.rs` | typed errors with byte spans |
 | `crates/rezanova-input/src/bind/` | the binder and the problem checker's binder rules (parts 4b-1, 4b-2a and 4b-2b, §11–§13) |
+| `crates/rezanova-input/src/contract/` | the bound-problem contract: our own JSON, rows in and the bound problem out (part 4c-1, §14) |
+| `crates/rezanova-input-wasm/` | the WebAssembly boundary: raw exports over the contract (§14) |
+| `tools/input-wasm-check.mjs` | the module's check in Node, run by `npm run test:rust-core` for both WebAssembly builds |
 | `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the checker, the corpus, sweeps, source ranges |
 
 The crate is `no_std` with `alloc`, forbids `unsafe`, and depends only on `rezanova-bigint`.
@@ -244,13 +251,14 @@ Measured before the bound, on 1 MiB:
 | 7. editor | — | W0A-5 MATHLIVE1 and W0B-1 WIRING1 |
 | 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2b ✅: the two-meanings hint, k_B, the radians chip, ° and D°M′S″, the degree rules; W0C and later: the solved answers and "answer in degrees" |
 
-## 10. Part 4c (outline)
+## 10. Part 4c-2 (outline)
 
-**4c, contract and comparison:**
-- the bound-problem contract (versioned JSON);
-- a WebAssembly boundary crate (`rezanova-input-wasm`, listed with the other boundary crates);
-- a Node harness;
-- both readings lowered to the canonical exact form, and the corpus comparison report with every difference explained by a named rule;
+**4c-1** (the contract, `rezanova-input-wasm` and its Node check) is built (§14).
+
+**4c-2, the seam-1 comparison** (decided in §1):
+- `tools/input-parity/compare.ts` (run with `vite-node`) reads every corpus row twice into one expression store: today's reading (`parseRow`, `readRelations`) and the new one (the module, a strict decoder of contract version 1, a conversion to MathJSON, `readRelations`); `\log` becomes the natural log, ° becomes ·π/180;
+- each row is the same, unreadable on both sides, a difference explained by a rule (its switch or fix closes it), read by one side only (named by the new reader's rule), or unexplained (the tool fails);
+- the report (`docs/architecture/input/seam1-report.md`) with counts per class and per rule, pinned here; binder bugs it finds are fixed with tests;
 - the remaining §12 cases tagged with their owning gates.
 
 ## 11. Part 4b-1: the binding core
@@ -543,3 +551,77 @@ Measured before the bound, on 1 MiB:
 | primes on sets dropped | `last_forms` |
 
 **Gates:** `npm run test:rust-core`, `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
+
+## 14. Part 4c-1: the contract and the WebAssembly boundary
+
+**Decisions** (user, 2026-12-03): 4c ships in two pull requests (4c-1 here, 4c-2 the comparison), and seam 1 is run as §1 says. **Contract version 1 is approved with this pull request** (spec §11: "a contract extension, approved when built").
+
+**Taken while building 4c-1** (for the user to confirm):
+- **Positions are UTF-16 code units** of the row's field, as JavaScript strings and MathLive index them; the binder keeps UTF-8 byte ranges, converted once per field (a table only for a field that is not ASCII).
+- **Two contracts, each named and versioned:** `rezanova-input/rows` in and `rezanova-input/bound-problem` out, both version 1. The rows reader is strict: unknown keys, duplicate keys, trailing data, nesting deeper than 16 levels, a wrong name or version (`1.0` is not `1`) are refused with a reason.
+- **Keys are written in a fixed order,** so equal problems give equal bytes; that is how the WebAssembly check compares the module with native code.
+- **Operators, kinds and origins are stable ids** (`eq`, `cdot`, `param`, `declared`), not LaTeX.
+- **The boundary crate uses `std`,** like the other boundary crates; `rezanova-input` itself stays `no_std` and free of `unsafe`. It also exports `ri_max_depth`, so depth checks in JavaScript never use a literal.
+- **The output is verbose:** about 50 times the size of its rows (every node carries its range). Compactness can come with W0B-1 if it matters.
+- **The TypeScript type and decoder** come with 4c-2's tool and move into `src/` with W0B-1.
+
+**In** (`rezanova-input/rows`, version 1):
+```json
+{"contract": "rezanova-input/rows", "version": 1,
+ "rows": [{"math": "x+1=2"}, {"keyword": "param", "main": "a > 0", "where": null}]}
+```
+
+**Out** (`rezanova-input/bound-problem`, version 1), keys in this order:
+
+| Key | Contents |
+| --- | --- |
+| `contract`, `version` | `"rezanova-input/bound-problem"`, `1` |
+| `rows` | per row: `{"kind": "empty"}`, `{"kind": "unreadable"}`, `{"kind": "math", "tree": node}`, or `{"kind": "decl", "keyword", "symbols": [id], "value": node \| null, "conditions": [node]}` |
+| `symbols` | `{"id", "key", "display", "kind": {"k", …}, "origin": {"k", …}, "target", "guards", "vars": [id], "uses"}`; kinds `var`, `param`, `index` (with `domain`), `let`, `function` and `field` (with `arity`), `sequence`, `matrix`, `builtin` and `constant` (with `id`), `local`, `independent`, `free`; origins `declared`, `inline`, `meaning` and `local` (with `row`), `default` and `inferred` (with `rule`), `builtin`, `undeclared`; guards `{"k": "in", "domain"}` or `{"k": "cmp", "op", "value": node}` |
+| `free`, `targets`, `blocked` | the free names and the declared targets (ids), and whether an error blocks solving |
+| `readings` | `{"rule", "at", "text", "switches": [fix]}` |
+| `diagnostics` | `{"rule", "level": "error" \| "warning" \| "hint", "at", "message", "fixes": [fix]}` |
+
+- **A location** is `{"row", "field": "main" | "where", "start", "end"}`.
+- **A fix** is `{"title", "edits": [{"at", "text"}], "addRows": [row as in the rows contract], "removeRows": [n], "jump": location | null}`.
+- **A node** is `{"k": kind, "at": [start, end], …}`:
+  - `num` (`value`, as written), `dms` (`deg`, `min`, `sec`), `sym` (`id`), `unit` (`id`), `invalid`;
+  - `apply` (`head`, `args`, `slots`: `[{"slot", "value"}]`), `entry` (`head`, `index`), `derivative` (`head`, `slots`, `order`, `args`), `diff` (`wrt`: `[{"var", "order"}]`, `body`), `differential` (`var`), `fracDeriv` (`convention`, `var`, `lower`, `order`, `body`), `nabla` (`power`, `body`);
+  - `product` (`factors`), `power` (`base`, `exponent`), `infix` (`first`, `rest`: `[{"op", "operand"}]`, an uncertainty adding `unc`), `prefix` and `postfix` (`op`, `operand`), `frac` (`numerator`, `denominator`), `binom` (`top`, `bottom`), `root` (`index`, `radicand`);
+  - `group` (`open`, `close`, `body`), `interval` (`openLeft`, `openRight`, `lo`, `hi`), `abs`, `norm` and `accent` (`body`), `oneSided` (`side`, `body`), `restricted` (`set`, `op`, `bound`);
+  - `bigOp` (`op`, `locals`, `lower`, `upper`, `body`), `quant` (`op`, `local`, `condition`, `body`).
+
+**The WebAssembly boundary** (`rezanova-input-wasm`, raw exports in W0A-1's style):
+- `ri_alloc(len)` and `ri_free(ptr, len)` for the input;
+- `ri_bind(ptr, len) → status`: 0 the bound problem is the output, 1 the input is not UTF-8, 2 the contract refused it (the reason is the output);
+- `ri_out_ptr()` and `ri_out_len()`, `ri_version()` and `ri_max_depth()`.
+
+It is listed with the policy's boundary crates, and built and checked with both WebAssembly builds.
+
+**Evidence:**
+- **Native** (`tests/contract.rs`):
+  - pinned documents: a `where` field, positions with é and 😀, a fix adding a row, a jump;
+  - the rows document round-trips, and nine kinds of bad document are refused with their reasons;
+  - every corpus row's contract reads back with our reader and the tests' independent one, every position equals the binder's range in UTF-16, and the digest of all 1,540 contracts is pinned in `tests/data/corpus-contract.txt`;
+  - the sweeps check every generated row's contract, and the nesting test writes the contract of a `MAX_DEPTH` tree on the small stacks.
+- **In WebAssembly** (`tools/input-wasm-check.mjs`, plain and SIMD builds, Node 24, built-ins only):
+  - all 1,540 corpus rows bind through the module with the native digest, byte for byte (1,486 read, 78 blocked), every position inside its row;
+  - each of the eight nesting kinds binds at `ri_max_depth()` levels, one more is `too-deep`, and the next row binds;
+  - malformed JSON, a wrong version and bytes that are not UTF-8 give their statuses, and the module goes on;
+  - about 0.2 ms per corpus row, including JavaScript's own parse of the output.
+- **Time** (native, optimised): writing the contract of two rows of every notation takes 13 ms at 62 KB and 136 ms at 500 KB, linear.
+
+**Mutation checks** (each alone, then reverted):
+
+| Mutation | Caught by |
+| --- | --- |
+| positions in bytes, not UTF-16 | `positions_are_utf16` |
+| a quote not escaped | the JSON writer's test |
+| the version unchecked | `rows_documents_are_read_strictly` |
+| unknown keys accepted | `rows_documents_are_read_strictly` |
+| duplicate keys accepted | the JSON reader's test |
+| a power written without its exponent | the pinned corpus digest |
+| the WebAssembly build writing differently from native | the module check (digest) |
+| a refusal reported as success | the module check |
+
+**Gates:** `npm run test:rust-core` (with the module check for both builds), `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
