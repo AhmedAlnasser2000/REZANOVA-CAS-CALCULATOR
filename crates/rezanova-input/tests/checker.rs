@@ -224,14 +224,15 @@ diagnostics
 "##,
     );
     case(
-        &[r"|a|+|b|=\lvert a\rvert b\lvert c\rvert"],
+        &[r"|a|+|b|=\lvert a\rvert b\lvert c\rvert", r"|a||b|=1"],
         r##"
 symbols
-  #0 a free undeclared uses=2
-  #1 b free undeclared uses=2
+  #0 a free undeclared uses=3
+  #1 b free undeclared uses=3
   #2 c free undeclared uses=1
 rows
   0 math (((abs a) + (abs b)) = (* (abs a) b (abs c)))
+  1 math ((* (abs a) (abs b)) = 1)
 readings
 diagnostics
 "##,
@@ -490,13 +491,16 @@ diagnostics
 "##,
     );
     case(
-        &[r"x+y=1"],
+        &[r"x+y=1", r"\phi=\Phi"],
         r##"
 symbols
   #0 x free undeclared uses=1
   #1 y free undeclared uses=1
+  #2 \phi free undeclared uses=1
+  #3 \Phi free undeclared uses=1
 rows
   0 math ((x + y) = 1)
+  1 math (\phi = \Phi)
 readings
 diagnostics
 "##,
@@ -647,6 +651,26 @@ readings
 diagnostics
 "##,
     );
+    case(
+        &[r"!param mass", r"p=xy\cdot v"],
+        r##"
+symbols
+  #0 mass param declared(0) uses=0
+  #1 p free undeclared uses=1
+  #2 x free undeclared uses=1
+  #3 y free undeclared uses=1
+  #4 v free undeclared uses=1
+rows
+  0 decl param #0
+  1 math (p = ((* x y) \cdot v))
+readings
+  r1:2..4 adjacent-letters "x·y (product)"
+    switch "make xy one name: adds `var xy`" +var "xy"
+diagnostics
+  warning r0:0..4 unused "mass is declared but not used."
+    fix "remove this row" -row0
+"##,
+    );
 }
 
 /// The problem as a whole (checker group 5): duplicate rows, a row repeating a guard or `where` relation, and a
@@ -739,19 +763,56 @@ diagnostics
 "##,
     );
     case(
-        &[r"!sequence a(k)", r"\sum_{k=0}^n a_k=1"],
+        &[r"a_{n+1}+a_{y+1}=0"],
         r##"
 symbols
-  #0 a sequence declared(0) target uses=1
-  #1 k index declared(0) uses=0
+  #0 n index inferred(sequence) uses=1
+  #1 a sequence inferred(sequence) uses=2
+  #2 y free undeclared uses=1
+rows
+  0 math (((entry a (n + 1)) + (entry a (y + 1))) = 0)
+readings
+  r0:0..7 sequence "a · a sequence in n · inferred"
+    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+diagnostics
+  hint r0:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
+"##,
+    );
+    case(
+        &[r"y''=a_{t+1}+a_{y+1}"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=0
+  #1 y function/1 inferred(derivative) uses=2
+  #2 t index inferred(sequence) uses=1
+  #3 a sequence inferred(sequence) uses=2
+rows
+  0 math ((d^2 y) = ((entry a (t + 1)) + (entry a (y + 1))))
+readings
+  r0:0..3 derivative "y · a function of x · default"
+    switch "a function of t: adds `function y(t)`" +function "y(t)"
+    switch "y^{\\prime\\prime} is a name: adds `var y^{\\prime\\prime}`" +var "y^{\\prime\\prime}"
+  r0:4..11 sequence "a · a sequence in t · inferred"
+    switch "declare sequence a(t): adds `sequence a(t)`" +sequence "a(t)"
+diagnostics
+  hint r0:4..11 no-initial-values "a has no initial values, so the answer will contain free constants."
+"##,
+    );
+    case(
+        &[r"!sequence a(k)", r"a_{k+1}=2a_k", r"\sum_{k=0}^n a_k=1"],
+        r##"
+symbols
+  #0 a sequence declared(0) target uses=3
+  #1 k index declared(0) uses=2
   #2 n free undeclared uses=1
-  #3 k local local(1) uses=1
+  #3 k local local(2) uses=1
 rows
   0 decl sequence #0
-  1 math ((sum k#3 :from 0 :to n (entry a k#3)) = 1)
+  1 math ((entry a (k + 1)) = (* 2 (entry a k)))
+  2 math ((sum k#3 :from 0 :to n (entry a k#3)) = 1)
 readings
 diagnostics
-  hint r1:13..16 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r1:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
