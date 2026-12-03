@@ -9,10 +9,11 @@ import path from 'node:path';
  * - library crates forbid `unsafe`; only the listed boundary crates may use it: raw WebAssembly exports
  *   (`rezanova-bigint-check`, W0A-1), the speed-spike harness's exports and counting allocator
  *   (`rezanova-spike`, W0A-2), neither of which ships, and the input language's raw exports
- *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1), which the app will load.
+ *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1) and Integration's raw exports (`rezanova-integration-wasm`,
+ *   PORT1 G5), which the app will load.
  */
 export const CRATES_DIR = 'crates';
-export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike', 'rezanova-input-wasm']);
+export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike', 'rezanova-input-wasm', 'rezanova-integration-wasm']);
 
 function read(rootDir, repoPath) {
   const full = path.join(rootDir, repoPath);

@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+//
+// PORT1 G5: the records between today's TypeScript pipeline and Rust's `rezanova-integration` contract
+// (`crates/rezanova-integration/src/contract.rs`), as plain JSON data.
+// - problemRecord: today's lowering as the problem document (`rezanova-integration/problem`, version 1);
+// - resultRecord: the TypeScript kernel's rational outcome as the compared part of the result document
+//   (`rezanova-integration/result`, version 1), which Rust must reproduce byte for byte;
+// - projectResultRecord: a result record projected into today's schema-7 document. It rebuilds the polynomials and
+//   uses today's tree builders, so the round trip resultRecord -> projectResultRecord reproduces
+//   rationalDecisionResultWithin's document byte for byte (tools/integration-port/records.ts checks the whole corpus,
+//   rust-records.test.ts a handful of cases). It never runs the TypeScript kernel.
+import type { CanonicalResultDocument } from '../../../types/calculator/canonical-result-current';
+import type { SerializableMathJson as Tree } from '../../../types/calculator';
+import { buildCanonicalResultDocument } from '../../result-contract/current';
+import { AlgebraError, demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
+import type { DifferentialElement } from '../../symbolic-engine/integration/core/differential-field';
+import type { ExponentialExpression, ExponentialNormalization } from '../../symbolic-engine/integration/core/exponential-normalization-types';
+import { toRationalPrimitiveInput } from '../../symbolic-engine/integration/core/exponential-sum-bridge';
+import { FormalPrimitiveDomain, type QPolynomial, type QRationalFunction } from '../../symbolic-engine/integration/core/formal-primitive';
+import { rational, type Rational } from '../../symbolic-engine/integration/core/rational';
+import type { CompactRationalElementary } from '../../symbolic-engine/integration/core/rational-elementary-evidence';
+import type { lowerExponentialIntegral } from './exponential-lowering';
+import { fractionTree, polynomialTree, provenMath, rationalTree, treeFraction } from './exact-math';
+import { freshName, integrationMath, powersTree } from './exponential-math';
+
+export const PROBLEM_CONTRACT = 'rezanova-integration/problem';
+export const RESULT_CONTRACT = 'rezanova-integration/result';
+export const RECORD_VERSION = 1;
+
+/** A polynomial over Q: `"n"` or `"n/d"` coefficients from low to high (`[]` for zero). */
+export type PolynomialRecord = string[];
+export interface FractionRecord { n: PolynomialRecord; d: PolynomialRecord }
+export type ProblemNode =
+  | {q: FractionRecord} | {exp: FractionRecord}
+  | {add: [number, number]} | {sub: [number, number]} | {mul: [number, number]} | {div: [number, number]}
+  | {neg: number} | {pow: [number, string]};
+export interface ProblemRecord {
+  contract: typeof PROBLEM_CONTRACT; version: typeof RECORD_VERSION; variable: string;
+  nodes: ProblemNode[]; root: number; supplied: {root: number; provenance: string}[];
+  limits?: {work: string; allocation: string};
+}
+export interface AnswerRecord {
+  variable: string; integrand: FractionRecord;
+  restrictions: {node: number; kind: string; provenance: string; value: FractionRecord}[];
+  rationalPart: FractionRecord;
+  terms: {modulus: PolynomialRecord; weight: PolynomialRecord; argument: PolynomialRecord[]; norm: PolynomialRecord}[];
+  conditions: {inputDenominator: PolynomialRecord; rationalDenominator: PolynomialRecord; logNorms: PolynomialRecord[]};
+}
+export type ResultRecord = {contract: typeof RESULT_CONTRACT; version: typeof RECORD_VERSION} & (
+  | {outcome: 'antiderivative'; answer: AnswerRecord}
+  | {outcome: 'unsupported'}
+  | {outcome: 'error'; error: {code: string}});
+
+const q = (v: Rational) => (v.denominator === 1n ? `${v.numerator}` : `${v.numerator}/${v.denominator}`);
+const poly = (p: QPolynomial): PolynomialRecord => p.coefficients.map(q);
+const fraction = (f: QRationalFunction): FractionRecord => ({n: poly(f.numerator), d: poly(f.denominator)});
+
+type Lowered = ReturnType<typeof lowerExponentialIntegral>;
+
+/** Today's lowering as the problem document. The nodes follow normalizationNodes' visiting order: children first,
+ * left before right; the main expression, then each supplied restriction's expression. */
+export function problemRecord(ctx: ExecutionContext, lowered: Lowered, limits?: {work: bigint; allocation: bigint}): ProblemRecord {
+  const {variable, base, native, input} = lowered;
+  const atom = (v: DifferentialElement) => fraction(toRationalPrimitiveInput(ctx, base, native, v));
+  const nodes: ProblemNode[] = [];
+  const visit = (e: ExponentialExpression): number => {
+    ctx.tick();
+    switch (e.kind) {
+      case 'rational': nodes.push({q: atom(e.value)}); break;
+      case 'exponential': nodes.push({exp: atom(e.value)}); break;
+      case 'negate': { const v = visit(e.value); nodes.push({neg: v}); break; }
+      case 'power': { const v = visit(e.value); nodes.push({pow: [v, `${e.exponent}`]}); break; }
+      default: {
+        const l = visit(e.left), r = visit(e.right);
+        const pair: [number, number] = [l, r];
+        nodes.push(e.kind === 'add' ? {add: pair} : e.kind === 'subtract' ? {sub: pair} : e.kind === 'multiply' ? {mul: pair} : {div: pair});
+      }
+    }
+    return nodes.length - 1;
+  };
+  const root = visit(input.expression);
+  const supplied = input.restrictions.map(r => ({root: visit(r.expression), provenance: r.provenance}));
+  return {contract: PROBLEM_CONTRACT, version: RECORD_VERSION, variable, nodes, root, supplied,
+    ...(limits ? {limits: {work: `${limits.work}`, allocation: `${limits.allocation}`}} : {})};
+}
+
+const header = {contract: RESULT_CONTRACT, version: RECORD_VERSION} as const;
+
+/** The TypeScript kernel's rational antiderivative as the compared result record. */
+export function resultRecord(ctx: ExecutionContext, lowered: Lowered, normalization: ExponentialNormalization,
+  input: QRationalFunction, decision: CompactRationalElementary): ResultRecord {
+  const {base, native} = lowered;
+  demand(normalization.basis.coordinates.length === 0, 'domain-mismatch', 'a rational record has no exponential arguments');
+  type Value = ExponentialNormalization['restrictions'][number]['value'];
+  // Without exponential arguments every restriction is a constant of the multivariate ring: one value in Q(x).
+  const scalar = (p: Value['numerator']) => {
+    demand(p.terms.length <= 1 && p.terms.every(t => t.powers.every(n => n === 0)), 'verification-failed', 'a constant restriction');
+    return p.terms.length ? toRationalPrimitiveInput(ctx, base, native, p.terms[0].coefficient) : native.fractions.fromInteger(ctx, 0n);
+  };
+  const value = (v: Value) => fraction(native.fractions.exactDivide(ctx, scalar(v.numerator), scalar(v.denominator)));
+  const p = decision.primitive, k = decision.conditions;
+  return {...header, outcome: 'antiderivative', answer: {
+    variable: lowered.variable, integrand: fraction(input),
+    restrictions: normalization.restrictions.map(r => ({node: r.node, kind: r.kind, provenance: r.provenance, value: value(r.value)})),
+    rationalPart: fraction(p.rationalPart),
+    terms: p.terms.map(t => ({modulus: poly(t.modulus), weight: poly(t.weight), argument: t.argument.coefficients.map(poly), norm: poly(t.norm)})),
+    conditions: {inputDenominator: poly(k.inputDenominator), rationalDenominator: poly(k.rationalDenominator), logNorms: k.logNorms.map(poly)},
+  }};
+}
+
+/** A typed failure as a result record: `unsupported`, or `error` with the kernel's code. */
+export function failureRecord(error: unknown): ResultRecord {
+  if (error instanceof AlgebraError) return {...header, outcome: 'error', error: {code: error.code}};
+  throw error;
+}
+export const unsupportedRecord: ResultRecord = Object.freeze({...header, outcome: 'unsupported'});
+
+/** Projects an antiderivative record into today's schema-7 document, with today's tree builders. */
+export function projectResultRecord(ctx: ExecutionContext, record: ResultRecord): CanonicalResultDocument {
+  demand(record.contract === RESULT_CONTRACT && record.version === RECORD_VERSION, 'invalid-input', 'not a version 1 Integration result');
+  demand(record.outcome === 'antiderivative', 'invalid-input', 'only an antiderivative projects into a document');
+  const a = record.answer, x = a.variable;
+  const owner = new FormalPrimitiveDomain(x, x === 'z' ? 'r' : 'z');
+  const coefficient = (s: string) => {
+    const [n, d = '1'] = s.split('/');
+    demand(/^-?\d+$/u.test(n) && /^\d+$/u.test(d), 'invalid-input', 'a rational record');
+    ctx.integerText(n); ctx.integerText(d);
+    return rational(ctx, BigInt(n), BigInt(d));
+  };
+  const read = (p: PolynomialRecord) => owner.x.make(ctx, p.map(coefficient));
+  const readFraction = (f: FractionRecord) => owner.fractions.make(ctx, read(f.n), read(f.d));
+  // As projectRationalCandidateWithin: each polynomial is round-tripped exactly in its own variable.
+  const polynomial = (p: QPolynomial, variable = x) => {
+    const tree = polynomialTree(ctx, p, variable);
+    const o = new FormalPrimitiveDomain(variable, variable === 'z' ? 'r' : 'z');
+    const rebound = o.x.make(ctx, p.coefficients);
+    demand(o.fractions.equal(ctx, treeFraction(ctx, o, tree), o.fractions.make(ctx, rebound, o.x.one(ctx))), 'verification-failed', 'polynomial projection');
+    return provenMath(ctx, tree);
+  };
+  const used = new Set([x]), constant = freshName('C', used);
+  const rationalPart = readFraction(a.rationalPart), rationalTreeOut = fractionTree(ctx, rationalPart, x);
+  demand(owner.fractions.equal(ctx, treeFraction(ctx, owner, rationalTreeOut), rationalPart), 'verification-failed', 'rational projection');
+  const conditions = {
+    inputDenominator: polynomial(read(a.conditions.inputDenominator)),
+    rationalDenominator: polynomial(read(a.conditions.rationalDenominator)),
+    logNorms: a.conditions.logNorms.map(p => polynomial(read(p))),
+  };
+  const terms = a.terms.map((t, index) => {
+    const rootVariable = freshName('a', used);
+    const coefficients = t.argument.map(c => polynomial(read(c), rootVariable));
+    const parts: Tree[] = coefficients.map((c, i) => i === 0 ? c.mathJson : ['Multiply', c.mathJson, i === 1 ? x : ['Power', x, i]]);
+    const argumentTree: Tree = parts.length === 1 ? parts[0] : ['Add', ...parts];
+    return {rootVariable, modulus: polynomial(read(t.modulus), rootVariable), weight: polynomial(read(t.weight), rootVariable),
+      argument: provenMath(ctx, argumentTree), norm: conditions.logNorms[index]};
+  });
+  // As normalizationRestrictions on a rational integrand: each value is one element of Q(x), printed by elementTree.
+  const restriction = (r: AnswerRecord['restrictions'][number]) => {
+    const n = powersTree(ctx, r.value.n.map(c => rationalTree(coefficient(c))), x);
+    const d = powersTree(ctx, r.value.d.map(c => rationalTree(coefficient(c))), x);
+    const one = typeof d === 'object' && !Array.isArray(d) && d !== null && 'num' in d && d.num === '1';
+    return {kind: 'nonzero' as const, value: integrationMath(ctx, one ? n : ['Divide', n, d]),
+      origins: [{category: r.kind === 'argument-denominator' ? 'argument-denominator' as const : 'source' as const,
+        path: r.provenance || `source.node.${r.node}.${r.kind}`}]};
+  };
+  const primary = {kind: 'rational-antiderivative' as const, semantics: 'formal-local-complex' as const, variable: x,
+    integrationConstant: constant, rationalPart: provenMath(ctx, rationalTreeOut), terms, restrictions: [
+      ...a.restrictions.map(restriction),
+      {kind: 'nonzero' as const, value: conditions.inputDenominator, origins: [{category: 'input-denominator' as const, path: 'input.denominator'}]},
+      {kind: 'nonzero' as const, value: conditions.rationalDenominator, origins: [{category: 'primitive-denominator' as const, path: 'primitive.denominator'}]},
+      ...conditions.logNorms.map((value, i) => ({kind: 'nonzero' as const, value, origins: [{category: 'log-norm' as const, path: `primitive.log.${i}`}]})),
+    ]};
+  return buildCanonicalResultDocument({outcomeKind: 'success', title: 'Verified antiderivative',
+    warnings: ['Formal local complex primitive; logarithm choices differ locally by constants.'], primary});
+}

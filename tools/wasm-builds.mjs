@@ -22,6 +22,21 @@ export function wasmFile(crate, build) {
   return path.join(target, 'wasm32-unknown-unknown', 'release', `${crate}.wasm`);
 }
 
+/**
+ * The environment for `cargo` building a test-only harness module (`--features harness`, PORT1 G5) in `build`: its own
+ * target directory, so a harness build never overwrites the product module the app loads.
+ */
+export function harnessEnv(build, env = process.env) {
+  const dir = path.join(crates, 'target', build === 'simd' ? 'harness-simd' : 'harness');
+  return { ...buildEnv(build, env), CARGO_TARGET_DIR: dir };
+}
+
+/** The release `.wasm` of a harness build of `crate` (its library name) in `build`. */
+export function harnessFile(crate, build) {
+  const dir = path.join(crates, 'target', build === 'simd' ? 'harness-simd' : 'harness');
+  return path.join(dir, 'wasm32-unknown-unknown', 'release', `${crate}.wasm`);
+}
+
 /** `--wasm plain|simd` from `args` (removed from it), or undefined. */
 export function takeWasmOption(args) {
   const at = args.indexOf('--wasm');

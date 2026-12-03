@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! `rezanova-integration`: Integration's kernel in Rust (PORT1 onward; design in
+//! `docs/architecture/calculus/integration-port-design1-spec.md`, plan in `integration-port1-spec.md`).
+//!
+//! Native ports of the TypeScript reconstruction kernel (`src/lib/symbolic-engine/integration/core/`), which stays
+//! frozen as the parity referee. The mathematics and its results are ported exactly (normalizations, signs, order);
+//! the TypeScript-specific plumbing (owner registries, forged-prototype checks, frames that emulate explicit stacks)
+//! is replaced by Rust ownership. Only work and allocation budgets limit a computation (no size or degree caps).
+//!
+//! Layers (a module imports only lower layers):
+//! - L0 [`execution`]: the metered context and typed errors;
+//! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
+//! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
+//! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L1 [`quadratic`]: real quadratic fields Q(√d) and the exact real-field operations of the readability algebra;
+//! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
+//! - L2 [`multivariate`]: sparse multivariate polynomials and their GCD;
+//! - L2 [`sturm`]: exact real-root counting by Sturm sequences;
+//! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
+//!   linear systems;
+//! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
+//! - L3 [`factor`]: complete factorization over Q;
+//! - L4 [`normalize`], [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
+//!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
+//! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
+//!   and scaled logs, and always-true conditions, proved by differentiation;
+//! - L7 [`contract`]: the versioned JSON boundary (problem in, result out) that the WebAssembly crate exports;
+//! - test support: [`harness`], the G1 and G2 vector replay shared by the native tests and the WebAssembly harness
+//!   build (nothing in the product module refers to it, so the linker leaves it out);
+//! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
+//!   v1 (canonical binary, bounded decoding, replay without producers).
+
+#![no_std]
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+extern crate alloc;
+
+pub mod contract;
+pub mod decision;
+pub mod execution;
+pub mod factor;
+pub mod field;
+pub mod finite;
+pub mod harness;
+pub mod hermite;
+pub mod integer;
+pub mod linear;
+pub mod lrt;
+pub mod multivariate;
+pub mod normalize;
+pub mod poly;
+pub mod primitive;
+pub mod proof;
+pub mod quadratic;
+pub mod quotient;
+pub mod rational;
+pub mod rational_function;
+pub mod readable;
+pub mod realform;
+pub mod square_free;
+pub mod sturm;
+pub mod subresultant;
+pub mod verify;
