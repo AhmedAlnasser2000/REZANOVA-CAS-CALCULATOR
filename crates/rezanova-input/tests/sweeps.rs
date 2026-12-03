@@ -12,8 +12,19 @@ mod common;
 use common::{check_bound, round_trip, rows};
 use rezanova_input::bind::dump::dump;
 use rezanova_input::bind::{RowInput, bind};
+use rezanova_input::contract::{bound_json, json};
 use rezanova_input::decl::{parse_decl, parse_decl_text};
 use rezanova_input::{ErrorKind, MAX_DEPTH, parse_math, print};
+
+/// Binds rows, checks every range and fix, and checks that the contract reads back.
+fn checked(input: &[RowInput]) {
+    let bound = bind(input);
+    check_bound(input, &bound);
+    let doc = bound_json(input, &bound);
+    if let Err(e) = json::parse_bounded(&doc, 1 << 10) {
+        panic!("{input:?}: the contract does not read back: {e}");
+    }
+}
 
 struct Rng(u64);
 
@@ -130,7 +141,7 @@ fn token_soup_never_panics() {
             Ok(_) => {
                 round_trip(&src);
                 let input = [RowInput::Math(src.clone())];
-                check_bound(&input, &bind(&input));
+                checked(&input);
                 read += 1;
             }
             Err(e) => {
@@ -331,7 +342,7 @@ fn generated_rows_bind() {
         let mut spec: Vec<&str> = DECLS[i % DECLS.len()].to_vec();
         spec.push(&src);
         let input = rows(&spec);
-        check_bound(&input, &bind(&input));
+        checked(&input);
     }
 }
 
@@ -391,7 +402,7 @@ fn declaration_soup_never_panics() {
             },
             RowInput::Math("mass\\,x+f(t)+u(x,t)+n=y".into()),
         ];
-        check_bound(&input, &bind(&input));
+        checked(&input);
     }
     assert!(read > 100, "the declaration soup should read sometimes ({read})");
 }
@@ -426,6 +437,9 @@ fn nesting_is_bounded_and_fits_a_small_stack() {
                 }
                 let input = [RowInput::Math(fits.clone())];
                 let bound = bind(&input);
+                if json::parse_bounded(&bound_json(&input, &bound), 1 << 10).is_err() {
+                    return Err(format!("{name}: the contract does not read back"));
+                }
                 if dump(&bound).is_empty() {
                     return Err(format!("{name}: no dump"));
                 }
@@ -461,6 +475,9 @@ fn derivative_nesting_binds_on_a_small_stack() {
                 parse_math(&row).map_err(|e| format!("{name}: {e:?}"))?;
                 let input = [RowInput::Math(row)];
                 let bound = bind(&input);
+                if json::parse_bounded(&bound_json(&input, &bound), 1 << 10).is_err() {
+                    return Err(format!("{name}: the contract does not read back"));
+                }
                 if dump(&bound).is_empty() {
                     return Err(format!("{name}: no dump"));
                 }

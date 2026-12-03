@@ -4,11 +4,15 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 
 - `rezanova-bigint/`: our own arbitrary-precision integers, the only math shared between workspaces ([W0A-1 specification](../docs/architecture/equation/w0a1-bigint1-spec.md)).
 - `rezanova-bigint-check/`: raw WebAssembly exports used only to compare the WebAssembly build with JavaScript's BigInt.
+- `rezanova-equation/`: Equation's exact core in Rust: faithful ports of the TypeScript engine, starting with the speed-spike kernels.
+- `rezanova-input/`: the shared math input language: the reader, the binder and the bound-problem contract ([INPUT1 specification](../docs/architecture/input/w0a4-input1-spec.md)).
+- `rezanova-input-wasm/`: the input language's WebAssembly boundary: rows in, the bound problem out, as versioned JSON.
+- `rezanova-spike/`: the speed spike's harness (not shipped).
 
 **Rules:**
 - The toolchain is pinned in `rust-toolchain.toml`. Run cargo from this folder so the pin applies.
 - No outside crates.
-- Libraries `#![forbid(unsafe_code)]`.
+- Libraries `#![forbid(unsafe_code)]`, except the boundary crates the policy lists (`tools/rust-core-policy-core.mjs`).
 - Files stay within 1,300 code lines (1,500 for tests); comments and blank lines do not count.
 
 **Every check:** `npm run test:rust-core` from the repository root. It runs:
@@ -16,5 +20,5 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - `cargo fmt`;
 - clippy for 64-bit digits, 32-bit digits and wasm32;
 - the native tests for both digit sizes;
-- the WebAssembly build;
-- the BigInt comparison.
+- the WebAssembly builds, plain and SIMD;
+- the BigInt comparison, the spike's parity and the input language's module check (`tools/input-wasm-check.mjs`).

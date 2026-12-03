@@ -15,8 +15,11 @@
 //! functions and meanings; local variables; the visible defaults as readings with their switches; and diagnostics
 //! with one-click fixes. Part 4b-2a adds inference across rows (functions from primes and dots, sequences from
 //! subscripts, differential forms), Leibniz and partial derivatives, superscripts on function heads, and the rules for
-//! notation that reads two ways. Nothing here evaluates or simplifies. What part 4b-2b reads (angles, the rest of the
-//! checker catalogue) gives the diagnostic `read-in-4b-2` until then.
+//! notation that reads two ways. Part 4b-2b adds angles and the rest of the problem checker's binder rules. Nothing
+//! here evaluates or simplifies.
+//!
+//! Part 4c-1's [`contract`] takes rows and gives the bound problem as versioned JSON, for the WebAssembly boundary
+//! (`rezanova-input-wasm`) and every later consumer.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -26,6 +29,7 @@ extern crate alloc;
 
 mod atoms;
 pub mod bind;
+pub mod contract;
 pub mod decl;
 pub mod error;
 pub mod lex;

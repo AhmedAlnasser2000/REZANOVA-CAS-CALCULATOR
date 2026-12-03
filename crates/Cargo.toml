@@ -1,7 +1,7 @@
 # The Rust core's workspace (Wave 0). Separate from src-tauri; our crates have no outside dependencies.
 [workspace]
 resolver = "3"
-members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-equation", "rezanova-input", "rezanova-spike"]
+members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-equation", "rezanova-input", "rezanova-input-wasm", "rezanova-spike"]
 
 [workspace.package]
 authors = ["Ahmed Faisal Alnasser"]
