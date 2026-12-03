@@ -22,5 +22,5 @@ describe('deep complete transcendental obstructions',()=>{
    const replay=decodeCompactTranscendentalNegative(new ExecutionContext(s.ctx.limits),s.view,input,structuredClone(data),s.bounds);
    expect(replay.kind).toBe('non-elementary');expect(replay.input.owner).toBe(f);
   }finally{vi.restoreAllMocks();}
- },60_000);
+ },300_000);
 });

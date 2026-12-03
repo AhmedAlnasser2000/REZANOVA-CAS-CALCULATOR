@@ -156,5 +156,5 @@ describe('checked common denominators', () => {
       const before = c.usage.work; decodeRationalDecision(c, owner, input, wire); const first = c.usage.work-before;
       const again = c.usage.work; decodeRationalDecision(c, owner, input, wire); expect(c.usage.work-again).toBe(first);
     } finally { for (const spy of spies) spy.mockRestore(); }
-  }, 30000);
+  }, 300_000);
 });

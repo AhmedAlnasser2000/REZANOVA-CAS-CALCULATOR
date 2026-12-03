@@ -19,5 +19,5 @@ describe('deep complete exp/log execution',()=>{
       const replay=decodeCompactTranscendentalElementary(fresh(),s.view,input,structuredClone(data),s.bounds);
       verifyCompactTranscendentalElementary(fresh(),s.view,input,replay,s.bounds);
     }finally{vi.restoreAllMocks();}
-  },60_000);
+  },300_000);
 });

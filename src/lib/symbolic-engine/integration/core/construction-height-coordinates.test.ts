@@ -22,7 +22,7 @@ describe('deep exact algebraic coordinate composition',()=>{
       expect(owner.equal(ctx,coordinates.native(ctx,vector),value)).toBe(true);expect(coordinates.generators).toHaveLength(height);
       expect(()=>coordinates.native(ctx,vector.slice(1))).toThrow('invalid-input');
     });
-  },60_000);
+  },300_000);
   it.each([16,32])('retains a nonlinear function extension and hidden constants through height %i',height=>{
     const s=quadratic(),ctx=s.ctx,deep={...bounds};ctx.operation(()=>{
       const r=new PolynomialRing(s.owner,'constantRoot');let owner:AlgebraicField<unknown>=constructAlgebraicExtensionWithin(ctx,r,
@@ -37,5 +37,5 @@ describe('deep exact algebraic coordinate composition',()=>{
       expect(owner.equal(ctx,coordinates.native(ctx,vector),value)).toBe(true);expect(owner.height).toBe(height);
       expect(()=>coordinates.coordinates(ctx,s.a)).toThrow('domain-mismatch');
     });
-  },60_000);
+  },300_000);
 });

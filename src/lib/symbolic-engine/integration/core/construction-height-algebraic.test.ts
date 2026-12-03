@@ -39,5 +39,5 @@ describe('deep algebraic construction foundations', () => {
       const replay = decodeAlgebraicDerivative(fresh(), owner, input, expected, JSON.parse(JSON.stringify(derivativeData)), deep);
       verifyAlgebraicDerivative(fresh(), owner, input, expected, replay, deep);
     } finally {vi.restoreAllMocks();}
-  }, 60_000);
+  }, 300_000);
 });

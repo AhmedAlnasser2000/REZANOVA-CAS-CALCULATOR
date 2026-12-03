@@ -151,7 +151,7 @@ jobs:
         run: timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci
 
       - name: Run slow Integration tests
-        run: timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy
+        run: timeout --signal=TERM --kill-after=30s 120m npm run test:unit:integration-heavy
 
       - name: Run UI tests
         run: npm run test:ui

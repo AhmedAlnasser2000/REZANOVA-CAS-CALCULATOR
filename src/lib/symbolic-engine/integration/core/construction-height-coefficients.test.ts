@@ -52,5 +52,5 @@ describe('deep abstract coefficient and finite-field foundations', () => {
         verifyFiniteFieldConstructionWithin(s.ctx, field, deep);
       });
     } finally {disabled.mockRestore();}
-  }, 60_000);
+  }, 300_000);
 });

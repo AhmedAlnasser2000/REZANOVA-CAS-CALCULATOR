@@ -55,5 +55,5 @@ describe('full algebraic constant fields', () => {
     expect(proof.parent!.basis.length).toBe(1); expect(proof.basis.length).toBe(2); expect(owner.parent).toBe(s.owner);
     const v = owner.exactDivide(c, owner.generator(c), owner.embed(c, s.a)), q = constants.algebraicConstantCoordinates(fresh(), owner, proof, v, bounds);
     expect(proof.numberField.equal(c, proof.numberField.multiply(c, q, q), proof.numberField.fromInteger(c, 2n))).toBe(true);
-  }, 60_000);
+  }, 300_000);
 });

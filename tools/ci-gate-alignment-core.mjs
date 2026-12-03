@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { INTEGRATION_HEAVY_TESTS } from './integration-heavy-tests.mjs';
 
@@ -34,8 +34,11 @@ export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
 // The slow Integration lane (CI-LANES1, user decisions 2026-12-03): its own CI job and a release step.
 export const INTEGRATION_HEAVY_COMMAND = 'npm run test:unit:integration-heavy';
+// Two parallel shards in CI (CI-LANES2); one unsharded run in the release workflow.
 export const GUARDED_INTEGRATION_HEAVY_COMMAND =
-  'timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy';
+  'timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy -- --shard=${{ matrix.shard }}/2';
+export const GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND =
+  'timeout --signal=TERM --kill-after=30s 120m npm run test:unit:integration-heavy';
 export const NODE_VERSION_POLICY = '24.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
 export const RELEASE_NAME_POLICY = 'REZANOVA CLASSWIZ CALCULATOR v0.3.0';
@@ -130,8 +133,8 @@ function assertGuardedUnitCommand(workflow, label) {
   }
 }
 
-function assertGuardedIntegrationHeavyCommand(workflow, label) {
-  assertIncludes(workflow, `run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`, label);
+function assertGuardedIntegrationHeavyCommand(workflow, label, command = GUARDED_INTEGRATION_HEAVY_COMMAND) {
+  assertIncludes(workflow, `run: ${command}`, label);
   if (/^\s*run:\s*npm run test:unit:integration-heavy\s*$/mu.test(workflow)) {
     throw new Error(`${label} must not run ${INTEGRATION_HEAVY_COMMAND} without the CI watchdog`);
   }
@@ -146,27 +149,52 @@ function assertIntegrationHeavyJob(ciWorkflow) {
   const next = rest.search(/^ {2}[A-Za-z0-9_-]+:\s*$/mu);
   const job = next < 0 ? ciWorkflow.slice(start) : ciWorkflow.slice(start, start + 1 + next);
   assertIncludes(job, `run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`, 'CI integration-heavy job');
+  assertIncludes(job, 'shard: [1, 2]', 'CI integration-heavy job matrix');
   if (/^\s*needs:/mu.test(job)) {
     throw new Error('CI integration-heavy job must run independently from ci-linux');
   }
 }
 
-/** The slow Integration lane: every listed file exists, once, and both Vitest configs use the list. */
-export function validateIntegrationHeavyLane({ heavyTests, vitestConfig, heavyConfig, fileExists }) {
+function globRegex(pattern) {
+  const escaped = pattern.replace(/[.+^${}()|[\]\\]/gu, '\\$&');
+  return new RegExp(`^${escaped.replace(/\*\*\//gu, '\u0000').replace(/\*/gu, '[^/]*').replace(/\u0000/gu, '(?:.*/)?')}$`, 'u');
+}
+
+function listFiles(rootDir, dir) {
+  const full = path.join(rootDir, dir);
+  if (!existsSync(full)) return [];
+  return readdirSync(full, { withFileTypes: true }).flatMap((entry) => {
+    const repoPath = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? listFiles(rootDir, repoPath) : [repoPath];
+  });
+}
+
+/** How many repository files a lane pattern matches (`**` spans folders, `*` stays within one). */
+export function countGlobMatches(rootDir, pattern) {
+  const base = pattern.split('*')[0].replace(/\/[^/]*$/u, '');
+  const regex = globRegex(pattern);
+  return listFiles(rootDir, base).filter((file) => regex.test(file)).length;
+}
+
+/** The slow Integration lane: every listed pattern matches test files, none twice, and both Vitest configs use the list. */
+export function validateIntegrationHeavyLane({ heavyTests, vitestConfig, heavyConfig, countMatches }) {
   if (!Array.isArray(heavyTests) || heavyTests.length === 0) {
     throw new Error('tools/integration-heavy-tests.mjs must list at least one test file');
   }
   if (new Set(heavyTests).size !== heavyTests.length) {
     throw new Error('tools/integration-heavy-tests.mjs must not list a file twice');
   }
-  for (const file of heavyTests) {
-    if (!fileExists(file)) {
-      throw new Error(`tools/integration-heavy-tests.mjs lists ${file}, which does not exist`);
+  let matched = 0;
+  for (const pattern of heavyTests) {
+    const count = countMatches(pattern);
+    if (count === 0) {
+      throw new Error(`tools/integration-heavy-tests.mjs lists ${pattern}, which matches no test file`);
     }
+    matched += count;
   }
   assertIncludes(vitestConfig, '...INTEGRATION_HEAVY_TESTS]', 'vitest.config.ts exclude list');
   assertIncludes(heavyConfig, 'include: [...INTEGRATION_HEAVY_TESTS]', 'vitest.integration-heavy.config.ts');
-  return heavyTests.length;
+  return matched;
 }
 
 function assertCanaryOrdering(workflow, beforeCommand, label) {
@@ -325,7 +353,7 @@ export function validateCiGateAlignment({
   assertGuardedUnitCommand(releaseWorkflow, 'Release workflow');
   assertIntegrationHeavyJob(ciWorkflow);
   assertGuardedIntegrationHeavyCommand(ciWorkflow, 'CI workflow');
-  assertGuardedIntegrationHeavyCommand(releaseWorkflow, 'Release workflow');
+  assertGuardedIntegrationHeavyCommand(releaseWorkflow, 'Release workflow', GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND);
   assertV2EnforcementJob(ciWorkflow);
   assertCodexAgentWorkflowJob(ciWorkflow);
   assertCiCanaryJob(ciWorkflow);
@@ -361,7 +389,7 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     heavyTests: INTEGRATION_HEAVY_TESTS,
     vitestConfig: readFileSync(path.join(rootDir, 'vitest.config.ts'), 'utf8'),
     heavyConfig: readFileSync(path.join(rootDir, 'vitest.integration-heavy.config.ts'), 'utf8'),
-    fileExists: (file) => existsSync(path.join(rootDir, file)),
+    countMatches: (pattern) => countGlobMatches(rootDir, pattern),
   });
   const result = validateCiGateAlignment({
     ciWorkflow: readFileSync(path.join(rootDir, '.github/workflows/ci.yml'), 'utf8'),

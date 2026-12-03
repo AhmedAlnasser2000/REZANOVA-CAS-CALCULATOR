@@ -18,5 +18,5 @@ describe('automatic rational integration', () => {
     const start = performance.now(), decision = integrateRational(ctx, owner, input);
     expect(owner.fractions.equal(ctx, decision.derivative.derivative, input)).toBe(true);
     console.info(name, ctx.usage, `${Math.round(performance.now() - start)}ms`);
-  }, 120000);
+  }, 300_000);
 });

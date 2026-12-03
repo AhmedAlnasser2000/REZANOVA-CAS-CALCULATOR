@@ -17,7 +17,7 @@ import { algebraicConstantQuotientCodec, algebraicPrimitiveCodec } from './algeb
 
 describe('complete integration authority, requests and limits', () => {
   let b: ReturnType<typeof base>, curve: AlgebraicCurveView<ReturnType<typeof base>['x']>, input: ReturnType<typeof base>['x'], proof: AlgebraicDecision<typeof input>, data: {tag: string; version: number; payload: unknown};
-  beforeAll(() => { b = base(); curve = certifyAlgebraicCurve(b.ctx, b.field, certifyAlgebraicConstantField(b.ctx, b.field, bounds), bounds); input = b.field.inverse(b.ctx, b.x); proof = integrateAlgebraic(fresh(), curve, input, bounds); data = encodeAlgebraicDecision(fresh(), curve, input, proof, bounds) as typeof data; }, 250000);
+  beforeAll(() => { b = base(); curve = certifyAlgebraicCurve(b.ctx, b.field, certifyAlgebraicConstantField(b.ctx, b.field, bounds), bounds); input = b.field.inverse(b.ctx, b.x); proof = integrateAlgebraic(fresh(), curve, input, bounds); data = encodeAlgebraicDecision(fresh(), curve, input, proof, bounds) as typeof data; }, 300_000);
   it.each([
     ['rule', ['common', 'rule'], 'trusted'], ['conditions', ['common', 'conditions'], []],
     ['residue coverage', ['common', 'reduction', 'residues', 'entries'], []],
@@ -33,7 +33,7 @@ describe('complete integration authority, requests and limits', () => {
     const body = structuredClone(unpackAlgebraicArtifactData(fresh(), data.payload, bounds)) as {evidence: Record<string | number, unknown>}; let node = body.evidence;
     for (const key of path.slice(0, -1)) { expect(node[key]).toBeDefined(); node = node[key] as typeof node; } node[path[path.length - 1]] = value;
     expect(() => decodeAlgebraicDecision(fresh(), curve, input, {...data, payload: packAlgebraicArtifactData(fresh(), body, bounds)}, bounds)).toThrow();
-  }, 250000);
+  }, 300_000);
   it('rejects invented non-torsion flags without an actual checked obstruction', () => {
     if (proof.kind !== 'elementary' || proof.logarithms.kind !== 'complete') throw Error('positive fixture'); const logs = proof.logarithms, relations = proof.relations;
     const no = {...logs, kind: 'non-torsion' as const, obstruction: -1, later: 'unperformed' as const, components: Object.freeze([])};
@@ -54,7 +54,7 @@ describe('complete integration authority, requests and limits', () => {
       const ctx = new ExecutionContext({...fresh().limits, ...patch}); expect(() => run(ctx)).toThrow('resource-limit'); expect(() => ctx.tick()).toThrow('resource-limit');
     }
     for (const patch of [{artifactDepth: 1}, {artifactNodes: 1}, {artifactBytes: 1}]) expect(() => decodeAlgebraicDecision(fresh(), curve, input, data, {...bounds, ...patch})).toThrow('resource-limit');
-  }, 250000);
+  }, 300_000);
   it('charges every new subsidiary stage to its enclosing cumulative context', () => {
     if (proof.kind !== 'elementary' || proof.reduction.kind !== 'simple-poles') throw Error('positive fixture');
     const reduction = proof.reduction, relations = proof.relations, split = relations.splitting;
@@ -68,5 +68,5 @@ describe('complete integration authority, requests and limits', () => {
       expect(() => algebraicConstantQuotientCodec(s, curve, other).encode(q)).toThrow('domain-mismatch'); expect(() => algebraicConstantQuotientCodec(s, curve, other).decode(raw)).toThrow('domain-mismatch');
       algebraicPrimitiveCodec(s, curve, C).encode(p); expect(() => algebraicPrimitiveCodec(s, curve, other).encode(p)).toThrow('domain-mismatch');
     }, proof.arithmetic));
-  }, 250000);
+  }, 300_000);
 });

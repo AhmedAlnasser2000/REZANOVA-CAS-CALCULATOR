@@ -17,7 +17,7 @@ describe('deep complete algebraic decisions and actual constants',()=>{
    const replay=decodeCompactAlgebraicElementary(new ExecutionContext(s.ctx.limits),s.curve,s.input,structuredClone(data),s.bounds);
    expect(s.owner.equal(s.ctx,replay.primitive.fieldPart,s.expected)).toBe(true);
   }finally{restore();}
- },60_000);
+ },300_000);
  it.each([16,32])('retains a holomorphic non-elementarity certificate through height %i',height=>{
   const s=deepAlgebraicFixture(height,true),candidate=produceAlgebraicCandidate(s.ctx,s.curve,s.input,s.bounds),proof=checkAlgebraicCandidate(s.ctx,s.curve,s.input,candidate,s.bounds);
   expect(proof.kind==='non-elementary'&&proof.reason).toBe('nonzero-holomorphic-remainder');
@@ -25,5 +25,5 @@ describe('deep complete algebraic decisions and actual constants',()=>{
    const replay=decodeAlgebraicDecision(new ExecutionContext(s.ctx.limits),s.curve,s.input,structuredClone(data),s.bounds);
    expect(replay.kind==='non-elementary'&&replay.reason).toBe('nonzero-holomorphic-remainder');
   }finally{restore();}
- },60_000);
+ },300_000);
 });

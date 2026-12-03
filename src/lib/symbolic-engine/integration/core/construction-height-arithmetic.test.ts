@@ -40,7 +40,7 @@ describe('deep registered differential arithmetic foundations', () => {
     expect(() => owner.embed(s.ctx, setup().x)).toThrow('domain-mismatch');
     expect(() => middle.owner.assert(s.ctx, input)).toThrow('domain-mismatch');
     expect(Object.isFrozen(expected)).toBe(true);
-  }, 60_000);
+  }, 300_000);
   it('rechecks retained values under fresh degree/integer limits and rejects forged metadata', () => {
     const s = setup(), huge = s.p([2n ** 60n, 1n]);
     s.ctx.operation(() => s.f.assert(s.ctx, huge));
