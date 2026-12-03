@@ -19,7 +19,7 @@ This is the design that every port slice follows (PORT1–PORT4 in the roadmap's
 - code, which starts with PORT1;
 - any change to the TypeScript kernel, which is frozen as the referee;
 - the adapters, presentation, UI and result contract, which stay in TypeScript;
-- the old Calculus engine, the other folders of `src/lib/symbolic-engine/integration/` (about 40,000 lines), which is not ported;
+- the old Calculus engine, the other folders of `src/lib/symbolic-engine/integration/` (about 40,000 lines), which is not ported. Its tests are deleted (CI-LANES2), and its code is removed in its own milestone (user decisions, 2026-12-03);
 - Phase 2.
 
 ## 2. Inventory of `core/`
@@ -194,7 +194,7 @@ The answer-first lifecycle is unchanged.
 
 - **The corpus as data** (§5), run against both engines by the PORT1 harness.
 - **Rust unit tests per module:** laws, edge cases, resource stops and depth tests against `MAX_DEPTH`. They port the intent of the TypeScript tests, not their lines.
-- **A slow lane in Rust too,** for the cases behind today's 20 slow files (CI-LANES1), outside the default test run.
+- **A slow lane in Rust too,** for the slow kernel cases (today the whole TypeScript kernel runs in the slow lane, CI-LANES2), outside the default test run.
 - **CI:** the existing `rust-core` job runs the crate's checks. The corpus comparison joins CI when the harness exists.
 
 ## 9. The slices as gates

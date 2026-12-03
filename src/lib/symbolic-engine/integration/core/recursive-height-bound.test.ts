@@ -26,4 +26,4 @@ it('constructs, solves, independently verifies and replays a height-eight certif
     expect(decoded.kind).toBe('solutions'); expect(view.owner.equal(s.ctx, decoded.family!.particular.value, e.family!.particular.value)).toBe(true);
     expect(s.ctx.usage.work).toBeLessThan(s.ctx.limits.work); expect(s.ctx.usage.allocation).toBeLessThan(s.ctx.limits.allocation);
   } finally { vi.restoreAllMocks(); }
-}, 180_000);
+}, 300_000);

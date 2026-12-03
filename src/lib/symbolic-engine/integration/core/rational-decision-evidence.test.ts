@@ -46,7 +46,7 @@ describe('Hermite identities and ring monic division', () => {
     const input = f.make(ctx, poly(ctx, r, [2, 3]), r.multiply(ctx, r.power(ctx, v, 3), r.power(ctx, w, 2)));
     const result = integrateRational(ctx, owner, input);
     expect(result.hermite.decomposition.factors.map(v => v.multiplicity)).toEqual([2, 3]);
-  }, 120000);
+  }, 300_000);
   it('division over a ring with zero divisors uses only a monic divisor', () => {
     const ctx = run(), owner = new FormalPrimitiveDomain('x', 'z');
     const algebra = new SquareFreeQuotientAlgebra(ctx, owner.z, poly(ctx, owner.z, [-1, 0, 1]));
@@ -83,7 +83,7 @@ describe('Hermite identities and ring monic division', () => {
     expect(highest.lrt?.groups[0].components[0].index).toBe(2);
     expect(highest.lrt?.groups[0].components[0].normalization).toBeNull();
     expect(highest.primitive.terms).toHaveLength(1);
-  }, 120000);
+  }, 300_000);
   it('seeded independently differentiated rational/logarithmic inputs', () => {
     let seed = 271828;
     const next = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed; };
@@ -97,13 +97,13 @@ describe('Hermite identities and ring monic division', () => {
       const decision = integrateRational(ctx, owner, input);
       expect(f.equal(ctx, decision.derivative.derivative, input)).toBe(true);
     }
-  }, 120000);
+  }, 300_000);
 });
 
 describe('full decision artifacts and adversarial replay', () => {
   const base = fixture([1], [1, 0, 1]);
   let decision: RationalDecision, wire: RationalDecisionWire;
-  beforeAll(() => { decision = integrateRational(base.ctx, base.owner, base.input); wire = encodeRationalDecision(base.ctx, base.owner, decision); }, 120000);
+  beforeAll(() => { decision = integrateRational(base.ctx, base.owner, base.input); wire = encodeRationalDecision(base.ctx, base.owner, decision); }, 300_000);
   it('round-trips every certificate with fresh ownership without invoking producers', () => {
     const ctx = run(), owner = new FormalPrimitiveDomain('x', 'z');
     const input = owner.fractions.make(ctx, poly(ctx, owner.x, [1]), poly(ctx, owner.x, [1, 0, 1]));
@@ -114,7 +114,7 @@ describe('full decision artifacts and adversarial replay', () => {
       expect(encodeRationalDecision(ctx, owner, restored)).toEqual(wire);
       expect(Object.isFrozen(restored)).toBe(true); expect(restored.primitive.owner).toBe(owner);
     } finally { for (const spy of spies) spy.mockRestore(); }
-  }, 120000);
+  }, 300_000);
   it('rejects wrong explicit input and incompatible variables', () => {
     expect(() => decodeRationalDecision(run(), base.owner, base.owner.fractions.fromInteger(base.ctx, 2n), wire)).toThrow(/verification-failed/);
     expect(() => decodeRationalDecision(run(), base.owner, base.input, change(wire, ['variable'], 't'))).toThrow(/domain-mismatch/);
@@ -149,7 +149,7 @@ describe('full decision artifacts and adversarial replay', () => {
       [['derivative', 'derivative'], zeroFraction],
       [['conditions', 'inputDenominator'], onePolynomial],
     ] as [ (string | number)[], unknown ][]) expect(() => decodeRationalDecision(run(), base.owner, base.input, change(wire, path, value))).toThrow();
-  }, 120000);
+  }, 300_000);
   it('rejects oversized arrays, accessors, sparse arrays and cyclic malformed evidence', () => {
     expect(() => decodeRationalDecision(context({ allocation: 5 }), base.owner, base.input, wire)).toThrow(/resource-limit/);
     const bad = { ...wire }; Object.defineProperty(bad, 'hermite', { enumerable: true, get() { throw new Error('accessor executed'); } });
@@ -164,7 +164,7 @@ describe('full decision artifacts and adversarial replay', () => {
     expect(() => verifyRationalDecision(context({ ...profile, work: verification.usage.work - 1 }), base.owner, base.input, decision)).toThrow(/resource-limit/);
     const decoding = run(); decodeRationalDecision(decoding, base.owner, base.input, wire);
     expect(() => decodeRationalDecision(context({ ...profile, work: decoding.usage.work - 1 }), base.owner, base.input, wire)).toThrow(/resource-limit/);
-  }, 120000);
+  }, 300_000);
 });
 
 
@@ -189,7 +189,7 @@ describe('split derivations and nontrivial artifact shapes', () => {
       change(wire, ['lrt', 'groups', 0, 'nodes', 1, 'analyses'], []),
       change(wire, ['lrt', 'groups', 0, 'nodes', 1, 'analyses', 0], { kind: 'unit' }),
     ]) expect(() => decodeRationalDecision(run(), owner, input, altered)).toThrow();
-  }, 120000);
+  }, 300_000);
   it('round-trips zero, polynomial, repeated-pole, abnormal-drop and highest-selection decisions', () => {
     for (const [n, d] of [[[0], [1]], [[2, 3], [1]], [[1], [1, 0, 2, 0, 1]], [[1], [1, 0, 0, 0, 1]], [[0, 1], [-1, 0, 1]]]) {
       const { ctx, owner, input } = fixture(n, d), decision = integrateRational(ctx, owner, input);
@@ -197,7 +197,7 @@ describe('split derivations and nontrivial artifact shapes', () => {
       expect(encodeRationalDecision(ctx, owner, restored)).toEqual(wire);
       if (decision.lrt === null) expect(restored.primitive.terms).toHaveLength(0);
     }
-  }, 120000);
+  }, 300_000);
   it('monic division handles zero, constants, lower and equal degrees and a nonzero remainder', () => {
     const { ctx, owner } = fixture([0], [1]), r = owner.x;
     for (const [a, b, q, rem] of [

@@ -228,8 +228,12 @@ jobs:
         run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-capability-evidence.spec.ts --project=chromium
 
   integration-heavy:
-    name: integration-heavy
+    name: integration-heavy (${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -245,7 +249,7 @@ jobs:
         run: npm ci
 
       - name: Run slow Integration tests
-        run: timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy
+        run: timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy -- --shard=${{ matrix.shard }}/2
 
   website:
     name: website

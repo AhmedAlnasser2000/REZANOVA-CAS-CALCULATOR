@@ -1,8 +1,10 @@
 /**
  * Tests of the retired workspaces, kept on disk but not run (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B, user decisions
  * 2026-10-15). Equation (New Equation), New Integration, Graphing, Notebook, Settings, History and Guide keep their
- * tests; so do the internals (OOE, Surface Protocol, compartments, goldens, ratchets) and every Integration test, which
- * the Integration program owns. Each file comes back when its workspace is rebuilt on a new engine.
+ * tests; so do the internals (OOE, Surface Protocol, compartments, goldens, ratchets), New Integration and its rebuilt
+ * kernel (src/lib/symbolic-engine/integration/core/). Each file comes back when its workspace is rebuilt on a new engine.
+ * The old Integration engine's tests and the old Calculus tests were deleted outright (user decision 2026-12-03; their
+ * code is removed in its own milestone).
  *
  * Read by vitest.config.ts, vitest.ui.config.ts and playwright.config.ts; checked by
  * src/lib/workspaces/retired-workspace-tests.test.ts (every entry names files that exist, none in a kept area).
@@ -45,30 +47,6 @@ export const RETIRED_WORKSPACE_TEST_FILES = [
   'src/app/runtime/useTableRuntime.ui.test.tsx',
   'src/app/runtime/useTrigonometryRuntime.ui.test.tsx',
   'src/components/LabsPanel.ui.test.tsx',
-  'src/lib/calculus/calculus-strategy.test.ts',
-  'src/lib/calculus/calculus-workbench.test.ts',
-  'src/lib/calculus/derivative-operator.test.ts',
-  'src/lib/calculus/derivative-request.test.ts',
-  'src/lib/calculus/engine/adaptive-simpson.test.ts',
-  'src/lib/calculus/engine/finite-limit-target.test.ts',
-  'src/lib/calculus/engine/limit-heuristics.test.ts',
-  'src/lib/calculus/limit-ledger-corpus.test.ts',
-  'src/lib/calculus/limit-piecewise-row-editor.test.ts',
-  'src/lib/calculus/limit-request.test.ts',
-  'src/lib/calculus/limit-route-classifier.test.ts',
-  'src/lib/calculus/limit-route-corpus.test.ts',
-  'src/lib/calculus/limit-route-orchestrator.test.ts',
-  'src/lib/calculus/workspace/engine.test.ts',
-  'src/lib/calculus/workspace/implicit-derivative.test.ts',
-  'src/lib/calculus/workspace/integrals.test.ts',
-  'src/lib/calculus/workspace/laplace.test.ts',
-  'src/lib/calculus/workspace/limits.test.ts',
-  'src/lib/calculus/workspace/navigation.test.ts',
-  'src/lib/calculus/workspace/ode.test.ts',
-  'src/lib/calculus/workspace/partials.test.ts',
-  'src/lib/calculus/workspace/result-document.test.ts',
-  'src/lib/calculus/workspace/series.test.ts',
-  'src/lib/calculus/workspace/ui.test.ts',
   'src/lib/linear-algebra/decimal-readback.test.ts',
   'src/lib/linear-algebra/editor-dispatch-matrix-expressions.test.ts',
   'src/lib/linear-algebra/editor-dispatch-named-values.test.ts',
@@ -181,13 +159,6 @@ export const RETIRED_BROWSER_SPECS = [
   // Calculate
   'e2e/calc-audit0-smoke.spec.ts',
   'e2e/qa1-smoke.spec.ts',
-  // old Calculus, including its integral UI (the Integration unit tests keep running)
-  'e2e/algebraic-genus1-quality-gate.spec.ts',
-  'e2e/algebraic-integration-ui-evidence.spec.ts',
-  'e2e/algebraic-readback-smoke.spec.ts',
-  'e2e/calculus-input-notation-repair.spec.ts',
-  'e2e/calculus-limit-gruntz-orchestration.spec.ts',
-  'e2e/calculus-native-ir-gate.spec.ts',
   // Matrix / Vector
   'e2e/canonical-result-v2-linear-algebra.spec.ts',
   'e2e/linear-algebra-*.spec.ts',

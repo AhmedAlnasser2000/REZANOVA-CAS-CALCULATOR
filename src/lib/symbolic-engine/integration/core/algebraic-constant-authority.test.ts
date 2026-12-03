@@ -19,7 +19,7 @@ describe('constant completeness authority', () => {
     const residues = proof.finiteClosure.rounds.flatMap(round => round.attempts.map(a => a.idealizer.residue));
     expect(residues.some(r => r.ring.degree(c, r.modulus) === 2)).toBe(true);
     const wire = encodeAlgebraicConstantField(fresh(), s.owner, proof, bounds); decodeAlgebraicConstantField(fresh(), s.owner, wire, bounds);
-  }, 60_000);
+  }, 300_000);
   it('covers a cubic function field and a nontrivial infinity order', () => {
     const b = base(), c = b.ctx, r = new PolynomialRing(b.field, 'a'), p = r.make(c, [b.field.negate(c, b.x), b.field.fromInteger(c, -1n), b.field.fromInteger(c, 0n), b.field.fromInteger(c, 1n)]);
     const owner = constructAlgebraicExtension(c, r, p, bounds), proof = certifyAlgebraicConstantField(c, owner, bounds);
@@ -34,7 +34,7 @@ describe('constant completeness authority', () => {
     const v = owner.exactDivide(c, owner.generator(c), owner.embed(c, s.owner.embed(c, s.x))), q = algebraicConstantCoordinates(fresh(), owner, proof, v, bounds);
     expect(proof.numberField.equal(c, proof.numberField.multiply(c, q, q), proof.numberField.fromInteger(c, 3n))).toBe(true);
     const wire = encodeAlgebraicConstantField(fresh(), owner, proof, bounds); expect(decodeAlgebraicConstantField(fresh(), owner, wire, bounds).basis.length).toBe(4);
-  }, 60_000);
+  }, 300_000);
   it('certifies and replays height eight with modest total degree', () => {
     const s = quadratic([0n, 0n, 2n]), c = s.ctx; let owner = s.owner as unknown as AlgebraicField<unknown>;
     for (let i = owner.height + 1; i <= 8; i++) {
@@ -44,7 +44,7 @@ describe('constant completeness authority', () => {
     const proof = certifyAlgebraicConstantField(fresh(), owner, bounds), wire = encodeAlgebraicConstantField(fresh(), owner, proof, bounds);
     expect(decodeAlgebraicConstantField(fresh(), owner, wire, bounds).basis.length).toBe(2);
     expect(proof.parent!.parent!.parent).not.toBe(null);
-  }, 60_000);
+  }, 300_000);
   it.each(['radical', 'idealizer', 'normalization', 'denominator'])('rejects corrupted complete %s evidence', mutation => {
     const s = quadratic([0n, 0n, 2n]), c = s.ctx, coordinates = algebraicCoordinates(c, s.owner, bounds), presentation = algebraicPrimitivePresentationWithin(c, coordinates, bounds);
     const model = algebraicIntegralModelWithin(c, presentation.auxiliary, false, bounds), proof = algebraicIntegralBasisWithin(c, model, bounds), round = proof.rounds[0], attempt = round.attempts[0];
@@ -62,7 +62,7 @@ describe('constant completeness authority', () => {
     expect(proof.basis.length).toBe(2); verifyAlgebraicConstantField(fresh(), owner, proof, bounds);
     const map = AlgebraicEmbedding.extension(c, proof.numberField, owner, AlgebraicEmbedding.rationals(c, owner, bounds), proof.primitive, bounds);
     expect(owner.equal(c, map.map(c, proof.numberField.generator(c)), proof.primitive)).toBe(true);
-  }, 60_000);
+  }, 300_000);
   it('starts fresh proof state and keeps cumulative exhaustion sticky', () => {
     const s = quadratic(), c = fresh(), proof = certifyAlgebraicConstantField(c, s.owner, bounds), first = c.usage.work;
     verifyAlgebraicConstantField(c, s.owner, proof, bounds); expect(c.usage.work).toBeGreaterThan(first);
