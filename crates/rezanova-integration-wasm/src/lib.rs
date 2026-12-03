@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! `rezanova-integration-wasm`: Integration's WebAssembly boundary (PORT1 G5; `integration-port1-spec.md`). Raw
+//! exports in W0A-1's thin-interface style and INPUT1's shape (`rezanova-input-wasm`), over
+//! [`rezanova_integration::contract`]:
+//!
+//! - `rint_alloc(len) → ptr` and `rint_free(ptr, len)` for the input buffer;
+//! - `rint_solve(ptr, len) → status` solves a problem document (`rezanova-integration/problem`, version 1, UTF-8
+//!   JSON) and keeps the result document (`rezanova-integration/result`, version 1) as the output: an
+//!   antiderivative with its readable form and proof, `unsupported`, or a typed error;
+//! - `rint_out_ptr()` and `rint_out_len()` locate the last output; `rint_version()` gives the contracts' version.
+//!
+//! Test builds only (cargo feature `harness`): `rint_vectors(kind, ptr, len) → status` replays the G1 (`kind` 1) or
+//! G2 (`kind` 2) differential vectors passed in, through the kernel's shared harness module; the output is the
+//! number of vectors checked, or the first mismatch. Without the feature nothing refers to the harness, so the
+//! product module carries none of it.
+//!
+//! Status: 0 ok, 1 input not UTF-8, 2 a vector mismatch (harness only), 3 an unknown vector kind (harness only).
+//! Every walk of the integrand is a loop over flat arrays, so no input depth overflows the stack, and a failed
+//! problem leaves the module usable.
+
+use std::cell::RefCell;
+
+use rezanova_integration::contract::{VERSION, solve_json};
+
+thread_local! {
+    static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Status: the output is a result document (or, in the harness, the number of vectors checked).
+pub const OK: u32 = 0;
+/// Status: the input is not UTF-8.
+pub const NOT_UTF8: u32 = 1;
+/// Status (harness): a vector does not match; the output says which.
+pub const MISMATCH: u32 = 2;
+/// Status (harness): the vector kind is neither 1 (G1) nor 2 (G2).
+pub const UNKNOWN_KIND: u32 = 3;
+
+/// Solves a problem document's bytes: the status and the output (the result document).
+pub fn solve_bytes(input: &[u8]) -> (u32, Vec<u8>) {
+    match std::str::from_utf8(input) {
+        Err(_) => (NOT_UTF8, b"the input is not UTF-8".to_vec()),
+        Ok(text) => (OK, solve_json(text).into_bytes()),
+    }
+}
+
+/// Replays differential vectors: the status and the output (exported as `rint_vectors` in harness builds only).
+pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
+    use rezanova_integration::harness::{replay_g1, replay_g2};
+    let Ok(text) = std::str::from_utf8(input) else {
+        return (NOT_UTF8, b"the input is not UTF-8".to_vec());
+    };
+    let replayed = match kind {
+        1 => replay_g1(text),
+        2 => replay_g2(text),
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 or 2".to_vec()),
+    };
+    match replayed {
+        Ok(n) => (OK, n.to_string().into_bytes()),
+        Err(e) => (MISMATCH, e.into_bytes()),
+    }
+}
+
+/// A buffer of `len` bytes for the input; free it with `rint_free`.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_alloc(len: usize) -> *mut u8 {
+    let mut v = Vec::<u8>::with_capacity(len.max(1));
+    let p = v.as_mut_ptr();
+    std::mem::forget(v);
+    p
+}
+
+/// Frees a buffer from `rint_alloc`.
+///
+/// # Safety
+/// `ptr` and `len` must be exactly a pointer returned by `rint_alloc(len)`, not freed before.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rint_free(ptr: *mut u8, len: usize) {
+    // SAFETY: the caller passes a buffer from `rint_alloc(len)`, whose capacity is `len.max(1)`; length 0 drops no
+    // elements.
+    drop(unsafe { Vec::from_raw_parts(ptr, 0, len.max(1)) });
+}
+
+/// Solves the problem document in `ptr[..len]`; the output is its result document.
+///
+/// # Safety
+/// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rint_solve(ptr: *const u8, len: usize) -> u32 {
+    // SAFETY: the caller guarantees `len` readable bytes at `ptr`.
+    let input = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let (status, out) = solve_bytes(input);
+    OUT.with(|o| *o.borrow_mut() = out);
+    status
+}
+
+/// Replays the G1 (`kind` 1) or G2 (`kind` 2) vector text in `ptr[..len]` (harness builds only).
+///
+/// # Safety
+/// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
+#[cfg(feature = "harness")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rint_vectors(kind: u32, ptr: *const u8, len: usize) -> u32 {
+    // SAFETY: the caller guarantees `len` readable bytes at `ptr`.
+    let input = unsafe { std::slice::from_raw_parts(ptr, len) };
+    let (status, out) = vectors_bytes(kind, input);
+    OUT.with(|o| *o.borrow_mut() = out);
+    status
+}
+
+/// Where the last output starts.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_out_ptr() -> *const u8 {
+    OUT.with(|o| o.borrow().as_ptr())
+}
+
+/// The last output's length in bytes.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_out_len() -> usize {
+    OUT.with(|o| o.borrow().len())
+}
+
+/// The contracts' version.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_version() -> u32 {
+    VERSION
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn solves_through_the_interface() {
+        let input = br#"{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}"#;
+        let (status, out) = solve_bytes(input);
+        assert_eq!(status, OK);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.starts_with(
+            r#"{"contract":"rezanova-integration/result","version":1,"outcome":"antiderivative","answer":"#
+        ));
+
+        let (status, out) = solve_bytes(br#"{"contract":"rezanova-integration/problem","version":2}"#);
+        assert_eq!(status, OK);
+        assert!(
+            String::from_utf8(out)
+                .unwrap()
+                .contains(r#""outcome":"error","error":{"code":"invalid-input"}"#)
+        );
+        assert_eq!(solve_bytes(&[0xff, 0xfe]).0, NOT_UTF8);
+
+        // The raw exports, natively: a buffer in, the status, the output read back.
+        let p = rint_alloc(input.len());
+        // SAFETY: `p` has room for `input.len()` bytes; it is freed once, with the same length.
+        unsafe {
+            std::ptr::copy_nonoverlapping(input.as_ptr(), p, input.len());
+            assert_eq!(rint_solve(p, input.len()), OK);
+            rint_free(p, input.len());
+        }
+        assert!(rint_out_len() > 0 && !rint_out_ptr().is_null());
+        assert_eq!(rint_version(), 1);
+    }
+
+    #[test]
+    fn the_harness_replays_vectors() {
+        let g2 = include_str!("../../rezanova-integration/tests/vectors/g2.tsv");
+        let (status, out) = vectors_bytes(2, g2.as_bytes());
+        assert_eq!(
+            (status, String::from_utf8(out).unwrap()),
+            (OK, g2.lines().count().to_string())
+        );
+        let tampered = g2.replacen("=>\t", "=>\t9", 1);
+        assert_eq!(vectors_bytes(2, tampered.as_bytes()).0, MISMATCH);
+        assert_eq!(vectors_bytes(7, b"").0, UNKNOWN_KIND);
+    }
+}

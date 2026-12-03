@@ -1,0 +1,21 @@
+[package]
+name = "rezanova-integration"
+version = "0.1.0"
+description = "Integration's kernel in Rust (PORT1 onward): native ports of the TypeScript reconstruction kernel, checked against it as the parity referee."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-bigint/limb32"]
+
+[dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }
+
+[dev-dependencies]
+# Only for `MAX_DEPTH`: depth tests follow the input language's nesting bound, never a literal (AGENTS.md).
+rezanova-input = { path = "../rezanova-input" }
