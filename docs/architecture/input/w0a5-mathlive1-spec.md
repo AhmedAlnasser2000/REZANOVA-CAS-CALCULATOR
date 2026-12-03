@@ -161,7 +161,13 @@ The last two are one-time actions that write a token into each occurrence presen
 
 **The link:** the page is built with its own Vite config into static files (the module, the WebAssembly file and MathLive's fonts) and published as a private claude.ai page. In claude.ai's viewer it loads and binds: all five rows are drawn, and the three problems and seventeen chips are shown.
 
-**Taken while building 5b** (for the user to confirm):
+**Taken while building 5b** (answered by the user, 2026-12-03):
+- **The problem scope:** it writes a declaration row after all. The new `constant` row is built in [W0A-8 CONSTANT1](w0a8-constant1-spec.md), and the prototype's menu now takes the problem scope from the binder.
+- **Clicks:** a click opens a menu only on an underlined symbol, kept.
+- **Titles with LaTeX:** W0B-1 renders them as math.
+- **The positions map:** the boxes it reads are now live. W0A-8 found that MathLive's cached boxes went stale when a field moved, and `src/lib/mathlive-ext/adapter.ts` clears that cache.
+
+The choices as first written:
 - **The problem scope writes tokens, not a declaration row:**
   - §15 says the problem scope "writes a declaration row", but the language has no declaration for a letter's meaning (its keywords are `param`, `var`, `function`, `sequence`, `let`, `index`), and `param e` would make e an unknown rather than the elementary charge;
   - the prototype therefore marks every occurrence present at that moment, like the row scope;

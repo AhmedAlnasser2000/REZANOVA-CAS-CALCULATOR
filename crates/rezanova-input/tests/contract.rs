@@ -21,7 +21,7 @@ fn contract(spec: &[&str]) -> String {
 fn declarations_and_where() {
     assert_eq!(
         contract(&["!param a, b where a < b", "a+b=1"]),
-        r#"{"contract":"rezanova-input/bound-problem","version":1,"rows":[{"kind":"decl","keyword":"param","symbols":[0,1],"value":null,"conditions":[{"k":"infix","at":[0,5],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"lt","operand":{"k":"sym","at":[4,5],"id":1}}]}]},{"kind":"math","tree":{"k":"infix","at":[0,5],"first":{"k":"infix","at":[0,3],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"add","operand":{"k":"sym","at":[2,3],"id":1}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[4,5],"value":"1"}}]}}],"symbols":[{"id":0,"key":"a","display":"a","kind":{"k":"param"},"origin":{"k":"declared","row":0},"target":false,"guards":[],"vars":[],"uses":2},{"id":1,"key":"b","display":"b","kind":{"k":"param"},"origin":{"k":"declared","row":0},"target":false,"guards":[],"vars":[],"uses":2}],"free":[],"targets":[],"blocked":false,"readings":[],"diagnostics":[]}"#
+        r#"{"contract":"rezanova-input/bound-problem","version":2,"rows":[{"kind":"decl","keyword":"param","symbols":[0,1],"value":null,"conditions":[{"k":"infix","at":[0,5],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"lt","operand":{"k":"sym","at":[4,5],"id":1}}]}]},{"kind":"math","tree":{"k":"infix","at":[0,5],"first":{"k":"infix","at":[0,3],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"add","operand":{"k":"sym","at":[2,3],"id":1}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[4,5],"value":"1"}}]}}],"symbols":[{"id":0,"key":"a","display":"a","kind":{"k":"param"},"origin":{"k":"declared","row":0},"target":false,"guards":[],"vars":[],"uses":2},{"id":1,"key":"b","display":"b","kind":{"k":"param"},"origin":{"k":"declared","row":0},"target":false,"guards":[],"vars":[],"uses":2}],"free":[],"targets":[],"blocked":false,"readings":[],"diagnostics":[]}"#
     );
 }
 
@@ -31,7 +31,28 @@ fn declarations_and_where() {
 fn positions_are_utf16() {
     assert_eq!(
         contract(&[r"x+\text{été}=2", r"y=\text{😀}"]),
-        r#"{"contract":"rezanova-input/bound-problem","version":1,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,14],"first":{"k":"infix","at":[0,12],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"add","operand":{"k":"invalid","at":[2,12]}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[13,14],"value":"2"}}]}},{"kind":"math","tree":{"k":"infix","at":[0,11],"first":{"k":"sym","at":[0,1],"id":1},"rest":[{"op":"eq","operand":{"k":"invalid","at":[2,11]}}]}}],"symbols":[{"id":0,"key":"x","display":"x","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1},{"id":1,"key":"y","display":"y","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1}],"free":[0,1],"targets":[],"blocked":true,"readings":[],"diagnostics":[{"rule":"text-in-math","level":"error","at":{"row":0,"field":"main","start":2,"end":12},"message":"Text is not read in a math row: “été”.","fixes":[]},{"rule":"text-in-math","level":"error","at":{"row":1,"field":"main","start":2,"end":11},"message":"Text is not read in a math row: “😀”.","fixes":[]}]}"#
+        r#"{"contract":"rezanova-input/bound-problem","version":2,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,14],"first":{"k":"infix","at":[0,12],"first":{"k":"sym","at":[0,1],"id":0},"rest":[{"op":"add","operand":{"k":"invalid","at":[2,12]}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[13,14],"value":"2"}}]}},{"kind":"math","tree":{"k":"infix","at":[0,11],"first":{"k":"sym","at":[0,1],"id":1},"rest":[{"op":"eq","operand":{"k":"invalid","at":[2,11]}}]}}],"symbols":[{"id":0,"key":"x","display":"x","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1},{"id":1,"key":"y","display":"y","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1}],"free":[0,1],"targets":[],"blocked":true,"readings":[],"diagnostics":[{"rule":"text-in-math","level":"error","at":{"row":0,"field":"main","start":2,"end":12},"message":"Text is not read in a math row: “été”.","fixes":[]},{"rule":"text-in-math","level":"error","at":{"row":1,"field":"main","start":2,"end":11},"message":"Text is not read in a math row: “😀”.","fixes":[]}]}"#
+    );
+}
+
+/// A `constant` row's meaning field (contract version 2): its positions are UTF-16 code units of that field, and a
+/// fix's added row carries its meaning.
+#[test]
+fn meaning_field_positions() {
+    let input = rows(&["!constant e: é-charge", r"F=k\cdot e^2"]);
+    let b = bind(&input);
+    let out = bound_json(&input, &b);
+    let doc = json::parse_bounded(&out, 1 << 10).expect("the contract");
+    check_positions(&input, &b, &doc);
+    assert!(
+        out.contains(r#""rule":"unknown-meaning","level":"error","at":{"row":0,"field":"meaning","start":0,"end":8}"#),
+        "{out}"
+    );
+    let declared = bound_json(&rows(&[r"F=k\cdot e^2"]), &bind(&rows(&[r"F=k\cdot e^2"])));
+    assert!(
+        declared
+            .contains(r#""addRows":[{"keyword":"constant","main":"e","where":null,"meaning":"elementary-charge"}]"#),
+        "{declared}"
     );
 }
 
@@ -40,11 +61,11 @@ fn positions_are_utf16() {
 fn fixes_with_rows_and_jumps() {
     assert_eq!(
         contract(&["1<x>2"]),
-        r#"{"contract":"rezanova-input/bound-problem","version":1,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,5],"first":{"k":"num","at":[0,1],"value":"1"},"rest":[{"op":"lt","operand":{"k":"sym","at":[2,3],"id":0}},{"op":"gt","operand":{"k":"num","at":[4,5],"value":"2"}}]}}],"symbols":[{"id":0,"key":"x","display":"x","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1}],"free":[0],"targets":[],"blocked":false,"readings":[],"diagnostics":[{"rule":"relation-both-ways","level":"warning","at":{"row":0,"field":"main","start":0,"end":5},"message":"This chain of relations points both ways.","fixes":[{"title":"split into 1<x and x>2","edits":[{"at":{"row":0,"field":"main","start":0,"end":5},"text":"1<x"}],"addRows":[{"math":"x>2"}],"removeRows":[],"jump":null}]}]}"#
+        r#"{"contract":"rezanova-input/bound-problem","version":2,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,5],"first":{"k":"num","at":[0,1],"value":"1"},"rest":[{"op":"lt","operand":{"k":"sym","at":[2,3],"id":0}},{"op":"gt","operand":{"k":"num","at":[4,5],"value":"2"}}]}}],"symbols":[{"id":0,"key":"x","display":"x","kind":{"k":"free"},"origin":{"k":"undeclared"},"target":false,"guards":[],"vars":[],"uses":1}],"free":[0],"targets":[],"blocked":false,"readings":[],"diagnostics":[{"rule":"relation-both-ways","level":"warning","at":{"row":0,"field":"main","start":0,"end":5},"message":"This chain of relations points both ways.","fixes":[{"title":"split into 1<x and x>2","edits":[{"at":{"row":0,"field":"main","start":0,"end":5},"text":"1<x"}],"addRows":[{"math":"x>2"}],"removeRows":[],"jump":null}]}]}"#
     );
     assert_eq!(
         contract(&[r"\placeholder{}+1=2"]),
-        r#"{"contract":"rezanova-input/bound-problem","version":1,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,18],"first":{"k":"infix","at":[0,16],"first":{"k":"invalid","at":[0,14]},"rest":[{"op":"add","operand":{"k":"num","at":[15,16],"value":"1"}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[17,18],"value":"2"}}]}}],"symbols":[],"free":[],"targets":[],"blocked":true,"readings":[],"diagnostics":[{"rule":"empty-slot","level":"error","at":{"row":0,"field":"main","start":0,"end":14},"message":"This slot is empty.","fixes":[{"title":"go to the slot","edits":[],"addRows":[],"removeRows":[],"jump":{"row":0,"field":"main","start":0,"end":14}}]}]}"#
+        r#"{"contract":"rezanova-input/bound-problem","version":2,"rows":[{"kind":"math","tree":{"k":"infix","at":[0,18],"first":{"k":"infix","at":[0,16],"first":{"k":"invalid","at":[0,14]},"rest":[{"op":"add","operand":{"k":"num","at":[15,16],"value":"1"}}]},"rest":[{"op":"eq","operand":{"k":"num","at":[17,18],"value":"2"}}]}}],"symbols":[],"free":[],"targets":[],"blocked":true,"readings":[],"diagnostics":[{"rule":"empty-slot","level":"error","at":{"row":0,"field":"main","start":0,"end":14},"message":"This slot is empty.","fixes":[{"title":"go to the slot","edits":[],"addRows":[],"removeRows":[],"jump":{"row":0,"field":"main","start":0,"end":14}}]}]}"#
     );
 }
 
@@ -57,26 +78,34 @@ fn rows_documents_are_read_strictly() {
             keyword: "param".into(),
             main: "a > 0".into(),
             where_field: Some("a < b".into()),
+            meaning: None,
         },
         RowInput::Decl {
             keyword: "var".into(),
             main: "x".into(),
             where_field: None,
+            meaning: None,
+        },
+        RowInput::Decl {
+            keyword: "constant".into(),
+            main: "q".into(),
+            where_field: None,
+            meaning: Some("elementary-charge".into()),
         },
     ];
     assert_eq!(rows_from_json(&rows_json(&input)), Ok(input));
     let refused = |doc: &str| rows_from_json(doc).map(|_| ()).unwrap_err().message;
-    let doc = |body: &str| format!(r#"{{"contract":"rezanova-input/rows","version":1,"rows":[{body}]}}"#);
+    let doc = |body: &str| format!(r#"{{"contract":"rezanova-input/rows","version":2,"rows":[{body}]}}"#);
     assert_eq!(
-        refused(r#"{"contract":"rezanova-input/rows","version":1.0,"rows":[]}"#),
-        "the version is not 1"
+        refused(r#"{"contract":"rezanova-input/rows","version":2.0,"rows":[]}"#),
+        "the version is not 2"
     );
     assert_eq!(
-        refused(r#"{"contract":"rows","version":1,"rows":[]}"#),
+        refused(r#"{"contract":"rows","version":2,"rows":[]}"#),
         r#"the contract is not "rezanova-input/rows""#
     );
     assert_eq!(
-        refused(r#"{"contract":"rezanova-input/rows","version":1,"rows":[],"extra":1}"#),
+        refused(r#"{"contract":"rezanova-input/rows","version":2,"rows":[],"extra":1}"#),
         r#"the document has an unknown key "extra""#
     );
     assert_eq!(
@@ -97,6 +126,7 @@ fn check_positions(input: &[RowInput], b: &Bound, doc: &json::Value) {
         (RowInput::Math(t), _) => t.as_str(),
         (RowInput::Decl { main, .. }, Field::Main) => main.as_str(),
         (RowInput::Decl { where_field, .. }, Field::Where) => where_field.as_deref().unwrap_or(""),
+        (RowInput::Decl { meaning, .. }, Field::Meaning) => meaning.as_deref().unwrap_or(""),
     };
     let units = |t: &str, byte: usize| t[..byte].encode_utf16().count().to_string();
     let num = |v: Option<&json::Value>| match v {

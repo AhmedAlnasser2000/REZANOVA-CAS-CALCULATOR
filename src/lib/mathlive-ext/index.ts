@@ -9,4 +9,5 @@ export { declaredNameShortcut, snappingNames } from './snap';
 export { complete, insertCompletion, wordBeforeCaret, type Completion } from './overlay/completion';
 export { MarkLayer, rangeAtPoint, readGeometry, rectOfRange, type FieldGeometry, type Mark, type MarkKind } from './overlay/layer';
 export { openedMenu, openMenu, type MenuLine, type MenuLineKind, type OpenMenu } from './overlay/menu';
+export { exactMeaning, plainSymbol, searchMeanings, type MeaningChoice } from './overlay/meaning-search';
 export { placeAtoms, type PlacedAtom, type Rect } from './overlay/positions';

@@ -6,6 +6,7 @@
 // events, so typing and clicking go to the field; it redraws after every edit, caret move (the field may scroll),
 // resize and font load.
 import type { MathfieldElement } from 'mathlive';
+import { forgetCachedBounds } from '../adapter';
 import { boxesOfRange, placeAtoms, union, type AtomInfo, type PlacedAtom, type Rect } from './positions';
 
 /**
@@ -27,8 +28,9 @@ export interface FieldGeometry {
   readonly placed: readonly PlacedAtom[] | undefined;
 }
 
-/** Reads a field's geometry through MathLive's public API. */
+/** Reads a field's geometry through MathLive's public API, with live boxes (the adapter drops MathLive's cache). */
 export function readGeometry(field: MathfieldElement): FieldGeometry {
+  forgetCachedBounds(field);
   const latex = field.getValue();
   const infos: (AtomInfo | undefined)[] = [];
   for (let k = 0; k <= field.lastOffset; k++) {

@@ -1,10 +1,13 @@
 //! The bound-problem contract (W0A-4 INPUT1 part 4c-1, spec §14): rows in, the bound problem out, both as
 //! versioned JSON, for the WebAssembly boundary and every later consumer (the page, the engine, History).
 //!
-//! - **In** (`rezanova-input/rows`, version 1): `{"contract", "version", "rows": [{"math"} | {"keyword", "main",
-//!   "where"?}]}`. Unknown keys, a wrong contract name or version, and malformed JSON are typed errors.
-//! - **Out** (`rezanova-input/bound-problem`, version 1): the rows with their bound trees, the symbols, the free names
+//! - **In** (`rezanova-input/rows`, version 2): `{"contract", "version", "rows": [{"math"} | {"keyword", "main",
+//!   "where"?, "meaning"?}]}`. Unknown keys, a wrong contract name or version, and malformed JSON are typed errors.
+//! - **Out** (`rezanova-input/bound-problem`, version 2): the rows with their bound trees, the symbols, the free names
 //!   and targets, the readings with their switches, and the diagnostics with their fixes (see [`write`]).
+//! - **Meanings** (`rezanova-input/meanings`, version 2): the meaning registry, for the page's suggestions.
+//! - **Version 2** (W0A-8, 2026-12-03): declaration rows gain `meaning` (`constant` rows), and a location's
+//!   `field` may be `"meaning"`.
 //! - **Positions** are UTF-16 code units of the row's field, as JavaScript strings index them.
 
 pub mod json;
@@ -22,8 +25,10 @@ pub use write::bound_json;
 pub const ROWS: &str = "rezanova-input/rows";
 /// The name of the bound-problem contract.
 pub const BOUND_PROBLEM: &str = "rezanova-input/bound-problem";
+/// The name of the meanings document.
+pub const MEANINGS: &str = "rezanova-input/meanings";
 /// The contracts' version.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// Why a rows document was refused.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,7 +41,7 @@ fn refuse(message: String) -> ContractError {
     ContractError { message }
 }
 
-/// Reads a rows document (`rezanova-input/rows`, version 1).
+/// Reads a rows document (`rezanova-input/rows`, version 2).
 pub fn rows_from_json(src: &str) -> Result<Vec<RowInput>, ContractError> {
     let doc = json::parse(src).map_err(|e| refuse(format!("not JSON: {e}")))?;
     let Value::Object(fields) = &doc else {
@@ -80,15 +85,20 @@ fn row(k: usize, r: &Value) -> Result<RowInput, ContractError> {
         only(fields, &["math"], &what)?;
         return Ok(RowInput::Math(text(r.get("math"), &format!("{what}'s math"))?));
     }
-    only(fields, &["keyword", "main", "where"], &what)?;
+    only(fields, &["keyword", "main", "where", "meaning"], &what)?;
     let where_field = match r.get("where") {
         None | Some(Value::Null) => None,
         w => Some(text(w, &format!("{what}'s where"))?),
+    };
+    let meaning = match r.get("meaning") {
+        None | Some(Value::Null) => None,
+        m => Some(text(m, &format!("{what}'s meaning"))?),
     };
     Ok(RowInput::Decl {
         keyword: text(r.get("keyword"), &format!("{what}'s keyword"))?,
         main: text(r.get("main"), &format!("{what}'s main"))?,
         where_field,
+        meaning,
     })
 }
 
@@ -97,6 +107,44 @@ pub fn bind_json(src: &str) -> Result<String, ContractError> {
     let rows = rows_from_json(src)?;
     let bound = bind(&rows);
     Ok(bound_json(&rows, &bound))
+}
+
+/// The meaning registry as a document, for the page's suggestions (W0A-8): every meaning's id, kind, name, own
+/// symbol, conventional symbols, and whether a `constant` row takes it.
+///
+/// `{"contract", "version", "meanings": [{"id", "kind": "math-constant" | "exact-constant" | "measured-constant" |
+/// "set" | "name", "name", "symbol", "symbols": [text], "constant": bool}]}`
+pub fn meanings_json() -> String {
+    use crate::bind::meanings::{MEANINGS as REGISTRY, MeaningKind, accepts_constant};
+    let mut out = format!("{{\"contract\":\"{MEANINGS}\",\"version\":{VERSION},\"meanings\":[");
+    for (k, m) in REGISTRY.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        let kind = match m.kind {
+            MeaningKind::MathConstant => "math-constant",
+            MeaningKind::PhysicalConstant { exact: true } => "exact-constant",
+            MeaningKind::PhysicalConstant { exact: false } => "measured-constant",
+            MeaningKind::Set => "set",
+            MeaningKind::Name => "name",
+        };
+        out.push_str("{\"id\":");
+        json::string(&mut out, m.id);
+        out.push_str(&format!(",\"kind\":\"{kind}\",\"name\":"));
+        json::string(&mut out, m.name);
+        out.push_str(",\"symbol\":");
+        json::string(&mut out, m.symbol);
+        out.push_str(",\"symbols\":[");
+        for (j, s) in m.symbols.iter().enumerate() {
+            if j > 0 {
+                out.push(',');
+            }
+            json::string(&mut out, s);
+        }
+        out.push_str(&format!("],\"constant\":{}}}", accepts_constant(m)));
+    }
+    out.push_str("]}");
+    out
 }
 
 /// Writes a rows document for these rows (the inverse of [`rows_from_json`]).

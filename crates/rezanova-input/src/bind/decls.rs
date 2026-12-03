@@ -31,7 +31,7 @@ pub(crate) fn name_parts(name: &Name) -> Vec<String> {
 }
 
 /// What a declared name hides: e, i, π, a built-in's word typed as letters, or Γ and ζ.
-fn shadows(parts: &[String]) -> Option<String> {
+pub(crate) fn shadows(parts: &[String]) -> Option<String> {
     match parts {
         [p] if p == "e" => return Some("Euler's number e".into()),
         [p] if p == "i" => return Some("the imaginary unit i".into()),
@@ -148,6 +148,11 @@ impl Binder {
     /// Pass 1: registers one declaration row's names.
     pub(crate) fn declare(&mut self, d: &Decl) -> Vec<SymbolId> {
         let (names, kind): (Vec<&Name>, SymKind) = match d {
+            Decl::Constant {
+                name,
+                meaning,
+                meaning_src,
+            } => return self.declare_constant(name, meaning, *meaning_src),
             Decl::Let { name, params, .. } => (vec![name], SymKind::Let { arity: params.len() }),
             Decl::Symbols {
                 keyword: Keyword::Var,
@@ -484,6 +489,7 @@ impl Binder {
                             keyword: kw.into(),
                             main: head,
                             where_field: None,
+                            meaning: None,
                         },
                         RowInput::Math(main.clone()),
                     ],
@@ -606,7 +612,10 @@ fn lower(e: Expr, out: &mut Vec<Expr>) {
 /// The names a declaration declares.
 pub(crate) fn decl_names(d: &Decl) -> Vec<&Name> {
     match d {
-        Decl::Let { name, .. } | Decl::Function { name, .. } | Decl::Sequence { name, .. } => vec![name],
+        Decl::Let { name, .. }
+        | Decl::Function { name, .. }
+        | Decl::Sequence { name, .. }
+        | Decl::Constant { name, .. } => vec![name],
         Decl::Symbols { names, .. } | Decl::Index { names, .. } | Decl::Matrix { names, .. } => names.iter().collect(),
     }
 }

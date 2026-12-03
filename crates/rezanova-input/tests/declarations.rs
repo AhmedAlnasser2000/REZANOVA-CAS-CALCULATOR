@@ -2,7 +2,9 @@
 //! the names mean (collisions, conflicts between rows, recursive `let`, relations between names in a header) is the
 //! binder's (part 4b): here those rows read, and the tests say which gate rejects them.
 
-use rezanova_input::decl::{Annotation, Decl, Guard, Keyword, Part, ScalarDomain, parse_decl, parse_decl_text};
+use rezanova_input::decl::{
+    Annotation, Decl, Guard, Keyword, Part, ScalarDomain, parse_decl, parse_decl_fields, parse_decl_text,
+};
 use rezanova_input::sexp::sexp;
 use rezanova_input::tree::Op;
 
@@ -11,7 +13,12 @@ fn decl(text: &str) -> Decl {
     // Round trip through the canonical text and through the fields.
     let canon = d.text();
     assert_eq!(parse_decl_text(&canon).as_ref(), Ok(&d), "{text} → {canon}");
-    let fields = parse_decl(d.keyword().word(), &d.main_latex(), d.where_latex().as_deref());
+    let fields = parse_decl_fields(
+        d.keyword().word(),
+        &d.main_latex(),
+        d.where_latex().as_deref(),
+        d.meaning(),
+    );
     assert_eq!(fields.as_ref(), Ok(&d), "{text} by fields");
     d
 }
@@ -25,7 +32,10 @@ fn names(d: &Decl) -> Vec<String> {
         Decl::Symbols { names, .. } | Decl::Index { names, .. } | Decl::Matrix { names, .. } => {
             names.iter().map(|n| n.latex()).collect()
         }
-        Decl::Let { name, .. } | Decl::Function { name, .. } | Decl::Sequence { name, .. } => vec![name.latex()],
+        Decl::Let { name, .. }
+        | Decl::Function { name, .. }
+        | Decl::Sequence { name, .. }
+        | Decl::Constant { name, .. } => vec![name.latex()],
     }
 }
 
@@ -240,4 +250,50 @@ fn typed_errors() {
     }
     let e = parse_decl("var", "x", Some("y")).unwrap_err();
     assert_eq!((e.part, e.error.start, e.error.end), (Part::Where, 0, 1));
+}
+
+/// `constant` rows (W0A-8): one name, a meaning field read as written, the canonical text with `: `, and the forms
+/// it refuses (several names, guards, primes, a value, a missing meaning, a meaning on another keyword).
+#[test]
+fn constant_rows() {
+    let d = decl("constant e: elementary-charge");
+    assert_eq!(d.keyword(), Keyword::Constant);
+    assert_eq!(names(&d), ["e"]);
+    assert_eq!(d.meaning(), Some("elementary-charge"));
+    assert_eq!(d.text(), "constant e: elementary-charge");
+    assert_eq!(
+        canon(r"constant  k_{\mathrm{B}} :boltzmann "),
+        r"constant k_{\mathrm{B}}: boltzmann"
+    );
+    assert_eq!(
+        canon(r"constant \varepsilon_0: vacuum-permittivity"),
+        r"constant \varepsilon_{0}: vacuum-permittivity"
+    );
+    assert_eq!(canon("constant mass: electron-mass"), "constant mass: electron-mass");
+    // The meaning is read as written; whether it names a constant is the binder's.
+    assert_eq!(
+        decl("constant q: the elementary charge").meaning(),
+        Some("the elementary charge")
+    );
+    // By fields, the meaning's range is in its own field.
+    let Decl::Constant { meaning_src, .. } = parse_decl_fields("constant", "q", None, Some("  pi ")).unwrap() else {
+        panic!("not a constant row")
+    };
+    assert_eq!((meaning_src.start, meaning_src.end), (2, 4));
+    for (text, want) in [
+        ("constant e", (Part::Meaning, "bad-constant")),
+        ("constant e:  ", (Part::Meaning, "bad-constant")),
+        ("constant e, q: elementary-charge", (Part::Main, "bad-constant")),
+        ("constant e > 0: elementary-charge", (Part::Main, "bad-constant")),
+        ("constant g = 9.81", (Part::Main, "bad-constant")),
+        ("constant e': elementary-charge", (Part::Main, "bad-constant")),
+        ("constant 2: pi", (Part::Main, "bad-name")),
+        ("constant : pi", (Part::Main, "empty")),
+    ] {
+        assert_eq!(error(text), want, "{text}");
+    }
+    let e = parse_decl_fields("param", "a", None, Some("pi")).unwrap_err();
+    assert_eq!((e.part, e.error.kind.class()), (Part::Meaning, "unexpected"));
+    let e = parse_decl_fields("constant", "e", Some("e>0"), Some("pi")).unwrap_err();
+    assert_eq!(e.part, Part::Where);
 }

@@ -4,13 +4,14 @@
 //
 // Checks the input language's WebAssembly module (W0A-4 INPUT1 part 4c-1, rezanova-input-wasm) in Node with
 // built-ins only (the rust-core CI job installs no npm packages):
-// - every parity-corpus row binds through the module; its bound problem is contract version 1, and every position
+// - every parity-corpus row binds through the module; its bound problem is contract version 2, and every position
 //   (readings, diagnostics, fixes, tree nodes) lies inside the row in UTF-16 code units;
 // - the module's output equals the native output byte for byte: the FNV-1a digest of all rows' contracts and the
 //   row counts match crates/rezanova-input/tests/data/corpus-contract.txt, which a native test pins;
 // - nesting at the bound (ri_max_depth, never a literal) binds, one level more is the typed error too-deep, and the
 //   module still binds the next row;
-// - malformed input, a wrong version and bytes that are not UTF-8 give their statuses, and the module goes on.
+// - malformed input, a wrong version and bytes that are not UTF-8 give their statuses, and the module goes on;
+// - the meanings document (ri_meanings, W0A-8) lists the registry with its conventional symbols.
 //
 // Usage: node tools/input-wasm-check.mjs <rezanova_input_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -42,7 +43,7 @@ function bindBytes(bytes) {
   return { status, out };
 }
 
-const rowsDoc = rows => JSON.stringify({ contract: 'rezanova-input/rows', version: 1, rows });
+const rowsDoc = rows => JSON.stringify({ contract: 'rezanova-input/rows', version: 2, rows });
 const bindRows = rows => bindBytes(encoder.encode(rowsDoc(rows)));
 
 const failures = [];
@@ -105,8 +106,8 @@ for (const c of corpus.cases) {
   fnv(out);
   fnv([0x0a]);
   const doc = JSON.parse(decoder.decode(out));
-  if (doc.contract !== 'rezanova-input/bound-problem' || doc.version !== 1 || doc.rows.length !== 1) {
-    fail(`${c.id}: not a version 1 bound problem of one row`);
+  if (doc.contract !== 'rezanova-input/bound-problem' || doc.version !== 2 || doc.rows.length !== 1) {
+    fail(`${c.id}: not a version 2 bound problem of one row`);
     continue;
   }
   checkPositions(doc, c.latex);
@@ -150,7 +151,7 @@ for (const [name, make] of Object.entries(kinds)) {
 // Refusals, and the module still binds afterwards.
 const refusals = [
   ['malformed JSON', encoder.encode('{"contract":'), 2, /^not JSON: /],
-  ['a wrong version', encoder.encode('{"contract":"rezanova-input/rows","version":2,"rows":[]}'), 2, /^the version is not 1$/],
+  ['a wrong version', encoder.encode('{"contract":"rezanova-input/rows","version":1,"rows":[]}'), 2, /^the version is not 2$/],
   ['bytes that are not UTF-8', new Uint8Array([0xff, 0xfe]), 1, /^the input is not UTF-8$/],
 ];
 for (const [what, bytes, want, reason] of refusals) {
@@ -158,7 +159,15 @@ for (const [what, bytes, want, reason] of refusals) {
   if (status !== want || !reason.test(decoder.decode(out))) fail(`${what}: status ${status}, ${decoder.decode(out)}`);
 }
 if (firstRow('x+1=2').status !== 0) fail('after the refusals, the module does not bind');
-if (ex.ri_version() !== 1) fail(`version ${ex.ri_version()}`);
+if (ex.ri_version() !== 2) fail(`version ${ex.ri_version()}`);
+// The meanings document.
+if (ex.ri_meanings() !== 0) fail('ri_meanings did not return OK');
+const meaningsDoc = JSON.parse(decoder.decode(new Uint8Array(ex.memory.buffer, ex.ri_out_ptr(), ex.ri_out_len()).slice()));
+const charge = meaningsDoc.meanings?.find(m => m.id === 'elementary-charge');
+if (meaningsDoc.contract !== 'rezanova-input/meanings' || meaningsDoc.version !== 2 || charge?.symbols.join() !== 'e,q,q_e' || charge.constant !== true) {
+  fail(`meanings document: ${JSON.stringify(meaningsDoc).slice(0, 200)}`);
+}
+if (firstRow('x+1=2').status !== 0) fail('after the meanings document, the module does not bind');
 
 if (failures.length > 0) {
   for (const f of failures.slice(0, 20)) console.error(f);

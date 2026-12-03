@@ -75,6 +75,8 @@ pub enum ErrorKind {
     BadAnnotation(String),
     /// A `function`, `sequence` or `field` signature that is malformed, with the reason.
     BadSignature(String),
+    /// A `constant` row that is malformed, with the reason.
+    BadConstant(String),
 }
 
 impl ErrorKind {
@@ -110,6 +112,7 @@ impl ErrorKind {
             ErrorKind::NotARelation => "not-a-relation",
             ErrorKind::BadAnnotation(_) => "bad-annotation",
             ErrorKind::BadSignature(_) => "bad-signature",
+            ErrorKind::BadConstant(_) => "bad-constant",
         }
     }
 
@@ -147,6 +150,7 @@ impl ErrorKind {
             ErrorKind::NotARelation => "A where clause holds relations only.".into(),
             ErrorKind::BadAnnotation(reason) => format!("Malformed annotation: {reason}."),
             ErrorKind::BadSignature(reason) => format!("Malformed signature: {reason}."),
+            ErrorKind::BadConstant(reason) => format!("Malformed constant row: {reason}."),
         }
     }
 }

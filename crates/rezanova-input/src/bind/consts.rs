@@ -6,12 +6,12 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use alloc::{format, vec};
 
-use super::Binder;
 use super::expr::{Expr, ExprKind};
 use super::meanings::{self, MeaningKind};
 use super::rules::{Edit, Fix, Rule};
 use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::bare_arguments;
+use super::{Binder, RowInput};
 use crate::tree::{Atom, Base, Node, NodeKind, Op, Src, Style};
 
 impl Binder {
@@ -63,7 +63,7 @@ impl Binder {
             let m = meanings::by_id(id);
             let glyph = Src::new(item.src.start, self.base_end(item, a));
             let text = format!("{} · {} · default", self.symbol_text(a), m.map_or("", |m| m.name));
-            let switches = self.meaning_switches(a, glyph);
+            let switches = self.meaning_switches(glyph, id, true);
             self.reading(Rule::DefaultMeaning, glyph, text, switches);
         }
         let sym = self.constant(id, origin);
@@ -86,23 +86,35 @@ impl Binder {
         }
     }
 
-    /// The meaning menu's alternatives for a letter, each as a switch storing the meaning in this occurrence.
-    pub(super) fn meaning_switches(&mut self, a: &Atom, glyph: Src) -> Vec<Fix> {
-        let alternatives: &[&str] = match &a.base {
-            Base::Letter(c) => meanings::alternatives(*c),
-            Base::Greek(g) if g == "pi" => &["name"],
-            _ => &[],
-        };
+    /// The meaning menu's alternatives for a symbol whose meaning is `current`: each as a switch storing it in this
+    /// occurrence, and for a default (`problem`) also the switch declaring a constant in the whole problem (a
+    /// `constant` row, W0A-8). A declared constant offers no plain name: a plain-name token still finds the row.
+    pub(super) fn meaning_switches(&mut self, glyph: Src, current: &str, problem: bool) -> Vec<Fix> {
         let text = String::from(self.source(glyph));
-        alternatives
-            .iter()
-            .filter_map(|id| meanings::by_id(id))
-            .map(|m| Fix {
+        let mut out = Vec::new();
+        let offered = meanings::alternatives(&text, current)
+            .into_iter()
+            .filter(|m| problem || m.kind != MeaningKind::Name);
+        for m in offered {
+            out.push(Fix {
                 title: format!("{} (this occurrence)", m.name),
-                edits: vec![self.token(glyph, format!("\\htmlData{{sym={}}}{{{text}}}", m.id))],
+                edits: vec![self.token(glyph, super::constants::meaning_token(m.id, &text))],
                 ..Fix::default()
-            })
-            .collect()
+            });
+            if problem && meanings::accepts_constant(m) {
+                out.push(Fix {
+                    title: format!("{} (every {text} in the problem)", m.name),
+                    add_rows: vec![RowInput::Decl {
+                        keyword: "constant".into(),
+                        main: text.clone(),
+                        where_field: None,
+                        meaning: Some(m.id.into()),
+                    }],
+                    ..Fix::default()
+                });
+            }
+        }
+        out
     }
 
     /// Atoms with a fixed reading: constants and sets by glyph or token, and symbols part 4b-2 reads.

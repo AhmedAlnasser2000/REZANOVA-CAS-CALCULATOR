@@ -451,6 +451,7 @@ readings
     switch "make dx one name: adds `var dx`" +var "dx"
   r0:22..23 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:22..23="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:22..23="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -784,6 +785,7 @@ readings
     switch "a plain name (this occurrence)" r0:5..8="{\\htmlData{sym=name}{\\pi}}"
   r0:11..12 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:11..12="{\\htmlData{sym=elementary-charge}{e}}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:11..12="{\\htmlData{sym=name}{e}}"
   r0:19..22 default-meaning "\\pi · pi · default"
     switch "a plain name (this occurrence)" r0:19..22="\\htmlData{sym=name}{\\pi}"

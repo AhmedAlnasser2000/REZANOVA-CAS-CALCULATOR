@@ -15,6 +15,8 @@ pub enum Field {
     Main,
     /// A declaration row's `where` field.
     Where,
+    /// A `constant` row's meaning field.
+    Meaning,
 }
 
 /// A place in the problem.
@@ -208,6 +210,21 @@ pub enum Rule {
     MissingDifferential,
     /// A script holding only a sign or star, or a relation without its left side, where it means nothing.
     LoneScript,
+    /// A declared constant's meaning, on each occurrence, with its switches (a reading; W0A-8).
+    DeclaredMeaning,
+    /// A `constant` row whose meaning is not a constant: infinity, a number set or a plain name (W0A-8).
+    NotAConstant,
+    /// A `constant` row repeating another with the same name and meaning (W0A-8).
+    DuplicateConstant,
+    /// One constant written under two names: two `constant` rows, a row and a token, or a row and a default
+    /// (`constant j: imaginary-i` with a plain i) (W0A-8).
+    ConstantTwoNames,
+    /// e declared as something else, raised to a power whose exponent holds a letter: e^{eV/(kT)} (W0A-8).
+    EPower,
+    /// A `constant` row giving e, i or π another meaning (a quiet note; W0A-8).
+    ConstantShadows,
+    /// A `constant` row whose name is not one of the constant's conventional symbols (a quiet note; W0A-8).
+    UnusualSymbol,
 }
 
 impl Rule {
@@ -284,6 +301,13 @@ impl Rule {
             Rule::BadLocal => "bad-local",
             Rule::MissingDifferential => "missing-differential",
             Rule::LoneScript => "lone-script",
+            Rule::DeclaredMeaning => "declared-meaning",
+            Rule::NotAConstant => "not-a-constant",
+            Rule::DuplicateConstant => "duplicate-constant",
+            Rule::ConstantTwoNames => "constant-two-names",
+            Rule::EPower => "e-power",
+            Rule::ConstantShadows => "constant-shadows",
+            Rule::UnusualSymbol => "unusual-symbol",
         }
     }
 
@@ -297,7 +321,10 @@ impl Rule {
             | Rule::CaseOnly
             | Rule::LookAlike
             | Rule::DuplicateRow
-            | Rule::BoundAndFree => Level::Warning,
+            | Rule::BoundAndFree
+            | Rule::DuplicateConstant
+            | Rule::ConstantTwoNames
+            | Rule::EPower => Level::Warning,
             Rule::NoInitialValues
             | Rule::PartialDegrees
             | Rule::SlashDegree
@@ -305,7 +332,9 @@ impl Rule {
             | Rule::FormattingOnly
             | Rule::IndexI
             | Rule::TwoMeanings
-            | Rule::RepeatedGuard => Level::Hint,
+            | Rule::RepeatedGuard
+            | Rule::ConstantShadows
+            | Rule::UnusualSymbol => Level::Hint,
             _ => Level::Error,
         }
     }
@@ -351,6 +380,7 @@ pub fn apply(rows: &[RowInput], fix: &Fix) -> Vec<RowInput> {
             (RowInput::Math(t), _) => t,
             (RowInput::Decl { main, .. }, Field::Main) => main,
             (RowInput::Decl { where_field, .. }, Field::Where) => where_field.get_or_insert_with(String::new),
+            (RowInput::Decl { meaning, .. }, Field::Meaning) => meaning.get_or_insert_with(String::new),
         };
         // A range outside the field or inside a character is skipped, never a panic.
         if e.at.start <= e.at.end && text.is_char_boundary(e.at.start) && text.is_char_boundary(e.at.end) {
@@ -383,6 +413,7 @@ pub fn declare(title: &str, keyword: &str, main: &str) -> Fix {
         keyword: keyword.into(),
         main: main.into(),
         where_field: None,
+        meaning: None,
     };
     Fix {
         title: format!("{title}: adds `{keyword} {main}`"),

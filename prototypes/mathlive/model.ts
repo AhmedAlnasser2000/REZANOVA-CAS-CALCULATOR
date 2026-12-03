@@ -6,19 +6,25 @@
 // exactly as written.
 import type { At, Fix, RowInput } from '../../tools/input-parity/contract';
 
-export const KEYWORDS = ['param', 'var', 'function', 'sequence', 'let', 'index'] as const;
+export const KEYWORDS = ['param', 'var', 'function', 'sequence', 'let', 'index', 'constant'] as const;
 export type RowKind = 'math' | (typeof KEYWORDS)[number];
-export interface Row { readonly kind: RowKind; readonly main: string; readonly where?: string }
+/** A row: its kind, its main field, a `var`/`param` row's `where` field, a `constant` row's meaning id (W0A-8). */
+export interface Row { readonly kind: RowKind; readonly main: string; readonly where?: string; readonly meaning?: string }
 
 /** The rows as the rows contract (version 1) carries them. */
 export function rowInputs(rows: readonly Row[]): RowInput[] {
-  return rows.map(r => (r.kind === 'math' ? { math: r.main } : r.where ? { keyword: r.kind, main: r.main, where: r.where } : { keyword: r.kind, main: r.main }));
+  return rows.map(r => {
+    if (r.kind === 'math') return { math: r.main };
+    if (r.kind === 'constant') return { keyword: r.kind, main: r.main, meaning: r.meaning ?? '' };
+    return r.where ? { keyword: r.kind, main: r.main, where: r.where } : { keyword: r.kind, main: r.main };
+  });
 }
 
 /** A row from the rows contract (a fix's added row). */
 export function fromInput(input: RowInput): Row {
   if ('math' in input) return { kind: 'math', main: input.math };
   const kind = (KEYWORDS as readonly string[]).includes(input.keyword) ? (input.keyword as RowKind) : 'param';
+  if (input.meaning) return { kind, main: input.main, meaning: input.meaning };
   return input.where ? { kind, main: input.main, where: input.where } : { kind, main: input.main };
 }
 
@@ -32,7 +38,7 @@ export function applyFix(rows: readonly Row[], fix: Fix): Row[] {
   for (const e of edits) {
     const row = next[e.at.row];
     if (!row) continue;
-    const key = e.at.field === 'where' ? 'where' : 'main';
+    const key = e.at.field;
     const text = row[key] ?? '';
     next[e.at.row] = { ...row, [key]: text.slice(0, e.at.start) + e.text + text.slice(e.at.end) };
   }
@@ -43,7 +49,7 @@ export function applyFix(rows: readonly Row[], fix: Fix): Row[] {
 /** What a switch or fix reaches, in words: "adds `var xy`; changes row 1". */
 export function reach(fix: Fix): string {
   const parts: string[] = [];
-  for (const r of fix.addRows) parts.push('math' in r ? `adds the row ${r.math}` : `adds \`${r.keyword} ${r.main}\``);
+  for (const r of fix.addRows) parts.push('math' in r ? `adds the row ${r.math}` : `adds \`${r.keyword} ${r.main}${r.meaning ? `: ${r.meaning}` : ''}\``);
   const changed = [...new Set(fix.edits.map(e => e.at.row + 1))].sort((a, b) => a - b);
   if (changed.length) parts.push(`changes ${changed.length > 1 ? 'rows' : 'row'} ${changed.join(', ')}`);
   if (fix.removeRows.length) parts.push(`removes ${fix.removeRows.length > 1 ? 'rows' : 'row'} ${fix.removeRows.map(n => n + 1).join(', ')}`);
