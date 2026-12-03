@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { performance } from 'node:perf_hooks';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fresh, bounds } from './__tests__/algebraic-support';
 import { orderTwentyNineDivisor } from './__tests__/algebraic-divisor-support';
 import { disableAlgebraicIntegrationProducers } from './__tests__/algebraic-integration-producers';
@@ -30,5 +30,7 @@ it('constructs and independently replays the sourced order-29 logarithmic integr
   const restore = disableAlgebraicIntegrationProducers();
   try { const decoded = observed('decoding', ctx => decodeAlgebraicDecision(ctx, b.curve, input, structuredClone(data), bounds)); expect(decoded.kind).toBe('elementary'); observed('replayVerification', ctx => verifyAlgebraicDecision(ctx, b.curve, input, decoded, bounds)); }
   finally { restore(); }
+  // The output folder is git-ignored, so a fresh checkout (CI) lacks it (CI-LANES3).
+  mkdirSync('.task_tmp/2026-10-13__integration-algebraic-decision1', {recursive: true});
   writeFileSync('.task_tmp/2026-10-13__integration-algebraic-decision1/gate-b-order29-observation.json', JSON.stringify({fixture: 'Schultz order-29 integral', bytes, observations}, null, 2));
 }, 1800000);
