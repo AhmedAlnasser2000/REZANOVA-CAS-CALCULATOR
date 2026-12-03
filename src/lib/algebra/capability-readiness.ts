@@ -182,7 +182,6 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
     evidence: [
       'src/lib/calculus/engine/integration.ts',
       'src/lib/calculus/engine/limits.ts',
-      'src/lib/calculus/engine/core.test.ts',
     ],
     blockers: [],
     dependsOn: ['domain-range-core', 'result-envelope'],
@@ -193,7 +192,7 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
     layer: 'calculus',
     status: 'ready-with-adapter',
     summary: 'Derivative-backed antiderivative verification exists for bounded integration candidates.',
-    evidence: ['src/lib/calculus/engine/verification.ts', 'src/lib/symbolic-engine/integration.test.ts'],
+    evidence: ['src/lib/calculus/engine/verification.ts'],
     blockers: ['Numeric-confidence checks are not proof and broader equivalence remains out of scope.'],
     dependsOn: ['calculus-core'],
   },
@@ -205,7 +204,6 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
     summary: 'Bounded symbolic integration families include derivative-backed partial fractions for distinct, repeated, and irreducible-quadratic rational denominator families under strict caps.',
     evidence: [
       'src/lib/symbolic-engine/integration.ts',
-      'src/lib/symbolic-engine/integration.test.ts',
       '.memory/research/readiness/int-candidate2-integration-candidate-metadata.md',
     ],
     blockers: ['Broad rational integration, high-degree/algebraic-root factor families, and Risch/Liouville integration remain deferred.'],
@@ -217,7 +215,7 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
     layer: 'calculus',
     status: 'ready-with-adapter',
     summary: 'Shared finite/infinite limit behavior supports bounded known forms, local equivalents, and honesty stops.',
-    evidence: ['src/lib/symbolic-engine/limits.ts', 'src/lib/calculus/engine/core.test.ts'],
+    evidence: ['src/lib/symbolic-engine/limits.ts'],
     blockers: ['General series/asymptotic/MRV behavior remains Playground-only or deferred.'],
     dependsOn: ['domain-range-core', 'result-envelope'],
   },

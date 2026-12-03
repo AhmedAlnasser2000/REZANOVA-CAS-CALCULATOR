@@ -9,6 +9,7 @@ import {
   CHECKOUT_ACTION_REF,
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_INTEGRATION_HEAVY_COMMAND,
+  GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
   INTEGRATION_HEAVY_COMMAND,
   NODE_VERSION_POLICY,
@@ -60,6 +61,7 @@ function fixture(overrides = {}) {
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
       '  integration-heavy:',
+      '        shard: [1, 2]',
       `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
       '  website:',
     ].join('\n'),
@@ -84,7 +86,7 @@ function fixture(overrides = {}) {
       staticSteps,
       `      - run: ${CANARY_COMMAND}`,
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
-      `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
+      `      - run: ${GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND}`,
       `      - run: ${PACKAGE_COMMAND}`,
       '      - name: Create draft GitHub prerelease',
       '        with:',
@@ -242,8 +244,8 @@ describe('CI gate alignment validation', () => {
   it('rejects Linux packaging before the workspace canaries', () => {
     const input = fixture();
     input.releaseWorkflow = input.releaseWorkflow.replace(
-      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
-      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
+      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
+      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND}`,
     );
 
     assert.throws(
@@ -290,11 +292,17 @@ describe('CI gate alignment validation', () => {
   });
 
   it('requires the guarded slow-Integration lane in both workflows', () => {
-    for (const field of ['ciWorkflow', 'releaseWorkflow']) {
+    for (const [field, command] of [['ciWorkflow', GUARDED_INTEGRATION_HEAVY_COMMAND], ['releaseWorkflow', GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND]]) {
       const input = fixture();
-      input[field] = input[field].replace(GUARDED_INTEGRATION_HEAVY_COMMAND, INTEGRATION_HEAVY_COMMAND);
+      input[field] = input[field].replace(command, INTEGRATION_HEAVY_COMMAND);
       assert.throws(() => validateCiGateAlignment(input), /integration-heavy/u);
     }
+  });
+
+  it('requires the two-shard matrix on the integration-heavy job', () => {
+    const input = fixture();
+    input.ciWorkflow = input.ciWorkflow.replace('        shard: [1, 2]\n', '');
+    assert.throws(() => validateCiGateAlignment(input), /integration-heavy job matrix/u);
   });
 
   it('rejects a missing or dependent integration-heavy job', () => {
@@ -308,14 +316,14 @@ describe('CI gate alignment validation', () => {
 
   it('checks the slow-Integration test list against the files and both Vitest configs', () => {
     const lane = {
-      heavyTests: ['src/a.test.ts', 'src/b.test.ts'],
+      heavyTests: ['src/a/**/*.test.ts', 'src/b.test.ts'],
       vitestConfig: 'exclude: [...configDefaults.exclude, ...RETIRED_VITEST_EXCLUDES, ...INTEGRATION_HEAVY_TESTS],',
       heavyConfig: 'include: [...INTEGRATION_HEAVY_TESTS],',
-      fileExists: () => true,
+      countMatches: () => 1,
     };
     assert.equal(validateIntegrationHeavyLane(lane), 2);
-    assert.throws(() => validateIntegrationHeavyLane({ ...lane, fileExists: (file) => file !== 'src/b.test.ts' }), /src\/b\.test\.ts, which does not exist/u);
-    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: ['src/a.test.ts', 'src/a.test.ts'] }), /twice/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, countMatches: (pattern) => (pattern === 'src/b.test.ts' ? 0 : 3) }), /src\/b\.test\.ts, which matches no test file/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: ['src/b.test.ts', 'src/b.test.ts'] }), /twice/u);
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: [] }), /at least one/u);
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, vitestConfig: 'exclude: [...configDefaults.exclude],' }), /vitest\.config\.ts exclude list/u);
     assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyConfig: 'include: [],' }), /vitest\.integration-heavy\.config\.ts/u);

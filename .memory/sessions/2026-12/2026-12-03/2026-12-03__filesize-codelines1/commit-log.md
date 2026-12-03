@@ -19,3 +19,4 @@
 ## Commits
 
 - **FILESIZE-CODELINES1,** the third of three commits in one pull request (user decision 2026-12-03; merged with "Rebase and merge").
+- **Merged 2026-12-03** as `40d8b8a6`, the third commit of PR #47 ("Rebase and merge").

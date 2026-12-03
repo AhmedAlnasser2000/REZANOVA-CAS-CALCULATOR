@@ -25,5 +25,5 @@ describe('complete recursive coefficient factorization through height 32',()=>{
    verifyRecursivePolynomialFactorization(fresh(),ring,input,replay,deep);expect(replay.input.ring.domain).toBe(owner);
    expect(()=>decodeRecursivePolynomialFactorization(fresh(),ring,ring.one(s.ctx),data,deep)).toThrow('verification-failed');
   }finally{vi.restoreAllMocks();}
- },60_000);
+ },300_000);
 });

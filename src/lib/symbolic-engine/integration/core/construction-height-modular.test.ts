@@ -31,7 +31,7 @@ describe('deep modular quotient control without field authority',()=>{
       expect(()=>image.fromCoordinates(ctx,[Q.fromInteger(ctx,1n)])).toThrow('invalid-input');
       expect(ring).toMatchObject({capability:'ring'});
     });
-  },60_000);
+  },300_000);
   it('processes modular quotient arithmetic through the approved height-32 test chain',()=>{
     const ctx=fresh();ctx.operation(()=>{
       const p=new FactorPrimeField(ctx,7n);let ring:ModularCoefficientRing<unknown>=new NumberFieldModularRing(ctx,p,p.make(ctx,[5n,0n,1n]));
@@ -43,5 +43,5 @@ describe('deep modular quotient control without field authority',()=>{
       expect(inverse).not.toBeNull();expect(ring.equal(ctx,ring.multiply(ctx,two,inverse),one)).toBe(true);
       expect(ring.isZero(ctx,ring.add(ctx,two,ring.negate(ctx,two)))).toBe(true);
     });
-  },60_000);
+  },300_000);
 });

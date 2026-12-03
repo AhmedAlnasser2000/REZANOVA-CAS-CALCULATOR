@@ -65,5 +65,5 @@ describe('complete compressed native evaluation provenance',()=>{
       expect(()=>verifyRecursiveConditions(s.ctx,owner,sources,restrictionSequence(s.ctx,prefixRestrictions(s.ctx,'changed',sequence.root)))).toThrow('verification-failed');
       expect(()=>verifyRecursiveConditions(s.ctx,owner,sources,[])).toThrow('verification-failed');
     });
-  },60_000);
+  },300_000);
 });

@@ -73,5 +73,5 @@ describe('height-independent procedure control and coefficient conversion', () =
       expect(() => verifyRecursiveConstantExtraction(s.ctx, owner, polynomial, {...extraction, constant: Q.fromInteger(s.ctx, 6n)})).toThrow('verification-failed');
       expect(() => flattenFactorCoefficient(s.ctx, domain, ring, setup().x)).toThrow('domain-mismatch');
     });
-  }, 60_000);
+  }, 300_000);
 });

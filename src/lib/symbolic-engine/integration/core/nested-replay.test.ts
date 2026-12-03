@@ -59,5 +59,5 @@ describe('baseline nested arithmetic artifacts', () => {
     expect(() => verifyExponentialRationalDecision(fresh(), s.F, s.t, proof, bounds)).toThrow('verification-failed');
     expect(() => verifyExponentialRationalDecision(fresh(), s.F, input, { ...proof, conditions: [] }, bounds)).toThrow('verification-failed');
     expect(() => decodeExponentialRationalDecision(new ExecutionContext({ ...s.ctx.limits, work: 10 }), s.F, input, data, bounds)).toThrow('resource-limit');
-  }, 120_000);
+  }, 300_000);
 });

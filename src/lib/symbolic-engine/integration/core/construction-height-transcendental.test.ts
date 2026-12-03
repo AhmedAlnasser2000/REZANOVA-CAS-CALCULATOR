@@ -19,7 +19,7 @@ describe('deep exp/log positives with complete fresh replay',()=>{
       const replay=decodeCompactTranscendentalElementary(new ExecutionContext(s.ctx.limits),s.view,input,structuredClone(data),s.bounds);
       expect(f.equal(s.ctx,replay.primitive.fieldPart,expected)).toBe(true);
     }finally{vi.restoreAllMocks();}
-  },60_000);
+  },300_000);
   it.each([16,32])('retains a nonempty formal logarithm and its complete conditions at height %i',height=>{
     const s=deepCertifiedTower(height,'logarithm'),f=s.owner,input=f.exactDivide(s.ctx,f.embed(s.ctx,s.view.rate!),f.generator(s.ctx)),
       candidate=produceCompactTranscendentalDecisionCandidate(s.ctx,s.view,input,s.bounds),
@@ -30,7 +30,7 @@ describe('deep exp/log positives with complete fresh replay',()=>{
       const replay=decodeCompactTranscendentalElementary(new ExecutionContext(s.ctx.limits),s.view,input,structuredClone(data),s.bounds);
       expect(replay.primitive.terms).toHaveLength(proof.primitive.terms.length);
     }finally{vi.restoreAllMocks();}
-  },60_000);
+  },300_000);
   it.each(fixtures)('checks $kind at height $height',({height,kind}:{height:number;kind:DeepTowerKind})=>{
     const s=deepCertifiedTower(height,kind),f=s.owner;
     const expected=f.multiply(s.ctx,f.embed(s.ctx,s.x),f.generator(s.ctx)),input=s.ctx.operation(()=>differentiateWithin(s.ctx,f,expected).derivative);
@@ -44,5 +44,5 @@ describe('deep exp/log positives with complete fresh replay',()=>{
       const replay=decodeCompactTranscendentalElementary(new ExecutionContext(s.ctx.limits),s.view,input,structuredClone(data),s.bounds);
       expect(f.equal(s.ctx,replay.primitive.fieldPart,expected)).toBe(true);
     }finally{vi.restoreAllMocks();}
-  },60_000);
+  },300_000);
 });

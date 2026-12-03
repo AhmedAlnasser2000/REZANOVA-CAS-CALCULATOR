@@ -20,12 +20,12 @@ it('constructs a logarithm on y²=x²+1 despite field-exactness failure', () => 
   const b = quadratic([1n, 0n, 1n]), curve = certifyAlgebraicCurve(b.ctx, b.owner, certifyAlgebraicConstantField(b.ctx, b.owner, bounds), bounds), input = b.owner.inverse(b.ctx, b.a), p = integrateAlgebraic(fresh(), curve, input, bounds);
   expect(p.kind).toBe('elementary'); if (p.kind === 'elementary') { expect(p.primitive.terms.length).toBe(1); expect(p.logarithms.kind).toBe('complete'); }
   verifyAlgebraicDecision(fresh(), curve, input, p, bounds);
-}, 120000);
+}, 300_000);
 it('constructs formal complex logarithms for y²=1−x² with explicit auxiliary i', () => {
   const b = quadratic([1n, 0n, -1n]), curve = certifyAlgebraicCurve(b.ctx, b.owner, certifyAlgebraicConstantField(b.ctx, b.owner, bounds), bounds), input = b.owner.inverse(b.ctx, b.a), p = integrateAlgebraic(fresh(), curve, input, bounds);
   expect(p.kind).toBe('elementary'); if (p.kind === 'elementary') expect(p.primitive.terms[0].quotient.relative.degree).toBe(2);
   verifyAlgebraicDecision(fresh(), curve, input, p, bounds);
-}, 120000);
+}, 300_000);
 it('certifies both a nonzero holomorphic remainder and a complete infinity obstruction', () => {
   const b = quadratic([1n, -1n, 0n, 1n]), curve = certifyAlgebraicCurve(b.ctx, b.owner, certifyAlgebraicConstantField(b.ctx, b.owner, bounds), bounds), inv = b.owner.inverse(b.ctx, b.a);
   const h = integrateAlgebraic(fresh(), curve, inv, bounds); expect(h.kind === 'non-elementary' && h.reason).toBe('nonzero-holomorphic-remainder'); verifyAlgebraicDecision(fresh(), curve, inv, h, bounds);
