@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.3.0",
   "license": "MIT",
+  "author": "Ahmed Faisal Alnasser",
+  "homepage": "https://rezanova-cas.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR.git"
+  },
   "type": "module",
   "engines": {
     "node": "24.x"

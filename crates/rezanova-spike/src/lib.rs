@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `rezanova-spike`: the W0A-2 SPIKE1 harness (not shipped). It reads the spike cases, runs the
 //! `rezanova-equation` kernels, and exposes them as raw WebAssembly exports for the Node and browser runners, in
 //! W0A-1's thin-interface style (no binding generator). A counting global allocator measures the exact peak heap

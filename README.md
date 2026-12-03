@@ -288,6 +288,22 @@ Before opening a pull request:
 3. keep public claims aligned with implemented bounds;
 4. run the focused tests for the changed area, and `npm run test:gate` when practical.
 
-## License
+## Authorship
 
-This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
+REZANOVA is created by **Ahmed Faisal Alnasser**, its author and the mind behind it. The code is written with AI coding assistants as co-authors: **Claude** (Anthropic) and, until December 2026, **Codex** (OpenAI). Gemini served as a research and review aid.
+
+The code is AI-written; the engineering is mine. I made every decision that shapes REZANOVA, researching each one with Claude, Gemini and Codex:
+- **the discipline itself:** exact results, proofs and verifiers, measured performance gates and reviewed milestones;
+- **Order of Execution (OOE):** the one execution contract every workspace runs through;
+- **workspaces as experiences:** each with its own private math core, with no math logic shared between them;
+- **the app's shape:** the menus and the history;
+- **Graphing:** at Desmos level, with Equation.io's power;
+- **the Supercarrier architecture;**
+- **the algorithms:** the reconstructions of advanced machinery in Equation and Integration;
+- **the no-heuristics rule:** no method that cannot prove it found every answer.
+
+## License and trademarks
+
+REZANOVA is released under the [MIT License](LICENSE). Forks and derivative projects are welcome under that license, provided the copyright and license notices stay intact.
+
+**REZANOVA CAS** is the official name. It, together with **REZANOVA**, **REZANOVA CALCWIZ**, **REZANOVA WORKBENCH**, the logos and `rezanova-cas.com`, is a trademark of Ahmed Faisal Alnasser. Forks must use a distinct name and must not suggest official endorsement. See [TRADEMARK.md](TRADEMARK.md), and [CITATION.cff](CITATION.cff) to cite REZANOVA.
