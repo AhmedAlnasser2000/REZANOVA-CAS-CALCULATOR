@@ -156,6 +156,7 @@ readings
     switch "make Heat one name: adds `var Heat`" +var "Heat"
   r0:1..2 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:1..2="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:1..2="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -845,6 +846,7 @@ readings
     switch "make ke one name: adds `var ke`" +var "ke"
   r0:8..9 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:8..9="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:8..9="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -869,6 +871,7 @@ rows
 readings
   r1:6..7 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r1:6..7="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r1:6..7="\\htmlData{sym=name}{e}"
 diagnostics
   hint r1:9..44 two-meanings "e has two meanings in this problem (row 2)."
@@ -893,6 +896,7 @@ readings
     switch "read I_{0} as a function: adds `function I_{0}(x)`" +function "I_{0}(x)"
   r0:6..7 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:6..7="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:6..7="\\htmlData{sym=name}{e}"
   r0:47..49 adjacent-letters "k·T (product)"
     switch "make kT one name: adds `var kT`" +var "kT"
@@ -1165,6 +1169,7 @@ readings
     switch "make ke one name: adds `var ke`" +var "ke"
   r0:8..9 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:8..9="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:8..9="\\htmlData{sym=name}{e}"
   r1:0..4 default-meaning "log · natural logarithm · default"
     switch "log base 10" r1:0..4="\\log_{10}"

@@ -14,6 +14,7 @@
 mod angles;
 mod calculus;
 mod checks;
+mod constants;
 mod consts;
 mod decls;
 pub mod dump;
@@ -33,7 +34,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::decl::{Decl, DeclError, Part, parse_decl};
+use crate::decl::{Decl, DeclError, Part, parse_decl_fields};
 use crate::math::parse_math;
 use crate::tree::{Node, Src};
 pub use expr::{Expr, ExprKind};
@@ -54,6 +55,8 @@ pub enum RowInput {
         main: String,
         /// The `where` field's LaTeX, if any.
         where_field: Option<String>,
+        /// The meaning field, if any (`constant` rows: a meaning id).
+        meaning: Option<String>,
     },
 }
 
@@ -162,6 +165,10 @@ pub(crate) struct Binder {
     pub(crate) runs: Vec<(Vec<String>, Location)>,
     /// How many fixes of the row being bound were checked by reading it again.
     pub(crate) checked: u32,
+    /// Plain e's declared as something else and raised to a power whose exponent holds a letter (W0A-8).
+    pub(crate) e_powers: Vec<(SymbolId, Location)>,
+    /// Each `constant` row's constant, name (LaTeX) and where the name is written, in row order (W0A-8).
+    pub(crate) constant_names: Vec<(SymbolId, String, Location)>,
 }
 
 impl Binder {
@@ -244,6 +251,8 @@ pub fn bind(rows: &[RowInput]) -> Bound {
         binders: Vec::new(),
         runs: Vec::new(),
         checked: 0,
+        e_powers: Vec::new(),
+        constant_names: Vec::new(),
     };
     // Reading: 4a's typed errors become diagnostics on their row.
     let parsed: Vec<Parsed> = rows
@@ -266,11 +275,13 @@ pub fn bind(rows: &[RowInput]) -> Bound {
                 keyword,
                 main,
                 where_field,
-            } => match parse_decl(keyword, main, where_field.as_deref()) {
+                meaning,
+            } => match parse_decl_fields(keyword, main, where_field.as_deref(), meaning.as_deref()) {
                 Ok(d) => Parsed::Decl(d),
                 Err(DeclError { part, error }) => {
                     let (field, text) = match part {
                         Part::Where => (Field::Where, where_field.as_deref().unwrap_or("")),
+                        Part::Meaning => (Field::Meaning, meaning.as_deref().unwrap_or("")),
                         _ => (Field::Main, main.as_str()),
                     };
                     b.at(row, field, text);
@@ -342,6 +353,7 @@ pub fn bind(rows: &[RowInput]) -> Bound {
     b.check_sequences(rows);
     b.check_unused(&parsed_decls(&parsed), &declared, rows);
     b.check_names();
+    b.check_constants();
     b.check_rows(&math, &parsed_decls(&parsed), rows);
     Bound {
         symbols: b.table.symbols,

@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
-// The bound-problem contract, version 1 (W0A-4 INPUT1 spec §14), as TypeScript types and a strict decoder: every
+// The bound-problem contract, version 2 (W0A-4 INPUT1 spec §14; W0A-8 adds `meaning`), as TypeScript types and a
+// strict decoder: every
 // object must have exactly its keys, every value its type, every node a known kind. Anything else throws, so a change
 // to the Rust writer that the spec does not describe fails the comparison instead of being read loosely. Tool code
 // for the seam-1 comparison (part 4c-2); it moves into src/ with W0B-1.
 
 export const BOUND_PROBLEM = 'rezanova-input/bound-problem';
-export const VERSION = 1;
+export const VERSION = 2;
+export const ROWS = 'rezanova-input/rows';
+export const MEANINGS = 'rezanova-input/meanings';
 
-export interface At { readonly row: number; readonly field: 'main' | 'where'; readonly start: number; readonly end: number }
+export interface At { readonly row: number; readonly field: 'main' | 'where' | 'meaning'; readonly start: number; readonly end: number }
 export interface Edit { readonly at: At; readonly text: string }
-export type RowInput = { readonly math: string } | { readonly keyword: string; readonly main: string; readonly where?: string | null };
+export type RowInput =
+  | { readonly math: string }
+  | { readonly keyword: string; readonly main: string; readonly where?: string | null; readonly meaning?: string | null };
 export interface Fix { readonly title: string; readonly edits: readonly Edit[]; readonly addRows: readonly RowInput[]; readonly removeRows: readonly number[]; readonly jump: At | null }
 export interface Reading { readonly rule: string; readonly at: At; readonly text: string; readonly switches: readonly Fix[] }
 export interface Diagnostic { readonly rule: string; readonly level: 'error' | 'warning' | 'hint'; readonly at: At; readonly message: string; readonly fixes: readonly Fix[] }
@@ -37,7 +42,7 @@ export interface BoundProblem {
 /** A bound-tree node: its kind, its UTF-16 range, and its kind's fields (spec §14's table). */
 export type Node = { readonly k: string; readonly at: readonly [number, number] } & Readonly<Record<string, unknown>>;
 
-/** The decoder's refusal: where the document is not contract version 1, and why. */
+/** The decoder's refusal: where the document is not contract version 2, and why. */
 export class ContractViolation extends Error {}
 const fail = (where: string, what: string): never => { throw new ContractViolation(`${where}: ${what}`); };
 
@@ -60,10 +65,10 @@ const shape = (fields: Readonly<Record<string, Check>>): Check => (v, w) => {
   for (const k of want) fields[k]((v as Record<string, unknown>)[k], `${w}.${k}`);
 };
 
-const at = shape({ row: count, field: oneOf('main', 'where'), start: count, end: count });
+const at = shape({ row: count, field: oneOf('main', 'where', 'meaning'), start: count, end: count });
 const rowInput: Check = (v, w) => {
   if (isObject(v) && 'math' in v) return shape({ math: str })(v, w);
-  if (isObject(v) && 'where' in v) return shape({ keyword: str, main: str, where: nullable(str) })(v, w);
+  if (isObject(v) && 'where' in v) return shape({ keyword: str, main: str, where: nullable(str), meaning: nullable(str) })(v, w);
   return shape({ keyword: str, main: str })(v, w);
 };
 const fix = shape({ title: str, edits: list(shape({ at, text: str })), addRows: list(rowInput), removeRows: list(count), jump: nullable(at) });
@@ -206,7 +211,7 @@ const document = shape({
   diagnostics: list(shape({ rule: str, level: oneOf('error', 'warning', 'hint'), at, message: str, fixes: list(fix) })),
 });
 
-/** Decodes a bound problem, or throws naming the first place it is not contract version 1. */
+/** Decodes a bound problem, or throws naming the first place it is not contract version 2. */
 export function decodeBoundProblem(text: string): BoundProblem {
   let doc: unknown;
   try { doc = JSON.parse(text); } catch (e) { return fail('bound problem', `not JSON: ${String(e)}`); }
@@ -217,4 +222,31 @@ export function decodeBoundProblem(text: string): BoundProblem {
   p.symbols.forEach((s, i) => { if (s.id !== i) fail(`symbols[${i}]`, `id ${s.id}`); });
   for (const id of [...p.free, ...p.targets]) if (id >= ids) fail('free/targets', `no symbol ${id}`);
   return p;
+}
+
+/** A meaning of the registry (the meanings document, W0A-8): what `constant` rows and the meaning menu offer. */
+export interface MeaningEntry {
+  readonly id: string;
+  readonly kind: 'math-constant' | 'exact-constant' | 'measured-constant' | 'set' | 'name';
+  readonly name: string;
+  readonly symbol: string;
+  /** Conventional symbols in plain form (`q_e`, `k_B`, `\varepsilon_0`). */
+  readonly symbols: readonly string[];
+  /** Whether a `constant` row takes it. */
+  readonly constant: boolean;
+}
+const meaningsDocument = shape({
+  contract: oneOf(MEANINGS), version: (v, w) => { if (v !== VERSION) fail(w, `not ${VERSION}`); },
+  meanings: list(shape({
+    id: str, kind: oneOf('math-constant', 'exact-constant', 'measured-constant', 'set', 'name'), name: str, symbol: str,
+    symbols: list(str), constant: bool,
+  })),
+});
+
+/** Decodes the meanings document, or throws naming the first place it is not version 2. */
+export function decodeMeanings(text: string): readonly MeaningEntry[] {
+  let doc: unknown;
+  try { doc = JSON.parse(text); } catch (e) { return fail('meanings', `not JSON: ${String(e)}`); }
+  meaningsDocument(doc, 'meanings');
+  return (doc as { meanings: MeaningEntry[] }).meanings;
 }

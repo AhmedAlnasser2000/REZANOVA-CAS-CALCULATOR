@@ -159,6 +159,11 @@ impl Table {
         id
     }
 
+    /// Names an existing symbol with another top-level key (a `constant` row's name for its constant).
+    pub(crate) fn alias(&mut self, key: String, id: SymbolId) {
+        self.globals.insert(key, id);
+    }
+
     /// The top-level symbol with this key.
     pub(crate) fn global(&self, key: &str) -> Option<SymbolId> {
         self.globals.get(key).copied()

@@ -119,7 +119,7 @@ impl Binder {
         }
     }
 
-    fn diag_at(&mut self, rule: Rule, at: Location, message: String, fixes: Vec<Fix>) {
+    pub(crate) fn diag_at(&mut self, rule: Rule, at: Location, message: String, fixes: Vec<Fix>) {
         self.diagnostics.push(Diagnostic {
             rule,
             level: rule.level(),

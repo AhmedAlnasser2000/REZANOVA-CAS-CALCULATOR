@@ -196,12 +196,21 @@ pub fn round_trip(src: &str) -> String {
 }
 
 /// Rows from a compact form: a declaration row starts with `!`, then its keyword, its main field, and ` where ` with
-/// its `where` field; any other string is a math row.
+/// its `where` field (a `constant` row: its name, `: ` and its meaning field); any other string is a math row.
 pub fn rows(spec: &[&str]) -> Vec<RowInput> {
     spec.iter()
         .map(|s| match s.strip_prefix('!') {
             Some(rest) => {
                 let (keyword, rest) = rest.split_once(' ').unwrap_or((rest, ""));
+                if keyword == "constant" {
+                    let (main, meaning) = rest.split_once(": ").unwrap_or((rest, ""));
+                    return RowInput::Decl {
+                        keyword: keyword.into(),
+                        main: main.into(),
+                        where_field: None,
+                        meaning: Some(meaning.into()),
+                    };
+                }
                 let (main, where_field) = match rest.split_once(" where ") {
                     Some((m, w)) => (m, Some(w.to_string())),
                     None => (rest, None),
@@ -210,6 +219,7 @@ pub fn rows(spec: &[&str]) -> Vec<RowInput> {
                     keyword: keyword.into(),
                     main: main.into(),
                     where_field,
+                    meaning: None,
                 }
             }
             None => RowInput::Math(s.to_string()),
@@ -223,6 +233,7 @@ fn field<'a>(rows: &'a [RowInput], at: &Location) -> &'a str {
         (RowInput::Math(t), Field::Main) => t,
         (RowInput::Decl { main, .. }, Field::Main) => main,
         (RowInput::Decl { where_field, .. }, Field::Where) => where_field.as_deref().unwrap_or(""),
+        (RowInput::Decl { meaning, .. }, Field::Meaning) => meaning.as_deref().unwrap_or(""),
         (row, field) => panic!("{row:?} has no {field:?} field"),
     }
 }

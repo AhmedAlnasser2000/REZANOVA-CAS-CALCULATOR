@@ -120,10 +120,14 @@ pub fn fix(f: &Fix) -> String {
                 keyword,
                 main,
                 where_field,
+                meaning,
             } => {
                 let _ = write!(out, " +{keyword} {main:?}");
                 if let Some(w) = where_field {
                     let _ = write!(out, " where {w:?}");
+                }
+                if let Some(m) = meaning {
+                    let _ = write!(out, " meaning {m:?}");
                 }
             }
         }

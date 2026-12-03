@@ -27,7 +27,7 @@ import { ExpressionStore } from '../../src/lib/symbolic-engine/equation/core/rep
 import { canonicalFormula, formulaKey } from '../../src/lib/symbolic-engine/equation/core/representation/formula';
 import { readFormula, readRelations } from '../../src/lib/symbolic-engine/equation/core/representation/mathjson';
 import { canonicalRelation, relationKey } from '../../src/lib/symbolic-engine/equation/core/representation/relation';
-import { ContractViolation, decodeBoundProblem, type BoundProblem, type Edit, type Fix } from './contract';
+import { ContractViolation, decodeBoundProblem, ROWS, VERSION, type BoundProblem, type Edit, type Fix } from './contract';
 import { toMathJson } from './to-mathjson';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -44,7 +44,7 @@ const ex = instance.exports as Record<string, CallableFunction> & { memory: WebA
 const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true });
 
 function bindText(latex: string): string {
-  const bytes = encoder.encode(JSON.stringify({ contract: 'rezanova-input/rows', version: 1, rows: [{ math: latex }] }));
+  const bytes = encoder.encode(JSON.stringify({ contract: ROWS, version: VERSION, rows: [{ math: latex }] }));
   const ptr = ex.ri_alloc(bytes.length) as number;
   new Uint8Array(ex.memory.buffer, ptr, bytes.length).set(bytes);
   const status = ex.ri_bind(ptr, bytes.length) as number;
@@ -55,13 +55,13 @@ function bindText(latex: string): string {
 }
 const bind = (latex: string): BoundProblem => decodeBoundProblem(bindText(latex));
 
-/** The decoder refuses what contract version 1 does not allow (each corruption of a real document must throw). */
+/** The decoder refuses what contract version 2 does not allow (each corruption of a real document must throw). */
 function selfCheck(): string[] {
   const text = bindText(String.raw`\sin x+\log_{2}y=1`);
   type Doc = Record<string, unknown> & { rows: { tree: Record<string, unknown> }[]; symbols: Record<string, unknown>[]; free: number[] };
   const corruptions: [string, (d: Doc) => unknown][] = [
     ['an unknown top-level key', d => ({ ...d, extra: 1 })],
-    ['version 2', d => ({ ...d, version: 2 })],
+    ['version 1', d => ({ ...d, version: 1 })],
     ['a node with an extra key', d => { d.rows[0].tree.extra = 1; return d; }],
     ['an unknown node kind', d => { d.rows[0].tree.k = 'mystery'; return d; }],
     ['a symbol with its keys reordered', d => { const { id, ...rest } = d.symbols[0]; d.symbols[0] = { ...rest, id }; return d; }],
@@ -269,7 +269,7 @@ function markdown(): string {
     '',
     `Every row of the parity corpus (\`tools/equation-parity/corpus.json\`, ${results.length} rows) is read twice into one expression store:`,
     "- **today's reading:** Compute Engine (`parseRow`), then `readRelations` or `readFormula`;",
-    '- **the new reading:** the input language\'s WebAssembly module, the strict decoder of contract version 1, the conversion to MathJSON (a plain log is the natural log, x° is x·π/180), then the same readers.',
+    '- **the new reading:** the input language\'s WebAssembly module, the strict decoder of contract version 2, the conversion to MathJSON (a plain log is the natural log, x° is x·π/180), then the same readers.',
     '',
     'Both are compared by relation keys. Each row lands in one class:',
     '',

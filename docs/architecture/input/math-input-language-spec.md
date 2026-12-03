@@ -58,6 +58,7 @@ Matrix shapes stay syntactic in the symbol table; equality of symbolic dimension
 problem      := row*
 row          := decl_row | math_row
 decl_row     := let_decl | var_decl | param_decl | func_decl | seq_decl | index_decl | matrix_decl | field_decl
+              | constant_decl
 
 let_decl     := "let" name ( "(" name_list ")" )? "=" math_expr
 var_decl     := "var"   name_list guard* where_clause?
@@ -67,6 +68,8 @@ seq_decl     := "sequence" name "(" name ( "in" int_domain )? ")" ( ":" "->" dom
 index_decl   := "index" name_list ( "in" int_domain )?
 matrix_decl  := "matrix" name_list "in" scalar_domain "^(" dim "×" dim ")"
 field_decl   := "field" name "(" name_list ")" ":" domain "->" domain
+constant_decl:= "constant" name ":" meaning_id          (W0A-8; "constant" name "=" expr is reserved for the units work)
+meaning_id   := an id of the meaning registry: a mathematical or physical constant (§15)
 
 name_list    := name ( "," name )*
 guard        := "in" domain | ( ">" | ">=" | "<" | "<=" | "!=" ) const_expr
@@ -89,7 +92,8 @@ Displayed as ∈, →, ≥, ≤, ≠, ℝ, ℂ, ℚ, ℤ, ℕ₀, ℕ≥1 and ×
 - **No redeclaration:** `param k` and `var k` in one problem is an error pointing to both rows.
 - **Local binders:** the variables of Σ, ∏, ∫ … d, lim, ∀, ∃ and of `let` parameters are local to their subtree and never collide with top-level names.
 - **No recursive `let`:** `let f(x) = f(x − 1) + 1` is rejected with "declare `sequence f(n)` or `function f(x)` and write an equation row".
-- **Solve-for defaults:** `var`, `function`, `sequence`, `matrix` and `field` are automatic targets, editable on chips. `param`, `let` and `index` never are.
+- **Solve-for defaults:** `var`, `function`, `sequence`, `matrix` and `field` are automatic targets, editable on chips. `param`, `let`, `index` and `constant` never are.
+- **`constant` rows (W0A-8, 2026-12-03):** `constant q: elementary-charge` names a constant of the meaning registry in the whole problem (§15). Any name may take any mathematical or physical constant, never infinity, a number set or a plain name; the name is another name of the constant's one symbol, so a token for the same constant is the same object. The row holds one name, with no guards, primes or `where`.
 - **Name collisions:**
   - a declared multi-letter name that splits into other declared names (mass with m, a and s) is an error;
   - shadowing a constant or built-in (e, π, i, sin) warns before binding.
@@ -97,7 +101,7 @@ Displayed as ∈, →, ≥, ≤, ≠, ℝ, ℂ, ℚ, ℤ, ℕ₀, ℕ≥1 and ×
 
 ## 6. Binding order
 
-1. **Explicit:** declaration rows and inline `@name`. They always shadow weak built-ins.
+1. **Explicit:** declaration rows (`constant` rows included) and inline `@name`. They always shadow weak built-ins. A meaning token on one occurrence beats a `constant` row, and an upright `\mathrm{e}` is always Euler's number.
 2. **Strong built-ins and operators:** log_b, Li_s, Γ, ζ, ₚF_q, sin/cos/tan/exp/ln, a plain log (natural, §15), lg and lb, ∂, ′, upright d, Σ, ∏, lim, ∫ … dx.
 3. **Inference across all rows** (§7), always recorded and shown on a chip.
 4. **Weak built-ins** (W, J, Y, I, K, P, H, L, …): bound only when inserted from the palette or a template, declared, or chosen with the switch on a product's chip (user decision, 2026-12-01, after an outside review). Typed by hand and undeclared, they follow the defaults below, so a physics formula such as I = I₀(e^{eV/(kT)} − 1) or L = L₀(1 + αΔT) reads correctly.
@@ -216,6 +220,7 @@ Each rule is a documented default with a chip, because real notation has counter
   - a function inserted from the palette or a template uses the same mechanism.
 
   This survives editing, moving, copy and paste, undo and LaTeX round trips. Retyping a letter returns it to its default.
+- **`constant` rows store the meaning's id** (`constant e: elementary-charge`), the same id tokens store, never its displayed name. Ids are permanent: new ones are added, none is renamed (W0A-8, after the outside review).
 - **Bound problem:** symbols are interned ids with a display form (for lossless LaTeX: α₁, v_{\mathrm{max}}, θ), a kind, guards and an origin. The origin is one of: explicit declaration (row), inline `@name`, built-in, inferred (rule), or default (rule).
 - **Result contract:** a `problemContext` with the canonical declarations, the bound symbols with their origins, and the binding notes recorded at solve time, for exact replay. This is a contract extension, approved when built.
 
@@ -324,9 +329,20 @@ Defaults never raise the amber bulb. Each default that occurs is listed as a das
 **Meanings belong to occurrences.** Clicking a letter, or Ctrl+. on it, opens its meaning menu. A meaning is applied to one of three scopes:
 - this occurrence;
 - every occurrence in this row, as a one-time action that marks the occurrences present at that moment (no row rule is stored, so splitting or merging rows breaks nothing);
-- the whole problem, which writes a declaration row.
+- the whole problem, which writes a `constant` declaration row (`constant e: elementary-charge`; W0A-8, user decision 2026-12-03).
 
 The narrowest scope wins: occurrence, then problem, then default. There is no limit on how many meanings one letter has in a problem, and no remembered choices across problems. Meanings are stored inside the token (§11).
+
+**`constant` rows** (W0A-8; user decisions 2026-12-03 after an outside review, [review outcome](constant-row-review-outcome.md)):
+- **Any name may take any constant.** Conventional symbols (ISO 80000-2's i and j, CODATA's c and c₀, N_A and L, common q for the elementary charge, k_B) only order the suggestions and decide a quiet note (a hint) on an unusual pair such as `constant x: pi`.
+- **The meaning slot** is typed with IDE-style suggestions or picked from a ▾ list; it shows the name and stores the id. An unknown meaning is an error with the closest constants as fixes.
+- **Not constants:** infinity, the number sets and a plain name (that is `var` or `param`).
+- **Checks:**
+  - one constant under two names (two rows; a row and a token; `constant j: imaginary-i` beside a plain i): a warning, with fixes that write the declared name or make the other one a plain name;
+  - a plain e declared as something else (`constant`, `var`, `param`) raised to a power whose exponent holds a letter (e^{eV/(kT)}): a warning, with "make this e Euler's number" and, for a `constant` row, "rename the constant to q". e² never warns (Coulomb's law, 1 − e²);
+  - a `constant` row giving e, i or π another meaning: a hint, not the shadowing warning, since the choice is deliberate.
+- **Answers** (W0C): they print the declared name (q, j), with its meaning on the chip; two meanings of one glyph still never print alike.
+- **History** is not wired yet: it is being rebuilt and designed separately (user, 2026-12-03). The saved form (the id) is ready for it.
 
 **Telling meanings apart:**
 - **Upright and italic.** Euler's e is always shown upright, as typed and in answers (ISO 80000-2 prints mathematical constants upright). Other meanings stay italic, and copied LaTeX keeps the difference.

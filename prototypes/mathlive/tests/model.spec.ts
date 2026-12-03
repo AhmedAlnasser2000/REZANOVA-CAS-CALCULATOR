@@ -29,6 +29,16 @@ test('rows are removed, then added first; the reach is stated', () => {
   expect(reach(f)).toBe('adds `var xy`; changes row 1; removes row 2');
 });
 
+test('a constant row carries its meaning: edits in the meaning field, and the reach of a row it adds', () => {
+  const rows: Row[] = [{ kind: 'constant', main: 'e', meaning: 'elemntary-charge' }];
+  expect(rowInputs(rows)).toEqual([{ keyword: 'constant', main: 'e', meaning: 'elemntary-charge' }]);
+  const next = applyFix(rows, fix({ edits: [{ at: { row: 0, field: 'meaning', start: 0, end: 16 }, text: 'elementary-charge' }] }));
+  expect(next).toEqual([{ kind: 'constant', main: 'e', meaning: 'elementary-charge' }]);
+  const add = fix({ addRows: [{ keyword: 'constant', main: 'e', where: null, meaning: 'elementary-charge' }] });
+  expect(applyFix([{ kind: 'math', main: 'F=eE' }], add)[0]).toEqual({ kind: 'constant', main: 'e', meaning: 'elementary-charge' });
+  expect(reach(add)).toBe('adds `constant e: elementary-charge`');
+});
+
 test("the binder's own fixes apply and clear their problems", async () => {
   // The typo catch: param mass with mas·a = F offers "make it mass".
   const rows: Row[] = [{ kind: 'param', main: 'mass' }, { kind: 'math', main: String.raw`mas\cdot a=F` }];

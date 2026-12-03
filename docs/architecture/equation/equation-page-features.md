@@ -75,6 +75,13 @@ The **"invisible closing bracket"** warning is how MathLive's phantom-bracket bu
 | Names that differ only by a look-alike glyph (φ and ϕ, the letter v and the Greek ν, ε and ϵ, θ and ϑ) | warning | merge them into one name, or rename |
 | i used as a Σ or ∏ index while i is also the imaginary unit | hint: "Inside this sum, i is the index, not the imaginary unit" | rename the index |
 | One letter with two meanings in the problem (Euler's e and the elementary charge e; two k's), chosen from the meaning menu ([specification](../input/math-input-language-spec.md) §15) | hint: "e has two meanings in this problem (row 2)" | for a constant, write it with its own symbol (k_B) |
+| A `constant` row's meaning is unknown (W0A-8) | error on the meaning slot | the closest constants |
+| A `constant` row's meaning is not a constant: infinity, a number set, a plain name | error | for a plain name: `var` or `param` |
+| One constant under two names: two `constant` rows, a row and a token, `constant j: imaginary-i` beside a plain i | warning | write the declared name; make the other a plain name |
+| A plain e declared as something else, raised to a power whose exponent holds a letter: e^{eV/(kT)} under `constant e: elementary-charge` (never e²) | warning: "e here means the elementary charge (row 1), not Euler's number" | make this e Euler's number; rename the constant to q |
+| The same `constant` row twice | warning | remove the duplicate |
+| A `constant` row giving e, i or π another meaning | hint | — |
+| A `constant` row whose name is not one of the constant's conventional symbols (`constant x: pi`) | hint | — |
 
 The two look-alike rules are separate, so a user who writes T and t on purpose can hide only the first one.
 

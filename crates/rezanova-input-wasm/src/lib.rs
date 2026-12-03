@@ -5,8 +5,9 @@
 //! in W0A-1's thin-interface style (no binding generator), over [`rezanova_input::contract`]:
 //!
 //! - `ri_alloc(len) → ptr` and `ri_free(ptr, len)` for the input buffer;
-//! - `ri_bind(ptr, len) → status` binds a rows document (`rezanova-input/rows`, version 1, UTF-8 JSON) and keeps the
-//!   bound problem (`rezanova-input/bound-problem`, version 1) as the output, or the reason it was refused;
+//! - `ri_bind(ptr, len) → status` binds a rows document (`rezanova-input/rows`, version 2, UTF-8 JSON) and keeps the
+//!   bound problem (`rezanova-input/bound-problem`, version 2) as the output, or the reason it was refused;
+//! - `ri_meanings() → status` keeps the meaning registry (`rezanova-input/meanings`, W0A-8) as the output;
 //! - `ri_out_ptr()` and `ri_out_len()` locate the last output; `ri_version()` gives the contracts' version, and
 //!   `ri_max_depth()` the nesting bound (`MAX_DEPTH`), so depth checks never use a literal.
 //!
@@ -16,7 +17,7 @@
 use std::cell::RefCell;
 
 use rezanova_input::MAX_DEPTH;
-use rezanova_input::contract::{VERSION, bind_json};
+use rezanova_input::contract::{VERSION, bind_json, meanings_json};
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -73,6 +74,13 @@ pub unsafe extern "C" fn ri_bind(ptr: *const u8, len: usize) -> u32 {
     status
 }
 
+/// Keeps the meaning registry as the output (the page's suggestions for `constant` rows); always `OK`.
+#[unsafe(no_mangle)]
+pub extern "C" fn ri_meanings() -> u32 {
+    OUT.with(|o| *o.borrow_mut() = meanings_json().into_bytes());
+    OK
+}
+
 /// Where the last output starts.
 #[unsafe(no_mangle)]
 pub extern "C" fn ri_out_ptr() -> *const u8 {
@@ -103,14 +111,14 @@ mod tests {
 
     #[test]
     fn binds_and_refuses_through_the_interface() {
-        let input = br#"{"contract":"rezanova-input/rows","version":1,"rows":[{"math":"x+1=2"}]}"#;
+        let input = br#"{"contract":"rezanova-input/rows","version":2,"rows":[{"math":"x+1=2"}]}"#;
         let (status, out) = bind_bytes(input);
         assert_eq!(status, OK);
         let text = String::from_utf8(out).unwrap();
-        assert!(text.starts_with(r#"{"contract":"rezanova-input/bound-problem","version":1,"rows":[{"kind":"math""#));
+        assert!(text.starts_with(r#"{"contract":"rezanova-input/bound-problem","version":2,"rows":[{"kind":"math""#));
 
-        let (status, out) = bind_bytes(br#"{"contract":"rezanova-input/rows","version":2,"rows":[]}"#);
-        assert_eq!((status, out.as_slice()), (REFUSED, b"the version is not 1".as_slice()));
+        let (status, out) = bind_bytes(br#"{"contract":"rezanova-input/rows","version":1,"rows":[]}"#);
+        assert_eq!((status, out.as_slice()), (REFUSED, b"the version is not 2".as_slice()));
         assert_eq!(bind_bytes(&[0xff, 0xfe]).0, NOT_UTF8);
 
         // The raw exports, natively: a buffer in, the status, the output read back.
@@ -122,7 +130,16 @@ mod tests {
             ri_free(p, input.len());
         }
         assert!(ri_out_len() > 0 && !ri_out_ptr().is_null());
-        assert_eq!(ri_version(), 1);
+        assert_eq!(ri_version(), 2);
+        assert_eq!(ri_meanings(), OK);
+        // SAFETY: the output buffer holds `ri_out_len()` bytes until the next call.
+        let meanings = unsafe { std::slice::from_raw_parts(ri_out_ptr(), ri_out_len()) };
+        let meanings = String::from_utf8(meanings.to_vec()).unwrap();
+        assert!(
+            meanings.starts_with(r#"{"contract":"rezanova-input/meanings","version":2,"meanings":[{"id":"euler-e""#)
+        );
+        assert!(meanings.contains(r#"{"id":"elementary-charge","kind":"exact-constant","name":"the elementary charge","symbol":"e","symbols":["e","q","q_e"],"constant":true}"#));
+        assert!(meanings.contains(r#""id":"infinity","kind":"math-constant","name":"infinity","symbol":"\\infty","symbols":[],"constant":false}"#));
         assert_eq!(ri_max_depth(), MAX_DEPTH);
     }
 }

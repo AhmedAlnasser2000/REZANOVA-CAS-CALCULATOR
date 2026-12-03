@@ -11,12 +11,13 @@ import { convertLatexToMarkup, type MathfieldElement } from 'mathlive';
 import '../../src/lib/mathlive-ext/overlay/overlay.css';
 import './page.css';
 import {
-  complete, declaredNameShortcut, insertCompletion, keepCaretOutsideTokens, MarkLayer, openMenu, rangeAtPoint, readGeometry,
-  rectOfRange, wordBeforeCaret, type Completion, type Mark, type MenuLine, type Rect,
+  complete, declaredNameShortcut, insertCompletion, keepCaretOutsideTokens, MarkLayer, meaningToken, openMenu, rangeAtPoint,
+  readGeometry, rectOfRange, searchMeanings, wordBeforeCaret, type Completion, type Mark, type MenuLine, type Rect,
 } from '../../src/lib/mathlive-ext';
 import { configureMathLiveRuntime } from '../../src/mathlive-runtime';
 import type { At, BoundProblem, Fix, Reading } from '../../tools/input-parity/contract';
 import { loadBinder, type Binder } from './binder';
+import { meaningSlot, type MeaningSlot } from './meaning-slot';
 import { applyFix, covers, KEYWORDS, reach, rowInputs, type Row, type RowKind } from './model';
 
 const raw = String.raw;
@@ -35,6 +36,19 @@ const EXAMPLES: readonly { label: string; rows: readonly Row[] }[] = [
   { label: 'A typo of a declared name', rows: [{ kind: 'param', main: 'mass' }, { kind: 'math', main: raw`mas\cdot a=F` }] },
   { label: 'A relation both ways', rows: [{ kind: 'math', main: raw`x<-2\cup x>2` }] },
   { label: 'Two readings', rows: [{ kind: 'math', main: raw`\sin x y=1` }] },
+  { label: 'Electrical: j is the imaginary unit', rows: [
+    { kind: 'constant', main: 'j', meaning: 'imaginary-i' }, { kind: 'math', main: raw`Z=R+j\omega L` }, { kind: 'math', main: 'V=iZ' },
+  ] },
+  { label: 'Diode with q and k', rows: [
+    { kind: 'constant', main: 'q', meaning: 'elementary-charge' }, { kind: 'constant', main: 'k', meaning: 'boltzmann' },
+    { kind: 'math', main: raw`I=I_s\left(e^{qV/(kT)}-1\right)` },
+  ] },
+  { label: 'Diode with constant e (the trap)', rows: [
+    { kind: 'constant', main: 'e', meaning: 'elementary-charge' }, { kind: 'constant', main: 'k', meaning: 'boltzmann' },
+    { kind: 'math', main: raw`I=I_s\left(e^{eV/(kT)}-1\right)` },
+  ] },
+  { label: 'Coulomb with constant e', rows: [{ kind: 'constant', main: 'e', meaning: 'elementary-charge' }, { kind: 'math', main: raw`F=k\cdot e^2/r^2` }] },
+  { label: 'An unusual pair', rows: [{ kind: 'constant', main: 'x', meaning: 'pi' }, { kind: 'math', main: 'A=x r^2' }] },
 ];
 /** Built-in functions offered by completion (the registry's words; `\operatorname` where LaTeX has no command). */
 const FUNCTIONS = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'exp', 'ln', 'log', 'det', 'max', 'min', 'gcd', 'lg', 'lb', 'sgn', 'erf', 'lcm'];
@@ -44,7 +58,10 @@ const ICONS = {
   bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.8.6 1.2 1.4 1.2 2.3V17h5.4v-.5c0-.9.4-1.7 1.2-2.3A6.5 6.5 0 0 0 12 2.5z" fill="#f2b01e"/><path d="M9.6 19h4.8M10.4 21.3h3.2" stroke="#8a6110" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
 
-interface RowView { readonly field: MathfieldElement; readonly layer: MarkLayer; readonly icon: HTMLButtonElement; readonly stop: () => void }
+interface RowView {
+  readonly field: MathfieldElement; readonly layer: MarkLayer; readonly icon: HTMLButtonElement; readonly stop: () => void;
+  readonly slot?: MeaningSlot;
+}
 let rows: Row[] = EXAMPLES[0].rows.map(r => ({ ...r }));
 let views: RowView[] = [];
 let problem: BoundProblem | undefined;
@@ -60,7 +77,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   if (text) e.textContent = text;
   return e;
 }
-const glyphOf = (at: At) => (at.field === 'main' ? rows[at.row]?.main : rows[at.row]?.where ?? '')?.slice(at.start, at.end) ?? '';
+const glyphOf = (at: At) => (rows[at.row]?.[at.field] ?? '').slice(at.start, at.end);
 
 // ---- rows ----
 
@@ -76,6 +93,7 @@ function makeRow(row: Row, i: number): RowView {
   const li = el('li', 'row');
   li.dataset.row = String(i);
   li.dataset.kind = row.kind === 'math' ? 'math' : 'decl';
+  li.dataset.keyword = row.kind;
   const gutter = el('span', 'gutter');
   const icon = el('button', 'gutter-icon');
   icon.type = 'button';
@@ -85,15 +103,23 @@ function makeRow(row: Row, i: number): RowView {
   kind.setAttribute('aria-label', `Row ${i + 1} kind`);
   for (const k of ['math', ...KEYWORDS]) kind.append(new Option(k === 'math' ? 'math row' : k, k, false, k === row.kind));
   kind.addEventListener('change', () => { undo.push(rows); rows = rows.map((r, k) => (k === i ? { ...r, kind: kind.value as RowKind } : r)); renderRows(i); });
+  const fields = el('div', 'fields');
   const host = el('div', 'field-host');
   const field = document.createElement('math-field') as MathfieldElement;
   field.dataset.testid = `row-${i + 1}`;
   host.append(field);
+  fields.append(host);
+  // A constant row's meaning slot (W0A-8): typed with suggestions or picked from the list; it stores the id.
+  const slot = row.kind === 'constant' ? meaningSlot({
+    row: i, value: row.meaning ?? '', symbol: () => rows[i]?.main ?? '', meanings: () => binder?.meanings ?? [],
+    commit: v => { rows[i] = { ...rows[i], meaning: v }; bindNow(); }, openMenu: () => openRowMenu(i),
+  }) : undefined;
+  if (slot) fields.append(slot.element);
   const remove = el('button', 'remove', '×');
   remove.type = 'button';
   remove.setAttribute('aria-label', `Remove row ${i + 1}`);
   remove.addEventListener('click', () => { undo.push(rows); rows = rows.length > 1 ? rows.filter((_, k) => k !== i) : [{ kind: 'math', main: '' }]; renderRows(); });
-  li.append(gutter, kind, host, remove);
+  li.append(gutter, kind, fields, remove);
   list.append(li);
   field.smartFence = true;
   field.setValue(row.main);
@@ -108,7 +134,7 @@ function makeRow(row: Row, i: number): RowView {
   field.addEventListener('keydown', e => onFieldKey(i, e), { capture: true });
   field.addEventListener('pointerup', e => onFieldClick(i, e));
   icon.addEventListener('click', () => openRowMenu(i));
-  return { field, layer, icon, stop: stopGuard };
+  return { field, layer, icon, stop: stopGuard, slot };
 }
 
 // ---- binding, marks, gutter, panel ----
@@ -124,7 +150,10 @@ function bindNow() {
     status.textContent = String(e);
     return;
   }
-  views.forEach((v, i) => v.layer.set(marksOf(i)));
+  views.forEach((v, i) => {
+    v.layer.set(marksOf(i));
+    v.slot?.mark(problem?.diagnostics.find(d => d.at.row === i && d.at.field === 'meaning')?.message);
+  });
   updateGutters();
   renderPanel();
   const declared = problem.symbols.filter(s => s.origin.k === 'declared').map(s => s.key.replace(/ /g, ''));
@@ -186,8 +215,16 @@ function renderPanel() {
   };
   fill('solve-for', targets);
   fill('params', params);
+  // Declared constants (W0A-8): the name and what it means, solid like every declaration.
+  const nameOf = (id: string) => binder?.meanings.find(m => m.id === id)?.name ?? id;
+  const constants = p.symbols.filter(s => s.kind.k === 'constant' && s.origin.k === 'declared');
+  $('constants').replaceChildren(...(constants.length ? constants.map(s => {
+    const c = chip(s.display, 'chip chip--constant');
+    c.append(document.createTextNode(` · ${nameOf((s.kind as { id: string }).id)}`));
+    return c;
+  }) : [el('span', 'empty', 'none')]));
   const groups = new Map<string, Reading[]>();
-  for (const r of p.readings) groups.set(r.text, [...(groups.get(r.text) ?? []), r]);
+  for (const r of p.readings.filter(r => r.rule !== 'declared-meaning')) groups.set(r.text, [...(groups.get(r.text) ?? []), r]);
   $('readings').replaceChildren(...(groups.size ? [...groups].map(([text, rs]) => {
     const b = el('button', 'chip chip--reading', rs.length > 1 ? `${text} ×${rs.length}` : text);
     b.type = 'button';
@@ -236,21 +273,35 @@ function linesFor(i: number, range?: { start: number; end: number }): MenuLine[]
     for (const s of r.switches) {
       lines.push({ kind: 'switch', label: s.title, detail: reach(s) || undefined, run: () => apply(s, s.title) });
       if (r.rule !== 'default-meaning' || !s.title.endsWith('(this occurrence)')) continue;
-      // The same meaning for every occurrence present now: in this row, or in the whole problem.
+      // The same meaning for every occurrence in this row present now (a one-time action, spec §15).
       const glyph = glyphOf(r.at), base = s.title.replace(' (this occurrence)', '');
-      const same = p.readings.filter(q => q.rule === 'default-meaning' && glyphOf(q.at) === glyph && q.switches.some(t => t.title === s.title));
-      const inRow = same.filter(q => q.at.row === i);
+      const inRow = p.readings.filter(q => q.rule === 'default-meaning' && q.at.row === i && glyphOf(q.at) === glyph && q.switches.some(t => t.title === s.title));
       if (inRow.length > 1) {
         const f = merged(`${base} (every ${glyph} in row ${i + 1})`, inRow, s.title);
         lines.push({ kind: 'switch', label: f.title, detail: reach(f), run: () => apply(f, f.title) });
       }
-      if (same.length > inRow.length) {
-        const f = merged(`${base} (every ${glyph} in the problem)`, same, s.title);
-        lines.push({ kind: 'switch', label: f.title, detail: reach(f), run: () => apply(f, f.title) });
-      }
+      // The whole problem is the binder's own switch: a `constant` row (W0A-8).
+    }
+    if (r.switches.some(s => s.title.endsWith('(this occurrence)'))) {
+      lines.push({ kind: 'switch', label: 'More constants…', detail: 'any constant, for this occurrence', run: () => moreConstants(r) });
     }
   }
   return lines;
+}
+
+/** Every other constant for one occurrence (any symbol may take any constant), as a token. */
+function moreConstants(r: Reading) {
+  const glyph = glyphOf(r.at), offered = r.switches.map(s => s.title).join(' | ') + r.text;
+  const lines: MenuLine[] = searchMeanings(binder?.meanings ?? [], glyph, '')
+    .filter(m => !offered.includes(m.name))
+    .map(m => {
+      const fix: Fix = { title: `${m.name} (this occurrence)`, edits: [{ at: r.at, text: meaningToken(m.id, glyph) }], addRows: [], removeRows: [], jump: null };
+      return { kind: 'switch', label: fix.title, detail: m.symbols.length ? `usually ${m.symbols.join(', ')}` : undefined, run: () => apply(fix, fix.title) };
+    });
+  const v = views[r.at.row];
+  if (!v) return;
+  const anchor = rectOfRange(readGeometry(v.field), r.at.start, r.at.end) ?? v.icon.getBoundingClientRect();
+  openMenu({ anchor, title: `${glyph}: more constants`, lines, returnFocus: v.field });
 }
 
 function openRowMenu(i: number, range?: { start: number; end: number }, anchor?: Rect) {
@@ -303,7 +354,7 @@ function apply(fix: Fix, title: string) {
   undo.push(rows.map(r => ({ ...r })));
   const before = rows.length;
   rows = applyFix(rows, fix);
-  if (fix.addRows.length || fix.removeRows.length || rows.length !== before) renderRows();
+  if (fix.addRows.length || fix.removeRows.length || rows.length !== before || fix.edits.some(e => e.at.field !== 'main')) renderRows();
   else {
     rows.forEach((r, k) => { if (views[k].field.getValue() !== r.main) views[k].field.setValue(r.main); });
     bindNow();

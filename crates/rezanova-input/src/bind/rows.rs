@@ -445,6 +445,24 @@ impl Binder {
         if let Some(id) = self.explicit(&k) {
             self.table.used(id);
             self.occurs(id, item, a);
+            let glyph = Src::new(item.src.start, self.base_end(item, a));
+            if matches!(self.table.get(id).kind, SymKind::Constant(_)) {
+                self.declared_constant_use(id, glyph);
+            }
+            // A plain e declared as something else, raised to a power whose exponent holds a letter (W0A-8).
+            let not_euler = match self.table.get(id).kind {
+                SymKind::Constant(c) => c != "euler-e",
+                SymKind::Var | SymKind::Param => true,
+                _ => false,
+            };
+            if k == "e"
+                && a.style == Style::Italic
+                && not_euler
+                && a.sup.as_deref().is_some_and(super::constants::mentions_letter)
+            {
+                let at = self.loc(glyph);
+                self.e_powers.push((id, at));
+            }
             let arity = match self.table.get(id).kind {
                 SymKind::Function { arity } | SymKind::Field { arity } => Some(arity),
                 SymKind::Let { arity } if arity > 0 => Some(arity),

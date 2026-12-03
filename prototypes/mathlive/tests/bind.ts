@@ -5,7 +5,7 @@
 // confirm that the LaTeX a field produced reads as intended. Build the module first (npm run test:mathlive-ext does).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { decodeBoundProblem, type BoundProblem, type RowInput } from '../../../tools/input-parity/contract';
+import { decodeBoundProblem, ROWS, VERSION, type BoundProblem, type RowInput } from '../../../tools/input-parity/contract';
 
 const WASM = fileURLToPath(new URL('../../../crates/target/wasm32-unknown-unknown/release/rezanova_input_wasm.wasm', import.meta.url));
 
@@ -22,7 +22,7 @@ let module: Exports | undefined;
 export async function bindRows(rows: readonly RowInput[]): Promise<BoundProblem> {
   module ??= (await WebAssembly.instantiate(readFileSync(WASM), {})).instance.exports as unknown as Exports;
   const ex = module;
-  const bytes = new TextEncoder().encode(JSON.stringify({ contract: 'rezanova-input/rows', version: 1, rows }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ contract: ROWS, version: VERSION, rows }));
   const ptr = ex.ri_alloc(bytes.length);
   new Uint8Array(ex.memory.buffer, ptr, bytes.length).set(bytes);
   const status = ex.ri_bind(ptr, bytes.length);

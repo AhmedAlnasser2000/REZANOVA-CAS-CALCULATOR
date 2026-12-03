@@ -1,4 +1,4 @@
-//! The bound problem as JSON (`rezanova-input/bound-problem`, version 1; INPUT1 spec §14).
+//! The bound problem as JSON (`rezanova-input/bound-problem`, version 2; INPUT1 spec §14, W0A-8).
 //!
 //! ```text
 //! {"contract", "version",
@@ -8,7 +8,8 @@
 //!  "free": [id], "targets": [id], "blocked",
 //!  "readings":    [{"rule", "at", "text", "switches": [fix]}],
 //!  "diagnostics": [{"rule", "level", "at", "message", "fixes": [fix]}]}
-//! at:   {"row", "field": "main" | "where", "start", "end"}
+//! at:   {"row", "field": "main" | "where" | "meaning", "start", "end"}
+//! row:  {"math"} | {"keyword", "main", "where": text | null, "meaning": text | null}
 //! fix:  {"title", "edits": [{"at", "text"}], "addRows": [row], "removeRows": [n], "jump": at | null}
 //! node: {"k": kind, "at": [start, end], …one shape per kind}
 //! ```
@@ -42,13 +43,19 @@ impl Positions<'_> {
             (Some(RowInput::Math(t)), _) => t,
             (Some(RowInput::Decl { main, .. }), Field::Main) => main,
             (Some(RowInput::Decl { where_field, .. }), Field::Where) => where_field.as_deref().unwrap_or(""),
+            (Some(RowInput::Decl { meaning, .. }), Field::Meaning) => meaning.as_deref().unwrap_or(""),
             (None, _) => "",
         }
     }
 
     /// The UTF-16 offset of a byte offset of a field (inside a character: that character's start).
     fn utf16(&mut self, row: usize, field: Field, byte: usize) -> usize {
-        let slot = row * 2 + usize::from(field == Field::Where);
+        let slot = row * 3
+            + match field {
+                Field::Main => 0,
+                Field::Where => 1,
+                Field::Meaning => 2,
+            };
         if slot >= self.tables.len() {
             self.tables.resize(slot + 1, None);
         }
@@ -81,7 +88,11 @@ impl Positions<'_> {
     }
 
     fn at(&mut self, out: &mut String, at: &Location) {
-        let field = if at.field == Field::Main { "main" } else { "where" };
+        let field = match at.field {
+            Field::Main => "main",
+            Field::Where => "where",
+            Field::Meaning => "meaning",
+        };
         let (s, e) = (
             self.utf16(at.row, at.field, at.start),
             self.utf16(at.row, at.field, at.end),
@@ -216,6 +227,7 @@ pub(super) fn row_input(out: &mut String, r: &RowInput) {
             keyword,
             main,
             where_field,
+            meaning,
         } => {
             out.push_str("{\"keyword\":");
             string(out, keyword);
@@ -224,6 +236,11 @@ pub(super) fn row_input(out: &mut String, r: &RowInput) {
             out.push_str(",\"where\":");
             match where_field {
                 Some(w) => string(out, w),
+                None => out.push_str("null"),
+            }
+            out.push_str(",\"meaning\":");
+            match meaning {
+                Some(m) => string(out, m),
                 None => out.push_str("null"),
             }
             out.push('}');

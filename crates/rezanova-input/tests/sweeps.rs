@@ -13,7 +13,7 @@ use common::{check_bound, round_trip, rows};
 use rezanova_input::bind::dump::dump;
 use rezanova_input::bind::{RowInput, bind};
 use rezanova_input::contract::{bound_json, json};
-use rezanova_input::decl::{parse_decl, parse_decl_text};
+use rezanova_input::decl::{parse_decl_fields, parse_decl_text};
 use rezanova_input::{ErrorKind, MAX_DEPTH, parse_math, print};
 
 /// Binds rows, checks every range and fix, and checks that the contract reads back.
@@ -335,6 +335,8 @@ fn generated_rows_bind() {
             "!sequence F(n \\in \\mathbb{N}_0)",
             "!matrix A \\in \\mathbb{R}^{2\\times 2}",
         ],
+        &["!constant e: elementary-charge", "!constant j: imaginary-i"],
+        &["!constant x: pi", "!param e"],
     ];
     let mut g = Gen(Rng(0x5851_F42D_4C95_7F2D));
     for i in 0..2_000 {
@@ -350,8 +352,9 @@ fn generated_rows_bind() {
 fn declaration_soup_never_panics() {
     let mut rng = Rng(0x2545_F491_4F6C_DD1D);
     let keywords = [
-        "let", "var", "param", "function", "sequence", "index", "matrix", "field", "nope",
+        "let", "var", "param", "function", "sequence", "index", "matrix", "field", "constant", "nope",
     ];
+    let meanings = ["elementary-charge", "pi", "name", "reals", "zz", "é-charge", ""];
     let parts = [
         "x",
         "y",
@@ -385,7 +388,8 @@ fn declaration_soup_never_panics() {
         let kw = keywords[rng.below(keywords.len())];
         let main: String = (0..1 + rng.below(7)).map(|_| parts[rng.below(parts.len())]).collect();
         let where_field = if rng.below(3) == 0 { Some("a<b,c>0") } else { None };
-        if let Ok(d) = parse_decl(kw, &main, where_field) {
+        let meaning = (kw == "constant").then(|| meanings[rng.below(meanings.len())]);
+        if let Ok(d) = parse_decl_fields(kw, &main, where_field, meaning) {
             read += 1;
             assert_eq!(parse_decl_text(&d.text()).as_ref(), Ok(&d), "{kw} {main}");
         }
@@ -399,6 +403,7 @@ fn declaration_soup_never_panics() {
                 keyword: kw.into(),
                 main: main.clone(),
                 where_field,
+                meaning: meaning.map(String::from),
             },
             RowInput::Math("mass\\,x+f(t)+u(x,t)+n=y".into()),
         ];

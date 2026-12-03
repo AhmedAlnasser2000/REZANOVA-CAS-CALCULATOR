@@ -611,6 +611,7 @@ rows
 readings
   r0:0..1 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:0..1="\\htmlData{sym=elementary-charge}{e}"
+    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:0..1="\\htmlData{sym=name}{e}"
 diagnostics
 "##,

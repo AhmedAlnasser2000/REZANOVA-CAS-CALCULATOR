@@ -146,6 +146,20 @@ test('completion offers declared names and inserts with Tab', async ({ page }) =
   await expect(page.locator('.problem-text', { hasText: 'is declared but not used' })).toHaveCount(0);
 });
 
+test('marks follow a field that moves without being drawn again (the adapter drops MathLive\'s cached boxes)', async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 820 });
+  await open(page, 'Diode with constant e (the trap)');
+  const mark = page.locator('.row:nth-child(1) .mle-mark--hint');
+  const under = async () => {
+    const m = (await mark.boundingBox())!, field = (await page.getByTestId('row-1').boundingBox())!;
+    return { left: m.x - field.x, top: m.y - field.y };
+  };
+  const wide = await under();
+  // The phone layout moves the name field (same size, so MathLive does not draw it again).
+  await page.setViewportSize({ width: 400, height: 860 });
+  await expect.poll(async () => { const now = await under(); return Math.abs(now.left - wide.left) + Math.abs(now.top - wide.top); }).toBeLessThan(1.5);
+});
+
 test('the side panel sits beside the rows on a wide screen and under them on a narrow one', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await open(page);

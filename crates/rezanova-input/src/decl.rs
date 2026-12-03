@@ -9,13 +9,17 @@
 //! | `sequence` | `F(n)`, `F(n \in \mathbb{N}_0): \to \mathbb{R}` |
 //! | `index` | `n, k \in \mathbb{Z}` |
 //! | `matrix` | `A \in \mathbb{R}^{2 \times 2}` |
+//! | `constant` | `e`, `k_{\mathrm{B}}`, with a meaning field holding a meaning id: `elementary-charge` (W0A-8) |
 //!
 //! - A name is adjacent symbols read as one name (`mass`, `\Delta t`); only the last may carry primes and a
 //!   subscript (`x'`, `v_{\mathrm{max}}`).
 //! - Guards (`> 0`, `\in \mathbb{Z}`) and an annotation (`[…]`) follow the last name and apply to every name.
 //! - Sets are ℝ, ℂ, ℚ, ℤ, ℕ₀ and ℕ≥1 (`\mathbb{N}_0`, `\mathbb{N}_{\ge 1}`), with an optional power. A bare ℕ is
 //!   never stored.
-//! - The canonical text form is the keyword, the field and ` where ` with the where field: `param a, b > 0 where a < b`.
+//! - The canonical text form is the keyword, the field and ` where ` with the where field: `param a, b > 0 where a < b`;
+//!   a `constant` row is the keyword, the name, `: ` and the meaning id: `constant e: elementary-charge`.
+//! - A `constant` row's meaning is read as written; whether it names a constant is the binder's (it offers the
+//!   closest ones). `constant g = …` is reserved for valued constants, which come with the units work.
 //! - Errors carry the field they come from; a structural error spans the whole field.
 
 use alloc::boxed::Box;
@@ -48,6 +52,8 @@ pub enum Keyword {
     Matrix,
     /// `field` (Phase 3)
     Field,
+    /// `constant` (W0A-8): a name for a constant of the meaning registry, in the whole problem.
+    Constant,
 }
 
 impl Keyword {
@@ -62,6 +68,7 @@ impl Keyword {
             "index" => Keyword::Index,
             "matrix" => Keyword::Matrix,
             "field" => Keyword::Field,
+            "constant" => Keyword::Constant,
             _ => return None,
         })
     }
@@ -77,6 +84,7 @@ impl Keyword {
             Keyword::Index => "index",
             Keyword::Matrix => "matrix",
             Keyword::Field => "field",
+            Keyword::Constant => "constant",
         }
     }
 }
@@ -246,6 +254,15 @@ pub enum Decl {
         /// The number of columns, as written.
         cols: Box<Node>,
     },
+    /// `constant name: meaning`.
+    Constant {
+        /// The name.
+        name: Name,
+        /// The meaning, as written (trimmed): a meaning id when well formed.
+        meaning: String,
+        /// Where the meaning was written in the meaning field.
+        meaning_src: Src,
+    },
 }
 
 /// Which part of a declaration row an error comes from.
@@ -257,6 +274,8 @@ pub enum Part {
     Main,
     /// The `where` field.
     Where,
+    /// A `constant` row's meaning field.
+    Meaning,
 }
 
 /// A declaration error and the part of the row it comes from.
@@ -272,6 +291,17 @@ type Res<T> = Result<T, ErrorKind>;
 
 /// Reads a declaration row: its keyword, its main field, and its `where` field (for `var` and `param` only).
 pub fn parse_decl(keyword: &str, main: &str, where_field: Option<&str>) -> Result<Decl, DeclError> {
+    parse_decl_fields(keyword, main, where_field, None)
+}
+
+/// Reads a declaration row from all its fields: the keyword, the main field, the `where` field (`var` and `param`)
+/// and the meaning field (`constant`).
+pub fn parse_decl_fields(
+    keyword: &str,
+    main: &str,
+    where_field: Option<&str>,
+    meaning: Option<&str>,
+) -> Result<Decl, DeclError> {
     let kw = Keyword::from_word(keyword.trim()).ok_or_else(|| DeclError {
         part: Part::Keyword,
         error: ParseError::new(ErrorKind::UnknownKeyword(keyword.trim().into()), 0, keyword.len()),
@@ -280,6 +310,17 @@ pub fn parse_decl(keyword: &str, main: &str, where_field: Option<&str>) -> Resul
         part: Part::Main,
         error: ParseError::new(kind, 0, main.len()),
     };
+    match (kw, meaning) {
+        (Keyword::Constant, _) => {}
+        (_, Some(m)) => {
+            let kind = ErrorKind::Unexpected(format!("a meaning on {}", kw.word()));
+            return Err(DeclError {
+                part: Part::Meaning,
+                error: ParseError::new(kind, 0, m.len()),
+            });
+        }
+        (_, None) => {}
+    }
     let conditions = match where_field {
         Some(w) if matches!(kw, Keyword::Var | Keyword::Param) => {
             let tree = parse_range(w, 0, w.len()).map_err(|error| DeclError {
@@ -316,6 +357,7 @@ pub fn parse_decl(keyword: &str, main: &str, where_field: Option<&str>) -> Resul
         })
     };
     match kw {
+        Keyword::Constant => constant(main, meaning),
         Keyword::Sequence | Keyword::Function | Keyword::Field => {
             let (head, sig) = split_colon(main);
             let head = parse_main(main, head.0, head.1)?;
@@ -338,10 +380,19 @@ pub fn parse_decl(keyword: &str, main: &str, where_field: Option<&str>) -> Resul
     }
 }
 
-/// Reads the canonical text form: the keyword, the main field, and ` where ` with the where field.
+/// Reads the canonical text form: the keyword, the main field, and ` where ` with the where field; for `constant`,
+/// the name, `:` and the meaning.
 pub fn parse_decl_text(text: &str) -> Result<Decl, DeclError> {
     let text = text.trim();
     let (keyword, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
+    if keyword == Keyword::Constant.word() {
+        return match split_colon(rest) {
+            ((hs, he), Some((s, e))) => {
+                parse_decl_fields(keyword, rest[hs..he].trim_end(), None, Some(rest[s..e].trim()))
+            }
+            (_, None) => parse_decl_fields(keyword, rest, None, None),
+        };
+    }
     let mut split = None;
     for (i, _) in rest.match_indices("where") {
         let before = rest[..i].chars().next_back().is_none_or(char::is_whitespace);
@@ -396,6 +447,48 @@ fn signature(src: &str, kw: Keyword, start: usize, end: usize) -> Result<Sig, Re
 enum Sig {
     FromTo(Domain, Domain),
     To(Domain),
+}
+
+/// A `constant` row: one name in the main field, a meaning in the meaning field.
+fn constant(main: &str, meaning: Option<&str>) -> Result<Decl, DeclError> {
+    let whole = |reason: &str| DeclError {
+        part: Part::Main,
+        error: ParseError::new(ErrorKind::BadConstant(reason.into()), 0, main.len()),
+    };
+    let tree = parse_range(main, 0, main.len()).map_err(|error| DeclError {
+        part: Part::Main,
+        error,
+    })?;
+    if let NodeKind::Infix(_, rest) = &tree.kind {
+        return Err(whole(if rest.iter().any(|(op, _)| *op == Op::Eq) {
+            "a constant with a value comes with the units work; write the meaning after a colon"
+        } else if rest.iter().any(|(op, _)| *op == Op::Comma) {
+            "one name per constant row"
+        } else {
+            "a constant row takes no guards"
+        }));
+    }
+    let name = name_of(&tree).map_err(|kind| DeclError {
+        part: Part::Main,
+        error: ParseError::new(kind, 0, main.len()),
+    })?;
+    if name.parts.iter().any(|a| a.primes > 0) {
+        return Err(whole("a constant's name has no primes"));
+    }
+    let field = meaning.unwrap_or("");
+    let start = field.len() - field.trim_start().len();
+    let text = field.trim();
+    if text.is_empty() {
+        return Err(DeclError {
+            part: Part::Meaning,
+            error: ParseError::new(ErrorKind::BadConstant("the meaning is missing".into()), 0, field.len()),
+        });
+    }
+    Ok(Decl::Constant {
+        name,
+        meaning: text.into(),
+        meaning_src: Src::new(start, start + text.len()),
+    })
 }
 
 fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
@@ -705,6 +798,7 @@ impl Decl {
             Decl::Sequence { .. } => Keyword::Sequence,
             Decl::Index { .. } => Keyword::Index,
             Decl::Matrix { .. } => Keyword::Matrix,
+            Decl::Constant { .. } => Keyword::Constant,
         }
     }
 
@@ -785,6 +879,7 @@ impl Decl {
                     print(cols)
                 )
             }
+            Decl::Constant { name, .. } => name.latex(),
         }
     }
 
@@ -798,9 +893,21 @@ impl Decl {
         }
     }
 
+    /// The meaning field, if any (`constant` rows).
+    pub fn meaning(&self) -> Option<&str> {
+        match self {
+            Decl::Constant { meaning, .. } => Some(meaning),
+            _ => None,
+        }
+    }
+
     /// The canonical text form.
     pub fn text(&self) -> String {
         let mut out = format!("{} {}", self.keyword().word(), self.main_latex());
+        if let Some(m) = self.meaning() {
+            out.push_str(": ");
+            out.push_str(m);
+        }
         if let Some(w) = self.where_latex() {
             out.push_str(" where ");
             out.push_str(&w);
