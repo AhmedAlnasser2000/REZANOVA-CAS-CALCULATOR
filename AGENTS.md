@@ -110,11 +110,14 @@
 - Stop orphaned Vitest, Playwright, preview, or dev-server processes when their evidence is complete. Do not leave heavy verification running across a handoff or final response.
 
 ## File-Size Ratchet Policy
-- `tools/validate-file-sizes.mjs` is a hard anti-regrowth gate for TypeScript source files.
-- The default cap is 1,000 lines for production TypeScript and 1,500 lines for test files (`*.test.*`, `*.spec.*`, and files under `__tests__/`). Existing committed baseline entries above the applicable default remain exact caps.
-- Baseline caps must ratchet to the current line count after slimming; do not add percentage headroom or soft buffers.
+- `tools/validate-file-sizes.mjs` is a hard anti-regrowth gate for TypeScript source files in `src/` and Rust files in `crates/`.
+- Caps count code lines only (FILESIZE-CODELINES1, user decisions 2026-12-02 and 2026-12-03). Comments (including JSDoc, JSX comments and Rust doc comments) and blank lines never count; a line holding code and a trailing comment counts once; string and template contents are code. The checker counts with TypeScript's own parser and a small Rust lexer, never with text patterns.
+- The default cap is 1,300 code lines for production files and 1,500 for test files (`*.test.*`, `*.spec.*`, files under `__tests__/`, and `crates/*/tests/`). Existing committed baseline entries above the applicable default remain exact caps.
+- Do not park code in comments, or comment code out, to get under a cap.
+- Baseline caps must ratchet to the current code-line count after slimming; do not add percentage headroom or soft buffers.
 - A file may exceed the default cap only through an existing baseline entry or a deliberate reviewed baseline edit.
 - When a large file shrinks, run `node tools/validate-file-sizes.mjs --update-baseline` so the cap lowers in the same change.
+- Frozen entries (user decision, 2026-12-02): `src/AppMain.tsx`, `src/AppMain.ui.test.tsx`, `src/lib/guide/content/selectors.ts` and `src/app/logic/appFlowHandlers.ts` keep their caps until the user discusses them. The checker's `FROZEN_BASELINE_ENTRIES` makes `--update-baseline` skip them; do not lower them by hand either.
 - Do not bypass the ratchet by moving active code into generated-looking files or excluded paths unless the milestone explicitly creates generated output.
 
 ## Math Editor Placeholder Policy
@@ -156,7 +159,7 @@
   - **Integration (user decision, 2026-12-03; revises 2026-10-15):** Integration's reconstruction kernel (`src/lib/symbolic-engine/integration/core/`) moves to Rust as its own crate in `crates/`, because every TypeScript line written now must be rewritten in Rust later. Nothing new is built for that kernel in TypeScript: the TypeScript engine stays as the parity referee and keeps serving the app until the Rust kernel replaces it. Exceptions: fixes to wrong answers users can see; `ci-linux` repairs change test lanes, not kernel code. The existing kernel is ported bottom-up to parity first; stage 9 (9A–9D) is then built in Rust. Adapters, presentation, UI and the result contract stay in TypeScript.
   - **No outside libraries:** big integers are our own, with no outside math library at runtime or in tests; they are checked against JavaScript's BigInt.
   - **Parity:** the port must reach it on the 3,080 corpus runs: the same mathematics, never worse on the outcome ladder, with the TypeScript engine as referee until done.
-  - Rust files stay under 1,000 lines like all others.
+  - Rust files follow the file-size rule like all others: 1,300 code lines, 1,500 for tests.
   - Determinism: work ticks count size-normalized work, so WebAssembly and native stop at the same point. Never use randomly seeded hash maps where order can affect an answer.
 - MathLive is extended through our own package, never by editing its source. Use its public API first. Any access to its internals sits in one adapter file, with the MathLive version pinned and upgrade tests covering every internal touched.
 - No heuristic methods without the user's approval (user decision, 2026-11-16). Where only heuristics seem available (methods that may find answers but cannot prove they found all of them, as for most nonlinear ODEs and PDEs), do not implement them: first search the recent literature (arXiv, ISSAC and journal proceedings) for a decision procedure or a newer complete method, then bring the findings to the user and wait for their decision. A newly published paper can remove a limit that looked permanent.
