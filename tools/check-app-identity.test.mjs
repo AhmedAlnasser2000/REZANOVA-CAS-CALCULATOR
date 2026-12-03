@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const APP_TITLE = 'REZANOVA CLASSWIZ CALCULATOR';
+const APP_TITLE = 'REZANOVA CAS';
 const TAURI_IDENTIFIER = 'com.ahmed.calcwizdesktop';
 
 test('browser and Tauri chrome use the REZANOVA title', () => {

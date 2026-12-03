@@ -2,15 +2,15 @@
 
 ## Candidate repo descriptions
 
-1. REZANOVA CLASSWIZ CALCULATOR is a Tauri math workspace with textbook-style input, guided tools, and exact-first symbolic/numeric workflows.
-2. REZANOVA CLASSWIZ CALCULATOR is a desktop calculator and math workbench for equations, calculus, trigonometry, geometry, statistics, and matrix/vector tasks.
-3. REZANOVA CLASSWIZ CALCULATOR is a desktop math app that combines dedicated problem-solving modes with honest exact, approximate, and guarded symbolic results.
+1. REZANOVA CAS is a Tauri math workspace with textbook-style input, guided tools, and exact-first symbolic/numeric workflows.
+2. REZANOVA CAS is a desktop calculator and math workbench for equations, calculus, trigonometry, geometry, statistics, and matrix/vector tasks.
+3. REZANOVA CAS is a desktop math app that combines dedicated problem-solving modes with honest exact, approximate, and guarded symbolic results.
 
-Calcwiz and Classwiz are friendly aliases, not replacement primary names.
+REZANOVA CALCWIZ and REZANOVA WORKBENCH are other names of the same project; the official name is REZANOVA CAS.
 
 ## Short tagline
 
-REZANOVA CLASSWIZ CALCULATOR is a textbook-style math workspace for exact-first solving, guided tools, and serious calculator workflows.
+REZANOVA CAS is a textbook-style math workspace for exact-first solving, guided tools, and serious calculator workflows.
 
 ## Suggested GitHub topics
 

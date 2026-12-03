@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type CalculatorMemorySnapshot, type HistoryEntry } from '../../types/calculator';
 import {
   HISTORY_ENTRY_MAX_SERIALIZED_BYTES,
+  LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY,
   WEB_PREVIEW_APP_STATE_STORAGE_KEY,
   appendHistoryEntry,
   bootApp,
@@ -250,6 +251,29 @@ describe('web-preview app-state persistence', () => {
     expect(storage.getItem(HISTORY_RETIREMENT_WIPE_KEY)).toBe('done');
     const again = await loadHistoryEntriesWithCleanup();
     expect(again.retirementWipedCount).toBeUndefined();
+  });
+
+  it('reads state saved under the pre-rename key and moves it on the next save', async () => {
+    storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+      currentMode: 'equation', settings: DEFAULT_SETTINGS, history: [], variableMemory: [], calculatorMemory: null,
+    }));
+    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'equation' });
+    expect(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
+    await persistMode('matrix');
+    expect(storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
+    expect(JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}')).toMatchObject({ currentMode: 'matrix' });
+  });
+
+  it('prefers the new key when both keys hold state, and drops corrupt pre-rename state', async () => {
+    const state = (currentMode: string) => JSON.stringify({ currentMode, settings: DEFAULT_SETTINGS, history: [], variableMemory: [], calculatorMemory: null });
+    storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, state('equation'));
+    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, state('matrix'));
+    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'matrix' });
+    storage.clear();
+    storage.setItem(HISTORY_RETIREMENT_WIPE_KEY, 'done');
+    storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, '{not json');
+    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'calculate' });
+    expect(storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
   });
 
   it('does not report the retirement wipe when there was no History to clear', async () => {

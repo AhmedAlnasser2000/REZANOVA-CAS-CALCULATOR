@@ -1,12 +1,12 @@
-# REZANOVA CLASSWIZ CALCULATOR App Summary
+# REZANOVA CAS App Summary
 
 ## Snapshot
 - Date: 2026-07-05
 - Context: public overview catch-up after app-level Workspace Tabs, Settings and History full page surfaces, the singleton Guide page, hostless Surface Protocol foundations, Formula Viewer hardening, Statistics Guide visibility, bounded Equation/Calculus progress, and the English-only Language foundation.
-- Identity: the primary public name is `REZANOVA CLASSWIZ CALCULATOR`. `Calcwiz` and `Classwiz` are friendly aliases only.
+- Identity: the official name is `REZANOVA CAS`. REZANOVA CALCWIZ and REZANOVA WORKBENCH are other names of the same project (see `TRADEMARK.md`).
 
 ## Product State
-- REZANOVA CLASSWIZ CALCULATOR is a Linux-first Tauri desktop math workbench with React/TypeScript UI, Rust/Tauri desktop integration, MathLive input/rendering, and repo-owned validation.
+- REZANOVA CAS is a Linux-first Tauri desktop math workbench with React/TypeScript UI, Rust/Tauri desktop integration, MathLive input/rendering, and repo-owned validation.
 - It is an early preview, not a production-stable full computer algebra system.
 - The app is still advancing quickly. Current symbolic and numeric coverage should be described as bounded, explicit, and evidence-backed rather than universal.
 - The launcher and tab surface organize dedicated workspaces for Calculate, Equation, Calculus, Trigonometry, Geometry, Statistics, Matrix, Vector, Table, Guide, Settings, History, and Variables.

@@ -12,7 +12,7 @@ import {
   setVectorScalarValues,
 } from './linear-algebra-scalar-driver';
 
-const APP_STATE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
+const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
 const SCREENSHOT_DIR = '.task_tmp/linear-algebra-canonical-v2-completion1';
 
 async function setMatrix(

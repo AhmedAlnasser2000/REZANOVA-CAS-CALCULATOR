@@ -2,7 +2,7 @@
   <img src="docs/assets/branding/logo.png" alt="REZANOVA logo" width="562" />
 </p>
 
-# REZANOVA CLASSWIZ CALCULATOR
+# REZANOVA CAS
 
 <p align="center">
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR" /></a>
@@ -18,7 +18,7 @@ REZANOVA is an open-source mathematics workbench: **solve equations, draw graphs
 
 When a problem can be decided, REZANOVA gives the exact answer with its conditions and verifies it independently. When it cannot be decided yet, it says so with a stated reason. It never shows a partial answer or a guess.
 
-`Calcwiz` and `Classwiz` are friendly aliases. The primary public identity is **REZANOVA CLASSWIZ CALCULATOR**.
+The official name is **REZANOVA CAS**. REZANOVA CALCWIZ and REZANOVA WORKBENCH are other names of the same project. The early previews' name, "REZANOVA CLASSWIZ CALCULATOR", was a mistake and is abandoned; ClassWiz is Casio's trademark, and REZANOVA is not affiliated with Casio (see [TRADEMARK.md](TRADEMARK.md#former-name)).
 
 ## Project status
 

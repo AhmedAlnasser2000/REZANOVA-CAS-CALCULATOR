@@ -93,7 +93,7 @@ export function GuidePage({ guide }: GuidePageProps) {
 
   return (
     <section className="app-page app-page--guide" data-testid="guide-page">
-      <header className="app-page-shell-header">REZANOVA CLASSWIZ CALCULATOR</header>
+      <header className="app-page-shell-header">REZANOVA CAS</header>
       <div className="guide-page-workbench">
         <aside className="guide-page-nav" aria-label="Guide routes">
           <div className="guide-page-title">
@@ -134,7 +134,7 @@ export function GuidePage({ guide }: GuidePageProps) {
             <BookOpen aria-hidden="true" size={18} />
             <div>
               <strong>REZANOVA</strong>
-              <span>CLASSWIZ CALCULATOR</span>
+              <span>CAS</span>
             </div>
           </div>
         </aside>

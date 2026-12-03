@@ -5,7 +5,7 @@ import {
   setMathFieldLatex,
 } from './helpers';
 
-const APP_STATE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
+const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
 
 async function clickVisibleLauncherEntry(page: Page, label: string) {
   await page.locator('button.launcher-entry:visible')

@@ -5,7 +5,7 @@ import { copyResult, installClipboardCapture, openDetailCard } from './calculus-
 
 const directory = '.task_tmp/canonical-result-consolidation/calculate-browser';
 async function document(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem('rezanova-classwiz-calculator:app-state:v1') ?? '{}').history?.at(-1)?.resultDocument);
+  return page.evaluate(() => JSON.parse(localStorage.getItem('rezanova-cas:app-state:v1') ?? '{}').history?.at(-1)?.resultDocument);
 }
 async function run(page: Page, latex: string) {
   await setMathFieldLatex(page, latex);

@@ -7,7 +7,7 @@ import { setVectorScalarValues } from './linear-algebra-scalar-driver';
 const directory = '.task_tmp/canonical-result-consolidation/current-browser';
 async function latestDocument(page: Page) {
   return page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem('rezanova-classwiz-calculator:app-state:v1') ?? '{}');
+    const state = JSON.parse(localStorage.getItem('rezanova-cas:app-state:v1') ?? '{}');
     return state.history?.at(-1)?.resultDocument;
   });
 }
