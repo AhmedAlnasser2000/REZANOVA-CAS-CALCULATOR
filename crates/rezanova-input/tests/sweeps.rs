@@ -2,11 +2,16 @@
 //! - token soup: random fragments must read or give a typed error with a valid span, never panic, and whatever reads
 //!   must survive the round trip;
 //! - a small grammar of valid rows: every generated row must read and survive the round trip;
-//! - declaration rows from random fragments: never panic, and whatever reads survives its round trip.
+//! - declaration rows from random fragments: never panic, and whatever reads survives its round trip;
+//! - binding (part 4b-1): the soup, the generated rows (some under declarations) and the declaration soup bind
+//!   without panicking, with every range inside its row and every fix applying cleanly;
+//! - nesting at [`MAX_DEPTH`] reads, prints, binds and dumps on a small stack.
 
 mod common;
 
-use common::round_trip;
+use common::{check_bound, round_trip, rows};
+use rezanova_input::bind::dump::dump;
+use rezanova_input::bind::{RowInput, bind};
 use rezanova_input::decl::{parse_decl, parse_decl_text};
 use rezanova_input::{ErrorKind, MAX_DEPTH, parse_math, print};
 
@@ -124,6 +129,8 @@ fn token_soup_never_panics() {
         match parse_math(&src) {
             Ok(_) => {
                 round_trip(&src);
+                let input = [RowInput::Math(src.clone())];
+                check_bound(&input, &bind(&input));
                 read += 1;
             }
             Err(e) => {
@@ -272,6 +279,27 @@ fn generated_rows_read_and_round_trip() {
     }
 }
 
+/// Generated rows bind alone and under declarations of the names they use, with every range and fix checked.
+#[test]
+fn generated_rows_bind() {
+    const DECLS: &[&[&str]] = &[
+        &[],
+        &["!param k > 0"],
+        &["!var x, y"],
+        &["!function f(x)", "!sequence a(n)"],
+        &["!let c = 2", "!param mass"],
+        &["!index k \\in \\mathbb{Z}", "!param W"],
+    ];
+    let mut g = Gen(Rng(0x5851_F42D_4C95_7F2D));
+    for i in 0..2_000 {
+        let src = g.expr(1 + (i % 2) as u32);
+        let mut spec: Vec<&str> = DECLS[i % DECLS.len()].to_vec();
+        spec.push(&src);
+        let input = rows(&spec);
+        check_bound(&input, &bind(&input));
+    }
+}
+
 #[test]
 fn declaration_soup_never_panics() {
     let mut rng = Rng(0x2545_F491_4F6C_DD1D);
@@ -307,7 +335,7 @@ fn declaration_soup_never_panics() {
         "\\mathbb{Z}",
     ];
     let mut read = 0;
-    for _ in 0..15_000 {
+    for i in 0..15_000 {
         let kw = keywords[rng.below(keywords.len())];
         let main: String = (0..1 + rng.below(7)).map(|_| parts[rng.below(parts.len())]).collect();
         let where_field = if rng.below(3) == 0 { Some("a<b,c>0") } else { None };
@@ -315,12 +343,27 @@ fn declaration_soup_never_panics() {
             read += 1;
             assert_eq!(parse_decl_text(&d.text()).as_ref(), Ok(&d), "{kw} {main}");
         }
+        // Binding (every third row): any declaration row, readable or not, beside a math row that uses its names.
+        if i % 3 != 0 {
+            continue;
+        }
+        let where_field = where_field.map(String::from);
+        let input = [
+            RowInput::Decl {
+                keyword: kw.into(),
+                main: main.clone(),
+                where_field,
+            },
+            RowInput::Math("mass\\,x+f(t)+u(x,t)+n=y".into()),
+        ];
+        check_bound(&input, &bind(&input));
     }
     assert!(read > 100, "the declaration soup should read sometimes ({read})");
 }
 
-/// Every kind of nesting reads, prints and drops at [`MAX_DEPTH`] levels on a 1 MiB stack, even unoptimised, and one
-/// level more is the typed error, never a stack overflow.
+/// Every kind of nesting reads, prints, binds, dumps and drops at [`MAX_DEPTH`] levels on a 1 MiB stack when
+/// optimised (as the shipped WebAssembly build is) and a 2 MiB stack unoptimised, and one level more is the typed
+/// error, never a stack overflow.
 #[test]
 fn nesting_is_bounded_and_fits_a_small_stack() {
     type Make = fn(usize) -> String;
@@ -338,7 +381,7 @@ fn nesting_is_bounded_and_fits_a_small_stack() {
         let fits = make(MAX_DEPTH as usize);
         let deeper = make(MAX_DEPTH as usize + 1);
         let outcome = std::thread::Builder::new()
-            .stack_size(1 << 20)
+            .stack_size(if cfg!(debug_assertions) { 2 << 20 } else { 1 << 20 })
             .spawn(move || {
                 let tree = parse_math(&fits).map_err(|e| format!("{name} at the limit: {e:?}"))?;
                 let printed = print(&tree);
@@ -346,6 +389,12 @@ fn nesting_is_bounded_and_fits_a_small_stack() {
                 if again != tree {
                     return Err(format!("{name}: the round trip changed the tree"));
                 }
+                let input = [RowInput::Math(fits.clone())];
+                let bound = bind(&input);
+                if dump(&bound).is_empty() {
+                    return Err(format!("{name}: no dump"));
+                }
+                check_bound(&input, &bound);
                 match parse_math(&deeper) {
                     Err(e) if e.kind == ErrorKind::TooDeep => Ok(()),
                     other => Err(format!("{name} past the limit: {other:?}")),

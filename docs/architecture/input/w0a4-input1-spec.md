@@ -1,6 +1,6 @@
 # W0A-4 INPUT1 — The Input Language in Rust
 
-Date: 2026-12-03. **Part 4a built; parts 4b and 4c planned.**
+Date: 2026-12-03. **Parts 4a and 4b-1 built; parts 4b-2 and 4c planned.**
 
 This gate builds the [math input language specification](math-input-language-spec.md) in Rust as `rezanova-input`, compiled to WebAssembly, together with the reserved parts of the [units and dimensions specification](units-dimensions-spec.md) (§3, §5, §7, §13 and §16). It is part of the [Phase 2 roadmap](../equation/equation-phase2-roadmap.md)'s Wave 0, on the critical path W0A-4 → W0B-2 → W0C-1.
 
@@ -13,7 +13,7 @@ This gate builds the [math input language specification](math-input-language-spe
   - Each such case is listed with the gate that owns it (§9).
 - **Three parts, one pull request each:**
   - **4a** (this part): the lexer, the lossless surface tree, the round trip, and the reserved unit and uncertainty tokens and record formats;
-  - **4b**: the binder;
+  - **4b**: the binder, in two pull requests (user decision, 2026-12-03): **4b-1**, the binding core (§11), and **4b-2**, the inference of §7, superscripts on function heads (§8), angles (§15) and the rest of the checker catalogue;
   - **4c**: the contract, the WebAssembly build and the corpus comparison.
 - **Seam 1 is a structural comparison** with today's Compute Engine reading on the 1,540-row parity corpus (4c):
   - both readings are lowered to one canonical exact form;
@@ -44,7 +44,8 @@ This gate builds the [math input language specification](math-input-language-spe
 | `crates/rezanova-input/src/decl.rs` | declaration rows: structure, canonical text, round trip |
 | `crates/rezanova-input/src/units.rs` | the unit-record and kind-table formats; the exact rational over `rezanova-bigint` |
 | `crates/rezanova-input/src/error.rs` | typed errors with byte spans |
-| `crates/rezanova-input/tests/` | the §12 trees, declarations, the corpus, sweeps |
+| `crates/rezanova-input/src/bind/` | the binder (part 4b-1, §11) |
+| `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the corpus, sweeps, source ranges |
 
 The crate is `no_std` with `alloc`, forbids `unsafe`, and depends only on `rezanova-bigint`.
 
@@ -234,24 +235,23 @@ Measured before the bound, on 1 MiB:
 
 | §12 | Part 4a (here) | Owner of the rest |
 | --- | --- | --- |
-| 1. the measured table | trees and round trips, typed and template-inserted | 4b: symbols, origins, chips and switches |
-| 2. shadowing | trees; declarations read | 4b: products, Bessel J₀ from the template, the collision error |
-| 3. scope | trees; declarations read | 4b: order independence, the local index, the recursive-`let` and conflict errors |
-| 4. superscripts and inference | trees | 4b: parameter slot, derivative, the f²(x) question, the switch, sequences |
-| 5. Phase 3 forms | trees; `matrix` reads | 4b: the comma fix and the convention question; typed refusals: W0C (the workspace's capability check) |
-| 6. `where` | trees; declarations read | 4b: the lowering and the relation-between-names hint |
+| 1. the measured table | trees and round trips, typed and template-inserted | 4b-1 ✅: symbols, origins, chips and switches; 4b-2: sequences, derivatives, differentials |
+| 2. shadowing | trees; declarations read | 4b-1 ✅: products, Bessel J₀ from the template, the collision error; 4b-2: mass·x″(t)'s derivative |
+| 3. scope | trees; declarations read | 4b-1 ✅: order independence, the local index, the recursive-`let` and conflict errors |
+| 4. superscripts and inference | trees | 4b-2: parameter slot, derivative, the f²(x) question, the switch, sequences |
+| 5. Phase 3 forms | trees; `matrix` reads | 4b-2: the comma fix and the convention question; typed refusals: W0C (the workspace's capability check) |
+| 6. `where` | trees; declarations read | 4b-1 ✅: the lowering and the relation-between-names hint |
 | 7. editor | — | W0A-5 MATHLIVE1 and W0B-1 WIRING1 |
-| 8. meanings and angles | trees, markers in tokens | 4b: defaults, chips, hints, the degree checker rules; W0C and later: the solved answers |
+| 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2: the two-meanings hint, the degree checker rules; W0C and later: the solved answers |
 
-## 10. Parts 4b and 4c (outline; each planned in its own round)
+## 10. Parts 4b-2 and 4c (outline; each planned in its own round)
 
-**4b, the binder:**
-- the two passes and the symbol table (kinds, guards, `where` lowering, collisions, shadowing, local binders, the recursive-`let` check, solve-for defaults, unused declarations);
-- the built-in registry (strength, slots, arity, signature collisions);
-- the defaults and the inference of §7, with chips and switches;
-- meanings and angles (§15);
-- the binder-level diagnostics with fixes;
-- the reading-level §12 cases.
+**4b-2, the rest of the binder:**
+- **§7 inference:** primes as derivatives (with the independent-variable chip; x′ switchable to a name), sequences from operations in subscripts or Σ indices, partial derivatives, italic dy/dx, differential forms, d/dx as a unary prefix;
+- **§8 superscripts on function heads:** primes before application, f^{(k)} and parameter slots, sin², sin⁻¹ with its chip, f²(x) asks; Δt's chip;
+- **§15 angles:** ° multiplies by π/180, trigonometric arguments in radians, the degree rules;
+- **the rest of the checker catalogue** (page features plan, groups 1–5 and 7), each rule with its fix;
+- **§12** groups 4, 5 and 8 at reading level; every `read-in-4b-2` diagnostic of 4b-1 is replaced by a reading or a rule.
 
 **4c, contract and comparison:**
 - the bound-problem contract (versioned JSON);
@@ -259,3 +259,84 @@ Measured before the bound, on 1 MiB:
 - a Node harness;
 - both readings lowered to the canonical exact form, and the corpus comparison report with every difference explained by a named rule;
 - the remaining §12 cases tagged with their owning gates.
+
+## 11. Part 4b-1: the binding core
+
+**Decisions** (user, 2026-12-03):
+- **Unknowns:** Equation keeps today's automatic pick for undeclared names (`src/lib/new-equation/parse.ts`: x, y, z, t, then alphabetical; as many as there are equation rows). The binder reports the declared targets and the free names with their origins; it picks nothing.
+- **Fixes and switches** are edits at byte ranges of the user's own LaTeX, plus rows to add or remove, so text a fix does not touch stays exactly as written.
+- **The meaning registry** is the spec's set (e, i, π and a plain log by default; the elementary charge, Boltzmann's constant and a plain name as alternatives; the registry's function meanings) plus named constants without values: c, h, ħ, N_A, R, F (exact) and G, mₑ, ε₀, μ₀ (measured).
+
+**Taken while building 4b-1** (for the user to confirm):
+- **Source positions:** every surface node carries its byte range (`Node { kind, src }`); equality, printing and the s-expression ignore it, so every 4a test passed unchanged. Each node's range, read alone, gives the node again (`tests/spans.rs`, over 13,000 corpus nodes).
+- **Readings never depend on row order:** an undeclared name used in an earlier row never makes a later occurrence explicit; every occurrence shows its own default.
+- **One d⟨x⟩ is a product** (a coefficient d, as in a x⁴ + … + d x + e = 0); two or more different d⟨x⟩ in a row are a differential form, and a fraction over d⟨x⟩ or ∂⟨x⟩ is a derivative, both part 4b-2's (§7). A declared d is always a name.
+- **max, min, gcd and lcm** take any number of arguments.
+- **A sign subscript** (F₊, s_±) and a subscript holding a meaning token are labels, part of the name.
+- **A switch's new declaration** takes its parameters from the brackets when they are plain letters (x(t) gives `function x(t)`), otherwise x, or x₁, x₂, …
+- **A redeclared name** is not registered a second time; the error names both rows (counted from 1, as the page shows them), with a fix that jumps to the first.
+- **A switch on a brace-less argument** (`\sqrt\pi`, `x^e`) writes its replacement in braces, so the row still reads.
+- **The arguments of `function y(t)` and the index of `sequence F(n)`** are not symbols: in math rows they are free names. Reading t as the independent variable is part 4b-2's (§7).
+
+**Layout** (`crates/rezanova-input/src/bind/`):
+
+| File | Contents |
+| --- | --- |
+| `mod.rs` | `bind(rows) -> Bound`; reading errors become `unreadable` diagnostics; the two passes |
+| `symbols.rs` | the symbol table: kinds, origins, guards, targets, scopes of local variables |
+| `registry.rs` | built-in functions: written form, strength, arity, slots |
+| `meanings.rs` | constants, sets and the plain name |
+| `names.rs` | name keys; splitting runs of letters into declared names |
+| `expr.rs` | the bound tree |
+| `rows.rs` | binding a math tree: functions, constants, names, defaults, local variables |
+| `decls.rs` | declarations: redeclaration, collisions, shadowing, guards, `where`, `let` cycles, unused names |
+| `rules.rs` | rules, readings, diagnostics, fixes, and applying a fix |
+| `dump.rs` | a text dump of a bound problem, for tests and 4c's reports |
+
+**Binding order** (spec §5–§6):
+1. **Pass 1**, every declaration row in any order: names, kinds and targets. A redeclared name, a multi-letter name that reads as other declared names (`param mass, m, a, s`), and a declaration hiding e, i, π or a built-in are reported.
+2. **Pass 2:** `let` values (their parameters local), guards, `where` conditions, then math rows: explicit names (declarations, `@name`), meanings stored in tokens, strong built-ins, then the defaults, each recorded as a reading with its switches.
+3. **Afterwards:** `let` cycles and unused declarations.
+
+**Rules:**
+
+| Rule | Kind | Fix or switch |
+| --- | --- | --- |
+| `default-meaning` | reading: e, i, π, ℏ, a plain log | the meaning menu's alternatives for this occurrence; log base 10 |
+| `adjacent-letters` | reading: undeclared letters as a product | "make Heat one name" (adds `var Heat`); "treat Δt as one variable" |
+| `letter-before-brackets`, `weak-builtin` | reading: a product | "read f as a function" (adds `function f(x)`); "read as Lambert W" (a meaning token) |
+| `upright-word`, `subscript-label`, `indexed-name` | reading: one name | "split into m·a·x"; "make x a sequence" (adds `sequence x(n)`) |
+| `redeclared`, `name-collision` | error | jump to the other declaration |
+| `shadowing` | warning | — |
+| `recursive-let` | error | replace the row with `function f(x)` or `sequence f(n)` and an equation row |
+| `guard-not-constant` | error | move the guard into `where` |
+| `unused` | warning | remove the name, or its row |
+| `ambiguous-split`, `ambiguous-subscript` | error | one fix per reading |
+| `bare-naturals` | error | write ℕ₀ or ℕ≥1 |
+| `unknown-function`, `unknown-meaning`, `wrong-arity`, `missing-argument`, `unreadable` | error | — |
+| `read-in-4b-2` | error (internal) | — (removed by 4b-2) |
+
+**Evidence:**
+- **§12 at reading level** (`tests/binding.rs`, 20 tests and 36 cases): groups 1, 2, 3 and 6, the units spec's tokens, the §15 defaults, local variables, built-ins, sets and every rule. Each case pins the dump: symbols with kinds, origins, targets, guards and uses; the bound rows; readings with their switches; and diagnostics with their fixes. Every fix and switch is applied, and the rows it gives read and bind with fewer occurrences of its rule.
+- **The corpus:** all 1,486 rows that read also bind, with their ranges and fixes checked. 1,242 have no reading or diagnostic. 41 are blocked: 32 wait for part 4b-2 (sin², dy/dx, and the app's own `\text{Conditions: …}` output rows), 8 name operators the registry does not have (the app's output forms `\operatorname{cis}`, `PrincipalRoot`, `Cardano`), and `t = \sin` has no argument. The rows each rule occurs in are pinned. Words typed as letters (`abs(z)`, `mass`, `Start`) are products with a chip: there is no dictionary (spec §6).
+- **Corpus findings fixed while building:** `\max(x^7-x,0)` was a wrong arity, F₊ and s_± were sequences, and the d in a x⁴ + … + d x + e was a differential.
+- **Sweeps:** the token soup's rows that read, 2,000 generated rows under six sets of declarations, and every third of the 15,000 random declaration rows beside a math row bind without panicking, with ranges and fixes checked. They found two bugs, both fixed: a switch on `\sqrt\pi` gave LaTeX that did not read, and "make x a sequence" was offered beside a declared x.
+- **Nesting:** each of the eight kinds of nesting at `MAX_DEPTH` binds and dumps on the 1 MiB (optimised) and 2 MiB (unoptimised) stack. The binder's own walks over a whole row (differential forms, brace-less arguments) keep their own stack.
+- **Time** (native, optimised): a 46 KB row with 7,000 readings binds in 23 ms (reading it takes 6 ms); a 44 KB row with 5,000 different names in 10 ms. The first brace check read the row again for every switch, so that row took 12.6 s; one walk per row now finds the brace-less arguments, and names are looked up in an ordered map.
+
+**Mutation checks** (each alone, then reverted; tests failing):
+
+| Mutation | Failing tests |
+| --- | --- |
+| runs of letters ignore declared multi-letter names | 6 |
+| Σ's index not local | 3 |
+| weak built-ins bind when typed by hand | 2 |
+| guards never checked constant | 1 |
+| a recursive `let` never found | 1 |
+| the product's switch declares the wrong name | 4 |
+| replacements never braced | 1 |
+| readings depend on row order | 2 |
+| one d⟨x⟩ read as a differential form | 1 |
+| `where` chains not lowered | 2 |
+
+**Gates:** `npm run test:rust-core` (policy, formatting, clippy for 64-bit, 32-bit, wasm32 and wasm32 SIMD, tests with both digit sizes, the WebAssembly checks), `test:file-sizes`, `test:ci-gate-alignment` and the memory validator.

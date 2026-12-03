@@ -10,7 +10,9 @@ use alloc::string::String;
 
 use crate::atoms::OPERATOR_NAMES;
 use crate::tokens::{Marker, marker_data};
-use crate::tree::{Accent, Atom, Base, BigOpKind, Delim, LoneOp, Node, Op, PostOp, PreOp, QuantKind, Scripts, Style};
+use crate::tree::{
+    Accent, Atom, Base, BigOpKind, Delim, LoneOp, Node, NodeKind, Op, PostOp, PreOp, QuantKind, Scripts, Style,
+};
 
 /// The canonical LaTeX of a node.
 pub fn print(node: &Node) -> String {
@@ -38,32 +40,32 @@ fn push(out: &mut String, s: &str) {
 }
 
 fn write(node: &Node, out: &mut String) {
-    match node {
-        Node::Number(n) => push(out, n),
-        Node::Atom(a) => atom(a, out),
-        Node::Inline(name) => {
+    match &node.kind {
+        NodeKind::Number(n) => push(out, n),
+        NodeKind::Atom(a) => atom(a, out),
+        NodeKind::Inline(name) => {
             push(out, "@");
             out.push_str(name);
         }
-        Node::Text(t) => {
+        NodeKind::Text(t) => {
             push(out, "\\text{");
             out.push_str(t);
             out.push('}');
         }
-        Node::Placeholder => push(out, "\\placeholder{}"),
-        Node::Unit(u) => {
+        NodeKind::Placeholder => push(out, "\\placeholder{}"),
+        NodeKind::Unit(u) => {
             push(out, "\\htmlData{");
             out.push_str(&marker_data(&Marker::Unit(u.id.clone())));
             out.push_str("}{");
             out.push_str(&u.display);
             out.push('}');
         }
-        Node::LoneOp(op) => push(out, lone(*op)),
-        Node::Bound(op, rhs) => {
+        NodeKind::LoneOp(op) => push(out, lone(*op)),
+        NodeKind::Bound(op, rhs) => {
             push(out, op_latex(op).as_str());
             write(rhs, out);
         }
-        Node::Dms(d) => {
+        NodeKind::Dms(d) => {
             for (part, mark) in [
                 (&d.deg, "^{\\circ}"),
                 (&d.min, "^{\\prime}"),
@@ -75,14 +77,14 @@ fn write(node: &Node, out: &mut String) {
                 }
             }
         }
-        Node::Group(g) => {
+        NodeKind::Group(g) => {
             push(out, &open(g.open, g.sized));
             write(&g.body, out);
             push(out, &close(g.close, g.sized));
         }
-        Node::Frac(a, b) => two(out, "\\frac", a, b),
-        Node::Binom(a, b) => two(out, "\\binom", a, b),
-        Node::Root { index, body } => {
+        NodeKind::Frac(a, b) => two(out, "\\frac", a, b),
+        NodeKind::Binom(a, b) => two(out, "\\binom", a, b),
+        NodeKind::Root { index, body } => {
             push(out, "\\sqrt");
             if let Some(n) = index {
                 out.push('[');
@@ -91,12 +93,12 @@ fn write(node: &Node, out: &mut String) {
             }
             braced(out, body);
         }
-        Node::Accent(a, body) => {
+        NodeKind::Accent(a, body) => {
             push(out, accent(*a));
             braced(out, body);
         }
-        Node::Scripts(s) => scripts(s, out),
-        Node::Postfix(op, x) => {
+        NodeKind::Scripts(s) => scripts(s, out),
+        NodeKind::Postfix(op, x) => {
             write(x, out);
             out.push_str(match op {
                 PostOp::Factorial => "!",
@@ -104,7 +106,7 @@ fn write(node: &Node, out: &mut String) {
                 PostOp::Percent => "\\%",
             });
         }
-        Node::Prefix(op, x) => {
+        NodeKind::Prefix(op, x) => {
             push(
                 out,
                 match op {
@@ -117,7 +119,7 @@ fn write(node: &Node, out: &mut String) {
             );
             write(x, out);
         }
-        Node::Quant(q) => {
+        NodeKind::Quant(q) => {
             push(
                 out,
                 if q.kind == QuantKind::Forall {
@@ -130,7 +132,7 @@ fn write(node: &Node, out: &mut String) {
             out.push(':');
             write(&q.body, out);
         }
-        Node::BigOp(b) => {
+        NodeKind::BigOp(b) => {
             push(out, big(b.kind));
             if let Some(sub) = &b.sub {
                 out.push('_');
@@ -142,7 +144,7 @@ fn write(node: &Node, out: &mut String) {
             }
             write(&b.body, out);
         }
-        Node::Juxt(items) => {
+        NodeKind::Juxt(items) => {
             for (i, item) in items.iter().enumerate() {
                 let piece = print(item);
                 if i > 0 && separated(&items[i - 1], &piece) {
@@ -151,7 +153,7 @@ fn write(node: &Node, out: &mut String) {
                 push(out, &piece);
             }
         }
-        Node::Infix(first, rest) => {
+        NodeKind::Infix(first, rest) => {
             write(first, out);
             for (op, x) in rest {
                 push(out, &op_latex(op));
@@ -164,9 +166,9 @@ fn write(node: &Node, out: &mut String) {
 /// Whether two adjacent items need `\,` to stay apart: a number before a digit, or an inline name before a letter
 /// or digit.
 fn separated(prev: &Node, next: &str) -> bool {
-    match prev {
-        Node::Number(_) => next.starts_with(|c: char| c.is_ascii_digit()),
-        Node::Inline(_) => next.starts_with(|c: char| c.is_ascii_alphanumeric()),
+    match &prev.kind {
+        NodeKind::Number(_) => next.starts_with(|c: char| c.is_ascii_digit()),
+        NodeKind::Inline(_) => next.starts_with(|c: char| c.is_ascii_alphanumeric()),
         _ => false,
     }
 }

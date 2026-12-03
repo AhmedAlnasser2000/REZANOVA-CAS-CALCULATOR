@@ -27,7 +27,7 @@ use crate::error::{ErrorKind, ParseError};
 use crate::lex::{Lexer, Tok};
 use crate::math::parse_range;
 use crate::print::{op_latex, print};
-use crate::tree::{Atom, Base, Delim, Level, Node, Op, Style};
+use crate::tree::{Atom, Base, Delim, Level, Node, NodeKind, Op, Src, Style};
 
 /// A declaration keyword.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,16 +86,23 @@ impl Keyword {
 pub struct Name {
     /// The symbols in order; only the last may carry primes and a subscript.
     pub parts: Vec<Atom>,
+    /// Where it was written in its field.
+    pub src: Src,
 }
 
 impl Name {
     /// The name's LaTeX.
     pub fn latex(&self) -> String {
-        let mut nodes: Vec<Node> = self.parts.iter().cloned().map(Node::Atom).collect();
+        let mut nodes: Vec<Node> = self
+            .parts
+            .iter()
+            .cloned()
+            .map(|a| Node::new(NodeKind::Atom(a)))
+            .collect();
         print(&if nodes.len() == 1 {
             nodes.remove(0)
         } else {
-            Node::Juxt(nodes)
+            Node::new(NodeKind::Juxt(nodes))
         })
     }
 }
@@ -378,8 +385,8 @@ fn signature(src: &str, kw: Keyword, start: usize, end: usize) -> Result<Sig, Re
         return Ok(Sig::To(domain(&codomain).map_err(Ok)?));
     }
     let tree = parse_range(src, start, end).map_err(Err)?;
-    match tree {
-        Node::Infix(from, rest) if rest.len() == 1 && rest[0].0 == Op::To => {
+    match tree.kind {
+        NodeKind::Infix(from, rest) if rest.len() == 1 && rest[0].0 == Op::To => {
             Ok(Sig::FromTo(domain(&from).map_err(Ok)?, domain(&rest[0].1).map_err(Ok)?))
         }
         _ => Err(Ok(ErrorKind::BadSignature("a signature is set → set".into()))),
@@ -403,15 +410,15 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
         let [arg]: [Node; 1] = args
             .try_into()
             .map_err(|_| ErrorKind::BadSignature("a sequence has one index, F(n)".into()))?;
-        let (index, index_domain) = match arg {
-            Node::Infix(n, rest) if rest.len() == 1 && rest[0].0 == Op::In => {
+        let (index, index_domain) = match &arg.kind {
+            NodeKind::Infix(n, rest) if rest.len() == 1 && rest[0].0 == Op::In => {
                 let d = domain(&rest[0].1)?;
                 if !d.scalar.is_integral() || d.power.is_some() {
                     return Err(ErrorKind::BadDomain("an index ranges over ℤ, ℕ₀ or ℕ≥1".into()));
                 }
-                (name_of(&n)?, Some(d.scalar))
+                (name_of(n)?, Some(d.scalar))
             }
-            other => (name_of(&other)?, None),
+            _ => (name_of(&arg)?, None),
         };
         let codomain = match sig {
             Some(Sig::To(d)) => Some(d),
@@ -440,7 +447,7 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
 
 fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
     if kw == Keyword::Let {
-        let Node::Infix(lhs, mut rest) = tree else {
+        let NodeKind::Infix(lhs, mut rest) = tree.kind else {
             return Err(ErrorKind::BadSignature("a let row is name = value".into()));
         };
         if rest.len() != 1 || rest[0].0 != Op::Eq {
@@ -457,9 +464,10 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
     }
     let mut items = commas(tree);
     let last = items.pop().ok_or(ErrorKind::BadName("nothing".into()))?;
-    let (last, raw_guards) = match last {
-        Node::Infix(first, rest) if is_relation_chain(&rest) => (*first, rest),
-        other => (other, Vec::new()),
+    let last_src = last.src;
+    let (last, raw_guards) = match last.kind {
+        NodeKind::Infix(first, rest) if is_relation_chain(&rest) => (*first, rest),
+        kind => (Node::at(kind, last_src), Vec::new()),
     };
     let mut names = items.iter().map(name_of).collect::<Res<Vec<Name>>>()?;
     let (name, annotation) = annotated_name(last)?;
@@ -493,8 +501,8 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
         _ => {
             no_annotation(&annotation)?;
             let shape = match guards.as_slice() {
-                [Guard::In(Domain { scalar, power: Some(p) })] => match p.as_ref() {
-                    Node::Infix(r, rest) if rest.len() == 1 && rest[0].0 == Op::Times => {
+                [Guard::In(Domain { scalar, power: Some(p) })] => match &p.kind {
+                    NodeKind::Infix(r, rest) if rest.len() == 1 && rest[0].0 == Op::Times => {
                         Some((*scalar, r.clone(), Box::new(rest[0].1.clone())))
                     }
                     _ => None,
@@ -522,13 +530,14 @@ fn no_annotation(a: &Option<Annotation>) -> Res<()> {
 
 /// The items of a top-level comma chain.
 fn commas(tree: Node) -> Vec<Node> {
-    match tree {
-        Node::Infix(first, rest) if rest.iter().all(|(op, _)| *op == Op::Comma) => {
+    let src = tree.src;
+    match tree.kind {
+        NodeKind::Infix(first, rest) if rest.iter().all(|(op, _)| *op == Op::Comma) => {
             let mut items = vec![*first];
             items.extend(rest.into_iter().map(|(_, x)| x));
             items
         }
-        other => vec![other],
+        kind => vec![Node::at(kind, src)],
     }
 }
 
@@ -537,18 +546,25 @@ fn is_relation_chain(rest: &[(Op, Node)]) -> bool {
 }
 
 fn is_relation(node: &Node) -> bool {
-    matches!(node, Node::Infix(_, rest) if is_relation_chain(rest))
+    matches!(&node.kind, NodeKind::Infix(_, rest) if is_relation_chain(rest))
 }
 
 /// The items of a head: name symbols, then possibly one group.
 fn split_head(node: Node) -> (Vec<Node>, Option<crate::tree::Group>) {
-    let mut items = match node {
-        Node::Juxt(items) => items,
-        other => vec![other],
+    let src = node.src;
+    let mut items = match node.kind {
+        NodeKind::Juxt(items) => items,
+        kind => vec![Node::at(kind, src)],
     };
     match items.last() {
-        Some(Node::Group(_)) => match items.pop() {
-            Some(Node::Group(g)) => (items, Some(g)),
+        Some(Node {
+            kind: NodeKind::Group(_),
+            ..
+        }) => match items.pop() {
+            Some(Node {
+                kind: NodeKind::Group(g),
+                ..
+            }) => (items, Some(g)),
             _ => (items, None),
         },
         _ => (items, None),
@@ -560,7 +576,7 @@ fn head_of(node: Node) -> Res<(Name, Option<Vec<Node>>)> {
     let (items, group) = split_head(node);
     let args = match group {
         Some(g) if g.open == Delim::Paren && g.close == Delim::Paren => Some(commas(*g.body)),
-        Some(g) => return Err(ErrorKind::BadName(print(&Node::Group(g)))),
+        Some(g) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
         None => None,
     };
     Ok((name_from(items)?, args))
@@ -571,14 +587,14 @@ fn annotated_name(node: Node) -> Res<(Name, Option<Annotation>)> {
     let (items, group) = split_head(node);
     let annotation = match group {
         Some(g) if g.open == Delim::Bracket && g.close == Delim::Bracket => Some(annotation(*g.body)?),
-        Some(g) => return Err(ErrorKind::BadName(print(&Node::Group(g)))),
+        Some(g) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
         None => None,
     };
     Ok((name_from(items)?, annotation))
 }
 
 fn annotation(body: Node) -> Res<Annotation> {
-    if let Node::Text(t) = &body {
+    if let NodeKind::Text(t) = &body.kind {
         let t = t.trim();
         for (prefix, make) in [
             ("dim:", Annotation::Dim as fn(String) -> Annotation),
@@ -613,10 +629,11 @@ fn name_from(items: Vec<Node>) -> Res<Name> {
         return Err(ErrorKind::BadName("nothing".into()));
     }
     let last = items.len() - 1;
+    let src = items[0].src.cover(items[last].src);
     let mut parts = Vec::new();
     for (i, item) in items.into_iter().enumerate() {
-        let ok = match &item {
-            Node::Atom(a) => {
+        let ok = match &item.kind {
+            NodeKind::Atom(a) => {
                 matches!(a.base, Base::Letter(_) | Base::Greek(_) | Base::Word(_))
                     && matches!(a.style, Style::Italic | Style::Upright | Style::Bold)
                     && a.sup.is_none()
@@ -627,33 +644,37 @@ fn name_from(items: Vec<Node>) -> Res<Name> {
             }
             _ => false,
         };
-        match item {
-            Node::Atom(a) if ok => parts.push(a),
-            other => return Err(ErrorKind::BadName(print(&other))),
+        match item.kind {
+            NodeKind::Atom(a) if ok => parts.push(a),
+            _ => return Err(ErrorKind::BadName(print(&item))),
         }
     }
-    Ok(Name { parts })
+    Ok(Name { parts, src })
 }
 
 /// A set of the grammar.
 fn domain(node: &Node) -> Res<Domain> {
     let bad = || ErrorKind::BadDomain("expected ℝ, ℂ, ℚ, ℤ, ℕ₀ or ℕ≥1".into());
-    let Node::Atom(a) = node else { return Err(bad()) };
+    let NodeKind::Atom(a) = &node.kind else {
+        return Err(bad());
+    };
     let Base::Letter(c) = a.base else { return Err(bad()) };
     if a.style != Style::Blackboard || a.primes > 0 || a.pre_sub.is_some() || a.pre_sup.is_some() || a.meaning.is_some()
     {
         return Err(bad());
     }
-    let sub = a.sub.as_deref();
+    let sub = a.sub.as_deref().map(|n| &n.kind);
     let scalar = match (c, sub) {
         ('R', None) => ScalarDomain::R,
         ('C', None) => ScalarDomain::C,
         ('Q', None) => ScalarDomain::Q,
         ('Z', None) => ScalarDomain::Z,
         ('N', None) => return Err(ErrorKind::BareNaturals),
-        ('N', Some(Node::Number(n))) if n == "0" => ScalarDomain::N0,
-        ('N', Some(Node::Number(n))) if n == "1" => ScalarDomain::N1,
-        ('N', Some(Node::Bound(Op::Ge, b))) if matches!(b.as_ref(), Node::Number(n) if n == "1") => ScalarDomain::N1,
+        ('N', Some(NodeKind::Number(n))) if n == "0" => ScalarDomain::N0,
+        ('N', Some(NodeKind::Number(n))) if n == "1" => ScalarDomain::N1,
+        ('N', Some(NodeKind::Bound(Op::Ge, b))) if matches!(&b.kind, NodeKind::Number(n) if n == "1") => {
+            ScalarDomain::N1
+        }
         ('R' | 'C' | 'Q' | 'Z' | 'N', Some(_)) => {
             return Err(ErrorKind::BadDomain(
                 "write a bound on a set as a guard (> 0) or in where".into(),
@@ -714,7 +735,9 @@ impl Decl {
                 for g in guards {
                     match g {
                         Guard::In(d) => out.push_str(&format!("\\in {}", d.latex())),
-                        Guard::Cmp(op, rhs) => out.push_str(&print(&Node::Bound(op.clone(), Box::new(rhs.clone())))),
+                        Guard::Cmp(op, rhs) => {
+                            out.push_str(&print(&Node::new(NodeKind::Bound(op.clone(), Box::new(rhs.clone())))))
+                        }
                     }
                 }
                 out

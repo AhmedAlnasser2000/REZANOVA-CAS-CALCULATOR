@@ -9,9 +9,132 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-/// A node of the surface tree.
+/// The byte range of the source a node was read from (for a declaration row, of its own field). Equality ignores
+/// it, so two trees are equal when their mathematics is, wherever it was written.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Src {
+    /// The first byte.
+    pub start: usize,
+    /// One past the last byte.
+    pub end: usize,
+}
+
+impl Src {
+    /// The range `start..end`.
+    pub fn new(start: usize, end: usize) -> Src {
+        Src { start, end }
+    }
+
+    /// The smallest range covering both.
+    pub fn cover(self, other: Src) -> Src {
+        Src {
+            start: self.start.min(other.start),
+            end: self.end.max(other.end),
+        }
+    }
+}
+
+impl PartialEq for Src {
+    fn eq(&self, _: &Src) -> bool {
+        true
+    }
+}
+
+impl Eq for Src {}
+
+/// A node of the surface tree and where it was written.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Node {
+pub struct Node {
+    /// What it is.
+    pub kind: NodeKind,
+    /// Where it was read from.
+    pub src: Src,
+}
+
+impl Node {
+    /// A node with an empty range.
+    pub fn new(kind: NodeKind) -> Node {
+        Node {
+            kind,
+            src: Src::default(),
+        }
+    }
+
+    /// A node read from `src`.
+    pub fn at(kind: NodeKind, src: Src) -> Node {
+        Node { kind, src }
+    }
+}
+
+impl Node {
+    /// The direct children, in source order where it is fixed (an atom's pre-scripts, subscript, then
+    /// superscript).
+    pub fn children(&self) -> Vec<&Node> {
+        fn opt<'a>(out: &mut Vec<&'a Node>, n: &'a Option<Box<Node>>) {
+            if let Some(n) = n {
+                out.push(n);
+            }
+        }
+        let mut out: Vec<&Node> = Vec::new();
+        match &self.kind {
+            NodeKind::Number(_)
+            | NodeKind::Inline(_)
+            | NodeKind::Text(_)
+            | NodeKind::Placeholder
+            | NodeKind::Unit(_)
+            | NodeKind::LoneOp(_)
+            | NodeKind::Dms(_) => {}
+            NodeKind::Atom(a) => {
+                opt(&mut out, &a.pre_sub);
+                opt(&mut out, &a.pre_sup);
+                opt(&mut out, &a.sub);
+                opt(&mut out, &a.sup);
+            }
+            NodeKind::Bound(_, x) | NodeKind::Accent(_, x) | NodeKind::Postfix(_, x) | NodeKind::Prefix(_, x) => {
+                out.push(x)
+            }
+            NodeKind::Group(g) => out.push(&g.body),
+            NodeKind::Frac(a, b) | NodeKind::Binom(a, b) => {
+                out.push(a);
+                out.push(b);
+            }
+            NodeKind::Root { index, body } => {
+                opt(&mut out, index);
+                out.push(body);
+            }
+            NodeKind::Scripts(sc) => {
+                out.push(&sc.base);
+                opt(&mut out, &sc.sub);
+                opt(&mut out, &sc.sup);
+            }
+            NodeKind::Quant(q) => {
+                out.push(&q.binder);
+                out.push(&q.body);
+            }
+            NodeKind::BigOp(b) => {
+                opt(&mut out, &b.sub);
+                opt(&mut out, &b.sup);
+                out.push(&b.body);
+            }
+            NodeKind::Juxt(items) => out.extend(items.iter()),
+            NodeKind::Infix(first, rest) => {
+                out.push(first);
+                out.extend(rest.iter().map(|(_, x)| x));
+            }
+        }
+        out
+    }
+}
+
+impl From<NodeKind> for Node {
+    fn from(kind: NodeKind) -> Node {
+        Node::new(kind)
+    }
+}
+
+/// What a node of the surface tree is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NodeKind {
     /// A decimal number, exactly as written (`0.500` keeps its zeros).
     Number(String),
     /// A symbol: a letter, Greek letter, operator name or styled word, with its scripts.
