@@ -121,8 +121,59 @@ pub enum ExprKind {
     },
     /// A unit token (reserved; uninterpreted until the units wave).
     Unit(String),
+    /// A function's derivative written with primes, dots or a bracketed order (y′, ẋ, f^{(k)}, J_ν′(x)): the
+    /// `order`-th derivative of `head` with its slots, applied to `args`, or, when none are written (y′ = y), to
+    /// the function's independent variables.
+    Derivative {
+        /// The function.
+        head: SymbolId,
+        /// Its slot values (a Bessel order).
+        slots: Vec<(Slot, Expr)>,
+        /// The order.
+        order: Box<Expr>,
+        /// The arguments, if written.
+        args: Vec<Expr>,
+    },
+    /// A Leibniz or partial derivative of an expression: dy/dx, d/dx(…), ∂²u/∂x∂y, ∂_x u.
+    Diff {
+        /// What is differentiated.
+        body: Box<Expr>,
+        /// The variables, each with its order.
+        wrt: Vec<(SymbolId, u32)>,
+    },
+    /// A differential d⟨x⟩: in a differential form (M dx + N dy = 0), or written with an upright d.
+    Differential(SymbolId),
+    /// A fractional derivative (Phase 3, spec §9), with its convention; `None` when not written (an error asks).
+    FracDeriv {
+        /// Caputo or Riemann–Liouville.
+        convention: Option<Convention>,
+        /// The lower limit.
+        lower: Option<Box<Expr>>,
+        /// The variable.
+        var: Option<SymbolId>,
+        /// The order α.
+        order: Box<Expr>,
+        /// What is differentiated.
+        body: Box<Expr>,
+    },
+    /// ∇, or ∇² for `power` 2, applied to what follows it, if anything.
+    Nabla {
+        /// 1 or 2.
+        power: u32,
+        /// What it applies to.
+        body: Option<Box<Expr>>,
+    },
     /// A construct the binder does not read yet (part 4b-2), with its diagnostic.
     Pending,
+}
+
+/// A fractional derivative's convention (spec §9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Convention {
+    /// Caputo, `{}_a^{C}D_t^{α}`.
+    Caputo,
+    /// Riemann–Liouville, `{}_a^{RL}D_t^{α}`.
+    RiemannLiouville,
 }
 
 impl Expr {

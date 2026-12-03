@@ -1,7 +1,8 @@
 //! Function heads: operator names, meanings in tokens, Γ and ζ before brackets, ₚF_q and declared functions;
 //! applying them to their arguments and script slots; and the switches of a letter before brackets.
 
-use alloc::string::String;
+use alloc::boxed::Box;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use alloc::{format, vec};
 
@@ -10,11 +11,12 @@ use super::expr::{Expr, ExprKind};
 use super::meanings::{self};
 use super::names::{atom_parts, key};
 use super::registry::{self, Builtin, Slot, Strength, Written};
-use super::rules::{Fix, Rule, declare};
+use super::rules::{Edit, Fix, Rule, declare};
 use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::{atom, comma_items, is_paren, letter_of};
+use crate::lex::{Lexer, Tok};
 use crate::print::print;
-use crate::tree::{Atom, Base, Node, NodeKind, Src, Style};
+use crate::tree::{Atom, Base, Node, NodeKind, PreOp, Src, Style};
 
 /// A function about to be applied.
 pub(super) enum Head {
@@ -74,7 +76,11 @@ impl Binder {
             let b = registry::by_id("hypergeometric")?;
             return Some(Ok(Head::Builtin(b, self.builtin(b))));
         }
-        // A declared function, its primes aside (they are part 4b-2's derivatives).
+        // A declared or inferred function, its primes aside (they are its derivative), unless the primed name is
+        // itself declared (var x′).
+        if a.primes > 0 && atom_parts(a).is_some_and(|p| self.explicit(&key(&p)).is_some()) {
+            return None;
+        }
         let parts = atom_parts(&Atom { primes: 0, ..a.clone() })?;
         let id = self.table.lookup(&key(&parts))?;
         match self.table.get(id).kind {
@@ -111,43 +117,61 @@ impl Binder {
             origin,
             target: false,
             guards: Vec::new(),
+            vars: Vec::new(),
         })
     }
 
-    /// Applies a function to its arguments: a bracket group, or for a one-argument built-in written without
-    /// brackets, the single item that follows (two or more items have two readings: part 4b-2's).
+    /// Applies a function to its arguments: a bracket group; for a one-argument built-in written without brackets,
+    /// what follows up to the next function (sin 2x is sin(2x); sin x y reads two ways); nothing for a derivative
+    /// written without its argument (y′) or a differentiated function beside its derivative (y in y″ + y = 0).
+    /// Scripts: the registry's slots; primes and f^{(k)} are derivatives; sin² x is (sin x)²; sin⁻¹ is arcsin, on a
+    /// chip; a power on a declared function asks.
     pub(super) fn apply(&mut self, items: &[Node], i: usize, head: Head, out: &mut Vec<Expr>) -> usize {
         let item = &items[i];
         let Some(a) = atom(item) else { return i + 1 };
-        let (sym, arity, slots_spec) = match head {
+        let (mut sym, arity, builtin) = match head {
             Head::Builtin(b, id) => (id, usize::from(b.arity), Some(b)),
             Head::Declared(id, arity) => (id, arity, None),
         };
-        if a.primes > 0 {
-            out.push(self.pending(item.src, "Primes on a function"));
-            return i + 1;
-        }
+        let spec = builtin.map(|b| b.slots);
         let mut slots = Vec::new();
-        let declared_scripts = slots_spec.is_none() && (a.sub.is_some() || a.sup.is_some());
-        let spec = slots_spec.map(|b| b.slots);
-        for (node, role) in [
-            (&a.pre_sub, spec.and_then(|s| s.pre_sub)),
-            (&a.sub, spec.and_then(|s| s.sub)),
-            (&a.sup, spec.and_then(|s| s.sup)),
-        ] {
-            match (node, role) {
-                (Some(n), Some(r)) => {
-                    let e = self.bind(n);
+        let mut order: Option<Expr> =
+            (a.primes > 0).then(|| Expr::new(ExprKind::Number(a.primes.to_string()), item.src));
+        let mut power: Option<&Node> = None;
+        let mut inverse: Option<&'static Builtin> = None;
+        let scripts = [
+            (&a.pre_sub, spec.and_then(|s| s.pre_sub), false),
+            (&a.sub, spec.and_then(|s| s.sub), false),
+            (&a.sup, spec.and_then(|s| s.sup), true),
+        ];
+        for (node, role, is_sup) in scripts {
+            let Some(n) = node else { continue };
+            // A declared function's subscript is part of its name.
+            if builtin.is_none() && !is_sup {
+                continue;
+            }
+            let inner = paren_body(n);
+            match (role, is_sup) {
+                (Some(r), _) => {
+                    if r == Slot::Parameter && inner.is_some() {
+                        let text = format!("{} · a parameter, not a derivative", self.source(n.src));
+                        self.reading(Rule::ParameterSlot, n.src, text, Vec::new());
+                    }
+                    let e = self.bind(inner.unwrap_or(n));
                     slots.push((r, e));
                 }
-                (Some(_), None) if slots_spec.is_some() || declared_scripts => {
-                    out.push(self.pending(item.src, "A superscript or subscript on a function (sin², f^{(k)})"));
-                    return i + 1;
+                (None, true) if inner.is_some() => order = inner.map(|k| self.bind(k)),
+                (None, true) if is_minus_one(n) && builtin.and_then(|b| registry::inverse(b.id)).is_some() => {
+                    inverse = builtin.and_then(|b| registry::inverse(b.id));
                 }
-                _ => {}
+                (None, true) => power = Some(n),
+                (None, false) => {
+                    let message = format!("{} has no subscript here.", self.table.get(sym).display);
+                    self.diag(Rule::NoSuchSlot, n.src, message, Vec::new());
+                }
             }
         }
-        if let Some(b) = slots_spec
+        if let Some(b) = builtin
             && b.id == "log"
             && slots.iter().all(|(r, _)| *r != Slot::Base)
         {
@@ -165,6 +189,7 @@ impl Binder {
         }
         self.table.used(sym);
         let next = items.get(i + 1);
+        let differentiated = builtin.is_none() && self.evidence.differentiated.contains(&sym);
         let (args, used, end) = if is_paren(next) {
             let g = next.map_or(item.src, |n| n.src);
             let body = match next.map(|n| &n.kind) {
@@ -178,50 +203,140 @@ impl Binder {
                 .map(|x| self.bind(x))
                 .collect();
             (args, 2, g.end)
-        } else if arity == 0 {
+        } else if arity == 0 || (builtin.is_none() && (order.is_some() || differentiated)) {
             (Vec::new(), 1, item.src.end)
-        } else if slots_spec.is_some() && arity == 1 {
+        } else if builtin.is_some() && arity == 1 {
             let k = items[i + 1..].iter().take_while(|n| !self.is_head(n)).count();
-            match k {
-                0 => {
-                    self.diag(
-                        Rule::MissingArgument,
-                        item.src,
-                        "This function has no argument.".into(),
-                        Vec::new(),
-                    );
-                    out.push(Expr::new(ExprKind::Pending, item.src));
-                    return i + 1;
+            if k == 0 {
+                if let Some(inv) = inverse {
+                    self.inverse_reading(item, a, inv, item.src.end);
                 }
-                1 => (vec![self.bind(&items[i + 1])], 2, items[i + 1].src.end),
-                _ => {
-                    let span = item.src.cover(items[i + k].src);
-                    out.push(self.pending(
-                        span,
-                        "A function without brackets applied to several items (two readings)",
-                    ));
-                    return i + 1 + k;
-                }
+                self.diag(
+                    Rule::MissingArgument,
+                    item.src,
+                    "This function has no argument.".into(),
+                    Vec::new(),
+                );
+                out.push(Expr::new(ExprKind::Pending, item.src));
+                return i + 1;
+            }
+            let following = &items[i + 1..=i + k];
+            let letters = following
+                .iter()
+                .filter(|n| atom(n).and_then(atom_parts).is_some())
+                .count();
+            if letters >= 2 {
+                self.two_readings(item, following);
+                (vec![self.bind(&following[0])], 2, following[0].src.end)
+            } else {
+                let span = following[0].src.cover(following[k - 1].src);
+                (vec![self.bind_items(following, span)], 1 + k, span.end)
             }
         } else {
-            self.diag(
-                Rule::MissingArgument,
-                item.src,
-                "This function is written without its arguments.".into(),
-                Vec::new(),
-            );
+            if let Some(inv) = inverse {
+                self.inverse_reading(item, a, inv, item.src.end);
+            }
+            let message = "This function is written without its arguments.".into();
+            self.diag(Rule::MissingArgument, item.src, message, Vec::new());
             out.push(Expr::new(ExprKind::Pending, item.src));
             return i + 1;
         };
-        if arity > 0 && arity != usize::from(registry::ANY) && args.len() != arity {
+        if arity > 0 && arity != usize::from(registry::ANY) && !args.is_empty() && args.len() != arity {
             let message = format!("This function takes {arity} argument(s); {} given.", args.len());
             self.diag(Rule::WrongArity, Src::new(item.src.start, end), message, Vec::new());
         }
-        out.push(Expr::new(
-            ExprKind::Apply { head: sym, args, slots },
-            Src::new(item.src.start, end),
-        ));
+        let src = Src::new(item.src.start, end);
+        let glyph = String::from(self.source(Src::new(item.src.start, self.base_end(item, a))));
+        let rest = String::from(self.source(Src::new(item.src.end, end)));
+        if let Some(inv) = inverse {
+            sym = self.inverse_reading(item, a, inv, end);
+        }
+        let mut e = match order {
+            Some(o) => {
+                self.derivative_reading(sym, item, Some(a));
+                Expr::new(
+                    ExprKind::Derivative {
+                        head: sym,
+                        slots,
+                        order: Box::new(o),
+                        args,
+                    },
+                    src,
+                )
+            }
+            None if args.is_empty() && arity > 0 && builtin.is_none() => Expr::new(ExprKind::Sym(sym), src),
+            None => Expr::new(ExprKind::Apply { head: sym, args, slots }, src),
+        };
+        if let Some(p) = power {
+            if builtin.is_none() {
+                self.function_power(item, src, &glyph, &rest, p);
+            }
+            e = Expr::new(ExprKind::Power(Box::new(e), Box::new(self.bind(p))), src);
+        }
+        out.push(e);
         i + used
+    }
+
+    /// sin⁻¹ read as arcsin, on a chip with the switch to 1/sin (the application up to `end` as a reciprocal);
+    /// shown wherever sin⁻¹ is written, its argument there or not. Returns the inverse's symbol.
+    fn inverse_reading(&mut self, item: &Node, a: &Atom, inv: &'static Builtin, end: usize) -> SymbolId {
+        let src = Src::new(item.src.start, end);
+        let glyph = String::from(self.source(Src::new(item.src.start, self.base_end(item, a))));
+        let rest = String::from(self.source(Src::new(item.src.end, end)));
+        let switch = Fix {
+            title: format!("1/{}, a reciprocal", glyph.trim_start_matches('\\')),
+            edits: vec![self.token(src, format!("\\frac{{1}}{{{glyph}{rest}}}"))],
+            ..Fix::default()
+        };
+        let text = format!("{glyph}^{{-1}} · {} · default", inv.name);
+        self.reading(Rule::InverseFunction, item.src, text, vec![switch]);
+        let sym = self.builtin(inv);
+        self.table.used(sym);
+        sym
+    }
+
+    /// sin x y: sin(x)·y or sin(xy)? An error with both fixes (checker group 2).
+    fn two_readings(&mut self, item: &Node, following: &[Node]) {
+        let first = &following[0];
+        let last = &following[following.len() - 1];
+        let insert = |b: &Binder, at: usize, text: &str| Edit {
+            at: b.loc(Src::new(at, at)),
+            text: text.into(),
+        };
+        let head = String::from(self.source(item.src));
+        let fixes = vec![
+            Fix {
+                title: format!("{head}({})·…", self.source(first.src)),
+                edits: vec![insert(self, first.src.start, "("), insert(self, first.src.end, ")")],
+                ..Fix::default()
+            },
+            Fix {
+                title: format!("{head}({})", self.source(first.src.cover(last.src))),
+                edits: vec![insert(self, first.src.start, "("), insert(self, last.src.end, ")")],
+                ..Fix::default()
+            },
+        ];
+        let message = "A function without brackets before several letters reads two ways.".into();
+        self.diag(Rule::TwoReadings, item.src.cover(last.src), message, fixes);
+    }
+
+    /// f²(x) on a declared function: (f(x))² or f(f(x))? An error with both fixes (spec §8).
+    fn function_power(&mut self, item: &Node, src: Src, glyph: &str, rest: &str, p: &Node) {
+        let sup = String::from(self.source(p.src));
+        let mut fixes = vec![Fix {
+            title: format!("({glyph}{rest})^{sup}, a power"),
+            edits: vec![self.token(src, format!("\\left({glyph}{rest}\\right)^{{{sup}}}"))],
+            ..Fix::default()
+        }];
+        if sup == "2" && !rest.is_empty() {
+            fixes.push(Fix {
+                title: format!("{glyph}({glyph}{rest}), a composition"),
+                edits: vec![self.token(src, format!("{glyph}\\left({glyph}{rest}\\right)"))],
+                ..Fix::default()
+            });
+        }
+        let message = format!("A power on the function {glyph} reads two ways.");
+        self.diag(Rule::FunctionPower, item.src, message, fixes);
     }
 
     /// Whether an item is a function written by itself (it ends a function's bracket-free argument).
@@ -237,8 +352,9 @@ impl Binder {
         let glyph = String::from(self.source(item.src));
         let group_src = next.map_or(item.src, |n| n.src);
         let shown = print(&Node::new(NodeKind::Atom(Atom { sup: None, ..a.clone() })));
+        // Only built-ins whose slots and arity match what is written (K(k) is elliptic, K_ν(x) is Bessel).
         let weak: Vec<&'static Builtin> = match letter_of(a) {
-            Some(c) => registry::weak_letters(c).filter(|b| b.arity > 0).collect(),
+            Some(c) => registry::matching(c, a.sub.is_some(), true).collect(),
             None => Vec::new(),
         };
         let params = self.params(&shown, next);
@@ -290,5 +406,91 @@ impl Binder {
             0 | 1 => vec![String::from("x")],
             n => (1..=n).map(|k| format!("x_{{{k}}}")).collect(),
         }
+    }
+}
+
+/// The contents of a script written in round brackets: f^{(k)}, L_n^{(α)}.
+fn paren_body(n: &Node) -> Option<&Node> {
+    match &n.kind {
+        NodeKind::Group(g) if is_paren(Some(n)) => Some(&g.body),
+        _ => None,
+    }
+}
+
+/// Whether a script is −1 (sin⁻¹).
+fn is_minus_one(n: &Node) -> bool {
+    matches!(&n.kind, NodeKind::Prefix(PreOp::Neg, x) if matches!(&x.kind, NodeKind::Number(v) if v == "1"))
+}
+
+impl Binder {
+    /// 2^3^2 in pasted LaTeX (the reader's double-script error): 2^{3^2} or (2^3)^2. `at` is the second ^.
+    pub(crate) fn double_script_fixes(&self, at: Src) -> Vec<Fix> {
+        let text = self.text.clone();
+        // The first ^ at the same depth, and the start of its base.
+        let mut lx = Lexer::new(&text, 0, at.start);
+        let (mut depth, mut opens, mut item, mut caret) = (0usize, Vec::new(), None, None);
+        let mut marks: Vec<(usize, Option<usize>, Option<usize>)> = vec![(0, None, None)];
+        loop {
+            let t = lx.bump();
+            match t.tok {
+                Tok::End => break,
+                Tok::Open => {
+                    opens.push(t.start);
+                    depth += 1;
+                    marks.push((depth, None, None));
+                }
+                Tok::Close => {
+                    marks.pop();
+                    depth = depth.saturating_sub(1);
+                    let start = opens.pop();
+                    if let Some(m) = marks.last_mut() {
+                        m.1 = start;
+                    }
+                }
+                Tok::Sup => {
+                    if let Some(m) = marks.last_mut() {
+                        m.2 = Some(t.start);
+                        (item, caret) = (m.1, m.2);
+                    }
+                }
+                Tok::Sub => {}
+                _ => {
+                    if let Some(m) = marks.last_mut() {
+                        m.1 = Some(t.start);
+                    }
+                }
+            }
+        }
+        let _ = depth;
+        let (Some(base), Some(first)) = (item, caret) else {
+            return Vec::new();
+        };
+        let mut after = Lexer::new(&text, at.end, text.len());
+        let Ok(second) = after.read_arg("^") else {
+            return Vec::new();
+        };
+        let end = after.pos();
+        let one = text.get(first + 1..at.start).unwrap_or("").trim();
+        let two = text.get(second.0..second.1).unwrap_or("");
+        let base_text = text.get(base..first).unwrap_or("");
+        let edit = |start: usize, end: usize, t: String| Edit {
+            at: self.loc(Src::new(start, end)),
+            text: t,
+        };
+        vec![
+            Fix {
+                title: format!("{base_text}^({one}^{two})"),
+                edits: vec![edit(first, end, format!("^{{{one}^{{{two}}}}}"))],
+                ..Fix::default()
+            },
+            Fix {
+                title: format!("({base_text}^{one})^{two}"),
+                edits: vec![
+                    edit(base, base, "\\left(".into()),
+                    edit(at.start, at.start, "\\right)".into()),
+                ],
+                ..Fix::default()
+            },
+        ]
     }
 }

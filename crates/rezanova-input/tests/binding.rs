@@ -1,56 +1,86 @@
-//! The binder (part 4b-1) on spec §12's groups 1, 2, 3 and 6 at reading level, the units spec's tokens, and the
-//! binder's own rules. Each case pins the dump of the bound problem: its symbols with kinds, origins, targets, guards
-//! and uses; the bound rows; the readings with their switches; and the diagnostics with their fixes. Every case is
-//! also checked by [`common::check_bound`]: ranges lie inside their rows, and every fix and switch, applied, gives rows
-//! that read and bind with fewer occurrences of its rule.
+//! The binder on spec §12's groups 1 to 6 at reading level, the units spec's tokens, the §15 defaults and local
+//! variables (parts 4b-1 and 4b-2a). Each case pins the dump of the bound problem: its symbols with kinds, origins,
+//! targets, guards and uses; the bound rows; the readings with their switches; and the diagnostics with their fixes.
+//! Every case is also checked by [`common::check_bound`]: ranges lie inside their rows, and every fix and switch,
+//! applied, gives rows that read and bind with fewer occurrences of its rule. The binder's own rules are in
+//! `binding_rules.rs`.
 
 mod common;
 
-use common::{check_bound, rows};
+use common::{case, rows};
 use rezanova_input::bind::dump::dump;
 use rezanova_input::bind::{BoundRow, bind};
 
-fn case(spec: &[&str], want: &str) {
-    let input = rows(spec);
-    let bound = bind(&input);
-    assert_eq!(dump(&bound), want.trim_start(), "{spec:?}");
-    check_bound(&input, &bound);
-}
-
-/// Group 1: the handoff's measured table. Sequences, derivatives and differentials wait for part 4b-2 and say so;
-/// weak built-ins typed by hand are products with a switch, and from a template they are the function.
+/// Group 1: the handoff's measured table, each input a problem of its own. Sequences and derivatives are read
+/// (part 4b-2a); weak built-ins typed by hand are products with a switch, and from a template they are the function.
 #[test]
 fn group_1_the_measured_table() {
     case(
-        &[r"x_1+x_2=3", r"x_{1,2}=0", r"\alpha_1+1=3"],
+        &[r"x_1+x_2=3"],
         r##"
 symbols
   #0 x_{1} free undeclared uses=1
   #1 x_{2} free undeclared uses=1
-  #2 x_{1,2} free undeclared uses=1
-  #3 \alpha_{1} free undeclared uses=1
 rows
   0 math ((x_{1} + x_{2}) = 3)
-  1 math (x_{1,2} = 0)
-  2 math ((\alpha_{1} + 1) = 3)
 readings
 diagnostics
 "##,
     );
     case(
-        &[r"v_{max}", r"T_{\text{room}}", r"v_{\mathrm{max}}"],
+        &[r"x_{1,2}=0"],
+        r##"
+symbols
+  #0 x_{1,2} free undeclared uses=1
+rows
+  0 math (x_{1,2} = 0)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\alpha_1+1=3"],
+        r##"
+symbols
+  #0 \alpha_{1} free undeclared uses=1
+rows
+  0 math ((\alpha_{1} + 1) = 3)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"v_{max}"],
         r##"
 symbols
   #0 v_{max} free undeclared uses=1
-  #1 T_{\text{room}} free undeclared uses=1
-  #2 v_{\mathrm{max}} free undeclared uses=1
 rows
   0 math v_{max}
-  1 math T_{\text{room}}
-  2 math v_{\mathrm{max}}
 readings
   r0:0..7 subscript-label "v_max · one name"
     switch "split into m·a·x" r0:3..6="m\\cdot a\\cdot x"
+diagnostics
+"##,
+    );
+    case(
+        &[r"T_{\text{room}}"],
+        r##"
+symbols
+  #0 T_{\text{room}} free undeclared uses=1
+rows
+  0 math T_{\text{room}}
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"v_{\mathrm{max}}"],
+        r##"
+symbols
+  #0 v_{\mathrm{max}} free undeclared uses=1
+rows
+  0 math v_{\mathrm{max}}
+readings
 diagnostics
 "##,
     );
@@ -66,114 +96,191 @@ diagnostics
 "##,
     );
     case(
-        &[r"a_{n+1}=2a_n", r"F_{n+1}=F_n+F_{n-1}", r"\sum_{k=0}^n a_k"],
+        &[r"a_{n+1}=2a_n"],
         r##"
 symbols
-  #0 a_{n} free undeclared uses=1
-  #1 F_{n} free undeclared uses=1
-  #2 n free undeclared uses=1
-  #3 k local local(2) uses=0
+  #0 n index inferred(sequence) uses=2
+  #1 a sequence inferred(sequence) uses=2
 rows
-  0 math (pending = (* 2 a_{n}))
-  1 math (pending = (F_{n} + pending))
-  2 math (sum k#3 :from 0 :to n pending)
+  0 math ((entry a (n + 1)) = (* 2 (entry a n)))
 readings
-  r0:9..12 indexed-name "a_n · one name"
-    switch "make a a sequence: adds `sequence a(n)`" +sequence "a(n)"
-  r1:8..11 indexed-name "F_n · one name"
-    switch "make F a sequence: adds `sequence F(n)`" +sequence "F(n)"
+  r0:0..7 sequence "a · a sequence in n · inferred"
+    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
 diagnostics
-  error r0:3..6 read-in-4b-2 "An operation in a subscript (a sequence): read by part 4b-2."
-  error r1:3..6 read-in-4b-2 "An operation in a subscript (a sequence): read by part 4b-2."
-  error r1:15..18 read-in-4b-2 "An operation in a subscript (a sequence): read by part 4b-2."
-  error r2:13..16 read-in-4b-2 "A local index in a subscript (a sequence term): read by part 4b-2."
+  hint r0:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
-        &[r"Heat=2", r"\mathrm{Heat}=2", r"\Delta t=2"],
+        &[r"F_{n+1}=F_n+F_{n-1}"],
+        r##"
+symbols
+  #0 n index inferred(sequence) uses=3
+  #1 F sequence inferred(sequence) uses=3
+rows
+  0 math ((entry F (n + 1)) = ((entry F n) + (entry F (n - 1))))
+readings
+  r0:0..7 sequence "F · a sequence in n · inferred"
+    switch "declare sequence F(n): adds `sequence F(n)`" +sequence "F(n)"
+diagnostics
+  hint r0:0..7 no-initial-values "F has no initial values, so the answer will contain free constants."
+"##,
+    );
+    case(
+        &[r"\sum_{k=0}^n a_k"],
+        r##"
+symbols
+  #0 a sequence inferred(sequence) uses=1
+  #1 n free undeclared uses=1
+  #2 k local local(0) uses=1
+rows
+  0 math (sum k#2 :from 0 :to n (entry a k#2))
+readings
+  r0:13..16 sequence "a · a sequence in n · inferred"
+    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+diagnostics
+  hint r0:13..16 no-initial-values "a has no initial values, so the answer will contain free constants."
+"##,
+    );
+    case(
+        &[r"Heat=2"],
         r##"
 symbols
   #0 H free undeclared uses=1
   #1 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
   #2 a free undeclared uses=1
-  #3 t free undeclared uses=2
-  #4 \mathrm{Heat} free undeclared uses=1
-  #5 \Delta free undeclared uses=1
+  #3 t free undeclared uses=1
 rows
   0 math ((* H \mathrm{e} a t) = 2)
-  1 math (\mathrm{Heat} = 2)
-  2 math ((* \Delta t) = 2)
 readings
   r0:0..4 adjacent-letters "H·e·a·t (product)"
     switch "make Heat one name: adds `var Heat`" +var "Heat"
   r0:1..2 default-meaning "e · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:1..2="\\htmlData{sym=elementary-charge}{e}"
     switch "a plain name (this occurrence)" r0:1..2="\\htmlData{sym=name}{e}"
-  r1:0..13 upright-word "\\mathrm{Heat} · one name"
-  r2:0..8 adjacent-letters "\\Delta·t (product)"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\mathrm{Heat}=2"],
+        r##"
+symbols
+  #0 \mathrm{Heat} free undeclared uses=1
+rows
+  0 math (\mathrm{Heat} = 2)
+readings
+  r0:0..13 upright-word "\\mathrm{Heat} · one name"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\Delta t=2"],
+        r##"
+symbols
+  #0 \Delta free undeclared uses=1
+  #1 t free undeclared uses=1
+rows
+  0 math ((* \Delta t) = 2)
+readings
+  r0:0..8 adjacent-letters "\\Delta·t (product)"
     switch "treat \\Delta t as one variable: adds `var \\Delta t`" +var "\\Delta t"
 diagnostics
 "##,
     );
     case(
-        &[r"M(a^2+b^2)", r"f(x)=x^2"],
+        &[r"M(a^2+b^2)"],
         r##"
 symbols
   #0 M free undeclared uses=1
   #1 a free undeclared uses=1
   #2 b free undeclared uses=1
-  #3 f free undeclared uses=1
-  #4 x free undeclared uses=2
 rows
   0 math (* M (paren ((^ a 2) + (^ b 2))))
-  1 math ((* f (paren x)) = (^ x 2))
 readings
   r0:0..10 letter-before-brackets "M·(…) (product)"
     switch "read M as a function: adds `function M(x)`" +function "M(x)"
-  r1:0..4 letter-before-brackets "f·(…) (product)"
+diagnostics
+"##,
+    );
+    case(
+        &[r"f(x)=x^2"],
+        r##"
+symbols
+  #0 f free undeclared uses=1
+  #1 x free undeclared uses=2
+rows
+  0 math ((* f (paren x)) = (^ x 2))
+readings
+  r0:0..4 letter-before-brackets "f·(…) (product)"
     switch "read f as a function: adds `function f(x)`" +function "f(x)"
 diagnostics
 "##,
     );
     case(
-        &[r"W_0(x)=1", r"W_{-1}(x)=1", r"J_\nu(x)=0"],
+        &[r"W_0(x)=1"],
         r##"
 symbols
   #0 W_{0} free undeclared uses=1
-  #1 x free undeclared uses=3
-  #2 W_{-1} free undeclared uses=1
-  #3 J_{\nu} free undeclared uses=1
+  #1 x free undeclared uses=1
 rows
   0 math ((* W_{0} (paren x)) = 1)
-  1 math ((* W_{-1} (paren x)) = 1)
-  2 math ((* J_{\nu} (paren x)) = 0)
 readings
   r0:0..6 weak-builtin "W_{0}·(…) (product; not Lambert W)"
     switch "read as Lambert W" r0:0..3="\\htmlData{sym=lambert-w}{W_0}"
     switch "read W_{0} as a function: adds `function W_{0}(x)`" +function "W_{0}(x)"
-  r1:0..9 weak-builtin "W_{-1}·(…) (product; not Lambert W)"
-    switch "read as Lambert W" r1:0..6="\\htmlData{sym=lambert-w}{W_{-1}}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"W_{-1}(x)=1"],
+        r##"
+symbols
+  #0 W_{-1} free undeclared uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((* W_{-1} (paren x)) = 1)
+readings
+  r0:0..9 weak-builtin "W_{-1}·(…) (product; not Lambert W)"
+    switch "read as Lambert W" r0:0..6="\\htmlData{sym=lambert-w}{W_{-1}}"
     switch "read W_{-1} as a function: adds `function W_{-1}(x)`" +function "W_{-1}(x)"
-  r2:0..8 weak-builtin "J_{\\nu}·(…) (product; not Bessel J)"
-    switch "read as Bessel J" r2:0..5="\\htmlData{sym=bessel-j}{J_\\nu}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"J_\nu(x)=0"],
+        r##"
+symbols
+  #0 J_{\nu} free undeclared uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((* J_{\nu} (paren x)) = 0)
+readings
+  r0:0..8 weak-builtin "J_{\\nu}·(…) (product; not Bessel J)"
+    switch "read as Bessel J" r0:0..5="\\htmlData{sym=bessel-j}{J_\\nu}"
     switch "read J_{\\nu} as a function: adds `function J_{\\nu}(x)`" +function "J_{\\nu}(x)"
 diagnostics
 "##,
     );
     case(
-        &[
-            r"\htmlData{sym=lambert-w}{W_0}(x)=1",
-            r"\htmlData{sym=bessel-j}{J_\nu}(x)=0",
-        ],
+        &[r"\htmlData{sym=lambert-w}{W_0}(x)=1"],
         r##"
 symbols
   #0 W builtin(lambert-w) meaning(0) uses=1
-  #1 x free undeclared uses=2
-  #2 J builtin(bessel-j) meaning(1) uses=1
-  #3 \nu free undeclared uses=1
+  #1 x free undeclared uses=1
 rows
   0 math ((W :branch 0 x) = 1)
-  1 math ((J :order \nu x) = 0)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\htmlData{sym=bessel-j}{J_\nu}(x)=0"],
+        r##"
+symbols
+  #0 J builtin(bessel-j) meaning(0) uses=1
+  #1 \nu free undeclared uses=1
+  #2 x free undeclared uses=1
+rows
+  0 math ((J :order \nu x) = 0)
 readings
 diagnostics
 "##,
@@ -191,41 +298,102 @@ diagnostics
 "##,
     );
     case(
-        &[
-            r"\frac{dy}{dx}=y",
-            r"\frac{\mathrm{d}}{\mathrm{d}x}(x^2)=2",
-            r"\frac{\partial u}{\partial x}=0",
-            r"M dx+N dy=0",
-            r"y'=y",
-            r"\int x dx",
-        ],
+        &[r"\frac{dy}{dx}=y"],
         r##"
 symbols
-  #0 y free undeclared uses=2
-  #1 x free undeclared uses=1
-  #2 x local local(5) uses=1
+  #0 x independent inferred(derivative) uses=1
+  #1 y function/1 inferred(derivative) uses=2
 rows
-  0 math (pending = y)
-  1 math ((* pending (paren (^ x 2))) = 2)
-  2 math (pending = 0)
-  3 math ((pending + pending) = 0)
-  4 math (pending = y)
-  5 math (int x#2 x#2)
+  0 math ((diff [x^1] y) = y)
+readings
+  r0:0..13 leibniz "dy/dx · a derivative · default"
+    switch "(d·y)/(d·x), a product" r0:7..7="\\cdot " r0:11..11="\\cdot "
+diagnostics
+"##,
+    );
+    case(
+        &[r"\frac{\mathrm{d}y}{\mathrm{d}x}=y"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=1
+  #1 y function/1 inferred(derivative) uses=2
+rows
+  0 math ((diff [x^1] y) = y)
 readings
 diagnostics
-  error r0:0..13 read-in-4b-2 "A derivative (dy/dx, ∂u/∂x): read by part 4b-2."
-  error r1:0..30 read-in-4b-2 "A derivative (dy/dx, ∂u/∂x): read by part 4b-2."
-  error r2:0..29 read-in-4b-2 "A derivative (dy/dx, ∂u/∂x): read by part 4b-2."
-  error r3:2..3 read-in-4b-2 "Differentials (dx, ∂): read by part 4b-2."
-  error r3:7..8 read-in-4b-2 "Differentials (dx, ∂): read by part 4b-2."
-  error r4:0..2 read-in-4b-2 "Primes (derivatives): read by part 4b-2."
+"##,
+    );
+    case(
+        &[r"\frac{d}{dx}(x^2)=2"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=2
+rows
+  0 math ((diff [x^1] (paren (^ x 2))) = 2)
+readings
+  r0:0..17 leibniz "d/dx · a derivative · default"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\frac{\partial u}{\partial x}=0"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=1
+  #1 u function/1 inferred(derivative) uses=1
+rows
+  0 math ((diff [x^1] u) = 0)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"M dx+N dy=0"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=1
+  #1 y independent inferred(derivative) uses=1
+  #2 M free undeclared uses=1
+  #3 N free undeclared uses=1
+rows
+  0 math (((* M (dx x)) + (* N (dx y))) = 0)
+readings
+  r0:2..4 differential-form "d⟨x⟩ · a differential form · default"
+    switch "d is a coefficient: adds `param d`" +param "d"
+diagnostics
+"##,
+    );
+    case(
+        &[r"y'=y"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=0
+  #1 y function/1 inferred(derivative) uses=2
+rows
+  0 math ((d^1 y) = y)
+readings
+  r0:0..2 derivative "y · a function of x · default"
+    switch "a function of t: adds `function y(t)`" +function "y(t)"
+    switch "y^{\\prime} is a name: adds `var y^{\\prime}`" +var "y^{\\prime}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\int x dx"],
+        r##"
+symbols
+  #0 x local local(0) uses=1
+rows
+  0 math (int x#0 x#0)
+readings
+diagnostics
 "##,
     );
 }
 
 /// Group 2: shadowing. A declared W₀ is a plain product; an undeclared J₀(x) beside a declared J keeps its
-/// switch; a declared multi-letter name is found inside a juxtaposition; a name that splits into declared names is
-/// an error.
+/// switch; a declared multi-letter name is found inside a juxtaposition, and x″(t) makes x a function of t; a name
+/// that splits into declared names is an error.
 #[test]
 fn group_2_shadowing() {
     case(
@@ -267,19 +435,16 @@ diagnostics
         r##"
 symbols
   #0 mass param declared(0) uses=1
-  #1 k free undeclared uses=1
-  #2 x free undeclared uses=1
-  #3 t free undeclared uses=1
+  #1 t independent inferred(derivative) uses=2
+  #2 x function/1 inferred(derivative) uses=2
+  #3 k free undeclared uses=1
 rows
   0 decl param #0
-  1 math (((* mass pending) + (* k x (paren t))) = 0)
+  1 math (((* mass (d^2 x t)) + (* k (x t))) = 0)
 readings
-  r1:12..15 adjacent-letters "k·x (product)"
-    switch "make kx one name: adds `var kx`" +var "kx"
-  r1:14..18 letter-before-brackets "x·(…) (product)"
-    switch "read x as a function: adds `function x(t)`" +function "x(t)"
+  r1:5..8 derivative "x · a function of t · inferred"
+    switch "x^{\\prime\\prime} is a name: adds `var x^{\\prime\\prime}`" +var "x^{\\prime\\prime}"
 diagnostics
-  error r1:5..11 read-in-4b-2 "Primes (derivatives): read by part 4b-2."
 "##,
     );
     case(
@@ -368,6 +533,224 @@ readings
 diagnostics
   error r1:0..1 redeclared "k is declared in rows 1 and 2."
     fix "go to the first declaration" jump r0:0..1
+"##,
+    );
+}
+
+/// Group 4: superscripts and inference. Lₙ^{(α)} is a parameter; J_ν′(x) is a derivative; f²(x) asks;
+/// x′ = x cos θ − y sin θ is a derivative in t with the switch to the name x′; a_n and b_n are names without
+/// `sequence` declarations and terms with them.
+#[test]
+fn group_4_superscripts_and_inference() {
+    case(
+        &[r"\htmlData{sym=laguerre-l}{L_n^{(\alpha)}}(x)=0"],
+        r##"
+symbols
+  #0 L builtin(laguerre-l) meaning(0) uses=1
+  #1 n free undeclared uses=1
+  #2 \alpha free undeclared uses=1
+  #3 x free undeclared uses=1
+rows
+  0 math ((L :degree n :parameter \alpha x) = 0)
+readings
+  r0:31..39 parameter-slot "(\\alpha) · a parameter, not a derivative"
+diagnostics
+"##,
+    );
+    case(
+        &[r"L_n^{(\alpha)}(x)=0"],
+        r##"
+symbols
+  #0 L_{n} free undeclared uses=1
+  #1 \alpha free undeclared uses=1
+  #2 x free undeclared uses=1
+rows
+  0 math ((* (^ L_{n} (paren \alpha)) (paren x)) = 0)
+readings
+  r0:0..17 weak-builtin "L_{n}·(…) (product; not Laguerre L)"
+    switch "read as Laguerre L" r0:0..14="\\htmlData{sym=laguerre-l}{L_n^{(\\alpha)}}"
+    switch "read L_{n} as a function: adds `function L_{n}(x)`" +function "L_{n}(x)"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\htmlData{sym=bessel-j}{J_\nu}'(x)=0"],
+        r##"
+symbols
+  #0 J builtin(bessel-j) meaning(0) uses=1
+  #1 \nu free undeclared uses=1
+  #2 x free undeclared uses=1
+rows
+  0 math ((d^1 J :order \nu x) = 0)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"J_\nu'(x)=0"],
+        r##"
+symbols
+  #0 x independent inferred(derivative) uses=1
+  #1 J_{\nu} function/1 inferred(derivative) uses=1
+rows
+  0 math ((d^1 J_{\nu} x) = 0)
+readings
+  r0:0..6 derivative "J_{\\nu} · a function of x · inferred"
+    switch "a function of t: adds `function J_{\\nu}(t)`" +function "J_{\\nu}(t)"
+    switch "J_{\\nu}^{\\prime} is a name: adds `var J_{\\nu}^{\\prime}`" +var "J_{\\nu}^{\\prime}"
+    switch "the derivative of Bessel J" r0:0..6="\\htmlData{sym=bessel-j}{J_{\\nu}}'"
+diagnostics
+"##,
+    );
+    case(
+        &[r"!function f(x)", r"f^2(x)=1"],
+        r##"
+symbols
+  #0 f function/1 declared(0) target uses=1
+  #1 x independent declared(0) uses=1
+rows
+  0 decl function #0
+  1 math ((^ (f x) 2) = 1)
+readings
+diagnostics
+  error r1:0..3 function-power "A power on the function f reads two ways."
+    fix "(f(x))^2, a power" r1:0..6="\\left(f(x)\\right)^{2}"
+    fix "f(f(x)), a composition" r1:0..6="f\\left(f(x)\\right)"
+"##,
+    );
+    case(
+        &[r"x'=x\cos\theta-y\sin\theta"],
+        r##"
+symbols
+  #0 t independent inferred(derivative) uses=0
+  #1 x function/1 inferred(derivative) uses=2
+  #2 \cos builtin(cos) builtin uses=1
+  #3 \theta free undeclared uses=2
+  #4 y free undeclared uses=1
+  #5 \sin builtin(sin) builtin uses=1
+rows
+  0 math ((d^1 x) = ((* x (\cos \theta)) - (* y (\sin \theta))))
+readings
+  r0:0..2 derivative "x · a function of t · default"
+    switch "x^{\\prime} is a name: adds `var x^{\\prime}`" +var "x^{\\prime}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"a_n=2b_n", r"b_n=a_n+1"],
+        r##"
+symbols
+  #0 a_{n} free undeclared uses=2
+  #1 b_{n} free undeclared uses=2
+rows
+  0 math (a_{n} = (* 2 b_{n}))
+  1 math (b_{n} = (a_{n} + 1))
+readings
+  r0:0..3 indexed-name "a_n · one name"
+    switch "make a a sequence: adds `sequence a(n)`" +sequence "a(n)"
+  r0:5..8 indexed-name "b_n · one name"
+    switch "make b a sequence: adds `sequence b(n)`" +sequence "b(n)"
+  r1:0..3 indexed-name "b_n · one name"
+    switch "make b a sequence: adds `sequence b(n)`" +sequence "b(n)"
+  r1:4..7 indexed-name "a_n · one name"
+    switch "make a a sequence: adds `sequence a(n)`" +sequence "a(n)"
+diagnostics
+"##,
+    );
+    case(
+        &[r"!sequence a(n)", r"!sequence b(n)", r"a_n=2b_n", r"b_n=a_n+1"],
+        r##"
+symbols
+  #0 a sequence declared(0) target uses=2
+  #1 b sequence declared(1) target uses=2
+  #2 n index declared(0) uses=4
+rows
+  0 decl sequence #0
+  1 decl sequence #1
+  2 math ((entry a n) = (* 2 (entry b n)))
+  3 math ((entry b n) = ((entry a n) + 1))
+readings
+diagnostics
+  hint r2:0..3 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r2:5..8 no-initial-values "b has no initial values, so the answer will contain free constants."
+"##,
+    );
+}
+
+/// Group 5: Phase 3 forms. A declared matrix's entries, with the comma fix for A_{ij}; the delay equation and
+/// its history; a bare D^α asks for its convention, and the written conventions bind.
+#[test]
+fn group_5_phase_3_forms() {
+    case(
+        &[r"!matrix A \in \mathbb{R}^{2\times 2}", r"A_{i,j}=1", r"A_{ij}=1"],
+        r##"
+symbols
+  #0 A matrix declared(0) target uses=2
+  #1 i free undeclared uses=2
+  #2 j free undeclared uses=2
+rows
+  0 decl matrix #0
+  1 math ((entry A i j) = 1)
+  2 math ((entry A i j) = 1)
+readings
+diagnostics
+  error r2:3..5 matrix-index-comma "A matrix's indices are separated by a comma."
+    fix "write i,j" r2:3..5="i,j"
+"##,
+    );
+    case(
+        &[
+            r"!function y(t)",
+            r"!param \tau > 0",
+            r"y'(t)=-2y(t-\tau)",
+            r"\forall t\in[-\tau,0]: y(t)=1",
+        ],
+        r##"
+symbols
+  #0 y function/1 declared(0) target uses=3
+  #1 \tau param declared(1) guards(>0) uses=2
+  #2 t independent declared(0) uses=2
+  #3 t local local(3) uses=2
+rows
+  0 decl function #0
+  1 decl param #1
+  2 math ((d^1 y t) = (- (* 2 (y (t - \tau)))))
+  3 math (forall t#3 :if (t#3 \in (interval [(- \tau), 0])) ((y t#3) = 1))
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"D^{\alpha} y(t)=1"],
+        r##"
+symbols
+  #0 \alpha free undeclared uses=1
+  #1 y free undeclared uses=1
+  #2 t free undeclared uses=1
+rows
+  0 math ((fracderiv unknown :order \alpha (* y (paren t))) = 1)
+readings
+  r0:11..15 letter-before-brackets "y·(…) (product)"
+    switch "read y as a function: adds `function y(t)`" +function "y(t)"
+diagnostics
+  error r0:0..10 fractional-convention "A fractional derivative needs its convention: Caputo or Riemann–Liouville."
+    fix "Caputo, from 0" r0:0..10="{}_{0}^{C}D_{t}^{\\alpha}"
+    fix "Riemann–Liouville, from 0" r0:0..10="{}_{0}^{\\mathrm{RL}}D_{t}^{\\alpha}"
+"##,
+    );
+    case(
+        &[r"{}_{0}^{C}D_{t}^{\alpha} y(t)=1"],
+        r##"
+symbols
+  #0 \alpha free undeclared uses=1
+  #1 y free undeclared uses=1
+  #2 t free undeclared uses=2
+rows
+  0 math ((fracderiv caputo :order \alpha :from 0 :in t (* y (paren t))) = 1)
+readings
+  r0:25..29 letter-before-brackets "y·(…) (product)"
+    switch "read y as a function: adds `function y(t)`" +function "y(t)"
+diagnostics
 "##,
     );
 }
@@ -504,317 +887,6 @@ diagnostics
     );
 }
 
-/// Strong built-ins apply to brackets or to one following item; an unknown operator name, a function without
-/// its argument, and a superscript on a function (part 4b-2's) are diagnosed.
-#[test]
-fn built_in_functions() {
-    case(
-        &[
-            r"\sin x+\cos(y)+\Gamma(z)+{}_2F_1(a,b;c;w)",
-            r"\operatorname{foo}(x)",
-            r"\sin",
-            r"\sin^2 x",
-        ],
-        r##"
-symbols
-  #0 \sin builtin(sin) builtin uses=2
-  #1 x free undeclared uses=3
-  #2 \cos builtin(cos) builtin uses=1
-  #3 y free undeclared uses=1
-  #4 \Gamma builtin(gamma) builtin uses=1
-  #5 z free undeclared uses=1
-  #6 F builtin(hypergeometric) builtin uses=1
-  #7 a free undeclared uses=1
-  #8 b free undeclared uses=1
-  #9 c free undeclared uses=1
-  #10 w free undeclared uses=1
-rows
-  0 math ((\sin x) + (\cos y) + (\Gamma z) + (F :count 2 :count 1 ((a , b) ; c ; w)))
-  1 math (* pending (paren x))
-  2 math pending
-  3 math (* pending x)
-readings
-diagnostics
-  error r1:0..18 unknown-function "foo is not a known function."
-  error r2:0..4 missing-argument "This function has no argument."
-  error r3:0..6 read-in-4b-2 "A superscript or subscript on a function (sin², f^{(k)}): read by part 4b-2."
-"##,
-    );
-}
-
-/// A declared function is applied, with its arity checked.
-#[test]
-fn declared_functions() {
-    case(
-        &[r"!function g(x, y)", r"g(1,2)=0", r"g(1)=0", r"g=1", r"g'(x)"],
-        r##"
-symbols
-  #0 g function/2 declared(0) target uses=3
-  #1 x free undeclared uses=1
-rows
-  0 decl function #0
-  1 math ((g 1 2) = 0)
-  2 math ((g 1) = 0)
-  3 math (pending = 1)
-  4 math (* pending (paren x))
-readings
-diagnostics
-  error r2:0..4 wrong-arity "This function takes 2 argument(s); 1 given."
-  error r3:0..1 missing-argument "This function is written without its arguments."
-  error r4:0..2 read-in-4b-2 "Primes on a function: read by part 4b-2."
-"##,
-    );
-}
-
-/// Number sets: a bare ℕ is never stored (two fixes), ℝ restricted by a bound, and intervals after ∈.
-#[test]
-fn number_sets() {
-    case(
-        &[
-            r"x\in\mathbb{N}",
-            r"x\in\mathbb{R}_{>0}",
-            r"x\in(0,1]",
-            r"y\in\mathbb{N}_0",
-        ],
-        r##"
-symbols
-  #0 x free undeclared uses=3
-  #1 \mathbb{R} constant(reals) builtin uses=1
-  #2 y free undeclared uses=1
-  #3 \mathbb{N}_{0} constant(naturals-0) builtin uses=1
-rows
-  0 math (x \in pending)
-  1 math (x \in (restrict \mathbb{R} > 0))
-  2 math (x \in (interval (0, 1]))
-  3 math (y \in \mathbb{N}_{0})
-readings
-diagnostics
-  error r0:4..14 bare-naturals "A bare ℕ is ambiguous: ℕ₀ (from 0) or ℕ≥1 (from 1)."
-    fix "write \\mathbb{N}_{0}" r0:4..14="\\mathbb{N}_{0}"
-    fix "write \\mathbb{N}_{\\ge 1}" r0:4..14="\\mathbb{N}_{\\ge 1}"
-"##,
-    );
-}
-
-/// An unused name is removed from its list, or its row removed when it is the only name.
-#[test]
-fn unused_declarations() {
-    case(
-        &[r"!param p, q", r"!let c = 2", r"p=1"],
-        r##"
-symbols
-  #0 p param declared(0) uses=1
-  #1 q param declared(0) uses=0
-  #2 c let/0 declared(1) uses=0
-rows
-  0 decl param #0,#1
-  1 decl let #2 = 2
-  2 math (p = 1)
-readings
-diagnostics
-  warning r0:3..4 unused "q is declared but not used."
-    fix "remove q" r0:1..4=""
-  warning r1:0..1 unused "c is declared but not used."
-    fix "remove this row" -row1
-"##,
-    );
-}
-
-/// Declaring e or π hides the constant, with a warning.
-#[test]
-fn shadowed_constants() {
-    case(
-        &[r"!var e, \pi", r"e+\pi=0"],
-        r##"
-symbols
-  #0 e var declared(0) target uses=1
-  #1 \pi var declared(0) target uses=1
-rows
-  0 decl var #0,#1
-  1 math ((e + \pi) = 0)
-readings
-diagnostics
-  warning r0:0..1 shadowing "e hides Euler's number e in every row."
-  warning r0:3..6 shadowing "\\pi hides π in every row."
-"##,
-    );
-}
-
-/// Adjacent letters that split into declared names in two ways: one fix per reading.
-#[test]
-fn ambiguous_split() {
-    case(
-        &[r"!param ab, bc", r"abc=1"],
-        r##"
-symbols
-  #0 ab param declared(0) uses=0
-  #1 bc param declared(0) uses=1
-  #2 a free undeclared uses=1
-rows
-  0 decl param #0,#1
-  1 math ((* a bc) = 1)
-readings
-diagnostics
-  error r1:0..3 ambiguous-split "abc splits into declared names in two ways."
-    fix "read as a·bc" r1:1..1="\\cdot "
-    fix "read as ab·c" r1:2..2="\\cdot "
-  warning r0:0..2 unused "ab is declared but not used."
-    fix "remove ab" r0:0..4=""
-"##,
-    );
-}
-
-/// An italic multi-letter subscript whose letters are declared asks: a label or a product.
-#[test]
-fn ambiguous_subscript() {
-    case(
-        &[r"!param m, a, x", r"v_{max}=m a x"],
-        r##"
-symbols
-  #0 m param declared(0) uses=1
-  #1 a param declared(0) uses=1
-  #2 x param declared(0) uses=1
-  #3 v_{max} free undeclared uses=1
-rows
-  0 decl param #0,#1,#2
-  1 math (v_{max} = (* m a x))
-readings
-diagnostics
-  error r1:3..6 ambiguous-subscript "v_max could be a label or a product of declared names."
-    fix "a label: v_{max}" r1:3..6="\\mathrm{max}"
-    fix "split into m·a·x" r1:3..6="m\\cdot a\\cdot x"
-"##,
-    );
-}
-
-/// `@name` and meanings stored in tokens are explicit.
-#[test]
-fn inline_names_and_meanings() {
-    case(
-        &[r"!param mass", r"@mass\,g=\htmlData{sym=boltzmann}{k}T"],
-        r##"
-symbols
-  #0 mass param declared(0) uses=1
-  #1 g free undeclared uses=1
-  #2 k_{\mathrm{B}} constant(boltzmann) meaning(1) uses=1
-  #3 T free undeclared uses=1
-rows
-  0 decl param #0
-  1 math ((* mass g) = (* k_{\mathrm{B}} T))
-readings
-diagnostics
-"##,
-    );
-}
-
-/// Differentials: one d⟨x⟩ is a product (a coefficient d), two different ones are a differential form, and
-/// a fraction over d⟨x⟩ is a derivative; forms and derivatives are part 4b-2's. A declared d is a name.
-#[test]
-fn differentials() {
-    case(
-        &[r"a x^4+b x^3+c x^2+d x+e=0", r"M dx+N dy=0", r"\frac{d}{dx}(5x)=5"],
-        r##"
-symbols
-  #0 a free undeclared uses=1
-  #1 x free undeclared uses=5
-  #2 b free undeclared uses=1
-  #3 c free undeclared uses=1
-  #4 d free undeclared uses=1
-  #5 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
-rows
-  0 math (((* a (^ x 4)) + (* b (^ x 3)) + (* c (^ x 2)) + (* d x) + \mathrm{e}) = 0)
-  1 math ((pending + pending) = 0)
-  2 math ((* pending (paren (* 5 x))) = 5)
-readings
-  r0:0..3 adjacent-letters "a·x (product)"
-    switch "make ax one name: adds `var ax`" +var "ax"
-  r0:6..9 adjacent-letters "b·x (product)"
-    switch "make bx one name: adds `var bx`" +var "bx"
-  r0:12..15 adjacent-letters "c·x (product)"
-    switch "make cx one name: adds `var cx`" +var "cx"
-  r0:18..21 adjacent-letters "d·x (product)"
-    switch "make dx one name: adds `var dx`" +var "dx"
-  r0:22..23 default-meaning "e · Euler's number · default"
-    switch "the elementary charge (this occurrence)" r0:22..23="\\htmlData{sym=elementary-charge}{e}"
-    switch "a plain name (this occurrence)" r0:22..23="\\htmlData{sym=name}{e}"
-diagnostics
-  error r1:2..3 read-in-4b-2 "Differentials (dx, ∂): read by part 4b-2."
-  error r1:7..8 read-in-4b-2 "Differentials (dx, ∂): read by part 4b-2."
-  error r2:0..12 read-in-4b-2 "A derivative (dy/dx, ∂u/∂x): read by part 4b-2."
-"##,
-    );
-    case(
-        &[r"!var d", r"\frac{dy}{dx}=1", r"M dx+N dy=0"],
-        r##"
-symbols
-  #0 d var declared(0) target uses=4
-  #1 y free undeclared uses=2
-  #2 x free undeclared uses=2
-  #3 M free undeclared uses=1
-  #4 N free undeclared uses=1
-rows
-  0 decl var #0
-  1 math ((frac (* d y) (* d x)) = 1)
-  2 math (((* M d x) + (* N d y)) = 0)
-readings
-diagnostics
-"##,
-    );
-}
-
-/// A switch on a token that is a brace-less argument (`\sqrt\pi`, `x^e`, `\frac1\pi`) writes its replacement in
-/// braces, so the row still reads; elsewhere it replaces the token alone.
-#[test]
-fn brace_less_arguments() {
-    case(
-        &[r"\sqrt\pi+x^e=\sqrt{\pi}+\frac1\pi"],
-        r##"
-symbols
-  #0 \pi constant(pi) default(default-meaning) uses=3
-  #1 x free undeclared uses=1
-  #2 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
-rows
-  0 math (((sqrt \pi) + (^ x \mathrm{e})) = ((sqrt \pi) + (frac 1 \pi)))
-readings
-  r0:5..8 default-meaning "\\pi · pi · default"
-    switch "a plain name (this occurrence)" r0:5..8="{\\htmlData{sym=name}{\\pi}}"
-  r0:11..12 default-meaning "e · Euler's number · default"
-    switch "the elementary charge (this occurrence)" r0:11..12="{\\htmlData{sym=elementary-charge}{e}}"
-    switch "a plain name (this occurrence)" r0:11..12="{\\htmlData{sym=name}{e}}"
-  r0:19..22 default-meaning "\\pi · pi · default"
-    switch "a plain name (this occurrence)" r0:19..22="\\htmlData{sym=name}{\\pi}"
-  r0:30..33 default-meaning "\\pi · pi · default"
-    switch "a plain name (this occurrence)" r0:30..33="{\\htmlData{sym=name}{\\pi}}"
-diagnostics
-"##,
-    );
-}
-
-/// max, min, gcd and lcm take any number of arguments; a sign subscript is a label (F₊, s_±).
-#[test]
-fn variadic_and_sign_subscripts() {
-    case(
-        &[r"\max(x,0)+\gcd(a,b,c)=\min(1,2)", r"F_{+}=s_{\pm}"],
-        r##"
-symbols
-  #0 \max builtin(max) builtin uses=1
-  #1 x free undeclared uses=1
-  #2 \gcd builtin(gcd) builtin uses=1
-  #3 a free undeclared uses=1
-  #4 b free undeclared uses=1
-  #5 c free undeclared uses=1
-  #6 \min builtin(min) builtin uses=1
-  #7 F_{+} free undeclared uses=1
-  #8 s_{\pm} free undeclared uses=1
-rows
-  0 math (((\max x 0) + (\gcd a b c)) = (\min 1 2))
-  1 math (F_{+} = s_{\pm})
-readings
-diagnostics
-"##,
-    );
-}
-
 /// `where` conditions lower to exactly what math rows give.
 #[test]
 fn where_lowers_like_math_rows() {
@@ -834,7 +906,7 @@ fn where_lowers_like_math_rows() {
 }
 
 /// Targets are the declared `var`, `function`, `sequence`, `matrix` and `field` names; undeclared names are free,
-/// for Equation's own pick; errors block, warnings do not.
+/// for Equation's own pick, and a declared function's variables are neither; errors block, warnings do not.
 #[test]
 fn targets_free_names_and_blocking() {
     let b = bind(&rows(&[
@@ -852,7 +924,8 @@ fn targets_free_names_and_blocking() {
             .collect::<Vec<_>>()
     };
     assert_eq!(names(b.targets()), ["x", "y", "F"]);
-    assert_eq!(names(b.free_names()), ["t", "z"]);
+    // t is `function y(t)`'s variable and n `sequence F(n)`'s index: neither is a free name (part 4b-2a).
+    assert_eq!(names(b.free_names()), ["z"]);
     assert!(!b.blocked(), "{}", dump(&b));
     assert!(bind(&rows(&["\\operatorname{foo}(x)"])).blocked());
     assert!(

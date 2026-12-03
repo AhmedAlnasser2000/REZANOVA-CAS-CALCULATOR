@@ -3,8 +3,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use super::names::{atom_parts, key};
-use crate::tree::{Atom, Base, Delim, Node, NodeKind, Op, Style};
+use super::names::atom_parts;
+use crate::tree::{Atom, Base, Delim, Node, NodeKind, Op, PreOp, Style};
 use alloc::string::String;
 
 pub(super) fn is_paren(node: Option<&Node>) -> bool {
@@ -49,30 +49,6 @@ pub(super) fn italic_d(a: &Atom) -> bool {
     a.base == Base::Letter('d') && a.style == Style::Italic && a.is_bare()
 }
 
-/// Whether a row writes two or more different differentials d⟨x⟩ with an italic d (M dx + N dy = 0): a differential
-/// form, part 4b-2's (spec §7). One d⟨x⟩ alone is a product (a x³ + … + d x + e = 0). The walk keeps its own stack.
-pub(crate) fn differential_form(root: &Node) -> bool {
-    let mut seen: Vec<String> = Vec::new();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if let NodeKind::Juxt(items) = &node.kind {
-            for pair in items.windows(2) {
-                if let (Some(d), Some(x)) = (atom(&pair[0]), atom(&pair[1]))
-                    && italic_d(d)
-                    && let Some(parts) = atom_parts(x)
-                {
-                    let k = key(&parts);
-                    if !seen.contains(&k) {
-                        seen.push(k);
-                    }
-                }
-            }
-        }
-        stack.extend(node.children());
-    }
-    seen.len() >= 2
-}
-
 /// The sorted ranges of a tree's brace-less arguments (`x^e`, `\\sqrt\\pi`, `\\frac12`): a token replaced there
 /// needs braces. The walk keeps its own stack.
 pub(super) fn bare_arguments(root: &Node, text: &str) -> Vec<(usize, usize)> {
@@ -102,4 +78,48 @@ pub(super) fn bare_arguments(root: &Node, text: &str) -> Vec<(usize, usize)> {
     }
     out.sort_unstable();
     out
+}
+
+/// What a subscript on an undeclared name is (spec §8).
+pub(super) enum SubKind {
+    /// A number, a label (upright or text, or a sign: F₊), or comma-separated simple parts: part of the name.
+    Plain,
+    /// One italic letter: part of the name, with the chip "make x a sequence".
+    Letter,
+    /// Italic letters: a label, with the chip "split into m·a·x".
+    Letters(Vec<String>),
+    /// Anything with an operation (a_{n+1}): part 4b-2's.
+    Operation,
+}
+
+pub(super) fn sub_kind(sub: &Node) -> SubKind {
+    let simple = |n: &Node| match &n.kind {
+        NodeKind::Number(_) | NodeKind::Text(_) => true,
+        NodeKind::Atom(a) => a.sub.is_none() && a.sup.is_none() && a.primes == 0,
+        NodeKind::Prefix(PreOp::Neg, x) => matches!(x.kind, NodeKind::Number(_)),
+        _ => false,
+    };
+    match &sub.kind {
+        NodeKind::Number(_) | NodeKind::Text(_) | NodeKind::LoneOp(_) => SubKind::Plain,
+        NodeKind::Prefix(PreOp::Neg, x) if matches!(x.kind, NodeKind::Number(_)) => SubKind::Plain,
+        // A meaning in the token (x_{e} with e the charge) makes a constant subscript: part of the name.
+        NodeKind::Atom(a) if a.is_bare() => match (&a.base, a.style) {
+            (Base::Letter(_) | Base::Greek(_), Style::Italic) => SubKind::Letter,
+            (Base::Word(w), Style::Italic) => SubKind::Letters(w.chars().map(String::from).collect()),
+            _ => SubKind::Plain,
+        },
+        NodeKind::Juxt(items)
+            if items
+                .iter()
+                .all(|i| atom(i).is_some_and(|a| run_letter(a) && a.sub.is_none() && a.sup.is_none())) =>
+        {
+            SubKind::Letters(items.iter().filter_map(atom).filter_map(atom_parts).flatten().collect())
+        }
+        NodeKind::Infix(_, rest)
+            if rest.iter().all(|(op, _)| *op == Op::Comma) && comma_items(sub).into_iter().all(simple) =>
+        {
+            SubKind::Plain
+        }
+        _ => SubKind::Operation,
+    }
 }

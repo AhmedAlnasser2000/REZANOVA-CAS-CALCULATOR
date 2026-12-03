@@ -6,57 +6,16 @@ use alloc::vec::Vec;
 use alloc::{format, vec};
 
 use super::Binder;
+use super::RowInput;
 use super::expr::{Expr, ExprKind};
 use super::names::{Split, atom_parts, key, split};
-use super::rules::{Edit, Fix, Rule, declare};
-use super::symbols::{Origin, SymKind, Symbol};
-use super::walk::{atom, comma_items, is_paren, run_letter};
+use super::registry;
+use super::rules::{Diagnostic, Edit, Field, Fix, Location, Rule, declare, jump};
+use super::symbols::{Origin, SymKind, Symbol, SymbolId};
+use super::walk::{SubKind, atom, comma_items, is_paren, run_letter, sub_kind};
+use crate::decl::{Decl, ScalarDomain};
 use crate::print::print;
 use crate::tree::{Atom, Base, Delim, LoneOp, Node, NodeKind, Op, PreOp, Src, Style};
-
-/// What a subscript on an undeclared name is (spec §8).
-enum SubKind {
-    /// A number, a label (upright or text, or a sign: F₊), or comma-separated simple parts: part of the name.
-    Plain,
-    /// One italic letter: part of the name, with the chip "make x a sequence".
-    Letter,
-    /// Italic letters: a label, with the chip "split into m·a·x".
-    Letters(Vec<String>),
-    /// Anything with an operation (a_{n+1}): part 4b-2's.
-    Operation,
-}
-
-fn sub_kind(sub: &Node) -> SubKind {
-    let simple = |n: &Node| match &n.kind {
-        NodeKind::Number(_) | NodeKind::Text(_) => true,
-        NodeKind::Atom(a) => a.sub.is_none() && a.sup.is_none() && a.primes == 0,
-        NodeKind::Prefix(PreOp::Neg, x) => matches!(x.kind, NodeKind::Number(_)),
-        _ => false,
-    };
-    match &sub.kind {
-        NodeKind::Number(_) | NodeKind::Text(_) | NodeKind::LoneOp(_) => SubKind::Plain,
-        NodeKind::Prefix(PreOp::Neg, x) if matches!(x.kind, NodeKind::Number(_)) => SubKind::Plain,
-        // A meaning in the token (x_{e} with e the charge) makes a constant subscript: part of the name.
-        NodeKind::Atom(a) if a.is_bare() => match (&a.base, a.style) {
-            (Base::Letter(_) | Base::Greek(_), Style::Italic) => SubKind::Letter,
-            (Base::Word(w), Style::Italic) => SubKind::Letters(w.chars().map(String::from).collect()),
-            _ => SubKind::Plain,
-        },
-        NodeKind::Juxt(items)
-            if items
-                .iter()
-                .all(|i| atom(i).is_some_and(|a| run_letter(a) && a.sub.is_none() && a.sup.is_none())) =>
-        {
-            SubKind::Letters(items.iter().filter_map(atom).filter_map(atom_parts).flatten().collect())
-        }
-        NodeKind::Infix(_, rest)
-            if rest.iter().all(|(op, _)| *op == Op::Comma) && comma_items(sub).into_iter().all(simple) =>
-        {
-            SubKind::Plain
-        }
-        _ => SubKind::Operation,
-    }
-}
 
 impl Binder {
     /// Binds a node.
@@ -85,6 +44,7 @@ impl Binder {
                         origin: Origin::Inline { row: self.row },
                         target: false,
                         guards: Vec::new(),
+                        vars: Vec::new(),
                     }),
                 };
                 self.table.used(id);
@@ -106,22 +66,28 @@ impl Binder {
                     (open, close) => ExprKind::Group { open, close, body },
                 }
             }
-            NodeKind::Frac(_, b) if self.derivative(b) => return self.pending(src, "A derivative (dy/dx, ∂u/∂x)"),
-            NodeKind::Frac(a, b) => ExprKind::Frac(Box::new(self.bind(a)), Box::new(self.bind(b))),
+            NodeKind::Frac(a, b) => match self.leibniz(a, b, src) {
+                Some(e) => return e,
+                None => ExprKind::Frac(Box::new(self.bind(a)), Box::new(self.bind(b))),
+            },
             NodeKind::Binom(a, b) => ExprKind::Binom(Box::new(self.bind(a)), Box::new(self.bind(b))),
             NodeKind::Root { index, body } => ExprKind::Root {
                 index: index.as_ref().map(|i| Box::new(self.bind(i))),
                 body: Box::new(self.bind(body)),
             },
-            NodeKind::Accent(crate::tree::Accent::Dot | crate::tree::Accent::Ddot, _) => {
-                return self.pending(src, "A dot derivative");
-            }
+            NodeKind::Accent(crate::tree::Accent::Dot, x) => return self.dotted(x, 1, src),
+            NodeKind::Accent(crate::tree::Accent::Ddot, x) => return self.dotted(x, 2, src),
             NodeKind::Accent(a, x) => ExprKind::Accent(*a, Box::new(self.bind(x))),
             NodeKind::Scripts(sc) => {
-                if sc.primes > 0 || sc.sub.is_some() {
-                    return self.pending(src, "Primes or a subscript on brackets");
+                if let Some(sub) = &sc.sub {
+                    let message = "Brackets take no subscript.".into();
+                    self.diag(Rule::NoSuchSlot, sub.src, message, Vec::new());
                 }
-                let base = Box::new(self.bind(&sc.base));
+                let base = Box::new(if sc.primes > 0 {
+                    self.bracket_derivative(&sc.base, sc.primes, false, src)
+                } else {
+                    self.bind(&sc.base)
+                });
                 match sc.sup.as_deref().map(|s| &s.kind) {
                     Some(NodeKind::LoneOp(op @ (LoneOp::Plus | LoneOp::Minus))) => ExprKind::OneSided(base, *op),
                     Some(_) => ExprKind::Power(base, Box::new(self.bind(sc.sup.as_deref().unwrap_or(&sc.base)))),
@@ -133,6 +99,7 @@ impl Binder {
             NodeKind::Quant(q) => return self.quant(q, src),
             NodeKind::BigOp(b) => return self.big_op(b, src),
             NodeKind::Infix(first, rest) => {
+                self.slash_juxtaposition(first, rest);
                 let lhs = Box::new(self.bind(first));
                 let rest = rest
                     .iter()
@@ -175,42 +142,9 @@ impl Binder {
         })
     }
 
-    /// The first differential among adjacent items (spec §7, §9: part 4b-2's): an upright d, ∂ or ∇, or an italic d
-    /// before a letter in a row with a differential form.
-    fn differential(&self, items: &[Node]) -> Option<Src> {
-        for (i, item) in items.iter().enumerate() {
-            let Some(a) = atom(item) else { continue };
-            let d_letter = a.base == Base::Letter('d') && a.meaning.is_none() && a.sub.is_none();
-            let upright_d = d_letter && a.style == Style::Upright;
-            let italic_d = d_letter && a.style == Style::Italic && self.differential_form && !self.table.declared("d");
-            let next_letter = items.get(i + 1).and_then(atom).is_some_and(|n| atom_parts(n).is_some());
-            let partial = matches!(&a.base, Base::Symbol(s) if s == "partial" || s == "nabla");
-            if upright_d || partial || italic_d && next_letter {
-                return Some(item.src);
-            }
-        }
-        None
-    }
-
-    /// Whether a fraction's denominator is d⟨x⟩ or ∂⟨x⟩: a derivative (spec §7, §9: part 4b-2's).
-    fn derivative(&self, den: &Node) -> bool {
-        let NodeKind::Juxt(items) = &den.kind else { return false };
-        let Some(first) = items.first().and_then(atom) else {
-            return false;
-        };
-        let d = first.base == Base::Letter('d')
-            && first.is_bare()
-            && (first.style == Style::Upright || first.style == Style::Italic && !self.table.declared("d"));
-        let partial = matches!(&first.base, Base::Symbol(s) if s == "partial") && first.is_bare();
-        (d || partial) && items.get(1).and_then(atom).is_some_and(|x| atom_parts(x).is_some())
-    }
-
     /// Adjacent items: functions take their arguments, runs of letters split into declared names or products,
     /// and everything else is a factor.
     pub(crate) fn bind_items(&mut self, items: &[Node], src: Src) -> Expr {
-        if let Some(at) = self.differential(items) {
-            return self.pending(at, "Differentials (dx, ∂)");
-        }
         let mut factors = Vec::new();
         let mut i = 0;
         while i < items.len() {
@@ -225,6 +159,9 @@ impl Binder {
 
     fn bind_item(&mut self, items: &[Node], i: usize, out: &mut Vec<Expr>) -> usize {
         let item = &items[i];
+        if let Some(next) = self.calculus_item(items, i, out) {
+            return next;
+        }
         let Some(a) = atom(item) else {
             out.push(self.bind(item));
             return i + 1;
@@ -244,6 +181,10 @@ impl Binder {
         if run_letter(a) {
             let mut j = i;
             while j < items.len() && atom(&items[j]).is_some_and(run_letter) {
+                // A differential's d ends the run (M dx is M·dx).
+                if j > i && self.differential_d(items, j) {
+                    break;
+                }
                 j += 1;
                 if atom(&items[j - 1]).is_some_and(|a| a.sub.is_some() || a.sup.is_some()) {
                     break;
@@ -254,6 +195,37 @@ impl Binder {
         let (e, took) = self.name(item, a, false, items.get(i + 1));
         out.push(e);
         i + 1 + usize::from(took)
+    }
+
+    /// A slash fraction followed by adjacent items, 1/2x: (1/2)·x or 1/(2x)? (checker group 2).
+    fn slash_juxtaposition(&mut self, first: &Node, rest: &[(Op, Node)]) {
+        for (k, (op, rhs)) in rest.iter().enumerate() {
+            let NodeKind::Juxt(items) = &rhs.kind else { continue };
+            if *op != Op::Slash || items.len() < 2 {
+                continue;
+            }
+            let lhs = if k == 0 { first } else { &rest[k - 1].1 };
+            let insert = |b: &Binder, at: usize, text: &str| Edit {
+                at: b.loc(Src::new(at, at)),
+                text: text.into(),
+            };
+            let left = format!("({}/{})", self.source(lhs.src), self.source(items[0].src));
+            let right = format!("{}/({})", self.source(lhs.src), self.source(rhs.src));
+            let fixes = vec![
+                Fix {
+                    title: format!("{left}·…"),
+                    edits: vec![insert(self, lhs.src.start, "("), insert(self, items[0].src.end, ")")],
+                    ..Fix::default()
+                },
+                Fix {
+                    title: right,
+                    edits: vec![insert(self, rhs.src.start, "("), insert(self, rhs.src.end, ")")],
+                    ..Fix::default()
+                },
+            ];
+            let message = "A slash fraction followed by more items reads two ways.".into();
+            self.diag(Rule::SlashJuxtaposition, lhs.src.cover(rhs.src), message, fixes);
+        }
     }
 
     /// A power from the atom's superscript.
@@ -433,12 +405,17 @@ impl Binder {
                 SymKind::Let { arity } if arity > 0 => Some(arity),
                 _ => None,
             };
-            if self.table.get(id).kind == SymKind::Sequence
-                && let Some(NodeKind::Group(g)) = next.filter(|n| is_paren(Some(n))).map(|n| &n.kind)
-            {
-                let index = comma_items(&g.body).into_iter().map(|x| self.bind(x)).collect();
-                let src = item.src.cover(next.map_or(item.src, |n| n.src));
-                return (Expr::new(ExprKind::Entry { head: id, index }, src), true);
+            if self.table.get(id).kind == SymKind::Sequence {
+                if let Some(NodeKind::Group(g)) = next.filter(|n| is_paren(Some(n))).map(|n| &n.kind) {
+                    let items = comma_items(&g.body);
+                    let src = item.src.cover(next.map_or(item.src, |n| n.src));
+                    return (self.entry(id, &items, a, src), true);
+                }
+                self.sequence_conflict(id, item.src);
+            }
+            if arity.is_some() && !is_paren(next) && self.evidence.differentiated.contains(&id) {
+                // y beside y′: the function itself.
+                return (self.power(Expr::new(ExprKind::Sym(id), item.src), a), false);
             }
             if let Some(arity) = arity {
                 if let Some(NodeKind::Group(g)) = next.filter(|n| is_paren(Some(n))).map(|n| &n.kind) {
@@ -483,11 +460,15 @@ impl Binder {
                 && matches!(self.table.get(id).kind, SymKind::Sequence | SymKind::Matrix)
             {
                 self.table.used(id);
-                let index = comma_items(sub).into_iter().map(|x| self.bind(x)).collect();
-                return (
-                    self.power(Expr::new(ExprKind::Entry { head: id, index }, item.src), a),
-                    false,
-                );
+                let items: Vec<&Node> = match (&self.table.get(id).kind, &sub.kind) {
+                    (SymKind::Matrix, NodeKind::Juxt(ix)) if ix.len() > 1 => {
+                        self.matrix_comma(sub, ix);
+                        ix.iter().collect()
+                    }
+                    _ => comma_items(sub),
+                };
+                let e = self.entry(id, &items, a, item.src);
+                return (self.power(e, a), false);
             }
         }
         let bare = a.sub.is_none() && a.primes == 0;
@@ -509,20 +490,22 @@ impl Binder {
             }
         }
         if a.primes > 0 {
-            // The derivative's argument goes with it.
+            // Primes on a name that is not a function (undeclared names written with primes are inferred functions).
             let took = is_paren(next);
             let src = if took {
                 item.src.cover(next.map_or(item.src, |n| n.src))
             } else {
                 item.src
             };
-            return (self.pending(src, "Primes (derivatives)"), took);
+            let base = atom_parts(&Atom { primes: 0, ..a.clone() }).and_then(|p| self.table.lookup(&key(&p)));
+            return match base {
+                Some(id) => (self.prime_on_variable(item, a, id, src), took),
+                None => (self.pending(src, "Primes on this symbol"), took),
+            };
         }
-        if a.sub.as_deref().is_some_and(|s| self.mentions_local(s)) {
-            return (
-                self.pending(item.src, "A local index in a subscript (a sequence term)"),
-                false,
-            );
+        if let Some(sub) = a.sub.as_deref().filter(|s| self.mentions_local(s)) {
+            self.subscript_operation(item, a, sub);
+            return (Expr::new(ExprKind::Pending, item.src), false);
         }
         let before_brackets = is_paren(next) && matches!(a.base, Base::Letter(_) | Base::Greek(_));
         if let Some(sub) = &a.sub
@@ -544,10 +527,128 @@ impl Binder {
                 origin: Origin::Undeclared,
                 target: false,
                 guards: Vec::new(),
+                vars: Vec::new(),
             }),
         };
         self.table.used(id);
         (self.power(Expr::new(ExprKind::Sym(id), item.src), a), false)
+    }
+
+    /// A sequence term or matrix entry: the node, the term recorded for the initial-value checks, and the chip of an
+    /// inferred sequence (once per name).
+    fn entry(&mut self, head: SymbolId, items: &[&Node], a: &Atom, src: Src) -> Expr {
+        // Letters in an index are index names: i and e are not the imaginary unit or Euler's number there.
+        let index: Vec<Expr> = items
+            .iter()
+            .map(|x| match &x.kind {
+                NodeKind::Atom(l) if l.is_bare() && atom_parts(l).is_some() => self.name(x, l, true, None).0,
+                _ => self.bind(x),
+            })
+            .collect();
+        if self.table.get(head).kind == SymKind::Sequence {
+            let constant = match items {
+                [x] => constant_index(x),
+                _ => None,
+            };
+            self.entries.push(EntryUse {
+                head,
+                constant,
+                at: self.loc(src),
+            });
+            let inferred = self.table.get(head).origin == Origin::Inferred(Rule::Sequence);
+            if inferred && self.announce(head) {
+                let s = self.table.get(head);
+                let display = s.display.clone();
+                let var = s
+                    .vars
+                    .first()
+                    .map_or(String::from("n"), |v| self.table.get(*v).display.clone());
+                let text = format!("{display} · a sequence in {var} · inferred");
+                let switch = declare(
+                    &format!("declare sequence {display}({var})"),
+                    "sequence",
+                    &format!("{display}({var})"),
+                );
+                self.reading(Rule::Sequence, src, text, vec![switch]);
+            }
+        }
+        let _ = a;
+        Expr::new(ExprKind::Entry { head, index }, src)
+    }
+
+    /// A sequence used without an index (a bare F beside F_{n+1}): an error, with a jump to where it is indexed.
+    fn sequence_conflict(&mut self, id: SymbolId, src: Src) {
+        let s = self.table.get(id);
+        let display = s.display.clone();
+        let place = match s.origin {
+            Origin::Declared { .. } => self.decl_at.iter().find(|(d, _)| *d == id).map(|(_, at)| *at),
+            _ => self.evidence.first.get(&id).copied(),
+        };
+        let fixes = place
+            .map(|at| vec![jump(&format!("go to {display} with its index"), at)])
+            .unwrap_or_default();
+        let message = format!("{display} is a sequence, and is used here without an index.");
+        self.diag(Rule::SequenceConflict, src, message, fixes);
+    }
+
+    /// Two indices without a comma on a declared matrix, A_{ij}: the fix writes A_{i,j}.
+    fn matrix_comma(&mut self, sub: &Node, items: &[Node]) {
+        let parts: Vec<&str> = items.iter().map(|n| self.source(n.src)).collect();
+        let fix = Fix {
+            title: format!("write {}", parts.join(",")),
+            edits: vec![Edit {
+                at: self.loc(sub.src),
+                text: parts.join(","),
+            }],
+            ..Fix::default()
+        };
+        let message = "A matrix's indices are separated by a comma.".into();
+        self.diag(Rule::MatrixIndexComma, sub.src, message, vec![fix]);
+    }
+
+    /// An operation or a Σ/∏ index in the subscript of a name that cannot be a sequence: its base or index is
+    /// declared as something else. Undeclared bases get the fix that declares the sequence.
+    fn subscript_operation(&mut self, item: &Node, a: &Atom, sub: &Node) {
+        // The subscript is still read, so an error inside it is reported now, not after this one is fixed.
+        self.bind(sub);
+        let base = Atom {
+            sub: None,
+            sup: None,
+            primes: 0,
+            ..a.clone()
+        };
+        let display = print(&Node::new(NodeKind::Atom(base.clone())));
+        let declared = atom_parts(&base).and_then(|p| self.explicit(&key(&p))).is_some();
+        // The sequence's index: the letter declared as something else (n in `var n ∈ ℝ`), which is what blocked
+        // the inference, else the first letter.
+        let letters = letters_in(sub);
+        let blocking = letters.iter().find(|l| {
+            self.table.global(l).is_some_and(|id| {
+                let s = self.table.get(id);
+                matches!(s.origin, Origin::Declared { .. }) && !matches!(s.kind, SymKind::Index(_))
+            })
+        });
+        let index = blocking
+            .or(letters.first())
+            .cloned()
+            .unwrap_or_else(|| String::from("n"));
+        let (message, fixes) = if declared {
+            (
+                format!("{display} is declared, so its subscript cannot hold an operation or a sum's index."),
+                Vec::new(),
+            )
+        } else {
+            let fix = declare(
+                &format!("declare sequence {display}({index})"),
+                "sequence",
+                &format!("{display}({index})"),
+            );
+            (
+                format!("{display} would be a sequence, but {index} is declared as something else."),
+                vec![fix],
+            )
+        };
+        self.diag(Rule::SubscriptOperation, item.src, message, fixes);
     }
 
     /// Whether a subscript names a local variable (Σ's index): a sequence term, read by part 4b-2.
@@ -582,7 +683,7 @@ impl Binder {
                     ..a.clone()
                 };
                 let declared = atom_parts(&bare).is_some_and(|p| self.explicit(&key(&p)).is_some());
-                let switches = if declared {
+                let mut switches = if declared {
                     Vec::new()
                 } else {
                     vec![declare(
@@ -591,6 +692,18 @@ impl Binder {
                         &format!("{base}({index})"),
                     )]
                 };
+                // A weak built-in written this way without brackets: Hₙ the harmonic number, Bₙ Bernoulli's.
+                if let Base::Letter(c) = a.base {
+                    let glyph = String::from(self.source(Src::new(item.src.start, self.base_end(item, a))));
+                    let glyph_src = Src::new(item.src.start, item.src.start + glyph.len());
+                    for b in registry::matching(c, true, false) {
+                        switches.push(Fix {
+                            title: format!("read as the {}", b.name),
+                            edits: vec![self.token(glyph_src, format!("\\htmlData{{sym={}}}{{{glyph}}}", b.id))],
+                            ..Fix::default()
+                        });
+                    }
+                }
                 self.reading(
                     Rule::IndexedName,
                     item.src,
@@ -632,8 +745,138 @@ impl Binder {
                 true
             }
             SubKind::Operation => {
-                self.pending(sub.src, "An operation in a subscript (a sequence)");
+                self.subscript_operation(item, a, sub);
                 false
+            }
+        }
+    }
+}
+
+/// A sequence term written, for the initial-value checks.
+pub(crate) struct EntryUse {
+    head: SymbolId,
+    /// The index, when it is one whole number.
+    constant: Option<i64>,
+    at: Location,
+}
+
+/// A whole-number index (F_0, F_{-1}).
+fn constant_index(x: &Node) -> Option<i64> {
+    match &x.kind {
+        NodeKind::Number(n) => n.parse().ok(),
+        NodeKind::Prefix(PreOp::Neg, y) => constant_index(y).map(|v| -v),
+        _ => None,
+    }
+}
+
+/// The plain italic letters in a subscript, in order (a sequence's index candidates), as their keys.
+fn letters_in(sub: &Node) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut stack = vec![sub];
+    while let Some(n) = stack.pop() {
+        if let NodeKind::Atom(a) = &n.kind
+            && a.is_bare()
+            && a.style == Style::Italic
+            && matches!(a.base, Base::Letter(_) | Base::Greek(_))
+            && let Some(p) = atom_parts(a)
+        {
+            let k = key(&p);
+            if !out.contains(&k) {
+                out.push(k);
+            }
+            continue;
+        }
+        stack.extend(n.children().into_iter().rev());
+    }
+    out
+}
+
+impl Binder {
+    /// After the rows: a constant index below a declared sequence's index set (F₋₁ with ℕ₀) is an error, and a
+    /// sequence with terms but no initial values gets a hint.
+    pub(crate) fn check_sequences(&mut self, rows: &[RowInput]) {
+        let mut heads: Vec<SymbolId> = self.entries.iter().map(|e| e.head).collect();
+        heads.sort_unstable();
+        heads.dedup();
+        for head in heads {
+            let uses: Vec<(Option<i64>, Location)> = self
+                .entries
+                .iter()
+                .filter(|e| e.head == head)
+                .map(|e| (e.constant, e.at))
+                .collect();
+            let decl = self
+                .seq_decls
+                .iter()
+                .find(|(id, _, _)| *id == head)
+                .map(|(_, row, d)| (*row, d.clone()));
+            let display = self.table.get(head).display.clone();
+            if let Some((
+                row,
+                Decl::Sequence {
+                    name,
+                    index,
+                    index_domain: Some(domain),
+                    codomain,
+                },
+            )) = decl
+            {
+                let min = match domain {
+                    ScalarDomain::N0 => 0,
+                    ScalarDomain::N1 => 1,
+                    _ => i64::MIN,
+                };
+                let main_len = match &rows[row] {
+                    RowInput::Decl { main, .. } => main.len(),
+                    RowInput::Math(_) => 0,
+                };
+                for (value, at) in uses.iter().filter(|(v, _)| v.is_some_and(|v| v < min)) {
+                    let widened = Decl::Sequence {
+                        name: name.clone(),
+                        index: index.clone(),
+                        index_domain: Some(ScalarDomain::Z),
+                        codomain: codomain.clone(),
+                    };
+                    let domain_fix = Fix {
+                        title: String::from("change the index set to ℤ"),
+                        edits: vec![Edit {
+                            at: Location {
+                                row,
+                                field: Field::Main,
+                                start: 0,
+                                end: main_len,
+                            },
+                            text: widened.main_latex(),
+                        }],
+                        ..Fix::default()
+                    };
+                    let remove = Fix {
+                        title: String::from("remove this row"),
+                        remove_rows: vec![at.row],
+                        ..Fix::default()
+                    };
+                    let message = format!(
+                        "{display} starts at {min}, so it has no term at {}.",
+                        value.unwrap_or(0)
+                    );
+                    self.diagnostics.push(Diagnostic {
+                        rule: Rule::InitialValueDomain,
+                        level: Rule::InitialValueDomain.level(),
+                        at: *at,
+                        message,
+                        fixes: vec![domain_fix, remove],
+                    });
+                }
+            }
+            if uses.iter().all(|(v, _)| v.is_none()) {
+                let message = format!("{display} has no initial values, so the answer will contain free constants.");
+                self.diagnostics.push(Diagnostic {
+                    rule: Rule::NoInitialValues,
+                    level: Rule::NoInitialValues.level(),
+                    at: uses[0].1,
+                    message,
+                    fixes: Vec::new(),
+                });
             }
         }
     }

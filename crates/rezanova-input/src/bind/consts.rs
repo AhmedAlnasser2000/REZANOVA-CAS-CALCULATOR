@@ -53,6 +53,7 @@ impl Binder {
             origin,
             target: false,
             guards: Vec::new(),
+            vars: Vec::new(),
         })
     }
 

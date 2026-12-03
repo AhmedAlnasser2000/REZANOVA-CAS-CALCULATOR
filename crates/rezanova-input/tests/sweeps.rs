@@ -236,6 +236,19 @@ impl Gen {
                 "{}_{2}F_{1}",
                 "\\partial",
                 "\\mathrm{d}",
+                // Part 4b-2a's notations.
+                "\\dot{x}",
+                "\\frac{dy}{dx}",
+                "\\frac{d}{dx}",
+                "\\frac{\\partial u}{\\partial x}",
+                "a_{n+1}",
+                "\\partial_x",
+                "\\nabla",
+                "D^{\\alpha}",
+                "f^{(2)}",
+                "\\sin^{-1}",
+                "\\sin^{2}",
+                "y'(0)",
             ])
             .into()
         };
@@ -289,6 +302,11 @@ fn generated_rows_bind() {
         &["!function f(x)", "!sequence a(n)"],
         &["!let c = 2", "!param mass"],
         &["!index k \\in \\mathbb{Z}", "!param W"],
+        &["!function y(t)", "!var d"],
+        &[
+            "!sequence F(n \\in \\mathbb{N}_0)",
+            "!matrix A \\in \\mathbb{R}^{2\\times 2}",
+        ],
     ];
     let mut g = Gen(Rng(0x5851_F42D_4C95_7F2D));
     for i in 0..2_000 {
@@ -399,6 +417,37 @@ fn nesting_is_bounded_and_fits_a_small_stack() {
                     Err(e) if e.kind == ErrorKind::TooDeep => Ok(()),
                     other => Err(format!("{name} past the limit: {other:?}")),
                 }
+            })
+            .expect("thread")
+            .join()
+            .expect("no stack overflow");
+        assert_eq!(outcome, Ok(()));
+    }
+}
+
+/// Derivatives nested to [`MAX_DEPTH`] levels (d/dx of d/dx of …, primes on brackets, ∂_x of ∂_x of …) bind and dump
+/// on the small stacks, since the binder's derivative paths recurse through their own frames.
+#[test]
+fn derivative_nesting_binds_on_a_small_stack() {
+    type Make = fn(usize) -> String;
+    let kinds: [(&str, Make); 3] = [
+        ("d/dx", |n| "\\frac{d}{dx}(".repeat(n) + "x" + &")".repeat(n)),
+        ("primes on brackets", |n| "(".repeat(n) + "x" + &")'".repeat(n)),
+        ("partials", |n| "\\partial_x(".repeat(n) + "u" + &")".repeat(n)),
+    ];
+    for (name, make) in kinds {
+        // The fraction's own arguments sit one level below its bracket, so d/dx nests one level less.
+        let row = make(MAX_DEPTH as usize - 1);
+        let outcome = std::thread::Builder::new()
+            .stack_size(if cfg!(debug_assertions) { 2 << 20 } else { 1 << 20 })
+            .spawn(move || {
+                parse_math(&row).map_err(|e| format!("{name}: {e:?}"))?;
+                let input = [RowInput::Math(row)];
+                let bound = bind(&input);
+                if dump(&bound).is_empty() {
+                    return Err(format!("{name}: no dump"));
+                }
+                Ok(())
             })
             .expect("thread")
             .join()

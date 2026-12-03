@@ -10,11 +10,13 @@
 //! every construct it does not read yet (part 4b-2's) gives the diagnostic `read-in-4b-2`. Undeclared names are
 //! reported as free; Equation picks its unknowns among them (user decision, 2026-12-03).
 
+mod calculus;
 mod consts;
 mod decls;
 pub mod dump;
 pub mod expr;
 mod heads;
+mod infer;
 pub mod meanings;
 mod names;
 pub mod registry;
@@ -30,6 +32,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::decl::{Decl, DeclError, Part, parse_decl};
+use crate::error::ErrorKind;
 use crate::math::parse_math;
 use crate::tree::{Node, Src};
 pub use expr::{Expr, ExprKind};
@@ -91,9 +94,18 @@ pub struct Bound {
 }
 
 impl Bound {
-    /// The undeclared names, among which Equation picks its unknowns.
+    /// The undeclared names that can be unknowns, among which Equation picks its own (functions and sequences
+    /// inferred from the rows included; independent variables, indices and local variables never).
     pub fn free_names(&self) -> Vec<SymbolId> {
-        self.ids().filter(|id| self.symbol(*id).kind == SymKind::Free).collect()
+        self.ids()
+            .filter(|id| {
+                let s = self.symbol(*id);
+                matches!(
+                    s.origin,
+                    Origin::Undeclared | Origin::Inline { .. } | Origin::Inferred(_)
+                ) && matches!(s.kind, SymKind::Free | SymKind::Function { .. } | SymKind::Sequence)
+            })
+            .collect()
     }
 
     /// The automatic solve-for targets (declared `var`, `function`, `sequence`, `matrix` and `field` names).
@@ -129,8 +141,16 @@ pub(crate) struct Binder {
     pub(crate) multi_names: Vec<Vec<String>>,
     /// Where each declared name is written.
     pub(crate) decl_at: Vec<(SymbolId, Location)>,
-    /// Whether the math row being bound has a differential form (two or more different d⟨x⟩).
-    pub(crate) differential_form: bool,
+    /// What the rows say about undeclared names (spec §7), gathered before math rows bind.
+    pub(crate) evidence: infer::Evidence,
+    /// Every sequence term written, for the initial-value checks.
+    pub(crate) entries: Vec<rows::EntryUse>,
+    /// The inferred names whose chip has been shown (one chip per name).
+    pub(crate) announced: Vec<SymbolId>,
+    /// Whether the math row being bound has shown its differential-form chip.
+    pub(crate) form_read: bool,
+    /// The declared sequences, for the index-domain check.
+    pub(crate) seq_decls: Vec<(SymbolId, usize, Decl)>,
     /// The sorted ranges of the brace-less arguments in the node being bound.
     pub(crate) bare_args: Vec<(usize, usize)>,
 }
@@ -202,7 +222,11 @@ pub fn bind(rows: &[RowInput]) -> Bound {
         text: String::new(),
         multi_names: Vec::new(),
         decl_at: Vec::new(),
-        differential_form: false,
+        evidence: infer::Evidence::default(),
+        entries: Vec::new(),
+        announced: Vec::new(),
+        form_read: false,
+        seq_decls: Vec::new(),
         bare_args: Vec::new(),
     };
     // Reading: 4a's typed errors become diagnostics on their row.
@@ -215,7 +239,14 @@ pub fn bind(rows: &[RowInput]) -> Bound {
                 Ok(node) => Parsed::Math(node),
                 Err(e) => {
                     b.at(row, Field::Main, text);
-                    b.diag(Rule::Unreadable, Src::new(e.start, e.end), e.kind.message(), Vec::new());
+                    let src = Src::new(e.start, e.end);
+                    match e.kind {
+                        ErrorKind::DoubleScript('^') => {
+                            let fixes = b.double_script_fixes(src);
+                            b.diag(Rule::DoubleScript, src, "A power tower reads two ways.".into(), fixes);
+                        }
+                        _ => b.diag(Rule::Unreadable, src, e.kind.message(), Vec::new()),
+                    }
                     Parsed::Error
                 }
             },
@@ -250,7 +281,20 @@ pub fn bind(rows: &[RowInput]) -> Bound {
             declared[row] = b.declare(d);
         }
     }
+    for (row, p) in parsed.iter().enumerate() {
+        if let (Parsed::Decl(d), RowInput::Decl { main, .. }) = (p, &rows[row]) {
+            b.at(row, Field::Main, main);
+            b.declare_vars(d, &declared[row]);
+        }
+    }
     b.check_collisions(&parsed_decls(&parsed), rows);
+    // Inference across all rows (spec §7).
+    let math: Vec<(usize, &Node)> = parsed
+        .iter()
+        .enumerate()
+        .filter_map(|(row, p)| if let Parsed::Math(n) = p { Some((row, n)) } else { None })
+        .collect();
+    b.infer(&math);
     // Pass 2: declaration values, guards and conditions; then math rows.
     let mut bound: Vec<BoundRow> = Vec::with_capacity(rows.len());
     let mut lets: Vec<decls::LetRow> = Vec::new();
@@ -274,12 +318,14 @@ pub fn bind(rows: &[RowInput]) -> Bound {
     for (row, p) in parsed.iter().enumerate() {
         if let (Parsed::Math(node), RowInput::Math(text)) = (p, &rows[row]) {
             b.at(row, Field::Main, text);
-            b.differential_form = walk::differential_form(node);
             b.arguments(node);
-            bound[row] = BoundRow::Math(b.bind(node));
-            b.differential_form = false;
+            b.form_read = false;
+            let e = b.bind(node);
+            b.check_form(&e);
+            bound[row] = BoundRow::Math(e);
         }
     }
+    b.check_sequences(rows);
     b.check_unused(&parsed_decls(&parsed), &declared, rows);
     Bound {
         symbols: b.table.symbols,
