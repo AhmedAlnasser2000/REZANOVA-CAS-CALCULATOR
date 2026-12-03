@@ -5,6 +5,8 @@
 //! when it anchors pre-scripts (`{}_2F_1`). A command name is a backslash and letters, or a backslash and one other
 //! character. Arguments follow TeX: a braced group, a command, or a single character (`\frac12` is ½).
 
+use alloc::vec::Vec;
+
 use crate::error::{ErrorKind, ParseError};
 
 /// A token.
@@ -83,6 +85,32 @@ const BLANK_COMMANDS: &[&str] = &[
     "biggm",
     "Biggm",
 ];
+
+/// The spacing and display-only commands written in a source (`\\,`, `\\quad`, `~`, `\\displaystyle`, `\\big`,
+/// `\\limits`), which reading skips: their byte ranges, in order (the problem checker's formatting hint).
+pub fn formatting(src: &str) -> Vec<(usize, usize)> {
+    let lx = Lexer::new(src, 0, src.len());
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(c) = src[i..].chars().next() {
+        match c {
+            '~' => {
+                out.push((i, i + 1));
+                i += 1;
+            }
+            '\\' => {
+                let e = lx.command_end(i);
+                let name = &src[i + 1..e];
+                if BLANK_COMMANDS.contains(&name) || name == "limits" || name == "nolimits" {
+                    out.push((i, e));
+                }
+                i = e;
+            }
+            _ => i += c.len_utf8(),
+        }
+    }
+    out
+}
 
 /// A lexer over `src[start..end]`.
 #[derive(Clone, Debug)]

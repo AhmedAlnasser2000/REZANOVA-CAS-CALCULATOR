@@ -32,8 +32,8 @@ symbols
   #10 w free undeclared uses=1
 rows
   0 math ((\sin x) + (\cos y) + (\Gamma z) + (F :count 2 :count 1 ((a , b) ; c ; w)))
-  1 math (* pending (paren x))
-  2 math pending
+  1 math (* invalid (paren x))
+  2 math invalid
 readings
 diagnostics
   error r1:0..18 unknown-function "foo is not a known function."
@@ -146,6 +146,7 @@ rows
 readings
 diagnostics
   error r2:0..4 wrong-arity "This function takes 2 argument(s); 1 given."
+    fix "go to the declaration" jump r0:0..1
 "##,
     );
     case(
@@ -156,10 +157,11 @@ symbols
   #1 x independent declared(0) uses=0
 rows
   0 decl function #0
-  1 math (pending = 1)
+  1 math (invalid = 1)
 readings
 diagnostics
   error r1:0..1 missing-argument "This function is written without its arguments."
+    fix "add the argument: g(x)" r1:1..1="(x)"
 "##,
     );
     case(
@@ -209,7 +211,7 @@ symbols
   #2 y free undeclared uses=1
   #3 \mathbb{N}_{0} constant(naturals-0) builtin uses=1
 rows
-  0 math (x \in pending)
+  0 math (x \in invalid)
   1 math (x \in (restrict \mathbb{R} > 0))
   2 math (x \in (interval (0, 1]))
   3 math (y \in \mathbb{N}_{0})
@@ -309,6 +311,8 @@ rows
   1 math ((* mass g) = (* k_{\mathrm{B}} T))
 readings
 diagnostics
+  hint r1:5..7 formatting-only "Formatting only, ignored when reading: \\,."
+    fix "remove them" r1:5..7=" "
 "##,
     );
 }
@@ -456,7 +460,7 @@ symbols
   #0 x var declared(0) target uses=1
 rows
   0 decl var #0
-  1 math (pending = 1)
+  1 math (invalid = 1)
 readings
 diagnostics
   error r1:0..2 prime-on-variable "x is declared as a variable; primes and dots mean derivatives of functions."
@@ -652,7 +656,7 @@ symbols
   #0 n var declared(0) target guards(in R) uses=1
 rows
   0 decl var #0
-  1 math (pending = 2)
+  1 math (invalid = 2)
 readings
 diagnostics
   error r1:0..7 subscript-operation "a would be a sequence, but n is declared as something else."
@@ -722,6 +726,8 @@ readings
     switch "read as complete elliptic integral K" r0:0..1="\\htmlData{sym=elliptic-k}{K}"
     switch "read K as a function: adds `function K(k)`" +function "K(k)"
 diagnostics
+  warning r0:2..3 case-only "K and k differ only in case."
+    fix "go to K" jump r0:0..1
 "##,
     );
     case(

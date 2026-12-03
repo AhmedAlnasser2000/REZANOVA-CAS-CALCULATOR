@@ -165,6 +165,7 @@ impl Gen {
                 "=",
                 "<",
                 "\\le",
+                ">",
                 "\\ne",
                 "\\in",
                 "\\cup",
@@ -249,6 +250,22 @@ impl Gen {
                 "\\sin^{-1}",
                 "\\sin^{2}",
                 "y'(0)",
+                // Part 4b-2b's notations.
+                "x^2^{\\circ}",
+                "5^{\\circ}",
+                "\\cos(45)",
+                "|a|b|c|",
+                "\\phi",
+                "\\varphi",
+                "X",
+                "z^{*}",
+                "a^{+}",
+                "\\iint f dx dy",
+                "\\oint h dz",
+                "\\text{or}",
+                "\\displaystyle x",
+                "\\mathbb{P}",
+                "\\left(x\\right.",
             ])
             .into()
         };

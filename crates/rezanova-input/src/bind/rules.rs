@@ -154,8 +154,60 @@ pub enum Rule {
     FractionalConvention,
     /// A script a function has no slot for (\sin_2), or a subscript on brackets.
     NoSuchSlot,
-    /// A construct read by part 4b-2 (internal until then).
-    ReadIn4b2,
+    /// A bare number in a trigonometric argument, read in radians (spec §15).
+    Radians,
+    /// ° on a power: (x²)° or x^{2°}?
+    DegreeOnPower,
+    /// ° covering only part of a sum inside a trigonometric argument: sin(x + 5°).
+    PartialDegrees,
+    /// A slash fraction before °: 1/2°.
+    SlashDegree,
+    /// ° on an inverse trigonometric result: (arcsin x)°.
+    DegreeOnInverse,
+    /// A bracket never closed (pasted text).
+    Unclosed,
+    /// A bracket closed by an invisible fence: `\\left( … \\right.`.
+    InvisibleFence,
+    /// Absolute-value bars that pair two ways: |a|b|c|.
+    AmbiguousBars,
+    /// An empty template slot.
+    EmptySlot,
+    /// An operator with a term missing: x + = 3.
+    DanglingOperator,
+    /// A relation chain pointing both ways: 1 < x > 2.
+    RelationBothWays,
+    /// A comma between digits outside a list: x = 1,5.
+    DecimalComma,
+    /// A LaTeX command or environment the input language does not read.
+    UnknownCommand,
+    /// Text outside a subscript in a math row.
+    TextInMath,
+    /// Spacing and display commands, which reading ignores.
+    FormattingOnly,
+    /// Names that differ only in case: x and X.
+    CaseOnly,
+    /// Names that differ only by a look-alike glyph: φ and ϕ.
+    LookAlike,
+    /// i as a Σ or ∏ index while i is also the imaginary unit.
+    IndexI,
+    /// One letter with two meanings in the problem, one chosen in a token.
+    TwoMeanings,
+    /// A math row identical to an earlier one.
+    DuplicateRow,
+    /// A math row repeating a declaration's guard or `where` relation.
+    RepeatedGuard,
+    /// A bound variable (Σ, ∫, lim, ∀) that is also a name elsewhere.
+    BoundAndFree,
+    /// A blackboard letter that is not a known number set.
+    UnknownSet,
+    /// A symbol that cannot be a name or an operand here.
+    NotAName,
+    /// A Σ, ∏, lim or quantifier whose variable cannot be read.
+    BadLocal,
+    /// An integral without its d⟨variable⟩ (two for ∬, three for ∭).
+    MissingDifferential,
+    /// A script holding only a sign or star, or a relation without its left side, where it means nothing.
+    LoneScript,
 }
 
 impl Rule {
@@ -205,15 +257,55 @@ impl Rule {
             Rule::NoInitialValues => "no-initial-values",
             Rule::FractionalConvention => "fractional-convention",
             Rule::NoSuchSlot => "no-such-slot",
-            Rule::ReadIn4b2 => "read-in-4b-2",
+            Rule::Radians => "radians",
+            Rule::DegreeOnPower => "degree-on-power",
+            Rule::PartialDegrees => "partial-degrees",
+            Rule::SlashDegree => "slash-degree",
+            Rule::DegreeOnInverse => "degree-on-inverse",
+            Rule::Unclosed => "unclosed",
+            Rule::InvisibleFence => "invisible-fence",
+            Rule::AmbiguousBars => "ambiguous-bars",
+            Rule::EmptySlot => "empty-slot",
+            Rule::DanglingOperator => "dangling-operator",
+            Rule::RelationBothWays => "relation-both-ways",
+            Rule::DecimalComma => "decimal-comma",
+            Rule::UnknownCommand => "unknown-command",
+            Rule::TextInMath => "text-in-math",
+            Rule::FormattingOnly => "formatting-only",
+            Rule::CaseOnly => "case-only",
+            Rule::LookAlike => "look-alike",
+            Rule::IndexI => "index-i",
+            Rule::TwoMeanings => "two-meanings",
+            Rule::DuplicateRow => "duplicate-row",
+            Rule::RepeatedGuard => "repeated-guard",
+            Rule::BoundAndFree => "bound-and-free",
+            Rule::UnknownSet => "unknown-set",
+            Rule::NotAName => "not-a-name",
+            Rule::BadLocal => "bad-local",
+            Rule::MissingDifferential => "missing-differential",
+            Rule::LoneScript => "lone-script",
         }
     }
 
     /// The level of a diagnostic of this rule.
     pub fn level(self) -> Level {
         match self {
-            Rule::Shadowing | Rule::Unused => Level::Warning,
-            Rule::NoInitialValues => Level::Hint,
+            Rule::Shadowing
+            | Rule::Unused
+            | Rule::InvisibleFence
+            | Rule::RelationBothWays
+            | Rule::CaseOnly
+            | Rule::LookAlike
+            | Rule::DuplicateRow
+            | Rule::BoundAndFree => Level::Warning,
+            Rule::NoInitialValues
+            | Rule::PartialDegrees
+            | Rule::SlashDegree
+            | Rule::DegreeOnInverse
+            | Rule::FormattingOnly
+            | Rule::IndexI
+            | Rule::TwoMeanings
+            | Rule::RepeatedGuard => Level::Hint,
             _ => Level::Error,
         }
     }

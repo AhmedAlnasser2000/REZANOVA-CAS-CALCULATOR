@@ -15,7 +15,7 @@ use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::{SubKind, atom, comma_items, is_paren, run_letter, sub_kind};
 use crate::decl::{Decl, ScalarDomain};
 use crate::print::print;
-use crate::tree::{Atom, Base, Delim, LoneOp, Node, NodeKind, Op, PreOp, Src, Style};
+use crate::tree::{Atom, Base, Delim, LoneOp, Node, NodeKind, Op, PostOp, PreOp, Src, Style};
 
 impl Binder {
     /// Binds a node.
@@ -50,10 +50,14 @@ impl Binder {
                 self.table.used(id);
                 ExprKind::Sym(id)
             }
-            NodeKind::Text(_) => return self.pending(src, "Text in a math row"),
-            NodeKind::Placeholder => return self.pending(src, "An empty slot"),
+            NodeKind::Text(t) => return self.text_in_math(src, t),
+            NodeKind::Placeholder => return self.empty_slot(src),
             NodeKind::Unit(u) => ExprKind::Unit(u.id.clone()),
-            NodeKind::LoneOp(_) | NodeKind::Bound(..) => return self.pending(src, "A script's sign or bound"),
+            NodeKind::LoneOp(_) | NodeKind::Bound(..) => {
+                let message = "A lone sign or relation means nothing here.".into();
+                self.diag(Rule::LoneScript, src, message, Vec::new());
+                return Expr::new(ExprKind::Invalid, src);
+            }
             NodeKind::Group(g) => {
                 let body = Box::new(self.bind(&g.body));
                 match (g.open, g.close) {
@@ -94,12 +98,14 @@ impl Binder {
                     None => return *base,
                 }
             }
+            NodeKind::Postfix(PostOp::Degree, x) => return self.degrees(x, src),
             NodeKind::Postfix(op, x) => ExprKind::Postfix(*op, Box::new(self.bind(x))),
             NodeKind::Prefix(op, x) => ExprKind::Prefix(*op, Box::new(self.bind(x))),
             NodeKind::Quant(q) => return self.quant(q, src),
             NodeKind::BigOp(b) => return self.big_op(b, src),
             NodeKind::Infix(first, rest) => {
                 self.slash_juxtaposition(first, rest);
+                self.slash_degree(first, rest);
                 let lhs = Box::new(self.bind(first));
                 let rest = rest
                     .iter()
@@ -157,7 +163,7 @@ impl Binder {
         }
     }
 
-    fn bind_item(&mut self, items: &[Node], i: usize, out: &mut Vec<Expr>) -> usize {
+    pub(super) fn bind_item(&mut self, items: &[Node], i: usize, out: &mut Vec<Expr>) -> usize {
         let item = &items[i];
         if let Some(next) = self.calculus_item(items, i, out) {
             return next;
@@ -205,16 +211,22 @@ impl Binder {
                 continue;
             }
             let lhs = if k == 0 { first } else { &rest[k - 1].1 };
+            // a/b/c d: the first reading brackets the whole run of slashes, (a/b/c)·d.
+            let mut m = k;
+            while m > 0 && rest[m - 1].0 == Op::Slash {
+                m -= 1;
+            }
+            let run = if m == 0 { first } else { &rest[m - 1].1 };
             let insert = |b: &Binder, at: usize, text: &str| Edit {
                 at: b.loc(Src::new(at, at)),
                 text: text.into(),
             };
-            let left = format!("({}/{})", self.source(lhs.src), self.source(items[0].src));
+            let left = format!("({})", self.source(run.src.cover(items[0].src)));
             let right = format!("{}/({})", self.source(lhs.src), self.source(rhs.src));
             let fixes = vec![
                 Fix {
                     title: format!("{left}·…"),
-                    edits: vec![insert(self, lhs.src.start, "("), insert(self, items[0].src.end, ")")],
+                    edits: vec![insert(self, run.src.start, "("), insert(self, items[0].src.end, ")")],
                     ..Fix::default()
                 },
                 Fix {
@@ -228,13 +240,28 @@ impl Binder {
         }
     }
 
-    /// A power from the atom's superscript.
+    /// A power from the atom's superscript; a lone + or − is a one-sided value (a⁺, as in a limit's approach), and
+    /// a lone star an error with the conjugate as its fix.
     pub(super) fn power(&mut self, base: Expr, a: &Atom) -> Expr {
-        match &a.sup {
-            Some(sup) => {
-                let src = base.src;
-                Expr::new(ExprKind::Power(Box::new(base), Box::new(self.bind(sup))), src)
+        let src = base.src;
+        match a.sup.as_deref().map(|s| (&s.kind, s)) {
+            Some((NodeKind::LoneOp(op @ (LoneOp::Plus | LoneOp::Minus)), _)) => {
+                Expr::new(ExprKind::OneSided(Box::new(base), *op), src)
             }
+            Some((NodeKind::LoneOp(LoneOp::Star), sup)) => {
+                let before = self.source(Src::new(src.start, sup.src.start));
+                let glyph = String::from(&before[..before.rfind('^').unwrap_or(before.len())]);
+                let fix = Fix {
+                    title: format!("\\overline{{{glyph}}}, the conjugate"),
+                    edits: vec![self.edit(src, &format!("\\overline{{{glyph}}}"))],
+                    ..Fix::default()
+                };
+                let message =
+                    format!("{glyph}^{{*}} has no agreed meaning; write the conjugate as \\overline{{{glyph}}}.");
+                self.diag(Rule::LoneScript, sup.src, message, vec![fix]);
+                Expr::new(ExprKind::Invalid, src)
+            }
+            Some((_, sup)) => Expr::new(ExprKind::Power(Box::new(base), Box::new(self.bind(sup))), src),
             None => base,
         }
     }
@@ -304,6 +331,14 @@ impl Binder {
             let Some(id) = self.table.lookup(&k) else { continue };
             let src = first.src.cover(last_item.src);
             self.table.used(id);
+            let glyph = String::from(self.source(src));
+            let at = self.loc(src);
+            self.occurrences.push(super::checks::Occurrence {
+                sym: id,
+                at,
+                glyph,
+                token: false,
+            });
             let last = atom(last_item);
             match self.table.get(id).kind {
                 SymKind::Function { arity } | SymKind::Field { arity } | SymKind::Let { arity }
@@ -356,6 +391,13 @@ impl Binder {
         };
         let switch = declare(&title, "var", &joined);
         self.reading(Rule::AdjacentLetters, src, text, vec![switch]);
+        let parts = letters
+            .iter()
+            .filter_map(atom)
+            .filter_map(|a| atom_parts(a)?.pop())
+            .collect();
+        let at = self.loc(src);
+        self.runs.push((parts, at));
     }
 
     /// The fix that writes one split explicitly, with `\cdot` between its segments.
@@ -390,7 +432,9 @@ impl Binder {
     /// taken as arguments.
     pub(crate) fn name(&mut self, item: &Node, a: &Atom, plain: bool, next: Option<&Node>) -> (Expr, bool) {
         let Some(parts) = atom_parts(a) else {
-            return (self.pending(item.src, "This symbol"), false);
+            let message = format!("{} cannot be a name here.", self.source(item.src));
+            self.diag(Rule::NotAName, item.src, message, Vec::new());
+            return (Expr::new(ExprKind::Invalid, item.src), false);
         };
         let k = key(&parts);
         let display = print(&Node::new(NodeKind::Atom(Atom {
@@ -400,6 +444,7 @@ impl Binder {
         })));
         if let Some(id) = self.explicit(&k) {
             self.table.used(id);
+            self.occurs(id, item, a);
             let arity = match self.table.get(id).kind {
                 SymKind::Function { arity } | SymKind::Field { arity } => Some(arity),
                 SymKind::Let { arity } if arity > 0 => Some(arity),
@@ -423,7 +468,8 @@ impl Binder {
                     let src = item.src.cover(next.map_or(item.src, |n| n.src));
                     if args.len() != arity {
                         let message = format!("This function takes {arity} argument(s); {} given.", args.len());
-                        self.diag(Rule::WrongArity, src, message, Vec::new());
+                        let fixes = self.to_declaration(id);
+                        self.diag(Rule::WrongArity, src, message, fixes);
                     }
                     return (
                         Expr::new(
@@ -437,13 +483,14 @@ impl Binder {
                         true,
                     );
                 }
+                let fixes = self.add_arguments(id, item.src.end);
                 self.diag(
                     Rule::MissingArgument,
                     item.src,
                     "This function is written without its arguments.".into(),
-                    Vec::new(),
+                    fixes,
                 );
-                return (Expr::new(ExprKind::Pending, item.src), false);
+                return (Expr::new(ExprKind::Invalid, item.src), false);
             }
             return (self.power(Expr::new(ExprKind::Sym(id), item.src), a), false);
         }
@@ -500,18 +547,22 @@ impl Binder {
             let base = atom_parts(&Atom { primes: 0, ..a.clone() }).and_then(|p| self.table.lookup(&key(&p)));
             return match base {
                 Some(id) => (self.prime_on_variable(item, a, id, src), took),
-                None => (self.pending(src, "Primes on this symbol"), took),
+                None => {
+                    let message = format!("Primes cannot go on {}.", self.source(item.src));
+                    self.diag(Rule::NotAName, src, message, Vec::new());
+                    (Expr::new(ExprKind::Invalid, src), took)
+                }
             };
         }
         if let Some(sub) = a.sub.as_deref().filter(|s| self.mentions_local(s)) {
             self.subscript_operation(item, a, sub);
-            return (Expr::new(ExprKind::Pending, item.src), false);
+            return (Expr::new(ExprKind::Invalid, item.src), false);
         }
         let before_brackets = is_paren(next) && matches!(a.base, Base::Letter(_) | Base::Greek(_));
         if let Some(sub) = &a.sub
             && !self.subscript(item, a, sub, before_brackets)
         {
-            return (Expr::new(ExprKind::Pending, item.src), false);
+            return (Expr::new(ExprKind::Invalid, item.src), false);
         }
         if before_brackets {
             self.before_brackets(item, a, next);
@@ -531,7 +582,40 @@ impl Binder {
             }),
         };
         self.table.used(id);
+        self.occurs(id, item, a);
         (self.power(Expr::new(ExprKind::Sym(id), item.src), a), false)
+    }
+
+    /// "add the argument": the declared function's own arguments written after it (f + 1 with `function f(x)`).
+    pub(super) fn add_arguments(&self, id: SymbolId, at: usize) -> Vec<Fix> {
+        let vars: Vec<String> = self
+            .table
+            .get(id)
+            .vars
+            .iter()
+            .map(|v| self.table.get(*v).display.clone())
+            .collect();
+        // A postfix sign or script after the function would take the brackets instead (f!(x)).
+        let after = self.text.get(at..).unwrap_or("").trim_start();
+        if vars.is_empty() || after.starts_with(['!', '\'', '^', '_']) || after.starts_with("\\%") {
+            return Vec::new();
+        }
+        let args = format!("({})", vars.join(","));
+        vec![Fix {
+            title: format!("add the argument: {}{args}", self.table.get(id).display),
+            edits: vec![self.insert(at, &args)],
+            ..Fix::default()
+        }]
+    }
+
+    /// "go to the declaration" of a declared name.
+    pub(super) fn to_declaration(&self, id: SymbolId) -> Vec<Fix> {
+        self.decl_at
+            .iter()
+            .find(|(d, _)| *d == id)
+            .map(|(_, at)| jump("go to the declaration", *at))
+            .into_iter()
+            .collect()
     }
 
     /// A sequence term or matrix entry: the node, the term recorded for the initial-value checks, and the chip of an

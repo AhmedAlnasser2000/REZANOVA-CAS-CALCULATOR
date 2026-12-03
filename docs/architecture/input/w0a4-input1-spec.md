@@ -1,6 +1,6 @@
 # W0A-4 INPUT1 — The Input Language in Rust
 
-Date: 2026-12-03. **Parts 4a, 4b-1 and 4b-2a built; parts 4b-2b and 4c planned.**
+Date: 2026-12-03. **Parts 4a, 4b-1, 4b-2a and 4b-2b built; part 4c planned.**
 
 This gate builds the [math input language specification](math-input-language-spec.md) in Rust as `rezanova-input`, compiled to WebAssembly, together with the reserved parts of the [units and dimensions specification](units-dimensions-spec.md) (§3, §5, §7, §13 and §16). It is part of the [Phase 2 roadmap](../equation/equation-phase2-roadmap.md)'s Wave 0, on the critical path W0A-4 → W0B-2 → W0C-1.
 
@@ -13,7 +13,7 @@ This gate builds the [math input language specification](math-input-language-spe
   - Each such case is listed with the gate that owns it (§9).
 - **Three parts, one pull request each:**
   - **4a** (this part): the lexer, the lossless surface tree, the round trip, and the reserved unit and uncertainty tokens and record formats;
-  - **4b**: the binder, in three pull requests (user decisions, 2026-12-03): **4b-1**, the binding core (§11); **4b-2a**, inference and two readings (§12); and **4b-2b**, angles (§15) and the rest of the checker catalogue;
+  - **4b**: the binder, in three pull requests (user decisions, 2026-12-03): **4b-1**, the binding core (§11); **4b-2a**, inference and two readings (§12); and **4b-2b**, angles (§15) and the rest of the checker catalogue (§13);
   - **4c**: the contract, the WebAssembly build and the corpus comparison.
 - **Seam 1 is a structural comparison** with today's Compute Engine reading on the 1,540-row parity corpus (4c):
   - both readings are lowered to one canonical exact form;
@@ -44,8 +44,8 @@ This gate builds the [math input language specification](math-input-language-spe
 | `crates/rezanova-input/src/decl.rs` | declaration rows: structure, canonical text, round trip |
 | `crates/rezanova-input/src/units.rs` | the unit-record and kind-table formats; the exact rational over `rezanova-bigint` |
 | `crates/rezanova-input/src/error.rs` | typed errors with byte spans |
-| `crates/rezanova-input/src/bind/` | the binder (parts 4b-1 and 4b-2a, §11 and §12) |
-| `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the corpus, sweeps, source ranges |
+| `crates/rezanova-input/src/bind/` | the binder and the problem checker's binder rules (parts 4b-1, 4b-2a and 4b-2b, §11–§13) |
+| `crates/rezanova-input/tests/` | the §12 trees, declarations, binding, the checker, the corpus, sweeps, source ranges |
 
 The crate is `no_std` with `alloc`, forbids `unsafe`, and depends only on `rezanova-bigint`.
 
@@ -242,14 +242,9 @@ Measured before the bound, on 1 MiB:
 | 5. Phase 3 forms | trees; `matrix` reads | 4b-2a ✅: the comma fix and the convention question; typed refusals: W0C (the workspace's capability check) |
 | 6. `where` | trees; declarations read | 4b-1 ✅: the lowering and the relation-between-names hint |
 | 7. editor | — | W0A-5 MATHLIVE1 and W0B-1 WIRING1 |
-| 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2b: the two-meanings hint, the degree checker rules; W0C and later: the solved answers |
+| 8. meanings and angles | trees, markers in tokens | 4b-1 ✅: the defaults e, i, π and log with their chips and switches; 4b-2b ✅: the two-meanings hint, k_B, the radians chip, ° and D°M′S″, the degree rules; W0C and later: the solved answers and "answer in degrees" |
 
-## 10. Parts 4b-2b and 4c (outline)
-
-**4b-2b, angles and the checker** (planned and decided 2026-12-03, with 4b-2a):
-- **§15 angles:** ° multiplies by π/180; D°M′S″ is one exact number; the radians chip only on a bare-number trigonometric argument, with "make it 30°" (user decision); the degree rules (x²°, sin(x + 5°), 1/2°, (arcsin x)°);
-- **the rest of the checker catalogue:** structure (unclosed and invisible brackets, ambiguous bars, empty slots, dangling operators, relations pointing both ways, a comma between digits); names (case, look-alike glyphs, i as a Σ index, two meanings of one letter, and the lone-name typo catch: an undeclared name used exactly once in a problem of two or more rows, user decision); the rest of group 4; group 5 (duplicate rows, a row repeating a guard, a name both bound and free); group 7 (unknown commands, text in a math row, formatting-only commands);
-- **§12 group 8** at reading level; the last `read-in-4b-2` diagnostics become named rules, and the rule is deleted.
+## 10. Part 4c (outline)
 
 **4c, contract and comparison:**
 - the bound-problem contract (versioned JSON);
@@ -344,7 +339,7 @@ Measured before the bound, on 1 MiB:
 **Decisions** (user, 2026-12-03):
 - **Part 4b-2 ships as two pull requests:** 4b-2a (this part) and 4b-2b (§10).
 - **The independent variable** of a derivative written without its argument (y′ = y) comes from the problem: a declaration's argument (`function y(t)`), else the argument the function is written with in another row (y(t)), else x. It is shown on a chip either way.
-- **The radians chip** and **the lone-name rule** are 4b-2b's (§10).
+- **The radians chip** and **the lone-name rule** are 4b-2b's (§13).
 
 **Taken while building 4b-2a** (for the user to confirm):
 - **Inference runs before any math row binds** (`bind/infer.rs`, one walk per row with its own stack). It registers every inferred function and sequence, and every derivative's and differential's variable, so a letter means the same in every row whatever their order. The sweeps found the order dependence when variables were still registered while binding.
@@ -442,5 +437,109 @@ Measured before the bound, on 1 MiB:
 | index letters take default meanings | 1 |
 | y beside y′ needs an argument | 2 |
 | sin⁻¹'s switch writes the wrong reciprocal | 1 |
+
+**Gates:** `npm run test:rust-core`, `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.
+
+## 13. Part 4b-2b: angles and the checker
+
+**Decisions** (user, 2026-12-03):
+- **The typo catch is a fix on the "unused" warning, not a rule of its own.** The rule as first worded (an undeclared name used once in a problem of two or more rows) warned on ordinary problems (x in 2x + y = 5 with y = 1) and missed its own example, since an undeclared `mas` reads as m·a·s. After comparing mock-ups of no rule (option 3) and this fix (option 4), the user chose option 4: when a declared name of two or more letters is unused and a run of letters read as a product is one letter from it (one added, dropped or changed, or two adjacent swapped), the "unused" warning names that row and offers "make it mass" first, before "remove this row".
+- **The radians chip** only on a bare number in a trigonometric argument (§12's decisions).
+
+**Taken while building 4b-2b** (for the user to confirm):
+- **° keeps its node:** `Postfix(Degree, x)` is x·π/180 and `Dms` is (D + M/60 + S/3600)·π/180, documented on the bound tree; lowering is 4c's.
+- **A system brace `\left\{ … \right.` is intended,** so the invisible-fence warning skips it (it reports `\left( … \right.` and the other fences).
+- **A comma between digits** reads two ways only with no space around it and on its own: `1, 5` and `0,1,2` are lists (a number has one decimal comma). The "two items" fix writes `, `.
+- **i as a Σ index** hints only when i is also the imaginary unit elsewhere in the problem.
+- **A bound variable that is also a free name:** a function's own argument and a sequence's own index do not count (`function f(x)` with ∫ f(x) dx; `sequence a(k)` with Σ_k a_k).
+- **Two meanings** fire only when a meaning token chose one of them; the k_B fix appears where the constant has a symbol of its own.
+- **Fixes that delete** (text, an unknown command, formatting) write a space, so `\sin\,x` never becomes `\sinx`; a removal or rewrite is offered only when the row still reads afterwards (checked at most 16 times per row).
+- **A row of spacing commands only** is blank, not unreadable.
+- **x < −2 ∪ x > 2** (the app's own output form) reads x < (−2 ∪ x) > 2, since ∪ binds tighter than a relation: the both-ways warning offers ∨ for ∪.
+- **A lone + or − on a name** is one-sided, as on a number (a⁺ in a limit's approach); a lone star is an error with the conjugate `\overline{z}` as its fix; a lone sign on a function means nothing.
+- **Primes on a constant, a set, ∂ or ∇** are an error, never dropped.
+- **∬, ∭ and ∮** bind with two, three and one integration variables; `BigOp` now holds a list of local variables.
+- **`ExprKind::Pending` is renamed `Invalid`:** nothing is pending; a node that could not be bound has a named diagnostic.
+
+**Layout:** `bind/angles.rs` (§15's angles and the degree rules) and `bind/checks.rs` (the structure, name, problem and pasted-LaTeX rules, with the occurrence index the name checks share), and `tests/checker.rs`.
+
+**Rules:**
+
+| Rule | Kind | Fix or switch |
+| --- | --- | --- |
+| `radians` | reading: a bare number in sin, cos, tan, cot, sec or csc | make it 30° |
+| `degree-on-power` | error: x²° | (x²)°; x^{2°} |
+| `partial-degrees` | hint: sin(x + 5°) | (x + 5)° |
+| `slash-degree` | hint: 1/2° | (1/2)°; keep 1/(2°) |
+| `degree-on-inverse` | hint: (arcsin x)° | remove the ° |
+| `unclosed` | error (4a's) | close it at the end |
+| `invisible-fence` | warning: `\left( … \right.` | the matching fence |
+| `ambiguous-bars` | error: \|a\|b\|c\| | \|a\|·b·\|c\|; \|a·\|b\|·c\| (with `\lvert`, `\rvert`) |
+| `empty-slot` | error: a template slot, an empty numerator | jump to it |
+| `dangling-operator` | error: x + = 3 (4a's) | jump to the gap |
+| `relation-both-ways` | warning: 1 < x > 2 | split into rows; ∨ for ∪ |
+| `decimal-comma` | error: x = 1,5 | 1.5; two items |
+| `unknown-command` | error (4a's, environments too) | remove it |
+| `text-in-math` | error: `\text{if }` outside a subscript | remove it; ∧ or ∨ for "and" and "or" |
+| `formatting-only` | hint: `\,`, `\quad`, `\displaystyle`, `\big`, `\limits`, `~` | remove them |
+| `case-only` | warning: x and X | jump to the other |
+| `look-alike` | warning: φ and ϕ, v and ν, ε and ϵ, θ and ϑ | merge into either (not where both are declared) |
+| `index-i` | hint: Σ over i beside the imaginary unit | rename the index |
+| `two-meanings` | hint: one letter, two meanings, one from a token | write it as k_B |
+| `duplicate-row` | warning | remove the copy |
+| `repeated-guard` | hint: a row repeating a guard or `where` relation | remove the row |
+| `bound-and-free` | warning: ∫₀¹ x dx = x | rename the bound variable |
+| `unknown-set` | error: `\mathbb{P}` | — |
+| `not-a-name` | error: primes on ℝ, ∞, ∂, ∇; a lone upright d | — |
+| `bad-local` | error: a Σ, ∏, lim or ∀ variable that cannot be read | — |
+| `missing-differential` | error: ∫ x; ∬ with one differential | — |
+| `lone-script` | error: z^{*}, x^{±}, a sign on a function | for z^{*}, the conjugate |
+| `unused` (4b-1's) | warning | now also "make it mass (row N)" |
+| `wrong-arity`, `missing-argument` (4b-1's) | error | now jump to the declaration; add the declared argument |
+
+**Evidence:**
+- **§12 at reading level** (`tests/binding.rs`, `tests/binding_rules.rs` and `tests/checker.rs`, 25 tests, 186 cases):
+  - group 8, each input a problem of its own (19 cases): the Coulomb row, the diode with and without `param I_0`, ½kx² = ½k_BT, E = mc², the four logarithms, sin 30° + cos(π/3), sin((x + 5)°), (2x + 10)° + (3x − 20)° = 180°, sin(x + 5°), θ with degree bounds, x²°, 1/2°, (arcsin x)°, 30°15′ and −30°15′;
+  - every new rule fires once and stays quiet once (68 cases), each dump pinned, and every fix and switch applied and the rows re-bound.
+- **The corpus:**
+  - all 1,486 rows that read bind; 1,226 have no reading or diagnostic; nothing is pending;
+  - 24 are blocked: the app's 14 `\text{Conditions: …}` rows (text in a math row), 8 unknown operators, `\ln_{3}` and `t = \sin`;
+  - the new rules found: the app's 9 `x<-2\;\cup\;x>2` rows (both ways, fix ∨), 32 rows with spacing commands, 8 rows with K and k or A and a, and `\int x\,dx+x=3`.
+- **Sweeps** (the generator gained x²°, 5°, cos(45), \|a\|b\|c\|, φ and ϕ, X, z^{*}, a⁺, ∬, ∮, `\text{or}`, `\displaystyle`, ℙ, `\left(x\right.` and >) found nine bugs, all fixed:
+  - a function without its argument left its power unread, so the fix uncovered an error inside it;
+  - removing `\,` from `\sin\,x` wrote `\sinx`;
+  - removing text could leave a row that no longer reads (`\text{a b}'`);
+  - "add the argument" before `!` gave f!(x);
+  - in log₂ y(t) D, y was read without its brackets;
+  - in a/b/c d, the (a/b/c)·d fix bracketed only b/c;
+  - a lone + on a function asked the f² question;
+  - a sequence took the index letters of its first term only, so `a` became a sequence in y beside the function y; it now gathers every term's letters and skips letters with another role (n, k, m, i, j, l first);
+  - `\mathbb{R}'` dropped its prime.
+- **Time** (native, optimised): two rows of every new notation, 61 KB to 488 KB, bind in 81 ms to 630 ms, linear; the name checks were quadratic (each rename scanned every occurrence) until they shared one index.
+
+**Mutation checks** (each alone, then reverted; the first failing test shown):
+
+| Mutation | Caught by |
+| --- | --- |
+| the radians chip never shows | `angle_rules` |
+| ° on a power not asked | `group_8_meanings_and_angles` |
+| the partial-degree hint on a sum all in degrees | `angle_rules` |
+| ° on arcsin not reported | `group_8_meanings_and_angles` |
+| a system brace warned | `structure_rules` |
+| adjacent bars read two ways | `structure_rules` |
+| commas in brackets read as decimal commas | `group_1_the_measured_table` |
+| a run of digit groups read as a decimal comma | `structure_rules` |
+| a chain pointing one way flagged | `group_8_meanings_and_angles` |
+| Greek names compared by case | `name_checks` |
+| i as an index hinted without the imaginary unit | `name_checks` |
+| a sequence's own index counted as a free name | `problem_checks` |
+| two meanings without a token | `group_3_scope` |
+| the typo fix on any spelling | `name_checks` |
+| duplicate rows not reported | `problem_checks` |
+| a repeated guard not reported | `problem_checks` |
+| a formatting removal joining tokens | `name_rules` |
+| the index letter ignoring other roles | `problem_checks` |
+| text fixes not checked by reading | `token_soup_never_panics` |
+| primes on sets dropped | `last_forms` |
 
 **Gates:** `npm run test:rust-core`, `test:file-sizes`, `test:ci-gate-alignment` and the memory validator, on Node 24.

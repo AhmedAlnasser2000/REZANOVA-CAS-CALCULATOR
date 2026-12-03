@@ -161,7 +161,7 @@ impl Binder {
                     "This derivative has nothing to act on.".into(),
                     Vec::new(),
                 );
-                Expr::new(ExprKind::Pending, src)
+                Expr::new(ExprKind::Invalid, src)
             }
             [one] => self.bind(one),
             many => self.bind_items(many, many[0].src.cover(many[many.len() - 1].src)),
@@ -228,6 +228,10 @@ impl Binder {
             return Some(items.len());
         }
         let a = atom(item)?;
+        // Primes on ∂ or ∇ are an error, reported where symbols are read.
+        if a.primes > 0 && matches!(a.base, Base::Symbol(_)) {
+            return None;
+        }
         if is_partial(a) && a.meaning.is_none() {
             return Some(self.partial(items, i, a, out));
         }
@@ -254,7 +258,7 @@ impl Binder {
                     "This d has no variable after it.".into(),
                     Vec::new(),
                 );
-                out.push(Expr::new(ExprKind::Pending, item.src));
+                out.push(Expr::new(ExprKind::Invalid, item.src));
                 return Some(i + 1);
             };
             let id = self.wrt(v)?;
@@ -315,7 +319,7 @@ impl Binder {
                         "∂ takes variables in its subscript.".into(),
                         Vec::new(),
                     );
-                    out.push(Expr::new(ExprKind::Pending, span));
+                    out.push(Expr::new(ExprKind::Invalid, span));
                     return items.len();
                 };
                 let power = if single { order_of(a).unwrap_or(1) } else { 1 };
@@ -328,7 +332,7 @@ impl Binder {
                     "This ∂ has nothing to act on.".into(),
                     Vec::new(),
                 );
-                Expr::new(ExprKind::Pending, item.src)
+                Expr::new(ExprKind::Invalid, item.src)
             } else {
                 self.bind_items(rest, rest[0].src.cover(span))
             };
@@ -367,7 +371,7 @@ impl Binder {
             "This ∂ has no variable.".into(),
             Vec::new(),
         );
-        out.push(Expr::new(ExprKind::Pending, item.src));
+        out.push(Expr::new(ExprKind::Invalid, item.src));
         i + 1
     }
 
@@ -375,7 +379,7 @@ impl Binder {
     fn fractional(&mut self, item: &Node, a: &Atom, rest: &[Node], span: Src) -> Expr {
         let order = Box::new(match &a.sup {
             Some(s) => self.bind(s),
-            None => Expr::new(ExprKind::Pending, item.src),
+            None => Expr::new(ExprKind::Invalid, item.src),
         });
         let body = Box::new(if rest.is_empty() {
             self.diag(
@@ -384,7 +388,7 @@ impl Binder {
                 "This derivative has nothing to act on.".into(),
                 Vec::new(),
             );
-            Expr::new(ExprKind::Pending, item.src)
+            Expr::new(ExprKind::Invalid, item.src)
         } else {
             self.bind_items(rest, rest[0].src.cover(span))
         });
@@ -526,7 +530,7 @@ impl Binder {
             _ => format!("{display} is declared as a variable; primes and dots mean derivatives of functions."),
         };
         self.diag(Rule::PrimeOnVariable, item.src, message, fixes);
-        Expr::new(ExprKind::Pending, src)
+        Expr::new(ExprKind::Invalid, src)
     }
 
     /// ẋ and ẍ: the derivative in time of a function; on a declared variable, the error above.

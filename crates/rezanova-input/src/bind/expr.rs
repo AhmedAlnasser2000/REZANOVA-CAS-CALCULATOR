@@ -24,7 +24,8 @@ pub struct Expr {
 pub enum ExprKind {
     /// A decimal number as written.
     Number(String),
-    /// Degrees, arcminutes and arcseconds (their meaning is part 4b-2's).
+    /// Degrees, arcminutes and arcseconds as one exact angle, (D + M/60 + S/3600)·π/180 (spec §15): −30°15′ is
+    /// −(30°15′).
     Dms(Dms),
     /// A symbol: a name, a constant, a set, or a local variable.
     Sym(SymbolId),
@@ -52,7 +53,7 @@ pub enum ExprKind {
     Infix(Box<Expr>, Vec<(Op, Expr)>),
     /// A prefix operator.
     Prefix(PreOp, Box<Expr>),
-    /// A postfix operator.
+    /// A postfix operator. `Postfix(Degree, x)` is x·π/180, whatever x is (spec §15).
     Postfix(PostOp, Box<Expr>),
     /// `\frac{a}{b}`.
     Frac(Box<Expr>, Box<Expr>),
@@ -95,12 +96,13 @@ pub enum ExprKind {
     OneSided(Box<Expr>, LoneOp),
     /// A set restricted by a relation, `\mathbb{R}_{>0}`.
     Restricted(Box<Expr>, Op, Box<Expr>),
-    /// Σ, ∏, ∫ or lim with its local variable.
+    /// Σ, ∏, ∫, ∮, ∬, ∭ or lim with its local variables.
     BigOp {
         /// Which.
         kind: BigOpKind,
-        /// The local variable (the index, the integration variable, the limit's variable).
-        local: Option<SymbolId>,
+        /// The local variables: the index, the integration variables (two for ∬, three for ∭), the limit's
+        /// variable; none when they could not be read (an error says why).
+        locals: Vec<SymbolId>,
         /// The lower limit, the start, or the limit's approach.
         lower: Option<Box<Expr>>,
         /// The upper limit.
@@ -163,8 +165,8 @@ pub enum ExprKind {
         /// What it applies to.
         body: Option<Box<Expr>>,
     },
-    /// A construct the binder does not read yet (part 4b-2), with its diagnostic.
-    Pending,
+    /// A construct that could not be bound; its diagnostic says why.
+    Invalid,
 }
 
 /// A fractional derivative's convention (spec §9).

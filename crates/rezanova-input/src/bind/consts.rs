@@ -68,6 +68,7 @@ impl Binder {
         }
         let sym = self.constant(id, origin);
         self.table.used(sym);
+        self.occurs(sym, item, a);
         self.power(Expr::new(ExprKind::Sym(sym), item.src), a)
     }
 
@@ -106,6 +107,16 @@ impl Binder {
 
     /// Atoms with a fixed reading: constants and sets by glyph or token, and symbols part 4b-2 reads.
     pub(super) fn special(&mut self, item: &Node, a: &Atom) -> Option<Expr> {
+        // Primes on a constant, a set or another symbol mean nothing (never dropped silently).
+        let fixed = match &a.meaning {
+            Some(id) => meanings::by_id(id).is_some_and(|m| m.kind != MeaningKind::Name),
+            None => matches!(a.base, Base::Symbol(_)) || a.style == Style::Blackboard,
+        };
+        if a.primes > 0 && fixed {
+            let message = format!("Primes cannot go on {}.", self.source(item.src));
+            self.diag(Rule::NotAName, item.src, message, Vec::new());
+            return Some(Expr::new(ExprKind::Invalid, item.src));
+        }
         if let Some(id) = &a.meaning {
             let m = meanings::by_id(id)?;
             if m.kind == MeaningKind::Name {
@@ -113,7 +124,16 @@ impl Binder {
                     meaning: None,
                     ..a.clone()
                 };
-                return Some(self.name(item, &plain, true, None).0);
+                let n = self.occurrences.len();
+                let e = self.name(item, &plain, true, None).0;
+                // The token chose this meaning.
+                for o in self.occurrences[n..]
+                    .iter_mut()
+                    .filter(|o| o.at.start == item.src.start)
+                {
+                    o.token = true;
+                }
+                return Some(e);
             }
             let origin = Origin::Meaning { row: self.row };
             return Some(self.constant_expr(item, a, m.id, origin));
@@ -124,7 +144,11 @@ impl Binder {
         match (&a.base, a.style) {
             (Base::Letter('e'), Style::Upright) if bare => Some(self.constant_expr(item, a, "euler-e", explicit)),
             (Base::Letter('i'), Style::Upright) if bare => Some(self.constant_expr(item, a, "imaginary-i", explicit)),
-            (Base::Letter('d'), Style::Upright) => Some(self.pending(item.src, "An upright d")),
+            (Base::Letter('d'), Style::Upright) => {
+                let message = "An upright d is a differential: write its variable after it, as in d x.".into();
+                self.diag(Rule::NotAName, item.src, message, Vec::new());
+                Some(Expr::new(ExprKind::Invalid, item.src))
+            }
             (Base::Symbol(s), _) => Some(match s.as_str() {
                 "infty" => self.constant_expr(item, a, "infinity", Origin::Builtin),
                 "hbar" => self.constant_expr(item, a, "reduced-planck", default),
@@ -136,7 +160,11 @@ impl Binder {
                     };
                     self.name(item, &plain, true, None).0
                 }
-                _ => self.pending(item.src, "∂ and ∇"),
+                _ => {
+                    let message = format!("{} needs something to act on after it.", self.source(item.src));
+                    self.diag(Rule::NotAName, item.src, message, Vec::new());
+                    Expr::new(ExprKind::Invalid, item.src)
+                }
             }),
             (Base::Greek(g), Style::Italic) if g == "pi" && bare && self.explicit("\\pi").is_none() => {
                 Some(self.constant_expr(item, a, "pi", default))
@@ -173,7 +201,7 @@ impl Binder {
                     "A bare ℕ is ambiguous: ℕ₀ (from 0) or ℕ≥1 (from 1).".into(),
                     fixes,
                 );
-                return Expr::new(ExprKind::Pending, item.src);
+                return Expr::new(ExprKind::Invalid, item.src);
             }
             (_, Some(NodeKind::Bound(op, bound))) => {
                 let set = Atom { sub: None, ..a.clone() };
@@ -184,7 +212,14 @@ impl Binder {
                     item.src,
                 );
             }
-            _ => return self.pending(item.src, "This set"),
+            _ => {
+                let message = format!(
+                    "{} is not a number set the input language knows.",
+                    self.source(item.src)
+                );
+                self.diag(Rule::UnknownSet, item.src, message, Vec::new());
+                return Expr::new(ExprKind::Invalid, item.src);
+            }
         };
         let sym = self.constant(id, builtin);
         self.table.used(sym);

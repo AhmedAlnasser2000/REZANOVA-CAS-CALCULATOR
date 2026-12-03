@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use alloc::{format, vec};
 
 use super::Binder;
+use super::angles::is_trig;
 use super::expr::{Expr, ExprKind};
 use super::meanings::{self};
 use super::names::{atom_parts, key};
@@ -32,7 +33,11 @@ impl Binder {
             let word = match &a.base {
                 Base::Word(w) => w.clone(),
                 Base::Letter(c) => String::from(*c),
-                _ => return Some(Err(self.pending(item.src, "This operator name"))),
+                _ => {
+                    let message = format!("{} is not a known function.", self.source(item.src));
+                    self.diag(Rule::UnknownFunction, item.src, message, Vec::new());
+                    return Some(Err(Expr::new(ExprKind::Invalid, item.src)));
+                }
             };
             return Some(match registry::by_word(&word) {
                 Some(b) => Ok(Head::Builtin(b, self.builtin(b))),
@@ -43,7 +48,7 @@ impl Binder {
                         format!("{word} is not a known function."),
                         Vec::new(),
                     );
-                    Err(Expr::new(ExprKind::Pending, item.src))
+                    Err(Expr::new(ExprKind::Invalid, item.src))
                 }
             });
         }
@@ -58,7 +63,7 @@ impl Binder {
                         format!("{id} is not a known meaning."),
                         Vec::new(),
                     );
-                    Some(Err(Expr::new(ExprKind::Pending, item.src)))
+                    Some(Err(Expr::new(ExprKind::Invalid, item.src)))
                 }
             };
         }
@@ -131,7 +136,10 @@ impl Binder {
         let Some(a) = atom(item) else { return i + 1 };
         let (mut sym, arity, builtin) = match head {
             Head::Builtin(b, id) => (id, usize::from(b.arity), Some(b)),
-            Head::Declared(id, arity) => (id, arity, None),
+            Head::Declared(id, arity) => {
+                self.occurs(id, item, a);
+                (id, arity, None)
+            }
         };
         let spec = builtin.map(|b| b.slots);
         let mut slots = Vec::new();
@@ -151,6 +159,11 @@ impl Binder {
                 continue;
             }
             let inner = paren_body(n);
+            if is_sup && matches!(n.kind, NodeKind::LoneOp(_)) {
+                let message = format!("A lone {} on a function means nothing.", self.source(n.src));
+                self.diag(Rule::LoneScript, n.src, message, Vec::new());
+                continue;
+            }
             match (role, is_sup) {
                 (Some(r), _) => {
                     if r == Slot::Parameter && inner.is_some() {
@@ -196,12 +209,13 @@ impl Binder {
                 Some(NodeKind::Group(g)) => Some(&*g.body),
                 _ => None,
             };
-            let args: Vec<Expr> = body
-                .map(comma_items)
-                .unwrap_or_default()
-                .into_iter()
-                .map(|x| self.bind(x))
-                .collect();
+            let items = body.map(comma_items).unwrap_or_default();
+            let args: Vec<Expr> = items.iter().map(|x| self.bind(x)).collect();
+            if builtin.is_some_and(|b| is_trig(b.id))
+                && let (Some(body), 1) = (body, items.len())
+            {
+                self.trig_argument(core::slice::from_ref(body));
+            }
             (args, 2, g.end)
         } else if arity == 0 || (builtin.is_none() && (order.is_some() || differentiated)) {
             (Vec::new(), 1, item.src.end)
@@ -217,7 +231,11 @@ impl Binder {
                     "This function has no argument.".into(),
                     Vec::new(),
                 );
-                out.push(Expr::new(ExprKind::Pending, item.src));
+                // The power is still read, so what it holds is checked.
+                if let Some(p) = power {
+                    let _ = self.bind(p);
+                }
+                out.push(Expr::new(ExprKind::Invalid, item.src));
                 return i + 1;
             }
             let following = &items[i + 1..=i + k];
@@ -226,24 +244,55 @@ impl Binder {
                 .filter(|n| atom(n).and_then(atom_parts).is_some())
                 .count();
             if letters >= 2 {
-                self.two_readings(item, following);
-                (vec![self.bind(&following[0])], 2, following[0].src.end)
+                // The first item with its brackets (y(t)) is the argument of the first reading.
+                let (arg, took) = if is_paren(following.get(1)) {
+                    let mut first = Vec::new();
+                    let took = self.bind_item(following, 0, &mut first);
+                    let src = following[0].src.cover(following[took - 1].src);
+                    let arg = match first.len() {
+                        1 => first.remove(0),
+                        _ => Expr::new(ExprKind::Product(first), src),
+                    };
+                    (arg, took)
+                } else {
+                    (self.bind(&following[0]), 1)
+                };
+                let end = following[took - 1].src.end;
+                self.two_readings(item, following, end);
+                (vec![arg], 1 + took, end)
             } else {
                 let span = following[0].src.cover(following[k - 1].src);
-                (vec![self.bind_items(following, span)], 1 + k, span.end)
+                let arg = self.bind_items(following, span);
+                if builtin.is_some_and(|b| is_trig(b.id)) {
+                    self.trig_argument(following);
+                }
+                (vec![arg], 1 + k, span.end)
             }
         } else {
             if let Some(inv) = inverse {
                 self.inverse_reading(item, a, inv, item.src.end);
             }
             let message = "This function is written without its arguments.".into();
-            self.diag(Rule::MissingArgument, item.src, message, Vec::new());
-            out.push(Expr::new(ExprKind::Pending, item.src));
+            let fixes = if builtin.is_none() {
+                self.add_arguments(sym, item.src.end)
+            } else {
+                Vec::new()
+            };
+            self.diag(Rule::MissingArgument, item.src, message, fixes);
+            if let Some(p) = power {
+                let _ = self.bind(p);
+            }
+            out.push(Expr::new(ExprKind::Invalid, item.src));
             return i + 1;
         };
         if arity > 0 && arity != usize::from(registry::ANY) && !args.is_empty() && args.len() != arity {
             let message = format!("This function takes {arity} argument(s); {} given.", args.len());
-            self.diag(Rule::WrongArity, Src::new(item.src.start, end), message, Vec::new());
+            let fixes = if builtin.is_none() {
+                self.to_declaration(sym)
+            } else {
+                Vec::new()
+            };
+            self.diag(Rule::WrongArity, Src::new(item.src.start, end), message, fixes);
         }
         let src = Src::new(item.src.start, end);
         let glyph = String::from(self.source(Src::new(item.src.start, self.base_end(item, a))));
@@ -296,7 +345,7 @@ impl Binder {
     }
 
     /// sin x y: sin(x)·y or sin(xy)? An error with both fixes (checker group 2).
-    fn two_readings(&mut self, item: &Node, following: &[Node]) {
+    fn two_readings(&mut self, item: &Node, following: &[Node], first_end: usize) {
         let first = &following[0];
         let last = &following[following.len() - 1];
         let insert = |b: &Binder, at: usize, text: &str| Edit {
@@ -306,8 +355,8 @@ impl Binder {
         let head = String::from(self.source(item.src));
         let fixes = vec![
             Fix {
-                title: format!("{head}({})·…", self.source(first.src)),
-                edits: vec![insert(self, first.src.start, "("), insert(self, first.src.end, ")")],
+                title: format!("{head}({})·…", self.source(Src::new(first.src.start, first_end))),
+                edits: vec![insert(self, first.src.start, "("), insert(self, first_end, ")")],
                 ..Fix::default()
             },
             Fix {

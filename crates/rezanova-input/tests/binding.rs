@@ -1,9 +1,9 @@
-//! The binder on spec §12's groups 1 to 6 at reading level, the units spec's tokens, the §15 defaults and local
-//! variables (parts 4b-1 and 4b-2a). Each case pins the dump of the bound problem: its symbols with kinds, origins,
-//! targets, guards and uses; the bound rows; the readings with their switches; and the diagnostics with their fixes.
-//! Every case is also checked by [`common::check_bound`]: ranges lie inside their rows, and every fix and switch,
-//! applied, gives rows that read and bind with fewer occurrences of its rule. The binder's own rules are in
-//! `binding_rules.rs`.
+//! The binder on spec §12's groups 1 to 6 and 8 at reading level, the units spec's tokens, the §15 defaults and
+//! local variables (parts 4b-1, 4b-2a and 4b-2b). Each case pins the dump of the bound problem: its symbols with
+//! kinds, origins, targets, guards and uses; the bound rows; the readings with their switches; and the diagnostics
+//! with their fixes. Every case is also checked by [`common::check_bound`]: ranges lie inside their rows, and every
+//! fix and switch, applied, gives rows that read and bind with fewer occurrences of its rule. The binder's own
+//! rules are in `binding_rules.rs`, and the problem checker's in `checker.rs`.
 
 mod common;
 
@@ -501,6 +501,8 @@ rows
   1 math ((sum k#2 :from 0 :to n (^ k#2 2)) = k)
 readings
 diagnostics
+  warning r1:6..7 bound-and-free "k is bound here and is also a name elsewhere in the problem."
+    fix "rename the bound k to j" r1:6..7="j" r1:13..14="j"
 "##,
     );
     case(
@@ -801,6 +803,302 @@ readings
 diagnostics
   error r0:5..8 guard-not-constant "A guard compares with a constant; a relation between names goes in where."
     fix "move into where" r0:5..8="" r0w:0..0="a<c,b<c"
+"##,
+    );
+}
+
+/// Group 8: meanings and angles (spec §15) at reading level, each input a problem of its own. e is Euler's
+/// number on a chip; one e set to the elementary charge gives the two-meanings hint; I₀(…) undeclared is a product;
+/// a k set to Boltzmann's constant offers k_B; c is a plain name; ° multiplies by π/180 wherever it is written; a
+/// bare number in sin is in radians on a chip; and the degree rules fire on x²°, 1/2°, (arcsin x)° and sin(x + 5°).
+#[test]
+fn group_8_meanings_and_angles() {
+    case(
+        &[r"F r^2=k e^2"],
+        r##"
+symbols
+  #0 F free undeclared uses=1
+  #1 r free undeclared uses=1
+  #2 k free undeclared uses=1
+  #3 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
+rows
+  0 math ((* F (^ r 2)) = (* k (^ \mathrm{e} 2)))
+readings
+  r0:0..3 adjacent-letters "F·r (product)"
+    switch "make Fr one name: adds `var Fr`" +var "Fr"
+  r0:6..9 adjacent-letters "k·e (product)"
+    switch "make ke one name: adds `var ke`" +var "ke"
+  r0:8..9 default-meaning "e · Euler's number · default"
+    switch "the elementary charge (this occurrence)" r0:8..9="\\htmlData{sym=elementary-charge}{e}"
+    switch "a plain name (this occurrence)" r0:8..9="\\htmlData{sym=name}{e}"
+diagnostics
+"##,
+    );
+    case(
+        &[
+            r"!param I_0, k, T > 0",
+            r"I=I_0(e^{\htmlData{sym=elementary-charge}{e}V/(kT)}-1)",
+        ],
+        r##"
+symbols
+  #0 I_{0} param declared(0) guards(>0) uses=1
+  #1 k param declared(0) guards(>0) uses=1
+  #2 T param declared(0) guards(>0) uses=1
+  #3 I free undeclared uses=1
+  #4 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
+  #5 e constant(elementary-charge) meaning(1) uses=1
+  #6 V free undeclared uses=1
+rows
+  0 decl param #0,#1,#2
+  1 math (I = (* I_{0} (paren ((^ \mathrm{e} ((* e V) / (paren (* k T)))) - 1))))
+readings
+  r1:6..7 default-meaning "e · Euler's number · default"
+    switch "the elementary charge (this occurrence)" r1:6..7="\\htmlData{sym=elementary-charge}{e}"
+    switch "a plain name (this occurrence)" r1:6..7="\\htmlData{sym=name}{e}"
+diagnostics
+  hint r1:9..44 two-meanings "e has two meanings in this problem (row 2)."
+"##,
+    );
+    case(
+        &[r"I=I_0(e^{\htmlData{sym=elementary-charge}{e}V/(kT)}-1)"],
+        r##"
+symbols
+  #0 I free undeclared uses=1
+  #1 I_{0} free undeclared uses=1
+  #2 \mathrm{e} constant(euler-e) default(default-meaning) uses=1
+  #3 e constant(elementary-charge) meaning(0) uses=1
+  #4 V free undeclared uses=1
+  #5 k free undeclared uses=1
+  #6 T free undeclared uses=1
+rows
+  0 math (I = (* I_{0} (paren ((^ \mathrm{e} ((* e V) / (paren (* k T)))) - 1))))
+readings
+  r0:2..54 weak-builtin "I_{0}·(…) (product; not modified Bessel I)"
+    switch "read as modified Bessel I" r0:2..5="\\htmlData{sym=bessel-i}{I_0}"
+    switch "read I_{0} as a function: adds `function I_{0}(x)`" +function "I_{0}(x)"
+  r0:6..7 default-meaning "e · Euler's number · default"
+    switch "the elementary charge (this occurrence)" r0:6..7="\\htmlData{sym=elementary-charge}{e}"
+    switch "a plain name (this occurrence)" r0:6..7="\\htmlData{sym=name}{e}"
+  r0:47..49 adjacent-letters "k·T (product)"
+    switch "make kT one name: adds `var kT`" +var "kT"
+diagnostics
+  hint r0:9..44 two-meanings "e has two meanings in this problem (row 1)."
+"##,
+    );
+    case(
+        &[r"\frac{1}{2}kx^2=\frac{1}{2}\htmlData{sym=boltzmann}{k}T"],
+        r##"
+symbols
+  #0 k free undeclared uses=1
+  #1 x free undeclared uses=1
+  #2 k_{\mathrm{B}} constant(boltzmann) meaning(0) uses=1
+  #3 T free undeclared uses=1
+rows
+  0 math ((* (frac 1 2) k (^ x 2)) = (* (frac 1 2) k_{\mathrm{B}} T))
+readings
+  r0:11..13 adjacent-letters "k·x (product)"
+    switch "make kx one name: adds `var kx`" +var "kx"
+diagnostics
+  hint r0:27..54 two-meanings "k has two meanings in this problem (row 1)."
+    fix "write it as k_{\\mathrm{B}}" r0:27..54="\\htmlData{sym=boltzmann}{k_{\\mathrm{B}}}"
+"##,
+    );
+    case(
+        &[r"E=mc^2"],
+        r##"
+symbols
+  #0 E free undeclared uses=1
+  #1 m free undeclared uses=1
+  #2 c free undeclared uses=1
+rows
+  0 math (E = (* m (^ c 2)))
+readings
+  r0:2..4 adjacent-letters "m·c (product)"
+    switch "make mc one name: adds `var mc`" +var "mc"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\log x=2"],
+        r##"
+symbols
+  #0 \log builtin(log) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\log x) = 2)
+readings
+  r0:0..4 default-meaning "log · natural logarithm · default"
+    switch "log base 10" r0:0..4="\\log_{10}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\log_{10} x=2"],
+        r##"
+symbols
+  #0 \log builtin(log) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\log :base 10 x) = 2)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\lg x=2"],
+        r##"
+symbols
+  #0 \lg builtin(lg) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\lg x) = 2)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\operatorname{lb} x=3"],
+        r##"
+symbols
+  #0 \operatorname{lb} builtin(lb) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\operatorname{lb} x) = 3)
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\sin 30^{\circ}+\cos(\pi/3)=1"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=1
+  #1 \cos builtin(cos) builtin uses=1
+  #2 \pi constant(pi) default(default-meaning) uses=1
+rows
+  0 math (((\sin (dms 30 _ _)) + (\cos (\pi / 3))) = 1)
+readings
+  r0:21..24 default-meaning "\\pi · pi · default"
+    switch "a plain name (this occurrence)" r0:21..24="\\htmlData{sym=name}{\\pi}"
+diagnostics
+"##,
+    );
+    case(
+        &[r"\sin((x+5)^{\circ})=\frac{1}{2}"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\sin (deg (paren (x + 5)))) = (frac 1 2))
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"(2x+10)^{\circ}+(3x-20)^{\circ}=180^{\circ}"],
+        r##"
+symbols
+  #0 x free undeclared uses=2
+rows
+  0 math (((deg (paren ((* 2 x) + 10))) + (deg (paren ((* 3 x) - 20)))) = (dms 180 _ _))
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\sin(x+5^{\circ})=\frac{1}{2}"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((\sin (x + (dms 5 _ _))) = (frac 1 2))
+readings
+diagnostics
+  hint r0:5..16 partial-degrees "° applies only to 5 here, so x is in radians."
+    fix "(x+5)°" r0:5..5="(" r0:7..16="5" r0:16..16=")^{\\circ}"
+"##,
+    );
+    case(
+        &[r"\sin\theta=\frac{1}{2}", r"0^{\circ}\le\theta<360^{\circ}"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=1
+  #1 \theta free undeclared uses=2
+rows
+  0 math ((\sin \theta) = (frac 1 2))
+  1 math ((dms 0 _ _) \le \theta < (dms 360 _ _))
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"\sin\theta=\frac{1}{3}", r"0^{\circ}\le\theta\le 90^{\circ}"],
+        r##"
+symbols
+  #0 \sin builtin(sin) builtin uses=1
+  #1 \theta free undeclared uses=2
+rows
+  0 math ((\sin \theta) = (frac 1 3))
+  1 math ((dms 0 _ _) \le \theta \le (dms 90 _ _))
+readings
+diagnostics
+"##,
+    );
+    case(
+        &[r"x^2^{\circ}=1"],
+        r##"
+symbols
+  #0 x free undeclared uses=1
+rows
+  0 math ((deg (^ x 2)) = 1)
+readings
+diagnostics
+  error r0:0..11 degree-on-power "° on a power reads two ways."
+    fix "(x^2)°: the power in degrees" r0:0..0="(" r0:3..3=")"
+    fix "x^{2°}: the exponent in degrees" r0:0..11="x^{2^{\\circ}}"
+"##,
+    );
+    case(
+        &[r"1/2^{\circ}=y"],
+        r##"
+symbols
+  #0 y free undeclared uses=1
+rows
+  0 math ((1 / (dms 2 _ _)) = y)
+readings
+diagnostics
+  hint r0:0..11 slash-degree "° applies only to 2 here."
+    fix "(1/2)°" r0:0..0="(" r0:2..11="2)^{\\circ}"
+    fix "keep 1/(2°)" r0:2..2="(" r0:11..11=")"
+"##,
+    );
+    case(
+        &[r"(\arcsin x)^{\circ}=1"],
+        r##"
+symbols
+  #0 \arcsin builtin(arcsin) builtin uses=1
+  #1 x free undeclared uses=1
+rows
+  0 math ((deg (paren (\arcsin x))) = 1)
+readings
+diagnostics
+  hint r0:0..19 degree-on-inverse "arcsin already gives radians; ° multiplies by π/180 again."
+    fix "remove the °" r0:11..19=""
+"##,
+    );
+    case(
+        &[r"30^{\circ}15'=a", r"-30^{\circ}15'=b"],
+        r##"
+symbols
+  #0 a free undeclared uses=1
+  #1 b free undeclared uses=1
+rows
+  0 math ((dms 30 15 _) = a)
+  1 math ((- (dms 30 15 _)) = b)
+readings
+diagnostics
 "##,
     );
 }

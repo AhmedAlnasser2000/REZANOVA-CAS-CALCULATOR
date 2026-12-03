@@ -7,10 +7,13 @@
 //!   defaults, each recorded as a reading with its switches.
 //!
 //! The binder never evaluates, simplifies or solves, and never guesses silently: every default is a reading, and
-//! every construct it does not read yet (part 4b-2's) gives the diagnostic `read-in-4b-2`. Undeclared names are
-//! reported as free; Equation picks its unknowns among them (user decision, 2026-12-03).
+//! every construct it cannot read is a named diagnostic. Undeclared names are reported as free; Equation picks its
+//! unknowns among them (user decision, 2026-12-03). The problem checker's syntax and declaration rules (the page
+//! features plan §1, groups 1–5 and 7) run here too.
 
+mod angles;
 mod calculus;
+mod checks;
 mod consts;
 mod decls;
 pub mod dump;
@@ -27,12 +30,10 @@ pub mod symbols;
 mod walk;
 
 use alloc::boxed::Box;
-use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::decl::{Decl, DeclError, Part, parse_decl};
-use crate::error::ErrorKind;
 use crate::math::parse_math;
 use crate::tree::{Node, Src};
 pub use expr::{Expr, ExprKind};
@@ -153,6 +154,14 @@ pub(crate) struct Binder {
     pub(crate) seq_decls: Vec<(SymbolId, usize, Decl)>,
     /// The sorted ranges of the brace-less arguments in the node being bound.
     pub(crate) bare_args: Vec<(usize, usize)>,
+    /// Where each name, constant and local variable is written in math rows, for the problem-wide checks.
+    pub(crate) occurrences: Vec<checks::Occurrence>,
+    /// Every local variable's binder.
+    pub(crate) binders: Vec<checks::Binding>,
+    /// Every run of adjacent letters read as a product, for the typo fix on unused declarations.
+    pub(crate) runs: Vec<(Vec<String>, Location)>,
+    /// How many fixes of the row being bound were checked by reading it again.
+    pub(crate) checked: u32,
 }
 
 impl Binder {
@@ -161,6 +170,7 @@ impl Binder {
         self.field = field;
         self.text = text.into();
         self.bare_args.clear();
+        self.checked = 0;
     }
 
     pub(crate) fn loc(&self, src: Src) -> Location {
@@ -197,10 +207,12 @@ impl Binder {
         });
     }
 
-    /// A construct part 4b-2 reads: its diagnostic, and a pending node.
-    pub(crate) fn pending(&mut self, src: Src, what: &str) -> Expr {
-        self.diag(Rule::ReadIn4b2, src, format!("{what}: read by part 4b-2."), Vec::new());
-        Expr::new(ExprKind::Pending, src)
+    /// A replacement of one range.
+    pub(crate) fn edit(&self, src: Src, text: &str) -> Edit {
+        Edit {
+            at: self.loc(src),
+            text: text.into(),
+        }
     }
 }
 
@@ -228,6 +240,10 @@ pub fn bind(rows: &[RowInput]) -> Bound {
         form_read: false,
         seq_decls: Vec::new(),
         bare_args: Vec::new(),
+        occurrences: Vec::new(),
+        binders: Vec::new(),
+        runs: Vec::new(),
+        checked: 0,
     };
     // Reading: 4a's typed errors become diagnostics on their row.
     let parsed: Vec<Parsed> = rows
@@ -237,16 +253,12 @@ pub fn bind(rows: &[RowInput]) -> Bound {
             RowInput::Math(text) if text.trim().is_empty() => Parsed::Empty,
             RowInput::Math(text) => match parse_math(text) {
                 Ok(node) => Parsed::Math(node),
+                // A row of spacing and display commands only is blank.
+                Err(e) if e.kind == crate::error::ErrorKind::Empty => Parsed::Empty,
                 Err(e) => {
                     b.at(row, Field::Main, text);
                     let src = Src::new(e.start, e.end);
-                    match e.kind {
-                        ErrorKind::DoubleScript('^') => {
-                            let fixes = b.double_script_fixes(src);
-                            b.diag(Rule::DoubleScript, src, "A power tower reads two ways.".into(), fixes);
-                        }
-                        _ => b.diag(Rule::Unreadable, src, e.kind.message(), Vec::new()),
-                    }
+                    b.reading_error(&e.kind, src);
                     Parsed::Error
                 }
             },
@@ -322,11 +334,15 @@ pub fn bind(rows: &[RowInput]) -> Bound {
             b.form_read = false;
             let e = b.bind(node);
             b.check_form(&e);
+            b.check_structure(node);
+            b.check_formatting();
             bound[row] = BoundRow::Math(e);
         }
     }
     b.check_sequences(rows);
     b.check_unused(&parsed_decls(&parsed), &declared, rows);
+    b.check_names();
+    b.check_rows(&math, &parsed_decls(&parsed), rows);
     Bound {
         symbols: b.table.symbols,
         uses: b.table.uses,
