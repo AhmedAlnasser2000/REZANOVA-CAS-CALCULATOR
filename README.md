@@ -8,6 +8,7 @@
   <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR" /></a>
   <a href="https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR?include_prereleases&sort=semver" /></a>
   <a href="https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR" /></a>
+  <a href="https://doi.org/10.5281/zenodo.24771132"><img alt="DOI" src="https://zenodo.org/badge/DOI/10.5281/zenodo.24771132.svg" /></a>
   <a href="https://rezanova-cas.com"><img alt="Try in Browser" src="https://img.shields.io/badge/Try_in-Browser-orange?logo=googlechrome&logoColor=white" /></a>
 </p>
 
@@ -301,6 +302,8 @@ The code is AI-written; the engineering is mine. I made every decision that shap
 - **the Supercarrier architecture;**
 - **the algorithms:** the reconstructions of advanced machinery in Equation and Integration;
 - **the no-heuristics rule:** no method that cannot prove it found every answer.
+
+The source code is archived permanently and independently: on Zenodo ([10.5281/zenodo.24771132](https://doi.org/10.5281/zenodo.24771132), all versions) and on Software Heritage (`swh:1:snp:963e7daee53f917adc42f898bb667d30a50d6e62`).
 
 ## License and trademarks
 

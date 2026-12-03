@@ -10,6 +10,17 @@ abstract: >-
   Ahmed Faisal Alnasser is its author: he designed its architecture and engineering rules and chose its
   algorithms. The code was written with AI coding assistants as co-authors: Claude (Anthropic) and,
   earlier, Codex (OpenAI).
+doi: "10.5281/zenodo.24771132"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24771132"
+    description: "Zenodo: every version (resolves to the latest)"
+  - type: doi
+    value: "10.5281/zenodo.24771133"
+    description: "Zenodo: the source of main at commit 301ad2c8 (2026-12-03)"
+  - type: swh
+    value: "swh:1:snp:963e7daee53f917adc42f898bb667d30a50d6e62"
+    description: "Software Heritage: the history up to commit a0a16e63 (2026-12-03)"
 repository-code: "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR"
 url: "https://rezanova-cas.com"
 license: MIT
