@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod command_threads;
 pub mod notebook_storage;
 pub mod ooe;
 

@@ -1229,8 +1229,11 @@ pub fn notebook_abort_asset_upload(
     state.abort_asset_upload(&upload_id)
 }
 
+// `async` keeps this command off the main thread: `blocking_save_file` waits for
+// a dialog that the main thread must show, so calling it there deadlocks the app
+// (DEPS-SECURITY1 gate 5; the plugin documents the same rule).
 #[tauri::command]
-pub fn notebook_begin_export_save(
+pub async fn notebook_begin_export_save(
     app: AppHandle,
     byte_length: u64,
     extension: String,
