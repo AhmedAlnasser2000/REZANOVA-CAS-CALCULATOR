@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { INTEGRATION_HEAVY_TESTS } from './integration-heavy-tests.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -31,6 +32,10 @@ export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
 export const UNIT_CI_COMMAND = 'npm run test:unit:ci';
 export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
+// The slow Integration lane (CI-LANES1, user decisions 2026-12-03): its own CI job and a release step.
+export const INTEGRATION_HEAVY_COMMAND = 'npm run test:unit:integration-heavy';
+export const GUARDED_INTEGRATION_HEAVY_COMMAND =
+  'timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy';
 export const NODE_VERSION_POLICY = '24.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
 export const RELEASE_NAME_POLICY = 'REZANOVA CLASSWIZ CALCULATOR v0.3.0';
@@ -123,6 +128,45 @@ function assertGuardedUnitCommand(workflow, label) {
   if (/^\s*run:\s*npm run test:unit:ci\s*$/mu.test(workflow)) {
     throw new Error(`${label} must not run ${UNIT_CI_COMMAND} without the CI watchdog`);
   }
+}
+
+function assertGuardedIntegrationHeavyCommand(workflow, label) {
+  assertIncludes(workflow, `run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`, label);
+  if (/^\s*run:\s*npm run test:unit:integration-heavy\s*$/mu.test(workflow)) {
+    throw new Error(`${label} must not run ${INTEGRATION_HEAVY_COMMAND} without the CI watchdog`);
+  }
+}
+
+function assertIntegrationHeavyJob(ciWorkflow) {
+  const start = ciWorkflow.indexOf('  integration-heavy:');
+  if (start < 0) {
+    throw new Error('CI workflow must include the integration-heavy job');
+  }
+  const rest = ciWorkflow.slice(start + 1);
+  const next = rest.search(/^ {2}[A-Za-z0-9_-]+:\s*$/mu);
+  const job = next < 0 ? ciWorkflow.slice(start) : ciWorkflow.slice(start, start + 1 + next);
+  assertIncludes(job, `run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`, 'CI integration-heavy job');
+  if (/^\s*needs:/mu.test(job)) {
+    throw new Error('CI integration-heavy job must run independently from ci-linux');
+  }
+}
+
+/** The slow Integration lane: every listed file exists, once, and both Vitest configs use the list. */
+export function validateIntegrationHeavyLane({ heavyTests, vitestConfig, heavyConfig, fileExists }) {
+  if (!Array.isArray(heavyTests) || heavyTests.length === 0) {
+    throw new Error('tools/integration-heavy-tests.mjs must list at least one test file');
+  }
+  if (new Set(heavyTests).size !== heavyTests.length) {
+    throw new Error('tools/integration-heavy-tests.mjs must not list a file twice');
+  }
+  for (const file of heavyTests) {
+    if (!fileExists(file)) {
+      throw new Error(`tools/integration-heavy-tests.mjs lists ${file}, which does not exist`);
+    }
+  }
+  assertIncludes(vitestConfig, '...INTEGRATION_HEAVY_TESTS]', 'vitest.config.ts exclude list');
+  assertIncludes(heavyConfig, 'include: [...INTEGRATION_HEAVY_TESTS]', 'vitest.integration-heavy.config.ts');
+  return heavyTests.length;
 }
 
 function assertCanaryOrdering(workflow, beforeCommand, label) {
@@ -279,6 +323,9 @@ export function validateCiGateAlignment({
   assertCommands(ciLinuxJob, STATIC_GATE_COMMANDS, 'CI ci-linux job');
   assertGuardedUnitCommand(ciWorkflow, 'CI workflow');
   assertGuardedUnitCommand(releaseWorkflow, 'Release workflow');
+  assertIntegrationHeavyJob(ciWorkflow);
+  assertGuardedIntegrationHeavyCommand(ciWorkflow, 'CI workflow');
+  assertGuardedIntegrationHeavyCommand(releaseWorkflow, 'Release workflow');
   assertV2EnforcementJob(ciWorkflow);
   assertCodexAgentWorkflowJob(ciWorkflow);
   assertCiCanaryJob(ciWorkflow);
@@ -310,7 +357,13 @@ export function validateCiGateAlignment({
 }
 
 export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
-  return validateCiGateAlignment({
+  const heavyTestCount = validateIntegrationHeavyLane({
+    heavyTests: INTEGRATION_HEAVY_TESTS,
+    vitestConfig: readFileSync(path.join(rootDir, 'vitest.config.ts'), 'utf8'),
+    heavyConfig: readFileSync(path.join(rootDir, 'vitest.integration-heavy.config.ts'), 'utf8'),
+    fileExists: (file) => existsSync(path.join(rootDir, file)),
+  });
+  const result = validateCiGateAlignment({
     ciWorkflow: readFileSync(path.join(rootDir, '.github/workflows/ci.yml'), 'utf8'),
     releaseWorkflow: readFileSync(
       path.join(rootDir, '.github/workflows/release-linux.yml'),
@@ -328,4 +381,5 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     packageLock: readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8'),
     playwrightConfig: readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
   });
+  return { ...result, heavyTestCount };
 }

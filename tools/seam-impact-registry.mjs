@@ -517,6 +517,7 @@ export const SEAM_REGISTRY = [
         'vite.config.ts',
         'vitest.config.ts',
         'vitest.canary.config.ts',
+        'vitest.integration-heavy.config.ts',
         'vitest.playground.config.ts',
         'vitest.ui.config.ts',
         'src/lib/compartments/manifest.ts',

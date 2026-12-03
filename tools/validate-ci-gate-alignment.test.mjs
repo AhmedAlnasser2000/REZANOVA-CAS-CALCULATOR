@@ -8,7 +8,9 @@ import {
   CANARY_COMMAND,
   CHECKOUT_ACTION_REF,
   CODEX_AGENT_WORKFLOW_COMMAND,
+  GUARDED_INTEGRATION_HEAVY_COMMAND,
   GUARDED_UNIT_CI_COMMAND,
+  INTEGRATION_HEAVY_COMMAND,
   NODE_VERSION_POLICY,
   PACKAGE_COMMAND,
   RELEASE_NAME_POLICY,
@@ -19,6 +21,7 @@ import {
   UNIT_CI_COMMAND,
   V2_ENFORCEMENT_COMMAND,
   validateCiGateAlignment,
+  validateIntegrationHeavyLane,
   validateRepoCiGateAlignment,
 } from './ci-gate-alignment-core.mjs';
 
@@ -56,6 +59,9 @@ function fixture(overrides = {}) {
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
+      '  integration-heavy:',
+      `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
+      '  website:',
     ].join('\n'),
     releaseWorkflow: [
       'on:',
@@ -78,6 +84,7 @@ function fixture(overrides = {}) {
       staticSteps,
       `      - run: ${CANARY_COMMAND}`,
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
+      `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
       `      - run: ${PACKAGE_COMMAND}`,
       '      - name: Create draft GitHub prerelease',
       '        with:',
@@ -235,8 +242,8 @@ describe('CI gate alignment validation', () => {
   it('rejects Linux packaging before the workspace canaries', () => {
     const input = fixture();
     input.releaseWorkflow = input.releaseWorkflow.replace(
-      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
-      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}`,
+      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
+      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
     );
 
     assert.throws(
@@ -280,6 +287,38 @@ describe('CI gate alignment validation', () => {
         /must include run: timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci/u,
       );
     }
+  });
+
+  it('requires the guarded slow-Integration lane in both workflows', () => {
+    for (const field of ['ciWorkflow', 'releaseWorkflow']) {
+      const input = fixture();
+      input[field] = input[field].replace(GUARDED_INTEGRATION_HEAVY_COMMAND, INTEGRATION_HEAVY_COMMAND);
+      assert.throws(() => validateCiGateAlignment(input), /integration-heavy/u);
+    }
+  });
+
+  it('rejects a missing or dependent integration-heavy job', () => {
+    const missing = fixture();
+    missing.ciWorkflow = missing.ciWorkflow.replace('  integration-heavy:\n', '');
+    assert.throws(() => validateCiGateAlignment(missing), /integration-heavy job/u);
+    const dependent = fixture();
+    dependent.ciWorkflow = dependent.ciWorkflow.replace('  integration-heavy:\n', '  integration-heavy:\n    needs: ci-linux\n');
+    assert.throws(() => validateCiGateAlignment(dependent), /must run independently from ci-linux/u);
+  });
+
+  it('checks the slow-Integration test list against the files and both Vitest configs', () => {
+    const lane = {
+      heavyTests: ['src/a.test.ts', 'src/b.test.ts'],
+      vitestConfig: 'exclude: [...configDefaults.exclude, ...RETIRED_VITEST_EXCLUDES, ...INTEGRATION_HEAVY_TESTS],',
+      heavyConfig: 'include: [...INTEGRATION_HEAVY_TESTS],',
+      fileExists: () => true,
+    };
+    assert.equal(validateIntegrationHeavyLane(lane), 2);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, fileExists: (file) => file !== 'src/b.test.ts' }), /src\/b\.test\.ts, which does not exist/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: ['src/a.test.ts', 'src/a.test.ts'] }), /twice/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyTests: [] }), /at least one/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, vitestConfig: 'exclude: [...configDefaults.exclude],' }), /vitest\.config\.ts exclude list/u);
+    assert.throws(() => validateIntegrationHeavyLane({ ...lane, heavyConfig: 'include: [],' }), /vitest\.integration-heavy\.config\.ts/u);
   });
 
   it('rejects Node policy drift in package or workflow metadata', () => {

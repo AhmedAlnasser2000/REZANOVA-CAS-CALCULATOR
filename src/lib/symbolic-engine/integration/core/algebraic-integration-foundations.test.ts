@@ -30,7 +30,7 @@ it('retains height-eight native owners and hidden constants during exactness and
   const c = certifyAlgebraicConstantField(fresh(), owner, bounds), curve = certifyAlgebraicCurve(fresh(), owner, c, bounds), input = owner.fromInteger(b.ctx, (1n << 110n) + 1n), p = solveAlgebraicExactDifferential(fresh(), curve, input, bounds);
   expect(p.kind).toBe('primitive'); expect(curve.owner).toBe(owner); expect(c.basis.length).toBe(2);
   const data = encodeAlgebraicExactDifferential(fresh(), curve, input, p, bounds), decoded = decodeAlgebraicExactDifferential(fresh(), curve, input, data, bounds); verifyAlgebraicExactDifferential(fresh(), curve, input, decoded, bounds);
-}, 120000);
+}, 300_000);
 it('checks seeded native rational identities and immutable operands', () => {
   const b = quadratic(), curve = certifyAlgebraicCurve(b.ctx, b.owner, certifyAlgebraicConstantField(b.ctx, b.owner, bounds), bounds), x = b.owner.embed(b.ctx, b.x), shifted = b.owner.add(b.ctx, x, b.owner.fromInteger(b.ctx, 1n)); let seed = 743n;
   for (let i = 0; i < 4; i++) {
