@@ -1318,3 +1318,133 @@ fn export_save_replaces_an_unexpected_extension_with_the_selected_format() {
         PathBuf::from("/tmp/lesson.DOCX")
     );
 }
+
+/// A portable package exported by this app while it used `zip` 3.0.0
+/// (DEPS-SECURITY1, 2026-12-03). Packages that users already saved must keep
+/// importing unchanged after every upgrade of the `zip` crate, so these bytes
+/// are never regenerated.
+const ZIP3_PACKAGE: &[u8] = include_bytes!("fixtures/zip3-package.cwiznb");
+
+/// The fixture's document, written out in full so that later changes to the
+/// shared helpers above cannot change what the fixture is compared with.
+fn zip3_fixture_document() -> serde_json::Value {
+    let side = || {
+        serde_json::json!({
+            "left": [{ "type": "paragraph" }],
+            "center": [{ "type": "paragraph" }],
+            "right": [{ "type": "paragraph" }]
+        })
+    };
+    serde_json::json!({
+        "version": 14,
+        "id": "document.zip3-fixture",
+        "title": "Written with zip 3",
+        "createdAt": "2026-12-03T00:00:00.000Z",
+        "updatedAt": "2026-12-03T00:00:00.000Z",
+        "selectedNodeId": "paragraph.zip3-fixture",
+        "content": [{
+            "type": "paragraph",
+            "id": "paragraph.zip3-fixture",
+            "content": [{ "type": "text", "text": "A package saved before the zip upgrade" }]
+        }, {
+            "type": "displayMath",
+            "id": "math.zip3-fixture",
+            "sourceText": "x^2",
+            "latex": "x^2",
+            "workspaceTarget": "equation"
+        }],
+        "pageSetup": {
+            "paperSize": "a4",
+            "orientation": "portrait",
+            "marginsPt": { "top": 72, "right": 72, "bottom": 72, "left": 72 }
+        },
+        "headerFooter": {
+            "defaultHeader": side(),
+            "defaultFooter": side(),
+            "firstPageHeader": side(),
+            "firstPageFooter": side(),
+            "differentFirstPage": false,
+            "pageNumberStart": 1
+        }
+    })
+}
+
+#[test]
+fn imports_a_package_written_with_zip3_unchanged() {
+    let svg = safe_svg();
+    let asset_id = format!("sha256:{}", sha256_hex(&svg));
+    let expected_document = migrate_notebook_document(zip3_fixture_document())
+        .expect("fixture document should migrate");
+    let root = unique_storage("zip3-fixture");
+    let storage = NotebookStorage::load(root.clone()).expect("storage should load");
+
+    let inspection = storage
+        .inspect_package(ZIP3_PACKAGE)
+        .expect("zip 3 package should inspect");
+    assert_eq!(inspection.document, expected_document);
+    assert_eq!(inspection.manifest.kind, PACKAGE_KIND);
+    assert_eq!(inspection.manifest.version, PACKAGE_MANIFEST_VERSION);
+    assert_eq!(
+        inspection.manifest.source_library_id,
+        "library.zip3-fixture"
+    );
+    assert_eq!(inspection.manifest.created_at, "2026-12-03T00:00:01.000Z");
+    assert_eq!(inspection.manifest.assets.len(), 1);
+    assert_eq!(inspection.manifest.assets[0].id, asset_id);
+
+    let imported = storage
+        .import_package(ZIP3_PACKAGE)
+        .expect("zip 3 package should import");
+    assert_eq!(imported.document, expected_document);
+    assert_eq!(imported.asset_ids, vec![asset_id.clone()]);
+    assert_eq!(imported.revision, 1);
+    assert_eq!(
+        storage
+            .load_asset(&asset_id)
+            .expect("asset should load")
+            .expect("asset should be stored")
+            .bytes,
+        svg
+    );
+    fs::remove_dir_all(root).expect("temporary storage should be removed");
+}
+
+/// Exporting the fixture's record must still write the fixture's exact bytes,
+/// so a `zip` upgrade that changes the package layout is reviewed rather than
+/// shipped silently: today's release must keep opening new packages. If this
+/// fails after a deliberate change to the document or package format, give
+/// this test its own expected file; never replace `ZIP3_PACKAGE`, which the
+/// import test above needs.
+#[test]
+fn exports_the_zip3_fixture_byte_for_byte() {
+    let root = unique_storage("zip3-fixture-export");
+    let storage = NotebookStorage::load(root.clone()).expect("storage should load");
+    let metadata = storage
+        .put_asset(
+            safe_svg(),
+            "image/svg+xml".into(),
+            "2026-12-03T00:00:00.000Z".into(),
+            None,
+            None,
+        )
+        .expect("asset should store");
+    let record = NotebookStoredRecordV1 {
+        version: 1,
+        library_id: "library.zip3-fixture".into(),
+        revision: 1,
+        saved_at: "2026-12-03T00:00:01.000Z".into(),
+        document: zip3_fixture_document(),
+        asset_ids: vec![metadata.id],
+    };
+    storage
+        .save_record(record.clone(), None, true)
+        .expect("record should save");
+    let bytes = storage
+        .export_package(record)
+        .expect("package should export");
+    assert!(
+        bytes == ZIP3_PACKAGE,
+        "the exported package no longer matches the zip 3 fixture byte for byte"
+    );
+    fs::remove_dir_all(root).expect("temporary storage should be removed");
+}
