@@ -143,6 +143,20 @@ See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g4-readable.md`.
 - **Timings:** TypeScript, WebAssembly and native timings are recorded per case.
 - **The parity report** goes in the dossier.
 
+**Owner decisions (2026-12-03):**
+- **The real boundary now:** a `rezanova-integration-wasm` crate in INPUT1's style, a versioned JSON problem in and a versioned JSON result out through raw exports. The app uses the same crate at switch-over; test-only exports sit behind a cargo feature.
+- **Budgets:** the same stop time as today.
+
+**Result (2026-12-03):** reported to the owner before the commit.
+- **Modules:** `contract` (with its JSON reader and writer) and `harness` in the kernel; the boundary crate `rezanova-integration-wasm`; the records adapter `rust-records.ts`; the exporter `records.ts` and the WebAssembly check `wasm-parity.mjs`.
+- **The round trip:** all 169 TypeScript antiderivatives on the corpus project back from their records into today's schema-7 document byte for byte.
+- **Parity:** on the 178-case corpus, 175 records are identical to TypeScript's and 3 are better (TypeScript stops at its 2,048-bit cap; Rust answers). There are no mismatches.
+- **The same answer everywhere:** the full results are identical natively with both digit sizes and in both WebAssembly builds. The G1 and G2 vectors replay inside both builds.
+- **Speed:** the plain WebAssembly build is 50× faster than TypeScript overall (native 72×), while also verifying, building the readable form and writing the proof.
+- **Budgets:** work 3.86·10¹⁰, allocation 1.16·10¹⁰ (the same stop times as TypeScript's defaults); every corpus case finishes far below them.
+
+See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g5-parity.md`.
+
 ## 4. The rational corpus
 
 - **New Integration's rational cases:** the inputs of its service, result and runtime tests, and its Playwright cases.

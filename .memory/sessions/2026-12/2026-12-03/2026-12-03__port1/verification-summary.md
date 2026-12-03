@@ -63,3 +63,16 @@ Delivered as its own pull request (#50) from `main`, per the owner's decision. I
 - **Sizes and records:** `npm run test:file-sizes` passes (5,150 production code lines; largest file 500); so does `npm run test:memory-protocol`.
 - **Coverage and timings:** see [g4-readable.md](g4-readable.md).
 
+
+## G5
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - 44 unit tests, plus the contract tests (a classic integral end to end with its proof replayed, typed outcomes, 16 malformed documents);
+  - the parity test on the 178-case corpus (175 identical, 3 better, digest `486ef021a946d761`), and chains of 4,096 and 1,024 levels;
+  - the G1 and G2 vectors through the shared `harness` module, the proof, readable and stop tests, and the boundary crate's interface tests.
+- **WebAssembly:** `tools/integration-port/wasm-parity.mjs` passes on the plain and SIMD harness builds: the same digest and counts as native, the deep chains, the 273 G1 and 178 G2 vectors replayed inside the module, and typed bad input. Its `--product` mode passes on both product modules: they export only the six product functions, hold none of the harness's text, and solve a classic integral.
+- **TypeScript:** the exporter's round trip reproduces today's schema-7 document for all 169 antiderivatives. `rust-records.test.ts` passes (3 tests), and ESLint and a strict `tsc` pass on the new files.
+- **The whole Rust core:** `npm run test:rust-core` passes, with the new steps: the product-export checks and the harness builds with their parity runs, plain and SIMD.
+- **The TypeScript kernel is unchanged:** the temporary capture hook used to collect the core tests' integrands was reverted; `git status` shows no change under `src/lib/symbolic-engine/`.
+- **Sizes and records:** `npm run test:file-sizes` passes (7,143 production code lines in the two crates; largest file 500); so does `npm run test:memory-protocol`.
+- **Timings and budgets:** see [g5-parity.md](g5-parity.md).

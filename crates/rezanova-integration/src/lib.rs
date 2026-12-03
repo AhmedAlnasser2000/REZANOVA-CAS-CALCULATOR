@@ -26,6 +26,9 @@
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
 //! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
 //!   and scaled logs, and always-true conditions, proved by differentiation;
+//! - L7 [`contract`]: the versioned JSON boundary (problem in, result out) that the WebAssembly crate exports;
+//! - test support: [`harness`], the G1 and G2 vector replay shared by the native tests and the WebAssembly harness
+//!   build (nothing in the product module refers to it, so the linker leaves it out);
 //! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
 //!   v1 (canonical binary, bounded decoding, replay without producers).
 
@@ -35,11 +38,13 @@
 
 extern crate alloc;
 
+pub mod contract;
 pub mod decision;
 pub mod execution;
 pub mod factor;
 pub mod field;
 pub mod finite;
+pub mod harness;
 pub mod hermite;
 pub mod integer;
 pub mod linear;

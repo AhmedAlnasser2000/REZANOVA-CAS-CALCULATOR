@@ -46,7 +46,8 @@ fn every_corpus_answer_has_a_checked_readable_form() {
     std::eprintln!(
         "answers {answers}: familiar {familiar}, partly familiar {partly}, root sum only {exact_only}, no log part {no_logs}; conditions {conditions}, always true {always_true}"
     );
-    // Measured on 2026-12-03 (PORT1 G4). A change here is either a regression or an improvement to record.
-    assert_eq!((answers, familiar, partly, exact_only, no_logs), (114, 85, 1, 14, 14));
-    assert_eq!((conditions, always_true), (293, 145));
+    // Measured on 2026-12-03: PORT1 G4 on 114 answers, then G5's wider corpus (spec §4) on 172. A change here is
+    // either a regression or an improvement to record.
+    assert_eq!((answers, familiar, partly, exact_only, no_logs), (172, 119, 1, 15, 37));
+    assert_eq!((conditions, always_true), (420, 217));
 }

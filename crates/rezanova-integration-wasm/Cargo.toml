@@ -1,0 +1,23 @@
+[package]
+name = "rezanova-integration-wasm"
+version = "0.1.0"
+description = "Integration's WebAssembly boundary (PORT1 G5): a lowered problem in, the verified result out, as versioned JSON through raw exports."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-integration/limb32"]
+# Test builds only: adds the `rint_vectors` export, the G1 and G2 vector replay. The module the app loads is built
+# without it.
+harness = []
+
+[dependencies]
+rezanova-integration = { path = "../rezanova-integration" }

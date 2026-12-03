@@ -3,14 +3,20 @@
 // applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
 // rezanova-integration's differential vectors from the TypeScript Integration kernel), the
-// WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, and the input
-// language module's check, for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing never runs here.
+// WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
+// language module's check, and Integration's module (PORT1 G5: the product module's exports, then a test-only harness
+// build's parity with TypeScript and native), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
+// never runs here.
 import { spawnSync } from 'node:child_process';
-import { buildEnv, crates, root, wasmFile } from './wasm-builds.mjs';
+import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './wasm-builds.mjs';
 
 const node = process.execPath;
 const simd = buildEnv('simd');
-const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '--lib'];
+const harness = harnessEnv('plain'), harnessSimd = harnessEnv('simd');
+const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '--lib'];
+// Integration's test-only harness module (PORT1 G5), built into its own target directory.
+const HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-integration-wasm', '--lib', '--features', 'harness'];
+const PARITY = 'tools/integration-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
@@ -24,21 +30,27 @@ const steps = [
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
-  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
   ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'plain')], root],
   ['input language module', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'plain')], root],
+  ['Integration module, product exports', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'plain')], root],
+  ['Integration harness build', 'cargo', HARNESS_BUILD, crates, harness],
+  ['Integration module parity', node, [PARITY, harnessFile('rezanova_integration_wasm', 'plain')], root],
   ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
   ['WebAssembly vs BigInt (SIMD)', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'simd')], root],
   ['spike WebAssembly parity (SIMD)', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'simd')], root],
   ['input language module (SIMD)', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'simd')], root],
+  ['Integration module, product exports (SIMD)', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'simd')], root],
+  ['Integration harness build (SIMD)', 'cargo', HARNESS_BUILD, crates, harnessSimd],
+  ['Integration module parity (SIMD)', node, [PARITY, harnessFile('rezanova_integration_wasm', 'simd')], root],
 ];
 
 for (const [name, command, args, cwd, env = process.env] of steps) {
-  const flags = env.RUSTFLAGS && env !== process.env ? `RUSTFLAGS="${env.RUSTFLAGS}" ` : '';
+  const flags = env === process.env ? '' : [env.RUSTFLAGS ? `RUSTFLAGS="${env.RUSTFLAGS}" ` : '', env.CARGO_TARGET_DIR && env !== simd ? `CARGO_TARGET_DIR=${env.CARGO_TARGET_DIR} ` : ''].join('');
   console.log(`\n== ${name}: ${flags}${command} ${args.join(' ')}`);
   const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
   if (result.status !== 0) {

@@ -39,6 +39,14 @@ name = "rezanova-integration"
 version = "0.1.0"
 dependencies = [
  "rezanova-bigint",
+ "rezanova-input",
+]
+
+[[package]]
+name = "rezanova-integration-wasm"
+version = "0.1.0"
+dependencies = [
+ "rezanova-integration",
 ]
 
 [[package]]

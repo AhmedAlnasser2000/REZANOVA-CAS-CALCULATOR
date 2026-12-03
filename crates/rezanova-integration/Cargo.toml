@@ -15,3 +15,7 @@ limb32 = ["rezanova-bigint/limb32"]
 
 [dependencies]
 rezanova-bigint = { path = "../rezanova-bigint" }
+
+[dev-dependencies]
+# Only for `MAX_DEPTH`: depth tests follow the input language's nesting bound, never a literal (AGENTS.md).
+rezanova-input = { path = "../rezanova-input" }
