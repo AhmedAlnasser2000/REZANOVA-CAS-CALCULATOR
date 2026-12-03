@@ -10,15 +10,19 @@
 //! every construct it does not read yet (part 4b-2's) gives the diagnostic `read-in-4b-2`. Undeclared names are
 //! reported as free; Equation picks its unknowns among them (user decision, 2026-12-03).
 
+mod consts;
 mod decls;
 pub mod dump;
 pub mod expr;
+mod heads;
 pub mod meanings;
 mod names;
 pub mod registry;
 mod rows;
 pub mod rules;
+mod scopes;
 pub mod symbols;
+mod walk;
 
 use alloc::boxed::Box;
 use alloc::format;
@@ -270,7 +274,7 @@ pub fn bind(rows: &[RowInput]) -> Bound {
     for (row, p) in parsed.iter().enumerate() {
         if let (Parsed::Math(node), RowInput::Math(text)) = (p, &rows[row]) {
             b.at(row, Field::Main, text);
-            b.differential_form = rows::differential_form(node);
+            b.differential_form = walk::differential_form(node);
             b.arguments(node);
             bound[row] = BoundRow::Math(b.bind(node));
             b.differential_form = false;
