@@ -41,7 +41,7 @@ export const GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND =
   'timeout --signal=TERM --kill-after=30s 120m npm run test:unit:integration-heavy';
 export const NODE_VERSION_POLICY = '24.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
-export const RELEASE_NAME_POLICY = 'REZANOVA CLASSWIZ CALCULATOR v0.3.0';
+export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
 export const CHECKOUT_ACTION_REF =
   'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE_ACTION_REF =

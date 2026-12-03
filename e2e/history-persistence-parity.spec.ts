@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, type HistoryEntry } from '../src/types/calculator';
 import { openPageFromTabMenu } from './helpers';
 
-const APP_STATE_KEY = 'rezanova-classwiz-calculator:app-state:v1';
+const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
 const RETIREMENT_WIPE_KEY = 'rezanova.history-wipe.equation-retirement.v1';
 
 /**

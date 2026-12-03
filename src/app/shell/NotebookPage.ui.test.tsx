@@ -112,7 +112,7 @@ describe('NotebookPage', () => {
     expect(await screen.findAllByText('Saved locally')).not.toHaveLength(0);
     const titleStrip = document.querySelector('.app-page-shell-header--notebook');
     expect(titleStrip).toHaveTextContent('Limits Notebook');
-    expect(titleStrip).not.toHaveTextContent('REZANOVA CLASSWIZ CALCULATOR');
+    expect(titleStrip).not.toHaveTextContent('REZANOVA CAS');
     expect(await screen.findAllByText('0 words')).toHaveLength(2);
     expect(await screen.findByLabelText('Notebook rich document')).toBeInTheDocument();
     expect(document.querySelector('.notebook-rich-scroll-region')).not.toBeNull();

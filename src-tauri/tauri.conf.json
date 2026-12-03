@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "REZANOVA CLASSWIZ CALCULATOR",
+  "productName": "REZANOVA CAS",
   "version": "0.3.0",
   "identifier": "com.ahmed.calcwizdesktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "REZANOVA CLASSWIZ CALCULATOR",
+        "title": "REZANOVA CAS",
         "width": 1440,
         "height": 940,
         "minWidth": 1180,

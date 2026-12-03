@@ -17,7 +17,7 @@ test('focused migration cleans incompatible results and preserves independent wo
     const current = {...legacy, id: 'current-result', resultDocument: {...legacy.resultDocument, version: 7}};
     const invalid = {...legacy, id: 'incompatible-result', resultDocument: {version: 7}};
     const savedSettings = {...settings, calculatorMemoryEnabled: true};
-    localStorage.setItem('rezanova-classwiz-calculator:app-state:v1', JSON.stringify({version: 1, currentMode: 'calculate',
+    localStorage.setItem('rezanova-cas:app-state:v1', JSON.stringify({version: 1, currentMode: 'calculate',
       settings: savedSettings, history: [legacy, current], variableMemory: [], calculatorMemory: {
         version: 1, savedAt: '2026-10-06T00:00:00Z', settings: savedSettings, history: [legacy, current, invalid],
         variableMemory: [], ansLatex: '99', displayOutcome: {kind: 'success', canonicalResult: invalid.resultDocument}, session: {},
@@ -33,7 +33,7 @@ test('focused migration cleans incompatible results and preserves independent wo
   await page.goto('/');
   await expect(page.getByTestId('app-notice')).toContainText('1 incompatible History record was removed.');
   await page.screenshot({path: `${directory}/cleanup-notice.png`, fullPage: true});
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('rezanova-classwiz-calculator:app-state:v1') ?? '{}'));
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('rezanova-cas:app-state:v1') ?? '{}'));
   expect(stored.calculatorMemory.ansLatex).toBe('0');
   expect(stored.calculatorMemory.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);
   expect(stored.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);

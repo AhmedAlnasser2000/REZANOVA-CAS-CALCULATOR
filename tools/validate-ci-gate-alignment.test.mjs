@@ -406,11 +406,11 @@ describe('CI gate alignment validation', () => {
     const staleName = fixture();
     staleName.releaseWorkflow = staleName.releaseWorkflow.replace(
       `default: ${RELEASE_NAME_POLICY}`,
-      'default: REZANOVA CLASSWIZ CALCULATOR v0.2.0',
+      'default: REZANOVA CAS v0.2.0',
     );
     assert.throws(
       () => validateCiGateAlignment(staleName),
-      /name input must include default: REZANOVA CLASSWIZ CALCULATOR v0\.3\.0/u,
+      /name input must include default: REZANOVA CAS v0\.3\.0/u,
     );
 
     const missingGuard = fixture();
