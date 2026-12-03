@@ -97,3 +97,14 @@ Logs are in the ignored `.task_tmp/deps-security1/gate5/`.
 | `npm run test:desktop-smoke -- --env XDG_DATA_HOME=<scratch>` | — | pass; the real profile's `calculator-state.json` unchanged |
 | `npm run test:clipboard-tauri` | — | pass |
 | User's hand check: Word export, cancel, `.cwiznb` export and import | freezes | pass |
+
+## Gate 6 (`backend`, CI)
+
+| Check | Result |
+| --- | --- |
+| `cargo test --lib` with no display (`DISPLAY`, `WAYLAND_DISPLAY`, `XDG_SESSION_TYPE` unset) | 79 pass; the app binary untouched |
+| `npm run test:desktop-rust` | 79 pass |
+| `npm run test:ci-gate-alignment` | 20 tests pass; 20 static gates |
+| Mutation: the `ci.yml` step removed | the validator fails: "CI ci-linux job must include run: npm run test:desktop-rust"; restored |
+| ESLint on `tools/ci-gate-alignment-core.mjs`, `git diff --check`, memory validator, file sizes | pass |
+| The step on GitHub's runners | not yet run (the branch is not pushed) |

@@ -70,3 +70,12 @@
 - **Guard:** `src-tauri/src/command_threads.rs` (test-only module, declared in `lib.rs`) reads every `.rs` file under `src-tauri/src`, finds each `#[tauri::command]` item, and fails, naming the command and file, if a synchronous one calls `blocking_save_file`, `blocking_pick_file(s)`, `blocking_pick_folder(s)` or `blocking_show`. It also requires at least 50 commands and the export command to be found, so a broken scanner cannot pass.
 - **Hand check (user, throwaway profile):** Word export saved and opened in LibreOffice, cancel returned cleanly, and a `.cwiznb` exported and imported back. Seen in passing: LibreOffice shows formulas as LaTeX (recorded in `open-questions.md`; not this milestone).
 - **Trap noted:** `npm run test:clipboard-tauri` (`cargo test --test clipboard_linux`) rebuilds `src-tauri/target/debug/calcwiz_desktop` as a development build, which then shows "Could not connect to localhost". Run `npx tauri build --debug --no-bundle` last before launching the debug app by hand.
+
+## Gate 6 (`backend`, CI): the desktop crate's tests in CI
+
+- **Why:** CI (`ci-linux`, the release workflow) and `npm run test:gate` ran only `cargo check` on `src-tauri`, so none of its tests ran outside a developer's machine, including gate 2's zip package guards and gate 5's command guard.
+- **Changed:**
+  - `package.json`: script `test:desktop-rust` = `cargo test --manifest-path src-tauri/Cargo.toml --lib` (the 79 library tests); `test:gate` runs it after `cargo check`. The display-bound `tests/clipboard_linux.rs` stays local (`test:clipboard-tauri`).
+  - `tools/ci-gate-alignment-core.mjs`: `npm run test:desktop-rust` joins `STATIC_GATE_COMMANDS` (now 20), so the ratchet requires it in `ci-linux` and in the release workflow before `npm run tauri:build`.
+  - `.github/workflows/ci.yml` and `release-linux.yml`: a "Run desktop Rust tests" step after the runtime probes, before the unit and UI tests. In `ci-linux` it therefore runs on this pull request even though gate 1's accepted UI failures stop the job later.
+- **Cost:** CI compiles the desktop crate's tests in `ci-linux` (no Rust cache is configured); its time is measured on the first run.

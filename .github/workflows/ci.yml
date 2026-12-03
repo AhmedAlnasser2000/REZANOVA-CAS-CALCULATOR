@@ -183,6 +183,9 @@ jobs:
       - name: Run workspace runtime probes
         run: npm run test:runtime-probes
 
+      - name: Run desktop Rust tests
+        run: npm run test:desktop-rust
+
       - name: Run unit tests
         run: timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci
 
