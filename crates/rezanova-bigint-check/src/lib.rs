@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Raw WebAssembly exports used only to check `rezanova-bigint` against JavaScript's BigInt
 //! (`tools/bigint-wasm-check.mjs`). Our own thin interface, no binding generator (user decision, 2026-12-02).
 //!

@@ -4,8 +4,11 @@ resolver = "3"
 members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-equation", "rezanova-input", "rezanova-spike"]
 
 [workspace.package]
+authors = ["Ahmed Faisal Alnasser"]
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR"
+homepage = "https://rezanova-cas.com"
 publish = false
 
 [profile.release]

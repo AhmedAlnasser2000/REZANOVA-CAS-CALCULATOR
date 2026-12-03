@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `rezanova-bigint`: REZANOVA's own arbitrary-precision integers (Wave 0, W0A-1 BIGINT1).
 //!
 //! The only math shared between workspaces (user decision, 2026-12-01). No outside crates, no `unsafe`, no

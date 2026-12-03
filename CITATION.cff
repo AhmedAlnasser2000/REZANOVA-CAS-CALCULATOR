@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "REZANOVA CAS"
+message: "If you use REZANOVA or its libraries in research, engineering or software, please cite it using the metadata from this file."
+type: software
+authors:
+  - given-names: "Ahmed Faisal"
+    family-names: "Alnasser"
+abstract: >-
+  REZANOVA CAS is an exact computer algebra system with a calculator-first desktop and web app.
+  Ahmed Faisal Alnasser is its author: he designed its architecture and engineering rules and chose its
+  algorithms. The code was written with AI coding assistants as co-authors: Claude (Anthropic) and,
+  earlier, Codex (OpenAI).
+repository-code: "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR"
+url: "https://rezanova-cas.com"
+license: MIT
+keywords:
+  - computer-algebra-system
+  - symbolic-computation
+  - exact-arithmetic
+  - rust
+  - webassembly
