@@ -82,3 +82,18 @@ Logs are in the ignored `.task_tmp/deps-security1/gate4/`.
 
 - **Lockfile versions:** `tauri` 2.13.0, `cookie` 0.18.3, `serde_with` 3.22.0, `glib` 0.22.11, no `rand`, `zip` 9.9.0, each past its advisory's fixed version.
 - **Export freeze probe** (`.task_tmp/deps-security1/gate4/export-hang-probe.mjs`, WebDriver, own `XDG_DATA_HOME` per run): the page answers before the call (7–76 ms); the script that only starts `notebook_begin_export_save` never returns on either 2.10 (a separate worktree at gate 3, `75a3a714`) or 2.13.
+
+## Gate 5 (`backend`, desktop)
+
+Logs are in the ignored `.task_tmp/deps-security1/gate5/`.
+
+| Check | Before the fix | After the fix |
+| --- | --- | --- |
+| Export probe (WebDriver, own `XDG_DATA_HOME`): does the page answer 4 s after the save command starts? | never (2.10 and 2.13) | yes, in 3–6 ms; the command waits on the open dialog |
+| Guard test `synchronous_commands_never_wait_for_a_dialog` | fails, naming `notebook_begin_export_save` | passes |
+| `cargo test` on `src-tauri` | 79 pass | 80 pass |
+| `cargo check` | — | pass, no warnings |
+| `rustfmt --check` on `command_threads.rs` and `notebook_storage/mod.rs` | — | clean |
+| `npm run test:desktop-smoke -- --env XDG_DATA_HOME=<scratch>` | — | pass; the real profile's `calculator-state.json` unchanged |
+| `npm run test:clipboard-tauri` | — | pass |
+| User's hand check: Word export, cancel, `.cwiznb` export and import | freezes | pass |
