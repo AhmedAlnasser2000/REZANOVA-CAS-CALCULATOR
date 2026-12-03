@@ -2,8 +2,8 @@
 //! interpolation sequence, "Towards Optimal Toom-Cook Multiplication for Univariate and Multivariate Polynomials in
 //! Characteristic 2 and 0", WAIFI 2007), its squaring, and the unbalanced Toom-32 (3 × 2 pieces; points 0, 1, −1, ∞)
 //! and Toom-42 (4 × 2 pieces; points 0, 1, −1, 2, ∞). Values at the points are signed; the product's coefficients
-//! are not, so the recomposition only adds. Every division in the interpolation is exact: by 2 a shift, by 3 a
-//! multiplication by 3⁻¹ modulo `B` ([`divexact_by3_in_place`]).
+//! are not, so the recomposition only adds. Every division in the interpolation is exact: by 2 a shift, by an odd
+//! `d` a multiplication by `d⁻¹` modulo `B` ([`divexact_by_odd_in_place`]). Toom-4 (`toom4.rs`) shares these helpers.
 //!
 //! Nothing is allocated (W0A-3 BIGINT2 part 2b): every temporary lives in the top-level call's scratch buffer
 //! ([`super::mul::scratch_len`]). The values at the points take `k + 1`-digit slices and the point products
@@ -18,19 +18,36 @@ use super::mul::{mul_basecase_into, mul_into, sqr_into};
 use super::trimmed;
 use crate::limb::{LIMB_BITS, Limb, mul_wide, sub_borrow};
 
-/// `3⁻¹ mod B`: `0xAAAA…AAAB`.
-const INV3: Limb = Limb::MAX / 3 * 2 + 1;
-
-/// `x / 3` in place for a multiple of 3 (Hensel division from the low digit up, as in GMP's `mpn_divexact_by3c`).
-fn divexact_by3_in_place(x: &mut [Limb]) {
-    let mut c: Limb = 0;
-    for d in x.iter_mut() {
-        let (l, borrow) = d.overflowing_sub(c);
-        let q = l.wrapping_mul(INV3);
-        *d = q;
-        c = mul_wide(q, 3).1 + Limb::from(borrow);
+/// `d⁻¹ mod B` for odd `d` (Newton's iteration: each step doubles the correct low bits).
+pub(super) const fn inverse_mod_b(d: Limb) -> Limb {
+    let (mut inv, two): (Limb, Limb) = (1, 2);
+    let mut i = 0;
+    while i < 7 {
+        inv = inv.wrapping_mul(two.wrapping_sub(d.wrapping_mul(inv)));
+        i += 1;
     }
-    debug_assert_eq!(c, 0, "divexact_by3 of a non-multiple of 3");
+    inv
+}
+
+/// `3⁻¹ mod B`: `0xAAAA…AAAB`.
+pub(super) const INV3: Limb = inverse_mod_b(3);
+
+/// `x / d` in place for a multiple of the odd single digit `d`, with `inv = d⁻¹ mod B` (Hensel division from the
+/// low digit up).
+pub(super) fn divexact_by_odd_in_place(x: &mut [Limb], d: Limb, inv: Limb) {
+    let mut c: Limb = 0;
+    for digit in x.iter_mut() {
+        let (l, borrow) = digit.overflowing_sub(c);
+        let q = l.wrapping_mul(inv);
+        *digit = q;
+        c = mul_wide(q, d).1 + Limb::from(borrow);
+    }
+    debug_assert_eq!(c, 0, "an exact division by {d} of a non-multiple");
+}
+
+/// `x / 3` in place for a multiple of 3.
+fn divexact_by3_in_place(x: &mut [Limb]) {
+    divexact_by_odd_in_place(x, 3, INV3);
 }
 
 /// `x ← y − x` in place, for `y ≥ x` as numbers (`y` fits in `x`'s width).
@@ -46,7 +63,7 @@ fn rsub_in_place(x: &mut [Limb], y: &[Limb]) {
 }
 
 /// `x ← x · 2^bits` in place, `0 < bits < LIMB_BITS` (the result fits).
-fn shl_in_place(x: &mut [Limb], bits: u32) {
+pub(super) fn shl_in_place(x: &mut [Limb], bits: u32) {
     let mut carry = 0;
     for d in x.iter_mut() {
         let next = *d >> (LIMB_BITS - bits);
@@ -72,14 +89,14 @@ fn is_zero(x: &[Limb]) -> bool {
 }
 
 /// `dst ← src` (zero digits above `src`; `trimmed(src)` fits).
-fn copy_into(dst: &mut [Limb], src: &[Limb]) {
+pub(super) fn copy_into(dst: &mut [Limb], src: &[Limb]) {
     let src = trimmed(src);
     dst[..src.len()].copy_from_slice(src);
     dst[src.len()..].fill(0);
 }
 
 /// `out[at..] += c` (the sum fits).
-fn add_at(out: &mut [Limb], at: usize, c: &[Limb]) {
+pub(super) fn add_at(out: &mut [Limb], at: usize, c: &[Limb]) {
     let c = trimmed(c);
     debug_assert!(c.len() <= out.len() - at, "a coefficient outgrew the product");
     let carry = add_in_place(&mut out[at..], c);
@@ -88,19 +105,19 @@ fn add_at(out: &mut [Limb], at: usize, c: &[Limb]) {
 
 /// A signed value in a fixed-width slice of scratch: a sign and a magnitude that may carry zero digits on top (zero
 /// is never negative). Every value the interpolations form fits its slice.
-struct Signed<'a> {
-    neg: bool,
-    mag: &'a mut [Limb],
+pub(super) struct Signed<'a> {
+    pub(super) neg: bool,
+    pub(super) mag: &'a mut [Limb],
 }
 
 impl<'a> Signed<'a> {
-    fn new(neg: bool, mag: &'a mut [Limb]) -> Self {
+    pub(super) fn new(neg: bool, mag: &'a mut [Limb]) -> Self {
         let neg = neg && !is_zero(mag);
         Signed { neg, mag }
     }
 
     /// `self ← self + (−1)^yneg · |y|`.
-    fn add(&mut self, yneg: bool, y: &[Limb]) {
+    pub(super) fn add(&mut self, yneg: bool, y: &[Limb]) {
         let y = trimmed(y);
         if y.is_empty() {
             return;
@@ -121,45 +138,50 @@ impl<'a> Signed<'a> {
     }
 
     /// `self ← self − (−1)^yneg · |y|`.
-    fn sub(&mut self, yneg: bool, y: &[Limb]) {
+    pub(super) fn sub(&mut self, yneg: bool, y: &[Limb]) {
         self.add(!yneg, y);
     }
 
     /// `self ← self + other`.
-    fn plus(&mut self, other: &Signed<'_>) {
+    pub(super) fn plus(&mut self, other: &Signed<'_>) {
         self.add(other.neg, other.mag);
     }
 
     /// `self ← self − other`.
-    fn minus(&mut self, other: &Signed<'_>) {
+    pub(super) fn minus(&mut self, other: &Signed<'_>) {
         self.sub(other.neg, other.mag);
     }
 
-    fn negate(&mut self) {
+    pub(super) fn negate(&mut self) {
         self.neg = !self.neg && !is_zero(self.mag);
     }
 
-    fn half(&mut self) {
+    pub(super) fn half(&mut self) {
         half_in_place(self.mag);
     }
 
-    fn third(&mut self) {
+    pub(super) fn third(&mut self) {
         divexact_by3_in_place(self.mag);
     }
 
-    fn shl(&mut self, bits: u32) {
+    /// `self ← self / d` for a multiple of the odd digit `d`, with `inv = d⁻¹ mod B`.
+    pub(super) fn divexact(&mut self, d: Limb, inv: Limb) {
+        divexact_by_odd_in_place(self.mag, d, inv);
+    }
+
+    pub(super) fn shl(&mut self, bits: u32) {
         shl_in_place(self.mag, bits);
     }
 
     /// The magnitude of a value that must be non-negative (a product coefficient).
-    fn coefficient(&self) -> &[Limb] {
+    pub(super) fn coefficient(&self) -> &[Limb] {
         debug_assert!(!self.neg, "a product coefficient came out negative");
         self.mag
     }
 }
 
 /// `out ← |x| · |y|` over all of `out`, sub-products with `scratch`.
-fn product_into(out: &mut [Limb], x: &[Limb], y: &[Limb], scratch: &mut [Limb]) {
+pub(super) fn product_into(out: &mut [Limb], x: &[Limb], y: &[Limb], scratch: &mut [Limb]) {
     let (x, y) = (trimmed(x), trimmed(y));
     if x.is_empty() || y.is_empty() {
         out.fill(0);
@@ -172,7 +194,7 @@ fn product_into(out: &mut [Limb], x: &[Limb], y: &[Limb], scratch: &mut [Limb]) 
 }
 
 /// `out ← x²` over all of `out`.
-fn square_into(out: &mut [Limb], x: &[Limb], scratch: &mut [Limb]) {
+pub(super) fn square_into(out: &mut [Limb], x: &[Limb], scratch: &mut [Limb]) {
     let x = trimmed(x);
     if x.is_empty() {
         out.fill(0);
@@ -301,7 +323,7 @@ pub fn toom3_sqr_into(out: &mut [Limb], a: &[Limb], scratch: &mut [Limb]) {
 
 /// From `r(1)` and `r(−1)` of a product, `d = (r(1) − r(−1))/2` (the odd coefficients' sum) in `r1` and
 /// `s = (r(1) + r(−1))/2` (the even coefficients' sum) in `rm1`.
-fn odd_even_sums(r1: &mut Signed<'_>, rm1: &mut Signed<'_>) {
+pub(super) fn odd_even_sums(r1: &mut Signed<'_>, rm1: &mut Signed<'_>) {
     r1.minus(rm1);
     // 2·r(−1) + (r(1) − r(−1)) = r(1) + r(−1).
     rm1.shl(1);
@@ -454,16 +476,21 @@ mod tests {
     }
 
     #[test]
-    fn divexact_by3_inverts_multiplication_by_3() {
-        assert_eq!(INV3.wrapping_mul(3), 1);
+    fn exact_division_inverts_multiplication_by_odd_digits() {
+        assert_eq!(INV3, Limb::MAX / 3 * 2 + 1);
         let mut s = 3;
-        for n in [1usize, 2, 5, 40] {
-            for style in 0..5 {
-                let x = digits(&mut s, n, style);
-                let mut x3 = crate::nat::mul::mul_limb(trimmed(&x), 3);
-                divexact_by3_in_place(&mut x3);
-                crate::nat::trim(&mut x3);
-                assert_eq!(x3, trimmed(&x).to_vec());
+        let divisors: [Limb; 6] = [3, 5, 9, 15, 45, Limb::MAX];
+        for d in divisors {
+            let inv = inverse_mod_b(d);
+            assert_eq!(inv.wrapping_mul(d), 1, "{d}");
+            for n in [1usize, 2, 5, 40] {
+                for style in 0..5 {
+                    let x = digits(&mut s, n, style);
+                    let mut xd = crate::nat::mul::mul_limb(trimmed(&x), d);
+                    divexact_by_odd_in_place(&mut xd, d, inv);
+                    crate::nat::trim(&mut xd);
+                    assert_eq!(xd, trimmed(&x).to_vec(), "{d}");
+                }
             }
         }
     }

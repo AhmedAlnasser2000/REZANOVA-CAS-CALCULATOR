@@ -25,8 +25,10 @@ pub mod ntt;
 pub mod shift;
 #[cfg(test)]
 pub mod testing;
+pub mod tft;
 pub mod thresholds;
 pub mod toom;
+pub mod toom4;
 
 /// Removes zero digits from the top.
 #[inline]

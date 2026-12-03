@@ -14,10 +14,11 @@ pub use crate::nat::mul::Tier;
 pub use crate::radix_dc::ConvTier;
 
 /// Every tier, in order of the sizes it serves, then the SIMD build's transform (part 2c), which other builds refuse.
-pub const ALL: [Tier; 8] = [
+pub const ALL: [Tier; 9] = [
     Tier::Basecase,
     Tier::Karatsuba,
     Tier::Toom3,
+    Tier::Toom4,
     Tier::Toom32,
     Tier::Toom42,
     Tier::Block,
@@ -38,7 +39,7 @@ pub const GCD_ALL: [GcdTier; 3] = [GcdTier::Euclid, GcdTier::Lehmer, GcdTier::Ha
 pub const CONV_ALL: [ConvTier; 2] = [ConvTier::Chunked, ConvTier::DivideConquer];
 
 /// This build's crossovers, by name, in digits (see `nat/thresholds.rs`).
-pub const THRESHOLDS: [(&str, usize); 16] = {
+pub const THRESHOLDS: [(&str, usize); 19] = {
     use crate::nat::thresholds as t;
     [
         ("MUL_KARATSUBA", t::MUL_KARATSUBA),
@@ -56,6 +57,9 @@ pub const THRESHOLDS: [(&str, usize); 16] = {
         ("GCDEXT_HGCD", t::GCDEXT_HGCD),
         ("CONV_DC_OUT", t::CONV_DC_OUT),
         ("CONV_DC_IN", t::CONV_DC_IN),
+        ("MUL_TOOM4", t::MUL_TOOM4),
+        ("SQR_TOOM4", t::SQR_TOOM4),
+        ("TFT_FILL", t::TFT_FILL),
         ("DIGIT_BITS", crate::limb::LIMB_BITS as usize),
     ]
 };
@@ -107,6 +111,51 @@ pub fn sqr_with(tier: Tier, a: &BigInt) -> Option<BigInt> {
     let mut out = vec![0; 2 * x.len()];
     let mut scratch = scratch_for(tier, x.len());
     mul::sqr_with_into(tier, &mut out, x, &mut scratch);
+    trim(&mut out);
+    Some(BigInt::from_parts(false, out))
+}
+
+/// The transform's variants (W0A-7 BIGINT3), as `(four lanes, truncated)`: 0 padded, 1 truncated, and the
+/// four-lane 2 padded, 3 truncated, which only the SIMD build runs.
+pub const TRANSFORM_ALL: [(bool, bool); 4] = [(false, false), (false, true), (true, false), (true, true)];
+
+fn variant(truncated: bool) -> crate::nat::ntt::Variant {
+    if truncated {
+        crate::nat::ntt::Variant::Truncated
+    } else {
+        crate::nat::ntt::Variant::Padded
+    }
+}
+
+/// `|a| · |b|` (or `|a|²` without `b`) by the transform variant `code` of [`TRANSFORM_ALL`] at the top, or `None` for
+/// an unknown code or a four-lane variant outside the SIMD build.
+pub fn transform_with(code: usize, a: &BigInt, b: Option<&BigInt>) -> Option<BigInt> {
+    let &(simd, truncated) = TRANSFORM_ALL.get(code)?;
+    if simd && !SIMD_BUILD {
+        return None;
+    }
+    let pa = a.parts();
+    let x = pa.1.slice();
+    let mut out = match b {
+        Some(b) => {
+            let pb = b.parts();
+            let y = pb.1.slice();
+            if x.is_empty() || y.is_empty() {
+                return Some(BigInt::ZERO);
+            }
+            let mut out = vec![0; x.len() + y.len()];
+            crate::nat::ntt::mul_into_as(&mut out, x, y, simd, variant(truncated));
+            out
+        }
+        None => {
+            if x.is_empty() {
+                return Some(BigInt::ZERO);
+            }
+            let mut out = vec![0; 2 * x.len()];
+            crate::nat::ntt::sqr_into_as(&mut out, x, simd, variant(truncated));
+            out
+        }
+    };
     trim(&mut out);
     Some(BigInt::from_parts(false, out))
 }

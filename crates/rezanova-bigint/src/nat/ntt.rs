@@ -14,14 +14,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use super::add::add_in_place;
+use super::thresholds::TFT_FILL;
 use crate::limb::{LIMB_BITS, Limb, low_digit, to_u64};
 
 /// The most points one transform may have (the two smaller primes have 2²⁶ as their largest power-of-two order).
 pub const MAX_POINTS: usize = 1 << 26;
 
 /// One prime with its Montgomery constants (`R = 2³²`).
-struct Prime {
-    p: u32,
+pub(super) struct Prime {
+    pub(super) p: u32,
     /// `−p⁻¹ mod 2³²`.
     neg_inv: u32,
     /// `R² mod p`.
@@ -51,7 +52,7 @@ impl Prime {
 
     /// Montgomery product `a·b·R⁻¹ mod p` for `a·b < p·R`.
     #[inline(always)]
-    fn mul(&self, a: u32, b: u32) -> u32 {
+    pub(super) fn mul(&self, a: u32, b: u32) -> u32 {
         let t = u64::from(a) * u64::from(b);
         let m = (t as u32).wrapping_mul(self.neg_inv);
         let u = ((t + u64::from(m) * u64::from(self.p)) >> 32) as u32;
@@ -60,23 +61,23 @@ impl Prime {
 
     /// `x` into Montgomery form (any `x < 2³²`).
     #[inline(always)]
-    fn to_mont(&self, x: u32) -> u32 {
+    pub(super) fn to_mont(&self, x: u32) -> u32 {
         self.mul(x, self.r2)
     }
 
     #[inline(always)]
-    fn add(&self, a: u32, b: u32) -> u32 {
+    pub(super) fn add(&self, a: u32, b: u32) -> u32 {
         let s = a + b;
         if s >= self.p { s - self.p } else { s }
     }
 
     #[inline(always)]
-    fn sub(&self, a: u32, b: u32) -> u32 {
+    pub(super) fn sub(&self, a: u32, b: u32) -> u32 {
         if a >= b { a - b } else { a + self.p - b }
     }
 
     /// `base^e mod p` on plain residues.
-    fn pow(&self, base: u32, mut e: u64) -> u32 {
+    pub(super) fn pow(&self, base: u32, mut e: u64) -> u32 {
         let p = u64::from(self.p);
         let (mut acc, mut b) = (1u64, u64::from(base) % p);
         while e > 0 {
@@ -90,7 +91,7 @@ impl Prime {
     }
 
     /// Montgomery-form powers `ω⁰ … ω^(n/2 − 1)` of a primitive `n`-th root of unity (or of its inverse).
-    fn twiddles(&self, n: usize, inverse: bool) -> Vec<u32> {
+    pub(super) fn twiddles(&self, n: usize, inverse: bool) -> Vec<u32> {
         let mut w = self.pow(self.g, u64::from(self.p - 1) / n as u64);
         if inverse {
             w = self.pow(w, u64::from(self.p - 2));
@@ -105,41 +106,46 @@ impl Prime {
         out
     }
 
-    /// In-place forward transform (decimation in frequency; output in bit-reversed order). With `simd`, levels of at
-    /// least four butterflies per group run four lanes at a time.
-    fn forward(&self, a: &mut [u32], tw: &[u32], simd: bool) {
-        let n = a.len();
-        let mut len = n / 2;
+    /// One level of the forward transform: butterflies `len` apart in every group of `2·len`. `tw` is the twiddle table
+    /// of a transform of `2·tw.len()` points (so a block of `a` may be any power-of-two part of it); with `simd`, levels
+    /// of at least four butterflies per group run four lanes at a time.
+    pub(super) fn dif_level(&self, a: &mut [u32], tw: &[u32], len: usize, simd: bool) {
+        let stride = tw.len() / len;
+        #[cfg(any(
+            all(target_arch = "wasm32", target_feature = "simd128"),
+            all(test, feature = "limb32")
+        ))]
+        if simd && len >= 4 {
+            self.forward_level4(a, tw, len, stride);
+            return;
+        }
+        let _ = simd;
+        for start in (0..a.len()).step_by(2 * len) {
+            for j in 0..len {
+                let (u, v) = (a[start + j], a[start + j + len]);
+                a[start + j] = self.add(u, v);
+                a[start + j + len] = self.mul(self.sub(u, v), tw[j * stride]);
+            }
+        }
+    }
+
+    /// In-place forward transform (decimation in frequency; output in bit-reversed order) of the block `a`, with the
+    /// twiddles of [`Prime::dif_level`].
+    pub(super) fn forward(&self, a: &mut [u32], tw: &[u32], simd: bool) {
+        let mut len = a.len() / 2;
         while len >= 1 {
-            let stride = n / (2 * len);
-            #[cfg(any(
-                all(target_arch = "wasm32", target_feature = "simd128"),
-                all(test, feature = "limb32")
-            ))]
-            if simd && len >= 4 {
-                self.forward_level4(a, tw, len, stride);
-                len /= 2;
-                continue;
-            }
-            let _ = simd;
-            for start in (0..n).step_by(2 * len) {
-                for j in 0..len {
-                    let (u, v) = (a[start + j], a[start + j + len]);
-                    a[start + j] = self.add(u, v);
-                    a[start + j + len] = self.mul(self.sub(u, v), tw[j * stride]);
-                }
-            }
+            self.dif_level(a, tw, len, simd);
             len /= 2;
         }
     }
 
-    /// In-place inverse transform without the `1/n` factor (decimation in time; bit-reversed input); `simd` as in
-    /// [`Prime::forward`].
-    fn inverse(&self, a: &mut [u32], tw: &[u32], simd: bool) {
+    /// In-place inverse transform without the `1/n` factor (decimation in time; bit-reversed input) of the block `a`;
+    /// `tw` and `simd` as in [`Prime::dif_level`].
+    pub(super) fn inverse(&self, a: &mut [u32], tw: &[u32], simd: bool) {
         let n = a.len();
         let mut len = 1;
         while len < n {
-            let stride = n / (2 * len);
+            let stride = tw.len() / len;
             #[cfg(any(
                 all(target_arch = "wasm32", target_feature = "simd128"),
                 all(test, feature = "limb32")
@@ -215,7 +221,7 @@ impl Prime {
 
 /// Whether this build has the four-lane butterflies (the SIMD WebAssembly build, and native tests with 32-bit
 /// digits through the scalar stand-in).
-const VECTOR: bool = cfg!(any(
+pub(super) const VECTOR: bool = cfg!(any(
     all(target_arch = "wasm32", target_feature = "simd128"),
     all(test, feature = "limb32")
 ));
@@ -305,7 +311,7 @@ mod vector {
         }
 
         /// `x ← x·y` (or `x·x`) pointwise, `x.len()` a multiple of 4.
-        pub(super) fn pointwise4(&self, x: &mut [u32], y: Option<&[u32]>) {
+        pub(in crate::nat) fn pointwise4(&self, x: &mut [u32], y: Option<&[u32]>) {
             let p = self.p4();
             for i in (0..x.len()).step_by(4) {
                 let a = load(x, i);
@@ -315,7 +321,7 @@ mod vector {
         }
 
         /// `x ← x·c` (Montgomery), `x.len()` a multiple of 4.
-        pub(super) fn scale4(&self, x: &mut [u32], c: u32) {
+        pub(in crate::nat) fn scale4(&self, x: &mut [u32], c: u32) {
             let (p, c) = (self.p4(), core::hint::black_box(U32x4::splat(c)));
             for i in (0..x.len()).step_by(4) {
                 let a = load(x, i);
@@ -325,9 +331,9 @@ mod vector {
     }
 }
 
-const P1: Prime = Prime::new(2_013_265_921, 31);
-const P2: Prime = Prime::new(1_811_939_329, 13);
-const P3: Prime = Prime::new(469_762_049, 3);
+pub(super) const P1: Prime = Prime::new(2_013_265_921, 31);
+pub(super) const P2: Prime = Prime::new(1_811_939_329, 13);
+pub(super) const P3: Prime = Prime::new(469_762_049, 3);
 
 /// The 32-bit pieces of a magnitude, least significant first, without zero pieces on top.
 fn pieces(a: &[Limb]) -> Vec<u32> {
@@ -416,8 +422,33 @@ pub fn sqr_into(out: &mut [Limb], a: &[Limb]) {
     sqr_into_with(out, a, false);
 }
 
+/// Which transform a product runs: the padded one, the truncated one (`tft.rs`, W0A-7 BIGINT3), or the measured
+/// choice: truncated while the product fills at most `TFT_FILL` thousandths of its power of two, padded above (just
+/// below a power of two the truncated transform's extra passes cost more than they save).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Variant {
+    Padded,
+    Truncated,
+    Measured,
+}
+
+/// Whether a product of `len` pieces on `n` points runs truncated.
+fn truncated(variant: Variant, len: usize, n: usize) -> bool {
+    len < n
+        && match variant {
+            Variant::Padded => false,
+            Variant::Truncated => true,
+            Variant::Measured => len * 1000 <= TFT_FILL * n,
+        }
+}
+
 /// [`mul_into`], with the four-lane butterflies when `simd` is set and this build has them.
 pub fn mul_into_with(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool) {
+    mul_into_as(out, a, b, simd, Variant::Measured);
+}
+
+/// [`mul_into_with`] by the given variant (the padded transform is the reference in tests and timing).
+pub fn mul_into_as(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool, variant: Variant) {
     debug_assert_eq!(out.len(), a.len() + b.len());
     let (pa, pb) = (pieces(a), pieces(b));
     if pa.is_empty() || pb.is_empty() {
@@ -429,14 +460,23 @@ pub fn mul_into_with(out: &mut [Limb], a: &[Limb], b: &[Limb], simd: bool) {
         return split_into(out, a, b);
     }
     let n = len.next_power_of_two();
-    let c1 = P1.convolve(&pa, Some(&pb), n, simd);
-    let c2 = P2.convolve(&pa, Some(&pb), n, simd);
-    let c3 = P3.convolve(&pa, Some(&pb), n, simd);
+    let [c1, c2, c3] = [&P1, &P2, &P3].map(|p| {
+        if truncated(variant, len, n) {
+            p.convolve_truncated(&pa, Some(&pb), n, len, simd)
+        } else {
+            p.convolve(&pa, Some(&pb), n, simd)
+        }
+    });
     assemble(out, &c1, &c2, &c3, len);
 }
 
 /// [`sqr_into`], with the four-lane butterflies when `simd` is set and this build has them.
 pub fn sqr_into_with(out: &mut [Limb], a: &[Limb], simd: bool) {
+    sqr_into_as(out, a, simd, Variant::Measured);
+}
+
+/// [`sqr_into_with`] by the given variant.
+pub fn sqr_into_as(out: &mut [Limb], a: &[Limb], simd: bool, variant: Variant) {
     debug_assert_eq!(out.len(), 2 * a.len());
     let pa = pieces(a);
     if pa.is_empty() {
@@ -448,9 +488,13 @@ pub fn sqr_into_with(out: &mut [Limb], a: &[Limb], simd: bool) {
         return split_into(out, a, a);
     }
     let n = len.next_power_of_two();
-    let c1 = P1.convolve(&pa, None, n, simd);
-    let c2 = P2.convolve(&pa, None, n, simd);
-    let c3 = P3.convolve(&pa, None, n, simd);
+    let [c1, c2, c3] = [&P1, &P2, &P3].map(|p| {
+        if truncated(variant, len, n) {
+            p.convolve_truncated(&pa, None, n, len, simd)
+        } else {
+            p.convolve(&pa, None, n, simd)
+        }
+    });
     assemble(out, &c1, &c2, &c3, len);
 }
 
