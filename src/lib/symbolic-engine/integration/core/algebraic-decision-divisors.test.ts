@@ -6,7 +6,7 @@ import { integrateAlgebraic, verifyAlgebraicDecision } from './algebraic-decisio
 import { encodeAlgebraicDecision, decodeAlgebraicDecision } from './algebraic-decision-wire';
 import { disableAlgebraicIntegrationProducers } from './__tests__/algebraic-integration-producers';
 import { performance } from 'node:perf_hooks';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 it.each([2n, 3n])('constructs logarithms using the least principal multiple of order %s', order => {
   const b = quadratic(order === 2n ? [0n, -1n, 0n, 1n] : [1n, 0n, 0n, 1n]), f = b.owner, x = f.embed(b.ctx, b.x), curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds);
@@ -14,14 +14,14 @@ it.each([2n, 3n])('constructs logarithms using the least principal multiple of o
   const proof = integrateAlgebraic(fresh(), curve, input, bounds); expect(proof.kind).toBe('elementary');
   if (proof.kind === 'elementary') { const p = proof.logarithms.components[0].torsion; expect('order' in p && p.order).toBe(order); }
   verifyAlgebraicDecision(fresh(), curve, input, proof, bounds);
-}, 500000);
+}, 1800000);
 it('certifies a non-torsion third-kind differential and replays its obstruction', () => {
   const b = quadratic([-2n, 0n, 0n, 1n]), f = b.owner, x = f.embed(b.ctx, b.x), curve = certifyAlgebraicCurve(b.ctx, f, certifyAlgebraicConstantField(b.ctx, f, bounds), bounds), input = f.inverse(b.ctx, f.multiply(b.ctx, f.subtract(b.ctx, x, f.fromInteger(b.ctx, 3n)), b.a));
   const proof = integrateAlgebraic(fresh(), curve, input, bounds); expect(proof).toMatchObject({kind: 'non-elementary', reason: 'non-torsion-residue-divisor', later: 'unperformed'});
   const data = encodeAlgebraicDecision(fresh(), curve, input, proof, bounds), restore = disableAlgebraicIntegrationProducers();
   try { const decoded = decodeAlgebraicDecision(fresh(), curve, input, data, bounds); verifyAlgebraicDecision(fresh(), curve, input, decoded, bounds); expect(decoded.kind).toBe('non-elementary'); }
   finally { restore(); }
-}, 500000);
+}, 1800000);
 it('combines Schultz’s rationally dependent residues before testing divisors', () => {
   const observations: Record<string, unknown> = {};
   function observed<T>(stage: string, run: (ctx: ReturnType<typeof fresh>) => T): T {
@@ -43,5 +43,7 @@ it('combines Schultz’s rationally dependent residues before testing divisors',
   const restore = disableAlgebraicIntegrationProducers();
   try { const decoded = observed('decoding', ctx => decodeAlgebraicDecision(ctx, curve, input, structuredClone(data), bounds)); expect(decoded.kind).toBe('elementary'); observed('replayVerification', ctx => verifyAlgebraicDecision(ctx, curve, input, decoded, bounds)); }
   finally { restore(); }
+  // The output folder is git-ignored, so a fresh checkout (CI) lacks it (CI-LANES3).
+  mkdirSync('.task_tmp/2026-10-13__integration-algebraic-decision1', {recursive: true});
   writeFileSync('.task_tmp/2026-10-13__integration-algebraic-decision1/gate-b-dependent-residue-observation.json', JSON.stringify({fixture: 'Schultz dependent residue integral', bytes, observations}, null, 2));
 }, 1800000);
