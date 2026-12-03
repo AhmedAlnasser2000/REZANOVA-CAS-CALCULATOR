@@ -63,6 +63,7 @@
     "report:mathjson-coverage": "vite-node tools/mathjson-coverage-ratchet.ts",
     "update:mathjson-coverage": "vite-node tools/mathjson-coverage-ratchet.ts --write-baseline",
     "report:input-seam1": "cd crates && cargo build --quiet --release --target wasm32-unknown-unknown -p rezanova-input-wasm && cd .. && vite-node tools/input-parity/compare.ts",
+    "test:mathlive-ext": "cd crates && cargo build --quiet --release --target wasm32-unknown-unknown -p rezanova-input-wasm && cd .. && playwright test --config prototypes/mathlive/playwright.config.ts",
     "update:input-seam1": "cd crates && cargo build --quiet --release --target wasm32-unknown-unknown -p rezanova-input-wasm && cd .. && vite-node tools/input-parity/compare.ts --write",
     "test:display-contract-inversion": "node --test tools/display-contract-inversion-ratchet.test.mjs && node tools/display-contract-inversion-ratchet.mjs",
     "report:display-contract-inversion": "node tools/display-contract-inversion-ratchet.mjs",
