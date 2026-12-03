@@ -50,3 +50,15 @@
 - **Scope (user):** the version bump only. The fix checks an array's `.max()` before parsing elements, so it protects capped arrays; 38 of the 41 arrays in the two schemas that read saved data have no cap, and stay that way.
 - **Behaviour:** none of the zod features whose behaviour changed between 4.3.6 and 4.6.7 matters to our schemas (no IPv6, ULID, URL, email or emoji validators, no intersections, no `.catch`); no test checks zod's own wording. Every focused test and the build pass unchanged.
 - **Supply chain:** zod 4.6.6 reported six malicious commits on its `main` (2026-09-21), reverted and never published to npm. `npm audit signatures` verifies registry signatures on all 710 installed packages, and zod 4.6.7 is among the 123 with a verified build attestation; none invalid or missing.
+
+## Gate 4 (`backend`, desktop): Tauri 2.10.2 → 2.13.0
+
+- **Changed:**
+  - `src-tauri/Cargo.toml`: `tauri` 2.13.0 (dependency and dev-dependency), `tauri-build` 2.8.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-log` 2.10.2; `rust-version` 1.89 → 1.94 (dialog 2.9 and fs 2.8 need it).
+  - `src-tauri/Cargo.lock`: 234 entries, by `cargo update -p tauri -p tauri-build -p tauri-plugin-dialog -p tauri-plugin-log -p tauri-plugin-clipboard-manager -p tauri-plugin-fs -p cookie -p serde_with`. Tauri 2.13 alone does not resolve: `tauri-plugin-dialog` 2.7.1 uses `rfd` 0.16 on `gtk-sys` 0.18, and only one crate may link `gtk-3`. New Linux layer: `gtk` 0.19, `glib` 0.22.11, `webkit2gtk` 3.1.0, `wry` 0.58.2, `tao` 0.38.0, `rfd` 0.18; the system library is still `webkit2gtk-4.1` ≥ 2.4, so CI and release packages are unchanged. Beyond the dry runs, only build-time TOML crates moved a patch.
+  - `package.json` and its lockfile: `@tauri-apps/api` and `@tauri-apps/cli` ^2.13.0, `@tauri-apps/plugin-clipboard-manager` ^2.5.0; only `@tauri-apps/*` entries change; `devEngines` restored again. CLI 2.13 marks its Linux binaries glibc or musl, so npm now installs 709 packages instead of 710 (the musl binary is skipped).
+  - No Rust or TypeScript source changed.
+- **Alerts cleared:** `tauri` #20 (2.11.1), `cookie` #143 (0.18.3), `serde_with` #60 (3.22.0), `glib` #16 (0.22.11), `rand` #18 (no `rand` left). Tauri 2.12.0's own fix GHSA-w28w-mhc8-qvjv (channel data across webviews) is included; it is not in Dependabot's list.
+- **Visible change:** the webview's inner height is 44 px larger (940 instead of 896), so the smoke test's two "Graph page does not fit" failures on 2.10 pass on 2.13; the tan asymptote list follows the larger viewport (±5π/2 instead of ±7π/2).
+- **Hand check (user, throwaway profile):** window, importing the zip 3 fixture and the clipboard work; export freezes, as on 2.10 (gate 5).
+- **Finding:** the desktop smoke test runs against the user's real profile; see `open-questions.md`.
