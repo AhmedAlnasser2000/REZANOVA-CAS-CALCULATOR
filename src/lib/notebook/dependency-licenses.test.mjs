@@ -63,7 +63,7 @@ test('Notebook editor dependencies remain pinned and permissively licensed', () 
 
   DIRECT_PACKAGES.forEach((name) => {
     assert.ok(audited.some((entry) =>
-      entry.name === name && entry.license === 'MIT' && entry.version === '3.27.3'));
+      entry.name === name && entry.license === 'MIT' && entry.version === '3.35.1'));
   });
   assert.deepEqual(audited.filter(({ license }) => !ALLOWED_LICENSES.has(license)), []);
   assert.equal(audited.some(({ name }) => /(?:^|\/)pro(?:$|[-/])|cloud/i.test(name)), false);
