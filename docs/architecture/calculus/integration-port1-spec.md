@@ -1,0 +1,137 @@
+# PORT1: the first Rust slice of Integration (exact algebra and the rational decision)
+
+Date: 2026-12-03. Owner: Claude (Opus 5.5). Status: **approved by the owner (2026-12-03)**. One pull request, one commit per gate.
+
+PORT1 is the first port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md): the crate layout, the parity standard, metering and the boundary are settled there and are not repeated here.
+
+## 1. Decisions (owner, 2026-12-03)
+
+- **Delivery:** one pull request at the end of PORT1, with one commit per gate (G0–G5).
+- **Done at parity.** PORT1 is complete when Rust matches the TypeScript referee on the rational corpus, natively and in both WebAssembly builds. Switching the app's rational answers to Rust is its own small step once the loader exists (W0C-1).
+- **Order:** PORT1 comes before OLD-CODE-REMOVAL.
+
+## 2. What PORT1 carries
+
+The kernel parts of Phase 1's stages 1–4 and their follow-ups:
+- exact algebra;
+- the rational representation;
+- the rational decision;
+- proof performance;
+- the rational result contract's kernel side.
+
+Plus the readability algebra for rational answers (READABLE-UI2 puts it on screen later).
+
+## 3. The gates
+
+Gates are checkpoints inside the one pull request, each verified and recorded in the dossier before the next starts.
+
+### G0: scope by execution (backend)
+
+The import closure (PORT-DESIGN1 §2: 85 files) overstates what the rational path runs, because the kernel's foundation cycle pulls in number-field, algebraic-field and differential-field code.
+- **Method:** run the rational corpus (§4) through the TypeScript kernel with V8 coverage and list the functions it actually executes.
+- **Ported in PORT1:** only those functions.
+- **Moved to later slices:** closure code the rational path never executes moves to the slice that does execute it. The roadmap's PORT rows are updated with the measured result.
+- **The coverage script** runs outside git. Its function list and counts go in the dossier.
+- **Result (2026-12-03):** the rational path executes 49 of the closure's 85 files (4,188 code lines), plus the classification part of exponential normalization, the linear-system solver and the procedure-reuse table. Univariate factorization over Q is added for G4, and the other 29 files are deferred. See `.memory/sessions/2026-12/2026-12-03/2026-12-03__port1/g0-scope.md`.
+
+### G1: the foundation (backend)
+
+**Layers L0–L3 of the design,** with the foundation cycle broken by traits:
+- **L0:** the execution context. Work and allocation budgets only; typed errors; integer operations charged through `rezanova-bigint`'s cost model.
+- **L1:** rationals over big integers; small primes by trial division; finite fields F_p.
+- **L2:** dense univariate polynomials generic over a `Field` trait; recursive and multivariate polynomials only as far as G0 requires; division, pseudo-division, monic division; primitive Euclid and subresultants (Brown's PRS) with resultants; square-free decomposition; exact linear algebra.
+- **L3:** Q(x); quotient algebras Q[a]/(q) for residue fields; factorization over Q (Berlekamp over F_p, Hensel lifting, recombination, as `factorization-*` does); modular GCD over Q with rational reconstruction; number-field GCD as far as G0 requires.
+
+**Tests:**
+- laws (ring and field axioms, division identities, Bézout);
+- edge cases;
+- resource stops;
+- deterministic pseudo-random families, with the same seeds as the TypeScript tests;
+- differential vectors exported from the TypeScript kernel and compared byte for byte.
+
+### G2: the rational decision (backend)
+
+- **Hermite reduction,** with constant Hermite steps.
+- **Lazard–Rioboo–Trager:** residue algebra, components, the bivariate PRS.
+- **The formal root-log primitive:** rational part plus all-roots log sums, as in `formal-primitive`.
+- **Shared denominators and conditions:** restrictions with their provenance.
+- **The candidate,** in the solver/verifier separation.
+
+### G3: the verifier and Rust proof formats (backend)
+
+- **Independent verification** of a candidate against the separately supplied target: the derivative identity, units, traces and log identities, as `primitive-verification-internal` and `rational-proof-arithmetic` do.
+- **Rust proof format, version 1:**
+  - a format identifier and version;
+  - canonical bytes;
+  - bounded decoding with today's byte, node and depth limits;
+  - replay with producers disabled;
+  - export.
+- **Mutation tests:** tampered proofs must be rejected.
+
+### G4: the readability algebra for rational answers (backend)
+
+New algorithms with no TypeScript counterpart, so no parity applies; each result is checked by exact differentiation instead:
+- **Complete factoring** of each residue polynomial over Q, with rational roots split out as plain `c·log|G(x, c)|` terms.
+- **Rioboo's real form:** LogToReal and LogToAtan turn complex-conjugate log pairs into `log(A² + B²)` and arctangents of polynomials, continuous on the whole real line (Bronstein, *Symbolic Integration I*, §2.8).
+- **Shorter forms** when smaller: the pole/residue form, and log arguments scaled to integer coefficients.
+- **Always-true conditions** proved by real-root counting (Sturm sequences), for example `x² + 1 ≠ 0`.
+- **The derivative check** of the readable form against the integrand.
+
+**The output** is a readable-form record beside the canonical result. How it reaches the screen is READABLE-UI2's question, including the still-open choice of building it at display time with no schema change.
+
+### G5: the referee harness and the parity report (backend)
+
+- **Output record:** a TypeScript function turns the TypeScript kernel's rational result into PORT-DESIGN1's plain-data output record. A second function projects a record into schema 7. The round trip must reproduce today's schema-7 document byte for byte on the whole corpus; that proves the record carries everything.
+- **Expected records:** an export tool runs the TypeScript referee on the corpus and stores the records as data.
+- **Comparison:** Rust produces records natively and in both WebAssembly builds (plain and SIMD). The WebAssembly builds are loaded by a test-only Node harness, as the big-integer checks do today; this is not the product loader. Records are compared byte for byte.
+- **Budgets:** the default work and allocation budgets are re-measured so that every corpus case finishing in TypeScript finishes in Rust.
+- **Timings:** TypeScript, WebAssembly and native timings are recorded per case.
+- **The parity report** goes in the dossier.
+
+## 4. The rational corpus
+
+- **New Integration's rational cases:** the inputs of its service, result and runtime tests, and its Playwright cases.
+- **Saved fixtures:** `core/__tests__/fixtures/rational-decision-v1-*.json`.
+- **Performance workloads:** the 13 rational workloads of `INTEGRATION-PERFORMANCE1` (`performance-rational-fixtures.ts`), plus the rational hard targets.
+- **Core tests:** the inputs of the rational, Hermite, LRT and modular-GCD tests.
+- **Deterministic generated families:** seeded random rational functions, by degree and coefficient size, to widen coverage beyond hand-picked cases.
+
+The export tool deduplicates and stores each input with its expected record and the referee's version.
+
+## 5. Crate and tooling
+
+- **`crates/rezanova-integration`:**
+  - workspace member;
+  - depends only on `rezanova-bigint`;
+  - `#![no_std]` with `alloc`, as `rezanova-bigint` and `rezanova-input` are;
+  - `#![forbid(unsafe_code)]`, `#![warn(missing_docs)]`;
+  - files within 1,300 code lines.
+- **`tools/run-rust-core.mjs`:** adds the crate to tests at both digit sizes, clippy, and the WebAssembly builds. The harness's parity check joins the `rust-core` job. Long corpus cases go to a slow lane, as CI-LANES2 does for the TypeScript kernel.
+- **No outside crates,** ordered maps only, no wall-clock limits, deep recursion by explicit stacks.
+- **New TypeScript code is limited to the harness and the record functions** in `tools/` and the New Integration adapters. The TypeScript kernel stays frozen.
+
+## 6. Exit criteria
+
+1. G0's scope list is recorded, and the roadmap's PORT rows are updated with it.
+2. Every G1–G3 module passes its laws, edge cases and resource stops, at both digit sizes and in WebAssembly.
+3. G4's readable forms pass the derivative check on the corpus. Rational roots are split out, and conjugate pairs give continuous real forms.
+4. **Parity:** every corpus case gives a byte-identical record from Rust, natively and in both WebAssembly builds. Stops are never worse.
+5. Budgets are re-measured and the timings recorded.
+6. The memory records (dossier, decisions, journal, current-state, roadmap) are complete; then one pull request.
+
+## 7. Risks
+
+- **G0 may show the rational path still needs much of the cycle's code.** Then PORT1 stays near its 85-file closure. The plan is unchanged; only the size is.
+- **Normalization differences block byte-identical records.** They are fixed in Rust, never accepted.
+- **Speed is unknown until G5.** A slower Rust case is recorded and investigated, but it does not block parity.
+- **The open display-time question** affects only READABLE-UI2, not G4.
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
