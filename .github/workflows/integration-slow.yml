@@ -1,0 +1,41 @@
+name: Integration slow cases
+
+# The slow cases (SLOW-CASES, CI-LANES4; user decisions 2026-12-03): Integration kernel tests that each take longer than
+# a whole shard of the slow lane (tools/integration-heavy-tests.mjs, INTEGRATION_SLOW_TESTS). They run here, apart from
+# the CI workflow, so no pull request waits for them, and this workflow is not a required check. It runs by hand, or
+# when a pull request changes the slow cases or their lane. How often it runs otherwise is decided after its results.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/lib/symbolic-engine/integration/core/algebraic-decision-divisors.test.ts
+      - src/lib/symbolic-engine/integration/core/algebraic-decision-order29.test.ts
+      - src/lib/symbolic-engine/integration/core/algebraic-torsion-order29.test.ts
+      - tools/integration-heavy-tests.mjs
+      - vitest.integration-slow.config.ts
+      - .github/workflows/integration-slow.yml
+
+permissions:
+  contents: read
+
+jobs:
+  integration-slow:
+    name: integration-slow
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run the slow cases
+        run: timeout --signal=TERM --kill-after=30s 90m npm run test:unit:integration-slow
