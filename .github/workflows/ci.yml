@@ -88,8 +88,8 @@ jobs:
           node-version-file: package.json
           cache: npm
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
 
       - name: Install Linux system dependencies
         run: |
