@@ -15,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import browserslist from 'browserslist';
 import * as lite from 'caniuse-lite';
-import { FEATURES, probeScript } from './features.mjs';
+import { FEATURES, keyResults, probeScript } from './features.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const work = path.join(root, '.task_tmp', 'css-engine-probe');
@@ -26,7 +26,7 @@ async function chromiumResults() {
   try {
     const page = await browser.newPage();
     await page.setContent('<!doctype html><html><head></head><body></body></html>');
-    return { version: browser.version(), results: JSON.parse(await page.evaluate(`(async () => { ${probeScript()} })()`)) };
+    return { version: browser.version(), results: keyResults(JSON.parse(await page.evaluate(`(async () => { ${probeScript()} })()`))) };
   } finally {
     await browser.close();
   }
@@ -41,7 +41,7 @@ function webkitGtkResults() {
     { encoding: 'utf8' });
   const version = (run.stdout.match(/WebKitGTK (\S+)/) ?? [])[1];
   if (run.status !== 0 || !version) throw new Error(`WebKitGTK probe failed:\n${run.stdout}\n${run.stderr.split('\n').slice(-8).join('\n')}`);
-  return { version, results: JSON.parse(readFileSync(path.join(dir, 'probe.json'), 'utf8')) };
+  return { version, results: keyResults(JSON.parse(readFileSync(path.join(dir, 'probe.json'), 'utf8'))) };
 }
 
 /** Whether every browser of the browserslist target supports a caniuse-lite feature ('yes', 'partial' or 'no'). */

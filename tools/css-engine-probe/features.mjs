@@ -32,17 +32,23 @@ export const FEATURES = [
   { id: 'forced-colors', label: '@media (forced-colors)', check: `matchMedia('(forced-colors: active)').media !== 'not all'` },
 ];
 
-/** The page script: helpers, then every check, returned as JSON. */
+/** The page script: helpers, then every check, returned as a JSON array in FEATURES order (no ids in the code). */
 export function probeScript() {
-  const checks = FEATURES.map((f) => `  out[${JSON.stringify(f.id)}] = attempt(() => ${f.check});`).join('\n');
+  const checks = FEATURES.map((f) => `  out.push(attempt(() => ${f.check}));`).join('\n');
   return `
 const sheet = (css) => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); const r = s.sheet; return [s, r]; };
 function ruleType(css) { const [s, r] = sheet(css); const t = r.cssRules.length ? r.cssRules[0].constructor.name : 'none'; s.remove(); return t; }
 function nested(css) { const [s, r] = sheet(css); const rule = r.cssRules[0]; const ok = !!(rule && rule.cssRules && rule.cssRules.length === 1); s.remove(); return ok; }
 function computedColor(style) { const d = document.createElement('div'); d.setAttribute('style', style); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c === 'rgb(0, 0, 0)' || c === '' ? false : c; }
 function attempt(f) { try { return f(); } catch (e) { return false; } }
-const out = { userAgent: navigator.userAgent };
+const out = [];
 ${checks}
 return JSON.stringify(out);
 `;
+}
+
+/** The page script's array, keyed by feature id. */
+export function keyResults(list) {
+  if (!Array.isArray(list) || list.length !== FEATURES.length) throw new Error('the probe returned an unexpected result');
+  return Object.fromEntries(FEATURES.map((f, i) => [f.id, list[i]]));
 }
