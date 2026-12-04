@@ -49,10 +49,6 @@
       "colours": 3,
       "paint": 0
     },
-    "src/index.css": {
-      "colours": 6,
-      "paint": 3
-    },
     "src/lib/graphing/presentation.ts": {
       "colours": 10,
       "paint": 0
@@ -60,10 +56,6 @@
     "src/lib/graphing/renderers/svg/renderer.ts": {
       "colours": 3,
       "paint": 0
-    },
-    "src/lib/mathlive-ext/overlay/overlay.css": {
-      "colours": 23,
-      "paint": 3
     },
     "src/lib/notebook/document/structured-blocks.ts": {
       "colours": 7,
@@ -105,17 +97,9 @@
       "colours": 190,
       "paint": 9
     },
-    "src/styles/app/guide.css": {
-      "colours": 81,
-      "paint": 15
-    },
     "src/styles/app/new-equation.css": {
       "colours": 31,
       "paint": 1
-    },
-    "src/styles/app/new-integration.css": {
-      "colours": 7,
-      "paint": 0
     },
     "src/styles/app/notebook-keyboard.css": {
       "colours": 34,
@@ -136,10 +120,6 @@
     "src/styles/app/notebook.css": {
       "colours": 87,
       "paint": 13
-    },
-    "src/styles/app/shell.css": {
-      "colours": 292,
-      "paint": 47
     }
   }
 }
