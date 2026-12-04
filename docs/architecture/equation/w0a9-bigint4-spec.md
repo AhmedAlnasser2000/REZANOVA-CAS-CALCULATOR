@@ -1,6 +1,6 @@
 # W0A-9 BIGINT4: directed rounding and an early-stopping extended GCD
 
-Date: 2026-12-04. Status: **interface accepted by the Graphing session (2026-12-04), with no signature change; its three documentation and test requests are folded in (§2.3, §3, §5) and its speed question is answered (§4).** This is the first extension of `rezanova-bigint` asked for by another workspace. It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0 and follows [W0A-7 BIGINT3](w0a7-bigint3-spec.md).
+Date: 2026-12-04. Status: **built (2026-12-04).** The Graphing session accepted the interface with no signature change; its three documentation and test requests are folded in (§2.3, §3, §5) and its speed question is answered (§4). This is the first extension of `rezanova-bigint` asked for by another workspace. It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0 and follows [W0A-7 BIGINT3](w0a7-bigint3-spec.md).
 
 ## 1. Decisions
 
@@ -267,7 +267,29 @@ The cofactors (sₖ, tₖ) come from the matrix. They are fixed by the quotient 
 
 ## 7. Evidence
 
-To be filled when built.
+All on 2026-12-04, with the pinned Rust 1.100.1 in `crates/`.
+
+- **Native tests**, `cargo test -p rezanova-bigint -p rezanova-bigint-check`: 97 passed, 5 ignored (the large fast-tier sizes, which run optimized below), on both 64-bit and 32-bit digits.
+  - `tests/rounding.rs` holds 9 tests:
+    - `shr_round`: 20,000 random cases plus the edges, against the division modes.
+    - `to_f64_scaled`: 30,000 random cases plus the edges and 5,000 fractions, by exact checks on the decoded doubles.
+    - `ext_gcd_until`: 3,000 random cases plus Fibonacci pairs and sizes at the half-GCD crossover, in every tier, against the Euclid reference.
+    - Rational reconstruction: 2,000 fractions.
+- **The optimized fast tiers** (`fast_mul`, `fast_div`, `fast_gcd`, `fast_radix`, ignored sizes included): pass on both digit sizes.
+- **WebAssembly against JavaScript BigInt:**
+  - the plain build passes 211,728 checks;
+  - the SIMD build passes 212,033 checks.
+
+  Both include ops 37–40: 24,000 `shr_round` cases, 3,000 `ext_gcd_until` cases with every tier on a third of them, and the conversion checks on 4,000 random and 258 edge triples, mirrored for negative values.
+- **The rest of the gate:** policy (no outside crates), `cargo fmt --check`, and clippy with `-D warnings` on 64-bit, 32-bit, wasm32 and wasm32 SIMD all pass.
+- **Mutation checks**, each caught by `tests/rounding.rs`:
+  - Nearest without ties to even (5 tests fail);
+  - `reduce_until` applying a Lehmer step that crosses the bound (3 fail);
+  - the refusal rule losing its Nearest case (2 fail).
+- **Two slips, both in the tests:**
+  - +∞ was taken as 2^1024 when checking Down at the largest finite double and Up past it. +∞ is above every value, so those checks don't apply there.
+  - A hand-worked expectation in the check crate's shape test was wrong: Euclid gives s = −4, t = 21 for (240, 46) stopped below 10.
+- **Not run:** the Equation, Input and Integration suites of the workspace (their code and the integer paths they call are unchanged), and the slow Integration lanes, by the owner's rule. CI runs `test:rust-core` in full.
 
 ## Attribution
 
