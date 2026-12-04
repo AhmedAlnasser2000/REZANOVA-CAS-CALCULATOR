@@ -5,7 +5,9 @@
 //! One source for both runs: the native tests (`tests/vectors.rs`, `tests/vectors_g2.rs`) and the WebAssembly
 //! harness export (`rint_vectors` in `rezanova-integration-wasm`) call [`replay_g1`] and [`replay_g2`], so the
 //! vectors check the same code natively and inside both WebAssembly builds. Malformed text is an error, never a
-//! panic: a panic would abort the WebAssembly module.
+//! panic: a panic would abort the WebAssembly module. PORT2's vectors are replayed by [`exp`].
+
+pub mod exp;
 
 use alloc::format;
 use alloc::string::{String, ToString};

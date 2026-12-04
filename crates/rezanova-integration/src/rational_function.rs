@@ -27,6 +27,11 @@ impl<E> Fraction<E> {
     pub fn denominator(&self) -> &Poly<E> {
         &self.den
     }
+    /// A fraction from parts already in canonical form (coprime, monic denominator), for fields that reduce
+    /// fractions themselves (`differential::Exponential`).
+    pub(crate) fn from_canonical(num: Poly<E>, den: Poly<E>) -> Fraction<E> {
+        Fraction { num, den }
+    }
 }
 
 /// K(x) for the polynomial ring K[x].

@@ -50,7 +50,6 @@
 
 ## Handoff
 
-- **Report this pull request's CI:**
-  - the four shards' times;
-  - the "Integration slow cases" run's per-file times and results, for the owner's decision on their schedule and their fix.
+- **Merged** as `45e1200b` (PR #63). The shards took 10.5–15.0 minutes, and the slow cases passed in 13.6, 22.5 and 32.7 minutes (see the verification summary).
+- **The owner's decision on the results (2026-12-04):** the slow cases run weekly plus by hand, but only when we come back to them, because after porting they may be fast enough that a week's wait is negligible. Until then they stay as they are (by hand, or when they change).
 - **SLOW-CASES** stays open.

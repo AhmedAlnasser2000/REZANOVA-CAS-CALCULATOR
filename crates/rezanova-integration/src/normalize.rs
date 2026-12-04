@@ -1,12 +1,22 @@
-//! L4 (G2): normalization of the integrand (port of `core/exponential-normalization*.ts` on the rational path).
+//! L4 (PORT1 G2, generalized in PORT2 G1): normalization of the integrand (port of `core/exponential-normalization.ts`
+//! and `exponential-normalization-expression.ts`).
 //!
 //! The integrand arrives as plain data: its expression tree as a flat list of nodes in post-order, numbered exactly
 //! as the TypeScript `normalizationNodes` visits them (left subtree, right subtree, node). The main expression
-//! comes first, then one subtree per restriction supplied by the lowering. Each node's value is computed in Q(x).
-//! The retained restrictions, each with its node, kind and provenance, come out in the TypeScript order. On the
-//! rational path the exponential basis is empty, so every multivariate fraction of the TypeScript kernel is a
-//! constant and its cancellation is the canonical form in Q(x). Exponential atoms belong to PORT2 and are rejected
-//! as unsupported.
+//! comes first, then one subtree per restriction supplied by the lowering.
+//!
+//! As in the TypeScript kernel there is one normalization for every integrand ([`normalize_exponential`]):
+//! - the exponents of the integrand's exponentials, with the constant 1, give a basis ([`basis`]);
+//! - each node's value is a fraction of multivariate polynomials over Q(x) in the basis's exponentials, reduced by
+//!   their GCD and scaled so the denominator's first term has coefficient one (a unique form);
+//! - the retained restrictions, each with its node, kind and provenance, come out in the TypeScript order;
+//! - the root's value is classified ([`classify`]): rational, one exponential family, or unsupported.
+//!
+//! [`normalize`] is the rational path's view (PORT1): integrands with exponential atoms stay `unsupported` there,
+//! as PORT1's records require, and every value is read back in Q(x).
+
+pub mod basis;
+pub mod classify;
 
 use alloc::format;
 use alloc::string::String;
@@ -15,10 +25,14 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand, fail};
+use crate::admission::{Qx, QxElement};
+use crate::execution::{Code, Ctx, Error, Res, Stop, demand, fail};
 use crate::field::{Field, IntegralDomain, RationalField, Ring};
+use crate::multivariate::{Mv, MvRing, Term, mv_gcd};
 use crate::rational::Rational;
 use crate::rational_function::{Fraction, FractionField};
+use basis::{Basis, construct_basis};
+use classify::{Classification, classify};
 
 /// A rational function over Q.
 pub type QFraction = Fraction<Rational>;
@@ -153,67 +167,216 @@ fn check_shape(input: &NormalizationInput) -> Res<Vec<usize>> {
     Ok(size)
 }
 
-/// `v^e` in Q(x) for any integer `e`; a zero base needs a positive exponent.
-fn power(ctx: &mut Ctx, k: &FractionField<RationalField>, v: &QFraction, e: &BigInt) -> Res<QFraction> {
-    if !e.is_positive() {
-        let code = if e.is_zero() {
-            Code::InvalidInput
-        } else {
-            Code::DivisionByZero
-        };
-        demand(!k.is_zero(v), code, "zero base with nonpositive power")?;
-    }
-    let mut base = if e.is_negative() { k.inverse(ctx, v)? } else { v.clone() };
-    let (mut n, mut out) = (e.abs(), k.one());
-    while !n.is_zero() {
+/// A fraction of multivariate polynomials over Q(x) in the basis's exponentials.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExpFraction {
+    /// The numerator.
+    pub numerator: Mv<QxElement>,
+    /// The denominator: nonzero, its first term's coefficient one once normalized.
+    pub denominator: Mv<QxElement>,
+}
+
+/// A retained restriction, `value ≠ 0`, over the exponential basis.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExpRestriction {
+    /// The node it comes from.
+    pub node: usize,
+    /// Why it is retained.
+    pub kind: RestrictionKind,
+    /// Its origin path.
+    pub provenance: String,
+    /// The value that must not vanish.
+    pub value: ExpFraction,
+}
+
+/// The normalized integrand over its exponential basis.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExpNormalization {
+    /// Polynomials in the basis's exponentials over Q(x).
+    pub ring: MvRing<Qx>,
+    /// The exponents' basis.
+    pub basis: Basis,
+    /// The exponentials' arguments, in visiting order.
+    pub arguments: Vec<QxElement>,
+    /// Every node's value.
+    pub values: Vec<ExpFraction>,
+    /// The retained restrictions.
+    pub restrictions: Vec<ExpRestriction>,
+    /// What the main expression is.
+    pub classification: Classification,
+}
+
+fn power(ctx: &mut Ctx, ring: &MvRing<Qx>, a: &Mv<QxElement>, e: &BigInt) -> Res<Mv<QxElement>> {
+    let (mut n, mut out, mut base) = (e.clone(), ring.one(), a.clone());
+    while n.is_positive() {
         ctx.tick(1)?;
         if n.is_odd() {
-            out = k.mul(ctx, &out, &base)?;
+            out = ring.mul(ctx, &out, &base)?;
         }
         n = n.shr_floor(1);
-        if !n.is_zero() {
-            base = k.mul(ctx, &base, &base)?;
+        if n.is_positive() {
+            base = ring.mul(ctx, &base, &base)?;
         }
     }
     Ok(out)
 }
 
-/// Normalizes the integrand over Q(x) for `k` = Q(x).
-pub fn normalize(ctx: &mut Ctx, k: &FractionField<RationalField>, input: &NormalizationInput) -> Res<Normalization> {
+fn small(n: &BigInt) -> Res<u64> {
+    n.to_u64().ok_or_else(|| Error {
+        code: Code::Resource(Stop::Work),
+        reason: "exponential power".into(),
+    })
+}
+
+/// The unreduced value of `node` from its children's reduced values (`raw` in the TypeScript kernel).
+fn raw(
+    ctx: &mut Ctx,
+    ring: &MvRing<Qx>,
+    node: &Node,
+    coordinates: &[Vec<BigInt>],
+    index: Option<usize>,
+    values: &[ExpFraction],
+) -> Res<ExpFraction> {
+    let pair = |numerator, denominator| ExpFraction { numerator, denominator };
+    Ok(match node {
+        Node::Rational(v) => pair(ring.constant(ctx, v.clone())?, ring.one()),
+        Node::Exponential(_) => {
+            let cs = &coordinates[index.expect("an exponential atom has an argument")];
+            ctx.allocate(ring.arity as u64 * 2 + 4)?;
+            let (mut positive, mut negative) = (Vec::with_capacity(cs.len()), Vec::with_capacity(cs.len()));
+            for n in cs {
+                let size = small(&n.abs())?;
+                positive.push(if n.is_negative() { 0 } else { size });
+                negative.push(if n.is_negative() { size } else { 0 });
+            }
+            let k = &ring.field;
+            let up = ring.make(
+                ctx,
+                alloc::vec![Term {
+                    powers: positive,
+                    coefficient: k.one()
+                }],
+            )?;
+            let down = ring.make(
+                ctx,
+                alloc::vec![Term {
+                    powers: negative,
+                    coefficient: k.one()
+                }],
+            )?;
+            pair(up, down)
+        }
+        Node::Negate(c) => pair(ring.neg(ctx, &values[*c].numerator)?, values[*c].denominator.clone()),
+        Node::Power(c, e) => {
+            let a = &values[*c];
+            if !e.is_positive() {
+                let code = if e.is_zero() {
+                    Code::InvalidInput
+                } else {
+                    Code::DivisionByZero
+                };
+                demand(!a.numerator.is_zero(), code, "zero base with nonpositive power")?;
+            }
+            let n = e.abs();
+            let (num, den) = (
+                power(ctx, ring, &a.numerator, &n)?,
+                power(ctx, ring, &a.denominator, &n)?,
+            );
+            if e.is_negative() {
+                pair(den, num)
+            } else {
+                pair(num, den)
+            }
+        }
+        Node::Multiply(l, r) => {
+            let (a, b) = (&values[*l], &values[*r]);
+            pair(
+                ring.mul(ctx, &a.numerator, &b.numerator)?,
+                ring.mul(ctx, &a.denominator, &b.denominator)?,
+            )
+        }
+        Node::Divide(l, r) => {
+            let (a, b) = (&values[*l], &values[*r]);
+            demand(
+                !b.numerator.is_zero(),
+                Code::DivisionByZero,
+                "identically zero exponential divisor",
+            )?;
+            pair(
+                ring.mul(ctx, &a.numerator, &b.denominator)?,
+                ring.mul(ctx, &a.denominator, &b.numerator)?,
+            )
+        }
+        Node::Add(l, r) | Node::Subtract(l, r) => {
+            let (a, b) = (&values[*l], &values[*r]);
+            let left = ring.mul(ctx, &a.numerator, &b.denominator)?;
+            let right = ring.mul(ctx, &b.numerator, &a.denominator)?;
+            let top = if matches!(node, Node::Add(..)) {
+                ring.add(ctx, &left, &right)?
+            } else {
+                ring.sub(ctx, &left, &right)?
+            };
+            pair(top, ring.mul(ctx, &a.denominator, &b.denominator)?)
+        }
+    })
+}
+
+/// Normalizes any integrand over its exponential basis, as `normalizeExponentialExpression` does.
+pub fn normalize_exponential(ctx: &mut Ctx, k: &Qx, input: &NormalizationInput) -> Res<ExpNormalization> {
     check_shape(input)?;
     ctx.allocate(input.nodes.len() as u64 * 7 + 5)?;
-    let mut values: Vec<QFraction> = Vec::with_capacity(input.nodes.len());
+    let mut indices = Vec::with_capacity(input.nodes.len());
+    let mut arguments = Vec::new();
     for node in &input.nodes {
-        ctx.tick(1)?;
-        let value = match node {
-            Node::Rational(v) => v.clone(),
-            Node::Exponential(_) => return fail(Code::Unsupported, "exponential integrands are decided from PORT2"),
-            Node::Add(l, r) => k.add(ctx, &values[*l], &values[*r])?,
-            Node::Subtract(l, r) => k.sub(ctx, &values[*l], &values[*r])?,
-            Node::Multiply(l, r) => k.mul(ctx, &values[*l], &values[*r])?,
-            Node::Divide(l, r) => {
-                demand(
-                    !k.is_zero(&values[*r]),
-                    Code::DivisionByZero,
-                    "identically zero exponential divisor",
-                )?;
-                k.exact_divide(ctx, &values[*l], &values[*r])?
-            }
-            Node::Negate(c) => k.neg(ctx, &values[*c])?,
-            Node::Power(c, e) => power(ctx, k, &values[*c], e)?,
-        };
-        values.push(value);
+        if let Node::Exponential(a) = node {
+            indices.push(Some(arguments.len()));
+            arguments.push(a.clone());
+        } else {
+            indices.push(None);
+        }
     }
-    let mut restrictions = Vec::new();
+    let basis = construct_basis(ctx, k, &arguments)?;
+    let ring = MvRing::new(k.clone(), basis.basis.len());
+    let mut values: Vec<ExpFraction> = Vec::with_capacity(input.nodes.len());
+    for (node, index) in input.nodes.iter().zip(&indices) {
+        ctx.tick(1)?;
+        let a = raw(ctx, &ring, node, &basis.coordinates, *index, &values)?;
+        let cancellation = mv_gcd(ctx, &ring, &a.numerator, &a.denominator)?;
+        let inverse = k.inverse(ctx, &cancellation.right.terms()[0].coefficient)?;
+        let numerator = ring.scale(ctx, &cancellation.left, &inverse)?;
+        let denominator = ring.scale(ctx, &cancellation.right, &inverse)?;
+        values.push(ExpFraction { numerator, denominator });
+    }
+    let restrictions = restrictions(ctx, k, &ring, input, &values)?;
+    let root = &values[input.root];
+    let classification = classify(ctx, k, &basis.basis, &root.numerator, &root.denominator)?;
+    Ok(ExpNormalization {
+        ring,
+        basis,
+        arguments,
+        values,
+        restrictions,
+        classification,
+    })
+}
+
+fn restrictions(
+    ctx: &mut Ctx,
+    k: &Qx,
+    ring: &MvRing<Qx>,
+    input: &NormalizationInput,
+    values: &[ExpFraction],
+) -> Res<Vec<ExpRestriction>> {
+    let mut out = Vec::new();
     let mut put =
-        |ctx: &mut Ctx, node: usize, kind: RestrictionKind, provenance: String, value: QFraction| -> Res<()> {
+        |ctx: &mut Ctx, node: usize, kind: RestrictionKind, provenance: String, value: ExpFraction| -> Res<()> {
             demand(
-                !k.is_zero(&value),
+                !value.numerator.is_zero(),
                 Code::DivisionByZero,
                 "identically zero retained restriction",
             )?;
             ctx.allocate(5)?;
-            restrictions.push(Restriction {
+            out.push(ExpRestriction {
                 node,
                 kind,
                 provenance,
@@ -224,9 +387,18 @@ pub fn normalize(ctx: &mut Ctx, k: &FractionField<RationalField>, input: &Normal
     for (i, node) in input.nodes.iter().enumerate() {
         ctx.tick(1)?;
         match node {
-            Node::Rational(v) => {
+            Node::Rational(v) | Node::Exponential(v) => {
                 let d = k.from_poly(v.denominator().clone());
-                put(ctx, i, RestrictionKind::RationalDenominator, format!("atom:{i}"), d)?;
+                let value = ExpFraction {
+                    numerator: ring.constant(ctx, d)?,
+                    denominator: ring.one(),
+                };
+                let kind = if matches!(node, Node::Rational(_)) {
+                    RestrictionKind::RationalDenominator
+                } else {
+                    RestrictionKind::ArgumentDenominator
+                };
+                put(ctx, i, kind, format!("atom:{i}"), value)?;
             }
             Node::Divide(_, r) => put(
                 ctx,
@@ -254,7 +426,50 @@ pub fn normalize(ctx: &mut Ctx, k: &FractionField<RationalField>, input: &Normal
             values[s.root].clone(),
         )?;
     }
-    let integrand = values[input.root].clone();
+    Ok(out)
+}
+
+/// A constant value of the rational path read back in Q(x) (as PORT1's records read it).
+fn constant(ctx: &mut Ctx, k: &Qx, f: &ExpFraction) -> Res<QFraction> {
+    let read = |p: &Mv<QxElement>| -> Res<QFraction> {
+        match p.terms() {
+            [] => Ok(k.zero()),
+            [t] if t.powers.iter().all(|&n| n == 0) => Ok(t.coefficient.clone()),
+            _ => Err(Error {
+                code: Code::VerificationFailed,
+                reason: "a nonconstant rational-path value".into(),
+            }),
+        }
+    };
+    let (n, d) = (read(&f.numerator)?, read(&f.denominator)?);
+    k.exact_divide(ctx, &n, &d)
+}
+
+/// Normalizes the integrand over Q(x) for `k` = Q(x): the rational path's view of [`normalize_exponential`].
+/// Integrands with exponential atoms are `unsupported` here.
+pub fn normalize(ctx: &mut Ctx, k: &FractionField<RationalField>, input: &NormalizationInput) -> Res<Normalization> {
+    check_shape(input)?;
+    if input.nodes.iter().any(|n| matches!(n, Node::Exponential(_))) {
+        return fail(Code::Unsupported, "exponential integrands are decided from PORT2");
+    }
+    let general = normalize_exponential(ctx, k, input)?;
+    let Classification::Rational(integrand) = general.classification else {
+        return fail(Code::VerificationFailed, "a rational integrand classified otherwise");
+    };
+    let mut values = Vec::with_capacity(general.values.len());
+    for v in &general.values {
+        values.push(constant(ctx, k, v)?);
+    }
+    let mut restrictions = Vec::with_capacity(general.restrictions.len());
+    for r in general.restrictions {
+        let value = constant(ctx, k, &r.value)?;
+        restrictions.push(Restriction {
+            node: r.node,
+            kind: r.kind,
+            provenance: r.provenance,
+            value,
+        });
+    }
     Ok(Normalization {
         values,
         restrictions,

@@ -28,12 +28,12 @@ use crate::field::{Field, IntegralDomain, RationalField, Ring};
 use crate::integer::{iexact, igcd, imul};
 use crate::normalize::{Normalization, QFraction, RestrictionKind};
 use crate::poly::{Poly, PolyRing, divide, monic};
-use crate::primitive::{FormalDomain, QPoly, QPolyPoly};
+use crate::primitive::{FormalDomain, QPoly, QPolyPoly, RootLogTerm};
 use crate::quadratic::{Quad, QuadraticField, RealField};
 use crate::rational::Rational;
 use crate::rational_function::{Fraction, FractionField};
 use crate::realform::{Raw, Solution, real_pieces, solve};
-use crate::sturm::{positive, real_root_count};
+use crate::sturm::{positive, positive_on_half_line, real_root_count};
 use crate::verify::{certify_term, residue_ring};
 
 /// One piece of the readable form. Numbers are a + b·√d in the group's field, and polynomials are coefficient lists
@@ -139,6 +139,22 @@ struct Bucket<F: RealField> {
     raw: Vec<Raw<F::E>>,
 }
 
+/// Where a log argument must be positive for its |·| to be dropped.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Positivity {
+    /// For every real value of the variable (x).
+    WholeLine,
+    /// For every positive value (t = e^g, PORT2 G4).
+    PositiveHalfLine,
+}
+
+fn positive_for<F: RealField>(ctx: &mut Ctx, rx: &PolyRing<F>, p: &Poly<F::E>, positivity: Positivity) -> Res<bool> {
+    match positivity {
+        Positivity::WholeLine => positive(ctx, rx, p),
+        Positivity::PositiveHalfLine => positive_on_half_line(ctx, rx, p),
+    }
+}
+
 /// The readable form of `candidate`, the answer for `normalization`'s integrand.
 pub fn readable_rational(
     ctx: &mut Ctx,
@@ -146,6 +162,24 @@ pub fn readable_rational(
     normalization: &Normalization,
     candidate: &Candidate,
 ) -> Res<Readable> {
+    let terms: Vec<(usize, &RootLogTerm)> = candidate.terms.iter().enumerate().collect();
+    let groups = log_groups(ctx, o, &terms, Positivity::WholeLine)?;
+    let conditions = conditions(ctx, o, normalization, candidate)?;
+    Ok(Readable {
+        rational_part: candidate.rational_part.clone(),
+        groups,
+        conditions,
+    })
+}
+
+/// The log part's groups for root-log terms in `o`'s variable, each tagged with its index in the answer: rational
+/// roots and roots in one real Q(√d) become familiar pieces; other factors stay exact root sums.
+pub fn log_groups(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    terms: &[(usize, &RootLogTerm)],
+    positivity: Positivity,
+) -> Res<Vec<Group>> {
     let mut rational = Bucket {
         field: RationalField,
         factors: Vec::new(),
@@ -154,7 +188,7 @@ pub fn readable_rational(
     let mut quadratic: Vec<Bucket<QuadraticField>> = Vec::new();
     let (mut exact_factors, mut exact) = (Vec::new(), Vec::new());
     let mut order: Vec<BigInt> = Vec::new();
-    for (i, t) in candidate.terms.iter().enumerate() {
+    for &(i, t) in terms {
         let Some(fac) = factor_rational(ctx, &o.z, &t.modulus)? else {
             return fail(Code::VerificationFailed, "zero log modulus");
         };
@@ -205,13 +239,13 @@ pub fn readable_rational(
         let (factors, pieces) = if key.is_zero() {
             (core::mem::take(&mut exact_factors), core::mem::take(&mut exact))
         } else if key.is_one() {
-            let pieces = finish(ctx, o, &RationalField, core::mem::take(&mut rational.raw))?;
+            let pieces = finish(ctx, o, &RationalField, core::mem::take(&mut rational.raw), positivity)?;
             (core::mem::take(&mut rational.factors), pieces)
         } else {
             let Some(b) = quadratic.iter_mut().find(|b| b.field.radicand() == key) else {
                 return fail(Code::VerificationFailed, "readable field bucket");
             };
-            let pieces = finish(ctx, o, &b.field.clone(), core::mem::take(&mut b.raw))?;
+            let pieces = finish(ctx, o, &b.field.clone(), core::mem::take(&mut b.raw), positivity)?;
             (core::mem::take(&mut b.factors), pieces)
         };
         groups.push(Group {
@@ -220,12 +254,7 @@ pub fn readable_rational(
             pieces,
         });
     }
-    let conditions = conditions(ctx, o, normalization, candidate)?;
-    Ok(Readable {
-        rational_part: candidate.rational_part.clone(),
-        groups,
-        conditions,
-    })
+    Ok(groups)
 }
 
 /// Scales a polynomial by a positive rational so its rational components are integers without common content.
@@ -266,7 +295,13 @@ fn conjugate_fraction<F: RealField>(ctx: &mut Ctx, kx: &FractionField<F>, f: &Fr
 }
 
 /// Pairs conjugate logs, merges equal coefficients, scales arguments, and decides |·|.
-fn finish<F: RealField>(ctx: &mut Ctx, o: &FormalDomain, field: &F, raw: Vec<Raw<F::E>>) -> Res<Vec<Piece>> {
+fn finish<F: RealField>(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    field: &F,
+    raw: Vec<Raw<F::E>>,
+    positivity: Positivity,
+) -> Res<Vec<Piece>> {
     let rx = PolyRing::new(field.clone(), &o.x.variable)?;
     let kx = FractionField::new(rx.clone());
     let (mut logs, mut atans) = (Vec::new(), Vec::new());
@@ -342,7 +377,7 @@ fn finish<F: RealField>(ctx: &mut Ctx, o: &FormalDomain, field: &F, raw: Vec<Raw
         };
         let mut num = integerize(ctx, &rx, n.numerator())?;
         let mut den = integerize(ctx, &rx, n.denominator())?;
-        let absolute = !(positive(ctx, &rx, &num)? && positive(ctx, &rx, &den)?);
+        let absolute = !(positive_for(ctx, &rx, &num, positivity)? && positive_for(ctx, &rx, &den, positivity)?);
         if absolute {
             for p in [&mut num, &mut den] {
                 if field.sign(ctx, &rx.leading(p)?)? < 0 {
@@ -431,7 +466,13 @@ fn conditions(
 }
 
 /// The derivative of a group's familiar pieces, in K(x).
-fn group_derivative<F: RealField>(ctx: &mut Ctx, o: &FormalDomain, field: &F, pieces: &[Piece]) -> Res<Fraction<F::E>> {
+fn group_derivative<F: RealField>(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    field: &F,
+    pieces: &[Piece],
+    positivity: Positivity,
+) -> Res<Fraction<F::E>> {
     let rx = PolyRing::new(field.clone(), &o.x.variable)?;
     let kx = FractionField::new(rx.clone());
     let poly = |c: &mut Ctx, q: &[Quad]| -> Res<Poly<F::E>> {
@@ -454,7 +495,7 @@ fn group_derivative<F: RealField>(ctx: &mut Ctx, o: &FormalDomain, field: &F, pi
                     "zero log argument",
                 )?;
                 if !absolute {
-                    let ok = positive(ctx, &rx, &n)? && positive(ctx, &rx, &d)?;
+                    let ok = positive_for(ctx, &rx, &n, positivity)? && positive_for(ctx, &rx, &d, positivity)?;
                     demand(
                         ok,
                         Code::VerificationFailed,
@@ -497,6 +538,73 @@ fn embed<F: RealField>(ctx: &mut Ctx, o: &FormalDomain, field: &F, q: &QFraction
     FractionField::new(rx.clone()).make(ctx, &n, &d)
 }
 
+/// Proves log groups by exact differentiation: they cover each canonical factor of `terms` exactly once, and each
+/// group has, in its own field, the derivative of the factors it replaces (their traces). Returns the log part's
+/// derivative in Q(variable).
+pub fn check_groups(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    terms: &[(usize, &RootLogTerm)],
+    groups: &[Group],
+    positivity: Positivity,
+) -> Res<QFraction> {
+    let failed = Code::VerificationFailed;
+    let term = |i: usize| terms.iter().find(|(j, _)| *j == i).map(|(_, t)| *t);
+    let mut expected = Vec::new();
+    for &(i, t) in terms {
+        let Some(fac) = factor_rational(ctx, &o.z, &t.modulus)? else {
+            return fail(failed, "zero log modulus");
+        };
+        expected.extend(fac.factors.into_iter().map(|(f, _)| (i, f)));
+    }
+    let seen: Vec<(usize, QPoly)> = groups
+        .iter()
+        .flat_map(|g| g.factors.iter().map(|f| (f.term, f.modulus.clone())))
+        .collect();
+    let covered = seen.len() == expected.len() && expected.iter().all(|e| seen.iter().filter(|s| *s == e).count() == 1);
+    demand(covered, failed, "readable factor coverage")?;
+    let ra = residue_ring(o)?;
+    let mut total = o.fractions.zero();
+    for g in groups {
+        let mut traces = o.fractions.zero();
+        for f in &g.factors {
+            let Some(t) = term(f.term) else {
+                return fail(failed, "readable factor coverage");
+            };
+            let (w, s) = (
+                residue_mod(ctx, o, &f.modulus)?,
+                reduce_argument(ctx, o, &t.argument, &f.modulus)?,
+            );
+            let tr = certify_term(ctx, o, &ra, &f.modulus, &w, &s)?.trace;
+            traces = o.fractions.add(ctx, &traces, &tr)?;
+        }
+        total = o.fractions.add(ctx, &total, &traces)?;
+        if g.field.is_zero() {
+            demand(g.pieces.len() == g.factors.len(), failed, "one root sum per factor")?;
+            for (p, f) in g.pieces.iter().zip(&g.factors) {
+                let Some(t) = term(f.term) else {
+                    return fail(failed, "readable factor coverage");
+                };
+                let s = reduce_argument(ctx, o, &t.argument, &f.modulus)?;
+                let same = matches!(p, Piece::RootSum { modulus, argument } if *modulus == f.modulus && *argument == s);
+                demand(same, failed, "root sum piece")?;
+            }
+        } else if g.field.is_one() {
+            let d = group_derivative(ctx, o, &RationalField, &g.pieces, positivity)?;
+            demand(
+                d == embed(ctx, o, &RationalField, &traces)?,
+                failed,
+                "readable group derivative",
+            )?;
+        } else {
+            let k = QuadraticField::new(&g.field)?;
+            let d = group_derivative(ctx, o, &k, &g.pieces, positivity)?;
+            demand(d == embed(ctx, o, &k, &traces)?, failed, "readable group derivative")?;
+        }
+    }
+    Ok(total)
+}
+
 /// Proves a readable form by exact differentiation against the integrand, and re-proves its conditions.
 pub fn check_readable(
     ctx: &mut Ctx,
@@ -516,54 +624,10 @@ pub fn check_readable(
         failed,
         "readable rational part",
     )?;
-    let mut expected = Vec::new();
-    for (i, t) in candidate.terms.iter().enumerate() {
-        let Some(fac) = factor_rational(ctx, &o.z, &t.modulus)? else {
-            return fail(failed, "zero log modulus");
-        };
-        expected.extend(fac.factors.into_iter().map(|(f, _)| (i, f)));
-    }
-    let seen: Vec<(usize, QPoly)> = readable
-        .groups
-        .iter()
-        .flat_map(|g| g.factors.iter().map(|f| (f.term, f.modulus.clone())))
-        .collect();
-    let covered = seen.len() == expected.len() && expected.iter().all(|e| seen.iter().filter(|s| *s == e).count() == 1);
-    demand(covered, failed, "readable factor coverage")?;
-    let ra = residue_ring(o)?;
-    let mut total = o.fractions.derivative(ctx, &candidate.rational_part)?;
-    for g in &readable.groups {
-        let mut traces = o.fractions.zero();
-        for f in &g.factors {
-            let t = &candidate.terms[f.term];
-            let (w, s) = (
-                residue_mod(ctx, o, &f.modulus)?,
-                reduce_argument(ctx, o, &t.argument, &f.modulus)?,
-            );
-            let tr = certify_term(ctx, o, &ra, &f.modulus, &w, &s)?.trace;
-            traces = o.fractions.add(ctx, &traces, &tr)?;
-        }
-        total = o.fractions.add(ctx, &total, &traces)?;
-        if g.field.is_zero() {
-            demand(g.pieces.len() == g.factors.len(), failed, "one root sum per factor")?;
-            for (p, f) in g.pieces.iter().zip(&g.factors) {
-                let s = reduce_argument(ctx, o, &candidate.terms[f.term].argument, &f.modulus)?;
-                let same = matches!(p, Piece::RootSum { modulus, argument } if *modulus == f.modulus && *argument == s);
-                demand(same, failed, "root sum piece")?;
-            }
-        } else if g.field.is_one() {
-            let d = group_derivative(ctx, o, &RationalField, &g.pieces)?;
-            demand(
-                d == embed(ctx, o, &RationalField, &traces)?,
-                failed,
-                "readable group derivative",
-            )?;
-        } else {
-            let k = QuadraticField::new(&g.field)?;
-            let d = group_derivative(ctx, o, &k, &g.pieces)?;
-            demand(d == embed(ctx, o, &k, &traces)?, failed, "readable group derivative")?;
-        }
-    }
+    let terms: Vec<(usize, &RootLogTerm)> = candidate.terms.iter().enumerate().collect();
+    let logs = check_groups(ctx, o, &terms, &readable.groups, Positivity::WholeLine)?;
+    let rational = o.fractions.derivative(ctx, &candidate.rational_part)?;
+    let total = o.fractions.add(ctx, &rational, &logs)?;
     demand(
         total == normalization.integrand,
         failed,

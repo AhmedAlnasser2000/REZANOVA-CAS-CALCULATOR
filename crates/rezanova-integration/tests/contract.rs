@@ -1,8 +1,10 @@
 //! PORT1 G5: the boundary contract (`rezanova-integration/problem` in, `rezanova-integration/result` out).
 //! - **A classic integral** solves end to end: the answer, the familiar form, and a proof that replays against the
 //!   same input with no producer.
-//! - **Typed outcomes:** exponentials are `unsupported` before PORT2; stops and domain errors are `error` with their
-//!   code; malformed documents are `invalid-input`, never a panic.
+//! - **Typed outcomes:** exponentials solve (PORT2) unless they form independent families (`unsupported`); stops and
+//!   domain errors are `error` with their code; malformed documents are `invalid-input`, never a panic.
+//! - **Exponential proofs replay (PORT2 G5):** every exponential corpus result's proof, of kind 1 to 4, replays
+//!   against its own problem.
 //! - **Determinism:** the same document gives the same bytes.
 
 use rezanova_integration::contract::json::{JSON_BOUNDS, Value, parse};
@@ -100,9 +102,42 @@ fn a_classic_integral_solves_and_its_proof_replays() {
 
 #[test]
 fn outcomes_are_typed() {
-    // An exponential atom is PORT2's.
+    // An exponential atom solves (PORT2): ∫ e^x dx; two independent families stay unsupported: e^x + e^{x²}.
     let exp = problem(&["{\"exp\":{\"n\":[\"0\",\"1\"],\"d\":[\"1\"]}}".into()], 0, "");
-    assert_eq!(outcome(&solve_json(&exp)), ("unsupported".into(), None));
+    assert_eq!(outcome(&solve_json(&exp)), ("exponential-antiderivative".into(), None));
+    let families = problem(
+        &[
+            "{\"exp\":{\"n\":[\"0\",\"1\"],\"d\":[\"1\"]}}".into(),
+            "{\"exp\":{\"n\":[\"0\",\"0\",\"1\"],\"d\":[\"1\"]}}".into(),
+            "{\"add\":[0,1]}".into(),
+        ],
+        2,
+        "",
+    );
+    assert_eq!(outcome(&solve_json(&families)), ("unsupported".into(), None));
+    // An exponential problem under budgets too small to finish stops with a typed resource error, at every size.
+    let arctan = |extra: &str| {
+        problem(
+            &[
+                "{\"exp\":{\"n\":[\"0\",\"1\"],\"d\":[\"1\"]}}".into(),
+                "{\"exp\":{\"n\":[\"0\",\"2\"],\"d\":[\"1\"]}}".into(),
+                atom(&["1"], &["1"]),
+                "{\"add\":[1,2]}".into(),
+                "{\"div\":[0,3]}".into(),
+            ],
+            4,
+            extra,
+        )
+    };
+    assert_eq!(outcome(&solve_json(&arctan(""))).0, "exponential-antiderivative");
+    for work in [1u64, 100, 10_000, 1_000_000] {
+        let text = arctan(&format!(",\"limits\":{{\"work\":\"{work}\"}}"));
+        assert_eq!(
+            outcome(&solve_json(&text)),
+            ("error".into(), Some("resource-limit".into())),
+            "work {work}"
+        );
+    }
     // A budget too small to finish stops with a typed resource error.
     let small = problem(
         &[atom(&["1"], &["-1", "0", "0", "0", "0", "0", "0", "1"])],
@@ -158,4 +193,61 @@ fn malformed_documents_are_invalid_input() {
             "{text}"
         );
     }
+}
+
+const EXP_RECORDS: &str = include_str!("vectors/records-exp.tsv");
+
+#[test]
+fn every_exponential_result_proof_replays() {
+    use rezanova_integration::proof::exp::replay_exponential;
+    use rezanova_integration::proof::negative::replay_nonelementary;
+    let mut kinds = [0; 4];
+    for line in EXP_RECORDS.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        let out = solve_json(f[1]);
+        let doc = result_unbounded(&out);
+        let Some(proof) = doc.get("proof").and_then(Value::as_str) else {
+            continue;
+        };
+        let bytes = unbase64(proof);
+        let c = &mut ctx();
+        let p = parse_problem(c, f[1]).unwrap();
+        let (o, input) = (&p.domain, &p.input);
+        match field(&doc, "outcome").as_str().unwrap() {
+            "antiderivative" => {
+                replay_rational(c, o, input, &bytes, DEFAULT_BOUNDS)
+                    .unwrap_or_else(|e| panic!("{}: {}", f[0], e.reason));
+                kinds[0] += 1;
+            }
+            "exponential-antiderivative" => {
+                replay_exponential(c, o, input, &bytes, DEFAULT_BOUNDS)
+                    .unwrap_or_else(|e| panic!("{}: {}", f[0], e.reason));
+                kinds[1] += 1;
+            }
+            "non-elementary" => {
+                let (_, proof) = replay_nonelementary(c, o, input, &bytes, DEFAULT_BOUNDS)
+                    .unwrap_or_else(|e| panic!("{}: {}", f[0], e.reason));
+                let residue = matches!(
+                    proof.obstruction,
+                    rezanova_integration::exp_certificate::Obstruction::Residue(_)
+                );
+                kinds[if residue { 2 } else { 3 }] += 1;
+            }
+            other => panic!("{}: {other} with a proof", f[0]),
+        }
+    }
+    assert_eq!(
+        kinds,
+        [4, 69, 26, 6],
+        "cancelled, exponential, nonconstant residue, Laurent"
+    );
+}
+
+fn result_unbounded(text: &str) -> Value {
+    let bounds = rezanova_integration::contract::json::JsonBounds {
+        bytes: usize::MAX,
+        values: usize::MAX,
+        ..JSON_BOUNDS
+    };
+    parse(text, bounds).unwrap_or_else(|e| panic!("{}: {text}", e.reason))
 }
