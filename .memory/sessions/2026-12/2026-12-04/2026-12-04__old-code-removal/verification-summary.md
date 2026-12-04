@@ -36,3 +36,13 @@
 - **CI static gates:** all 18 pass, as do the other gate scripts.
 - **Browser (Chromium, 50 pass):** the workspace canaries, `history-persistence-parity`, `guide-capability-evidence`, `new-integration`, `new-equation`, `canonical-current-persistence`, `graphing-ui1` and `notebook-ribbon-tabs`.
 - **Stylesheets:** screenshots of Equation, the Menu, Guide, History, Settings, Notebook, Graphing and New Integration match the base commit pixel for pixel (one antialiased pixel on Notebook). The Settings page's brand overlapping its last navigation entry at 1366×860 is the same on the base.
+
+## G3
+
+- **Map** (scratch `reach.mjs`): files reachable from the app 846 (856 after G2). The 16 files nothing reaches were all unreached before this milestone (Integration's measurement scripts, Equation's spike kernels, `lessons.ts`, `rational-primitive-v5.ts`, an overlay stylesheet); none is newly dead.
+- **Static:** `tsc` clean; ESLint 0 errors (the existing Graphing warning); the build passes.
+- **Unit lane:** 265 files pass, 2,278 tests; the same two Notebook Undo/Redo failures as on the base commit.
+- **UI lane:** 46 files, 262 passed, 4 skipped (Notebook's existing skips).
+- **Static gates:** all pass; `test:startup-closure` no longer exists (retired in G1).
+- **Older saved data:** unit tests cover an old Calculus History row dropped on load and counted for the notice, the retired quick-notation field dropped from saved settings and replay snapshots, and an unknown saved mode at desktop boot.
+- **Browser (Chromium, 50 pass):** the workspace canaries, `history-persistence-parity`, the new `guide-page`, `new-integration`, `new-equation`, `canonical-current-persistence`, `graphing-ui1` and `notebook-ribbon-tabs`.

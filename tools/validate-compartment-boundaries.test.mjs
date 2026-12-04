@@ -213,12 +213,12 @@ describe('compartment boundary validation', () => {
     }
   });
 
-  it('allows the current Calculus workspace app-state Tauri seam', () => {
+  it('allows a library compartment to import the app-state Tauri seam', () => {
     const rootDir = makeRoot();
     writeFile(
       rootDir,
-      'src/lib/calculus/workspace/ode.ts',
-      "import { solveOdeNumeric } from '../../app-state/tauri';\n",
+      'src/lib/calculus/new-integration/desktop.ts',
+      "import { bootApp } from '../../app-state/tauri';\n",
     );
 
     assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
@@ -365,53 +365,6 @@ describe('compartment boundary validation', () => {
     }
   });
 
-  it('allows the developer OOE diagnostics panel to import only the panel seam', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/components/OoeDiagnosticsPanel.tsx',
-      "import { buildOoeDiagnosticsPanelSnapshot } from '../lib/ooe/diagnostics/panel-surface';\n",
-    );
-
-    assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
-      sourceFiles: 1,
-      ooe: {
-        tsFiles: 0,
-        rustFiles: 0,
-      },
-    });
-  });
-
-  it('rejects the developer OOE diagnostics panel importing old OOE internals', () => {
-    const cases = [
-      {
-        text: "import { listActiveOoeJobs } from '../lib/ooe/job-launch/active-job-registry';\n",
-      },
-      {
-        text: "import { listOoeDiagnostics } from '../lib/ooe/diagnostics/diagnostics-buffer';\n",
-      },
-      {
-        text: "import { listOoeEvents } from '../lib/ooe/events/event-outbox';\n",
-      },
-      {
-        text: "import type { OoeBridgeEvent } from '../lib/ooe/bridge-schema/ooe-bridge';\n",
-      },
-      {
-        text: "import { runOoeRuntimeJob } from '../lib/ooe/runtime-control/runtime-coordinator';\n",
-      },
-    ];
-
-    for (const testCase of cases) {
-      const rootDir = makeRoot();
-      writeFile(rootDir, 'src/components/OoeDiagnosticsPanel.tsx', testCase.text);
-
-      assert.throws(
-        () => validateCompartmentBoundaries({ rootDir }),
-        /imports forbidden app-surface OOE target/,
-      );
-    }
-  });
-
   it('rejects normal components importing the OOE diagnostics panel seam', () => {
     const rootDir = makeRoot();
     writeFile(
@@ -423,54 +376,6 @@ describe('compartment boundary validation', () => {
     assert.throws(
       () => validateCompartmentBoundaries({ rootDir }),
       /imports forbidden app-surface OOE target/,
-    );
-  });
-
-  it('allows the shell error boundary to record compartment UI failures through the facade', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/app/shell/CompartmentErrorBoundary.tsx',
-      [
-        "import type { CompartmentId } from '../../lib/compartments/manifest';",
-        "import { recordCompartmentUiBoundaryError } from '../../lib/compartments/ui-boundary';",
-      ].join('\n'),
-    );
-
-    assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
-      sourceFiles: 1,
-      ooe: {
-        tsFiles: 0,
-        rustFiles: 0,
-      },
-    });
-  });
-
-  it('rejects the shell error boundary importing compartment UI-boundary record internals directly', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/app/shell/CompartmentErrorBoundary.tsx',
-      "import { recordCompartmentUiBoundaryError } from '../../lib/compartments/ui-boundary-records';\n",
-    );
-
-    assert.throws(
-      () => validateCompartmentBoundaries({ rootDir }),
-      /imports forbidden app-surface compartment target/,
-    );
-  });
-
-  it('rejects normal components importing compartment UI-boundary record internals', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/components/BadCompartmentRecord.tsx',
-      "import { recordCompartmentUiBoundaryError } from '../lib/compartments/ui-boundary-records';\n",
-    );
-
-    assert.throws(
-      () => validateCompartmentBoundaries({ rootDir }),
-      /imports forbidden app-surface compartment target/,
     );
   });
 
@@ -586,8 +491,6 @@ describe('compartment boundary validation', () => {
         "import { isOoeCommitAllowed } from '../../lib/ooe/job-launch/job-contract';",
         "import { reservePendingHistoryTicket } from '../../lib/ooe/job-launch/launch-tickets';",
         "import { markOoeJobStopping } from '../../lib/ooe/job-launch/active-job-registry';",
-        "import { runWorkspaceWithOoeProvenance } from '../../lib/ooe/pilots/workspace-pilot';",
-        "import { summarizeOoeProvenanceCanonicalOutcome } from '../../lib/ooe/pilots/provenance-summary';",
       ].join('\n'),
     );
 

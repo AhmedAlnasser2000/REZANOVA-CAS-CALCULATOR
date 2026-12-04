@@ -92,11 +92,9 @@ describe('SettingsPage', () => {
 
     fireEvent.click(screen.getByTestId('settings-category-privacy'));
 
-    expect(screen.getByText(settingsText.fields.historyInspectorNotation)).toBeInTheDocument();
+    // OLD-CODE-REMOVAL removed the quick History inspector's notation with the side History panel.
+    expect(screen.queryByTestId('history-inspector-notation-control')).not.toBeInTheDocument();
     expect(screen.getByText(settingsText.fields.historyPageNotation)).toBeInTheDocument();
-    expect(screen.getByTestId('history-inspector-notation-warning')).toHaveTextContent(
-      settingsText.help.renderedHistoryMathWarning,
-    );
     expect(screen.queryByTestId('history-page-notation-warning')).not.toBeInTheDocument();
 
     fireEvent.click(

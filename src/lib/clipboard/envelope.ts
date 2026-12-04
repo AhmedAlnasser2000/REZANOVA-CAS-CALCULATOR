@@ -18,7 +18,6 @@ const MODE_IDS = new Set([
   'vector',
   'table',
   'guide',
-  'calculus',
   'trigonometry',
   'statistics',
   'geometry',

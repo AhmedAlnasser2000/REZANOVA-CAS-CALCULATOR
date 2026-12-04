@@ -119,9 +119,6 @@ function modeTone(mode: ModeId) {
   if (mode === 'equation') {
     return 'blue';
   }
-  if (mode === 'calculus') {
-    return 'amber';
-  }
   if (mode === 'matrix' || mode === 'vector') {
     return 'violet';
   }

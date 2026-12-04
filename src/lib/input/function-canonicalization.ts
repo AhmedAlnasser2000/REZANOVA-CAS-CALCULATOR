@@ -1,7 +1,4 @@
-import type {
-  CanonicalizationChange,
-  CanonicalizationContext,
-} from '../../types/calculator';
+import type { CanonicalizationChange } from '../../types/calculator';
 
 const FUNCTION_COMMANDS: Record<string, string> = {
   sin: '\\sin',
@@ -160,47 +157,6 @@ export function isReservedCanonicalFunction(
     Boolean(options.enableSpecialFunctions)
     && RESERVED_SPECIAL_FUNCTIONS.has(tokenLower)
   );
-}
-
-export function isSpecialFunctionContext(
-  context?: Pick<CanonicalizationContext, 'mode' | 'screenHint'> | null,
-) {
-  if (context?.mode !== 'calculus') {
-    return false;
-  }
-
-  const screenHint = context.screenHint ?? '';
-  return screenHint === 'derivative'
-    || screenHint === 'derivativeAtPoint'
-    || screenHint === 'partialDerivative'
-    || screenHint === 'implicitDerivative'
-    || screenHint === 'derivativePoint'
-    || screenHint === 'indefinite-integral'
-    || screenHint === 'indefiniteIntegral'
-    || screenHint === 'definite-integral'
-    || screenHint === 'definiteIntegral'
-    || screenHint === 'improper-integral'
-    || screenHint === 'improperIntegral'
-    || screenHint === 'integral'
-    || screenHint === 'integrals';
-}
-
-export function isIntegralFunctionContext(
-  context?: Pick<CanonicalizationContext, 'mode' | 'screenHint'> | null,
-) {
-  if (context?.mode !== 'calculus') {
-    return false;
-  }
-
-  const screenHint = context.screenHint ?? '';
-  return screenHint === 'indefinite-integral'
-    || screenHint === 'indefiniteIntegral'
-    || screenHint === 'definite-integral'
-    || screenHint === 'definiteIntegral'
-    || screenHint === 'improper-integral'
-    || screenHint === 'improperIntegral'
-    || screenHint === 'integral'
-    || screenHint === 'integrals';
 }
 
 export function normalizeSplitFunctionTokens(

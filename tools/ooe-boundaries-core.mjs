@@ -24,16 +24,13 @@ const TS_CORE_FILES = new Set([
 
 const TS_PILOT_FILES = new Set([
   'calculate-pilot.ts',
-  'calculus-pilot.ts',
   'equation-pilot.ts',
   'expression-pilot.ts',
   'geometry-pilot.ts',
   'linear-algebra-pilot.ts',
-  'provenance-summary.ts',
   'statistics-pilot.ts',
   'table-pilot.ts',
   'trigonometry-pilot.ts',
-  'workspace-pilot.ts',
 ]);
 
 const TS_FORBIDDEN_IMPORT_PATTERNS = [
@@ -77,8 +74,6 @@ const TS_CORE_ALLOWED_EXTERNALS = new Set([
 
 const TS_CORE_ALLOWED_TARGETS = new Set([
   'src/lib/compartments/manifest',
-  'src/lib/compartments/ui-boundary',
-  'src/lib/compartments/ui-boundary-records',
   'src/lib/result-contract',
   'src/lib/result-contract/consumer',
 ]);

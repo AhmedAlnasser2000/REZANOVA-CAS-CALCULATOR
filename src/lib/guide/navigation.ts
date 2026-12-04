@@ -4,16 +4,13 @@ import type {
   GuideRoute,
   GuideRouteMeta,
   GuideSearchResult,
-  GuideSoftAction,
 } from '../../types/calculator';
 import {
   getActiveGuideArticles,
   getActiveGuideDomains,
   getActiveGuideHomeEntries,
-  getActiveGuideModeRefs,
   getGuideArticle,
   getGuideArticlesForDomain,
-  getGuideModeRef,
 } from './content';
 import { getActiveGuideSymbols } from './symbols';
 import { searchGuide } from './search';
@@ -35,21 +32,9 @@ export type GuideListEntry =
       resultKind: GuideSearchResult['kind'];
     };
 
-function routeSoftActions(route: GuideRoute): GuideSoftAction[] {
-  switch (route.screen) {
-    case 'home':
-      return ['open', 'search', 'symbols', 'modes', 'back', 'exit'];
-    case 'domain':
-      return ['open', 'search', 'symbols', 'back', 'exit'];
-    case 'article':
-      return ['load', 'search', 'copy', 'back', 'exit'];
-    case 'symbolLookup':
-      return ['open', 'search', 'back', 'exit'];
-    case 'modeGuide':
-      return ['open', 'search', 'back', 'exit'];
-    case 'search':
-      return ['open', 'search', 'back', 'exit'];
-  }
+/** A symbol opens its article; a symbol without one keeps the lookup where it is. */
+export function symbolRoute(articleIds: readonly string[], query: string): GuideRoute {
+  return articleIds[0] ? { screen: 'article', articleId: articleIds[0] } : { screen: 'symbolLookup', query };
 }
 
 export function getGuideRouteMeta(
@@ -61,9 +46,8 @@ export function getGuideRouteMeta(
       return {
         title: 'Guide Home',
         breadcrumb: ['Guide', 'Home'],
-        description: 'Browse active topics, symbol reference, and mode guidance.',
+        description: 'Browse active topics and the symbol reference.',
         focusTarget: 'menu',
-        softActions: routeSoftActions(route),
       };
     case 'domain': {
       const domain = getActiveGuideDomains(enabledCapabilities).find((item) => item.id === route.domainId);
@@ -72,7 +56,6 @@ export function getGuideRouteMeta(
         breadcrumb: ['Guide', domain?.title ?? 'Domain'],
         description: domain?.summary ?? 'Browse articles for this domain.',
         focusTarget: 'menu',
-        softActions: routeSoftActions(route),
       };
     }
     case 'article': {
@@ -81,9 +64,8 @@ export function getGuideRouteMeta(
       return {
         title: article?.title ?? 'Article',
         breadcrumb: ['Guide', domain?.title ?? 'Article', article?.title ?? 'Article'],
-        description: article?.summary ?? 'Read this guide article and launch examples.',
+        description: article?.summary ?? 'Read this guide article.',
         focusTarget: 'article',
-        softActions: routeSoftActions(route),
       };
     }
     case 'symbolLookup':
@@ -92,17 +74,6 @@ export function getGuideRouteMeta(
         breadcrumb: ['Guide', 'Symbol Lookup'],
         description: 'Search active symbols, operators, keyboard pages, and support levels.',
         focusTarget: 'search',
-        softActions: routeSoftActions(route),
-      };
-    case 'modeGuide':
-      return {
-        title: route.modeId ? getGuideModeRef(route.modeId)?.title ?? 'Mode Guide' : 'Mode Guide',
-        breadcrumb: ['Guide', 'Mode Guide', ...(route.modeId ? [getGuideModeRef(route.modeId)?.title ?? route.modeId] : [])],
-        description: route.modeId
-          ? getGuideModeRef(route.modeId)?.summary ?? 'Mode details.'
-          : 'Learn when to use each main calculator mode.',
-        focusTarget: route.modeId ? 'article' : 'menu',
-        softActions: routeSoftActions(route),
       };
     case 'search':
       return {
@@ -110,9 +81,8 @@ export function getGuideRouteMeta(
         breadcrumb: ['Guide', 'Search'],
         description: route.query.trim()
           ? `Search results for "${route.query.trim()}".`
-          : 'Search domains, articles, symbols, and modes.',
+          : 'Search domains, articles and symbols.',
         focusTarget: 'search',
-        softActions: routeSoftActions(route),
       };
   }
 }
@@ -125,8 +95,6 @@ export function getGuideParentRoute(route: GuideRoute): GuideRoute | null {
     case 'symbolLookup':
     case 'search':
       return { screen: 'home' };
-    case 'modeGuide':
-      return route.modeId ? { screen: 'modeGuide' } : { screen: 'home' };
     case 'article': {
       const article = getGuideArticle(route.articleId);
       return article ? { screen: 'domain', domainId: article.domainId } : { screen: 'home' };
@@ -149,10 +117,6 @@ export function moveGuideIndex(index: number, delta: number, count: number) {
 function homeEntryToRoute(entry: GuideHomeEntry): GuideRoute {
   if (entry.id === 'symbolLookup') {
     return { screen: 'symbolLookup', query: '' };
-  }
-
-  if (entry.id === 'modeGuide') {
-    return { screen: 'modeGuide' };
   }
 
   return { screen: 'domain', domainId: entry.id };
@@ -197,21 +161,9 @@ export function getGuideListEntries(
           id: symbol.id,
           title: symbol.label,
           description: `${symbol.meaning} • ${symbol.keyboardPageId ?? 'no page'}`,
-          route: { screen: 'article', articleId: symbol.articleIds[0] } as GuideRoute,
+          route: symbolRoute(symbol.articleIds, route.query),
           resultKind: 'symbol' as const,
         }));
-    case 'modeGuide':
-      if (route.modeId) {
-        return [];
-      }
-
-      return getActiveGuideModeRefs(enabledCapabilities).map((modeRef, index) => ({
-        id: modeRef.modeId,
-        hotkey: `${index + 1}`,
-        title: modeRef.title,
-        description: modeRef.summary,
-        route: { screen: 'modeGuide', modeId: modeRef.modeId } as GuideRoute,
-      }));
     case 'search':
       return searchGuide(route.query, enabledCapabilities).map((result) => ({
         id: `${result.kind}-${result.id}`,

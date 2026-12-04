@@ -16,7 +16,6 @@ import '../../styles/app/side-surfaces.css';
 
 const modeLabels: Record<ModeId, string> = {
   calculate: 'Calculate',
-  calculus: 'Calculus',
   equation: 'Equation',
   geometry: 'Geometry',
   guide: 'Guide',

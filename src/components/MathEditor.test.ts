@@ -26,47 +26,6 @@ describe('MathEditor inline shortcuts', () => {
     expect(shortcuts.pd).toBeUndefined();
   });
 
-  it('adds derivative shortcuts only on guided derivative screens', () => {
-    const derivativeShortcuts = buildInlineShortcutOverrides(undefined, {
-      modeId: 'calculus',
-      screenHint: 'partialDerivative',
-    });
-    const limitShortcuts = buildInlineShortcutOverrides(undefined, {
-      modeId: 'calculus',
-      screenHint: 'finiteLimit',
-    });
-
-    expect(derivativeShortcuts.pd).toBe('\\partial');
-    expect(derivativeShortcuts.ddx).toBe('\\frac{d}{dx}');
-    expect(derivativeShortcuts.pdx).toBe('\\frac{\\partial}{\\partial x}');
-    expect(derivativeShortcuts.pdtheta).toBe('\\frac{\\partial}{\\partial \\theta}');
-    expect(limitShortcuts.pd).toBeUndefined();
-  });
-
-  it('protects Limit infinity typing from the global set-membership shortcut', () => {
-    const equationShortcuts = buildInlineShortcutOverrides({
-      in: '\\in',
-      foo: 'bar',
-    }, {
-      modeId: 'equation',
-      screenHint: 'symbolic',
-    });
-    const limitShortcuts = buildInlineShortcutOverrides({
-      in: '\\in',
-      foo: 'bar',
-    }, {
-      modeId: 'calculus',
-      screenHint: 'limit',
-    });
-
-    expect(equationShortcuts.in).toBe('\\in');
-    expect(limitShortcuts.in).toBeUndefined();
-    expect(limitShortcuts.foo).toBe('bar');
-    expect(limitShortcuts.infinity).toBe('\\infty');
-    expect(limitShortcuts.infinty).toBe('\\infty');
-    expect(limitShortcuts.infty).toBe('\\infty');
-  });
-
   it('keeps graphing function and infinity words intact until their full shortcut is typed', () => {
     const shortcuts = buildInlineShortcutOverrides({
       in: '\\in',

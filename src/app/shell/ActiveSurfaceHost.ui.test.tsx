@@ -18,7 +18,6 @@ const LAZY_PAGE = { timeout: 10_000 };
 
 const modeLabels: Record<ModeId, string> = {
   calculate: 'Calculate',
-  calculus: 'Calculus',
   equation: 'Equation',
   geometry: 'Geometry',
   guide: 'Guide',
@@ -37,9 +36,7 @@ function guidePageProps(): GuideWorkspaceProps {
     article: null,
     currentSelectionIndex: 0,
     listEntries: getGuideListEntries(route, enabledCapabilities),
-    modeRef: null,
     onCopyGuideExample: vi.fn(),
-    onLaunchGuideExample: vi.fn(),
     onOpenGuideRoute: vi.fn(),
     onSetCurrentSelectionIndex: vi.fn(),
     onSetGuideQuery: vi.fn(),

@@ -3,7 +3,6 @@ import { normalizeUiScale, UI_SCALE_STEPS, type UiScale } from './ui-scale';
 import type {
   CanonicalResultDocument,
   LauncherCategory,
-  LauncherLaunchTarget,
   MenuNode,
 } from '../../types/calculator';
 import {
@@ -32,7 +31,6 @@ export const modeIdSchema = z.enum([
   'vector',
   'table',
   'guide',
-  'calculus',
   'trigonometry',
   'statistics',
   'geometry',
@@ -142,7 +140,6 @@ export const settingsSchema = z.object({
   languageCode: languageCodeSchema.default(DEFAULT_LANGUAGE_CODE),
   outputStyle: outputStyleSchema,
   mathNotationDisplay: mathNotationDisplaySchema.default('rendered'),
-  historyInspectorNotationMode: mathNotationDisplaySchema.default('rendered'),
   historyPageNotationMode: mathNotationDisplaySchema.default('latex'),
   historyEnabled: z.boolean(),
   calculatorMemoryEnabled: z.boolean().default(true),
@@ -185,164 +182,12 @@ export const menuNodeSchema: z.ZodType<MenuNode> = z.lazy(() =>
   }),
 );
 
-const calculateScreenSchema = z.enum(['standard', 'calculusHome', 'derivative', 'derivativePoint', 'integral', 'limit']);
-const calculusScreenSchema = z.enum([
-  'home',
-  'derivativesHome',
-  'derivative',
-  'derivativePoint',
-  'implicitDerivative',
-  'integralsHome',
-  'indefiniteIntegral',
-  'definiteIntegral',
-  'improperIntegral',
-  'limitsHome',
-  'limit',
-  'finiteLimit',
-  'infiniteLimit',
-  'seriesHome',
-  'maclaurin',
-  'taylor',
-  'laplace',
-  'partialsHome',
-  'partialDerivative',
-  'odeHome',
-  'odeFirstOrder',
-  'odeSecondOrder',
-  'odeNumericIvp',
-]);
-const trigScreenSchema = z.enum([
-  'home',
-  'functions',
-  'identitiesHome',
-  'identitySimplify',
-  'identityConvert',
-  'equationsHome',
-  'equationSolve',
-  'trianglesHome',
-  'rightTriangle',
-  'sineRule',
-  'cosineRule',
-  'angleConvert',
-  'periodPhase',
-  'specialAngles',
-]);
-const statisticsScreenSchema = z.enum([
-  'home',
-  'dataEntry',
-  'descriptive',
-  'frequency',
-  'probabilityHome',
-  'inferenceHome',
-  'binomial',
-  'normal',
-  'poisson',
-  'meanInference',
-  'regression',
-  'correlation',
-]);
-const geometryScreenSchema = z.enum([
-  'home',
-  'shapes2dHome',
-  'shapes3dHome',
-  'triangleHome',
-  'circleHome',
-  'coordinateHome',
-  'triangleArea',
-  'triangleHeron',
-  'rectangle',
-  'square',
-  'circle',
-  'arcSector',
-  'cube',
-  'cuboid',
-  'cylinder',
-  'cone',
-  'sphere',
-  'distance',
-  'midpoint',
-  'slope',
-  'lineEquation',
-]);
-const equationScreenSchema = z.enum([
-  'home',
-  'symbolic',
-  'polynomialMenu',
-  'quadratic',
-  'cubic',
-  'quartic',
-  'simultaneousMenu',
-  'linear2',
-  'linear3',
-  'polynomialSystem2',
-]);
 export const storedVariableValueSchema = z.object({
   name: z.string(),
   valueLatex: z.string(),
   numericValue: z.number().finite(),
   updatedAt: z.string().optional(),
 });
-
-const SEED_GREEK_VARIABLES = new Set(['alpha', 'beta', 'gamma', 'delta', 'theta', 'lambda', 'mu']);
-
-/** A saved Calculus seed's variable: one Latin letter or a Greek name (old Calculus's rule, kept for saved History). */
-const derivativeVariableSchema = z.string().transform((value, ctx) => {
-  const trimmed = value.trim();
-  const cleaned = trimmed.startsWith('\\') ? trimmed.slice(1) : trimmed;
-  if (/^[A-Za-z]$/u.test(cleaned)) {
-    return cleaned;
-  }
-  if (SEED_GREEK_VARIABLES.has(cleaned.toLowerCase())) {
-    return cleaned.toLowerCase();
-  }
-  ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Use one symbol such as x, t, or theta.' });
-  return z.NEVER;
-});
-const calculusSeedSchema = z.object({
-  requestLatex: z.string().optional(),
-  bodyLatex: z.string().optional(),
-  point: z.string().optional(),
-  lower: z.string().optional(),
-  upper: z.string().optional(),
-  lowerKind: z.enum(['finite', 'negInfinity']).optional(),
-  upperKind: z.enum(['finite', 'posInfinity']).optional(),
-  target: z.string().optional(),
-  direction: z.enum(['two-sided', 'left', 'right']).optional(),
-  targetKind: z.enum(['posInfinity', 'negInfinity']).optional(),
-  kind: z.enum(['maclaurin', 'taylor']).optional(),
-  center: z.string().optional(),
-  order: z.number().optional(),
-  variable: derivativeVariableSchema.optional(),
-  independentVariable: derivativeVariableSchema.optional(),
-  dependentVariable: derivativeVariableSchema.optional(),
-  relationLatex: z.string().optional(),
-  operatorLatex: z.string().optional(),
-  lhsLatex: z.string().optional(),
-  rhsLatex: z.string().optional(),
-  classification: z.enum(['separable', 'linear', 'exact']).optional(),
-  a2: z.string().optional(),
-  a1: z.string().optional(),
-  a0: z.string().optional(),
-  forcingLatex: z.string().optional(),
-  x0: z.string().optional(),
-  y0: z.string().optional(),
-  xEnd: z.string().optional(),
-  step: z.string().optional(),
-  method: z.enum(['rk4', 'rk45']).optional(),
-});
-
-export const launcherLaunchTargetSchema: z.ZodType<LauncherLaunchTarget> = z.union([
-  z.object({ mode: z.literal('calculate'), calculateScreen: calculateScreenSchema.optional() }),
-  z.object({ mode: z.literal('equation'), equationScreen: equationScreenSchema.optional() }),
-  z.object({ mode: z.literal('matrix') }),
-  z.object({ mode: z.literal('vector') }),
-  z.object({ mode: z.literal('table') }),
-  z.object({ mode: z.literal('calculus'), calculusScreen: calculusScreenSchema.optional() }),
-  z.object({ mode: z.literal('trigonometry'), trigScreen: trigScreenSchema.optional() }),
-  z.object({ mode: z.literal('statistics'), statisticsScreen: statisticsScreenSchema.optional() }),
-  z.object({ mode: z.literal('geometry'), geometryScreen: geometryScreenSchema.optional() }),
-  z.object({ mode: z.literal('labs') }),
-]);
 
 export const launcherCategorySchema: z.ZodType<LauncherCategory> = z.object({
   id: z.enum(['core', 'linear', 'calculus', 'shapeMath', 'data', 'labs']),
@@ -364,7 +209,6 @@ export const launcherCategorySchema: z.ZodType<LauncherCategory> = z.object({
     label: z.string(),
     description: z.string(),
     hotkey: z.string(),
-    launch: launcherLaunchTargetSchema,
   })),
 });
 
@@ -372,8 +216,6 @@ export const historyEntrySchema = z.object({
   id: z.string(),
   mode: modeIdSchema,
   inputLatex: z.string(),
-  calculusScreen: calculusScreenSchema.optional(),
-  calculusSeed: calculusSeedSchema.optional(),
   historyLaunchOrder: z.number().finite().optional(),
   runtimeElapsedMs: z.number().int().nonnegative().optional(),
   replaySnapshot: z.object({
@@ -381,7 +223,6 @@ export const historyEntrySchema = z.object({
     ansLatex: z.string(),
     outputStyle: outputStyleSchema,
     mathNotationDisplay: mathNotationDisplaySchema,
-    historyInspectorNotationMode: mathNotationDisplaySchema,
     historyPageNotationMode: mathNotationDisplaySchema,
     symbolicDisplayMode: z.enum(['roots', 'powers', 'auto']),
     flattenNestedRootsWhenSafe: z.boolean(),

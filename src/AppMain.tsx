@@ -22,7 +22,6 @@ import { MODE_LABELS } from './lib/navigation/menu';
 import { createKeyboardContext } from './lib/virtual-keyboard/capabilities';
 import {
   DEFAULT_SETTINGS,
-  type GuideExample,
   type HistoryEntry,
   type ModeId,
   type Settings,
@@ -135,11 +134,6 @@ export default function App() {
     refuseUnavailableMode(entry.mode);
   }
 
-  /** Every tool a Guide example names is a workspace being rebuilt, so sending one there shows its notice. */
-  function launchGuideExample(example: GuideExample) {
-    refuseUnavailableMode(example.launch.targetMode);
-  }
-
   return (
     <MathNotationProvider
       notationMode={settings.mathNotationDisplay}
@@ -170,10 +164,8 @@ export default function App() {
             article: guideRuntime.guideArticle ?? null,
             currentSelectionIndex: guideRuntime.currentGuideSelectionIndex,
             listEntries: guideRuntime.guideListEntries,
-            modeRef: guideRuntime.guideModeRef ?? null,
             onCopyGuideExample: (example) =>
               void copyText(copyableGuideExampleLatex(example), 'Example copied', 'guide'),
-            onLaunchGuideExample: launchGuideExample,
             onOpenGuideRoute: guideRuntime.openGuideRoute,
             onSetCurrentSelectionIndex: guideRuntime.setCurrentGuideSelectionIndex,
             onSetGuideQuery: guideRuntime.setGuideQuery,

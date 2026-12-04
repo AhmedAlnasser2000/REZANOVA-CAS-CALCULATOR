@@ -35,7 +35,7 @@ describe('Notebook Tiptap adapter', () => {
           id: 'math.display.1',
           sourceText: 'lim x->a f(x)=L',
           latex: '\\lim_{x\\to a}f(x)=L',
-          workspaceTarget: 'calculus',
+          workspaceTarget: 'equation',
         },
         {
           type: 'section',

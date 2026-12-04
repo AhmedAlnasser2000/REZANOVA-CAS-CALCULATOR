@@ -74,9 +74,7 @@ export const NotebookMathField = forwardRef<MathfieldElement, NotebookMathFieldP
       };
 
       const handleInput = () => {
-        onChangeRef.current(normalizeLiveInputOperatorLatex(field.getValue('latex'), {
-          mode: workspaceTargetRef.current,
-        }));
+        onChangeRef.current(normalizeLiveInputOperatorLatex(field.getValue('latex')));
       };
       const handleFocus = () => {
         activate(field, nodeId, role);

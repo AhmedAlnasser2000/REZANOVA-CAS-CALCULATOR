@@ -167,5 +167,3 @@ export type CanonicalResultDocumentV1 = {
   metadata?: CanonicalResultSemanticMetadataV1;
   table?: CanonicalResultTableV1;
 };
-
-export type CanonicalResultOmissionReason = 'unavailable' | 'invalid' | 'over-size';

@@ -116,10 +116,6 @@ export const FEATURE_PROBE_REGISTRY = {
     policyClass: 'formatting',
     probes: ['math-notation-native'],
   },
-  historyInspectorNotationMode: {
-    policyClass: 'formatting',
-    probes: ['history-notation-component'],
-  },
   historyPageNotationMode: {
     policyClass: 'formatting',
     probes: ['history-notation-component'],

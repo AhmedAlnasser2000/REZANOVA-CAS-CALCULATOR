@@ -21,13 +21,13 @@ describe('useGuideRuntime', () => {
     expect(hook.result.current.currentGuideSelectionIndex).toBe(2);
 
     act(() => {
-      hook.result.current.openGuideRoute({ screen: 'domain', domainId: 'calculus' });
+      hook.result.current.openGuideRoute({ screen: 'domain', domainId: 'algebra' });
     });
     act(() => {
       hook.result.current.setCurrentGuideSelectionIndex(1);
     });
 
-    expect(hook.result.current.guideSelection.domain.calculus).toBe(1);
+    expect(hook.result.current.guideSelection.domain.algebra).toBe(1);
     expect(hook.result.current.currentGuideSelectionIndex).toBe(1);
 
     act(() => {
@@ -61,23 +61,20 @@ describe('useGuideRuntime', () => {
     expect(hook.result.current.guideSearchQuery).toBe('pi');
   });
 
-  it('selects article examples and exposes the selected Guide example', () => {
+  it('opens an article and keeps its own selection', () => {
     const { hook } = renderGuideRuntime();
 
     act(() => {
-      hook.result.current.openGuideRoute({ screen: 'article', articleId: 'calculus-derivatives' });
+      hook.result.current.openGuideRoute({ screen: 'article', articleId: 'algebra-new-equation' });
     });
 
-    expect(hook.result.current.guideArticle?.id).toBe('calculus-derivatives');
-    expect(hook.result.current.selectedGuideExample).toBeDefined();
-    const firstExample = hook.result.current.selectedGuideExample;
+    expect(hook.result.current.guideArticle?.id).toBe('algebra-new-equation');
+    expect(hook.result.current.selectedGuideExample).toBeUndefined();
 
     act(() => {
       hook.result.current.setCurrentGuideSelectionIndex(1);
     });
 
-    expect(hook.result.current.currentGuideSelectionIndex).toBe(1);
-    expect(hook.result.current.selectedGuideExample).toBeDefined();
-    expect(hook.result.current.selectedGuideExample).not.toBe(firstExample);
+    expect(hook.result.current.guideSelection.article['algebra-new-equation']).toBe(1);
   });
 });

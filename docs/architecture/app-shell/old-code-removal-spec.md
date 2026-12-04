@@ -1,6 +1,6 @@
 # OLD-CODE-REMOVAL — Remove Old Calculus, the Old Integration Engine and the Calculator Shell
 
-Date: 2026-12-04. Status: **G0 (the dependency map), G1 (the app without the shell, old Calculus and the old Integration engine) and G2 (the dead code) done; G3–G4 under way** (CRITICAL route; the owner gave the go on 2026-12-04).
+Date: 2026-12-04. Status: **G0 (the dependency map), G1 (the app without the shell, old Calculus and the old Integration engine), G2 (the dead code) and G3 (Guide and the `calculus` ID) done; G4 under way** (CRITICAL route; the owner gave the go on 2026-12-04).
 
 ## 1. Decision
 
@@ -27,8 +27,8 @@ User decisions (2026-12-04):
 | **G0** | The dependency map (`.memory/sessions/2026-12/2026-12-04/2026-12-04__old-code-removal/g0-map.md`): 238 removal roots (67,836 lines), 135 files dead once they go (27,762 lines), 19 edit sites, and the references outside the import graph |
 | **G1** | The app without the shell, old Calculus and the old Integration engine, removed together because each imports the others (regrouped by the agent so every commit compiles and passes): `AppMain` holds only the pages; the tab model has no calculator modes; the launcher and side panels; old Calculus's workspace, runtimes, mode engine, worker, library and launcher entry; the old Integration engine outside `core/`; the V1 guard with the producer-version registry only it used; the History replay lane (old Calculus's 20 fixtures); old Calculus's golden cases, canaries, runtime probe, coverage routes and inversion lane; the startup-closure guard (nothing dormant is left to guard). Older saved data loads with its saved mode, variables, answer and Calculus session dropped |
 | **G2** | The code G1 leaves dead, by the import map (159 files, no app or tool user), with their tests; Formula Viewer and the compartment error boundary (owner, after G1); the 35 old-engine tests kept on disk for this removal, with the retired-tests list and the old algebra only they reached (inequality, polynomial domain and elimination, value domain, capability readiness); the stylesheet rules no source uses |
-| **G3** | Guide's old-engine code and its articles of gone workspaces; the `calculus` mode ID; the corpus ledgers and remaining ratchet entries; docs and records |
-| **G4** | The Tauri placeholder commands and `AngleUnit`, the kernel's runtime hosts; the full report |
+| **G3** | Guide's old-engine code (mode references, the Mode Guide, soft actions, Best Modes, launch payloads, the unit circle) and its articles and domains of gone workspaces: Guide keeps the Algebra domain with the New Equation article, its symbol lookup and search. The `calculus` mode ID everywhere it was left: schemas, the result contract's mode lists, the clipboard envelope, the test-only OOE workspace pilot, Notebook's tool targets, the keyboard catalog (the ∂ keys and the Series page), the input canonicalizers' Calculus contexts, desktop boot (an unknown saved mode loads as `calculate`); old Calculus's saved History entries are dropped on load and counted in the notice. The quick History notation setting (owner, after G1). The language catalog and calculator types no code reads; the old engines' code owners; the boundary validators' rules for removed files. The calculus corpus ledgers stay: they are data, and New Integration's corpus reads them |
+| **G4** | The Tauri placeholder commands and `AngleUnit`, the kernel's runtime hosts, the desktop OOE registry's Calculus plan and hosts (with the bridge's plan category); docs that present the shell or old Calculus as current; the full report |
 
 ## 3. Done when
 

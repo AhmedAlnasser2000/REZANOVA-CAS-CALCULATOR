@@ -9,7 +9,7 @@ describe('language React context', () => {
 
     expect(hook.result.current.code).toBe('en');
     expect(hook.result.current.direction).toBe('ltr');
-    expect(hook.result.current.strings.common.actions.run).toBe('Run');
+    expect(hook.result.current.strings.common.actions.cancel).toBe('Cancel');
   });
 
   it('provides explicit English through LanguageProvider', () => {
@@ -22,7 +22,7 @@ describe('language React context', () => {
     const hook = renderHook(() => useLanguage(), { wrapper });
 
     expect(hook.result.current.metadata.label).toBe('English');
-    expect(hook.result.current.strings.shell.runtimeControls.stop).toBe('Stop');
+    expect(hook.result.current.strings.shell.workspaceTabs.newEquationTab).toBe('New Equation tab');
   });
 
   it('falls back to English when a provider receives an unknown code', () => {
@@ -35,6 +35,6 @@ describe('language React context', () => {
     const hook = renderHook(() => useLanguage(), { wrapper });
 
     expect(hook.result.current.code).toBe('en');
-    expect(hook.result.current.strings.shell.launcher.openInNewTab).toBe('Open in New Tab');
+    expect(hook.result.current.strings.history.pending.tabLabel('Equation')).toBe('Tab: Equation');
   });
 });

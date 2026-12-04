@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { getSelectedGuideExample } from '../../lib/guide/examples';
-import {
-  getGuideArticle,
-  getGuideModeRef,
-} from '../../lib/guide/content';
+import { getGuideArticle } from '../../lib/guide/content';
 import {
   clampGuideIndex,
   getGuideListEntries,
@@ -27,7 +24,6 @@ type GuideSelectionState = {
     geometry: number;
   };
   symbolLookup: number;
-  modeGuide: number;
   search: number;
   article: Record<string, number>;
 };
@@ -50,7 +46,6 @@ function defaultGuideSelection(): GuideSelectionState {
       geometry: 0,
     },
     symbolLookup: 0,
-    modeGuide: 0,
     search: 0,
     article: {},
   };
@@ -71,9 +66,7 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
         ? guideSelection.domain[guideRoute.domainId]
         : guideRoute.screen === 'symbolLookup'
           ? guideSelection.symbolLookup
-          : guideRoute.screen === 'modeGuide' && !guideRoute.modeId
-            ? guideSelection.modeGuide
-            : guideRoute.screen === 'search'
+          : guideRoute.screen === 'search'
               ? guideSelection.search
               : guideRoute.screen === 'article'
                 ? (guideSelection.article[guideRoute.articleId] ?? 0)
@@ -88,10 +81,6 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
   const selectedGuideExample =
     guideRoute.screen === 'article'
       ? getSelectedGuideExample(guideArticle ?? undefined, currentGuideSelectionIndex)
-      : undefined;
-  const guideModeRef =
-    guideRoute.screen === 'modeGuide' && guideRoute.modeId
-      ? getGuideModeRef(guideRoute.modeId)
       : undefined;
   const guideSearchQuery =
     guideRoute.screen === 'search' || guideRoute.screen === 'symbolLookup'
@@ -120,10 +109,6 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
 
       if (guideRoute.screen === 'symbolLookup') {
         return { ...currentSelection, symbolLookup: index };
-      }
-
-      if (guideRoute.screen === 'modeGuide' && !guideRoute.modeId) {
-        return { ...currentSelection, modeGuide: index };
       }
 
       if (guideRoute.screen === 'search') {
@@ -159,7 +144,6 @@ export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions)
     currentGuideSelectionIndex,
     guideArticle,
     guideListEntries,
-    guideModeRef,
     guideRoute,
     guideRouteMeta,
     guideSearchQuery,

@@ -45,11 +45,10 @@ describe('settings schema', () => {
     expect(parsed.mathScale).toBe(115);
     expect(parsed.resultScale).toBe(145);
     expect(parsed.highContrast).toBe(true);
-    for (const removed of ['angleUnit', 'equationAnswerMode', 'equationDomainIntent', 'complexExactForm', 'autoSwitchToEquation']) {
+    for (const removed of ['angleUnit', 'equationAnswerMode', 'equationDomainIntent', 'complexExactForm', 'autoSwitchToEquation', 'historyInspectorNotationMode']) {
       expect(parsed).not.toHaveProperty(removed);
     }
     expect(parsed.mathNotationDisplay).toBe('latex');
-    expect(parsed.historyInspectorNotationMode).toBe('plainText');
     expect(parsed.historyPageNotationMode).toBe('rendered');
     expect(parsed.symbolicDisplayMode).toBe('powers');
     expect(parsed.flattenNestedRootsWhenSafe).toBe(false);

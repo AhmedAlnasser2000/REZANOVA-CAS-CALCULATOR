@@ -149,7 +149,8 @@ describe('useAppPersistenceRuntime', () => {
     });
     const delegates = createDelegates();
     vi.mocked(bootApp).mockResolvedValue(createBootstrap({
-      currentMode: 'calculus',
+      // An older desktop state saved in old Calculus, whose mode no longer exists.
+      currentMode: 'calculus' as unknown as AppBootstrap['currentMode'],
       settings: {
         ...DEFAULT_SETTINGS,
         calculatorMemoryEnabled: true,

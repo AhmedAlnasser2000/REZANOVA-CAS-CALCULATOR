@@ -6,7 +6,6 @@ import type {
 import {
   getActiveGuideArticles,
   getActiveGuideDomains,
-  getActiveGuideModeRefs,
 } from './content';
 import { getActiveGuideSymbols } from './symbols';
 
@@ -67,24 +66,12 @@ export function searchGuide(
       id: symbol.id,
       title: symbol.label,
       description: symbol.meaning,
-      route: { screen: 'article', articleId: symbol.articleIds[0] } satisfies GuideRoute,
+      route: (symbol.articleIds[0]
+        ? { screen: 'article', articleId: symbol.articleIds[0] }
+        : { screen: 'symbolLookup', query: symbol.label }) satisfies GuideRoute,
       symbolId: symbol.id,
     }));
 
-  const modeResults: GuideSearchResult[] = getActiveGuideModeRefs(enabledCapabilities)
-    .filter((modeRef) =>
-      includesNormalized(modeRef.title, normalizedQuery)
-      || includesNormalized(modeRef.summary, normalizedQuery)
-      || modeRef.bestFor.some((item) => includesNormalized(item, normalizedQuery))
-      || modeRef.avoidFor.some((item) => includesNormalized(item, normalizedQuery)),
-    )
-    .map((modeRef) => ({
-      kind: 'mode',
-      id: modeRef.modeId,
-      title: modeRef.title,
-      description: modeRef.summary,
-      route: { screen: 'modeGuide', modeId: modeRef.modeId } satisfies GuideRoute,
-    }));
 
-  return [...domainResults, ...articleResults, ...symbolResults, ...modeResults];
+  return [...domainResults, ...articleResults, ...symbolResults];
 }

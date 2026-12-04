@@ -14,52 +14,11 @@ export type LanguageStringFactory<Args extends readonly unknown[]> = (...args: A
 
 export type CommonLanguageCatalog = {
   actions: {
-    run: string;
-    stop: string;
-    open: string;
-    close: string;
-    clear: string;
     cancel: string;
-    save: string;
-    back: string;
-    history: string;
-    settings: string;
-    guide: string;
-    copy: string;
-    paste: string;
-    toEditor: string;
-    rename: string;
-    duplicate: string;
-  };
-  status: {
-    ready: string;
-    loading: string;
-    computing: string;
-    stopping: string;
-    renderingResult: string;
   };
 };
 
 export type ShellLanguageCatalog = {
-  modeStrip: {
-    guide: string;
-    guideTitle: string;
-    settings: string;
-    settingsTitle: string;
-    variables: string;
-    variablesTitle: string;
-    ooeDiagnostics: string;
-    ooeDiagnosticsTitle: string;
-    showHistory: string;
-    hideHistory: string;
-    desktopRuntime: string;
-  };
-  launcher: {
-    openHere: string;
-    openInNewTab: string;
-    openInNewTabAria: string;
-    openEntryInNewTab: LanguageStringFactory<[label: string]>;
-  };
   workspaceTabs: {
     workspaceTabs: string;
     openWorkspaces: string;
@@ -73,7 +32,6 @@ export type ShellLanguageCatalog = {
     openHistoryPage: string;
     openNewIntegrationPage: string;
     beingRebuiltTitle: string;
-    openActions: string;
     workspaceTabName: string;
     save: string;
     cancel: string;
@@ -91,63 +49,12 @@ export type ShellLanguageCatalog = {
     closeTabPrompt: LanguageStringFactory<[title: string]>;
     closeOtherTabsAround: LanguageStringFactory<[title: string]>;
     otherTabsActiveWorkCloseMessage: LanguageStringFactory<[count: number]>;
-    otherTabsActiveJobs: LanguageStringFactory<[count: number]>;
-  };
-  runtimeControls: {
-    run: string;
-    stop: string;
-    restartEditor: string;
-    runTitle: string;
-    stopTitle: string;
-    restartEditorTitle: string;
-  };
-  menuInspector: {
-    menu: string;
-    close: string;
-  };
-};
-
-export type DisplayLanguageCatalog = {
-  labels: {
-    result: string;
-    answer: string;
-    validWhen: string;
-    warnings: string;
-    error: string;
-    approx: string;
-    representativeBranches: string;
-    principalRange: string;
-    piecewiseExactBranches: string;
-    parameterConstraints: string;
-    discoveredFamilies: string;
-    reducedCarrier: string;
-    exactClosureBoundary: string;
-    suggestedIntervals: string;
-  };
-  actions: {
-    showFullResult: string;
-    showRemainingBranches: string;
-    copyResult: string;
-    runNumeric: string;
-  };
-  loading: {
-    rendering: string;
-    renderingFullFact: string;
-    renderingBranch: string;
   };
 };
 
 export type SettingsLanguageCatalog = {
   title: string;
   description: string;
-  sections: {
-    display: string;
-    numericOutput: string;
-    symbolicDisplay: string;
-    general: string;
-    history: string;
-    calculatorMemory: string;
-  };
   fields: {
     uiScale: string;
     /** Shown in a browser instead of the UI-scale steps. */
@@ -163,7 +70,6 @@ export type SettingsLanguageCatalog = {
     flattenNestedRootsWhenSafe: string;
     language: string;
     mathNotation: string;
-    historyInspectorNotation: string;
     historyPageNotation: string;
     outputStyle: string;
     historyEnabled: string;
@@ -172,7 +78,6 @@ export type SettingsLanguageCatalog = {
     autosaveInterval: string;
   };
   options: {
-    scalePercent: LanguageStringFactory<[value: number]>;
     numericNotation: {
       decimal: string;
       scientific: string;
@@ -203,7 +108,6 @@ export type SettingsLanguageCatalog = {
     };
   };
   previews: {
-    preview: string;
     previewInput: string;
     previewOutput: string;
     symbolicSummary: {
@@ -215,15 +119,11 @@ export type SettingsLanguageCatalog = {
   };
   help: {
     detailedFacts: string;
-    numericOutput: string;
     language: string;
-    history: string;
     renderedHistoryMathWarning: string;
     renderedHistoryMathConfirmation: string;
-    calculatorMemory: string;
   };
   actions: {
-    openFullPage: string;
     resetHistory: string;
     resetCalculatorMemory: string;
     useRenderedMath: string;
@@ -236,11 +136,7 @@ export type SettingsLanguageCatalog = {
 export type HistoryLanguageCatalog = {
   title: string;
   empty: string;
-  replay: string;
   actions: {
-    openFullPage: string;
-    clear: string;
-    close: string;
     stop: string;
     replayCurrentTab: string;
     openInNewTab: string;
@@ -255,74 +151,25 @@ export type HistoryLanguageCatalog = {
     allDates: string;
   };
   pending: {
-    running: string;
-    stopping: string;
-    statusWithElapsed: LanguageStringFactory<[status: string, elapsed: string]>;
     tabLabel: LanguageStringFactory<[label: string]>;
   };
-  aria: {
-    collapseEntry: string;
-    expandEntry: string;
-    deleteEntry: string;
-  };
   labels: {
-    answer: string;
     approx: string;
-    domain: string;
-    complex: string;
-    solution: string;
-    inequalitySet: string;
-    validWhen: string;
     details: string;
     input: string;
     result: string;
     status: string;
   };
   timeline: {
-    pending: string;
-    selected: string;
     entries: LanguageStringFactory<[count: number]>;
   };
   staleAnswer: string;
-};
-
-export type VariablesLanguageCatalog = {
-  title: string;
-  description: string;
-  fields: {
-    name: string;
-    value: string;
-  };
-  actions: {
-    set: string;
-    insert: string;
-    edit: string;
-    clear: string;
-    clearAll: string;
-    close: string;
-  };
-  empty: string;
-  messages: {
-    stored: LanguageStringFactory<[name: string]>;
-    inserted: LanguageStringFactory<[latex: string]>;
-  };
 };
 
 export type LanguageCatalog = {
   metadata: LanguageMetadata;
   common: CommonLanguageCatalog;
   shell: ShellLanguageCatalog;
-  display: DisplayLanguageCatalog;
   settings: SettingsLanguageCatalog;
   history: HistoryLanguageCatalog;
-  variables: VariablesLanguageCatalog;
-  diagnostics: {
-    title: string;
-  };
-  guide: {
-    title: string;
-  };
-  errors: {
-    generic: string;
-  };
 };

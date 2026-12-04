@@ -103,10 +103,7 @@ export const COMPARTMENT_MANIFEST = [
       'src/lib/ooe/',
       'src-tauri/src/ooe/',
     ],
-    publicSeams: [
-      'src/lib/ooe/pilots/provenance-summary.ts',
-      'src/lib/ooe/pilots/workspace-pilot.ts',
-    ],
+    publicSeams: [],
     privatePaths: [
       'src/lib/ooe/bridge-schema/',
       'src/lib/ooe/diagnostics/',

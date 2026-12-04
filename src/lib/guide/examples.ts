@@ -17,5 +17,5 @@ export function copyableGuideExampleLatex(example: GuideExample | undefined) {
     return '';
   }
 
-  return example.copyLatex ?? (example.launch.kind === 'load-expression' ? example.launch.latex : '');
+  return example.copyLatex ?? '';
 }

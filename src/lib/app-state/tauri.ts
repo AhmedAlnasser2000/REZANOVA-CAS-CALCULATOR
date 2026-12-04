@@ -101,11 +101,14 @@ const LEGACY_HISTORY_RESULT_FIELDS = [
 ] as const;
 
 /**
- * Fields older History rows carry for workspaces and settings G1 STRIP1 removed (2026-12-04): the seeds and screens of
- * Calculate, Trigonometry, Statistics, Geometry, Matrix, Vector and the old Equation, and the removed settings. Rows
- * keep loading; these fields are dropped on load and the cleaned row is written back.
+ * Fields older History rows carry for workspaces and settings G1 STRIP1 and OLD-CODE-REMOVAL removed (2026-12-04): the
+ * seeds and screens of Calculate, Trigonometry, Statistics, Geometry, Matrix, Vector, the old Equation and old
+ * Calculus, and the removed settings. Rows keep loading; these fields are dropped on load and the cleaned row is
+ * written back. Old Calculus's own rows are removed: their mode no longer exists.
  */
 const RETIRED_HISTORY_ENTRY_FIELDS = [
+  'calculusScreen',
+  'calculusSeed',
   'calculateScreen',
   'calculateSeed',
   'geometryScreen',
@@ -126,6 +129,7 @@ const RETIRED_HISTORY_ENTRY_FIELDS = [
 ] as const;
 
 const RETIRED_REPLAY_SNAPSHOT_FIELDS = [
+  'historyInspectorNotationMode',
   'angleUnit',
   'equationAnswerMode',
   'equationDomainIntent',
@@ -354,7 +358,10 @@ export async function bootApp(): Promise<AppBootstrap> {
     };
   }
 
-  return appBootstrapSchema.parse(payload);
+  // An older desktop state may name a mode that no longer exists (old Calculus, OLD-CODE-REMOVAL); no page reads the
+  // saved mode, so an unknown one loads as Calculate instead of discarding the saved settings.
+  const currentMode = modeIdSchema.safeParse(payload.currentMode).success ? payload.currentMode : 'calculate';
+  return appBootstrapSchema.parse({ ...payload, currentMode });
 }
 
 export async function loadModeTree(): Promise<MenuNode[]> {

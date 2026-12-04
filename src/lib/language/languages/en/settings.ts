@@ -3,14 +3,6 @@ import type { LanguageCatalog } from '../../types';
 export const englishSettings = {
   title: 'Settings',
   description: 'Live app preferences and symbolic display defaults.',
-  sections: {
-    display: 'Display',
-    numericOutput: 'Numeric Output',
-    symbolicDisplay: 'Symbolic Display',
-    general: 'General',
-    history: 'History',
-    calculatorMemory: 'Calculator Memory',
-  },
   fields: {
     uiScale: 'UI Scale',
     uiScaleBrowserHint: 'Use your browser\'s zoom: Ctrl + / − / 0 (⌘ on a Mac).',
@@ -25,7 +17,6 @@ export const englishSettings = {
     flattenNestedRootsWhenSafe: 'Flatten Nested Roots When Safe',
     language: 'Language',
     mathNotation: 'Math Notation',
-    historyInspectorNotation: 'History Inspector Notation',
     historyPageNotation: 'History Page Notation',
     outputStyle: 'Output Style',
     historyEnabled: 'History Enabled',
@@ -34,7 +25,6 @@ export const englishSettings = {
     autosaveInterval: 'Autosave Interval',
   },
   options: {
-    scalePercent: (value) => `${value}%`,
     numericNotation: {
       decimal: 'Decimal',
       scientific: 'Scientific',
@@ -65,7 +55,6 @@ export const englishSettings = {
     },
   },
   previews: {
-    preview: 'Preview',
     previewInput: 'Preview Input',
     previewOutput: 'Preview Output',
     symbolicSummary: {
@@ -78,19 +67,13 @@ export const englishSettings = {
   help: {
     detailedFacts:
       'Shows the full domain, interval, candidate, and trust checks behind result details.',
-    numericOutput: 'Controls approximate output only. Exact symbolic lines stay exact.',
     language: 'English is the only installed language for now.',
-    history:
-      'Controls whether new history entries are recorded. The top-row history button still only opens or closes the history panel.',
     renderedHistoryMathWarning:
       'Rendered math in history records may slow down dense or large histories.',
     renderedHistoryMathConfirmation:
       'Rendered math makes history rows easier to read, but it may slow down dense or large histories.',
-    calculatorMemory:
-      'Stores work, variables, Ans, history, and safe result cards. The interval cannot go below 20 seconds.',
   },
   actions: {
-    openFullPage: 'Open Full Settings',
     resetHistory: 'Reset History',
     resetCalculatorMemory: 'Reset Calculator Memory',
     useRenderedMath: 'Use Rendered Math',

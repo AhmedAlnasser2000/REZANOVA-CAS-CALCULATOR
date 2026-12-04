@@ -96,8 +96,6 @@ const APP_RUNTIME_ALLOWED_OOE_TARGETS = new Set([
   'src/lib/ooe/job-launch/job-contract',
   'src/lib/ooe/job-launch/launch-tickets',
   'src/lib/ooe/job-launch/active-job-registry',
-  'src/lib/ooe/pilots/workspace-pilot',
-  'src/lib/ooe/pilots/provenance-summary',
 ]);
 
 const APP_RUNTIME_FORBIDDEN_WORKSPACE_REQUEST_TARGETS = [
@@ -160,22 +158,6 @@ const APP_SURFACE_OOE_FORBIDDEN_PREFIXES = [
   'src/lib/ooe/bridge-schema/',
   'src/lib/ooe/events/',
   'src/lib/ooe/diagnostics/',
-];
-
-const APP_SURFACE_ALLOWED_OOE_TARGETS_BY_IMPORTER = new Map([
-  ['src/components/OoeDiagnosticsPanel.tsx', new Set([
-    'src/lib/ooe/diagnostics/panel-surface',
-  ])],
-]);
-
-const APP_SURFACE_ALLOWED_COMPARTMENT_TARGETS_BY_IMPORTER = new Map([
-  ['src/app/shell/CompartmentErrorBoundary.tsx', new Set([
-    'src/lib/compartments/ui-boundary',
-  ])],
-]);
-
-const APP_SURFACE_FORBIDDEN_COMPARTMENT_PREFIXES = [
-  'src/lib/compartments/ui-boundary-records',
 ];
 
 const APPMAIN_FORBIDDEN_BOOTSTRAP_TARGETS = [
@@ -566,10 +548,6 @@ function isAppSurface(repoPath, manifestEntries) {
     || sourceHasPolicy(repoPath, manifestEntries, 'app-surface-boundary');
 }
 
-function isAllowedTargetForImporter(allowedTargetsByImporter, repoPath, resolvedTarget) {
-  return Boolean(allowedTargetsByImporter.get(repoPath)?.has(resolvedTarget));
-}
-
 function assertAppSurfaceImport(repoPath, specifier, resolvedTarget, manifestEntries) {
   if (!resolvedTarget) {
     return;
@@ -594,34 +572,8 @@ function assertAppSurfaceImport(repoPath, specifier, resolvedTarget, manifestEnt
     return;
   }
 
-  const forbiddenOoeTarget = findMatchedTarget(
-    resolvedTarget,
-    APP_SURFACE_OOE_FORBIDDEN_PREFIXES,
-  );
-  if (
-    forbiddenOoeTarget
-    && !isAllowedTargetForImporter(
-      APP_SURFACE_ALLOWED_OOE_TARGETS_BY_IMPORTER,
-      repoPath,
-      resolvedTarget,
-    )
-  ) {
+  if (findMatchedTarget(resolvedTarget, APP_SURFACE_OOE_FORBIDDEN_PREFIXES)) {
     throw new Error(`${sourceLabel(repoPath, manifestEntries)} imports forbidden app-surface OOE target "${specifier}"`);
-  }
-
-  const forbiddenCompartmentTarget = findMatchedTarget(
-    resolvedTarget,
-    APP_SURFACE_FORBIDDEN_COMPARTMENT_PREFIXES,
-  );
-  if (
-    forbiddenCompartmentTarget
-    && !isAllowedTargetForImporter(
-      APP_SURFACE_ALLOWED_COMPARTMENT_TARGETS_BY_IMPORTER,
-      repoPath,
-      resolvedTarget,
-    )
-  ) {
-    throw new Error(`${sourceLabel(repoPath, manifestEntries)} imports forbidden app-surface compartment target "${specifier}"`);
   }
 
   assertNoPrivateSolverDistrictImport(repoPath, specifier, resolvedTarget, manifestEntries);

@@ -197,7 +197,7 @@ jobs:
         run: npm run test:canaries:browser
 
       - name: Run focused browser smoke
-        run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-capability-evidence.spec.ts --project=chromium
+        run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts --project=chromium
 
   integration-heavy:
     name: integration-heavy (${{ matrix.shard }}/4)

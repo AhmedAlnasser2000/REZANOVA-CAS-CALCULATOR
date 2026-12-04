@@ -135,7 +135,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'core',
     label: 'Core',
     capability: FOUNDATION,
-    modeVisibility: ['calculate', 'equation', 'matrix', 'vector', 'table', 'calculus', 'trigonometry', 'geometry'],
+    modeVisibility: ['calculate', 'equation', 'matrix', 'vector', 'table', 'trigonometry', 'geometry'],
     rows: [
       [
         insertLatexKey('core-ans', 'Ans', 'Ans', FOUNDATION, 'core', {
@@ -214,7 +214,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'algebra',
     label: 'Algebra',
     capability: ALGEBRA,
-    modeVisibility: ['calculate', 'equation', 'table', 'calculus'],
+    modeVisibility: ['calculate', 'equation', 'table'],
     rows: [
       [
         insertTemplateKey('alg-nth-root', 'ⁿ√', '\\sqrt[#0]{#?}', ALGEBRA, 'algebra', 'symbolic', {
@@ -266,7 +266,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'relations',
     label: 'Relations',
     capability: ALGEBRA,
-    modeVisibility: ['calculate', 'equation', 'calculus'],
+    modeVisibility: ['calculate', 'equation'],
     rows: [
       [
         insertLatexKey('rel-equal', '=', '=', ALGEBRA, 'relations', {
@@ -391,7 +391,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'discrete',
     label: 'Discrete',
     capability: DISCRETE,
-    modeVisibility: ['calculate', 'equation', 'calculus'],
+    modeVisibility: ['calculate', 'equation'],
     rows: [
       [
         insertTemplateKey(
@@ -429,7 +429,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'combinatorics',
     label: 'Combinatorics',
     capability: DISCRETE,
-    modeVisibility: ['calculate', 'equation', 'calculus'],
+    modeVisibility: ['calculate', 'equation'],
     rows: [
       [
         insertTemplateKey(
@@ -463,7 +463,7 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
     id: 'calculus',
     label: 'Calculus',
     capability: CALCULUS,
-    modeVisibility: ['calculate', 'equation', 'calculus'],
+    modeVisibility: ['calculate', 'equation'],
     rows: [
       [
         insertTemplateKey(
@@ -529,54 +529,13 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
           },
         ),
       ],
-      [
-        insertTemplateKey(
-          'calc-partial-x',
-          '∂/∂x',
-          '\\frac{\\partial}{\\partial x}\\left(#0\\right)',
-          CALCULUS,
-          'calculus',
-          'symbolic',
-          {
-            duplicateGroup: 'calc-partial-x',
-            lessonRef: 'calculus-core',
-            modeVisibility: ['calculus'],
-          },
-        ),
-        insertTemplateKey(
-          'calc-partial-y',
-          '∂/∂y',
-          '\\frac{\\partial}{\\partial y}\\left(#0\\right)',
-          CALCULUS,
-          'calculus',
-          'symbolic',
-          {
-            duplicateGroup: 'calc-partial-y',
-            lessonRef: 'calculus-core',
-            modeVisibility: ['calculus'],
-          },
-        ),
-        insertTemplateKey(
-          'calc-partial-z',
-          '∂/∂z',
-          '\\frac{\\partial}{\\partial z}\\left(#0\\right)',
-          CALCULUS,
-          'calculus',
-          'symbolic',
-          {
-            duplicateGroup: 'calc-partial-z',
-            lessonRef: 'calculus-core',
-            modeVisibility: ['calculus'],
-          },
-        ),
-      ],
     ],
   },
   {
     id: 'functions',
     label: 'Functions',
     capability: CALCULUS,
-    modeVisibility: ['calculate', 'equation', 'table', 'calculus'],
+    modeVisibility: ['calculate', 'equation', 'table'],
     rows: [
       [
         insertTemplateKey('fn-sin', 'sin', '\\sin\\left(#@\\right)', CALCULUS, 'functions', 'symbolic', {
@@ -605,62 +564,6 @@ export const KEYBOARD_PAGE_SPECS: KeyboardPageSpec[] = [
           duplicateGroup: 'fn-ln',
           lessonRef: 'milestone-03-calculus-core',
         }),
-      ],
-    ],
-  },
-  {
-    id: 'series',
-    label: 'Series',
-    capability: CALCULUS,
-    modeVisibility: ['calculus'],
-    rows: [
-      [
-        insertTemplateKey(
-          'series-maclaurin',
-          'Mac',
-          '\\operatorname{Maclaurin}\\left(#0,#?\\right)',
-          CALCULUS,
-          'series',
-          'symbolic',
-          {
-            duplicateGroup: 'calculus-maclaurin',
-            lessonRef: 'calculus-core',
-          },
-        ),
-        insertTemplateKey(
-          'series-taylor',
-          'Taylor',
-          '\\operatorname{Taylor}\\left(#0,#?,#?\\right)',
-          CALCULUS,
-          'series',
-          'symbolic',
-          {
-            duplicateGroup: 'calculus-taylor',
-            lessonRef: 'calculus-core',
-          },
-        ),
-        insertLatexKey(
-          'calculus-pos-infinity',
-          '+∞',
-          '\\infty',
-          CALCULUS,
-          'series',
-          {
-            duplicateGroup: 'calculus-pos-infinity',
-            lessonRef: 'calculus-core',
-          },
-        ),
-        insertLatexKey(
-          'calculus-neg-infinity',
-          '-∞',
-          '-\\infty',
-          CALCULUS,
-          'series',
-          {
-            duplicateGroup: 'calculus-neg-infinity',
-            lessonRef: 'calculus-core',
-          },
-        ),
       ],
     ],
   },

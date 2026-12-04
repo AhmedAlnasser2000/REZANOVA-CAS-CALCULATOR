@@ -99,15 +99,6 @@ function createRichHistoryEntry(): HistoryEntry & {
     id: 'history.rich.1',
     mode: 'equation',
     inputLatex: 'x+y=3, x-y=-1',
-    calculusScreen: 'odeNumericIvp',
-    calculusSeed: {
-      rhsLatex: 'x+y',
-      x0: '0',
-      y0: '1',
-      xEnd: '2',
-      step: '0.1',
-      method: 'rk4',
-    },
     historyLaunchOrder: 7,
     runtimeElapsedMs: 42,
     replaySnapshot: {
@@ -115,7 +106,6 @@ function createRichHistoryEntry(): HistoryEntry & {
       ansLatex: '5',
       outputStyle: 'both',
       mathNotationDisplay: 'rendered',
-      historyInspectorNotationMode: 'plainText',
       historyPageNotationMode: 'latex',
       symbolicDisplayMode: 'powers',
       flattenNestedRootsWhenSafe: false,
@@ -304,10 +294,19 @@ describe('web-preview app-state persistence', () => {
     expect((await loadCalculatorMemorySnapshot())?.history).toEqual([entry]);
   });
 
-  it('loads older rows and settings that carry fields G1 STRIP1 removed, dropping those fields', async () => {
+  it('loads older rows and settings that carry fields G1 STRIP1 and OLD-CODE-REMOVAL removed, dropping those fields', async () => {
     const entry = createRichHistoryEntry();
     const oldRow = {
       ...entry,
+      calculusScreen: 'odeNumericIvp',
+      calculusSeed: {
+        rhsLatex: 'x+y',
+        x0: '0',
+        y0: '1',
+        xEnd: '2',
+        step: '0.1',
+        method: 'rk4',
+      },
       calculateScreen: 'limit',
       calculateSeed: { bodyLatex: '1/x', target: '0', direction: 'left', targetKind: 'finite' },
       geometryScreen: 'rectangle',
@@ -360,6 +359,7 @@ describe('web-preview app-state persistence', () => {
       numericInterval: { start: '-10', end: '10', subdivisions: 40 },
       replaySnapshot: {
         ...entry.replaySnapshot,
+        historyInspectorNotationMode: 'plainText',
         angleUnit: 'rad',
         equationAnswerMode: 'exact',
         equationDomainIntent: 'complex',
@@ -384,6 +384,23 @@ describe('web-preview app-state persistence', () => {
     expect(await loadHistoryEntries()).toEqual([entry]);
     const rewritten = JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}') as { history: unknown[] };
     expect(rewritten.history).toEqual([entry]);
+    expect((await bootApp()).settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('removes old Calculus rows on load and counts them for the notice', async () => {
+    const entry = createRichHistoryEntry();
+    const calculusRow = { ...entry, id: 'history.old-calculus.1', mode: 'calculus' };
+    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+      currentMode: 'calculus',
+      settings: DEFAULT_SETTINGS,
+      history: [calculusRow, entry],
+      variableMemory: [],
+      calculatorMemory: null,
+    }));
+
+    const loaded = await loadHistoryEntriesWithCleanup();
+    expect(loaded.entries).toEqual([entry]);
+    expect(loaded.removedCount).toBe(1);
     expect((await bootApp()).settings).toEqual(DEFAULT_SETTINGS);
   });
 
