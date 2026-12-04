@@ -99,16 +99,16 @@ Each role has four tokens:
 | Graphing stylesheets | ~345 |
 | Graphing and Notebook TypeScript (canvas and inline) | ~130, in 18 files |
 | Notebook stylesheets | ~310 |
-| Other workspaces (Statistics, Labs, Linear Algebra, Calculus, the old Equation, Trigonometry, Geometry) | ~270 |
+| Other workspaces (Statistics, Labs, Linear Algebra, Calculus, the old Equation, Trigonometry, Geometry) | ~270, mostly removed by the pause's G1 STRIP1 |
 | New Equation and New Integration | ~35 |
 
 **The order:**
 1. **The ratchet,** a CI check in the style of the file-size caps:
    - each file's count of raw colour literals may only go down;
    - a new file outside the theme files must have none.
-   It is planned with W0B-1.
-2. **W0B-1 and the MathLive package** are built on tokens from their first line, with Instrument as the only theme file.
-3. **The shared shell** converts in one milestone, mapping its colours to tokens. It is proven by before-and-after screenshots that differ in no pixel.
+   It lands in G2 THEME1 of [the strip-and-theme pause](strip-theme-pause-roadmap.md) (user decision 2026-12-04).
+2. **The MathLive package** moves onto tokens in G2, and **W0B-1** is built on them from its first line, with Instrument as the only theme file.
+3. **The shared shell** converts in G2, mapping its colours to tokens. It is proven by before-and-after screenshots that differ in no pixel.
 4. **Each workspace converts when it is rebuilt,** and Notebook when it is reconstructed. Graphing's canvas reads computed tokens (§2, rule 6).
 5. **The second theme** (Paper, dimmed) ships once every screen a user can see reads tokens.
 
