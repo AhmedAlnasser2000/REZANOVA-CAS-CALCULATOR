@@ -7,7 +7,8 @@ use crate::admission::{ExpElement, ExpField};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::execution_input::ExponentialInput;
-use crate::exp_primitive::{argument_derivative, conditions, lift, residue_ring};
+use crate::exp_primitive::{ExpTermCertificate, argument_derivative, conditions, lift, residue_ring};
+use crate::exp_residue::ExpLogTerm;
 use crate::field::{RationalField, Ring};
 use crate::poly::{Poly, PolyRing, divide};
 use crate::quotient::Quotient;
@@ -63,6 +64,52 @@ fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> 
     demand(monic, fail, "log argument must be monic in x")
 }
 
+/// Checks one log term and its derivative certificate: the modulus monic and square-free over Q, the weight the
+/// residue, the argument reduced and canonical, the norm the resultant, then S·S⁻¹ ≡ 1, h·S ≡ w·D(S) and the trace
+/// of h by Newton sums. The trace is the term's derivative.
+pub fn check_log_term(ctx: &mut Ctx, field: &ExpField, t: &ExpLogTerm, c: &ExpTermCertificate) -> Res<()> {
+    let fail = Code::VerificationFailed;
+    let qz = PolyRing::new(RationalField, "z")?;
+    let residue = qz.x(ctx)?;
+    let fz = residue_ring(field)?;
+    let n = t.modulus.degree();
+    let monic = n > 0 && qz.leading(&t.modulus)? == Rational::one();
+    demand(monic, fail, "log modulus must be monic and nonconstant")?;
+    // Q[z]/(q): this rejects a modulus that is not square-free (over Q, hence over Q(x)(t)).
+    Quotient::new(ctx, qz.clone(), t.modulus.clone())?;
+    // Each term sums c·log S(c) over the roots c of its modulus: the weight is the residue c, reduced.
+    let weight = divide(ctx, &qz, &residue, &t.modulus)?.remainder;
+    demand(t.weight == weight, fail, "log weight must be the residue")?;
+    demand(t.argument.degree() < n, fail, "unreduced log argument")?;
+    canonical_argument(ctx, field, &t.argument)?;
+    // The norm is the stated condition; it must be the resultant and must not vanish.
+    let lifted = lift(ctx, field, &fz, &t.modulus)?;
+    let norm = resultant(ctx, &fz, &lifted, &t.argument)?;
+    demand(!field.is_zero(&t.norm) && norm == t.norm, fail, "log norm")?;
+    let algebra = Quotient {
+        ring: fz.clone(),
+        modulus: lifted,
+    };
+    let certified = c.inverse.degree() < n && c.log_derivative.degree() < n;
+    demand(certified, fail, "unreduced derivative certificate")?;
+    demand(
+        algebra.mul(ctx, &t.argument, &c.inverse)? == fz.one(),
+        fail,
+        "log argument inverse identity",
+    )?;
+    let w = lift(ctx, field, &fz, &t.weight)?;
+    let ds = argument_derivative(ctx, field, &fz, &t.argument)?;
+    let ds = algebra.make(ctx, &ds)?;
+    let left = algebra.mul(ctx, &c.log_derivative, &t.argument)?;
+    let right = algebra.mul(ctx, &w, &ds)?;
+    demand(left == right, fail, "weighted logarithmic derivative identity")?;
+    demand(
+        algebra.trace_by_newton_sums(ctx, &c.log_derivative)? == c.trace,
+        fail,
+        "trace Newton identity",
+    )
+}
+
 /// Checks `proof` against the separately supplied integrand `e`: the binding, every term's identities, the
 /// derivative's sum, the canonical forms and the conditions. Fails with a verification failure on any mismatch.
 pub fn check_exponential(ctx: &mut Ctx, e: &ExponentialInput, proof: &ExponentialProof) -> Res<()> {
@@ -89,48 +136,10 @@ pub fn check_exponential(ctx: &mut Ctx, e: &ExponentialInput, proof: &Exponentia
             "the field part has a constant term",
         )?;
     }
-    let qz = PolyRing::new(RationalField, "z")?;
-    let residue = qz.x(ctx)?;
-    let fz = residue_ring(field)?;
     let mut sum = field.derive(ctx, f)?;
     for (t, c) in primitive.terms.iter().zip(&certificate.terms) {
         ctx.tick(1)?;
-        let n = t.modulus.degree();
-        let monic = n > 0 && qz.leading(&t.modulus)? == Rational::one();
-        demand(monic, fail, "log modulus must be monic and nonconstant")?;
-        // Q[z]/(q): this rejects a modulus that is not square-free (over Q, hence over Q(x)(t)).
-        Quotient::new(ctx, qz.clone(), t.modulus.clone())?;
-        // Each term sums c·log S(c) over the roots c of its modulus: the weight is the residue c, reduced.
-        let weight = divide(ctx, &qz, &residue, &t.modulus)?.remainder;
-        demand(t.weight == weight, fail, "log weight must be the residue")?;
-        demand(t.argument.degree() < n, fail, "unreduced log argument")?;
-        canonical_argument(ctx, field, &t.argument)?;
-        // The norm is the stated condition; it must be the resultant and must not vanish.
-        let lifted = lift(ctx, field, &fz, &t.modulus)?;
-        let norm = resultant(ctx, &fz, &lifted, &t.argument)?;
-        demand(!field.is_zero(&t.norm) && norm == t.norm, fail, "log norm")?;
-        let algebra = Quotient {
-            ring: fz.clone(),
-            modulus: lifted,
-        };
-        let certified = c.inverse.degree() < n && c.log_derivative.degree() < n;
-        demand(certified, fail, "unreduced derivative certificate")?;
-        demand(
-            algebra.mul(ctx, &t.argument, &c.inverse)? == fz.one(),
-            fail,
-            "log argument inverse identity",
-        )?;
-        let w = lift(ctx, field, &fz, &t.weight)?;
-        let ds = argument_derivative(ctx, field, &fz, &t.argument)?;
-        let ds = algebra.make(ctx, &ds)?;
-        let left = algebra.mul(ctx, &c.log_derivative, &t.argument)?;
-        let right = algebra.mul(ctx, &w, &ds)?;
-        demand(left == right, fail, "weighted logarithmic derivative identity")?;
-        demand(
-            algebra.trace_by_newton_sums(ctx, &c.log_derivative)? == c.trace,
-            fail,
-            "trace Newton identity",
-        )?;
+        check_log_term(ctx, field, t, c)?;
         sum = field.add(ctx, &sum, &c.trace)?;
     }
     demand(sum == certificate.derivative, fail, "certificate derivative")?;

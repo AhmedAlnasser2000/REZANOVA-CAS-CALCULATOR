@@ -108,6 +108,14 @@ impl Writer {
         }
     }
 
+    /// A polynomial over Q(x)[z] (the residue resultant's chain).
+    pub fn fraction_poly2(&mut self, p: &Poly<Poly<QFraction>>) {
+        self.varint(p.coefficients().len() as u64);
+        for c in p.coefficients() {
+            self.fraction_poly(c);
+        }
+    }
+
     /// An element of Q(x)(t).
     pub fn exp(&mut self, e: &ExpElement) {
         self.fraction_poly(e.numerator());
@@ -324,6 +332,29 @@ impl<'a> Reader<'a> {
         }
         demand(
             cs.last().is_none_or(|c| !c.numerator().is_zero()),
+            Code::InvalidInput,
+            "untrimmed polynomial",
+        )?;
+        self.leave();
+        r.make(ctx, cs)
+    }
+
+    /// A trimmed polynomial over Q(x)[z].
+    pub fn fraction_poly2(
+        &mut self,
+        ctx: &mut Ctx,
+        r: &PolyRing<PolyRing<FractionField<RationalField>>>,
+    ) -> Res<Poly<Poly<QFraction>>> {
+        self.node()?;
+        self.enter()?;
+        let n = self.count(ctx)?;
+        ctx.allocate(n as u64)?;
+        let mut cs = Vec::with_capacity(n);
+        for _ in 0..n {
+            cs.push(self.fraction_poly(ctx, &r.base)?);
+        }
+        demand(
+            cs.last().is_none_or(|c| !c.is_zero()),
             Code::InvalidInput,
             "untrimmed polynomial",
         )?;

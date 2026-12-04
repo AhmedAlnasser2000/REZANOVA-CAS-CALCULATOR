@@ -22,9 +22,9 @@ use crate::admission::{Qx, QxElement};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{RationalField, Ring};
 use crate::linear::{LinearSystem, Outcome, solve_linear_system};
-use crate::poly::{Poly, PolyRing, exact_divide, gcd};
+use crate::poly::{Bezout, Poly, PolyRing, exact_divide, extended_gcd, gcd};
 use crate::rational::Rational;
-use crate::square_free::square_free;
+use crate::square_free::{SquareFree, square_free};
 
 type QPoly = Poly<Rational>;
 
@@ -44,6 +44,11 @@ pub struct Triple {
 pub struct Rde {
     /// The cleared equation.
     pub cleared: Triple,
+    /// The square-free decomposition of the cleared A.
+    pub decomposition: SquareFree<Rational>,
+    /// Per square-free block p^s, the valuation splits: for j < s, gcd(remaining, B's j-th Hasse derivative) with its
+    /// Bezout cofactors.
+    pub splits: Vec<Vec<Bezout<Rational>>>,
     /// The universal denominator U of every rational solution.
     pub denominator: QPoly,
     /// The polynomial equation for P = U·y.
@@ -54,6 +59,16 @@ pub struct Rde {
     pub particular: Option<QxElement>,
     /// A basis of the homogeneous solutions.
     pub homogeneous: Vec<QxElement>,
+    /// When there is no rational solution, the row combination that proves the linear system inconsistent,
+    /// normalized so that its combination of the right-hand side is 1.
+    pub witness: Option<Vec<Rational>>,
+}
+
+/// The universal denominator with the evidence it comes from.
+struct Denominator {
+    decomposition: SquareFree<Rational>,
+    splits: Vec<Vec<Bezout<Rational>>>,
+    product: QPoly,
 }
 
 /// A, B, C divided by their common monic GCD (A must be nonzero).
@@ -87,7 +102,7 @@ fn clear(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Triple> {
 }
 
 /// The Hasse derivatives p, p′, p″/2, …, p^(count)/count!.
-fn hasse(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &QPoly, count: usize) -> Res<Vec<QPoly>> {
+pub(crate) fn hasse(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &QPoly, count: usize) -> Res<Vec<QPoly>> {
     ctx.allocate(count as u64 + 1)?;
     let mut out = Vec::with_capacity(count + 1);
     out.push(p.clone());
@@ -100,7 +115,7 @@ fn hasse(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &QPoly, count: usize) ->
 }
 
 /// `product · factor^exponent` (a constant factor counts as one).
-fn multiply_factor(
+pub(crate) fn multiply_factor(
     ctx: &mut Ctx,
     r: &PolyRing<RationalField>,
     product: &QPoly,
@@ -115,20 +130,23 @@ fn multiply_factor(
 }
 
 /// The universal denominator of A·y′ + B·y = C (`boundDenominator`, without its resonance branch).
-fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &QPoly) -> Res<QPoly> {
+fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &QPoly) -> Res<Denominator> {
     let sf = square_free(ctx, r, a)?;
     let largest = sf.factors.last().map_or(0, |f| f.multiplicity) as usize;
     let hb = hasse(ctx, r, b, largest)?;
     let mut product = r.one();
+    let mut splits = Vec::with_capacity(sf.factors.len());
     ctx.allocate(sf.factors.len() as u64 + 5)?;
     for block in &sf.factors {
         let s = block.multiplicity as usize;
         let mut remaining = block.factor.clone();
+        let mut evidence = Vec::with_capacity(s);
         for (j, h) in hb.iter().enumerate().take(s) {
-            let split = gcd(ctx, r, &remaining, h)?;
-            let component = exact_divide(ctx, r, &remaining, &split)?;
+            let split = extended_gcd(ctx, r, &remaining, h)?;
+            let component = exact_divide(ctx, r, &remaining, &split.gcd)?;
             ctx.allocate(1)?;
-            remaining = split;
+            remaining = split.gcd.clone();
+            evidence.push(split);
             if j + 1 < s {
                 product = multiply_factor(ctx, r, &product, &component, j as u64)?;
             } else if component.degree() > 0 {
@@ -139,8 +157,13 @@ fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &
             }
         }
         product = multiply_factor(ctx, r, &product, &remaining, s as u64 - 1)?;
+        splits.push(evidence);
     }
-    Ok(product)
+    Ok(Denominator {
+        decomposition: sf,
+        splits,
+        product,
+    })
 }
 
 /// The equation for P = U·y: (A·U)·P′ + (B·U − A·U′)·P = C·U², made primitive (`polynomialEquation`).
@@ -156,7 +179,7 @@ fn polynomial_equation(ctx: &mut Ctx, r: &PolyRing<RationalField>, t: &Triple, u
 }
 
 /// The bound on deg P (`degreeBound`): −1 when only P = 0 is possible.
-fn degree_bound(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &Triple) -> Res<BigInt> {
+pub(crate) fn degree_bound(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &Triple) -> Res<BigInt> {
     let q = &r.base;
     let (fd, gd) = (p.a.degree(), p.b.degree());
     let delta = if gd == -1 { fd - 1 } else { (fd - 1).max(gd) };
@@ -200,7 +223,12 @@ fn column(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &Triple, j: usize) -> R
 }
 
 /// The linear system for P's coefficients up to degree `columns − 1` (`rdeMatrix`).
-fn rde_matrix(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &Triple, columns: usize) -> Res<LinearSystem<Rational>> {
+pub(crate) fn rde_matrix(
+    ctx: &mut Ctx,
+    r: &PolyRing<RationalField>,
+    p: &Triple,
+    columns: usize,
+) -> Res<LinearSystem<Rational>> {
     ctx.allocate(columns as u64)?;
     let mut images = Vec::with_capacity(columns);
     let mut rows = p.c.coefficients().len();
@@ -224,28 +252,50 @@ fn rde_matrix(ctx: &mut Ctx, r: &PolyRing<RationalField>, p: &Triple, columns: u
     Ok(LinearSystem { columns, matrix, rhs })
 }
 
+/// The number of unknown coefficients for a degree bound (none for −1); a bound beyond any allocation stops.
+pub(crate) fn columns(ctx: &mut Ctx, bound: &BigInt) -> Res<usize> {
+    if bound.is_negative() {
+        return Ok(0);
+    }
+    match bound.to_u64() {
+        Some(n) if n < u64::MAX / 4 => Ok(n as usize + 1),
+        _ => {
+            ctx.allocate(u64::MAX)?;
+            fail(Code::VerificationFailed, "RDE degree")
+        }
+    }
+}
+
 /// Solves y′ + a·y = b in Q(x) (`solveRationalRde`).
 pub fn solve_rde(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Rde> {
     let r = &k.ring;
     let cleared = clear(ctx, k, a, b)?;
-    let denominator = bound_denominator(ctx, r, &cleared.a, &cleared.b)?;
+    let Denominator {
+        decomposition,
+        splits,
+        product: denominator,
+    } = bound_denominator(ctx, r, &cleared.a, &cleared.b)?;
     let polynomial = polynomial_equation(ctx, r, &cleared, &denominator)?;
     let bound = degree_bound(ctx, r, &polynomial)?;
-    let columns = if bound.is_negative() {
-        0
-    } else {
-        match bound.to_u64() {
-            Some(n) if n < u64::MAX / 4 => n as usize + 1,
-            _ => {
-                ctx.allocate(u64::MAX)?;
-                return fail(Code::VerificationFailed, "RDE degree");
-            }
-        }
-    };
+    let columns = columns(ctx, &bound)?;
     let system = rde_matrix(ctx, r, &polynomial, columns)?;
     let linear = solve_linear_system(ctx, &RationalField, &system)?;
-    let (particular, homogeneous) = match linear.outcome {
-        Outcome::Inconsistent { .. } => (None, Vec::new()),
+    let (particular, homogeneous, witness) = match linear.outcome {
+        Outcome::Inconsistent { witness } => {
+            // Normalized so that witness · rhs = 1: a certificate then has one witness, not every multiple of it.
+            let q = &r.base;
+            let mut sum = q.zero();
+            for (w, v) in witness.iter().zip(&system.rhs) {
+                let term = q.mul(ctx, w, v)?;
+                sum = q.add(ctx, &sum, &term)?;
+            }
+            let inverse = sum.inverse(ctx)?;
+            let mut scaled = Vec::with_capacity(witness.len());
+            for w in &witness {
+                scaled.push(q.mul(ctx, w, &inverse)?);
+            }
+            (None, Vec::new(), Some(scaled))
+        }
         Outcome::Consistent { particular, nullspace } => {
             ctx.allocate(2 * (nullspace.len() as u64 + 1) + 3)?;
             let mut values = Vec::with_capacity(nullspace.len() + 1);
@@ -254,17 +304,20 @@ pub fn solve_rde(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Rde
                 values.push(k.make(ctx, &p, &denominator)?);
             }
             let particular = values.remove(0);
-            (Some(particular), values)
+            (Some(particular), values, None)
         }
     };
     ctx.allocate(18)?;
     Ok(Rde {
         cleared,
+        decomposition,
+        splits,
         denominator,
         polynomial,
         bound,
         particular,
         homogeneous,
+        witness,
     })
 }
 

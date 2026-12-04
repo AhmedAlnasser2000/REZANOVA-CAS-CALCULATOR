@@ -21,7 +21,7 @@ use crate::field::Ring;
 
 pub mod check;
 
-pub use check::check_exponential;
+pub use check::{check_exponential, check_log_term};
 
 /// The derivative certificate of an exponential antiderivative.
 #[derive(Clone, Debug, PartialEq, Eq)]

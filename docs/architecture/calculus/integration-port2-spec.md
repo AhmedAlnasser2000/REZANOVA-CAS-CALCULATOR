@@ -126,6 +126,15 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g2b-laurent-candidate
 
 See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g3a-exponential-answers.md`.
 
+**G3b result (2026-12-04):**
+- **Modules:** `exp_certificate` (certificates of a nonconstant residue and of a Laurent coefficient without a rational Risch solution, with the identity-only `check_nonelementary`) and proof kinds 3 and 4 (`proof/negative.rs`).
+- **The corpus:** all 29 corpus proofs certify, export, replay and re-encode identically.
+- **Rejected:** every tampered value and byte.
+- **Uniqueness:** the mutation tests required Hermite's field-part shape and a normalized inconsistency witness.
+- **Gains of G3 (native):** verification 54× faster (median 39×), export about 36,000× faster, saved proofs 524× smaller. TypeScript cannot save 4 of the 24 nonconstant-residue proofs (artifact node limit); Rust saves all.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g3b-nonelementary-proofs.md`.
+
 ### G4: the readability algebra for exponential answers (backend)
 
 - **Familiar forms for answers in t = e^{a(x)}:** for example, ∫e^x/(e^{2x} + 1) dx = arctan(e^x), extending PORT1 G4's real forms, log merging and always-true conditions.

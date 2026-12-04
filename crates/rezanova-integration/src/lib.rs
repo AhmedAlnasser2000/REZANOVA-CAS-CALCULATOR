@@ -40,7 +40,10 @@
 //!   build (nothing in the product module refers to it, so the linker leaves it out);
 //! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
 //!   v1 (canonical binary, bounded decoding, replay without producers);
-//! - L7 [`exp_verify`] (PORT2 G3a): the same for exponential antiderivatives in Q(x)(t), with proof kind 2.
+//! - L7 [`exp_verify`] (PORT2 G3a): the same for exponential antiderivatives in Q(x)(t), with proof kind 2;
+//! - L7 [`exp_certificate`] (PORT2 G3b): certificates that an exponential integrand has no elementary antiderivative
+//!   (a nonconstant residue, or a Laurent coefficient's Risch equation without a rational solution), with proof kinds
+//!   3 and 4.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -54,6 +57,7 @@ pub mod decision;
 pub mod differential;
 pub mod execution;
 pub mod execution_input;
+pub mod exp_certificate;
 pub mod exp_decision;
 pub mod exp_hermite;
 pub mod exp_primitive;

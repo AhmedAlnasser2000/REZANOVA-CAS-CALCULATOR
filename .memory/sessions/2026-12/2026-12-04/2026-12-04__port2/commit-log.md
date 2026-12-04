@@ -56,4 +56,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - `tests/proof_exp.rs` and the stop sweeps;
   - the records.
 
-  Committed once complete and verified, without a report: the owner's decision for G3.
+  Committed once complete and verified, without a report: the owner's decision for G3. Commit `3734e70f`.
+- **G3b, non-elementarity certificates and proof kinds 3 and 4:**
+  - `exp_certificate` with `check.rs`, and `proof/negative.rs`;
+  - the shared condition codec and the Q(x)[z] wire form;
+  - `rde` keeping its evidence, and `exp_residue` exposing the resultant's inputs;
+  - `check_log_term` shared;
+  - `tests/proof_negative.rs`, the stop sweeps and the records.
+
+  Committed after the results report and the owner's OK.

@@ -76,3 +76,18 @@
 - **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds.
 - **Lint:** clippy passes in four configurations, and so does formatting.
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+
+## G3b
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - `tests/proof_negative.rs`:
+    - round trips on all 29 proofs;
+    - tampered values and bytes;
+    - other integrands and kinds;
+    - bounds;
+    - the no-producer source test;
+  - the stop sweeps for both kinds;
+  - every earlier test, including the 80 G2 vectors after the Risch solver keeps its evidence.
+- **Lint:** clippy passes in four configurations, and so does formatting.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+- **Timing:** scratch timers in `.task_tmp/port2-g3/`, not committed.

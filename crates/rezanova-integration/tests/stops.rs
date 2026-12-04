@@ -7,7 +7,8 @@ use rezanova_integration::admission::build_exponential;
 use rezanova_integration::decision::{integrate_rational, rational_candidate};
 use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
-use rezanova_integration::execution_input::{ExecutionInput, construct_execution_input};
+use rezanova_integration::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
+use rezanova_integration::exp_certificate::{certify_nonelementary, check_nonelementary};
 use rezanova_integration::exp_decision::exp_candidate;
 use rezanova_integration::exp_hermite::exp_hermite;
 use rezanova_integration::exp_residue::exp_residues;
@@ -23,6 +24,7 @@ use rezanova_integration::normalize::{Node, NormalizationInput, normalize_expone
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
 use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::proof::exp::{decode_exponential, encode_exponential, replay_exponential};
+use rezanova_integration::proof::negative::{decode_nonelementary, encode_nonelementary, replay_nonelementary};
 use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational, encode_rational, replay_rational};
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
@@ -278,6 +280,40 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
         panic!("not exponential")
     };
     sweep("exponential candidate (Laurent)", |c| exp_candidate(c, &o, &e));
+    // G3b: the Laurent proof of e^{x²}, then the nonconstant-residue proof of x / (e^x + 1).
+    let negative = |name: &str, input: &NormalizationInput, e: &ExponentialInput| {
+        let candidate = exp_candidate(&mut unlimited(), &o, e).unwrap();
+        sweep(&format!("{name} certify"), |c| certify_nonelementary(c, e, &candidate));
+        let proof = certify_nonelementary(&mut unlimited(), e, &candidate).unwrap();
+        sweep(&format!("{name} check"), |c| check_nonelementary(c, e, &proof));
+        sweep(&format!("{name} encode"), |c| encode_nonelementary(c, &proof));
+        let bytes = encode_nonelementary(&mut unlimited(), &proof).unwrap();
+        sweep(&format!("{name} decode"), |c| {
+            decode_nonelementary(c, &o, &bytes, DEFAULT_BOUNDS)
+        });
+        sweep(&format!("{name} replay"), |c| {
+            replay_nonelementary(c, &o, input, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+        });
+    };
+    negative("Laurent proof", &gauss, &e);
+    let dilog = NormalizationInput {
+        nodes: vec![
+            Node::Rational(x.clone()),
+            Node::Exponential(x.clone()),
+            Node::Rational(k.one()),
+            Node::Add(1, 2),
+            Node::Divide(0, 3),
+        ],
+        root: 4,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &dilog).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    negative("residue proof", &dilog, &e);
     let (two, x2) = (k.from_poly(p(&[2])), k.from_poly(p(&[0, 0, 1])));
     sweep("rational Risch equation", |c| solve_rde(c, k, &two, &x2));
 }

@@ -37,6 +37,32 @@ fn category_code(c: Category) -> u64 {
     CATEGORIES.iter().position(|&k| k == c).unwrap_or(0) as u64
 }
 
+/// Writes conditions: a count, then each one's category code, path and value.
+pub(super) fn write_conditions(w: &mut Writer, conditions: &[ExpCondition]) {
+    w.varint(conditions.len() as u64);
+    for c in conditions {
+        w.varint(category_code(c.category));
+        w.text(&c.path);
+        w.exp(&c.value);
+    }
+}
+
+/// Reads conditions written by [`write_conditions`].
+pub(super) fn read_conditions(ctx: &mut Ctx, r: &mut Reader, field: &ExpField) -> Res<Vec<ExpCondition>> {
+    let c = r.count(ctx)?;
+    let mut conditions = Vec::with_capacity(c);
+    for _ in 0..c {
+        let code = r.varint(ctx)?;
+        let Some(&category) = CATEGORIES.get(code as usize) else {
+            return fail(Code::InvalidInput, "condition category");
+        };
+        let path = r.text(ctx)?;
+        let value = r.exp(ctx, field)?;
+        conditions.push(ExpCondition { category, path, value });
+    }
+    Ok(conditions)
+}
+
 /// The canonical bytes of an exponential proof.
 pub fn encode_exponential(ctx: &mut Ctx, proof: &ExponentialProof) -> Res<Vec<u8>> {
     let (p, k) = (&proof.primitive, &proof.certificate);
@@ -63,12 +89,7 @@ pub fn encode_exponential(ctx: &mut Ctx, proof: &ExponentialProof) -> Res<Vec<u8
         w.exp_poly(&t.argument);
         w.exp(&t.norm);
     }
-    w.varint(proof.conditions.len() as u64);
-    for c in &proof.conditions {
-        w.varint(category_code(c.category));
-        w.text(&c.path);
-        w.exp(&c.value);
-    }
+    write_conditions(&mut w, &proof.conditions);
     for t in &k.terms {
         w.exp_poly(&t.inverse);
         w.exp_poly(&t.log_derivative);
@@ -123,17 +144,7 @@ pub fn decode_exponential(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bounds:
             norm,
         });
     }
-    let c = r.count(ctx)?;
-    let mut conditions = Vec::with_capacity(c);
-    for _ in 0..c {
-        let code = r.varint(ctx)?;
-        let Some(&category) = CATEGORIES.get(code as usize) else {
-            return fail(Code::InvalidInput, "condition category");
-        };
-        let path = r.text(ctx)?;
-        let value = r.exp(ctx, &field)?;
-        conditions.push(ExpCondition { category, path, value });
-    }
+    let conditions = read_conditions(ctx, &mut r, &field)?;
     let mut certified = Vec::with_capacity(n);
     for _ in 0..n {
         let inverse = r.exp_poly(ctx, &field, &fz)?;

@@ -54,7 +54,7 @@ pub struct ExpResidue {
 }
 
 /// A polynomial in t over Q(x)[z].
-type Elimination = Poly<Poly<QxElement>>;
+pub type Elimination = Poly<Poly<QxElement>>;
 
 /// Q(x)[z] and (Q(x)[z])[t], with z itself.
 struct Rings {
@@ -71,6 +71,33 @@ fn residue_variable(field: &ExpField) -> alloc::string::String {
         z.push('1');
     }
     z
+}
+
+/// The rings of the residue resultant for `field`.
+fn rings(field: &ExpField) -> Res<Rings> {
+    let z = residue_variable(field);
+    let kz = PolyRing::new(field.base().clone(), &z)?;
+    Ok(Rings {
+        elimination: PolyRing::new(kz.clone(), &field.ring().variable)?,
+        qz: PolyRing::new(RationalField, &z)?,
+        kz,
+    })
+}
+
+/// (Q(x)[z])[t], the ring of the residue resultant's inputs.
+pub fn elimination_ring(field: &ExpField) -> Res<PolyRing<PolyRing<Qx>>> {
+    Ok(rings(field)?.elimination)
+}
+
+/// The residue resultant's inputs for a residual A/D: D(t) and A(t) − z·D′(t) over Q(x)[z], with `dn` = D′ the
+/// total derivative of D.
+pub fn residue_inputs(
+    ctx: &mut Ctx,
+    field: &ExpField,
+    residual: &ExpElement,
+    dn: &Poly<QxElement>,
+) -> Res<(Elimination, Elimination)> {
+    inputs(ctx, &rings(field)?, residual, dn)
 }
 
 /// D(t) and A(t) − z·D′(t), both over Q(x)[z].
@@ -209,13 +236,8 @@ pub fn exp_residues(ctx: &mut Ctx, field: &ExpField, residual: &ExpElement) -> R
         "nonzero residual required",
     )?;
     let k = field.base();
-    let z = residue_variable(field);
-    let kz = PolyRing::new(k.clone(), &z)?;
-    let rings = Rings {
-        elimination: PolyRing::new(kz.clone(), &field.ring().variable)?,
-        qz: PolyRing::new(RationalField, &z)?,
-        kz,
-    };
+    let rings = rings(field)?;
+    let z = rings.qz.variable.clone();
     let dn = field.total_derivative(ctx, residual.denominator())?;
     let (denominator, residue) = inputs(ctx, &rings, residual, &dn)?;
     let prs = subresultants(ctx, &rings.elimination, &denominator, &residue)?;

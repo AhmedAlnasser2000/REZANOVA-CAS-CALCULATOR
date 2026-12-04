@@ -34,5 +34,7 @@
 - **G3a, verification and proof kind 2 for exponential answers: done (2026-12-04), committed without a report by the owner's decision.** See [g3a-exponential-answers.md](g3a-exponential-answers.md).
   - All 51 corpus answers certify, export, replay and re-encode identically.
   - Every tampered value and byte is rejected, and so are correct but non-canonical answers.
-- **G3b, non-elementarity proofs:** next.
+- **G3b, non-elementarity proofs: done (2026-12-04), reported with G3's gains before the commit, and committed with the owner's OK.** See [g3b-nonelementary-proofs.md](g3b-nonelementary-proofs.md).
+  - All 29 corpus proofs round-trip, and every tampered value and byte is rejected.
+  - **G3's gains:** verification 54× faster, export about 36,000×, proofs 524× smaller; Rust saves the 4 proofs TypeScript cannot.
 - **G4–G5:** not started.

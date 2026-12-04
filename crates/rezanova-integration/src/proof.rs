@@ -1,6 +1,6 @@
 //! L7 (G3): Rust's own proof formats. Version 1 holds a verified rational antiderivative with its derivative
 //! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate), and since PORT2 G3a a verified
-//! exponential antiderivative (kind 2, [`exp`]).
+//! exponential antiderivative (kind 2, [`exp`]) and since G3b a non-elementarity proof (kinds 3 and 4, [`negative`]).
 //!
 //! **The layout:**
 //! - the header: the magic number `RZNI`, then the format version and the kind (varints);
@@ -17,6 +17,7 @@
 //! TypeScript artifacts are not read; their problems are solved again (PORT-DESIGN1 §5).
 
 pub mod exp;
+pub mod negative;
 pub mod wire;
 
 use alloc::vec::Vec;
