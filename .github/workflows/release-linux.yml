@@ -120,9 +120,6 @@ jobs:
       - name: Run golden math corpus
         run: npm run test:golden
 
-      - name: Validate Labs catalog
-        run: npm run test:labs-catalog
-
       - name: Validate source mirror registry
         run: npm run test:source-mirrors
 

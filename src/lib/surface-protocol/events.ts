@@ -72,8 +72,10 @@ function workspaceKindFromOoeEvent(event: OoeEventEnvelope): SurfaceWorkspaceKin
   if (event.workspaceId === 'calculate' || event.workspaceId === 'equation') {
     return event.workspaceId;
   }
-  if (event.compartmentId === 'calculate' || event.compartmentId === 'equation') {
-    return event.compartmentId;
+  // Older events can still name the 'calculate' compartment G1 STRIP1 removed (2026-12-04).
+  const compartmentId: string | undefined = event.compartmentId;
+  if (compartmentId === 'calculate' || compartmentId === 'equation') {
+    return compartmentId;
   }
   if (
     event.capabilityId?.startsWith('expression.')

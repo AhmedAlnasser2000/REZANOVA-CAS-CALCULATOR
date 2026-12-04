@@ -8,7 +8,6 @@ import {
 import { flushSync } from 'react-dom';
 import {
   isCalculusMode,
-  mapLegacyCalculateScreenToCalculusScreen,
 } from '../../lib/calculus/calculus-identity';
 import {
   clearHistoryEntries,
@@ -49,19 +48,14 @@ import {
 import { buildHistoryReplaySnapshot } from '../../lib/history-replay/replay-snapshot';
 import { persistHistoryEntryWithWarning } from './historyPersistence';
 import type {
-  CalculusScreen,
   CalculatorMemorySnapshot,
   CanonicalRuntimeOutcome,
-  GeometryScreen,
-  GuideExample,
   HistoryEntry,
   HistoryReplaySnapshotV1,
   ModeId,
   PendingHistoryTicket,
   Settings,
-  StatisticsScreen,
   StoredVariableValue,
-  TrigScreen,
   WorkspaceInstanceRuntimeContext,
 } from '../../types/calculator';
 import { resolveCanonicalResultForConsumer } from '../../lib/result-contract/consumer';
@@ -83,14 +77,9 @@ export type PendingRuntimeStatus = {
 };
 
 type UseHistoryDisplayRuntimeOptions = {
-  autoSwitchToEquation: boolean;
   closeHistoryPanel: () => void;
   currentCalculusHistoryContext: () => Partial<HistoryEntry>;
-  currentCalculateHistoryContext: () => Partial<HistoryEntry>;
-  getGeometryScreen: () => GeometryScreen;
   getReplayVariableSubstitutions: () => WorkspaceDisplayReplayVariableSubstitutions;
-  getStatisticsScreen: () => StatisticsScreen;
-  getTrigScreen: () => TrigScreen;
   historyEnabled: boolean;
   settings: Settings;
   getActiveWorkspaceInstanceRuntimeContext?: () => WorkspaceInstanceRuntimeContext | null;
@@ -98,14 +87,7 @@ type UseHistoryDisplayRuntimeOptions = {
     workspaceInstanceId: string,
     job?: { workspaceInstanceRevision?: number | null },
   ) => boolean;
-  openCalculusScreen: (screen: CalculusScreen) => void;
-  restoreCalculateHistoryEntry: (entry: HistoryEntry) => void;
   restoreCalculusHistoryEntry: (entry: HistoryEntry) => void;
-  restoreEquationHistoryEntry: (entry: HistoryEntry) => void;
-  restoreGeometryHistoryEntry: (entry: HistoryEntry) => void;
-  restoreLinearAlgebraTableHistoryEntry: (entry: HistoryEntry) => void;
-  restoreStatisticsHistoryEntry: (entry: HistoryEntry) => void;
-  restoreTrigHistoryEntry: (entry: HistoryEntry) => void;
   routeToModeDestination?: (mode: ModeId, applyDestination: () => void) => boolean;
   routeToModeDestinationInNewTab?: (mode: ModeId, applyDestination: () => void) => boolean;
   setClipboardNotice: (notice: string | null) => void;
@@ -114,7 +96,6 @@ type UseHistoryDisplayRuntimeOptions = {
   setReplayVariableSubstitutions: Dispatch<SetStateAction<HistoryDisplayReplayVariableSubstitutions>>;
   setRuntimeElapsedMs: (elapsedMs: number | null) => void;
   setRuntimeStatusOverride: (status: string | null) => void;
-  switchToEquationWithLatex: (latex: string) => void;
   updateWorkspaceInstanceDisplayState?: (
     workspaceInstanceId: string,
     displayState: WorkspaceInstanceStateSlot | WorkspaceInstanceStateSlotUpdater,
@@ -123,34 +104,17 @@ type UseHistoryDisplayRuntimeOptions = {
     workspaceInstanceId: string,
     runtimeState: WorkspaceInstanceStateSlot | WorkspaceInstanceStateSlotUpdater,
   ) => void;
-  applyCalculusSeed: (
-    screen: CalculusScreen,
-    seed: GuideExample['launch']['calculusSeed'],
-  ) => void;
-  clearCalculateReplayVariableSubstitutions: () => void;
 };
 
 export function useHistoryDisplayRuntime({
-  autoSwitchToEquation,
   closeHistoryPanel,
   currentCalculusHistoryContext,
-  currentCalculateHistoryContext,
-  getGeometryScreen,
   getReplayVariableSubstitutions,
-  getStatisticsScreen,
-  getTrigScreen,
   getActiveWorkspaceInstanceRuntimeContext,
   historyEnabled,
   settings,
   isWorkspaceInstanceOpen,
-  openCalculusScreen,
-  restoreCalculateHistoryEntry,
   restoreCalculusHistoryEntry,
-  restoreEquationHistoryEntry,
-  restoreGeometryHistoryEntry,
-  restoreLinearAlgebraTableHistoryEntry,
-  restoreStatisticsHistoryEntry,
-  restoreTrigHistoryEntry,
   routeToModeDestination,
   routeToModeDestinationInNewTab,
   setClipboardNotice,
@@ -159,11 +123,8 @@ export function useHistoryDisplayRuntime({
   setReplayVariableSubstitutions,
   setRuntimeElapsedMs,
   setRuntimeStatusOverride,
-  switchToEquationWithLatex,
   updateWorkspaceInstanceDisplayState,
   updateWorkspaceInstanceRuntimeState,
-  applyCalculusSeed,
-  clearCalculateReplayVariableSubstitutions,
 }: UseHistoryDisplayRuntimeOptions) {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [pendingHistoryTickets, setPendingHistoryTickets] = useState<PendingHistoryTicket[]>([]);
@@ -491,18 +452,6 @@ export function useHistoryDisplayRuntime({
     const committedRuntimeElapsedMs = runtimeElapsedMsForTicket(context.historyTicketId);
     const isActiveWorkspaceCommit = !workspaceInstance
       || isWorkspaceDisplayTargetActive(workspaceInstance.workspaceInstanceId);
-    if (
-      !context.suppressDisplayCommit
-      && outcome.kind === 'prompt'
-      && outcome.targetMode === 'equation'
-      && autoSwitchToEquation
-      && isActiveWorkspaceCommit
-    ) {
-      discardPendingHistoryTicket(context.historyTicketId);
-      switchToEquationWithLatex(outcome.carryLatex);
-      return;
-    }
-
     if (!commitDisplayOutcome(outcome, context)) {
       return;
     }
@@ -547,11 +496,7 @@ export function useHistoryDisplayRuntime({
             ? { runtimeElapsedMs: committedRuntimeElapsedMs }
             : {}),
         },
-        currentCalculateHistoryContext,
         currentCalculusHistoryContext,
-        geometryScreen: getGeometryScreen(),
-        trigScreen: getTrigScreen(),
-        statisticsScreen: getStatisticsScreen(),
       }),
       context.historyTicketId,
     );
@@ -585,13 +530,7 @@ export function useHistoryDisplayRuntime({
   ) {
     setLauncherSurfaceApp();
 
-    const legacyCalculusScreen = entry.mode === 'calculate'
-      ? mapLegacyCalculateScreenToCalculusScreen(
-        entry.calculateScreen,
-        entry.calculateSeed,
-      )
-      : null;
-    const replayMode: ModeId = legacyCalculusScreen ? 'calculus' : entry.mode;
+    const replayMode: ModeId = entry.mode;
     const substitutions = entry.resultDocument.metadata?.variableSubstitutions?.map((item) => ({
       name: item.name,
       valueLatex: item.value.canonicalLatex,
@@ -599,48 +538,14 @@ export function useHistoryDisplayRuntime({
     }));
 
     routeHistoryDestination(replayMode, () => {
-      if (replayMode !== 'calculate') {
-        clearCalculateReplayVariableSubstitutions();
-      }
-
       setReplayVariableSubstitutions(
-        replayMode !== 'calculate' && substitutions && substitutions.length > 0
+        substitutions && substitutions.length > 0
           ? { mode: replayMode, inputLatex: entry.inputLatex, substitutions }
           : null,
       );
 
-      if (entry.mode === 'calculate') {
-        if (legacyCalculusScreen) {
-          openCalculusScreen(legacyCalculusScreen);
-          applyCalculusSeed(
-            legacyCalculusScreen,
-            entry.calculateSeed as GuideExample['launch']['calculusSeed'],
-          );
-        } else {
-          restoreCalculateHistoryEntry(entry);
-        }
-      }
-
-      restoreLinearAlgebraTableHistoryEntry(entry);
-
-      if (entry.mode === 'equation') {
-        restoreEquationHistoryEntry(entry);
-      }
-
       if (isCalculusMode(entry.mode)) {
         restoreCalculusHistoryEntry(entry);
-      }
-
-      if (entry.mode === 'trigonometry') {
-        restoreTrigHistoryEntry(entry);
-      }
-
-      if (entry.mode === 'statistics') {
-        restoreStatisticsHistoryEntry(entry);
-      }
-
-      if (entry.mode === 'geometry') {
-        restoreGeometryHistoryEntry(entry);
       }
 
       setDisplayOutcome(readHistoryResult(entry).outcome);

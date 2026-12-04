@@ -76,17 +76,12 @@ impl Default for MathNotationDisplay {
 #[serde(default, rename_all = "camelCase")]
 struct Settings {
     language_code: String,
-    angle_unit: AngleUnit,
     output_style: OutputStyle,
-    equation_answer_mode: String,
-    equation_domain_intent: String,
-    complex_exact_form: String,
     math_notation_display: MathNotationDisplay,
     history_enabled: bool,
     calculator_memory_enabled: bool,
     calculator_memory_autosave_mode: String,
     calculator_memory_autosave_interval_seconds: i32,
-    auto_switch_to_equation: bool,
     ui_scale: i32,
     math_scale: i32,
     result_scale: i32,
@@ -104,17 +99,12 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             language_code: "en".into(),
-            angle_unit: AngleUnit::Deg,
             output_style: OutputStyle::Both,
-            equation_answer_mode: "exact".into(),
-            equation_domain_intent: "real".into(),
-            complex_exact_form: "rectangular".into(),
             math_notation_display: MathNotationDisplay::Rendered,
             history_enabled: true,
             calculator_memory_enabled: true,
             calculator_memory_autosave_mode: "settled".into(),
             calculator_memory_autosave_interval_seconds: 20,
-            auto_switch_to_equation: false,
             ui_scale: 100,
             math_scale: 100,
             result_scale: 100,
@@ -134,17 +124,12 @@ impl Default for Settings {
 #[serde(rename_all = "camelCase")]
 struct SettingsPatch {
     language_code: Option<String>,
-    angle_unit: Option<AngleUnit>,
     output_style: Option<OutputStyle>,
-    equation_answer_mode: Option<String>,
-    equation_domain_intent: Option<String>,
-    complex_exact_form: Option<String>,
     math_notation_display: Option<MathNotationDisplay>,
     history_enabled: Option<bool>,
     calculator_memory_enabled: Option<bool>,
     calculator_memory_autosave_mode: Option<String>,
     calculator_memory_autosave_interval_seconds: Option<i32>,
-    auto_switch_to_equation: Option<bool>,
     ui_scale: Option<i32>,
     math_scale: Option<i32>,
     result_scale: Option<i32>,
@@ -497,18 +482,6 @@ fn sanitize_language_code(language_code: String) -> String {
 fn sanitize_settings(settings: &mut Settings) {
     if settings.language_code != "en" {
         settings.language_code = "en".into();
-    }
-    if !matches!(settings.equation_answer_mode.as_str(), "exact" | "isolate") {
-        settings.equation_answer_mode = "exact".into();
-    }
-    if !matches!(settings.equation_domain_intent.as_str(), "real" | "complex") {
-        settings.equation_domain_intent = "real".into();
-    }
-    if !matches!(
-        settings.complex_exact_form.as_str(),
-        "rectangular" | "polar" | "cis"
-    ) {
-        settings.complex_exact_form = "rectangular".into();
     }
     if settings.calculator_memory_autosave_mode != "interval" {
         settings.calculator_memory_autosave_mode = "settled".into();
@@ -1194,37 +1167,39 @@ mod tests {
     }
 
     #[test]
-    fn defaults_and_sanitizes_equation_domain_intent_settings() {
+    fn sanitizes_language_code_settings() {
         let mut settings = Settings::default();
         assert_eq!(settings.language_code, "en");
-        assert_eq!(settings.equation_answer_mode, "exact");
-        assert_eq!(settings.equation_domain_intent, "real");
-        assert_eq!(settings.complex_exact_form, "rectangular");
-
-        settings.equation_answer_mode = "isolate".into();
-        settings.equation_domain_intent = "complex".into();
-        settings.complex_exact_form = "polar".into();
-        sanitize_settings(&mut settings);
-        assert_eq!(settings.equation_answer_mode, "isolate");
-        assert_eq!(settings.equation_domain_intent, "complex");
-        assert_eq!(settings.complex_exact_form, "polar");
-
-        settings.complex_exact_form = "cis".into();
-        sanitize_settings(&mut settings);
-        assert_eq!(settings.complex_exact_form, "cis");
-
-        settings.equation_answer_mode = "approximate".into();
-        settings.equation_domain_intent = "atomic-complex".into();
-        settings.complex_exact_form = "auto".into();
         settings.language_code = "ar".into();
         sanitize_settings(&mut settings);
         assert_eq!(settings.language_code, "en");
-        assert_eq!(settings.equation_answer_mode, "exact");
-        assert_eq!(settings.equation_domain_intent, "real");
-        assert_eq!(settings.complex_exact_form, "rectangular");
 
         assert_eq!(sanitize_language_code("en".into()), "en");
         assert_eq!(sanitize_language_code("fr".into()), "en");
+    }
+
+    #[test]
+    fn loads_older_settings_files_that_carry_the_settings_g1_strip1_removed() {
+        // G1 STRIP1 (2026-12-04) removed the angle unit, the old Equation's answer mode, domain intent and auto-switch,
+        // and the complex exact form. Older settings files still load: serde ignores the unknown keys.
+        let older: Settings = serde_json::from_str(
+            r#"{"languageCode":"en","angleUnit":"grad","outputStyle":"exact","equationAnswerMode":"isolate","equationDomainIntent":"complex","complexExactForm":"cis","autoSwitchToEquation":true,"approxDigits":9}"#,
+        )
+        .expect("older settings file");
+        assert!(matches!(older.output_style, OutputStyle::Exact));
+        assert_eq!(older.approx_digits, 9);
+        let written = serde_json::to_value(&older).expect("settings json");
+        for removed in [
+            "angleUnit",
+            "equationAnswerMode",
+            "equationDomainIntent",
+            "complexExactForm",
+            "autoSwitchToEquation",
+        ] {
+            assert!(written.get(removed).is_none(), "{removed} should not be written back");
+        }
+        let patch: SettingsPatch = serde_json::from_str(r#"{"angleUnit":"rad","approxDigits":7}"#).expect("older patch");
+        assert_eq!(patch.approx_digits, Some(7));
     }
 
     #[test]
@@ -1561,32 +1536,11 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
         .lock()
         .map_err(|_| "Calculator state is currently unavailable.".to_string())?;
 
-    if let Some(angle_unit) = patch.angle_unit {
-        snapshot.settings.angle_unit = angle_unit;
-    }
     if let Some(output_style) = patch.output_style {
         snapshot.settings.output_style = output_style;
     }
     if let Some(language_code) = patch.language_code {
         snapshot.settings.language_code = sanitize_language_code(language_code);
-    }
-    if let Some(equation_answer_mode) = patch.equation_answer_mode {
-        snapshot.settings.equation_answer_mode = match equation_answer_mode.as_str() {
-            "isolate" => equation_answer_mode,
-            _ => "exact".into(),
-        };
-    }
-    if let Some(equation_domain_intent) = patch.equation_domain_intent {
-        snapshot.settings.equation_domain_intent = match equation_domain_intent.as_str() {
-            "complex" => equation_domain_intent,
-            _ => "real".into(),
-        };
-    }
-    if let Some(complex_exact_form) = patch.complex_exact_form {
-        snapshot.settings.complex_exact_form = match complex_exact_form.as_str() {
-            "polar" | "cis" => complex_exact_form,
-            _ => "rectangular".into(),
-        };
     }
     if let Some(math_notation_display) = patch.math_notation_display {
         snapshot.settings.math_notation_display = math_notation_display;
@@ -1619,9 +1573,6 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
             .settings
             .calculator_memory_autosave_interval_seconds =
             calculator_memory_autosave_interval_seconds.max(20);
-    }
-    if let Some(auto_switch_to_equation) = patch.auto_switch_to_equation {
-        snapshot.settings.auto_switch_to_equation = auto_switch_to_equation;
     }
     if let Some(ui_scale) = patch.ui_scale {
         snapshot.settings.ui_scale = ui_scale;

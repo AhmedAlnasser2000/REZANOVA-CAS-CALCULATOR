@@ -20,7 +20,7 @@ import {
 } from './calculus-derivative-source';
 import { trimHarmlessTrailingMathSpacing } from '../../lib/input/input-canonicalization';
 import type { RunCalculusModeRequest } from '../../lib/modes/calculus';
-import type { ActiveCalculusRuntimeState } from './calculus-runtime-state';
+import { CALCULUS_ANGLE_UNIT, type ActiveCalculusRuntimeState } from './calculus-runtime-state';
 import { normalizeWorkspaceDisplayState } from './workspace-display-state';
 import type { CalculusSurfaceState } from './workspace-surface-state';
 import type {
@@ -34,7 +34,7 @@ import type {
 } from '../../types/calculator';
 
 type CalculusOriginContext = {
-  settings: Pick<Settings, 'angleUnit' | 'outputStyle'>;
+  settings: Pick<Settings, 'outputStyle'>;
   storedVariables: StoredVariableValue[];
 };
 
@@ -216,7 +216,7 @@ export function calculusRevisionRequestFromSurfaceState(
     firstOrderOde: surfaceState.firstOrderOdeState,
     secondOrderOde: surfaceState.secondOrderOdeState,
     numericIvp: surfaceState.numericIvpState,
-    angleUnit: context.settings.angleUnit,
+    angleUnit: CALCULUS_ANGLE_UNIT,
     outputStyle: context.settings.outputStyle,
     ansLatex: displayState.ansLatex,
     variableMemory: context.storedVariables,

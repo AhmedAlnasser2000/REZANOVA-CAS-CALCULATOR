@@ -10,12 +10,11 @@ export const BASELINE_REPO_PATH = 'tools/file-size-baseline.json';
 
 /**
  * Oversized files whose caps stay as they are until the owner discusses them (user decision 2026-12-02).
- * `--update-baseline` never lowers or removes these entries while their files exist.
+ * `--update-baseline` never lowers or removes these entries while their files exist. G1 STRIP1 (2026-12-04) deleted
+ * src/AppMain.ui.test.tsx and src/app/logic/appFlowHandlers.ts, so their entries left with them.
  */
 export const FROZEN_BASELINE_ENTRIES = new Set([
   'src/AppMain.tsx',
-  'src/AppMain.ui.test.tsx',
-  'src/app/logic/appFlowHandlers.ts',
   'src/lib/guide/content/selectors.ts',
 ]);
 
@@ -30,9 +29,7 @@ const EXCLUDED_PATH_SEGMENTS = [
   'src/lib/__golden__/',
 ];
 
-const EXCLUDED_FILES = new Set([
-  'src/lib/labs/generated-catalog.ts',
-]);
+const EXCLUDED_FILES = new Set([]);
 
 const require = createRequire(import.meta.url);
 let typescriptModule = null;

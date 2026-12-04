@@ -10,11 +10,7 @@ describe('History replay snapshots', () => {
     expect(buildHistoryReplaySnapshot(DEFAULT_SETTINGS, '7')).toEqual({
       version: 1,
       ansLatex: '7',
-      angleUnit: DEFAULT_SETTINGS.angleUnit,
       outputStyle: DEFAULT_SETTINGS.outputStyle,
-      equationAnswerMode: DEFAULT_SETTINGS.equationAnswerMode,
-      equationDomainIntent: DEFAULT_SETTINGS.equationDomainIntent,
-      complexExactForm: DEFAULT_SETTINGS.complexExactForm,
       mathNotationDisplay: DEFAULT_SETTINGS.mathNotationDisplay,
       historyInspectorNotationMode: DEFAULT_SETTINGS.historyInspectorNotationMode,
       historyPageNotationMode: DEFAULT_SETTINGS.historyPageNotationMode,

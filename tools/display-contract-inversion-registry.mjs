@@ -656,8 +656,16 @@ export const CONTROL_ONLY_ERROR_PROPERTIES = new Set([
 
 /**
  * Lanes whose native-document floor may fall because their producers were deleted with a retired engine
- * (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B, user-approved 2026-10-15). Debt floors in these lanes stay ratcheted.
+ * (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B, user-approved 2026-10-15; G1 STRIP1, user-approved 2026-12-04). Debt floors
+ * in these lanes stay ratcheted.
  */
 export const RETIRED_NATIVE_DOCUMENT_LANES = {
   equation: 'The old Equation engine and workspace are retired; their native-document producers left with them. New Equation documents are schema 7 and checked by its own read model.',
+  calculate: 'G1 STRIP1 (user-approved 2026-12-04) removed the Calculate workspace and its engine; its native-document producers were deleted with them.',
+  trigonometry: 'G1 STRIP1 (user-approved 2026-12-04) removed the Trigonometry workspace and its engine; its native-document producers were deleted with them.',
+  geometry: 'G1 STRIP1 (user-approved 2026-12-04) removed the Geometry workspace and its engine; its native-document producers were deleted with them.',
+  statistics: 'G1 STRIP1 (user-approved 2026-12-04) removed the Statistics workspace and its engine; its native-document producers were deleted with them.',
+  matrix: 'G1 STRIP1 (user-approved 2026-12-04) removed the Matrix workspace and its engine; its native-document producers were deleted with them.',
+  vector: 'G1 STRIP1 (user-approved 2026-12-04) removed the Vector workspace and its engine; its native-document producers were deleted with them.',
+  table: 'G1 STRIP1 (user-approved 2026-12-04) removed the Table workspace and its engine; its native-document producers were deleted with them.',
 };

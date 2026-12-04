@@ -85,25 +85,11 @@ describe('OOE event outbox', () => {
 
   it('resolves OOE lifecycle facts to known compartment labels without guessing unknowns', () => {
     expect(OOE_EVENT_COMPARTMENT_OPTIONS.map((option) => option.compartmentId)).toEqual([
-      'calculate',
       'graphing',
       'equation',
       'calculus',
-      'trigonometry',
-      'statistics',
-      'geometry',
-      'linear-algebra',
-      'table',
       'navigation-input-kernel',
     ]);
-    expect(resolveOoeEventCompartment({ capabilityId: 'expression.evaluate' })).toEqual({
-      compartmentId: 'calculate',
-      compartmentLabel: 'Calculate',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'calculate.workbench' })).toEqual({
-      compartmentId: 'calculate',
-      compartmentLabel: 'Calculate',
-    });
     expect(resolveOoeEventCompartment({ capabilityId: 'equation.solve' })).toEqual({
       compartmentId: 'equation',
       compartmentLabel: 'Equation',
@@ -111,18 +97,6 @@ describe('OOE event outbox', () => {
     expect(resolveOoeEventCompartment({ capabilityId: 'calculus.evaluate' })).toEqual({
       compartmentId: 'calculus',
       compartmentLabel: 'Calculus',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'trigonometry.evaluate' })).toEqual({
-      compartmentId: 'trigonometry',
-      compartmentLabel: 'Trigonometry',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'statistics.evaluate' })).toEqual({
-      compartmentId: 'statistics',
-      compartmentLabel: 'Statistics',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'geometry.evaluate' })).toEqual({
-      compartmentId: 'geometry',
-      compartmentLabel: 'Geometry',
     });
     expect(resolveOoeEventCompartment({ capabilityId: 'graph.sample' })).toEqual({
       compartmentId: 'graphing',
@@ -132,22 +106,22 @@ describe('OOE event outbox', () => {
       compartmentId: 'graphing',
       compartmentLabel: 'Graphing',
     });
-    expect(resolveOoeEventCompartment({ capabilityId: 'linearAlgebra.matrix' })).toEqual({
-      compartmentId: 'linear-algebra',
-      compartmentLabel: 'Linear Algebra',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'linearAlgebra.vector' })).toEqual({
-      compartmentId: 'linear-algebra',
-      compartmentLabel: 'Linear Algebra',
-    });
-    expect(resolveOoeEventCompartment({ capabilityId: 'table.build' })).toEqual({
-      compartmentId: 'table',
-      compartmentLabel: 'Table',
-    });
     expect(resolveOoeEventCompartment({ capabilityId: 'editor.variableHints' })).toEqual({
       compartmentId: 'navigation-input-kernel',
       compartmentLabel: 'Navigation/Input',
     });
+    // The compartments of the workspaces G1 STRIP1 removed are gone; their capabilities are no longer labelled.
+    for (const capabilityId of [
+      'expression.evaluate',
+      'calculate.workbench',
+      'trigonometry.evaluate',
+      'statistics.evaluate',
+      'geometry.evaluate',
+      'linearAlgebra.matrix',
+      'table.build',
+    ]) {
+      expect(resolveOoeEventCompartment({ capabilityId })).toBeUndefined();
+    }
     expect(resolveOoeEventCompartment({ capabilityId: 'test.route' })).toBeUndefined();
   });
 

@@ -1,12 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { labsRunnerDevPlugin } from './tools/labs-runner-dev-plugin'
-
-const labsRunnerEnabled = process.env.VITE_SHOW_LABS === '1' && process.env.VITE_ENABLE_LAB_RUNNERS === '1'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), labsRunnerDevPlugin({ enabled: labsRunnerEnabled })],
+  plugins: [react()],
   clearScreen: false,
   build: {
     manifest: true,
@@ -42,13 +39,6 @@ export default defineConfig({
           }
 
           if (
-            normalizedId.includes('/node_modules/echarts/')
-            || normalizedId.includes('/node_modules/zrender/')
-          ) {
-            return 'vendor-statistics-charts';
-          }
-
-          if (
             normalizedId.includes('/node_modules/@tiptap/')
             || normalizedId.includes('/node_modules/@remirror/')
             || normalizedId.includes('/node_modules/prosemirror-')
@@ -61,14 +51,6 @@ export default defineConfig({
             || normalizedId.includes('/node_modules/jszip/')
           ) {
             return 'vendor-document-export';
-          }
-
-          if (normalizedId.includes('/node_modules/@stdlib/')) {
-            return 'vendor-statistics-math';
-          }
-
-          if (normalizedId.includes('/node_modules/ml-matrix/')) {
-            return 'vendor-linear-algebra';
           }
 
           if (normalizedId.includes('/node_modules/@tauri-apps/')) {

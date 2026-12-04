@@ -29,6 +29,8 @@ export type CompartmentManifestEntry = {
   ooeFacts?: CompartmentOoeFactMapping;
 };
 
+// G1 STRIP1 (2026-12-04) removed the Calculate, Trigonometry, Statistics, Geometry, Linear Algebra, Table and Labs
+// compartments with their workspaces; a calculator-shell mode without a compartment resolves to the App Shell.
 export const COMPARTMENT_MANIFEST = [
   {
     id: 'app-shell',
@@ -208,31 +210,6 @@ export const COMPARTMENT_MANIFEST = [
     ],
   },
   {
-    id: 'calculate',
-    label: 'Calculate',
-    diagnosticsLabel: 'Calculate',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/modes/calculate.ts',
-      'src/lib/modes/calculate/',
-    ],
-    publicSeams: [
-      'src/lib/modes/calculate.ts',
-    ],
-    privatePaths: [
-      'src/lib/modes/calculate/',
-    ],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-    ],
-    ooeFacts: {
-      exact: ['expression.evaluate'],
-      prefixes: ['calculate.'],
-    },
-  },
-  {
     id: 'graphing',
     label: 'Graphing',
     diagnosticsLabel: 'Graphing',
@@ -325,165 +302,6 @@ export const COMPARTMENT_MANIFEST = [
     ],
     ooeFacts: {
       prefixes: ['calculus.'],
-    },
-  },
-  {
-    id: 'trigonometry',
-    label: 'Trigonometry',
-    diagnosticsLabel: 'Trigonometry',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/trigonometry/',
-      'src/lib/modes/trigonometry.ts',
-    ],
-    publicSeams: [
-      'src/lib/trigonometry/runtime-request.ts',
-      'src/lib/trigonometry/navigation.ts',
-      'src/lib/modes/trigonometry.ts',
-    ],
-    privatePaths: [
-      'src/lib/trigonometry/angles.ts',
-      'src/lib/trigonometry/core.ts',
-      'src/lib/trigonometry/equation-match.ts',
-      'src/lib/trigonometry/equations.ts',
-      'src/lib/trigonometry/functions.ts',
-      'src/lib/trigonometry/identities.ts',
-      'src/lib/trigonometry/normalize.ts',
-      'src/lib/trigonometry/parser.ts',
-      'src/lib/trigonometry/period-phase.ts',
-      'src/lib/trigonometry/rewrite-solve.ts',
-      'src/lib/trigonometry/rewrite/',
-      'src/lib/trigonometry/runtime-input.ts',
-      'src/lib/trigonometry/serializer.ts',
-      'src/lib/trigonometry/triangles.ts',
-    ],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-      'workspace-runtime-request-boundary',
-    ],
-    ooeFacts: {
-      prefixes: ['trigonometry.'],
-    },
-  },
-  {
-    id: 'statistics',
-    label: 'Statistics',
-    diagnosticsLabel: 'Statistics',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/statistics/',
-      'src/lib/modes/statistics.ts',
-    ],
-    publicSeams: [
-      'src/lib/statistics/runtime-request.ts',
-      'src/lib/statistics/examples.ts',
-      'src/lib/modes/statistics.ts',
-    ],
-    privatePaths: [
-      'src/lib/statistics/core.ts',
-      'src/lib/statistics/engine.ts',
-      'src/lib/statistics/inference.ts',
-      'src/lib/statistics/parser.ts',
-      'src/lib/statistics/runtime-input.ts',
-      'src/lib/statistics/shared.ts',
-    ],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-      'workspace-runtime-request-boundary',
-    ],
-    ooeFacts: {
-      prefixes: ['statistics.'],
-    },
-  },
-  {
-    id: 'geometry',
-    label: 'Geometry',
-    diagnosticsLabel: 'Geometry',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/geometry/',
-      'src/lib/modes/geometry.ts',
-    ],
-    publicSeams: [
-      'src/lib/geometry/runtime-request.ts',
-      'src/lib/geometry/navigation.ts',
-      'src/lib/modes/geometry.ts',
-    ],
-    privatePaths: [
-      'src/lib/geometry/circles.ts',
-      'src/lib/geometry/core.ts',
-      'src/lib/geometry/coordinate.ts',
-      'src/lib/geometry/parser.ts',
-      'src/lib/geometry/runtime-input.ts',
-      'src/lib/geometry/serializer.ts',
-      'src/lib/geometry/shapes.ts',
-      'src/lib/geometry/shared.ts',
-      'src/lib/geometry/solve-missing/',
-      'src/lib/geometry/triangles.ts',
-    ],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-      'workspace-runtime-request-boundary',
-    ],
-    ooeFacts: {
-      prefixes: ['geometry.'],
-    },
-  },
-  {
-    id: 'linear-algebra',
-    label: 'Linear Algebra',
-    diagnosticsLabel: 'Linear Algebra',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/linear-algebra/',
-      'src/lib/modes/matrix.ts',
-      'src/lib/modes/vector.ts',
-    ],
-    publicSeams: [
-      'src/lib/linear-algebra/runtime-request.ts',
-      'src/lib/modes/matrix.ts',
-      'src/lib/modes/vector.ts',
-    ],
-    privatePaths: [
-      'src/lib/linear-algebra/',
-    ],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-      'workspace-runtime-request-boundary',
-    ],
-    ooeFacts: {
-      exact: ['linearAlgebra.matrix', 'linearAlgebra.vector'],
-    },
-  },
-  {
-    id: 'table',
-    label: 'Table',
-    diagnosticsLabel: 'Table',
-    stateSurface: 'ooe',
-    surfaceExposureCandidate: 'future-surface',
-    ownedPaths: [
-      'src/lib/modes/table.ts',
-      'src/lib/modes/table-core.ts',
-    ],
-    publicSeams: [
-      'src/lib/modes/table.ts',
-      'src/lib/modes/table-core.ts',
-    ],
-    privatePaths: [],
-    dependencyPolicies: [
-      'library-no-app-ui',
-      'no-source-mirrors',
-    ],
-    ooeFacts: {
-      prefixes: ['table.'],
     },
   },
   {
@@ -627,24 +445,6 @@ export const COMPARTMENT_MANIFEST = [
     },
   },
   {
-    id: 'labs',
-    label: 'Labs',
-    diagnosticsLabel: 'Labs',
-    stateSurface: 'static',
-    surfaceExposureCandidate: 'none',
-    ownedPaths: [
-      'src/lib/labs/',
-    ],
-    publicSeams: [
-      'src/lib/labs/catalog.ts',
-    ],
-    privatePaths: [],
-    dependencyPolicies: [
-      'guide-labs-no-private-solvers',
-      'no-source-mirrors',
-    ],
-  },
-  {
     id: 'playground',
     label: 'Playground',
     diagnosticsLabel: 'Playground',
@@ -684,14 +484,8 @@ export type CompartmentId = typeof COMPARTMENT_MANIFEST[number]['id'];
 export type OoeBackedCompartmentId = Extract<
   CompartmentId,
   | 'graphing'
-  | 'calculate'
   | 'equation'
   | 'calculus'
-  | 'trigonometry'
-  | 'statistics'
-  | 'geometry'
-  | 'linear-algebra'
-  | 'table'
   | 'navigation-input-kernel'
 >;
 

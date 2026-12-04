@@ -10,15 +10,9 @@ import {
 } from '../display/print-hygiene';
 import { resolveCanonicalResultForConsumer } from '../result-contract';
 
+/** Only old Calculus's fixtures remain after G1 STRIP1; they leave with Calculus. */
 export const HISTORY_REPLAY_WORKSPACES = [
-  'calculate',
   'calculus',
-  'matrix',
-  'vector',
-  'table',
-  'trigonometry',
-  'statistics',
-  'geometry',
 ] as const;
 
 export type HistoryReplayWorkspace = typeof HISTORY_REPLAY_WORKSPACES[number];

@@ -55,56 +55,8 @@ const calculusBase = {
   ansLatex: '0',
 };
 
-function calculateSeeds(): FixtureSeed[] {
-  const rows: Array<[string, string, string, Partial<Record<string, unknown>>?]> = [
-    ['arithmetic-add', 'arithmetic', '2+2'],
-    ['arithmetic-fraction', 'arithmetic', '\\frac{1}{3}+\\frac{1}{6}'],
-    ['exact-radical', 'exact-forms', '\\sqrt{12}'],
-    ['exact-power', 'exact-forms', '2^10'],
-    ['trig-sine-deg', 'trigonometry', '\\sin(30)'],
-    ['trig-cosine-deg', 'trigonometry', '\\cos(60)'],
-    ['trig-tangent-deg', 'trigonometry', '\\tan(45)'],
-    ['inverse-sine-deg', 'inverse-trigonometry', '\\arcsin(1)'],
-    ['inverse-sine-rad', 'inverse-trigonometry', '\\arcsin(1)', { angleUnit: 'rad', outputStyle: 'exact' }],
-    ['inverse-cosine-rad', 'inverse-trigonometry', '\\arccos(0)', { angleUnit: 'rad', outputStyle: 'exact' }],
-    ['inverse-tangent-grad', 'inverse-trigonometry', '\\arctan(1)', { angleUnit: 'grad', outputStyle: 'exact' }],
-    ['simplify-like-terms', 'transforms', 'x+x', { action: 'simplify' }],
-    ['simplify-identity', 'transforms', '(x+1)^2-(x^2+2x+1)', { action: 'simplify' }],
-    ['factor-difference-squares', 'transforms', 'x^2-1', { action: 'factor' }],
-    ['factor-perfect-square', 'transforms', 'x^2+2x+1', { action: 'factor' }],
-    ['expand-square', 'transforms', '(x+1)^2', { action: 'expand' }],
-    ['expand-product', 'transforms', '(x-2)(x+3)', { action: 'expand' }],
-    ['ans-addition', 'ans', 'Ans+3', { ansLatex: '4' }],
-    ['ans-product', 'ans', '2Ans', { ansLatex: '5' }],
-    ['decimal-output', 'numeric-format', '\\frac{1}{7}', { outputStyle: 'decimal' }],
-  ];
-  return rows.map(([id, family, latex, overrides = {}]) => {
-    const ansLatex = String(overrides.ansLatex ?? '0');
-    const angleUnit = String(overrides.angleUnit ?? 'deg');
-    const outputStyle = String(overrides.outputStyle ?? 'both');
-    return {
-      id: `calculate-${id}`,
-      workspace: 'calculate',
-      family,
-      ansLatex,
-      settings: { angleUnit: angleUnit as Settings['angleUnit'], outputStyle: outputStyle as Settings['outputStyle'] },
-      request: {
-        action: overrides.action ?? 'evaluate',
-        latex,
-        angleUnit,
-        outputStyle,
-        ansLatex,
-      },
-    };
-  });
-}
-
 function calculusSeeds(): FixtureSeed[] {
   const rows: Array<[string, string, Record<string, unknown>]> = [
-    ['derivative-polynomial', 'derivatives', { screen: 'derivative', derivative: { bodyLatex: 'x^3+2x', variable: 'x' } }],
-    ['derivative-trig', 'derivatives', { screen: 'derivative', derivative: { bodyLatex: '\\sin(x)', variable: 'x' } }],
-    ['derivative-exp', 'derivatives', { screen: 'derivative', derivative: { bodyLatex: 'e^x', variable: 'x' } }],
-    ['derivative-at-point', 'derivatives', { screen: 'derivativePoint', derivativePoint: { bodyLatex: 'x^2', point: '3', variable: 'x' } }],
     ['indefinite-power', 'integrals', { screen: 'indefiniteIntegral', indefiniteIntegral: { bodyLatex: 'x^2' } }],
     ['indefinite-trig', 'integrals', { screen: 'indefiniteIntegral', indefiniteIntegral: { bodyLatex: '\\sin(x)' } }],
     ['indefinite-log', 'integrals', { screen: 'indefiniteIntegral', indefiniteIntegral: { bodyLatex: '\\frac{1}{x}' } }],
@@ -130,58 +82,16 @@ function calculusSeeds(): FixtureSeed[] {
     id: `calculus-${id}`,
     workspace: 'calculus',
     family,
-    settings: { angleUnit: 'rad' },
     request: { ...calculusBase, ...override },
   }));
 }
 
-function smallWorkspaceSeeds(): FixtureSeed[] {
-  return [
-    ['matrix-add', 'matrix', 'matrix-arithmetic', { operation: 'add', matrixA: [[1, 2], [3, 4]], matrixB: [[4, 3], [2, 1]] }],
-    ['matrix-determinant', 'matrix', 'determinant', { operation: 'detA', matrixA: [[1, 2], [3, 4]], matrixB: [[1, 0], [0, 1]] }],
-    ['matrix-inverse', 'matrix', 'inverse', { operation: 'inverseA', matrixA: [[2, 1], [1, 1]], matrixB: [[1, 0], [0, 1]] }],
-    ['matrix-rank', 'matrix', 'rank', { operation: 'rankA', matrixA: [[1, 2], [2, 4]], matrixB: [[1, 0], [0, 1]] }],
-    ['matrix-linear-system', 'matrix', 'linear-system', { operation: 'linearSystem', matrixA: [[2, 1], [1, -1]], matrixB: [[1, 0], [0, 1]], systemRhs: [5, 1], systemForm: 'Ax=b' }],
-    ['vector-dot', 'vector', 'dot-product', { operation: 'dot', vectorA: [1, 2, 3], vectorB: [4, 5, 6], angleUnit: 'rad' }],
-    ['vector-cross', 'vector', 'cross-product', { operation: 'cross', vectorA: [1, 0, 0], vectorB: [0, 1, 0], angleUnit: 'rad' }],
-    ['vector-norm', 'vector', 'norm', { operation: 'normA', vectorA: [3, 4], vectorB: [0, 1], angleUnit: 'rad' }],
-    ['vector-angle', 'vector', 'angle', { operation: 'angle', vectorA: [1, 0], vectorB: [0, 1], angleUnit: 'deg' }],
-    ['vector-gram-schmidt', 'vector', 'orthogonalization', { operation: 'gramSchmidtUV', vectorA: [1, 0], vectorB: [1, 1], angleUnit: 'rad' }],
-    ['table-polynomial', 'table', 'single-function', { primaryLatex: 'x^2', secondaryLatex: '', secondaryEnabled: false, start: -2, end: 2, step: 1 }],
-    ['table-two-functions', 'table', 'two-functions', { primaryLatex: 'x^2', secondaryLatex: 'x+1', secondaryEnabled: true, start: 0, end: 2, step: 1 }],
-    ['table-partial-domain', 'table', 'domain-boundary', { primaryLatex: '\\sqrt{x}', secondaryLatex: '', secondaryEnabled: false, start: -1, end: 1, step: 1 }],
-    ['table-reciprocal', 'table', 'rational-function', { primaryLatex: '\\frac{1}{x}', secondaryLatex: '', secondaryEnabled: false, start: -1, end: 1, step: 1 }],
-    ['table-trigonometric', 'table', 'trigonometric-function', { primaryLatex: '\\sin(x)', secondaryLatex: '', secondaryEnabled: false, start: 0, end: 2, step: 1 }],
-    ['trigonometry-function', 'trigonometry', 'function', { inputLatex: '\\sin(30)', screenHint: 'functions', angleUnit: 'deg' }],
-    ['trigonometry-identity', 'trigonometry', 'identity', { inputLatex: '\\sin^2(x)+\\cos^2(x)', screenHint: 'identitySimplify', angleUnit: 'deg' }],
-    ['trigonometry-triangle', 'trigonometry', 'right-triangle', { inputLatex: 'rightTriangle(a=3, b=4)', screenHint: 'rightTriangle', angleUnit: 'deg' }],
-    ['trigonometry-convert', 'trigonometry', 'angle-conversion', { inputLatex: 'angleConvert(value=30, from=deg, to=rad)', screenHint: 'angleConvert', angleUnit: 'deg' }],
-    ['statistics-descriptive', 'statistics', 'descriptive', { inputLatex: 'descriptive(values={12,15,15,18,20})', screenHint: 'descriptive', workingSourceHint: 'dataset' }],
-    ['statistics-frequency', 'statistics', 'frequency', { inputLatex: 'frequency(freq={1:2,2:3,4:1})', screenHint: 'frequency', workingSourceHint: 'frequencyTable' }],
-    ['statistics-binomial', 'statistics', 'probability', { inputLatex: 'binomial(n=10,p=0.5,x=3,mode=pmf)', screenHint: 'binomial' }],
-    ['statistics-regression', 'statistics', 'relationship', { inputLatex: 'regression(points={(1,2),(2,4),(3,6)})', screenHint: 'regression', workingSourceHint: 'dataset' }],
-    ['statistics-mean-inference', 'statistics', 'inference', { inputLatex: 'meanInference(values={12,15,15,18,20}, mode=ci, level=0.95)', screenHint: 'meanInference', workingSourceHint: 'dataset' }],
-    ['geometry-square', 'geometry', 'shape-2d', { inputLatex: 'square(side=5)', screenHint: 'square' }],
-    ['geometry-distance', 'geometry', 'coordinate-distance', { inputLatex: 'distance(p1=(0,0), p2=(3,4))', screenHint: 'distance' }],
-    ['geometry-circle', 'geometry', 'circle', { inputLatex: 'circle(radius=3)', screenHint: 'circle' }],
-    ['geometry-triangle', 'geometry', 'triangle', { inputLatex: 'triangleHeron(a=5, b=6, c=7)', screenHint: 'triangleHeron' }],
-    ['geometry-line', 'geometry', 'line-equation', { inputLatex: 'lineEquation(p1=(1,2), p2=(3,6), form=standard)', screenHint: 'lineEquation' }],
-  ].map(([id, workspace, family, request]) => ({
-    id: String(id),
-    workspace: workspace as HistoryReplayWorkspace,
-    family: String(family),
-    request: request as Record<string, unknown>,
-  }));
-}
-
 async function main() {
-  const seeds = [
-    ...calculateSeeds(),
-    ...calculusSeeds(),
-    ...smallWorkspaceSeeds(),
-  ];
-  if (seeds.length !== 100) {
-    throw new Error(`Expected 100 History replay seeds, received ${seeds.length}.`);
+  // G1 STRIP1 (2026-12-04) removed the other workspaces' seeds with their workspaces, and old Calculus's derivative
+  // family with Calculate; Calculus's 20 leave with OLD-CODE-REMOVAL.
+  const seeds = calculusSeeds();
+  if (seeds.length !== 20) {
+    throw new Error(`Expected 20 History replay seeds, received ${seeds.length}.`);
   }
 
   const hardLatexFamilies = new Set(['calculus:integrals', 'calculus:limits']);
@@ -207,16 +117,7 @@ async function main() {
   }
 
   const outputDir = resolve('src/lib/history-replay/fixtures/v1');
-  const hardLatexWorkspaces = new Set<HistoryReplayWorkspace>([
-    'calculate',
-    'calculus',
-    'geometry',
-    'matrix',
-    'statistics',
-    'table',
-    'trigonometry',
-    'vector',
-  ]);
+  const hardLatexWorkspaces = new Set<HistoryReplayWorkspace>(['calculus']);
   await mkdir(outputDir, { recursive: true });
   for (const workspace of new Set(fixtures.map((fixture) => fixture.workspace))) {
     const file: HistoryReplayFixtureFile = {

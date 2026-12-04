@@ -106,7 +106,6 @@ function renderCalculusRuntime(
         replayVariableSubstitutions: null,
         reserveHistoryTicket,
         settings: {
-          angleUnit: 'rad',
           outputStyle: 'exact',
         },
         setDisplayOutcome,

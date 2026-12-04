@@ -15,14 +15,11 @@ vi.mock('../../lib/app-state/persistence', () => ({
 }));
 
 function renderLauncherRuntime(options: {
-  labsEnabled?: boolean;
   onCloseHistoryPanel?: () => void;
   onLaunchApp?: (entry: LauncherCategory['entries'][number]) => void;
 } = {}) {
   return renderHook(() => useLauncherRuntime({
-    calculateScreen: 'standard',
     currentMode: 'calculate',
-    labsEnabled: options.labsEnabled ?? false,
     onCloseHistoryPanel: options.onCloseHistoryPanel ?? vi.fn(),
     onLaunchApp: options.onLaunchApp ?? vi.fn(),
     previousNonGuideMode: 'calculate',

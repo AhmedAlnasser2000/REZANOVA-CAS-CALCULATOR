@@ -4,20 +4,21 @@ import { useLanguage } from '../../lib/language/language-context';
 
 type ModeStripProps = Record<string, any>;
 
+/**
+ * The calculator shell's top strip. Its developer-only mode tabs list the shell modes left after G1 STRIP1
+ * (2026-12-04), Guide and old Calculus; the angle-unit, auto-Equation and complex-domain quick toggles went with
+ * their settings.
+ */
+
 function ModeStrip({
   MODE_LABELS,
   currentMode,
-  cycleAngleUnit,
   historyOpen,
   isLauncherOpen,
-  labsEnabled,
   ooeDiagnosticsEnabled,
   ooeDiagnosticsOpen,
   openCalculusScreen,
-  openGeometryScreen,
   openGuideHome,
-  openStatisticsScreen,
-  openTrigScreen,
   patchSettings,
   runtimeLabel,
   setMode,
@@ -38,19 +39,7 @@ function ModeStrip({
   <header className="mode-strip">
     {showModeTabs ? (
       <div className="mode-tabs">
-        {([
-          'calculate',
-          'equation',
-          'matrix',
-          'vector',
-          'table',
-          'guide',
-          'calculus',
-          'trigonometry',
-          'statistics',
-          'geometry',
-          ...(labsEnabled ? ['labs'] : []),
-        ]).map((mode: string) => (
+        {(['guide', 'calculus']).map((mode: string) => (
           <button
             key={mode}
             className={mode === currentMode || (mode === 'calculus' && isCalculusMode(currentMode)) ? 'is-active' : ''}
@@ -59,18 +48,7 @@ function ModeStrip({
                 openGuideHome();
                 return;
               }
-              if (mode === 'calculus') {
-                openCalculusScreen('home');
-              }
-              if (mode === 'trigonometry') {
-                openTrigScreen('home');
-              }
-              if (mode === 'statistics') {
-                openStatisticsScreen('home');
-              }
-              if (mode === 'geometry') {
-                openGeometryScreen('home');
-              }
+              openCalculusScreen('home');
               setMode(mode);
             }}
           >
@@ -124,12 +102,6 @@ function ModeStrip({
     </div>
     <div className="status-pills">
       <button
-        data-testid="quick-setting-angle-unit"
-        onClick={() => patchSettings({ angleUnit: cycleAngleUnit(settings.angleUnit) })}
-      >
-        {settings.angleUnit.toUpperCase()}
-      </button>
-      <button
         aria-label={`Output style: ${outputStyleLabel}`}
         data-testid="quick-setting-output-style"
         title={`Output style: ${outputStyleLabel}`}
@@ -145,30 +117,6 @@ function ModeStrip({
         }
       >
         {outputStyleLabel}
-      </button>
-      <button
-        className={settings.autoSwitchToEquation ? 'is-active' : ''}
-        aria-pressed={settings.autoSwitchToEquation}
-        data-testid="quick-setting-auto-equation"
-        onClick={() =>
-          patchSettings({
-            autoSwitchToEquation: !settings.autoSwitchToEquation,
-          })
-        }
-      >
-        {settings.autoSwitchToEquation ? modeText.autoEquationOn : modeText.autoEquationOff}
-      </button>
-      <button
-        className={settings.equationDomainIntent === 'complex' ? 'is-active' : ''}
-        aria-pressed={settings.equationDomainIntent === 'complex'}
-        data-testid="quick-setting-equation-domain-intent"
-        onClick={() =>
-          patchSettings({
-            equationDomainIntent: settings.equationDomainIntent === 'complex' ? 'real' : 'complex',
-          })
-        }
-      >
-        {settings.equationDomainIntent === 'complex' ? modeText.complexOn : modeText.complexOff}
       </button>
       <button
         data-testid="history-toggle"

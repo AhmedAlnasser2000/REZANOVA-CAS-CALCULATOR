@@ -14,7 +14,7 @@ type CanaryFloor = {
   version: number;
   total: number;
   perWorkspace: Partial<Record<ComputationalWorkspaceId, number>>;
-  /** Workspaces whose launcher leaf was retired, with the reason. Their floors may leave; the list only grows. */
+  /** Retired workspaces, with the reason; their leaves may stay listed. Their floors may leave; the list only grows. */
   retired?: Partial<Record<ComputationalWorkspaceId, string>>;
 };
 
@@ -42,12 +42,16 @@ function committedFloor() {
 }
 
 describe('workspace canary registry', () => {
-  it('covers every computational launcher leaf except Labs and the named exemptions', () => {
+  it('covers every computational launcher leaf except Labs, the named exemptions and the retired workspaces', () => {
     const launcherLeaves = DEFAULT_LAUNCHER_CATEGORIES
       .flatMap((category) => category.entries)
       .map((entry) => entry.id)
       .filter((id): id is ComputationalWorkspaceId => id !== 'labs');
-    const launcherWorkspaces = launcherLeaves.filter((id) => !(id in CANARY_EXEMPT_WORKSPACES)).sort();
+    // A retired workspace's leaf may stay listed, greyed, until it is rebuilt (G1 STRIP1, 2026-12-04).
+    const retired = readFloor().retired ?? {};
+    const launcherWorkspaces = launcherLeaves
+      .filter((id) => !(id in CANARY_EXEMPT_WORKSPACES) && !(id in retired))
+      .sort();
     const registeredWorkspaces = registry.map((entry) => entry.workspace).sort();
 
     expect(registeredWorkspaces).toEqual(launcherWorkspaces);
@@ -97,7 +101,6 @@ describe('workspace canary registry', () => {
 
     expect(new Set(ids).size).toBe(ids.length);
     for (const entry of cases) {
-      expect(entry.settings.angleUnit).toMatch(/^(deg|rad|grad)$/u);
       expect(entry.settings.outputStyle).toMatch(/^(exact|decimal|both)$/u);
     }
   });

@@ -116,10 +116,9 @@ describe('file-size ratchet validation', () => {
     );
   });
 
-  it('ignores golden corpus and generated catalog files', () => {
+  it('ignores golden corpus files', () => {
     const rootDir = makeRoot();
     writeFile(rootDir, 'src/lib/__golden__/corpus.ts', fileWithLines(5000));
-    writeFile(rootDir, 'src/lib/labs/generated-catalog.ts', fileWithLines(5000));
     writeFile(rootDir, 'src/ok.ts', fileWithLines(10));
 
     const result = validateFileSizes({ rootDir, baseline: {} });

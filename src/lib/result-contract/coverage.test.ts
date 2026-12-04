@@ -59,15 +59,16 @@ function assertCanonicalExecution(
 }
 
 describe('canonical runtime corpus coverage', () => {
-  it('carries all 41 golden executions without compatibility result fields', async () => {
-    expect(goldenCases).toHaveLength(41);
+  // G1 STRIP1 (2026-12-04) removed seven workspaces with their contract golden cases and History replay fixtures.
+  it('carries all 3 contract golden executions without compatibility result fields', async () => {
+    expect(goldenCases).toHaveLength(3);
     for (const goldenCase of goldenCases) {
       assertCanonicalExecution(await runGoldenCase(goldenCase), goldenCase.id);
     }
   }, 60_000);
 
-  it('carries all 73 deterministic History replay executions without compatibility result fields', async () => {
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(73);
+  it('carries all 20 deterministic History replay executions without compatibility result fields', async () => {
+    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(20);
     for (const fixture of HISTORY_REPLAY_FIXTURES) {
       assertCanonicalExecution(
         await executeHistoryReplayRequest(fixture.workspace, fixture.request),

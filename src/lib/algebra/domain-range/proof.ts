@@ -10,8 +10,6 @@ import {
   isFiniteNumber,
   isNodeArray,
 } from '../../symbolic-engine/patterns';
-import { parseSupportedRatio } from '../../trigonometry/angles';
-import { matchTrigCall, matchTrigSquare } from '../../trigonometry/normalize';
 import { EPSILON } from './constants';
 import {
   addIntervals,
@@ -20,6 +18,7 @@ import {
   reflectInterval,
   scaleInterval,
 } from './intervals';
+import { matchTrigCall, matchTrigSquare, parseSupportedRatio } from './trig-forms';
 import type { RealRangeProof } from './types';
 
 function constantValue(node: unknown): number | null {

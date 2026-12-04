@@ -7,25 +7,8 @@ const HISTORY_ENTRY_FIELDS = [
   'id',
   'mode',
   'inputLatex',
-  'calculateScreen',
-  'calculateSeed',
   'calculusScreen',
   'calculusSeed',
-  'geometryScreen',
-  'geometrySeed',
-  'trigScreen',
-  'trigSeed',
-  'statisticsScreen',
-  'statisticsSeed',
-  'matrixSeed',
-  'vectorSeed',
-  'equationScreen',
-  'equationSeed',
-  'equationSolveTarget',
-  'equationAnswerMode',
-  'equationDomainIntent',
-  'complexExactForm',
-  'numericInterval',
   'historyLaunchOrder',
   'runtimeElapsedMs',
   'replaySnapshot',
@@ -47,7 +30,7 @@ describe('HistoryEntry persistence parity', () => {
       .toEqual([...HISTORY_ENTRY_FIELDS].sort());
   });
 
-  it('accepts complete Equation replay and canonical system context', () => {
+  it('accepts canonical system context', () => {
     const parsed = historyEntrySchema.parse({
       id: 'equation-system-replay-1',
       mode: 'equation',
@@ -65,20 +48,6 @@ describe('HistoryEntry persistence parity', () => {
           },
         },
       }),
-      equationScreen: 'symbolic',
-      equationSeed: {
-        screen: 'symbolic',
-        equationLatex: 'x+y=3, x-y=-1',
-        equationSolveTarget: 'x',
-        numericInterval: { start: '-10', end: '10', subdivisions: 40 },
-        complexRegion: {
-          reMin: '-2',
-          reMax: '2',
-          imMin: '-2',
-          imMax: '2',
-          gridSize: 9,
-        },
-      },
       timestamp: '2026-07-11T00:00:00.000Z',
     });
 
@@ -86,11 +55,6 @@ describe('HistoryEntry persistence parity', () => {
       { canonicalLatex: '1' },
       { canonicalLatex: '2' },
     ]);
-    expect(parsed.equationScreen).toBe('symbolic');
-    expect(parsed.equationSeed).toMatchObject({
-      screen: 'symbolic',
-      equationSolveTarget: 'x',
-    });
   });
 
   it('preserves validated future extension fields without interpreting them', () => {

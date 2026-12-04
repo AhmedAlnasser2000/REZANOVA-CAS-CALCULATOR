@@ -41,9 +41,9 @@ Equation, Graphing and Integration came out of this far stronger. The other work
 
 | Open now | Being rebuilt (visible, signed "Unavailable: being rebuilt") |
 | --- | --- |
-| Equation (the starting workspace), Graphing, New Integration, Notebook, Settings, History, Guide | Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics, Labs |
+| Equation (the starting workspace), Graphing, New Integration, Notebook, Settings, History, Guide | Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics |
 
-`src/lib/workspaces/availability.ts` decides which workspaces open. Tests of the workspaces being rebuilt stay on disk but out of CI (`tools/retired-workspace-tests.mjs`).
+`src/lib/workspaces/availability.ts` decides which workspaces open. The old code of Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics and the Labs experiments was removed (G1 STRIP1); git tag `pre-strip1` keeps the last version that held it. Old Calculus's code and tests stay out of CI until it is removed next (`tools/retired-workspace-tests.mjs`).
 
 ## Equation
 
@@ -193,7 +193,7 @@ The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>�
 - Equation's decomposition is doubly exponential in the number of variables; quantifiers are decided for real polynomial rows only.
 - Integration currently accepts rational expressions in the variable and one exponential family; logarithmic, trigonometric and algebraic integrands and definite integrals are still being added.
 - Graphing's Riemann work, export and durable projects are unfinished; complex zero/pole evidence is bounded.
-- Nine workspaces are being rebuilt and cannot be opened.
+- Eight workspaces are being rebuilt and cannot be opened.
 - The interface is in English; the website is bilingual (English and Arabic).
 - Important results should be independently verified, especially in a preview.
 
@@ -218,7 +218,7 @@ The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>�
 │  │  ├─ notebook/               documents, media, persistence, publication
 │  │  ├─ workspaces/             which workspaces open (availability.ts)
 │  │  ├─ ooe/  compartments/  display/  result-contract/
-│  │  └─ …                       code of the workspaces being rebuilt (calculus, linear-algebra, statistics, …)
+│  │  └─ …                       old Calculus, the last workspace code being rebuilt (calculus/, modes/)
 │  └─ types/
 ├─ src-tauri/                    desktop shell and native commands
 ├─ website/                      the showcase website (Astro; see website/README.md)

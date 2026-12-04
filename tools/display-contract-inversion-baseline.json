@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "acceptedReason": "EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user-approved 2026-10-15): the old Equation engine and workspace are retired; their producers, readers and owner assemblies left with them (the equation lane is in RETIRED_NATIVE_DOCUMENT_LANES), and so did Trigonometry's equation path and the old Equation runtime's reads. Every other floor is unchanged.",
-  "registryDigest": "53d8819868d7792ce171",
+  "acceptedReason": "G1 STRIP1 (user-approved 2026-12-04): the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces and their engines are removed, so their producers, assemblies, forwarders and reads leave the inventory and their lanes join the reasoned retired native-document lanes; old Calculus's lane keeps its floors.",
+  "registryDigest": "e54f8d9b7fe0619f22d9",
   "laneFloors": {
     "anti-regression-evidence": {
       "compatibilityProjection": 0,
@@ -31,7 +31,7 @@
     "calculate": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 12
+      "nativeDocument": 0
     },
     "calculus": {
       "compatibilityProjection": 0,
@@ -56,7 +56,7 @@
     "geometry": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 3
+      "nativeDocument": 0
     },
     "golden-evidence": {
       "compatibilityProjection": 0,
@@ -86,7 +86,7 @@
     "matrix": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 3
+      "nativeDocument": 0
     },
     "ooe-observability": {
       "compatibilityProjection": 0,
@@ -111,7 +111,7 @@
     "statistics": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 3
+      "nativeDocument": 0
     },
     "surface-protocol": {
       "compatibilityProjection": 0,
@@ -136,17 +136,17 @@
     "table": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 5
+      "nativeDocument": 0
     },
     "trigonometry": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 8
+      "nativeDocument": 0
     },
     "vector": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 4
+      "nativeDocument": 0
     }
   },
   "entries": {
@@ -164,61 +164,6 @@
         "64d514e119a79e27d1c8:1",
         "6294c5784fba7e6b749b:1"
       ],
-      "src/lib/geometry/result-document.ts": [
-        "52326e2a68b3a9984203:1"
-      ],
-      "src/lib/geometry/runtime-run.ts": [
-        "001328740af0a1c57d3f:1",
-        "551b7c657b95f84d05fd:1"
-      ],
-      "src/lib/modes/calculate/inline-linear-algebra.ts": [
-        "086bb9bb202365950d27:1",
-        "6e9bab2c974c05fcf7ce:1",
-        "d3a396fcba42c039e1e6:1"
-      ],
-      "src/lib/modes/calculate/mode.ts": [
-        "7dd665c778a66dc4ceea:1",
-        "68fe4cdd97180edc1eb5:1"
-      ],
-      "src/lib/modes/calculate/result-document.ts": [
-        "abce84a812dc10b523e0:1",
-        "6b9d41006785f23c14b2:1"
-      ],
-      "src/lib/modes/calculate/runtime.ts": [
-        "552873394d37356bb012:1",
-        "c1abe668ab60e4b219cd:1"
-      ],
-      "src/lib/modes/calculate/standard.ts": [
-        "179a1e742964616bc876:1"
-      ],
-      "src/lib/modes/calculate/transforms.ts": [
-        "1cd85c5affc672bb9be9:1",
-        "80b84cec61664a9e67b4:1"
-      ],
-      "src/lib/modes/matrix-result-document.ts": [
-        "d435f1ac5b1095777ab9:1"
-      ],
-      "src/lib/modes/matrix.ts": [
-        "4c6025964dcdd27a153b:1",
-        "9f7ef7f3358813ec4635:1"
-      ],
-      "src/lib/modes/table-core.ts": [
-        "5596fa01d9903a06a317:1",
-        "163401b8d594f6f442c9:1",
-        "4819b592f07a94cb25f1:1"
-      ],
-      "src/lib/modes/table-result-document.ts": [
-        "da63197430f9414d8df4:1",
-        "9708d74d9677fb0670f3:1"
-      ],
-      "src/lib/modes/vector-result-document.ts": [
-        "f7a76d0d19c36422a766:1",
-        "f5f672111ed6d6057d97:1"
-      ],
-      "src/lib/modes/vector.ts": [
-        "9126405a542e23172e87:1",
-        "21dc29facde35bd1fadb:1"
-      ],
       "src/lib/result-contract/current/index.ts": [
         "c91f52a929ae6c8c228f:1",
         "4c05330862624e48ed82:1"
@@ -228,25 +173,6 @@
       ],
       "src/lib/result-contract/native-result.ts": [
         "339eb4b79d8ecba20ea0:1"
-      ],
-      "src/lib/statistics/result-document.ts": [
-        "b05db2d1178c8dd6584a:1"
-      ],
-      "src/lib/statistics/runtime-run.ts": [
-        "5f8417c06e5c61551f6a:1",
-        "d06d5c14c699e6f3f0e9:1"
-      ],
-      "src/lib/trigonometry/result-document.ts": [
-        "adc15ebcbf4b34ff165a:1",
-        "ee36b5a2b23ee8018b8b:1",
-        "fa402226216696608f53:1",
-        "f6d039e58852cf9d7f49:1"
-      ],
-      "src/lib/trigonometry/runtime-run.ts": [
-        "0dd4b3c1a84e0172978c:1",
-        "c86237effd8c8a1a6827:1",
-        "4cde61f92e394052e550:1",
-        "c5ea9b6510259df12ebf:1"
       ]
     },
     "canonical-projection": {},
@@ -257,93 +183,14 @@
         "9fe36c9fb5da25f66c10:1",
         "601a765545b3e80d6f05:1",
         "a4816f5cb77f118cbd8b:1"
-      ],
-      "src/lib/geometry/core.ts": [
-        "8ef960f607afeaca81ab:1",
-        "75acda5a31f73c0c81b5:1"
-      ],
-      "src/lib/linear-algebra/matrix-system.ts": [
-        "82553181240aad7e9fcc:1"
-      ],
-      "src/lib/modes/matrix.ts": [
-        "2861330db208f7cd24eb:1",
-        "9d6cf872d18ae1bfd859:1"
-      ],
-      "src/lib/statistics/core.ts": [
-        "4d2f023d12da623801ae:1",
-        "96f4e72ff0d24bc2a1c5:1"
-      ],
-      "src/lib/trigonometry/core.ts": [
-        "86ce8490875073913cc7:1",
-        "1236cad6800e8398d411:1"
       ]
     },
     "forwarder": {
       "src/lib/calculus/workspace/engine.ts": [
         "7e3028849fc3b0a8e60f:1",
-        "edd6f139f6aa655632f4:1"
-      ],
-      "src/lib/geometry/core.ts": [
-        "9bef0bd4223ffdf7d22a:1",
-        "cdc8023f438f7ed59c8e:1",
-        "a247e00935cf63b6592f:1",
-        "f7fc461e0da3bfa96d80:1",
-        "d2e02f9f9b042e68078c:1",
-        "3f41bd405d85ad312fa7:1",
-        "826354ce9746aa73506f:1",
-        "e7f3feb4f0a2c279358e:1",
-        "b9158bde2deee794e324:1",
-        "7227b9657b0ee1e0c593:1",
-        "6d9ba257f9a703fae046:1",
-        "e6a16ba05cae02ea951a:1",
-        "df7dc90a8e19d5a14ec2:1",
-        "14df4ca9eddb771be31d:1",
-        "df8a9c887910dafd4b0b:1",
-        "4b5deef1721a534f5802:1"
-      ],
-      "src/lib/geometry/runtime-run.ts": [
-        "bfbef6f54dafe32ea510:1"
-      ],
-      "src/lib/linear-algebra/matrix-system.ts": [
-        "566dc731510883dba3dc:1",
-        "188f9d8457866ff2c04c:1",
-        "feb03e94f2684ae5c822:1",
-        "b23178a1ca6a3b8300b0:1",
-        "5219ff45b9a3ca890105:1",
-        "e32dd8c2257d3c8c1c8a:1",
-        "97cc5e676b0d29e2ca33:1"
-      ],
-      "src/lib/modes/runtime-probes/registry.ts": [
-        "86bb06fcf71608a115c5:1"
-      ],
-      "src/lib/statistics/core.ts": [
-        "56b38bafc5b300e35c2f:1",
-        "4638450cc21b2c7f0634:1",
-        "3f6526df7dab2d6174c8:1",
-        "7b39416da465e1dfce70:1",
-        "192018f9d1755654a67d:1",
-        "03a343c9a2bf325c5ad0:1",
-        "102106c2c4b1990af637:1",
-        "102106c2c4b1990af637:2",
-        "102106c2c4b1990af637:3",
-        "d263fd990ee8e29ed468:1",
-        "65262d7ef9fa07e8dc72:1",
-        "1ae33380a7063d0377fe:1"
-      ],
-      "src/lib/statistics/runtime-run.ts": [
-        "b57fa6106228daccb420:1"
-      ],
-      "src/lib/trigonometry/core.ts": [
-        "76685e604035a5c820ce:1",
-        "88b7864d332d4368ffbe:1",
-        "ac05753cbb62cf54a40e:1",
-        "ac05753cbb62cf54a40e:2",
-        "0469ae3f6b2d960e1612:1",
-        "2d14a11de1170c8e603e:1",
-        "519b0ad46ea11b72a784:1"
-      ],
-      "src/lib/trigonometry/runtime-run.ts": [
-        "2e674a69a0ca35c35c19:1"
+        "b8fa9184a2c270c78e76:1",
+        "edd6f139f6aa655632f4:1",
+        "eeda1cb40efda7f7073e:1"
       ]
     },
     "control-outcome": {
@@ -354,105 +201,20 @@
         "3f67d568910ea2a3b868:1",
         "51280da5860588e65ba7:1",
         "b6ee159147db636c16d0:1"
-      ],
-      "src/lib/geometry/core.ts": [
-        "6c34ac3af424b19b1fc9:1",
-        "f20bc528df5c0a831683:1",
-        "f6e128263d9a766cf354:1",
-        "35af92d6a24e58e703ef:1",
-        "882c72d6db6bdd5e0811:1",
-        "8256718102b5200b213a:1",
-        "8256718102b5200b213a:2",
-        "3c27731fd87b81099ed6:1",
-        "6aaf9890bdecf6f76842:1",
-        "17b600695a28aaf6df8c:1",
-        "6aaf9890bdecf6f76842:2",
-        "17b600695a28aaf6df8c:2",
-        "6aaf9890bdecf6f76842:3",
-        "17b600695a28aaf6df8c:3",
-        "f6e128263d9a766cf354:2",
-        "bb6109059bd744f6d68e:1",
-        "35af92d6a24e58e703ef:2",
-        "882c72d6db6bdd5e0811:2",
-        "8256718102b5200b213a:3",
-        "882c72d6db6bdd5e0811:3",
-        "8256718102b5200b213a:4",
-        "882c72d6db6bdd5e0811:4",
-        "2efcf6c9bb62fed8c7ca:1",
-        "8256718102b5200b213a:5",
-        "71b223cc95e718222937:1",
-        "882c72d6db6bdd5e0811:5",
-        "224346bf1cf73b125ff7:1",
-        "e9c3ab0e1e944527fb6c:1",
-        "2376514e9e2ed8d7dc38:1",
-        "6aaf9890bdecf6f76842:4",
-        "17b600695a28aaf6df8c:4"
-      ],
-      "src/lib/kernel/runtime-envelope.ts": [
-        "83041b56ab4ce7891e36:1"
-      ],
-      "src/lib/modes/calculate/transforms.ts": [
-        "39df407fffb470e04bdb:1",
-        "57270dceb397d3e631d6:1",
-        "3e827ac0a8533c0027fe:1",
-        "02423b846f0fcb54465e:1",
-        "6d5c176f552eac3671d3:1"
-      ],
-      "src/lib/statistics/core.ts": [
-        "2a276e36ec77c0c6f828:1"
-      ],
-      "src/lib/statistics/engine.ts": [
-        "6126e0507f624b72bb49:1"
-      ],
-      "src/lib/trigonometry/core.ts": [
-        "4210890dff87e45926dc:1"
       ]
     },
     "producer-draft-read": {
       "src/lib/calculus/workspace/engine.ts": [
         "28b0a2d56bca3cf52068:1",
         "4b002d8bc91be72275d1:1",
-        "cc412bcca5559bf04a1d:1",
-        "cc412bcca5559bf04a1d:2",
-        "e7f6f1f54201570d936c:1",
-        "e7f6f1f54201570d936c:2",
-        "cc412bcca5559bf04a1d:3",
-        "cc412bcca5559bf04a1d:4",
+        "132218ff5aac5fe4a38b:1",
+        "132218ff5aac5fe4a38b:2",
+        "132218ff5aac5fe4a38b:3",
         "d5b85f7d5f58ade9d147:1",
         "97f8b20965d34d966544:1"
       ],
-      "src/lib/geometry/runtime-run.ts": [
-        "99945d6bfa9b40a20b8e:1"
-      ],
-      "src/lib/kernel/runtime-envelope.ts": [
-        "91860d179e60f581d529:1",
-        "f5a99bad362ee33f669e:1",
-        "6ba58fe4a8d9394968d4:1"
-      ],
-      "src/lib/kernel/runtime-policy.ts": [
-        "3f6258af468d7d187fcf:1"
-      ],
-      "src/lib/modes/calculate/mode.ts": [
-        "e894395a00867680cb1b:1"
-      ],
-      "src/lib/modes/calculate/runtime.ts": [
-        "ce5e3bd009964e660c9d:1"
-      ],
-      "src/lib/modes/matrix.ts": [
-        "1bb5d7f3cc1baa4fbf6f:1"
-      ],
       "src/lib/result-contract/runtime-outcome.ts": [
         "471508583714f25a682e:1"
-      ],
-      "src/lib/statistics/runtime-run.ts": [
-        "55a57bd2347c84eb1362:1",
-        "19586e524e75ad776fa0:1"
-      ],
-      "src/lib/trigonometry/core.ts": [
-        "16b32bf03eb438f111e0:1"
-      ],
-      "src/lib/trigonometry/runtime-run.ts": [
-        "13b7791130b4bf101631:1"
       ]
     },
     "canonical-read": {
@@ -480,7 +242,11 @@
       ],
       "src/lib/calculus/workspace/engine.ts": [
         "d16a586960bc0b56a0c0:1",
-        "46e51933d462813a2519:1"
+        "46e51933d462813a2519:1",
+        "d3e22e0c5e19a08b2eff:1",
+        "d3e22e0c5e19a08b2eff:2",
+        "d3e22e0c5e19a08b2eff:3",
+        "d3e22e0c5e19a08b2eff:4"
       ],
       "src/lib/display/notation/symbolic-output-hygiene.ts": [
         "d2afd7f56d2f4d126801:1"
@@ -495,9 +261,6 @@
       "src/lib/history-replay/fixture-contract.ts": [
         "eeac475715c58355bbff:1",
         "5aece0872029f7f135eb:1"
-      ],
-      "src/lib/modes/calculate/runtime.ts": [
-        "675cb2ca9c0f41afd0fc:1"
       ],
       "src/lib/ooe/diagnostics/diagnostics-buffer.ts": [
         "a38be4c2d858859cf6b7:1",

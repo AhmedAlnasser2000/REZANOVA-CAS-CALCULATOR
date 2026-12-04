@@ -5,7 +5,6 @@ import {
   canOpenLauncherEntryInNewTab,
   createLauncherCategories,
   createLauncherStateForMode,
-  ensureLauncherLabsCategory,
   getLauncherAppAtIndex,
   getLauncherAppByHotkey,
   getLauncherCategoryAtIndex,
@@ -86,34 +85,15 @@ describe('launcher helpers', () => {
     });
   });
 
-  it('adds the Labs category only when the developer flag is enabled', () => {
-    expect(createLauncherCategories({ labsEnabled: false }).some((category) => category.id === 'labs')).toBe(false);
-
-    const categories = createLauncherCategories({ labsEnabled: true });
-    const labsCategory = categories.find((category) => category.id === 'labs');
-
-    expect(labsCategory?.label).toBe('Labs');
-    expect(labsCategory?.entries[0].launch).toEqual({ mode: 'labs' });
-    expect(
-      createLauncherStateForMode('labs', 'calculate', categories),
-    ).toMatchObject({
-      rootSelectedIndex: categories.length - 1,
-    });
-  });
-
-  it('merges Labs into host-provided launcher categories without duplicating it', () => {
-    const categories = createLauncherCategories({ labsEnabled: true });
-    expect(ensureLauncherLabsCategory(DEFAULT_LAUNCHER_CATEGORIES, { labsEnabled: true }).at(-1)?.id).toBe('labs');
-    expect(ensureLauncherLabsCategory(categories, { labsEnabled: true }).filter((category) => category.id === 'labs')).toHaveLength(1);
+  it('lists no Labs category now that Labs is removed', () => {
+    expect(createLauncherCategories().some((category) => category.id === 'labs')).toBe(false);
   });
 
   it('keeps new-tab launcher actions limited to hosted workspace entries', () => {
-    const categories = createLauncherCategories({ labsEnabled: true });
     const equationEntry = DEFAULT_LAUNCHER_CATEGORIES[0].entries.find((entry) => entry.id === 'new-equation');
-    const labsEntry = categories.find((category) => category.id === 'labs')?.entries[0];
 
     expect(equationEntry && canOpenLauncherEntryInNewTab(equationEntry)).toBe(true);
-    expect(labsEntry && canOpenLauncherEntryInNewTab(labsEntry)).toBe(false);
+    expect(canOpenLauncherEntryInNewTab({ id: 'labs', label: 'Labs', description: '', hotkey: '1', launch: { mode: 'labs' } })).toBe(false);
   });
 });
 

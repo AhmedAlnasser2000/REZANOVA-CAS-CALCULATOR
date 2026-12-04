@@ -36,15 +36,9 @@ describe('compartment manifest', () => {
 
     expect(candidates).toEqual([
       'display',
-      'calculate',
       'graphing',
       'equation',
       'calculus',
-      'trigonometry',
-      'statistics',
-      'geometry',
-      'linear-algebra',
-      'table',
       'guide',
     ]);
   });
@@ -70,26 +64,22 @@ describe('compartment manifest', () => {
   it('drives OOE compartment label options from the OOE-backed manifest subset', () => {
     expect(OOE_EVENT_COMPARTMENT_OPTIONS).toEqual(listOoeBackedCompartmentOptions());
     expect(OOE_EVENT_COMPARTMENT_OPTIONS.map((entry) => entry.compartmentId)).toEqual([
-      'calculate',
       'graphing',
       'equation',
       'calculus',
-      'trigonometry',
-      'statistics',
-      'geometry',
-      'linear-algebra',
-      'table',
       'navigation-input-kernel',
     ]);
   });
 
   it('resolves known OOE facts and leaves unknown facts unlabeled', () => {
     expect(resolveOoeBackedCompartment({
-      capabilityId: 'expression.evaluate',
-    })).toEqual({
-      compartmentId: 'calculate',
-      compartmentLabel: 'Calculate',
+      capabilityId: 'calculus.evaluate',
+    })).toMatchObject({
+      compartmentId: 'calculus',
     });
+    // G1 STRIP1 removed the compartments these capabilities belonged to; they now resolve to no compartment.
+    expect(resolveOoeBackedCompartment({ capabilityId: 'expression.evaluate' })).toBeUndefined();
+    expect(resolveOoeBackedCompartment({ capabilityId: 'linearAlgebra.vector' })).toBeUndefined();
     expect(resolveOoeEventCompartment({
       capabilityId: 'graph.sample',
     })).toEqual({
@@ -101,12 +91,6 @@ describe('compartment manifest', () => {
     })).toEqual({
       compartmentId: 'graphing',
       compartmentLabel: 'Graphing',
-    });
-    expect(resolveOoeEventCompartment({
-      capabilityId: 'linearAlgebra.vector',
-    })).toEqual({
-      compartmentId: 'linear-algebra',
-      compartmentLabel: 'Linear Algebra',
     });
     expect(resolveOoeEventCompartment({
       capabilityId: 'editor.previewRender',

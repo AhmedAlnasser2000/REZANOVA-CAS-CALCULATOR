@@ -74,7 +74,7 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
       'src/lib/algebra/polynomial-elimination-core.test.ts',
       'src/lib/algebra/polynomial-bivariate-elimination.ts',
       'src/lib/algebra/polynomial-bivariate-elimination.test.ts',
-      'src/lib/linear-algebra/exact-matrix-core.ts',
+      'src/lib/algebra/exact-matrix/core.ts',
     ],
     blockers: [
       'The core is still backend-only; product-facing polynomial systems, Grobner bases, Equation adoption, and broad multivariate polynomial representation remain future work.',
@@ -261,8 +261,8 @@ const MATH_CAPABILITY_READINESS: readonly MathCapabilityReadinessDescriptor[] = 
     status: 'ready-with-adapter',
     summary: 'A bounded internal exact rational matrix core exists for small capped determinant, RREF/rank, square solve, and inverse operations.',
     evidence: [
-      'src/lib/linear-algebra/exact-matrix-core.ts',
-      'src/lib/linear-algebra/exact-matrix-core.test.ts',
+      'src/lib/algebra/exact-matrix/core.ts',
+      'src/lib/algebra/exact-matrix/core.test.ts',
       'src/lib/linear-algebra/matrix-core.ts',
       'src/lib/linear-algebra/vector-core.ts',
       'playground/area-studies/studies/area-exact-linear-algebra0/',

@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createCalculusResultOutcome } from '../calculus/workspace/result-document';
-import { createGeometryResultOutcome } from '../geometry/result-document';
-import { createCalculateResultOutcome } from '../modes/calculate/result-document';
-import { createTableResultOutcome } from '../modes/table-result-document';
-import { createStatisticsResultOutcome } from '../statistics/result-document';
-import { createTrigonometryResultOutcome } from '../trigonometry/result-document';
-import type { ResultProducerDraft, TableResponse } from '../../types/calculator';
+import type { ResultProducerDraft } from '../../types/calculator';
 import {
   canonicalMathValueFromProof,
   declareProducerOwnedAnswerMathJson,
   proveAnswerMathJson,
-  requireProvenCanonicalMathValueV2,
 } from './proven-answer-mathjson';
 import { requireCanonicalResultAuthority } from './native-result';
 
@@ -18,8 +12,8 @@ const proof = proveAnswerMathJson({
   canonicalLatex: 'x=1',
   candidate: declareProducerOwnedAnswerMathJson({
     mathJson: ['Equal', 'x', 1],
-    owner: 'calculate',
-    routeId: 'calculate.arithmetic',
+    owner: 'calculus',
+    routeId: 'calculus.integrals',
     source: 'workspace-adapter-test',
   }),
 });
@@ -42,39 +36,7 @@ function expectNativeProvenPrimary(
 }
 
 describe('workspace canonical producer math values', () => {
-  it('passes direct proven values through Calculate and Calculus owners', () => {
-    const currentMath = requireProvenCanonicalMathValueV2({ canonicalLatex: success.exactLatex,
-      mathJson: ['Equal', 'x', 1], owner: 'calculate', routeId: 'calculate.arithmetic', source: 'native-adapter-test' });
-    const calculate = createCalculateResultOutcome(success, () => currentMath);
-    expect(calculate.canonicalResult.version).toBe(7);
-    expect(calculate.canonicalResult.primary).toEqual({ kind: 'math', value: currentMath });
-
+  it('passes direct proven values through the Calculus owner', () => {
     expectNativeProvenPrimary(createCalculusResultOutcome(success, options));
-  });
-
-  it('passes direct proven values through guided-domain owners', () => {
-    expectNativeProvenPrimary(createTrigonometryResultOutcome(success, options));
-    expectNativeProvenPrimary(createGeometryResultOutcome(success, options));
-
-    const statisticsMath = requireProvenCanonicalMathValueV2({
-      canonicalLatex: success.exactLatex,
-      mathJson: ['Equal', 'x', 1],
-      owner: 'statistics',
-      routeId: 'statistics.descriptive',
-      source: 'workspace-adapter-test',
-    });
-    const statistics = createStatisticsResultOutcome(success, () => statisticsMath);
-    expect(statistics.canonicalResult.version).toBe(7);
-    expect(statistics.canonicalResult.primary).toEqual({
-      kind: 'math',
-      value: statisticsMath,
-    });
-
-    const response: TableResponse = {
-      headers: ['x', 'f(x)'],
-      rows: [{ x: '1', primary: '1' }],
-      warnings: [],
-    };
-    expectNativeProvenPrimary(createTableResultOutcome(success, response, options));
   });
 });

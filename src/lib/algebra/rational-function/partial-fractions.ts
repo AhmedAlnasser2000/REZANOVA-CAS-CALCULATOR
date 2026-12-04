@@ -16,7 +16,7 @@ import {
   type ExactPolynomial,
   type ExactScalar,
 } from '../polynomial-core';
-import { solveExactLinearSystem } from '../../linear-algebra/exact-matrix-core';
+import { solveExactLinearSystem } from '../exact-matrix/core';
 import { normalizeAst } from '../../symbolic-engine/normalize';
 import { buildNormalizedRationalFunction } from './arithmetic';
 import {

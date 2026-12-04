@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LAUNCHER_CATEGORIES } from '../../types/calculator';
+import { isLauncherEntryAvailable } from '../workspaces/availability';
 import { goldenCases, type GoldenExpectation } from './golden-cases';
 import { runGoldenCase, type GoldenExecution } from './golden-execution';
 import { resolveCanonicalResultForConsumer } from '../result-contract';
@@ -135,18 +136,20 @@ function assertExpectation(execution: GoldenExecution, expected: GoldenExpectati
 }
 
 describe('MATH-GOLDEN0 shipped behavior corpus', () => {
-  it('ratchets unique ids, the 43-case floor, and launcher workspace coverage', () => {
+  it('ratchets unique ids, the 17-case floor, and available launcher workspace coverage', () => {
     const ids = goldenCases.map((goldenCase) => goldenCase.id);
+    // Only leaves that open need cases. G1 STRIP1 (user-approved 2026-12-04) removed the Calculate, Trigonometry,
+    // Geometry, Statistics, Matrix, Vector and Table workspaces, and their 38 cases left with them (55 to 17); their
+    // leaves stay listed, greyed, until they are rebuilt.
     const launcherWorkspaces = DEFAULT_LAUNCHER_CATEGORIES
       .flatMap((category) => category.entries)
-      .map((entry) => entry.id)
-      .filter((workspace) => workspace !== 'labs')
-      // The old Equation workspace is retired (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B).
-      .filter((workspace) => workspace !== 'equation');
+      .filter(isLauncherEntryAvailable)
+      .map((entry) => entry.id);
 
+    expect(launcherWorkspaces).toEqual(['new-equation', 'new-integration']);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(goldenCases.length).toBeGreaterThanOrEqual(43);
-    expect(goldenCases).toHaveLength(55);
+    expect(goldenCases.length).toBeGreaterThanOrEqual(17);
+    expect(goldenCases).toHaveLength(17);
 
     for (const workspace of launcherWorkspaces) {
       expect(

@@ -1,7 +1,5 @@
 .calculus-panel,
-.calculus-menu-panel,
-.core-calculus-panel,
-.core-calculus-menu-panel {
+.calculus-menu-panel {
   min-height: 420px;
 }
 
@@ -16,8 +14,7 @@
   color: #dbe6dd;
 }
 
-.calculus-menu-list,
-.core-calculus-menu-list {
+.calculus-menu-list {
   min-height: 340px;
 }
 
@@ -32,13 +29,8 @@
   box-shadow: inset 4px 0 0 rgba(137, 195, 164, 0.82);
 }
 
-.calculus-menu-footer,
-.core-calculus-menu-footer {
+.calculus-menu-footer {
   background: rgba(255, 255, 255, 0.04);
-}
-
-.core-calculus-menu-entry.is-selected {
-  box-shadow: inset 4px 0 0 rgba(215, 223, 171, 0.72);
 }
 
 .calculus-provenance-badge {

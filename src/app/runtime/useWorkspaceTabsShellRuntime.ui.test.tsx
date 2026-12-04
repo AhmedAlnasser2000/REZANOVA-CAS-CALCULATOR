@@ -32,17 +32,7 @@ import {
   EMPTY_WORKSPACE_RUNTIME_STATE,
   type WorkspaceRuntimeState,
 } from './workspace-runtime-state';
-import type {
-  CalculateSurfaceState,
-  CalculusSurfaceState,
-  EquationSurfaceState,
-  GeometrySurfaceState,
-  MatrixSurfaceState,
-  StatisticsSurfaceState,
-  TableSurfaceState,
-  TrigonometrySurfaceState,
-  VectorSurfaceState,
-} from './workspace-surface-state';
+import type { CalculusSurfaceState } from './workspace-surface-state';
 import type {
   WorkspaceInstanceFactoryOptions,
   WorkspaceKind,
@@ -130,7 +120,6 @@ function renderWorkspaceTabsShell() {
     const runtimeStateRef = useRef<WorkspaceRuntimeState>(EMPTY_WORKSPACE_RUNTIME_STATE);
     const shell = useWorkspaceTabsShellRuntime({
       calculus: useSurfaceAdapter<CalculusSurfaceState>('calculus'),
-      calculate: useSurfaceAdapter<CalculateSurfaceState>('calculate'),
       commitVisibleModeSelection: setCurrentMode,
       currentMode,
       discardPendingHistoryTicketsForWorkspaceInstance,
@@ -144,11 +133,7 @@ function renderWorkspaceTabsShell() {
             ?? EMPTY_WORKSPACE_DISPLAY_STATE;
         },
       },
-      equation: useSurfaceAdapter<EquationSurfaceState>('equation'),
-      geometry: useSurfaceAdapter<GeometrySurfaceState>('geometry'),
-      labsEnabled: false,
       markPendingHistoryTicketsForWorkspaceInstanceAsStopping,
-      matrix: useSurfaceAdapter<MatrixSurfaceState>('matrix'),
       pendingHistoryTickets: [],
       runtime: {
         activeRuntimeState: runtimeStateRef.current,
@@ -157,10 +142,6 @@ function renderWorkspaceTabsShell() {
         },
       },
       setEditorRuntimeStatusOverride,
-      statistics: useSurfaceAdapter<StatisticsSurfaceState>('statistics'),
-      table: useSurfaceAdapter<TableSurfaceState>('table'),
-      trigonometry: useSurfaceAdapter<TrigonometrySurfaceState>('trigonometry'),
-      vector: useSurfaceAdapter<VectorSurfaceState>('vector'),
       workspaceInstances,
     });
 

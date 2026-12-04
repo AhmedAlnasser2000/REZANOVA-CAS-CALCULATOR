@@ -139,20 +139,17 @@ export function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind
     };
   }
 
+  // Guide, old Calculus and Equation keep their compartments; a tab of a workspace G1 STRIP1 removed (2026-12-04)
+  // resolves to the App Shell under its own label.
   const compartmentId: CompartmentId =
-    workspaceKind === 'matrix' || workspaceKind === 'vector'
-      ? 'linear-algebra'
-      : workspaceKind === 'guide'
-        ? 'guide'
-        : workspaceKind === 'labs'
-          ? 'labs'
-          : workspaceKind;
+    workspaceKind === 'guide' || workspaceKind === 'calculus' || workspaceKind === 'equation'
+      ? workspaceKind
+      : 'app-shell';
   const manifestEntry = COMPARTMENT_MANIFEST.find((entry) => entry.id === compartmentId);
-  const compartmentLabel = manifestEntry?.label ?? MODE_LABELS[workspaceKind];
-  const surfaceLabel =
-    workspaceKind === 'matrix' || workspaceKind === 'vector'
-      ? `${MODE_LABELS[workspaceKind]} workspace`
-      : `${compartmentLabel} workspace`;
+  const compartmentLabel = compartmentId === 'app-shell'
+    ? MODE_LABELS[workspaceKind]
+    : manifestEntry?.label ?? MODE_LABELS[workspaceKind];
+  const surfaceLabel = `${compartmentLabel} workspace`;
 
   return {
     compartmentId,

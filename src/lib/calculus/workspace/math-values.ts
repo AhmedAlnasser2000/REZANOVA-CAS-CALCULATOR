@@ -140,14 +140,18 @@ export function calculusV2MathResolverFromOwnedLeaves(input: {
   };
 }
 
+/**
+ * The derivative family has no route: `calculus.derivatives` was retired with Calculate's engine (G1 STRIP1,
+ * 2026-12-04), and its screens stop before any result document is built.
+ */
 export function calculusMathJsonRouteForScreen(
   screen: CalculusScreen,
-): CalculusMathJsonRouteId {
+): CalculusMathJsonRouteId | null {
   if (
     screen === 'derivative'
     || screen === 'derivativePoint'
     || screen === 'implicitDerivative'
-  ) return 'calculus.derivatives';
+  ) return null;
   if (screen === 'partialDerivative') return 'calculus.partials';
   if (
     screen === 'indefiniteIntegral'
