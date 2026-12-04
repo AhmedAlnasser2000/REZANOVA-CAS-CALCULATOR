@@ -100,6 +100,46 @@ const LEGACY_HISTORY_RESULT_FIELDS = [
   'resultDocumentOmissionReason',
 ] as const;
 
+/**
+ * Fields older History rows carry for workspaces and settings G1 STRIP1 removed (2026-12-04): the seeds and screens of
+ * Calculate, Trigonometry, Statistics, Geometry, Matrix, Vector and the old Equation, and the removed settings. Rows
+ * keep loading; these fields are dropped on load and the cleaned row is written back.
+ */
+const RETIRED_HISTORY_ENTRY_FIELDS = [
+  'calculateScreen',
+  'calculateSeed',
+  'geometryScreen',
+  'geometrySeed',
+  'trigScreen',
+  'trigSeed',
+  'statisticsScreen',
+  'statisticsSeed',
+  'matrixSeed',
+  'vectorSeed',
+  'equationScreen',
+  'equationSeed',
+  'equationSolveTarget',
+  'equationAnswerMode',
+  'equationDomainIntent',
+  'complexExactForm',
+  'numericInterval',
+] as const;
+
+const RETIRED_REPLAY_SNAPSHOT_FIELDS = [
+  'angleUnit',
+  'equationAnswerMode',
+  'equationDomainIntent',
+  'complexExactForm',
+] as const;
+
+function hasRetiredHistoryFields(row: unknown) {
+  if (!isRecord(row)) return false;
+  return RETIRED_HISTORY_ENTRY_FIELDS.some((field) => Object.prototype.hasOwnProperty.call(row, field))
+    || (isRecord(row.replaySnapshot)
+      && RETIRED_REPLAY_SNAPSHOT_FIELDS.some((field) =>
+        Object.prototype.hasOwnProperty.call(row.replaySnapshot, field)));
+}
+
 export const HISTORY_CANONICAL_CLEANUP_NOTICE =
   (count: number) => `${count} incompatible History ${count === 1 ? 'record was' : 'records were'} removed.`;
 
@@ -141,8 +181,15 @@ function sanitizeCurrentHistoryEntry(value: unknown): HistoryEntry | null {
     return null;
   }
   const sanitized: Record<string, unknown> = { ...value };
-  for (const field of LEGACY_HISTORY_RESULT_FIELDS) {
+  for (const field of [...LEGACY_HISTORY_RESULT_FIELDS, ...RETIRED_HISTORY_ENTRY_FIELDS]) {
     Reflect.deleteProperty(sanitized, field);
+  }
+  if (isRecord(sanitized.replaySnapshot)) {
+    const replaySnapshot: Record<string, unknown> = { ...sanitized.replaySnapshot };
+    for (const field of RETIRED_REPLAY_SNAPSHOT_FIELDS) {
+      Reflect.deleteProperty(replaySnapshot, field);
+    }
+    sanitized.replaySnapshot = replaySnapshot;
   }
   const parsed = historyEntrySchema.safeParse(sanitized);
   if (!parsed.success || !hasValidHistoryResultDocument(sanitized)) return null;
@@ -173,7 +220,8 @@ export function parseHistoryLedger(payload: unknown): ParsedHistoryLedger {
       continue;
     }
     const changed = LEGACY_HISTORY_RESULT_FIELDS.some((field) =>
-      isRecord(row) && Object.prototype.hasOwnProperty.call(row, field));
+      isRecord(row) && Object.prototype.hasOwnProperty.call(row, field))
+      || hasRetiredHistoryFields(row);
     classified.push({ kind: 'current', value: current, changed });
   }
 

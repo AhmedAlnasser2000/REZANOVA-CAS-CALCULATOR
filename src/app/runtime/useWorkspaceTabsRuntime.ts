@@ -61,7 +61,6 @@ type UseWorkspaceTabsRuntimeOptions = {
   commitVisibleModeSelection: (mode: ModeId) => void;
   currentMode: ModeId;
   discardPendingHistoryTicketsForWorkspaceInstance: (workspaceInstanceId: WorkspaceInstanceId) => void;
-  labsEnabled: boolean;
   markPendingHistoryTicketsForWorkspaceInstanceAsStopping: (
     workspaceInstanceId: WorkspaceInstanceId,
   ) => void;
@@ -103,7 +102,6 @@ export function useWorkspaceTabsRuntime({
   commitVisibleModeSelection,
   currentMode,
   discardPendingHistoryTicketsForWorkspaceInstance,
-  labsEnabled,
   markPendingHistoryTicketsForWorkspaceInstanceAsStopping,
   pendingHistoryTickets,
   setEditorRuntimeStatusOverride,
@@ -177,7 +175,7 @@ export function useWorkspaceTabsRuntime({
 
   const focusTab = useCallback((instanceId: WorkspaceInstanceId) => {
     const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target || (target.workspaceKind === 'labs' && !labsEnabled)) {
+    if (!target || target.workspaceKind === 'labs') {
       return;
     }
 
@@ -187,7 +185,6 @@ export function useWorkspaceTabsRuntime({
     commitWorkspaceMode(commitVisibleModeSelection, target.workspaceKind);
   }, [
     commitVisibleModeSelection,
-    labsEnabled,
     workspaceDisplayHost,
     workspaceRuntimeHost,
     workspaceInstances.workspaceInstances,
@@ -203,7 +200,7 @@ export function useWorkspaceTabsRuntime({
 
   const duplicateTab = useCallback((instanceId: WorkspaceInstanceId) => {
     const source = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!source || (source.workspaceKind === 'labs' && !labsEnabled)) {
+    if (!source || source.workspaceKind === 'labs') {
       return;
     }
     if (!resolveWorkspaceSurfaceDescriptor(source.workspaceKind).tabActionPolicy.canDuplicate) {
@@ -231,7 +228,6 @@ export function useWorkspaceTabsRuntime({
     commitWorkspaceMode(commitVisibleModeSelection, source.workspaceKind);
   }, [
     commitVisibleModeSelection,
-    labsEnabled,
     workspaceDisplayHost,
     workspaceRuntimeHost,
     workspaceInstances,
@@ -272,7 +268,7 @@ export function useWorkspaceTabsRuntime({
 
   const closeOtherTabs = useCallback((instanceId: WorkspaceInstanceId) => {
     const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target || (target.workspaceKind === 'labs' && !labsEnabled)) {
+    if (!target || target.workspaceKind === 'labs') {
       return;
     }
 
@@ -291,7 +287,6 @@ export function useWorkspaceTabsRuntime({
     cancelTabJobs,
     commitVisibleModeSelection,
     discardPendingHistoryTicketsForWorkspaceInstance,
-    labsEnabled,
     workspaceDisplayHost,
     workspaceInstances,
     workspaceRuntimeHost,

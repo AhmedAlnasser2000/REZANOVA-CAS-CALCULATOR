@@ -72,7 +72,8 @@ test('weekly workflow runs real canaries and publishes both reports without comm
   assert.match(workflow, /npm run build/u);
   assert.match(workflow, /npm run test:canaries:browser/u);
   assert.match(workflow, /npm run test:history-replay/u);
-  assert.match(workflow, /npm run test:history-replay:browser/u);
+  // G1 STRIP1 (2026-12-04) deleted the browser History replay spec: it drove workspaces that were removed.
+  assert.doesNotMatch(workflow, /test:history-replay:browser/u);
   assert.match(workflow, /history-replay\.txt/u);
   assert.match(workflow, /history-replay\.json/u);
   assert.match(workflow, /workspace-freshness\.txt/u);

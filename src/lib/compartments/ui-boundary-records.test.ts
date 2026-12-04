@@ -57,7 +57,7 @@ describe('compartment UI boundary records', () => {
 
   it('clears records without resetting the monotonic sequence', () => {
     recordCompartmentUiBoundaryError({
-      compartmentId: 'geometry',
+      compartmentId: 'graphing',
       error: 'First',
       timestamp: 1,
     });
@@ -65,7 +65,7 @@ describe('compartment UI boundary records', () => {
     clearCompartmentUiBoundaryErrors();
 
     const second = recordCompartmentUiBoundaryError({
-      compartmentId: 'geometry',
+      compartmentId: 'graphing',
       error: 'Second',
       timestamp: 2,
     });

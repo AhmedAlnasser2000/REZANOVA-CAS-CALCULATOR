@@ -16,32 +16,20 @@ function guideExample(articleId: string, exampleId: string): GuideExample {
   return example;
 }
 
-function createDeps(): LaunchDeps {
+function createDeps(routeResult = true): LaunchDeps {
   return {
-    applyCalculateSeed: vi.fn(),
     applyCalculusSeed: vi.fn(),
-    applyTrigSeed: vi.fn(),
     clearDisplayOutcome: vi.fn(),
     closeHistoryPanel: vi.fn(),
     closeLauncher: vi.fn(),
-    loadGeometryExample: vi.fn(),
-    loadStatisticsExample: vi.fn(),
-    loadTablePrimaryLatex: vi.fn(),
-    loadTrigExample: vi.fn(),
-    openCalculateScreen: vi.fn(),
     openCalculusScreen: vi.fn(),
-    openEquationScreen: vi.fn(),
-    openLegacyCalculateCalculusInCalculus: vi.fn().mockReturnValue(false),
-    openStatisticsScreen: vi.fn(),
-    openTrigScreen: vi.fn(),
     routeToModeDestination: vi.fn((_mode, applyDestination) => {
-      applyDestination();
-      return true;
+      if (routeResult) {
+        applyDestination();
+      }
+      return routeResult;
     }),
-    setCalculateLatex: vi.fn(),
     setClipboardNotice: vi.fn(),
-    setEquationLatex: vi.fn(),
-    setEquationSolveTarget: vi.fn(),
   };
 }
 
@@ -51,23 +39,6 @@ function expectCommonLaunchPrep(deps: LaunchDeps) {
 }
 
 describe('launchGuideExampleDestination', () => {
-  it('routes Calculate Guide examples into Calculate with their expression loaded', () => {
-    const deps = createDeps();
-
-    launchGuideExampleDestination(
-      guideExample('basics-keyboard', 'basics-fraction'),
-      deps,
-    );
-
-    expectCommonLaunchPrep(deps);
-    expect(deps.routeToModeDestination).toHaveBeenCalledWith('calculate', expect.any(Function));
-    expect(deps.setCalculateLatex).toHaveBeenCalledWith('\\frac{1}{3}+\\frac{1}{6}');
-    expect(deps.openCalculateScreen).toHaveBeenCalledWith('standard');
-    expect(deps.applyCalculateSeed).toHaveBeenCalledWith('standard', undefined);
-    expect(deps.clearDisplayOutcome).toHaveBeenCalledTimes(1);
-    expect(deps.setClipboardNotice).toHaveBeenCalledWith('Load in Calculate');
-  });
-
   it('routes Calculus Guide examples into the requested Calculus screen and seed', () => {
     const deps = createDeps();
     const example = guideExample('calculus-derivatives', 'calc-derivative-function-power');
@@ -86,79 +57,30 @@ describe('launchGuideExampleDestination', () => {
     expect(deps.clearDisplayOutcome).toHaveBeenCalledTimes(1);
   });
 
-  it('routes Trigonometry Guide examples into their guided Trigonometry screen', () => {
-    const deps = createDeps();
-    const example = guideExample('trig-period-phase', 'trig-period-phase-sine');
+  it('announces nothing when routing refuses a locked Calculus example', () => {
+    const deps = createDeps(false);
 
-    launchGuideExampleDestination(example, deps);
+    launchGuideExampleDestination(guideExample('calculus-derivatives', 'calc-derivative-function-power'), deps);
 
-    expectCommonLaunchPrep(deps);
-    expect(deps.routeToModeDestination).toHaveBeenCalledWith('trigonometry', expect.any(Function));
-    expect(deps.openTrigScreen).toHaveBeenCalledWith('periodPhase');
-    expect(deps.applyTrigSeed).toHaveBeenCalledWith(
-      'periodPhase',
-      expect.objectContaining({
-        expressionLatex: expect.stringContaining('\\sin'),
-      }),
-    );
-    expect(deps.clearDisplayOutcome).toHaveBeenCalledTimes(1);
+    expect(deps.openCalculusScreen).not.toHaveBeenCalled();
+    expect(deps.setClipboardNotice).not.toHaveBeenCalled();
   });
 
-  it('routes Statistics Guide examples into the requested Statistics screen', () => {
-    const deps = createDeps();
+  it.each([
+    ['basics-keyboard', 'basics-fraction', 'calculate'],
+    ['trig-period-phase', 'trig-period-phase-sine', 'trigonometry'],
+    ['statistics-inference', 'statistics-inference-mean', 'statistics'],
+    ['geometry-coordinate', 'geometry-distance', 'geometry'],
+    ['linear-algebra-matrix-vector', 'linear-open-matrix', 'matrix'],
+    ['linear-algebra-matrix-vector', 'linear-open-vector', 'vector'],
+  ])('hands %s/%s to routing, which refuses the removed %s workspace', (articleId, exampleId, mode) => {
+    const deps = createDeps(false);
 
-    launchGuideExampleDestination(
-      guideExample('statistics-inference', 'statistics-inference-mean'),
-      deps,
-    );
-
-    expectCommonLaunchPrep(deps);
-    expect(deps.routeToModeDestination).toHaveBeenCalledWith('statistics', expect.any(Function));
-    expect(deps.openStatisticsScreen).toHaveBeenCalledWith('meanInference');
-    expect(deps.clearDisplayOutcome).toHaveBeenCalledTimes(1);
-  });
-
-  it('routes Geometry Guide examples with their seeded formula workspace state', () => {
-    const deps = createDeps();
-
-    launchGuideExampleDestination(
-      guideExample('geometry-coordinate', 'geometry-distance'),
-      deps,
-    );
+    launchGuideExampleDestination(guideExample(articleId, exampleId), deps);
 
     expectCommonLaunchPrep(deps);
-    expect(deps.routeToModeDestination).toHaveBeenCalledWith('geometry', expect.any(Function));
-    expect(deps.loadGeometryExample).toHaveBeenCalledWith(
-      'distance',
-      '',
-      expect.objectContaining({
-        p1: { x: '0', y: '0' },
-        p2: { x: '3', y: '4' },
-      }),
-    );
-    expect(deps.clearDisplayOutcome).toHaveBeenCalledTimes(1);
-  });
-
-  it('routes Matrix and Vector Guide examples as workspace opens, not expression loads', () => {
-    const matrixDeps = createDeps();
-    const vectorDeps = createDeps();
-
-    launchGuideExampleDestination(
-      guideExample('linear-algebra-matrix-vector', 'linear-open-matrix'),
-      matrixDeps,
-    );
-    launchGuideExampleDestination(
-      guideExample('linear-algebra-matrix-vector', 'linear-open-vector'),
-      vectorDeps,
-    );
-
-    expectCommonLaunchPrep(matrixDeps);
-    expectCommonLaunchPrep(vectorDeps);
-    expect(matrixDeps.routeToModeDestination).toHaveBeenCalledWith('matrix', matrixDeps.clearDisplayOutcome);
-    expect(vectorDeps.routeToModeDestination).toHaveBeenCalledWith('vector', vectorDeps.clearDisplayOutcome);
-    expect(matrixDeps.setCalculateLatex).not.toHaveBeenCalled();
-    expect(vectorDeps.setCalculateLatex).not.toHaveBeenCalled();
-    expect(matrixDeps.setEquationLatex).not.toHaveBeenCalled();
-    expect(vectorDeps.setEquationLatex).not.toHaveBeenCalled();
+    expect(deps.routeToModeDestination).toHaveBeenCalledWith(mode, deps.clearDisplayOutcome);
+    expect(deps.openCalculusScreen).not.toHaveBeenCalled();
+    expect(deps.setClipboardNotice).not.toHaveBeenCalled();
   });
 });

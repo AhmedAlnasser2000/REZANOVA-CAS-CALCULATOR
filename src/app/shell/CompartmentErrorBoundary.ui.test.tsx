@@ -21,9 +21,9 @@ describe('CompartmentErrorBoundary', () => {
     try {
       render(
         <CompartmentErrorBoundary
-          compartmentId="geometry"
-          compartmentLabel="Geometry"
-          surfaceLabel="Geometry workspace"
+          compartmentId="graphing"
+          compartmentLabel="Graphing"
+          surfaceLabel="Graphing page"
         >
           <CrashingWorkspace />
         </CompartmentErrorBoundary>,
@@ -33,15 +33,15 @@ describe('CompartmentErrorBoundary', () => {
     }
 
     expect(screen.getByTestId('compartment-error-boundary')).toHaveTextContent(
-      'Geometry workspace stopped rendering',
+      'Graphing page stopped rendering',
     );
     expect(screen.getByTestId('compartment-error-boundary')).toHaveTextContent(
       'Workspace exploded',
     );
     expect(listCompartmentUiBoundaryErrors()).toEqual([
       expect.objectContaining({
-        compartmentId: 'geometry',
-        compartmentLabel: 'Geometry',
+        compartmentId: 'graphing',
+        compartmentLabel: 'Graphing',
         errorMessage: 'Workspace exploded',
         source: 'ui-boundary',
       }),

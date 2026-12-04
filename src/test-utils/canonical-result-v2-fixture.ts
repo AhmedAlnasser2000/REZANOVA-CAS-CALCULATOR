@@ -27,8 +27,8 @@ export function standardV2MathValue(
     canonicalLatex,
     candidate: declareProducerOwnedAnswerMathJson({
       mathJson,
-      owner: provenance.owner ?? 'calculate',
-      routeId: provenance.routeId ?? 'calculate.arithmetic',
+      owner: provenance.owner ?? 'calculus',
+      routeId: provenance.routeId ?? 'calculus.integrals',
       source: provenance.source ?? 'canonical-result-v2-fixture',
     }),
   });

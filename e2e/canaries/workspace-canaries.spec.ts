@@ -2,7 +2,6 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   applySettingsOnSettingsPage,
   openLauncherApp,
-  openTable,
   setMathFieldLatex,
 } from '../helpers';
 import {
@@ -19,19 +18,8 @@ async function clickVisibleMenuEntry(page: Page, label: string) {
     .click();
 }
 
-async function fillNamedNumberInput(page: Page, label: string, value: number) {
-  const input = page.getByRole('textbox', { name: label });
-  await input.fill(String(value));
-  await input.blur();
-}
-
 async function runCanary(page: Page, canary: CanaryCase) {
   const { driver } = canary;
-  if (driver.kind === 'calculate') {
-    await setMathFieldLatex(page, driver.inputLatex);
-    await page.getByTestId('keypad-execute').click();
-    return;
-  }
   if (driver.kind === 'new-equation') {
     // The app starts on Equation.
     await setMathFieldLatex(page, driver.inputLatex, 'new-equation-row-1');
@@ -48,49 +36,7 @@ async function runCanary(page: Page, canary: CanaryCase) {
     await page.getByTestId('soft-action-evaluate').click();
     return;
   }
-  if (driver.kind === 'trigonometry') {
-    await openLauncherApp(page, 'Shape Math', 'Trigonometry');
-    for (const label of driver.path) await clickVisibleMenuEntry(page, label);
-    await setMathFieldLatex(page, driver.inputLatex);
-    await page.getByTestId('soft-action-evaluate').click();
-    return;
-  }
-  if (driver.kind === 'geometry') {
-    await openLauncherApp(page, 'Shape Math', 'Geometry');
-    for (const label of driver.path) await clickVisibleMenuEntry(page, label);
-    await setMathFieldLatex(page, driver.inputLatex);
-    await page.getByTestId('soft-action-evaluate').click();
-    return;
-  }
-  if (driver.kind === 'statistics') {
-    await openLauncherApp(page, 'Data', 'Statistics');
-    await page.getByRole('tab', { name: 'Data & Summary' }).click();
-    await page.getByRole('radio', { name: 'Expression' }).click();
-    const tool = driver.path.at(-1);
-    const toolSelect = page.getByRole('combobox', { name: 'Statistics tool' });
-    if (tool && await toolSelect.count() > 0) {
-      await toolSelect.selectOption({ label: tool });
-    }
-    await setMathFieldLatex(page, driver.inputLatex);
-    await page.getByTestId('soft-action-evaluate').click();
-    return;
-  }
-  if (driver.kind === 'matrix' || driver.kind === 'vector') {
-    await openLauncherApp(page, 'Linear', driver.kind === 'matrix' ? 'Matrix' : 'Vector');
-    await setMathFieldLatex(page, driver.inputLatex);
-    await page.getByTestId('editor-runtime-run').click();
-    return;
-  }
-  if (driver.kind !== 'table') {
-    throw new Error(`Unsupported canary driver: ${driver.kind}`);
-  }
-
-  await openTable(page);
-  await setMathFieldLatex(page, driver.inputLatex, 'table-primary-editor');
-  await fillNamedNumberInput(page, 'Start', driver.range.start);
-  await fillNamedNumberInput(page, 'End', driver.range.end);
-  await fillNamedNumberInput(page, 'Step', driver.range.step);
-  await page.getByTestId('soft-action-build').click();
+  throw new Error(`Unsupported canary driver: ${(driver as { kind: string }).kind}`);
 }
 
 async function answerRawLatex(page: Page) {
@@ -110,16 +56,6 @@ async function assertExpectation(page: Page, expectation: CanaryExpectation) {
     await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe(expectation.copyText);
     return;
   }
-  if (expectation.surface === 'table') {
-    await expect(page.getByTestId('table-preview')).toBeVisible();
-    for (const row of expectation.rows) {
-      for (const text of row.textIncludes) {
-        await expect(page.getByTestId(`table-row-${row.index}`)).toContainText(text);
-      }
-    }
-    return;
-  }
-
   await expect(page.getByTestId('display-outcome-success')).toBeVisible();
   for (const latex of expectation.rawLatexIncludes) {
     await expect.poll(() => answerRawLatex(page)).toContain(latex);

@@ -10,7 +10,6 @@ import {
   it,
   vi,
 } from 'vitest';
-import { createLauncherCategories } from '../../lib/navigation/launcher';
 import { DEFAULT_LAUNCHER_CATEGORIES, type LauncherCategory } from '../../types/calculator';
 import { LauncherWorkspace } from './LauncherWorkspace';
 import '../../styles/app/shell.css';
@@ -119,24 +118,6 @@ describe('LauncherWorkspace', () => {
     fireEvent.click(within(row).getByRole('button', { name: /Calculate/i }));
     fireEvent.contextMenu(row);
     expect(onLaunchApp).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('launcher-entry-menu')).not.toBeInTheDocument();
-  });
-
-  it('keeps Labs launcher entries signed as being rebuilt', () => {
-    const categories = createLauncherCategories({ labsEnabled: true });
-    const labsCategory = categories.find((category) => category.id === 'labs');
-    if (!labsCategory) {
-      throw new Error('Expected Labs category');
-    }
-    renderLauncher({
-      activeCategory: labsCategory,
-      categories,
-    });
-
-    expect(launcherRow('Labs')).toHaveAttribute('data-unavailable', 'true');
-    expect(within(launcherRow('Labs')).queryByLabelText('Open in new tab')).not.toBeInTheDocument();
-
-    fireEvent.contextMenu(launcherRow('Labs'));
     expect(screen.queryByTestId('launcher-entry-menu')).not.toBeInTheDocument();
   });
 });

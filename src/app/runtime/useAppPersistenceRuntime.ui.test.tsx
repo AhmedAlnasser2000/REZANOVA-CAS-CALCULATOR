@@ -105,15 +105,9 @@ function createDelegates() {
       settings,
       variableMemory,
     })),
-    resetCalculateRuntime: vi.fn(),
     resetCalculusRuntime: vi.fn(),
-    resetEquationRuntime: vi.fn(),
-    resetGeometryRuntime: vi.fn(),
     resetGuideRuntime: vi.fn(),
     resetHistoryDisplayMemory: vi.fn(),
-    resetLinearAlgebraTableRuntime: vi.fn(),
-    resetStatisticsRuntime: vi.fn(),
-    resetTrigonometryRuntime: vi.fn(),
     restoreHistoryDisplayMemorySnapshot: vi.fn(),
     restoreLoadedHistory: vi.fn(),
     setClipboardNotice: vi.fn(),
@@ -126,24 +120,16 @@ function createDelegates() {
 
 function renderAppPersistenceRuntime(options: {
   delegates?: Delegates;
-  labsEnabled?: boolean;
   settings?: Settings;
 } = {}) {
   const delegates = options.delegates ?? createDelegates();
   const hook = renderHook(
-    (props: { labsEnabled: boolean; settings: Settings }) =>
+    (props: { settings: Settings }) =>
       useAppPersistenceRuntime({
         buildHistoryDisplayMemoryFragment: delegates.buildHistoryDisplayMemoryFragment,
-        labsEnabled: props.labsEnabled,
-        resetCalculateRuntime: delegates.resetCalculateRuntime,
         resetCalculusRuntime: delegates.resetCalculusRuntime,
-        resetEquationRuntime: delegates.resetEquationRuntime,
-        resetGeometryRuntime: delegates.resetGeometryRuntime,
         resetGuideRuntime: delegates.resetGuideRuntime,
         resetHistoryDisplayMemory: delegates.resetHistoryDisplayMemory,
-        resetLinearAlgebraTableRuntime: delegates.resetLinearAlgebraTableRuntime,
-        resetStatisticsRuntime: delegates.resetStatisticsRuntime,
-        resetTrigonometryRuntime: delegates.resetTrigonometryRuntime,
         restoreHistoryDisplayMemorySnapshot: delegates.restoreHistoryDisplayMemorySnapshot,
         restoreLoadedHistory: delegates.restoreLoadedHistory,
         setClipboardNotice: delegates.setClipboardNotice,
@@ -155,7 +141,6 @@ function renderAppPersistenceRuntime(options: {
       }),
     {
       initialProps: {
-        labsEnabled: options.labsEnabled ?? false,
         settings: options.settings ?? DEFAULT_SETTINGS,
       },
     },
@@ -213,8 +198,6 @@ describe('useAppPersistenceRuntime', () => {
     expect(delegates.setPreviousNonGuideMode).toHaveBeenCalledWith('calculate');
     expect(delegates.setSettings).toHaveBeenCalledWith(snapshot.settings);
     expect(delegates.restoreHistoryDisplayMemorySnapshot).toHaveBeenCalledWith(snapshot);
-    expect(delegates.resetCalculateRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetEquationRuntime).toHaveBeenCalledTimes(1);
     expect(delegates.restoreLoadedHistory).not.toHaveBeenCalled();
     expect(hook.result.current.variableMemory).toEqual([savedVariable]);
   });
@@ -237,7 +220,7 @@ describe('useAppPersistenceRuntime', () => {
       removedCount: 0,
     });
 
-    const { hook } = renderAppPersistenceRuntime({ delegates, labsEnabled: false });
+    const { hook } = renderAppPersistenceRuntime({ delegates });
 
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
@@ -282,17 +265,16 @@ describe('useAppPersistenceRuntime', () => {
     expect(persistSettings).not.toHaveBeenCalled();
 
     hook.rerender({
-      labsEnabled: false,
       settings: {
         ...DEFAULT_SETTINGS,
-        angleUnit: 'deg',
+        approxDigits: DEFAULT_SETTINGS.approxDigits + 2,
       },
     });
 
     await waitFor(() =>
       expect(persistSettings).toHaveBeenCalledWith({
         ...DEFAULT_SETTINGS,
-        angleUnit: 'deg',
+        approxDigits: DEFAULT_SETTINGS.approxDigits + 2,
       }),
     );
   });
@@ -351,13 +333,7 @@ describe('useAppPersistenceRuntime', () => {
     expect(delegates.setCurrentMode).toHaveBeenCalledWith('calculate');
     expect(delegates.setPreviousNonGuideMode).toHaveBeenCalledWith('calculate');
     expect(delegates.resetHistoryDisplayMemory).toHaveBeenCalledTimes(1);
-    expect(delegates.resetCalculateRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetEquationRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetLinearAlgebraTableRuntime).toHaveBeenCalledTimes(1);
     expect(delegates.resetCalculusRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetTrigonometryRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetStatisticsRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetGeometryRuntime).toHaveBeenCalledTimes(1);
     expect(delegates.resetGuideRuntime).toHaveBeenCalledTimes(1);
     expect(clearCalculatorMemorySnapshot).toHaveBeenCalledTimes(1);
     expect(delegates.setClipboardNotice).toHaveBeenCalledWith('Calculator memory reset');

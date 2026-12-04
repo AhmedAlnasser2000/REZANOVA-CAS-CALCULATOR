@@ -179,8 +179,8 @@ describe('OOE diagnostics inspector view model', () => {
           routeLabel: 'table.build',
           capabilityId: 'table.build',
           hostId: 'table-runtime',
-          compartmentId: 'table',
-          compartmentLabel: 'Table',
+          compartmentId: 'graphing',
+          compartmentLabel: 'Graphing',
           message: 'Desktop host unavailable.',
         }),
       ],
@@ -194,8 +194,8 @@ describe('OOE diagnostics inspector view model', () => {
         id: 'event:ooe.event.2',
         type: 'ooe.preflight.failed',
         severity: 'warning',
-        compartmentId: 'table',
-        compartmentLabel: 'Table',
+        compartmentId: 'graphing',
+        compartmentLabel: 'Graphing',
         summary: 'table.build',
       }),
     ]);
@@ -222,8 +222,8 @@ describe('OOE diagnostics inspector view model', () => {
           type: 'ooe.job.started',
           routeLabel: 'table.build',
           capabilityId: 'table.build',
-          compartmentId: 'table',
-          compartmentLabel: 'Table',
+          compartmentId: 'graphing',
+          compartmentLabel: 'Graphing',
         }),
         ooeEvent({
           eventId: 'ooe.event.3',
@@ -331,10 +331,10 @@ describe('OOE diagnostics inspector view model', () => {
       ],
       recentJobs: [
         activeJob({
-          registryId: 'table-skipped',
-          routeLabel: 'table.build',
-          capabilityId: 'table.build',
-          hostId: 'table-runtime',
+          registryId: 'graph-skipped',
+          routeLabel: 'graph.sample',
+          capabilityId: 'graph.sample',
+          hostId: 'graph-runtime',
           status: 'skipped',
           startedAt: 40,
           finishedAt: 45,
@@ -342,15 +342,15 @@ describe('OOE diagnostics inspector view model', () => {
       ],
       events: [
         ooeEvent({
-          eventId: 'ooe.event.table.skipped',
+          eventId: 'ooe.event.graph.skipped',
           sequence: 7,
           type: 'ooe.result.skipped',
           timestamp: 70,
-          routeLabel: 'table.build',
-          capabilityId: 'table.build',
-          hostId: 'table-runtime',
-          compartmentId: 'table',
-          compartmentLabel: 'Table',
+          routeLabel: 'graph.sample',
+          capabilityId: 'graph.sample',
+          hostId: 'graph-runtime',
+          compartmentId: 'graphing',
+          compartmentLabel: 'Graphing',
           severity: 'warning',
           message: 'Result skipped.',
         }),
@@ -362,8 +362,8 @@ describe('OOE diagnostics inspector view model', () => {
       health: 'active',
       activeJobCount: 1,
     });
-    expect(snapshot.compartments.find((entry) => entry.compartmentId === 'table')).toMatchObject({
-      compartmentLabel: 'Table',
+    expect(snapshot.compartments.find((entry) => entry.compartmentId === 'graphing')).toMatchObject({
+      compartmentLabel: 'Graphing',
       health: 'warning',
       recentJobCount: 1,
       latestIssue: expect.objectContaining({
@@ -373,7 +373,7 @@ describe('OOE diagnostics inspector view model', () => {
       }),
       inspectTarget: {
         panel: 'events',
-        id: 'event:ooe.event.table.skipped',
+        id: 'event:ooe.event.graph.skipped',
       },
     });
   });
@@ -417,7 +417,7 @@ describe('OOE diagnostics inspector view model', () => {
         id: 'diagnostics:equation-failed',
       },
     });
-    const calculateState = snapshot.compartments.find((entry) => entry.compartmentId === 'calculate');
+    const calculateState = snapshot.compartments.find((entry) => entry.compartmentId === 'calculus');
     expect(calculateState).toMatchObject({
       health: 'idle',
     });

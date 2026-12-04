@@ -186,35 +186,14 @@ describe('seam impact selector', () => {
       'src/lib/equation/roots/readback.ts',
       'src/lib/modes/equation-worker-runtime.ts',
       'src/lib/modes/calculus-worker-client.ts',
-      'src/lib/modes/worker-clients/linear-algebra-worker-client-core.ts',
-      'src/lib/modes/worker-clients/matrix-worker-client.ts',
-      'src/lib/modes/worker-clients/vector-worker-client.ts',
-      'src/app/workspaces/MatrixWorkspace.tsx',
-      'src/app/workspaces/VectorWorkspace.tsx',
     ]);
 
     assert.equal(plan.summary.seamImpact, false);
     assert.equal(plan.summary.laneOnly, true);
-    assert.deepEqual(plan.laneIds, ['calculus', 'equation', 'matrix', 'vector']);
+    assert.deepEqual(plan.laneIds, ['calculus', 'equation']);
     assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('linear-algebra-worker-client-core.ts'))?.laneIds,
-      ['matrix', 'vector'],
-    );
-    assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('matrix-worker-client.ts'))?.laneIds,
-      ['matrix'],
-    );
-    assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('vector-worker-client.ts'))?.laneIds,
-      ['vector'],
-    );
-    assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('MatrixWorkspace.tsx'))?.laneIds,
-      ['matrix'],
-    );
-    assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('VectorWorkspace.tsx'))?.laneIds,
-      ['vector'],
+      plan.paths.find((entry) => entry.path.endsWith('calculus-worker-client.ts'))?.laneIds,
+      ['calculus'],
     );
     assert.deepEqual(plan.additionalCommands, []);
   });
@@ -367,46 +346,17 @@ describe('seam impact selector', () => {
     ]);
   });
 
-  it('selects canonical result contracts for guided-domain owner adapters', () => {
+  // G1 STRIP1 (2026-12-04) removed the Trigonometry, Geometry, Statistics, Table, Matrix and Vector adapters; old
+  // Calculus's result document is the owner adapter left in this seam.
+  it('selects canonical result contracts for an owner result-document adapter', () => {
     const plan = buildExplicitPathPlan([
-      'src/lib/trigonometry/result-document.ts',
-      'src/lib/geometry/result-document.ts',
-      'src/lib/statistics/result-document.ts',
-      'src/lib/modes/table-result-document.ts',
+      'src/lib/calculus/workspace/result-document.ts',
     ]);
 
     assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
       'canonical-result-contract',
     ]);
-    assert.deepEqual([...plan.laneIds].sort(), [
-      'geometry',
-      'statistics',
-      'table',
-      'trigonometry',
-    ]);
-    assert.deepEqual(plan.additionalCommands.map((entry) => entry.id), [
-      'workspace-runtime-contracts',
-      'feature-probes',
-      'display-contracts',
-      'result-contracts',
-      'canonical-result-v2-enforcement',
-      'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
-      'printer-migration-ratchet',
-      'history-replay',
-    ]);
-  });
-
-  it('selects canonical result contracts for independent Linear Algebra adapters', () => {
-    const plan = buildExplicitPathPlan([
-      'src/lib/modes/matrix-result-document.ts',
-      'src/lib/modes/vector-result-document.ts',
-    ]);
-
-    assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
-      'canonical-result-contract',
-    ]);
-    assert.deepEqual([...plan.laneIds].sort(), ['matrix', 'vector']);
+    assert.deepEqual([...plan.laneIds].sort(), ['calculus']);
     assert.deepEqual(plan.additionalCommands.map((entry) => entry.id), [
       'workspace-runtime-contracts',
       'feature-probes',

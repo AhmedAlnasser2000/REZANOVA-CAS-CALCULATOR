@@ -32,8 +32,8 @@ function proven(canonicalLatex: string, mathJson: unknown) {
     canonicalLatex,
     candidate: declareProducerOwnedAnswerMathJson({
       mathJson,
-      owner: 'calculate',
-      routeId: 'calculate.arithmetic',
+      owner: 'calculus',
+      routeId: 'calculus.integrals',
       source: 'v2-contract-test',
     }),
   });
@@ -171,8 +171,8 @@ describe('Canonical Result V2 contract', () => {
       canonicalLatex: '\\mathrm{PrivateFunction}(1)',
       candidate: declareProducerOwnedAnswerMathJson({
         mathJson: ['PrivateFunction', 1],
-        owner: 'calculate',
-        routeId: 'calculate.arithmetic',
+        owner: 'calculus',
+        routeId: 'calculus.integrals',
         source: 'custom-v2-operator',
       }),
     });
@@ -334,110 +334,42 @@ describe('Canonical Result V2 contract', () => {
     });
   });
 
-  it('keeps the frozen 47-route inventory (57 less the 10 retired routes) while enabling the reviewed V2 producer gates', () => {
+  // The bootstrap froze 57 routes. Equation's 9 retired with the old Equation engine (EQUATION-RECONSTRUCTION-CLOSEOUT1
+  // PR B); G1 STRIP1 (2026-12-04) retired old Calculus's derivative family and the 42 routes of the removed workspaces.
+  // Old Calculus's five leave with OLD-CODE-REMOVAL.
+  it('keeps the frozen 5-route inventory (57 less the 52 retired routes) while enabling the reviewed V2 producer gates', () => {
     const routeIds = Object.keys(MATHJSON_ROUTE_REGISTRY).sort();
-    expect(FROZEN_V1_PRODUCER_ROUTE_IDS).toHaveLength(47);
+    expect(FROZEN_V1_PRODUCER_ROUTE_IDS).toHaveLength(5);
     expect(routeIds.filter((routeId) =>
       (FROZEN_V1_PRODUCER_ROUTE_IDS as readonly string[]).includes(routeId)))
       .toEqual([...FROZEN_V1_PRODUCER_ROUTE_IDS].sort());
     expect(Object.keys(CANONICAL_RESULT_PRODUCER_VERSION_REGISTRY).sort()).toEqual(routeIds);
-    expect(CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES)
-      .toEqual([
-        'trigonometry.angle-conversion',
-        'trigonometry.period-phase',
-        'table.domain-boundary',
-        'table.rational-function',
-        'statistics.descriptive',
-        'statistics.frequency',
-        'statistics.probability',
-        'statistics.relationship',
-        'statistics.inference',
-        'matrix.matrix-arithmetic',
-        'matrix.determinant',
-        'matrix.inverse',
-        'matrix.rank',
-        'matrix.linear-system',
-        'matrix.profile',
-        'matrix.definiteness',
-        'matrix.numeric-decomposition',
-        'vector.dot-product',
-        'vector.cross-product',
-        'vector.norm',
-        'vector.angle',
-        'vector.orthogonalization',
-        'vector.span-independence',
-        'vector.geometric-measures',
-      ]);
+    expect(CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES).toEqual([]);
     expect(CANONICAL_RESULT_V2_PRODUCER_SELECTORS).toEqual({
       'calculus.integrals': ['indefiniteIntegral:standard', 'indefiniteIntegral:error', 'newIntegration:standard', 'newIntegration:error'],
-      'trigonometry.right-triangle': ['rightTriangle'],
     });
-    expect(CANONICAL_RESULT_V3_PRODUCER_SELECTORS).toEqual({
-      'vector.angle': ['angle:grad'],
-    });
+    expect(CANONICAL_RESULT_V3_PRODUCER_SELECTORS).toEqual({});
     expect(CANONICAL_RESULT_V4_PRODUCER_SELECTORS).toEqual({
       'calculus.integrals': ['indefiniteIntegral:special-function'],
     });
     for (const routeId of FROZEN_V1_PRODUCER_ROUTE_IDS) {
-      const defaultVersion = (CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES as readonly string[]).includes(routeId) ? 7 : [
-        'trigonometry.angle-conversion',
-        'trigonometry.period-phase',
-        'table.domain-boundary',
-        'table.rational-function',
-        'statistics.descriptive',
-        'statistics.frequency',
-        'statistics.probability',
-        'statistics.relationship',
-        'statistics.inference',
-        'matrix.matrix-arithmetic',
-        'matrix.determinant',
-        'matrix.inverse',
-        'matrix.rank',
-        'matrix.linear-system',
-        'matrix.profile',
-        'vector.dot-product',
-        'vector.cross-product',
-        'vector.norm',
-        'vector.angle',
-        'vector.orthogonalization',
-        'vector.span-independence',
-      ].includes(routeId) ? 2 : 1;
+      const defaultVersion = (CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES as readonly string[]).includes(routeId) ? 7 : 1;
       const selectorVersions = routeId === 'calculus.integrals'
-          ? {
-              'indefiniteIntegral:standard': 2,
-              'indefiniteIntegral:error': 2,
-              'indefiniteIntegral:special-function': 4,
-              'newIntegration:root-log': 5,
-              'newIntegration:standard': 2,
-              'newIntegration:error': 2,
-            }
-        : routeId === 'trigonometry.right-triangle'
-          ? { rightTriangle: 2 }
-        : routeId === 'vector.angle'
-          ? { 'angle:grad': 3 }
-          : {};
+        ? {
+            'indefiniteIntegral:standard': 2,
+            'indefiniteIntegral:error': 2,
+            'indefiniteIntegral:special-function': 4,
+            'newIntegration:root-log': 5,
+            'newIntegration:standard': 2,
+            'newIntegration:error': 2,
+          }
+        : {};
       expect(canonicalResultVersionForProducer({ routeId })).toBe(defaultVersion);
       expect(CANONICAL_RESULT_PRODUCER_VERSION_REGISTRY[routeId]).toEqual({
         defaultVersion,
         selectorVersions,
       });
     }
-    expect(canonicalResultVersionForProducer({
-      routeId: 'trigonometry.right-triangle',
-      selector: 'rightTriangle',
-    })).toBe(2);
-    expect(canonicalResultVersionForProducer({
-      routeId: 'vector.span-independence',
-      selector: 'independent',
-    })).toBe(7);
-    expect(canonicalResultVersionForProducer({
-      routeId: 'vector.geometric-measures',
-      selector: 'volume',
-    })).toBe(7);
-    expect(canonicalResultVersionForProducer({
-      routeId: 'vector.angle',
-      selector: 'angle:grad',
-    })).toBe(7);
     expect(canonicalResultVersionForProducer({
       routeId: 'calculus.integrals',
       selector: 'indefiniteIntegral:special-function',

@@ -528,27 +528,22 @@ describe('display contract inversion ratchet', () => {
 
   it('keeps live producer lanes at zero compatibility after owner closeout', () => {
     const report = scanDisplayContractInversionRepository({ rootDir: process.cwd() });
+    // G1 STRIP1 removed the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector, Table and shared linear
+    // algebra lanes' sources.
     const producerLanes = [
       'app-runtime',
-      'calculate',
       'calculus',
       'equation',
-      'geometry',
       'kernel-runtime',
-      'linear-algebra-shared',
-      'matrix',
-      'statistics',
-      'table',
-      'trigonometry',
-      'vector',
     ];
 
     for (const lane of producerLanes) {
       assert.equal(report.lanes[lane]['compatibility-projection'], 0, lane);
     }
     assert.equal(report.summary.compatibilityProjectionCount, 0);
-    // The old Equation engine's 25 owner assemblies and one Trigonometry equation assembly left with that engine.
-    assert.equal(report.summary.ownerAssemblyCount, 13);
+    // The old Equation engine's 25 owner assemblies and one Trigonometry equation assembly left with that engine;
+    // G1 STRIP1's removed workspaces took nine more, leaving old Calculus's four.
+    assert.equal(report.summary.ownerAssemblyCount, 4);
     assert.deepEqual(
       report.entries['compatibility-projection'].map((entry) => [entry.file, entry.context]),
       [],
@@ -578,19 +573,20 @@ describe('display contract inversion ratchet', () => {
     // Current producers expose mandatory authority rather than the old optional
     // draft envelope. Reviewed adapter consolidation removes two old assemblies.
     // The retired old Equation engine and workspace took 292 producer boundaries with them.
-    // G1 STRIP1: old Calculus's retired derivative family adds two forwarders (its up-front stops).
-    assert.equal(report.summary.producerCount, 158);
-    // Current typed workspace readers replace five obsolete version-dispatch reads.
-    assert.equal(report.summary.consumerCount, 35);
+    // G1 STRIP1: old Calculus's retired derivative family adds two forwarders (its up-front stops), and the removed
+    // Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces took 135 boundaries with them.
+    assert.equal(report.summary.producerCount, 25);
+    // Current typed workspace readers replace five obsolete version-dispatch reads; G1 STRIP1 removed one more reader.
+    assert.equal(report.summary.consumerCount, 34);
     assert.equal(report.summary.compatibilityProjectionCount, 0);
     assert.equal(report.summary.legacyReadCount, 0);
-    assert.equal(report.summary.producerDraftReadCount, 20);
-    assert.equal(report.summary.nativeDocumentCount, 49);
+    assert.equal(report.summary.producerDraftReadCount, 8);
+    assert.equal(report.summary.nativeDocumentCount, 11);
     assert.equal(report.lanes['result-contract']['canonical-projection'], 0);
-    assert.equal(report.lanes.calculate['compatibility-projection'], 0);
-    assert.equal(report.lanes.calculate['legacy-read'], 0);
-    // Current Calculate's export and both paths carry checked native documents.
-    assert.equal(report.lanes.calculate['native-document'], 12);
+    assert.equal(report.lanes.calculus['compatibility-projection'], 0);
+    assert.equal(report.lanes.calculus['legacy-read'], 0);
+    // G1 STRIP1 removed Calculate and its 12 checked native documents; old Calculus's seven remain.
+    assert.equal(report.lanes.calculus['native-document'], 7);
     assert.equal(report.lanes['app-display']['legacy-read'], 0);
     assert.equal(report.lanes['app-shell']?.['legacy-read'] ?? 0, 0);
     assert.equal(report.lanes['display-read-model']['legacy-read'], 0);
@@ -704,22 +700,26 @@ describe('display contract inversion ratchet', () => {
   });
 
   it('lets only reasoned retired lanes lose native-document coverage', () => {
-    const rootDir = fixture({ 'src/lib/modes/calculate/sample.ts': 'export const value = 4;\n' });
+    const rootDir = fixture({ 'src/lib/calculus/sample.ts': 'export const value = 4;\n' });
     const report = scanDisplayContractInversionRepository({ rootDir });
     const baseline = buildDisplayContractInversionBaseline(report, 'Floors');
     const floors = { compatibilityProjection: 0, legacyRead: 0, nativeDocument: 3 };
-    const withFloors = { ...baseline, laneFloors: { ...baseline.laneFloors, equation: floors, calculate: floors } };
+    const withFloors = {
+      ...baseline,
+      laneFloors: { ...baseline.laneFloors, equation: floors, calculate: floors, calculus: floors },
+    };
     const errors = validateDisplayContractInversionReport(report, withFloors).errors.join('\n');
-    assert.match(errors, /Lane calculate native document coverage 0 is below 3/u);
+    assert.match(errors, /Lane calculus native document coverage 0 is below 3/u);
     assert.doesNotMatch(errors, /Lane equation native document/u);
-    assert.throws(() => assertDisplayContractInversionBaselineUpdateAllowed(report, withFloors), /calculate native document/u);
+    assert.doesNotMatch(errors, /Lane calculate native document/u);
+    assert.throws(() => assertDisplayContractInversionBaselineUpdateAllowed(report, withFloors), /calculus native document/u);
   });
 
   it('allows accepted migration updates but rejects debt growth or native coverage loss', () => {
-    const repoPath = 'src/lib/modes/calculate/sample.ts';
+    const repoPath = 'src/lib/calculus/sample.ts';
     const rootDir = fixture({
       [repoPath]: `
-        import type { ResultProducerDraft } from '../../../types/calculator/display-types';
+        import type { ResultProducerDraft } from '../../types/calculator/display-types';
         export const result = (): ResultProducerDraft => ({ kind: 'success', title: 'Value', exactLatex: '4', warnings: [] });
       `,
     });
@@ -727,7 +727,7 @@ describe('display contract inversion ratchet', () => {
     const baseline = buildDisplayContractInversionBaseline(initial, 'Initial authority inventory');
 
     rewrite(rootDir, repoPath, `
-      import type { ResultProducerDraft } from '../../../types/calculator/display-types';
+      import type { ResultProducerDraft } from '../../types/calculator/display-types';
       export const first = (): ResultProducerDraft => ({ kind: 'success', title: 'One', exactLatex: '4', warnings: [] });
       export const second = (): ResultProducerDraft => ({ kind: 'success', title: 'Two', exactLatex: '5', warnings: [] });
     `);
@@ -740,7 +740,7 @@ describe('display contract inversion ratchet', () => {
     );
 
     rewrite(rootDir, repoPath, `
-      import type { ResultProducerDraft } from '../../../types/calculator/display-types';
+      import type { ResultProducerDraft } from '../../types/calculator/display-types';
       export const result = (): ResultProducerDraft => ({ kind: 'success', title: 'Value', exactLatex: '4', canonicalResult: { version: 1 }, warnings: [] });
     `);
     const migrated = scanDisplayContractInversionRepository({ rootDir });
@@ -748,7 +748,7 @@ describe('display contract inversion ratchet', () => {
     const migratedBaseline = buildDisplayContractInversionBaseline(migrated, 'Migrate one producer');
 
     rewrite(rootDir, repoPath, `
-      import type { ResultProducerDraft } from '../../../types/calculator/display-types';
+      import type { ResultProducerDraft } from '../../types/calculator/display-types';
       export const passthrough = (outcome: ResultProducerDraft) => outcome.kind;
     `);
     assert.throws(

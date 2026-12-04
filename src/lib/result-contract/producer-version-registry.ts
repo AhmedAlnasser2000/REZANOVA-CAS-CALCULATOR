@@ -11,53 +11,11 @@ export type CanonicalResultProducerVersionPolicy = {
 };
 
 export const FROZEN_V1_PRODUCER_ROUTE_IDS = [
-  'calculate.arithmetic',
-  'calculate.exact-forms',
-  'calculate.trigonometry',
-  'calculate.inverse-trigonometry',
-  'calculate.transforms',
-  'calculate.ans',
-  'calculate.numeric-format',
-  'calculate.derivatives',
-  'calculate.integrals',
-  'calculate.limits',
   'calculus.integrals',
   'calculus.limits',
   'calculus.series-transforms',
   'calculus.partials',
   'calculus.ode-ivp',
-  'trigonometry.function',
-  'trigonometry.identity',
-  'trigonometry.right-triangle',
-  'trigonometry.angle-conversion',
-  'trigonometry.period-phase',
-  'geometry.shape-2d',
-  'geometry.coordinate-distance',
-  'geometry.circle',
-  'geometry.triangle',
-  'geometry.line-equation',
-  'statistics.descriptive',
-  'statistics.frequency',
-  'statistics.probability',
-  'statistics.relationship',
-  'statistics.inference',
-  'matrix.matrix-arithmetic',
-  'matrix.determinant',
-  'matrix.inverse',
-  'matrix.rank',
-  'matrix.linear-system',
-  'matrix.profile',
-  'vector.dot-product',
-  'vector.cross-product',
-  'vector.norm',
-  'vector.angle',
-  'vector.orthogonalization',
-  'vector.span-independence',
-  'table.single-function',
-  'table.two-functions',
-  'table.domain-boundary',
-  'table.rational-function',
-  'table.trigonometric-function',
 ] as const satisfies readonly MathJsonRouteId[];
 
 const frozenV1Routes = new Set<string>(FROZEN_V1_PRODUCER_ROUTE_IDS);
@@ -66,43 +24,18 @@ const frozenV1Routes = new Set<string>(FROZEN_V1_PRODUCER_ROUTE_IDS);
 // approved by a canonical-result milestone.
 export const CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES = (
   [
-    'trigonometry.angle-conversion',
-    'trigonometry.period-phase',
-    'table.domain-boundary',
-    'table.rational-function',
-    'statistics.descriptive',
-    'statistics.frequency',
-    'statistics.probability',
-    'statistics.relationship',
-    'statistics.inference',
-    'matrix.matrix-arithmetic',
-    'matrix.determinant',
-    'matrix.inverse',
-    'matrix.rank',
-    'matrix.linear-system',
-    'matrix.profile',
-    'matrix.definiteness',
-    'matrix.numeric-decomposition',
-    'vector.dot-product',
-    'vector.cross-product',
-    'vector.norm',
-    'vector.angle',
-    'vector.orthogonalization',
-    'vector.span-independence',
-    'vector.geometric-measures',
+    // G1 STRIP1 retired every V2-default route with its workspace.
   ] as const satisfies readonly MathJsonRouteId[]
 );
 
 export const CANONICAL_RESULT_V2_PRODUCER_SELECTORS = (
   {
     'calculus.integrals': ['indefiniteIntegral:standard', 'indefiniteIntegral:error', 'newIntegration:standard', 'newIntegration:error'],
-    'trigonometry.right-triangle': ['rightTriangle'],
   } as const satisfies Partial<Record<MathJsonRouteId, readonly string[]>>
 );
 
 export const CANONICAL_RESULT_V3_PRODUCER_SELECTORS = (
   {
-    'vector.angle': ['angle:grad'],
   } as const satisfies Partial<Record<MathJsonRouteId, readonly string[]>>
 );
 
@@ -116,15 +49,6 @@ export const CANONICAL_RESULT_V4_PRODUCER_SELECTORS = (
 export const CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES = (
   [
     'graphing.analysis',
-    'calculate.arithmetic', 'calculate.exact-forms', 'calculate.trigonometry',
-    'calculate.inverse-trigonometry', 'calculate.transforms', 'calculate.ans',
-    'calculate.numeric-format', 'calculate.derivatives', 'calculate.integrals', 'calculate.limits',
-    'statistics.descriptive', 'statistics.frequency', 'statistics.probability',
-    'statistics.relationship', 'statistics.inference',
-    'matrix.matrix-arithmetic', 'matrix.determinant', 'matrix.inverse', 'matrix.rank',
-    'matrix.linear-system', 'matrix.profile', 'matrix.definiteness', 'matrix.numeric-decomposition',
-    'vector.dot-product', 'vector.cross-product', 'vector.norm', 'vector.angle',
-    'vector.orthogonalization', 'vector.span-independence', 'vector.geometric-measures',
   ] as const satisfies readonly MathJsonRouteId[]
 );
 const currentRoutes = new Set<string>(CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES);

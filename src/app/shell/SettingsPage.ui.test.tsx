@@ -49,16 +49,14 @@ describe('SettingsPage', () => {
     expect(symbolicPreview).toHaveTextContent(settingsText.previews.previewInput);
     expect(symbolicPreview).toHaveTextContent(settingsText.previews.previewOutput);
     expect(symbolicPreview).toHaveTextContent(settingsText.previews.symbolicSummary.flattenedRoots);
-    fireEvent.click(screen.getByRole('button', {
-      name: settingsText.options.angleUnit.deg,
-    }));
-    expect(onPatch).toHaveBeenCalledWith({ angleUnit: 'deg' });
+    for (const removedLabel of ['Angle Unit', 'Equation Answer Mode', 'Exact Branch Form', 'Auto Switch to Equation']) {
+      expect(screen.queryByText(removedLabel)).not.toBeInTheDocument();
+    }
   });
 
   it('derives live preview and impact values from the supplied settings', () => {
     const settings: Settings = {
       ...DEFAULT_SETTINGS,
-      angleUnit: 'deg',
       approxDigits: 8,
       historyEnabled: false,
       outputStyle: 'both',
@@ -74,7 +72,7 @@ describe('SettingsPage', () => {
     );
 
     expect(screen.getByTestId('settings-live-preview')).toBeInTheDocument();
-    expect(screen.getByTestId('settings-impact-angle')).toHaveTextContent('DEG');
+    expect(screen.queryByTestId('settings-impact-angle')).not.toBeInTheDocument();
     expect(screen.getByTestId('settings-impact-output')).toHaveTextContent('BOTH');
     expect(screen.getByTestId('settings-impact-digits')).toHaveTextContent('8');
     expect(screen.getByText(/History:/)).toHaveTextContent('Off');

@@ -23,6 +23,7 @@ import {
   DEFAULT_DERIVATIVE_WORKBENCH,
 } from '../../../lib/calculus/calculus-workbench-defaults';
 import { dormantNoop, dormantRef } from './dormant-shared';
+import { CALCULUS_ANGLE_UNIT } from '../calculus-angle-unit';
 
 type CalculusRuntime = ReturnType<typeof useCalculusRuntime>;
 type CalculusRuntimeOptions = Parameters<typeof useCalculusRuntime>[0];
@@ -106,12 +107,12 @@ export function useDormantCalculusRuntime(options: CalculusRuntimeOptions): Calc
     ...STATE_SNAPSHOT,
     screen: 'home',
     generatedLatex: '',
-    angleUnit: settings.angleUnit,
+    angleUnit: CALCULUS_ANGLE_UNIT,
     outputStyle: settings.outputStyle,
     ansLatex,
     variableMemory: storedVariables,
     replayVariableSubstitutions,
-  }), [ansLatex, replayVariableSubstitutions, settings.angleUnit, settings.outputStyle, storedVariables]);
+  }), [ansLatex, replayVariableSubstitutions, settings.outputStyle, storedVariables]);
 
   return {
     ...refs,

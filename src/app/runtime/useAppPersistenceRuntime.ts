@@ -45,16 +45,9 @@ type UseAppPersistenceRuntimeOptions = {
     settings: Settings,
     variableMemory: StoredVariableValue[],
   ) => HistoryDisplayMemoryFragment;
-  labsEnabled: boolean;
-  resetCalculateRuntime: () => void;
   resetCalculusRuntime: () => void;
-  resetEquationRuntime: () => void;
-  resetGeometryRuntime: () => void;
   resetGuideRuntime: () => void;
   resetHistoryDisplayMemory: () => void;
-  resetLinearAlgebraTableRuntime: () => void;
-  resetStatisticsRuntime: () => void;
-  resetTrigonometryRuntime: () => void;
   restoreHistoryDisplayMemorySnapshot: (snapshot: CalculatorMemorySnapshot) => void;
   restoreLoadedHistory: (history: HistoryEntry[]) => void;
   setClipboardNotice: (notice: string | null) => void;
@@ -99,8 +92,6 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
 
   const restoreCalculatorMemorySnapshot = useCallback((snapshot: CalculatorMemorySnapshot) => {
     const {
-      resetCalculateRuntime,
-      resetEquationRuntime,
       restoreHistoryDisplayMemorySnapshot,
       setCurrentMode,
       setPreviousNonGuideMode,
@@ -112,8 +103,6 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
     setSettings(snapshot.settings);
     restoreHistoryDisplayMemorySnapshot(snapshot);
     setVariableMemory(snapshot.variableMemory);
-    resetCalculateRuntime();
-    resetEquationRuntime();
   }, []);
 
   const {
@@ -154,11 +143,7 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
           const bootstrapMode = bootstrap.currentMode;
           const restoredPreviousMode =
             bootstrapMode === 'guide' ? 'calculate' : bootstrapMode;
-          optionsRef.current.setCurrentMode(
-            bootstrapMode === 'labs' && !optionsRef.current.labsEnabled
-              ? 'calculate'
-              : bootstrapMode,
-          );
+          optionsRef.current.setCurrentMode(bootstrapMode === 'labs' ? 'calculate' : bootstrapMode);
           optionsRef.current.setPreviousNonGuideMode(restoredPreviousMode);
           optionsRef.current.setSettings(bootstrap.settings);
           optionsRef.current.restoreLoadedHistory(loadedHistory.entries);
@@ -240,15 +225,9 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
 
   const resetCalculatorMemory = useCallback(() => {
     const {
-      resetCalculateRuntime,
       resetCalculusRuntime,
-      resetEquationRuntime,
-      resetGeometryRuntime,
       resetGuideRuntime,
       resetHistoryDisplayMemory,
-      resetLinearAlgebraTableRuntime,
-      resetStatisticsRuntime,
-      resetTrigonometryRuntime,
       setClipboardNotice,
       setCurrentMode,
       setPreviousNonGuideMode,
@@ -258,13 +237,7 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
     setCurrentMode('calculate');
     setPreviousNonGuideMode('calculate');
     resetHistoryDisplayMemory();
-    resetCalculateRuntime();
-    resetEquationRuntime();
-    resetLinearAlgebraTableRuntime();
     resetCalculusRuntime();
-    resetTrigonometryRuntime();
-    resetStatisticsRuntime();
-    resetGeometryRuntime();
     resetGuideRuntime();
     replaceVariableMemory([]);
     void clearCalculatorMemorySnapshot();

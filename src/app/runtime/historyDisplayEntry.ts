@@ -2,13 +2,10 @@ import { createId } from '../logic/appUtils';
 import type {
   CanonicalRuntimeOutcome,
   AnswerDomain,
-  GeometryScreen,
   HistoryEntry,
   ModeId,
-  StatisticsScreen,
   SolutionKind,
   TableResponse,
-  TrigScreen,
   VariableSubstitutionSnapshot,
 } from '../../types/calculator';
 import {
@@ -20,25 +17,8 @@ type SuccessfulCanonicalOutcome = Extract<CanonicalRuntimeOutcome, { kind: 'succ
 
 export type CommitHistoryDisplayContext = Partial<Pick<
   HistoryEntry,
-  | 'calculateScreen'
-  | 'calculateSeed'
   | 'calculusScreen'
   | 'calculusSeed'
-  | 'geometryScreen'
-  | 'geometrySeed'
-  | 'trigScreen'
-  | 'trigSeed'
-  | 'statisticsScreen'
-  | 'statisticsSeed'
-  | 'matrixSeed'
-  | 'vectorSeed'
-  | 'equationScreen'
-  | 'equationSeed'
-  | 'equationSolveTarget'
-  | 'equationAnswerMode'
-  | 'equationDomainIntent'
-  | 'complexExactForm'
-  | 'numericInterval'
   | 'runtimeElapsedMs'
 >> & {
   answerDomain?: AnswerDomain;
@@ -56,11 +36,7 @@ export type BuildHistoryDisplayEntryOptions = {
   inputLatex: string;
   mode: ModeId;
   context: CommitHistoryDisplayContext;
-  currentCalculateHistoryContext: () => Partial<HistoryEntry>;
   currentCalculusHistoryContext: () => Partial<HistoryEntry>;
-  geometryScreen: GeometryScreen;
-  trigScreen: TrigScreen;
-  statisticsScreen: StatisticsScreen;
 };
 
 export type HistoryResultReadModel = {
@@ -144,11 +120,7 @@ export function buildHistoryDisplayEntry({
   inputLatex,
   mode,
   context,
-  currentCalculateHistoryContext,
   currentCalculusHistoryContext,
-  geometryScreen,
-  trigScreen,
-  statisticsScreen,
 }: BuildHistoryDisplayEntryOptions): HistoryEntry {
   const resultDocument = resolveCanonicalResultForConsumer(outcome);
   if (!resultDocument.ok || resultDocument.presentation.outcomeKind !== 'success') {
@@ -160,64 +132,12 @@ export function buildHistoryDisplayEntry({
     mode: mode,
     inputLatex,
     resultDocument: resultDocument.rawDocument,
-    ...(mode === 'calculate'
-      ? {
-          ...currentCalculateHistoryContext(),
-          ...(context.calculateScreen ? { calculateScreen: context.calculateScreen } : {}),
-          ...(context.calculateSeed ? { calculateSeed: context.calculateSeed } : {}),
-        }
-      : {}),
     ...(mode === 'calculus'
       ? {
           ...currentCalculusHistoryContext(),
           ...(context.calculusScreen ? { calculusScreen: context.calculusScreen } : {}),
           ...(context.calculusSeed ? { calculusSeed: context.calculusSeed } : {}),
         }
-      : {}),
-    ...(mode === 'geometry'
-      ? {
-          geometryScreen: context.geometryScreen ?? context.geometrySeed?.screen ?? geometryScreen,
-          ...(context.geometrySeed ? { geometrySeed: context.geometrySeed } : {}),
-        }
-      : {}),
-    ...(mode === 'trigonometry'
-      ? {
-          trigScreen: context.trigScreen ?? context.trigSeed?.screen ?? trigScreen,
-          ...(context.trigSeed ? { trigSeed: context.trigSeed } : {}),
-        }
-      : {}),
-    ...(mode === 'statistics'
-      ? {
-          statisticsScreen: context.statisticsScreen ?? context.statisticsSeed?.screen ?? statisticsScreen,
-          ...(context.statisticsSeed ? { statisticsSeed: context.statisticsSeed } : {}),
-        }
-      : {}),
-    ...(mode === 'matrix' && context.matrixSeed
-      ? { matrixSeed: context.matrixSeed }
-      : {}),
-    ...(mode === 'vector' && context.vectorSeed
-      ? { vectorSeed: context.vectorSeed }
-      : {}),
-    ...(mode === 'equation' && (context.equationScreen ?? context.equationSeed?.screen)
-      ? { equationScreen: context.equationScreen ?? context.equationSeed?.screen }
-      : {}),
-    ...(mode === 'equation' && context.equationSeed
-      ? { equationSeed: context.equationSeed }
-      : {}),
-    ...(mode === 'equation' && context.equationSolveTarget
-      ? { equationSolveTarget: context.equationSolveTarget }
-      : {}),
-    ...(mode === 'equation' && context.equationAnswerMode
-      ? { equationAnswerMode: context.equationAnswerMode }
-      : {}),
-    ...(mode === 'equation' && context.equationDomainIntent
-      ? { equationDomainIntent: context.equationDomainIntent }
-      : {}),
-    ...(mode === 'equation' && context.complexExactForm
-      ? { complexExactForm: context.complexExactForm }
-      : {}),
-    ...(context.numericInterval
-      ? { numericInterval: context.numericInterval }
       : {}),
     ...(context.historyLaunchOrder !== undefined
       ? { historyLaunchOrder: context.historyLaunchOrder }

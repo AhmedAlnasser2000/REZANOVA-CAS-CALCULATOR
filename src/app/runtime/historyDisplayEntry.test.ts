@@ -70,20 +70,8 @@ describe('buildHistoryDisplayEntry', () => {
       }),
       inputLatex: '\\operatorname{coords}(A,b)',
       mode: 'matrix',
-      context: {
-        matrixSeed: {
-          operation: 'coordinatesA',
-          matrixA: [[1, 2], [3, 4]],
-          matrixB: [[1, 0], [0, 1]],
-          coordinateVector: [5, 11],
-          editorExpressionLatex: '\\operatorname{coords}(A,b)',
-        },
-      },
-      currentCalculateHistoryContext: () => ({}),
+      context: {},
       currentCalculusHistoryContext: () => ({}),
-      geometryScreen: 'triangleArea',
-      trigScreen: 'functions',
-      statisticsScreen: 'descriptive',
     });
 
     expect(entry).toMatchObject({
@@ -116,57 +104,24 @@ describe('buildHistoryDisplayEntry', () => {
     });
   });
 
-  it('persists Equation route seeds for guided screen history replay', () => {
+  it('keeps Calculus screens and seeds and writes no fields for the removed workspaces', () => {
     const entry = buildHistoryDisplayEntry({
       outcome: canonicalResultFixture({
         outcomeKind: 'success',
-        title: 'Polynomial 2x2',
-        primaryMath: canonicalMathValue('\\left(x,y\\right)\\in\\left\\{\\left(-4,-6\\right),\\left(3,1\\right)\\right\\}'),
-        systemReadback: {
-          label: 'Solution pairs',
-          variablesLatex: ['x', 'y'],
-          rows: [
-            { valuesLatex: ['-4', '-6'] },
-            { valuesLatex: ['3', '1'] },
-          ],
-        },
+        title: 'Indefinite integral',
+        primaryMath: canonicalMathValue('\\frac{x^{2}}{2}+C'),
         warnings: [],
       }),
-      inputLatex: 'x^{2}+y=10\\quad;\\quadx-y=2',
-      mode: 'equation',
-      context: {
-        equationScreen: 'polynomialSystem2',
-        equationSeed: {
-          screen: 'polynomialSystem2',
-          equationLatex: 'x^{2}+y=10\\quad;\\quadx-y=2',
-          polynomialSystem2Latex: ['x^{2}+y=10', 'x-y=2'],
-        },
-      },
-      currentCalculateHistoryContext: () => ({}),
+      inputLatex: '\\int x\\,dx',
+      mode: 'calculus',
+      context: { calculusScreen: 'indefiniteIntegral' },
       currentCalculusHistoryContext: () => ({}),
-      geometryScreen: 'triangleArea',
-      trigScreen: 'functions',
-      statisticsScreen: 'descriptive',
     });
 
-    expect(entry).toMatchObject({
-      mode: 'equation',
-      equationScreen: 'polynomialSystem2',
-      equationSeed: {
-        screen: 'polynomialSystem2',
-        polynomialSystem2Latex: ['x^{2}+y=10', 'x-y=2'],
-      },
-      resultDocument: {
-        systemReadback: {
-          label: 'Solution pairs',
-          variables: [{ canonicalLatex: 'x' }, { canonicalLatex: 'y' }],
-          rows: [
-            { values: [{ canonicalLatex: '-4' }, { canonicalLatex: '-6' }] },
-            { values: [{ canonicalLatex: '3' }, { canonicalLatex: '1' }] },
-          ],
-        },
-      },
-    });
+    expect(entry).toMatchObject({ mode: 'calculus', calculusScreen: 'indefiniteIntegral' });
+    for (const removed of ['calculateSeed', 'geometrySeed', 'trigSeed', 'statisticsSeed', 'matrixSeed', 'vectorSeed', 'equationSeed']) {
+      expect(entry).not.toHaveProperty(removed);
+    }
   });
 
   it('stores exact Table rows and never leaks transient commit context', () => {
@@ -204,11 +159,7 @@ describe('buildHistoryDisplayEntry', () => {
         suppressDisplayCommit: true,
         tableResponse,
       },
-      currentCalculateHistoryContext: () => ({}),
       currentCalculusHistoryContext: () => ({}),
-      geometryScreen: 'triangleArea',
-      trigScreen: 'functions',
-      statisticsScreen: 'descriptive',
     });
 
     expect(readHistoryResult(entry).tableResponse).toEqual(tableResponse);
@@ -232,11 +183,7 @@ describe('buildHistoryDisplayEntry', () => {
       inputLatex: 'x=1',
       mode: 'equation',
       context: {},
-      currentCalculateHistoryContext: () => ({}),
       currentCalculusHistoryContext: () => ({}),
-      geometryScreen: 'triangleArea',
-      trigScreen: 'functions',
-      statisticsScreen: 'descriptive',
     })).toThrow('History success entries require native canonical result authority.');
   });
 

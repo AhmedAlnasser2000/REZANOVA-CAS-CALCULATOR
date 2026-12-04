@@ -17,13 +17,14 @@ import { ActiveSurfaceHost } from './app/shell/ActiveSurfaceHost';
 import { CompartmentErrorBoundary } from './app/shell/CompartmentErrorBoundary';
 import { DisplayPanel } from './app/shell/DisplayPanel';
 import { formulaViewerSourceContextForWorkspaceInstance } from './app/runtime/formula-viewer-source-context';
-import { WorkspaceLowerPanel } from './app/shell/WorkspaceLowerPanel';
+import { KeypadPanel } from './app/shell/KeypadPanel';
 import { LauncherWorkspace } from './app/shell/LauncherWorkspace';
 import { MenuInspectorPanel } from './app/shell/MenuInspectorPanel';
 import { ModeStrip } from './app/shell/ModeStrip';
 import { SideSurfaceHost } from './app/shell/SideSurfaceHost';
 import { SoftMenu } from './app/shell/SoftMenu';
 import { WorkspaceTabs } from './app/shell/WorkspaceTabs';
+import { requestWorkspaceCreateMenu } from './app/shell/workspaceCreateMenu';
 import { isShellModeAvailable, unavailableModeNotice } from './lib/workspaces/availability';
 import {
   GUIDE_PAGE_WORKSPACE_KIND,
@@ -48,15 +49,8 @@ import {
   USER_VISIBLE_OOE_TICKET_CAPABILITY_IDS,
   useDisplayRuntimeStatus,
 } from './app/runtime/useDisplayRuntimeStatus';
-import { useDormantLinearAlgebraTableShellRuntime } from './app/runtime/dormant/useDormantLinearAlgebraTableShellRuntime';
-import { useLabsRuntime } from './app/runtime/useLabsRuntime';
-import { useDormantTrigonometryRuntime } from './app/runtime/dormant/useDormantTrigonometryRuntime';
-import { useDormantStatisticsRuntime } from './app/runtime/dormant/useDormantStatisticsRuntime';
-import { useDormantGeometryRuntime } from './app/runtime/dormant/useDormantGeometryRuntime';
 import { useGuideRuntime } from './app/runtime/useGuideRuntime';
 import { useDormantCalculusRuntime } from './app/runtime/dormant/useDormantCalculusRuntime';
-import { useDormantCalculateRuntime } from './app/runtime/dormant/useDormantCalculateRuntime';
-import { useRetiredEquationRuntime } from './app/runtime/useRetiredEquationRuntime';
 import {
   blurLatexEditorTarget,
   executeLatexEditorCommand,
@@ -65,17 +59,11 @@ import {
 import { EditorAnalysisControlProvider } from './lib/editor/editor-analysis-control-provider';
 import { EDITOR_ANALYSIS_MAX_LATEX_LENGTH } from './lib/editor/editor-analysis-runtime';
 import { useEditorAnalysis } from './lib/editor/use-editor-analysis';
-import { useAsyncEditorAnalysis } from './lib/editor/use-async-editor-analysis';
 import {
   getCalculusMenuEntryByHotkey,
   getCalculusSoftActions,
 } from './lib/calculus/workspace/navigation';
 import { trimHarmlessTrailingMathSpacing } from './lib/input/input-canonicalization';
-import {
-  getGeometryMenuEntryByHotkey,
-  getGeometryParentScreen,
-  getGeometrySoftActions,
-} from './lib/geometry/navigation';
 import { getCalculusProvenanceBadge } from './lib/calculus/workspace/ui';
 import {
   getCalculusDerivativeStrategyBadges,
@@ -83,7 +71,6 @@ import {
 } from './lib/calculus/calculus-strategy';
 import {
   isCalculusMode,
-  mapLegacyCalculateScreenToCalculusScreen,
 } from './lib/calculus/calculus-identity';
 import { setNumericOutputSettings } from './lib/display/numeric-output';
 import type { MathClipboardSurface } from './lib/clipboard';
@@ -92,10 +79,6 @@ import { copyCanonicalMathWithDeps } from './app/logic/clipboardPipeline';
 import { pasteIntoEditorWithDeps } from './app/logic/expressionRouting';
 import { insertStarterLimitPiecewiseTemplate } from './app/logic/calculusPiecewiseTemplateLoader';
 import { resolveCanonicalResultForConsumer } from './lib/result-contract/consumer';
-import {
-  getCalculateSoftActions,
-} from './lib/modes/calculate-navigation';
-import { getAlgebraTransformLabel, type AlgebraTransformAction } from './lib/algebra/algebra-transform-ui';
 import { copyableGuideExampleLatex } from './lib/guide/examples';
 import {
   LAUNCHER_SOFT_ACTIONS,
@@ -112,21 +95,10 @@ import {
   type KeypadLayer,
 } from './lib/navigation/menu';
 import {
-  getStatisticsMenuEntryByHotkey,
-  getStatisticsParentScreen,
-  getStatisticsSoftActions,
-} from './lib/statistics/navigation';
-import {
-  getTrigMenuEntryByHotkey,
-  getTrigParentScreen,
-  getTrigSoftActions,
-} from './lib/trigonometry/navigation';
-import {
-  ACTIVE_MILESTONE_TITLE,
   createKeyboardContext,
 } from './lib/virtual-keyboard/capabilities';
 import { buildVirtualKeyboardLayouts } from './lib/virtual-keyboard/layouts';
-import { cycleAngleUnit, isAnyFormTarget } from './app/logic/appUtils';
+import { isAnyFormTarget } from './app/logic/appUtils';
 import { namedVariableEditorLatex } from './lib/algebra/named-variable';
 import { executePrimaryActionWithDeps } from './app/logic/primaryActionRouter';
 import { handleSoftActionWithDeps } from './app/logic/softActionRouter';
@@ -139,62 +111,25 @@ import {
   DEFAULT_SETTINGS,
   type CalculusResultOrigin,
   type CalculusScreen,
-  type CalculateScreen,
-  type EquationScreen,
   type CanonicalRuntimeActionV1,
   type GuideExample,
-  type LauncherAppEntry,
-  type LauncherLaunchIntent,
   type ModeId,
-  type GeometryScreen,
   type PeriodicFamilyInfo,
-  type ResultOrigin,
   type Settings,
   type SettingsPatch,
   type StoredVariableValue,
-  type TrigScreen,
   type VariableSubstitutionSnapshot,
 } from './types/calculator';
 import { formatMathTextForDisplay, getDisplayLatex, latexToVisibleText } from './lib/display/math-notation';
 import type { NotebookWorkspaceTarget } from './lib/notebook/types';
-const CalculateWorkspace = lazy(() =>
-  import('./app/workspaces/CalculateWorkspace').then((module) => ({
-    default: module.CalculateWorkspace,
-  })),
-);
 const CalculusWorkspace = lazy(() =>
   import('./app/workspaces/CalculusWorkspace').then((module) => ({
     default: module.CalculusWorkspace,
   })),
 );
-const GeometryWorkspace = lazy(() =>
-  import('./app/workspaces/GeometryWorkspace').then((module) => ({
-    default: module.GeometryWorkspace,
-  })),
-);
 const GuideWorkspace = lazy(() =>
   import('./app/workspaces/GuideWorkspace').then((module) => ({
     default: module.GuideWorkspace,
-  })),
-);
-const LinearAlgebraTableWorkspaceHost = lazy(() =>
-  import('./app/workspaces/LinearAlgebraTableWorkspaceHost').then((module) => ({
-    default: module.LinearAlgebraTableWorkspaceHost,
-  })),
-);
-const StatisticsWorkspace = lazy(() =>
-  import('./app/workspaces/StatisticsWorkspace').then((module) => ({
-    default: module.StatisticsWorkspace,
-  })),
-);
-const TrigonometryWorkspace = lazy(() =>
-  import('./app/workspaces/TrigonometryWorkspace').then((module) => ({
-    default: module.TrigonometryWorkspace,
-  })),
-);
-const LabsPanel = lazy(() =>
-  import('./components/LabsPanel').then((module) => ({
-    default: module.LabsPanel,
   })),
 );
 const HistoryPanel = lazy(() =>
@@ -258,29 +193,10 @@ function getPeriodicStopReasonText(reason: PeriodicFamilyInfo['structuredStopRea
   return 'Exact closure stops here because finishing the remaining sawtooth branches would require broader principal-range pruning than this milestone allows.';
 }
 
-function getCalculusProvenanceLabel(origin?: ResultOrigin) {
-  switch (origin) {
-    case 'rule-based-symbolic':
-      return 'Rule-based symbolic';
-    case 'heuristic-symbolic':
-      return 'Heuristic symbolic';
-    case 'numeric-fallback':
-      return 'Numeric fallback';
-    case 'symbolic':
-    case 'symbolic-engine':
-    case 'compute-engine':
-      return 'Symbolic';
-    default:
-      return undefined;
-  }
-}
-
 export default function App() {
   const showModeTabs = import.meta.env.DEV && import.meta.env.VITE_SHOW_MODE_TABS === '1';
-  const labsEnabled = import.meta.env.DEV && import.meta.env.VITE_SHOW_LABS === '1';
   const ooeDiagnosticsEnabled =
     import.meta.env.DEV && import.meta.env.VITE_SHOW_OOE_DIAGNOSTICS === '1';
-  const labsRuntime = useLabsRuntime({ labsEnabled });
   const [currentMode, setCurrentMode] = useState<ModeId>('calculate');
   const [appNotice, setAppNotice] = useState<string | null>(null);
   const workspaceInstancesRuntime = useWorkspaceInstancesRuntime();
@@ -289,7 +205,6 @@ export default function App() {
   const [keypadLayer, setKeypadLayer] = useState<KeypadLayer>('base');
   const [keypadMomentaryLayer, setKeypadMomentaryLayer] = useState<KeypadLayer | null>(null);
   const [keypadLayerLocked, setKeypadLayerLocked] = useState(false);
-  const [statisticsDisplayHost, setStatisticsDisplayHost] = useState<HTMLDivElement | null>(null);
   const effectiveKeypadLayer = keypadMomentaryLayer ?? keypadLayer;
   const [replayVariableSubstitutions, setReplayVariableSubstitutions] =
     useState<{
@@ -298,7 +213,6 @@ export default function App() {
       substitutions: VariableSubstitutionSnapshot[];
     } | null>(null);
   const currentModeRef = useRef<ModeId>('calculate');
-  const calculateScreenRef = useRef<CalculateScreen>('standard');
   currentModeRef.current = currentMode;
   const {
     getActiveWorkspaceInstanceRuntimeContextForRuntime,
@@ -336,23 +250,14 @@ export default function App() {
   const guideSearchInputRef = useRef<HTMLInputElement | null>(null);
   const appStageRef = useRef<HTMLDivElement | null>(null);
   const calculatorShellRef = useRef<HTMLDivElement | null>(null);
-  const openEquationScreenRef = useRef<(screen: EquationScreen) => void>(() => {});
-  const openTrigScreenRef = useRef<(screen: TrigScreen) => void>(() => {});
-  const openGeometryScreenRef = useRef<(screen: GeometryScreen) => void>(() => {});
   const openCalculusScreenRef = useRef<(screen: CalculusScreen) => void>(() => {});
   const createWorkspaceKindTabRef = useRef<((mode: ModeId) => void) | null>(null);
   const openGuidePageTabRef = useRef<(() => void) | null>(null);
   const openGuidePageTab = useCallback(() => {
     openGuidePageTabRef.current?.();
   }, []);
-  const resetCalculateRuntimeRef = useRef<() => void>(() => {});
   const resetCalculusRuntimeRef = useRef<() => void>(() => {});
-  const resetEquationRuntimeRef = useRef<() => void>(() => {});
-  const resetGeometryRuntimeRef = useRef<() => void>(() => {});
   const resetGuideRuntimeRef = useRef<() => void>(() => {});
-  const resetLinearAlgebraTableRuntimeRef = useRef<() => void>(() => {});
-  const resetStatisticsRuntimeRef = useRef<() => void>(() => {});
-  const resetTrigonometryRuntimeRef = useRef<() => void>(() => {});
 
   const {
     appFrameStyle,
@@ -424,25 +329,12 @@ export default function App() {
     selectedLauncherCategory,
     setLauncherState,
   } = useLauncherRuntime({
-    calculateScreen: calculateScreenRef.current,
     currentMode,
-    labsEnabled,
     onCloseHistoryPanel: closeHistoryPanel,
     previousNonGuideMode,
-    onLaunchApp: (entry, intent) => launchWorkspaceEntryFromLauncher(entry, intent, {
-      openNewIntegration: newIntegrationRuntime.open, openNewEquation: newEquationRuntime.open,
-      clearDisplayOutcome: () => setDisplayOutcome(null),
-      clearEquationSolveTarget: () => setEquationSolveTarget(null),
-      commitVisibleModeSelection,
-      createWorkspaceKindTab: createWorkspaceKindTabRef.current,
-      openCalculateScreen,
-      openCalculusScreen: openCalculusScreenRef.current,
-      openEquationScreen: openEquationScreenRef.current,
-      openGeometryScreen: openGeometryScreenRef.current,
-      openStatisticsScreen,
-      openTrigScreen: openTrigScreenRef.current,
-      routeWorkspaceDestination: routeLauncherWorkspaceDestination,
-      setMode,
+    onLaunchApp: (entry) => launchWorkspaceEntryFromLauncher(entry, {
+      openNewIntegration: newIntegrationRuntime.open,
+      openNewEquation: newEquationRuntime.open,
     }),
   });
 
@@ -471,26 +363,14 @@ export default function App() {
     stopPendingHistoryTicket,
     stopPendingRuntimeTicket,
   } = useHistoryDisplayRuntime({
-    autoSwitchToEquation: settings.autoSwitchToEquation,
     closeHistoryPanel,
     currentCalculusHistoryContext: () => currentCalculusHistoryContext(),
-    currentCalculateHistoryContext: () => currentCalculateHistoryContext(),
-    getGeometryScreen: () => geometryScreen,
     getReplayVariableSubstitutions: () => replayVariableSubstitutions,
-    getStatisticsScreen: () => statisticsScreen,
-    getTrigScreen: () => trigScreen,
     getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
     historyEnabled: settings.historyEnabled,
     settings,
     isWorkspaceInstanceOpen: isWorkspaceInstanceOpenForRuntime,
-    openCalculusScreen: (screen) => openCalculusScreen(screen),
-    restoreCalculateHistoryEntry: (entry) => restoreCalculateHistoryEntry(entry),
     restoreCalculusHistoryEntry: (entry) => restoreCalculusHistoryEntry(entry),
-    restoreEquationHistoryEntry: (entry) => restoreEquationHistoryEntry(entry),
-    restoreGeometryHistoryEntry: (entry) => restoreGeometryHistoryEntry(entry),
-    restoreLinearAlgebraTableHistoryEntry: (entry) => restoreLinearAlgebraTableHistoryEntry(entry),
-    restoreStatisticsHistoryEntry: (entry) => restoreStatisticsHistoryEntry(entry),
-    restoreTrigHistoryEntry: (entry) => restoreTrigHistoryEntry(entry),
     routeToModeDestination,
     routeToModeDestinationInNewTab,
     setClipboardNotice,
@@ -504,11 +384,8 @@ export default function App() {
     setReplayVariableSubstitutions,
     setRuntimeElapsedMs: setLastRuntimeElapsedMs,
     setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    switchToEquationWithLatex: (latex) => switchToEquationWithLatex(latex),
     updateWorkspaceInstanceDisplayState: workspaceInstancesRuntime.updateInstanceDisplayState,
     updateWorkspaceInstanceRuntimeState: workspaceInstancesRuntime.updateInstanceRuntimeState,
-    applyCalculusSeed: (screen, seed) => applyCalculusSeed(screen, seed),
-    clearCalculateReplayVariableSubstitutions: () => clearCalculateReplayVariableSubstitutions(),
   });
 
   const {
@@ -523,16 +400,9 @@ export default function App() {
     variableMemory,
   } = useAppPersistenceRuntime({
     buildHistoryDisplayMemoryFragment,
-    labsEnabled,
-    resetCalculateRuntime: () => resetCalculateRuntimeRef.current(),
     resetCalculusRuntime: () => resetCalculusRuntimeRef.current(),
-    resetEquationRuntime: () => resetEquationRuntimeRef.current(),
-    resetGeometryRuntime: () => resetGeometryRuntimeRef.current(),
     resetGuideRuntime: () => resetGuideRuntimeRef.current(),
     resetHistoryDisplayMemory,
-    resetLinearAlgebraTableRuntime: () => resetLinearAlgebraTableRuntimeRef.current(),
-    resetStatisticsRuntime: () => resetStatisticsRuntimeRef.current(),
-    resetTrigonometryRuntime: () => resetTrigonometryRuntimeRef.current(),
     restoreHistoryDisplayMemorySnapshot,
     restoreLoadedHistory,
     setClipboardNotice,
@@ -588,8 +458,6 @@ export default function App() {
     captureCalculusSurfaceState,
     currentCalculusHistoryContext,
     currentCalculusMenuIndex,
-    derivativeFieldRef,
-    derivativePointFieldRef,
     derivativePointValueRef,
     derivativePointWorkbench,
     derivativeWorkbench,
@@ -640,336 +508,9 @@ export default function App() {
   openCalculusScreenRef.current = openCalculusScreen;
   resetCalculusRuntimeRef.current = resetCalculusRuntime;
 
-  const calculateRuntime = useDormantCalculateRuntime({
-    ansLatex,
-    calculateScreenRef,
-    commitOutcome,
-    currentMode,
-    currentModeRef,
-    derivativeFieldRef,
-    derivativePointFieldRef,
-    derivativePointValueRef,
-    derivativePointWorkbench,
-    derivativeWorkbench,
-    discardHistoryTicket: discardPendingHistoryTicket,
-    getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
-    getWorkspaceInstances: getWorkspaceInstancesForRuntime,
-    isLauncherOpen,
-    openCalculusScreen,
-    openLegacyCalculateCalculusInCalculus,
-    reserveHistoryTicket: reservePendingHistoryTicket,
-    routeToModeDestination,
-    settings,
-    setDerivativePointWorkbench,
-    setDerivativeWorkbench,
-    setDisplayOutcome,
-    setMode,
-    setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    startTransition,
-    storedVariables: variableMemory,
-  });
-  const {
-    applyCalculateSeed,
-    calculateAlgebraTrayOpen,
-    calculateLatex,
-    calculateMenuEntries,
-    calculateMenuFooterText,
-    calculateMenuPanelRef,
-    calculateMenuSelection,
-    calculateRouteMeta,
-    calculateScreen,
-    calculateWorkbenchExpression,
-    captureCalculateSurfaceState,
-    clearCalculateReplayVariableSubstitutions,
-    currentCalculateHistoryContext,
-    cycleLimitDirection: cycleCalculateLimitDirection,
-    integralFieldRef,
-    integralLowerRef,
-    integralWorkbench,
-    isCalculateMenuOpen,
-    isCalculateToolOpen,
-    limitFieldRef,
-    limitTargetRef,
-    limitWorkbench,
-    moveCurrentCalculateMenuSelection,
-    openCalculateMenuDigitEntry,
-    openCalculateMenuEntry,
-    openCalculateScreen,
-    openSelectedCalculateMenuEntry,
-    resetCalculateRuntime,
-    resetCurrentCalculateScreen,
-    restoreCalculateSurfaceState,
-    restoreCalculateHistoryEntry,
-    runCalculateAction,
-    runCalculateAlgebraTransformAction,
-    runCalculateWorkbenchAction,
-    setCalculateLatex,
-    setCalculateMenuSelection,
-    setIntegralWorkbench,
-    setLimitWorkbench,
-    toggleCalculateAlgebraTray,
-    toggleIntegralKind,
-  } = calculateRuntime;
-  resetCalculateRuntimeRef.current = resetCalculateRuntime;
 
-  const trigonometryRuntime = useDormantTrigonometryRuntime({
-    activeFieldRef,
-    angleUnit: settings.angleUnit,
-    commitOutcome,
-    currentMode,
-    currentModeRef,
-    discardHistoryTicket: discardPendingHistoryTicket,
-    getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
-    getWorkspaceInstances: getWorkspaceInstancesForRuntime,
-    isLauncherOpen,
-    openLauncher,
-    reserveHistoryTicket: reservePendingHistoryTicket,
-    setDisplayOutcome,
-    setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    startTransition,
-  });
-  openTrigScreenRef.current = trigonometryRuntime.openTrigScreen;
-  const {
-    angleConvertState,
-    angleConvertValueRef,
-    applyTrigSeed,
-    cosineRuleSideARef,
-    cosineRuleState,
-    currentTrigMenuIndex,
-    goBackInTrigonometry,
-    isTrigDraftFocused,
-    isTrigMenuOpen,
-    loadTrigDraft,
-    loadTrigExample,
-    moveCurrentTrigMenuSelection,
-    openSelectedTrigMenuEntry,
-    openTrigScreen,
-    periodPhaseState,
-    resetCurrentTrigScreen,
-    resetTrigonometryRuntime,
-    restoreTrigHistoryEntry,
-    rightTriangleSideARef,
-    rightTriangleState,
-    runTrigAction,
-    selectedTrigMenuEntry,
-    setAngleConvertState,
-    setCosineRuleState,
-    setCurrentTrigMenuIndex,
-    setPeriodPhaseState,
-    setRightTriangleState,
-    setSineRuleState,
-    setSpecialAnglesExpression,
-    setTrigEquationState,
-    setTrigFunctionState,
-    setTrigIdentityState,
-    sineRuleSideARef,
-    sineRuleState,
-    specialAnglesExpression,
-    trigDraftFieldRef,
-    trigDraftLatex,
-    trigDraftState,
-    trigEditorIsEditable,
-    trigEquationState,
-    trigFunctionState,
-    trigIdentityState,
-    trigMenuEntries,
-    trigMenuFooterText,
-    trigMenuPanelRef,
-    trigMenuSelection,
-    trigRouteMeta,
-    trigScreen,
-    trigTargetFormLabels,
-    trigWorkbenchExpression,
-    updateTrigDraft,
-  } = trigonometryRuntime;
-  resetTrigonometryRuntimeRef.current = resetTrigonometryRuntime;
 
-  const statisticsRuntime = useDormantStatisticsRuntime({
-    activeFieldRef,
-    approxDigits: settings.approxDigits,
-    commitOutcome,
-    currentMode,
-    currentModeRef,
-    discardHistoryTicket: discardPendingHistoryTicket,
-    getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
-    getWorkspaceInstances: getWorkspaceInstancesForRuntime,
-    isLauncherOpen,
-    openLauncher,
-    reserveHistoryTicket: reservePendingHistoryTicket,
-    setClipboardNotice,
-    setDisplayOutcome,
-    setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    startTransition,
-    updateWorkspaceInstanceSurfaceState: workspaceInstancesRuntime.updateInstanceSurfaceState,
-  });
-  const {
-    addRegressionPoint,
-    addStatisticsFrequencyRow,
-    binomialState,
-    changeStatisticsInputMode,
-    currentStatisticsMenuIndex, dataSummaryState,
-    expandStatisticsTableToDataset,
-    focusStatisticsEditor,
-    frequencyTable,
-    goBackInStatistics,
-    importDatasetIntoFrequencyTable,
-    isStatisticsDraftFocused,
-    isStatisticsMenuOpen,
-    loadStatisticsDraftForLatex,
-    loadStatisticsExample,
-    meanInferenceState,
-    moveCurrentStatisticsMenuSelection,
-    normalState,
-    openStatisticsExpressionMode,
-    openSelectedStatisticsMenuEntry,
-    openStatisticsScreen,
-    poissonState,
-    relationshipsState,
-    removeRegressionPoint,
-    removeStatisticsFrequencyRow,
-    resetCurrentStatisticsScreen,
-    resetStatisticsRuntime,
-    restoreStatisticsHistoryEntry,
-    runStatisticsAction,
-    selectedStatisticsMenuEntry,
-    setBinomialState,
-    setCurrentStatisticsMenuIndex, setDataSummaryState,
-    setMeanInferenceState,
-    setNormalState,
-    setPoissonState,
-    statisticsBinomialNRef,
-    statisticsCorrelationXRef,
-    statisticsDatasetRef,
-    statisticsDatasetText,
-    statisticsDraftFieldRef,
-    statisticsDraftLatex,
-    statisticsDraftState,
-    statisticsEditorIsEditable, statisticsExpressionError,
-    statisticsFilledFrequencyRowCount,
-    statisticsFrequencyValueRef,
-    statisticsMeanInferenceLevelRef,
-    statisticsMenuEntries,
-    statisticsMenuFooterText,
-    statisticsMenuPanelRef,
-    statisticsMenuSelection,
-    statisticsNormalMeanRef,
-    statisticsPoissonLambdaRef,
-    statisticsRelationshipsText,
-    statisticsRegressionXRef,
-    statisticsRouteMeta,
-    statisticsScreen,
-    statisticsSection, statisticsInputMode, statisticsResultViewMode, setStatisticsResultViewMode, activeStatisticsSectionResult, activeStatisticsResultIsStale,
-    activeStatisticsVisualizationKind, selectStatisticsVisualization, statisticsHistogramBinCount, setStatisticsHistogramBinCount,
-    statisticsSourceSyncState,
-    statisticsSourceSyncSummary,
-    statisticsWorkbenchExpression,
-    statisticsWorkingSource,
-    statsDataset,
-    switchStatisticsSource,
-    updateRegressionPointDraft,
-    updateStatisticsDataset,
-    updateStatisticsDraft,
-    updateStatisticsFrequencyRow,
-  } = statisticsRuntime;
-  resetStatisticsRuntimeRef.current = resetStatisticsRuntime;
 
-  const geometryRuntime = useDormantGeometryRuntime({
-    activeFieldRef,
-    commitOutcome,
-    currentMode,
-    currentModeRef,
-    discardHistoryTicket: discardPendingHistoryTicket,
-    getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
-    getWorkspaceInstances: getWorkspaceInstancesForRuntime,
-    isLauncherOpen,
-    openLauncher,
-    reserveHistoryTicket: reservePendingHistoryTicket,
-    setClipboardNotice,
-    setDisplayOutcome,
-    setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    startTransition,
-  });
-  const {
-    arcSectorRadiusRef,
-    arcSectorState,
-    buildGeometryDraftForScreen,
-    circleRadiusRef,
-    circleState,
-    coneRadiusRef,
-    coneState,
-    cubeSideRef,
-    cubeState,
-    cuboidLengthRef,
-    cuboidState,
-    currentGeometryMenuIndex,
-    cylinderRadiusRef,
-    cylinderState,
-    distanceP1XRef,
-    distanceState,
-    focusGeometryEditor,
-    geometryDraftFieldRef,
-    geometryDraftLatex,
-    geometryDraftState,
-    geometryEditorIsEditable,
-    geometryMenuEntries,
-    geometryMenuFooterText,
-    geometryMenuPanelRef,
-    geometryMenuSelection,
-    geometryRouteMeta,
-    geometryScreen,
-    geometrySolveMissingTemplates,
-    geometryWorkbenchExpression,
-    goBackInGeometry,
-    isGeometryDraftFocused,
-    isGeometryMenuOpen,
-    lineEquationP1XRef,
-    lineEquationState,
-    lineFormLabels,
-    loadGeometryDraft,
-    loadGeometryExample,
-    loadGeometrySolveMissingTemplate,
-    midpointP1XRef,
-    midpointState,
-    moveCurrentGeometryMenuSelection,
-    openGeometryScreen,
-    openSelectedGeometryMenuEntry,
-    rectangleState,
-    rectangleWidthRef,
-    resetCurrentGeometryScreen,
-    resetGeometryRuntime,
-    restoreGeometryHistoryEntry,
-    runGeometryAction,
-    selectedGeometryMenuEntry,
-    setArcSectorState,
-    setCircleState,
-    setConeState,
-    setCubeState,
-    setCuboidState,
-    setCylinderState,
-    setCurrentGeometryMenuIndex,
-    setDistanceState,
-    setLineEquationState,
-    setMidpointState,
-    setRectangleState,
-    setSlopeState,
-    setSphereState,
-    setSquareState,
-    setTriangleAreaState,
-    setTriangleHeronState,
-    slopeP1XRef,
-    slopeState,
-    sphereRadiusRef,
-    sphereState,
-    squareSideRef,
-    squareState,
-    triangleAreaBaseRef,
-    triangleAreaState,
-    triangleHeronARef,
-    triangleHeronState,
-    updateGeometryDraft,
-  } = geometryRuntime;
-  openGeometryScreenRef.current = openGeometryScreen;
-  resetGeometryRuntimeRef.current = resetGeometryRuntime;
 
   function prepareLauncherInspectorState() {
     setLauncherState({
@@ -1006,39 +547,6 @@ export default function App() {
     closeLeftInspector();
     launchLauncherApp(entry, intent);
   }
-  const linearAlgebraTableShellRuntime = useDormantLinearAlgebraTableShellRuntime({
-    activeFieldRef,
-    angleUnit: settings.angleUnit,
-    approxDigits: settings.approxDigits,
-    complexExactForm: settings.complexExactForm,
-    commitOutcome,
-    currentMode,
-    currentModeRef,
-    discardHistoryTicket: discardPendingHistoryTicket,
-    getActiveWorkspaceInstanceRuntimeContext: getActiveWorkspaceInstanceRuntimeContextForRuntime,
-    getWorkspaceInstances: getWorkspaceInstancesForRuntime,
-    isLauncherOpen,
-    mainFieldRef,
-    patchSettings,
-    replayVariableSubstitutions,
-    reserveHistoryTicket: reservePendingHistoryTicket,
-    setRuntimeStatusOverride: setEditorRuntimeStatusOverride,
-    storedVariables: variableMemory,
-    clearReplayVariableSubstitutions: () => setReplayVariableSubstitutions(null),
-  });
-  const {
-    buildWorkspaceHostProps: buildLinearAlgebraTableWorkspaceHostProps,
-    clearActiveLinearAlgebraTableDraft,
-    isLinearAlgebraTableMode, linearAlgebraRuntime, loadTablePrimaryLatex, matrixKeyboardLayouts,
-    persistenceState: linearAlgebraTablePersistenceState,
-    resetLinearAlgebraTableRuntime,
-    restoreLinearAlgebraTableHistoryEntry,
-    runMatrixAction, runMatrixEditorAction,
-    runTableAction,
-    runVectorAction, runVectorEditorAction,
-    toggleTableSecondary, vectorKeyboardLayouts,
-  } = linearAlgebraTableShellRuntime;
-  resetLinearAlgebraTableRuntimeRef.current = resetLinearAlgebraTableRuntime;
 
   const symbolicDisplayPrefs = {
     symbolicDisplayMode: settings.symbolicDisplayMode,
@@ -1079,64 +587,11 @@ export default function App() {
     setGuideQuery,
   } = guideRuntime;
   resetGuideRuntimeRef.current = resetGuideRuntime;
-  const equationRuntime = useRetiredEquationRuntime({ commitOutcome, displayOutcome, openLauncher });
-  const {
-    clearActiveEquationDraft,
-    cubicCoefficients,
-    captureEquationSurfaceState,
-    equationAlgebraTransforms,
-    equationAlgebraTrayOpen,
-    equationEditorAnalysisStatuses,
-    equationInputLatex,
-    equationLatex,
-    equationMenuEntries,
-    equationMenuFooterText,
-    equationMenuPanelRef,
-    equationMenuSelection,
-    equationNumericSolvePanel,
-    equationResultBadges,
-    equationResultTitle,
-    equationRouteMeta,
-    equationScreen,
-    equationSoftActions,
-    equationSolveTarget,
-    equationSolveTargetResolution,
-    goBackInEquation,
-    isEquationMenuOpen,
-    isEquationWorkScreen,
-    moveCurrentEquationMenuSelection,
-    openPromptTarget,
-    openEquationMenuDigitEntry,
-    openEquationScreen,
-    openSelectedEquationMenuEntry,
-    polynomialInputRefs,
-    polynomialSystem2Latex,
-    quadraticCoefficients,
-    quarticCoefficients,
-    resetCurrentEquationScreen,
-    resetEquationRuntime,
-    restoreEquationSurfaceState,
-    restoreEquationHistoryEntry,
-    runEquationAction,
-    runEquationAlgebraTransformAction,
-    selectedEquationMenuEntry,
-    setEquationLatex,
-    setEquationSolveTarget,
-    shouldShowEquationAlgebraTray,
-    switchToEquationWithLatex,
-    system2,
-    systemInputRefs,
-    system3,
-    toggleEquationAlgebraTray,
-  } = equationRuntime;
-  openEquationScreenRef.current = openEquationScreen;
-  resetEquationRuntimeRef.current = resetEquationRuntime;
 
   const { createWorkspaceKindTab, retargetActiveWorkspaceKind, workspaceTabsRuntime } = useWorkspaceTabsShellRuntime({
     commitVisibleModeSelection,
     currentMode,
     discardPendingHistoryTicketsForWorkspaceInstance,
-    labsEnabled,
     markPendingHistoryTicketsForWorkspaceInstanceAsStopping,
     pendingHistoryTickets,
     setEditorRuntimeStatusOverride,
@@ -1146,9 +601,7 @@ export default function App() {
       activeRuntimeState: activeWorkspaceRuntimeState,
       restoreRuntimeState: restoreWorkspaceRuntimeState,
     },
-    calculate: { captureSurfaceState: captureCalculateSurfaceState, restoreSurfaceState: restoreCalculateSurfaceState }, equation: { captureSurfaceState: captureEquationSurfaceState, restoreSurfaceState: restoreEquationSurfaceState }, calculus: { captureSurfaceState: captureCalculusSurfaceState, restoreSurfaceState: restoreCalculusSurfaceState },
-    trigonometry: { captureSurfaceState: trigonometryRuntime.captureTrigonometrySurfaceState, restoreSurfaceState: trigonometryRuntime.restoreTrigonometrySurfaceState }, statistics: { captureSurfaceState: statisticsRuntime.captureStatisticsSurfaceState, restoreSurfaceState: statisticsRuntime.restoreStatisticsSurfaceState }, geometry: { captureSurfaceState: geometryRuntime.captureGeometrySurfaceState, restoreSurfaceState: geometryRuntime.restoreGeometrySurfaceState },
-    table: { captureSurfaceState: linearAlgebraTableShellRuntime.captureTableSurfaceState, restoreSurfaceState: linearAlgebraTableShellRuntime.restoreTableSurfaceState }, matrix: { captureSurfaceState: linearAlgebraTableShellRuntime.captureMatrixSurfaceState, restoreSurfaceState: linearAlgebraTableShellRuntime.restoreMatrixSurfaceState }, vector: { captureSurfaceState: linearAlgebraTableShellRuntime.captureVectorSurfaceState, restoreSurfaceState: linearAlgebraTableShellRuntime.restoreVectorSurfaceState },
+    calculus: { captureSurfaceState: captureCalculusSurfaceState, restoreSurfaceState: restoreCalculusSurfaceState },
   });
   createWorkspaceKindTabRef.current = createWorkspaceKindTab;
   openGuidePageTabRef.current = () =>
@@ -1156,37 +609,17 @@ export default function App() {
   const displayHeaderLabel =
     isLauncherOpen
       ? 'Menu'
-      : currentMode === 'calculate' && calculateScreen !== 'standard'
+      : isCalculusMode(currentMode)
         ? 'Calculus'
-        : currentMode === 'statistics'
-          ? 'Statistics'
-        : isCalculusMode(currentMode)
-          ? 'Calculus'
         : MODE_LABELS[currentMode];
   const displayInputLatex =
-    isLauncherOpen
-      ? ''
-      : currentMode === 'calculate'
-        ? calculateScreen === 'standard'
-          ? calculateLatex
-          : calculateWorkbenchExpression.latex
-      : isCalculusMode(currentMode)
-        ? (calculusMainEditorActive ? calculusMainEditorLatex : calculusWorkbenchExpression)
-      : currentMode === 'trigonometry'
-        ? trigDraftLatex
-      : currentMode === 'statistics'
-        ? (statisticsInputMode === 'guided' ? statisticsWorkbenchExpression : statisticsDraftLatex)
-      : currentMode === 'geometry'
-        ? geometryDraftLatex
-      : currentMode === 'matrix' ? linearAlgebraRuntime.matrixEditorLatex
-      : currentMode === 'vector' ? linearAlgebraRuntime.vectorEditorLatex
-      : currentMode === 'equation' && isEquationWorkScreen
-        ? equationInputLatex
-        : '';
+    !isLauncherOpen && isCalculusMode(currentMode)
+      ? (calculusMainEditorActive ? calculusMainEditorLatex : calculusWorkbenchExpression)
+      : '';
   const previewAnalysis = useEditorAnalysis<string>({
     source: displayInputLatex,
     initialValue: '',
-    analysisKey: `${currentMode}:${calculateScreen}:${equationScreen}:${calculusScreen}:${trigScreen}:${statisticsScreen}:${geometryScreen}`,
+    analysisKey: `${currentMode}:${calculusScreen}`,
     analyze: trimHarmlessTrailingMathSpacing,
     controlState: editorAnalysisControl,
     ooe: {
@@ -1194,10 +627,7 @@ export default function App() {
       contextKey: `${currentMode}:${displayHeaderLabel}`,
     },
   });
-  const deferredDisplayLatex =
-    currentMode === 'matrix' || currentMode === 'vector'
-      ? displayInputLatex
-      : previewAnalysis.value;
+  const deferredDisplayLatex = previewAnalysis.value;
   const displayResultAuthority = useMemo(() => {
     if (!displayOutcome || displayOutcome.kind === 'prompt') return undefined;
     const resolution = resolveCanonicalResultForConsumer(displayOutcome);
@@ -1209,18 +639,8 @@ export default function App() {
     ? LAUNCHER_SOFT_ACTIONS
     : currentMode === 'guide'
       ? guideSoftMenu
-    : currentMode === 'geometry'
-      ? getGeometrySoftActions(geometryScreen)
-    : currentMode === 'statistics'
-      ? getStatisticsSoftActions(statisticsScreen)
-    : currentMode === 'trigonometry'
-      ? getTrigSoftActions(trigScreen)
     : isCalculusMode(currentMode) ? getCalculusSoftActions(calculusScreen)
-    : currentMode === 'calculate' ? getCalculateSoftActions(calculateScreen)
-    : currentMode === 'equation' ? equationSoftActions
-    : currentMode === 'matrix' ? linearAlgebraRuntime.matrixSoftActions
-    : currentMode === 'vector' ? linearAlgebraRuntime.vectorSoftActions
-      : SOFT_MENU_BY_MODE[currentMode];
+      : SOFT_MENU_BY_MODE[currentMode] ?? [];
   const keypadRows = useMemo(
     () => getWorkspaceKeypadRows(KEYPAD_ROWS, {
       mode: currentMode,
@@ -1228,26 +648,6 @@ export default function App() {
     }),
     [currentMode, calculusScreen],
   );
-  const analyzeExpressionTransforms = useCallback(async (source: string) => {
-    const { getEligibleExpressionTransforms } = await import('./lib/algebra/algebra-transform');
-    return getEligibleExpressionTransforms(source);
-  }, []);
-  const calculateAlgebraTransformAnalysis = useAsyncEditorAnalysis<AlgebraTransformAction[]>({
-    source: currentMode === 'calculate' && calculateScreen === 'standard'
-      ? calculateLatex
-      : '',
-    initialValue: [],
-    analyze: analyzeExpressionTransforms,
-    controlState: editorAnalysisControl,
-    ooe: {
-      lane: 'calculateTransformEligibility',
-      contextKey: calculateScreen,
-    },
-  });
-  const calculateAlgebraTransforms =
-    currentMode === 'calculate' && calculateScreen === 'standard'
-      ? calculateAlgebraTransformAnalysis.value
-      : [];
 
   useEffect(() => {
     setNumericOutputSettings({
@@ -1262,13 +662,7 @@ export default function App() {
   ]);
 
   const calculatorMemoryDirtyInputs = useMemo(() => ({
-    angleConvertState,
     ansLatex,
-    arcSectorState,
-    binomialState,
-    calculateAlgebraTrayOpen,
-    calculateLatex,
-    calculateScreen,
     calculusDefiniteIntegral,
     calculusFiniteLimit,
     calculusImproperIntegral,
@@ -1277,83 +671,25 @@ export default function App() {
     calculusLimit,
     calculusMenuSelection,
     calculusScreen,
-    circleState,
-    coneState,
-    relationshipsState,
-    cosineRuleState,
-    cubeState,
-    cubicCoefficients,
-    cuboidState,
     currentMode,
-    cylinderState,
     derivativePointWorkbench,
     derivativeWorkbench,
     displayOutcome,
-    distanceState,
-    equationAlgebraTrayOpen,
-    equationLatex,
-    equationMenuSelection,
-    equationNumericSolvePanel,
-    equationScreen,
-    equationSolveTarget,
     firstOrderOdeState,
-    frequencyTable,
-    geometryDraftState,
-    geometryMenuSelection,
-    geometryScreen,
     guideRoute,
     guideSelection,
-    history, implicitDerivativeState,
-    integralWorkbench,
-    limitWorkbench,
-    lineEquationState,
-    linearAlgebraTablePersistenceState,
+    history,
+    implicitDerivativeState,
     maclaurinState,
-    meanInferenceState,
-    midpointState,
-    normalState,
     numericIvpState,
     partialDerivativeState,
-    poissonState,
-    polynomialSystem2Latex,
     previousNonGuideMode,
-    quadraticCoefficients,
-    quarticCoefficients,
-    rectangleState,
-    rightTriangleState,
     secondOrderOdeState,
     settings,
-    sineRuleState,
-    slopeState,
-    specialAnglesExpression,
-    sphereState,
-    squareState,
-    statisticsDraftState,
-    statisticsMenuSelection,
-    statisticsScreen,
-    statisticsSourceSyncState,
-    statisticsWorkingSource,
-    statsDataset,
-    system2,
-    system3,
     taylorState,
-    triangleAreaState,
-    triangleHeronState,
-    trigDraftState,
-    trigEquationState,
-    trigFunctionState,
-    trigIdentityState,
-    trigMenuSelection,
-    trigScreen,
     variableMemory,
   }), [
-    angleConvertState,
     ansLatex,
-    arcSectorState,
-    binomialState,
-    calculateAlgebraTrayOpen,
-    calculateLatex,
-    calculateScreen,
     calculusDefiniteIntegral,
     calculusFiniteLimit,
     calculusImproperIntegral,
@@ -1362,74 +698,22 @@ export default function App() {
     calculusLimit,
     calculusMenuSelection,
     calculusScreen,
-    circleState,
-    coneState,
-    relationshipsState,
-    cosineRuleState,
-    cubeState,
-    cubicCoefficients,
-    cuboidState,
     currentMode,
-    cylinderState,
     derivativePointWorkbench,
     derivativeWorkbench,
     displayOutcome,
-    distanceState,
-    equationAlgebraTrayOpen,
-    equationLatex,
-    equationMenuSelection,
-    equationNumericSolvePanel,
-    equationScreen,
-    equationSolveTarget,
     firstOrderOdeState,
-    frequencyTable,
-    geometryDraftState,
-    geometryMenuSelection,
-    geometryScreen,
     guideRoute,
     guideSelection,
-    history, implicitDerivativeState,
-    integralWorkbench,
-    limitWorkbench,
-    lineEquationState,
-    linearAlgebraTablePersistenceState,
+    history,
+    implicitDerivativeState,
     maclaurinState,
-    meanInferenceState,
-    midpointState,
-    normalState,
     numericIvpState,
     partialDerivativeState,
-    poissonState,
-    polynomialSystem2Latex,
     previousNonGuideMode,
-    quadraticCoefficients,
-    quarticCoefficients,
-    rectangleState,
-    rightTriangleState,
     secondOrderOdeState,
     settings,
-    sineRuleState,
-    slopeState,
-    specialAnglesExpression,
-    sphereState,
-    squareState,
-    statisticsDraftState,
-    statisticsMenuSelection,
-    statisticsScreen,
-    statisticsSourceSyncState,
-    statisticsWorkingSource,
-    statsDataset,
-    system2,
-    system3,
     taylorState,
-    triangleAreaState,
-    triangleHeronState,
-    trigDraftState,
-    trigEquationState,
-    trigFunctionState,
-    trigIdentityState,
-    trigMenuSelection,
-    trigScreen,
     variableMemory,
   ]);
   useAppPersistenceDirtySignal({
@@ -1447,11 +731,6 @@ export default function App() {
 
   function insertStoredVariable(entry: StoredVariableValue) {
     insertLatex(namedVariableEditorLatex(entry.name));
-  }
-
-  function focusTrigEditor() {
-    trigDraftFieldRef.current?.focus?.();
-    activeFieldRef.current = trigDraftFieldRef.current;
   }
 
   function toggleHistoryPanel() {
@@ -1477,174 +756,52 @@ export default function App() {
     calculusFiniteLimitFieldRef,
     calculusInfiniteLimitFieldRef,
     calculusMenuPanelRef,
-    angleConvertValueRef,
-    arcSectorRadiusRef,
-    calculateMenuPanelRef,
-    calculateRouteMeta,
-    calculateScreen,
-    circleRadiusRef,
-    coneRadiusRef,
-    cosineRuleSideARef,
-    cubeSideRef,
-    cuboidLengthRef,
     currentMode,
-    cylinderRadiusRef,
-    derivativeFieldRef,
-    derivativePointFieldRef,
-    derivativePointValueRef,
-    distanceP1XRef,
-    equationMenuPanelRef,
-    equationRouteMeta,
-    equationScreen,
     firstOrderOdeLhsFieldRef,
-    geometryDraftFieldRef,
-    geometryMenuPanelRef,
-    geometryRouteMeta,
-    geometryScreen,
     guideMenuPanelRef,
     guideRouteMeta,
     guideSearchInputRef,
     historyOpen,
-    integralFieldRef,
-    integralLowerRef,
     isLauncherOpen,
-    limitFieldRef,
-    limitTargetRef,
-    lineEquationP1XRef,
     maclaurinFieldRef,
     mainFieldRef,
-    midpointP1XRef,
     numericIvpFieldRef,
     partialDerivativeFieldRef,
-    polynomialInputRefs,
-    rectangleWidthRef,
-    rightTriangleSideARef,
     secondOrderA2Ref,
     sideSurfaceOverlayOpen,
-    sineRuleSideARef,
-    slopeP1XRef,
-    sphereRadiusRef,
-    squareSideRef,
-    statisticsBinomialNRef,
-    statisticsCorrelationXRef,
-    statisticsDatasetRef,
-    statisticsDraftFieldRef,
-    statisticsFrequencyValueRef,
-    statisticsMeanInferenceLevelRef,
-    statisticsMenuPanelRef,
-    statisticsNormalMeanRef,
-    statisticsPoissonLambdaRef,
-    statisticsRegressionXRef,
-    statisticsRouteMeta,
-    statisticsScreen,
-    statisticsWorkingSource,
-    systemInputRefs,
     taylorFieldRef,
-    triangleAreaBaseRef,
-    triangleHeronARef,
-    trigDraftFieldRef,
-    trigMenuPanelRef,
-    trigRouteMeta,
-    trigScreen,
   });
 
   function exitGuide() {
     setMode(previousNonGuideMode);
   }
 
-  function openLegacyCalculateCalculusInCalculus(
-    screen: CalculateScreen | null | undefined,
-    seed: GuideExample['launch']['calculateSeed'],
-  ) {
-    const calculusScreen = mapLegacyCalculateScreenToCalculusScreen(screen, seed);
-    if (!calculusScreen) {
-      return false;
-    }
-
-    return routeToModeDestination('calculus', () => {
-      openCalculusScreen(calculusScreen);
-      applyCalculusSeed(calculusScreen, seed as GuideExample['launch']['calculusSeed']);
-    });
-  }
-
   function launchGuideExample(example: GuideExample | undefined) {
     launchGuideExampleDestination(example, {
-      applyCalculateSeed,
       applyCalculusSeed,
-      applyTrigSeed,
       clearDisplayOutcome: () => setDisplayOutcome(null),
       closeHistoryPanel,
       closeLauncher,
-      loadGeometryExample,
-      loadStatisticsExample,
-      loadTablePrimaryLatex,
-      loadTrigExample,
-      openCalculateScreen,
       openCalculusScreen,
-      openEquationScreen,
-      openLegacyCalculateCalculusInCalculus,
-      openStatisticsScreen,
-      openTrigScreen,
       routeToModeDestination,
-      setCalculateLatex,
       setClipboardNotice,
-      setEquationLatex,
-      setEquationSolveTarget,
     });
   }
 
-  const {
-    openCalculusGuideForScreen,
-    openGeometryGuideForScreen,
-    openStatisticsGuideForScreen,
-    openTrigGuideForScreen,
-  } = createModeGuideOpeners({
+  const { openCalculusGuideForScreen } = createModeGuideOpeners({
     calculusScreen,
-    geometryScreen,
     openGuideArticle,
     openGuidePage: openGuidePageTab,
     openGuideRoute,
     setMode: (mode) => setMode(mode),
-    statisticsScreen,
-    trigScreen,
   });
 
   function activeExpressionLatex() {
-    if (isLauncherOpen || isEquationMenuOpen || isTrigMenuOpen || isStatisticsMenuOpen) {
+    if (isLauncherOpen || !isCalculusMode(currentMode) || isCalculusMenuOpen) {
       return '';
     }
 
-    if (currentMode === 'calculate') {
-      return calculateScreen === 'standard'
-        ? calculateLatex
-        : calculateWorkbenchExpression.latex;
-    }
-
-    if (currentMode === 'equation') {
-      return equationInputLatex;
-    }
-
-    if (isCalculusMode(currentMode)) {
-      return isCalculusMenuOpen ? '' : calculusWorkbenchExpression;
-    }
-
-    if (currentMode === 'trigonometry') {
-      return trigDraftLatex;
-    }
-
-    if (currentMode === 'statistics') {
-      return statisticsInputMode === 'guided' ? statisticsWorkbenchExpression : statisticsDraftLatex;
-    }
-
-    if (currentMode === 'geometry') {
-      return geometryDraftLatex;
-    }
-
-    if (currentMode === 'table' || currentMode === 'matrix' || currentMode === 'vector') {
-      return linearAlgebraTableShellRuntime.activeExpressionLatex;
-    }
-
-    return '';
+    return calculusWorkbenchExpression;
   }
 
   function activeResultEditorLatex() {
@@ -1701,144 +858,56 @@ export default function App() {
     });
   }
 
-  function sendLatexToCalculate(latex: string) {
-    const trimmed = latex.trim();
-    if (!trimmed) {
-      setClipboardNotice('Nothing to load');
-      return;
-    }
-
-    closeLauncher();
-
-    routeToModeDestination('calculate', () => {
-      setCalculateLatex(trimmed);
-      openCalculateScreen('standard');
-      setDisplayOutcome(null);
-    });
-    setClipboardNotice('Loaded into Calculate');
-  }
-
-  function sendLatexToEquation(latex: string, options?: { openNumericSolve?: boolean }) {
-    const trimmed = latex.trim();
-    if (!trimmed) {
-      setClipboardNotice('Nothing to load');
-      return;
-    }
-
-    closeLauncher();
-    switchToEquationWithLatex(trimmed, options);
-    setClipboardNotice('Loaded into Equation');
-  }
-
-  function openNotebookMathInTool(target: NotebookWorkspaceTarget, latex: string) {
+  /**
+   * Notebook's "Open in tool". An Equation target opens the Menu, where New Equation starts; every other target names a
+   * calculator-shell workspace being rebuilt and is refused with its notice (G1 STRIP1, 2026-12-04).
+   */
+  function openNotebookMathInTool(target: NotebookWorkspaceTarget) {
     if (target === 'equation') {
-      sendLatexToEquation(latex);
+      requestWorkspaceCreateMenu();
       return;
     }
 
-    if (target === 'calculate') {
-      sendLatexToCalculate(latex);
-      return;
-    }
-
-    setClipboardNotice(`${MODE_LABELS[target]} notebook launch is deferred`);
+    refuseUnavailableMode(target);
   }
 
-  function loadLatexIntoEditor(latex: string) {
-    if (currentMode === 'equation') {
-      sendLatexToEquation(latex);
-      return;
-    }
-
-    sendLatexToCalculate(latex);
+  /** The shell's "load into editor" action: Calculate is gone, so it is refused with Calculate's notice. */
+  function loadLatexIntoEditor() {
+    refuseUnavailableMode('calculate');
   }
 
   function focusCalculusMainEditor() { mainFieldRef.current?.focus?.(); activeFieldRef.current = mainFieldRef.current; setClipboardNotice('Calculus editor focused'); }
 
   function editActiveExpression() {
-    if (calculusMainEditorActive) return focusCalculusMainEditor();
-
-    if (currentMode === 'trigonometry') {
-      focusTrigEditor();
-      setClipboardNotice('Trigonometry editor focused');
+    if (calculusMainEditorActive) {
+      focusCalculusMainEditor();
       return;
     }
 
-    if (currentMode === 'statistics') {
-      const openingGeneratedRequest = statisticsInputMode === 'guided';
-      if (openingGeneratedRequest) openStatisticsExpressionMode(true);
-      else focusStatisticsEditor();
-      setClipboardNotice(openingGeneratedRequest ? 'Generated request opened in Expression' : 'Statistics editor focused');
-      return;
-    }
-
-    if (currentMode === 'geometry') {
-      focusGeometryEditor();
-      setClipboardNotice('Geometry editor focused');
-      return;
-    }
-
-    loadLatexIntoEditor(activeExpressionLatex());
+    loadLatexIntoEditor();
   }
 
+  /**
+   * A result's follow-up action. Sending to Equation opens the Menu, where New Equation starts; every other target is a
+   * workspace being rebuilt and is refused with its notice (G1 STRIP1, 2026-12-04).
+   */
   function triggerDisplayOutcomeAction(action: CanonicalRuntimeActionV1) {
-    const latex = action.math.canonicalLatex;
-    if (action.kind === 'send') {
-      if (action.target === 'equation') {
-        sendLatexToEquation(latex, {
-          openNumericSolve: currentMode === 'trigonometry',
-        });
-      } else {
-        sendLatexToCalculate(latex);
-      }
+    if (action.kind === 'send' && action.target === 'equation') {
+      requestWorkspaceCreateMenu();
       return;
     }
 
-    if (action.mode === 'geometry') {
-      routeToModeDestination('geometry', () =>
-        loadGeometryDraft(latex, 'guided', true));
-      return;
-    }
-
-    if (action.mode === 'statistics') {
-      routeToModeDestination('statistics', () =>
-        loadStatisticsDraftForLatex(latex));
-      return;
-    }
-
-    routeToModeDestination('trigonometry', () =>
-      loadTrigDraft(latex, 'guided', true));
+    refuseUnavailableMode(action.kind === 'send' ? action.target : action.mode);
   }
 
   async function pasteIntoEditor() {
     await pasteIntoEditorWithDeps({
       isLauncherOpen,
       currentMode,
-      geometryEditorIsEditable,
-      statisticsEditorIsEditable,
-      trigEditorIsEditable,
-      equationScreen,
       activeFieldRef,
-      geometryDraftFieldRef,
-      statisticsDraftFieldRef,
-      trigDraftFieldRef,
-      focusGeometryEditor,
-      focusStatisticsEditor,
-      focusTrigEditor,
       setClipboardNotice,
       loadLatexIntoEditor,
-      screenHint: currentMode === 'equation'
-        ? 'symbolic'
-        : isCalculusMode(currentMode)
-          ? calculusScreen
-          : currentMode === 'calculate'
-            ? calculateScreen
-            : 'standard',
-      canonicalizePastedText: currentMode === 'matrix'
-        ? (text) => linearAlgebraRuntime.canonicalizeMatrixEditorPaste(text)
-        : currentMode === 'vector'
-          ? (text) => linearAlgebraRuntime.canonicalizeVectorEditorPaste(text)
-          : undefined,
+      screenHint: isCalculusMode(currentMode) ? calculusScreen : 'standard',
     });
   }
 
@@ -1850,7 +919,7 @@ export default function App() {
   }
 
   function commitVisibleModeSelection(mode: ModeId) {
-    if ((mode === 'labs' && !labsEnabled) || refuseUnavailableMode(mode)) {
+    if (mode === 'labs' || refuseUnavailableMode(mode)) {
       return;
     }
     if (mode !== 'guide') {
@@ -1864,7 +933,7 @@ export default function App() {
   }
 
   function setMode(mode: ModeId) {
-    if ((mode === 'labs' && !labsEnabled) || refuseUnavailableMode(mode)) {
+    if (mode === 'labs' || refuseUnavailableMode(mode)) {
       return;
     }
     retargetActiveWorkspaceKind(mode);
@@ -1872,7 +941,7 @@ export default function App() {
   }
 
   function routeToModeDestination(mode: ModeId, applyDestination: () => void) {
-    if ((mode === 'labs' && !labsEnabled) || refuseUnavailableMode(mode)) {
+    if (mode === 'labs' || refuseUnavailableMode(mode)) {
       return false;
     }
 
@@ -1901,31 +970,6 @@ export default function App() {
     return true;
   }
 
-  function routeLauncherWorkspaceDestination(
-    entry: LauncherAppEntry,
-    intent: LauncherLaunchIntent,
-    applyDestination: () => void,
-  ) {
-    if (intent !== 'new-tab') {
-      return routeToModeDestination(entry.launch.mode, applyDestination);
-    }
-    if (refuseUnavailableMode(entry.launch.mode)) {
-      return false;
-    }
-
-    const createWorkspaceKindTab = createWorkspaceKindTabRef.current;
-    if (!createWorkspaceKindTab) {
-      return false;
-    }
-
-    flushSync(() => {
-      createWorkspaceKindTab(entry.launch.mode);
-      commitVisibleModeSelection(entry.launch.mode);
-    });
-    applyDestination();
-    return true;
-  }
-
   function insertLatex(latex: string) {
     insertLatexIntoEditor(activeFieldRef, mainFieldRef, isCalculusMode(currentMode) && latex === '(' ? '\\left(#0\\right)' : latex);
   }
@@ -1938,20 +982,8 @@ export default function App() {
 
     if (currentMode === 'guide') {
       goBackInGuide();
-    } else if (currentMode === 'statistics') {
-      resetCurrentStatisticsScreen();
-    } else if (currentMode === 'geometry') {
-      resetCurrentGeometryScreen();
-    } else if (currentMode === 'trigonometry') {
-      resetCurrentTrigScreen();
     } else if (isCalculusMode(currentMode)) {
       resetCurrentCalculusScreen();
-    } else if (currentMode === 'calculate') {
-      resetCurrentCalculateScreen();
-    } else if (currentMode === 'equation') {
-      resetCurrentEquationScreen();
-    } else if (currentMode === 'table' || currentMode === 'matrix' || currentMode === 'vector') {
-      clearActiveLinearAlgebraTableDraft();
     }
 
     setDisplayOutcome(null);
@@ -1963,54 +995,12 @@ export default function App() {
       currentMode,
       guideRouteScreen: guideRoute.screen,
       isCalculusMenuOpen,
-      isGeometryMenuOpen,
-      isStatisticsMenuOpen,
-      isTrigMenuOpen,
-      isCalculateMenuOpen,
-      isCalculateToolOpen,
-      equationScreen,
-      isGeometryDraftFocused,
-      isStatisticsDraftFocused,
-      isTrigDraftFocused,
       openSelectedLauncherEntry,
       launchGuideExample: () => launchGuideExample(selectedGuideExample),
       openSelectedGuideEntry,
       openSelectedCalculusMenuEntry,
       runCalculusAction,
-      openSelectedGeometryMenuEntry,
-      runGeometryAction,
-      openSelectedStatisticsMenuEntry,
-      runStatisticsAction,
-      openSelectedTrigMenuEntry,
-      runTrigAction,
-      openSelectedCalculateMenuEntry,
-      runCalculateWorkbenchAction,
-      runCalculateActionEvaluate: () => runCalculateAction('evaluate'),
-      openSelectedEquationMenuEntry,
-      runEquationAction,
-      runMatrixEditorAction, runVectorEditorAction,
-      runTableAction,
     });
-  }
-
-  function requestCurrentOoeEditorCancellation(
-    reason: string,
-    onRequested?: () => void,
-  ) {
-    const surface = { currentMode, calculateScreen, equationScreen };
-    void import('./app/logic/editorRuntimeControl')
-      .then(({ requestCurrentEditorOoeCancellation }) => {
-        const requested = requestCurrentEditorOoeCancellation(
-          surface,
-          { requestedBy: 'user', reason },
-        );
-        if (requested) {
-          onRequested?.();
-        }
-      })
-      .catch(() => {
-        // Editor controls must remain safe even if the diagnostic lane is unavailable.
-      });
   }
 
   function requestActivePendingRuntimeStop() {
@@ -2032,9 +1022,6 @@ export default function App() {
     }
 
     setEditorRuntimeStatusOverride('Editor analysis stopped');
-    requestCurrentOoeEditorCancellation('editor stop', () => {
-      setEditorRuntimeStatusOverride('Stop requested');
-    });
   }
 
   function resumeEditorAnalysis() {
@@ -2048,27 +1035,11 @@ export default function App() {
       return;
     }
 
-    if (currentMode === 'calculate') {
-      setCalculateLatex('');
-    } else if (currentMode === 'equation') {
-      clearActiveEquationDraft();
-    } else if (currentMode === 'trigonometry') {
-      updateTrigDraft('', 'manual', true);
-    } else if (currentMode === 'statistics') {
-      updateStatisticsDraft('', 'manual', true);
-    } else if (currentMode === 'geometry') {
-      updateGeometryDraft('', 'manual', true);
-    } else if (currentMode === 'table' || currentMode === 'matrix' || currentMode === 'vector') {
-      clearActiveLinearAlgebraTableDraft();
-    }
-
     setDisplayOutcome(null);
   }
 
   function restartEditorAnalysis() {
-    if (!requestActivePendingRuntimeStop()) {
-      requestCurrentOoeEditorCancellation('editor restart');
-    }
+    requestActivePendingRuntimeStop();
     clearActiveEditorDraft();
     resumeEditorAnalysis();
     setEditorRuntimeStatusOverride('Editor restarted');
@@ -2131,53 +1102,8 @@ export default function App() {
       openCalculusGuideForScreen,
       goBackInCalculus,
       runCalculusAction,
-      loadCalculusToEditor: () => calculusMainEditorActive ? focusCalculusMainEditor() : loadLatexIntoEditor(calculusWorkbenchExpression),
+      loadCalculusToEditor: () => calculusMainEditorActive ? focusCalculusMainEditor() : loadLatexIntoEditor(),
       openCalculusParentOrHome,
-      isGeometryMenuOpen,
-      isGeometryDraftFocused,
-      openSelectedGeometryMenuEntry,
-      runGeometryAction,
-      openGeometryGuideForScreen,
-      goBackInGeometry,
-      openGeometryParentOrHome: () => openGeometryScreen(getGeometryParentScreen(geometryScreen) ?? 'home'),
-      isStatisticsMenuOpen,
-      isStatisticsDraftFocused,
-      openSelectedStatisticsMenuEntry,
-      runStatisticsAction,
-      openStatisticsGuideForScreen,
-      goBackInStatistics,
-      openStatisticsParentOrHome: () => openStatisticsScreen(getStatisticsParentScreen(statisticsScreen) ?? 'home'),
-      isTrigMenuOpen,
-      isTrigDraftFocused,
-      openSelectedTrigMenuEntry,
-      runTrigAction,
-      openTrigGuideForScreen,
-      goBackInTrigonometry,
-      sendTrigToCalc: () => sendLatexToCalculate(trigDraftLatex),
-      sendTrigToEquation: () => sendLatexToEquation(trigDraftLatex),
-      openTrigParentOrHome: () => openTrigScreen(getTrigParentScreen(trigScreen) ?? 'home'),
-      calculateScreen,
-      runCalculateAction,
-      toggleCalculateAlgebraTray,
-      openSelectedCalculateMenuEntry,
-      openCalculateStandard: () => openCalculateScreen('standard'),
-      runCalculateWorkbenchAction,
-      loadCalculateWorkbenchToEditor: () => loadLatexIntoEditor(calculateWorkbenchExpression.latex),
-      openCalculateCalculusMenu: () => openCalculateScreen('calculusHome'),
-      toggleIntegralKind,
-      cycleLimitDirection: cycleCalculateLimitDirection,
-      openSelectedEquationMenuEntry,
-      goBackInEquation,
-      openEquationHome: () => openEquationScreen('home'),
-      equationScreen,
-      toggleEquationAlgebraTray,
-      openEquationPolynomialMenu: () => openEquationScreen('polynomialMenu'),
-      openEquationSimultaneousMenu: () => openEquationScreen('simultaneousMenu'),
-      runEquationAction,
-      runMatrixAction,
-      runVectorAction,
-      toggleTableSecondary,
-      runTableAction,
     });
   }
 
@@ -2187,14 +1113,7 @@ export default function App() {
       button: routedButton,
       isLauncherOpen,
       currentMode,
-      isCalculateMenuOpen,
       isCalculusMenuOpen,
-      isGeometryMenuOpen,
-      isStatisticsMenuOpen,
-      isTrigMenuOpen,
-      isEquationMenuOpen,
-      isGeometryDraftFocused,
-      isStatisticsDraftFocused,
       handleLauncherDigit: openLauncherDigit,
       goBackInLauncher,
       moveCurrentLauncherSelection,
@@ -2218,11 +1137,7 @@ export default function App() {
       goBackInGuide,
       moveCurrentGuideSelection,
       executePrimaryAction,
-      openCalculateMenuDigitEntry,
       toggleHistoryOpen: toggleHistoryPanel,
-      openCalculateStandard: () => openCalculateScreen('standard'),
-      moveCurrentCalculateMenuSelection,
-      openSelectedCalculateMenuEntry,
       openCalculusMenuDigitEntry: (digit) => {
         const entry = getCalculusMenuEntryByHotkey(calculusScreen, digit);
         if (entry) {
@@ -2232,43 +1147,12 @@ export default function App() {
       goBackInCalculus,
       moveCurrentCalculusMenuSelection,
       openSelectedCalculusMenuEntry,
-      openGeometryMenuDigitEntry: (digit) => {
-        const entry = getGeometryMenuEntryByHotkey(geometryScreen, digit);
-        if (entry) {
-          openGeometryScreen(entry.target);
-        }
-      },
-      goBackInGeometry,
-      moveCurrentGeometryMenuSelection,
-      openSelectedGeometryMenuEntry,
-      openStatisticsMenuDigitEntry: (digit) => {
-        const entry = getStatisticsMenuEntryByHotkey(statisticsScreen, digit);
-        if (entry) {
-          openStatisticsScreen(entry.target);
-        }
-      },
-      goBackInStatistics,
-      moveCurrentStatisticsMenuSelection,
-      openSelectedStatisticsMenuEntry,
-      openTrigMenuDigitEntry: (digit) => {
-        const entry = getTrigMenuEntryByHotkey(trigScreen, digit);
-        if (entry) {
-          openTrigScreen(entry.target);
-        }
-      },
-      goBackInTrigonometry,
-      moveCurrentTrigMenuSelection,
-      openSelectedTrigMenuEntry,
-      openEquationMenuDigitEntry,
       clearCurrentMode,
-      moveCurrentEquationMenuSelection,
-      openSelectedEquationMenuEntry,
       insertLatex,
       insertLimitPiecewiseTemplate: () => insertStarterLimitPiecewiseTemplate(setCalculusMainEditorLatex, setEditorRuntimeStatusOverride),
       deleteBackward: () => executeLatexEditorCommand(activeFieldRef, mainFieldRef, 'deleteBackward'),
       moveToPreviousChar: () => executeLatexEditorCommand(activeFieldRef, mainFieldRef, 'moveToPreviousChar'),
       moveToNextChar: () => executeLatexEditorCommand(activeFieldRef, mainFieldRef, 'moveToNextChar'),
-      cycleAngleUnit: () => patchSettings({ angleUnit: cycleAngleUnit(settings.angleUnit) }),
       openLauncher: openMenuInspector,
     });
     if (!keypadLayerLocked && !keypadMomentaryLayer && keypadLayer !== 'base') {
@@ -2292,7 +1176,6 @@ export default function App() {
 
     handleWindowKeydownWithDeps({
       event,
-      activeSoftMenu,
       isLauncherOpen,
       launcherState,
       launcherCategories,
@@ -2306,30 +1189,14 @@ export default function App() {
       guideRoute,
       guideListEntries,
       selectedGuideExample,
-      equationScreen,
-      equationMenuEntries,
-      calculateScreen,
-      isCalculateMenuOpen,
-      isCalculateToolOpen,
       calculusScreen,
       isCalculusMenuOpen,
-      statisticsScreen,
-      isStatisticsMenuOpen,
-      isStatisticsDraftFocused,
-      trigScreen,
-      isTrigMenuOpen,
-      isTrigDraftFocused,
-      geometryScreen,
-      isGeometryMenuOpen,
-      isGeometryDraftFocused,
       openGuideHome,
       toggleSettingsPanel,
-      handleSoftAction,
       goBackInLauncher,
       openSelectedLauncherEntry,
       openLauncherCategoryById,
       launchLauncherApp,
-      closeLauncher,
       moveCurrentLauncherSelection,
       closeSettingsPanel,
       closeHistoryPanel,
@@ -2337,30 +1204,13 @@ export default function App() {
       openGuideRoute,
       openSelectedGuideEntry,
       openLauncher: openMenuInspector,
-      openEquationScreen,
-      openCalculateScreen,
-      openCalculateMenuDigitEntry,
-      openStatisticsScreen,
-      openTrigScreen,
-      openGeometryScreen,
       openCalculusScreen,
       setMode,
       moveCurrentCalculusMenuSelection,
       openSelectedCalculusMenuEntry,
-      moveCurrentTrigMenuSelection,
-      openSelectedTrigMenuEntry,
-      moveCurrentStatisticsMenuSelection,
-      openSelectedStatisticsMenuEntry,
-      moveCurrentGeometryMenuSelection,
-      openSelectedGeometryMenuEntry,
       moveCurrentGuideSelection,
       launchGuideExample,
-      moveCurrentCalculateMenuSelection,
-      openSelectedCalculateMenuEntry,
-      moveCurrentEquationMenuSelection,
-      openSelectedEquationMenuEntry,
       executePrimaryAction,
-      insertLatex,
       blurActiveEditor: () => blurLatexEditorTarget(activeFieldRef),
     });
   });
@@ -2417,88 +1267,10 @@ export default function App() {
     displayResultAuthority?.presentation.outcomeKind === 'success'
       ? getCalculusDerivativeStrategyBadges(displayResultMetadata?.calculusDerivativeStrategies)
       : [];
-  const calculateResolvedInputLatex = displayResultMetadata?.resolvedInput?.canonicalLatex;
-  const calculateOutcomeLatex =
-    currentMode === 'calculate'
-      ? calculateResolvedInputLatex ?? activeExpressionLatex()
-      : '';
-  const isCalculateCalculusOutcome =
-    currentMode === 'calculate'
-    && displayResultAuthority?.presentation.outcomeKind === 'success'
-    && (
-      calculateScreen !== 'standard'
-      || displayResultMetadata?.calculusStrategy !== undefined
-      || displayResultMetadata?.calculusDerivativeStrategies !== undefined
-      || calculateOutcomeLatex.includes('\\int')
-      || calculateOutcomeLatex.includes('\\lim')
-      || calculateOutcomeLatex.includes('\\frac{d}')
-      || calculateOutcomeLatex.includes('\\frac{\\mathrm{d}}')
-    );
-  const calculateCalculusProvenanceBadge =
-    isCalculateCalculusOutcome && displayResultAuthority?.presentation.outcomeKind === 'success'
-      ? getCalculusProvenanceLabel(displayResultMetadata?.resultOrigin)
-      : undefined;
-  const calculateResultBadges =
-    isCalculateCalculusOutcome
-      ? [
-          'Calculus',
-          ...(calculateCalculusProvenanceBadge ? [calculateCalculusProvenanceBadge] : []),
-        ]
-      : [];
-  const trigonometryResultBadges =
-    currentMode === 'trigonometry' && !isTrigMenuOpen
-      ? [
-          'Trigonometry',
-          ...(
-            displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'exact-special-angle'
-              ? ['Exact special angle']
-              : displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'triangle-solver'
-                ? ['Triangle solver']
-                : displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'numeric'
-                  ? ['Numeric']
-                  : displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'symbolic'
-                    ? ['Symbolic']
-                    : []
-          ),
-        ]
-      : [];
-  const geometryResultBadges =
-    currentMode === 'geometry' && !isGeometryMenuOpen
-      ? [
-          'Geometry',
-          ...(
-            displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'geometry-coordinate'
-              ? ['Coordinate']
-              : displayResultAuthority?.presentation.outcomeKind === 'success' && displayResultMetadata?.resultOrigin === 'geometry-formula'
-                ? ['Formula']
-                : []
-          ),
-        ]
-      : [];
   const displayResultBadges = [
-    ...calculateResultBadges.map((badge) => ({
-      label: badge,
-      className: badge === 'Calculus' ? 'equation-badge' : 'equation-origin-badge',
-    })),
     ...calculusResultBadges.map((badge) => ({
       label: badge,
       className: 'equation-badge',
-    })),
-    ...trigonometryResultBadges.map((badge) => ({
-      label: badge,
-      className: badge === 'Exact special angle' || badge === 'Triangle solver' || badge === 'Numeric'
-        ? 'equation-origin-badge'
-        : 'equation-badge',
-    })),
-    ...geometryResultBadges.map((badge) => ({
-      label: badge,
-      className: badge === 'Coordinate' || badge === 'Formula'
-        ? 'equation-origin-badge'
-        : 'equation-badge',
-    })),
-    ...equationResultBadges.map((badge) => ({
-      label: badge,
-      className: badge === 'Numeric roots' ? 'equation-origin-badge' : 'equation-badge',
     })),
     ...(calculusProvenanceBadge
       ? [{
@@ -2529,20 +1301,7 @@ export default function App() {
       className: badge === 'Hard Stop' ? 'equation-origin-badge' : 'equation-badge',
     }))),
   ];
-  const shouldShowCalculateAlgebraTray =
-    currentMode === 'calculate'
-    && calculateScreen === 'standard'
-    && calculateAlgebraTrayOpen;
-  const activeAlgebraTransforms = shouldShowCalculateAlgebraTray
-    ? calculateAlgebraTransforms
-    : shouldShowEquationAlgebraTray
-      ? equationAlgebraTransforms
-      : [];
   const activeEditorAnalysisStatuses = [
-    ...equationEditorAnalysisStatuses,
-    currentMode === 'calculate' && calculateScreen === 'standard'
-      ? calculateAlgebraTransformAnalysis.status
-      : null,
     displayInputLatex ? previewAnalysis.status : null,
   ];
   const activeOoeRuntimeStatus = getPendingRuntimeStatus(
@@ -2576,13 +1335,6 @@ export default function App() {
           ? 'Analyzing editor'
           : readyRuntimeStatusLabel);
   const showEditorRuntimeControls = !isLauncherOpen && currentMode !== 'guide';
-  const calculateGuideArticleId = calculateRouteMeta?.guideArticleId;
-  const calculateCalculusGuideArticleId =
-    calculateScreen === 'integral'
-      ? 'calculus-integrals'
-      : calculateScreen === 'limit'
-        ? 'calculus-limits'
-        : null;
   const calculusCoreGuideArticleId =
     calculusScreen === 'indefiniteIntegral'
       || calculusScreen === 'definiteIntegral'
@@ -2591,27 +1343,14 @@ export default function App() {
       || calculusScreen === 'infiniteLimit'
       ? 'calculus-integrals-limits'
       : null;
-  const calculateKeyboardLayouts = buildVirtualKeyboardLayouts(createKeyboardContext('calculate'));
   const calculusKeyboardLayouts = buildVirtualKeyboardLayouts(createKeyboardContext('calculus'));
-  const trigonometryKeyboardLayouts = buildVirtualKeyboardLayouts(createKeyboardContext('trigonometry'));
-  const statisticsKeyboardLayouts = buildVirtualKeyboardLayouts(createKeyboardContext('statistics'));
-  const geometryKeyboardLayouts = buildVirtualKeyboardLayouts(createKeyboardContext('geometry'));
-  const equationKeyboardLayouts = buildVirtualKeyboardLayouts(
-    createKeyboardContext('equation', equationScreen),
-  );
   const activeWorkspaceCompartment = resolveWorkspaceCompartment(currentMode, isLauncherOpen);
   const activeWorkspaceBoundaryKey = isLauncherOpen
     ? 'launcher'
     : `${activeWorkspaceCompartment.compartmentId}:${currentMode}`;
 
-  const copyCalculateWorkbenchExpression = () =>
-    void copyText(calculateWorkbenchExpression.latex, 'Expression copied');
   const copyCalculusWorkbenchExpression = () =>
     void copyText(calculusWorkbenchExpression, 'Expression copied');
-  const copyStatisticsWorkbenchExpression = () =>
-    void copyText(statisticsDraftLatex || statisticsWorkbenchExpression, 'Statistics request copied');
-  const copyGeometryWorkbenchExpression = () =>
-    void copyText(geometryWorkbenchExpression, 'Geometry request copied');
 
   function renderActiveSideSurface(surface: string, presentation: SideSurfacePresentation) {
     if (surface === 'settings') {
@@ -2762,17 +1501,12 @@ export default function App() {
         <ModeStrip
           MODE_LABELS={MODE_LABELS}
           currentMode={currentMode}
-          cycleAngleUnit={cycleAngleUnit}
           historyOpen={quickInspectorPolicy.effectiveHistoryOpen}
           isLauncherOpen={isLauncherOpen}
-          labsEnabled={labsEnabled}
           ooeDiagnosticsEnabled={ooeDiagnosticsEnabled}
           ooeDiagnosticsOpen={quickInspectorPolicy.effectiveOoeDiagnosticsOpen}
           openCalculusScreen={openCalculusScreen}
-          openGeometryScreen={openGeometryScreen}
           openGuideHome={openGuideHome}
-          openStatisticsScreen={openStatisticsScreen}
-          openTrigScreen={openTrigScreen}
           patchSettings={patchSettings}
           runtimeLabel={runtimeLabel}
           setMode={setMode}
@@ -2786,7 +1520,6 @@ export default function App() {
           variablesOpen={quickInspectorPolicy.effectiveVariablesOpen}
         />
         <DisplayPanel
-          activeAlgebraTransforms={activeAlgebraTransforms}
           activeExpressionLatex={activeExpressionLatex}
           activeFieldRef={activeFieldRef}
           activeLauncherCategory={activeLauncherCategory}
@@ -2799,10 +1532,6 @@ export default function App() {
           calculusMenuFooterText={calculusMenuFooterText}
           calculusRouteMeta={calculusRouteMeta}
           calculusScreen={calculusScreen}
-          calculateKeyboardLayouts={calculateKeyboardLayouts}
-          calculateLatex={calculateLatex}
-          calculateRouteMeta={calculateRouteMeta}
-          calculateScreen={calculateScreen}
           clipboardNotice={clipboardNotice}
           copyActiveResult={copyActiveResult}
           copyText={copyText}
@@ -2819,20 +1548,7 @@ export default function App() {
           editorAnalysisStopped={editorAnalysisStopped}
           editorRuntimeStopDisabled={editorRuntimeStopDisabled}
           editActiveExpression={editActiveExpression}
-          equationKeyboardLayouts={equationKeyboardLayouts}
-          equationLatex={equationLatex}
-          equationMenuFooterText={equationMenuFooterText}
-          equationResultTitle={equationResultTitle}
-          equationRouteMeta={equationRouteMeta}
-          equationScreen={equationScreen}
-          equationSolveTarget={equationSolveTargetResolution?.selectedTarget ?? equationSolveTarget} formulaViewerSourceContext={formulaViewerSourceContextForWorkspaceInstance(workspaceInstancesRuntime.activeInstance)}
-          geometryDraftFieldRef={geometryDraftFieldRef}
-          geometryDraftLatex={geometryDraftLatex}
-          geometryKeyboardLayouts={geometryKeyboardLayouts}
-          geometryMenuFooterText={geometryMenuFooterText}
-          geometryRouteMeta={geometryRouteMeta}
-          geometryScreen={geometryScreen}
-          getAlgebraTransformLabel={getAlgebraTransformLabel}
+          formulaViewerSourceContext={formulaViewerSourceContextForWorkspaceInstance(workspaceInstancesRuntime.activeInstance)}
           getPeriodicStopReasonText={getPeriodicStopReasonText}
           guideArticle={guideArticle}
           guideModeRef={guideModeRef}
@@ -2842,67 +1558,35 @@ export default function App() {
           guideSearchQuery={guideSearchQuery}
           hydrated={hydrated}
           isCalculusMenuOpen={isCalculusMenuOpen}
-          isEquationMenuOpen={isEquationMenuOpen}
-          isEquationWorkScreen={isEquationWorkScreen}
-          isGeometryMenuOpen={isGeometryMenuOpen}
           isLauncherOpen={isLauncherOpen}
-          isStatisticsMenuOpen={isStatisticsMenuOpen}
-          isTrigMenuOpen={isTrigMenuOpen}
-          labsRuntime={labsRuntime}
           launchGuideExample={launchGuideExample}
           launcherState={launcherState}
           loadLatexIntoEditor={loadLatexIntoEditor}
-          mainFieldRef={mainFieldRef} matrixEditorLatex={linearAlgebraRuntime.matrixEditorLatex} matrixKeyboardLayouts={matrixKeyboardLayouts} matrixNamedValueNames={linearAlgebraRuntime.matrixValues.map((value) => value.name)} onOpenFormulaViewer={workspaceTabsRuntime.onOpenFormulaViewerTab}
-          canonicalizeMatrixEditorPaste={linearAlgebraRuntime.canonicalizeMatrixEditorPaste}
-          canonicalizeVectorEditorPaste={linearAlgebraRuntime.canonicalizeVectorEditorPaste}
+          mainFieldRef={mainFieldRef}
+          onOpenFormulaViewer={workspaceTabsRuntime.onOpenFormulaViewerTab}
           onRestartEditorAnalysis={restartEditorAnalysis}
           onRunEditor={runEditorPrimaryAction}
           onStopEditorAnalysis={stopEditorAnalysis}
-          openPromptTarget={openPromptTarget}
+          openPromptTarget={requestWorkspaceCreateMenu}
           pasteIntoEditor={pasteIntoEditor}
-          runCalculateAction={runCalculateAction}
-          runCalculateAlgebraTransformAction={runCalculateAlgebraTransformAction}
-          runEquationAlgebraTransformAction={runEquationAlgebraTransformAction}
           selectedCalculusMenuEntry={selectedCalculusMenuEntry}
-          selectedEquationMenuEntry={selectedEquationMenuEntry}
-          selectedGeometryMenuEntry={selectedGeometryMenuEntry}
           selectedGuideExample={selectedGuideExample}
           selectedGuideListEntry={selectedGuideListEntry}
           selectedLauncherApp={selectedLauncherApp}
           selectedLauncherCategory={selectedLauncherCategory}
-          selectedStatisticsMenuEntry={selectedStatisticsMenuEntry}
-          selectedTrigMenuEntry={selectedTrigMenuEntry}
-          setCalculateLatex={setCalculateLatex}
           setCalculusMainEditorLatex={setCalculusMainEditorLatex}
           setDerivativePointWorkbench={setDerivativePointWorkbench} setDerivativeWorkbench={setDerivativeWorkbench} setImplicitDerivativeState={setImplicitDerivativeState}
-          setEquationLatex={setEquationLatex} setGuideQuery={setGuideQuery} setMatrixEditorLatex={linearAlgebraRuntime.setMatrixEditorLatex}
+          setGuideQuery={setGuideQuery}
           settings={settings}
           showEditorRuntimeControls={showEditorRuntimeControls}
-          shouldShowCalculateAlgebraTray={shouldShowCalculateAlgebraTray}
-          shouldShowEquationAlgebraTray={shouldShowEquationAlgebraTray}
-          statisticsDraftFieldRef={statisticsDraftFieldRef}
-          statisticsDraftLatex={statisticsDraftLatex}
-          statisticsKeyboardLayouts={statisticsKeyboardLayouts}
-          statisticsMenuFooterText={statisticsMenuFooterText}
           partialDerivativeState={partialDerivativeState}
-          portalTarget={currentMode === 'statistics' ? statisticsDisplayHost : null} suppressWhenPortalUnavailable={currentMode === 'statistics'} statisticsInputMode={statisticsInputMode} statisticsResultViewMode={statisticsResultViewMode} onStatisticsResultViewModeChange={setStatisticsResultViewMode}
-          statisticsRouteMeta={statisticsRouteMeta}
-          statisticsScreen={statisticsScreen} setPartialDerivativeState={setPartialDerivativeState}
+          setPartialDerivativeState={setPartialDerivativeState}
           symbolicDisplayPrefs={symbolicDisplayPrefs}
-          trigDraftFieldRef={trigDraftFieldRef}
-          trigDraftLatex={trigDraftLatex}
-          trigMenuFooterText={trigMenuFooterText}
-          trigRouteMeta={trigRouteMeta}
-          trigScreen={trigScreen}
           triggerDisplayOutcomeAction={triggerDisplayOutcomeAction}
-          trigonometryKeyboardLayouts={trigonometryKeyboardLayouts}
-          updateGeometryDraft={updateGeometryDraft}
-          updateStatisticsDraft={updateStatisticsDraft}
-          updateTrigDraft={updateTrigDraft}
-          variableMemory={variableMemory} vectorEditorLatex={linearAlgebraRuntime.vectorEditorLatex} vectorKeyboardLayouts={vectorKeyboardLayouts} vectorNamedValueNames={linearAlgebraRuntime.vectorValues.map((value) => value.name)} setVectorEditorLatex={linearAlgebraRuntime.setVectorEditorLatex}
+          variableMemory={variableMemory}
         />
         <SoftMenu actions={activeSoftMenu} onAction={handleSoftAction} />
-        <main className={`workspace${currentMode === 'statistics' ? ' workspace--statistics' : ''}`}>
+        <main className="workspace">
           <div className="mode-workspace">
             <CompartmentErrorBoundary
               key={activeWorkspaceBoundaryKey}
@@ -2923,48 +1607,6 @@ export default function App() {
                 />
               ) : null}
 
-            {!isLauncherOpen && currentMode === 'calculate' ? (
-              <CalculateWorkspace
-                screen={calculateScreen}
-                isMenuOpen={isCalculateMenuOpen}
-                routeMeta={calculateRouteMeta}
-                guideArticleId={calculateGuideArticleId ?? null}
-                calculusGuideArticleId={calculateCalculusGuideArticleId ?? null}
-                menuPanelRef={calculateMenuPanelRef}
-                menuEntries={calculateMenuEntries}
-                menuSelection={calculateMenuSelection}
-                menuFooterText={calculateMenuFooterText}
-                onOpenMenuEntry={openCalculateMenuEntry}
-                onSetMenuSelection={setCalculateMenuSelection}
-                onOpenGuideArticle={openGuideArticle}
-                onOpenGuideMode={() => openGuideMode('calculate')}
-                onLoadWorkbenchToEditor={() => loadLatexIntoEditor(calculateWorkbenchExpression.latex)}
-                onCopyWorkbenchExpression={copyCalculateWorkbenchExpression}
-                onRegisterActiveField={(field) => {
-                  activeFieldRef.current = field;
-                }}
-                keyboardLayouts={calculateKeyboardLayouts}
-                workbenchLatex={calculateWorkbenchExpression.latex}
-                derivativeFieldRef={derivativeFieldRef}
-                derivativeWorkbench={derivativeWorkbench}
-                setDerivativeWorkbench={setDerivativeWorkbench}
-                derivativePointFieldRef={derivativePointFieldRef}
-                derivativePointValueRef={derivativePointValueRef}
-                derivativePointWorkbench={derivativePointWorkbench}
-                setDerivativePointWorkbench={setDerivativePointWorkbench}
-                integralFieldRef={integralFieldRef}
-                integralLowerRef={integralLowerRef}
-                integralWorkbench={integralWorkbench}
-                setIntegralWorkbench={setIntegralWorkbench}
-                limitFieldRef={limitFieldRef}
-                limitTargetRef={limitTargetRef}
-                limitWorkbench={limitWorkbench}
-                setLimitWorkbench={setLimitWorkbench}
-                activeMilestoneTitle={ACTIVE_MILESTONE_TITLE}
-                variableMemory={variableMemory}
-              />
-            ) : null}
-
             {!isLauncherOpen && isCalculusMode(currentMode) ? (
               <CalculusWorkspace
                 screen={calculusScreen}
@@ -2979,7 +1621,7 @@ export default function App() {
                 onSetMenuSelection={setCurrentCalculusMenuIndex}
                 onOpenGuideArticle={openGuideArticle}
                 onOpenGuideMode={() => openGuideMode('calculus')}
-                onLoadWorkbenchToEditor={() => loadLatexIntoEditor(calculusWorkbenchExpression)}
+                onLoadWorkbenchToEditor={loadLatexIntoEditor}
                 onCopyWorkbenchExpression={copyCalculusWorkbenchExpression}
                 onRegisterActiveField={(field) => {
                   activeFieldRef.current = field;
@@ -3029,181 +1671,6 @@ export default function App() {
               />
             ) : null}
 
-            {!isLauncherOpen && currentMode === 'trigonometry' ? (
-              <TrigonometryWorkspace
-                routeMeta={trigRouteMeta}
-                screen={trigScreen}
-                isMenuOpen={isTrigMenuOpen}
-                menuPanelRef={trigMenuPanelRef}
-                menuEntries={trigMenuEntries}
-                currentMenuIndex={currentTrigMenuIndex}
-                menuFooterText={trigMenuFooterText}
-                settingsAngleUnit={settings.angleUnit}
-                onOpenScreen={openTrigScreen}
-                onHoverMenuIndex={setCurrentTrigMenuIndex}
-                onOpenToolGuide={() => openTrigGuideForScreen(trigScreen)}
-                onOpenModeGuide={() => openGuideMode('trigonometry')}
-                workbenchExpression={trigWorkbenchExpression}
-                onCopyExpression={() => void copyText(trigWorkbenchExpression, 'Trigonometry request copied')}
-                trigFunctionState={trigFunctionState}
-                setTrigFunctionState={setTrigFunctionState}
-                trigIdentityState={trigIdentityState}
-                setTrigIdentityState={setTrigIdentityState}
-                trigEquationState={trigEquationState}
-                setTrigEquationState={setTrigEquationState}
-                rightTriangleState={rightTriangleState}
-                setRightTriangleState={setRightTriangleState}
-                sineRuleState={sineRuleState}
-                setSineRuleState={setSineRuleState}
-                cosineRuleState={cosineRuleState}
-                setCosineRuleState={setCosineRuleState}
-                angleConvertState={angleConvertState}
-                setAngleConvertState={setAngleConvertState}
-                periodPhaseState={periodPhaseState}
-                setPeriodPhaseState={setPeriodPhaseState}
-                trigTargetFormLabels={trigTargetFormLabels}
-                onLoadDraft={loadTrigDraft}
-                onLoadSpecialAngleExample={(expressionLatex) => {
-                  setSpecialAnglesExpression(expressionLatex);
-                  loadTrigDraft(expressionLatex, 'guided', true);
-                  setClipboardNotice('Special-angle example loaded');
-                }}
-                rightTriangleSideARef={rightTriangleSideARef}
-                sineRuleSideARef={sineRuleSideARef}
-                cosineRuleSideARef={cosineRuleSideARef}
-                angleConvertValueRef={angleConvertValueRef}
-              />
-            ) : null}
-
-            {!isLauncherOpen && currentMode === 'statistics' ? (
-              <StatisticsWorkspace
-                routeMeta={statisticsRouteMeta}
-                screen={statisticsScreen}
-                activeSection={statisticsSection}
-                inputMode={statisticsInputMode} expressionError={statisticsExpressionError}
-                resultIsStale={activeStatisticsResultIsStale}
-                displayHostRef={setStatisticsDisplayHost} onInputModeChange={changeStatisticsInputMode}
-                onOpenSection={statisticsRuntime.openStatisticsSection}
-                isMenuOpen={isStatisticsMenuOpen}
-                menuPanelRef={statisticsMenuPanelRef}
-                menuEntries={statisticsMenuEntries}
-                currentMenuIndex={currentStatisticsMenuIndex}
-                menuFooterText={statisticsMenuFooterText}
-                onOpenScreen={openStatisticsScreen}
-                onHoverMenuIndex={setCurrentStatisticsMenuIndex}
-                onOpenToolGuide={() => openStatisticsGuideForScreen()}
-                onOpenModeGuide={() => openGuideMode('statistics')}
-                dataset={statsDataset}
-                datasetText={statisticsDatasetText}
-                datasetRef={statisticsDatasetRef}
-                onUpdateDataset={updateStatisticsDataset}
-                filledFrequencyRowCount={statisticsFilledFrequencyRowCount}
-                sourceSyncSummary={statisticsSourceSyncSummary}
-                workingSource={statisticsWorkingSource}
-                onSwitchSource={switchStatisticsSource}
-                onImportDatasetIntoFrequencyTable={importDatasetIntoFrequencyTable}
-                onExpandTableToDataset={expandStatisticsTableToDataset}
-                onUseInStatistics={() => openStatisticsExpressionMode(true)}
-                workbenchExpression={statisticsWorkbenchExpression}
-                onCopyWorkbenchExpression={copyStatisticsWorkbenchExpression}
-                frequencyTable={frequencyTable} dataSummaryState={dataSummaryState} setDataSummaryState={setDataSummaryState}
-                frequencyValueRef={statisticsFrequencyValueRef}
-                onUpdateFrequencyRow={updateStatisticsFrequencyRow}
-                onRemoveFrequencyRow={removeStatisticsFrequencyRow}
-                onAddFrequencyRow={addStatisticsFrequencyRow}
-                binomialState={binomialState}
-                setBinomialState={setBinomialState}
-                normalState={normalState}
-                setNormalState={setNormalState}
-                poissonState={poissonState}
-                setPoissonState={setPoissonState}
-                meanInferenceState={meanInferenceState}
-                setMeanInferenceState={setMeanInferenceState}
-                statisticsBinomialNRef={statisticsBinomialNRef}
-                statisticsNormalMeanRef={statisticsNormalMeanRef}
-                statisticsPoissonLambdaRef={statisticsPoissonLambdaRef}
-                statisticsMeanInferenceLevelRef={statisticsMeanInferenceLevelRef}
-                relationshipsState={relationshipsState}
-                statisticsRegressionXRef={statisticsRegressionXRef}
-                statisticsCorrelationXRef={statisticsCorrelationXRef}
-                onUpdateRegressionPointDraft={updateRegressionPointDraft}
-                onRemoveRegressionPoint={removeRegressionPoint}
-                onAddRegressionPoint={addRegressionPoint}
-                statisticsRelationshipsText={statisticsRelationshipsText}
-              />
-            ) : null}
-
-            {!isLauncherOpen && currentMode === 'geometry' ? (
-              <GeometryWorkspace
-                routeMeta={geometryRouteMeta}
-                screen={geometryScreen}
-                isMenuOpen={isGeometryMenuOpen}
-                menuPanelRef={geometryMenuPanelRef}
-                menuEntries={geometryMenuEntries}
-                currentMenuIndex={currentGeometryMenuIndex}
-                menuFooterText={geometryMenuFooterText}
-                onOpenScreen={openGeometryScreen}
-                onHoverMenuIndex={setCurrentGeometryMenuIndex}
-                onOpenToolGuide={() => openGeometryGuideForScreen(geometryScreen)}
-                onOpenModeGuide={() => openGuideMode('geometry')}
-                solveMissingTemplates={geometrySolveMissingTemplates(geometryScreen)}
-                onLoadSolveMissingTemplate={loadGeometrySolveMissingTemplate}
-                workbenchExpression={geometryWorkbenchExpression}
-                onUseInGeometry={() => loadGeometryDraft(buildGeometryDraftForScreen(geometryScreen), 'guided', true)}
-                onCopyExpression={copyGeometryWorkbenchExpression}
-                squareState={squareState}
-                setSquareState={setSquareState}
-                squareSideRef={squareSideRef}
-                rectangleState={rectangleState}
-                setRectangleState={setRectangleState}
-                rectangleWidthRef={rectangleWidthRef}
-                triangleAreaState={triangleAreaState}
-                setTriangleAreaState={setTriangleAreaState}
-                triangleAreaBaseRef={triangleAreaBaseRef}
-                triangleHeronState={triangleHeronState}
-                setTriangleHeronState={setTriangleHeronState}
-                triangleHeronARef={triangleHeronARef}
-                circleState={circleState}
-                setCircleState={setCircleState}
-                circleRadiusRef={circleRadiusRef}
-                arcSectorState={arcSectorState}
-                setArcSectorState={setArcSectorState}
-                arcSectorRadiusRef={arcSectorRadiusRef}
-                cubeState={cubeState}
-                setCubeState={setCubeState}
-                cubeSideRef={cubeSideRef}
-                cuboidState={cuboidState}
-                setCuboidState={setCuboidState}
-                cuboidLengthRef={cuboidLengthRef}
-                cylinderState={cylinderState}
-                setCylinderState={setCylinderState}
-                cylinderRadiusRef={cylinderRadiusRef}
-                coneState={coneState}
-                setConeState={setConeState}
-                coneRadiusRef={coneRadiusRef}
-                sphereState={sphereState}
-                setSphereState={setSphereState}
-                sphereRadiusRef={sphereRadiusRef}
-                distanceState={distanceState}
-                setDistanceState={setDistanceState}
-                distanceP1XRef={distanceP1XRef}
-                midpointState={midpointState}
-                setMidpointState={setMidpointState}
-                midpointP1XRef={midpointP1XRef}
-                slopeState={slopeState}
-                setSlopeState={setSlopeState}
-                slopeP1XRef={slopeP1XRef}
-                lineEquationState={lineEquationState}
-                setLineEquationState={setLineEquationState}
-                lineEquationP1XRef={lineEquationP1XRef}
-                lineFormLabels={lineFormLabels}
-              />
-            ) : null}
-
-            {!isLauncherOpen && currentMode === 'labs' && labsEnabled ? (
-              <LabsPanel runtime={labsRuntime} />
-            ) : null}
-
             {!isLauncherOpen && currentMode === 'guide' ? (
               <GuideWorkspace
                 route={guideRoute}
@@ -3224,23 +1691,17 @@ export default function App() {
               />
             ) : null}
 
-            {isLinearAlgebraTableMode ? (
-              <LinearAlgebraTableWorkspaceHost
-                {...buildLinearAlgebraTableWorkspaceHostProps({
-                  onOpenGuideArticle: openGuideArticle,
-                  onOpenGuideMode: openGuideMode,
-                })}
-              />
-            ) : null}
               </Suspense>
             </CompartmentErrorBoundary>
           </div>
         </main>
-        <WorkspaceLowerPanel
-          currentMode={currentMode} approxDigits={settings.approxDigits} rows={keypadRows} activeLayer={effectiveKeypadLayer} layerLocked={keypadLayerLocked} onKeypad={handleKeypad} onSelectLayer={selectKeypadLayer} onToggleLayerLock={toggleKeypadLayerLock}
-          statisticsSection={statisticsSection} statisticsInputMode={statisticsInputMode} statisticsVisualization={activeStatisticsSectionResult?.visualization} statisticsVisualizationKind={activeStatisticsVisualizationKind}
-          statisticsHistogramBinCount={statisticsHistogramBinCount} statisticsResultIsStale={activeStatisticsResultIsStale} statisticsOutcomeKind={activeStatisticsSectionResult?.outcome.kind} statisticsResultRevision={activeStatisticsSectionResult?.inputRevisionId} runtimeStatusLabel={editorAnalysisStatusLabel}
-          onStatisticsVisualizationKindChange={selectStatisticsVisualization} onStatisticsHistogramBinCountChange={setStatisticsHistogramBinCount}
+        <KeypadPanel
+          rows={keypadRows}
+          activeLayer={effectiveKeypadLayer}
+          layerLocked={keypadLayerLocked}
+          onKeypad={handleKeypad}
+          onSelectLayer={selectKeypadLayer}
+          onToggleLayerLock={toggleKeypadLayerLock}
         />
       </div>
           )}

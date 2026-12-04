@@ -100,8 +100,8 @@ function seedEvents() {
     routeLabel: 'table.build',
     capabilityId: 'table.build',
     hostId: 'table-runtime',
-    compartmentId: 'table',
-    compartmentLabel: 'Table',
+    compartmentId: 'graphing',
+    compartmentLabel: 'Graphing',
     jobId: 'job.table.build.1',
     message: 'Table job started.',
   });
@@ -146,7 +146,7 @@ describe('OOE diagnostics panel surface', () => {
       eventCount: 2,
       uiIssueCount: 1,
     });
-    expect(snapshot.compartmentCount).toBeGreaterThanOrEqual(9);
+    expect(snapshot.compartmentCount).toBeGreaterThanOrEqual(4);
     expect(snapshot.recordItems).toEqual([
       expect.objectContaining({
         kind: 'diagnostics',
@@ -210,7 +210,7 @@ describe('OOE diagnostics panel surface', () => {
     expect(OOE_DIAGNOSTICS_PANEL_COMPARTMENT_OPTIONS).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ compartmentId: 'equation' }),
-        expect.objectContaining({ compartmentId: 'table' }),
+        expect.objectContaining({ compartmentId: 'graphing' }),
       ]),
     );
   });

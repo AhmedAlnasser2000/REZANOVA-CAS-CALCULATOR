@@ -28,8 +28,7 @@
 
 .preview-math,
 .history-math,
-.standby-math,
-.table-header-math {
+.standby-math {
   font-size: calc(1em * var(--math-scale));
 }
 

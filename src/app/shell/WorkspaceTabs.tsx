@@ -1,7 +1,10 @@
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from 'react';
 import {
@@ -26,6 +29,10 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  OPEN_WORKSPACE_CREATE_MENU_EVENT,
+  isWorkspaceCreateMenuShortcut,
+} from './workspaceCreateMenu';
 import { useLanguage } from '../../lib/language/language-context';
 import type {
   WorkspaceInstanceId,
@@ -148,6 +155,13 @@ function workspaceTabIcon(tab: WorkspaceTabItem): LucideIcon {
   }
 }
 
+/** The Menu's entries a keyboard can reach. */
+function enabledMenuItems(menu: HTMLElement | null) {
+  return Array.from(
+    menu?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled]):not([aria-disabled="true"])') ?? [],
+  );
+}
+
 export function WorkspaceTabs({
   onClearTabState,
   onCloseOtherTabs,
@@ -170,6 +184,83 @@ export function WorkspaceTabs({
   const [renamingTabId, setRenamingTabId] = useState<WorkspaceInstanceId | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+
+  const createMenuRef = useRef<HTMLDivElement | null>(null);
+  const createMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusCreateMenuOnOpenRef = useRef(false);
+
+  // Ctrl+K (Cmd+K on macOS) opens the Menu from anywhere; the capture phase lets it win inside a focused math field.
+  // Other surfaces ask for it with requestWorkspaceCreateMenu() (G1 STRIP1, 2026-12-04).
+  useEffect(() => {
+    function openCreateMenu() {
+      setOpenMenuTabId(null);
+      focusCreateMenuOnOpenRef.current = true;
+      setCreateMenuOpen(true);
+    }
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || !isWorkspaceCreateMenuShortcut(event)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      openCreateMenu();
+    }
+    window.addEventListener('keydown', handleShortcut, true);
+    window.addEventListener(OPEN_WORKSPACE_CREATE_MENU_EVENT, openCreateMenu);
+    return () => {
+      window.removeEventListener('keydown', handleShortcut, true);
+      window.removeEventListener(OPEN_WORKSPACE_CREATE_MENU_EVENT, openCreateMenu);
+    };
+  }, []);
+
+  // The open Menu is the topmost thing: Escape closes it and nothing else, and focus returns to its button.
+  useEffect(() => {
+    if (!createMenuOpen) {
+      return undefined;
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      setCreateMenuOpen(false);
+      createMenuButtonRef.current?.focus();
+    }
+    window.addEventListener('keydown', handleEscape, true);
+    return () => window.removeEventListener('keydown', handleEscape, true);
+  }, [createMenuOpen]);
+
+  useEffect(() => {
+    if (!createMenuOpen || !focusCreateMenuOnOpenRef.current) {
+      return;
+    }
+    focusCreateMenuOnOpenRef.current = false;
+    enabledMenuItems(createMenuRef.current)[0]?.focus();
+  }, [createMenuOpen]);
+
+  /** The Menu's own arrows: Up and Down move between its entries, Home and End jump; Enter activates the button. */
+  function moveCreateMenuFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const items = enabledMenuItems(createMenuRef.current);
+    if (items.length === 0) {
+      return;
+    }
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'ArrowDown'
+      ? (current + 1) % items.length
+      : event.key === 'ArrowUp'
+        ? (current <= 0 ? items.length - 1 : current - 1)
+        : event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : null;
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    items[next]?.focus();
+  }
 
   const openMenuTab = useMemo(
     () => tabs.find((tab) => tab.id === openMenuTabId) ?? null,
@@ -362,6 +453,7 @@ export function WorkspaceTabs({
         </button>
         <button
           type="button"
+          ref={createMenuButtonRef}
           className="workspace-tab-add-menu"
           aria-label={tabText.openCreateMenu}
           aria-expanded={createMenuOpen}
@@ -377,9 +469,11 @@ export function WorkspaceTabs({
 
       {createMenuOpen ? (
         <div
+          ref={createMenuRef}
           className="workspace-tab-menu workspace-tab-create-menu"
           role="menu"
           data-testid="workspace-tab-create-menu"
+          onKeyDown={moveCreateMenuFocus}
         >
           <strong>{tabText.createMenuTitle}</strong>
           <button type="button" role="menuitem" onClick={createBlankTabFromMenu}>

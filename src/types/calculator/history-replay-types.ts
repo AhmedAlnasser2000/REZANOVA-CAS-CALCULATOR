@@ -1,8 +1,4 @@
 import type {
-  AngleUnit,
-  ComplexExactForm,
-  EquationAnswerMode,
-  EquationDomainIntent,
   MathNotationDisplay,
   NumericNotationMode,
   OutputStyle,
@@ -12,11 +8,7 @@ import type {
 export type HistoryReplaySnapshotV1 = {
   version: 1;
   ansLatex: string;
-  angleUnit: AngleUnit;
   outputStyle: OutputStyle;
-  equationAnswerMode: EquationAnswerMode;
-  equationDomainIntent: EquationDomainIntent;
-  complexExactForm: ComplexExactForm;
   mathNotationDisplay: MathNotationDisplay;
   historyInspectorNotationMode: MathNotationDisplay;
   historyPageNotationMode: MathNotationDisplay;

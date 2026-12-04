@@ -1,6 +1,10 @@
-import type { EquationScreen, ModeId } from '../../types/calculator';
+import type { ModeId } from '../../types/calculator';
 import { isCalculusMode } from '../../lib/calculus/calculus-identity';
 
+/**
+ * The calculator shell's primary action (Run, or Enter in the shell's own menus). Only the launcher, Guide and old
+ * Calculus use the shell after G1 STRIP1 (2026-12-04); every other mode does nothing.
+ */
 type PrimaryActionDeps = {
   isLauncherOpen: boolean;
   currentMode: ModeId;
@@ -12,34 +16,11 @@ type PrimaryActionDeps = {
     | 'modeGuide'
     | 'article';
   isCalculusMenuOpen: boolean;
-  isGeometryMenuOpen: boolean;
-  isStatisticsMenuOpen: boolean;
-  isTrigMenuOpen: boolean;
-  isCalculateMenuOpen: boolean;
-  isCalculateToolOpen: boolean;
-  equationScreen: EquationScreen;
-  isGeometryDraftFocused: () => boolean;
-  isStatisticsDraftFocused: () => boolean;
-  isTrigDraftFocused: () => boolean;
   openSelectedLauncherEntry: () => void;
   launchGuideExample: () => void;
   openSelectedGuideEntry: () => void;
   openSelectedCalculusMenuEntry: () => void;
   runCalculusAction: () => void;
-  openSelectedGeometryMenuEntry: () => void;
-  runGeometryAction: () => void;
-  openSelectedStatisticsMenuEntry: () => void;
-  runStatisticsAction: () => void;
-  openSelectedTrigMenuEntry: () => void;
-  runTrigAction: () => void;
-  openSelectedCalculateMenuEntry: () => void;
-  runCalculateWorkbenchAction: () => void;
-  runCalculateActionEvaluate: () => void;
-  openSelectedEquationMenuEntry: () => void;
-  runEquationAction: () => void;
-  runMatrixEditorAction: () => void;
-  runVectorEditorAction: () => void;
-  runTableAction: () => void;
 };
 
 export function executePrimaryActionWithDeps(deps: PrimaryActionDeps) {
@@ -64,79 +45,5 @@ export function executePrimaryActionWithDeps(deps: PrimaryActionDeps) {
     }
 
     deps.runCalculusAction();
-    return;
-  }
-
-  if (deps.currentMode === 'geometry') {
-    if (deps.isGeometryMenuOpen && !deps.isGeometryDraftFocused()) {
-      deps.openSelectedGeometryMenuEntry();
-      return;
-    }
-
-    deps.runGeometryAction();
-    return;
-  }
-
-  if (deps.currentMode === 'statistics') {
-    if (deps.isStatisticsMenuOpen && !deps.isStatisticsDraftFocused()) {
-      deps.openSelectedStatisticsMenuEntry();
-      return;
-    }
-
-    deps.runStatisticsAction();
-    return;
-  }
-
-  if (deps.currentMode === 'trigonometry') {
-    if (deps.isTrigMenuOpen && !deps.isTrigDraftFocused()) {
-      deps.openSelectedTrigMenuEntry();
-      return;
-    }
-
-    deps.runTrigAction();
-    return;
-  }
-
-  if (deps.currentMode === 'calculate') {
-    if (deps.isCalculateMenuOpen) {
-      deps.openSelectedCalculateMenuEntry();
-      return;
-    }
-
-    if (deps.isCalculateToolOpen) {
-      deps.runCalculateWorkbenchAction();
-      return;
-    }
-
-    deps.runCalculateActionEvaluate();
-    return;
-  }
-
-  if (deps.currentMode === 'equation') {
-    if (
-      deps.equationScreen === 'home'
-      || deps.equationScreen === 'polynomialMenu'
-      || deps.equationScreen === 'simultaneousMenu'
-    ) {
-      deps.openSelectedEquationMenuEntry();
-      return;
-    }
-
-    deps.runEquationAction();
-    return;
-  }
-
-  if (deps.currentMode === 'matrix') {
-    deps.runMatrixEditorAction();
-    return;
-  }
-
-  if (deps.currentMode === 'vector') {
-    deps.runVectorEditorAction();
-    return;
-  }
-
-  if (deps.currentMode === 'table') {
-    deps.runTableAction();
   }
 }

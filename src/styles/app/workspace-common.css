@@ -561,16 +561,8 @@
 .ooe-diagnostics-panel,
 .variables-panel,
 .left-inspector-panel,
-.statistics-summary-card,
-.trig-reference-card,
-.geometry-point-card,
 .generated-preview-card,
-.settings-preview-card,
-.labs-boundary-card,
-.labs-detail-card,
-.labs-runner-card,
-.labs-result,
-.labs-display-result {
+.settings-preview-card {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -597,66 +589,6 @@
   gap: 16px;
 }
 
-.trig-panel,
-.trig-menu-panel,
-.statistics-panel,
-.statistics-menu-panel,
-.geometry-panel,
-.geometry-menu-panel {
-  min-height: 420px;
-}
-
-.trig-panel .editor-card,
-.statistics-panel .editor-card,
-.geometry-panel .editor-card {
-  padding: 18px;
-  border-radius: 22px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-}
-
-.trig-panel .generated-preview-card,
-.statistics-panel .generated-preview-card,
-.geometry-panel .generated-preview-card {
-  position: relative;
-}
-
-.trig-panel .generated-preview-card::before,
-.statistics-panel .generated-preview-card::before,
-.geometry-panel .generated-preview-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  border-radius: 22px 0 0 22px;
-}
-
-.trig-panel-header,
-.statistics-panel-header,
-.geometry-panel-header {
-  align-items: start;
-}
-
-.trig-panel-subtitle,
-.statistics-panel-subtitle,
-.geometry-panel-subtitle,
-.geometry-note {
-  color: #dbe6dd;
-}
-
-.trig-menu-entry,
-.statistics-menu-entry,
-.geometry-menu-entry {
-  border: 1px solid transparent;
-}
-
-.trig-menu-footer,
-.statistics-menu-footer,
-.geometry-menu-footer {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.statistics-text-block span,
-.statistics-input-grid label span,
 .range-field span,
 .polynomial-grid label span,
 .system-grid label span {
@@ -667,10 +599,8 @@
   color: rgba(219, 230, 221, 0.82);
 }
 
-.statistics-textarea:hover,
 .polynomial-grid input:hover,
 .matrix-grid input:hover,
-.vector-grid input:hover,
 .system-grid input:hover,
 .range-row input:hover,
 .range-field input:hover {
@@ -678,10 +608,8 @@
   border-color: var(--editor-border-hover);
 }
 
-.statistics-textarea:focus-visible,
 .polynomial-grid input:focus-visible,
 .matrix-grid input:focus-visible,
-.vector-grid input:focus-visible,
 .system-grid input:focus-visible,
 .range-row input:focus-visible,
 .range-field input:focus-visible {
@@ -689,41 +617,6 @@
   background: var(--editor-surface-focus);
   border-color: var(--editor-border-focus);
   box-shadow: 0 0 0 3px rgba(125, 207, 255, 0.16);
-}
-
-.quick-template-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-}
-
-.quick-template-grid button {
-  border: 1px solid var(--control-border);
-  border-radius: 14px;
-  padding: 10px 12px;
-  background: var(--control-surface);
-  color: var(--control-text);
-  cursor: pointer;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.quick-template-grid button:hover {
-  background: var(--control-surface-hover);
-  border-color: var(--control-border-strong);
-}
-
-.quick-template-grid button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.quick-template-grid button:disabled {
-  opacity: 0.52;
-  border-color: rgba(228, 236, 220, 0.12);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(244, 248, 232, 0.6);
-  cursor: not-allowed;
 }
 
 .grid-two {
@@ -804,11 +697,6 @@
 .matrix-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.vector-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .system-grid {
@@ -898,7 +786,6 @@
 
 .polynomial-grid input,
 .matrix-grid input,
-.vector-grid input,
 .system-grid input,
 .range-row input,
 .range-field input {
@@ -916,29 +803,6 @@
 
 .range-row label {
   flex: 1 1 120px;
-}
-
-.table-preview {
-  display: grid;
-  gap: 8px;
-}
-
-.table-header-row,
-.table-data-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: center;
-  padding: 8px 10px;
-  border-radius: 14px;
-}
-
-.table-header-row {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.table-data-row {
-  background: rgba(0, 0, 0, 0.18);
-  font-family: 'IBM Plex Mono', monospace;
 }
 
 @media (max-width: 1180px) {

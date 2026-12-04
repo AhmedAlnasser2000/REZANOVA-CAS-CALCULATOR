@@ -36,7 +36,8 @@ function assertDeclaredResultIntent(outcome: CanonicalRuntimeOutcome, label: str
 
 describe('live result intent coverage', () => {
   it('declares summaries and detail lines for all golden executions', async () => {
-    expect(goldenCases).toHaveLength(41);
+    // G1 STRIP1 (2026-12-04) removed seven workspaces with their contract golden cases.
+    expect(goldenCases).toHaveLength(3);
     for (const goldenCase of goldenCases) {
       const execution = await runGoldenCase(goldenCase);
       assertDeclaredResultIntent(execution.outcome, goldenCase.id);
@@ -44,7 +45,8 @@ describe('live result intent coverage', () => {
   }, 60_000);
 
   it('declares summaries and detail lines for all History replay executions', async () => {
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(69);
+    // G1 STRIP1 (2026-12-04) removed their History replay fixtures; old Calculus's 20 remain.
+    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(20);
     for (const fixture of HISTORY_REPLAY_FIXTURES) {
       const execution = await executeHistoryReplayRequest(fixture.workspace, fixture.request);
       assertDeclaredResultIntent(execution.outcome, fixture.id);

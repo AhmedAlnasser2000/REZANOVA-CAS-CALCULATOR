@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { applyStoredVariableSubstitutions } from './substitution';
-import { applyCalculateStoredVariableSubstitutions } from '../../modes/calculate/stored-values';
 import { requireProvenCanonicalMathValueV2 } from '../../result-contract/proven-answer-mathjson';
 
 const entries = [{ name: 'a', valueLatex: String.raw`\frac{1}{3}`, numericValue: 1 / 3 }];
 const prove = (canonicalLatex: string, mathJson: unknown) => requireProvenCanonicalMathValueV2({
-  canonicalLatex, mathJson, owner: 'calculate', routeId: 'calculate.arithmetic', source: 'native-substitution-test',
+  canonicalLatex, mathJson, owner: 'calculus', routeId: 'calculus.integrals', source: 'native-substitution-test',
 });
 
 describe('stored-value native evidence', () => {
@@ -26,14 +25,5 @@ describe('stored-value native evidence', () => {
     expect(result.protectedSubstitutions).toEqual(entries);
     expect(result.mathJson).toBeDefined();
     expect(() => prove(result.latex, result.mathJson)).not.toThrow();
-  });
-
-  it('reconstructs derivative-at-point requests from their native body and point', () => {
-    const result = applyCalculateStoredVariableSubstitutions(
-      String.raw`\left.\frac{\mathrm{d}}{\mathrm{d}x}\left(ax^2\right)\right|_{x=2}`, entries, ['x'], 'Derivative',
-    );
-    expect(result.substitutions).toEqual(entries);
-    expect(() => prove(result.latex, result.mathJson)).not.toThrow();
-    expect(result.mathJsonLeaves?.some(leaf => leaf.source === 'stored-value:derivative-request')).toBe(true);
   });
 });

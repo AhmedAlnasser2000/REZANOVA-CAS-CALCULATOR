@@ -125,8 +125,10 @@ describe('workspace instance model', () => {
       id: 'matrix.2',
       workspaceKind: 'matrix',
       title: 'Matrix',
-      compartmentId: 'linear-algebra',
-      compartmentLabel: 'Linear Algebra',
+      // G1 STRIP1 (2026-12-04) removed the Linear Algebra compartment with its workspaces; their IDs resolve to the
+      // App Shell under their own label, which the tab strip shows.
+      compartmentId: 'app-shell',
+      compartmentLabel: 'Matrix',
       surfaceLabel: 'Matrix workspace',
     });
   });
@@ -381,7 +383,7 @@ describe('workspace instance model', () => {
       title: 'Scratch copy',
       titleSource: 'custom',
       workspaceKind: 'calculate',
-      compartmentId: 'calculate',
+      compartmentId: 'app-shell',
       navigationRevision: 0,
       surfaceState: { draft: 'x+1' },
       displayState: null,

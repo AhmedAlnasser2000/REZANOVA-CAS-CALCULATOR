@@ -12,11 +12,7 @@ export function buildHistoryReplaySnapshot(
   return {
     version: 1,
     ansLatex,
-    angleUnit: settings.angleUnit,
     outputStyle: settings.outputStyle,
-    equationAnswerMode: settings.equationAnswerMode,
-    equationDomainIntent: settings.equationDomainIntent,
-    complexExactForm: settings.complexExactForm,
     mathNotationDisplay: settings.mathNotationDisplay,
     historyInspectorNotationMode: settings.historyInspectorNotationMode,
     historyPageNotationMode: settings.historyPageNotationMode,
