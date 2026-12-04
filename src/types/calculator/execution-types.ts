@@ -85,9 +85,6 @@ export type MathDocument = {
   mathJson?: unknown;
 };
 
-export type CalculateAction = 'evaluate' | 'simplify' | 'factor' | 'expand';
-export type EquationAction = 'solve';
-
 export type EvaluateRequest = {
   mode: ModeId;
   document: MathDocument;

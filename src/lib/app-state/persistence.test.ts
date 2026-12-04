@@ -6,7 +6,6 @@ import {
   vi,
 } from 'vitest';
 import {
-  type LauncherCategory,
   DEFAULT_SETTINGS,
   type CalculatorMemorySnapshot,
 } from '../../types/calculator';
@@ -16,14 +15,10 @@ import {
   clearCalculatorMemorySnapshot as clearCalculatorMemorySnapshotPersistence,
   clearHistoryEntries as clearHistoryEntriesPersistence,
   deleteHistoryEntry as deleteHistoryEntryPersistence,
-  isDesktopRuntime as isDesktopRuntimePersistence,
-  loadCalculatorMemorySnapshot as loadCalculatorMemorySnapshotPersistence,
-  loadHistoryEntries as loadHistoryEntriesPersistence,
-  loadLauncherCategories as loadLauncherCategoriesPersistence,
+  loadCalculatorMemorySnapshotWithCleanup as loadCalculatorMemorySnapshotWithCleanupPersistence,
+  loadHistoryEntriesWithCleanup as loadHistoryEntriesWithCleanupPersistence,
   persistCalculatorMemorySnapshot as persistCalculatorMemorySnapshotPersistence,
-  persistMode as persistModePersistence,
   persistSettings as persistSettingsPersistence,
-  persistVariableMemory as persistVariableMemoryPersistence,
 } from './persistence';
 import {
   appendHistoryEntry,
@@ -31,13 +26,10 @@ import {
   clearCalculatorMemorySnapshot,
   clearHistoryEntries,
   deleteHistoryEntry,
-  loadCalculatorMemorySnapshot,
-  loadHistoryEntries,
-  loadLauncherCategories,
+  loadCalculatorMemorySnapshotWithCleanup,
+  loadHistoryEntriesWithCleanup,
   persistCalculatorMemorySnapshot,
-  persistMode,
   persistSettings,
-  persistVariableMemory,
 } from './tauri';
 
 vi.mock('./tauri', () => ({
@@ -46,13 +38,10 @@ vi.mock('./tauri', () => ({
   clearCalculatorMemorySnapshot: vi.fn(),
   clearHistoryEntries: vi.fn(),
   deleteHistoryEntry: vi.fn(),
-  loadCalculatorMemorySnapshot: vi.fn(),
-  loadHistoryEntries: vi.fn(),
-  loadLauncherCategories: vi.fn(),
+  loadCalculatorMemorySnapshotWithCleanup: vi.fn(),
+  loadHistoryEntriesWithCleanup: vi.fn(),
   persistCalculatorMemorySnapshot: vi.fn(),
-  persistMode: vi.fn(),
   persistSettings: vi.fn(),
-  persistVariableMemory: vi.fn(),
 }));
 
 describe('app-state persistence facade', () => {
@@ -60,7 +49,7 @@ describe('app-state persistence facade', () => {
     vi.clearAllMocks();
   });
 
-  it('delegates async persistence helpers while detecting the desktop host without eager loading', async () => {
+  it('delegates async persistence helpers without eager loading', async () => {
     const snapshot: CalculatorMemorySnapshot = {
       ansLatex: '4',
       currentMode: 'calculate',
@@ -72,50 +61,30 @@ describe('app-state persistence facade', () => {
       variableMemory: [],
       version: 1 as const,
     };
-    const launcherCategories: LauncherCategory[] = [
-      {
-        id: 'core',
-        label: 'Core',
-        description: 'Core tools',
-        hotkey: '1',
-        entries: [],
-      },
-    ];
+    const loadedHistory = { entries: [], removedCount: 0, pendingNoticeCount: 0 };
+    const loadedMemory = { snapshot, removedCount: 0, pendingNoticeCount: 0 };
     vi.mocked(bootApp).mockResolvedValue({
-      currentMode: 'calculate',
       historyCount: 0,
-      modeTree: [],
       settings: DEFAULT_SETTINGS,
-      variableMemory: [],
       version: 'test',
     });
-    vi.mocked(loadLauncherCategories).mockResolvedValue(launcherCategories);
-    vi.mocked(loadHistoryEntries).mockResolvedValue([]);
-    vi.mocked(loadCalculatorMemorySnapshot).mockResolvedValue(snapshot);
+    vi.mocked(loadHistoryEntriesWithCleanup).mockResolvedValue(loadedHistory);
+    vi.mocked(loadCalculatorMemorySnapshotWithCleanup).mockResolvedValue(loadedMemory);
     vi.mocked(persistSettings).mockResolvedValue(DEFAULT_SETTINGS);
-    vi.mocked(persistMode).mockResolvedValue({
-      activeMode: 'equation',
-      menu: [],
-    });
-    vi.mocked(persistVariableMemory).mockResolvedValue([]);
     vi.mocked(persistCalculatorMemorySnapshot).mockResolvedValue(snapshot);
     vi.mocked(appendHistoryEntry).mockResolvedValue({ ok: true });
     vi.mocked(clearHistoryEntries).mockResolvedValue(undefined);
     vi.mocked(deleteHistoryEntry).mockResolvedValue(undefined);
     vi.mocked(clearCalculatorMemorySnapshot).mockResolvedValue(undefined);
 
-    await expect(bootAppPersistence()).resolves.toMatchObject({
-      currentMode: 'calculate',
+    await expect(bootAppPersistence()).resolves.toEqual({
+      historyCount: 0,
+      settings: DEFAULT_SETTINGS,
+      version: 'test',
     });
-    await expect(loadLauncherCategoriesPersistence()).resolves.toBe(launcherCategories);
-    await expect(loadHistoryEntriesPersistence()).resolves.toEqual([]);
-    await expect(loadCalculatorMemorySnapshotPersistence()).resolves.toBe(snapshot);
+    await expect(loadHistoryEntriesWithCleanupPersistence()).resolves.toBe(loadedHistory);
+    await expect(loadCalculatorMemorySnapshotWithCleanupPersistence()).resolves.toBe(loadedMemory);
     await expect(persistSettingsPersistence({ approxDigits: 8 })).resolves.toBe(DEFAULT_SETTINGS);
-    await expect(persistModePersistence('equation')).resolves.toEqual({
-      activeMode: 'equation',
-      menu: [],
-    });
-    await expect(persistVariableMemoryPersistence([])).resolves.toEqual([]);
     await expect(persistCalculatorMemorySnapshotPersistence(snapshot)).resolves.toBe(snapshot);
     await expect(appendHistoryEntryPersistence(snapshot.history[0] ?? {
       id: 'history.1',
@@ -127,18 +96,11 @@ describe('app-state persistence facade', () => {
     await expect(clearHistoryEntriesPersistence()).resolves.toBeUndefined();
     await expect(deleteHistoryEntryPersistence('history.1')).resolves.toBeUndefined();
     await expect(clearCalculatorMemorySnapshotPersistence()).resolves.toBeUndefined();
-    vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
-    expect(isDesktopRuntimePersistence()).toBe(true);
-    vi.stubGlobal('window', {});
-    expect(isDesktopRuntimePersistence()).toBe(false);
 
     expect(bootApp).toHaveBeenCalledTimes(1);
-    expect(loadLauncherCategories).toHaveBeenCalledTimes(1);
-    expect(loadHistoryEntries).toHaveBeenCalledTimes(1);
-    expect(loadCalculatorMemorySnapshot).toHaveBeenCalledTimes(1);
+    expect(loadHistoryEntriesWithCleanup).toHaveBeenCalledTimes(1);
+    expect(loadCalculatorMemorySnapshotWithCleanup).toHaveBeenCalledTimes(1);
     expect(persistSettings).toHaveBeenCalledWith({ approxDigits: 8 });
-    expect(persistMode).toHaveBeenCalledWith('equation');
-    expect(persistVariableMemory).toHaveBeenCalledWith([]);
     expect(persistCalculatorMemorySnapshot).toHaveBeenCalledWith(snapshot);
     expect(appendHistoryEntry).toHaveBeenCalledTimes(1);
     expect(clearHistoryEntries).toHaveBeenCalledTimes(1);

@@ -94,7 +94,7 @@ describe('OOE event outbox', () => {
       compartmentId: 'equation',
       compartmentLabel: 'Equation',
     });
-    expect(resolveOoeEventCompartment({ capabilityId: 'calculus.evaluate' })).toEqual({
+    expect(resolveOoeEventCompartment({ capabilityId: 'calculus.new-integration' })).toEqual({
       compartmentId: 'calculus',
       compartmentLabel: 'Calculus',
     });

@@ -9,14 +9,10 @@ import {
   clearCalculatorMemorySnapshot,
   clearHistoryEntries,
   deleteHistoryEntry,
-  loadCalculatorMemorySnapshot,
   loadCalculatorMemorySnapshotWithCleanup,
-  loadHistoryEntries,
   loadHistoryEntriesWithCleanup,
   persistCalculatorMemorySnapshot,
-  persistMode,
   persistSettings,
-  persistVariableMemory,
 } from './tauri';
 import { historyResultDocument } from '../../test-utils/history-result-document';
 import { HISTORY_RETIREMENT_WIPE_KEY } from './history-retirement-wipe';
@@ -24,6 +20,15 @@ import {
   canonicalResultDocumentV2Fixture,
   standardV2MathValue,
 } from '../../test-utils/canonical-result-v2-fixture';
+
+/** Read helpers over the loaders the app uses. */
+async function loadHistoryEntries() {
+  return (await loadHistoryEntriesWithCleanup()).entries;
+}
+
+async function loadCalculatorMemorySnapshot() {
+  return (await loadCalculatorMemorySnapshotWithCleanup()).snapshot;
+}
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -186,25 +191,42 @@ describe('web-preview app-state persistence', () => {
 
   it('reads state saved under the pre-rename key and moves it on the next save', async () => {
     storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
-      currentMode: 'equation', settings: DEFAULT_SETTINGS, history: [], variableMemory: [], calculatorMemory: null,
+      settings: { ...DEFAULT_SETTINGS, approxDigits: 9 }, history: [], calculatorMemory: null,
     }));
-    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'equation' });
+    await expect(bootApp()).resolves.toMatchObject({ settings: { approxDigits: 9 } });
     expect(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
-    await persistMode('matrix');
+    await persistSettings({ approxDigits: 7 });
     expect(storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
-    expect(JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}')).toMatchObject({ currentMode: 'matrix' });
+    expect(JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}')).toMatchObject({ settings: { approxDigits: 7 } });
   });
 
   it('prefers the new key when both keys hold state, and drops corrupt pre-rename state', async () => {
-    const state = (currentMode: string) => JSON.stringify({ currentMode, settings: DEFAULT_SETTINGS, history: [], variableMemory: [], calculatorMemory: null });
-    storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, state('equation'));
-    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, state('matrix'));
-    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'matrix' });
+    const state = (approxDigits: number) => JSON.stringify({ settings: { ...DEFAULT_SETTINGS, approxDigits }, history: [], calculatorMemory: null });
+    storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, state(9));
+    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, state(7));
+    await expect(bootApp()).resolves.toMatchObject({ settings: { approxDigits: 7 } });
     storage.clear();
     storage.setItem(HISTORY_RETIREMENT_WIPE_KEY, 'done');
     storage.setItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY, '{not json');
-    await expect(bootApp()).resolves.toMatchObject({ currentMode: 'calculate' });
+    await expect(bootApp()).resolves.toMatchObject({ settings: DEFAULT_SETTINGS });
     expect(storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY)).toBeNull();
+  });
+
+  it('ignores an older state\'s retired mode and variables, and drops them on the next save', async () => {
+    // OLD-CODE-REMOVAL (2026-12-04) retired the calculator shell's saved mode and stored variables.
+    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+      currentMode: 'calculus',
+      settings: DEFAULT_SETTINGS,
+      history: [createHistoryEntry('1')],
+      variableMemory: [{ name: 'a', valueLatex: '5', numericValue: 5 }],
+      calculatorMemory: null,
+    }));
+    await expect(bootApp()).resolves.toEqual({ settings: DEFAULT_SETTINGS, historyCount: 1, version: 'web-preview' });
+    await persistSettings({ approxDigits: 7 });
+    const stored = JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}');
+    expect(stored).not.toHaveProperty('currentMode');
+    expect(stored).not.toHaveProperty('variableMemory');
+    expect(await loadHistoryEntries()).toEqual([createHistoryEntry('1')]);
   });
 
   it('does not report the retirement wipe when there was no History to clear', async () => {
@@ -227,15 +249,13 @@ describe('web-preview app-state persistence', () => {
     expect(stored.history).toEqual([]);
   });
 
-  it('persists mode, settings, history, variables, and calculator memory', async () => {
-    await persistMode('equation');
+  it('persists settings, history and calculator memory', async () => {
     const settings = await persistSettings({
       languageCode: 'en',
       calculatorMemoryAutosaveMode: 'interval',
       calculatorMemoryAutosaveIntervalSeconds: 5,
     });
     await appendHistoryEntry(createHistoryEntry('1'));
-    await persistVariableMemory([{ name: 'a', valueLatex: '5', numericValue: 5 }]);
 
     const snapshot: CalculatorMemorySnapshot = {
       version: 1,
@@ -251,11 +271,7 @@ describe('web-preview app-state persistence', () => {
     };
     await persistCalculatorMemorySnapshot(snapshot);
 
-    expect(await bootApp()).toMatchObject({
-      currentMode: 'equation',
-      historyCount: 1,
-      variableMemory: [{ name: 'a', valueLatex: '5', numericValue: 5 }],
-    });
+    expect(await bootApp()).toMatchObject({ historyCount: 1 });
     expect((await bootApp()).settings.calculatorMemoryAutosaveIntervalSeconds).toBe(20);
     expect((await bootApp()).settings.languageCode).toBe('en');
     expect(await loadHistoryEntries()).toHaveLength(1);
@@ -527,11 +543,7 @@ describe('web-preview app-state persistence', () => {
     });
 
     storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, '{bad json');
-    expect(await bootApp()).toMatchObject({
-      currentMode: 'calculate',
-      historyCount: 0,
-      variableMemory: [],
-    });
+    expect(await bootApp()).toEqual({ settings: DEFAULT_SETTINGS, historyCount: 0, version: 'web-preview' });
   });
 
   it('cleans only incompatible memory results, invalidates dependent Ans and preserves drafts and settings', async () => {

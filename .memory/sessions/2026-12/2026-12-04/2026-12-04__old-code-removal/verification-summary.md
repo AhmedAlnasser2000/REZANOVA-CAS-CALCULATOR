@@ -46,3 +46,15 @@
 - **Static gates:** all pass; `test:startup-closure` no longer exists (retired in G1).
 - **Older saved data:** unit tests cover an old Calculus History row dropped on load and counted for the notice, the retired quick-notation field dropped from saved settings and replay snapshots, and an unknown saved mode at desktop boot.
 - **Browser (Chromium, 50 pass):** the workspace canaries, `history-persistence-parity`, the new `guide-page`, `new-integration`, `new-equation`, `canonical-current-persistence`, `graphing-ui1` and `notebook-ribbon-tabs`.
+
+## G4
+
+- **Map:** files reachable from the app 846, unchanged from G3; nothing newly dead.
+- **Static:** `tsc -b` clean; ESLint 0 errors (the existing Graphing warning); the build passes. (G3's records say `tsc`: it ran inside `npm run build`, whose first step is `tsc -b`; the root `tsc --noEmit -p .` checks no files, because the root config only lists project references.)
+- **Unit lane:** 264 files pass, 2,274 tests; the same two Notebook Undo/Redo failures as on the base commit.
+- **UI lane:** 46 files, 262 passed, 4 skipped.
+- **Static gates:** all pass, with `test:calculus-limits-corpus`.
+- **Desktop crate** (`npm run test:desktop-rust`): 78 tests pass, with a new one loading an older state file that names old Calculus and carries stored variables. The command-thread check's floor is 40 commands now (41 left after the shell's 11 went).
+- **Rust core suite** (`npm run test:rust-core`): passes.
+- **Older saved data (scratch Playwright script on the built app):** a browser state whose saved mode is `calculus`, with a stored variable and old Calculus's calculator memory, loads on one Equation tab with no notice and no console errors; the next save writes no `currentMode` or `variableMemory`, and the memory with mode `calculate`, no variables, answer `0` and an empty session.
+- **Browser (Chromium, 50 pass):** the workspace canaries, `history-persistence-parity`, `guide-page`, `new-integration`, `new-equation`, `canonical-current-persistence`, `graphing-ui1` and `notebook-ribbon-tabs`.

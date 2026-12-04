@@ -2,8 +2,6 @@ import { z } from 'zod';
 import { normalizeUiScale, UI_SCALE_STEPS, type UiScale } from './ui-scale';
 import type {
   CanonicalResultDocument,
-  LauncherCategory,
-  MenuNode,
 } from '../../types/calculator';
 import {
   DEFAULT_LANGUAGE_CODE,
@@ -173,14 +171,6 @@ export const settingsSchema = z.object({
   notebook: notebookPreferencesSchema,
 });
 
-export const menuNodeSchema: z.ZodType<MenuNode> = z.lazy(() =>
-  z.object({
-    id: z.string(),
-    label: z.string(),
-    hotkey: z.string().optional(),
-    children: z.array(menuNodeSchema).optional(),
-  }),
-);
 
 export const storedVariableValueSchema = z.object({
   name: z.string(),
@@ -189,28 +179,6 @@ export const storedVariableValueSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-export const launcherCategorySchema: z.ZodType<LauncherCategory> = z.object({
-  id: z.enum(['core', 'linear', 'calculus', 'shapeMath', 'data', 'labs']),
-  label: z.string(),
-  description: z.string(),
-  hotkey: z.string(),
-  entries: z.array(z.object({
-    id: z.enum([
-      'calculate',
-      'equation',
-      'matrix',
-      'vector',
-      'table',
-      'trigonometry',
-      'statistics',
-      'geometry',
-      'labs',
-    ]),
-    label: z.string(),
-    description: z.string(),
-    hotkey: z.string(),
-  })),
-});
 
 export const historyEntrySchema = z.object({
   id: z.string(),
@@ -274,19 +242,13 @@ export function hasValidHistoryResultDocument(entry: unknown) {
   return validation.ok && validation.validated.value.outcomeKind === 'success';
 }
 
+/** What the app reads at start. The calculator shell's mode, mode tree and variables left it with OLD-CODE-REMOVAL. */
 export const appBootstrapSchema = z.object({
-  currentMode: modeIdSchema,
   settings: settingsSchema,
-  modeTree: z.array(menuNodeSchema),
   historyCount: z.number(),
-  variableMemory: z.array(storedVariableValueSchema).default([]),
   version: z.string(),
 });
 
-export const modeStateSchema = z.object({
-  activeMode: modeIdSchema,
-  menu: z.array(menuNodeSchema),
-});
 
 export const calculatorMemorySnapshotSchema = z.object({
   version: z.literal(1),

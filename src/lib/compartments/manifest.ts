@@ -342,7 +342,6 @@ export const COMPARTMENT_MANIFEST = [
     ownedPaths: [
       'src/lib/navigation/',
       'src/lib/input/',
-      'src/lib/kernel/',
       'src/lib/editor/',
       'src/lib/numeric/',
       'src/lib/virtual-keyboard/',

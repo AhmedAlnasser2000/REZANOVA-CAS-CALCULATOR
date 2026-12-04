@@ -52,11 +52,8 @@ function createHistoryEntry(id = 'history.1'): HistoryEntry {
 
 function createBootstrap(overrides: Partial<AppBootstrap> = {}): AppBootstrap {
   return {
-    currentMode: 'calculate',
     historyCount: 0,
-    modeTree: [],
     settings: DEFAULT_SETTINGS,
-    variableMemory: [],
     version: 'test',
     ...overrides,
   };
@@ -149,8 +146,6 @@ describe('useAppPersistenceRuntime', () => {
     });
     const delegates = createDelegates();
     vi.mocked(bootApp).mockResolvedValue(createBootstrap({
-      // An older desktop state saved in old Calculus, whose mode no longer exists.
-      currentMode: 'calculus' as unknown as AppBootstrap['currentMode'],
       settings: {
         ...DEFAULT_SETTINGS,
         calculatorMemoryEnabled: true,
@@ -171,7 +166,7 @@ describe('useAppPersistenceRuntime', () => {
   it('falls back to bootstrap settings and loaded history when no saved memory is active', async () => {
     const loadedHistory = [createHistoryEntry()];
     const delegates = createDelegates();
-    vi.mocked(bootApp).mockResolvedValue(createBootstrap({ currentMode: 'labs' }));
+    vi.mocked(bootApp).mockResolvedValue(createBootstrap());
     vi.mocked(loadHistoryEntriesWithCleanup).mockResolvedValue({
       entries: loadedHistory,
       removedCount: 0,

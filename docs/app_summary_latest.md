@@ -1,6 +1,7 @@
 # REZANOVA CAS App Summary
 
 ## Snapshot
+- Note (2026-12-04): this snapshot predates G1 STRIP1 and OLD-CODE-REMOVAL, which removed the old Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics, Labs and Calculus code, the calculator shell with its launcher, quick inspectors and Variables panel, and Formula Viewer. Every workspace is now a page opened from the Menu; see the README for the current state.
 - Date: 2026-07-05
 - Context: public overview catch-up after app-level Workspace Tabs, Settings and History full page surfaces, the singleton Guide page, hostless Surface Protocol foundations, Formula Viewer hardening, Statistics Guide visibility, bounded Equation/Calculus progress, and the English-only Language foundation.
 - Identity: the official name is `REZANOVA CAS`. REZANOVA CALCWIZ and REZANOVA WORKBENCH are other names of the same project (see `TRADEMARK.md`).

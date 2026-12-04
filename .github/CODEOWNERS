@@ -15,7 +15,6 @@ GEMINI.md @AhmedAlnasser2000
 package.json @AhmedAlnasser2000
 package-lock.json @AhmedAlnasser2000
 src-tauri/** @AhmedAlnasser2000
-src/lib/kernel/** @AhmedAlnasser2000
 src/lib/symbolic-engine/** @AhmedAlnasser2000
 src/lib/algebra/** @AhmedAlnasser2000
 src/lib/calculus/** @AhmedAlnasser2000

@@ -181,7 +181,7 @@ Notebook is a document workspace for teaching, technical writing and worked exam
 - **Workspace tabs** with independent state, rename, duplicate and close.
 - **History:** a searchable ledger with filters and result inspection. It was cleared once when Equation was rebuilt, so saved results come from the new engines.
 - **Settings** as a full page: scale, high contrast, notation and Notebook preferences, with live previews.
-- **Guide:** searchable examples and help. Examples that open a workspace being rebuilt are refused with the same sign.
+- **Guide:** the Equation guide, symbol lookup and search. It will grow into the place for documentation, syntax and grammar help, and your own notes.
 
 ### Layout and UI scale
 
@@ -193,7 +193,7 @@ The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>�
 - Equation's decomposition is doubly exponential in the number of variables; quantifiers are decided for real polynomial rows only.
 - Integration currently accepts rational expressions in the variable and one exponential family; logarithmic, trigonometric and algebraic integrands and definite integrals are still being added.
 - Graphing's Riemann work, export and durable projects are unfinished; complex zero/pole evidence is bounded.
-- Eight workspaces are being rebuilt and cannot be opened.
+- Seven workspaces are being rebuilt and cannot be opened.
 - The interface is in English; the website is bilingual (English and Arabic).
 - Important results should be independently verified, especially in a preview.
 
@@ -218,7 +218,7 @@ The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>�
 │  │  ├─ notebook/               documents, media, persistence, publication
 │  │  ├─ workspaces/             which workspaces open (availability.ts)
 │  │  ├─ ooe/  compartments/  display/  result-contract/
-│  │  └─ …                       old Calculus, the last workspace code being rebuilt (calculus/, modes/)
+│  │  └─ …                       shared app infrastructure (guide/, input/, editor/, virtual-keyboard/, …)
 │  └─ types/
 ├─ src-tauri/                    desktop shell and native commands
 ├─ website/                      the showcase website (Astro; see website/README.md)
