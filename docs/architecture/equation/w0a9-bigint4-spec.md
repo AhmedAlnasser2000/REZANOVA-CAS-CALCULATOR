@@ -1,6 +1,6 @@
 # W0A-9 BIGINT4: directed rounding and an early-stopping extended GCD
 
-Date: 2026-12-04. Status: **specification, awaiting the Graphing session's interface review**; nothing is built yet. This is the first extension of `rezanova-bigint` asked for by another workspace. It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0 and follows [W0A-7 BIGINT3](w0a7-bigint3-spec.md).
+Date: 2026-12-04. Status: **interface accepted by the Graphing session (2026-12-04), with no signature change; its three documentation and test requests are folded in (§2.3, §3, §5) and its speed question is answered (§4).** This is the first extension of `rezanova-bigint` asked for by another workspace. It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0 and follows [W0A-7 BIGINT3](w0a7-bigint3-spec.md).
 
 ## 1. Decisions
 
@@ -40,9 +40,9 @@ Date: 2026-12-04. Status: **specification, awaiting the Graphing session's inter
 
 | Item | First user | Also |
 | --- | --- | --- |
-| `to_f64_scaled`, `to_f64_round` | Graphing K1: interval endpoints from exact rationals and decimal literals | any workspace converting exact values to doubles |
-| `shr_round` | Graphing X2 and the any-precision part | Equation's exact-sign evaluation (SIGNREFINE1) |
-| `ext_gcd_until` | Graphing X1: rational reconstruction for modular methods | Equation later, if W0C adds modular algorithms over ℚ |
+| `to_f64_scaled`, `to_f64_round` | Graphing K1: interval endpoints from decimal literals and exact rationals; later, endpoints from any-precision values | any workspace converting exact values to doubles |
+| `shr_round` | Graphing X2 and X3a: dyadic arithmetic with directed rounding | Equation's exact-sign evaluation (SIGNREFINE1) |
+| `ext_gcd_until` | Graphing X1: rebuilding fractions after modular computation | Equation later, if W0C adds modular algorithms over ℚ |
 
 ## 2. Interface
 
@@ -138,7 +138,7 @@ Two cases are never refused, because the direction alone decides:
 - **E ≥ 1024:** the value is at least 2^1024, above every finite double.
 - **Far below the smallest subnormal:** p ≤ 0, so L > p always holds.
 
-**The caller's obligation,** stated in the documentation: when converting a fraction n/d, compute a quotient of at least 55 bits (a ≥ 55-bit q = ⌊|n|·2^s/|d|⌋), with `sticky` = remainder ≠ 0 and `exp2` = −s. That is never refused. Fewer bits suffice in the subnormal range.
+**The caller's obligation,** stated in the documentation: when converting a fraction n/d, compute a quotient of at least 55 bits, q = ⌊|n|·2^s/|d|⌋ with s = max(0, 55 + bitlen(d) − bitlen(n)), then pass `sticky` = (remainder ≠ 0) and `exp2` = −s. That is never refused. (54 bits already suffice outside the subnormal range; 55 leaves a margin. Fewer suffice in the subnormal range.) `inexact` information is not returned: a value is exactly representable when Down equals Up.
 
 **`to_f64_round(dir)`** is `to_f64_scaled(0, false, dir)`, which is never `None`. `to_f64_round(Round::Nearest)` equals `to_f64()`.
 
@@ -153,7 +153,9 @@ Two cases are never refused, because the direction alone decides:
 **The result** is the first k ≥ 1 with rₖ < `bound`:
 - `r_prev` = rₖ₋₁ ≥ `bound`, which holds whenever k ≥ 2;
 - `r` = rₖ;
-- `s` = sₖ·sign(self) and `t` = tₖ·sign(other), so that s·self + t·other = rₖ.
+- `s` = sₖ and `t` = tₖ, each negated only when its input is negative, so that s·self + t·other = rₖ. A zero input counts as non-negative, so its cofactor is Euclid's own (the Graphing review asked for one fixed value): with `other` = 0, t = 1; with self = 0 and |other| ≥ `bound`, s = 1 and t = 0.
+
+**Size of the cofactors**, for every k ≥ 1 (from rₖ₋₁·|tₖ| + rₖ·|tₖ₋₁| = r₀ and rₖ₋₁·|sₖ| + rₖ·|sₖ₋₁| = r₁): r_prev·|t| ≤ |self| and r_prev·|s| ≤ |other|. The first bounds the denominator in rational reconstruction.
 
 **Cases:**
 - **`bound` ≤ 0:** `None`, because no remainder is negative.
@@ -161,7 +163,7 @@ Two cases are never refused, because the direction alone decides:
 - **`other` = 0:** stops at k = 1 with r = 0.
 - **k = 1:** r_prev = |self| even if it is below the bound.
 
-**Rational reconstruction of u mod m with bounds N, D**, for callers:
+**Rational reconstruction of u mod m with bounds N, D**, for callers. **Precondition: 2·N·D < m**; only then is the fraction unique, and a caller who breaks it can get a fraction that passes every check below and is wrong.
 ```
 stop = m.ext_gcd_until(u, N + 1)
 n = stop.r, d = stop.t
@@ -193,7 +195,8 @@ then n/d = sign(d)·n / |d|
   - negative inputs;
   - Fibonacci pairs (the longest sequences);
   - sizes on both sides of `GCDEXT_HGCD` (364 digits natively);
-  - reconstruction of random fractions n/d modulo random m with |n|, |d| ≤ √(m/2).
+  - a zero input on either side, with the cofactor values of §2.3;
+  - reconstruction of random fractions n/d modulo random m with |n|, |d| ≤ √(m/2), so 2·N·D < m.
 
 ## 4. Construction
 
@@ -210,7 +213,7 @@ then n/d = sign(d)·n / |d|
 No floating-point operation is used.
 
 **`src/gcd.rs`: `ext_gcd_until` and `EuclidStop`.** It uses the tracked unimodular `Matrix` that `ext_mag` uses:
-1. **Half-GCD steps** (`nat::hgcd::hgcd_at`), above `GCDEXT_HGCD`, but only while the reduced pair stays more than two digits above the bound.
+1. **Half-GCD steps** (`nat::hgcd::hgcd_at`), above `GCDEXT_HGCD`, but only while the reduced pair stays more than two digits above the bound. A half-GCD step on the full pair lands at about half its size, so it runs only when the bound is well below the square root of the inputs. **In rational reconstruction the bound is about √m, so the whole distance is covered by Lehmer steps** (the Graphing review's reading, which is right). Below `GCDEXT_HGCD` (364 digits natively, where Graphing's X1 sizes sit) that is the same path `ext_gcd` takes. A half-GCD on the top part, stopping just above the bound, is recorded for later (§6) and is a speed change only.
 2. **`nat::lehmer::reduce(u, v, stop)`** with `stop` = the bound's digit count + 2. One cosequence step removes fewer than two digits (its window is below 2·digit-width bits), so no remainder below the bound is skipped.
 3. **Exact Euclid steps** (`div_rem` and `Matrix::push_quotient`) until rₖ < bound.
 
@@ -234,7 +237,7 @@ The cofactors (sₖ, tₖ) come from the matrix. They are fixed by the quotient 
   - Plus §3.
 - **`ext_gcd_until`:**
   - every tier forced at the top equals `ext_gcd_until_euclid`;
-  - the identity and r_prev ≥ bound > r hold;
+  - the identity, r_prev ≥ bound > r, and the cofactor sizes r_prev·|t| ≤ |self| and r_prev·|s| ≤ |other| hold;
   - rational reconstruction recovers random fractions;
   - plus §3.
 
@@ -260,6 +263,7 @@ The cofactors (sₖ, tₖ) come from the matrix. They are fixed by the quotient 
 - **Gate 2:** the opaque magnitude type and the exact `mul_shr_round`, each only if Graphing's measurement asks.
 - **A largest-quotient stop for rational reconstruction:** its own function, if Graphing's reading of Monagan (2004) asks.
 - **Equation's adoption of `shr_round`** in `sign.rs`: W0A-6 SIGNREFINE1.
+- **A half-GCD on the top part for `ext_gcd_until`**, so rational reconstruction above `GCDEXT_HGCD` digits runs subquadratically: when a measurement shows sizes past that crossover.
 
 ## 7. Evidence
 

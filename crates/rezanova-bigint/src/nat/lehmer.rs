@@ -316,6 +316,38 @@ pub fn reduce(u: &[Limb], v: &[Limb], stop: usize) -> (Matrix, Vec<Limb>, Vec<Li
     (m, u, v)
 }
 
+/// Lehmer and Euclid steps on `u ≥ v` while the remainders stay at or above `bound > 0` (W0A-9 BIGINT4), tracking the
+/// matrix as [`reduce`] does: returns `(M, u', v')` where `(u', v')` are consecutive remainders of Euclid's sequence
+/// and `v'` is the first one below `bound` (or `v` itself when it already is). A Lehmer step jumps over several
+/// remainders, so one is applied only when its new `v` is still at or above `bound`; otherwise a single Euclid step is
+/// taken, which lands exactly on the first remainder below `bound` when it crosses.
+pub fn reduce_until(u: &[Limb], v: &[Limb], bound: &[Limb]) -> (Matrix, Vec<Limb>, Vec<Limb>) {
+    let (mut u, mut v) = (u.to_vec(), v.to_vec());
+    let (mut nu, mut nv) = (Vec::with_capacity(u.len() + 1), Vec::with_capacity(u.len() + 1));
+    let mut m = Matrix::identity();
+    let mut spare: [Vec<Limb>; 4] = Default::default();
+    while cmp(&v, bound) != Ordering::Less {
+        let k = if u.len() > v.len() + 1 {
+            None
+        } else {
+            lehmer_step_into(&u, &v, &mut nu, &mut nv)
+        };
+        match k {
+            Some(k) if cmp(&nv, bound) != Ordering::Less => {
+                m.push_cosequence(k, &mut spare);
+                core::mem::swap(&mut u, &mut nu);
+                core::mem::swap(&mut v, &mut nv);
+            }
+            _ => {
+                let (q, r) = div_rem(&u, &v);
+                m.push_quotient(&q);
+                u = core::mem::replace(&mut v, r);
+            }
+        }
+    }
+    (m, u, v)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
