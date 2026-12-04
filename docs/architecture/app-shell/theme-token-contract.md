@@ -108,9 +108,18 @@ Each role has four tokens:
    - a new file outside the theme files must have none.
    It lands in G2 THEME1 of [the strip-and-theme pause](strip-theme-pause-roadmap.md) (user decision 2026-12-04).
 2. **The MathLive package** moves onto tokens in G2, and **W0B-1** is built on them from its first line, with Instrument as the only theme file.
-3. **The shared shell** converts in G2, mapping its colours to tokens. It is proven by before-and-after screenshots that differ in no pixel.
+3. **The shared shell** converts in G2, after OLD-CODE-REMOVAL removes the calculator shell's stylesheet blocks (user decisions 2026-12-04):
+   - It maps its colours to the semantic tokens above, about 80–120, with tints derived from them (`color-mix()` or relative colour where the engines allow).
+   - It is proven by side-by-side before-and-after screenshots and a perceptual-difference report that the user reviews. Instrument may change slightly where near-identical colours merge.
+   - A pixel-identical conversion was rejected: the shell uses 455 distinct colours, and merging only invisible differences still leaves 424, about one token each.
 4. **Each workspace converts when it is rebuilt,** and Notebook when it is reconstructed. Graphing's canvas reads computed tokens (§2, rule 6).
 5. **The second theme** (Paper, dimmed) ships once every screen a user can see reads tokens.
+
+**Engines (user decisions 2026-12-04):**
+- **The web build and the tests run in Chromium. The Linux desktop app runs in the system WebKitGTK 4.1, with a floor of 2.52**, what Ubuntu 24.04 and Zorin 18 ship today.
+- **The floor can rise easily.** Ubuntu ships new WebKitGTK series to its LTS releases in security updates (24.04 has had 2.46, 2.48 and 2.52), so a newer floor needs no distribution upgrade. Raising it means changing `package.json`'s `browserslist` target and re-running G2's engine probe.
+- **The probe:** G2 starts by testing every CSS feature it plans to use in both engines (`CSS.supports` in Chromium and in the real WebKitGTK webview), and uses a feature only where both support it, with a fallback otherwise.
+- **TOOLCHAIN1 set the tooling:** Vite 8 minifies CSS with Lightning CSS; one explicit target serves JavaScript and CSS; stylelint runs with the recommended rules. G2 adds the colour and token rules.
 
 ## 6. Aero, after Equation Phase 3
 

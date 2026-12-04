@@ -1,0 +1,8 @@
+# The desktop crate's pinned toolchain (TOOLCHAIN1, user decision 2026-12-04): the same exact version as the Rust core
+# (`crates/rust-toolchain.toml`, which keeps its own file with the WebAssembly target). rustup reads this file from the
+# working directory and its parents, so it covers cargo run from the repository root and from `src-tauri/`. Raising it
+# is a deliberate change in its own pull request, together with `crates/`.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
