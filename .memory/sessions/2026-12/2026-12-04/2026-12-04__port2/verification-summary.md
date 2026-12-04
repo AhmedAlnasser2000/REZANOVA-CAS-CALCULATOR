@@ -48,3 +48,15 @@
 - **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds, now also replaying `exp-g2.tsv` (80). The product module holds no harness code.
 - **Lint and types:** clippy passes for 64-bit, 32-bit, wasm32 and SIMD, and so does formatting. ESLint and a strict `tsc` pass on the exporters, `lowered-text.ts` and `text.ts`. G1's exporter, now on the shared head, regenerates its vectors identically.
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+
+## G2b
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - 4 new unit tests (the Risch equation's solutions, absence, refused resonance and stops; the sum's grouping branches);
+  - `tests/vectors_exp_g2.rs`: 80 vectors with the candidate, Hermite's identity, and the candidate laws (each elementary answer differentiates to its integrand, each Risch solution solves its equation, each remainder is laurent + residual − D(logs));
+  - the stop sweep with the candidate and the Risch equation;
+  - every PORT1, G1 and G2a test.
+- **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds with the extended `exp-g2.tsv` (80). The product module holds no harness code.
+- **Lint and types:** clippy passes for 64-bit, 32-bit, wasm32 and SIMD, and so does formatting. ESLint and a strict `tsc` pass on the exporter.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+- **Timing:** scratch timers in `.task_tmp/port2-g2b/`, not committed.

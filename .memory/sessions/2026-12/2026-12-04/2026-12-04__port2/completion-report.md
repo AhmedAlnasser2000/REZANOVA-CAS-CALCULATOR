@@ -27,5 +27,8 @@
   - All 86 corpus vectors and 34 law vectors match TypeScript byte for byte, natively and in both WebAssembly builds. PORT1's records are unchanged where compared.
   - Rust is 53× faster on normalization, admission and input, and 2,415× faster on derivatives in Q(x)(t).
 - **G2a, Hermite reduction in t and the residues: done (2026-12-04), committed without a report by the owner's decision for this gate only.** See [g2a-hermite-residues.md](g2a-hermite-residues.md). All 80 vectors match TypeScript byte for byte, natively and in both WebAssembly builds.
-- **G2b, the Laurent part through the Risch equation, and the candidate:** next.
+- **G2b, the Laurent part through the Risch equation, and the candidate: done (2026-12-04), reported before the commit and committed with the owner's OK.** See [g2b-laurent-candidate.md](g2b-laurent-candidate.md).
+  - The rational Risch equation, the Laurent part term by term, and the candidate with its conditions.
+  - All 80 vectors (now with the candidate) match TypeScript byte for byte, natively and in both WebAssembly builds. The outcomes are G0's: 51 elementary, 24 nonconstant-residue, 5 Laurent.
+  - Rust runs the whole decision 119× faster (per-case median 56×).
 - **G3–G5:** not started.

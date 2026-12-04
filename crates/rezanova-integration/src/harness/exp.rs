@@ -1,7 +1,7 @@
 //! PORT2's differential vectors, in the canonical text of `tools/integration-port/text.ts`:
 //! - G1: the exponential normalization, the admission of Q(x)(t), the execution input and its derivative
 //!   (`vectors/exp-g1.tsv`), and field laws and admission batches (`vectors/exp-laws.tsv`);
-//! - G2: the exponential decision's stages (`vectors/exp-g2.tsv`).
+//! - G2: the exponential decision's stages and candidate (`vectors/exp-g2.tsv`).
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -290,10 +290,18 @@ pub fn sfq(d: &crate::square_free::SquareFree<crate::rational::Rational>) -> Str
     format!("{}*{}", q(&d.scalar), factors.join("*"))
 }
 
+/// The log terms as `modulus#weight#argument#norm`, `;`-separated.
+fn logs(terms: &[crate::exp_residue::ExpLogTerm]) -> String {
+    let terms: Vec<String> = terms
+        .iter()
+        .map(|t| [px(&t.modulus), px(&t.weight), pfz(&t.argument), qxt(&t.norm)].join("#"))
+        .collect();
+    joined(terms, ";")
+}
+
 /// Runs one G2 vector: the decision's stages for an integrand of one exponential family.
 pub fn run_exp_g2(c: &mut Ctx, variable: &str, nodes: &str, root: &str, supplied: &str) -> R<Vec<String>> {
-    use crate::exp_hermite::exp_hermite;
-    use crate::exp_residue::exp_residues;
+    use crate::exp_decision::exp_candidate;
     let o = FormalDomain::new(variable).map_err(err)?;
     let input = input(c, &o, nodes, root, supplied)?;
     let k = &o.fractions;
@@ -302,29 +310,63 @@ pub fn run_exp_g2(c: &mut Ctx, variable: &str, nodes: &str, root: &str, supplied
     else {
         return Err("not one exponential family".into());
     };
-    let h = exp_hermite(c, &e.field, &e.input).map_err(err)?;
+    let candidate = exp_candidate(c, &o, &e).map_err(err)?;
+    let h = &candidate.hermite;
     let mut out = alloc::vec![
         format!("P:{}", h.power),
         format!("G:{}", qxt(&h.field_part)),
         format!("L:{}", qxt(&h.laurent)),
         format!("R:{}", qxt(&h.residual)),
     ];
-    if e.field.is_zero(&h.residual) {
-        out.push(String::from("residue:none"));
-    } else {
-        let r = exp_residues(c, &e.field, &h.residual).map_err(err)?;
-        let terms: Vec<String> = r
-            .terms
-            .iter()
-            .map(|t| [px(&t.modulus), px(&t.weight), pfz(&t.argument), qxt(&t.norm)].join("#"))
-            .collect();
-        out.extend([
+    match &candidate.residue {
+        None => out.push(String::from("residue:none")),
+        Some(r) => out.extend([
             format!("M:{}", pqx(&r.monic)),
             format!("N:{}", r.nonconstant.map_or(String::from("-"), |i| i.to_string())),
             format!("Q:{}", r.decomposition.as_ref().map_or(String::from("-"), sfq)),
-            format!("T:{}", joined(terms, ";")),
-        ]);
+            format!("T:{}", logs(&r.terms)),
+        ]),
     }
+    out.push(format!("K:{}", candidate.kind.name()));
+    match &candidate.remainder {
+        None => out.push(String::from("remainder:none")),
+        Some(r) => {
+            let (laurent, sum) = (&r.laurent, &r.sum);
+            let terms = laurent.terms.iter().map(|t| {
+                format!(
+                    "{}#{}#{}",
+                    t.power.to_string_decimal(),
+                    show(&t.coefficient),
+                    show(&t.argument)
+                )
+            });
+            let solved = sum.components.iter().zip(&sum.solved).map(|(component, rde)| {
+                let solution = rde.particular.as_ref().map_or(String::from("none"), show);
+                format!(
+                    "{}:{}:{}:{}:{solution}",
+                    component.group,
+                    component.exponent.to_string_decimal(),
+                    px(&rde.denominator),
+                    rde.bound.to_string_decimal()
+                )
+            });
+            out.extend([
+                format!("V:{}", qxt(&r.value)),
+                format!("S:{}", show(&laurent.rational_part)),
+                format!("C:{}", joined(terms.collect(), ";")),
+                format!("Y:{}", joined(solved.collect(), ";")),
+            ]);
+        }
+    }
+    match &candidate.primitive {
+        None => out.push(String::from("primitive:none")),
+        Some(p) => out.extend([format!("F:{}", qxt(&p.field_part)), format!("X:{}", logs(&p.terms))]),
+    }
+    let conditions = candidate
+        .conditions
+        .iter()
+        .map(|z| format!("{}@{}={}", z.category.name(), z.path, qxt(&z.value)));
+    out.push(format!("Z:{}", joined(conditions.collect(), ";")));
     Ok(out)
 }
 

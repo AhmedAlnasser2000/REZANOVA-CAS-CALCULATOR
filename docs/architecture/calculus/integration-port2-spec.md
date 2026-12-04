@@ -97,6 +97,14 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g1-exponential-field.
 
 See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g2a-hermite-residues.md`.
 
+**G2b result (2026-12-04):**
+- **Modules:** `rde` (the rational Risch equation), `exp_sum` (the Laurent part term by term) and `exp_decision` (the candidate and its conditions).
+- **Parity:** all 80 G2 vectors now also carry the candidate (kind, Laurent remainder, each Risch equation's bounds and solution, the antiderivative, the conditions) and match TypeScript byte for byte, natively and in both WebAssembly builds.
+- **On the corpus:** 51 elementary, 24 nonconstant-residue and 5 Laurent proofs, exactly G0's outcomes. Every elementary candidate differentiates back to its integrand.
+- **Speed:** the whole decision runs in 65 ms against TypeScript's 7,770 ms (119×; per-case median 56×). TypeScript's producer includes some self-checks that Rust adds in G3.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g2b-laurent-candidate.md`.
+
 ### G3: the verifier and Rust proof format for exponential answers (backend)
 
 - **Independent verification:**

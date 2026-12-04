@@ -42,4 +42,11 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - the exporter `vectors-exp-g2.ts`, the shared `lowered-text.ts`, `text.ts`'s new forms, and `exp-g2.tsv`;
   - the records.
 
-  Committed once complete and verified, without a report: the owner's decision for this gate only.
+  Committed once complete and verified, without a report: the owner's decision for this gate only. Commit `0dddbb73`.
+- **G2b, the Laurent part through the Risch equation, and the candidate:**
+  - `rde`, `exp_sum` and `exp_decision`, with their tests;
+  - G2a's `log_term` taking its weight as input;
+  - the exporter's and harness's candidate fields, and the regenerated `exp-g2.tsv`;
+  - the stop sweeps, the corpus laws and the records.
+
+  Committed after the results report and the owner's OK.

@@ -8,6 +8,7 @@ use rezanova_integration::decision::{integrate_rational, rational_candidate};
 use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
 use rezanova_integration::execution_input::{ExecutionInput, construct_execution_input};
+use rezanova_integration::exp_decision::exp_candidate;
 use rezanova_integration::exp_hermite::exp_hermite;
 use rezanova_integration::exp_residue::exp_residues;
 use rezanova_integration::factor::factor_rational;
@@ -24,6 +25,7 @@ use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
+use rezanova_integration::rde::solve_rde;
 use rezanova_integration::readable::{check_readable, readable_rational};
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::subresultants;
@@ -245,4 +247,22 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
     sweep("exponential hermite", |c| exp_hermite(c, &e.field, &e.input));
     let h = exp_hermite(&mut unlimited(), &e.field, &e.input).unwrap();
     sweep("exponential residues", |c| exp_residues(c, &e.field, &h.residual));
+    // G2b: its candidate (elementary: an arctangent's log terms), the candidate of e^{x²} (the Laurent obstruction),
+    // and a rational Risch equation.
+    sweep("exponential candidate", |c| exp_candidate(c, &o, &e));
+    let square = k.from_poly(p(&[0, 0, 1]));
+    let gauss = NormalizationInput {
+        nodes: vec![Node::Exponential(square)],
+        root: 0,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &gauss).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential candidate (Laurent)", |c| exp_candidate(c, &o, &e));
+    let (two, x2) = (k.from_poly(p(&[2])), k.from_poly(p(&[0, 0, 1])));
+    sweep("rational Risch equation", |c| solve_rde(c, k, &two, &x2));
 }

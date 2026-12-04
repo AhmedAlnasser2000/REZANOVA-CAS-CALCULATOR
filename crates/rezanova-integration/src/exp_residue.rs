@@ -167,12 +167,13 @@ fn selection_argument(
     fz.make(ctx, out)
 }
 
-/// The log term for modulus q, weight z and an argument in Q(x)(t)[z] (`makeFirstLevelLogTerm`).
-fn log_term(
+/// The log term for modulus q, a weight in Q[z] and an argument in Q(x)(t)[z] (`makeFirstLevelLogTerm`).
+pub(crate) fn log_term(
     ctx: &mut Ctx,
     field: &ExpField,
     qz: &PolyRing<RationalField>,
     modulus: &Poly<Rational>,
+    weight: &Poly<Rational>,
     argument: &Poly<ExpElement>,
 ) -> Res<ExpLogTerm> {
     Quotient::new(ctx, qz.clone(), modulus.clone())?;
@@ -190,8 +191,7 @@ fn log_term(
     };
     let norm = subresultants(ctx, &fz, &algebra.modulus, &reduced)?.resultant;
     demand(!field.is_zero(&norm), Code::VerificationFailed, "logarithm norm")?;
-    let z = qz.x(ctx)?;
-    let weight = divide(ctx, qz, &z, modulus)?.remainder;
+    let weight = divide(ctx, qz, weight, modulus)?.remainder;
     ctx.allocate(9)?;
     Ok(ExpLogTerm {
         modulus: modulus.clone(),
@@ -291,7 +291,8 @@ pub fn exp_residues(ctx: &mut Ctx, field: &ExpField, residual: &ExpElement) -> R
             ctx.allocate(argument.coefficients().len() as u64 + 8)?;
             let q = descend(ctx, &rings, &modulus)?;
             let selected = selection_argument(ctx, field, &fz, &argument)?;
-            terms.push(log_term(ctx, field, &rings.qz, &q, &selected)?);
+            let z = rings.qz.x(ctx)?;
+            terms.push(log_term(ctx, field, &rings.qz, &q, &z, &selected)?);
         }
     }
     Ok(ExpResidue {
