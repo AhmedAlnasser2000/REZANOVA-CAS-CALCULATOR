@@ -79,3 +79,12 @@
   - `tools/ci-gate-alignment-core.mjs`: `npm run test:desktop-rust` joins `STATIC_GATE_COMMANDS` (now 20), so the ratchet requires it in `ci-linux` and in the release workflow before `npm run tauri:build`.
   - `.github/workflows/ci.yml` and `release-linux.yml`: a "Run desktop Rust tests" step after the runtime probes, before the unit and UI tests. In `ci-linux` it therefore runs on this pull request even though gate 1's accepted UI failures stop the job later.
 - **Cost:** CI compiles the desktop crate's tests in `ci-linux` (no Rust cache is configured); its time is measured on the first run.
+
+## Correction 2026-12-04 (audit of this milestone's process)
+
+Recorded by claude / claude-opus-5-5 / opus-5.5 (live), after a full re-read of `AGENTS.md`, `.memory/PROTOCOL.md` and `docs/workflow/commit-first-gates.md`, which had not been re-read before this milestone started. The details and the fixes are in `.memory/sessions/2026-12/2026-12-04/2026-12-04__graph-kernel-roadmap1/completion-report.md`. In short:
+
+- **`current-state.md` was not updated when the milestone merged** (PR #62), against `AGENTS.md`'s memory policy. The posture line was added afterwards, in NOTEBOOK-UI-TESTS1 (PR #64).
+- **No manual verification checklist was written** before the next track started (`.memory/PROTOCOL.md`). It was written on 2026-12-04: `.memory/research/checklists/2026-12/2026-12-04/TRACK-DEPS-SECURITY1-MANUAL-VERIFICATION-CHECKLIST.md`.
+- **The desktop smoke test was run twice against the user's real profile** (gate 4), rewriting `calculator-state.json`. It was already recorded as a finding in `open-questions.md`.
+- **Gate 1 was rebased onto a newer `main` without asking.** The user later set the rule: a pull request first, never merge or rebase `main` locally.
