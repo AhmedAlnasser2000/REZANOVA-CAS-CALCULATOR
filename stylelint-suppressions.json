@@ -1,0 +1,104 @@
+{
+  "src/styles/app/display.css": {
+    "no-descending-specificity": {
+      "count": 19
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "src/styles/app/graphing-analyze.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "src/styles/app/graphing-piecewise.css": {
+    "no-descending-specificity": {
+      "count": 5
+    }
+  },
+  "src/styles/app/graphing.css": {
+    "no-descending-specificity": {
+      "count": 34
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    },
+    "property-no-deprecated": {
+      "count": 1
+    }
+  },
+  "src/styles/app/guide.css": {
+    "no-descending-specificity": {
+      "count": 10
+    }
+  },
+  "src/styles/app/new-equation.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "src/styles/app/notebook-keyboard.css": {
+    "no-descending-specificity": {
+      "count": 7
+    },
+    "property-no-deprecated": {
+      "count": 1
+    }
+  },
+  "src/styles/app/notebook-library.css": {
+    "no-descending-specificity": {
+      "count": 26
+    }
+  },
+  "src/styles/app/notebook-publication.css": {
+    "no-descending-specificity": {
+      "count": 3
+    }
+  },
+  "src/styles/app/notebook-rich-canvas.css": {
+    "no-descending-specificity": {
+      "count": 77
+    },
+    "property-no-deprecated": {
+      "count": 1
+    }
+  },
+  "src/styles/app/notebook.css": {
+    "no-descending-specificity": {
+      "count": 62
+    },
+    "no-duplicate-selectors": {
+      "count": 4
+    }
+  },
+  "src/styles/app/shell.css": {
+    "no-descending-specificity": {
+      "count": 99
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "src/styles/app/side-surfaces.css": {
+    "no-descending-specificity": {
+      "count": 12
+    },
+    "no-duplicate-selectors": {
+      "count": 1
+    }
+  },
+  "src/styles/app/workspace-common.css": {
+    "no-descending-specificity": {
+      "count": 10
+    },
+    "no-duplicate-selectors": {
+      "count": 3
+    }
+  },
+  "src/lib/mathlive-ext/overlay/overlay.css": {
+    "no-descending-specificity": {
+      "count": 2
+    }
+  }
+}
