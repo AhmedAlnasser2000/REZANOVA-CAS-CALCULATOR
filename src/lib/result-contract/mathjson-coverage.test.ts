@@ -264,13 +264,13 @@ describe('MathJSON coverage registry', () => {
 
   it('executes all replay and golden native probes and reports classified coverage', async () => {
     const report = await buildMathJsonCoverageReport();
-    expect(report.replayFixtureCount).toBe(73);
+    expect(report.replayFixtureCount).toBe(69);
     expect(report.goldenCaseCount).toBe(41);
-    expect(report.evidenceCount).toBe(114);
+    expect(report.evidenceCount).toBe(110);
     expect(report.routeCount).toBe(Object.keys(MATHJSON_ROUTE_REGISTRY).length);
     expect(report.totals).toMatchObject({
-      leaves: 389,
-      proven: 389,
+      leaves: 365,
+      proven: 365,
       exempt: 0,
       missing: 0,
     });

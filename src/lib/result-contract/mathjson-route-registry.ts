@@ -84,7 +84,6 @@ export const MATHJSON_ROUTE_REGISTRY = {
   'calculate.derivatives': route('calculate'),
   'calculate.integrals': route('calculate'),
   'calculate.limits': route('calculate'),
-  'calculus.derivatives': route('calculus', 'calculus-derivative-polynomial'),
   'calculus.integrals': route('calculus', 'calculus-indefinite-power'),
   'calculus.limits': route('calculus', 'calculus-finite-sinc'),
   'calculus.series-transforms': route('calculus', 'calculus-maclaurin-exp'),

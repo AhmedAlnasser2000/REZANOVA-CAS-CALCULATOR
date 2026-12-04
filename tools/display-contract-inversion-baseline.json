@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "acceptedReason": "EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user-approved 2026-10-15): the old Equation engine and workspace are retired; their producers, readers and owner assemblies left with them (the equation lane is in RETIRED_NATIVE_DOCUMENT_LANES), and so did Trigonometry's equation path and the old Equation runtime's reads. Every other floor is unchanged.",
+  "acceptedReason": "G1 STRIP1 (user decision 2026-12-04): Calculate's engine is removed with the locked workspaces; old Calculus's derivative family now stops up front with retiredEngineStop (two forwarders), and its dead derivative branches read the stub's typed draft (four canonical reads instead of three producer-draft reads). Calculus is locked and goes with OLD-CODE-REMOVAL.",
   "registryDigest": "53d8819868d7792ce171",
   "laneFloors": {
     "anti-regression-evidence": {
@@ -281,7 +281,9 @@
     "forwarder": {
       "src/lib/calculus/workspace/engine.ts": [
         "7e3028849fc3b0a8e60f:1",
-        "edd6f139f6aa655632f4:1"
+        "b8fa9184a2c270c78e76:1",
+        "edd6f139f6aa655632f4:1",
+        "eeda1cb40efda7f7073e:1"
       ],
       "src/lib/geometry/core.ts": [
         "9bef0bd4223ffdf7d22a:1",
@@ -412,12 +414,9 @@
       "src/lib/calculus/workspace/engine.ts": [
         "28b0a2d56bca3cf52068:1",
         "4b002d8bc91be72275d1:1",
-        "cc412bcca5559bf04a1d:1",
-        "cc412bcca5559bf04a1d:2",
-        "e7f6f1f54201570d936c:1",
-        "e7f6f1f54201570d936c:2",
-        "cc412bcca5559bf04a1d:3",
-        "cc412bcca5559bf04a1d:4",
+        "132218ff5aac5fe4a38b:1",
+        "132218ff5aac5fe4a38b:2",
+        "132218ff5aac5fe4a38b:3",
         "d5b85f7d5f58ade9d147:1",
         "97f8b20965d34d966544:1"
       ],
@@ -480,7 +479,11 @@
       ],
       "src/lib/calculus/workspace/engine.ts": [
         "d16a586960bc0b56a0c0:1",
-        "46e51933d462813a2519:1"
+        "46e51933d462813a2519:1",
+        "d3e22e0c5e19a08b2eff:1",
+        "d3e22e0c5e19a08b2eff:2",
+        "d3e22e0c5e19a08b2eff:3",
+        "d3e22e0c5e19a08b2eff:4"
       ],
       "src/lib/display/notation/symbolic-output-hygiene.ts": [
         "d2afd7f56d2f4d126801:1"

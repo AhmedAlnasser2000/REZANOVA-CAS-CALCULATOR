@@ -578,12 +578,13 @@ describe('display contract inversion ratchet', () => {
     // Current producers expose mandatory authority rather than the old optional
     // draft envelope. Reviewed adapter consolidation removes two old assemblies.
     // The retired old Equation engine and workspace took 292 producer boundaries with them.
-    assert.equal(report.summary.producerCount, 156);
+    // G1 STRIP1: old Calculus's retired derivative family adds two forwarders (its up-front stops).
+    assert.equal(report.summary.producerCount, 158);
     // Current typed workspace readers replace five obsolete version-dispatch reads.
-    assert.equal(report.summary.consumerCount, 31);
+    assert.equal(report.summary.consumerCount, 35);
     assert.equal(report.summary.compatibilityProjectionCount, 0);
     assert.equal(report.summary.legacyReadCount, 0);
-    assert.equal(report.summary.producerDraftReadCount, 23);
+    assert.equal(report.summary.producerDraftReadCount, 20);
     assert.equal(report.summary.nativeDocumentCount, 49);
     assert.equal(report.lanes['result-contract']['canonical-projection'], 0);
     assert.equal(report.lanes.calculate['compatibility-projection'], 0);

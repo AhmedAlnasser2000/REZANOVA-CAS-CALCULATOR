@@ -5,7 +5,7 @@ import { runHistoryReplayHarness } from './replay-harness';
 
 const expectedCounts = {
   calculate: 20,
-  calculus: 24,
+  calculus: 20,
   matrix: 5,
   vector: 5,
   table: 5,
@@ -15,10 +15,10 @@ const expectedCounts = {
 } as const;
 
 describe('History replay ratchet', () => {
-  it('keeps 73 unique versioned sanitized fixtures at the approved distribution', () => {
+  it('keeps 69 unique versioned sanitized fixtures at the approved distribution', () => {
     expect(HISTORY_REPLAY_FIXTURE_FILES).toHaveLength(8);
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(73);
-    expect(new Set(HISTORY_REPLAY_FIXTURES.map((fixture) => fixture.id)).size).toBe(73);
+    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(69);
+    expect(new Set(HISTORY_REPLAY_FIXTURES.map((fixture) => fixture.id)).size).toBe(69);
 
     for (const workspace of HISTORY_REPLAY_WORKSPACES) {
       const fixtures = HISTORY_REPLAY_FIXTURES.filter((fixture) => fixture.workspace === workspace);
@@ -32,8 +32,8 @@ describe('History replay ratchet', () => {
 
   it('hard-compares migrated workspace LaTeX while retaining report-only families', async () => {
     const report = await runHistoryReplayHarness();
-    expect(report.fixtureCount).toBe(73);
-    expect(report.hardLatexFixtureCount).toBe(73);
+    expect(report.fixtureCount).toBe(69);
+    expect(report.hardLatexFixtureCount).toBe(69);
     expect(report.reportOnlyLatexFixtureCount).toBe(0);
     expect(report.hardFailures).toEqual([]);
     expect(Array.isArray(report.latexDifferences)).toBe(true);

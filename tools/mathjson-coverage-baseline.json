@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "reason": "EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user-approved 2026-10-15): the old Equation engine is retired, so its equation.* routes, 6 golden cases and replay fixtures leave; trigonometry.equation (its golden case and replay fixture) and the calculus-implicit-circle replay fixture used that engine and leave too; a Trigonometry identity golden case keeps two Trigonometry cases.",
+  "reason": "G1 STRIP1 (user decision 2026-12-04): Calculate's engine is removed with the locked workspaces and old Calculus's derivative paths stop with retiredEngineStop, so the four Calculus derivative replay fixtures and the calculus.derivatives route probe are retired (389 to 365 proven leaves); Calculus is locked and goes with OLD-CODE-REMOVAL.",
   "routeIds": [
     "calculate.ans",
     "calculate.arithmetic",
@@ -12,7 +12,6 @@
     "calculate.numeric-format",
     "calculate.transforms",
     "calculate.trigonometry",
-    "calculus.derivatives",
     "calculus.integrals",
     "calculus.limits",
     "calculus.ode-ivp",
@@ -57,13 +56,13 @@
   ],
   "exemptionIds": [],
   "totals": {
-    "evidence": 114,
-    "replayFixtures": 73,
+    "evidence": 110,
+    "replayFixtures": 69,
     "goldenCases": 41,
-    "bytes": 95105,
+    "bytes": 91465,
     "maxBytes": 2894,
-    "leaves": 389,
-    "proven": 389,
+    "leaves": 365,
+    "proven": 365,
     "exempt": 0,
     "missing": 0
   },
@@ -175,17 +174,6 @@
       "maxBytes": 200,
       "leaves": 3,
       "proven": 3,
-      "exempt": 0,
-      "missing": 0
-    },
-    "calculus.derivatives": {
-      "evidence": 4,
-      "replayFixtures": 4,
-      "goldenCases": 0,
-      "bytes": 3640,
-      "maxBytes": 1262,
-      "leaves": 24,
-      "proven": 24,
       "exempt": 0,
       "missing": 0
     },

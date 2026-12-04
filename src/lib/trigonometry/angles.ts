@@ -362,26 +362,8 @@ export function formatDegreesAsUnitText(degrees: number, unit: AngleUnit) {
   return `${formatNumber(convertAngle(degrees, 'deg', 'grad'))} grad`;
 }
 
-export function parseSupportedRatio(latex: string) {
-  const normalized = normalizeLatex(latex);
-  for (const entry of EXACT_RATIO_VALUES) {
-    if (normalizeLatex(entry.latex) === normalized) {
-      return entry.value;
-    }
-  }
-
-  const fractionMatch = normalized.match(/^\\frac\{([+-]?\d+(?:\.\d+)?)\}\{([+-]?\d+(?:\.\d+)?)\}$/);
-  if (fractionMatch) {
-    const numerator = Number(fractionMatch[1]);
-    const denominator = Number(fractionMatch[2]);
-    if (Number.isFinite(numerator) && Number.isFinite(denominator) && Math.abs(denominator) > EPSILON) {
-      return numerator / denominator;
-    }
-  }
-
-  const numeric = parseSignedNumberInput(normalized);
-  return numeric;
-}
+/** Moved to the shared algebra library (G1 STRIP1); this re-export lasts until Trigonometry is removed. */
+export { parseSupportedRatio } from '../algebra/domain-range/trig-forms';
 
 export function exactRatioLatex(value: number) {
   return EXACT_RATIO_VALUES.find((entry) => Math.abs(entry.value - value) < EPSILON)?.latex;

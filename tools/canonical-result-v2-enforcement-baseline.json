@@ -13,7 +13,6 @@
     "calculate.derivatives",
     "calculate.integrals",
     "calculate.limits",
-    "calculus.derivatives",
     "calculus.integrals",
     "calculus.limits",
     "calculus.series-transforms",
@@ -57,7 +56,6 @@
       "path": "src/lib/calculus/workspace/result-document.ts",
       "sha256": "fe1aca41d2ddfbe5f4464f304cc1ae5f49f081ad96bdd3c9364ef90c6d751b6e",
       "routeIds": [
-        "calculus.derivatives",
         "calculus.integrals",
         "calculus.limits",
         "calculus.series-transforms",
@@ -67,9 +65,8 @@
     },
     {
       "path": "src/lib/calculus/workspace/math-values.ts",
-      "sha256": "8a2405a33af03ee2eb2626d767c5a16601afe15d5f4ec965272a304d4103f784",
+      "sha256": "ba5c4d72092ffa158a2da8c6a5f5b8e247e117d0da3a75fb2cb039cb2acd958c",
       "routeIds": [
-        "calculus.derivatives",
         "calculus.integrals",
         "calculus.limits",
         "calculus.series-transforms",
@@ -145,7 +142,7 @@
     }
   ],
   "retired": {
-    "reason": "EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user-approved 2026-10-15): the old Equation engine and workspace are retired. Its equation.* routes and V1 producer files left with it, and so did trigonometry.equation, whose solving used that engine; trigonometry/core.ts no longer owns a route, and trigonometry/math-values.ts changed only by giving equation solving no route.",
+    "reason": "EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user-approved 2026-10-15): the old Equation engine and workspace are retired. Its equation.* routes and V1 producer files left with it, and so did trigonometry.equation, whose solving used that engine; trigonometry/core.ts no longer owns a route, and trigonometry/math-values.ts changed only by giving equation solving no route. G1 STRIP1 (user-approved 2026-12-04): Calculate's engine is removed with the eight locked workspaces, so old Calculus's derivative family (derivative, derivative at a point, implicit derivative) stops and its route calculus.derivatives is retired; calculus/workspace/math-values.ts changed only by giving that family no route.",
     "routeIds": [
       "equation.linear",
       "equation.polynomial",
@@ -155,7 +152,8 @@
       "equation.domain-boundary",
       "equation.answer-mode",
       "equation.numeric-boundary",
-      "trigonometry.equation"
+      "trigonometry.equation",
+      "calculus.derivatives"
     ],
     "files": [
       "src/lib/equation/guarded/direct-symbolic.ts",
@@ -172,6 +170,11 @@
         "path": "src/lib/trigonometry/math-values.ts",
         "previousSha256": "755d46f9aaeb7c25ee41c20de0cea22077288e60d089514ee1c407d6db29dda8",
         "sha256": "5d10531ac00fe6cf157f1214daeed8fb2664376d73005059171cbbb5206a7681"
+      },
+      {
+        "path": "src/lib/calculus/workspace/math-values.ts",
+        "previousSha256": "8a2405a33af03ee2eb2626d767c5a16601afe15d5f4ec965272a304d4103f784",
+        "sha256": "ba5c4d72092ffa158a2da8c6a5f5b8e247e117d0da3a75fb2cb039cb2acd958c"
       }
     ]
   }

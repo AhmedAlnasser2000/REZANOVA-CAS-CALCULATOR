@@ -44,7 +44,7 @@ describe('live result intent coverage', () => {
   }, 60_000);
 
   it('declares summaries and detail lines for all History replay executions', async () => {
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(73);
+    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(69);
     for (const fixture of HISTORY_REPLAY_FIXTURES) {
       const execution = await executeHistoryReplayRequest(fixture.workspace, fixture.request);
       assertDeclaredResultIntent(execution.outcome, fixture.id);

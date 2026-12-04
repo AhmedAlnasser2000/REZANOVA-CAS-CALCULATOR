@@ -334,9 +334,9 @@ describe('Canonical Result V2 contract', () => {
     });
   });
 
-  it('keeps the frozen 48-route inventory (57 less the 9 retired equation routes) while enabling the reviewed V2 producer gates', () => {
+  it('keeps the frozen 47-route inventory (57 less the 10 retired routes) while enabling the reviewed V2 producer gates', () => {
     const routeIds = Object.keys(MATHJSON_ROUTE_REGISTRY).sort();
-    expect(FROZEN_V1_PRODUCER_ROUTE_IDS).toHaveLength(48);
+    expect(FROZEN_V1_PRODUCER_ROUTE_IDS).toHaveLength(47);
     expect(routeIds.filter((routeId) =>
       (FROZEN_V1_PRODUCER_ROUTE_IDS as readonly string[]).includes(routeId)))
       .toEqual([...FROZEN_V1_PRODUCER_ROUTE_IDS].sort());
@@ -369,7 +369,6 @@ describe('Canonical Result V2 contract', () => {
         'vector.geometric-measures',
       ]);
     expect(CANONICAL_RESULT_V2_PRODUCER_SELECTORS).toEqual({
-      'calculus.derivatives': ['derivativePoint'],
       'calculus.integrals': ['indefiniteIntegral:standard', 'indefiniteIntegral:error', 'newIntegration:standard', 'newIntegration:error'],
       'trigonometry.right-triangle': ['rightTriangle'],
     });
@@ -403,9 +402,7 @@ describe('Canonical Result V2 contract', () => {
         'vector.orthogonalization',
         'vector.span-independence',
       ].includes(routeId) ? 2 : 1;
-      const selectorVersions = routeId === 'calculus.derivatives'
-        ? { derivativePoint: 2 }
-        : routeId === 'calculus.integrals'
+      const selectorVersions = routeId === 'calculus.integrals'
           ? {
               'indefiniteIntegral:standard': 2,
               'indefiniteIntegral:error': 2,
@@ -425,10 +422,6 @@ describe('Canonical Result V2 contract', () => {
         selectorVersions,
       });
     }
-    expect(canonicalResultVersionForProducer({
-      routeId: 'calculus.derivatives',
-      selector: 'derivativePoint',
-    })).toBe(2);
     expect(canonicalResultVersionForProducer({
       routeId: 'trigonometry.right-triangle',
       selector: 'rightTriangle',

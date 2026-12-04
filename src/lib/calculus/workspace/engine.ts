@@ -69,7 +69,7 @@ import {
   limitVariableMismatchError,
 } from '../limit-variable-analysis';
 import { integralVariableOrDefault } from './integral-variable';
-import { runScalarCalculateMode as runCalculateMode } from '../../modes/calculate';
+import { retiredEngineStop } from '../../kernel/retired-engine';
 import {
   canonicalResultVersionForProducer,
   requireCanonicalResultAuthority,
@@ -292,6 +292,25 @@ function normalizePointDraft(pointLatex: string) {
   return parsed === null ? '' : formatSignedNumberInput(parsed);
 }
 
+/**
+ * Calculate's engine was removed with the locked workspaces (G1 STRIP1, 2026-12-04). Old Calculus is locked too and
+ * never runs; these paths stop the way the retired Equation engine's do, until OLD-CODE-REMOVAL deletes Calculus.
+ */
+function retiredCalculateResult(title: string): VersionedResultProducerDraft {
+  return retiredEngineStop(title);
+}
+
+const RETIRED_DERIVATIVE_TITLES: Partial<Record<RunCalculusWorkspaceModeRequest['screen'], string>> = {
+  derivative: 'Derivative',
+  derivativePoint: 'Derivative at Point',
+  implicitDerivative: 'Implicit Derivative',
+};
+
+/** The derivative family retired with its route, `calculus.derivatives` (G1 STRIP1). Not a type guard on purpose. */
+function retiredDerivativeTitle(screen: RunCalculusWorkspaceModeRequest['screen']): string | undefined {
+  return RETIRED_DERIVATIVE_TITLES[screen];
+}
+
 function withDerivativeSteps(
   outcome: VersionedResultProducerDraft,
   detailSection: DisplayDetailSection | undefined,
@@ -315,6 +334,8 @@ function withDerivativeSteps(
 export async function runCalculusWorkspaceMode(
   request: RunCalculusWorkspaceModeRequest,
 ): Promise<VersionedResultProducerDraft> {
+  const retiredDerivative = retiredDerivativeTitle(request.screen);
+  if (retiredDerivative) return retiredCalculateResult(retiredDerivative);
   const substitutionSource = request.variableSubstitutionSnapshot ?? request.storedVariables;
   const substitutions: VariableSubstitutionSnapshot[] = [];
   const protectedSubstitutions: VariableSubstitutionSnapshot[] = [];
@@ -371,16 +392,7 @@ export async function runCalculusWorkspaceMode(
           operator: derivativeInput.operator,
         }));
       } else {
-        const calculated = runCalculateMode({
-            action: 'evaluate',
-            latex: derivativeInput.canonicalLatex,
-            calculateScreen: 'derivative',
-            angleUnit: request.angleUnit ?? 'rad',
-            outputStyle: request.outputStyle ?? 'exact',
-            ansLatex: request.ansLatex ?? '0',
-            storedVariables: request.storedVariables,
-            variableSubstitutionSnapshot: request.variableSubstitutionSnapshot,
-          });
+        const calculated = retiredCalculateResult('Derivative');
         const steps = buildCalculusDerivativeStepsEvidence({
           bodyLatex: derivativeInput.bodyLatex,
           operator: derivativeInput.operator,
@@ -465,16 +477,7 @@ export async function runCalculusWorkspaceMode(
         }));
         mathJsonLeaves.push(...(requestSteps?.mathJsonLeaves ?? []));
       } else {
-        const calculated = runCalculateMode({
-            action: 'evaluate',
-            latex,
-            calculateScreen: 'derivativePoint',
-            angleUnit: request.angleUnit ?? 'rad',
-            outputStyle: request.outputStyle ?? 'exact',
-            ansLatex: request.ansLatex ?? '0',
-            storedVariables: request.storedVariables,
-            variableSubstitutionSnapshot: request.variableSubstitutionSnapshot,
-          });
+        const calculated = retiredCalculateResult('Derivative at Point');
         const steps = requestSteps;
         mathJsonLeaves.push(...(steps?.mathJsonLeaves ?? []));
         if (effectiveSteps !== requestSteps) {
@@ -752,6 +755,7 @@ export async function runCalculusWorkspaceMode(
     );
   }
   const routeId = calculusMathJsonRouteForScreen(request.screen);
+  if (!routeId) return retiredCalculateResult(retiredDerivativeTitle(request.screen) ?? 'Derivative');
   const producerVersion = canonicalResultVersionForProducer({
     routeId,
     selector: request.screen === 'indefiniteIntegral'

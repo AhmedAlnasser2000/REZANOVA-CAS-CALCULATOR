@@ -1,4 +1,4 @@
-import type { ExactMatrixStopReason } from '../../linear-algebra/exact-matrix-core';
+import type { ExactMatrixStopReason } from '../exact-matrix/core';
 import {
   normalizeExactScalar,
   type ExactPolynomial,

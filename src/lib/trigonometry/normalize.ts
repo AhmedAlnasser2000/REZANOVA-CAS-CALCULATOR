@@ -3,24 +3,18 @@ import {
   dependsOnVariable,
   flattenAdd,
   flattenMultiply,
-  isFiniteNumber,
   isNodeArray,
   termKey,
 } from '../symbolic-engine/patterns';
 import { normalizeAst } from '../symbolic-engine/normalize';
+import { matchTrigCall, matchTrigSquare, type TrigCallMatch, type TrigSquareMatch } from '../algebra/domain-range/trig-forms';
 
 const ce = new ComputeEngine();
 const EPSILON = 1e-9;
 
-export type TrigFunctionKind = 'sin' | 'cos' | 'tan';
-
-export type TrigCallMatch = {
-  kind: TrigFunctionKind;
-  argument: unknown;
-  argumentLatex: string;
-};
-
-export type TrigSquareMatch = TrigCallMatch;
+/** Moved to the shared algebra library (G1 STRIP1); these re-exports last until Trigonometry is removed. */
+export { matchTrigCall, matchTrigSquare };
+export type { TrigCallMatch, TrigFunctionKind, TrigSquareMatch } from '../algebra/domain-range/trig-forms';
 
 export type AffineVariableArgumentMatch = {
   coefficient: number;
@@ -226,39 +220,6 @@ export function normalizeTrigAst(node: unknown) {
 
 export function normalizeTrigLatex(latex: string) {
   return boxLatex(normalizeTrigAst(ce.parse(latex).json));
-}
-
-export function matchTrigCall(node: unknown): TrigCallMatch | null {
-  if (!isNodeArray(node) || node.length !== 2 || typeof node[0] !== 'string') {
-    return null;
-  }
-
-  const [operator, argument] = node;
-  const kind =
-    operator === 'Sin'
-      ? 'sin'
-      : operator === 'Cos'
-        ? 'cos'
-        : operator === 'Tan'
-          ? 'tan'
-          : null;
-  if (!kind) {
-    return null;
-  }
-
-  return {
-    kind,
-    argument,
-    argumentLatex: boxLatex(argument),
-  };
-}
-
-export function matchTrigSquare(node: unknown): TrigSquareMatch | null {
-  if (!isNodeArray(node) || node[0] !== 'Power' || node.length !== 3 || !isFiniteNumber(node[2]) || node[2] !== 2) {
-    return null;
-  }
-
-  return matchTrigCall(node[1]);
 }
 
 export function sameTrigArgument(left: TrigCallMatch | TrigSquareMatch | null, right: TrigCallMatch | TrigSquareMatch | null) {

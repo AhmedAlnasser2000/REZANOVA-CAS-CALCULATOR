@@ -8,7 +8,7 @@ import {
   solveExactLinearSystem,
   validateExactMatrix,
   type ExactMatrix,
-} from './exact-matrix-core';
+} from './core';
 
 const s = scalar;
 

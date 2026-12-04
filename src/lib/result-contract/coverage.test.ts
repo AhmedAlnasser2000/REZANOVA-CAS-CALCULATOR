@@ -66,8 +66,8 @@ describe('canonical runtime corpus coverage', () => {
     }
   }, 60_000);
 
-  it('carries all 73 deterministic History replay executions without compatibility result fields', async () => {
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(73);
+  it('carries all 69 deterministic History replay executions without compatibility result fields', async () => {
+    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(69);
     for (const fixture of HISTORY_REPLAY_FIXTURES) {
       assertCanonicalExecution(
         await executeHistoryReplayRequest(fixture.workspace, fixture.request),

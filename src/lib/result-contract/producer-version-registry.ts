@@ -21,7 +21,6 @@ export const FROZEN_V1_PRODUCER_ROUTE_IDS = [
   'calculate.derivatives',
   'calculate.integrals',
   'calculate.limits',
-  'calculus.derivatives',
   'calculus.integrals',
   'calculus.limits',
   'calculus.series-transforms',
@@ -96,7 +95,6 @@ export const CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES = (
 
 export const CANONICAL_RESULT_V2_PRODUCER_SELECTORS = (
   {
-    'calculus.derivatives': ['derivativePoint'],
     'calculus.integrals': ['indefiniteIntegral:standard', 'indefiniteIntegral:error', 'newIntegration:standard', 'newIntegration:error'],
     'trigonometry.right-triangle': ['rightTriangle'],
   } as const satisfies Partial<Record<MathJsonRouteId, readonly string[]>>
