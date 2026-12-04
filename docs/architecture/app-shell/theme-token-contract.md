@@ -77,7 +77,27 @@ Each role has four tokens:
   - `--caret-color`, `--selection-background-color` and `--contains-highlight-background-color`;
   - text colour and background, inherited.
 - No MathLive internals are used for theming.
-- Today its menus already read `--mle-*` variables, but its marks hardcode their colours; W0B-1 moves both onto the tokens above.
+- **Since G2 THEME1** its marks and menus read only these tokens (the error squiggle is a CSS mask coloured by `--diag-error-math`), and `src/lib/mathlive-ext/theme.css` maps MathLive's caret, selection, highlight, placeholder and fence colours to them for fields the host marks with the class `mle-field`. Other math fields keep MathLive's own colours.
+
+## 3a. Instrument as built (G2 THEME1, 2026-12-04)
+
+The tokens live in `src/styles/themes/instrument.css`, under `:root[data-theme='instrument']`; `index.html` sets the attribute, so there is no colour flash. The file is the list; this section is its shape.
+
+**Role scales for the shell (user decision: scales, not one name per use).** Values are the shell's own colours, near-identical ones merged (CIEDE2000 ≤ 2, a few edges and labels up to 2.5; the merges were approved on a review page):
+- **Ink:** `--ink-bright`, `--ink-primary`, `--ink-control`, `--ink-body`, `--ink-soft`, `--ink-note`, `--ink-secondary`, `--ink-quiet`, `--ink-label`, `--ink-dim`, `--ink-faint`, `--ink-muted`.
+- **Surfaces:** `--surface-page`, wells `--surface-well-1…4`, `--surface-popover`, tints `--surface-tint-1…2`, a switch's `--surface-knob` and `--surface-knob-on`.
+- **Borders:** `--border-1…5` and `--border-shade`.
+- **Accent:** `--accent` (text), `--accent-ink-dim`, `--accent-ink-bright`, `--accent-ink-glow`, tints `--accent-tint-1…5`, fills `--accent-fill-1…3`, edges `--accent-border-1…13`, and `--focus-ring`.
+- **Statuses and chips:** danger text, fills and edges (`--status-danger-*`), `--status-warning-fg`, `--status-busy-border`, History's chip tones (`--chip-blue-*`, `--chip-amber-*`, `--chip-violet-*`), `--chip-note-border`, and New Integration's own (`--status-unchecked-fg`, `--border-slate-1…2`, `--btn-action-bg` and `-fg`, `--field-border-focus`).
+- **Paint,** whole values: `--surface-shell` (the app's backdrop), `--surface-panel`, `--paint-*` (page frame and bars, workbenches, accent fills, tabs, Guide's panels), `--shadow-*` (page, panel, control, popover, dialog, rails, knob), `--btn-control-bg` and `-hover`, `--btn-control-highlight`, `--field-bg`, `--backdrop-scrim`.
+
+**Contract tokens W0B-1 builds on** are all defined: `--surface-math` (the LCD gradient), `--surface-banner-error`, `--ink-math`, the diagnostics with their `-math` variants, `--status-verified-*`, `--btn-primary-*`, `--btn-control-border`, `--border-hairline`, `--backdrop-popover` (`none`), `--radius-panel` and `--radius-control`, and the eleven roles × 4. Unknown, param and constant come from [the page's look](../equation/equation-page-look.md); var, let, function, sequence, index, matrix, field and unit are proposals to tune in W0B-1. A role's `-border` is 62% of its colour and its `-bg` 13% on `#0d1617` (the page look's recessed keys).
+
+**Legacy aliases:** `--page-ink`, `--page-muted`, `--page-subtle`, `--page-accent`, `--page-border` and `--page-bg-raised` stay on `.app-page` for Graphing, Notebook and New Equation, pointing at the tokens above. Each goes when its last reader converts.
+
+**High contrast** (Settings → Display) is a token override on pages, as before: `[data-theme='instrument'] .active-surface--page.is-high-contrast .app-page` lifts `--ink-primary`, `--ink-secondary`, `--ink-muted`, `--accent`, `--border-2` and the page shadow. Tokens that alias these are declared again on `.app-page`, so they follow it. Since G2, converted uses that merged into these tokens follow it too (user decision).
+
+**The focus ring stays the shell's cream** (`rgba(215, 223, 171, 0.82)`); the Equation look's blue (`#6ea8ff`) is W0B-1's call (user decision).
 
 ## 4. What changed from the review, and why
 
@@ -103,12 +123,13 @@ Each role has four tokens:
 | New Equation and New Integration | ~35 |
 
 **The order:**
-1. **The ratchet,** a CI check in the style of the file-size caps:
-   - each file's count of raw colour literals may only go down;
-   - a new file outside the theme files must have none.
-   It lands in G2 THEME1 of [the strip-and-theme pause](strip-theme-pause-roadmap.md) (user decision 2026-12-04).
+1. **The ratchet,** a CI check in the style of the file-size caps, landed in G2 THEME1 (`tools/colour-literals-core.mjs`, `npm run test:colour-literals`):
+   - it counts two things per file: raw colours (hex, colour functions, named colours, `%23` hex in data URIs) in CSS and in TS/TSX strings, and paint (gradients, shadows, blurs not written as a lone `var()`) (user decision 2026-12-04);
+   - each count may only go down (`tools/colour-literal-baseline.json`; `npm run update:colour-literals` lowers it), and a new file outside the theme files must have none;
+   - every theme file must define the same tokens, and a contract-prefixed token a stylesheet reads must exist (`KNOWN_UNDEFINED` lists `graphing.css`'s two reads of the undefined `--border-subtle`, whose borders never draw, until Graphing converts).
+   After G2 the repository holds 783 raw colours and 76 paint values in 30 files, down from 1,192 and 144.
 2. **The MathLive package** moves onto tokens in G2, and **W0B-1** is built on them from its first line, with Instrument as the only theme file.
-3. **The shared shell** converts in G2, after OLD-CODE-REMOVAL removes the calculator shell's stylesheet blocks (user decisions 2026-12-04):
+3. **The shared shell** converts in G2, after OLD-CODE-REMOVAL removes the calculator shell's stylesheet blocks (user decisions 2026-12-04). **Done in G2:** `shell.css`, `guide.css`, `index.css` and `new-integration.css` read tokens only, and the before-and-after report in both engines was reviewed. The plan as decided:
    - It maps its colours to the semantic tokens above, about 80–120, with tints derived from them (`color-mix()` or relative colour where the engines allow).
    - It is proven by side-by-side before-and-after screenshots and a perceptual-difference report that the user reviews. Instrument may change slightly where near-identical colours merge.
    - A pixel-identical conversion was rejected: the shell uses 455 distinct colours, and merging only invisible differences still leaves 424, about one token each.
@@ -118,7 +139,7 @@ Each role has four tokens:
 **Engines (user decisions 2026-12-04):**
 - **The web build and the tests run in Chromium. The Linux desktop app runs in the system WebKitGTK 4.1, with a floor of 2.52**, what Ubuntu 24.04 and Zorin 18 ship today.
 - **The floor can rise easily.** Ubuntu ships new WebKitGTK series to its LTS releases in security updates (24.04 has had 2.46, 2.48 and 2.52), so a newer floor needs no distribution upgrade. Raising it means changing `package.json`'s `browserslist` target and re-running G2's engine probe.
-- **The probe:** G2 starts by testing every CSS feature it plans to use in both engines (`CSS.supports` in Chromium and in the real WebKitGTK webview), and uses a feature only where both support it, with a fallback otherwise.
+- **The probe:** G2 starts by testing every CSS feature it plans to use in both engines (`CSS.supports` in Chromium and in the real WebKitGTK webview), and uses a feature only where both support it, with a fallback otherwise. Results: [the engine probe](css-engine-probe.md) (`npm run probe:css-engines`). G2 uses custom properties, `color-mix()` in sRGB and `-webkit-mask`; the web target was kept (user decision 2026-12-04).
 - **TOOLCHAIN1 set the tooling:** Vite 8 minifies CSS with Lightning CSS; one explicit target serves JavaScript and CSS; stylelint runs with the recommended rules. G2 adds the colour and token rules.
 
 ## 6. Aero, after Equation Phase 3

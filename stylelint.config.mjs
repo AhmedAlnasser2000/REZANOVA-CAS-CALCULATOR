@@ -1,7 +1,8 @@
 /**
  * Stylesheet lint (TOOLCHAIN1, 2026-12-04). The recommended set only: invalid CSS, duplicates, unknown properties,
- * selectors and units. The colour and token rules of the theme token contract arrive with G2 THEME1
- * (docs/architecture/app-shell/theme-token-contract.md). The website lints its own stylesheets.
+ * selectors and units. The theme token contract's colour rules are not here: one gate counts raw colours, gradients,
+ * shadows and blurs, `npm run test:colour-literals` (G2 THEME1; tools/colour-literals-core.mjs), because two counters
+ * would drift apart. The website lints its own stylesheets.
  *
  * stylelint-suppressions.json records the 386 findings in existing stylesheets (372 selector-order, 11 duplicate
  * selectors, 3 deprecated properties); it only shrinks. Reordering selectors changes the cascade, so G2 THEME1 fixes

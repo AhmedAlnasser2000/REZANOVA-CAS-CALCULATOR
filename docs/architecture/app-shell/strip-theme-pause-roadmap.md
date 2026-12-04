@@ -6,7 +6,8 @@ Date: 2026-12-04. Status: **a short pause of the Equation Phase 2 roadmap** (use
 - G1 STRIP1 is merged ([spec](g1-strip1-spec.md)).
 - OLD-CODE-REMOVAL is merged ([spec](old-code-removal-spec.md)), so G2 THEME1 converts a smaller shell.
 - TOOLCHAIN1 is merged.
-- W0A-9 BIGINT4, the shared big-integer extension Graphing's first kernel part needs, is built (outside this pause; it touches only the big-integer crates; [specification](../equation/w0a9-bigint4-spec.md)). G2 THEME1 comes next (user decisions 2026-12-04).
+- W0A-9 BIGINT4, the shared big-integer extension Graphing's first kernel part needs, is merged (outside this pause; it touches only the big-integer crates; [specification](../equation/w0a9-bigint4-spec.md)).
+- G2 THEME1 is built and awaits its merge: Instrument's tokens, the ratchet, and the shell, Guide, New Integration and the MathLive package on tokens ([contract](theme-token-contract.md) §3a).
 
 ## Why
 

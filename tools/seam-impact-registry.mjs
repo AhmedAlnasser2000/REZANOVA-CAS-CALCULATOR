@@ -105,6 +105,7 @@ export const BASELINE_EVIDENCE = [
   { id: 'ui-tests', command: 'npm run test:ui' },
   { id: 'app-identity', command: 'npm run test:app-identity' },
   { id: 'file-sizes', command: 'npm run test:file-sizes' },
+  { id: 'colour-literals', command: 'npm run test:colour-literals' },
 ];
 
 const exact = (...paths) => paths.map((path) => ({ kind: 'exact', value: path }));

@@ -8,7 +8,9 @@
 import 'mathlive';
 import 'mathlive/fonts.css';
 import { convertLatexToMarkup, type MathfieldElement } from 'mathlive';
+import '../../src/styles/themes/instrument.css';
 import '../../src/lib/mathlive-ext/overlay/overlay.css';
+import '../../src/lib/mathlive-ext/theme.css';
 import './page.css';
 import {
   complete, declaredNameShortcut, insertCompletion, keepCaretOutsideTokens, MarkLayer, meaningToken, openMenu, rangeAtPoint,
@@ -106,6 +108,7 @@ function makeRow(row: Row, i: number): RowView {
   const fields = el('div', 'fields');
   const host = el('div', 'field-host');
   const field = document.createElement('math-field') as MathfieldElement;
+  field.classList.add('mle-field');
   field.dataset.testid = `row-${i + 1}`;
   host.append(field);
   fields.append(host);

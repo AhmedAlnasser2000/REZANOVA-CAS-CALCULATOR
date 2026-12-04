@@ -1,12 +1,4 @@
 {
-  "src/styles/app/display.css": {
-    "no-descending-specificity": {
-      "count": 1
-    },
-    "no-duplicate-selectors": {
-      "count": 2
-    }
-  },
   "src/styles/app/graphing-analyze.css": {
     "no-descending-specificity": {
       "count": 3
@@ -30,7 +22,10 @@
   },
   "src/styles/app/guide.css": {
     "no-descending-specificity": {
-      "count": 8
+      "count": 11
+    },
+    "no-duplicate-selectors": {
+      "count": 1
     }
   },
   "src/styles/app/new-equation.css": {
@@ -78,22 +73,6 @@
     },
     "no-duplicate-selectors": {
       "count": 2
-    }
-  },
-  "src/styles/app/side-surfaces.css": {
-    "no-descending-specificity": {
-      "count": 5
-    },
-    "no-duplicate-selectors": {
-      "count": 2
-    }
-  },
-  "src/styles/app/workspace-common.css": {
-    "no-descending-specificity": {
-      "count": 3
-    },
-    "no-duplicate-selectors": {
-      "count": 5
     }
   },
   "src/lib/mathlive-ext/overlay/overlay.css": {

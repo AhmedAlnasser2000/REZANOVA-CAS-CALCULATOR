@@ -9,7 +9,7 @@
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Fira Sans Condensed', system-ui, sans-serif; overflow-x: clip; --mle-panel: var(--panel); --mle-ink: var(--ink); --mle-muted: var(--muted); --mle-edge: var(--edge); --mle-font: 'Fira Sans Condensed', system-ui, sans-serif; --mle-focus: var(--blue); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Fira Sans Condensed', system-ui, sans-serif; overflow-x: clip; --mle-font: 'Fira Sans Condensed', system-ui, sans-serif; }
 .page { max-width: 1400px; margin: 0 auto; padding-block: clamp(20px, 3vw, 36px); padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 18px; }
 h1 { margin: 0 0 4px; font-size: clamp(28px, 3.2vw, 36px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; }

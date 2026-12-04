@@ -1,0 +1,11 @@
+/* MathLive's public colour variables for the fields our package attaches to (theme token contract §3), read from the
+   active theme's tokens. A host gives such a field the class mle-field; other math fields (Graphing, Notebook) keep
+   MathLive's own colours. Text colour and background are the host's, inherited. */
+math-field.mle-field {
+  --caret-color: var(--ink-math);
+  --selection-color: var(--ink-math);
+  --selection-background-color: color-mix(in srgb, var(--role-unknown-fg) 28%, transparent);
+  --contains-highlight-background-color: color-mix(in srgb, var(--role-unknown-fg) 12%, transparent);
+  --placeholder-color: color-mix(in srgb, var(--ink-math) 55%, transparent);
+  --smart-fence-color: color-mix(in srgb, var(--ink-math) 45%, transparent);
+}

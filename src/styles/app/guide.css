@@ -1,5 +1,145 @@
+/* Guide's page. The first rules came from display.css, workspace-common.css and equation.css (G2 THEME1:
+   those files held only Guide's styles once the calculator shell was removed), in their old load order. */
+
+.card-title-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.display-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: end;
+}
+
+.display-card-actions button {
+  border: 1px solid var(--border-3);
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--btn-control-bg);
+  color: var(--ink-control);
+  cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-shadow: var(--btn-control-highlight);
+}
+
+.display-card-actions button:hover:not(:disabled) {
+  background: var(--btn-control-bg-hover);
+  border-color: var(--border-5);
+}
+
+.display-card-actions button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.display-card-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+  border-color: var(--border-2);
+  background: var(--surface-tint-1);
+  color: var(--ink-faint);
+  box-shadow: none;
+}
+
+.equation-panel-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guide-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.78rem;
+  border: 1px solid var(--border-3);
+  background: var(--btn-control-bg);
+  color: var(--ink-control);
+  cursor: pointer;
+}
+
+.guide-chip:hover {
+  background: var(--btn-control-bg-hover);
+  border-color: var(--border-5);
+}
+
+.guide-chip.is-active {
+  background: var(--accent-tint-4);
+  border: 1px solid var(--accent-border-7);
+  color: var(--ink-bright);
+}
+
+.guide-chip.is-active:hover {
+  background: var(--accent-tint-5);
+  border-color: var(--accent-border-8);
+}
+
+.guide-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.guide-chip:disabled {
+  opacity: 0.52;
+  border-color: var(--border-2);
+  background: var(--surface-tint-1);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.editor-card {
+  border-radius: 20px;
+  background: var(--surface-tint-1);
+  border: 1px solid var(--border-1);
+  color: var(--ink-primary);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.editor-card strong {
+  color: var(--ink-primary);
+}
+
+.equation-panel-copy {
+  display: grid;
+  gap: 10px;
+}
+
+.equation-panel-header {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border-1);
+  background: var(--surface-tint-1);
+}
+
+.equation-hint {
+  color: var(--ink-soft);
+  line-height: 1.45;
+  max-width: 64ch;
+}
+
 .guide-entry:focus-visible {
-  outline: 2px solid rgba(215, 223, 171, 0.82);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -29,15 +169,15 @@
 }
 
 .guide-breadcrumb {
-  background: rgba(215, 223, 171, 0.18);
-  border: 1px solid rgba(215, 223, 171, 0.32);
-  color: #f0f5df;
+  background: var(--accent-tint-2);
+  border: 1px solid var(--accent-border-4);
+  color: var(--ink-control);
 }
 
 .guide-result-kind {
-  border: 1px solid var(--control-border);
-  background: var(--control-surface);
-  color: var(--control-text);
+  border: 1px solid var(--border-3);
+  background: var(--btn-control-bg);
+  color: var(--ink-control);
 }
 
 .guide-section p {
@@ -58,29 +198,29 @@
 .guide-search-input {
   width: 100%;
   border-radius: 14px;
-  border: 1px solid var(--editor-border);
-  background: var(--editor-surface);
-  color: var(--editor-ink);
+  border: 1px solid var(--border-4);
+  background: var(--surface-well-3);
+  color: var(--ink-primary);
   padding: 12px;
 }
 
 .guide-search-input:hover {
-  background: var(--editor-surface-hover);
-  border-color: var(--editor-border-hover);
+  background: var(--surface-well-3);
+  border-color: var(--border-5);
 }
 
 .guide-search-input:focus-visible {
   outline: none;
-  background: var(--editor-surface-focus);
-  border-color: var(--editor-border-focus);
-  box-shadow: 0 0 0 3px rgba(125, 207, 255, 0.16);
+  background: var(--surface-well-4);
+  border-color: var(--field-border-focus);
+  box-shadow: var(--shadow-field-focus);
 }
 
 .guide-search-row-panel {
   border-radius: 18px;
   padding: 14px 16px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--surface-tint-1);
+  border: 1px solid var(--border-1);
 }
 
 .guide-list {
@@ -90,7 +230,7 @@
   align-content: start;
   border-radius: 18px;
   padding: 10px;
-  background: rgba(10, 16, 17, 0.18);
+  background: var(--surface-well-1);
   outline: none;
 }
 
@@ -102,8 +242,8 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--surface-ink);
+  background: var(--surface-tint-1);
+  color: var(--ink-primary);
   cursor: pointer;
   text-align: left;
   transition:
@@ -114,8 +254,8 @@
 }
 
 .guide-entry:hover {
-  border-color: rgba(228, 236, 220, 0.18);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-3);
+  background: var(--surface-tint-1);
 }
 
 .guide-entry:active {
@@ -123,9 +263,9 @@
 }
 
 .guide-entry.is-selected {
-  background: rgba(201, 214, 164, 0.18);
-  border: 1px solid rgba(201, 214, 164, 0.32);
-  box-shadow: inset 4px 0 0 rgba(201, 214, 164, 0.82);
+  background: var(--accent-tint-2);
+  border: 1px solid var(--accent-border-4);
+  box-shadow: var(--shadow-rail);
 }
 
 .guide-entry .launcher-entry-hotkey {
@@ -146,7 +286,7 @@
 }
 
 .guide-panel-header {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-tint-1);
 }
 
 .guide-empty {
@@ -154,13 +294,13 @@
   gap: 6px;
   border-radius: 16px;
   padding: 16px;
-  background: rgba(255, 255, 255, 0.035);
-  color: #c0c9bd;
+  background: var(--surface-tint-1);
+  color: var(--ink-quiet);
   font-family: 'IBM Plex Mono', monospace;
 }
 
 .guide-empty strong {
-  color: #f4f8e8;
+  color: var(--ink-control);
   font-family: var(--font-sans);
 }
 
@@ -172,20 +312,15 @@
   display: grid;
   gap: 18px;
   min-width: 0;
-  color: var(--page-ink, var(--surface-ink));
+  color: var(--ink-primary);
 }
 
 .guide-page-content .guide-panel-header {
-  border: 1px solid var(--page-border);
+  border: 1px solid var(--border-2);
   border-radius: 8px;
   padding: 20px;
-  background:
-    radial-gradient(circle at 92% 18%, rgba(184, 212, 156, 0.16), transparent 42%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.052), rgba(255, 255, 255, 0.02)),
-    rgba(18, 30, 31, 0.92);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 32px rgba(0, 0, 0, 0.22);
+  background: var(--paint-guide-header);
+  box-shadow: var(--shadow-panel);
 }
 
 .guide-page-content .guide-panel-header .card-title-row {
@@ -195,8 +330,8 @@
 }
 
 .guide-page-content .guide-breadcrumb {
-  background: rgba(184, 212, 156, 0.16);
-  border-color: rgba(184, 212, 156, 0.34);
+  background: var(--accent-tint-2);
+  border-color: var(--accent-border-5);
 }
 
 .guide-page-content .card-title-row strong {
@@ -205,7 +340,7 @@
 
 .guide-page-content .equation-hint {
   max-width: 72ch;
-  color: var(--page-muted);
+  color: var(--ink-secondary);
 }
 
 .guide-page-content .guide-list {
@@ -218,41 +353,29 @@
 .guide-page-content .guide-entry {
   min-height: 82px;
   border-radius: 8px;
-  border-color: rgba(214, 225, 205, 0.08);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018)),
-    rgba(18, 30, 31, 0.88);
+  border-color: var(--border-1);
+  background: var(--surface-panel);
 }
 
 .guide-page-content .guide-entry:hover {
-  border-color: rgba(190, 218, 160, 0.26);
-  background:
-    linear-gradient(180deg, rgba(184, 212, 156, 0.1), rgba(184, 212, 156, 0.035)),
-    rgba(20, 34, 35, 0.92);
+  border-color: var(--accent-border-3);
+  background: var(--paint-accent-hover);
 }
 
 .guide-page-content .guide-entry.is-selected {
-  border-color: rgba(190, 218, 160, 0.48);
-  background:
-    linear-gradient(180deg, rgba(184, 212, 156, 0.19), rgba(184, 212, 156, 0.07)),
-    rgba(42, 59, 42, 0.68);
-  box-shadow:
-    inset 4px 0 0 rgba(190, 218, 160, 0.86),
-    0 16px 30px rgba(0, 0, 0, 0.24);
+  border-color: var(--accent-border-9);
+  background: var(--paint-accent-selected);
+  box-shadow: var(--shadow-rail-selected);
 }
 
 .guide-page-content .guide-search-row-panel,
 .guide-page-content .guide-empty,
 .guide-page-content .guide-section,
 .guide-page-content .guide-example {
-  border: 1px solid var(--page-border);
+  border: 1px solid var(--border-2);
   border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018)),
-    rgba(18, 30, 31, 0.9);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.052),
-    0 12px 26px rgba(0, 0, 0, 0.18);
+  background: var(--surface-panel);
+  box-shadow: var(--shadow-panel);
 }
 
 .guide-page-content .guide-section,
@@ -261,13 +384,13 @@
 }
 
 .guide-page-content .guide-section-title {
-  color: var(--page-ink);
+  color: var(--ink-primary);
 }
 
 .guide-page-content .guide-bullets,
 .guide-page-content .guide-section p,
 .guide-page-content .guide-step {
-  color: var(--page-muted);
+  color: var(--ink-secondary);
 }
 
 .guide-page-content--article .guide-article {
@@ -279,10 +402,8 @@
 }
 
 .guide-page-content--article .guide-section:first-child {
-  border-color: rgba(190, 218, 160, 0.24);
-  background:
-    linear-gradient(135deg, rgba(184, 212, 156, 0.1), rgba(255, 255, 255, 0.024)),
-    rgba(18, 30, 31, 0.92);
+  border-color: var(--accent-border-3);
+  background: var(--paint-guide-lead);
 }
 
 .guide-page-content--menu .guide-list {
@@ -296,16 +417,16 @@
 .guide-section-title {
   margin: 0;
   font-size: 1rem;
-  color: #f4f8e8;
+  color: var(--ink-control);
 }
 
 .guide-teaching-panel,
 .guide-meaning-panel {
-  background: linear-gradient(135deg, rgba(215, 223, 171, 0.08), rgba(255, 255, 255, 0.025));
+  background: var(--paint-guide-note);
 }
 
 .guide-meaning-panel {
-  border-color: rgba(184, 143, 69, 0.18);
+  border-color: var(--chip-note-border);
 }
 
 .guide-bullets {
@@ -321,13 +442,13 @@
   scrollbar-width: thin;
   border-radius: 18px;
   padding: 14px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--surface-tint-1);
+  border: 1px solid var(--border-1);
 }
 
 .guide-example.is-selected {
-  border-color: rgba(201, 214, 164, 0.25);
-  box-shadow: inset 4px 0 0 rgba(201, 214, 164, 0.55);
+  border-color: var(--accent-border-3);
+  box-shadow: var(--shadow-rail-soft);
 }
 
 .guide-steps {
@@ -342,14 +463,14 @@
 }
 
 .guide-section .display-card-actions button {
-  background: rgba(215, 223, 171, 0.18);
-  border: 1px solid rgba(215, 223, 171, 0.28);
-  color: #f4f8e8;
+  background: var(--accent-tint-2);
+  border: 1px solid var(--accent-border-4);
+  color: var(--ink-control);
 }
 
 .guide-section .display-card-actions button:hover {
-  background: rgba(215, 223, 171, 0.26);
-  border-color: rgba(215, 223, 171, 0.38);
+  background: var(--accent-tint-3);
+  border-color: var(--accent-border-6);
 }
 
 .guide-section .display-card-actions button:active:not(:disabled) {
@@ -358,13 +479,13 @@
 
 .guide-section .display-card-actions button:disabled {
   opacity: 0.52;
-  border-color: rgba(215, 223, 171, 0.16);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(244, 248, 232, 0.58);
+  border-color: var(--accent-border-1);
+  background: var(--surface-tint-1);
+  color: var(--ink-faint);
 }
 
 .guide-expected {
   margin: 0;
   font-family: 'IBM Plex Mono', monospace;
-  color: #d9dfc4;
+  color: var(--ink-note);
 }

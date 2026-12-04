@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "src/app/graphing/GraphAppearanceControls.tsx": {
+      "colours": 3,
+      "paint": 0
+    },
+    "src/app/graphing/GraphComplexViewport.tsx": {
+      "colours": 5,
+      "paint": 0
+    },
+    "src/app/graphing/GraphExpressionRow.tsx": {
+      "colours": 2,
+      "paint": 1
+    },
+    "src/app/graphing/graph-complex-plane.ts": {
+      "colours": 11,
+      "paint": 0
+    },
+    "src/app/graphing/ptx/ptx-asymptote-layer.ts": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/app/graphing/ptx/ptx-stretch-layer.ts": {
+      "colours": 2,
+      "paint": 0
+    },
+    "src/app/graphing/useGraphRealFieldGpu.ts": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/app/shell/notebook/canvas/NotebookRichToolbar.tsx": {
+      "colours": 2,
+      "paint": 0
+    },
+    "src/app/shell/notebook/canvas/NotebookRunningMatter.tsx": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/app/shell/notebook/canvas/NotebookSelectionToolbar.tsx": {
+      "colours": 15,
+      "paint": 0
+    },
+    "src/app/shell/notebook/canvas/useNotebookPagination.tsx": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/app/shell/notebook/publication/NotebookPrintProjection.tsx": {
+      "colours": 3,
+      "paint": 0
+    },
+    "src/lib/graphing/presentation.ts": {
+      "colours": 10,
+      "paint": 0
+    },
+    "src/lib/graphing/renderers/svg/renderer.ts": {
+      "colours": 3,
+      "paint": 0
+    },
+    "src/lib/notebook/document/structured-blocks.ts": {
+      "colours": 7,
+      "paint": 0
+    },
+    "src/lib/notebook/publication/docx-media.ts": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/lib/notebook/publication/docx.ts": {
+      "colours": 1,
+      "paint": 0
+    },
+    "src/lib/notebook/publication/web.ts": {
+      "colours": 26,
+      "paint": 0
+    },
+    "src/styles/app/graphing-analyze.css": {
+      "colours": 38,
+      "paint": 3
+    },
+    "src/styles/app/graphing-appearance.css": {
+      "colours": 33,
+      "paint": 5
+    },
+    "src/styles/app/graphing-examples.css": {
+      "colours": 21,
+      "paint": 1
+    },
+    "src/styles/app/graphing-piecewise.css": {
+      "colours": 38,
+      "paint": 5
+    },
+    "src/styles/app/graphing-three.css": {
+      "colours": 25,
+      "paint": 4
+    },
+    "src/styles/app/graphing.css": {
+      "colours": 190,
+      "paint": 9
+    },
+    "src/styles/app/new-equation.css": {
+      "colours": 31,
+      "paint": 1
+    },
+    "src/styles/app/notebook-keyboard.css": {
+      "colours": 34,
+      "paint": 3
+    },
+    "src/styles/app/notebook-library.css": {
+      "colours": 19,
+      "paint": 2
+    },
+    "src/styles/app/notebook-publication.css": {
+      "colours": 60,
+      "paint": 5
+    },
+    "src/styles/app/notebook-rich-canvas.css": {
+      "colours": 112,
+      "paint": 24
+    },
+    "src/styles/app/notebook.css": {
+      "colours": 87,
+      "paint": 13
+    }
+  }
+}
