@@ -68,41 +68,6 @@ describe('DisplayOutcomeShell result title', () => {
     expect(screen.getByTestId('display-outcome-title')).not.toHaveTextContent('at Point');
   });
 
-  it('hides Matrix expression titles when the editor preview already shows the same expression', () => {
-    const titleLatex = String.raw`\operatorname{ls}\left(\begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix},\begin{bmatrix}2\\3\\4\end{bmatrix}\right)`;
-
-    render(
-      <DisplayPanel
-        activeExpressionLatex={() => titleLatex}
-        activeResultCopyText={() => String.raw`x_{\mathrm{LS}}=\begin{bmatrix}2\\3\end{bmatrix}`}
-        activeResultEditorLatex={() => ''}
-        calculateLatex=""
-        copyText={() => undefined}
-        currentMode="matrix"
-        displayHeaderLabel="Matrix"
-        displayResultBadges={[]}
-        displayOutcome={successOutcome(
-          titleLatex,
-          String.raw`x_{\mathrm{LS}}=\begin{bmatrix}2\\3\end{bmatrix}`,
-        )}
-        getPeriodicStopReasonText={(reason: string) => reason}
-        hydrated
-        matrixEditorLatex=""
-        setMatrixEditorLatex={() => undefined}
-        setVectorEditorLatex={() => undefined}
-        settings={{
-          ...DEFAULT_SETTINGS,
-          outputStyle: 'exact',
-        }}
-        symbolicDisplayPrefs={DEFAULT_SETTINGS}
-        vectorEditorLatex=""
-      />,
-    );
-
-    expect(screen.queryByTestId('display-outcome-title')).toBeNull();
-    expect(screen.getByTestId('display-outcome-exact')).toBeInTheDocument();
-  });
-
   it('renders non-duplicate LaTeX result titles as math instead of uppercase raw text', () => {
     const titleLatex = String.raw`\operatorname{ls}\left(\begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix},\begin{bmatrix}2\\3\\4\end{bmatrix}\right)`;
 

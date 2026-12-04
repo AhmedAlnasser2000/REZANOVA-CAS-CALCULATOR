@@ -27,8 +27,8 @@ function proven(canonicalLatex: string, mathJson: unknown) {
     canonicalLatex,
     candidate: declareProducerOwnedAnswerMathJson({
       mathJson,
-      owner: 'vector',
-      routeId: 'vector.angle',
+      owner: 'calculus',
+      routeId: 'calculus.partials',
       source: 'v3-contract-test',
     }),
   });

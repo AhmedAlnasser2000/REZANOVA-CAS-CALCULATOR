@@ -96,15 +96,7 @@
   box-shadow: inset 4px 0 0 rgba(201, 214, 164, 0.82);
 }
 
-.core-calculus-panel .equation-panel-header,
-.core-calculus-menu-panel .equation-panel-header {
-  background:
-    linear-gradient(135deg, rgba(215, 223, 171, 0.12), rgba(255, 255, 255, 0.025)),
-    rgba(255, 255, 255, 0.03);
-}
-
-.equation-menu-panel,
-.equation-work-panel {
+.equation-menu-panel {
   min-height: 420px;
 }
 

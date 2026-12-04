@@ -127,8 +127,8 @@ function seedOoeEvents() {
     routeLabel: 'table.build',
     capabilityId: 'table.build',
     hostId: 'table-runtime',
-    compartmentId: 'table',
-    compartmentLabel: 'Table',
+    compartmentId: 'graphing',
+    compartmentLabel: 'Graphing',
     jobId: 'job.table.build.1',
     message: 'Table job started.',
   });
@@ -172,8 +172,8 @@ function seedSkippedTableEvent() {
     routeLabel: 'table.build',
     capabilityId: 'table.build',
     hostId: 'table-runtime',
-    compartmentId: 'table',
-    compartmentLabel: 'Table',
+    compartmentId: 'graphing',
+    compartmentLabel: 'Graphing',
     jobId: 'job.table.build.skipped',
     message: 'Result skipped.',
   });
@@ -255,10 +255,10 @@ describe('OoeDiagnosticsPanel', () => {
     );
 
     fireEvent.change(screen.getByTestId('ooe-diagnostics-event-compartment-filter'), {
-      target: { value: 'table' },
+      target: { value: 'graphing' },
     });
     expect(screen.getAllByTestId('ooe-diagnostics-event-row')).toHaveLength(1);
-    expect(screen.getByTestId('ooe-diagnostics-event-row')).toHaveTextContent('Table');
+    expect(screen.getByTestId('ooe-diagnostics-event-row')).toHaveTextContent('Graphing');
     expect(screen.queryByTestId('ooe-diagnostics-detail')).not.toBeInTheDocument();
   });
 
@@ -282,7 +282,7 @@ describe('OoeDiagnosticsPanel', () => {
     );
     expect(screen.queryByTestId('ooe-diagnostics-events')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ooe-diagnostics-status-filter')).not.toBeInTheDocument();
-    expect(screen.getAllByTestId('ooe-diagnostics-compartment-row')).toHaveLength(10);
+    expect(screen.getAllByTestId('ooe-diagnostics-compartment-row')).toHaveLength(4);
     expect(screen.getByTestId('ooe-diagnostics-compartment-list')).toHaveTextContent('Equation');
     expect(screen.getByTestId('ooe-diagnostics-compartment-list')).toHaveTextContent('Graphing');
     expect(screen.getByTestId('ooe-diagnostics-compartment-list')).toHaveTextContent('active');
@@ -322,7 +322,7 @@ describe('OoeDiagnosticsPanel', () => {
     fireEvent.click(screen.getByTestId('ooe-diagnostics-tab-compartments'));
     fireEvent.click(within(screen.getByTestId('ooe-diagnostics-compartment-list')).getByRole(
       'button',
-      { name: /Table/ },
+      { name: /Graphing/ },
     ));
     fireEvent.click(screen.getByRole('button', { name: /inspect evidence/i }));
 
@@ -362,6 +362,18 @@ describe('OoeDiagnosticsPanel', () => {
 
   it('inspects job-backed compartment evidence from the Compartments tab', () => {
     seedActiveAndRecentJobs();
+    const graphStarted = startOoeJob({
+      job: {
+        ...job,
+        jobId: 'job.graph.sample.1',
+        capabilityId: 'graph.sample',
+        planId: 'plan.graph.sample',
+        hostId: 'graph-worker-runtime',
+      },
+      routeLabel: 'graph.sample',
+    });
+    requestOoeJobCancellation(graphStarted.registryId, { requestedBy: 'user', reason: 'Stop pressed' });
+    markOoeJobCancelled(graphStarted.registryId);
 
     render(
       <OoeDiagnosticsPanel
@@ -373,7 +385,7 @@ describe('OoeDiagnosticsPanel', () => {
     fireEvent.click(screen.getByTestId('ooe-diagnostics-tab-compartments'));
     fireEvent.click(within(screen.getByTestId('ooe-diagnostics-compartment-list')).getByRole(
       'button',
-      { name: /Table/ },
+      { name: /Graphing/ },
     ));
     fireEvent.click(screen.getByRole('button', { name: /inspect evidence/i }));
 
@@ -384,7 +396,7 @@ describe('OoeDiagnosticsPanel', () => {
     const selectedJobRow = screen.getAllByTestId('ooe-diagnostics-row').find((row) =>
       row.classList.contains('is-selected'));
     expect(selectedJobRow).toBeDefined();
-    expect(selectedJobRow!).toHaveTextContent('table.build');
+    expect(selectedJobRow!).toHaveTextContent('graph.sample');
   });
 
   it('shows UI boundary failures as compartment evidence without creating raw copy targets', () => {

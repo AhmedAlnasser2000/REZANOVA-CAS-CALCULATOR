@@ -15,8 +15,8 @@ function provenValue(canonicalLatex: string, mathJson: unknown) {
     canonicalLatex,
     candidate: declareProducerOwnedAnswerMathJson({
       mathJson,
-      owner: 'calculate',
-      routeId: 'calculate.arithmetic',
+      owner: 'calculus',
+      routeId: 'calculus.integrals',
       source: 'producer-builder-test',
     }),
   });

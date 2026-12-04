@@ -2,9 +2,6 @@ import type {
   CalculusScreen,
   AngleUnit,
   CalculateScreen,
-  ComplexExactForm,
-  EquationAnswerMode,
-  EquationDomainIntent,
   EquationScreen,
   GeometryScreen,
   LauncherCategoryId,
@@ -15,7 +12,6 @@ import type {
   MathNotationDisplay,
   MeanTestAlternative,
   ModeId,
-  LegacyEquationAnswerMode,
   NumericNotationMode,
   OutputStyle,
   ScientificNotationStyle,
@@ -32,10 +28,7 @@ import type {
   DerivativeVariable,
   MathDocument,
 } from './execution-types';
-import type { NumericSolveInterval } from './solver-types';
-import type { EquationReplaySeed } from './equation-replay-types';
 import type { HistoryReplaySnapshotV1 } from './history-replay-types';
-import type { MatrixReplaySeed, VectorReplaySeed } from './linear-algebra-types';
 import type { CanonicalResultDocument } from './canonical-result-v4-types';
 import {
   DEFAULT_LANGUAGE_CODE,
@@ -882,13 +875,6 @@ export type HistoryEntry = {
   id: string;
   mode: ModeId;
   inputLatex: string;
-  calculateScreen?: CalculateScreen;
-  calculateSeed?: Partial<
-    DerivativeWorkbenchState
-    & DerivativePointWorkbenchState
-    & IntegralWorkbenchState
-    & LimitWorkbenchState
-  >;
   calculusScreen?: CalculusScreen;
   calculusSeed?: Partial<
     DerivativeWorkbenchState
@@ -906,21 +892,6 @@ export type HistoryEntry = {
     & SecondOrderOdeState
     & NumericIvpState
   >;
-  geometryScreen?: GeometryScreen;
-  geometrySeed?: GeometryReplaySeed;
-  trigScreen?: TrigScreen;
-  trigSeed?: TrigReplaySeed;
-  statisticsScreen?: StatisticsScreen;
-  statisticsSeed?: StatisticsReplaySeed;
-  matrixSeed?: MatrixReplaySeed;
-  vectorSeed?: VectorReplaySeed;
-  equationScreen?: EquationScreen;
-  equationSeed?: EquationReplaySeed;
-  equationSolveTarget?: string;
-  equationAnswerMode?: LegacyEquationAnswerMode;
-  equationDomainIntent?: EquationDomainIntent;
-  complexExactForm?: ComplexExactForm;
-  numericInterval?: NumericSolveInterval;
   historyLaunchOrder?: number;
   runtimeElapsedMs?: number;
   replaySnapshot?: HistoryReplaySnapshotV1;
@@ -946,17 +917,12 @@ export type PendingHistoryTicket = {
 
 export type Settings = {
   languageCode: LanguageCode;
-  angleUnit: AngleUnit;
   outputStyle: OutputStyle;
-  equationAnswerMode: EquationAnswerMode;
-  equationDomainIntent: EquationDomainIntent;
-  complexExactForm: ComplexExactForm;
   mathNotationDisplay: MathNotationDisplay; historyInspectorNotationMode: MathNotationDisplay; historyPageNotationMode: MathNotationDisplay;
   historyEnabled: boolean;
   calculatorMemoryEnabled: boolean;
   calculatorMemoryAutosaveMode: 'settled' | 'interval';
   calculatorMemoryAutosaveIntervalSeconds: number;
-  autoSwitchToEquation: boolean;
   /** Desktop native zoom step (see `src/lib/app-state/ui-scale.ts`); the browser's own zoom on the web. */
   uiScale: 80 | 90 | 100 | 110 | 125 | 150 | 175 | 200;
   mathScale: 100 | 115 | 130 | 145;
@@ -1026,17 +992,12 @@ export type TableResponse = {
 
 export const DEFAULT_SETTINGS: Settings = {
   languageCode: DEFAULT_LANGUAGE_CODE,
-  angleUnit: 'deg',
   outputStyle: 'both',
-  equationAnswerMode: 'exact',
-  equationDomainIntent: 'real',
-  complexExactForm: 'rectangular',
   mathNotationDisplay: 'rendered', historyInspectorNotationMode: 'rendered', historyPageNotationMode: 'latex',
   historyEnabled: true,
   calculatorMemoryEnabled: true,
   calculatorMemoryAutosaveMode: 'settled',
   calculatorMemoryAutosaveIntervalSeconds: 20,
-  autoSwitchToEquation: false,
   uiScale: 100,
   mathScale: 100,
   resultScale: 100,

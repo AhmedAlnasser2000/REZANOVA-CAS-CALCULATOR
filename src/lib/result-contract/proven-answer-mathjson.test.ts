@@ -9,8 +9,8 @@ import {
 function candidate(mathJson: unknown) {
   return declareProducerOwnedAnswerMathJson({
     mathJson,
-    owner: 'calculate',
-    routeId: 'calculate.arithmetic',
+    owner: 'calculus',
+    routeId: 'calculus.integrals',
     source: 'unit-test-answer-node',
   });
 }
@@ -481,8 +481,8 @@ describe('producer-proven answer MathJSON', () => {
 
     const wrongOwner = declareProducerOwnedAnswerMathJson({
       mathJson: 1,
-      owner: 'calculus',
-      routeId: 'calculate.arithmetic',
+      owner: 'graphing',
+      routeId: 'calculus.integrals',
       source: 'wrong-owner',
     });
     expect(proveAnswerMathJson({ canonicalLatex: '1', candidate: wrongOwner }))

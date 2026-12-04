@@ -37,50 +37,14 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
   id: 'history.browser-reload.1',
   mode: 'equation',
   inputLatex: 'x+y=3, x-y=-1',
-  calculateScreen: 'limit',
-  calculateSeed: { bodyLatex: '1/x', target: '0', direction: 'left', targetKind: 'finite' },
   calculusScreen: 'finiteLimit',
   calculusSeed: { bodyLatex: '1/x', target: '0', direction: 'left' },
-  geometryScreen: 'rectangle',
-  geometrySeed: {
-    screen: 'rectangle',
-    request: { kind: 'rectangle', widthLatex: '3', heightLatex: '4' },
-  },
-  trigScreen: 'periodPhase',
-  trigSeed: {
-    screen: 'periodPhase',
-    request: { kind: 'periodPhase', expressionLatex: '\\sin(x)', variable: 'x', angleUnit: 'rad' },
-  },
-  statisticsScreen: 'regression',
-  statisticsSeed: {
-    screen: 'regression',
-    request: { kind: 'regression', points: [{ x: '1', y: '2' }, { x: '2', y: '4' }] },
-    workingSource: 'dataset',
-  },
-  matrixSeed: { operation: 'rankA', matrixA: [[1, 2], [2, 4]] },
-  vectorSeed: { operation: 'normA', vectorA: [3, 4], angleUnit: 'rad' },
-  equationScreen: 'symbolic',
-  equationSeed: {
-    screen: 'symbolic',
-    equationLatex: 'x+y=3, x-y=-1',
-    equationSolveTarget: 'x',
-    numericInterval: { start: '-10', end: '10', subdivisions: 40 },
-  },
-  equationSolveTarget: 'x',
-  equationAnswerMode: 'exact',
-  equationDomainIntent: 'complex',
-  complexExactForm: 'rectangular',
-  numericInterval: { start: '-10', end: '10', subdivisions: 40 },
   historyLaunchOrder: 7,
   runtimeElapsedMs: 42,
   replaySnapshot: {
     version: 1,
     ansLatex: '5',
-    angleUnit: 'rad',
     outputStyle: 'both',
-    equationAnswerMode: 'exact',
-    equationDomainIntent: 'complex',
-    complexExactForm: 'rectangular',
     mathNotationDisplay: 'rendered',
     historyInspectorNotationMode: 'plainText',
     historyPageNotationMode: 'latex',
@@ -126,6 +90,53 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
   futureHistoryExtension: { version: 2, payload: ['kept', 'verbatim'] },
 };
 
+/**
+ * The same row as an older save wrote it, with the fields of the workspaces and settings G1 STRIP1 removed
+ * (2026-12-04). It must still load; the removed fields are dropped and the cleaned row is written back.
+ */
+const OLDER_SAVED_ROW = {
+  ...RICH_HISTORY_ENTRY,
+  calculateScreen: 'limit',
+  calculateSeed: { bodyLatex: '1/x', target: '0', direction: 'left', targetKind: 'finite' },
+  geometryScreen: 'rectangle',
+  geometrySeed: {
+    screen: 'rectangle',
+    request: { kind: 'rectangle', widthLatex: '3', heightLatex: '4' },
+  },
+  trigScreen: 'periodPhase',
+  trigSeed: {
+    screen: 'periodPhase',
+    request: { kind: 'periodPhase', expressionLatex: '\\sin(x)', variable: 'x', angleUnit: 'rad' },
+  },
+  statisticsScreen: 'regression',
+  statisticsSeed: {
+    screen: 'regression',
+    request: { kind: 'regression', points: [{ x: '1', y: '2' }, { x: '2', y: '4' }] },
+    workingSource: 'dataset',
+  },
+  matrixSeed: { operation: 'rankA', matrixA: [[1, 2], [2, 4]] },
+  vectorSeed: { operation: 'normA', vectorA: [3, 4], angleUnit: 'rad' },
+  equationScreen: 'symbolic',
+  equationSeed: {
+    screen: 'symbolic',
+    equationLatex: 'x+y=3, x-y=-1',
+    equationSolveTarget: 'x',
+    numericInterval: { start: '-10', end: '10', subdivisions: 40 },
+  },
+  equationSolveTarget: 'x',
+  equationAnswerMode: 'exact',
+  equationDomainIntent: 'complex',
+  complexExactForm: 'rectangular',
+  numericInterval: { start: '-10', end: '10', subdivisions: 40 },
+  replaySnapshot: {
+    ...RICH_HISTORY_ENTRY.replaySnapshot,
+    angleUnit: 'rad',
+    equationAnswerMode: 'exact',
+    equationDomainIntent: 'complex',
+    complexExactForm: 'rectangular',
+  },
+};
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript((wipeKey) => {
     window.localStorage.clear();
@@ -134,7 +145,7 @@ test.beforeEach(async ({ page }) => {
   }, RETIREMENT_WIPE_KEY);
 });
 
-test('preserves a complete extension-rich History row across a real browser reload', async ({ page }) => {
+test('loads an older extension-rich History row, drops the removed fields and keeps it across a reload', async ({ page }) => {
   await page.addInitScript(({ key, entry, settings }) => {
     const calculatorMemory = {
       version: 1,
@@ -158,8 +169,16 @@ test('preserves a complete extension-rich History row across a real browser relo
     }));
   }, {
     key: APP_STATE_KEY,
-    entry: RICH_HISTORY_ENTRY as unknown,
-    settings: { ...DEFAULT_SETTINGS, historyPageNotationMode: 'rendered' } as unknown,
+    entry: OLDER_SAVED_ROW as unknown,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      historyPageNotationMode: 'rendered',
+      angleUnit: 'grad',
+      equationAnswerMode: 'isolate',
+      equationDomainIntent: 'complex',
+      complexExactForm: 'cis',
+      autoSwitchToEquation: true,
+    } as unknown,
   });
 
   await page.goto('/');

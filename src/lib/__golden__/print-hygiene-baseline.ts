@@ -7,6 +7,7 @@ import {
   normalizePrintHygieneValue,
   type MathematicalFragment,
 } from '../display/print-hygiene';
+import { isLauncherEntryAvailable } from '../workspaces/availability';
 import { ALL_GOLDEN_CASES as goldenCases } from './golden-cases';
 import { runGoldenCase } from './golden-execution';
 
@@ -69,10 +70,11 @@ export async function buildPrintHygieneBaseline(
     });
   }
 
+  // Only leaves that open need cases: G1 STRIP1 (2026-12-04) removed the workspaces behind the greyed leaves.
   const launcherWorkspaces = DEFAULT_LAUNCHER_CATEGORIES
     .flatMap((category) => category.entries)
-    .map((entry) => entry.id)
-    .filter((workspace) => workspace !== 'labs');
+    .filter(isLauncherEntryAvailable)
+    .map((entry) => entry.id);
   for (const workspace of launcherWorkspaces) {
     if ((successfulWorkspaceCounts[workspace] ?? 0) < 2) {
       throw new Error(`Print hygiene needs at least two successful ${workspace} cases.`);

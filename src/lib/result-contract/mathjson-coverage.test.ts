@@ -264,13 +264,13 @@ describe('MathJSON coverage registry', () => {
 
   it('executes all replay and golden native probes and reports classified coverage', async () => {
     const report = await buildMathJsonCoverageReport();
-    expect(report.replayFixtureCount).toBe(73);
-    expect(report.goldenCaseCount).toBe(41);
-    expect(report.evidenceCount).toBe(114);
+    expect(report.replayFixtureCount).toBe(20);
+    expect(report.goldenCaseCount).toBe(3);
+    expect(report.evidenceCount).toBe(23);
     expect(report.routeCount).toBe(Object.keys(MATHJSON_ROUTE_REGISTRY).length);
     expect(report.totals).toMatchObject({
-      leaves: 389,
-      proven: 389,
+      leaves: 62,
+      proven: 62,
       exempt: 0,
       missing: 0,
     });
@@ -301,7 +301,7 @@ describe('MathJSON coverage registry', () => {
         missing: 1,
       },
       routes: {
-        'calculate.arithmetic': {
+        'calculus.integrals': {
           evidence: 1,
           replayFixtures: 1,
           goldenCases: 0,
@@ -317,11 +317,11 @@ describe('MathJSON coverage registry', () => {
     };
     const baseline = createMathJsonCoverageBaseline(report, 'initial');
     const regressed = structuredClone(report);
-    regressed.routes['calculate.arithmetic'].evidence = 2;
-    regressed.routes['calculate.arithmetic'].replayFixtures = 2;
-    regressed.routes['calculate.arithmetic'].leaves = 2;
-    regressed.routes['calculate.arithmetic'].missing = 2;
-    regressed.routes['calculate.arithmetic'].maxBytes = 11;
+    regressed.routes['calculus.integrals'].evidence = 2;
+    regressed.routes['calculus.integrals'].replayFixtures = 2;
+    regressed.routes['calculus.integrals'].leaves = 2;
+    regressed.routes['calculus.integrals'].missing = 2;
+    regressed.routes['calculus.integrals'].maxBytes = 11;
     regressed.exemptionIds = ['new-exemption'];
     const validation = validateMathJsonCoverageBaseline(regressed, baseline);
     expect(validation.ok).toBe(false);

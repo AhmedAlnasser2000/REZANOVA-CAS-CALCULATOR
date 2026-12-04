@@ -8,6 +8,11 @@ export type WorkspaceCompartmentSurface = {
   surfaceLabel: string;
 };
 
+/**
+ * The compartment that owns the calculator shell's current surface. Guide and old Calculus keep their own; every mode
+ * whose workspace G1 STRIP1 removed (2026-12-04), including the hidden 'calculate' mode the shell holds while pages are
+ * open, resolves to the App Shell.
+ */
 export function resolveWorkspaceCompartment(
   currentMode: ModeId,
   isLauncherOpen: boolean,
@@ -20,33 +25,17 @@ export function resolveWorkspaceCompartment(
     };
   }
 
-  if (currentMode === 'matrix' || currentMode === 'vector') {
+  if (currentMode === 'guide' || currentMode === 'calculus') {
     return {
-      compartmentId: 'linear-algebra',
-      compartmentLabel: 'Linear Algebra',
+      compartmentId: currentMode,
+      compartmentLabel: MODE_LABELS[currentMode],
       surfaceLabel: `${MODE_LABELS[currentMode]} workspace`,
     };
   }
 
-  if (currentMode === 'guide') {
-    return {
-      compartmentId: 'guide',
-      compartmentLabel: 'Guide',
-      surfaceLabel: 'Guide workspace',
-    };
-  }
-
-  if (currentMode === 'labs') {
-    return {
-      compartmentId: 'labs',
-      compartmentLabel: 'Labs',
-      surfaceLabel: 'Labs workspace',
-    };
-  }
-
   return {
-    compartmentId: currentMode,
-    compartmentLabel: MODE_LABELS[currentMode],
+    compartmentId: 'app-shell',
+    compartmentLabel: 'App Shell',
     surfaceLabel: `${MODE_LABELS[currentMode]} workspace`,
   };
 }

@@ -1,5 +1,4 @@
 import type {
-  AngleUnit,
   EquationScreen,
   GuideSoftAction,
   PolynomialEquationView,
@@ -11,10 +10,6 @@ export function createId() {
   }
 
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-export function cycleAngleUnit(angleUnit: AngleUnit): AngleUnit {
-  return angleUnit === 'deg' ? 'rad' : angleUnit === 'rad' ? 'grad' : 'deg';
 }
 
 export function isAnyFormTarget(target: EventTarget | null) {

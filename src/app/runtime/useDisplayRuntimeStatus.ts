@@ -6,21 +6,12 @@ import {
 } from './runtimeElapsedTime';
 import type { PendingRuntimeStatus } from './useHistoryDisplayRuntime';
 
+/**
+ * The OOE tickets the calculator shell shows as running. Old Calculus is the only shell workspace left that launches
+ * one; G1 STRIP1 (2026-12-04) removed the others' capabilities with their workspaces.
+ */
 export const USER_VISIBLE_OOE_TICKET_CAPABILITY_IDS = [
-  'equation.solve',
-  'table.build',
   'calculus.evaluate',
-  'statistics.evaluate',
-  'trigonometry.evaluate',
-  'geometry.evaluate',
-  'linearAlgebra.matrix',
-  'linearAlgebra.vector',
-  'expression.evaluate',
-  'expression.simplify',
-  'expression.factor',
-  'expression.expand',
-  'calculate.algebraTransform',
-  'calculate.workbench',
 ] as const;
 
 export function useDisplayRuntimeStatus({

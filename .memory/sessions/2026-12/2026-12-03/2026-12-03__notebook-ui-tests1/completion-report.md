@@ -32,3 +32,12 @@ DEPS-SECURITY1 gate 1 (Tiptap 3.35.1, `prosemirror-view` 1.44.0) left 8 Notebook
 - `NotebookPage.ui.test.tsx`: `paragraphOutside(container)` replaces "the first `<p>`" (tests 319, 348); waits for redraws (1214, and the inspector in 319); test 860 no longer clicks the new equation and test 319 selects the container through its header's click handler, both with comments pointing to the Chromium cases.
 - `e2e/notebook-rich-authoring.spec.ts`: two Chromium cases: clicking a separate equation (after moving the caret away) selects it and "In text" converts it back; clicking a container's label after the caret left it brings the inspector back.
 - Closing records for DEPS-SECURITY1: the posture line in `current-state.md`; the follow-up item in `open-questions.md` marked resolved.
+
+## Correction 2026-12-04 (audit of this milestone's process)
+
+Recorded by claude / claude-opus-5-5 / opus-5.5 (live); details in `.memory/sessions/2026-12/2026-12-04/2026-12-04__graph-kernel-roadmap1/completion-report.md`.
+
+- **Gate type: `ui`.** UI test infrastructure plus Notebook's Undo/Redo behaviour. `docs/workflow/commit-first-gates.md` requires the label, and the gate summary had omitted it.
+- **No manual verification checklist was written** before the next track (the Graphing kernel roadmap) started (`.memory/PROTOCOL.md`). It was written on 2026-12-04: `.memory/research/checklists/2026-12/2026-12-04/TRACK-NOTEBOOK-UI-TESTS1-MANUAL-VERIFICATION-CHECKLIST.md`.
+- **The resolved follow-up question stayed in `open-questions.md`,** marked resolved there instead of being moved to `closed-questions.md`. It was moved on 2026-12-04.
+- **Undo/Redo selection was verified only in jsdom.** The real-browser check was run on 2026-12-04 (see the audit's verification).

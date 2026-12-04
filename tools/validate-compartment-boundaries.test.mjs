@@ -47,12 +47,12 @@ describe('compartment boundary validation', () => {
     writeFile(
       rootDir,
       'src/lib/compartments/manifest.ts',
-      readCurrentManifest().replace("id: 'equation'", "id: 'calculate'"),
+      readCurrentManifest().replace("id: 'equation'", "id: 'calculus'"),
     );
 
     assert.throws(
       () => validateCompartmentBoundaries({ rootDir, sourceFiles: [] }),
-      /duplicates compartment id "calculate"/,
+      /duplicates compartment id "calculus"/,
     );
   });
 
@@ -181,7 +181,7 @@ describe('compartment boundary validation', () => {
   it('rejects library compartment imports from app UI surfaces', () => {
     const cases = [
       {
-        repoPath: 'src/lib/modes/calculate.ts',
+        repoPath: 'src/lib/modes/calculus.ts',
         text: "import { DisplayPanel } from '../../app/shell/DisplayPanel';\n",
       },
       {
@@ -265,14 +265,15 @@ describe('compartment boundary validation', () => {
     }
   });
 
-  it('rejects Guide and Labs imports from private solver districts', () => {
+  // Labs and its compartment went with G1 STRIP1 (2026-12-04); the Guide half of the policy stays.
+  it('rejects Guide imports from private solver districts', () => {
     const cases = [
       {
         repoPath: 'src/lib/guide/examples.ts',
         text: "import { runGuarded } from '../calculus/engine/run';\n",
       },
       {
-        repoPath: 'src/lib/labs/experiments.ts',
+        repoPath: 'src/lib/guide/navigation.ts',
         text: "import { normalizeExactPowerLogNode } from '../symbolic-engine/power-log/api';\n",
       },
     ];

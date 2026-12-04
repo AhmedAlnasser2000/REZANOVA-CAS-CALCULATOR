@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "total": 19,
+  "total": 4,
   "perWorkspace": {
-    "calculate": 3,
     "new-equation": 2,
-    "calculus": 2,
-    "trigonometry": 2,
-    "geometry": 2,
-    "statistics": 2,
-    "matrix": 2,
-    "vector": 2,
-    "table": 2
+    "calculus": 2
   },
   "retired": {
-    "equation": "The old Equation workspace and engine were retired by EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user decision 2026-10-14); its launcher leaf is gone and Equation is the New Equation page, which has its own canaries."
+    "equation": "The old Equation workspace and engine were retired by EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user decision 2026-10-14); its launcher leaf is gone and Equation is the New Equation page, which has its own canaries.",
+    "calculate": "G1 STRIP1 (user-approved 2026-12-04) removed the Calculate workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "trigonometry": "G1 STRIP1 (user-approved 2026-12-04) removed the Trigonometry workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "geometry": "G1 STRIP1 (user-approved 2026-12-04) removed the Geometry workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "statistics": "G1 STRIP1 (user-approved 2026-12-04) removed the Statistics workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "matrix": "G1 STRIP1 (user-approved 2026-12-04) removed the Matrix workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "vector": "G1 STRIP1 (user-approved 2026-12-04) removed the Vector workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "table": "G1 STRIP1 (user-approved 2026-12-04) removed the Table workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt."
   }
 }

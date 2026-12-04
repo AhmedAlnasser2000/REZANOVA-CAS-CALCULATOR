@@ -53,6 +53,7 @@ import {
   normalizePartialDerivativeWorkbenchForEditor,
 } from './calculus-derivative-source';
 import {
+  CALCULUS_ANGLE_UNIT,
   calculusHistoryContextFromState,
   type ActiveCalculusRuntimeState,
   type CommitCalculusOutcome,
@@ -113,7 +114,7 @@ type UseCalculusRuntimeOptions = {
     inputRevisionId?: string;
     workspaceInstance?: WorkspaceInstanceRuntimeContext | null;
   }) => PendingHistoryTicketReservation | null;
-  settings: Pick<Settings, 'angleUnit' | 'outputStyle'>;
+  settings: Pick<Settings, 'outputStyle'>;
   setDisplayOutcome: (outcome: CanonicalRuntimeOutcome | null) => void;
   setRuntimeStatusOverride: (status: string | null) => void;
   startTransition: (callback: () => void) => void;
@@ -278,7 +279,7 @@ export function useCalculusRuntime({
     screen: calculusScreen,
     generatedLatex: trimHarmlessTrailingMathSpacing(calculusWorkbenchExpression),
     ...calculusStateSnapshot,
-    angleUnit: settings.angleUnit,
+    angleUnit: CALCULUS_ANGLE_UNIT,
     outputStyle: settings.outputStyle,
     ansLatex,
     variableMemory: storedVariables,

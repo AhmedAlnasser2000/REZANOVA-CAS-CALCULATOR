@@ -14,22 +14,12 @@ import path from 'node:path';
  */
 export const STARTUP_ENTRY = 'src/main.tsx';
 
+/**
+ * G1 STRIP1 (2026-12-04) deleted the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table runtimes,
+ * parsers and serializers, so their entries left with them; old Calculus's stay until OLD-CODE-REMOVAL.
+ */
 export const DORMANT_STARTUP_MODULES = [
   'src/app/runtime/useCalculusRuntime.ts',
-  'src/app/runtime/useCalculateRuntime.ts',
-  'src/app/runtime/useTrigonometryRuntime.ts',
-  'src/app/runtime/useStatisticsRuntime.ts',
-  'src/app/runtime/useGeometryRuntime.ts',
-  'src/app/runtime/useLinearAlgebraTableShellRuntime.ts',
-  'src/app/runtime/useLinearAlgebraRuntime.ts',
-  'src/app/runtime/useTableRuntime.ts',
-  'src/app/workspaces/CalculateWorkspace.tsx',
-  'src/lib/geometry/parser.ts',
-  'src/lib/geometry/serializer.ts',
-  'src/lib/statistics/parser.ts',
-  'src/lib/statistics/serializer.ts',
-  'src/lib/trigonometry/parser.ts',
-  'src/lib/trigonometry/serializer.ts',
   'src/lib/calculus/workspace/examples.ts',
   'src/lib/calculus/calculus-workbench.ts',
 ];

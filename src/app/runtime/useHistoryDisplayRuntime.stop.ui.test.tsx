@@ -25,26 +25,14 @@ function renderRuntimeStopHook(activeWorkspaceInstance: WorkspaceInstanceRuntime
 
   return renderHook(() =>
     useHistoryDisplayRuntime({
-      autoSwitchToEquation: true,
       closeHistoryPanel: vi.fn(),
       currentCalculusHistoryContext: vi.fn(() => ({})),
-      currentCalculateHistoryContext: vi.fn(() => ({})),
-      getGeometryScreen: vi.fn(() => 'triangleArea' as const),
       getReplayVariableSubstitutions: () => replayVariableSubstitutions,
-      getStatisticsScreen: vi.fn(() => 'regression' as const),
-      getTrigScreen: vi.fn(() => 'equationSolve' as const),
       getActiveWorkspaceInstanceRuntimeContext: () => activeWorkspaceInstance,
       historyEnabled: true,
       settings: DEFAULT_SETTINGS,
       isWorkspaceInstanceOpen: () => true,
-      openCalculusScreen: vi.fn(),
-      restoreCalculateHistoryEntry: vi.fn(),
       restoreCalculusHistoryEntry: vi.fn(),
-      restoreEquationHistoryEntry: vi.fn(),
-      restoreGeometryHistoryEntry: vi.fn(),
-      restoreLinearAlgebraTableHistoryEntry: vi.fn(),
-      restoreStatisticsHistoryEntry: vi.fn(),
-      restoreTrigHistoryEntry: vi.fn(),
       setClipboardNotice: vi.fn(),
       setLauncherSurfaceApp: vi.fn(),
       setMode: vi.fn(),
@@ -54,11 +42,8 @@ function renderRuntimeStopHook(activeWorkspaceInstance: WorkspaceInstanceRuntime
       }),
       setRuntimeElapsedMs: vi.fn(),
       setRuntimeStatusOverride: vi.fn(),
-      switchToEquationWithLatex: vi.fn(),
       updateWorkspaceInstanceDisplayState: vi.fn(),
       updateWorkspaceInstanceRuntimeState: vi.fn(),
-      applyCalculusSeed: vi.fn(),
-      clearCalculateReplayVariableSubstitutions: vi.fn(),
     }));
 }
 

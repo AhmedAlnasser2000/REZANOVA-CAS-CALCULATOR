@@ -20,11 +20,11 @@ const TEST_SOURCES = import.meta.glob('/src/**/*.test.{ts,tsx}', {
 }) as Record<string, string>;
 
 describe('feature probe registry', () => {
-  it('matches the live 26-key Settings contract exactly', () => {
+  it('matches the live 21-key Settings contract exactly', () => {
     const settingsKeys = Object.keys(DEFAULT_SETTINGS).sort();
     const registryKeys = Object.keys(FEATURE_PROBE_REGISTRY).sort();
 
-    expect(settingsKeys).toHaveLength(26);
+    expect(settingsKeys).toHaveLength(21);
     expect(registryKeys).toEqual(settingsKeys);
   });
 
@@ -52,7 +52,6 @@ describe('feature probe registry', () => {
   });
 
   it('pins the required cross-setting behavior families', () => {
-    expect(FEATURE_PROBE_REGISTRY.angleUnit.probes).toContain('inverse-trig-angle-units-native');
     expect(FEATURE_PROBE_REGISTRY.outputStyle.probes).toContain('output-style-component');
     expect(FEATURE_PROBE_REGISTRY.approxDigits.probes).toContain('numeric-precision-native');
     expect(FEATURE_PROBE_REGISTRY.numericNotationMode.probes).toContain('numeric-scientific-native');

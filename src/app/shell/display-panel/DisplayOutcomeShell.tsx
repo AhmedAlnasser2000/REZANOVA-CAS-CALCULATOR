@@ -26,7 +26,6 @@ function shouldRenderTitleAsMath(title: string) {
 }
 
 export function DisplayOutcomeShell({
-  activeAlgebraTransforms,
   activeExpressionLatex,
   activeLauncherCategory,
   activeResultCopyText,
@@ -34,53 +33,29 @@ export function DisplayOutcomeShell({
   calculusMenuFooterText,
   calculusRouteMeta,
   calculusScreen,
-  calculateRouteMeta,
-  calculateScreen,
   copyActiveResult,
   copyText,
   copyableGuideExampleLatex,
   currentMode,
   displayOutcome,
   displayResultBadges,
-  equationMenuFooterText,
-  equationResultTitle,
-  equationRouteMeta,
-  geometryMenuFooterText,
-  geometryRouteMeta,
   formulaViewerSourceContext,
-  getAlgebraTransformLabel,
   guideModeRef,
   guideRoute,
   guideRouteMeta,
   isCalculusMenuOpen,
-  isEquationMenuOpen,
-  isEquationWorkScreen,
-  isGeometryMenuOpen,
   isLauncherOpen,
-  isStatisticsMenuOpen,
-  isTrigMenuOpen,
-  labsRuntime,
   launchGuideExample,
   launcherState,
   loadLatexIntoEditor,
   openPromptTarget,
   onOpenFormulaViewer,
-  runCalculateAction,
-  runCalculateAlgebraTransformAction,
-  runEquationAlgebraTransformAction,
   scheduledDisplayBlocks,
   selectedGuideExample,
-  shouldShowCalculateAlgebraTray,
-  shouldShowEquationAlgebraTray,
-  statisticsMenuFooterText,
-  statisticsRouteMeta,
   symbolicDisplayPrefs,
-  trigMenuFooterText,
-  trigRouteMeta,
   triggerDisplayOutcomeAction,
   visibleDisplayBlockIds,
 }: DisplayOutcomeShellProps) {
-  const isLabsMode = !isLauncherOpen && currentMode === 'labs';
   const displayResolution = displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error'
     ? resolveCanonicalResultForConsumer(displayOutcome)
     : undefined;
@@ -103,33 +78,14 @@ export function DisplayOutcomeShell({
       : `Menu > ${activeLauncherCategory?.label ?? ''}`
     : currentMode === 'guide' && guideRouteMeta
       ? guideRouteMeta.title
-    : currentMode === 'labs'
-      ? 'Labs preview'
-    : currentMode === 'statistics' && statisticsRouteMeta
-      ? statisticsRouteMeta.label
     : isCalculusMode(currentMode) && calculusRouteMeta
       ? displayPresentation?.title ?? calculusRouteMeta.label
-    : currentMode === 'trigonometry' && trigRouteMeta
-      ? displayPresentation?.title ?? trigRouteMeta.label
-    : currentMode === 'geometry' && geometryRouteMeta
-      ? displayPresentation?.title ?? geometryRouteMeta.label
-    : currentMode === 'calculate' && calculateScreen !== 'standard' && calculateRouteMeta
-      ? calculateRouteMeta.label
-    : currentMode === 'equation' && equationResultTitle
-      ? equationResultTitle
     : displayPresentation?.title ?? displayOutcome?.title ?? 'Result';
   const titleText = typeof resultTitle === 'string' ? resultTitle : String(resultTitle);
   const renderTitleAsMath = shouldRenderTitleAsMath(titleText);
   const activeExpressionLatexText =
     typeof activeExpressionLatex === 'function' ? activeExpressionLatex() : '';
-  const isLinearAlgebraMode = currentMode === 'matrix' || currentMode === 'vector';
-  const suppressDuplicateEditorExpressionTitle =
-    !isLauncherOpen
-    && isLinearAlgebraMode
-    && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error')
-    && titleText.trim().length > 0
-    && titleText.trim() === activeExpressionLatexText.trim();
-  const showResultTitle = !suppressDuplicateEditorExpressionTitle;
+  const showResultTitle = true;
   const showResultTitleRow = showResultTitle || displayResultBadges.length > 0;
   const openFormulaViewerFromBlock = useCallback(async (block: DisplayBlock) => {
     if (typeof onOpenFormulaViewer !== 'function') {
@@ -139,7 +95,7 @@ export function DisplayOutcomeShell({
       ...(formulaViewerSourceContext ?? {}),
       copyLatex: activeResultCopyText(),
       resolvedInputLatex,
-      resultTitle: displayPresentation?.title ?? equationResultTitle ?? 'Result',
+      resultTitle: displayPresentation?.title ?? 'Result',
       sourceExpressionLatex: activeExpressionLatexText,
     };
     const { buildFormulaViewerArtifact } = await import('../../runtime/formula-viewer-artifacts');
@@ -153,7 +109,6 @@ export function DisplayOutcomeShell({
     activeExpressionLatexText,
     activeResultCopyText,
     displayPresentation?.title,
-    equationResultTitle,
     formulaViewerSourceContext,
     onOpenFormulaViewer,
     resolvedInputLatex,
@@ -224,80 +179,14 @@ export function DisplayOutcomeShell({
             <div className="result-approx">{guideRouteMeta.description}</div>
           )}
         </>
-      ) : isLabsMode ? (
-        <div className="labs-display-result" data-testid="labs-display-result">
-          {labsRuntime?.runResult ? (
-            <>
-              <div className="card-title-row">
-                <strong>{labsRuntime.runResult.title}</strong>
-                <span className={`labs-status-chip labs-status-chip--${labsRuntime.runResult.status === 'success' ? 'active' : 'paused'}`}>
-                  {labsRuntime.runResult.status === 'success' ? 'Success' : 'Error'}
-                </span>
-              </div>
-              <dl className="labs-fact-grid labs-display-summary-grid">
-                {labsRuntime.runResult.summary.slice(0, 3).map((item: any) => (
-                  <div key={`${item.label}:${item.value}`}>
-                    <dt>{item.label}</dt>
-                    <dd>{item.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {labsRuntime.runResult.outputLatex ? (
-                <MathStatic className="result-math labs-output-math" latex={labsRuntime.runResult.outputLatex} />
-              ) : null}
-              {labsRuntime.runResult.outputText ? (
-                <NotationText className="result-approx" text={labsRuntime.runResult.outputText} />
-              ) : null}
-            </>
-          ) : labsRuntime?.runError ? (
-            <NotationText className="result-error" text={labsRuntime.runError} />
-          ) : labsRuntime?.runnerUiEnabled ? (
-            <div className="result-approx">
-              {labsRuntime.runStatus === 'running'
-                ? 'Running the selected Labs experiment...'
-                : 'Select a runner input below, then run it here as an experimental visual preview.'}
-            </div>
-          ) : (
-            <div className="result-approx">
-              Read-only Labs catalog. Enable `VITE_ENABLE_LAB_RUNNERS=1` for local dev runner previews.
-            </div>
-          )}
-        </div>
-      ) : isEquationMenuOpen ? (
-        <div className="result-approx">{equationMenuFooterText}</div>
       ) : isCalculusMenuOpen ? (
         <div className="result-approx">{calculusMenuFooterText}</div>
-      ) : isTrigMenuOpen ? (
-        <div className="result-approx">{trigMenuFooterText}</div>
-      ) : isStatisticsMenuOpen ? (
-        <div className="result-approx">{statisticsMenuFooterText}</div>
-      ) : isGeometryMenuOpen && !displayOutcome ? (
-        <div className="result-approx">{geometryMenuFooterText}</div>
-      ) : null}
-      {isEquationWorkScreen && !displayOutcome ? (
-        <div className="result-approx">{equationRouteMeta?.helpText}</div>
-      ) : null}
-      {currentMode === 'calculate' && calculateScreen !== 'standard' && !displayOutcome ? (
-        <div className="result-approx">{calculateRouteMeta?.helpText}</div>
       ) : null}
       {isCalculusMode(currentMode) && !isCalculusMenuOpen && !displayOutcome ? (
         <div className="result-approx">{calculusRouteMeta?.helpText}</div>
       ) : null}
-      {currentMode === 'trigonometry' && !isTrigMenuOpen && !displayOutcome ? (
-        <div className="result-approx">{trigRouteMeta?.helpText}</div>
-      ) : null}
-      {currentMode === 'statistics' && !isStatisticsMenuOpen && !displayOutcome ? (
-        <div className="result-approx">{statisticsRouteMeta?.helpText}</div>
-      ) : null}
-      {currentMode === 'geometry' && !isGeometryMenuOpen && !displayOutcome ? (
-        <div className="result-approx">{geometryRouteMeta?.helpText}</div>
-      ) : null}
       {!isLauncherOpen
-      && !isEquationMenuOpen
       && !isCalculusMenuOpen
-      && !isTrigMenuOpen
-      && !isStatisticsMenuOpen
-      && (!isGeometryMenuOpen || currentMode === 'geometry')
       && currentMode !== 'guide' && currentMode !== 'labs'
       && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error')
       && !suppressResolvedInputReadback
@@ -312,11 +201,7 @@ export function DisplayOutcomeShell({
         </>
       ) : null}
       {!isLauncherOpen
-      && !isEquationMenuOpen
       && !isCalculusMenuOpen
-      && !isTrigMenuOpen
-      && !isStatisticsMenuOpen
-      && (!isGeometryMenuOpen || currentMode === 'geometry')
       && currentMode !== 'guide' && currentMode !== 'labs'
       && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error')
       && displayPresentation?.summaries?.transform?.text ? (
@@ -337,47 +222,7 @@ export function DisplayOutcomeShell({
           </div>
       ) : null}
       {!isLauncherOpen
-      && !isEquationMenuOpen
       && !isCalculusMenuOpen
-      && !isTrigMenuOpen
-      && !isStatisticsMenuOpen
-      && (!isGeometryMenuOpen || currentMode === 'geometry')
-      && currentMode !== 'guide' && currentMode !== 'labs'
-      && (shouldShowCalculateAlgebraTray || shouldShowEquationAlgebraTray) ? (
-        <div className="result-summary-block algebra-transform-tray" data-testid="algebra-transform-tray">
-          <div className="result-summary-label">Algebra</div>
-          {activeAlgebraTransforms.length > 0 ? (
-            <div className="algebra-transform-grid" data-testid="algebra-transform-actions">
-              {activeAlgebraTransforms.map((action: any) => (
-                <button
-                  key={action}
-                  type="button"
-                  className="workspace-action-button"
-                  data-testid={`algebra-transform-${action}`}
-                  onClick={() =>
-                    currentMode === 'calculate'
-                      ? runCalculateAlgebraTransformAction(action)
-                      : runEquationAlgebraTransformAction(action)}
-                >
-                  {getAlgebraTransformLabel(action)}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <NotationText
-              className="result-detail-line result-summary-text"
-              data-testid="algebra-transform-empty"
-              text="No explicit algebra transform is available for this input yet."
-            />
-          )}
-        </div>
-      ) : null}
-      {!isLauncherOpen
-      && !isEquationMenuOpen
-      && !isCalculusMenuOpen
-      && !isTrigMenuOpen
-      && !isStatisticsMenuOpen
-      && (!isGeometryMenuOpen || currentMode === 'geometry')
       && currentMode !== 'guide' && currentMode !== 'labs'
       && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error')
       && solveSummaryParts?.length ? (
@@ -402,11 +247,7 @@ export function DisplayOutcomeShell({
         </ResultSummaryBlock>
       ) : null}
       {!isLauncherOpen
-      && !isEquationMenuOpen
       && !isCalculusMenuOpen
-      && !isTrigMenuOpen
-      && !isStatisticsMenuOpen
-      && (!isGeometryMenuOpen || currentMode === 'geometry')
       && currentMode !== 'guide' && currentMode !== 'labs'
       && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error')
       && displayMetadata?.numericMethod ? (
@@ -415,7 +256,7 @@ export function DisplayOutcomeShell({
           text={`Numeric method: ${displayMetadata.numericMethod}`}
         />
       ) : null}
-      {!isLauncherOpen && !isEquationMenuOpen && !isCalculusMenuOpen && !isTrigMenuOpen && !isStatisticsMenuOpen && (!isGeometryMenuOpen || currentMode === 'geometry') && currentMode !== 'guide' && currentMode !== 'labs' && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error') ? (
+      {!isLauncherOpen && !isCalculusMenuOpen && currentMode !== 'guide' && currentMode !== 'labs' && (displayOutcome?.kind === 'success' || displayOutcome?.kind === 'error') ? (
         <div className="display-card-actions" data-testid="display-outcome-actions">
           <button
             data-testid="display-outcome-action-copy-result"
@@ -427,14 +268,6 @@ export function DisplayOutcomeShell({
           >
             Copy Result
           </button>
-          {currentMode === 'calculate' && calculateScreen === 'standard' ? (
-            <button
-              data-testid="display-outcome-action-run-numeric"
-              onClick={() => runCalculateAction('evaluate')}
-            >
-              Run Numeric
-            </button>
-          ) : null}
           {displayOutcome.actions && displayOutcome.actions.length > 0
             ? displayOutcome.actions.map((action: any) => (
               <button
@@ -457,21 +290,19 @@ export function DisplayOutcomeShell({
                       : 'Use in Trigonometry'}
               </button>
             ))
-            : currentMode === 'trigonometry'
-              ? null
-              : activeResultEditorLatex()
-                ? (
-                  <button
-                    data-testid="display-outcome-action-to-editor"
-                    onClick={() => loadLatexIntoEditor(activeResultEditorLatex())}
-                  >
-                    To Editor
-                  </button>
-                )
-                : null}
+            : activeResultEditorLatex()
+              ? (
+                <button
+                  data-testid="display-outcome-action-to-editor"
+                  onClick={() => loadLatexIntoEditor(activeResultEditorLatex())}
+                >
+                  To Editor
+                </button>
+              )
+              : null}
         </div>
       ) : null}
-      {!isLauncherOpen && !isEquationMenuOpen && !isCalculusMenuOpen && !isTrigMenuOpen && !isStatisticsMenuOpen && (!isGeometryMenuOpen || currentMode === 'geometry') && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'success' ? (
+      {!isLauncherOpen && !isCalculusMenuOpen && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'success' ? (
         <div data-testid="display-outcome-success">
           <ScheduledOutcomeBlocks
             onOpenFormulaViewer={canOpenFormulaViewer ? openFormulaViewerFromBlock : undefined}
@@ -481,13 +312,13 @@ export function DisplayOutcomeShell({
           />
         </div>
       ) : null}
-      {!isLauncherOpen && !isEquationMenuOpen && !isCalculusMenuOpen && !isTrigMenuOpen && !isStatisticsMenuOpen && (!isGeometryMenuOpen || currentMode === 'geometry') && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'prompt' ? (
+      {!isLauncherOpen && !isCalculusMenuOpen && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'prompt' ? (
         <div className="result-prompt">
           <div className="result-prompt-message">{displayOutcome.message}</div>
           <button className="prompt-action" onClick={openPromptTarget}>Open Equation</button>
         </div>
       ) : null}
-      {!isLauncherOpen && !isEquationMenuOpen && !isCalculusMenuOpen && !isTrigMenuOpen && !isStatisticsMenuOpen && (!isGeometryMenuOpen || currentMode === 'geometry') && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'error' ? (
+      {!isLauncherOpen && !isCalculusMenuOpen && currentMode !== 'guide' && currentMode !== 'labs' && displayOutcome?.kind === 'error' ? (
         <div data-testid="display-outcome-error">
           <ScheduledOutcomeBlocks
             onOpenFormulaViewer={canOpenFormulaViewer ? openFormulaViewerFromBlock : undefined}

@@ -110,7 +110,7 @@ describe('app-state persistence facade', () => {
     await expect(loadLauncherCategoriesPersistence()).resolves.toBe(launcherCategories);
     await expect(loadHistoryEntriesPersistence()).resolves.toEqual([]);
     await expect(loadCalculatorMemorySnapshotPersistence()).resolves.toBe(snapshot);
-    await expect(persistSettingsPersistence({ angleUnit: 'deg' })).resolves.toBe(DEFAULT_SETTINGS);
+    await expect(persistSettingsPersistence({ approxDigits: 8 })).resolves.toBe(DEFAULT_SETTINGS);
     await expect(persistModePersistence('equation')).resolves.toEqual({
       activeMode: 'equation',
       menu: [],
@@ -136,7 +136,7 @@ describe('app-state persistence facade', () => {
     expect(loadLauncherCategories).toHaveBeenCalledTimes(1);
     expect(loadHistoryEntries).toHaveBeenCalledTimes(1);
     expect(loadCalculatorMemorySnapshot).toHaveBeenCalledTimes(1);
-    expect(persistSettings).toHaveBeenCalledWith({ angleUnit: 'deg' });
+    expect(persistSettings).toHaveBeenCalledWith({ approxDigits: 8 });
     expect(persistMode).toHaveBeenCalledWith('equation');
     expect(persistVariableMemory).toHaveBeenCalledWith([]);
     expect(persistCalculatorMemorySnapshot).toHaveBeenCalledWith(snapshot);

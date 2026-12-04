@@ -7,9 +7,6 @@ import { clampApproxDigits, formatApproxNumber } from '../lib/display/numeric-ou
 import { listLanguageMetadata, type SettingsLanguageCatalog } from '../lib/language';
 import { useLanguage } from '../lib/language/language-context';
 import type {
-  AngleUnit,
-  ComplexExactForm,
-  EquationAnswerMode,
   MathNotationDisplay,
   OutputStyle,
   Settings,
@@ -20,7 +17,6 @@ export type SettingsPanelSectionId =
   | 'display'
   | 'numericOutput'
   | 'symbolicDisplay'
-  | 'complex'
   | 'general'
   | 'history'
   | 'calculatorMemory';
@@ -41,10 +37,7 @@ type SettingsPanelProps = {
 
 const MIN_CALCULATOR_MEMORY_AUTOSAVE_SECONDS = 20;
 const SCALE_OPTIONS: Array<Settings['mathScale']> = [100, 115, 130, 145];
-const ANGLE_OPTIONS: AngleUnit[] = ['deg', 'rad', 'grad'];
 const OUTPUT_OPTIONS: OutputStyle[] = ['exact', 'decimal', 'both'];
-const EQUATION_ANSWER_MODE_OPTIONS: EquationAnswerMode[] = ['exact', 'isolate'];
-const COMPLEX_EXACT_FORM_OPTIONS: ComplexExactForm[] = ['rectangular', 'polar', 'cis'];
 const MATH_NOTATION_OPTIONS: MathNotationDisplay[] = ['rendered', 'plainText', 'latex'];
 const SYMBOLIC_DISPLAY_OPTIONS: Array<Settings['symbolicDisplayMode']> = ['roots', 'powers', 'auto'];
 const NOTATION_OPTIONS: Array<Settings['numericNotationMode']> = ['decimal', 'scientific', 'auto'];
@@ -376,31 +369,6 @@ export function SettingsPanel({
         </section>
         ) : null}
 
-        {shouldShowSection('complex') ? (
-        <section className="settings-section" data-testid="settings-section-complex">
-          <div className="settings-section-title">{settingsText.sections.complex}</div>
-          <div className="settings-field">
-            <span>{settingsText.fields.exactBranchForm}</span>
-            <div className="settings-chip-row">
-              {COMPLEX_EXACT_FORM_OPTIONS.map((option) => (
-                <button
-                  key={`complex-exact-form-${option}`}
-                  type="button"
-                  data-testid={`settings-complex-exact-form-${option}`}
-                  className={settings.complexExactForm === option ? 'is-active' : ''}
-                  onClick={() => onPatch({ complexExactForm: option })}
-                >
-                  {settingsText.options.complexExactForm[option]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="settings-help-text">
-            {settingsText.help.complex}
-          </p>
-        </section>
-        ) : null}
-
         {shouldShowSection('general') ? (
         <section className="settings-section" data-testid="settings-section-general">
           <div className="settings-section-title">{settingsText.sections.general}</div>
@@ -423,22 +391,6 @@ export function SettingsPanel({
           <p className="settings-help-text">
             {settingsText.help.language}
           </p>
-          <div className="settings-field">
-            <span>{settingsText.fields.angleUnit}</span>
-            <div className="settings-chip-row">
-              {ANGLE_OPTIONS.map((option) => (
-                <button
-                  key={`angle-${option}`}
-                  type="button"
-                  data-testid={`settings-angle-unit-${option}`}
-                  className={settings.angleUnit === option ? 'is-active' : ''}
-                  onClick={() => onPatch({ angleUnit: option })}
-                >
-                  {settingsText.options.angleUnit[option]}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="settings-field">
             <span>{settingsText.fields.mathNotation}</span>
             <div className="settings-chip-row">
@@ -471,28 +423,6 @@ export function SettingsPanel({
               ))}
             </div>
           </div>
-          <div className="settings-field">
-            <span>{settingsText.fields.equationAnswerMode}</span>
-            <div className="settings-chip-row">
-              {EQUATION_ANSWER_MODE_OPTIONS.map((option) => (
-                <button
-                  key={`equation-answer-mode-${option}`}
-                  type="button"
-                  data-testid={`settings-equation-answer-mode-${option}`}
-                  className={settings.equationAnswerMode === option ? 'is-active' : ''}
-                  onClick={() => onPatch({ equationAnswerMode: option })}
-                >
-                  {settingsText.options.equationAnswerMode[option]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <SettingsToggleRow
-            checked={settings.autoSwitchToEquation}
-            label={settingsText.fields.autoSwitchToEquation}
-            testId="settings-auto-switch-equation"
-            onChange={(checked) => onPatch({ autoSwitchToEquation: checked })}
-          />
         </section>
         ) : null}
 

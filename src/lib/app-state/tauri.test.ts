@@ -99,13 +99,6 @@ function createRichHistoryEntry(): HistoryEntry & {
     id: 'history.rich.1',
     mode: 'equation',
     inputLatex: 'x+y=3, x-y=-1',
-    calculateScreen: 'limit',
-    calculateSeed: {
-      bodyLatex: '1/x',
-      target: '0',
-      direction: 'left',
-      targetKind: 'finite',
-    },
     calculusScreen: 'odeNumericIvp',
     calculusSeed: {
       rhsLatex: 'x+y',
@@ -115,64 +108,12 @@ function createRichHistoryEntry(): HistoryEntry & {
       step: '0.1',
       method: 'rk4',
     },
-    geometryScreen: 'rectangle',
-    geometrySeed: {
-      screen: 'rectangle',
-      request: { kind: 'rectangle', widthLatex: '3', heightLatex: '4' },
-    },
-    trigScreen: 'periodPhase',
-    trigSeed: {
-      screen: 'periodPhase',
-      request: {
-        kind: 'periodPhase',
-        expressionLatex: '\\sin(x)',
-        variable: 'x',
-        angleUnit: 'rad',
-      },
-    },
-    statisticsScreen: 'regression',
-    statisticsSeed: {
-      screen: 'regression',
-      request: {
-        kind: 'regression',
-        points: [{ x: '1', y: '2' }, { x: '2', y: '4' }],
-      },
-      workingSource: 'dataset',
-    },
-    matrixSeed: {
-      operation: 'rankA',
-      matrixA: [[1, 2], [2, 4]],
-      editorExpressionLatex: '\\operatorname{rank}(A)',
-    },
-    vectorSeed: {
-      operation: 'normA',
-      vectorA: [3, 4],
-      angleUnit: 'rad',
-      editorExpressionLatex: '\\operatorname{norm}(u)',
-    },
-    equationScreen: 'symbolic',
-    equationSeed: {
-      screen: 'symbolic',
-      equationLatex: 'x+y=3, x-y=-1',
-      equationSolveTarget: 'x',
-      numericInterval: { start: '-10', end: '10', subdivisions: 40 },
-      complexRegion: { reMin: '-2', reMax: '2', imMin: '-2', imMax: '2' },
-    },
-    equationSolveTarget: 'x',
-    equationAnswerMode: 'exact',
-    equationDomainIntent: 'complex',
-    complexExactForm: 'rectangular',
-    numericInterval: { start: '-10', end: '10', subdivisions: 40 },
     historyLaunchOrder: 7,
     runtimeElapsedMs: 42,
     replaySnapshot: {
       version: 1,
       ansLatex: '5',
-      angleUnit: 'rad',
       outputStyle: 'both',
-      equationAnswerMode: 'exact',
-      equationDomainIntent: 'complex',
-      complexExactForm: 'rectangular',
       mathNotationDisplay: 'rendered',
       historyInspectorNotationMode: 'plainText',
       historyPageNotationMode: 'latex',
@@ -300,9 +241,6 @@ describe('web-preview app-state persistence', () => {
     await persistMode('equation');
     const settings = await persistSettings({
       languageCode: 'en',
-      angleUnit: 'rad',
-      equationDomainIntent: 'complex',
-      complexExactForm: 'cis',
       calculatorMemoryAutosaveMode: 'interval',
       calculatorMemoryAutosaveIntervalSeconds: 5,
     });
@@ -330,8 +268,6 @@ describe('web-preview app-state persistence', () => {
     });
     expect((await bootApp()).settings.calculatorMemoryAutosaveIntervalSeconds).toBe(20);
     expect((await bootApp()).settings.languageCode).toBe('en');
-    expect((await bootApp()).settings.equationDomainIntent).toBe('complex');
-    expect((await bootApp()).settings.complexExactForm).toBe('cis');
     expect(await loadHistoryEntries()).toHaveLength(1);
     expect(await loadCalculatorMemorySnapshot()).toMatchObject({
       ansLatex: '6',
@@ -366,6 +302,89 @@ describe('web-preview app-state persistence', () => {
     });
 
     expect((await loadCalculatorMemorySnapshot())?.history).toEqual([entry]);
+  });
+
+  it('loads older rows and settings that carry fields G1 STRIP1 removed, dropping those fields', async () => {
+    const entry = createRichHistoryEntry();
+    const oldRow = {
+      ...entry,
+      calculateScreen: 'limit',
+      calculateSeed: { bodyLatex: '1/x', target: '0', direction: 'left', targetKind: 'finite' },
+      geometryScreen: 'rectangle',
+      geometrySeed: {
+        screen: 'rectangle',
+        request: { kind: 'rectangle', widthLatex: '3', heightLatex: '4' },
+      },
+      trigScreen: 'periodPhase',
+      trigSeed: {
+        screen: 'periodPhase',
+        request: {
+          kind: 'periodPhase',
+          expressionLatex: '\\sin(x)',
+          variable: 'x',
+          angleUnit: 'rad',
+        },
+      },
+      statisticsScreen: 'regression',
+      statisticsSeed: {
+        screen: 'regression',
+        request: {
+          kind: 'regression',
+          points: [{ x: '1', y: '2' }, { x: '2', y: '4' }],
+        },
+        workingSource: 'dataset',
+      },
+      matrixSeed: {
+        operation: 'rankA',
+        matrixA: [[1, 2], [2, 4]],
+        editorExpressionLatex: '\\operatorname{rank}(A)',
+      },
+      vectorSeed: {
+        operation: 'normA',
+        vectorA: [3, 4],
+        angleUnit: 'rad',
+        editorExpressionLatex: '\\operatorname{norm}(u)',
+      },
+      equationScreen: 'symbolic',
+      equationSeed: {
+        screen: 'symbolic',
+        equationLatex: 'x+y=3, x-y=-1',
+        equationSolveTarget: 'x',
+        numericInterval: { start: '-10', end: '10', subdivisions: 40 },
+        complexRegion: { reMin: '-2', reMax: '2', imMin: '-2', imMax: '2' },
+      },
+      equationSolveTarget: 'x',
+      equationAnswerMode: 'exact',
+      equationDomainIntent: 'complex',
+      complexExactForm: 'rectangular',
+      numericInterval: { start: '-10', end: '10', subdivisions: 40 },
+      replaySnapshot: {
+        ...entry.replaySnapshot,
+        angleUnit: 'rad',
+        equationAnswerMode: 'exact',
+        equationDomainIntent: 'complex',
+        complexExactForm: 'rectangular',
+      },
+    };
+    storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+      currentMode: 'calculate',
+      settings: {
+        ...DEFAULT_SETTINGS,
+        angleUnit: 'grad',
+        equationAnswerMode: 'isolate',
+        equationDomainIntent: 'complex',
+        complexExactForm: 'cis',
+        autoSwitchToEquation: true,
+      },
+      history: [oldRow],
+      variableMemory: [],
+      calculatorMemory: null,
+    }));
+
+    expect(await loadHistoryEntries()).toEqual([entry]);
+    const rewritten = JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}') as { history: unknown[] };
+    expect(rewritten.history).toEqual([entry]);
+    expect((await bootApp()).settings).toEqual(DEFAULT_SETTINGS);
   });
 
   it('round-trips V2 and V3 as current visible History versions beside byte-preserved V1', async () => {
@@ -501,7 +520,7 @@ describe('web-preview app-state persistence', () => {
   it('cleans only incompatible memory results, invalidates dependent Ans and preserves drafts and settings', async () => {
     const valid = createV2HistoryEntry('deferred-result');
     const bad = { ...valid, id: 'invalid-result', resultDocument: { version: 7 } };
-    const settings = { ...DEFAULT_SETTINGS, angleUnit: 'rad' as const };
+    const settings = { ...DEFAULT_SETTINGS, approxDigits: 9 };
     const raw = { settings, currentMode: 'calculate', history: [valid], variableMemory: [],
       calculatorMemory: { version: 1, savedAt: '2026-10-06T00:00:00Z', settings,
         history: [valid, bad], variableMemory: [], ansLatex: '99', displayOutcome: {kind: 'success', canonicalResult: bad.resultDocument}, session: {} } };
@@ -577,13 +596,13 @@ describe('web-preview app-state persistence', () => {
   });
 
   it('clears calculator memory without clearing settings or history', async () => {
-    await persistSettings({ angleUnit: 'grad' });
+    await persistSettings({ approxDigits: 11 });
     await appendHistoryEntry(createHistoryEntry('1'));
     await persistCalculatorMemorySnapshot({
       version: 1,
       savedAt: '2026-05-25T00:00:00Z',
       currentMode: 'calculate',
-      settings: { ...DEFAULT_SETTINGS, angleUnit: 'grad' },
+      settings: { ...DEFAULT_SETTINGS, approxDigits: 11 },
       history: [createHistoryEntry('1')],
       variableMemory: [],
       ansLatex: '2',
@@ -593,7 +612,7 @@ describe('web-preview app-state persistence', () => {
     await clearCalculatorMemorySnapshot();
 
     expect(await loadCalculatorMemorySnapshot()).toBeNull();
-    expect((await bootApp()).settings.angleUnit).toBe('grad');
+    expect((await bootApp()).settings.approxDigits).toBe(11);
     expect(await loadHistoryEntries()).toHaveLength(1);
   });
 });

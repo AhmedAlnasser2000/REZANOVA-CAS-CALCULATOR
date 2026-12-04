@@ -64,7 +64,7 @@ describe('math capability readiness facts', () => {
     expect(vectorMatrix.evidence).toContain('src/lib/linear-algebra/vector-core.ts');
     expect(vectorMatrix.summary).toContain('Separate reusable numeric Matrix and Vector cores');
     expect(exactLinearAlgebra.status).toBe('ready-with-adapter');
-    expect(exactLinearAlgebra.evidence).toContain('src/lib/linear-algebra/exact-matrix-core.ts');
+    expect(exactLinearAlgebra.evidence).toContain('src/lib/algebra/exact-matrix/core.ts');
     expect(exactLinearAlgebra.summary).toContain('bounded internal exact rational matrix core');
     expect(exactLinearAlgebra.dependsOn).toContain('vector-matrix-core');
     expect(exactLinearAlgebra.blockers.join(' ')).toContain('Product Matrix exact mode');

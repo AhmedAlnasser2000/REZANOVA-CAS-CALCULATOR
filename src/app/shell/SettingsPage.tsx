@@ -25,9 +25,6 @@ import { normalizeSymbolicDisplayLatex } from '../../lib/display/symbolic-displa
 import { listLanguageMetadata } from '../../lib/language';
 import { useLanguage } from '../../lib/language/language-context';
 import type {
-  AngleUnit,
-  ComplexExactForm,
-  EquationAnswerMode,
   MathNotationDisplay,
   OutputStyle,
   Settings,
@@ -63,10 +60,7 @@ type SettingsCategory = {
   value: string;
 };
 
-const ANGLE_OPTIONS: AngleUnit[] = ['deg', 'rad', 'grad'];
 const OUTPUT_OPTIONS: OutputStyle[] = ['exact', 'decimal', 'both'];
-const EQUATION_ANSWER_MODE_OPTIONS: EquationAnswerMode[] = ['exact', 'isolate'];
-const COMPLEX_EXACT_FORM_OPTIONS: ComplexExactForm[] = ['rectangular', 'polar', 'cis'];
 const MATH_NOTATION_OPTIONS: MathNotationDisplay[] = ['rendered', 'plainText', 'latex'];
 const SYMBOLIC_DISPLAY_OPTIONS: Array<Settings['symbolicDisplayMode']> = ['roots', 'powers', 'auto'];
 const NOTATION_OPTIONS: Array<Settings['numericNotationMode']> = ['decimal', 'scientific', 'auto'];
@@ -314,7 +308,7 @@ export function SettingsPage({
       icon: SlidersHorizontal,
       id: 'general',
       label: 'General',
-      value: settings.autoSwitchToEquation ? 'Auto Equation' : settings.outputStyle.toUpperCase(),
+      value: settings.outputStyle.toUpperCase(),
     },
     {
       description: 'Scale and notation',
@@ -328,7 +322,7 @@ export function SettingsPage({
       icon: Pi,
       id: 'math',
       label: 'Math',
-      value: `${settings.angleUnit.toUpperCase()} / ${settings.outputStyle.toUpperCase()}`,
+      value: settings.outputStyle.toUpperCase(),
     },
     {
       description: 'Engine and memory',
@@ -429,17 +423,6 @@ export function SettingsPage({
             />
           </SettingsRow>
           <SettingsRow
-            icon={CheckCircle2}
-            label={settingsText.fields.autoSwitchToEquation}
-            hint="Route equation-looking input to Equation when appropriate."
-          >
-            <ToggleControl
-              label={settingsText.fields.autoSwitchToEquation}
-              checked={settings.autoSwitchToEquation}
-              onChange={(checked) => onPatch({ autoSwitchToEquation: checked })}
-            />
-          </SettingsRow>
-          <SettingsRow
             icon={Eye}
             label={settingsText.fields.detailedFacts}
             hint={settingsText.help.detailedFacts}
@@ -510,22 +493,6 @@ export function SettingsPage({
     return (
       <>
         <SettingsSection title="Mathematics" eyebrow="Math">
-          <SettingsRow icon={Pi} label={settingsText.fields.angleUnit}>
-            <SegmentedControl
-              value={settings.angleUnit}
-              options={ANGLE_OPTIONS}
-              getLabel={(option) => settingsText.options.angleUnit[option]}
-              onChange={(option) => onPatch({ angleUnit: option })}
-            />
-          </SettingsRow>
-          <SettingsRow icon={Sparkles} label={settingsText.fields.equationAnswerMode}>
-            <SegmentedControl
-              value={settings.equationAnswerMode}
-              options={EQUATION_ANSWER_MODE_OPTIONS}
-              getLabel={(option) => settingsText.options.equationAnswerMode[option]}
-              onChange={(option) => onPatch({ equationAnswerMode: option })}
-            />
-          </SettingsRow>
           <SettingsRow icon={CircleGauge} label={settingsText.fields.approximateDigits}>
             <NumberStepper
               min={0}
@@ -582,16 +549,6 @@ export function SettingsPage({
             </div>
             <p>{symbolicPreviewSummary}</p>
           </div>
-        </SettingsSection>
-        <SettingsSection title="Equation / Complex">
-          <SettingsRow icon={Sparkles} label={settingsText.fields.exactBranchForm}>
-            <SegmentedControl
-              value={settings.complexExactForm}
-              options={COMPLEX_EXACT_FORM_OPTIONS}
-              getLabel={(option) => settingsText.options.complexExactForm[option]}
-              onChange={(option) => onPatch({ complexExactForm: option })}
-            />
-          </SettingsRow>
         </SettingsSection>
       </>
     );
@@ -826,18 +783,12 @@ export function SettingsPage({
               <MathStatic latex="x=2,\quad x=3" />
               <div>
                 <StatusPill tone="success">Exact</StatusPill>
-                <StatusPill>{settings.angleUnit.toUpperCase()}</StatusPill>
                 <span>2 roots</span>
               </div>
             </div>
           </section>
           <section className="settings-page-impact-card">
             <h3>Setting impact</h3>
-            <div data-testid="settings-impact-angle">
-              <Pi aria-hidden="true" size={18} />
-              <span>Angle unit: <strong>{settings.angleUnit.toUpperCase()}</strong></span>
-              <small>All angle inputs and outputs use this unit.</small>
-            </div>
             <div data-testid="settings-impact-output">
               <Sparkles aria-hidden="true" size={18} />
               <span>Output style: <strong>{settings.outputStyle.toUpperCase()}</strong></span>

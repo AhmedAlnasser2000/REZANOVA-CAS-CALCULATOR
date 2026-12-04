@@ -20,32 +20,12 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/components/SettingsPanel.ui.test.tsx',
     testName: 'shows the English language setting and patches languageCode from the chip',
   },
-  'inverse-trig-angle-units-native': {
-    kind: 'native',
-    testFile: 'src/lib/engine/math-engine/numeric-evaluation.test.ts',
-    testName: 'keeps exact inverse-trig special values',
-  },
-  // The old Equation engine's native probes were retired with it (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B); these
-  // settings are now probed where a kept workspace or the History replay still reads them.
+  // The old Equation engine's native probes were retired with it (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B), and the
+  // angle-unit, Equation answer-mode, domain, complex-form and auto-switch settings with G1 STRIP1 (2026-12-04).
   'output-style-component': {
     kind: 'component',
     testFile: 'src/app/runtime/useNewEquationRuntime.ui.test.tsx',
     testName: 'starts from the settings style, keeps tabs independent and restores drafts without answers',
-  },
-  'equation-answer-mode-persistence': {
-    kind: 'persistence',
-    testFile: 'src/lib/history-replay/replay-snapshot.test.ts',
-    testName: 'copies only deterministic launch-time settings and Ans',
-  },
-  'equation-domain-component': {
-    kind: 'component',
-    testFile: 'src/app/shell/ModeStrip.ui.test.tsx',
-    testName: 'renders language-backed utility labels and keeps callbacks wired',
-  },
-  'complex-exact-form-component': {
-    kind: 'component',
-    testFile: 'src/components/SettingsPanel.ui.test.tsx',
-    testName: 'offers complex exact branch display forms',
   },
   'math-notation-native': {
     kind: 'native',
@@ -87,11 +67,6 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'persists Notebook preferences through the Settings page',
   },
-  'auto-equation-component': {
-    kind: 'component',
-    testFile: 'src/app/shell/ModeStrip.ui.test.tsx',
-    testName: 'renders language-backed utility labels and keeps callbacks wired',
-  },
   'surface-scale-contrast-component': {
     kind: 'component',
     testFile: 'src/app/shell/ActiveSurfaceHost.ui.test.tsx',
@@ -131,25 +106,9 @@ export const FEATURE_PROBE_REGISTRY = {
     policyClass: 'shell-accessibility',
     probes: ['language-setting-component'],
   },
-  angleUnit: {
-    policyClass: 'semantic-runtime',
-    probes: ['inverse-trig-angle-units-native'],
-  },
   outputStyle: {
     policyClass: 'semantic-runtime',
     probes: ['output-style-component'],
-  },
-  equationAnswerMode: {
-    policyClass: 'semantic-runtime',
-    probes: ['equation-answer-mode-persistence'],
-  },
-  equationDomainIntent: {
-    policyClass: 'semantic-runtime',
-    probes: ['equation-domain-component'],
-  },
-  complexExactForm: {
-    policyClass: 'formatting',
-    probes: ['complex-exact-form-component'],
   },
   mathNotationDisplay: {
     policyClass: 'formatting',
@@ -186,10 +145,6 @@ export const FEATURE_PROBE_REGISTRY = {
   notebook: {
     policyClass: 'persistence-privacy',
     probes: ['notebook-settings-component'],
-  },
-  autoSwitchToEquation: {
-    policyClass: 'shell-accessibility',
-    probes: ['auto-equation-component'],
   },
   uiScale: {
     policyClass: 'shell-accessibility',

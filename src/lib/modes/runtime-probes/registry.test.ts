@@ -12,6 +12,7 @@ import { canonicalizeOoeJobSnapshot } from '../../ooe/job-launch/job-contract';
 import {
   WORKSPACE_RUNTIME_PROBES,
   WORKER_REQUIRED_RUNTIME_PROBES,
+  RETIRED_RUNTIME_PROBE_WORKSPACES,
   type RuntimeProbeWorkspaceId,
   type WorkspaceRuntimeProbe,
 } from './registry';
@@ -57,13 +58,14 @@ describe('workspace runtime probe registry', () => {
     const launcherWorkspaces = DEFAULT_LAUNCHER_CATEGORIES
       .flatMap((category) => category.entries)
       .map((entry) => entry.id)
-      .filter((id): id is RuntimeProbeWorkspaceId => id !== 'labs')
+      .filter((id): id is RuntimeProbeWorkspaceId => id !== 'labs'
+        && !(RETIRED_RUNTIME_PROBE_WORKSPACES as readonly string[]).includes(id))
       .sort();
     const registeredWorkspaces = [...registry, ...WORKER_REQUIRED_RUNTIME_PROBES].map((entry) => entry.workspace).sort();
 
     expect(registeredWorkspaces).toEqual(launcherWorkspaces);
     expect(new Set(registeredWorkspaces).size).toBe(registeredWorkspaces.length);
-    expect(runtimeProbeFloor).toEqual({ version: 1, workspaceCount: 10 });
+    expect(runtimeProbeFloor).toEqual({ version: 1, workspaceCount: 3 });
     expect(registeredWorkspaces.length).toBe(runtimeProbeFloor.workspaceCount);
   });
 

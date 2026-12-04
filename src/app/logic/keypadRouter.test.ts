@@ -5,15 +5,8 @@ function createDeps(): Parameters<typeof handleKeypadWithDeps>[0] {
   return {
     button: { id: 'history', label: 'history', variant: 'utility', command: 'history' },
     isLauncherOpen: false,
-    currentMode: 'calculate',
-    isCalculateMenuOpen: false,
+    currentMode: 'calculus',
     isCalculusMenuOpen: false,
-    isGeometryMenuOpen: false,
-    isStatisticsMenuOpen: false,
-    isTrigMenuOpen: false,
-    isEquationMenuOpen: false,
-    isGeometryDraftFocused: vi.fn().mockReturnValue(false),
-    isStatisticsDraftFocused: vi.fn().mockReturnValue(false),
     handleLauncherDigit: vi.fn(),
     goBackInLauncher: vi.fn(),
     moveCurrentLauncherSelection: vi.fn(),
@@ -23,36 +16,16 @@ function createDeps(): Parameters<typeof handleKeypadWithDeps>[0] {
     goBackInGuide: vi.fn(),
     moveCurrentGuideSelection: vi.fn(),
     executePrimaryAction: vi.fn(),
-    openCalculateMenuDigitEntry: vi.fn(),
     toggleHistoryOpen: vi.fn(),
-    openCalculateStandard: vi.fn(),
-    moveCurrentCalculateMenuSelection: vi.fn(),
-    openSelectedCalculateMenuEntry: vi.fn(),
     openCalculusMenuDigitEntry: vi.fn(),
     goBackInCalculus: vi.fn(),
     moveCurrentCalculusMenuSelection: vi.fn(),
     openSelectedCalculusMenuEntry: vi.fn(),
-    openGeometryMenuDigitEntry: vi.fn(),
-    goBackInGeometry: vi.fn(),
-    moveCurrentGeometryMenuSelection: vi.fn(),
-    openSelectedGeometryMenuEntry: vi.fn(),
-    openStatisticsMenuDigitEntry: vi.fn(),
-    goBackInStatistics: vi.fn(),
-    moveCurrentStatisticsMenuSelection: vi.fn(),
-    openSelectedStatisticsMenuEntry: vi.fn(),
-    openTrigMenuDigitEntry: vi.fn(),
-    goBackInTrigonometry: vi.fn(),
-    moveCurrentTrigMenuSelection: vi.fn(),
-    openSelectedTrigMenuEntry: vi.fn(),
-    openEquationMenuDigitEntry: vi.fn(),
     clearCurrentMode: vi.fn(),
-    moveCurrentEquationMenuSelection: vi.fn(),
-    openSelectedEquationMenuEntry: vi.fn(),
     insertLatex: vi.fn(),
     deleteBackward: vi.fn(),
     moveToPreviousChar: vi.fn(),
     moveToNextChar: vi.fn(),
-    cycleAngleUnit: vi.fn(),
     openLauncher: vi.fn(),
     insertLimitPiecewiseTemplate: vi.fn(),
   };
@@ -68,14 +41,13 @@ describe('keypadRouter', () => {
     expect(deps.handleLauncherDigit).toHaveBeenCalledWith('2');
   });
 
-  it('routes equation menu evaluate to open selected entry', () => {
+  it('routes Calculus menu evaluate to open the selected entry', () => {
     const deps = createDeps();
-    deps.currentMode = 'equation';
-    deps.isEquationMenuOpen = true;
+    deps.isCalculusMenuOpen = true;
     deps.button = { id: 'evaluate', label: 'EXE', variant: 'confirm', command: 'evaluate' };
 
     handleKeypadWithDeps(deps);
-    expect(deps.openSelectedEquationMenuEntry).toHaveBeenCalledTimes(1);
+    expect(deps.openSelectedCalculusMenuEntry).toHaveBeenCalledTimes(1);
   });
 
   it('routes the Limit piecewise key through the structured row editor action', () => {

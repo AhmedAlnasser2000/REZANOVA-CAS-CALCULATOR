@@ -2124,12 +2124,6 @@ math-field:focus-visible {
   font-size: 1rem;
 }
 
-.algebra-transform-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
-}
-
 .soft-menu {
   padding: 10px;
 }

@@ -81,9 +81,14 @@ describe('SettingsPanel', () => {
     expect(screen.getByTestId('settings-symbolic-preview-note')).toHaveTextContent(
       settingsText.previews.symbolicSummary.auto,
     );
-    expect(screen.getByTestId('settings-equation-answer-mode-exact')).toBeInTheDocument();
-    expect(screen.getByTestId('settings-equation-answer-mode-isolate')).toBeInTheDocument();
-    expect(screen.queryByTestId('settings-equation-answer-mode-approximate')).not.toBeInTheDocument();
+    for (const removed of [
+      'settings-angle-unit-deg',
+      'settings-equation-answer-mode-exact',
+      'settings-complex-exact-form-rectangular',
+      'settings-auto-switch-equation',
+    ]) {
+      expect(screen.queryByTestId(removed)).not.toBeInTheDocument();
+    }
     expect(screen.getByTestId('settings-reset-history')).toHaveTextContent(
       settingsText.actions.resetHistory,
     );
@@ -111,27 +116,6 @@ describe('SettingsPanel', () => {
     fireEvent.click(toggle);
 
     expect(onPatch).toHaveBeenCalledWith({ detailedFactsEnabled: true });
-  });
-
-  it('offers complex exact branch display forms', () => {
-    const onPatch = vi.fn();
-    render(
-      <SettingsPanel
-        presentation="overlay"
-        settings={DEFAULT_SETTINGS}
-        onClose={vi.fn()}
-        onPatch={onPatch}
-        onClearHistory={vi.fn()}
-        onResetCalculatorMemory={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByText(settingsText.sections.complex)).toBeInTheDocument();
-    expect(screen.getByTestId('settings-complex-exact-form-rectangular')).toHaveClass('is-active');
-
-    fireEvent.click(screen.getByTestId('settings-complex-exact-form-cis'));
-
-    expect(onPatch).toHaveBeenCalledWith({ complexExactForm: 'cis' });
   });
 
   it('configures calculator memory and exposes reset actions', () => {

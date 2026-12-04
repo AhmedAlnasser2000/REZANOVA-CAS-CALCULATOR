@@ -119,21 +119,6 @@ export const BASELINE_EVIDENCE = [
 
 const exact = (...paths) => paths.map((path) => ({ kind: 'exact', value: path }));
 const prefix = (...paths) => paths.map((path) => ({ kind: 'prefix', value: path }));
-const sharedLinearAlgebraLaneMatchers = [
-  ...prefix(
-    'src/lib/linear-algebra/',
-    'src/lib/modes/linear-algebra',
-    'src/lib/modes/worker-clients/linear-algebra-worker-client-core',
-    'src/lib/modes/worker-entrypoints/linear-algebra-worker-contract',
-    'src/lib/ooe/pilots/linear-algebra',
-    'src/app/runtime/linearAlgebra',
-    'src/app/runtime/useLinearAlgebra',
-  ),
-  ...exact(
-    'src/app/workspaces/LinearAlgebraOperandPicker.tsx',
-    'src/app/workspaces/LinearAlgebraTableWorkspaceHost.tsx',
-  ),
-];
 
 export const SEAM_REGISTRY = [
   {
@@ -331,7 +316,6 @@ export const SEAM_REGISTRY = [
         'src-tauri/Cargo.toml',
         'src-tauri/src/lib.rs',
         'src-tauri/capabilities/default.json',
-        'e2e/clipboard-capability-audit.spec.ts',
         'tools/clipboard-capability-audit-core.mjs',
         'tools/clipboard-capability-audit.mjs',
         'tools/clipboard-capability-audit.test.mjs',
@@ -385,12 +369,6 @@ export const SEAM_REGISTRY = [
       ...prefix('src/lib/result-contract/'),
       ...exact(
         'src/lib/calculus/workspace/result-document.ts',
-        'src/lib/geometry/result-document.ts',
-        'src/lib/modes/matrix-result-document.ts',
-        'src/lib/modes/table-result-document.ts',
-        'src/lib/modes/vector-result-document.ts',
-        'src/lib/statistics/result-document.ts',
-        'src/lib/trigonometry/result-document.ts',
         'src/types/calculator/canonical-result-types.ts',
         'tools/mathjson-coverage-ratchet.ts',
         'tools/mathjson-coverage-baseline.json',
@@ -464,7 +442,6 @@ export const SEAM_REGISTRY = [
         'src/lib/app-state/schemas.ts',
         'src/types/calculator/history-replay-types.ts',
         'src/types/calculator/runtime-types.ts',
-        'e2e/history-replay-ratchet.spec.ts',
         'tools/import-history-replay.mjs',
         'tools/import-history-replay.test.mjs',
         'tools/report-history-replay.ts',
@@ -548,39 +525,12 @@ export const SEAM_REGISTRY = [
   },
 ];
 
+// G1 STRIP1 (2026-12-04) removed the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table lanes with
+// their workspaces.
 export const LANE_REGISTRY = [
   { id: 'graphing', matchers: prefix('src/lib/graphing/', 'src/app/graphing/', 'src/styles/app/graphing-', 'e2e/graphing-') },
-  { id: 'calculate', matchers: prefix('src/lib/modes/calculate') },
   { id: 'equation', matchers: prefix('src/lib/equation/', 'src/lib/modes/equation') },
   { id: 'calculus', matchers: prefix('src/lib/calculus/', 'src/lib/symbolic-engine/', 'src/lib/modes/calculus') },
-  { id: 'trigonometry', matchers: prefix('src/lib/trigonometry/', 'src/lib/modes/trigonometry') },
-  { id: 'geometry', matchers: prefix('src/lib/geometry/', 'src/lib/modes/geometry') },
-  { id: 'statistics', matchers: prefix('src/lib/statistics/', 'src/lib/modes/statistics') },
-  {
-    id: 'matrix',
-    matchers: [
-      ...sharedLinearAlgebraLaneMatchers,
-      ...prefix(
-        'src/lib/modes/matrix',
-        'src/lib/modes/worker-clients/matrix-worker-client',
-        'src/lib/modes/worker-entrypoints/matrix.worker',
-      ),
-      ...exact('src/app/workspaces/MatrixWorkspace.tsx'),
-    ],
-  },
-  {
-    id: 'vector',
-    matchers: [
-      ...sharedLinearAlgebraLaneMatchers,
-      ...prefix(
-        'src/lib/modes/vector',
-        'src/lib/modes/worker-clients/vector-worker-client',
-        'src/lib/modes/worker-entrypoints/vector.worker',
-      ),
-      ...exact('src/app/workspaces/VectorWorkspace.tsx'),
-    ],
-  },
-  { id: 'table', matchers: prefix('src/lib/modes/table') },
   {
     id: 'guide-notebook',
     matchers: [

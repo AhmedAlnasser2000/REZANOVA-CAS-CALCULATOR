@@ -7,7 +7,6 @@ export const englishSettings = {
     display: 'Display',
     numericOutput: 'Numeric Output',
     symbolicDisplay: 'Symbolic Display',
-    complex: 'Complex',
     general: 'General',
     history: 'History',
     calculatorMemory: 'Calculator Memory',
@@ -24,15 +23,11 @@ export const englishSettings = {
     scientificFormat: 'Scientific format',
     powerRootStyle: 'Power / Root Style',
     flattenNestedRootsWhenSafe: 'Flatten Nested Roots When Safe',
-    exactBranchForm: 'Exact Branch Form',
     language: 'Language',
-    angleUnit: 'Angle Unit',
     mathNotation: 'Math Notation',
     historyInspectorNotation: 'History Inspector Notation',
     historyPageNotation: 'History Page Notation',
     outputStyle: 'Output Style',
-    equationAnswerMode: 'Equation Answer Mode',
-    autoSwitchToEquation: 'Auto Switch to Equation',
     historyEnabled: 'History Enabled',
     saveCalculatorMemory: 'Save Calculator Memory',
     autosaveMode: 'Autosave Mode',
@@ -54,16 +49,6 @@ export const englishSettings = {
       powers: 'Prefer Powers',
       auto: 'Auto',
     },
-    complexExactForm: {
-      rectangular: 'Rectangular',
-      polar: 'Polar',
-      cis: 'cis',
-    },
-    angleUnit: {
-      deg: 'DEG',
-      rad: 'RAD',
-      grad: 'GRAD',
-    },
     mathNotation: {
       rendered: 'Rendered',
       plainText: 'Plain Text',
@@ -73,11 +58,6 @@ export const englishSettings = {
       exact: 'EXACT',
       decimal: 'DECIMAL',
       both: 'BOTH',
-    },
-    equationAnswerMode: {
-      exact: 'Exact',
-      approximate: 'Approx',
-      isolate: 'Isolate',
     },
     calculatorMemoryAutosaveMode: {
       settled: 'After Settled Changes',
@@ -100,8 +80,6 @@ export const englishSettings = {
       'Shows the full domain, interval, candidate, and trust checks behind result details.',
     numericOutput: 'Controls approximate output only. Exact symbolic lines stay exact.',
     language: 'English is the only installed language for now.',
-    complex:
-      'Controls exact complex branch display. The top Complex button still controls whether Equation may use complex answers.',
     history:
       'Controls whether new history entries are recorded. The top-row history button still only opens or closes the history panel.',
     renderedHistoryMathWarning:

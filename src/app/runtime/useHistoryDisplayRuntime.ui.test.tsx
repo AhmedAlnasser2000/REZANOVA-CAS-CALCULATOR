@@ -50,27 +50,12 @@ function createDelegates() {
   let replayVariableSubstitutions: HistoryDisplayReplayVariableSubstitutions = null;
 
   return {
-    applyCalculusSeed: vi.fn(),
-    clearCalculateReplayVariableSubstitutions: vi.fn(),
     closeHistoryPanel: vi.fn(),
     currentCalculusHistoryContext: vi.fn((): Partial<HistoryEntry> => ({
       calculusScreen: 'finiteLimit',
     })),
-    currentCalculateHistoryContext: vi.fn((): Partial<HistoryEntry> => ({
-      calculateScreen: 'standard',
-    })),
-    getGeometryScreen: vi.fn(() => 'triangleArea' as const),
     getReplayVariableSubstitutions: () => replayVariableSubstitutions,
-    getStatisticsScreen: vi.fn(() => 'regression' as const),
-    getTrigScreen: vi.fn(() => 'equationSolve' as const),
-    openCalculusScreen: vi.fn(),
-    restoreCalculateHistoryEntry: vi.fn(),
     restoreCalculusHistoryEntry: vi.fn(),
-    restoreEquationHistoryEntry: vi.fn(),
-    restoreGeometryHistoryEntry: vi.fn(),
-    restoreLinearAlgebraTableHistoryEntry: vi.fn(),
-    restoreStatisticsHistoryEntry: vi.fn(),
-    restoreTrigHistoryEntry: vi.fn(),
     setClipboardNotice: vi.fn(),
     setLauncherSurfaceApp: vi.fn(),
     setMode: vi.fn(),
@@ -80,14 +65,12 @@ function createDelegates() {
     }),
     setRuntimeElapsedMs: vi.fn(),
     setRuntimeStatusOverride: vi.fn(),
-    switchToEquationWithLatex: vi.fn(),
   };
 }
 
 function renderHistoryDisplayRuntime(options: {
   activeWorkspaceInstance?: WorkspaceInstanceRuntimeContext | null;
   activeWorkspaceInstanceRef?: { current: WorkspaceInstanceRuntimeContext | null };
-  autoSwitchToEquation?: boolean;
   delegates?: RuntimeDelegates;
   historyEnabled?: boolean;
   settings?: Settings;
@@ -112,44 +95,27 @@ function renderHistoryDisplayRuntime(options: {
   const activeWorkspaceInstanceRef = options.activeWorkspaceInstanceRef
     ?? { current: activeWorkspaceInstance };
   const hook = renderHook(
-    (props: { autoSwitchToEquation: boolean; historyEnabled: boolean; settings: Settings }) =>
+    (props: { historyEnabled: boolean; settings: Settings }) =>
       useHistoryDisplayRuntime({
-        autoSwitchToEquation: props.autoSwitchToEquation,
         closeHistoryPanel: delegates.closeHistoryPanel,
         currentCalculusHistoryContext: delegates.currentCalculusHistoryContext,
-        currentCalculateHistoryContext: delegates.currentCalculateHistoryContext,
-        getGeometryScreen: delegates.getGeometryScreen,
         getReplayVariableSubstitutions: delegates.getReplayVariableSubstitutions,
-        getStatisticsScreen: delegates.getStatisticsScreen,
-        getTrigScreen: delegates.getTrigScreen,
         getActiveWorkspaceInstanceRuntimeContext: () => activeWorkspaceInstanceRef.current,
         historyEnabled: props.historyEnabled,
         settings: props.settings,
         isWorkspaceInstanceOpen: () => options.workspaceInstanceOpen ?? true,
-        openCalculusScreen: delegates.openCalculusScreen,
-        restoreCalculateHistoryEntry: delegates.restoreCalculateHistoryEntry,
         restoreCalculusHistoryEntry: delegates.restoreCalculusHistoryEntry,
-        restoreEquationHistoryEntry: delegates.restoreEquationHistoryEntry,
-        restoreGeometryHistoryEntry: delegates.restoreGeometryHistoryEntry,
-        restoreLinearAlgebraTableHistoryEntry: delegates.restoreLinearAlgebraTableHistoryEntry,
-        restoreStatisticsHistoryEntry: delegates.restoreStatisticsHistoryEntry,
-        restoreTrigHistoryEntry: delegates.restoreTrigHistoryEntry,
         setClipboardNotice: delegates.setClipboardNotice,
         setLauncherSurfaceApp: delegates.setLauncherSurfaceApp,
         setMode: delegates.setMode,
         setReplayVariableSubstitutions: delegates.setReplayVariableSubstitutions,
         setRuntimeElapsedMs: delegates.setRuntimeElapsedMs,
         setRuntimeStatusOverride: delegates.setRuntimeStatusOverride,
-        switchToEquationWithLatex: delegates.switchToEquationWithLatex,
         updateWorkspaceInstanceDisplayState: options.updateWorkspaceInstanceDisplayState,
         updateWorkspaceInstanceRuntimeState: options.updateWorkspaceInstanceRuntimeState,
-        applyCalculusSeed: delegates.applyCalculusSeed,
-        clearCalculateReplayVariableSubstitutions:
-          delegates.clearCalculateReplayVariableSubstitutions,
       }),
     {
       initialProps: {
-        autoSwitchToEquation: options.autoSwitchToEquation ?? true,
         historyEnabled: options.historyEnabled ?? true,
         settings: options.settings ?? DEFAULT_SETTINGS,
       },
@@ -390,7 +356,6 @@ describe('useHistoryDisplayRuntime', () => {
         '2+2',
         'calculate',
         {
-          calculateScreen: 'standard',
           historyLaunchOrder: ticket!.historyLaunchOrder,
           historyTicketId: ticket!.id,
         },
@@ -408,7 +373,6 @@ describe('useHistoryDisplayRuntime', () => {
       mode: 'calculate',
       inputLatex: '2+2',
       runtimeElapsedMs: 42,
-      calculateScreen: 'standard',
       resultDocument: {
         primaryMath: { canonicalLatex: '4' },
         metadata: { variableSubstitutions: [{ name: 'a', value: { canonicalLatex: '2' }, numericValue: 2 }] },
@@ -624,8 +588,8 @@ describe('useHistoryDisplayRuntime', () => {
     });
   });
 
-  it('switches prompt outcomes to Equation without committing display or history', () => {
-    const { delegates, hook } = renderHistoryDisplayRuntime();
+  it('shows prompt outcomes without writing History', () => {
+    const { hook } = renderHistoryDisplayRuntime();
 
     act(() => {
       hook.result.current.commitOutcome(
@@ -638,13 +602,12 @@ describe('useHistoryDisplayRuntime', () => {
           warnings: [],
         },
         'x+1=2',
-        'calculate',
+        'calculus',
         { historyTicketId: 'ticket.prompt' },
       );
     });
 
-    expect(delegates.switchToEquationWithLatex).toHaveBeenCalledWith('x+1=2');
-    expect(hook.result.current.displayOutcome).toBeNull();
+    expect(hook.result.current.displayOutcome).toMatchObject({ kind: 'prompt', carryLatex: 'x+1=2' });
     expect(hook.result.current.history).toHaveLength(0);
     expect(appendHistoryEntry).not.toHaveBeenCalled();
   });
@@ -747,7 +710,7 @@ describe('useHistoryDisplayRuntime', () => {
     });
   });
 
-  it('replays normal and legacy Calculate calculus entries through injected delegates', () => {
+  it('replays Calculus entries through injected delegates and only routes other modes', () => {
     const delegates = createDelegates();
     const { hook } = renderHistoryDisplayRuntime({ delegates });
     const substitutions: VariableSubstitutionSnapshot[] = [
@@ -756,14 +719,14 @@ describe('useHistoryDisplayRuntime', () => {
 
     act(() => {
       hook.result.current.replayHistoryEntry(historyEntryFixture({
-        id: 'history.equation',
-        mode: 'equation',
-        inputLatex: 'x+a=4',
-        resultLatex: 'x=2',
+        id: 'history.calculus',
+        mode: 'calculus',
+        inputLatex: '\\int a x dx',
+        resultLatex: 'x^2+C',
         detailSections: [
           {
             title: 'Replay Proof',
-            lines: ['x+a=4'],
+            lines: ['\\int a x dx'],
             lineKind: 'math',
           },
         ],
@@ -773,24 +736,20 @@ describe('useHistoryDisplayRuntime', () => {
     });
 
     expect(delegates.setLauncherSurfaceApp).toHaveBeenCalledTimes(1);
-    expect(delegates.setMode).toHaveBeenCalledWith('equation');
-    expect(delegates.clearCalculateReplayVariableSubstitutions).toHaveBeenCalledTimes(1);
+    expect(delegates.setMode).toHaveBeenCalledWith('calculus');
+    expect(delegates.restoreCalculusHistoryEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'history.calculus' }),
+    );
     expect(delegates.getReplayVariableSubstitutions()).toEqual({
-      mode: 'equation',
-      inputLatex: 'x+a=4',
+      mode: 'calculus',
+      inputLatex: '\\int a x dx',
       substitutions,
     });
-    expect(delegates.restoreLinearAlgebraTableHistoryEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'history.equation' }),
-    );
-    expect(delegates.restoreEquationHistoryEntry).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'history.equation' }),
-    );
     expect(hook.result.current.displayOutcome).toMatchObject({
       kind: 'success',
       canonicalResult: {
         title: 'History',
-        primaryMath: canonicalMathValue('x=2'),
+        primaryMath: canonicalMathValue('x^2+C'),
         details: [{ title: 'Replay Proof' }],
       },
     });
@@ -798,31 +757,16 @@ describe('useHistoryDisplayRuntime', () => {
 
     act(() => {
       hook.result.current.replayHistoryEntry(historyEntryFixture({
-        id: 'history.legacy-calculus',
+        id: 'history.calculate',
         mode: 'calculate',
-        inputLatex: '\\int x dx',
-        resultLatex: '\\frac{x^2}{2}+C',
-        calculateScreen: 'integral',
-        calculateSeed: { kind: 'definite' },
-        variableSubstitutions: substitutions,
+        inputLatex: '2+2',
+        resultLatex: '4',
         timestamp: '2026-06-14T00:00:01Z',
       }));
     });
 
-    expect(delegates.setMode).toHaveBeenCalledWith('calculus');
-    expect(delegates.openCalculusScreen).toHaveBeenCalledWith('definiteIntegral');
-    expect(delegates.applyCalculusSeed).toHaveBeenCalledWith(
-      'definiteIntegral',
-      { kind: 'definite' },
-    );
-    expect(delegates.restoreCalculateHistoryEntry).not.toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'history.legacy-calculus' }),
-    );
-    expect(delegates.getReplayVariableSubstitutions()).toEqual({
-      mode: 'calculus',
-      inputLatex: '\\int x dx',
-      substitutions,
-    });
+    expect(delegates.setMode).toHaveBeenCalledWith('calculate');
+    expect(delegates.restoreCalculusHistoryEntry).toHaveBeenCalledTimes(1);
   });
 
   it('requests Stop for an exact pending OOE job and marks the ticket stopping', async () => {

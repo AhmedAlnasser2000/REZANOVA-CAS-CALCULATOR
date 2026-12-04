@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scalar, type ExactMatrix } from '../../linear-algebra/exact-matrix-core';
+import { scalar, type ExactMatrix } from '../exact-matrix/core';
 import { buildExactPolynomialFromCoefficients, type ExactPolynomial } from '../polynomial-core';
 import {
   buildSylvesterMatrix,

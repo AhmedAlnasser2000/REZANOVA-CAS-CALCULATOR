@@ -10,7 +10,7 @@ import {
   determinantExactMatrix,
   type ExactDeterminantSuccess,
   type ExactMatrix,
-} from '../../linear-algebra/exact-matrix-core';
+} from '../exact-matrix/core';
 import {
   maxSylvesterDimension,
   polynomialEliminationStop,

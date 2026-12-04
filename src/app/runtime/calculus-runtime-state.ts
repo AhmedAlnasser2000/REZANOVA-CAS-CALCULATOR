@@ -1,4 +1,5 @@
 import type {
+  AngleUnit,
   CalculusDefiniteIntegralState,
   CalculusFiniteLimitState,
   CalculusImproperIntegralState,
@@ -23,6 +24,8 @@ import type {
   VariableSubstitutionSnapshot,
 } from '../../types/calculator';
 import { derivativeHistorySeedFromState } from './calculus-derivative-source';
+
+export { CALCULUS_ANGLE_UNIT } from './calculus-angle-unit';
 
 export type ReplayVariableSubstitutions = {
   mode: ModeId;
@@ -49,7 +52,7 @@ export type ActiveCalculusRuntimeState = {
   firstOrderOde: FirstOrderOdeState;
   secondOrderOde: SecondOrderOdeState;
   numericIvp: NumericIvpState;
-  angleUnit: Settings['angleUnit'];
+  angleUnit: AngleUnit;
   outputStyle: Settings['outputStyle'];
   ansLatex: string;
   variableMemory: StoredVariableValue[];

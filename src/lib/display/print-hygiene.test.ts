@@ -136,10 +136,11 @@ describe('print hygiene fragment collection', () => {
 });
 
 describe('print hygiene baseline', () => {
-  it('matches all 55 golden executions and keeps two successful cases per workspace', async () => {
+  it('matches all 17 golden executions and keeps two successful cases per workspace', async () => {
     const generated = await buildPrintHygieneBaseline(baseline.acceptedReason);
     expect(generated).toEqual(baseline);
-    expect(generated.caseCount).toBe(55);
+    // G1 STRIP1 (2026-12-04) removed seven workspaces and their 38 golden cases (55 to 17).
+    expect(generated.caseCount).toBe(17);
     const establishedWorkspaceCounts = Object.entries(generated.successfulWorkspaceCounts)
       .filter(([workspace]) => workspace !== 'graphing')
       .map(([, count]) => count);

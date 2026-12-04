@@ -45,9 +45,9 @@ describe('settings schema', () => {
     expect(parsed.mathScale).toBe(115);
     expect(parsed.resultScale).toBe(145);
     expect(parsed.highContrast).toBe(true);
-    expect(parsed.equationAnswerMode).toBe('isolate');
-    expect(parsed.equationDomainIntent).toBe('complex');
-    expect(parsed.complexExactForm).toBe('polar');
+    for (const removed of ['angleUnit', 'equationAnswerMode', 'equationDomainIntent', 'complexExactForm', 'autoSwitchToEquation']) {
+      expect(parsed).not.toHaveProperty(removed);
+    }
     expect(parsed.mathNotationDisplay).toBe('latex');
     expect(parsed.historyInspectorNotationMode).toBe('plainText');
     expect(parsed.historyPageNotationMode).toBe('rendered');
@@ -71,7 +71,7 @@ describe('settings schema', () => {
     expect(parsed.languageCode).toBe(DEFAULT_LANGUAGE_CODE);
   });
 
-  it('coerces legacy Approx Equation answer mode settings to Exact', () => {
+  it('drops the old Equation answer mode G1 STRIP1 removed from older saves', () => {
     const parsed = settingsSchema.parse({
       angleUnit: 'deg',
       outputStyle: 'both',
@@ -80,7 +80,7 @@ describe('settings schema', () => {
       equationAnswerMode: 'approximate',
     });
 
-    expect(parsed.equationAnswerMode).toBe('exact');
+    expect(parsed).not.toHaveProperty('equationAnswerMode');
   });
 
   it('defaults calculator memory settings and clamps interval to at least 20 seconds', () => {
@@ -139,16 +139,6 @@ describe('settings schema', () => {
         },
       },
     })).toThrow();
-  });
-
-  it('preserves explicit complex exact display forms', () => {
-    expect(settingsSchema.parse({
-      angleUnit: 'deg',
-      outputStyle: 'both',
-      historyEnabled: true,
-      autoSwitchToEquation: false,
-      complexExactForm: 'cis',
-    }).complexExactForm).toBe('cis');
   });
 
   it('clamps approximate digits into the supported range', () => {

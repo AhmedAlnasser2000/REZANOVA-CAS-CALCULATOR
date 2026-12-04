@@ -50,10 +50,6 @@ export type ShellLanguageCatalog = {
     variablesTitle: string;
     ooeDiagnostics: string;
     ooeDiagnosticsTitle: string;
-    autoEquationOn: string;
-    autoEquationOff: string;
-    complexOn: string;
-    complexOff: string;
     showHistory: string;
     hideHistory: string;
     desktopRuntime: string;
@@ -151,7 +147,6 @@ export type SettingsLanguageCatalog = {
     display: string;
     numericOutput: string;
     symbolicDisplay: string;
-    complex: string;
     general: string;
     history: string;
     calculatorMemory: string;
@@ -169,15 +164,11 @@ export type SettingsLanguageCatalog = {
     scientificFormat: string;
     powerRootStyle: string;
     flattenNestedRootsWhenSafe: string;
-    exactBranchForm: string;
     language: string;
-    angleUnit: string;
     mathNotation: string;
     historyInspectorNotation: string;
     historyPageNotation: string;
     outputStyle: string;
-    equationAnswerMode: string;
-    autoSwitchToEquation: string;
     historyEnabled: string;
     saveCalculatorMemory: string;
     autosaveMode: string;
@@ -199,16 +190,6 @@ export type SettingsLanguageCatalog = {
       powers: string;
       auto: string;
     };
-    complexExactForm: {
-      rectangular: string;
-      polar: string;
-      cis: string;
-    };
-    angleUnit: {
-      deg: string;
-      rad: string;
-      grad: string;
-    };
     mathNotation: {
       rendered: string;
       plainText: string;
@@ -218,11 +199,6 @@ export type SettingsLanguageCatalog = {
       exact: string;
       decimal: string;
       both: string;
-    };
-    equationAnswerMode: {
-      exact: string;
-      approximate: string;
-      isolate: string;
     };
     calculatorMemoryAutosaveMode: {
       settled: string;
@@ -244,7 +220,6 @@ export type SettingsLanguageCatalog = {
     detailedFacts: string;
     numericOutput: string;
     language: string;
-    complex: string;
     history: string;
     renderedHistoryMathWarning: string;
     renderedHistoryMathConfirmation: string;

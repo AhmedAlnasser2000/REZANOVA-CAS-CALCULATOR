@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   createLauncherCategories,
   createLauncherStateForMode,
-  ensureLauncherLabsCategory,
   ensureNewEquationLauncherEntry,
   ensureNewIntegrationLauncherEntry,
   getLauncherAppAtIndex,
@@ -15,7 +14,6 @@ import {
 } from '../../lib/navigation/launcher';
 import { loadLauncherCategories } from '../../lib/app-state/persistence';
 import type {
-  CalculateScreen,
   LauncherAppEntry,
   LauncherCategory,
   LauncherLaunchIntent,
@@ -25,27 +23,19 @@ import type {
 } from '../../types/calculator';
 
 type UseLauncherRuntimeOptions = {
-  calculateScreen: CalculateScreen;
   currentMode: ModeId;
-  labsEnabled: boolean;
   onCloseHistoryPanel: () => void;
   onLaunchApp: (entry: LauncherAppEntry, intent: LauncherLaunchIntent) => void;
   previousNonGuideMode: Exclude<ModeId, 'guide'>;
 };
 
 export function useLauncherRuntime({
-  calculateScreen,
   currentMode,
-  labsEnabled,
   onCloseHistoryPanel,
   onLaunchApp,
   previousNonGuideMode,
 }: UseLauncherRuntimeOptions) {
-  const initialLauncherCategories = useMemo(
-    () => createLauncherCategories({ labsEnabled }),
-    [labsEnabled],
-  );
-  const [launcherCategories, setLauncherCategories] = useState<LauncherCategory[]>(initialLauncherCategories);
+  const [launcherCategories, setLauncherCategories] = useState<LauncherCategory[]>(createLauncherCategories);
   const [launcherState, setLauncherState] = useState<LauncherState>({
     surface: 'app',
     level: 'root',
@@ -56,11 +46,7 @@ export function useLauncherRuntime({
 
   const isLauncherOpen = launcherState.surface === 'launcher';
   const activeLauncherLeafId: LauncherLeafId =
-    currentMode === 'calculate' && calculateScreen !== 'standard'
-      ? 'calculus'
-      : currentMode === 'guide'
-        ? previousNonGuideMode === 'calculate' ? 'calculate' : previousNonGuideMode
-        : currentMode;
+    currentMode === 'guide' ? previousNonGuideMode : currentMode;
   const selectedLauncherCategory = getLauncherCategoryAtIndex(
     launcherCategories,
     launcherState.rootSelectedIndex,
@@ -79,7 +65,7 @@ export function useLauncherRuntime({
     void loadLauncherCategories()
       .then((loadedLauncherCategories) => {
         if (!cancelled) {
-          setLauncherCategories(ensureLauncherLabsCategory(ensureNewEquationLauncherEntry(ensureNewIntegrationLauncherEntry(loadedLauncherCategories)), { labsEnabled }));
+          setLauncherCategories(ensureNewEquationLauncherEntry(ensureNewIntegrationLauncherEntry(loadedLauncherCategories)));
         }
       })
       .catch(() => {});
@@ -87,7 +73,7 @@ export function useLauncherRuntime({
     return () => {
       cancelled = true;
     };
-  }, [labsEnabled]);
+  }, []);
 
   function openLauncher() {
     onCloseHistoryPanel();
