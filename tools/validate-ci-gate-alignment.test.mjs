@@ -23,7 +23,6 @@ import {
   SETUP_NODE_ACTION_REF,
   STATIC_GATE_COMMANDS,
   UNIT_CI_COMMAND,
-  V2_ENFORCEMENT_COMMAND,
   validateCiGateAlignment,
   validateIntegrationHeavyLane,
   validateRepoCiGateAlignment,
@@ -49,8 +48,6 @@ function fixture(overrides = {}) {
       'jobs:',
       '  codex-agent-workflow:',
       `      - run: ${CODEX_AGENT_WORKFLOW_COMMAND}`,
-      '  canonical-result-v2-enforcement:',
-      `      - run: ${V2_ENFORCEMENT_COMMAND}`,
       '  ci-linux:',
       staticSteps,
       `      - uses: ${CHECKOUT_ACTION_REF}`,
@@ -142,27 +139,6 @@ describe('CI gate alignment validation', () => {
     );
   });
 
-  it('rejects a missing or late dedicated V2 enforcement job', () => {
-    const missing = fixture();
-    missing.ciWorkflow = missing.ciWorkflow.replace(
-      `  canonical-result-v2-enforcement:\n      - run: ${V2_ENFORCEMENT_COMMAND}\n`,
-      '',
-    );
-    assert.throws(
-      () => validateCiGateAlignment(missing),
-      /independent canonical-result-v2-enforcement job/u,
-    );
-
-    const late = fixture();
-    late.ciWorkflow = late.ciWorkflow
-      .replace(`  canonical-result-v2-enforcement:\n      - run: ${V2_ENFORCEMENT_COMMAND}\n`, '')
-      .concat(`\n  canonical-result-v2-enforcement:\n      - run: ${V2_ENFORCEMENT_COMMAND}`);
-    assert.throws(
-      () => validateCiGateAlignment(late),
-      /before ci-linux/u,
-    );
-  });
-
   it('rejects a missing or late dedicated Codex agent workflow job', () => {
     const missing = fixture();
     missing.ciWorkflow = missing.ciWorkflow.replace(
@@ -182,8 +158,8 @@ describe('CI gate alignment validation', () => {
 
     const missingCommand = fixture();
     missingCommand.ciWorkflow = missingCommand.ciWorkflow.replace(
-      `      - run: ${CODEX_AGENT_WORKFLOW_COMMAND}\n  canonical-result-v2-enforcement:`,
-      '  canonical-result-v2-enforcement:',
+      `      - run: ${CODEX_AGENT_WORKFLOW_COMMAND}\n  ci-linux:`,
+      '  ci-linux:',
     );
     assert.throws(
       () => validateCiGateAlignment(missingCommand),

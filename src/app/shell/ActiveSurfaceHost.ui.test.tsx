@@ -1,4 +1,3 @@
-import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -16,7 +15,6 @@ import { ActiveSurfaceHost } from './ActiveSurfaceHost';
 import { historyEntryFixture } from '../../test-utils/history-result-document';
 import type { ModeId } from '../../types/calculator';
 import { createKeyboardContext } from '../../lib/virtual-keyboard/capabilities';
-import { getActiveGuideHomeEntries } from '../../lib/guide/content';
 import {
   getGuideListEntries,
   getGuideRouteMeta,
@@ -60,8 +58,8 @@ function formulaViewerInstance(): WorkspaceInstance {
       copyLatex: 'x=1',
       resolvedInputLatex: 'x+1=2',
       sourceExpressionLatex: 'x+1=2',
-      sourceWorkspaceInstanceId: 'equation.1',
-      sourceWorkspaceKind: 'equation',
+      sourceWorkspaceInstanceId: 'new-equation.1',
+      sourceWorkspaceKind: 'new-equation',
       sourceWorkspaceTitle: 'Equation',
     },
   });
@@ -81,9 +79,7 @@ function guidePageProps(): GuideWorkspaceProps {
   return {
     article: null,
     currentSelectionIndex: 0,
-    homeEntryCount: getActiveGuideHomeEntries(enabledCapabilities).length,
     listEntries: getGuideListEntries(route, enabledCapabilities),
-    menuPanelRef: createRef<HTMLDivElement>(),
     modeRef: null,
     onCopyGuideExample: vi.fn(),
     onLaunchGuideExample: vi.fn(),
@@ -92,7 +88,6 @@ function guidePageProps(): GuideWorkspaceProps {
     onSetGuideQuery: vi.fn(),
     route,
     routeMeta: getGuideRouteMeta(route, enabledCapabilities),
-    searchInputRef: createRef<HTMLInputElement>(),
     searchQuery: '',
   };
 }
@@ -109,16 +104,10 @@ function activeSurfaceHostProps() {
     onOpenNotebookMathInTool: vi.fn(),
     onPatchSettings: vi.fn(),
     onReplayHistoryEntry: vi.fn(),
-    onReplayHistoryEntryInNewTab: vi.fn(),
     onResetCalculatorMemory: vi.fn(),
     onResetHistory: vi.fn(),
-    onStopPendingHistoryTicket: vi.fn(),
     onUpdateGraphSurfaceState: vi.fn(),
     onUpdateNotebookSurfaceState: vi.fn(),
-    pendingHistory: [],
-    renderCalculatorSurface: () => (
-      <div data-testid="calculator-shell">Calculator body</div>
-    ),
     settings: DEFAULT_SETTINGS,
     symbolicDisplayPrefs: DEFAULT_SETTINGS,
     workspaceInstances: [],
@@ -126,25 +115,10 @@ function activeSurfaceHostProps() {
 }
 
 describe('ActiveSurfaceHost', () => {
-  it('renders calculator workspaces through the calculator surface slot', () => {
-    render(
-      <ActiveSurfaceHost
-        {...activeSurfaceHostProps()}
-        activeInstance={createWorkspaceInstance('calculate', 1)}
-      />,
-    );
-
-    expect(screen.getByTestId('active-surface-calculator')).toContainElement(
-      screen.getByTestId('calculator-shell'),
-    );
-    expect(screen.queryByTestId('active-surface-page')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('formula-viewer-page')).not.toBeInTheDocument();
-  });
-
-  it('renders Formula Viewer as a lazily loaded page surface outside the calculator shell', async () => {
+  it('renders Formula Viewer as a lazily loaded page surface', async () => {
     const onCopyResult = vi.fn();
     const onFocusTab = vi.fn();
-    const source = createWorkspaceInstance('equation', 1, {
+    const source = createWorkspaceInstance('new-equation', 1, {
       idFactory: (kind, order) => `${kind}.${order}`,
     });
 
@@ -161,16 +135,15 @@ describe('ActiveSurfaceHost', () => {
     const pageSurface = await screen.findByTestId('active-surface-page');
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'formula-viewer');
     expect(pageSurface).toContainElement(await screen.findByTestId('formula-viewer-page', {}, LAZY_PAGE));
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy Result' }));
     expect(onCopyResult).toHaveBeenCalledWith('x=1', 'formula-viewer');
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to source' }));
-    expect(onFocusTab).toHaveBeenCalledWith('equation.1');
+    expect(onFocusTab).toHaveBeenCalledWith('new-equation.1');
   });
 
-  it('renders Settings as a lazily loaded page surface outside the calculator shell', async () => {
+  it('renders Settings as a lazily loaded page surface', async () => {
     render(
       <ActiveSurfaceHost
         {...activeSurfaceHostProps()}
@@ -181,10 +154,9 @@ describe('ActiveSurfaceHost', () => {
     const pageSurface = await screen.findByTestId('active-surface-page');
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'settings');
     expect(pageSurface).toContainElement(await screen.findByTestId('settings-page', {}, LAZY_PAGE));
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
   });
 
-  it('applies page scale and high contrast to page surfaces without calculator context', async () => {
+  it('applies page scale and high contrast to page surfaces', async () => {
     render(
       <ActiveSurfaceHost
         {...activeSurfaceHostProps()}
@@ -204,10 +176,9 @@ describe('ActiveSurfaceHost', () => {
     expect(pageSurface.getAttribute('style') ?? '').not.toContain('ui-scale'); // native zoom, never CSS zoom
     expect(pageSurface.getAttribute('style') ?? '').toContain('--math-scale: 1.3');
     expect(pageSurface.getAttribute('style') ?? '').toContain('--result-scale: 1.15');
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
   });
 
-  it('renders History as a lazily loaded page surface outside the calculator shell', async () => {
+  it('renders History as a lazily loaded page surface', async () => {
     const onCopyResult = vi.fn();
     render(
       <ActiveSurfaceHost
@@ -229,14 +200,13 @@ describe('ActiveSurfaceHost', () => {
     const pageSurface = await screen.findByTestId('active-surface-page');
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'history');
     expect(pageSurface).toContainElement(await screen.findByTestId('history-page', {}, LAZY_PAGE));
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('history-page-row'));
     fireEvent.click(screen.getByRole('button', { name: 'Copy Result' }));
     expect(onCopyResult).toHaveBeenCalledWith('x=1', 'history');
   });
 
-  it('renders Guide as a lazily loaded page surface outside the calculator shell', async () => {
+  it('renders Guide as a lazily loaded page surface', async () => {
     render(
       <ActiveSurfaceHost
         {...activeSurfaceHostProps()}
@@ -248,10 +218,9 @@ describe('ActiveSurfaceHost', () => {
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'guide');
     expect(pageSurface).toContainElement(await screen.findByTestId('guide-page', {}, LAZY_PAGE));
     expect(await screen.findByTestId('guide-page-main')).toBeInTheDocument();
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
   });
 
-  it('renders Notebook document tabs as lazily loaded page surfaces outside the calculator shell', async () => {
+  it('renders Notebook document tabs as lazily loaded page surfaces', async () => {
     const notebookInstance = createWorkspaceInstance('notebook', 5, {
       idFactory: (kind, order) => `${kind}.${order}`,
     });
@@ -266,6 +235,5 @@ describe('ActiveSurfaceHost', () => {
     const pageSurface = await screen.findByTestId('active-surface-page');
     expect(pageSurface).toHaveAttribute('data-surface-kind', 'notebook');
     expect(pageSurface).toContainElement(await screen.findByTestId('notebook-page', {}, LAZY_PAGE));
-    expect(screen.queryByTestId('calculator-shell')).not.toBeInTheDocument();
   });
 });

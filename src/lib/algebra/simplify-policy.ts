@@ -1,5 +1,4 @@
 import type { SolveDomainConstraint } from '../../types/calculator';
-import type { AntiderivativeBackcheckStatus } from '../calculus/engine/verification';
 
 export const SIMPLIFY_FORM_INTENTS = [
   'preserve',
@@ -149,21 +148,6 @@ export function preservedFactsFromDomainConstraints(
     const _exhaustive: never = constraint;
     return _exhaustive;
   });
-}
-
-export function equivalenceTrustFromAntiderivativeBackcheck(
-  status: AntiderivativeBackcheckStatus,
-): SimplifyEquivalenceTrust {
-  switch (status) {
-    case 'verified-exact':
-      return 'derivative-verified';
-    case 'verified-numeric-confidence':
-      return 'numeric-confidence';
-    case 'not-verified':
-      return 'blocked';
-    case 'not-checkable':
-      return 'blocked';
-  }
 }
 
 export function canAdoptPolicyResult(policy: SimplifyReadbackPolicy) {

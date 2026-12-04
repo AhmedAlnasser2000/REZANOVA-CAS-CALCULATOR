@@ -20,3 +20,4 @@
 
 - **Base:** `main` at `316bb728` (tag `pre-old-code-removal`, local), in the worktree `~/.cache/rezanova-worktrees/old-code-removal` on branch `claude/old-code-removal`.
 - **G0, the dependency map:** the spec, the dossier with the map, the decisions, and the roadmap updates (this milestone runs before THEME1).
+- **G1, the app without the shell:** the shell, its launcher and side panels, old Calculus, the old Integration engine, the V1 guard, the History replay lane and the startup-closure guard, with the ledgers rebased and the records.

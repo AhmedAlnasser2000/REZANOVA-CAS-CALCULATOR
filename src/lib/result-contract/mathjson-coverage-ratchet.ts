@@ -50,9 +50,6 @@ export function validateMathJsonCoverageBaseline(
     if (current.evidence !== accepted.evidence) {
       errors.push(`${routeId} executable evidence count changed (${accepted.evidence} -> ${current.evidence}).`);
     }
-    if (current.replayFixtures !== accepted.replayFixtures) {
-      errors.push(`${routeId} replay fixture count changed (${accepted.replayFixtures} -> ${current.replayFixtures}).`);
-    }
     if (current.goldenCases !== accepted.goldenCases) {
       errors.push(`${routeId} golden case count changed (${accepted.goldenCases} -> ${current.goldenCases}).`);
     }

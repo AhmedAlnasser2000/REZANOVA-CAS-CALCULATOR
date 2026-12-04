@@ -82,17 +82,6 @@ function assertExpectation(execution: GoldenExecution, expected: GoldenExpectati
     expect(outcome.kind === 'success' ? metadata?.resultOrigin : undefined).toBe(expected.resultOrigin);
   }
 
-  if (expected.calculusStrategy !== undefined) {
-    expect(outcome.kind === 'success' ? metadata?.calculusStrategy : undefined).toBe(expected.calculusStrategy);
-  }
-
-  if (expected.derivativeStrategiesInclude) {
-    const strategies = outcome.kind === 'success' ? metadata?.calculusDerivativeStrategies ?? [] : [];
-    for (const expectedStrategy of expected.derivativeStrategiesInclude) {
-      expect(strategies).toContain(expectedStrategy);
-    }
-  }
-
   if (expected.errorIncludes !== undefined) {
     expect(outcome.kind === 'error' ? presentation?.error : '').toContain(expected.errorIncludes);
   }
@@ -136,11 +125,12 @@ function assertExpectation(execution: GoldenExecution, expected: GoldenExpectati
 }
 
 describe('MATH-GOLDEN0 shipped behavior corpus', () => {
-  it('ratchets unique ids, the 17-case floor, and available launcher workspace coverage', () => {
+  it('ratchets unique ids, the 15-case floor, and available launcher workspace coverage', () => {
     const ids = goldenCases.map((goldenCase) => goldenCase.id);
     // Only leaves that open need cases. G1 STRIP1 (user-approved 2026-12-04) removed the Calculate, Trigonometry,
     // Geometry, Statistics, Matrix, Vector and Table workspaces, and their 38 cases left with them (55 to 17); their
-    // leaves stay listed, greyed, until they are rebuilt.
+    // leaves stay listed, greyed, until they are rebuilt. OLD-CODE-REMOVAL (user-approved 2026-12-04) removed old
+    // Calculus with its two cases (17 to 15).
     const launcherWorkspaces = DEFAULT_LAUNCHER_CATEGORIES
       .flatMap((category) => category.entries)
       .filter(isLauncherEntryAvailable)
@@ -148,8 +138,8 @@ describe('MATH-GOLDEN0 shipped behavior corpus', () => {
 
     expect(launcherWorkspaces).toEqual(['new-equation', 'new-integration']);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(goldenCases.length).toBeGreaterThanOrEqual(17);
-    expect(goldenCases).toHaveLength(17);
+    expect(goldenCases.length).toBeGreaterThanOrEqual(15);
+    expect(goldenCases).toHaveLength(15);
 
     for (const workspace of launcherWorkspaces) {
       expect(

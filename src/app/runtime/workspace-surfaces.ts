@@ -4,74 +4,53 @@ import {
 } from './formula-viewer-artifacts';
 import {
   GRAPHING_PAGE_WORKSPACE_KIND,
-  isAppPageWorkspaceKind,
+  NEW_EQUATION_PAGE_WORKSPACE_KIND,
+  NEW_INTEGRATION_PAGE_WORKSPACE_KIND,
   type SingletonAppPageWorkspaceKind,
   type AppPageWorkspaceKind,
 } from './app-page-workspaces';
 import type { WorkspaceKind } from './workspace-instances';
 
-export type WorkspaceSurfaceKind = 'calculator' | 'page';
+/** Every workspace is a page since OLD-CODE-REMOVAL removed the calculator shell (2026-12-04). */
+export type WorkspaceSurfaceKind = 'page';
 export type LivePageSurfaceKind = FormulaViewerWorkspaceKind | AppPageWorkspaceKind;
 
 export type WorkspaceTabActionPolicy = {
-  canClearState: boolean;
   canClose: boolean;
   canCloseOthers: boolean;
-  canDuplicate: boolean;
   canRename: boolean;
   canStopJobs: boolean;
 };
 
-export type WorkspaceSurfaceDescriptor =
-  | {
-      allowsQuickInspectors: true;
-      surfaceKind: 'calculator';
-      tabActionPolicy: WorkspaceTabActionPolicy;
-    }
-  | {
-      allowsQuickInspectors: false;
-      pageKind: LivePageSurfaceKind;
-      surfaceKind: 'page';
-      tabActionPolicy: WorkspaceTabActionPolicy;
-    };
+export type WorkspaceSurfaceDescriptor = {
+  pageKind: LivePageSurfaceKind;
+  surfaceKind: WorkspaceSurfaceKind;
+  tabActionPolicy: WorkspaceTabActionPolicy;
+};
 
 export type SingletonPageSurfacePolicy = {
   pageKind: SingletonAppPageWorkspaceKind;
   singleton: true;
 };
 
-export const CALCULATOR_WORKSPACE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
-  canClearState: true,
-  canClose: true,
-  canCloseOthers: true,
-  canDuplicate: true,
-  canRename: true,
-  canStopJobs: true,
-};
-
 export const FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
-  canClearState: false,
   canClose: true,
   canCloseOthers: true,
-  canDuplicate: false,
   canRename: true,
   canStopJobs: false,
 };
 
 export const APP_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
-  canClearState: false,
   canClose: true,
   canCloseOthers: true,
-  canDuplicate: false,
   canRename: false,
   canStopJobs: false,
 };
 
-export const GRAPH_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
-  canClearState: false,
+/** Pages that run jobs (Graphing, New Integration, Equation): they can be renamed and their jobs stopped. */
+export const COMPUTING_PAGE_TAB_ACTION_POLICY: WorkspaceTabActionPolicy = {
   canClose: true,
   canCloseOthers: true,
-  canDuplicate: false,
   canRename: true,
   canStopJobs: true,
 };
@@ -96,27 +75,21 @@ export function resolveWorkspaceSurfaceDescriptor(
 ): WorkspaceSurfaceDescriptor {
   if (workspaceKind === FORMULA_VIEWER_WORKSPACE_KIND) {
     return {
-      allowsQuickInspectors: false,
       pageKind: FORMULA_VIEWER_WORKSPACE_KIND,
       surfaceKind: 'page',
       tabActionPolicy: FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY,
     };
   }
 
-  if (isAppPageWorkspaceKind(workspaceKind)) {
-    return {
-      allowsQuickInspectors: false,
-      pageKind: workspaceKind,
-      surfaceKind: 'page',
-      tabActionPolicy: (workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND || workspaceKind === 'new-integration' || workspaceKind === 'new-equation')
-        ? GRAPH_PAGE_TAB_ACTION_POLICY
-        : APP_PAGE_TAB_ACTION_POLICY,
-    };
-  }
-
   return {
-    allowsQuickInspectors: true,
-    surfaceKind: 'calculator',
-    tabActionPolicy: CALCULATOR_WORKSPACE_TAB_ACTION_POLICY,
+    pageKind: workspaceKind,
+    surfaceKind: 'page',
+    tabActionPolicy: (
+      workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND
+      || workspaceKind === NEW_INTEGRATION_PAGE_WORKSPACE_KIND
+      || workspaceKind === NEW_EQUATION_PAGE_WORKSPACE_KIND
+    )
+      ? COMPUTING_PAGE_TAB_ACTION_POLICY
+      : APP_PAGE_TAB_ACTION_POLICY,
   };
 }

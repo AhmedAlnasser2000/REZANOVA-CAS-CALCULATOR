@@ -1,4 +1,3 @@
-import type { PendingHistoryTicket } from '../../types/calculator';
 import type {
   WorkspaceInstance,
   WorkspaceInstanceId,
@@ -11,78 +10,30 @@ import {
 
 export type WorkspaceTabJobSummary = {
   activeJobCount: number;
-  pendingTicketCount: number;
-  stoppingTicketCount: number;
 };
 
 export type WorkspaceTabJobSummaryById = Record<WorkspaceInstanceId, WorkspaceTabJobSummary>;
 
 export const subscribeToWorkspaceTabJobChanges = subscribeToOoeActiveJobChanges;
 
-function emptySummary(): WorkspaceTabJobSummary {
-  return {
-    activeJobCount: 0,
-    pendingTicketCount: 0,
-    stoppingTicketCount: 0,
-  };
-}
-
-function incrementSummary(
-  summaries: WorkspaceTabJobSummaryById,
-  workspaceInstanceId: WorkspaceInstanceId,
-  field: keyof WorkspaceTabJobSummary,
-) {
-  const summary = summaries[workspaceInstanceId] ?? emptySummary();
-  summaries[workspaceInstanceId] = {
-    ...summary,
-    [field]: summary[field] + 1,
-  };
-}
-
-function matchesCurrentWorkspaceRevision(
-  instance: WorkspaceInstance,
-  workspaceInstanceRevision?: number | null,
-) {
-  return workspaceInstanceRevision == null
-    || workspaceInstanceRevision === instance.navigationRevision;
-}
-
-export function summarizeWorkspaceTabJobs(input: {
-  workspaceInstances: readonly WorkspaceInstance[];
-  pendingHistoryTickets: readonly PendingHistoryTicket[];
-}): WorkspaceTabJobSummaryById {
-  const instancesById = new Map(input.workspaceInstances.map((instance) => [instance.id, instance]));
+/** Each open tab's count of running jobs (a job started on an older revision of the tab does not count). */
+export function summarizeWorkspaceTabJobs(
+  workspaceInstances: readonly WorkspaceInstance[],
+): WorkspaceTabJobSummaryById {
+  const instancesById = new Map(workspaceInstances.map((instance) => [instance.id, instance]));
   const summaries = Object.fromEntries(
-    input.workspaceInstances.map((instance) => [instance.id, emptySummary()]),
+    workspaceInstances.map((instance) => [instance.id, { activeJobCount: 0 }]),
   ) as WorkspaceTabJobSummaryById;
-
-  for (const ticket of input.pendingHistoryTickets) {
-    const instance = ticket.workspaceInstanceId
-      ? instancesById.get(ticket.workspaceInstanceId)
-      : null;
-    if (!ticket.workspaceInstanceId || !instance) {
-      continue;
-    }
-    if (!matchesCurrentWorkspaceRevision(instance, ticket.workspaceInstanceRevision)) {
-      continue;
-    }
-    incrementSummary(summaries, ticket.workspaceInstanceId, 'pendingTicketCount');
-    if (ticket.status === 'stopping') {
-      incrementSummary(summaries, ticket.workspaceInstanceId, 'stoppingTicketCount');
-    }
-  }
 
   for (const job of listActiveOoeJobs()) {
     const instance = job.workspaceInstanceId
       ? instancesById.get(job.workspaceInstanceId)
       : null;
-    if (!job.workspaceInstanceId || !instance) {
+    const revision = job.job.workspaceInstanceRevision;
+    if (!job.workspaceInstanceId || !instance || (revision != null && revision !== instance.navigationRevision)) {
       continue;
     }
-    if (!matchesCurrentWorkspaceRevision(instance, job.job.workspaceInstanceRevision)) {
-      continue;
-    }
-    incrementSummary(summaries, job.workspaceInstanceId, 'activeJobCount');
+    summaries[job.workspaceInstanceId].activeJobCount += 1;
   }
 
   return summaries;

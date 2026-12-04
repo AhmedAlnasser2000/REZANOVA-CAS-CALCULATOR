@@ -64,18 +64,16 @@ test('invalid arguments and unreadable repository state fail', () => {
   assert.throws(() => scanWorkspaceSessionEvidence(root), /Unreadable session repository/u);
 });
 
-test('weekly workflow runs real canaries and publishes both reports without commits', () => {
+test('weekly workflow runs real canaries and publishes the freshness report without commits', () => {
   const workflow = readFileSync(resolve('.github/workflows/weekly-anti-regression.yml'), 'utf8');
   assert.match(workflow, /cron: '17 3 \* \* 1'/u);
   assert.match(workflow, /workflow_dispatch:/u);
   assert.match(workflow, /playwright install --with-deps chromium/u);
   assert.match(workflow, /npm run build/u);
   assert.match(workflow, /npm run test:canaries:browser/u);
-  assert.match(workflow, /npm run test:history-replay/u);
-  // G1 STRIP1 (2026-12-04) deleted the browser History replay spec: it drove workspaces that were removed.
-  assert.doesNotMatch(workflow, /test:history-replay:browser/u);
-  assert.match(workflow, /history-replay\.txt/u);
-  assert.match(workflow, /history-replay\.json/u);
+  // G1 STRIP1 deleted the browser History replay spec; OLD-CODE-REMOVAL (2026-12-04) deleted the replay lane, which
+  // replayed only old Calculus's fixtures.
+  assert.doesNotMatch(workflow, /history-replay/u);
   assert.match(workflow, /workspace-freshness\.txt/u);
   assert.match(workflow, /workspace-freshness\.json/u);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/u);

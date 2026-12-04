@@ -139,7 +139,7 @@ export function GuidePage({ guide }: GuidePageProps) {
           </div>
         </aside>
         <main className="guide-page-main" data-testid="guide-page-main">
-          <GuideWorkspace {...guide} surface="page" />
+          <GuideWorkspace {...guide} />
         </main>
       </div>
       <footer className="app-page-shell-footer">

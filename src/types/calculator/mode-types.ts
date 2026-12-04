@@ -27,7 +27,6 @@ export type LauncherLeafId =
   | 'matrix'
   | 'vector'
   | 'table'
-  | 'calculus'
   | 'trigonometry'
   | 'statistics'
   | 'geometry'

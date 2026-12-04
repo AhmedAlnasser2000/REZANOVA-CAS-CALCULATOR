@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clearWorkspaceInstanceState,
   closeOtherWorkspaceInstances,
   closeWorkspaceInstance,
   createBlankWorkspaceInstance,
   createInitialWorkspaceInstancesState,
-  duplicateWorkspaceInstance,
   focusLatestWorkspaceKindOrCreate,
   focusWorkspaceInstance,
   openFormulaViewerWorkspaceInstance,
   openAppPageWorkspaceInstance,
   getActiveWorkspaceInstance,
   renameWorkspaceInstance,
-  retargetActiveWorkspaceInstanceKind,
-  updateWorkspaceInstanceDisplayState,
-  updateWorkspaceInstanceRuntimeState,
   updateWorkspaceInstanceSurfaceState,
   workspaceInstanceRuntimeContext,
   type WorkspaceInstanceFactoryOptions,
@@ -59,8 +54,8 @@ function createFormulaViewerArtifact(suffix = 'one'): FormulaViewerArtifact {
     displayBlocks: [block],
     now: () => 5,
     source: {
-      sourceWorkspaceInstanceId: 'equation.1',
-      sourceWorkspaceKind: 'equation',
+      sourceWorkspaceInstanceId: 'new-equation.1',
+      sourceWorkspaceKind: 'new-equation',
       sourceWorkspaceTitle: 'Equation',
     },
   });
@@ -83,67 +78,71 @@ describe('workspace instance model', () => {
       compartmentId: 'equation',
       navigationRevision: 0,
       surfaceState: null,
-      displayState: null,
-      runtimeState: null,
     });
   });
 
   it('focuses an existing instance and updates activation metadata', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = createBlankWorkspaceInstance(state, 'equation', options);
-    state = focusWorkspaceInstance(state, 'calculate.1', options);
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    state = focusWorkspaceInstance(state, 'notebook.1', options);
 
-    expect(state.activeInstanceId).toBe('calculate.1');
+    expect(state.activeInstanceId).toBe('notebook.1');
     expect(getActiveWorkspaceInstance(state)?.lastActivatedAt).toBe(1002);
   });
 
   it('focuses the latest instance by kind or creates one when absent', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
-    state = focusLatestWorkspaceKindOrCreate(state, 'equation', options);
-    expect(state.activeInstanceId).toBe('equation.2');
+    state = focusLatestWorkspaceKindOrCreate(state, 'new-equation', options);
+    expect(state.activeInstanceId).toBe('new-equation.2');
     expect(state.instances).toHaveLength(2);
 
-    state = createBlankWorkspaceInstance(state, 'equation', options);
-    expect(state.activeInstanceId).toBe('equation.3');
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    expect(state.activeInstanceId).toBe('new-equation.3');
 
-    state = focusWorkspaceInstance(state, 'calculate.1', options);
-    state = focusLatestWorkspaceKindOrCreate(state, 'equation', options);
+    state = focusWorkspaceInstance(state, 'notebook.1', options);
+    state = focusLatestWorkspaceKindOrCreate(state, 'new-equation', options);
 
-    expect(state.activeInstanceId).toBe('equation.3');
+    expect(state.activeInstanceId).toBe('new-equation.3');
     expect(state.instances).toHaveLength(3);
   });
 
   it('creates blank instances with the correct compartment metadata', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
-    state = createBlankWorkspaceInstance(state, 'matrix', options);
+    state = createBlankWorkspaceInstance(state, 'new-integration', options);
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'matrix.2',
-      workspaceKind: 'matrix',
-      title: 'Matrix',
-      // G1 STRIP1 (2026-12-04) removed the Linear Algebra compartment with its workspaces; their IDs resolve to the
-      // App Shell under their own label, which the tab strip shows.
+      id: 'new-integration.2',
+      workspaceKind: 'new-integration',
+      title: 'New Integration',
+      // New Integration lives in the Calculus compartment.
+      compartmentId: 'calculus',
+      compartmentLabel: 'Calculus',
+      surfaceLabel: 'New Integration',
+    });
+    expect(getActiveWorkspaceInstance(createInitialWorkspaceInstancesState(options, 'notebook'))).toMatchObject({
+      workspaceKind: 'notebook',
+      title: 'Notebook',
       compartmentId: 'app-shell',
-      compartmentLabel: 'Matrix',
-      surfaceLabel: 'Matrix workspace',
+      compartmentLabel: 'App Page',
+      surfaceLabel: 'Notebook page',
     });
   });
 
   it('builds a runtime context for OOE launch scoping', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = createBlankWorkspaceInstance(state, 'equation', options);
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
     const activeInstance = getActiveWorkspaceInstance(state);
 
     expect(activeInstance ? workspaceInstanceRuntimeContext(activeInstance) : null).toEqual({
-      workspaceInstanceId: 'equation.2',
+      workspaceInstanceId: 'new-equation.2',
       workspaceInstanceLabel: 'Equation',
       workspaceInstanceRevision: 0,
-      workspaceKind: 'equation',
+      workspaceKind: 'new-equation',
       compartmentId: 'equation',
       compartmentLabel: 'Equation',
     });
@@ -151,7 +150,7 @@ describe('workspace instance model', () => {
 
   it('opens Formula Viewer as a session-only workspace without OOE runtime context', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
     const firstArtifact = createFormulaViewerArtifact('one');
 
     state = openFormulaViewerWorkspaceInstance(state, firstArtifact, options);
@@ -169,7 +168,7 @@ describe('workspace instance model', () => {
     expect(formulaViewerArtifactFromSurfaceState(firstViewer?.surfaceState))
       .toBe(firstArtifact);
 
-    state = focusWorkspaceInstance(state, 'calculate.1', options);
+    state = focusWorkspaceInstance(state, 'notebook.1', options);
     state = openFormulaViewerWorkspaceInstance(state, firstArtifact, options);
 
     expect(state.instances).toHaveLength(2);
@@ -178,13 +177,13 @@ describe('workspace instance model', () => {
     state = openFormulaViewerWorkspaceInstance(state, createFormulaViewerArtifact('two'), options);
 
     expect(state.instances.map((instance) => instance.workspaceKind))
-      .toEqual(['calculate', 'formula-viewer', 'formula-viewer']);
+      .toEqual(['notebook', 'formula-viewer', 'formula-viewer']);
     expect(state.activeInstanceId).toBe('formula-viewer.3');
   });
 
   it('opens Settings, History, and Guide as singleton app pages without OOE runtime context', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
     state = openAppPageWorkspaceInstance(state, 'settings', options);
     const settingsPage = getActiveWorkspaceInstance(state);
@@ -199,7 +198,7 @@ describe('workspace instance model', () => {
     });
     expect(settingsPage ? workspaceInstanceRuntimeContext(settingsPage) : null).toBeNull();
 
-    state = focusWorkspaceInstance(state, 'calculate.1', options);
+    state = focusWorkspaceInstance(state, 'notebook.1', options);
     state = openAppPageWorkspaceInstance(state, 'settings', options);
 
     expect(state.instances.filter((instance) => instance.workspaceKind === 'settings'))
@@ -228,7 +227,7 @@ describe('workspace instance model', () => {
     });
     expect(workspaceInstanceRuntimeContext(getActiveWorkspaceInstance(state)!)).toBeNull();
 
-    state = focusWorkspaceInstance(state, 'calculate.1', options);
+    state = focusWorkspaceInstance(state, 'notebook.1', options);
     state = openAppPageWorkspaceInstance(state, 'guide-page', options);
 
     expect(state.instances.filter((instance) => instance.workspaceKind === 'guide-page'))
@@ -238,7 +237,7 @@ describe('workspace instance model', () => {
 
   it('creates independent Graph pages with monotonic titles, session state, and runtime context', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
     state = createBlankWorkspaceInstance(state, GRAPHING_PAGE_WORKSPACE_KIND, options);
     const firstGraphId = state.activeInstanceId;
@@ -291,233 +290,61 @@ describe('workspace instance model', () => {
     expect(getActiveWorkspaceInstance(state)?.title).toBe('Untitled Graph 3');
   });
 
-  it('keeps Graph creation non-singleton and blocks retarget, duplicate, and clear shortcuts', () => {
+  it('keeps Graph creation non-singleton', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
     state = focusLatestWorkspaceKindOrCreate(state, GRAPHING_PAGE_WORKSPACE_KIND, options);
     state = focusLatestWorkspaceKindOrCreate(state, GRAPHING_PAGE_WORKSPACE_KIND, options);
     expect(state.instances.filter((instance) => instance.workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND)).toHaveLength(2);
-
-    const graphId = state.activeInstanceId;
-    const graphState = getActiveWorkspaceInstance(state)?.surfaceState;
-    expect(duplicateWorkspaceInstance(state, graphId, options)).toBe(state);
-    expect(clearWorkspaceInstanceState(state, graphId, options)).toBe(state);
-    expect(retargetActiveWorkspaceInstanceKind(state, 'calculate', options)).toBe(state);
-    expect(getActiveWorkspaceInstance(state)?.surfaceState).toBe(graphState);
   });
 
   it('renames with trimmed titles and falls back to the default label', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
-    state = renameWorkspaceInstance(state, 'calculate.1', '  Scratch numeric  ', options);
+    state = renameWorkspaceInstance(state, 'notebook.1', '  Scratch numeric  ', options);
     expect(getActiveWorkspaceInstance(state)?.title).toBe('Scratch numeric');
     expect(getActiveWorkspaceInstance(state)?.titleSource).toBe('custom');
 
-    state = renameWorkspaceInstance(state, 'calculate.1', '   ', options);
-    expect(getActiveWorkspaceInstance(state)?.title).toBe('Calculate');
+    state = renameWorkspaceInstance(state, 'notebook.1', '   ', options);
+    expect(getActiveWorkspaceInstance(state)?.title).toBe('Notebook');
     expect(getActiveWorkspaceInstance(state)?.titleSource).toBe('default');
-  });
-
-  it('retargets the active instance to a new kind and invalidates prior surface state', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = updateWorkspaceInstanceSurfaceState(
-      state,
-      'calculate.1',
-      { draft: '56+76' },
-      options,
-    );
-    state = updateWorkspaceInstanceDisplayState(
-      state,
-      'calculate.1',
-      { ansLatex: '132' },
-      options,
-    );
-    state = retargetActiveWorkspaceInstanceKind(state, 'calculus', options);
-
-    expect(state.activeInstanceId).toBe('calculate.1');
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'calculate.1',
-      workspaceKind: 'calculus',
-      title: 'Calculus',
-      titleSource: 'default',
-      compartmentId: 'calculus',
-      navigationRevision: 1,
-      surfaceState: null,
-      displayState: null,
-      runtimeState: null,
-    });
-  });
-
-  it('preserves custom tab titles when retargeting the active instance', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = renameWorkspaceInstance(state, 'calculate.1', 'Scratch', options);
-    state = retargetActiveWorkspaceInstanceKind(state, 'equation', options);
-
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'calculate.1',
-      workspaceKind: 'equation',
-      title: 'Scratch',
-      titleSource: 'custom',
-      navigationRevision: 1,
-    });
-  });
-
-  it('duplicates metadata and placeholder state into a new active instance', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = renameWorkspaceInstance(state, 'calculate.1', 'Scratch', options);
-    state = updateWorkspaceInstanceSurfaceState(
-      state,
-      'calculate.1',
-      { draft: 'x+1' },
-      options,
-    );
-    state = duplicateWorkspaceInstance(state, 'calculate.1', options);
-
-    expect(state.activeInstanceId).toBe('calculate.2');
-    expect(state.instances).toHaveLength(2);
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      title: 'Scratch copy',
-      titleSource: 'custom',
-      workspaceKind: 'calculate',
-      compartmentId: 'app-shell',
-      navigationRevision: 0,
-      surfaceState: { draft: 'x+1' },
-      displayState: null,
-      runtimeState: null,
-    });
-  });
-
-  it('duplicates with an explicit captured surface-state override', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = updateWorkspaceInstanceSurfaceState(
-      state,
-      'calculate.1',
-      { draft: 'stale' },
-      options,
-    );
-    state = duplicateWorkspaceInstance(state, 'calculate.1', {
-      ...options,
-      surfaceState: { draft: 'live' },
-    });
-
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'calculate.2',
-      surfaceState: { draft: 'live' },
-    });
   });
 
   it('updates a surface-state slot without changing the active instance', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
 
     state = updateWorkspaceInstanceSurfaceState(
       state,
-      'calculate.1',
+      'notebook.1',
       { latex: 'x^2' },
       options,
     );
 
-    expect(state.activeInstanceId).toBe('calculate.1');
+    expect(state.activeInstanceId).toBe('notebook.1');
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
       surfaceState: { latex: 'x^2' },
       updatedAt: 1001,
     });
   });
 
-  it('updates a display-state slot with direct values and updater functions', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-
-    state = updateWorkspaceInstanceDisplayState(
-      state,
-      'calculate.1',
-      { ansLatex: '2', displayOutcome: null },
-      options,
-    );
-    state = updateWorkspaceInstanceDisplayState(
-      state,
-      'calculate.1',
-      (currentState) => ({ ...(currentState ?? {}), ansLatex: '4' }),
-      options,
-    );
-
-    expect(state.activeInstanceId).toBe('calculate.1');
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      displayState: { ansLatex: '4', displayOutcome: null },
-      updatedAt: 1002,
-    });
-  });
-
-  it('updates a runtime-state slot with direct values and updater functions', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-
-    state = updateWorkspaceInstanceRuntimeState(
-      state,
-      'calculate.1',
-      { editorAnalysisStopped: true },
-      options,
-    );
-    state = updateWorkspaceInstanceRuntimeState(
-      state,
-      'calculate.1',
-      (currentState) => ({ ...(currentState ?? {}), runtimeStatusOverride: 'Stop requested' }),
-      options,
-    );
-
-    expect(state.activeInstanceId).toBe('calculate.1');
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      runtimeState: {
-        editorAnalysisStopped: true,
-        runtimeStatusOverride: 'Stop requested',
-      },
-      updatedAt: 1002,
-    });
-  });
-
-  it('clears state placeholders without changing identity', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = {
-      ...state,
-      instances: state.instances.map((instance) => ({
-        ...instance,
-        surfaceState: { draft: 'x+1' },
-        displayState: { result: '2' },
-        runtimeState: { busy: true },
-      })),
-    };
-    state = clearWorkspaceInstanceState(state, 'calculate.1', options);
-
-    expect(getActiveWorkspaceInstance(state)).toMatchObject({
-      id: 'calculate.1',
-      surfaceState: null,
-      displayState: null,
-      runtimeState: null,
-    });
-  });
-
   it('closes instances and keeps the latest remaining instance active', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = createBlankWorkspaceInstance(state, 'equation', options);
-    state = createBlankWorkspaceInstance(state, 'calculus', options);
-    state = focusWorkspaceInstance(state, 'equation.2', options);
-    state = closeWorkspaceInstance(state, 'equation.2', options);
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    state = createBlankWorkspaceInstance(state, 'new-integration', options);
+    state = focusWorkspaceInstance(state, 'new-equation.2', options);
+    state = closeWorkspaceInstance(state, 'new-equation.2', options);
 
-    expect(state.instances.map((instance) => instance.id)).toEqual(['calculate.1', 'calculus.3']);
-    expect(state.activeInstanceId).toBe('calculus.3');
+    expect(state.instances.map((instance) => instance.id)).toEqual(['notebook.1', 'new-integration.3']);
+    expect(state.activeInstanceId).toBe('new-integration.3');
   });
 
   it('closing the final instance creates a blank Equation fallback', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = closeWorkspaceInstance(state, 'calculate.1', options);
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    state = closeWorkspaceInstance(state, 'notebook.1', options);
 
     expect(state.instances).toHaveLength(1);
     expect(getActiveWorkspaceInstance(state)).toMatchObject({
@@ -529,12 +356,12 @@ describe('workspace instance model', () => {
 
   it('closes other instances around the selected target', () => {
     const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'calculate');
-    state = createBlankWorkspaceInstance(state, 'equation', options);
-    state = createBlankWorkspaceInstance(state, 'calculus', options);
-    state = closeOtherWorkspaceInstances(state, 'equation.2');
+    let state = createInitialWorkspaceInstancesState(options, 'notebook');
+    state = createBlankWorkspaceInstance(state, 'new-equation', options);
+    state = createBlankWorkspaceInstance(state, 'new-integration', options);
+    state = closeOtherWorkspaceInstances(state, 'new-equation.2');
 
-    expect(state.instances.map((instance) => instance.id)).toEqual(['equation.2']);
-    expect(state.activeInstanceId).toBe('equation.2');
+    expect(state.instances.map((instance) => instance.id)).toEqual(['new-equation.2']);
+    expect(state.activeInstanceId).toBe('new-equation.2');
   });
 });

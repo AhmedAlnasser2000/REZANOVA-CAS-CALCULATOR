@@ -15,8 +15,8 @@ import {
   type FormulaViewerVirtualItem,
   type FormulaViewerVirtualLayoutEntry,
 } from '../../../lib/display/scheduling/formula-viewer-virtualization';
-import { CaseMathRowPlaceholder } from '../display-panel/CaseMathRenderControls';
-import { DetailLineContent } from '../display-panel/DetailLineContent';
+import { CaseMathRowPlaceholder } from './CaseMathRenderControls';
+import { DetailLineContent } from './DetailLineContent';
 import { FormulaViewerCaseRow } from './FormulaViewerReadability';
 
 interface FormulaViewerVirtualizedContentProps {

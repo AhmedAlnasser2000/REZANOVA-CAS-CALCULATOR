@@ -1,4 +1,3 @@
-import { createRef } from 'react';
 import {
   fireEvent,
   render,
@@ -8,7 +7,6 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { createKeyboardContext } from '../../lib/virtual-keyboard/capabilities';
 import {
-  getActiveGuideHomeEntries,
   getGuideArticle,
   getGuideModeRef,
 } from '../../lib/guide/content';
@@ -28,9 +26,7 @@ function guideProps(route: GuideRoute = { screen: 'home' }): GuideWorkspaceProps
   return {
     article: route.screen === 'article' ? getGuideArticle(route.articleId) ?? null : null,
     currentSelectionIndex: 0,
-    homeEntryCount: getActiveGuideHomeEntries(enabledCapabilities).length,
     listEntries: getGuideListEntries(route, enabledCapabilities),
-    menuPanelRef: createRef<HTMLDivElement>(),
     modeRef: route.screen === 'modeGuide' && route.modeId ? getGuideModeRef(route.modeId) ?? null : null,
     onCopyGuideExample: vi.fn(),
     onLaunchGuideExample: vi.fn(),
@@ -39,7 +35,6 @@ function guideProps(route: GuideRoute = { screen: 'home' }): GuideWorkspaceProps
     onSetGuideQuery: vi.fn(),
     route,
     routeMeta: getGuideRouteMeta(route, enabledCapabilities),
-    searchInputRef: createRef<HTMLInputElement>(),
     searchQuery: route.screen === 'search' || route.screen === 'symbolLookup'
       ? route.query
       : '',

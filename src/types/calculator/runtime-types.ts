@@ -1204,14 +1204,7 @@ export const DEFAULT_LAUNCHER_CATEGORIES: LauncherCategory[] = [
     description: 'Guided calculus workflows',
     hotkey: '3',
     entries: [
-      {
-        id: 'calculus',
-        label: 'Calculus',
-        description: 'Derivatives, integrals, limits, series, differential equations, and partials',
-        hotkey: '1',
-        launch: { mode: 'calculus', calculusScreen: 'home' },
-      },
-      {id: 'new-integration', label: 'New Integration', description: 'Verified exact rational integration with editable integral notation', hotkey: '2', launch: {mode: 'calculus', workspace: 'new-integration'}},
+      {id: 'new-integration', label: 'New Integration', description: 'Verified exact rational integration with editable integral notation', hotkey: '1', launch: {mode: 'calculus', workspace: 'new-integration'}},
     ],
   },
   {

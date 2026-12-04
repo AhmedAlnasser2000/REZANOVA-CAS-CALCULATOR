@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../../__golden__/golden-cases';
 import { runGoldenCase } from '../../__golden__/golden-execution';
-import { HISTORY_REPLAY_FIXTURES } from '../../history-replay/fixtures';
-import { executeHistoryReplayRequest } from '../../history-replay/native-execution';
 import type { CanonicalRuntimeOutcome } from '../../../types/calculator';
 import {
   resolveCanonicalResultForConsumer,
@@ -36,20 +34,11 @@ function assertDeclaredResultIntent(outcome: CanonicalRuntimeOutcome, label: str
 
 describe('live result intent coverage', () => {
   it('declares summaries and detail lines for all golden executions', async () => {
-    // G1 STRIP1 (2026-12-04) removed seven workspaces with their contract golden cases.
-    expect(goldenCases).toHaveLength(3);
+    // G1 STRIP1 and OLD-CODE-REMOVAL (2026-12-04) removed the calculator-shell workspaces with their golden cases.
+    expect(goldenCases).toHaveLength(1);
     for (const goldenCase of goldenCases) {
       const execution = await runGoldenCase(goldenCase);
       assertDeclaredResultIntent(execution.outcome, goldenCase.id);
-    }
-  }, 60_000);
-
-  it('declares summaries and detail lines for all History replay executions', async () => {
-    // G1 STRIP1 (2026-12-04) removed their History replay fixtures; old Calculus's 20 remain.
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(20);
-    for (const fixture of HISTORY_REPLAY_FIXTURES) {
-      const execution = await executeHistoryReplayRequest(fixture.workspace, fixture.request);
-      assertDeclaredResultIntent(execution.outcome, fixture.id);
     }
   }, 60_000);
 });

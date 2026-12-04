@@ -6,9 +6,6 @@ import {
   collectTableResponseMathFragments,
   normalizePrintHygieneValue,
 } from '../display/print-hygiene';
-import { HISTORY_REPLAY_FIXTURES } from '../history-replay/fixtures';
-import { executeHistoryReplayRequest } from '../history-replay/native-execution';
-import type { HistoryReplayExecution } from '../history-replay/fixture-contract';
 import { validateCanonicalRuntimeOutcome } from './runtime-outcome';
 
 const REMOVED_RESULT_KEYS = [
@@ -29,7 +26,7 @@ const REMOVED_RESULT_KEYS = [
   'solveSummaryParts',
 ] as const;
 
-function stableMathValues(execution: GoldenExecution | HistoryReplayExecution) {
+function stableMathValues(execution: GoldenExecution) {
   return [
     ...collectCanonicalRuntimeMathFragments(execution.outcome),
     ...collectTableResponseMathFragments(execution.tableResponse),
@@ -39,7 +36,7 @@ function stableMathValues(execution: GoldenExecution | HistoryReplayExecution) {
 }
 
 function assertCanonicalExecution(
-  execution: GoldenExecution | HistoryReplayExecution,
+  execution: GoldenExecution,
   label: string,
 ) {
   const validation = validateCanonicalRuntimeOutcome(execution.outcome);
@@ -59,21 +56,12 @@ function assertCanonicalExecution(
 }
 
 describe('canonical runtime corpus coverage', () => {
-  // G1 STRIP1 (2026-12-04) removed seven workspaces with their contract golden cases and History replay fixtures.
-  it('carries all 3 contract golden executions without compatibility result fields', async () => {
-    expect(goldenCases).toHaveLength(3);
+  // G1 STRIP1 and OLD-CODE-REMOVAL (2026-12-04) removed the calculator-shell workspaces with their golden cases and
+  // History replay fixtures; Graphing's analysis case remains.
+  it('carries every contract golden execution without compatibility result fields', async () => {
+    expect(goldenCases).toHaveLength(1);
     for (const goldenCase of goldenCases) {
       assertCanonicalExecution(await runGoldenCase(goldenCase), goldenCase.id);
     }
   }, 60_000);
-
-  it('carries all 20 deterministic History replay executions without compatibility result fields', async () => {
-    expect(HISTORY_REPLAY_FIXTURES).toHaveLength(20);
-    for (const fixture of HISTORY_REPLAY_FIXTURES) {
-      assertCanonicalExecution(
-        await executeHistoryReplayRequest(fixture.workspace, fixture.request),
-        fixture.id,
-      );
-    }
-  }, 120_000);
 });

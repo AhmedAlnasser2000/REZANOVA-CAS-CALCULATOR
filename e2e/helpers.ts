@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
-export async function setMathFieldLatex(page: Page, latex: string, testId = 'main-editor') {
+declare global {
+  interface Window {
+    __calcwizClipboardText?: string;
+  }
+}
+
+export async function setMathFieldLatex(page: Page, latex: string, testId: string) {
   const editor = page.getByTestId(testId);
   await editor.waitFor();
   await editor.evaluate((element, nextLatex) => {
@@ -13,7 +19,7 @@ export async function setMathFieldLatex(page: Page, latex: string, testId = 'mai
   }, latex);
 }
 
-export async function getMathFieldLatex(page: Page, testId = 'main-editor') {
+export async function getMathFieldLatex(page: Page, testId: string) {
   const editor = page.getByTestId(testId);
   await editor.waitFor();
   return editor.evaluate((element) => {
@@ -22,50 +28,31 @@ export async function getMathFieldLatex(page: Page, testId = 'main-editor') {
   });
 }
 
-export async function closeSidePanelIfOpen(page: Page) {
-  const backdrop = page.getByTestId('side-surface-overlay-backdrop');
-  if (await backdrop.isVisible()) {
-    if (await backdrop.getAttribute('data-motion-phase') !== 'exiting') {
-      try {
-        await backdrop.click({ timeout: 2_000 });
-      } catch (error) {
-        if (await backdrop.isVisible() && await backdrop.isEnabled()) throw error;
-      }
-    }
-    await expect(backdrop).toBeHidden();
-  }
+export async function installClipboardCapture(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        readText: async () => window.__calcwizClipboardText ?? '',
+        writeText: async (text: string) => {
+          window.__calcwizClipboardText = String(text);
+        },
+      },
+    });
+  });
 }
 
-/**
- * Launcher entries that still open (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B). They are reached from the tab strip's
- * "+" menu, because every open surface is a page and pages have no MENU key.
- */
-const OPEN_LAUNCHER_ENTRIES: Record<string, string> = {
+/** The workspaces the tab strip's Menu creates, by their Menu item (the launcher was retired with the shell). */
+const MENU_WORKSPACES: Record<string, string> = {
   Equation: 'New Equation tab',
-  'New Equation': 'New Equation tab',
   'New Integration': 'New Integration',
 };
 
-export async function openLauncherApp(page: Page, categoryLabel: string, appLabel: string) {
-  await closeSidePanelIfOpen(page);
-  const tabMenuItem = OPEN_LAUNCHER_ENTRIES[appLabel];
-  if (tabMenuItem && !(await page.getByTestId('keypad-menu').isVisible())) {
-    await page.getByTestId('workspace-tab-add-menu').click();
-    await page.getByTestId('workspace-tab-create-menu').getByRole('menuitem', { name: tabMenuItem, exact: true }).click();
-    return;
-  }
-  await page.getByTestId('keypad-menu').click();
-  await clickVisibleLauncherEntryByTitle(page, categoryLabel);
-  await clickVisibleLauncherEntryByTitle(page, appLabel);
-}
-
-function exactText(label: string) {
-  return new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-}
-
-async function clickVisibleLauncherEntryByTitle(page: Page, label: string) {
-  await page.locator('button.launcher-entry:visible')
-    .filter({ has: page.locator('strong', { hasText: exactText(label) }) })
+/** Opens a new Equation or New Integration tab from the tab strip's Menu. */
+export async function openWorkspaceFromMenu(page: Page, workspace: keyof typeof MENU_WORKSPACES) {
+  await page.getByTestId('workspace-tab-add-menu').click();
+  await page.getByTestId('workspace-tab-create-menu')
+    .getByRole('menuitem', { name: MENU_WORKSPACES[workspace], exact: true })
     .click();
 }
 

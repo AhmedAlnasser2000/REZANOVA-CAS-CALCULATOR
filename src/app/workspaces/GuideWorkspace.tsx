@@ -1,4 +1,3 @@
-import type { RefObject } from 'react';
 import { MODE_LABELS } from '../../lib/navigation/menu';
 import { getGuideArticle } from '../../lib/guide/content';
 import type { GuideListEntry } from '../../lib/guide/navigation';
@@ -9,9 +8,6 @@ export type GuideWorkspaceProps = {
   routeMeta: GuideRouteMeta | null;
   listEntries: GuideListEntry[];
   currentSelectionIndex: number;
-  homeEntryCount: number;
-  searchInputRef: RefObject<HTMLInputElement | null>;
-  menuPanelRef: RefObject<HTMLDivElement | null>;
   searchQuery: string;
   article: GuideArticle | null;
   modeRef: GuideModeRef | null;
@@ -21,7 +17,6 @@ export type GuideWorkspaceProps = {
   onSetGuideQuery: (query: string) => void;
   onLaunchGuideExample: (example: GuideArticle['examples'][number]) => void;
   onCopyGuideExample: (example: GuideArticle['examples'][number]) => void;
-  surface?: 'calculator' | 'page';
 };
 
 const UNIT_CIRCLE_POINTS = [
@@ -130,9 +125,6 @@ export function GuideWorkspace({
   routeMeta,
   listEntries,
   currentSelectionIndex,
-  homeEntryCount,
-  searchInputRef,
-  menuPanelRef,
   searchQuery,
   article,
   modeRef,
@@ -141,12 +133,10 @@ export function GuideWorkspace({
   onSetGuideQuery,
   onLaunchGuideExample,
   onCopyGuideExample,
-  surface = 'calculator',
 }: GuideWorkspaceProps) {
   const articleLike = route.screen === 'article' || (route.screen === 'modeGuide' && route.modeId);
-  const panelClassName = surface === 'page'
-    ? `guide-page-content ${articleLike ? 'guide-page-content--article' : 'guide-page-content--menu'}`
-    : `mode-panel ${articleLike ? 'guide-article-panel' : 'guide-menu-panel'}`;
+  const panelClassName =
+    `guide-page-content ${articleLike ? 'guide-page-content--article' : 'guide-page-content--menu'}`;
 
   return (
     <section className={panelClassName} data-guide-screen={route.screen}>
@@ -162,9 +152,7 @@ export function GuideWorkspace({
             </div>
             <div className="card-title-row">
               <strong>{routeMeta.title}</strong>
-              {surface === 'page' ? (
-                <span className="guide-result-kind">{articleLike ? 'Article' : 'Reference'}</span>
-              ) : null}
+              <span className="guide-result-kind">{articleLike ? 'Article' : 'Reference'}</span>
             </div>
             <p className="equation-hint">{routeMeta.description}</p>
           </div>
@@ -181,7 +169,6 @@ export function GuideWorkspace({
               <label className="guide-search-row guide-search-row-panel">
                 <span>{route.screen === 'symbolLookup' ? 'Filter symbols' : 'Search guide'}</span>
                 <input
-                  ref={routeMeta?.focusTarget === 'search' ? searchInputRef : undefined}
                   className="guide-search-input"
                   value={searchQuery}
                   onChange={(event) => onSetGuideQuery(event.target.value)}
@@ -189,11 +176,7 @@ export function GuideWorkspace({
                 />
               </label>
             ) : null}
-            <div
-              ref={menuPanelRef}
-              className="guide-list"
-              tabIndex={-1}
-            >
+            <div className="guide-list" tabIndex={-1}>
               {listEntries.length === 0 ? (
                 <div className="guide-empty">
                   <strong>No guide entries found</strong>
@@ -217,13 +200,6 @@ export function GuideWorkspace({
                   ) : null}
                 </button>
               ))}
-            </div>
-            <div className="guide-menu-help">
-              <span>
-                {route.screen === 'home'
-                  ? `1-${homeEntryCount}: Open | EXE/F1: Select | F5: MENU | F6: Exit`
-                  : 'Arrow keys or ◂/▸ move | EXE/F1 opens | F5/Esc back | F6 exit'}
-              </span>
             </div>
           </>
         ) : null}

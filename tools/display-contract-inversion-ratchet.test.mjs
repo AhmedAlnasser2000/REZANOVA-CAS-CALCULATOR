@@ -542,8 +542,8 @@ describe('display contract inversion ratchet', () => {
     }
     assert.equal(report.summary.compatibilityProjectionCount, 0);
     // The old Equation engine's 25 owner assemblies and one Trigonometry equation assembly left with that engine;
-    // G1 STRIP1's removed workspaces took nine more, leaving old Calculus's four.
-    assert.equal(report.summary.ownerAssemblyCount, 4);
+    // G1 STRIP1's removed workspaces took nine more and OLD-CODE-REMOVAL old Calculus's last four.
+    assert.equal(report.summary.ownerAssemblyCount, 0);
     assert.deepEqual(
       report.entries['compatibility-projection'].map((entry) => [entry.file, entry.context]),
       [],
@@ -575,25 +575,27 @@ describe('display contract inversion ratchet', () => {
     // The retired old Equation engine and workspace took 292 producer boundaries with them.
     // G1 STRIP1: old Calculus's retired derivative family adds two forwarders (its up-front stops), and the removed
     // Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces took 135 boundaries with them.
-    assert.equal(report.summary.producerCount, 25);
-    // Current typed workspace readers replace five obsolete version-dispatch reads; G1 STRIP1 removed one more reader.
-    assert.equal(report.summary.consumerCount, 34);
+    // OLD-CODE-REMOVAL: old Calculus, the old Integration engine and the calculator shell took 21 more.
+    assert.equal(report.summary.producerCount, 4);
+    // Current typed workspace readers replace five obsolete version-dispatch reads; G1 STRIP1 removed one more reader
+    // and OLD-CODE-REMOVAL 15 (the shell's display, its History runtime and replay lane, and old Calculus).
+    assert.equal(report.summary.consumerCount, 19);
     assert.equal(report.summary.compatibilityProjectionCount, 0);
     assert.equal(report.summary.legacyReadCount, 0);
-    assert.equal(report.summary.producerDraftReadCount, 8);
-    assert.equal(report.summary.nativeDocumentCount, 11);
+    assert.equal(report.summary.producerDraftReadCount, 1);
+    assert.equal(report.summary.nativeDocumentCount, 4);
     assert.equal(report.lanes['result-contract']['canonical-projection'], 0);
     assert.equal(report.lanes.calculus['compatibility-projection'], 0);
     assert.equal(report.lanes.calculus['legacy-read'], 0);
-    // G1 STRIP1 removed Calculate and its 12 checked native documents; old Calculus's seven remain.
-    assert.equal(report.lanes.calculus['native-document'], 7);
+    // G1 STRIP1 removed Calculate and its 12 checked native documents; OLD-CODE-REMOVAL old Calculus's seven.
+    assert.equal(report.lanes.calculus['native-document'], 0);
     assert.equal(report.lanes['app-display']['legacy-read'], 0);
     assert.equal(report.lanes['app-shell']?.['legacy-read'] ?? 0, 0);
     assert.equal(report.lanes['display-read-model']['legacy-read'], 0);
-    assert.equal(report.lanes['history-replay']['canonical-read'], 2);
+    assert.equal(report.lanes['history-replay']['canonical-read'], 0);
     assert.equal(report.lanes['surface-protocol']['canonical-read'], 1);
     assert.equal(report.lanes.history['legacy-read'], 0);
-    assert.equal(report.lanes['app-runtime']['canonical-read'], 2);
+    assert.equal(report.lanes['app-runtime']['canonical-read'], 0);
     assert.equal(report.lanes.equation['native-document'], 0);
   });
 
@@ -700,23 +702,23 @@ describe('display contract inversion ratchet', () => {
   });
 
   it('lets only reasoned retired lanes lose native-document coverage', () => {
-    const rootDir = fixture({ 'src/lib/calculus/sample.ts': 'export const value = 4;\n' });
+    const rootDir = fixture({ 'src/lib/kernel/sample.ts': 'export const value = 4;\n' });
     const report = scanDisplayContractInversionRepository({ rootDir });
     const baseline = buildDisplayContractInversionBaseline(report, 'Floors');
     const floors = { compatibilityProjection: 0, legacyRead: 0, nativeDocument: 3 };
     const withFloors = {
       ...baseline,
-      laneFloors: { ...baseline.laneFloors, equation: floors, calculate: floors, calculus: floors },
+      laneFloors: { ...baseline.laneFloors, equation: floors, calculus: floors, 'kernel-runtime': floors },
     };
     const errors = validateDisplayContractInversionReport(report, withFloors).errors.join('\n');
-    assert.match(errors, /Lane calculus native document coverage 0 is below 3/u);
+    assert.match(errors, /Lane kernel-runtime native document coverage 0 is below 3/u);
     assert.doesNotMatch(errors, /Lane equation native document/u);
-    assert.doesNotMatch(errors, /Lane calculate native document/u);
-    assert.throws(() => assertDisplayContractInversionBaselineUpdateAllowed(report, withFloors), /calculus native document/u);
+    assert.doesNotMatch(errors, /Lane calculus native document/u);
+    assert.throws(() => assertDisplayContractInversionBaselineUpdateAllowed(report, withFloors), /kernel-runtime native document/u);
   });
 
   it('allows accepted migration updates but rejects debt growth or native coverage loss', () => {
-    const repoPath = 'src/lib/calculus/sample.ts';
+    const repoPath = 'src/lib/kernel/sample.ts';
     const rootDir = fixture({
       [repoPath]: `
         import type { ResultProducerDraft } from '../../types/calculator/display-types';

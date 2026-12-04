@@ -1,12 +1,9 @@
-import { createId } from '../logic/appUtils';
 import type {
-  CanonicalRuntimeOutcome,
   AnswerDomain,
+  CanonicalRuntimeOutcome,
   HistoryEntry,
-  ModeId,
   SolutionKind,
   TableResponse,
-  VariableSubstitutionSnapshot,
 } from '../../types/calculator';
 import {
   resolveCanonicalResultForConsumer,
@@ -15,30 +12,7 @@ import {
 
 type SuccessfulCanonicalOutcome = Extract<CanonicalRuntimeOutcome, { kind: 'success' }>;
 
-export type CommitHistoryDisplayContext = Partial<Pick<
-  HistoryEntry,
-  | 'calculusScreen'
-  | 'calculusSeed'
-  | 'runtimeElapsedMs'
->> & {
-  answerDomain?: AnswerDomain;
-  historyTicketId?: string | null;
-  historyLaunchOrder?: number;
-  solutionKind?: SolutionKind;
-  suppressDisplayCommit?: boolean;
-  suppressWorkspaceDisplayCommit?: boolean;
-  tableResponse?: TableResponse;
-  variableSubstitutions?: VariableSubstitutionSnapshot[];
-};
-
-export type BuildHistoryDisplayEntryOptions = {
-  outcome: SuccessfulCanonicalOutcome;
-  inputLatex: string;
-  mode: ModeId;
-  context: CommitHistoryDisplayContext;
-  currentCalculusHistoryContext: () => Partial<HistoryEntry>;
-};
-
+/** A saved History entry read for the History page. */
 export type HistoryResultReadModel = {
   source: 'structured';
   sourceVersion: 1 | 2 | 3 | 4 | 7;
@@ -113,38 +87,4 @@ export function readHistoryResult(entry: HistoryEntry): HistoryResultReadModel {
     };
   }
   throw new Error('History entry requires a valid canonical result document.');
-}
-
-export function buildHistoryDisplayEntry({
-  outcome,
-  inputLatex,
-  mode,
-  context,
-  currentCalculusHistoryContext,
-}: BuildHistoryDisplayEntryOptions): HistoryEntry {
-  const resultDocument = resolveCanonicalResultForConsumer(outcome);
-  if (!resultDocument.ok || resultDocument.presentation.outcomeKind !== 'success') {
-    throw new Error('History success entries require native canonical result authority.');
-  }
-
-  return {
-    id: createId(),
-    mode: mode,
-    inputLatex,
-    resultDocument: resultDocument.rawDocument,
-    ...(mode === 'calculus'
-      ? {
-          ...currentCalculusHistoryContext(),
-          ...(context.calculusScreen ? { calculusScreen: context.calculusScreen } : {}),
-          ...(context.calculusSeed ? { calculusSeed: context.calculusSeed } : {}),
-        }
-      : {}),
-    ...(context.historyLaunchOrder !== undefined
-      ? { historyLaunchOrder: context.historyLaunchOrder }
-      : {}),
-    ...(context.runtimeElapsedMs !== undefined
-      ? { runtimeElapsedMs: context.runtimeElapsedMs }
-      : {}),
-    timestamp: new Date().toISOString(),
-  };
 }

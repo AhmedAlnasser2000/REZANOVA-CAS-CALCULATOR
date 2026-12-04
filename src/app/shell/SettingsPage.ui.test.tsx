@@ -177,4 +177,89 @@ describe('SettingsPage', () => {
     expect(onPatch).toHaveBeenCalledWith({ graphGpuRendering: 'off' });
     expect(await screen.findByTestId('graphics-diagnostics')).toBeInTheDocument();
   });
+
+  // The probes the side Settings panel carried until OLD-CODE-REMOVAL (2026-12-04) removed it: the page has the same
+  // controls.
+  it('shows the English language setting and patches languageCode from the chip', () => {
+    const onPatch = vi.fn();
+    render(
+      <SettingsPage
+        settings={DEFAULT_SETTINGS}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('settings-category-language'));
+    const languageSection = screen.getByTestId('settings-active-category');
+    expect(languageSection).toHaveTextContent(settingsText.fields.language);
+    expect(languageSection).toHaveTextContent(settingsText.help.language);
+    fireEvent.click(within(languageSection).getByRole('button', { name: 'English' }));
+    expect(onPatch).toHaveBeenCalledWith({ languageCode: 'en' });
+  });
+
+  it('offers detailed facts as an opt-in display setting', () => {
+    const onPatch = vi.fn();
+    render(
+      <SettingsPage
+        settings={DEFAULT_SETTINGS}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+
+    const toggle = screen.getByRole('switch', { name: settingsText.fields.detailedFacts });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(onPatch).toHaveBeenCalledWith({ detailedFactsEnabled: true });
+  });
+
+  it('configures calculator memory and exposes reset actions', () => {
+    const onPatch = vi.fn();
+    const onClearHistory = vi.fn();
+    const onResetCalculatorMemory = vi.fn();
+    render(
+      <SettingsPage
+        settings={{ ...DEFAULT_SETTINGS, calculatorMemoryAutosaveMode: 'interval' }}
+        onPatch={onPatch}
+        onClearHistory={onClearHistory}
+        onResetCalculatorMemory={onResetCalculatorMemory}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('settings-category-runtime'));
+    const runtime = screen.getByTestId('settings-active-category');
+    fireEvent.click(within(runtime).getByRole('switch', { name: settingsText.fields.saveCalculatorMemory }));
+    expect(onPatch).toHaveBeenCalledWith({ calculatorMemoryEnabled: !DEFAULT_SETTINGS.calculatorMemoryEnabled });
+    fireEvent.change(within(runtime).getByRole('spinbutton'), { target: { value: '5' } });
+    expect(onPatch).toHaveBeenCalledWith({ calculatorMemoryAutosaveIntervalSeconds: 20 });
+
+    fireEvent.click(screen.getByTestId('settings-category-privacy'));
+    const privacy = screen.getByTestId('settings-active-category');
+    fireEvent.click(within(privacy).getByRole('button', { name: settingsText.actions.resetHistory }));
+    fireEvent.click(within(privacy).getByRole('button', { name: settingsText.actions.resetCalculatorMemory }));
+    expect(onClearHistory).toHaveBeenCalled();
+    expect(onResetCalculatorMemory).toHaveBeenCalled();
+  });
+
+  it('patches the History setting from the General and Privacy categories', () => {
+    const onPatch = vi.fn();
+    render(
+      <SettingsPage
+        settings={DEFAULT_SETTINGS}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('switch', { name: settingsText.fields.historyEnabled }));
+    expect(onPatch).toHaveBeenLastCalledWith({ historyEnabled: !DEFAULT_SETTINGS.historyEnabled });
+    fireEvent.click(screen.getByTestId('settings-category-privacy'));
+    fireEvent.click(within(screen.getByTestId('settings-active-category'))
+      .getByRole('switch', { name: settingsText.fields.historyEnabled }));
+    expect(onPatch).toHaveBeenLastCalledWith({ historyEnabled: !DEFAULT_SETTINGS.historyEnabled });
+  });
 });

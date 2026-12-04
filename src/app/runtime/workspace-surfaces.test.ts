@@ -6,31 +6,13 @@ import {
 } from './workspace-surfaces';
 
 describe('workspace surface descriptors', () => {
-  it('keeps calculator workspaces on the calculator surface with full tab actions', () => {
-    expect(resolveWorkspaceSurfaceDescriptor('calculate')).toEqual({
-      allowsQuickInspectors: true,
-      surfaceKind: 'calculator',
-      tabActionPolicy: {
-        canClearState: true,
-        canClose: true,
-        canCloseOthers: true,
-        canDuplicate: true,
-        canRename: true,
-        canStopJobs: true,
-      },
-    });
-  });
-
   it('classifies Formula Viewer as a live page surface with viewer-safe actions', () => {
     expect(resolveWorkspaceSurfaceDescriptor('formula-viewer')).toEqual({
-      allowsQuickInspectors: false,
       pageKind: 'formula-viewer',
       surfaceKind: 'page',
       tabActionPolicy: {
-        canClearState: false,
         canClose: true,
         canCloseOthers: true,
-        canDuplicate: false,
         canRename: true,
         canStopJobs: false,
       },
@@ -55,14 +37,11 @@ describe('workspace surface descriptors', () => {
 
     for (const pageKind of ['settings', 'history', 'guide-page'] as const) {
       expect(resolveWorkspaceSurfaceDescriptor(pageKind)).toEqual({
-      allowsQuickInspectors: false,
       pageKind,
       surfaceKind: 'page',
       tabActionPolicy: {
-        canClearState: false,
         canClose: true,
         canCloseOthers: true,
-        canDuplicate: false,
         canRename: false,
         canStopJobs: false,
       },
@@ -74,14 +53,11 @@ describe('workspace surface descriptors', () => {
     expect(SINGLETON_PAGE_SURFACE_POLICIES.map((policy) => policy.pageKind))
       .not.toContain('notebook');
     expect(resolveWorkspaceSurfaceDescriptor('notebook')).toEqual({
-      allowsQuickInspectors: false,
       pageKind: 'notebook',
       surfaceKind: 'page',
       tabActionPolicy: {
-        canClearState: false,
         canClose: true,
         canCloseOthers: true,
-        canDuplicate: false,
         canRename: false,
         canStopJobs: false,
       },
@@ -92,14 +68,11 @@ describe('workspace surface descriptors', () => {
     expect(SINGLETON_PAGE_SURFACE_POLICIES.map((policy) => policy.pageKind))
       .not.toContain('graphing');
     expect(resolveWorkspaceSurfaceDescriptor('graphing')).toEqual({
-      allowsQuickInspectors: false,
       pageKind: 'graphing',
       surfaceKind: 'page',
       tabActionPolicy: {
-        canClearState: false,
         canClose: true,
         canCloseOthers: true,
-        canDuplicate: false,
         canRename: true,
         canStopJobs: true,
       },

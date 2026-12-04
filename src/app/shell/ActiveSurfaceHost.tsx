@@ -16,7 +16,6 @@ import { resolveWorkspaceSurfaceDescriptor } from '../runtime/workspace-surfaces
 import type {
   HistoryEntry,
   ModeId,
-  PendingHistoryTicket,
   Settings,
   SettingsPatch,
 } from '../../types/calculator';
@@ -75,16 +74,12 @@ type ActiveSurfaceHostProps = {
   onOpenNotebookMathInTool: (target: NotebookWorkspaceTarget, latex: string) => void;
   onPatchSettings: (patch: SettingsPatch) => void;
   onReplayHistoryEntry: (entry: HistoryEntry) => void;
-  onReplayHistoryEntryInNewTab: (entry: HistoryEntry) => void;
   onResetCalculatorMemory: () => void;
   onResetHistory: () => void;
-  onStopPendingHistoryTicket?: (ticket: PendingHistoryTicket) => void;
   onUpdateGraphSurfaceState: (instanceId: string, state: GraphWorkspaceSessionStateV7) => void;
   /** Opens a new Graph tab with the session `build` makes for it (gallery examples). */
   onOpenGraphTab?: (build: (instanceId: string, title: string) => GraphWorkspaceSessionStateV7) => void;
   onUpdateNotebookSurfaceState: (instanceId: string, state: NotebookSurfaceState) => void;
-  pendingHistory: PendingHistoryTicket[];
-  renderCalculatorSurface: () => ReactNode;
   settings: Settings;
   symbolicDisplayPrefs: SymbolicDisplayPrefs;
   workspaceInstances: readonly WorkspaceInstance[];
@@ -104,15 +99,11 @@ export function ActiveSurfaceHost({
   onOpenNotebookMathInTool,
   onPatchSettings,
   onReplayHistoryEntry,
-  onReplayHistoryEntryInNewTab,
   onResetCalculatorMemory,
   onResetHistory,
-  onStopPendingHistoryTicket,
   onUpdateGraphSurfaceState,
   onOpenGraphTab,
   onUpdateNotebookSurfaceState,
-  pendingHistory,
-  renderCalculatorSurface,
   settings,
   symbolicDisplayPrefs,
   workspaceInstances,
@@ -130,15 +121,8 @@ export function ActiveSurfaceHost({
   const pageSurfaceClassName =
     `active-surface active-surface--page${settings.highContrast ? ' is-high-contrast' : ''}`;
 
-  if (surfaceDescriptor?.surfaceKind !== 'page') {
-    return (
-      <section
-        className="active-surface active-surface--calculator"
-        data-testid="active-surface-calculator"
-      >
-        {renderCalculatorSurface()}
-      </section>
-    );
+  if (!surfaceDescriptor) {
+    return null;
   }
 
   if (surfaceDescriptor.pageKind === 'new-integration' && activeInstance && newIntegrationRuntime) {
@@ -185,14 +169,12 @@ export function ActiveSurfaceHost({
           <HistoryPage
             history={history}
             historyNotationMode={settings.historyPageNotationMode}
-            pendingHistory={pendingHistory}
             modeLabels={modeLabels}
             onCopyResult={(latex) => onCopyResult(latex, 'history')}
             onDelete={onDeleteHistoryEntry}
             onDeleteSelected={onDeleteSelectedHistoryEntries}
             onReplay={onReplayHistoryEntry}
-            onReplayInNewTab={onReplayHistoryEntryInNewTab}
-            onStopPending={onStopPendingHistoryTicket}
+            onReplayInNewTab={onReplayHistoryEntry}
             symbolicDisplayPrefs={symbolicDisplayPrefs}
           />
         </PageSurfaceSuspense>

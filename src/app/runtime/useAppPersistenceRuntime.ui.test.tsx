@@ -16,23 +16,16 @@ import {
   type CalculatorMemorySnapshot,
   type HistoryEntry,
   type Settings,
-  type StoredVariableValue,
 } from '../../types/calculator';
 import {
   bootApp,
   clearCalculatorMemorySnapshot,
-  isDesktopRuntime,
   loadCalculatorMemorySnapshotWithCleanup,
   loadHistoryEntriesWithCleanup,
   persistCalculatorMemorySnapshot,
-  persistMode,
   persistSettings,
-  persistVariableMemory,
 } from '../../lib/app-state/persistence';
-import {
-  useAppPersistenceDirtySignal,
-  useAppPersistenceRuntime,
-} from './useAppPersistenceRuntime';
+import { useAppPersistenceRuntime } from './useAppPersistenceRuntime';
 import { historyEntryFixture } from '../../test-utils/history-result-document';
 
 vi.mock('../../lib/app-state/persistence', () => ({
@@ -41,16 +34,11 @@ vi.mock('../../lib/app-state/persistence', () => ({
   acknowledgeResultCleanupNotice: vi.fn(),
   bootApp: vi.fn(),
   clearCalculatorMemorySnapshot: vi.fn(),
-  isDesktopRuntime: vi.fn(),
   loadCalculatorMemorySnapshotWithCleanup: vi.fn(),
   loadHistoryEntriesWithCleanup: vi.fn(),
   persistCalculatorMemorySnapshot: vi.fn(),
-  persistMode: vi.fn(),
   persistSettings: vi.fn(),
-  persistVariableMemory: vi.fn(),
 }));
-
-type Delegates = ReturnType<typeof createDelegates>;
 
 function createHistoryEntry(id = 'history.1'): HistoryEntry {
   return historyEntryFixture({
@@ -95,53 +83,35 @@ function createSnapshot(overrides: Partial<CalculatorMemorySnapshot> = {}): Calc
 
 function createDelegates() {
   return {
-    buildHistoryDisplayMemoryFragment: vi.fn((
-      settings: Settings,
-      variableMemory: StoredVariableValue[],
-    ) => ({
-      ansLatex: '8',
-      displayOutcome: null,
-      history: [createHistoryEntry('history.snapshot')],
-      settings,
-      variableMemory,
-    })),
-    resetCalculusRuntime: vi.fn(),
-    resetGuideRuntime: vi.fn(),
-    resetHistoryDisplayMemory: vi.fn(),
-    restoreHistoryDisplayMemorySnapshot: vi.fn(),
+    notify: vi.fn(),
     restoreLoadedHistory: vi.fn(),
-    setClipboardNotice: vi.fn(),
-    showAppNotice: vi.fn(),
-    setCurrentMode: vi.fn(),
-    setPreviousNonGuideMode: vi.fn(),
     setSettings: vi.fn(),
+    showAppNotice: vi.fn(),
   };
 }
+
+type Delegates = ReturnType<typeof createDelegates>;
 
 function renderAppPersistenceRuntime(options: {
   delegates?: Delegates;
   settings?: Settings;
+  history?: HistoryEntry[];
 } = {}) {
   const delegates = options.delegates ?? createDelegates();
   const hook = renderHook(
-    (props: { settings: Settings }) =>
+    (props: { settings: Settings; history: HistoryEntry[] }) =>
       useAppPersistenceRuntime({
-        buildHistoryDisplayMemoryFragment: delegates.buildHistoryDisplayMemoryFragment,
-        resetCalculusRuntime: delegates.resetCalculusRuntime,
-        resetGuideRuntime: delegates.resetGuideRuntime,
-        resetHistoryDisplayMemory: delegates.resetHistoryDisplayMemory,
-        restoreHistoryDisplayMemorySnapshot: delegates.restoreHistoryDisplayMemorySnapshot,
+        history: props.history,
+        notify: delegates.notify,
         restoreLoadedHistory: delegates.restoreLoadedHistory,
-        setClipboardNotice: delegates.setClipboardNotice,
-        showAppNotice: delegates.showAppNotice,
-        setCurrentMode: delegates.setCurrentMode,
-        setPreviousNonGuideMode: delegates.setPreviousNonGuideMode,
         setSettings: delegates.setSettings,
         settings: props.settings,
+        showAppNotice: delegates.showAppNotice,
       }),
     {
       initialProps: {
         settings: options.settings ?? DEFAULT_SETTINGS,
+        history: options.history ?? [],
       },
     },
   );
@@ -155,33 +125,31 @@ function renderAppPersistenceRuntime(options: {
 describe('useAppPersistenceRuntime', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(isDesktopRuntime).mockReturnValue(false);
     vi.mocked(bootApp).mockResolvedValue(null as unknown as AppBootstrap);
     vi.mocked(loadHistoryEntriesWithCleanup).mockResolvedValue({ entries: [], removedCount: 0 });
     vi.mocked(loadCalculatorMemorySnapshotWithCleanup).mockResolvedValue({snapshot: null, removedCount: 0, pendingNoticeCount: 0});
     vi.mocked(persistCalculatorMemorySnapshot).mockImplementation(async (snapshot) => snapshot);
-    vi.mocked(persistMode).mockResolvedValue({
-      activeMode: 'calculate',
-      menu: [],
-    });
     vi.mocked(persistSettings).mockResolvedValue(DEFAULT_SETTINGS);
-    vi.mocked(persistVariableMemory).mockImplementation(async (entries) => entries);
     vi.mocked(clearCalculatorMemorySnapshot).mockResolvedValue(undefined);
   });
 
-  it('restores calculator memory before bootstrap state when saved memory is enabled', async () => {
-    const savedVariable = {
-      name: 'a',
-      numericValue: 5,
-      updatedAt: '2026-06-15T00:00:00.000Z',
-      valueLatex: '5',
-    };
+  it('restores settings and History from saved calculator memory and drops its old workspace state', async () => {
+    const savedHistory = [createHistoryEntry('history.saved')];
+    // An older save: old Calculus's session, a stored variable, an answer and the Guide mode. None of it is read.
     const snapshot = createSnapshot({
-      variableMemory: [savedVariable],
+      currentMode: 'guide',
+      history: savedHistory,
+      session: { calculus: { screen: 'indefiniteIntegral' } },
+      variableMemory: [{
+        name: 'a',
+        numericValue: 5,
+        updatedAt: '2026-06-15T00:00:00.000Z',
+        valueLatex: '5',
+      }],
     });
     const delegates = createDelegates();
     vi.mocked(bootApp).mockResolvedValue(createBootstrap({
-      currentMode: 'equation',
+      currentMode: 'calculus',
       settings: {
         ...DEFAULT_SETTINGS,
         calculatorMemoryEnabled: true,
@@ -193,28 +161,16 @@ describe('useAppPersistenceRuntime', () => {
 
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
-    expect(hook.result.current.runtimeLabel).toBe('Browser preview');
-    expect(delegates.setCurrentMode).toHaveBeenCalledWith('calculate');
-    expect(delegates.setPreviousNonGuideMode).toHaveBeenCalledWith('calculate');
     expect(delegates.setSettings).toHaveBeenCalledWith(snapshot.settings);
-    expect(delegates.restoreHistoryDisplayMemorySnapshot).toHaveBeenCalledWith(snapshot);
-    expect(delegates.restoreLoadedHistory).not.toHaveBeenCalled();
-    expect(hook.result.current.variableMemory).toEqual([savedVariable]);
+    expect(delegates.restoreLoadedHistory).toHaveBeenCalledTimes(1);
+    expect(delegates.restoreLoadedHistory).toHaveBeenCalledWith(savedHistory);
+    expect(delegates.showAppNotice).not.toHaveBeenCalled();
   });
 
-  it('falls back to bootstrap state and loaded history when no saved memory is active', async () => {
+  it('falls back to bootstrap settings and loaded history when no saved memory is active', async () => {
     const loadedHistory = [createHistoryEntry()];
-    const bootstrapVariable = {
-      name: 'b',
-      numericValue: 9,
-      updatedAt: '2026-06-15T00:00:00.000Z',
-      valueLatex: '9',
-    };
     const delegates = createDelegates();
-    vi.mocked(bootApp).mockResolvedValue(createBootstrap({
-      currentMode: 'labs',
-      variableMemory: [bootstrapVariable],
-    }));
+    vi.mocked(bootApp).mockResolvedValue(createBootstrap({ currentMode: 'labs' }));
     vi.mocked(loadHistoryEntriesWithCleanup).mockResolvedValue({
       entries: loadedHistory,
       removedCount: 0,
@@ -224,11 +180,8 @@ describe('useAppPersistenceRuntime', () => {
 
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
-    expect(delegates.setCurrentMode).toHaveBeenCalledWith('calculate');
-    expect(delegates.setPreviousNonGuideMode).toHaveBeenCalledWith('labs');
     expect(delegates.setSettings).toHaveBeenCalledWith(DEFAULT_SETTINGS);
     expect(delegates.restoreLoadedHistory).toHaveBeenCalledWith(loadedHistory);
-    expect(hook.result.current.variableMemory).toEqual([bootstrapVariable]);
   });
 
   it('notifies once when incompatible persisted History rows are cleaned', async () => {
@@ -242,7 +195,8 @@ describe('useAppPersistenceRuntime', () => {
     const { hook } = renderAppPersistenceRuntime({ delegates });
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
-    expect(delegates.setClipboardNotice).toHaveBeenCalledWith(
+    expect(delegates.showAppNotice).toHaveBeenCalledTimes(1);
+    expect(delegates.showAppNotice).toHaveBeenCalledWith(
       '2 incompatible History records were removed.',
     );
   });
@@ -253,9 +207,9 @@ describe('useAppPersistenceRuntime', () => {
     vi.mocked(loadCalculatorMemorySnapshotWithCleanup).mockResolvedValue({snapshot, removedCount: 1, pendingNoticeCount: 1});
     const { hook } = renderAppPersistenceRuntime({ delegates });
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
-    expect(delegates.restoreHistoryDisplayMemorySnapshot).toHaveBeenCalledWith(snapshot);
-    expect(delegates.setClipboardNotice).toHaveBeenCalledTimes(1);
-    expect(delegates.setClipboardNotice).toHaveBeenCalledWith('1 incompatible History record was removed.');
+    expect(delegates.restoreLoadedHistory).toHaveBeenCalledWith(snapshot.history);
+    expect(delegates.showAppNotice).toHaveBeenCalledTimes(1);
+    expect(delegates.showAppNotice).toHaveBeenCalledWith('1 incompatible History record was removed.');
   });
 
   it('persists settings only after the hydrated settings baseline is established', async () => {
@@ -269,6 +223,7 @@ describe('useAppPersistenceRuntime', () => {
         ...DEFAULT_SETTINGS,
         approxDigits: DEFAULT_SETTINGS.approxDigits + 2,
       },
+      history: [],
     });
 
     await waitFor(() =>
@@ -279,93 +234,36 @@ describe('useAppPersistenceRuntime', () => {
     );
   });
 
-  it('updates variable memory through the public variable-memory policy helpers', async () => {
-    const { hook } = renderAppPersistenceRuntime();
+  it('saves only settings and History into calculator memory', async () => {
+    const settings = { ...DEFAULT_SETTINGS, calculatorMemoryEnabled: true };
+    const history = [createHistoryEntry('history.kept')];
+    const { hook } = renderAppPersistenceRuntime({ settings, history });
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
-    let error: string | null = 'unset';
-    act(() => {
-      error = hook.result.current.setStoredVariable('a', '5');
+    window.dispatchEvent(new Event('beforeunload'));
+
+    await waitFor(() => expect(persistCalculatorMemorySnapshot).toHaveBeenCalled());
+    expect(vi.mocked(persistCalculatorMemorySnapshot).mock.lastCall?.[0]).toMatchObject({
+      version: 1,
+      settings,
+      history,
+      variableMemory: [],
+      ansLatex: '0',
+      displayOutcome: null,
+      session: {},
     });
-
-    expect(error).toBeNull();
-    expect(hook.result.current.variableMemory).toMatchObject([
-      {
-        name: 'a',
-        numericValue: 5,
-        valueLatex: '5',
-      },
-    ]);
-    expect(persistVariableMemory).toHaveBeenLastCalledWith(
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: 'a',
-          numericValue: 5,
-          valueLatex: '5',
-        }),
-      ]),
-    );
-
-    act(() => {
-      hook.result.current.clearStoredVariable('a');
-    });
-
-    expect(hook.result.current.variableMemory).toEqual([]);
-    expect(persistVariableMemory).toHaveBeenLastCalledWith([]);
-
-    act(() => {
-      error = hook.result.current.setStoredVariable('alpha', '5');
-    });
-
-    expect(error).toBe('Use @name or var(name) to store a multi-character named variable.');
   });
 
-  it('resets app persistence state and delegates mode resets', async () => {
+  it('resets calculator memory and says so', async () => {
     const delegates = createDelegates();
     const { hook } = renderAppPersistenceRuntime({ delegates });
     await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
 
     act(() => {
-      hook.result.current.setStoredVariable('a', '5');
       hook.result.current.resetCalculatorMemory();
     });
 
-    expect(delegates.setCurrentMode).toHaveBeenCalledWith('calculate');
-    expect(delegates.setPreviousNonGuideMode).toHaveBeenCalledWith('calculate');
-    expect(delegates.resetHistoryDisplayMemory).toHaveBeenCalledTimes(1);
-    expect(delegates.resetCalculusRuntime).toHaveBeenCalledTimes(1);
-    expect(delegates.resetGuideRuntime).toHaveBeenCalledTimes(1);
     expect(clearCalculatorMemorySnapshot).toHaveBeenCalledTimes(1);
-    expect(delegates.setClipboardNotice).toHaveBeenCalledWith('Calculator memory reset');
-    expect(hook.result.current.variableMemory).toEqual([]);
-  });
-});
-
-describe('useAppPersistenceDirtySignal', () => {
-  it('marks memory dirty only after hydration', () => {
-    const markDirty = vi.fn();
-    const hook = renderHook(
-      (props: { dirtySignal: object; hydrated: boolean }) =>
-        useAppPersistenceDirtySignal({
-          dirtySignal: props.dirtySignal,
-          hydrated: props.hydrated,
-          markDirty,
-        }),
-      {
-        initialProps: {
-          dirtySignal: {},
-          hydrated: false,
-        },
-      },
-    );
-
-    expect(markDirty).not.toHaveBeenCalled();
-
-    hook.rerender({
-      dirtySignal: {},
-      hydrated: true,
-    });
-
-    expect(markDirty).toHaveBeenCalledTimes(1);
+    expect(delegates.notify).toHaveBeenCalledWith('Calculator memory reset');
   });
 });

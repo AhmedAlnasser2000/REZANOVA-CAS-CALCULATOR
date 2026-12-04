@@ -1,6 +1,6 @@
 # OLD-CODE-REMOVAL — Remove Old Calculus, the Old Integration Engine and the Calculator Shell
 
-Date: 2026-12-04. Status: **G0 done (the dependency map); the removal gates are under way** (CRITICAL route; the owner gave the go on 2026-12-04).
+Date: 2026-12-04. Status: **G0 (the dependency map) and G1 (the app without the shell, old Calculus and the old Integration engine) done; G2–G4 under way** (CRITICAL route; the owner gave the go on 2026-12-04).
 
 ## 1. Decision
 
@@ -17,26 +17,26 @@ User decisions (2026-12-04):
 | Code left with no users | all of it removed with its tests, including the old shared algebra the map finds dead. Rust-first: nothing is revived in TypeScript |
 | The Canonical Result V1 guard | retired (its baseline, its enforcement tool, their scripts and CI hooks) once its last V1 sites, all old Calculus, are gone |
 | Old code | git tag `pre-old-code-removal` on `316bb728f1d77e744256cbddbce1d4cc53bd1375`, the last `main` commit before removal. Pushed with the pull request, when the owner says |
-| Delivery | one pull request. G0's map was reported and the owner gave the go. G1–G4 are committed once verified, without separate reports; G5 ends with the full report before its commit |
+| The launcher and side panels | retired with the shell: the tab strip's Menu (Ctrl+K, "+") is the way into every workspace, and the seven locked workspaces stay there greyed and signed. The side Variables, History, Settings and OOE diagnostics panels go; History and Settings stay as pages |
+| Delivery | one pull request. G0's map was reported and the owner gave the go. G1–G3 are committed once verified, without separate reports; G4 ends with the full report before its commit |
 
 ## 2. The gates
 
 | Gate | Work |
 | --- | --- |
 | **G0** | The dependency map (`.memory/sessions/2026-12/2026-12-04/2026-12-04__old-code-removal/g0-map.md`): 238 removal roots (67,836 lines), 135 files dead once they go (27,762 lines), 19 edit sites, and the references outside the import graph |
-| **G1** | Cut the shared couplings (runtimes, schemas, History replay, goldens, probes, execution types) and drop saved Calculus state on load |
-| **G2** | Old Calculus: workspace, runtimes, mode engine, worker and library; its launcher entry and ID; the V1 guard; its fixtures, goldens, canaries, ratchet entries and corpus ledgers |
-| **G3** | The old Integration engine, and the code the map finds dead |
-| **G4** | The calculator shell and Guide's old-engine code and articles. Formula Viewer keeps the two display components it uses, moved to a neutral folder |
-| **G5** | The Tauri placeholder commands and `AngleUnit`, the kernel's runtime hosts, docs and records; the full report |
+| **G1** | The app without the shell, old Calculus and the old Integration engine, removed together because each imports the others (regrouped by the agent so every commit compiles and passes): `AppMain` holds only the pages; the tab model has no calculator modes; the launcher and side panels; old Calculus's workspace, runtimes, mode engine, worker, library and launcher entry; the old Integration engine outside `core/`; the V1 guard with the producer-version registry only it used; the History replay lane (old Calculus's 20 fixtures); old Calculus's golden cases, canaries, runtime probe, coverage routes and inversion lane; the startup-closure guard (nothing dormant is left to guard). Older saved data loads with its saved mode, variables, answer and Calculus session dropped |
+| **G2** | The code G1 leaves dead (142 files, about 29,400 lines, by the import map), with their tests and the old-engine tests kept on disk for it |
+| **G3** | Guide's old-engine code and its articles of gone workspaces; the `calculus` mode ID; the corpus ledgers and remaining ratchet entries; docs and records |
+| **G4** | The Tauri placeholder commands and `AngleUnit`, the kernel's runtime hosts; the full report |
 
 ## 3. Done when
 
 - `tsc`, ESLint, the unit and UI tests, the build, the file-size and memory checks, and the remaining ratchet validators pass.
 - New Integration's tests pass, and the Rust core suite passes.
 - Playwright shows:
-  - the launcher's remaining entries;
-  - an older saved state with Calculus and the locked workspaces' tabs loading;
+  - the Menu's entries, with the locked workspaces greyed;
+  - an older saved state with old Calculus's memory loading;
   - the Guide page;
   - New Equation, New Integration, Graphing, Notebook, History and Settings working.
 

@@ -1,6 +1,8 @@
-import type { HistoryReplayWorkspace } from '../history-replay/fixture-contract';
-
-export type CanonicalMathJsonProducerOwner = HistoryReplayWorkspace | 'graphing';
+/**
+ * The producers that prove answer MathJSON: New Integration (in the Calculus compartment) and Graphing's analysis. Old
+ * Calculus's limits, series, partials and ODE routes left with it (OLD-CODE-REMOVAL, 2026-12-04).
+ */
+export type CanonicalMathJsonProducerOwner = 'calculus' | 'graphing';
 
 export const CANONICAL_MATH_LEAF_PATHS = [
   'primaryMath',
@@ -64,29 +66,26 @@ export type CanonicalMathLeafPath = typeof CANONICAL_MATH_LEAF_PATHS[number];
 
 export type MathJsonRoutePolicy = {
   owner: CanonicalMathJsonProducerOwner;
-  replayFixtureIds: readonly string[];
   leafPolicy: 'required-when-present';
 };
 
-const route = (
-  owner: CanonicalMathJsonProducerOwner,
-  ...replayFixtureIds: string[]
-): MathJsonRoutePolicy => ({ owner, replayFixtureIds, leafPolicy: 'required-when-present' });
+const route = (owner: CanonicalMathJsonProducerOwner): MathJsonRoutePolicy =>
+  ({ owner, leafPolicy: 'required-when-present' });
 
 export const MATHJSON_ROUTE_REGISTRY = {
-  'calculus.integrals': route('calculus', 'calculus-indefinite-power'),
-  'calculus.limits': route('calculus', 'calculus-finite-sinc'),
-  'calculus.series-transforms': route('calculus', 'calculus-maclaurin-exp'),
-  'calculus.partials': route('calculus', 'calculus-partial-polynomial'),
-  'calculus.ode-ivp': route('calculus', 'calculus-ode-separable'),
+  'calculus.integrals': route('calculus'),
   'graphing.analysis': route('graphing'),
 } as const satisfies Record<string, MathJsonRoutePolicy>;
+
+/**
+ * Routes whose producers write typed schema-7 documents, checked by their own contracts: the generic consumer this
+ * coverage reads refuses them by design, so they carry no golden evidence here.
+ */
+export const TYPED_PRODUCER_MATHJSON_ROUTES = ['calculus.integrals'] as const satisfies readonly MathJsonRouteId[];
 
 export type MathJsonRouteId = keyof typeof MATHJSON_ROUTE_REGISTRY;
 
 export const GOLDEN_CASE_ROUTE_REGISTRY = {
-  'calculus-left-pole-limit': 'calculus.limits',
-  'calculus-improper-arctan-integral': 'calculus.integrals',
   'graphing-analysis-quadratic': 'graphing.analysis',
 } as const satisfies Record<string, MathJsonRouteId>;
 

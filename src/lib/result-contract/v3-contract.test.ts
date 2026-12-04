@@ -28,7 +28,7 @@ function proven(canonicalLatex: string, mathJson: unknown) {
     candidate: declareProducerOwnedAnswerMathJson({
       mathJson,
       owner: 'calculus',
-      routeId: 'calculus.partials',
+      routeId: 'calculus.integrals',
       source: 'v3-contract-test',
     }),
   });

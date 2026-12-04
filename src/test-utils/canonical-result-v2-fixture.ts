@@ -11,14 +11,16 @@ import {
   proveStandardAnswerMathJson,
   type CanonicalResultProducerInputV2,
 } from '../lib/result-contract';
-import type { HistoryReplayWorkspace } from '../lib/history-replay/fixture-contract';
-import type { MathJsonRouteId } from '../lib/result-contract/mathjson-route-registry';
+import type {
+  CanonicalMathJsonProducerOwner,
+  MathJsonRouteId,
+} from '../lib/result-contract/mathjson-route-registry';
 
 export function standardV2MathValue(
   canonicalLatex: string,
   mathJson: unknown,
   provenance: {
-    owner?: HistoryReplayWorkspace;
+    owner?: CanonicalMathJsonProducerOwner;
     routeId?: MathJsonRouteId;
     source?: string;
   } = {},

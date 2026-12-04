@@ -1,23 +1,17 @@
 import { useState } from 'react';
 import { getSelectedGuideExample } from '../../lib/guide/examples';
 import {
-  getActiveGuideHomeEntries,
   getGuideArticle,
   getGuideModeRef,
 } from '../../lib/guide/content';
 import {
   clampGuideIndex,
   getGuideListEntries,
-  getGuideParentRoute,
   getGuideRouteMeta,
-  moveGuideIndex,
 } from '../../lib/guide/navigation';
-import { guideSoftActionLabel } from '../logic/appUtils';
 import type {
   CapabilityId,
-  GuideModeId,
   GuideRoute,
-  ModeId,
 } from '../../types/calculator';
 
 type GuideSelectionState = {
@@ -39,13 +33,7 @@ type GuideSelectionState = {
 };
 
 type UseGuideRuntimeOptions = {
-  closeHistoryPanel: () => void;
-  closeLauncher: () => void;
-  currentMode: ModeId;
   enabledCapabilities: readonly CapabilityId[];
-  openGuidePage?: () => void;
-  openLauncher: () => void;
-  setMode: (mode: ModeId) => void;
 };
 
 function defaultGuideSelection(): GuideSelectionState {
@@ -68,14 +56,8 @@ function defaultGuideSelection(): GuideSelectionState {
   };
 }
 
-export function useGuideRuntime({
-  closeHistoryPanel,
-  closeLauncher,
-  enabledCapabilities,
-  openGuidePage,
-  openLauncher,
-  setMode,
-}: UseGuideRuntimeOptions) {
+/** The Guide page's route and per-route selection. */
+export function useGuideRuntime({ enabledCapabilities }: UseGuideRuntimeOptions) {
   const [guideRoute, setGuideRoute] = useState<GuideRoute>({ screen: 'home' });
   const [guideSelection, setGuideSelection] =
     useState<GuideSelectionState>(() => defaultGuideSelection());
@@ -111,30 +93,13 @@ export function useGuideRuntime({
     guideRoute.screen === 'modeGuide' && guideRoute.modeId
       ? getGuideModeRef(guideRoute.modeId)
       : undefined;
-  const activeGuideHomeEntries = getActiveGuideHomeEntries(enabledCapabilities);
   const guideSearchQuery =
     guideRoute.screen === 'search' || guideRoute.screen === 'symbolLookup'
       ? guideRoute.query
       : '';
-  const guideSoftMenu = guideRouteMeta?.softActions.map((action) => {
-    const meta = guideSoftActionLabel(action);
-    return {
-      id: action,
-      label: meta.label,
-      hotkey: meta.hotkey,
-    };
-  }) ?? [];
 
   function openGuideRoute(route: GuideRoute) {
     setGuideRoute(route);
-  }
-
-  function openGuideSurface() {
-    if (openGuidePage) {
-      openGuidePage();
-      return;
-    }
-    setMode('guide');
   }
 
   function setCurrentGuideSelectionIndex(index: number) {
@@ -179,29 +144,6 @@ export function useGuideRuntime({
     });
   }
 
-  function moveCurrentGuideSelection(delta: number) {
-    const count =
-      guideRoute.screen === 'article'
-        ? (guideArticle?.examples.length ?? 0)
-        : guideListEntries.length;
-    setCurrentGuideSelectionIndex(moveGuideIndex(currentGuideSelectionIndex, delta, count));
-  }
-
-  function openSelectedGuideEntry() {
-    if (selectedGuideListEntry) {
-      openGuideRoute(selectedGuideListEntry.route);
-    }
-  }
-
-  function goBackInGuide() {
-    const parentRoute = getGuideParentRoute(guideRoute);
-    if (parentRoute) {
-      openGuideRoute(parentRoute);
-    } else {
-      openLauncher();
-    }
-  }
-
   function setGuideQuery(query: string) {
     if (guideRoute.screen === 'search') {
       setGuideRoute({ screen: 'search', query });
@@ -213,36 +155,8 @@ export function useGuideRuntime({
     }
   }
 
-  function openGuideArticle(articleId: string) {
-    closeLauncher();
-    closeHistoryPanel();
-    setGuideRoute({ screen: 'article', articleId });
-    openGuideSurface();
-  }
-
-  function openGuideHome() {
-    closeLauncher();
-    closeHistoryPanel();
-    setGuideRoute({ screen: 'home' });
-    openGuideSurface();
-  }
-
-  function openGuideMode(modeId: GuideModeId) {
-    closeLauncher();
-    closeHistoryPanel();
-    setGuideRoute({ screen: 'modeGuide', modeId });
-    openGuideSurface();
-  }
-
-  function resetGuideRuntime() {
-    setGuideRoute({ screen: 'home' });
-    setGuideSelection(defaultGuideSelection());
-  }
-
   return {
-    activeGuideHomeEntries,
     currentGuideSelectionIndex,
-    goBackInGuide,
     guideArticle,
     guideListEntries,
     guideModeRef,
@@ -250,14 +164,7 @@ export function useGuideRuntime({
     guideRouteMeta,
     guideSearchQuery,
     guideSelection,
-    guideSoftMenu,
-    moveCurrentGuideSelection,
-    openGuideArticle,
-    openGuideHome,
-    openGuideMode,
     openGuideRoute,
-    openSelectedGuideEntry,
-    resetGuideRuntime,
     selectedGuideExample,
     selectedGuideListEntry,
     setCurrentGuideSelectionIndex,

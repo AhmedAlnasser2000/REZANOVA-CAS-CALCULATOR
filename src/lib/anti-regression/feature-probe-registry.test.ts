@@ -56,7 +56,7 @@ describe('feature probe registry', () => {
     expect(FEATURE_PROBE_REGISTRY.approxDigits.probes).toContain('numeric-precision-native');
     expect(FEATURE_PROBE_REGISTRY.numericNotationMode.probes).toContain('numeric-scientific-native');
     expect(FEATURE_PROBE_REGISTRY.highContrast.probes).toContain('surface-scale-contrast-component');
-    expect(FEATURE_PROBE_REGISTRY.historyEnabled.probes).toContain('history-disabled-persistence');
+    expect(FEATURE_PROBE_REGISTRY.historyEnabled.probes).toContain('history-enabled-component');
     expect(FEATURE_PROBE_REGISTRY.calculatorMemoryEnabled.probes).toContain('calculator-memory-restore-persistence');
   });
 });

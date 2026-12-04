@@ -10,7 +10,7 @@ import type {
 import {
   readHistoryResult,
   type HistoryResultReadModel,
-} from '../runtime/historyDisplayEntry';
+} from './history-result';
 
 export type HistoryLedgerRow =
   | {

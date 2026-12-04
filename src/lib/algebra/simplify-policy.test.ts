@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSimplifyReadbackPolicy,
-  canAdoptPolicyResult,
-  equivalenceTrustFromAntiderivativeBackcheck,
   preservedFactsFromDomainConstraints,
   preservedFactsFromDomainHazards,
   SIMPLIFY_EQUIVALENCE_TRUST_LEVELS,
@@ -74,31 +72,5 @@ describe('simplify-policy', () => {
       { kind: 'domain-hazard', hazard: 'denominator-nonzero' },
       { kind: 'domain-hazard', hazard: 'log-argument-positive' },
     ]);
-  });
-
-  it('uses antiderivative backcheck status as an adoption gate', () => {
-    const exactPolicy = buildSimplifyReadbackPolicy({
-      formIntent: 'readable',
-      equivalenceTrust: equivalenceTrustFromAntiderivativeBackcheck('verified-exact'),
-    });
-    const numericPolicy = buildSimplifyReadbackPolicy({
-      formIntent: 'readable',
-      equivalenceTrust: equivalenceTrustFromAntiderivativeBackcheck('verified-numeric-confidence'),
-    });
-    const blockedPolicy = buildSimplifyReadbackPolicy({
-      formIntent: 'readable',
-      equivalenceTrust: equivalenceTrustFromAntiderivativeBackcheck('not-verified'),
-    });
-    const displayOnlyPolicy = buildSimplifyReadbackPolicy({
-      formIntent: 'readable',
-      equivalenceTrust: 'display-only',
-    });
-
-    expect(exactPolicy.equivalenceTrust).toBe('derivative-verified');
-    expect(numericPolicy.equivalenceTrust).toBe('numeric-confidence');
-    expect(canAdoptPolicyResult(exactPolicy)).toBe(true);
-    expect(canAdoptPolicyResult(numericPolicy)).toBe(true);
-    expect(canAdoptPolicyResult(blockedPolicy)).toBe(false);
-    expect(canAdoptPolicyResult(displayOnlyPolicy)).toBe(false);
   });
 });

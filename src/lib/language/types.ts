@@ -79,16 +79,13 @@ export type ShellLanguageCatalog = {
     cancel: string;
     close: string;
     rename: string;
-    duplicate: string;
     closeOthers: string;
-    clearTabState: string;
     stopJobsInThisTab: string;
     cancelJobsAndClose: string;
     keepOpen: string;
     closeWithActiveJobs: string;
     activeWorkCloseMessage: string;
     runningMeta: string;
-    stoppingMeta: string;
     closeTab: LanguageStringFactory<[title: string]>;
     openActionsFor: LanguageStringFactory<[title: string]>;
     closeTabPrompt: LanguageStringFactory<[title: string]>;

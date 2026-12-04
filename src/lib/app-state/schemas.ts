@@ -18,7 +18,6 @@ import {
   NOTEBOOK_RETAINED_VERSION_OPTIONS,
   NOTEBOOK_RETENTION_DAYS_OPTIONS,
 } from '../notebook/preferences';
-import { parseDerivativeVariable } from '../calculus/derivative-target';
 import { validateCanonicalResultDocumentVersioned } from '../result-contract/validation-router';
 export const variableSubstitutionSnapshotSchema = z.object({
   name: z.string(),
@@ -284,12 +283,19 @@ export const storedVariableValueSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
+const SEED_GREEK_VARIABLES = new Set(['alpha', 'beta', 'gamma', 'delta', 'theta', 'lambda', 'mu']);
+
+/** A saved Calculus seed's variable: one Latin letter or a Greek name (old Calculus's rule, kept for saved History). */
 const derivativeVariableSchema = z.string().transform((value, ctx) => {
-  const parsed = parseDerivativeVariable(value);
-  if (parsed.ok) {
-    return parsed.variable;
+  const trimmed = value.trim();
+  const cleaned = trimmed.startsWith('\\') ? trimmed.slice(1) : trimmed;
+  if (/^[A-Za-z]$/u.test(cleaned)) {
+    return cleaned;
   }
-  ctx.addIssue({ code: z.ZodIssueCode.custom, message: parsed.error });
+  if (SEED_GREEK_VARIABLES.has(cleaned.toLowerCase())) {
+    return cleaned.toLowerCase();
+  }
+  ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Use one symbol such as x, t, or theta.' });
   return z.NEVER;
 });
 const calculusSeedSchema = z.object({
@@ -350,7 +356,6 @@ export const launcherCategorySchema: z.ZodType<LauncherCategory> = z.object({
       'matrix',
       'vector',
       'table',
-      'calculus',
       'trigonometry',
       'statistics',
       'geometry',

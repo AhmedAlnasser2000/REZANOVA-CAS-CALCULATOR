@@ -5,11 +5,9 @@ import { INTEGRATION_HEAVY_TESTS, INTEGRATION_SLOW_TESTS } from './integration-h
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
   'npm run test:codex-agent-workflow',
-  'npm run test:canonical-result-v2-enforcement',
   'npm run test:ci-gate-alignment',
   'npm run test:seam-impact-selector',
   'npm run test:printer-migration',
-  'npm run test:startup-closure',
   'npm run test:detail-segment-migration',
   'npm run test:display-contract-inversion',
   'npm run test:mathjson-coverage',
@@ -29,7 +27,6 @@ export const STATIC_GATE_COMMANDS = [
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
 export const PACKAGE_COMMAND = 'npm run tauri:build';
 export const SEAM_IMPACT_COMMAND = 'npm run seam:impact -- --github-event --run';
-export const V2_ENFORCEMENT_COMMAND = 'npm run test:canonical-result-v2-enforcement:ci';
 export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
 export const UNIT_CI_COMMAND = 'npm run test:unit:ci';
 export const GUARDED_UNIT_CI_COMMAND =
@@ -86,23 +83,6 @@ function assertCiCanaryJob(ciWorkflow) {
   }
   if (/\be2e-linux:\s*[\s\S]*?\bneeds:\s*ci-linux\b/u.test(ciWorkflow)) {
     throw new Error('CI e2e-linux job must run independently from ci-linux');
-  }
-}
-
-function assertV2EnforcementJob(ciWorkflow) {
-  const jobIndex = ciWorkflow.indexOf('  canonical-result-v2-enforcement:');
-  const commandIndex = ciWorkflow.indexOf(`run: ${V2_ENFORCEMENT_COMMAND}`);
-  const ciIndex = ciWorkflow.indexOf('  ci-linux:');
-  if (
-    jobIndex < 0 ||
-    commandIndex < jobIndex ||
-    ciIndex < 0 ||
-    jobIndex >= ciIndex ||
-    commandIndex >= ciIndex
-  ) {
-    throw new Error(
-      `CI workflow must run the independent canonical-result-v2-enforcement job before ci-linux with ${V2_ENFORCEMENT_COMMAND}`,
-    );
   }
 }
 
@@ -397,7 +377,6 @@ export function validateCiGateAlignment({
       throw new Error(`${label} must not run the slow cases (${INTEGRATION_SLOW_COMMAND}); they have their own workflow`);
     }
   }
-  assertV2EnforcementJob(ciWorkflow);
   assertCodexAgentWorkflowJob(ciWorkflow);
   assertCiCanaryJob(ciWorkflow);
   assertCiSeamImpactRunner(ciWorkflow);

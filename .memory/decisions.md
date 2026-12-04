@@ -3903,3 +3903,13 @@
   - **The Canonical Result V1 guard is retired.**
   - **Dead code:** everything G0's map finds dead once the roots go (135 files, the old shared algebra included) is removed with its tests.
   - **Delivery:** one PR. G0 is reported, and the owner gave the go for this CRITICAL route on 2026-12-04. G1–G4 are committed quietly; G5 is reported before its commit.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL, decisions taken after G0 (user):
+  - **The launcher is retired with the shell.** The tab strip's Menu (Ctrl+K, "+") is the way into every workspace. The locked workspaces stay there greyed and signed; Calculus's entry goes, which leaves seven.
+  - **Older saved data:** a saved calculator-shell Guide tab reopens as the Guide page; saved Calculus and locked-workspace tabs are dropped on load, and the app still loads.
+    - **As built (agent, G1):** workspace tabs were never saved, and a saved Guide mode never showed at startup (the app opened on an Equation tab), so there is no saved Guide tab to reopen. The saved mode, variables, answer and Calculus session are dropped on load; settings and History load. Confirmed in a browser with an older saved state.
+  - **Side panels:** all of the shell's side panels go (Variables, side History, side Settings, OOE diagnostics). History and Settings remain as page tabs; OOE itself and the editor's analysis control stay.
+  - **Gates regrouped (agent), so each commit compiles and passes on its own:**
+    - G1: the app without the shell, together with old Calculus, the old Integration engine, the V1 guard, the History replay lane and the startup-closure guard, which import or name one another's files;
+    - G2: the code G1 leaves dead, with its tests;
+    - G3: Guide's content, the `calculus` mode ID, the remaining ratchets, docs and records;
+    - G4: the Tauri leftovers and the report.
