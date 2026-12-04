@@ -5,7 +5,8 @@
 // - an element of Q(x) is `[num]/[den]`;
 // - a polynomial over Q(x) is `{c0|c1|…}` (`{}` for zero), and an element of Q(x)(t) is `{num}/{den}`;
 // - a multivariate polynomial over Q(x) is `<p.q:c|…>` in the ring's term order (`<>` for zero), and a fraction of two
-//   is `<num>//<den>`.
+//   is `<num>//<den>`;
+// - a polynomial in z over Q(x)(t) is `(e0,e1,…)`, and a square-free decomposition over Q is `s*[f]^m*…`.
 import type { Rational } from '../../src/lib/symbolic-engine/integration/core/rational';
 import type { Polynomial } from '../../src/lib/symbolic-engine/integration/core/polynomial';
 import type { PolynomialDomain } from '../../src/lib/symbolic-engine/integration/core/polynomial-domain';
@@ -41,3 +42,8 @@ export const mv = (p: MultivariatePolynomial<DifferentialElement>) =>
 /** A fraction of multivariate polynomials over Q(x). */
 export const mvf = (f: {numerator: MultivariatePolynomial<DifferentialElement>; denominator: MultivariatePolynomial<DifferentialElement>}) =>
   `${mv(f.numerator)}//${mv(f.denominator)}`;
+/** A polynomial in z over Q(x)(t). */
+export const pfz = (p: Polynomial<DifferentialElement>) => `(${p.coefficients.map(qxte).join(',')})`;
+/** A square-free decomposition over Q: the scalar, then each factor with its multiplicity. */
+export const sfq = (d: {scalar: Rational; factors: readonly {factor: Polynomial<Rational>; multiplicity: number}[]}) =>
+  `${q(d.scalar)}*${d.factors.map(f => `${px(f.factor)}^${f.multiplicity}`).join('*')}`;

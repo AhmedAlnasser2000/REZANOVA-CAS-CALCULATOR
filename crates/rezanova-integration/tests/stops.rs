@@ -8,6 +8,8 @@ use rezanova_integration::decision::{integrate_rational, rational_candidate};
 use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
 use rezanova_integration::execution_input::{ExecutionInput, construct_execution_input};
+use rezanova_integration::exp_hermite::exp_hermite;
+use rezanova_integration::exp_residue::exp_residues;
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
@@ -221,4 +223,26 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
         panic!("not exponential")
     };
     sweep("exponential derivative", |c| e.field.derive(c, &e.input));
+    // G2a: Hermite in t and the residues of e^x / (e^{2x} + 1), whose residues ±i/2 are constant.
+    let one = k.one();
+    let arctan = NormalizationInput {
+        nodes: vec![
+            Node::Exponential(x.clone()),
+            Node::Exponential(x2.clone()),
+            Node::Rational(one),
+            Node::Add(1, 2),
+            Node::Divide(0, 3),
+        ],
+        root: 4,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &arctan).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential hermite", |c| exp_hermite(c, &e.field, &e.input));
+    let h = exp_hermite(&mut unlimited(), &e.field, &e.input).unwrap();
+    sweep("exponential residues", |c| exp_residues(c, &e.field, &h.residual));
 }

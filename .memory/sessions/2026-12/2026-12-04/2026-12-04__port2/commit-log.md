@@ -34,4 +34,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - the records digest re-pinned (usage only);
   - the records.
 
-  Committed after the results report and the owner's OK.
+  Committed after the results report and the owner's OK. Commit `493c93d9`.
+- **Before G2:** the session's scratch area was cleared, which removed the worktree folder and its ignored `.task_tmp/` scripts. The branch and its commits were safe in the repository. `git worktree prune` removed the missing folders' entries, and the worktree was re-added for `claude/integration-port2`.
+- **G2a, Hermite reduction in t and the residues:**
+  - `exp_hermite` and `exp_residue`, with their tests;
+  - the harness's G2 replay and the WebAssembly harness kind 5;
+  - the exporter `vectors-exp-g2.ts`, the shared `lowered-text.ts`, `text.ts`'s new forms, and `exp-g2.tsv`;
+  - the records.
+
+  Committed once complete and verified, without a report: the owner's decision for this gate only.

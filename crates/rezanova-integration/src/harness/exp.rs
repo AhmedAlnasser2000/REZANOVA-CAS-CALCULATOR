@@ -1,6 +1,7 @@
-//! PORT2 G1's differential vectors: the exponential normalization, the admission of Q(x)(t), the execution input
-//! and its derivative (`vectors/exp-g1.tsv`), and field laws and admission batches (`vectors/exp-laws.tsv`), in the
-//! canonical text of `tools/integration-port/text.ts`.
+//! PORT2's differential vectors, in the canonical text of `tools/integration-port/text.ts`:
+//! - G1: the exponential normalization, the admission of Q(x)(t), the execution input and its derivative
+//!   (`vectors/exp-g1.tsv`), and field laws and admission batches (`vectors/exp-laws.tsv`);
+//! - G2: the exponential decision's stages (`vectors/exp-g2.tsv`).
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -267,6 +268,82 @@ pub fn replay_exp_laws(text: &str) -> R<usize> {
                 "law {} ({}): got {got:?}, expected {expected:?}",
                 number + 1,
                 f[1]
+            ));
+        }
+        checked += 1;
+    }
+    Ok(checked)
+}
+
+/// A polynomial in z over Q(x)(t): `(e0,e1,…)`.
+pub fn pfz(p: &Poly<ExpElement>) -> String {
+    format!("({})", p.coefficients().iter().map(qxt).collect::<Vec<_>>().join(","))
+}
+
+/// A square-free decomposition over Q: `s*[f]^m*…`.
+pub fn sfq(d: &crate::square_free::SquareFree<crate::rational::Rational>) -> String {
+    let factors: Vec<String> = d
+        .factors
+        .iter()
+        .map(|f| format!("{}^{}", px(&f.factor), f.multiplicity))
+        .collect();
+    format!("{}*{}", q(&d.scalar), factors.join("*"))
+}
+
+/// Runs one G2 vector: the decision's stages for an integrand of one exponential family.
+pub fn run_exp_g2(c: &mut Ctx, variable: &str, nodes: &str, root: &str, supplied: &str) -> R<Vec<String>> {
+    use crate::exp_hermite::exp_hermite;
+    use crate::exp_residue::exp_residues;
+    let o = FormalDomain::new(variable).map_err(err)?;
+    let input = input(c, &o, nodes, root, supplied)?;
+    let k = &o.fractions;
+    let n = normalize_exponential(c, k, &input).map_err(err)?;
+    let ExecutionInput::Exponential(e) = construct_execution_input(c, k, variable, &n.classification).map_err(err)?
+    else {
+        return Err("not one exponential family".into());
+    };
+    let h = exp_hermite(c, &e.field, &e.input).map_err(err)?;
+    let mut out = alloc::vec![
+        format!("P:{}", h.power),
+        format!("G:{}", qxt(&h.field_part)),
+        format!("L:{}", qxt(&h.laurent)),
+        format!("R:{}", qxt(&h.residual)),
+    ];
+    if e.field.is_zero(&h.residual) {
+        out.push(String::from("residue:none"));
+    } else {
+        let r = exp_residues(c, &e.field, &h.residual).map_err(err)?;
+        let terms: Vec<String> = r
+            .terms
+            .iter()
+            .map(|t| [px(&t.modulus), px(&t.weight), pfz(&t.argument), qxt(&t.norm)].join("#"))
+            .collect();
+        out.extend([
+            format!("M:{}", pqx(&r.monic)),
+            format!("N:{}", r.nonconstant.map_or(String::from("-"), |i| i.to_string())),
+            format!("Q:{}", r.decomposition.as_ref().map_or(String::from("-"), sfq)),
+            format!("T:{}", joined(terms, ";")),
+        ]);
+    }
+    Ok(out)
+}
+
+/// Replays `exp-g2.tsv`: the number of vectors checked, or the first mismatch.
+pub fn replay_exp_g2(text: &str) -> R<usize> {
+    let mut checked = 0;
+    for (number, line) in text.lines().enumerate() {
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() < 7 || f[5] != "=>" {
+            return Err(format!("vector {} layout", number + 1));
+        }
+        let got = run_exp_g2(&mut ctx(), f[1], f[2], f[3], f[4])
+            .map_err(|e| format!("vector {} ({}): {e}", number + 1, f[0]))?;
+        if got != f[6..] {
+            return Err(format!(
+                "vector {} ({}): got {got:?}, expected {:?}",
+                number + 1,
+                f[0],
+                &f[6..]
             ));
         }
         checked += 1;

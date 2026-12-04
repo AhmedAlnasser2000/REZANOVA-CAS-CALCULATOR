@@ -18,22 +18,18 @@ import { AlgebraError, ExecutionContext } from '../../src/lib/symbolic-engine/in
 import { DifferentialField, type DifferentialElement as E } from '../../src/lib/symbolic-engine/integration/core/differential-field';
 import { buildExponential, type ExponentialAdmission } from '../../src/lib/symbolic-engine/integration/core/differential-admission';
 import { composeDifferentialDerivative } from '../../src/lib/symbolic-engine/integration/core/differential-derivative';
-import type { ExponentialExpression } from '../../src/lib/symbolic-engine/integration/core/exponential-normalization-types';
 import { normalizeExponentialExpression } from '../../src/lib/symbolic-engine/integration/core/exponential-normalization';
-import { toRationalPrimitiveInput } from '../../src/lib/symbolic-engine/integration/core/exponential-sum-bridge';
-import type { QRationalFunction } from '../../src/lib/symbolic-engine/integration/core/formal-primitive';
 import type { Polynomial } from '../../src/lib/symbolic-engine/integration/core/polynomial';
 import { rational } from '../../src/lib/symbolic-engine/integration/core/rational';
 import { lowerExponentialIntegral, INTEGRATION_BOUNDS } from '../../src/lib/calculus/new-integration/exponential-lowering';
 import { constructExecutionInput } from '../../src/lib/calculus/new-integration/execution-input';
-import { mvf, pqe, px, qe, qxe, qxte } from './text';
+import { loweredHead, word } from './lowered-text';
+import { mvf, pqe, qe, qxe, qxte } from './text';
 
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: vectors-exp-g1.ts <output folder>');
 const corpus = JSON.parse(readFileSync(new URL('./corpus-exponential.json', import.meta.url), 'utf8')) as {cases: {name: string; source: string}[]};
 const limits = { work: 1e15, integerBits: 65536, degree: 1e6, allocation: 1e15 };
-const fraction = (f: QRationalFunction) => `${px(f.numerator)}/${px(f.denominator)}`;
-const word = (s: string) => { if (/[\s,;=|]/u.test(s)) throw new Error(`unexpected separator in ${JSON.stringify(s)}`); return s; };
 const code = (e: unknown) => { if (e instanceof AlgebraError) return `error:${e.code}`; throw e; };
 const list = (items: string[], sep: string) => items.join(sep) || '-';
 
@@ -59,24 +55,8 @@ for (const c of corpus.cases) {
   const ctx = new ExecutionContext(limits);
   let lowered;
   try { lowered = lowerExponentialIntegral(ctx, c.source); } catch { skipped++; continue; }
-  const {variable, base, native, input} = lowered;
-  const atom = (v: E) => fraction(toRationalPrimitiveInput(ctx, base, native, v));
-  const nodes: string[] = [], args: E[] = [];
-  const binary = {add: 'add', subtract: 'sub', multiply: 'mul', divide: 'div'} as const;
-  // The same visiting order as normalizationNodes: children first, left before right.
-  const visit = (e: ExponentialExpression): number => {
-    switch (e.kind) {
-      case 'rational': nodes.push(`q:${atom(e.value)}`); break;
-      case 'exponential': args.push(e.value); nodes.push(`exp:${atom(e.value)}`); break;
-      case 'negate': { const v = visit(e.value); nodes.push(`neg:${v}`); break; }
-      case 'power': { const v = visit(e.value); nodes.push(`pow:${v},${e.exponent}`); break; }
-      default: { const l = visit(e.left), r = visit(e.right); nodes.push(`${binary[e.kind]}:${l},${r}`); }
-    }
-    return nodes.length - 1;
-  };
-  const root = visit(input.expression);
-  const supplied = input.restrictions.map(r => `${visit(r.expression)}:${word(r.provenance)}`);
-  const head = [c.name.replace(/\t/gu, ' '), word(variable), nodes.join(';'), `${root}`, supplied.join(';') || '-', '=>'];
+  const {base, native, input} = lowered;
+  const {head, args, root} = loweredHead(ctx, c.name, lowered);
   let normalization;
   try { normalization = normalizeExponentialExpression(ctx, base, input, INTEGRATION_BOUNDS); }
   catch (e) { lines.push([...head, code(e)].join('\t')); continue; }

@@ -10,7 +10,7 @@
 // - the same answer everywhere: the FNV-1a digest of every full result (answer, readable form, proof and usage) and
 //   the counts equal crates/rezanova-integration/tests/vectors/records-digest.txt, which the native test pins;
 // - chains nested far past MAX_DEPTH (the pinned depths) solve;
-// - the G1 and G2 differential vectors, and PORT2 G1's exponential vectors and field laws, replay inside the module
+// - the G1 and G2 differential vectors, and PORT2's G1 vectors, field laws and G2 vectors, replay inside the module
 //   (`rint_vectors`), through the kernel's own harness;
 // - malformed input and bytes that are not UTF-8 give typed outcomes, and the module goes on.
 // With --product, it checks the product module instead (built without `harness`, the module the app will load):
@@ -63,7 +63,7 @@ if (product) {
   const doc = JSON.parse(decoder.decode(solve('{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}').out));
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = readFileSync(wasmPath).toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 4'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 5'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || doc.outcome !== 'antiderivative' || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; outcome ${doc.outcome}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -124,7 +124,7 @@ if (leading(solve(chain(added, added.length - 1)).out) !== `${additions + 1}/2`)
 
 // The G1 and G2 vectors, replayed inside the module.
 const replayed = [];
-for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv']]) {
+for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv']]) {
   const text = readFileSync(path.join(vectors, file), 'utf8');
   const { status, out } = call(encoder.encode(text), kind);
   const lines = text.trimEnd().split('\n').length;

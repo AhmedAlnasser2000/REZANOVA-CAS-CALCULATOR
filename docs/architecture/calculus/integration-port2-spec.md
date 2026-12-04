@@ -85,6 +85,18 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g1-exponential-field.
 - **The candidate** (`exponential-rational-decision`, `first-level-elementary-evidence`, `hyperexponential-decision`): elementary, or non-elementary with its obstruction.
 - **Tests:** byte-identical differential vectors (normalization, candidate and obstruction) on the corpus, plus laws, stops and both digit sizes.
 
+**Owner decision (2026-12-04): two gates.**
+- **G2a:** Hermite, the residues and log terms, and the `nonconstant-residue` obstruction.
+- **G2b:** the Laurent part through the Risch equation, the `laurent` obstruction, and the candidate.
+- **This time only,** G2a is committed once complete and verified, without a report. G2b follows directly, asks the owner only where needed, and ends with the usual report before its commit.
+
+**G2a result (2026-12-04):**
+- **Modules:** `exp_hermite` and `exp_residue`.
+- **Parity:** all 80 G2 vectors (Hermite's field part, Laurent part and residual; the monic residue resultant; the nonconstant witness or the constant residues' decomposition; the log terms) match TypeScript byte for byte, natively and in both WebAssembly builds.
+- **On the corpus:** 24 integrands have a nonconstant residue (G0's 24 proofs) and 18 have constant residues with log terms.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g2a-hermite-residues.md`.
+
 ### G3: the verifier and Rust proof format for exponential answers (backend)
 
 - **Independent verification:**

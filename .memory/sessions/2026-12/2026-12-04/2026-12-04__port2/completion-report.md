@@ -26,5 +26,6 @@
   - The `Differential` trait (the owner's design), Q(x)(t), its admission, the generalized normalization and the execution input.
   - All 86 corpus vectors and 34 law vectors match TypeScript byte for byte, natively and in both WebAssembly builds. PORT1's records are unchanged where compared.
   - Rust is 53× faster on normalization, admission and input, and 2,415× faster on derivatives in Q(x)(t).
-- **G2, the exponential decision:** next.
+- **G2a, Hermite reduction in t and the residues: done (2026-12-04), committed without a report by the owner's decision for this gate only.** See [g2a-hermite-residues.md](g2a-hermite-residues.md). All 80 vectors match TypeScript byte for byte, natively and in both WebAssembly builds.
+- **G2b, the Laurent part through the Risch equation, and the candidate:** next.
 - **G3–G5:** not started.

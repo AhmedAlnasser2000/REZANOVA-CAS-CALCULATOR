@@ -37,3 +37,14 @@
 - **TypeScript:** ESLint and a strict `tsc` pass on the exporters and `text.ts`. The exporter regenerates both files identically.
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass. `git status` lists only the milestone's files; the scratch tools stay in the ignored `.task_tmp/`.
 - **Timings:** see [g1-exponential-field.md](g1-exponential-field.md).
+
+## G2a
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - 52 unit tests, 2 of them new (Hermite's special power, identity and broken-reduction check);
+  - `tests/vectors_exp_g2.rs`: 80 vectors, and Hermite's identity on every corpus integrand;
+  - the stop sweep with Hermite and the residues;
+  - every PORT1 and G1 test.
+- **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds, now also replaying `exp-g2.tsv` (80). The product module holds no harness code.
+- **Lint and types:** clippy passes for 64-bit, 32-bit, wasm32 and SIMD, and so does formatting. ESLint and a strict `tsc` pass on the exporters, `lowered-text.ts` and `text.ts`. G1's exporter, now on the shared head, regenerates its vectors identically.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
