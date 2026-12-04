@@ -157,7 +157,7 @@ A matched benchmark against these three is planned and has not been run. Adding 
 
 1. **No shared mathematics between workspaces.** Graphing keeps its own private solver and numeric code and rebuilds any logic natively. Code is never copied from another workspace without the owner's approval. Only big integers may be shared.
 2. **No heuristic methods without the owner's approval.** Where only a heuristic seems available, search the literature for a complete method first and bring the findings to the owner.
-3. **Timing figures are targets, never caps.** A time budget must not limit what the engine can compute. Limits are counts of work done, plus a user Stop.
+3. **Timing figures are targets, never caps.** A time budget must not limit what the engine can compute. *Superseded for Graphing on 2026-12-04:* this document said "Limits are counts of work done, plus a user Stop." The user decided that Graphing has no work counts and no Stop; see the [outcome ladder](graphing-outcome-ladder.md) §2.
 4. **Our own code.** No outside mathematics library at runtime. Arb/FLINT in particular may be used only if needed and only with the owner's explicit permission. Published algorithms may be implemented from the papers.
 5. **Evidence honesty.** Never present a sampled or estimated result as proved. An undecided case is reported as undecided.
 6. **GPU pixels are never evidence.**
@@ -166,9 +166,9 @@ A matched benchmark against these three is planned and has not been run. Adding 
 ## 6. Decisions already taken
 
 - **Rebuild the finder layer on the complete isolator**, so every list is "all of them in view, proved" or "N places undecided". This also removes the false-intersection bug.
-- **Replace the heuristic complex root finder** with a certified one built from the Krawczyk test and the argument principle.
+- **Replace the heuristic complex root finder** with a certified one. *Amended on 2026-12-04:* built from the Krawczyk test, Pellet-type tests and certified discs, not the argument principle ([kernel roadmap](graph-kernel-roadmap.md) §3.6).
 - **Graphing gets its own complex arithmetic and its own directed rounding.**
-- **Replace clock budgets** with work counts and a Stop.
+- **Replace clock budgets.** *Superseded on 2026-12-04:* "with work counts and a Stop" no longer holds. Graphing finishes by the rule in the [outcome ladder](graphing-outcome-ladder.md) §2, with no Stop button and no work limit.
 - **Write our own elementary functions with proved error bounds**, so proofs no longer rest on the 3-unit margin.
 - **Order:** finder rebuild, then the complex rewrite, then general lists.
 - **Add general lists** to Graphing. The scope (list values and ranges; indexing, filters and list functions; lists in every feature; tables, regression and statistics) is not yet decided.
