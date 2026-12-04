@@ -4,7 +4,6 @@ import { DEFAULT_SETTINGS, type Settings } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
 import { SettingsPage } from './SettingsPage';
 import '../../styles/app/shell.css';
-import '../../styles/app/side-surfaces.css';
 
 const settingsText = getLanguageCatalog('en').settings;
 

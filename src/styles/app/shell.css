@@ -1565,12 +1565,6 @@ math-field:focus-visible {
   outline-offset: 2px;
 }
 
-.workspace {
-  border-radius: 24px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-line);
-}
-
 .workspace-tabs-shell {
   position: relative;
   width: 100%;
