@@ -1,3 +1,6 @@
+// The kernel's isolation: only the reviewed New Integration adapters below may import Integration's TypeScript kernel
+// (src/lib/symbolic-engine/integration/core/), and the kernel imports nothing outside itself. It lives here, not in the
+// kernel's folder, so the regular lane (`npm test`, ci-linux) runs it on every change (CI-LANES4).
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import ts from 'typescript';
@@ -5,7 +8,7 @@ import { expect, it } from 'vitest';
 
 it('keeps private kernel dependencies and production callers inside the reviewed Integration adapters', () => {
   const src = resolve('src'), core = resolve('src/lib/symbolic-engine/integration/core');
-  const adapters = new Set(['exact-math.ts', 'result.ts', 'lowering.ts', 'service.ts', 'exponential-math.ts', 'exponential-result.ts', 'normalization-result.ts', 'exponential-lowering.ts', 'execution-input.ts', 'artifact.ts', 'correspondence.ts', 'source-target.ts'].map(p => resolve('src/lib/calculus/new-integration', p)));
+  const adapters = new Set(['exact-math.ts', 'result.ts', 'lowering.ts', 'service.ts', 'exponential-math.ts', 'exponential-result.ts', 'normalization-result.ts', 'exponential-lowering.ts', 'execution-input.ts', 'artifact.ts', 'correspondence.ts', 'source-target.ts', 'rust-records.ts'].map(p => resolve('src/lib/calculus/new-integration', p)));
   const violations: string[] = [];
   const options: ts.CompilerOptions = { moduleResolution: ts.ModuleResolutionKind.Bundler, module: ts.ModuleKind.ESNext };
   const cache = ts.createModuleResolutionCache(process.cwd(), x => x, options);

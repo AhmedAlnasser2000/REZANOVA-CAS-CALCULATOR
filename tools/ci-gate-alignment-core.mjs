@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { INTEGRATION_HEAVY_TESTS } from './integration-heavy-tests.mjs';
+import { INTEGRATION_HEAVY_TESTS, INTEGRATION_SLOW_TESTS } from './integration-heavy-tests.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -22,6 +22,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:mathfield-placeholders',
   'npm run test:canary-registry',
   'npm run test:runtime-probes',
+  // The desktop crate's library tests (DEPS-SECURITY1 gate 6): CI used to run only `cargo check` there.
+  'npm run test:desktop-rust',
 ];
 
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
@@ -34,11 +36,16 @@ export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
 // The slow Integration lane (CI-LANES1, user decisions 2026-12-03): its own CI job and a release step.
 export const INTEGRATION_HEAVY_COMMAND = 'npm run test:unit:integration-heavy';
-// Two parallel shards in CI (CI-LANES2); one unsharded run in the release workflow.
+// Four time-balanced parallel shards in CI (CI-LANES4); one unsharded run in the release workflow, without the slow cases.
+export const INTEGRATION_HEAVY_SHARDS = 'shard: [1, 2, 3, 4]';
 export const GUARDED_INTEGRATION_HEAVY_COMMAND =
-  'timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy -- --shard=${{ matrix.shard }}/2';
+  'timeout --signal=TERM --kill-after=30s 60m npm run test:unit:integration-heavy -- --shard=${{ matrix.shard }}/4';
 export const GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND =
-  'timeout --signal=TERM --kill-after=30s 120m npm run test:unit:integration-heavy';
+  'timeout --signal=TERM --kill-after=30s 90m npm run test:unit:integration-heavy';
+// The slow cases (CI-LANES4): their own workflow, never part of the CI workflow or a release.
+export const INTEGRATION_SLOW_COMMAND = 'npm run test:unit:integration-slow';
+export const GUARDED_INTEGRATION_SLOW_COMMAND =
+  'timeout --signal=TERM --kill-after=30s 90m npm run test:unit:integration-slow';
 export const NODE_VERSION_POLICY = '24.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
 export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
@@ -149,7 +156,7 @@ function assertIntegrationHeavyJob(ciWorkflow) {
   const next = rest.search(/^ {2}[A-Za-z0-9_-]+:\s*$/mu);
   const job = next < 0 ? ciWorkflow.slice(start) : ciWorkflow.slice(start, start + 1 + next);
   assertIncludes(job, `run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`, 'CI integration-heavy job');
-  assertIncludes(job, 'shard: [1, 2]', 'CI integration-heavy job matrix');
+  assertIncludes(job, INTEGRATION_HEAVY_SHARDS, 'CI integration-heavy job matrix');
   if (/^\s*needs:/mu.test(job)) {
     throw new Error('CI integration-heavy job must run independently from ci-linux');
   }
@@ -176,8 +183,20 @@ export function countGlobMatches(rootDir, pattern) {
   return listFiles(rootDir, base).filter((file) => regex.test(file)).length;
 }
 
-/** The slow Integration lane: every listed pattern matches test files, none twice, and both Vitest configs use the list. */
-export function validateIntegrationHeavyLane({ heavyTests, vitestConfig, heavyConfig, countMatches }) {
+/**
+ * The slow Integration lane: every listed pattern matches test files, none twice, and both Vitest configs use the list.
+ * The slow cases: each is one existing file inside the lane; the lane's config excludes them and shards by time; their
+ * own config includes them; their workflow runs them under the watchdog and starts when one of them changes.
+ */
+export function validateIntegrationHeavyLane({
+  heavyTests,
+  vitestConfig,
+  heavyConfig,
+  slowTests,
+  slowConfig,
+  slowWorkflow,
+  countMatches,
+}) {
   if (!Array.isArray(heavyTests) || heavyTests.length === 0) {
     throw new Error('tools/integration-heavy-tests.mjs must list at least one test file');
   }
@@ -194,6 +213,25 @@ export function validateIntegrationHeavyLane({ heavyTests, vitestConfig, heavyCo
   }
   assertIncludes(vitestConfig, '...INTEGRATION_HEAVY_TESTS]', 'vitest.config.ts exclude list');
   assertIncludes(heavyConfig, 'include: [...INTEGRATION_HEAVY_TESTS]', 'vitest.integration-heavy.config.ts');
+  if (!Array.isArray(slowTests) || slowTests.length === 0 || new Set(slowTests).size !== slowTests.length) {
+    throw new Error('tools/integration-heavy-tests.mjs must list the slow cases, each once');
+  }
+  for (const file of slowTests) {
+    if (file.includes('*') || countMatches(file) !== 1) {
+      throw new Error(`the slow case ${file} must name one existing test file`);
+    }
+    if (!heavyTests.some((pattern) => globRegex(pattern).test(file))) {
+      throw new Error(`the slow case ${file} lies outside the slow Integration lane`);
+    }
+    assertIncludes(slowWorkflow, `      - ${file}`, 'Integration slow-cases workflow paths');
+  }
+  assertIncludes(heavyConfig, 'exclude: [...configDefaults.exclude, ...INTEGRATION_SLOW_TESTS]', 'vitest.integration-heavy.config.ts');
+  assertIncludes(heavyConfig, 'sequence: { sequencer: TimedSequencer }', 'vitest.integration-heavy.config.ts');
+  assertIncludes(slowConfig, 'include: [...INTEGRATION_SLOW_TESTS]', 'vitest.integration-slow.config.ts');
+  assertIncludes(slowWorkflow, `run: ${GUARDED_INTEGRATION_SLOW_COMMAND}`, 'Integration slow-cases workflow');
+  if (/^\s*run:\s*npm run test:unit:integration-slow\s*$/mu.test(slowWorkflow)) {
+    throw new Error(`the Integration slow-cases workflow must not run ${INTEGRATION_SLOW_COMMAND} without the CI watchdog`);
+  }
   return matched;
 }
 
@@ -354,6 +392,11 @@ export function validateCiGateAlignment({
   assertIntegrationHeavyJob(ciWorkflow);
   assertGuardedIntegrationHeavyCommand(ciWorkflow, 'CI workflow');
   assertGuardedIntegrationHeavyCommand(releaseWorkflow, 'Release workflow', GUARDED_INTEGRATION_HEAVY_RELEASE_COMMAND);
+  for (const [label, workflow] of [['CI workflow', ciWorkflow], ['Release workflow', releaseWorkflow]]) {
+    if (workflow.includes(INTEGRATION_SLOW_COMMAND)) {
+      throw new Error(`${label} must not run the slow cases (${INTEGRATION_SLOW_COMMAND}); they have their own workflow`);
+    }
+  }
   assertV2EnforcementJob(ciWorkflow);
   assertCodexAgentWorkflowJob(ciWorkflow);
   assertCiCanaryJob(ciWorkflow);
@@ -389,6 +432,9 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     heavyTests: INTEGRATION_HEAVY_TESTS,
     vitestConfig: readFileSync(path.join(rootDir, 'vitest.config.ts'), 'utf8'),
     heavyConfig: readFileSync(path.join(rootDir, 'vitest.integration-heavy.config.ts'), 'utf8'),
+    slowTests: INTEGRATION_SLOW_TESTS,
+    slowConfig: readFileSync(path.join(rootDir, 'vitest.integration-slow.config.ts'), 'utf8'),
+    slowWorkflow: readFileSync(path.join(rootDir, '.github/workflows/integration-slow.yml'), 'utf8'),
     countMatches: (pattern) => countGlobMatches(rootDir, pattern),
   });
   const result = validateCiGateAlignment({
@@ -409,5 +455,5 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     packageLock: readFileSync(path.join(rootDir, 'package-lock.json'), 'utf8'),
     playwrightConfig: readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
   });
-  return { ...result, heavyTestCount };
+  return { ...result, heavyTestCount, slowTestCount: INTEGRATION_SLOW_TESTS.length };
 }

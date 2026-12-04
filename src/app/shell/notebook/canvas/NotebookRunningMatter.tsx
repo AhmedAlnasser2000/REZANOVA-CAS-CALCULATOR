@@ -11,6 +11,7 @@ import type {
   NotebookRunningMatterContent,
 } from '../../../../lib/notebook';
 import { NotebookFontSize } from './NotebookFontSizeExtension';
+import { NotebookHistorySelection } from './NotebookHistorySelectionExtension';
 import {
   NotebookPageNumber,
   notebookRunningMatterFromTiptap,
@@ -79,6 +80,7 @@ export function NotebookRunningMatterEditor({
       listItem: false,
       orderedList: false,
     }),
+    NotebookHistorySelection,
     TextStyle,
     Color,
     Highlight.configure({ multicolor: true }),

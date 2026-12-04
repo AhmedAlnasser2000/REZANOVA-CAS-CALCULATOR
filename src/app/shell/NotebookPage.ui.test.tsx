@@ -88,6 +88,17 @@ async function readOnlyStoredDocument(
   return stored!.document;
 }
 
+// Inserting a container into an empty notebook replaces the empty first paragraph (as in
+// a real browser), so the page's first <p> is inside the container. Tests that mean "a
+// paragraph outside the container" ask for one explicitly (NOTEBOOK-UI-TESTS1).
+function paragraphOutside(container: HTMLElement) {
+  const paragraph = Array.from(
+    screen.getByLabelText('Notebook rich document').querySelectorAll('p'),
+  ).find((candidate) => !container.contains(candidate));
+  expect(paragraph).toBeDefined();
+  return paragraph!;
+}
+
 function notebookSvgFile(name = 'limit-diagram.svg') {
   const bytes = new TextEncoder().encode(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30"><path d="M0 20 L40 10"/></svg>',
@@ -304,7 +315,7 @@ describe('NotebookPage', () => {
     const inspector = screen.getByTestId('notebook-inspector');
     await user.click(within(inspector).getByRole('button', { name: 'Pin block inspector' }));
 
-    await user.click(await screen.findByLabelText('Notebook rich document'));
+    await user.click(paragraphOutside(theorem));
     expect(screen.getByTestId('notebook-inspector')).toBeInTheDocument();
     expect(
       within(screen.getByTestId('notebook-inspector'))
@@ -320,11 +331,13 @@ describe('NotebookPage', () => {
       'Select a container, section, or equation to inspect its settings.',
     );
 
-    await user.click(within(theorem).getByText('Theorem'));
+    // The container header's own handler selects the box. A full pointer click here is
+    // covered by the Chromium spec e2e/notebook-rich-authoring.spec.ts: in jsdom,
+    // ProseMirror re-reads jsdom's page selection after the click and turns the box
+    // selection into a gap cursor (NOTEBOOK-UI-TESTS1).
+    fireEvent.click(within(theorem).getByText('Theorem'));
     expect(screen.getByTestId('notebook-inspector')).toHaveTextContent('Academic container');
-    const outsideParagraph = screen.getByLabelText('Notebook rich document').querySelector('p');
-    expect(outsideParagraph).not.toBeNull();
-    await user.click(outsideParagraph!);
+    await user.click(paragraphOutside(theorem));
     expect(screen.getByTestId('notebook-inspector')).toBeInTheDocument();
     expect(screen.getByTestId('notebook-inspector-empty')).toBeInTheDocument();
   });
@@ -339,9 +352,8 @@ describe('NotebookPage', () => {
       .getByRole('menuitem', { name: /Definition/ }));
     const definition = await screen.findByTestId('notebook-semantic-definition');
     const canvas = screen.getByLabelText('Notebook rich document');
-    const outsideParagraph = canvas.querySelector('p');
+    const outsideParagraph = paragraphOutside(definition);
     const insideParagraph = definition.querySelector('p');
-    expect(outsideParagraph).not.toBeNull();
     expect(insideParagraph).not.toBeNull();
 
     await user.click(outsideParagraph!);
@@ -855,7 +867,9 @@ describe('NotebookPage', () => {
     expect(await screen.findByTestId('notebook-display-math-node')).toBeInTheDocument();
     expect(screen.queryByTestId('notebook-inline-math-node')).not.toBeInTheDocument();
 
-    await user.click(screen.getByTestId('notebook-display-math-field'));
+    // The new equation stays selected. jsdom gives elements no size, so a click on it
+    // cannot select it there; the click is covered by the Chromium spec
+    // e2e/notebook-rich-authoring.spec.ts (NOTEBOOK-UI-TESTS1).
     await user.click(within(inspector).getByRole('button', { name: 'In text' }));
     expect(await screen.findByTestId('notebook-inline-math-node')).toBeInTheDocument();
     expect(screen.queryByTestId('notebook-display-math-node')).not.toBeInTheDocument();
@@ -1211,7 +1225,10 @@ describe('NotebookPage', () => {
     fireEvent.change(within(sectionInspector).getByLabelText('Inspector section title'), {
       target: { value: 'Foundations' },
     });
-    expect(within(firstSection).getByLabelText('Section title')).toHaveValue('Foundations');
+    // The section's own view redraws a moment after the inspector change.
+    await waitFor(() => {
+      expect(within(firstSection).getByLabelText('Section title')).toHaveValue('Foundations');
+    });
     fireEvent.change(within(sectionInspector).getByLabelText('Inspector section title'), {
       target: { value: 'Untitled section' },
     });

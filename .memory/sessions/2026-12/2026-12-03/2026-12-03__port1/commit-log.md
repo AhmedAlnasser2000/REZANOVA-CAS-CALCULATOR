@@ -60,3 +60,4 @@
   - the records.
   
   Committed after the results report and the owner's OK.
+- **Merged:** the owner squash-merged PR #60 into `main` as `3fb17e07` (2026-12-03). The gate commits above stay readable in the pull request. The merge run found one broken test (kernel isolation), fixed by CI-LANES4.
