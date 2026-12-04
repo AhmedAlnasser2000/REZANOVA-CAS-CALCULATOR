@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0 done; G1 next** (owner decisions of 2026-12-04). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0 and G1a done; G1b next** (owner decisions of 2026-12-04). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -59,6 +59,26 @@ Gates are checkpoints inside the one pull request, each verified and recorded in
 ### G1: factorization over towers (backend)
 
 Modular, multivariate and sparse factorization, the recursive polynomial factorizer, the arithmetic matrices and rational reconstruction: PORT1's 9 deferred files that PORT3 runs.
+
+**What G1 measured before planning (2026-12-04).** On PORT3's tests the multivariate factorizer is called 103 times and takes 109 ms in total. 91 of the calls have two variables (at most 9), outer degree at most 3, at most 15 terms, coefficients of at most 4 bits, and at most 2 modular factors. TypeScript passes its factors on in the order its search finds them, and the callers (the RDE's poles, denominators, conditions) do not sort them, so the order reaches the answer.
+
+**Owner decisions (2026-12-04), after reading the literature in full** (17 papers; notes outside git, `.task_tmp/port3-research/literature-notes.md`):
+- **Finding the factors:** Lecerf's deterministic lifting and recombination over Q. For two variables, his 2010 algorithm: lift the irreducible factors of the specialized polynomial to precision x^(dx+1), and take the reduced echelon kernel of the logarithmic-derivative linear system as the recombination vectors. For more variables, his 2007 algorithm. This replaces TypeScript's search over every subset of the lifted factors and its re-factoring after each split. The Newton-polygon refinements (Weimann 2009, 2025) are not built now; they are added only if the corpus shows sparse, high-degree denominators. The sparse methods read (Monagan-Tuncer 2020, Huang-Gao 2023, Demin-van der Hoeven 2025) are Monte Carlo and give no irreducibility certificate.
+- **TypeScript's order, replayed exactly:** at each split TypeScript keeps the true factor whose subset of its modular factors (at its own shift point and prime) has the smallest number. Rust ports TypeScript's point, prime and modular-factor choice (univariate, cheap) and orders the factors it found by that rule, node by node.
+- **Multivariate certificate:** the rank of Lecerf's recombination system equals the number of irreducible factors, so a verifier rebuilds the system from the stored lifted factors and checks its rank and kernel, instead of TypeScript's list of every rejected subset.
+- **Univariate certificate, as FLINT does (Hart-van Hoeij-Novocin 2011):** up to 10 modular factors, Zassenhaus with every excluded subset as evidence. Above 10, van Hoeij's knapsack recombination as made polynomial by Belabas-van Hoeij-Klueners-Steel (2009), with an integer-only LLL in Rust. Its certificate is the final 0-1 basis whose products divide the polynomial, plus exact integer Gram-Schmidt norms showing that no true factor was cut (Thiemann et al. 2020).
+- **Delivery:** G1a, committed once verified: modular rings, sparse polynomials and sparse square-free decomposition, matrices, rational reconstruction, and TypeScript's point, prime and modular choices. G1b, reported before its commit: Lecerf's recombination, the order replay, the certificates, parity on every PORT3 factorization against TypeScript, and timings.
+
+**G1a (2026-12-04).** Three new modules in `crates/rezanova-integration`:
+- **`modular`:** Z/m for any modulus m > 1 with big-integer residues (the ring p-adic lifting works in): inverses of units, division by a polynomial whose leading coefficient is a unit, monic parts, `multiply_mod`; and Wang's rational reconstruction with the exact bound 2B² < m. Frobenius powers and Berlekamp already run over word-size prime fields (`finite`), so TypeScript's big-integer prime field and its `powMod` are not ported; `modularBezout` is `extended_gcd` over `PrimeField`, with the same monic GCD.
+- **`sparse`:** division by leading terms with a remainder, partial degrees, the shift of the inner variables and its inverse, specialization at the origin, TypeScript's enumeration of specialization points (shells, lexicographic inside each, on an explicit stack), the square-free decomposition in the outer variable (Musser and Yun with multivariate GCDs; content in the inner variables fails to reconstruct, as in TypeScript), the content in the outer variable (`mv_content`, now public in `multivariate`) and integral normalization.
+- **`mv_factor`:** TypeScript's `choose`: the first point where the primitive specialization keeps the degree and is square-free over Q, the first prime that keeps its degree and square-freeness and does not divide the specialization's own leading coefficient, and the modular factors in TypeScript's order (by degree, then by coefficients from the top down).
+
+What moves out of G1, by the same rule as G0 (port what runs, with its first user):
+- `arithmetic-matrix`: only its two allocation helpers run on PORT3's path, called by `rational-padic-matrix` (the Dixon inversion that `compact-rational-linear` uses). A Rust matrix is a vector of rows, so nothing is ported here; the Dixon inversion comes with `compact-rational-linear`.
+- `recursive-polynomial-factorization` and the two arithmetic-frame files: they convert tower polynomials, so they move to G3 with the tower's run-time stacker. G1 factors over Q[x_0, …, x_n].
+
+**Parity:** `tools/integration-port/vectors-factor-g1.ts` runs the frozen TypeScript kernel and writes 325 vectors (`tests/vectors/factor-g1.tsv`): specialization points for arities 0 to 4; shifts, partial degrees and specializations; divisions; square-free decompositions (with content and error cases); contents and integral normalizations; division, `multiplyMod` and inverses in Z/m for prime-power and composite moduli; reconstructions; and TypeScript's recorded choice at each of 70 factor-tree nodes, 7 of them on hand-made inputs that force later points and primes. Rust reproduces all of them byte for byte, natively and in both WebAssembly builds (vector kind 6).
 
 ### G2: the one-level logarithmic decision (backend)
 

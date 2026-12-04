@@ -14,14 +14,19 @@
 //! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
 //! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
 //! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L1 [`modular`] (PORT3 G1a): the integers modulo m, for p-adic lifting, and rational reconstruction;
 //! - L1 [`quadratic`]: real quadratic fields Q(√d) and the exact real-field operations of the readability algebra;
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
-//! - L2 [`multivariate`]: sparse multivariate polynomials and their GCD;
+//! - L2 [`multivariate`]: sparse multivariate polynomials, their GCD and content;
+//! - L2 [`sparse`] (PORT3 G1a): the sparse helpers of multivariate factorization: division by leading terms, shifts,
+//!   specialization points, the square-free decomposition in the outer variable and integral normalization;
 //! - L2 [`sturm`]: exact real-root counting by Sturm sequences;
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
 //! - L3 [`factor`]: complete factorization over Q;
+//! - L3 [`mv_factor`] (PORT3 G1): multivariate factorization over Q; G1a has TypeScript's choice of a point, a prime
+//!   and the modular factors, which fixes the order of its factors;
 //! - L3 [`differential`], [`admission`]: differential fields (PORT2 G1): the [`differential::Differential`] trait, Q(x)
 //!   with d/dx, one exponential t = e^{a(x)} over any differential base, and the admission of Q(x)(t);
 //! - L4 [`execution_input`] (PORT2 G1): the integrand as the decision receives it, in Q(x) or Q(x)(t);
@@ -73,7 +78,9 @@ pub mod hermite;
 pub mod integer;
 pub mod linear;
 pub mod lrt;
+pub mod modular;
 pub mod multivariate;
+pub mod mv_factor;
 pub mod normalize;
 pub mod poly;
 pub mod primitive;
@@ -86,6 +93,7 @@ pub mod rde;
 pub mod readable;
 pub mod readable_exp;
 pub mod realform;
+pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
