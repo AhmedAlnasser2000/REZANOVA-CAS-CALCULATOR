@@ -44,9 +44,14 @@ function collectStaticImports(manifest, chunkKey, seen = new Set()) {
   return seen;
 }
 
-function jsChunks(manifest) {
+/**
+ * Since Vite 8 the manifest also lists web-worker bundles (`isWorker`). They never load on the page, so they are
+ * reported apart and stay out of the page chunk count and the app-chunk budget, as under Vite 7 (TOOLCHAIN1).
+ */
+function jsChunks(manifest, { workers = false } = {}) {
   return Object.values(manifest)
     .filter((entry) => typeof entry.file === 'string' && entry.file.endsWith('.js'))
+    .filter((entry) => Boolean(entry.isWorker) === workers)
     .map((entry) => fileStats(entry.file))
     .sort((a, b) => b.raw - a.raw);
 }
@@ -67,6 +72,7 @@ function buildReport() {
     .sort((a, b) => b.raw - a.raw);
 
   const chunks = jsChunks(manifest);
+  const workers = jsChunks(manifest, { workers: true });
   const eagerRaw = eager.reduce((sum, chunk) => sum + chunk.raw, 0);
   const eagerGzip = eager.reduce((sum, chunk) => sum + chunk.gzip, 0);
   const largestChunk = chunks[0] ?? { file: '', raw: 0, gzip: 0 };
@@ -86,9 +92,12 @@ function buildReport() {
       eagerGzipBytes: eagerGzip,
       largestChunk,
       largestAppChunk,
+      workerChunkCount: workers.length,
+      workerRawBytes: workers.reduce((sum, chunk) => sum + chunk.raw, 0),
     },
     eager,
     chunks,
+    workers,
   };
 }
 
@@ -103,6 +112,9 @@ function printReport(report) {
   );
   console.log(
     `- Largest app chunk: ${report.summary.largestAppChunk.file} (${formatBytes(report.summary.largestAppChunk.raw)} raw, ${formatBytes(report.summary.largestAppChunk.gzip)} gzip)`,
+  );
+  console.log(
+    `- Web-worker bundles: ${report.summary.workerChunkCount} (${formatBytes(report.summary.workerRawBytes)} raw, not loaded on the page)`,
   );
   console.log('\nTop JS chunks:');
   for (const chunk of report.chunks.slice(0, 10)) {

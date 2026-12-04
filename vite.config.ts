@@ -1,70 +1,71 @@
+import browserslist from 'browserslist'
+import { browserslistToTargets } from 'lightningcss'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+
+/**
+ * The browser target, from `package.json`'s `browserslist` (TOOLCHAIN1, 2026-12-04): JavaScript lowering, CSS
+ * minification and Lightning CSS all read this one list. It is Vite's widely-available baseline written out, so the
+ * output keeps its meaning; G2 THEME1 raises it when it adopts newer CSS, after probing WebKitGTK (floor 2.52, the
+ * Linux desktop app) and Chromium.
+ */
+const browsers = browserslist()
+
+function buildTargets(queries: string[]): string[] {
+  const lowest = new Map<string, number>()
+  for (const entry of queries) {
+    const [family, versions] = entry.split(' ')
+    const name = family === 'ios_saf' ? 'ios' : family
+    const version = Number.parseFloat(versions.split('-')[0])
+    if (!Number.isFinite(version)) continue
+    lowest.set(name, Math.min(lowest.get(name) ?? Infinity, version))
+  }
+  return [...lowest].map(([name, version]) => `${name}${version}`)
+}
+
+/** One named chunk per heavy vendor family; feature-local dependencies stay with their features. */
+const vendorChunk = (name: string, packages: string, priority: number) => ({
+  name,
+  test: new RegExp(`[\\\\/]node_modules[\\\\/](?:${packages})[\\\\/]`),
+  priority,
+})
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
+  css: {
+    lightningcss: {
+      targets: browserslistToTargets(browsers),
+    },
+  },
   build: {
     manifest: true,
+    target: buildTargets(browsers),
     // Vendor chunks are intentionally larger than app chunks; app chunk budgets
     // are enforced by tools/report-bundle-size.mjs.
     chunkSizeWarningLimit: 1800,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          const normalizedId = id.replace(/\\/g, '/');
-          if (normalizedId.endsWith('/src/lib/guide/content/selectors.ts')) {
-            return 'feature-guide-content';
-          }
-
-          if (!normalizedId.includes('/node_modules/')) {
-            return undefined;
-          }
-
-          if (
-            normalizedId.includes('/node_modules/react/')
-            || normalizedId.includes('/node_modules/react-dom/')
-            || normalizedId.includes('/node_modules/scheduler/')
-          ) {
-            return 'vendor-react';
-          }
-
-          if (normalizedId.includes('/node_modules/mathlive/')) {
-            return 'vendor-mathlive';
-          }
-
-          if (normalizedId.includes('/node_modules/@cortex-js/compute-engine/')) {
-            return 'vendor-compute-engine';
-          }
-
-          if (
-            normalizedId.includes('/node_modules/@tiptap/')
-            || normalizedId.includes('/node_modules/@remirror/')
-            || normalizedId.includes('/node_modules/prosemirror-')
-          ) {
-            return 'vendor-notebook-editor';
-          }
-
-          if (
-            normalizedId.includes('/node_modules/docx/')
-            || normalizedId.includes('/node_modules/jszip/')
-          ) {
-            return 'vendor-document-export';
-          }
-
-          if (normalizedId.includes('/node_modules/@tauri-apps/')) {
-            return 'vendor-tauri';
-          }
-
-          if (normalizedId.includes('/node_modules/zod/')) {
-            return 'vendor-zod';
-          }
-
-          // Leave feature-local dependencies to Rollup. A catch-all vendor
-          // chunk makes one eager dependency pull unrelated lazy surfaces into
-          // the HTML entry's static closure.
-          return undefined;
+        // Required with includeDependenciesRecursively: false below; without it modules can run before the modules
+        // they depend on (the app crashed at startup).
+        strictExecutionOrder: true,
+        codeSplitting: {
+          // A group takes only the modules it matches. Taking their dependencies too (Rolldown's default) moved a
+          // dependency shared with startup code into the Notebook editor chunk and made that chunk eager.
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'feature-guide-content', test: /[\\/]src[\\/]lib[\\/]guide[\\/]content[\\/]selectors\.ts$/, priority: 100 },
+            vendorChunk('vendor-react', 'react|react-dom|scheduler', 90),
+            vendorChunk('vendor-mathlive', 'mathlive', 80),
+            vendorChunk('vendor-compute-engine', '@cortex-js[\\\\/]compute-engine', 70),
+            vendorChunk('vendor-notebook-editor', '@tiptap|@remirror|prosemirror-[^\\\\/]+', 60),
+            vendorChunk('vendor-document-export', 'docx|jszip', 50),
+            vendorChunk('vendor-tauri', '@tauri-apps', 40),
+            vendorChunk('vendor-zod', 'zod', 30),
+            // Leave feature-local dependencies to Rolldown. A catch-all vendor chunk makes one eager dependency pull
+            // unrelated lazy surfaces into the HTML entry's static closure.
+          ],
         },
       },
     },
