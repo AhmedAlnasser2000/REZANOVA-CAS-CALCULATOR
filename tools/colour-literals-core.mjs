@@ -171,8 +171,13 @@ function properties(text) {
   return { defined, read };
 }
 
+// Contract-prefixed variables that frozen files read although nothing defines them, so the declaration is dropped
+// (graphing.css's two color-mix() borders never draw). Defining them would change those screens; each entry goes when
+// its file converts, and an entry whose read is gone fails.
+export const KNOWN_UNDEFINED = { 'src/styles/app/graphing.css': ['border-subtle'] };
+
 /** Token errors: themes that disagree, and contract-prefixed tokens read but defined nowhere. */
-export function checkTokens(rootDir) {
+export function checkTokens(rootDir, known = KNOWN_UNDEFINED) {
   const errors = [];
   const files = listFiles(rootDir);
   const themes = files.filter(isThemeFile);
@@ -183,19 +188,28 @@ export function checkTokens(rootDir) {
     const missing = [...all].filter((t) => !set.has(t));
     if (missing.length) errors.push(`${file} does not define ${missing.slice(0, 8).map((t) => `--${t}`).join(', ')}${missing.length > 8 ? ` and ${missing.length - 8} more` : ''}; every theme file must define the same tokens`);
   }
-  for (const file of files.filter((f) => isStylesheet(f) && !isThemeFile(f))) {
-    const { defined, read } = properties(readFileSync(path.join(rootDir, file), 'utf8'));
+  // A variable another stylesheet defines exists too (the shell's own variables, until it converts).
+  const sheets = files.filter((f) => isStylesheet(f) && !isThemeFile(f))
+    .map((f) => [f, properties(readFileSync(path.join(rootDir, f), 'utf8'))]);
+  const defined = new Set([...all, ...sheets.flatMap(([, p]) => [...p.defined])]);
+  for (const [file, { read }] of sheets) {
     for (const name of read) {
-      if (TOKEN_PREFIXES.some((p) => name.startsWith(p)) && !all.has(name) && !defined.has(name)) {
+      if (TOKEN_PREFIXES.some((p) => name.startsWith(p)) && !defined.has(name) && !known[file]?.includes(name)) {
         errors.push(`${file} reads --${name}, which no theme file defines`);
       }
+    }
+  }
+  for (const [file, names] of Object.entries(known)) {
+    const read = sheets.find(([f]) => f === file)?.[1].read ?? new Set();
+    for (const name of names) {
+      if (!read.has(name) || defined.has(name)) errors.push(`KNOWN_UNDEFINED lists --${name} in ${file}, which no longer reads it undefined; remove the entry`);
     }
   }
   return errors;
 }
 
 /** Checks the counts against the baseline; returns { ok, errors, counts }. */
-export function validate({ rootDir, baseline = loadBaseline(rootDir) }) {
+export function validate({ rootDir, baseline = loadBaseline(rootDir), known = KNOWN_UNDEFINED }) {
   const counts = measure(rootDir);
   const errors = [];
   for (const [file, entry] of Object.entries(baseline)) {
@@ -218,7 +232,7 @@ export function validate({ rootDir, baseline = loadBaseline(rootDir) }) {
       errors.push(`${file} has ${now.colours} raw colours and ${now.paint} gradients, shadows or blurs; outside ${THEME_DIR} use theme tokens (var(--…)) instead`);
     }
   }
-  errors.push(...checkTokens(rootDir));
+  errors.push(...checkTokens(rootDir, known));
   return { ok: errors.length === 0, errors, counts };
 }
 

@@ -8,6 +8,7 @@
 import 'mathlive';
 import 'mathlive/fonts.css';
 import { convertLatexToMarkup, type MathfieldElement } from 'mathlive';
+import '../../src/styles/themes/instrument.css';
 import '../../src/lib/mathlive-ext/overlay/overlay.css';
 import './page.css';
 import {

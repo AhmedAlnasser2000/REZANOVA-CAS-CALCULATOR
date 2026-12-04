@@ -61,24 +61,24 @@ test('the baseline only goes down; new files and stale entries fail; theme files
     'src/styles/themes/instrument.css': ':root[data-theme="instrument"] { --surface-panel: #123456; }',
   });
   writeBaseline(root, { 'src/a.css': { colours: 1, paint: 0 } });
-  let r = validate({ rootDir: root });
+  let r = validate({ rootDir: root, known: {} });
   assert.equal(r.ok, false);
   assert.match(r.errors.join('\n'), /src\/b\.ts has 1 raw colours/);
   assert.doesNotMatch(r.errors.join('\n'), /instrument/);
 
   writeFileSync(path.join(root, 'src/b.ts'), 'export const c = 1;');
   writeFileSync(path.join(root, 'src/a.css'), '.a { color: #000; background: #111; }');
-  r = validate({ rootDir: root });
+  r = validate({ rootDir: root, known: {} });
   assert.match(r.errors.join('\n'), /src\/a\.css has 2 raw colours, more than its 1/);
 
   writeFileSync(path.join(root, 'src/a.css'), '.a { color: var(--surface-panel); }');
-  r = validate({ rootDir: root });
+  r = validate({ rootDir: root, known: {} });
   assert.match(r.errors.join('\n'), /down to 0 colours.*lower its entry/);
   assert.deepEqual(lowerBaseline({ rootDir: root }), {});
-  assert.equal(validate({ rootDir: root }).ok, true);
+  assert.equal(validate({ rootDir: root, known: {} }).ok, true);
 
   writeBaseline(root, { 'src/gone.css': { colours: 1, paint: 0 } });
-  assert.match(validate({ rootDir: root }).errors.join('\n'), /lists "src\/gone\.css" but that file is gone/);
+  assert.match(validate({ rootDir: root, known: {} }).errors.join('\n'), /lists "src\/gone\.css" but that file is gone/);
 });
 
 test('lowering never raises an entry or adds a file', () => {
@@ -94,10 +94,22 @@ test('theme tokens: every theme defines the same set; prefixed tokens must exist
     'src/a.css': '.a { color: var(--ink-primary); background: var(--surface-shell); width: var(--math-scale); }',
     'src/b.css': '.b { --tab-gap: 4px; gap: var(--tab-gap); }',
   });
-  const errors = checkTokens(root).join('\n');
+  const errors = checkTokens(root, {}).join('\n');
   assert.match(errors, /paper\.css does not define --ink-primary/);
   assert.match(errors, /a\.css reads --surface-shell, which no theme file defines/);
   assert.doesNotMatch(errors, /math-scale|tab-gap/, 'unprefixed and locally defined properties are not tokens');
+});
+
+test('theme tokens: another stylesheet\'s variables exist; known undefined reads are listed and must stay read', () => {
+  const root = fixture({
+    'src/styles/themes/instrument.css': ':root[data-theme="instrument"] { --ink-primary: #fff; }',
+    'src/shell.css': ':root { --surface-ink: #eee; }',
+    'src/guide.css': '.g { color: var(--surface-ink); border-color: var(--border-subtle); }',
+  });
+  assert.deepEqual(checkTokens(root, { 'src/guide.css': ['border-subtle'] }), []);
+  assert.match(checkTokens(root, {}).join('\n'), /guide\.css reads --border-subtle/);
+  assert.match(checkTokens(root, { 'src/guide.css': ['border-subtle', 'surface-ink'] }).join('\n'),
+    /KNOWN_UNDEFINED lists --surface-ink in src\/guide\.css, which no longer reads it undefined/);
 });
 
 test('the repository is within its baseline', () => {
