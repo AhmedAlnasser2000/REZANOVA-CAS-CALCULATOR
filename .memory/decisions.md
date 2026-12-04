@@ -3895,3 +3895,11 @@
   - **Controls:** Escape closes only the topmost open thing and never navigates; Ctrl+K (Cmd+K on macOS) opens the Menu (the tab strip's "+" menu) from anywhere; no app-wide F1–F6, Enter or arrows, because pages own their keys; Ctrl+G, Ctrl+, and the Menu's own keys stay. The full keyboard map comes with W0B-1.
   - **Settings:** angle unit, complex exact form, and the old Equation's answer mode, domain intent and auto-switch are removed on the web and the desktop; their replacements are to be discussed. History drops the removed modes' seeds and the replay snapshot's removed settings ("all old records were wiped"); old saved files still load.
   - **Packages:** `echarts`, `ml-matrix` and the four `@stdlib/stats-base-dists-*` packages are removed.
+
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL (user decisions; `docs/architecture/app-shell/old-code-removal-spec.md`):
+  - **The calculator shell is removed.** Guide stays as its page tab only. Its role will grow (documentation, syntax and grammar help, user notes) and its name and features may change. Every piece of old-engine code is stripped from it, and its articles of gone workspaces are removed.
+  - **Old Calculus is removed entirely:** no launcher entry and no ID; saved Calculus tabs are dropped on load.
+  - **Timing:** it runs now, before THEME1.
+  - **The Canonical Result V1 guard is retired.**
+  - **Dead code:** everything G0's map finds dead once the roots go (135 files, the old shared algebra included) is removed with its tests.
+  - **Delivery:** one PR. G0 is reported, and the owner gave the go for this CRITICAL route on 2026-12-04. G1–G4 are committed quietly; G5 is reported before its commit.

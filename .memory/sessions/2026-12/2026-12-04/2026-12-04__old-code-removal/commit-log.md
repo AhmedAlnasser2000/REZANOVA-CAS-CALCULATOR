@@ -1,0 +1,22 @@
+# Commit log — OLD-CODE-REMOVAL
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-5
+- verified_by_agent_family: opus-5.5
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-5
+- committed_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Commits
+
+- **Base:** `main` at `316bb728` (tag `pre-old-code-removal`, local), in the worktree `~/.cache/rezanova-worktrees/old-code-removal` on branch `claude/old-code-removal`.
+- **G0, the dependency map:** the spec, the dossier with the map, the decisions, and the roadmap updates (this milestone runs before THEME1).

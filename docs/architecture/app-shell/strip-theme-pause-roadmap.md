@@ -2,7 +2,7 @@
 
 Date: 2026-12-04. Status: **a short pause of the Equation Phase 2 roadmap** (user decisions 2026-12-04). Phase 2 stops before W0B-1 WIRING1 and resumes there once both gates below are merged.
 
-**Progress:** G1 STRIP1 is built ([spec](g1-strip1-spec.md)); G2 THEME1 is next, then OLD-CODE-REMOVAL can start.
+**Progress:** G1 STRIP1 is merged ([spec](g1-strip1-spec.md)). OLD-CODE-REMOVAL runs next, before G2 THEME1 (owner, 2026-12-04; [spec](old-code-removal-spec.md)), so THEME1 converts a smaller shell.
 
 ## Why
 
