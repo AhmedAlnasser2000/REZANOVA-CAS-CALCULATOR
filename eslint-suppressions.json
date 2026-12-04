@@ -1,0 +1,155 @@
+{
+  "src/app/graphing/useGraphGestureSampling.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/app/graphing/useGraphWorkbenchLayout.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/app/graphing/useGraphWorkspaceController.ts": {
+    "react-hooks/purity": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/app/runtime/useAppPersistenceRuntime.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/runtime/useCalculusRuntime.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/app/runtime/useNewEquationRuntime.ts": {
+    "react-hooks/refs": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/runtime/useNewIntegrationRuntime.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/runtime/useSideSurfaceRuntime.ts": {
+    "no-useless-assignment": {
+      "count": 4
+    }
+  },
+  "src/app/shell/display-panel/useDisplayRenderQueue.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/shell/notebook/canvas/NotebookFontSizeControl.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/shell/notebook/canvas/NotebookRichCanvas.tsx": {
+    "react-hooks/refs": {
+      "count": 5
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/app/shell/notebook/canvas/selection.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/shell/notebook/library/useNotebookLibrarySession.ts": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 4
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/shell/notebook/publication/NotebookPdfExportDialog.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/app/workspaces/calculus/DerivativeTargetControl.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/lib/calculus/calculus-workbench.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/graphing/ptx/features.ts": {
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "src/lib/graphing/sampling/explicit.ts": {
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "src/lib/input/input-canonicalization.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/notebook/document/pagination.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/equation/core/representation/enclosure.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/core/algebraic-embedding.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/core/arithmetic-polynomial-module.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/core/recursive-artifact-graph.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/core/stack-codec.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/numeric-base-exponential-parts.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/lib/symbolic-engine/integration/rules.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  }
+}
