@@ -64,4 +64,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - `check_log_term` shared;
   - `tests/proof_negative.rs`, the stop sweeps and the records.
 
+  Committed after the results report and the owner's OK. Commit `96442dbb`.
+- **After G4's report:** the session's scratch area was cleared again, removing the worktree with G4's uncommitted work. G4 was replayed from its scripted changes onto a durable worktree at `~/.cache/rezanova-worktrees/port2`.
+- **G4, the readability algebra for exponential answers:**
+  - `readable_exp` with its tests;
+  - `readable.rs` refactored (`log_groups`, `check_groups`, `Positivity`);
+  - `sturm::positive_on_half_line`;
+  - `tests/readable_exp.rs`, the stop sweeps and the records.
+
   Committed after the results report and the owner's OK.

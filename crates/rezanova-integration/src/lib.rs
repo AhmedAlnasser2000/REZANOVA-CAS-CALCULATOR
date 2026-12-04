@@ -35,6 +35,7 @@
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
 //! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
 //!   and scaled logs, and always-true conditions, proved by differentiation;
+//! - L5 [`readable_exp`] (PORT2 G4): the same for exponential answers, with t = e^g as the variable of the logs in t;
 //! - L7 [`contract`]: the versioned JSON boundary (problem in, result out) that the WebAssembly crate exports;
 //! - test support: [`harness`], the G1 and G2 vector replay shared by the native tests and the WebAssembly harness
 //!   build (nothing in the product module refers to it, so the linker leaves it out);
@@ -83,6 +84,7 @@ pub mod rational;
 pub mod rational_function;
 pub mod rde;
 pub mod readable;
+pub mod readable_exp;
 pub mod realform;
 pub mod square_free;
 pub mod sturm;

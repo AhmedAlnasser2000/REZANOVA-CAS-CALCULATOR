@@ -141,6 +141,18 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g3b-nonelementary-pro
 - **Checked by differentiation.**
 - **The owner's style choices** are asked when G4 is planned.
 
+**Owner decisions (2026-12-04):**
+- **Scope:** number coefficients now. A log argument with x next to eˣ stays an exact root sum, as a named follow-up: it changes only how such answers read, never what is computed, proved or saved.
+- **Style:** plain exponentials only, never hyperbolic rewriting.
+- **Carried over:** PORT1's choices (up to one square root, equal coefficients merged, always-true conditions off the main line).
+- **Delivery:** one gate, reported before the commit.
+
+**Result (2026-12-04):**
+- **Modules:** `readable_exp`, with PORT1's `readable` refactored (`log_groups`, `check_groups`, a `Positivity` mode, no change in behavior) and `sturm::positive_on_half_line`.
+- **The corpus:** all 51 answers pass the derivative check. Every answer with logs (19) reads fully familiar, e.g. arctan(eˣ), x − ln(eˣ+1), ½·arctan((eˣ+1)/2). 70 of the answers' 86 merged conditions are proved always true.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g4-readable.md`.
+
 ### G5: the referee harness and the parity report (backend)
 
 - **The contract and records** widen to exponential outcomes (`exponential-antiderivative`, `non-elementary`). The round trip through `projectResultRecord` must reproduce today's schema-7 exponential documents byte for byte on the whole corpus.

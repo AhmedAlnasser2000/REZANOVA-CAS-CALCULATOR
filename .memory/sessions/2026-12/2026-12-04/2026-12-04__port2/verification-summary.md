@@ -91,3 +91,16 @@
 - **Lint:** clippy passes in four configurations, and so does formatting.
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
 - **Timing:** scratch timers in `.task_tmp/port2-g3/`, not committed.
+
+## G4
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - 3 new unit tests (the textbook forms, x next to eˣ with the condition flags, tampered forms);
+  - the half-line Sturm test;
+  - `tests/readable_exp.rs`, with the coverage pinned;
+  - the stop sweeps;
+  - PORT1's readable and contract tests, unchanged after the refactor.
+- **Lint:** clippy passes, and so does formatting.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+- **Timing:** a scratch timer, not committed.
+- **Replay:** after the scratch area was cleared, G4 was replayed and the tests rerun in the new worktree, with the same results.

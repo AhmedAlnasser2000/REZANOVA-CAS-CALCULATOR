@@ -31,6 +31,7 @@ use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
 use rezanova_integration::rde::solve_rde;
 use rezanova_integration::readable::{check_readable, readable_rational};
+use rezanova_integration::readable_exp::{check_readable_exponential, readable_exponential};
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::subresultants;
 use rezanova_integration::verify::{certify_rational, check_rational};
@@ -296,6 +297,23 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
         });
     };
     negative("Laurent proof", &gauss, &e);
+    // G4: the readable form of arctan(e^x) and its check (from e^x / (e^{2x} + 1)).
+    let n = normalize_exponential(&mut unlimited(), k, &arctan).unwrap();
+    let ExecutionInput::Exponential(ea) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    let candidate = exp_candidate(&mut unlimited(), &o, &ea).unwrap();
+    let primitive = candidate.primitive.clone().unwrap();
+    let z = &candidate.conditions;
+    sweep("exponential readable", |c| {
+        readable_exponential(c, &o, &n, &ea, &primitive, z)
+    });
+    let readable = readable_exponential(&mut unlimited(), &o, &n, &ea, &primitive, z).unwrap();
+    sweep("exponential readable check", |c| {
+        check_readable_exponential(c, &o, &n, &ea, &primitive, z, &readable)
+    });
     let dilog = NormalizationInput {
         nodes: vec![
             Node::Rational(x.clone()),

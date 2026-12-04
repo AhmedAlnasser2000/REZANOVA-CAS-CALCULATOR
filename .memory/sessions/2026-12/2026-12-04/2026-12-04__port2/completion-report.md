@@ -37,4 +37,7 @@
 - **G3b, non-elementarity proofs: done (2026-12-04), reported with G3's gains before the commit, and committed with the owner's OK.** See [g3b-nonelementary-proofs.md](g3b-nonelementary-proofs.md).
   - All 29 corpus proofs round-trip, and every tampered value and byte is rejected.
   - **G3's gains:** verification 54× faster, export about 36,000×, proofs 524× smaller; Rust saves the 4 proofs TypeScript cannot.
-- **G4–G5:** not started.
+- **G4, the readability algebra for exponential answers: done (2026-12-04), reported before the commit and committed with the owner's OK.** See [g4-readable.md](g4-readable.md).
+  - All 51 answers pass the derivative check, and every answer with logs (19) reads fully familiar.
+  - 70 of 86 conditions are proved always true.
+- **G5:** next.

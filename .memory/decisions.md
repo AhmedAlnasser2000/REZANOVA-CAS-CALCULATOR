@@ -3895,3 +3895,9 @@
 - 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PORT2 G3 (user decisions):
   - **Non-elementary proofs** follow PORT1's rule for answers: a saved proof holds the claim plus its certificates, and reopening checks identities only, never rerunning the decision. TypeScript's LRT-selection evidence is not stored, since soundness does not need it.
   - **Delivery:** two gates. G3a (exponential answers) is committed once verified without a separate report. G3b (non-elementarity proofs) follows directly, asks only where needed, and ends with the usual report with gains for both halves before its commit.
+
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PORT2 G4 (user decisions):
+  - **Scope:** number coefficients now. A log argument with x next to eˣ stays an exact root sum, as a named follow-up (it changes only how such answers read, never what is computed, proved or saved, and costs the same later).
+  - **Style:** plain exponentials, never hyperbolic rewriting.
+  - **Carried over:** PORT1's readability choices.
+  - **Delivery:** one gate, reported before the commit.
