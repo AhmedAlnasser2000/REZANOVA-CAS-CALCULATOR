@@ -3998,3 +3998,13 @@
   - **Algorithm:** Abbott's quadratic interval refinement, not interval Newton or both.
   - **Rust only:** TypeScript keeps bisection, the independent referee for exact signs; its other `refineReal` users keep their intervals.
   - **The exact-zero test** (α's minimal polynomial divides p): measure first, add only if still below target and with the user's OK. Measured 2026-12-05: not needed (the zero cases are 13.6–84× on Chromium).
+- 2026-12-04 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] GRAPH-KERNEL1 K1, the kernel's core (user, in planning rounds; `docs/architecture/graphing/k1-core-spec.md`):
+  - **Crate:** one library crate `rezanova-graph` with modules `base`, `kernel` and `exact`, plus the boundary `rezanova-graph-wasm`; a check enforces which module may import which. Splitting into several crates would be its own later milestone.
+  - **Delivery:** one pull request, one commit per gate (G1–G7).
+  - **Wire format:** the tape as a versioned JSON document; boxes and results as bytes. The compiled tape is never stored in a graph document.
+  - **Lists:** defined and evaluated in K1, core scope (literals, ranges, element by element, length, indexing). Slices, filters and comprehensions later.
+  - **Rounding:** exact directed rounding by error-free transformations (kernel roadmap open choice 1, confirmed).
+  - **Literals:** exact, as decimal text; π, e and φ as proved enclosures (open choice 3, confirmed).
+  - **Parity corpus:** Graphing's existing tests and the examples gallery, K1's operators only, plus generated expressions with fixed seeds against the exact referee.
+  - **Benchmark:** Graphing's own, not inside the spike harness (open choice 4, confirmed).
+  - **Sequence within roadmap step 1:** E0 first, then K1's code, then X1. K1's batch interface is completed in its specification after E0.

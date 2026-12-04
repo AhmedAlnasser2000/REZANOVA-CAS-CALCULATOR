@@ -125,3 +125,8 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Today's `conditional` evidence level:** its place in the ladder is settled when K5 defines the finders' outputs.
   - **Paper 13 without factoring:** whether gcd splitting can replace irreducible factors (our own idea, unproved); matters for X6b.
   - **Sources the outside review cited but did not supply** (research record §5.4): read them if a later part depends on one.
+- 2026-12-04 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] K1, left open by its specification (`docs/architecture/graphing/k1-core-spec.md` §8):
+  - **The batch interface** between TypeScript and the kernel: completed after E0 reports what a frame of a moving slider needs.
+  - **The list length limit:** a document limit; Desmos's value is to be confirmed in E0's comparison, and the user sets ours.
+  - **Which mod Graphing shows:** truncated, as today's engine, or floored, as Desmos; for the input layer's design with K7.
+  - **Generated expressions:** whether any width comparison applies to them beyond containment; decided with K1's report.
