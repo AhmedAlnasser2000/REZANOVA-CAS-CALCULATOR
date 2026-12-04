@@ -11,6 +11,7 @@ use rezanova_integration::execution_input::{ExecutionInput, construct_execution_
 use rezanova_integration::exp_decision::exp_candidate;
 use rezanova_integration::exp_hermite::exp_hermite;
 use rezanova_integration::exp_residue::exp_residues;
+use rezanova_integration::exp_verify::{certify_exponential, check_exponential};
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
@@ -21,6 +22,7 @@ use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
 use rezanova_integration::normalize::{Node, NormalizationInput, normalize_exponential};
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
 use rezanova_integration::primitive::FormalDomain;
+use rezanova_integration::proof::exp::{decode_exponential, encode_exponential, replay_exponential};
 use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational, encode_rational, replay_rational};
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
@@ -250,6 +252,19 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
     // G2b: its candidate (elementary: an arctangent's log terms), the candidate of e^{x²} (the Laurent obstruction),
     // and a rational Risch equation.
     sweep("exponential candidate", |c| exp_candidate(c, &o, &e));
+    // G3a: its proof, from certification to replay.
+    let candidate = exp_candidate(&mut unlimited(), &o, &e).unwrap();
+    sweep("exponential certify", |c| certify_exponential(c, &e, &candidate));
+    let proof = certify_exponential(&mut unlimited(), &e, &candidate).unwrap();
+    sweep("exponential check", |c| check_exponential(c, &e, &proof));
+    sweep("exponential encode", |c| encode_exponential(c, &proof));
+    let bytes = encode_exponential(&mut unlimited(), &proof).unwrap();
+    sweep("exponential decode", |c| {
+        decode_exponential(c, &o, &bytes, DEFAULT_BOUNDS)
+    });
+    sweep("exponential replay", |c| {
+        replay_exponential(c, &o, &arctan, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+    });
     let square = k.from_poly(p(&[0, 0, 1]));
     let gauss = NormalizationInput {
         nodes: vec![Node::Exponential(square)],

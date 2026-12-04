@@ -49,4 +49,11 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - the exporter's and harness's candidate fields, and the regenerated `exp-g2.tsv`;
   - the stop sweeps, the corpus laws and the records.
 
-  Committed after the results report and the owner's OK.
+  Committed after the results report and the owner's OK. Commit `1c025ebf`.
+- **G3a, verification and proof kind 2 for exponential answers:**
+  - `exp_primitive` (moved from `exp_decision`, with `certify_log_term`), `exp_verify` with `check.rs`, and `proof/exp.rs`;
+  - the new wire forms;
+  - `tests/proof_exp.rs` and the stop sweeps;
+  - the records.
+
+  Committed once complete and verified, without a report: the owner's decision for G3.

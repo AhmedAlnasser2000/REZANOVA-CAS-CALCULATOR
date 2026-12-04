@@ -113,6 +113,19 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g2b-laurent-candidate
 - **Rust proof format, version 1:** new kinds for exponential antiderivatives and non-elementarity proofs, with the same rules as PORT1 G3 (canonical bytes, bounded decoding, replay with producers disabled).
 - **Mutation tests:** tampered proofs must be rejected.
 
+**Owner decisions (2026-12-04):**
+- **Non-elementary proofs** follow PORT1's rule for answers: a saved proof holds the claim plus its certificates, and reopening checks identities only, never rerunning the decision.
+- **Delivery:** two gates.
+  - G3a (exponential answers) is committed once complete and verified, without a report.
+  - G3b (non-elementarity proofs) follows directly, asks the owner only where needed, and ends with the usual report with gains for both halves before its commit.
+
+**G3a result (2026-12-04):**
+- **Modules:** `exp_primitive` (the answer's parts, log-term certificates and conditions), `exp_verify` (certify and the identity-only `check_exponential`) and proof kind 2 (`proof/exp.rs`, with wire forms for Q(x)(t)).
+- **The corpus:** all 51 corpus answers certify, export, replay and re-encode to the same bytes.
+- **Rejected:** every tampered value and byte. Correct but non-canonical answers (an added constant, a scaled log argument) are rejected by the canonical-form rules themselves.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g3a-exponential-answers.md`.
+
 ### G4: the readability algebra for exponential answers (backend)
 
 - **Familiar forms for answers in t = e^{a(x)}:** for example, ∫e^x/(e^{2x} + 1) dx = arctan(e^x), extending PORT1 G4's real forms, log merging and always-true conditions.

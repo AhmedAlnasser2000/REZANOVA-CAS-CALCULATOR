@@ -11,27 +11,23 @@
 //! 4. Otherwise f is elementary: the field part is Hermite's, plus the rational part's, plus Σ y_k·t^k; the log terms
 //!    are the residues' and then the rational part's, embedded in Q(x)(t).
 //!
-//! Every outcome carries TypeScript's conditions: the denominators of the construction's arguments, of the input and
-//! of the answer (outer denominators without the power of t, which never vanishes, and every coefficient's), and each
-//! log norm. The candidate is not yet checked: that is G3's.
+//! Every outcome carries TypeScript's conditions ([`crate::exp_primitive`]). The candidate is not checked here: that is
+//! [`crate::exp_verify`]'s.
 
-use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::admission::{ExpElement, ExpField, QxElement};
 use crate::decision::Candidate;
-use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::ExponentialInput;
-use crate::exp_hermite::{ExpHermite, exp_hermite, special_power};
-use crate::exp_residue::{ExpLogTerm, ExpResidue, exp_residues, log_term};
+use crate::exp_hermite::{ExpHermite, exp_hermite};
+use crate::exp_primitive::conditions;
+pub use crate::exp_primitive::{Category, ExpCondition, ExpPrimitive, log_derivative};
+use crate::exp_residue::{ExpResidue, exp_residues, log_term};
 use crate::exp_sum::{ExpSum, Laurent, extract_laurent, integrate_sum};
 use crate::field::Ring;
-use crate::poly::{Poly, PolyRing};
+use crate::poly::PolyRing;
 use crate::primitive::FormalDomain;
-use crate::quotient::{Quotient, UnitAnalysis};
-use crate::rational::Rational;
 
 /// The decision's outcome.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -53,51 +49,6 @@ impl ExpKind {
             ExpKind::Laurent => "non-elementary:laurent",
         }
     }
-}
-
-/// A condition's category (`FirstLevelCondition['category']`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Category {
-    /// A construction argument's denominator.
-    Construction,
-    /// A denominator in t, without its power of t.
-    OuterDenominator,
-    /// A coefficient's denominator in x.
-    CoefficientDenominator,
-    /// A log term's norm.
-    LogNorm,
-}
-
-impl Category {
-    /// The TypeScript name.
-    pub fn name(self) -> &'static str {
-        match self {
-            Category::Construction => "construction",
-            Category::OuterDenominator => "outer-denominator",
-            Category::CoefficientDenominator => "coefficient-denominator",
-            Category::LogNorm => "log-norm",
-        }
-    }
-}
-
-/// A value that must not vanish where the answer holds.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpCondition {
-    /// Its category.
-    pub category: Category,
-    /// Where it comes from (TypeScript's path).
-    pub path: String,
-    /// The value, in Q(x)(t).
-    pub value: ExpElement,
-}
-
-/// A field part and log terms.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpPrimitive {
-    /// The part in Q(x)(t).
-    pub field_part: ExpElement,
-    /// The log terms.
-    pub terms: Vec<ExpLogTerm>,
 }
 
 /// What remains after the residues' logarithms, and its term-by-term integration.
@@ -130,39 +81,6 @@ pub struct ExpCandidate {
     pub primitive: Option<ExpPrimitive>,
     /// The conditions.
     pub conditions: Vec<ExpCondition>,
-}
-
-/// A polynomial over Q as a polynomial over Q(x)(t).
-fn lift(ctx: &mut Ctx, field: &ExpField, fz: &PolyRing<ExpField>, p: &Poly<Rational>) -> Res<Poly<ExpElement>> {
-    ctx.allocate(p.coefficients().len() as u64)?;
-    let mut out = Vec::with_capacity(p.coefficients().len());
-    for c in p.coefficients() {
-        let e = field.base().from_coefficient(ctx, c.clone())?;
-        out.push(field.embed(ctx, e)?);
-    }
-    fz.make(ctx, out)
-}
-
-/// The derivative of Σ_{q(c)=0} w(c)·log S(c): the trace of w·D(S)/S in Q(x)(t)[z]/(q).
-pub fn log_derivative(ctx: &mut Ctx, field: &ExpField, term: &ExpLogTerm) -> Res<ExpElement> {
-    let fz = PolyRing::new(field.clone(), "z")?;
-    let modulus = lift(ctx, field, &fz, &term.modulus)?;
-    let algebra = Quotient::new(ctx, fz.clone(), modulus)?;
-    let UnitAnalysis::Unit { inverse, .. } = algebra.analyze_unit(ctx, &term.argument)? else {
-        return fail(Code::VerificationFailed, "logarithm inverse");
-    };
-    ctx.allocate(term.argument.coefficients().len() as u64 + 3)?;
-    let mut derivatives = Vec::with_capacity(term.argument.coefficients().len());
-    for c in term.argument.coefficients() {
-        derivatives.push(field.derive(ctx, c)?);
-    }
-    let dg = fz.make(ctx, derivatives)?;
-    let dg = algebra.make(ctx, &dg)?;
-    let weight = lift(ctx, field, &fz, &term.weight)?;
-    let weight = algebra.make(ctx, &weight)?;
-    let wd = algebra.mul(ctx, &weight, &dg)?;
-    let value = algebra.mul(ctx, &wd, &inverse)?;
-    algebra.trace(ctx, &value)
 }
 
 /// PORT1's rational antiderivative embedded in Q(x)(t) (`embedRationalPrimitive`).
@@ -207,86 +125,6 @@ fn reconstruct(ctx: &mut Ctx, field: &ExpField, laurent: &Laurent, sum: &ExpSum)
         out = field.add(ctx, &out, &term)?;
     }
     Ok(out)
-}
-
-/// Collects the conditions (`firstLevelConditions`).
-struct Conditions<'a> {
-    field: &'a ExpField,
-    out: Vec<ExpCondition>,
-}
-
-impl Conditions<'_> {
-    fn add(&mut self, ctx: &mut Ctx, category: Category, path: String, value: ExpElement) -> Res<()> {
-        ctx.allocate(3 + path.len() as u64)?;
-        demand(
-            !self.field.is_zero(&value),
-            Code::VerificationFailed,
-            "zero retained condition",
-        )?;
-        self.out.push(ExpCondition { category, path, value });
-        Ok(())
-    }
-
-    /// The denominator of a coefficient in Q(x).
-    fn base_denominator(&mut self, ctx: &mut Ctx, a: &QxElement, path: String, category: Category) -> Res<()> {
-        let d = self.field.base().from_poly(a.denominator().clone());
-        let value = self.field.embed(ctx, d)?;
-        self.add(ctx, category, path, value)
-    }
-
-    /// The outer denominator without its power of t, then every coefficient's denominator.
-    fn native(&mut self, ctx: &mut Ctx, a: &ExpElement, path: &str) -> Res<()> {
-        let (r, k) = (self.field.ring(), self.field.base());
-        let den = a.denominator().coefficients();
-        let power = special_power(a.denominator(), |c| k.is_zero(c));
-        ctx.tick(power as u64)?;
-        ctx.allocate((den.len() - power) as u64)?;
-        if den.len() - power > 1 {
-            let outer = r.make(ctx, den[power..].to_vec())?;
-            let value = self.field.make(ctx, &outer, &r.one())?;
-            self.add(ctx, Category::OuterDenominator, String::from(path), value)?;
-        }
-        for (label, p) in [("numerator", a.numerator()), ("denominator", a.denominator())] {
-            for (i, c) in p.coefficients().iter().enumerate() {
-                ctx.tick(1)?;
-                let path = format!("{path}.{label}.{i}");
-                self.base_denominator(ctx, c, path, Category::CoefficientDenominator)?;
-            }
-        }
-        Ok(())
-    }
-}
-
-/// The conditions of the input, and of the answer when there is one.
-fn conditions(ctx: &mut Ctx, e: &ExponentialInput, primitive: Option<&ExpPrimitive>) -> Res<Vec<ExpCondition>> {
-    let mut c = Conditions {
-        field: &e.field,
-        out: Vec::new(),
-    };
-    let construction = Category::Construction;
-    c.base_denominator(
-        ctx,
-        &e.admission.argument,
-        String::from("construction.common"),
-        construction,
-    )?;
-    for (i, a) in e.admission.arguments.iter().enumerate() {
-        c.base_denominator(ctx, a, format!("construction.argument.{i}"), construction)?;
-    }
-    c.native(ctx, &e.input, "input")?;
-    if let Some(p) = primitive {
-        c.native(ctx, &p.field_part, "primitive.field")?;
-        for (i, term) in p.terms.iter().enumerate() {
-            ctx.tick(1)?;
-            for (j, a) in term.argument.coefficients().iter().enumerate() {
-                c.native(ctx, a, &format!("primitive.log.{i}.argument.{j}"))?;
-            }
-            let path = format!("primitive.log.{i}.norm");
-            c.add(ctx, Category::LogNorm, path.clone(), term.norm.clone())?;
-            c.native(ctx, &term.norm, &path)?;
-        }
-    }
-    Ok(c.out)
 }
 
 /// The candidate antiderivative of an integrand in Q(x)(t), or its non-elementarity obstruction.

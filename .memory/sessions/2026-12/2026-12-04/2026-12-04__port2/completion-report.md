@@ -31,4 +31,8 @@
   - The rational Risch equation, the Laurent part term by term, and the candidate with its conditions.
   - All 80 vectors (now with the candidate) match TypeScript byte for byte, natively and in both WebAssembly builds. The outcomes are G0's: 51 elementary, 24 nonconstant-residue, 5 Laurent.
   - Rust runs the whole decision 119× faster (per-case median 56×).
-- **G3–G5:** not started.
+- **G3a, verification and proof kind 2 for exponential answers: done (2026-12-04), committed without a report by the owner's decision.** See [g3a-exponential-answers.md](g3a-exponential-answers.md).
+  - All 51 corpus answers certify, export, replay and re-encode identically.
+  - Every tampered value and byte is rejected, and so are correct but non-canonical answers.
+- **G3b, non-elementarity proofs:** next.
+- **G4–G5:** not started.

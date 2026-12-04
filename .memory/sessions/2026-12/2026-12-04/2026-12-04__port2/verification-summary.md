@@ -60,3 +60,19 @@
 - **Lint and types:** clippy passes for 64-bit, 32-bit, wasm32 and SIMD, and so does formatting. ESLint and a strict `tsc` pass on the exporter.
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
 - **Timing:** scratch timers in `.task_tmp/port2-g2b/`, not committed.
+
+## G3a
+
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes with 64-bit and 32-bit digits:
+  - `tests/proof_exp.rs`:
+    - round trips on all 51 answers;
+    - tampered values and bytes;
+    - consistent non-canonical answers;
+    - another integrand;
+    - bounds;
+    - the no-producer source test;
+  - the stop sweep through certify, check, encode, decode and replay;
+  - every PORT1, G1 and G2 test, including the 80 G2 vectors after the move of the answer types to `exp_primitive`.
+- **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD harness builds.
+- **Lint:** clippy passes in four configurations, and so does formatting.
+- **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.

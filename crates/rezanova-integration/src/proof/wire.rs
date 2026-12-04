@@ -7,13 +7,18 @@
 //! - **Polynomials:** a count, then the coefficients from low to high; trimmed (the last coefficient nonzero).
 //!   Nested polynomials and polynomials over Q(x) are written the same way.
 //! - **Fractions in Q(x):** the numerator, then the denominator, in canonical form (coprime, monic denominator).
+//! - **Elements of Q(x)(t)** (PORT2): the numerator, then the denominator, polynomials in t over Q(x), in canonical
+//!   form; polynomials over Q(x)(t) as above.
+//! - **Text** (PORT2, a condition's path): a varint length, then UTF-8 bytes.
 //!
 //! The reader rejects every non-canonical form, so one value has exactly one encoding.
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
+use crate::admission::{ExpElement, ExpField};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::RationalField;
 use crate::normalize::QFraction;
@@ -101,6 +106,26 @@ impl Writer {
         for c in p.coefficients() {
             self.fraction(c);
         }
+    }
+
+    /// An element of Q(x)(t).
+    pub fn exp(&mut self, e: &ExpElement) {
+        self.fraction_poly(e.numerator());
+        self.fraction_poly(e.denominator());
+    }
+
+    /// A polynomial over Q(x)(t).
+    pub fn exp_poly(&mut self, p: &Poly<ExpElement>) {
+        self.varint(p.coefficients().len() as u64);
+        for c in p.coefficients() {
+            self.exp(c);
+        }
+    }
+
+    /// UTF-8 text.
+    pub fn text(&mut self, t: &str) {
+        self.varint(t.len() as u64);
+        self.raw(t.as_bytes());
     }
 }
 
@@ -304,6 +329,53 @@ impl<'a> Reader<'a> {
         )?;
         self.leave();
         r.make(ctx, cs)
+    }
+
+    /// A canonical element of Q(x)(t).
+    pub fn exp(&mut self, ctx: &mut Ctx, field: &ExpField) -> Res<ExpElement> {
+        self.node()?;
+        self.enter()?;
+        let n = self.fraction_poly(ctx, field.ring())?;
+        let d = self.fraction_poly(ctx, field.ring())?;
+        demand(!d.is_zero(), Code::InvalidInput, "zero denominator")?;
+        let e = field.make(ctx, &n, &d)?;
+        demand(
+            *e.numerator() == n && *e.denominator() == d,
+            Code::InvalidInput,
+            "non-canonical element of Q(x)(t)",
+        )?;
+        self.leave();
+        Ok(e)
+    }
+
+    /// A trimmed polynomial over Q(x)(t).
+    pub fn exp_poly(&mut self, ctx: &mut Ctx, field: &ExpField, r: &PolyRing<ExpField>) -> Res<Poly<ExpElement>> {
+        self.node()?;
+        self.enter()?;
+        let n = self.count(ctx)?;
+        ctx.allocate(n as u64)?;
+        let mut cs = Vec::with_capacity(n);
+        for _ in 0..n {
+            cs.push(self.exp(ctx, field)?);
+        }
+        demand(
+            cs.last().is_none_or(|c| !c.numerator().is_zero()),
+            Code::InvalidInput,
+            "untrimmed polynomial",
+        )?;
+        self.leave();
+        r.make(ctx, cs)
+    }
+
+    /// UTF-8 text.
+    pub fn text(&mut self, ctx: &mut Ctx) -> Res<String> {
+        self.node()?;
+        let n = self.count(ctx)?;
+        let bytes = self.raw(ctx, n)?;
+        ctx.allocate(n as u64 / 8 + 1)?;
+        core::str::from_utf8(bytes)
+            .map(String::from)
+            .map_err(|_| invalid("text is not UTF-8"))
     }
 
     /// Fails unless every byte was read.

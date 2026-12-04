@@ -29,7 +29,8 @@
 //!   residual (a nonconstant residue proves the integral non-elementary);
 //! - L4 [`rde`], [`exp_sum`], [`exp_decision`] (PORT2 G2b): the rational Risch equation, the Laurent part integrated
 //!   term by term (a Risch equation without a rational solution proves the integral non-elementary), and the
-//!   exponential decision's candidate with its conditions;
+//!   exponential decision's candidate; [`exp_primitive`]: an exponential answer's parts, log-term derivative
+//!   certificates and conditions;
 //! - L4 [`normalize`] (generalized to the exponential basis and classification in PORT2 G1), [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
 //! - L5 [`realform`], [`readable`]: the readability algebra (PORT1 G4): familiar ln and arctan forms (Rioboo), merged
@@ -38,7 +39,8 @@
 //! - test support: [`harness`], the G1 and G2 vector replay shared by the native tests and the WebAssembly harness
 //!   build (nothing in the product module refers to it, so the linker leaves it out);
 //! - L7 [`verify`], [`proof`]: independent verification by exact differentiation (PORT1 G3), and Rust's proof format
-//!   v1 (canonical binary, bounded decoding, replay without producers).
+//!   v1 (canonical binary, bounded decoding, replay without producers);
+//! - L7 [`exp_verify`] (PORT2 G3a): the same for exponential antiderivatives in Q(x)(t), with proof kind 2.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -54,8 +56,10 @@ pub mod execution;
 pub mod execution_input;
 pub mod exp_decision;
 pub mod exp_hermite;
+pub mod exp_primitive;
 pub mod exp_residue;
 pub mod exp_sum;
+pub mod exp_verify;
 pub mod factor;
 pub mod field;
 pub mod finite;
