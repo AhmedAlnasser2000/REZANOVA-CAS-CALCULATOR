@@ -14,7 +14,6 @@ import { WorkspaceTabs, type WorkspaceTabItem } from './WorkspaceTabs';
 import {
   APP_PAGE_TAB_ACTION_POLICY,
   COMPUTING_PAGE_TAB_ACTION_POLICY,
-  FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY,
 } from '../runtime/workspace-surfaces';
 import '../../styles/app/shell.css';
 
@@ -228,28 +227,6 @@ describe('WorkspaceTabs', () => {
     fireEvent.contextMenu(screen.getByTestId('workspace-tab'));
 
     expect(screen.getByTestId('workspace-tab-menu')).toHaveTextContent('Sketch');
-  });
-
-  it('protects Formula Viewer page tabs from stop actions', () => {
-    renderTabs([
-      tab({
-        actionPolicy: FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY,
-        compartmentLabel: 'Formula Viewer',
-        id: 'formula-viewer.2',
-        isActive: true,
-        surfaceKind: 'page',
-        title: 'Formula Viewer',
-        workspaceKind: 'formula-viewer',
-      }),
-    ]);
-
-    openMenu('Formula Viewer');
-
-    expect(screen.getByTestId('workspace-tab')).toHaveAttribute('data-surface-kind', 'page');
-    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Close Others' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Stop Jobs in This Tab' })).not.toBeInTheDocument();
   });
 
   it('protects Settings and History app page tabs from rename and solver actions', () => {

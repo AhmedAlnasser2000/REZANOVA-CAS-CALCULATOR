@@ -2,15 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../../types/calculator';
-import type { DisplayBlock } from '../../lib/display/result/display-blocks';
-import {
-  buildFormulaViewerArtifact,
-  formulaViewerSurfaceState,
-} from '../runtime/formula-viewer-artifacts';
-import {
-  createWorkspaceInstance,
-  type WorkspaceInstance,
-} from '../runtime/workspace-instances';
+import { createWorkspaceInstance } from '../runtime/workspace-instances';
 import { ActiveSurfaceHost } from './ActiveSurfaceHost';
 import { historyEntryFixture } from '../../test-utils/history-result-document';
 import type { ModeId } from '../../types/calculator';
@@ -37,41 +29,6 @@ const modeLabels: Record<ModeId, string> = {
   trigonometry: 'Trigonometry',
   vector: 'Vector',
 };
-
-function answerBlock(): DisplayBlock {
-  return {
-    id: 'answer',
-    kind: 'answer',
-    label: 'Symbolic',
-    latex: 'x=1',
-    rawContent: ['x=1'],
-    renderKind: 'math',
-  };
-}
-
-function formulaViewerInstance(): WorkspaceInstance {
-  const artifact = buildFormulaViewerArtifact({
-    block: answerBlock(),
-    displayBlocks: [answerBlock()],
-    now: () => 1,
-    source: {
-      copyLatex: 'x=1',
-      resolvedInputLatex: 'x+1=2',
-      sourceExpressionLatex: 'x+1=2',
-      sourceWorkspaceInstanceId: 'new-equation.1',
-      sourceWorkspaceKind: 'new-equation',
-      sourceWorkspaceTitle: 'Equation',
-    },
-  });
-
-  return {
-    ...createWorkspaceInstance('formula-viewer', 2, {
-      idFactory: (kind, order) => `${kind}.${order}`,
-      now: () => 2,
-    }),
-    surfaceState: formulaViewerSurfaceState(artifact),
-  };
-}
 
 function guidePageProps(): GuideWorkspaceProps {
   const route = { screen: 'home' } as const;
@@ -100,7 +57,6 @@ function activeSurfaceHostProps() {
     onCopyResult: vi.fn(),
     onDeleteHistoryEntry: vi.fn(),
     onDeleteSelectedHistoryEntries: vi.fn(),
-    onFocusTab: vi.fn(),
     onOpenNotebookMathInTool: vi.fn(),
     onPatchSettings: vi.fn(),
     onReplayHistoryEntry: vi.fn(),
@@ -110,39 +66,10 @@ function activeSurfaceHostProps() {
     onUpdateNotebookSurfaceState: vi.fn(),
     settings: DEFAULT_SETTINGS,
     symbolicDisplayPrefs: DEFAULT_SETTINGS,
-    workspaceInstances: [],
   };
 }
 
 describe('ActiveSurfaceHost', () => {
-  it('renders Formula Viewer as a lazily loaded page surface', async () => {
-    const onCopyResult = vi.fn();
-    const onFocusTab = vi.fn();
-    const source = createWorkspaceInstance('new-equation', 1, {
-      idFactory: (kind, order) => `${kind}.${order}`,
-    });
-
-    render(
-      <ActiveSurfaceHost
-        {...activeSurfaceHostProps()}
-        activeInstance={formulaViewerInstance()}
-        onCopyResult={onCopyResult}
-        onFocusTab={onFocusTab}
-        workspaceInstances={[source]}
-      />,
-    );
-
-    const pageSurface = await screen.findByTestId('active-surface-page');
-    expect(pageSurface).toHaveAttribute('data-surface-kind', 'formula-viewer');
-    expect(pageSurface).toContainElement(await screen.findByTestId('formula-viewer-page', {}, LAZY_PAGE));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copy Result' }));
-    expect(onCopyResult).toHaveBeenCalledWith('x=1', 'formula-viewer');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Back to source' }));
-    expect(onFocusTab).toHaveBeenCalledWith('new-equation.1');
-  });
-
   it('renders Settings as a lazily loaded page surface', async () => {
     render(
       <ActiveSurfaceHost
@@ -203,7 +130,7 @@ describe('ActiveSurfaceHost', () => {
 
     fireEvent.click(screen.getByTestId('history-page-row'));
     fireEvent.click(screen.getByRole('button', { name: 'Copy Result' }));
-    expect(onCopyResult).toHaveBeenCalledWith('x=1', 'history');
+    expect(onCopyResult).toHaveBeenCalledWith('x=1');
   });
 
   it('renders Guide as a lazily loaded page surface', async () => {

@@ -26,3 +26,13 @@
 - **CI static gates:** all 18 pass, as do the gate scripts outside CI (`test:result-intent`, `test:result-contract`, `test:feature-probes`, `test:workspace-freshness`, `test:workspace-runtime-contracts`, `test:display-contracts`, `test:graph-workspace-runtime`, `test:app-runtime-contracts`, `test:app-state-contracts`).
 - **Browser (Chromium, 18 specs pass):** the workspace canaries, `history-persistence-parity`, `guide-capability-evidence`, `new-integration`, `new-equation` and `canonical-current-persistence`.
 - **Older saved data (scratch Playwright script on the built app):** a saved state with old Calculus's memory, the Guide mode and a stored variable loads on one Equation tab, with no notice and no console errors. The next save writes the memory with the mode `calculate`, no variables, answer `0` and an empty session.
+
+## G2
+
+- **Map** (scratch `reach.mjs`, the base commit against the tree): no file that was reachable from the app at `316bb728` is left on disk unreachable, except `print-hygiene.ts`, which the golden ratchet's tool uses. Files reachable from the app: 1,248 at the base, 856 now.
+- **Static:** `tsc -b` clean; ESLint 0 errors (the existing Graphing warning); the build passes.
+- **Unit lane:** 270 files pass, 2,327 tests; the same two Notebook Undo/Redo failures as on the base commit.
+- **UI lane:** 46 files, 264 passed, 4 skipped (Notebook's existing skips).
+- **CI static gates:** all 18 pass, as do the other gate scripts.
+- **Browser (Chromium, 50 pass):** the workspace canaries, `history-persistence-parity`, `guide-capability-evidence`, `new-integration`, `new-equation`, `canonical-current-persistence`, `graphing-ui1` and `notebook-ribbon-tabs`.
+- **Stylesheets:** screenshots of Equation, the Menu, Guide, History, Settings, Notebook, Graphing and New Integration match the base commit pixel for pixel (one antialiased pixel on Notebook). The Settings page's brand overlapping its last navigation entry at 1366×860 is the same on the base.

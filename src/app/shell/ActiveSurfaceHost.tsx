@@ -11,7 +11,6 @@ import {
   workspaceInstanceRuntimeContext,
   type WorkspaceInstance,
 } from '../runtime/workspace-instances';
-import { formulaViewerArtifactFromSurfaceState } from '../runtime/formula-viewer-contract';
 import { resolveWorkspaceSurfaceDescriptor } from '../runtime/workspace-surfaces';
 import type {
   HistoryEntry,
@@ -36,9 +35,6 @@ import type { GraphWorkspaceSessionStateV7 } from '../graphing/graph-workspace-s
 const NewIntegrationPage = lazy(() => import('../new-integration/NewIntegrationPage'));
 const NewEquationPage = lazy(() => import('../new-equation/NewEquationPage'));
 const GraphWorkspacePageHost = lazy(() => import('../graphing/GraphWorkspacePageHost'));
-const FormulaViewerPage = lazy(() => import('./FormulaViewerPage').then((module) => ({
-  default: module.FormulaViewerPage,
-})));
 const GuidePage = lazy(() => import('./GuidePage').then((module) => ({
   default: module.GuidePage,
 })));
@@ -67,10 +63,9 @@ type ActiveSurfaceHostProps = {
   guide: GuideWorkspaceProps;
   history: HistoryEntry[];
   modeLabels: Record<ModeId, string>;
-  onCopyResult: (latex: string, surface: 'history' | 'formula-viewer') => void;
+  onCopyResult: (latex: string) => void;
   onDeleteHistoryEntry: (id: string) => void;
   onDeleteSelectedHistoryEntries: (ids: string[]) => void;
-  onFocusTab: (instanceId: string) => void;
   onOpenNotebookMathInTool: (target: NotebookWorkspaceTarget, latex: string) => void;
   onPatchSettings: (patch: SettingsPatch) => void;
   onReplayHistoryEntry: (entry: HistoryEntry) => void;
@@ -82,7 +77,6 @@ type ActiveSurfaceHostProps = {
   onUpdateNotebookSurfaceState: (instanceId: string, state: NotebookSurfaceState) => void;
   settings: Settings;
   symbolicDisplayPrefs: SymbolicDisplayPrefs;
-  workspaceInstances: readonly WorkspaceInstance[];
 };
 
 export function ActiveSurfaceHost({
@@ -95,7 +89,6 @@ export function ActiveSurfaceHost({
   onCopyResult,
   onDeleteHistoryEntry,
   onDeleteSelectedHistoryEntries,
-  onFocusTab,
   onOpenNotebookMathInTool,
   onPatchSettings,
   onReplayHistoryEntry,
@@ -106,14 +99,10 @@ export function ActiveSurfaceHost({
   onUpdateNotebookSurfaceState,
   settings,
   symbolicDisplayPrefs,
-  workspaceInstances,
 }: ActiveSurfaceHostProps) {
   const surfaceDescriptor = activeInstance
     ? resolveWorkspaceSurfaceDescriptor(activeInstance.workspaceKind)
     : null;
-  const formulaViewerArtifact = formulaViewerArtifactFromSurfaceState(
-    activeInstance?.surfaceState ?? null,
-  );
   const pageSurfaceStyle = {
     '--math-scale': `${settings.mathScale / 100}`,
     '--result-scale': `${settings.resultScale / 100}`,
@@ -170,7 +159,7 @@ export function ActiveSurfaceHost({
             history={history}
             historyNotationMode={settings.historyPageNotationMode}
             modeLabels={modeLabels}
-            onCopyResult={(latex) => onCopyResult(latex, 'history')}
+            onCopyResult={onCopyResult}
             onDelete={onDeleteHistoryEntry}
             onDeleteSelected={onDeleteSelectedHistoryEntries}
             onReplay={onReplayHistoryEntry}
@@ -253,31 +242,5 @@ export function ActiveSurfaceHost({
     );
   }
 
-  if (!formulaViewerArtifact) {
-    return null;
-  }
-
-  const sourceId = formulaViewerArtifact.sourceWorkspaceInstanceId;
-  const sourceAvailable = Boolean(
-    sourceId && workspaceInstances.some((instance) => instance.id === sourceId),
-  );
-
-  return (
-    <section
-      className={`${pageSurfaceClassName} active-surface--formula-viewer`}
-      data-surface-kind="formula-viewer"
-      data-testid="active-surface-page"
-      style={pageSurfaceStyle}
-    >
-      <PageSurfaceSuspense label="Formula Viewer">
-        <FormulaViewerPage
-          artifact={formulaViewerArtifact}
-          onBackToSource={sourceId ? () => onFocusTab(sourceId) : undefined}
-          onCopyResult={(latex) => onCopyResult(latex, 'formula-viewer')}
-          sourceAvailable={sourceAvailable}
-          symbolicDisplayPrefs={symbolicDisplayPrefs}
-        />
-      </PageSurfaceSuspense>
-    </section>
-  );
+  return null;
 }

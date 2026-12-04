@@ -295,7 +295,6 @@ export const SEAM_REGISTRY = [
         'src/app/logic/expressionRouting.ts',
         'src/app/shell/ActiveSurfaceHost.tsx',
         'src/app/shell/DisplayPanel.tsx',
-        'src/app/shell/FormulaViewerPage.tsx',
         'src/app/shell/HistoryPage.tsx',
         'src/app/shell/display-panel/DisplayOutcomeShell.tsx',
         'src/app/shell/display-panel/DisplayPreviewSurface.tsx',

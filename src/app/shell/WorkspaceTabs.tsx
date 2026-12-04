@@ -11,7 +11,6 @@ import {
   BookOpen,
   Calculator,
   NotebookTabs,
-  FileText,
   History,
   LineChart,
   MoreHorizontal,
@@ -109,9 +108,6 @@ function workspaceTabIcon(tab: WorkspaceTabItem): LucideIcon {
     return LineChart;
   }
 
-  if (tab.workspaceKind === 'formula-viewer') {
-    return FileText;
-  }
   return Calculator;
 }
 

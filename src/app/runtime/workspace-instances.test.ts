@@ -6,7 +6,6 @@ import {
   createInitialWorkspaceInstancesState,
   focusLatestWorkspaceKindOrCreate,
   focusWorkspaceInstance,
-  openFormulaViewerWorkspaceInstance,
   openAppPageWorkspaceInstance,
   getActiveWorkspaceInstance,
   renameWorkspaceInstance,
@@ -15,12 +14,6 @@ import {
   type WorkspaceInstanceFactoryOptions,
   type WorkspaceKind,
 } from './workspace-instances';
-import {
-  buildFormulaViewerArtifact,
-  formulaViewerArtifactFromSurfaceState,
-  type FormulaViewerArtifact,
-} from './formula-viewer-artifacts';
-import type { DisplayBlock } from '../../lib/display/result/display-blocks';
 import { GRAPHING_PAGE_WORKSPACE_KIND } from './app-page-workspaces';
 import { isGraphWorkspaceSessionState } from '../graphing/graph-workspace-session-validation';
 
@@ -30,35 +23,6 @@ function createDeterministicOptions(): Required<WorkspaceInstanceFactoryOptions>
     idFactory: (workspaceKind: WorkspaceKind, order: number) => `${workspaceKind}.${order}`,
     now: () => timestamp++,
   };
-}
-
-function createFormulaViewerArtifact(suffix = 'one'): FormulaViewerArtifact {
-  const block: DisplayBlock = {
-    id: `answer.${suffix}`,
-    kind: 'answer',
-    label: 'Answer',
-    rawContent: [],
-    renderKind: 'caseMath',
-    text: 'z\\in',
-    lines: [
-      {
-        conditionLatex: String.raw`\Delta>0`,
-        groupLatex: String.raw`F=b`,
-        id: `row.${suffix}`,
-        latex: `z_${suffix}`,
-      },
-    ],
-  };
-  return buildFormulaViewerArtifact({
-    block,
-    displayBlocks: [block],
-    now: () => 5,
-    source: {
-      sourceWorkspaceInstanceId: 'new-equation.1',
-      sourceWorkspaceKind: 'new-equation',
-      sourceWorkspaceTitle: 'Equation',
-    },
-  });
 }
 
 describe('workspace instance model', () => {
@@ -146,39 +110,6 @@ describe('workspace instance model', () => {
       compartmentId: 'equation',
       compartmentLabel: 'Equation',
     });
-  });
-
-  it('opens Formula Viewer as a session-only workspace without OOE runtime context', () => {
-    const options = createDeterministicOptions();
-    let state = createInitialWorkspaceInstancesState(options, 'notebook');
-    const firstArtifact = createFormulaViewerArtifact('one');
-
-    state = openFormulaViewerWorkspaceInstance(state, firstArtifact, options);
-    const firstViewer = getActiveWorkspaceInstance(state);
-
-    expect(firstViewer).toMatchObject({
-      id: 'formula-viewer.2',
-      workspaceKind: 'formula-viewer',
-      title: 'Formula Viewer',
-      compartmentId: 'app-shell',
-      compartmentLabel: 'Formula Viewer',
-      surfaceLabel: 'Formula Viewer',
-    });
-    expect(firstViewer ? workspaceInstanceRuntimeContext(firstViewer) : null).toBeNull();
-    expect(formulaViewerArtifactFromSurfaceState(firstViewer?.surfaceState))
-      .toBe(firstArtifact);
-
-    state = focusWorkspaceInstance(state, 'notebook.1', options);
-    state = openFormulaViewerWorkspaceInstance(state, firstArtifact, options);
-
-    expect(state.instances).toHaveLength(2);
-    expect(state.activeInstanceId).toBe('formula-viewer.2');
-
-    state = openFormulaViewerWorkspaceInstance(state, createFormulaViewerArtifact('two'), options);
-
-    expect(state.instances.map((instance) => instance.workspaceKind))
-      .toEqual(['notebook', 'formula-viewer', 'formula-viewer']);
-    expect(state.activeInstanceId).toBe('formula-viewer.3');
   });
 
   it('opens Settings, History, and Guide as singleton app pages without OOE runtime context', () => {

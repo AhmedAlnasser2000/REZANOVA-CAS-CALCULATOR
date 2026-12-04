@@ -16,10 +16,7 @@ export const DISPLAY_CONTRACT_LANES = [
   },
   {
     id: 'app-display',
-    matchers: exact(
-      'src/AppMain.tsx',
-      'src/app/shell/FormulaViewerPage.tsx',
-    ),
+    matchers: exact('src/AppMain.tsx'),
   },
   {
     id: 'app-shell',

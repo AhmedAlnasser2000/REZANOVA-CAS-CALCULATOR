@@ -307,7 +307,7 @@ describe('CI gate alignment validation', () => {
     const slowFile = 'src/a/slow.test.ts';
     const lane = {
       heavyTests: ['src/a/**/*.test.ts', 'src/b.test.ts'],
-      vitestConfig: 'exclude: [...configDefaults.exclude, ...RETIRED_VITEST_EXCLUDES, ...INTEGRATION_HEAVY_TESTS],',
+      vitestConfig: 'exclude: [...configDefaults.exclude, ...INTEGRATION_HEAVY_TESTS],',
       heavyConfig: [
         'include: [...INTEGRATION_HEAVY_TESTS],',
         'exclude: [...configDefaults.exclude, ...INTEGRATION_SLOW_TESTS],',

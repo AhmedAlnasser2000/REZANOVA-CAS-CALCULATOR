@@ -562,7 +562,8 @@ describe('display contract inversion ratchet', () => {
 
     assert.equal(lane['canonical-projection'], 0);
     assert.equal(lane['compatibility-projection'], 0);
-    assert.equal(lane['canonical-read'], 4);
+    // OLD-CODE-REMOVAL G2 removed the display read model's two readers that only the shell's display used.
+    assert.equal(lane['canonical-read'], 2);
     assert.equal(lane['legacy-read'], 0);
     assert.deepEqual(legacyReadsByFile, {});
   });
@@ -578,8 +579,9 @@ describe('display contract inversion ratchet', () => {
     // OLD-CODE-REMOVAL: old Calculus, the old Integration engine and the calculator shell took 21 more.
     assert.equal(report.summary.producerCount, 4);
     // Current typed workspace readers replace five obsolete version-dispatch reads; G1 STRIP1 removed one more reader
-    // and OLD-CODE-REMOVAL 15 (the shell's display, its History runtime and replay lane, and old Calculus).
-    assert.equal(report.summary.consumerCount, 19);
+    // and OLD-CODE-REMOVAL 17 (the shell's display, its History runtime and replay lane, old Calculus, and the display
+    // read model's readers they left dead).
+    assert.equal(report.summary.consumerCount, 17);
     assert.equal(report.summary.compatibilityProjectionCount, 0);
     assert.equal(report.summary.legacyReadCount, 0);
     assert.equal(report.summary.producerDraftReadCount, 1);

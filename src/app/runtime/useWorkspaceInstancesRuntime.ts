@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FormulaViewerArtifact } from './formula-viewer-artifacts';
 import type { SingletonAppPageWorkspaceKind } from './app-page-workspaces';
 import {
   closeOtherWorkspaceInstances,
@@ -16,7 +15,6 @@ import {
   focusWorkspaceInstance,
   getActiveWorkspaceInstance,
   openAppPageWorkspaceInstance,
-  openFormulaViewerWorkspaceInstance,
   renameWorkspaceInstance,
   updateWorkspaceInstanceSurfaceState,
   workspaceInstanceRuntimeContext,
@@ -117,11 +115,6 @@ export function useWorkspaceInstancesRuntime(
     setState((currentState) => closeOtherWorkspaceInstances(currentState, instanceId));
   }, []);
 
-  const openFormulaViewerInstance = useCallback((artifact: FormulaViewerArtifact) => {
-    setState((currentState) =>
-      openFormulaViewerWorkspaceInstance(currentState, artifact, factoryOptions()));
-  }, [factoryOptions]);
-
   const openAppPageInstance = useCallback((workspaceKind: SingletonAppPageWorkspaceKind) => {
     setState((currentState) =>
       openAppPageWorkspaceInstance(currentState, workspaceKind, factoryOptions()));
@@ -164,7 +157,6 @@ export function useWorkspaceInstancesRuntime(
     createNewIntegrationTabs,
     focusInstance,
     isWorkspaceInstanceOpen,
-    openFormulaViewerInstance,
     openAppPageInstance, openGraphTab,
     renameInstance,
     updateInstanceSurfaceState,
@@ -179,7 +171,6 @@ export function useWorkspaceInstancesRuntime(
     createNewIntegrationTabs,
     focusInstance,
     isWorkspaceInstanceOpen,
-    openFormulaViewerInstance,
     openAppPageInstance, openGraphTab,
     renameInstance,
     state.activeInstanceId,

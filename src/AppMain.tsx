@@ -37,7 +37,7 @@ const GUIDE_ENABLED_CAPABILITIES = createKeyboardContext('calculate').enabledCap
 
 /**
  * The app: a strip of workspace tabs above the active page. Since OLD-CODE-REMOVAL (2026-12-04) every workspace is a
- * page (Equation, New Integration, Graphing, Notebook, Guide, History, Settings, Formula Viewer); the calculator shell,
+ * page (Equation, New Integration, Graphing, Notebook, Guide, History, Settings); the calculator shell,
  * its launcher and side panels, and old Calculus are gone. The tab strip's Menu (Ctrl+K) is the way in.
  */
 export default function App() {
@@ -184,10 +184,9 @@ export default function App() {
           }}
           history={history}
           modeLabels={MODE_LABELS}
-          onCopyResult={(latex, surface) => void copyText(latex, 'Result copied', surface)}
+          onCopyResult={(latex) => void copyText(latex, 'Result copied', 'history')}
           onDeleteHistoryEntry={deleteHistoryEntryById}
           onDeleteSelectedHistoryEntries={(ids) => ids.forEach(deleteHistoryEntryById)}
-          onFocusTab={workspaceTabsRuntime.onFocusTab}
           onOpenGraphTab={workspaceInstancesRuntime.openGraphTab}
           onOpenNotebookMathInTool={openNotebookMathInTool}
           onPatchSettings={patchSettings}
@@ -198,7 +197,6 @@ export default function App() {
           onUpdateNotebookSurfaceState={workspaceInstancesRuntime.updateInstanceSurfaceState}
           settings={settings}
           symbolicDisplayPrefs={symbolicDisplayPrefs}
-          workspaceInstances={workspaceInstancesRuntime.workspaceInstances}
         />
       </div>
       </div>

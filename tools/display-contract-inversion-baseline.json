@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "acceptedReason": "OLD-CODE-REMOVAL (user-approved 2026-12-04): old Calculus, the old Integration engine, the calculator shell and the History replay lane are removed, so their producers, assemblies, forwarders and reads leave the inventory and old Calculus's lane joins the reasoned retired native-document lanes; New Integration's schema-7 documents are checked by its own read model.",
-  "registryDigest": "1bc8f1414bd714522848",
+  "acceptedReason": "OLD-CODE-REMOVAL G2 (user-approved 2026-12-04): the code the shell's removal left dead is removed, including the display read model's two readers and Formula Viewer, so their reads leave the inventory.",
+  "registryDigest": "7ff14b864534ba89566a",
   "laneFloors": {
     "anti-regression-evidence": {
       "compatibilityProjection": 0,
@@ -184,10 +184,6 @@
       ],
       "src/lib/display/print-hygiene.ts": [
         "31e8fd7f698a26c3a239:1"
-      ],
-      "src/lib/display/result/display-read-model.ts": [
-        "4ac57f41f5ca09f9d67d:1",
-        "14c8abd384109fb442cf:1"
       ],
       "src/lib/ooe/diagnostics/diagnostics-buffer.ts": [
         "a38be4c2d858859cf6b7:1",

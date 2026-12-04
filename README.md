@@ -41,9 +41,9 @@ Equation, Graphing and Integration came out of this far stronger. The other work
 
 | Open now | Being rebuilt (visible, signed "Unavailable: being rebuilt") |
 | --- | --- |
-| Equation (the starting workspace), Graphing, New Integration, Notebook, Settings, History, Guide | Calculate, Table, Matrix, Vector, Calculus, Trigonometry, Geometry, Statistics |
+| Equation (the starting workspace), Graphing, New Integration, Notebook, Settings, History, Guide | Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics |
 
-`src/lib/workspaces/availability.ts` decides which workspaces open. The old code of Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics and the Labs experiments was removed (G1 STRIP1); git tag `pre-strip1` keeps the last version that held it. Old Calculus's code and tests stay out of CI until it is removed next (`tools/retired-workspace-tests.mjs`).
+`src/lib/workspaces/availability.ts` decides which workspaces open. The old code of Calculate, Table, Matrix, Vector, Trigonometry, Geometry, Statistics and the Labs experiments was removed (G1 STRIP1; git tag `pre-strip1`), and old Calculus, the old Integration engine and the calculator shell after it (OLD-CODE-REMOVAL; git tag `pre-old-code-removal`).
 
 ## Equation
 

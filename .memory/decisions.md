@@ -3913,3 +3913,8 @@
     - G2: the code G1 leaves dead, with its tests;
     - G3: Guide's content, the `calculus` mode ID, the remaining ratchets, docs and records;
     - G4: the Tauri leftovers and the report.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL, decisions taken after G1 (user), on what removing the shell left behind:
+  - **Formula Viewer is wiped entirely** (G2): its only button was on the shell's display panel. The page, its artifacts and its display parts go with their tests.
+  - **Old Calculus's saved History entries are dropped on load** (G3), so `calculus` leaves the code entirely, as a History label too.
+  - **The compartment error boundary is deleted** (G2): it only ever wrapped the calculator surface.
+  - **Settings that do nothing now:** the quick History inspector's notation is removed (G3). The History on/off setting and calculator memory stay; they are to be rebuilt or fixed to meet the new workspaces' needs.

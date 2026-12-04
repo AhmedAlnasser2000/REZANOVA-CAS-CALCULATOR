@@ -27,7 +27,6 @@ const MODE_IDS = new Set([
 
 const SURFACES = new Set<MathClipboardSurface>([
   'display',
-  'formula-viewer',
   'history',
   'workspace-expression',
   'guide',

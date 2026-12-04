@@ -4,16 +4,8 @@ import type {
 } from '../../types/calculator/workspace-instance-types';
 import type { CompartmentId } from '../../lib/compartments/manifest';
 import {
-  FORMULA_VIEWER_WORKSPACE_KIND,
-  formulaViewerArtifactFromSurfaceState,
-  formulaViewerSurfaceState,
-  type FormulaViewerArtifact,
-  type FormulaViewerWorkspaceKind,
-} from './formula-viewer-artifacts';
-import {
   appPageWorkspaceTitle,
   GRAPHING_PAGE_WORKSPACE_KIND,
-  isAppPageWorkspaceKind,
   type AppPageWorkspaceKind,
   type SingletonAppPageWorkspaceKind,
 } from './app-page-workspaces';
@@ -25,7 +17,7 @@ import {
 
 export type { WorkspaceInstanceId, WorkspaceInstanceRuntimeContext };
 /** Every workspace is a page since OLD-CODE-REMOVAL removed the calculator shell's modes (2026-12-04). */
-export type WorkspaceKind = FormulaViewerWorkspaceKind | AppPageWorkspaceKind;
+export type WorkspaceKind = AppPageWorkspaceKind;
 
 export type WorkspaceInstanceStateSlot = Readonly<Record<string, unknown>> | null;
 export type WorkspaceInstanceTitleSource = 'default' | 'custom';
@@ -80,27 +72,10 @@ function resolveFactoryOptions(options: WorkspaceInstanceFactoryOptions = {}) {
 }
 
 export function defaultWorkspaceInstanceTitle(workspaceKind: WorkspaceKind) {
-  if (isFormulaViewerWorkspaceKind(workspaceKind)) {
-    return 'Formula Viewer';
-  }
   return appPageWorkspaceTitle(workspaceKind);
 }
 
-export function isFormulaViewerWorkspaceKind(
-  workspaceKind: WorkspaceKind,
-): workspaceKind is FormulaViewerWorkspaceKind {
-  return workspaceKind === FORMULA_VIEWER_WORKSPACE_KIND;
-}
-
 export function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind) {
-  if (isFormulaViewerWorkspaceKind(workspaceKind)) {
-    return {
-      compartmentId: 'app-shell' as CompartmentId,
-      compartmentLabel: 'Formula Viewer',
-      surfaceLabel: 'Formula Viewer',
-    };
-  }
-
   if (workspaceKind === 'new-integration') return {compartmentId: 'calculus' as CompartmentId, compartmentLabel: 'Calculus', surfaceLabel: 'New Integration'};
   if (workspaceKind === 'new-equation') return { compartmentId: 'equation' as CompartmentId, compartmentLabel: 'Equation', surfaceLabel: 'Equation' };
 
@@ -123,9 +98,9 @@ export function workspaceInstanceRuntimeContext(
   instance: WorkspaceInstance,
 ): WorkspaceInstanceRuntimeContext | null {
   if (
-    isFormulaViewerWorkspaceKind(instance.workspaceKind)
-    || (isAppPageWorkspaceKind(instance.workspaceKind)
-      && instance.workspaceKind !== GRAPHING_PAGE_WORKSPACE_KIND && instance.workspaceKind !== 'new-integration' && instance.workspaceKind !== 'new-equation')
+    instance.workspaceKind !== GRAPHING_PAGE_WORKSPACE_KIND
+    && instance.workspaceKind !== 'new-integration'
+    && instance.workspaceKind !== 'new-equation'
   ) {
     return null;
   }
@@ -278,36 +253,6 @@ export function focusLatestWorkspaceKindOrCreate(
   }
 
   return focusWorkspaceInstance(state, existing.id, options);
-}
-
-export function openFormulaViewerWorkspaceInstance(
-  state: WorkspaceInstancesState,
-  artifact: FormulaViewerArtifact,
-  options: WorkspaceInstanceFactoryOptions = {},
-): WorkspaceInstancesState {
-  const existing = state.instances.find((instance) =>
-    isFormulaViewerWorkspaceKind(instance.workspaceKind)
-    && formulaViewerArtifactFromSurfaceState(instance.surfaceState)?.id === artifact.id);
-
-  if (existing) {
-    return focusWorkspaceInstance(state, existing.id, options);
-  }
-
-  const instance = {
-    ...createWorkspaceInstance(FORMULA_VIEWER_WORKSPACE_KIND, state.nextOrder, {
-      ...options,
-      title: 'Formula Viewer',
-      titleSource: 'default',
-    }),
-    surfaceState: formulaViewerSurfaceState(artifact),
-  };
-
-  return {
-    activeInstanceId: instance.id,
-    instances: [...state.instances, instance],
-    nextOrder: state.nextOrder + 1,
-    nextGraphSequence: state.nextGraphSequence,
-  };
 }
 
 export function openAppPageWorkspaceInstance(

@@ -47,14 +47,8 @@ export const COMPARTMENT_MANIFEST = [
       'src/components/',
       'src/styles/app/',
     ],
-    publicSeams: [
-      'src/app/shell/CompartmentErrorBoundary.tsx',
-      'src/app/shell/DisplayPanel.tsx',
-      'src/components/OoeDiagnosticsPanel.tsx',
-    ],
-    privatePaths: [
-      'src/app/shell/display-panel/',
-    ],
+    publicSeams: [],
+    privatePaths: [],
     dependencyPolicies: [
       'app-surface-boundary',
       'no-source-mirrors',
@@ -72,8 +66,6 @@ export const COMPARTMENT_MANIFEST = [
     ],
     publicSeams: [
       'src/app/runtime/useAppPersistenceRuntime.ts',
-      'src/app/runtime/useHistoryDisplayRuntime.ts',
-      'src/app/runtime/useLauncherRuntime.ts',
     ],
     privatePaths: [],
     dependencyPolicies: [
@@ -89,23 +81,13 @@ export const COMPARTMENT_MANIFEST = [
     surfaceExposureCandidate: 'none',
     ownedPaths: [
       'src/lib/app-state/',
-      'src/lib/algebra/variable-memory.ts',
-      'src/lib/algebra/variable-memory/',
-      'src/lib/algebra/variable-memory-store.ts',
-      'src/lib/algebra/variable-hints.ts',
-      'src/lib/algebra/named-variable.ts',
     ],
     publicSeams: [
       'src/lib/app-state/persistence.ts',
-      'src/lib/algebra/variable-memory.ts',
-      'src/lib/algebra/variable-hints.ts',
-      'src/lib/algebra/named-variable.ts',
     ],
     privatePaths: [
       'src/lib/app-state/schemas.ts',
       'src/lib/app-state/tauri.ts',
-      'src/lib/algebra/variable-memory/',
-      'src/lib/algebra/variable-memory-store.ts',
     ],
     dependencyPolicies: [
       'no-source-mirrors',
@@ -122,7 +104,6 @@ export const COMPARTMENT_MANIFEST = [
       'src-tauri/src/ooe/',
     ],
     publicSeams: [
-      'src/lib/ooe/diagnostics/panel-surface.ts',
       'src/lib/ooe/pilots/provenance-summary.ts',
       'src/lib/ooe/pilots/workspace-pilot.ts',
     ],
@@ -168,12 +149,9 @@ export const COMPARTMENT_MANIFEST = [
       'src/lib/display/',
     ],
     publicSeams: [
-      'src/lib/display/branch-readback.ts',
-      'src/lib/display/format.ts',
       'src/lib/display/math-notation.ts',
       'src/lib/display/math-notation-context.ts',
       'src/lib/display/numeric-output.ts',
-      'src/lib/display/result-detail-lines.ts',
       'src/lib/display/symbolic-display.ts',
       'src/lib/display/symbolic-output-hygiene.ts',
     ],
@@ -281,20 +259,13 @@ export const COMPARTMENT_MANIFEST = [
     surfaceExposureCandidate: 'future-surface',
     ownedPaths: [
       'src/lib/calculus/',
-      'src/lib/modes/calculus.ts',
     ],
     publicSeams: [
       'src/lib/calculus/new-integration/types.ts',
       'src/lib/calculus/new-integration/runtime.ts',
       'src/lib/calculus/new-integration/error.ts',
-      'src/lib/calculus/calculus-identity.ts',
-      'src/lib/calculus/calculus-workbench.ts',
-      'src/lib/calculus/calculus-strategy.ts',
-      'src/lib/modes/calculus.ts',
     ],
-    privatePaths: [
-      'src/lib/calculus/engine/',
-    ],
+    privatePaths: [],
     dependencyPolicies: [
       'library-no-app-ui',
       'no-source-mirrors',
@@ -313,24 +284,9 @@ export const COMPARTMENT_MANIFEST = [
     ownedPaths: [
       'src/lib/algebra/',
     ],
-    publicSeams: [
-      'src/lib/algebra/algebra-transform.ts',
-      'src/lib/algebra/algebra-transform-ui.ts',
-      'src/lib/algebra/named-variable.ts',
-      'src/lib/algebra/variable-hints.ts',
-    ],
+    publicSeams: [],
     privatePaths: [
-      'src/lib/algebra/absolute-value/',
-      'src/lib/algebra/domain-range/',
-      'src/lib/algebra/inequality/',
       'src/lib/algebra/polynomial-core/',
-      'src/lib/algebra/polynomial-elimination/',
-      'src/lib/algebra/polynomial-factor/',
-      'src/lib/algebra/radical/',
-      'src/lib/algebra/rational-function/',
-      'src/lib/algebra/transform-core/',
-      'src/lib/algebra/variable-core/',
-      'src/lib/algebra/variable-memory/',
     ],
     dependencyPolicies: [
       'no-source-mirrors',
@@ -347,46 +303,10 @@ export const COMPARTMENT_MANIFEST = [
     ownedPaths: [
       'src/lib/symbolic-engine/',
     ],
-    publicSeams: [
-      'src/lib/symbolic-engine/factoring.ts',
-      'src/lib/symbolic-engine/integration.ts',
-      'src/lib/symbolic-engine/limits.ts',
-      'src/lib/symbolic-engine/rational.ts',
-    ],
+    publicSeams: [],
     privatePaths: [
       'src/lib/symbolic-engine/integration/',
-      'src/lib/symbolic-engine/limits/',
-      'src/lib/symbolic-engine/mixed-factor/',
       'src/lib/symbolic-engine/patterns/',
-      'src/lib/symbolic-engine/power-log/',
-      'src/lib/symbolic-engine/primitives/',
-      'src/lib/symbolic-engine/radical/',
-      'src/lib/symbolic-engine/rational/',
-    ],
-    dependencyPolicies: [
-      'no-source-mirrors',
-      'private-solver-boundary',
-      'shared-compute-isolated',
-    ],
-  },
-  {
-    id: 'engine',
-    label: 'Engine',
-    diagnosticsLabel: 'Engine',
-    stateSurface: 'static',
-    surfaceExposureCandidate: 'none',
-    ownedPaths: [
-      'src/lib/engine/',
-    ],
-    publicSeams: [
-      'src/lib/engine/math-analysis.ts',
-      'src/lib/engine/math-engine.ts',
-      'src/lib/engine/result-guard.ts',
-      'src/lib/engine/semantic-planner.ts',
-    ],
-    privatePaths: [
-      'src/lib/engine/math-engine/',
-      'src/lib/engine/semantic-planner/',
     ],
     dependencyPolicies: [
       'no-source-mirrors',
@@ -432,7 +352,6 @@ export const COMPARTMENT_MANIFEST = [
     ],
     publicSeams: [
       'src/lib/editor/editor-analysis-control.ts',
-      'src/lib/navigation/launcher.ts',
       'src/lib/virtual-keyboard/catalog.ts',
     ],
     privatePaths: [],

@@ -3,8 +3,6 @@
   outline-offset: 2px;
 }
 
-.guide-display,
-.guide-preview-copy,
 .guide-article,
 .guide-section,
 .guide-bullets,
@@ -13,12 +11,7 @@
   gap: 10px;
 }
 
-.guide-display {
-  min-height: 68px;
-}
-
-.guide-breadcrumbs,
-.guide-menu-help {
+.guide-breadcrumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -47,13 +40,6 @@
   color: var(--control-text);
 }
 
-.guide-display-copy strong,
-.guide-preview-copy strong {
-  font-size: 1.05rem;
-}
-
-.guide-display-summary,
-.guide-preview-copy span,
 .guide-section p {
   margin: 0;
   line-height: 1.55;
@@ -159,24 +145,8 @@
   margin-left: auto;
 }
 
-.guide-menu-panel,
-.guide-article-panel {
-  min-height: 420px;
-}
-
 .guide-panel-header {
   background: rgba(255, 255, 255, 0.03);
-}
-
-.guide-menu-help {
-  justify-content: space-between;
-  align-items: center;
-  border-radius: 16px;
-  padding: 12px 14px;
-  background: rgba(255, 255, 255, 0.035);
-  color: #c0c9bd;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.9rem;
 }
 
 .guide-empty {
@@ -272,7 +242,6 @@
 }
 
 .guide-page-content .guide-search-row-panel,
-.guide-page-content .guide-menu-help,
 .guide-page-content .guide-empty,
 .guide-page-content .guide-section,
 .guide-page-content .guide-example {

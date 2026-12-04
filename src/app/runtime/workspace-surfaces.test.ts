@@ -6,19 +6,6 @@ import {
 } from './workspace-surfaces';
 
 describe('workspace surface descriptors', () => {
-  it('classifies Formula Viewer as a live page surface with viewer-safe actions', () => {
-    expect(resolveWorkspaceSurfaceDescriptor('formula-viewer')).toEqual({
-      pageKind: 'formula-viewer',
-      surfaceKind: 'page',
-      tabActionPolicy: {
-        canClose: true,
-        canCloseOthers: true,
-        canRename: true,
-        canStopJobs: false,
-      },
-    });
-  });
-
   it('classifies Settings, History, and Guide as live protected singleton page surfaces', () => {
     expect(SINGLETON_PAGE_SURFACE_POLICIES).toEqual([
       {
