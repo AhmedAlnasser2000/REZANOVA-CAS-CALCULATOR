@@ -8,7 +8,8 @@
 //! - `rint_alloc(len) → ptr` and `rint_free(ptr, len)` for the input buffer;
 //! - `rint_solve(ptr, len) → status` solves a problem document (`rezanova-integration/problem`, version 1, UTF-8
 //!   JSON) and keeps the result document (`rezanova-integration/result`, version 1) as the output: an
-//!   antiderivative with its readable form and proof, `unsupported`, or a typed error;
+//!   antiderivative (rational, or exponential since PORT2) or a non-elementarity proof, with its readable form and
+//!   proof, `unsupported`, or a typed error;
 //! - `rint_out_ptr()` and `rint_out_len()` locate the last output; `rint_version()` gives the contracts' version.
 //!
 //! Test builds only (cargo feature `harness`): `rint_vectors(kind, ptr, len) → status` replays the G1 (`kind` 1) or

@@ -3901,3 +3901,7 @@
   - **Style:** plain exponentials, never hyperbolic rewriting.
   - **Carried over:** PORT1's readability choices.
   - **Delivery:** one gate, reported before the commit.
+
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PORT2 G5 (user decisions):
+  - **Delivery:** G5a (contract, records, round trip and parity on the exponential corpus) is committed once verified, without a report. G5b (the widened corpus, budgets, timings and the parity report) is reported before its commit.
+  - **The pull request:** the owner first said to open it right after G5, then changed this: do not push or open it after G5. The repository changed a lot elsewhere, and the owner will explain once the Equation agent's work is done.

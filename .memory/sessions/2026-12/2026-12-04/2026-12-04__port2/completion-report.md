@@ -40,4 +40,7 @@
 - **G4, the readability algebra for exponential answers: done (2026-12-04), reported before the commit and committed with the owner's OK.** See [g4-readable.md](g4-readable.md).
   - All 51 answers pass the derivative check, and every answer with logs (19) reads fully familiar.
   - 70 of 86 conditions are proved always true.
-- **G5:** next.
+- **G5a, the contract, records and parity for exponential results: done (2026-12-04), committed without a report by the owner's decision.** See [g5a-contract-records.md](g5a-contract-records.md).
+  - All 83 exponential records round-trip into today's documents, and all 86 are identical to TypeScript's.
+  - PORT1's records are unchanged, except its 2 exponential cases, which are now answered.
+- **G5b, the widened corpus, budgets, timings and the parity report:** next. The PR waits for the owner (see decisions).

@@ -160,6 +160,18 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g4-readable.md`.
 - **Budgets and timings** are re-measured.
 - **The rational corpus** keeps running as a regression.
 
+**Owner decisions (2026-12-04):**
+- **Delivery:** G5a (contract, records, round trip and parity on today's exponential corpus) is committed once verified, without a report. G5b (the widened corpus, budgets, timings and the parity report) follows and is reported before its commit.
+- **The pull request:** at first, open it right after G5. Then the owner changed this: do not push or open it after G5. The repository changed a lot elsewhere, and the owner will explain once the Equation agent's work is done.
+
+**G5a result (2026-12-04):**
+- **Modules:** `exponentialResultRecord` and the extended `projectResultRecord` (`rust-records.ts`); the shared referee (`referee.ts`, with `records.ts` and the new `records-exp.ts`); Rust's `contract/exp.rs`; `replay_rational` for cancelling exponentials.
+- **The round trip:** all 83 exponential answers and non-elementary results project back into today's schema-7 documents byte for byte.
+- **Parity:** all 86 exponential records are identical to TypeScript's.
+- **PORT1's records:** unchanged, except its 2 exponential cases, which Rust now answers identically to the referee.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g5a-contract-records.md`.
+
 ## 4. The exponential corpus
 
 - **New Integration's exponential cases:** the inputs of its exponential service, result and replay tests, and its Playwright cases.

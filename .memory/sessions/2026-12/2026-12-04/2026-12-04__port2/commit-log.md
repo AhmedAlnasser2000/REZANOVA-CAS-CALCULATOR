@@ -72,4 +72,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - `sturm::positive_on_half_line`;
   - `tests/readable_exp.rs`, the stop sweeps and the records.
 
-  Committed after the results report and the owner's OK.
+  Committed after the results report and the owner's OK. Commit `67acbf3b`.
+- **G5a, the contract, records and parity for exponential results:**
+  - `rust-records.ts` (exponential records and their projection) with its test;
+  - the shared `referee.ts`, `records.ts` and `records-exp.ts`;
+  - `contract/exp.rs` and `replay_rational` for cancelling exponentials;
+  - `records-exp.tsv`, the regenerated `records.tsv`, the re-pinned `records-digest.txt`;
+  - `wasm-parity.mjs`, the contract and records tests, and the records.
+
+  Committed once verified, without a report: the owner's decision for G5.

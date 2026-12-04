@@ -104,3 +104,14 @@
 - **Sizes and records:** `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
 - **Timing:** a scratch timer, not committed.
 - **Replay:** after the scratch area was cleared, G4 was replayed and the tests rerun in the new worktree, with the same results.
+
+## G5a
+
+- **The exporters:** `records-exp.ts` and `records.ts` (through the shared referee) report every round trip byte-identical: 83 exponential, 171 rational.
+- **Rust tests:** `cargo test -p rezanova-integration -p rezanova-integration-wasm` passes:
+  - `tests/records.rs` on both corpora, at both digit sizes;
+  - `tests/contract.rs`: typed outcomes, exponential stops, and every exponential proof replaying;
+  - every earlier test.
+- **TypeScript:** `rust-records.test.ts` passes, with 5 exponential round trips. ESLint and a strict `tsc` pass on the adapter, the referee and the exporters.
+- **Lint and sizes:** clippy passes; `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
+- **WebAssembly:** `wasm-parity.mjs` replays both record files in the plain and SIMD builds, run by the Rust core suite in the background.
