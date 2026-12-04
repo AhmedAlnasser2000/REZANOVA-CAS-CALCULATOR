@@ -3895,3 +3895,17 @@
   - **Controls:** Escape closes only the topmost open thing and never navigates; Ctrl+K (Cmd+K on macOS) opens the Menu (the tab strip's "+" menu) from anywhere; no app-wide F1–F6, Enter or arrows, because pages own their keys; Ctrl+G, Ctrl+, and the Menu's own keys stay. The full keyboard map comes with W0B-1.
   - **Settings:** angle unit, complex exact form, and the old Equation's answer mode, domain intent and auto-switch are removed on the web and the desktop; their replacements are to be discussed. History drops the removed modes' seeds and the replay snapshot's removed settings ("all old records were wiped"); old saved files still load.
   - **Packages:** `echarts`, `ml-matrix` and the four `@stdlib/stats-base-dists-*` packages are removed.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] G2 THEME1 and TOOLCHAIN1 (user, after the release check of 2026-12-04; `docs/architecture/app-shell/strip-theme-pause-roadmap.md`):
+  - **TOOLCHAIN1 runs now, beside OLD-CODE-REMOVAL:**
+    - TypeScript 6.0.3 with typescript-eslint 8.74;
+    - ESLint 10 with its plugins;
+    - Vite 8 with plugin-react 6, Lightning CSS and one explicit `browserslist` target;
+    - stylelint 18;
+    - Vitest 5 and Playwright 1.65;
+    - the desktop crate's Rust pinned to 1.100.1 like `crates/`.
+
+    The user tells the OLD-CODE-REMOVAL agent which files it holds.
+  - **TypeScript 7 gets its own later gate (TS7)** once 7.1's programmatic API and typescript-eslint's support exist. 7.0 has no API, which typescript-eslint and five ratchet tools need.
+  - **G2 THEME1 waits for OLD-CODE-REMOVAL,** so the two never edit the same stylesheets.
+  - **G2 converts the shell to the contract's semantic tokens** (about 80–120, tints derived from them). The user reviews side-by-side screenshots with a perceptual-difference report instead of "no pixel differs", which would need about 420 tokens.
+  - **The WebKitGTK floor is 2.52** (Ubuntu 24.04, Zorin 18). Ubuntu ships new WebKitGTK series to LTS releases in security updates, so the floor rises by changing the target and re-running G2's engine probe.
