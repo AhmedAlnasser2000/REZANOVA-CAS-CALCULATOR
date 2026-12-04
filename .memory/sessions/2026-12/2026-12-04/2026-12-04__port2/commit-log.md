@@ -80,4 +80,12 @@ One pull request at the end, one commit per gate (owner decision, 2026-12-04). B
   - `records-exp.tsv`, the regenerated `records.tsv`, the re-pinned `records-digest.txt`;
   - `wasm-parity.mjs`, the contract and records tests, and the records.
 
-  Committed once verified, without a report: the owner's decision for G5.
+  Committed once verified, without a report: the owner's decision for G5. Commit `44c62623`.
+- **G5b, the widened corpus, budgets, timings and the parity report:**
+  - `corpus-exponential.json` (+22 cases);
+  - the regenerated `exp-g1.tsv`, `exp-g2.tsv` and `records-exp.tsv`, and the re-pinned digest;
+  - the updated pinned counts;
+  - `wasm-parity.mjs`'s exponential-atom check;
+  - the parity report and the records.
+
+  Committed after the results report and the owner's OK. The PR is not pushed: the owner will explain the repository's changes first.

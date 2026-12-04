@@ -115,3 +115,15 @@
 - **TypeScript:** `rust-records.test.ts` passes, with 5 exponential round trips. ESLint and a strict `tsc` pass on the adapter, the referee and the exporters.
 - **Lint and sizes:** clippy passes; `npm run test:file-sizes` and `npm run test:memory-protocol` pass.
 - **WebAssembly:** `wasm-parity.mjs` replays both record files in the plain and SIMD builds, run by the Rust core suite in the background.
+
+## G5b
+
+- **The exporters on the widened corpus:**
+  - `vectors-exp-g1.ts`: 108 corpus and 34 law vectors;
+  - `vectors-exp-g2.ts`: 101;
+  - `records-exp.ts`: 108 records, 105 round trips byte-identical.
+  - Existing lines are unchanged; only new cases were added.
+- **Rust tests:** `cargo test` passes on every PORT2 test with the widened corpus and the updated pinned counts.
+- **WebAssembly:** `wasm-parity.mjs` passes on the plain and SIMD builds: 178 rational and 108 exponential problems, the digests equal to native, and the exponential-atom check corrected.
+- **The full suite:** `npm run test:rust-core` runs in the background, per the owner's rule.
+- **The capture hook:** reverted with `git checkout` before any commit; `git status` shows the kernel file unchanged.

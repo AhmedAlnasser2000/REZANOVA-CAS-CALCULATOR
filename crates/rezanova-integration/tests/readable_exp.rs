@@ -60,8 +60,10 @@ fn every_exponential_answer_has_a_checked_readable_form() {
     std::eprintln!(
         "answers {answers}: familiar {familiar}, partly {partly}, root sum only {exact_only}, no log part {no_logs}; conditions {conditions}, always true {always_true}; non-elementary conditions {negatives}, always true {negative_true}"
     );
-    // Measured on 2026-12-04 (PORT2 G4). A change here is either a regression or an improvement to record.
-    assert_eq!((answers, familiar, partly, exact_only, no_logs), (51, 19, 0, 0, 32));
-    assert_eq!((conditions, always_true), (86, 70));
-    assert_eq!((negatives, negative_true), (58, 41));
+    // Measured on 2026-12-04 (PORT2 G4 on 51 answers, then G5's widened corpus). The 5 root-sum answers have x next
+    // to e^x in a log argument, the owner's named follow-up. A change here is either a regression or an improvement to
+    // record.
+    assert_eq!((answers, familiar, partly, exact_only, no_logs), (69, 27, 0, 5, 37));
+    assert_eq!((conditions, always_true), (152, 111));
+    assert_eq!((negatives, negative_true), (66, 47));
 }

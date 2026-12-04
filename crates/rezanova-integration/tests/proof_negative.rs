@@ -89,8 +89,8 @@ fn every_corpus_proof_certifies_exports_and_replays() {
     let residues = cases.iter().filter(|c| is_residue(c)).count();
     assert_eq!(
         (residues, cases.len() - residues),
-        (24, 5),
-        "G0's non-elementary outcomes"
+        (26, 6),
+        "the corpus's non-elementary outcomes (G5's widened corpus)"
     );
     for case in &cases {
         let c = &mut ctx();

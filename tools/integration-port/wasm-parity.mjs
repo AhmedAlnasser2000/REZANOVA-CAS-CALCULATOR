@@ -150,7 +150,8 @@ const outcome = text => {
 for (const [what, text, want] of [
   ['malformed JSON', '{"contract":', '0:error:invalid-input'],
   ['a wrong version', '{"contract":"rezanova-integration/problem","version":2}', '0:error:invalid-input'],
-  ['an exponential atom', chain(['{"exp":{"n":["0","1"],"d":["1"]}}'], 0), '0:unsupported:'],
+  ['an exponential atom (PORT2)', chain(['{"exp":{"n":["0","1"],"d":["1"]}}'], 0), '0:exponential-antiderivative:'],
+  ['independent exponential families', chain(['{"exp":{"n":["0","1"],"d":["1"]}}', '{"exp":{"n":["0","0","1"],"d":["1"]}}', '{"add":[0,1]}'], 2), '0:unsupported:'],
 ]) {
   const got = outcome(text);
   if (got !== want) fail(`${what}: ${got}, expected ${want}`);

@@ -4,7 +4,7 @@ identical 175
 better 3
 negations 4096
 additions 1024
-exp-fnv1a64 05ea347cdf3fe53b
-exp-problems 86
-exp-identical 86
+exp-fnv1a64 43acf93c009f839b
+exp-problems 108
+exp-identical 108
 exp-better 0

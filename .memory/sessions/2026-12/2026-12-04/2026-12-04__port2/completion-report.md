@@ -43,4 +43,8 @@
 - **G5a, the contract, records and parity for exponential results: done (2026-12-04), committed without a report by the owner's decision.** See [g5a-contract-records.md](g5a-contract-records.md).
   - All 83 exponential records round-trip into today's documents, and all 86 are identical to TypeScript's.
   - PORT1's records are unchanged, except its 2 exponential cases, which are now answered.
-- **G5b, the widened corpus, budgets, timings and the parity report:** next. The PR waits for the owner (see decisions).
+- **G5b, the widened corpus, budgets, timings and the parity report: done (2026-12-04), reported before the commit and committed with the owner's OK.** See [g5-parity.md](g5-parity.md).
+  - The corpus has 111 cases, and all 108 exponential records are identical to TypeScript's everywhere.
+  - Plain WebAssembly is 113× faster (median 20×).
+  - The budgets are unchanged.
+- **PORT2 is complete with G5b.** The pull request is held by the owner's decision until they explain the repository's changes elsewhere.

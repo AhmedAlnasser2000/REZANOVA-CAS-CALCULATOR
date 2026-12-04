@@ -76,7 +76,7 @@ fn replay(c: &Case, bytes: &[u8]) -> Result<ExponentialProof, Code> {
 #[test]
 fn every_corpus_answer_certifies_exports_and_replays() {
     let cases = cases();
-    assert_eq!(cases.len(), 51, "the corpus's elementary answers");
+    assert_eq!(cases.len(), 69, "the corpus's elementary answers");
     for case in &cases {
         let c = &mut ctx();
         assert_eq!(

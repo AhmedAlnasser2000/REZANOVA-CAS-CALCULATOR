@@ -238,7 +238,7 @@ fn every_exponential_result_proof_replays() {
     }
     assert_eq!(
         kinds,
-        [3, 51, 24, 5],
+        [4, 69, 26, 6],
         "cancelled, exponential, nonconstant residue, Laurent"
     );
 }

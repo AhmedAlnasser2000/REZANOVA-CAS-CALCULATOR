@@ -172,6 +172,15 @@ See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g4-readable.md`.
 
 See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g5a-contract-records.md`.
 
+**G5b result (2026-12-04):**
+- **The corpus:** widened to 111 cases. 21 integrands were captured from the exponential core tests (by a temporary hook, reverted) and 1 newer test source was added.
+- **Parity:** all 108 exponential records are identical to TypeScript's, natively at both digit sizes and in both WebAssembly builds. None is worse, and TypeScript stops on none. All 105 answers and non-elementary results round-trip into today's documents.
+- **Budgets:** unchanged. Rust's largest case uses about 0.02% of the work budget.
+- **Speed:** plain WebAssembly is 113× faster than TypeScript on the whole corpus (median 20×), while also verifying, building the readable form and writing the proof.
+- **The x-next-to-eˣ follow-up:** 5 answers keep root sums because they have x next to eˣ. That follow-up now has real cases.
+
+See `.memory/sessions/2026-12/2026-12-04/2026-12-04__port2/g5-parity.md`.
+
 ## 4. The exponential corpus
 
 - **New Integration's exponential cases:** the inputs of its exponential service, result and replay tests, and its Playwright cases.

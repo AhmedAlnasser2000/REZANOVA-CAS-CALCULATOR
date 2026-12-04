@@ -16,7 +16,7 @@ const LAWS: &str = include_str!("vectors/exp-laws.tsv");
 #[test]
 fn rust_matches_the_typescript_exponential_normalization_byte_for_byte() {
     let checked = replay_exp_g1(VECTORS).unwrap_or_else(|e| panic!("{e}"));
-    assert!(checked >= 80, "only {checked} vectors");
+    assert!(checked >= 108, "only {checked} vectors");
 }
 
 #[test]

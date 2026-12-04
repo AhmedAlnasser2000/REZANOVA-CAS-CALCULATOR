@@ -25,7 +25,7 @@ const VECTORS: &str = include_str!("vectors/exp-g2.tsv");
 #[test]
 fn rust_matches_the_typescript_exponential_decision_byte_for_byte() {
     let checked = replay_exp_g2(VECTORS).unwrap_or_else(|e| panic!("{e}"));
-    assert!(checked >= 80, "only {checked} vectors");
+    assert!(checked >= 101, "only {checked} vectors");
 }
 
 /// Each corpus integrand of one exponential family: its name, domain and input.
@@ -116,5 +116,9 @@ fn every_elementary_candidate_differentiates_to_its_integrand() {
             _ => panic!("{name}: kind and primitive disagree"),
         }
     }
-    assert_eq!(kinds, [51, 24, 5], "elementary, nonconstant-residue, Laurent");
+    assert_eq!(
+        kinds,
+        [69, 26, 6],
+        "elementary, nonconstant-residue, Laurent (G5's widened corpus)"
+    );
 }
