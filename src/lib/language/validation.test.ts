@@ -14,12 +14,12 @@ describe('language catalog validation', () => {
   it('rejects missing catalog surfaces', () => {
     const candidate = {
       ...englishLanguage,
-      display: undefined,
+      history: undefined,
     };
 
     expect(validateLanguageCatalog(candidate)).toBe(false);
     expect(getLanguageCatalogValidationIssues(candidate)).toContain(
-      'display must be an object',
+      'history must be an object',
     );
   });
 
@@ -41,18 +41,19 @@ describe('language catalog validation', () => {
   it('rejects missing dynamic string functions', () => {
     const candidate = {
       ...englishLanguage,
-      variables: {
-        ...englishLanguage.variables,
-        messages: {
-          ...englishLanguage.variables.messages,
-          stored: 'Stored',
+      shell: {
+        ...englishLanguage.shell,
+        workspaceTabs: {
+          ...englishLanguage.shell.workspaceTabs,
+          closeTab: 'Close',
         },
       },
     };
 
     expect(validateLanguageCatalog(candidate)).toBe(false);
     expect(getLanguageCatalogValidationIssues(candidate)).toContain(
-      'variables.messages.stored must be a function',
+      'shell.workspaceTabs.closeTab must be a function',
     );
   });
+
 });

@@ -131,8 +131,7 @@ describe('MathEditor typing behavior', () => {
         value=""
         onChange={() => {}}
         dataTestId="math-editor"
-        modeId="calculus"
-        screenHint="indefiniteIntegral"
+        modeId="calculate"
       />,
     );
 
@@ -142,12 +141,12 @@ describe('MathEditor typing behavior', () => {
 
     fireEvent.paste(field, {
       clipboardData: {
-        getData: () => 'csc(2x+3)^2+e^(x/2+1)+(1/2)^(3x-1)+Si(2x+1)+FresnelC(x)+EllipticPi(n,x,m)',
+        getData: () => 'csc(2x+3)^2+e^(x/2+1)+(1/2)^(3x-1)',
       },
     });
 
     expect(field.getValue()).toBe(
-      '\\csc(2x+3)^2+\\exponentialE^{\\frac{x}{2}+1}+(1/2)^{3x-1}+\\operatorname{Si}(2x+1)+\\operatorname{FresnelC}(x)+\\operatorname{EllipticPi}(n,x,m)',
+      '\\csc(2x+3)^2+\\exponentialE^{\\frac{x}{2}+1}+(1/2)^{3x-1}',
     );
   });
 
@@ -246,8 +245,8 @@ describe('MathEditor typing behavior', () => {
         value=""
         onChange={() => {}}
         dataTestId="math-editor"
-        modeId="calculus"
-        screenHint="indefiniteIntegral"
+        modeId="calculate"
+        screenHint="standard"
       />,
     );
 
@@ -272,8 +271,8 @@ describe('MathEditor typing behavior', () => {
         value=""
         onChange={() => {}}
         dataTestId="math-editor"
-        modeId="calculus"
-        screenHint="indefiniteIntegral"
+        modeId="calculate"
+        screenHint="standard"
       />,
     );
 
@@ -288,54 +287,6 @@ describe('MathEditor typing behavior', () => {
     });
 
     expect(field.getValue()).toBe('\\sqrt{x}+x^{\\frac{1}{3}}');
-  });
-
-  it('canonicalizes pasted Calculus integration function names before insertion', () => {
-    render(
-      <MathEditor
-        value=""
-        onChange={() => {}}
-        dataTestId="math-editor"
-        modeId="calculus"
-        screenHint="indefiniteIntegral"
-      />,
-    );
-
-    const field = screen.getByTestId('math-editor') as HTMLElement & {
-      getValue: () => string;
-    };
-
-    fireEvent.paste(field, {
-      clipboardData: {
-        getData: () => 'xarctan(x)+x^3arctan(x)+sinh^2(x)',
-      },
-    });
-
-    expect(field.getValue()).toBe('x\\arctan(x)+x^3\\arctan(x)+\\sinh^{2}(x)');
-  });
-
-  it('normalizes live Calculus integration function input before updating app state', () => {
-    const handleChange = vi.fn();
-    render(
-      <MathEditor
-        value=""
-        onChange={handleChange}
-        dataTestId="math-editor"
-        modeId="calculus"
-        screenHint="indefiniteIntegral"
-      />,
-    );
-
-    const field = screen.getByTestId('math-editor') as HTMLElement & {
-      getValue: () => string;
-      setValue: (value: string) => void;
-    };
-
-    field.setValue('xarctan(x)+sinh^2(x)');
-    fireEvent.input(field);
-
-    expect(handleChange).toHaveBeenLastCalledWith('x\\arctan(x)+\\sinh^{2}(x)');
-    expect(field.getValue()).toBe('xarctan(x)+sinh^2(x)');
   });
 
   it('leaves arrow keys to MathLive navigation', () => {

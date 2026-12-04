@@ -45,11 +45,10 @@ describe('settings schema', () => {
     expect(parsed.mathScale).toBe(115);
     expect(parsed.resultScale).toBe(145);
     expect(parsed.highContrast).toBe(true);
-    for (const removed of ['angleUnit', 'equationAnswerMode', 'equationDomainIntent', 'complexExactForm', 'autoSwitchToEquation']) {
+    for (const removed of ['angleUnit', 'equationAnswerMode', 'equationDomainIntent', 'complexExactForm', 'autoSwitchToEquation', 'historyInspectorNotationMode']) {
       expect(parsed).not.toHaveProperty(removed);
     }
     expect(parsed.mathNotationDisplay).toBe('latex');
-    expect(parsed.historyInspectorNotationMode).toBe('plainText');
     expect(parsed.historyPageNotationMode).toBe('rendered');
     expect(parsed.symbolicDisplayMode).toBe('powers');
     expect(parsed.flattenNestedRootsWhenSafe).toBe(false);
@@ -153,15 +152,17 @@ describe('settings schema', () => {
     expect(parsed.approxDigits).toBe(20);
   });
 
-  it('defaults missing variable memory in older bootstrap payloads', () => {
+  it('reads an older desktop boot payload without its retired mode, mode tree and variables', () => {
+    // OLD-CODE-REMOVAL (2026-12-04): an older desktop build's payload may name old Calculus; the fields are dropped.
     const parsed = appBootstrapSchema.parse({
-      currentMode: 'calculate',
+      currentMode: 'calculus',
       settings: DEFAULT_SETTINGS,
-      modeTree: [],
+      modeTree: [{ id: 'calculus', label: 'Calculus' }],
       historyCount: 0,
+      variableMemory: [{ name: 'a', valueLatex: '5', numericValue: 5 }],
       version: 'legacy',
     });
 
-    expect(parsed.variableMemory).toEqual([]);
+    expect(parsed).toEqual({ settings: DEFAULT_SETTINGS, historyCount: 0, version: 'legacy' });
   });
 });

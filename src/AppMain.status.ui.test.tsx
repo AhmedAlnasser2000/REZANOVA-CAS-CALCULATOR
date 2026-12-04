@@ -1,31 +1,26 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_MODE_TREE, DEFAULT_SETTINGS } from './types/calculator';
+import { DEFAULT_SETTINGS } from './types/calculator';
 
 describe('AppMain bootstrap status', () => {
   afterEach(() => {
     cleanup();
     vi.resetModules();
-    vi.doUnmock('./lib/tauri');
+    vi.doUnmock('./lib/app-state/tauri');
   });
 
   it('shows the Equation start page after bootstrap even if background loaders lag', async () => {
-    vi.doMock('./lib/tauri', async () => {
-      const actual = await vi.importActual<typeof import('./lib/app-state/tauri')>('./lib/tauri');
+    vi.doMock('./lib/app-state/tauri', async () => {
+      const actual = await vi.importActual<typeof import('./lib/app-state/tauri')>('./lib/app-state/tauri');
 
       return {
         ...actual,
         bootApp: vi.fn().mockResolvedValue({
-          currentMode: 'calculate',
           settings: DEFAULT_SETTINGS,
-          modeTree: DEFAULT_MODE_TREE,
           historyCount: 0,
-          variableMemory: [],
           version: 'web-preview',
         }),
-        loadHistoryEntries: vi.fn(() => new Promise<never[]>(() => {})),
-        loadLauncherCategories: vi.fn(() => new Promise<never[]>(() => {})),
-        isDesktopRuntime: vi.fn(() => false),
+        loadHistoryEntriesWithCleanup: vi.fn(() => new Promise<never>(() => {})),
       };
     });
 

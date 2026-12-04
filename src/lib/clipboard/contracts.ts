@@ -10,7 +10,6 @@ export const MATH_CLIPBOARD_MAX_ENVELOPE_BYTES = 640_000;
 
 export type MathClipboardSurface =
   | 'display'
-  | 'formula-viewer'
   | 'history'
   | 'workspace-expression'
   | 'guide';

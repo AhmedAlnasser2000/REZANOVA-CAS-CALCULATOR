@@ -16,14 +16,7 @@ export const DISPLAY_CONTRACT_LANES = [
   },
   {
     id: 'app-display',
-    matchers: [
-      ...prefix('src/app/shell/display-panel/'),
-      ...exact(
-        'src/AppMain.tsx',
-        'src/app/shell/DisplayPanel.tsx',
-        'src/app/shell/FormulaViewerPage.tsx',
-      ),
-    ],
+    matchers: exact('src/AppMain.tsx'),
   },
   {
     id: 'app-shell',
@@ -79,13 +72,7 @@ export const DISPLAY_CONTRACT_LANES = [
   },
   {
     id: 'calculus',
-    matchers: [
-      ...prefix('src/lib/calculus/', 'src/lib/modes/calculus'),
-      ...exact(
-        'src/lib/modes/worker-clients/calculus-worker-client.ts',
-        'src/lib/modes/worker-entrypoints/calculus.worker.ts',
-      ),
-    ],
+    matchers: prefix('src/lib/calculus/'),
   },
   {
     id: 'symbolic-limits',
@@ -656,7 +643,8 @@ export const CONTROL_ONLY_ERROR_PROPERTIES = new Set([
 
 /**
  * Lanes whose native-document floor may fall because their producers were deleted with a retired engine
- * (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B, user-approved 2026-10-15; G1 STRIP1, user-approved 2026-12-04). Debt floors
+ * (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B, user-approved 2026-10-15; G1 STRIP1 and OLD-CODE-REMOVAL, user-approved
+ * 2026-12-04). Debt floors
  * in these lanes stay ratcheted.
  */
 export const RETIRED_NATIVE_DOCUMENT_LANES = {
@@ -668,4 +656,5 @@ export const RETIRED_NATIVE_DOCUMENT_LANES = {
   matrix: 'G1 STRIP1 (user-approved 2026-12-04) removed the Matrix workspace and its engine; its native-document producers were deleted with them.',
   vector: 'G1 STRIP1 (user-approved 2026-12-04) removed the Vector workspace and its engine; its native-document producers were deleted with them.',
   table: 'G1 STRIP1 (user-approved 2026-12-04) removed the Table workspace and its engine; its native-document producers were deleted with them.',
+  calculus: 'OLD-CODE-REMOVAL (user-approved 2026-12-04) removed old Calculus and the old Integration engine; their native-document producers were deleted with them. New Integration, in the same folder, writes schema-7 documents checked by its own read model.',
 };

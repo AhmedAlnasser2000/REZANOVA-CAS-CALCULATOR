@@ -123,9 +123,8 @@ describe('CanonicalResultDocumentV4 special-function expression', () => {
     const canonicalResult = document();
     const parsed = historyEntrySchema.parse({
       id: 'v4-special-history',
-      mode: 'calculus',
+      mode: 'calculate',
       inputLatex: String.raw`\sqrt{x^3+x}`,
-      calculusScreen: 'indefiniteIntegral',
       resultDocument: canonicalResult,
       timestamp: '2026-07-16T00:00:00.000Z',
     });

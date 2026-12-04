@@ -17,16 +17,6 @@
       "count": 1
     }
   },
-  "src/app/runtime/useAppPersistenceRuntime.ts": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/app/runtime/useCalculusRuntime.ts": {
-    "react-hooks/refs": {
-      "count": 1
-    }
-  },
   "src/app/runtime/useNewEquationRuntime.ts": {
     "react-hooks/refs": {
       "count": 2
@@ -39,16 +29,6 @@
     "react-hooks/refs": {
       "count": 1
     },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/app/runtime/useSideSurfaceRuntime.ts": {
-    "no-useless-assignment": {
-      "count": 4
-    }
-  },
-  "src/app/shell/display-panel/useDisplayRenderQueue.ts": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
@@ -84,16 +64,6 @@
   },
   "src/app/shell/notebook/publication/NotebookPdfExportDialog.tsx": {
     "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/app/workspaces/calculus/DerivativeTargetControl.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/lib/calculus/calculus-workbench.ts": {
-    "no-useless-assignment": {
       "count": 1
     }
   },
@@ -138,16 +108,6 @@
     }
   },
   "src/lib/symbolic-engine/integration/core/stack-codec.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/lib/symbolic-engine/integration/numeric-base-exponential-parts.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/lib/symbolic-engine/integration/rules.ts": {
     "no-useless-assignment": {
       "count": 1
     }

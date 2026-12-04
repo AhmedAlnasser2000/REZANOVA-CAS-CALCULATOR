@@ -8,24 +8,14 @@ import {
   type MouseEvent,
 } from 'react';
 import {
-  BarChart3,
   BookOpen,
   Calculator,
   NotebookTabs,
-  FileText,
-  FlaskConical,
-  FunctionSquare,
-  Grid3X3,
   History,
   LineChart,
   MoreHorizontal,
-  PenTool,
   Plus,
   Settings,
-  Shapes,
-  Sigma,
-  Table2,
-  Triangle,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -70,19 +60,15 @@ export type WorkspaceTabItem = {
   compartmentLabel: string;
   isActive: boolean;
   activeJobCount: number;
-  pendingTicketCount: number;
-  stoppingTicketCount: number;
 };
 
 type WorkspaceTabsProps = {
   tabs: readonly WorkspaceTabItem[];
-  onClearTabState: (tabId: WorkspaceInstanceId) => void;
   onCloseOtherTabs: (tabId: WorkspaceInstanceId) => void;
   onCloseTab: (tabId: WorkspaceInstanceId) => void;
   onCreateBlankTab: () => void;
   onCreateGraphPageTab: () => void;
   onCreateNotebookPageTab: () => void;
-  onDuplicateTab: (tabId: WorkspaceInstanceId) => void;
   onFocusTab: (tabId: WorkspaceInstanceId) => void;
   onOpenAppPageTab: (workspaceKind: SingletonAppPageWorkspaceKind) => void;
   onOpenNewIntegration?: () => void;
@@ -101,12 +87,8 @@ type ConfirmAction =
       affectedCount: number;
     };
 
-function runningCount(tab: WorkspaceTabItem) {
-  return Math.max(tab.activeJobCount, tab.pendingTicketCount);
-}
-
 function isBusy(tab: WorkspaceTabItem) {
-  return runningCount(tab) > 0;
+  return tab.activeJobCount > 0;
 }
 
 function workspaceTabIcon(tab: WorkspaceTabItem): LucideIcon {
@@ -126,33 +108,7 @@ function workspaceTabIcon(tab: WorkspaceTabItem): LucideIcon {
     return LineChart;
   }
 
-  switch (tab.workspaceKind) {
-    case 'calculus':
-      return FunctionSquare;
-    case 'equation':
-      return Sigma;
-    case 'formula-viewer':
-      return FileText;
-    case 'geometry':
-      return Shapes;
-    case 'guide':
-      return PenTool;
-    case 'labs':
-      return FlaskConical;
-    case 'matrix':
-      return Grid3X3;
-    case 'statistics':
-      return BarChart3;
-    case 'table':
-      return Table2;
-    case 'trigonometry':
-      return Triangle;
-    case 'vector':
-      return LineChart;
-    case 'calculate':
-    default:
-      return Calculator;
-  }
+  return Calculator;
 }
 
 /** The Menu's entries a keyboard can reach. */
@@ -163,13 +119,11 @@ function enabledMenuItems(menu: HTMLElement | null) {
 }
 
 export function WorkspaceTabs({
-  onClearTabState,
   onCloseOtherTabs,
   onCloseTab,
   onCreateBlankTab,
   onCreateGraphPageTab,
   onCreateNotebookPageTab,
-  onDuplicateTab,
   onFocusTab,
   onOpenAppPageTab,
   onOpenNewIntegration,
@@ -355,8 +309,7 @@ export function WorkspaceTabs({
     <section className="workspace-tabs-shell" aria-label={tabText.workspaceTabs}>
       <div className="workspace-tabs-list" role="tablist" aria-label={tabText.openWorkspaces}>
         {tabs.map((tab) => {
-          const tabRunningCount = runningCount(tab);
-          const tabIsBusy = tabRunningCount > 0;
+          const tabIsBusy = isBusy(tab);
           const isRenaming = renamingTabId === tab.id;
           const TabIcon = workspaceTabIcon(tab);
 
@@ -406,7 +359,7 @@ export function WorkspaceTabs({
                       <span className="workspace-tab-title">{tab.title}</span>
                       <span className="workspace-tab-meta">
                         {tab.compartmentLabel}
-                        {tabIsBusy ? ` · ${tab.stoppingTicketCount > 0 ? tabText.stoppingMeta : tabText.runningMeta}` : ''}
+                        {tabIsBusy ? ` · ${tabText.runningMeta}` : ''}
                       </span>
                     </span>
                   </button>
@@ -546,41 +499,17 @@ export function WorkspaceTabs({
               {tabText.rename}
             </button>
           ) : null}
-          {openMenuTab.actionPolicy.canDuplicate ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpenMenuTabId(null);
-                onDuplicateTab(openMenuTab.id);
-              }}
-            >
-              {tabText.duplicate}
-            </button>
-          ) : null}
           <button type="button" role="menuitem" onClick={() => requestClose(openMenuTab)}>
             {tabText.close}
           </button>
           <button type="button" role="menuitem" onClick={() => requestCloseOthers(openMenuTab)}>
             {tabText.closeOthers}
           </button>
-          {openMenuTab.actionPolicy.canClearState ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpenMenuTabId(null);
-                onClearTabState(openMenuTab.id);
-              }}
-            >
-              {tabText.clearTabState}
-            </button>
-          ) : null}
           {openMenuTab.actionPolicy.canStopJobs ? (
             <button
               type="button"
               role="menuitem"
-              disabled={!isBusy(openMenuTab) || openMenuTab.stoppingTicketCount > 0}
+              disabled={!isBusy(openMenuTab)}
               onClick={() => {
                 setOpenMenuTabId(null);
                 onStopJobsInTab(openMenuTab.id);

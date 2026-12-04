@@ -17,44 +17,34 @@ describe('guide navigation', () => {
 
     expect(
       getGuideRouteMeta(
-        { screen: 'article', articleId: 'calculus-derivatives' },
+        { screen: 'article', articleId: 'algebra-new-equation' },
         ACTIVE_CAPABILITIES,
       ).breadcrumb,
-    ).toEqual(['Guide', 'Calculus', 'Derivatives and Derivative at a Point'])
+    ).toEqual(['Guide', 'Algebra', 'New Equation'])
   })
 
-  it('derives list entries for domains and mode guide', () => {
+  it('derives list entries for the Algebra domain and the home page', () => {
     const algebraEntries = getGuideListEntries(
       { screen: 'domain', domainId: 'algebra' },
       ACTIVE_CAPABILITIES,
     )
-    const trigonometryEntries = getGuideListEntries(
-      { screen: 'domain', domainId: 'trigonometry' },
-      ACTIVE_CAPABILITIES,
-    )
-    const statisticsEntries = getGuideListEntries(
-      { screen: 'domain', domainId: 'statistics' },
-      ACTIVE_CAPABILITIES,
-    )
-    const modeEntries = getGuideListEntries({ screen: 'modeGuide' }, ACTIVE_CAPABILITIES)
+    const homeEntries = getGuideListEntries({ screen: 'home' }, ACTIVE_CAPABILITIES)
 
-    expect(algebraEntries.map((entry) => entry.id)).toContain('algebra-manipulation')
-    expect(trigonometryEntries.map((entry) => entry.id)).toContain('trig-period-phase')
-    expect(statisticsEntries.map((entry) => entry.id)).toContain('statistics-inference')
-    expect(modeEntries.map((entry) => entry.id)).toContain('equation')
-    expect(modeEntries.map((entry) => entry.id)).toContain('statistics')
+    expect(algebraEntries.map((entry) => entry.id)).toEqual(['algebra-new-equation'])
+    expect(homeEntries.map((entry) => entry.route)).toEqual([
+      { screen: 'domain', domainId: 'algebra' },
+      { screen: 'symbolLookup', query: '' },
+    ])
   })
 
   it('supports one-level back behavior', () => {
     expect(getGuideParentRoute({ screen: 'home' })).toBeNull()
-    expect(getGuideParentRoute({ screen: 'modeGuide', modeId: 'matrix' })).toEqual({
-      screen: 'modeGuide',
-    })
+    expect(getGuideParentRoute({ screen: 'symbolLookup', query: '' })).toEqual({ screen: 'home' })
     expect(
-      getGuideParentRoute({ screen: 'article', articleId: 'discrete-operators' }),
+      getGuideParentRoute({ screen: 'article', articleId: 'algebra-new-equation' }),
     ).toEqual({
       screen: 'domain',
-      domainId: 'discrete',
+      domainId: 'algebra',
     })
   })
 

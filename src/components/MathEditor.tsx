@@ -195,10 +195,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       const handleInput = () => {
         const rawLatex = field.getValue('latex');
-        callbacksRef.current.onChange(normalizeLiveInputOperatorLatex(rawLatex, modeId ? {
-          mode: modeId,
-          screenHint,
-        } : undefined));
+        callbacksRef.current.onChange(normalizeLiveInputOperatorLatex(rawLatex));
       };
 
       const handleFocus = () => {

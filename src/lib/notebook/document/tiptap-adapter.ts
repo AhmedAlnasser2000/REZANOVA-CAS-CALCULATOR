@@ -49,7 +49,6 @@ import {
 const WORKSPACE_TARGETS = new Set<NotebookWorkspaceTarget>([
   'calculate',
   'equation',
-  'calculus',
   'trigonometry',
   'statistics',
   'geometry',

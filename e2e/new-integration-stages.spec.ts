@@ -1,6 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {openLauncherApp,setMathFieldLatex} from './helpers';
-import {installClipboardCapture} from './calculus-integral-evidence';
+import {installClipboardCapture,openWorkspaceFromMenu,setMathFieldLatex} from './helpers';
 
 // Real native computation; only delivery of the final checked message and the
 // subsequent export command is held. Service tests cover the computation order.
@@ -35,7 +34,7 @@ test('Integration shows unchecked output, Verified before export, and honest sto
       }
     };
   });
-  await installClipboardCapture(page);await page.goto('/');await openLauncherApp(page,'Calculus','New Integration');
+  await installClipboardCapture(page);await page.goto('/');await openWorkspaceFromMenu(page, 'New Integration');
   const workspace=page.getByTestId('new-integration-page'),result=workspace.getByTestId('integration-result');
   const begin=async(input:string)=>{await setMathFieldLatex(page,input,'new-integration-editor');await workspace.getByRole('button',{name:'Integrate',exact:true}).click();await expect(result).toHaveAttribute('data-checked','no',{timeout:30000});};
   const release=async(kind:'checked'|'export')=>page.evaluate(k=>(window as unknown as {integrationStageTest:{release:(k:'checked'|'export')=>void}}).integrationStageTest.release(k),kind);

@@ -1,76 +1,18 @@
 {
   "schemaVersion": 1,
-  "acceptedReason": "G1 STRIP1 (user-approved 2026-12-04): the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces are removed with their 38 golden cases; the baseline now covers the 17 cases that remain (New Equation, New Integration, old Calculus and Graphing), and only the launcher leaves that open need two successful cases.",
-  "caseCount": 17,
+  "acceptedReason": "OLD-CODE-REMOVAL (user-approved 2026-12-04): old Calculus is removed with its two golden cases; the baseline now covers the 15 cases that remain (New Equation, New Integration and Graphing), and only the launcher leaves that open need two successful cases.",
+  "caseCount": 15,
   "workspaceCounts": {
-    "calculus": 2,
     "graphing": 1,
     "new-equation": 12,
     "new-integration": 2
   },
   "successfulWorkspaceCounts": {
-    "calculus": 2,
     "graphing": 1,
     "new-equation": 12,
     "new-integration": 2
   },
   "entries": [
-    {
-      "id": "calculus-left-pole-limit",
-      "workspace": "calculus",
-      "outcomeKind": "success",
-      "title": "Finite Limit",
-      "fragments": [
-        {
-          "path": "canonicalResult.primaryMath.canonicalLatex",
-          "kind": "primary-answer",
-          "value": "-\\infty"
-        },
-        {
-          "path": "canonicalResult.details[0].lines[2][1].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "1"
-        },
-        {
-          "path": "canonicalResult.details[0].lines[2][3].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "-1"
-        },
-        {
-          "path": "canonicalResult.details[0].lines[5][1].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "-\\infty"
-        },
-        {
-          "path": "canonicalResult.details[1].lines[0][1].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "x\\to 0^{-}"
-        },
-        {
-          "path": "canonicalResult.details[1].lines[2][1].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "\\lim_{x\\to 0^{-}} f(x)=-\\infty"
-        },
-        {
-          "path": "canonicalResult.details[1].lines[3][1].math.canonicalLatex",
-          "kind": "detail-math-part",
-          "value": "-\\infty"
-        }
-      ]
-    },
-    {
-      "id": "calculus-improper-arctan-integral",
-      "workspace": "calculus",
-      "outcomeKind": "success",
-      "title": "Improper Integral",
-      "fragments": [
-        {
-          "path": "canonicalResult.primaryMath.canonicalLatex",
-          "kind": "primary-answer",
-          "value": "1.570796"
-        }
-      ]
-    },
     {
       "id": "graphing-analysis-quadratic",
       "workspace": "graphing",

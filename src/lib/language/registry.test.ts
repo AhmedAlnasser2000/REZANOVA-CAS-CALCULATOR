@@ -44,27 +44,16 @@ describe('language registry', () => {
   });
 
   it('keeps dynamic entries as typed functions for titles and counts', () => {
-    expect(englishLanguage.shell.launcher.openEntryInNewTab('Equation')).toBe(
-      'Open Equation in new tab',
-    );
     expect(englishLanguage.shell.workspaceTabs.closeTab('Equation')).toBe('Close Equation');
-    expect(englishLanguage.shell.workspaceTabs.openActionsFor('Calculus')).toBe(
-      'Open actions for Calculus',
+    expect(englishLanguage.shell.workspaceTabs.openActionsFor('Graph')).toBe(
+      'Open actions for Graph',
     );
-    expect(englishLanguage.shell.workspaceTabs.otherTabsActiveJobs(1)).toBe(
-      '1 other tab has active jobs',
+    expect(englishLanguage.shell.workspaceTabs.otherTabsActiveWorkCloseMessage(1)).toBe(
+      '1 other tab has active work. Cancel jobs before closing?',
     );
-    expect(englishLanguage.shell.workspaceTabs.otherTabsActiveJobs(3)).toBe(
-      '3 other tabs have active jobs',
-    );
-    expect(englishLanguage.settings.options.scalePercent(115)).toBe('115%');
     expect(englishLanguage.history.pending.tabLabel('Equation scratch')).toBe(
       'Tab: Equation scratch',
     );
-    expect(englishLanguage.history.pending.statusWithElapsed('Running', '1s')).toBe(
-      'Running · 1s',
-    );
-    expect(englishLanguage.variables.messages.stored('mass')).toBe('mass stored.');
-    expect(englishLanguage.variables.messages.inserted('@mass')).toBe('@mass inserted.');
   });
+
 });

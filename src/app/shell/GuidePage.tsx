@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Compass,
   Keyboard,
   Search,
 } from 'lucide-react';
@@ -10,7 +9,7 @@ type GuidePageProps = {
   guide: GuideWorkspaceProps;
 };
 
-type GuideNavRoute = 'home' | 'search' | 'symbols' | 'modeGuide';
+type GuideNavRoute = 'home' | 'search' | 'symbols';
 
 type GuideNavItem = {
   id: GuideNavRoute;
@@ -41,12 +40,6 @@ const GUIDE_NAV_ITEMS: GuideNavItem[] = [
     label: 'Symbols',
     route: () => ({ screen: 'symbolLookup', query: '' }),
   },
-  {
-    id: 'modeGuide',
-    icon: Compass,
-    label: 'Mode Guide',
-    route: () => ({ screen: 'modeGuide' }),
-  },
 ];
 
 function activeGuideNavRoute(route: GuideWorkspaceProps['route']): GuideNavRoute {
@@ -56,32 +49,23 @@ function activeGuideNavRoute(route: GuideWorkspaceProps['route']): GuideNavRoute
   if (route.screen === 'symbolLookup') {
     return 'symbols';
   }
-  if (route.screen === 'modeGuide') {
-    return 'modeGuide';
-  }
   return 'home';
 }
 
 function routeLabel(guide: GuideWorkspaceProps) {
-  const { article, modeRef, route, routeMeta, selectedGuideListEntry } = guide;
+  const { article, route, routeMeta, selectedGuideListEntry } = guide;
 
   if (route.screen === 'article') {
     return article?.title ?? routeMeta?.title ?? 'Article';
-  }
-  if (route.screen === 'modeGuide' && modeRef) {
-    return modeRef.title;
   }
   return selectedGuideListEntry?.title ?? routeMeta?.title ?? 'Guide';
 }
 
 function routeDescription(guide: GuideWorkspaceProps) {
-  const { article, modeRef, route, routeMeta, selectedGuideListEntry } = guide;
+  const { article, route, routeMeta, selectedGuideListEntry } = guide;
 
   if (route.screen === 'article') {
     return article?.summary ?? routeMeta?.description ?? 'Reference article';
-  }
-  if (route.screen === 'modeGuide' && modeRef) {
-    return modeRef.summary;
   }
   return selectedGuideListEntry?.description ?? routeMeta?.description ?? 'Browse active topics';
 }
@@ -99,7 +83,7 @@ export function GuidePage({ guide }: GuidePageProps) {
           <div className="guide-page-title">
             <span>REFERENCE PAGE</span>
             <h1>Guide</h1>
-            <p>Browse active topics, symbols, mode guidance, and worked examples.</p>
+            <p>Browse active topics and the symbol reference.</p>
           </div>
           <div className="guide-page-route-actions">
             {GUIDE_NAV_ITEMS.map((item) => {
@@ -139,13 +123,12 @@ export function GuidePage({ guide }: GuidePageProps) {
           </div>
         </aside>
         <main className="guide-page-main" data-testid="guide-page-main">
-          <GuideWorkspace {...guide} surface="page" />
+          <GuideWorkspace {...guide} />
         </main>
       </div>
       <footer className="app-page-shell-footer">
         <span>Ready</span>
         <span>Workspace: Guide</span>
-        <span>Mode: N/A (Page Surface)</span>
       </footer>
     </section>
   );

@@ -5,7 +5,6 @@ import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
 import { DEFAULT_EQUATION_LIMITS } from '../new-equation/types';
 import { readIntegrationPresentation } from '../result-contract/integration-presentation';
 import { executeEquation } from '../symbolic-engine/equation/service/service';
-import { runCalculusCanonicalRuntimeRequest } from '../modes/calculus';
 import { createCanonicalRuntimeResult } from '../result-contract';
 import { runGraphAnalysisRequest } from '../graphing/analysis';
 import type { GoldenCase } from './golden-cases';
@@ -38,8 +37,6 @@ export async function runGoldenCase(goldenCase: GoldenCase): Promise<GoldenExecu
       const response = executeIntegration({ request: { source: goldenCase.source, limits: { ...DEFAULT_INTEGRATION_LIMITS } } });
       return { outcome: typedOutcome(response.document), typed: { document: response.document, presentedLatex: readIntegrationPresentation(response.document)?.compact } };
     }
-    case 'calculus':
-      return { outcome: await runCalculusCanonicalRuntimeRequest(goldenCase.request) };
     case 'graphing': {
       const result = await runGraphAnalysisRequest(goldenCase.request);
       return { outcome: createCanonicalRuntimeResult(result.canonicalResult) };

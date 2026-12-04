@@ -50,7 +50,7 @@ type SettingsCategoryId =
   | 'privacy'
   | 'language';
 
-type HistoryNotationField = 'historyInspectorNotationMode' | 'historyPageNotationMode';
+type HistoryNotationField = 'historyPageNotationMode';
 
 type SettingsCategory = {
   description: string;
@@ -148,9 +148,7 @@ function SegmentedControl<T extends string | number>({
 }
 
 function historyNotationPatch(field: HistoryNotationField, value: MathNotationDisplay): SettingsPatch {
-  return field === 'historyInspectorNotationMode'
-    ? { historyInspectorNotationMode: value }
-    : { historyPageNotationMode: value };
+  return { [field]: value };
 }
 
 function HistoryNotationControl({
@@ -617,19 +615,6 @@ export function SettingsPage({
           </SettingsRow>
           <SettingsRow
             icon={History}
-            label={settingsText.fields.historyInspectorNotation}
-            hint="Controls quick History inspector row previews."
-          >
-            <HistoryNotationControl
-              label="history-inspector-notation"
-              value={settings.historyInspectorNotationMode}
-              warning={settingsText.help.renderedHistoryMathWarning}
-              onChange={(value) =>
-                requestHistoryNotationChange('historyInspectorNotationMode', value)}
-            />
-          </SettingsRow>
-          <SettingsRow
-            icon={History}
             label={settingsText.fields.historyPageNotation}
             hint="Controls full History page ledger row previews."
           >
@@ -837,7 +822,6 @@ export function SettingsPage({
       <footer className="app-page-shell-footer">
         <span><CheckCircle2 aria-hidden="true" size={14} /> Ready</span>
         <span>Workspace: Settings</span>
-        <span>Mode: N/A (Page Surface)</span>
       </footer>
     </section>
   );

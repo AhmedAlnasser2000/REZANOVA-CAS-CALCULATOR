@@ -10,7 +10,6 @@ export type HistoryReplaySnapshotV1 = {
   ansLatex: string;
   outputStyle: OutputStyle;
   mathNotationDisplay: MathNotationDisplay;
-  historyInspectorNotationMode: MathNotationDisplay;
   historyPageNotationMode: MathNotationDisplay;
   symbolicDisplayMode: 'roots' | 'powers' | 'auto';
   flattenNestedRootsWhenSafe: boolean;
@@ -19,7 +18,3 @@ export type HistoryReplaySnapshotV1 = {
   scientificNotationStyle: ScientificNotationStyle;
   detailedFactsEnabled: boolean;
 };
-
-export type HistoryReplayClassification =
-  | 'versioned-deterministic'
-  | 'legacy-nondeterministic';

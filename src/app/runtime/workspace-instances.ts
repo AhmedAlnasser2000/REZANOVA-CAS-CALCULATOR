@@ -1,24 +1,11 @@
-import type { ModeId } from '../../types/calculator';
 import type {
   WorkspaceInstanceId,
   WorkspaceInstanceRuntimeContext,
 } from '../../types/calculator/workspace-instance-types';
-import {
-  COMPARTMENT_MANIFEST,
-  type CompartmentId,
-} from '../../lib/compartments/manifest';
-import { MODE_LABELS } from '../../lib/navigation/menu';
-import {
-  FORMULA_VIEWER_WORKSPACE_KIND,
-  formulaViewerArtifactFromSurfaceState,
-  formulaViewerSurfaceState,
-  type FormulaViewerArtifact,
-  type FormulaViewerWorkspaceKind,
-} from './formula-viewer-artifacts';
+import type { CompartmentId } from '../../lib/compartments/manifest';
 import {
   appPageWorkspaceTitle,
   GRAPHING_PAGE_WORKSPACE_KIND,
-  isAppPageWorkspaceKind,
   type AppPageWorkspaceKind,
   type SingletonAppPageWorkspaceKind,
 } from './app-page-workspaces';
@@ -29,7 +16,8 @@ import {
 } from '../graphing/graph-workspace-session';
 
 export type { WorkspaceInstanceId, WorkspaceInstanceRuntimeContext };
-export type WorkspaceKind = ModeId | FormulaViewerWorkspaceKind | AppPageWorkspaceKind;
+/** Every workspace is a page since OLD-CODE-REMOVAL removed the calculator shell's modes (2026-12-04). */
+export type WorkspaceKind = AppPageWorkspaceKind;
 
 export type WorkspaceInstanceStateSlot = Readonly<Record<string, unknown>> | null;
 export type WorkspaceInstanceTitleSource = 'default' | 'custom';
@@ -48,8 +36,6 @@ export type WorkspaceInstance = {
   lastActivatedAt: number;
   order: number;
   surfaceState: WorkspaceInstanceStateSlot;
-  displayState: WorkspaceInstanceStateSlot;
-  runtimeState: WorkspaceInstanceStateSlot;
 };
 
 export type WorkspaceInstancesState = {
@@ -66,12 +52,6 @@ export type WorkspaceInstanceFactoryOptions = {
 
 export type WorkspaceInstanceStateSlotUpdater =
   (currentState: WorkspaceInstanceStateSlot) => WorkspaceInstanceStateSlot;
-
-export type DuplicateWorkspaceInstanceOptions = WorkspaceInstanceFactoryOptions & {
-  surfaceState?: WorkspaceInstanceStateSlot;
-  displayState?: WorkspaceInstanceStateSlot;
-  runtimeState?: WorkspaceInstanceStateSlot;
-};
 
 // Equation (the New Equation page) since the old Equation workspace was retired (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B).
 export const DEFAULT_WORKSPACE_KIND: WorkspaceKind = 'new-equation';
@@ -92,34 +72,10 @@ function resolveFactoryOptions(options: WorkspaceInstanceFactoryOptions = {}) {
 }
 
 export function defaultWorkspaceInstanceTitle(workspaceKind: WorkspaceKind) {
-  if (isFormulaViewerWorkspaceKind(workspaceKind)) {
-    return 'Formula Viewer';
-  }
-  if (isAppPageWorkspaceKind(workspaceKind)) {
-    return appPageWorkspaceTitle(workspaceKind);
-  }
-  return MODE_LABELS[workspaceKind];
-}
-
-export function isFormulaViewerWorkspaceKind(
-  workspaceKind: WorkspaceKind,
-): workspaceKind is FormulaViewerWorkspaceKind {
-  return workspaceKind === FORMULA_VIEWER_WORKSPACE_KIND;
-}
-
-export function isWorkspaceModeKind(workspaceKind: WorkspaceKind): workspaceKind is ModeId {
-  return !isFormulaViewerWorkspaceKind(workspaceKind) && !isAppPageWorkspaceKind(workspaceKind);
+  return appPageWorkspaceTitle(workspaceKind);
 }
 
 export function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind) {
-  if (isFormulaViewerWorkspaceKind(workspaceKind)) {
-    return {
-      compartmentId: 'app-shell' as CompartmentId,
-      compartmentLabel: 'Formula Viewer',
-      surfaceLabel: 'Formula Viewer',
-    };
-  }
-
   if (workspaceKind === 'new-integration') return {compartmentId: 'calculus' as CompartmentId, compartmentLabel: 'Calculus', surfaceLabel: 'New Integration'};
   if (workspaceKind === 'new-equation') return { compartmentId: 'equation' as CompartmentId, compartmentLabel: 'Equation', surfaceLabel: 'Equation' };
 
@@ -131,30 +87,10 @@ export function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind
     };
   }
 
-  if (isAppPageWorkspaceKind(workspaceKind)) {
-    return {
-      compartmentId: 'app-shell' as CompartmentId,
-      compartmentLabel: 'App Page',
-      surfaceLabel: `${appPageWorkspaceTitle(workspaceKind)} page`,
-    };
-  }
-
-  // Guide, old Calculus and Equation keep their compartments; a tab of a workspace G1 STRIP1 removed (2026-12-04)
-  // resolves to the App Shell under its own label.
-  const compartmentId: CompartmentId =
-    workspaceKind === 'guide' || workspaceKind === 'calculus' || workspaceKind === 'equation'
-      ? workspaceKind
-      : 'app-shell';
-  const manifestEntry = COMPARTMENT_MANIFEST.find((entry) => entry.id === compartmentId);
-  const compartmentLabel = compartmentId === 'app-shell'
-    ? MODE_LABELS[workspaceKind]
-    : manifestEntry?.label ?? MODE_LABELS[workspaceKind];
-  const surfaceLabel = `${compartmentLabel} workspace`;
-
   return {
-    compartmentId,
-    compartmentLabel,
-    surfaceLabel,
+    compartmentId: 'app-shell' as CompartmentId,
+    compartmentLabel: 'App Page',
+    surfaceLabel: `${appPageWorkspaceTitle(workspaceKind)} page`,
   };
 }
 
@@ -162,9 +98,9 @@ export function workspaceInstanceRuntimeContext(
   instance: WorkspaceInstance,
 ): WorkspaceInstanceRuntimeContext | null {
   if (
-    isFormulaViewerWorkspaceKind(instance.workspaceKind)
-    || (isAppPageWorkspaceKind(instance.workspaceKind)
-      && instance.workspaceKind !== GRAPHING_PAGE_WORKSPACE_KIND && instance.workspaceKind !== 'new-integration' && instance.workspaceKind !== 'new-equation')
+    instance.workspaceKind !== GRAPHING_PAGE_WORKSPACE_KIND
+    && instance.workspaceKind !== 'new-integration'
+    && instance.workspaceKind !== 'new-equation'
   ) {
     return null;
   }
@@ -208,8 +144,6 @@ export function createWorkspaceInstance(
     surfaceState: workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND
       ? createGraphWorkspaceSessionState(id, title)
       : null,
-    displayState: null,
-    runtimeState: null,
   };
 }
 
@@ -321,82 +255,12 @@ export function focusLatestWorkspaceKindOrCreate(
   return focusWorkspaceInstance(state, existing.id, options);
 }
 
-export function openFormulaViewerWorkspaceInstance(
-  state: WorkspaceInstancesState,
-  artifact: FormulaViewerArtifact,
-  options: WorkspaceInstanceFactoryOptions = {},
-): WorkspaceInstancesState {
-  const existing = state.instances.find((instance) =>
-    isFormulaViewerWorkspaceKind(instance.workspaceKind)
-    && formulaViewerArtifactFromSurfaceState(instance.surfaceState)?.id === artifact.id);
-
-  if (existing) {
-    return focusWorkspaceInstance(state, existing.id, options);
-  }
-
-  const instance = {
-    ...createWorkspaceInstance(FORMULA_VIEWER_WORKSPACE_KIND, state.nextOrder, {
-      ...options,
-      title: 'Formula Viewer',
-      titleSource: 'default',
-    }),
-    surfaceState: formulaViewerSurfaceState(artifact),
-  };
-
-  return {
-    activeInstanceId: instance.id,
-    instances: [...state.instances, instance],
-    nextOrder: state.nextOrder + 1,
-    nextGraphSequence: state.nextGraphSequence,
-  };
-}
-
 export function openAppPageWorkspaceInstance(
   state: WorkspaceInstancesState,
   workspaceKind: SingletonAppPageWorkspaceKind,
   options: WorkspaceInstanceFactoryOptions = {},
 ): WorkspaceInstancesState {
   return focusLatestWorkspaceKindOrCreate(state, workspaceKind, options);
-}
-
-export function retargetActiveWorkspaceInstanceKind(
-  state: WorkspaceInstancesState,
-  workspaceKind: WorkspaceKind,
-  options: Pick<WorkspaceInstanceFactoryOptions, 'now'> = {},
-): WorkspaceInstancesState {
-  const activeInstance = getActiveWorkspaceInstance(state);
-  if (!activeInstance) {
-    return state;
-  }
-  if (activeInstance.workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND
-    || workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND) {
-    return state;
-  }
-
-  const timestamp = (options.now ?? defaultNow)();
-  const compartment = resolveWorkspaceInstanceCompartment(workspaceKind);
-  const title = activeInstance.titleSource === 'default'
-    ? defaultWorkspaceInstanceTitle(workspaceKind)
-    : activeInstance.title;
-
-  return {
-    ...state,
-    instances: state.instances.map((instance) =>
-      instance.id === activeInstance.id
-        ? {
-            ...instance,
-            workspaceKind,
-            title,
-            ...compartment,
-            navigationRevision: instance.navigationRevision + 1,
-            surfaceState: null,
-            displayState: null,
-            runtimeState: null,
-            updatedAt: timestamp,
-            lastActivatedAt: timestamp,
-          }
-        : instance),
-  };
 }
 
 export function renameWorkspaceInstance(
@@ -427,66 +291,6 @@ export function renameWorkspaceInstance(
   };
 }
 
-export function duplicateWorkspaceInstance(
-  state: WorkspaceInstancesState,
-  instanceId: WorkspaceInstanceId,
-  options: DuplicateWorkspaceInstanceOptions = {},
-): WorkspaceInstancesState {
-  const source = state.instances.find((instance) => instance.id === instanceId);
-  if (!source || source.workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND) {
-    return state;
-  }
-
-  const duplicate = {
-    ...createWorkspaceInstance(source.workspaceKind, state.nextOrder, {
-      ...options,
-      title: `${source.title} copy`,
-      titleSource: 'custom',
-    }),
-    surfaceState: Object.prototype.hasOwnProperty.call(options, 'surfaceState')
-      ? options.surfaceState ?? null
-      : source.surfaceState,
-    displayState: Object.prototype.hasOwnProperty.call(options, 'displayState')
-      ? options.displayState ?? null
-      : source.displayState,
-    runtimeState: Object.prototype.hasOwnProperty.call(options, 'runtimeState')
-      ? options.runtimeState ?? null
-      : source.runtimeState,
-  };
-
-  return {
-    activeInstanceId: duplicate.id,
-    instances: [...state.instances, duplicate],
-    nextOrder: state.nextOrder + 1,
-    nextGraphSequence: state.nextGraphSequence,
-  };
-}
-
-export function clearWorkspaceInstanceState(
-  state: WorkspaceInstancesState,
-  instanceId: WorkspaceInstanceId,
-  options: Pick<WorkspaceInstanceFactoryOptions, 'now'> = {},
-): WorkspaceInstancesState {
-  const target = state.instances.find((instance) => instance.id === instanceId);
-  if (target?.workspaceKind === GRAPHING_PAGE_WORKSPACE_KIND) {
-    return state;
-  }
-  const timestamp = (options.now ?? defaultNow)();
-  return {
-    ...state,
-    instances: state.instances.map((instance) =>
-      instance.id === instanceId
-        ? {
-            ...instance,
-            surfaceState: null,
-            displayState: null,
-            runtimeState: null,
-            updatedAt: timestamp,
-          }
-        : instance),
-  };
-}
-
 export function updateWorkspaceInstanceSurfaceState(
   state: WorkspaceInstancesState,
   instanceId: WorkspaceInstanceId,
@@ -506,70 +310,6 @@ export function updateWorkspaceInstanceSurfaceState(
         ? {
             ...instance,
             surfaceState,
-            updatedAt: timestamp,
-          }
-        : instance),
-  };
-}
-
-export function updateWorkspaceInstanceDisplayState(
-  state: WorkspaceInstancesState,
-  instanceId: WorkspaceInstanceId,
-  nextDisplayState: WorkspaceInstanceStateSlot | WorkspaceInstanceStateSlotUpdater,
-  options: Pick<WorkspaceInstanceFactoryOptions, 'now'> = {},
-): WorkspaceInstancesState {
-  const target = state.instances.find((instance) => instance.id === instanceId);
-  if (!target) {
-    return state;
-  }
-
-  const displayState = typeof nextDisplayState === 'function'
-    ? nextDisplayState(target.displayState)
-    : nextDisplayState;
-  if (Object.is(displayState, target.displayState)) {
-    return state;
-  }
-
-  const timestamp = (options.now ?? defaultNow)();
-  return {
-    ...state,
-    instances: state.instances.map((instance) =>
-      instance.id === instanceId
-        ? {
-            ...instance,
-            displayState,
-            updatedAt: timestamp,
-          }
-        : instance),
-  };
-}
-
-export function updateWorkspaceInstanceRuntimeState(
-  state: WorkspaceInstancesState,
-  instanceId: WorkspaceInstanceId,
-  nextRuntimeState: WorkspaceInstanceStateSlot | WorkspaceInstanceStateSlotUpdater,
-  options: Pick<WorkspaceInstanceFactoryOptions, 'now'> = {},
-): WorkspaceInstancesState {
-  const target = state.instances.find((instance) => instance.id === instanceId);
-  if (!target) {
-    return state;
-  }
-
-  const runtimeState = typeof nextRuntimeState === 'function'
-    ? nextRuntimeState(target.runtimeState)
-    : nextRuntimeState;
-  if (Object.is(runtimeState, target.runtimeState)) {
-    return state;
-  }
-
-  const timestamp = (options.now ?? defaultNow)();
-  return {
-    ...state,
-    instances: state.instances.map((instance) =>
-      instance.id === instanceId
-        ? {
-            ...instance,
-            runtimeState,
             updatedAt: timestamp,
           }
         : instance),

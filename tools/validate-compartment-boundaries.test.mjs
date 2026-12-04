@@ -32,7 +32,7 @@ describe('compartment boundary validation', () => {
     const rootDir = makeRoot();
     writeFile(
       rootDir,
-      'src/lib/engine/math-analysis.ts',
+      'src/lib/symbolic-engine/math-analysis.ts',
       "import { mirror } from '../../../playground/sources/mirrors/giac-xcas/index';\n",
     );
 
@@ -114,13 +114,13 @@ describe('compartment boundary validation', () => {
     const rootDir = makeRoot();
     writeFile(
       rootDir,
-      'src/lib/engine/bad-ooe.ts',
+      'src/lib/symbolic-engine/bad-ooe.ts',
       "import { recordOoeEvent } from '../ooe/events/event-outbox';\n",
     );
 
     assert.throws(
       () => validateCompartmentBoundaries({ rootDir }),
-      /src\/lib\/engine\/bad-ooe\.ts \[Engine\] imports forbidden shared-compute target/,
+      /src\/lib\/symbolic-engine\/bad-ooe\.ts \[Symbolic Engine\] imports forbidden shared-compute target/,
     );
   });
 
@@ -128,7 +128,7 @@ describe('compartment boundary validation', () => {
     const rootDir = makeRoot();
     writeFile(
       rootDir,
-      'src/lib/engine/math-analysis.ts',
+      'src/lib/symbolic-engine/math-analysis.ts',
       "export const forbiddenPath = 'playground/sources/mirrors/giac-xcas';\n",
     );
 
@@ -152,17 +152,17 @@ describe('compartment boundary validation', () => {
         pattern: /imports forbidden shared-compute dependency "react"/,
       },
       {
-        repoPath: 'src/lib/engine/bad-styles.ts',
+        repoPath: 'src/lib/symbolic-engine/bad-styles.ts',
         text: "import '../../styles/app/shell.css';\n",
         pattern: /imports forbidden shared-compute target/,
       },
       {
-        repoPath: 'src/lib/engine/bad-ooe.ts',
+        repoPath: 'src/lib/symbolic-engine/bad-ooe.ts',
         text: "import { recordOoeEvent } from '../ooe/events/event-outbox';\n",
         pattern: /imports forbidden shared-compute target/,
       },
       {
-        repoPath: 'src/lib/engine/bad-app-state.ts',
+        repoPath: 'src/lib/symbolic-engine/bad-app-state.ts',
         text: "import { loadCalculatorMemorySnapshot } from '../app-state/tauri';\n",
         pattern: /imports forbidden shared-compute target/,
       },
@@ -181,8 +181,8 @@ describe('compartment boundary validation', () => {
   it('rejects library compartment imports from app UI surfaces', () => {
     const cases = [
       {
-        repoPath: 'src/lib/modes/calculus.ts',
-        text: "import { DisplayPanel } from '../../app/shell/DisplayPanel';\n",
+        repoPath: 'src/lib/calculus/new-integration/bad-ui.ts',
+        text: "import { HistoryPage } from '../../../app/shell/HistoryPage';\n",
       },
       {
         repoPath: 'src/lib/guide/content.ts',
@@ -213,12 +213,12 @@ describe('compartment boundary validation', () => {
     }
   });
 
-  it('allows the current Calculus workspace app-state Tauri seam', () => {
+  it('allows a library compartment to import the app-state Tauri seam', () => {
     const rootDir = makeRoot();
     writeFile(
       rootDir,
-      'src/lib/calculus/workspace/ode.ts',
-      "import { solveOdeNumeric } from '../../app-state/tauri';\n",
+      'src/lib/calculus/new-integration/desktop.ts',
+      "import { bootApp } from '../../app-state/tauri';\n",
     );
 
     assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
@@ -270,11 +270,11 @@ describe('compartment boundary validation', () => {
     const cases = [
       {
         repoPath: 'src/lib/guide/examples.ts',
-        text: "import { runGuarded } from '../calculus/engine/run';\n",
+        text: "import { runGuarded } from '../symbolic-engine/integration/core/run';\n",
       },
       {
         repoPath: 'src/lib/guide/navigation.ts',
-        text: "import { normalizeExactPowerLogNode } from '../symbolic-engine/power-log/api';\n",
+        text: "import { matchPattern } from '../symbolic-engine/patterns/api';\n",
       },
     ];
 
@@ -294,12 +294,12 @@ describe('compartment boundary validation', () => {
     writeFile(
       rootDir,
       'src/app/runtime/useEquationRuntime.ts',
-      "import { runGuarded } from '../../lib/calculus/engine/run';\n",
+      "import { runGuarded } from '../../lib/symbolic-engine/integration/core/run';\n",
     );
 
     assert.throws(
       () => validateCompartmentBoundaries({ rootDir }),
-      /imports private solver district "\.\.\/\.\.\/lib\/calculus\/engine\/run"/,
+      /imports private solver district "\.\.\/\.\.\/lib\/symbolic-engine\/integration\/core\/run"/,
     );
   });
 
@@ -365,53 +365,6 @@ describe('compartment boundary validation', () => {
     }
   });
 
-  it('allows the developer OOE diagnostics panel to import only the panel seam', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/components/OoeDiagnosticsPanel.tsx',
-      "import { buildOoeDiagnosticsPanelSnapshot } from '../lib/ooe/diagnostics/panel-surface';\n",
-    );
-
-    assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
-      sourceFiles: 1,
-      ooe: {
-        tsFiles: 0,
-        rustFiles: 0,
-      },
-    });
-  });
-
-  it('rejects the developer OOE diagnostics panel importing old OOE internals', () => {
-    const cases = [
-      {
-        text: "import { listActiveOoeJobs } from '../lib/ooe/job-launch/active-job-registry';\n",
-      },
-      {
-        text: "import { listOoeDiagnostics } from '../lib/ooe/diagnostics/diagnostics-buffer';\n",
-      },
-      {
-        text: "import { listOoeEvents } from '../lib/ooe/events/event-outbox';\n",
-      },
-      {
-        text: "import type { OoeBridgeEvent } from '../lib/ooe/bridge-schema/ooe-bridge';\n",
-      },
-      {
-        text: "import { runOoeRuntimeJob } from '../lib/ooe/runtime-control/runtime-coordinator';\n",
-      },
-    ];
-
-    for (const testCase of cases) {
-      const rootDir = makeRoot();
-      writeFile(rootDir, 'src/components/OoeDiagnosticsPanel.tsx', testCase.text);
-
-      assert.throws(
-        () => validateCompartmentBoundaries({ rootDir }),
-        /imports forbidden app-surface OOE target/,
-      );
-    }
-  });
-
   it('rejects normal components importing the OOE diagnostics panel seam', () => {
     const rootDir = makeRoot();
     writeFile(
@@ -426,67 +379,19 @@ describe('compartment boundary validation', () => {
     );
   });
 
-  it('allows the shell error boundary to record compartment UI failures through the facade', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/app/shell/CompartmentErrorBoundary.tsx',
-      [
-        "import type { CompartmentId } from '../../lib/compartments/manifest';",
-        "import { recordCompartmentUiBoundaryError } from '../../lib/compartments/ui-boundary';",
-      ].join('\n'),
-    );
-
-    assert.deepEqual(validateCompartmentBoundaries({ rootDir }), {
-      sourceFiles: 1,
-      ooe: {
-        tsFiles: 0,
-        rustFiles: 0,
-      },
-    });
-  });
-
-  it('rejects the shell error boundary importing compartment UI-boundary record internals directly', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/app/shell/CompartmentErrorBoundary.tsx',
-      "import { recordCompartmentUiBoundaryError } from '../../lib/compartments/ui-boundary-records';\n",
-    );
-
-    assert.throws(
-      () => validateCompartmentBoundaries({ rootDir }),
-      /imports forbidden app-surface compartment target/,
-    );
-  });
-
-  it('rejects normal components importing compartment UI-boundary record internals', () => {
-    const rootDir = makeRoot();
-    writeFile(
-      rootDir,
-      'src/components/BadCompartmentRecord.tsx',
-      "import { recordCompartmentUiBoundaryError } from '../lib/compartments/ui-boundary-records';\n",
-    );
-
-    assert.throws(
-      () => validateCompartmentBoundaries({ rootDir }),
-      /imports forbidden app-surface compartment target/,
-    );
-  });
-
   it('rejects workspace and component imports from private solver districts', () => {
     const cases = [
       {
         repoPath: 'src/app/workspaces/BadEquationWorkspace.tsx',
-        text: "import { runGuardedEquationSolve } from '../../lib/calculus/engine/run';\n",
+        text: "import { runGuardedEquationSolve } from '../../lib/symbolic-engine/integration/core/run';\n",
       },
       {
         repoPath: 'src/components/BadSymbolicWidget.tsx',
-        text: "import { normalizeExactPowerLogNode } from '../lib/symbolic-engine/power-log/api';\n",
+        text: "import { matchPattern } from '../lib/symbolic-engine/patterns/api';\n",
       },
       {
         repoPath: 'src/app/shell/BadCalculusShell.tsx',
-        text: "import { evaluateBodyAt } from '../../lib/calculus/engine/shared';\n",
+        text: "import { evaluateBodyAt } from '../../lib/symbolic-engine/integration/core/shared';\n",
       },
     ];
 
@@ -586,8 +491,6 @@ describe('compartment boundary validation', () => {
         "import { isOoeCommitAllowed } from '../../lib/ooe/job-launch/job-contract';",
         "import { reservePendingHistoryTicket } from '../../lib/ooe/job-launch/launch-tickets';",
         "import { markOoeJobStopping } from '../../lib/ooe/job-launch/active-job-registry';",
-        "import { runWorkspaceWithOoeProvenance } from '../../lib/ooe/pilots/workspace-pilot';",
-        "import { summarizeOoeProvenanceCanonicalOutcome } from '../../lib/ooe/pilots/provenance-summary';",
       ].join('\n'),
     );
 

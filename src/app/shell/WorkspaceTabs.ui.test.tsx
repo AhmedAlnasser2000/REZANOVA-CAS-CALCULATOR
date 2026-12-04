@@ -13,8 +13,7 @@ import {
 import { WorkspaceTabs, type WorkspaceTabItem } from './WorkspaceTabs';
 import {
   APP_PAGE_TAB_ACTION_POLICY,
-  CALCULATOR_WORKSPACE_TAB_ACTION_POLICY,
-  FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY,
+  COMPUTING_PAGE_TAB_ACTION_POLICY,
 } from '../runtime/workspace-surfaces';
 import '../../styles/app/shell.css';
 
@@ -22,28 +21,24 @@ function tab(input: Partial<WorkspaceTabItem> & Pick<WorkspaceTabItem, 'id'>): W
   const { id, ...rest } = input;
   return {
     activeJobCount: 0,
-    actionPolicy: CALCULATOR_WORKSPACE_TAB_ACTION_POLICY,
-    compartmentLabel: 'Calculate',
+    actionPolicy: COMPUTING_PAGE_TAB_ACTION_POLICY,
+    compartmentLabel: 'Graphing',
     id,
     isActive: false,
-    pendingTicketCount: 0,
-    stoppingTicketCount: 0,
-    surfaceKind: 'calculator',
-    title: 'Calculate',
-    workspaceKind: 'calculate',
+    surfaceKind: 'page',
+    title: 'Sketch',
+    workspaceKind: 'graphing',
     ...rest,
   };
 }
 
 function renderTabs(tabs: WorkspaceTabItem[]) {
   const handlers = {
-    onClearTabState: vi.fn(),
     onCloseOtherTabs: vi.fn(),
     onCloseTab: vi.fn(),
     onCreateBlankTab: vi.fn(),
     onCreateGraphPageTab: vi.fn(),
     onCreateNotebookPageTab: vi.fn(),
-    onDuplicateTab: vi.fn(),
     onFocusTab: vi.fn(),
     onOpenAppPageTab: vi.fn(),
     onOpenNewIntegration: vi.fn(),
@@ -66,19 +61,19 @@ function openMenu(label: string) {
 describe('WorkspaceTabs', () => {
   it('renders open workspace tabs and creates a blank Equation tab from plus', () => {
     const handlers = renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
       tab({
-        id: 'workspace.equation.2',
+        id: 'workspace.new-equation.2',
         title: 'Equation',
-        workspaceKind: 'equation',
+        workspaceKind: 'new-equation',
         compartmentLabel: 'Equation',
       }),
     ]);
 
-    expect(screen.getByRole('tab', { name: /Calculate/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /Sketch/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /Equation/ })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('tablist', { name: 'Open workspaces' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Open actions for Calculate')).toBeInTheDocument();
+    expect(screen.getByLabelText('Open actions for Sketch')).toBeInTheDocument();
     expect(screen.getByLabelText('New Equation tab')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('workspace-tab-add'));
@@ -87,7 +82,7 @@ describe('WorkspaceTabs', () => {
 
   it('opens Graph, Guide, Notebook, Settings, and History pages from the adjacent plus menu', () => {
     const handlers = renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
     ]);
 
     fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
@@ -121,104 +116,95 @@ describe('WorkspaceTabs', () => {
   });
 
   it('lists workspaces being rebuilt in the plus menu as disabled, signed items', () => {
-    renderTabs([tab({ id: 'workspace.calculate.1', isActive: true })]);
+    renderTabs([tab({ id: 'workspace.graphing.1', isActive: true })]);
 
     fireEvent.click(screen.getByTestId('workspace-tab-add-menu'));
     const group = screen.getByTestId('workspace-tab-unavailable-group');
     expect(group).toHaveTextContent('Being rebuilt');
-    for (const label of ['Calculate', 'Table', 'Matrix', 'Vector', 'Calculus', 'Trigonometry', 'Geometry', 'Statistics']) {
+    // Old Calculus was removed entirely (OLD-CODE-REMOVAL, 2026-12-04): it is not listed.
+    for (const label of ['Calculate', 'Table', 'Matrix', 'Vector', 'Trigonometry', 'Geometry', 'Statistics']) {
       const item = within(group).getByRole('menuitem', { name: new RegExp(`^${label}`) });
       expect(item).toBeDisabled();
       expect(item).toHaveTextContent('Unavailable: being rebuilt');
     }
-    expect(within(group).queryByRole('menuitem', { name: /Equation|New Integration/ })).not.toBeInTheDocument();
+    expect(within(group).queryByRole('menuitem', { name: /Equation|New Integration|Calculus/ })).not.toBeInTheDocument();
   });
 
   it('focuses an existing workspace tab', () => {
     const handlers = renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
       tab({
-        id: 'workspace.equation.2',
+        id: 'workspace.new-equation.2',
         title: 'Equation',
-        workspaceKind: 'equation',
+        workspaceKind: 'new-equation',
         compartmentLabel: 'Equation',
       }),
     ]);
 
     fireEvent.click(screen.getByRole('tab', { name: /Equation/ }));
 
-    expect(handlers.onFocusTab).toHaveBeenCalledWith('workspace.equation.2');
+    expect(handlers.onFocusTab).toHaveBeenCalledWith('workspace.new-equation.2');
   });
 
   it('renames from the compact tab menu', () => {
     const handlers = renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
     ]);
 
-    openMenu('Calculate');
+    openMenu('Sketch');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
 
     const input = screen.getByLabelText('Workspace tab name');
     fireEvent.change(input, { target: { value: '  Scratch Work  ' } });
     fireEvent.click(screen.getByText('Save'));
 
-    expect(handlers.onRenameTab).toHaveBeenCalledWith('workspace.calculate.1', '  Scratch Work  ');
+    expect(handlers.onRenameTab).toHaveBeenCalledWith('workspace.graphing.1', '  Scratch Work  ');
   });
 
-  it('dispatches duplicate, clear, close others, and stop actions from the tab menu', () => {
+  it('dispatches close others and stop actions from the tab menu', () => {
     const handlers = renderTabs([
       tab({
         activeJobCount: 1,
-        id: 'workspace.calculate.1',
+        id: 'workspace.graphing.1',
         isActive: true,
-        pendingTicketCount: 1,
       }),
       tab({
-        id: 'workspace.equation.2',
+        id: 'workspace.new-equation.2',
         title: 'Equation',
-        workspaceKind: 'equation',
+        workspaceKind: 'new-equation',
         compartmentLabel: 'Equation',
       }),
     ]);
 
-    openMenu('Calculate');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
-    expect(handlers.onDuplicateTab).toHaveBeenCalledWith('workspace.calculate.1');
-
-    openMenu('Calculate');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear Tab State' }));
-    expect(handlers.onClearTabState).toHaveBeenCalledWith('workspace.calculate.1');
-
-    openMenu('Calculate');
+    openMenu('Sketch');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Stop Jobs in This Tab' }));
-    expect(handlers.onStopJobsInTab).toHaveBeenCalledWith('workspace.calculate.1');
+    expect(handlers.onStopJobsInTab).toHaveBeenCalledWith('workspace.graphing.1');
 
-    openMenu('Calculate');
+    openMenu('Sketch');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Close Others' }));
-    expect(handlers.onCloseOtherTabs).toHaveBeenCalledWith('workspace.calculate.1');
+    expect(handlers.onCloseOtherTabs).toHaveBeenCalledWith('workspace.graphing.1');
   });
 
   it('closes idle tabs immediately', () => {
     const handlers = renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
     ]);
 
-    fireEvent.click(screen.getByLabelText('Close Calculate'));
+    fireEvent.click(screen.getByLabelText('Close Sketch'));
 
-    expect(handlers.onCloseTab).toHaveBeenCalledWith('workspace.calculate.1');
+    expect(handlers.onCloseTab).toHaveBeenCalledWith('workspace.graphing.1');
   });
 
   it('confirms before closing a tab with active jobs', () => {
     const handlers = renderTabs([
       tab({
         activeJobCount: 1,
-        id: 'workspace.calculate.1',
+        id: 'workspace.graphing.1',
         isActive: true,
-        pendingTicketCount: 1,
       }),
     ]);
 
-    fireEvent.click(screen.getByLabelText('Close Calculate'));
+    fireEvent.click(screen.getByLabelText('Close Sketch'));
 
     expect(screen.getByRole('alertdialog', { name: 'Close workspace tab with active jobs' }))
       .toHaveTextContent('Cancel jobs before closing');
@@ -227,44 +213,20 @@ describe('WorkspaceTabs', () => {
     fireEvent.click(screen.getByText('Keep open'));
     expect(handlers.onCloseTab).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText('Close Calculate'));
+    fireEvent.click(screen.getByLabelText('Close Sketch'));
     fireEvent.click(screen.getByText('Cancel jobs and close'));
 
-    expect(handlers.onCloseTab).toHaveBeenCalledWith('workspace.calculate.1');
+    expect(handlers.onCloseTab).toHaveBeenCalledWith('workspace.graphing.1');
   });
 
   it('opens the tab menu from right-click', () => {
     renderTabs([
-      tab({ id: 'workspace.calculate.1', isActive: true }),
+      tab({ id: 'workspace.graphing.1', isActive: true }),
     ]);
 
     fireEvent.contextMenu(screen.getByTestId('workspace-tab'));
 
-    expect(screen.getByTestId('workspace-tab-menu')).toHaveTextContent('Calculate');
-  });
-
-  it('protects Formula Viewer page tabs from duplicate, clear, and stop actions', () => {
-    renderTabs([
-      tab({
-        actionPolicy: FORMULA_VIEWER_PAGE_TAB_ACTION_POLICY,
-        compartmentLabel: 'Formula Viewer',
-        id: 'formula-viewer.2',
-        isActive: true,
-        surfaceKind: 'page',
-        title: 'Formula Viewer',
-        workspaceKind: 'formula-viewer',
-      }),
-    ]);
-
-    openMenu('Formula Viewer');
-
-    expect(screen.getByTestId('workspace-tab')).toHaveAttribute('data-surface-kind', 'page');
-    expect(screen.getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Close Others' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Clear Tab State' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Stop Jobs in This Tab' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('workspace-tab-menu')).toHaveTextContent('Sketch');
   });
 
   it('protects Settings and History app page tabs from rename and solver actions', () => {
@@ -286,8 +248,6 @@ describe('WorkspaceTabs', () => {
     expect(screen.queryByRole('menuitem', { name: 'Rename' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Close' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Close Others' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Duplicate' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Clear Tab State' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Stop Jobs in This Tab' })).not.toBeInTheDocument();
   });
 });

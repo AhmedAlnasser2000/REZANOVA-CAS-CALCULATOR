@@ -6,7 +6,6 @@ AGENTS.md @AhmedAlnasser2000
 tools/codex-agent-workflow* @AhmedAlnasser2000
 tools/validate-codex-agent-workflow* @AhmedAlnasser2000
 src/lib/result-contract/** @AhmedAlnasser2000
-tools/canonical-result-v2-enforcement* @AhmedAlnasser2000
 tools/mathjson-coverage* @AhmedAlnasser2000
 tools/display-contract-inversion* @AhmedAlnasser2000
 tools/printer-migration* @AhmedAlnasser2000
@@ -16,15 +15,11 @@ GEMINI.md @AhmedAlnasser2000
 package.json @AhmedAlnasser2000
 package-lock.json @AhmedAlnasser2000
 src-tauri/** @AhmedAlnasser2000
-src/lib/kernel/** @AhmedAlnasser2000
 src/lib/symbolic-engine/** @AhmedAlnasser2000
 src/lib/algebra/** @AhmedAlnasser2000
-src/lib/equation/** @AhmedAlnasser2000
-src/lib/linear-algebra/** @AhmedAlnasser2000
 src/lib/calculus/** @AhmedAlnasser2000
 src/lib/display/** @AhmedAlnasser2000
 src/lib/numeric/** @AhmedAlnasser2000
-src/lib/engine/** @AhmedAlnasser2000
 src/lib/input/** @AhmedAlnasser2000
 src/lib/app-state/** @AhmedAlnasser2000
 src/lib/navigation/** @AhmedAlnasser2000

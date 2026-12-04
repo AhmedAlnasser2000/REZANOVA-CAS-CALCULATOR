@@ -9,12 +9,14 @@
 //! A fraction F is `{"n":P,"d":P}`, and a polynomial P is a list of `"n"` or `"n/d"` strings from low to high.
 //!
 //! **`rezanova-integration/result` version 1, the output:**
-//! - `outcome`: `antiderivative`, `unsupported` (exponentials before PORT2) or `error` (with `{"code"}`);
+//! - `outcome`: `antiderivative`, `exponential-antiderivative` or `non-elementary` (PORT2, [`exp`]), `unsupported`
+//!   (outside one exponential family) or `error` (with `{"code"}`);
 //! - `answer`: what the schema-7 projection reads; it is compared with the TypeScript referee byte for byte;
 //! - Rust-only parts, never compared: `readable` (G4), `proof` (format v1, base64) and `usage`.
 //!
 //! [`solve_json`] always returns a result document: malformed input is an `invalid-input` error, never a panic.
 
+pub mod exp;
 pub mod json;
 
 use alloc::format;
@@ -30,7 +32,7 @@ use crate::primitive::{FormalDomain, QPoly, QPolyPoly};
 use crate::proof::{RationalProof, encode_rational};
 use crate::quadratic::Quad;
 use crate::rational::Rational;
-use crate::readable::{Piece, Readable, readable_rational};
+use crate::readable::{Group, Piece, Readable, readable_rational};
 use crate::verify::certify_rational;
 use json::{JSON_BOUNDS, Value, parse, write_str};
 
@@ -205,7 +207,7 @@ pub fn parse_problem(ctx: &mut Ctx, text: &str) -> Res<Problem> {
     })
 }
 
-fn w_rational(out: &mut String, q: &Rational) {
+pub(crate) fn w_rational(out: &mut String, q: &Rational) {
     let n = q.numerator().to_string_decimal();
     if q.is_integer() {
         write_str(out, &n);
@@ -214,7 +216,7 @@ fn w_rational(out: &mut String, q: &Rational) {
     }
 }
 
-fn w_list<T>(out: &mut String, items: &[T], each: impl Fn(&mut String, &T)) {
+pub(crate) fn w_list<T>(out: &mut String, items: &[T], each: impl Fn(&mut String, &T)) {
     out.push('[');
     for (i, x) in items.iter().enumerate() {
         if i > 0 {
@@ -225,15 +227,15 @@ fn w_list<T>(out: &mut String, items: &[T], each: impl Fn(&mut String, &T)) {
     out.push(']');
 }
 
-fn w_poly(out: &mut String, p: &Poly<Rational>) {
+pub(crate) fn w_poly(out: &mut String, p: &Poly<Rational>) {
     w_list(out, p.coefficients(), w_rational);
 }
 
-fn w_poly2(out: &mut String, p: &QPolyPoly) {
+pub(crate) fn w_poly2(out: &mut String, p: &QPolyPoly) {
     w_list(out, p.coefficients(), w_poly);
 }
 
-fn w_fraction(out: &mut String, f: &QFraction) {
+pub(crate) fn w_fraction(out: &mut String, f: &QFraction) {
     out.push_str("{\"n\":");
     w_poly(out, f.numerator());
     out.push_str(",\"d\":");
@@ -241,7 +243,7 @@ fn w_fraction(out: &mut String, f: &QFraction) {
     out.push('}');
 }
 
-fn w_quad(out: &mut String, q: &Quad) {
+pub(crate) fn w_quad(out: &mut String, q: &Quad) {
     out.push('[');
     w_rational(out, &q.a);
     out.push(',');
@@ -265,6 +267,11 @@ pub fn write_answer(out: &mut String, variable: &str, normalization: &Normalizat
         w_fraction(out, &r.value);
         out.push('}');
     });
+    w_answer_tail(out, candidate);
+}
+
+/// The rational answer's tail, from the rational part to the end of the answer.
+pub(crate) fn w_answer_tail(out: &mut String, candidate: &Candidate) {
     out.push_str(",\"rationalPart\":");
     w_fraction(out, &candidate.rational_part);
     out.push_str(",\"terms\":");
@@ -289,11 +296,9 @@ pub fn write_answer(out: &mut String, variable: &str, normalization: &Normalizat
     out.push_str("}}");
 }
 
-fn w_readable(out: &mut String, r: &Readable) {
-    out.push_str("{\"rationalPart\":");
-    w_fraction(out, &r.rational_part);
-    out.push_str(",\"groups\":");
-    w_list(out, &r.groups, |out, g| {
+/// Readable log groups (PORT1 G4; PORT2 G4 for the logs in x and in t).
+pub(crate) fn w_groups(out: &mut String, groups: &[Group]) {
+    w_list(out, groups, |out, g| {
         out.push_str("{\"field\":");
         write_str(out, &g.field.to_string_decimal());
         out.push_str(",\"factors\":");
@@ -335,6 +340,13 @@ fn w_readable(out: &mut String, r: &Readable) {
         });
         out.push('}');
     });
+}
+
+pub(crate) fn w_readable(out: &mut String, r: &Readable) {
+    out.push_str("{\"rationalPart\":");
+    w_fraction(out, &r.rational_part);
+    out.push_str(",\"groups\":");
+    w_groups(out, &r.groups);
     out.push_str(",\"conditions\":");
     w_list(out, &r.conditions, |out, c| {
         out.push_str("{\"polynomial\":");
@@ -370,11 +382,11 @@ pub fn base64(bytes: &[u8]) -> String {
     out
 }
 
-fn header(outcome: &str) -> String {
+pub(crate) fn header(outcome: &str) -> String {
     format!("{{\"contract\":\"{RESULT}\",\"version\":{VERSION},\"outcome\":\"{outcome}\"")
 }
 
-fn finish(mut out: String, ctx: &Ctx) -> String {
+pub(crate) fn finish(mut out: String, ctx: &Ctx) -> String {
     let u = ctx.usage();
     out.push_str(&format!(
         ",\"usage\":{{\"work\":\"{}\",\"allocation\":\"{}\"}}}}",
@@ -383,7 +395,7 @@ fn finish(mut out: String, ctx: &Ctx) -> String {
     out
 }
 
-fn failure(e: &Error, ctx: &Ctx) -> String {
+pub(crate) fn failure(e: &Error, ctx: &Ctx) -> String {
     if e.code == Code::Unsupported {
         return finish(header("unsupported"), ctx);
     }
@@ -401,7 +413,11 @@ pub fn solve_json(text: &str) -> String {
     };
     let ctx = &mut Ctx::new(problem.limits);
     let o = &problem.domain;
+    let exponential = problem.input.nodes.iter().any(|n| matches!(n, Node::Exponential(_)));
     let solved = (|| -> Res<String> {
+        if exponential {
+            return exp::solve_exponential(ctx, o, &problem.input);
+        }
         let (normalization, candidate) = integrate_rational(ctx, o, &problem.input)?;
         let certificate = certify_rational(ctx, o, &normalization.integrand, &candidate)?;
         let readable = readable_rational(ctx, o, &normalization, &candidate)?;

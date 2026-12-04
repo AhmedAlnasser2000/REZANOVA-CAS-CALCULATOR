@@ -1,72 +1,16 @@
 import type { CapabilityId, GuideDomain, GuideDomainId } from '../../types/calculator';
 
 export const GUIDE_DOMAIN_CAPABILITY: Record<GuideDomainId, CapabilityId> = {
-  basics: 'keyboard-foundation',
   algebra: 'algebra-core',
-  discrete: 'discrete-core',
-  calculus: 'calculus-core',
-  linearAlgebra: 'linear-algebra-core',
-  trigonometry: 'trigonometry-core',
-  statistics: 'statistics-core',
-  geometry: 'geometry-core',
 };
 
+/** Guide's browsable domains: Algebra holds New Equation's article (OLD-CODE-REMOVAL removed the others' articles). */
 export const GUIDE_DOMAINS: GuideDomain[] = [
-  {
-    id: 'basics',
-    title: 'Basics',
-    summary: 'Keyboard navigation, notation entry, copy/paste, and exact versus numeric output.',
-    articleIds: ['basics-keyboard', 'basics-output'],
-  },
   {
     id: 'algebra',
     title: 'Algebra',
-    summary: 'Simplify, factor, expand, symbolic equations, and relation notation.',
-    articleIds: ['algebra-manipulation', 'algebra-equations', 'algebra-new-equation'],
-  },
-  {
-    id: 'discrete',
-    title: 'Discrete',
-    summary: 'Finite sums, products, factorial, combinations, and permutations.',
-    articleIds: ['discrete-operators', 'discrete-combinatorics'],
-  },
-  {
-    id: 'calculus',
-    title: 'Calculus',
-    summary: 'Derivatives, integrals, limits, series, partial derivatives, and differential equations.',
-    articleIds: [
-      'calculus-derivatives',
-      'calculus-integrals-limits',
-      'calculus-integrals',
-      'calculus-limits',
-      'calculus-series',
-      'calculus-partials',
-      'calculus-odes',
-    ],
-  },
-  {
-    id: 'linearAlgebra',
-    title: 'Linear Algebra',
-    summary: 'Matrix and vector notation, and when to use Matrix and Vector modes.',
-    articleIds: ['linear-algebra-matrix-vector'],
-  },
-  {
-    id: 'trigonometry',
-    title: 'Trigonometry',
-    summary: 'Identities, triangle solving, angle conversion, and unit-circle reference.',
-    articleIds: ['trig-special-angles', 'trig-identities', 'trig-triangles', 'trig-period-phase', 'trig-functions', 'trig-equations'],
-  },
-  {
-    id: 'statistics',
-    title: 'Statistics',
-    summary: 'Dataset entry, descriptive statistics, probability distributions, and regression basics.',
-    articleIds: ['statistics-descriptive', 'statistics-probability', 'statistics-inference', 'statistics-regression'],
-  },
-  {
-    id: 'geometry',
-    title: 'Geometry',
-    summary: 'Formula-first shapes, circle work, triangle formulas, and coordinate geometry.',
-    articleIds: ['geometry-shapes-2d', 'geometry-solids-3d', 'geometry-triangles', 'geometry-circles', 'geometry-coordinate'],
+    summary: 'Equations, inequalities and systems, solved exactly in the Equation workspace.',
+    articleIds: ['algebra-new-equation'],
   },
 ];
 

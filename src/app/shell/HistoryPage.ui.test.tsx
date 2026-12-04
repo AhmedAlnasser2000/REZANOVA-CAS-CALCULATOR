@@ -21,7 +21,6 @@ const historyText = getLanguageCatalog('en').history;
 
 const modeLabels: Record<ModeId, string> = {
   calculate: 'Calculate',
-  calculus: 'Calculus',
   equation: 'Equation',
   geometry: 'Geometry',
   guide: 'Guide',

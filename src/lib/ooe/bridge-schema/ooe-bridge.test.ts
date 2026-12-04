@@ -47,11 +47,11 @@ const editorDescriptor: OoeBuiltinPlanDescriptor = {
 
 const workspaceDescriptor: OoeBuiltinPlanDescriptor = {
   category: 'calculus',
-  planId: 'plan.calculus.evaluate',
-  capabilityId: 'calculus.evaluate',
-  hostId: 'calculus-worker-runtime',
-  entrypoint: 'runCalculusWorkerRuntime',
-  description: 'Evaluate a Calculus workbench request through the isolated Calculus worker runtime shell.',
+  planId: 'plan.calculus.new-integration',
+  capabilityId: 'calculus.new-integration',
+  hostId: 'new-integration-worker-runtime',
+  entrypoint: 'runNewIntegrationWorker',
+  description: 'Verify a rational integral through the isolated New Integration worker.',
 };
 
 const hostDescriptor: OoeBuiltinHostDescriptor = {

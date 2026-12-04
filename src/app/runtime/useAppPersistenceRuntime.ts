@@ -12,53 +12,35 @@ import {
   acknowledgeResultCleanupNotice,
   bootApp,
   clearCalculatorMemorySnapshot,
-  isDesktopRuntime,
   loadCalculatorMemorySnapshotWithCleanup,
   loadHistoryEntriesWithCleanup,
-  persistMode,
   persistSettings,
-  persistVariableMemory,
 } from '../../lib/app-state/persistence';
-import {
-  buildStoredVariableValue,
-  removeStoredVariableValue,
-  upsertStoredVariableValue,
-} from '../../lib/algebra/variable-memory/runtime-validation';
-import {
-  type CalculatorMemorySnapshot,
-  type HistoryEntry,
-  type ModeId,
-  type Settings,
-  type StoredVariableValue,
+import type {
+  CalculatorMemorySnapshot,
+  HistoryEntry,
+  Settings,
 } from '../../types/calculator';
 import { useCalculatorMemoryPersistence } from './useCalculatorMemoryPersistence';
 
 const CALCULATOR_MEMORY_VERSION = 1 as const;
 
-type HistoryDisplayMemoryFragment = Pick<
-  CalculatorMemorySnapshot,
-  'settings' | 'history' | 'variableMemory' | 'ansLatex' | 'displayOutcome'
->;
-
 type UseAppPersistenceRuntimeOptions = {
-  buildHistoryDisplayMemoryFragment: (
-    settings: Settings,
-    variableMemory: StoredVariableValue[],
-  ) => HistoryDisplayMemoryFragment;
-  resetCalculusRuntime: () => void;
-  resetGuideRuntime: () => void;
-  resetHistoryDisplayMemory: () => void;
-  restoreHistoryDisplayMemorySnapshot: (snapshot: CalculatorMemorySnapshot) => void;
+  history: HistoryEntry[];
+  /** A short notice that clears itself. */
+  notify: (notice: string) => void;
   restoreLoadedHistory: (history: HistoryEntry[]) => void;
-  setClipboardNotice: (notice: string | null) => void;
-  /** An app-level notice shown above every surface (pages have no display panel). */
+  /** An app-level notice shown above every page until dismissed. */
   showAppNotice: (notice: string) => void;
-  setCurrentMode: Dispatch<SetStateAction<ModeId>>;
-  setPreviousNonGuideMode: Dispatch<SetStateAction<Exclude<ModeId, 'guide'>>>;
   setSettings: Dispatch<SetStateAction<Settings>>;
   settings: Settings;
 };
 
+/**
+ * Loads and saves the app's settings and History. Saved calculator memory keeps its version-1 format, but since
+ * OLD-CODE-REMOVAL (2026-12-04) only its settings and History are read: the saved mode, variables, answer, result and
+ * workspace session (old Calculus and the calculator Guide) are dropped on load, and new saves leave them empty.
+ */
 export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOptions) {
   const optionsRef = useRef(options);
   useEffect(() => {
@@ -66,43 +48,27 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
   });
 
   const [hydrated, setHydrated] = useState(false);
-  const [runtimeLabel, setRuntimeLabel] = useState('Browser preview');
-  const [variableMemory, setVariableMemory] = useState<StoredVariableValue[]>([]);
   const settingsReadyRef = useRef(false);
 
   const buildCalculatorMemorySnapshot = useCallback((): CalculatorMemorySnapshot => {
-    const {
-      buildHistoryDisplayMemoryFragment,
-      settings,
-    } = optionsRef.current;
-    const historyDisplayMemory = buildHistoryDisplayMemoryFragment(settings, variableMemory);
+    const { history, settings } = optionsRef.current;
     return {
       version: CALCULATOR_MEMORY_VERSION,
       savedAt: new Date().toISOString(),
+      // The version-1 format requires a mode; no workspace reads it any more.
       currentMode: 'calculate',
-      previousNonGuideMode: 'calculate',
-      settings: historyDisplayMemory.settings,
-      history: historyDisplayMemory.history,
-      variableMemory: historyDisplayMemory.variableMemory,
-      ansLatex: historyDisplayMemory.ansLatex,
-      displayOutcome: historyDisplayMemory.displayOutcome,
+      settings,
+      history,
+      variableMemory: [],
+      ansLatex: '0',
+      displayOutcome: null,
       session: {},
     };
-  }, [variableMemory]);
+  }, []);
 
   const restoreCalculatorMemorySnapshot = useCallback((snapshot: CalculatorMemorySnapshot) => {
-    const {
-      restoreHistoryDisplayMemorySnapshot,
-      setCurrentMode,
-      setPreviousNonGuideMode,
-      setSettings,
-    } = optionsRef.current;
-
-    setCurrentMode('calculate');
-    setPreviousNonGuideMode('calculate');
-    setSettings(snapshot.settings);
-    restoreHistoryDisplayMemorySnapshot(snapshot);
-    setVariableMemory(snapshot.variableMemory);
+    optionsRef.current.setSettings(snapshot.settings);
+    optionsRef.current.restoreLoadedHistory(snapshot.history);
   }, []);
 
   const {
@@ -119,7 +85,6 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
 
   useEffect(() => {
     let cancelled = false;
-    setRuntimeLabel(isDesktopRuntime() ? 'Desktop runtime' : 'Browser preview');
 
     void (async () => {
       try {
@@ -139,16 +104,10 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
         const savedMemory = loadedMemory.snapshot;
         if ((savedMemory?.settings.calculatorMemoryEnabled ?? bootstrap?.settings.calculatorMemoryEnabled) && savedMemory) {
           restoreCalculatorMemoryFromSnapshot(savedMemory);
-        } else if (bootstrap) {
-          const bootstrapMode = bootstrap.currentMode;
-          const restoredPreviousMode =
-            bootstrapMode === 'guide' ? 'calculate' : bootstrapMode;
-          optionsRef.current.setCurrentMode(bootstrapMode === 'labs' ? 'calculate' : bootstrapMode);
-          optionsRef.current.setPreviousNonGuideMode(restoredPreviousMode);
-          optionsRef.current.setSettings(bootstrap.settings);
-          optionsRef.current.restoreLoadedHistory(loadedHistory.entries);
-          setVariableMemory(bootstrap.variableMemory);
         } else {
+          if (bootstrap) {
+            optionsRef.current.setSettings(bootstrap.settings);
+          }
           optionsRef.current.restoreLoadedHistory(loadedHistory.entries);
         }
         const wiped = 'retirementWipedCount' in loadedHistory && (loadedHistory.retirementWipedCount ?? 0) > 0;
@@ -158,15 +117,12 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
         const removedCount = (loadedHistory.pendingNoticeCount ?? loadedHistory.removedCount)
           + (loadedMemory.pendingNoticeCount ?? loadedMemory.removedCount);
         if (removedCount > 0) {
-          optionsRef.current.setClipboardNotice(
-            HISTORY_CANONICAL_CLEANUP_NOTICE(removedCount),
-          );
-          // Pages have no display panel, so the cleanup is also announced app-wide (the wipe notice takes precedence).
+          // The wipe notice takes precedence.
           if (!wiped) optionsRef.current.showAppNotice(HISTORY_CANONICAL_CLEANUP_NOTICE(removedCount));
           acknowledgeResultCleanupNotice();
         }
       } catch {
-        // Keep the default shell state if a non-critical bootstrap read fails.
+        // Keep the default state if a non-critical bootstrap read fails.
       } finally {
         if (!cancelled) {
           setHydrated(true);
@@ -192,88 +148,21 @@ export function useAppPersistenceRuntime(options: UseAppPersistenceRuntimeOption
     void persistSettings(options.settings);
   }, [hydrated, options.settings]);
 
-  const replaceVariableMemory = useCallback((nextEntries: StoredVariableValue[]) => {
-    setVariableMemory(nextEntries);
-    void persistVariableMemory(nextEntries);
-  }, []);
-
-  const setStoredVariable = useCallback((name: string, valueLatex: string) => {
-    const entry = buildStoredVariableValue(name, valueLatex);
-    if (!entry.ok) {
-      return entry.error;
+  useEffect(() => {
+    if (hydrated) {
+      markCalculatorMemoryDirty();
     }
-
-    setVariableMemory((currentEntries) => {
-      const nextEntries = upsertStoredVariableValue(currentEntries, entry.value);
-      void persistVariableMemory(nextEntries);
-      return nextEntries;
-    });
-    return null;
-  }, []);
-
-  const clearStoredVariable = useCallback((name: string) => {
-    setVariableMemory((currentEntries) => {
-      const nextEntries = removeStoredVariableValue(currentEntries, name);
-      void persistVariableMemory(nextEntries);
-      return nextEntries;
-    });
-  }, []);
-
-  const clearAllStoredVariables = useCallback(() => {
-    replaceVariableMemory([]);
-  }, [replaceVariableMemory]);
+  }, [hydrated, markCalculatorMemoryDirty, options.history, options.settings]);
 
   const resetCalculatorMemory = useCallback(() => {
-    const {
-      resetCalculusRuntime,
-      resetGuideRuntime,
-      resetHistoryDisplayMemory,
-      setClipboardNotice,
-      setCurrentMode,
-      setPreviousNonGuideMode,
-    } = optionsRef.current;
-
     cancelScheduledCalculatorMemorySave();
-    setCurrentMode('calculate');
-    setPreviousNonGuideMode('calculate');
-    resetHistoryDisplayMemory();
-    resetCalculusRuntime();
-    resetGuideRuntime();
-    replaceVariableMemory([]);
     void clearCalculatorMemorySnapshot();
     noteCalculatorMemoryCleared();
-    setClipboardNotice('Calculator memory reset');
-  }, [
-    cancelScheduledCalculatorMemorySave,
-    noteCalculatorMemoryCleared,
-    replaceVariableMemory,
-  ]);
+    optionsRef.current.notify('Calculator memory reset');
+  }, [cancelScheduledCalculatorMemorySave, noteCalculatorMemoryCleared]);
 
   return {
-    clearAllStoredVariables,
-    clearStoredVariable,
     hydrated,
-    markCalculatorMemoryDirty,
-    persistModeSelection: persistMode,
     resetCalculatorMemory,
-    runtimeLabel,
-    setStoredVariable,
-    variableMemory,
   };
-}
-
-export function useAppPersistenceDirtySignal(options: {
-  dirtySignal: unknown;
-  hydrated: boolean;
-  markDirty: () => void;
-}) {
-  const { dirtySignal, hydrated, markDirty } = options;
-
-  useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-
-    markDirty();
-  }, [dirtySignal, hydrated, markDirty]);
 }

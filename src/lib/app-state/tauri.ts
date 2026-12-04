@@ -1,21 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import {
-  DEFAULT_LAUNCHER_CATEGORIES,
-  DEFAULT_MODE_TREE,
   DEFAULT_SETTINGS,
   type AppBootstrap,
   type CalculatorMemorySnapshot,
   type CanonicalResultDocumentV1,
   type HistoryEntry,
-  type LauncherCategory,
-  type MenuNode,
-  type ModeId,
-  type ModeState,
-  type NumericOdeRequest,
-  type NumericOdeResponse,
   type Settings,
   type SettingsPatch,
-  type StoredVariableValue,
 } from '../../types/calculator';
 import { validateCanonicalResultDocumentVersioned } from '../result-contract/validation-router';
 import { rememberResultCleanup } from './result-cleanup-notice';
@@ -25,12 +16,8 @@ import {
   calculatorMemorySnapshotSchema,
   hasValidHistoryResultDocument,
   historyEntrySchema,
-  launcherCategorySchema,
-  menuNodeSchema,
   modeIdSchema,
-  modeStateSchema,
   settingsSchema,
-  storedVariableValueSchema,
 } from './schemas';
 
 export const WEB_PREVIEW_APP_STATE_STORAGE_KEY = 'rezanova-cas:app-state:v1';
@@ -44,11 +31,14 @@ export type HistoryPersistenceWriteResult =
   | { ok: true; storageMode?: 'canonical-only-fallback' }
   | { ok: false; reason: 'invalid' | 'over-size' | 'unavailable' };
 
+/**
+ * The browser copy of the desktop state file. Older copies also carry the calculator shell's mode and stored variables
+ * (`currentMode`, `variableMemory`), retired by OLD-CODE-REMOVAL (2026-12-04): they are ignored on read and dropped by
+ * the next write.
+ */
 type WebPreviewState = {
-  currentMode: ModeId;
   settings: Settings;
   history: unknown[];
-  variableMemory: StoredVariableValue[];
   calculatorMemory: CalculatorMemorySnapshot | null;
   calculatorMemoryRemovedCount?: number;
 };
@@ -67,10 +57,8 @@ async function optionalInvoke<T>(command: string, args?: Record<string, unknown>
 
 function emptyWebPreviewState(): WebPreviewState {
   return {
-    currentMode: 'calculate',
     settings: DEFAULT_SETTINGS,
     history: [],
-    variableMemory: [],
     calculatorMemory: null,
   };
 }
@@ -101,11 +89,14 @@ const LEGACY_HISTORY_RESULT_FIELDS = [
 ] as const;
 
 /**
- * Fields older History rows carry for workspaces and settings G1 STRIP1 removed (2026-12-04): the seeds and screens of
- * Calculate, Trigonometry, Statistics, Geometry, Matrix, Vector and the old Equation, and the removed settings. Rows
- * keep loading; these fields are dropped on load and the cleaned row is written back.
+ * Fields older History rows carry for workspaces and settings G1 STRIP1 and OLD-CODE-REMOVAL removed (2026-12-04): the
+ * seeds and screens of Calculate, Trigonometry, Statistics, Geometry, Matrix, Vector, the old Equation and old
+ * Calculus, and the removed settings. Rows keep loading; these fields are dropped on load and the cleaned row is
+ * written back. Old Calculus's own rows are removed: their mode no longer exists.
  */
 const RETIRED_HISTORY_ENTRY_FIELDS = [
+  'calculusScreen',
+  'calculusSeed',
   'calculateScreen',
   'calculateSeed',
   'geometryScreen',
@@ -126,6 +117,7 @@ const RETIRED_HISTORY_ENTRY_FIELDS = [
 ] as const;
 
 const RETIRED_REPLAY_SNAPSHOT_FIELDS = [
+  'historyInspectorNotationMode',
   'angleUnit',
   'equationAnswerMode',
   'equationDomainIntent',
@@ -242,17 +234,6 @@ export function parseHistoryLedger(payload: unknown): ParsedHistoryLedger {
   return { entries, storageRows, removedCount, changed };
 }
 
-function parseVariableMemory(payload: unknown): StoredVariableValue[] {
-  if (!Array.isArray(payload)) {
-    return [];
-  }
-
-  return payload
-    .map((entry) => storedVariableValueSchema.safeParse(entry))
-    .filter((entry): entry is { success: true; data: StoredVariableValue } => entry.success)
-    .map((entry) => entry.data);
-}
-
 function parseCalculatorMemory(payload: unknown): CalculatorMemorySnapshot | null {
   if (!payload || typeof payload !== 'object') {
     return null;
@@ -306,14 +287,11 @@ function readWebPreviewState(): WebPreviewState {
 
   try {
     const payload = JSON.parse(raw) as Record<string, unknown>;
-    const currentMode = modeIdSchema.safeParse(payload.currentMode);
     const settings = settingsSchema.safeParse(payload.settings);
 
     return {
-      currentMode: currentMode.success ? currentMode.data : 'calculate',
       settings: settings.success ? settings.data : DEFAULT_SETTINGS,
       history: Array.isArray(payload.history) ? payload.history : [],
-      variableMemory: parseVariableMemory(payload.variableMemory),
       calculatorMemory: parseCalculatorMemory(payload.calculatorMemory),
       calculatorMemoryRemovedCount: isRecord(payload.calculatorMemory)
         ? parseHistoryLedger(payload.calculatorMemory.history).removedCount : 0,
@@ -329,10 +307,8 @@ function writeWebPreviewState(updater: (state: WebPreviewState) => WebPreviewSta
   const nextState = updater(readWebPreviewState());
   storage?.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
     version: 1,
-    currentMode: nextState.currentMode,
     settings: nextState.settings,
     history: parseHistoryLedger(nextState.history).storageRows,
-    variableMemory: nextState.variableMemory,
     calculatorMemory: nextState.calculatorMemory,
   }));
   // Reached only when the write succeeded: the state now lives under the new key.
@@ -345,46 +321,13 @@ export async function bootApp(): Promise<AppBootstrap> {
   if (!payload) {
     const state = readWebPreviewState();
     return {
-      currentMode: state.currentMode,
       settings: state.settings,
-      modeTree: DEFAULT_MODE_TREE,
       historyCount: parseHistoryLedger(state.history).entries.length,
-      variableMemory: state.variableMemory,
       version: 'web-preview',
     };
   }
 
   return appBootstrapSchema.parse(payload);
-}
-
-export async function loadModeTree(): Promise<MenuNode[]> {
-  const payload = await optionalInvoke<MenuNode[]>('get_mode_tree');
-  return payload ? payload.map((entry) => menuNodeSchema.parse(entry)) : DEFAULT_MODE_TREE;
-}
-
-export async function loadLauncherCategories(): Promise<LauncherCategory[]> {
-  const payload = await optionalInvoke<LauncherCategory[]>('get_launcher_categories');
-  return payload
-    ? payload.map((entry) => launcherCategorySchema.parse(entry))
-    : DEFAULT_LAUNCHER_CATEGORIES;
-}
-
-export async function persistMode(modeId: ModeId): Promise<ModeState> {
-  const payload = await optionalInvoke<ModeState>('set_mode', { modeId });
-  if (!payload) {
-    writeWebPreviewState((state) => ({
-      ...state,
-      currentMode: modeId,
-    }));
-  }
-
-  return payload
-    ? modeStateSchema.parse(payload)
-    : {
-        activeMode: modeId,
-        menu:
-          DEFAULT_MODE_TREE.find((node) => node.id === modeId)?.children ?? [],
-      };
 }
 
 export async function persistSettings(settingsPatch: SettingsPatch): Promise<Settings> {
@@ -425,10 +368,6 @@ export async function loadHistoryEntriesWithCleanup(): Promise<HistoryLoadResult
   }
   return { entries: parsed.entries, removedCount: parsed.removedCount,
     pendingNoticeCount: rememberResultCleanup('history', parsed.removedCount) };
-}
-
-export async function loadHistoryEntries(): Promise<HistoryEntry[]> {
-  return (await loadHistoryEntriesWithCleanup()).entries;
 }
 
 function stripOptionalMathJson(value: unknown): unknown {
@@ -524,22 +463,6 @@ export async function deleteHistoryEntry(id: string) {
   }));
 }
 
-export async function persistVariableMemory(entries: StoredVariableValue[]): Promise<StoredVariableValue[]> {
-  const payload = await optionalInvoke<StoredVariableValue[]>('save_variable_memory', { entries });
-  if (payload) {
-    return parseVariableMemory(payload);
-  }
-
-  return writeWebPreviewState((state) => ({
-    ...state,
-    variableMemory: parseVariableMemory(entries),
-  })).variableMemory;
-}
-
-export async function loadCalculatorMemorySnapshot(): Promise<CalculatorMemorySnapshot | null> {
-  return (await loadCalculatorMemorySnapshotWithCleanup()).snapshot;
-}
-
 export async function loadCalculatorMemorySnapshotWithCleanup(): Promise<{
   snapshot: CalculatorMemorySnapshot | null;
   removedCount: number;
@@ -593,16 +516,4 @@ export async function clearCalculatorMemorySnapshot() {
     ...state,
     calculatorMemory: null,
   }));
-}
-
-export async function solveOdeNumeric(
-  request: NumericOdeRequest,
-  fallback: (request: NumericOdeRequest) => NumericOdeResponse,
-): Promise<NumericOdeResponse> {
-  const payload = await optionalInvoke<NumericOdeResponse>('solve_ode_numeric', { request });
-  return payload ?? fallback(request);
-}
-
-export function isDesktopRuntime() {
-  return hasTauriRuntime();
 }

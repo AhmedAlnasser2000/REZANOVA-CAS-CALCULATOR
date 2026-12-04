@@ -115,9 +115,10 @@ fn all_commands() -> Vec<Command> {
 #[test]
 fn synchronous_commands_never_wait_for_a_dialog() {
     let commands = all_commands();
-    // A scanner that finds nothing would pass vacuously.
+    // A scanner that finds nothing would pass vacuously. 41 commands since OLD-CODE-REMOVAL (2026-12-04) removed the
+    // calculator shell's 11.
     assert!(
-        commands.len() >= 50,
+        commands.len() >= 40,
         "only {} commands found; the scanner is broken",
         commands.len()
     );

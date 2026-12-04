@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import coverageBaseline from '../../../tools/mathjson-coverage-baseline.json';
 import type { CanonicalResultDocumentV1, CanonicalResultDocumentV5, CanonicalResultDocumentV6 } from '../../types/calculator';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../__golden__/golden-cases';
-import { HISTORY_REPLAY_FIXTURES } from '../history-replay/fixtures';
 import {
   buildMathJsonCoverageReport,
   collectCanonicalMathLeaves,
@@ -17,6 +16,7 @@ import {
   GOLDEN_CASE_ROUTE_REGISTRY,
   MATHJSON_COVERAGE_EXEMPTIONS,
   MATHJSON_ROUTE_REGISTRY,
+  TYPED_PRODUCER_MATHJSON_ROUTES,
 } from './mathjson-route-registry';
 import type { CanonicalResultDocument as CurrentDocument } from '../../types/calculator/canonical-result-current';
 import { buildCanonicalResultDocument } from './current';
@@ -24,6 +24,8 @@ import { exactIntegrationMathLatex } from './current/integration-schema';
 import type { SerializableMathJson } from '../../types/calculator';
 import { standardV2MathValue } from '../../test-utils/canonical-result-v2-fixture';
 
+/** Graphing's analysis case is the coverage's only evidence since old Calculus left (OLD-CODE-REMOVAL). */
+const GOLDEN_CASE_COUNT = 1;
 const math = (canonicalLatex: string) => ({ canonicalLatex });
 
 function completeDocument(): CanonicalResultDocumentV1 {
@@ -233,24 +235,9 @@ describe('MathJSON coverage registry', () => {
   });
 
   it('has exact route-family parity and native executable probes', () => {
-    const replayRouteIds = HISTORY_REPLAY_FIXTURES.map(
-      (fixture) => `${fixture.workspace}.${fixture.family}`,
-    );
-    const goldenRouteIds = Object.values(GOLDEN_CASE_ROUTE_REGISTRY);
-    const evidenceRouteIds = [...new Set([...replayRouteIds, ...goldenRouteIds])].sort();
-    expect(Object.keys(MATHJSON_ROUTE_REGISTRY).sort()).toEqual(evidenceRouteIds);
-    const fixtureById = new Map(HISTORY_REPLAY_FIXTURES.map((fixture) => [fixture.id, fixture]));
-    for (const [routeId, policy] of Object.entries(MATHJSON_ROUTE_REGISTRY)) {
-      const routeGoldenCases = Object.entries(GOLDEN_CASE_ROUTE_REGISTRY)
-        .filter(([, goldenRouteId]) => goldenRouteId === routeId);
-      expect(policy.replayFixtureIds.length + routeGoldenCases.length, routeId).toBeGreaterThan(0);
-      for (const fixtureId of policy.replayFixtureIds) {
-        const fixture = fixtureById.get(fixtureId);
-        expect(fixture, fixtureId).toBeDefined();
-        expect(`${fixture?.workspace}.${fixture?.family}`).toBe(routeId);
-        expect(policy.owner).toBe(fixture?.workspace);
-      }
-    }
+    const goldenRouteIds = [...new Set(Object.values(GOLDEN_CASE_ROUTE_REGISTRY))];
+    expect(Object.keys(MATHJSON_ROUTE_REGISTRY).sort())
+      .toEqual([...goldenRouteIds, ...TYPED_PRODUCER_MATHJSON_ROUTES].sort());
     expect(Object.keys(GOLDEN_CASE_ROUTE_REGISTRY).sort()).toEqual(
       goldenCases.map((goldenCase) => goldenCase.id).sort(),
     );
@@ -262,15 +249,14 @@ describe('MathJSON coverage registry', () => {
     }
   });
 
-  it('executes all replay and golden native probes and reports classified coverage', async () => {
+  it('executes all golden native probes and reports classified coverage', async () => {
     const report = await buildMathJsonCoverageReport();
-    expect(report.replayFixtureCount).toBe(20);
-    expect(report.goldenCaseCount).toBe(3);
-    expect(report.evidenceCount).toBe(23);
+    expect(report.goldenCaseCount).toBe(GOLDEN_CASE_COUNT);
+    expect(report.evidenceCount).toBe(GOLDEN_CASE_COUNT);
     expect(report.routeCount).toBe(Object.keys(MATHJSON_ROUTE_REGISTRY).length);
     expect(report.totals).toMatchObject({
-      leaves: 62,
-      proven: 62,
+      leaves: 1,
+      proven: 1,
       exempt: 0,
       missing: 0,
     });
@@ -285,14 +271,12 @@ describe('MathJSON coverage registry', () => {
     const report: MathJsonCoverageReport = {
       version: 2 as const,
       evidenceCount: 1,
-      replayFixtureCount: 1,
-      goldenCaseCount: 0,
+      goldenCaseCount: 1,
       routeCount: 1,
       exemptionIds: [],
       totals: {
         evidence: 1,
-        replayFixtures: 1,
-        goldenCases: 0,
+        goldenCases: 1,
         bytes: 10,
         maxBytes: 10,
         leaves: 1,
@@ -301,10 +285,9 @@ describe('MathJSON coverage registry', () => {
         missing: 1,
       },
       routes: {
-        'calculus.integrals': {
+        'graphing.analysis': {
           evidence: 1,
-          replayFixtures: 1,
-          goldenCases: 0,
+          goldenCases: 1,
           bytes: 10,
           maxBytes: 10,
           leaves: 1,
@@ -317,14 +300,14 @@ describe('MathJSON coverage registry', () => {
     };
     const baseline = createMathJsonCoverageBaseline(report, 'initial');
     const regressed = structuredClone(report);
-    regressed.routes['calculus.integrals'].evidence = 2;
-    regressed.routes['calculus.integrals'].replayFixtures = 2;
-    regressed.routes['calculus.integrals'].leaves = 2;
-    regressed.routes['calculus.integrals'].missing = 2;
-    regressed.routes['calculus.integrals'].maxBytes = 11;
+    regressed.routes['graphing.analysis'].evidence = 2;
+    regressed.routes['graphing.analysis'].goldenCases = 2;
+    regressed.routes['graphing.analysis'].leaves = 2;
+    regressed.routes['graphing.analysis'].missing = 2;
+    regressed.routes['graphing.analysis'].maxBytes = 11;
     regressed.exemptionIds = ['new-exemption'];
     const validation = validateMathJsonCoverageBaseline(regressed, baseline);
     expect(validation.ok).toBe(false);
-    expect(validation.errors.join('\n')).toMatch(/evidence count|fixture count|leaf count|missing MathJSON|payload|exemption/u);
+    expect(validation.errors.join('\n')).toMatch(/evidence count|golden case count|leaf count|missing MathJSON|payload|exemption/u);
   });
 });
