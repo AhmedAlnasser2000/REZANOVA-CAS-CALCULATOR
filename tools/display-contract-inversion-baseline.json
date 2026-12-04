@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "acceptedReason": "G1 STRIP1 (user-approved 2026-12-04): the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces and their engines are removed, so their producers, assemblies, forwarders and reads leave the inventory and their lanes join the reasoned retired native-document lanes; old Calculus's lane keeps its floors.",
-  "registryDigest": "e54f8d9b7fe0619f22d9",
+  "acceptedReason": "OLD-CODE-REMOVAL G2 (user-approved 2026-12-04): the code the shell's removal left dead is removed, including the display read model's two readers and Formula Viewer, so their reads leave the inventory.",
+  "registryDigest": "7ff14b864534ba89566a",
   "laneFloors": {
     "anti-regression-evidence": {
       "compatibilityProjection": 0,
@@ -36,7 +36,7 @@
     "calculus": {
       "compatibilityProjection": 0,
       "legacyRead": 0,
-      "nativeDocument": 7
+      "nativeDocument": 0
     },
     "display-read-model": {
       "compatibilityProjection": 0,
@@ -151,19 +151,6 @@
   },
   "entries": {
     "native-document": {
-      "src/lib/calculus/workspace/engine.ts": [
-        "f50a96b8992833d7cb0c:1",
-        "65afd2d6e9a26cb45590:1"
-      ],
-      "src/lib/calculus/workspace/integration-result-document.ts": [
-        "7e254f8b5a6697b15a94:1",
-        "af80b1993b5108b858ca:1"
-      ],
-      "src/lib/calculus/workspace/result-document.ts": [
-        "a80cb0dc818ddbe48aed:1",
-        "64d514e119a79e27d1c8:1",
-        "6294c5784fba7e6b749b:1"
-      ],
       "src/lib/result-contract/current/index.ts": [
         "c91f52a929ae6c8c228f:1",
         "4c05330862624e48ed82:1"
@@ -177,90 +164,26 @@
     },
     "canonical-projection": {},
     "compatibility-projection": {},
-    "owner-assembly": {
-      "src/lib/calculus/workspace/engine.ts": [
-        "38457ffb293e1a321e58:1",
-        "9fe36c9fb5da25f66c10:1",
-        "601a765545b3e80d6f05:1",
-        "a4816f5cb77f118cbd8b:1"
-      ]
-    },
-    "forwarder": {
-      "src/lib/calculus/workspace/engine.ts": [
-        "7e3028849fc3b0a8e60f:1",
-        "b8fa9184a2c270c78e76:1",
-        "edd6f139f6aa655632f4:1",
-        "eeda1cb40efda7f7073e:1"
-      ]
-    },
-    "control-outcome": {
-      "src/lib/calculus/workspace/engine.ts": [
-        "3e5529bce6ae15de0ac8:1",
-        "be231dbe88b6023fc674:1",
-        "4b45fb9d1d364728ac64:1",
-        "3f67d568910ea2a3b868:1",
-        "51280da5860588e65ba7:1",
-        "b6ee159147db636c16d0:1"
-      ]
-    },
+    "owner-assembly": {},
+    "forwarder": {},
+    "control-outcome": {},
     "producer-draft-read": {
-      "src/lib/calculus/workspace/engine.ts": [
-        "28b0a2d56bca3cf52068:1",
-        "4b002d8bc91be72275d1:1",
-        "132218ff5aac5fe4a38b:1",
-        "132218ff5aac5fe4a38b:2",
-        "132218ff5aac5fe4a38b:3",
-        "d5b85f7d5f58ade9d147:1",
-        "97f8b20965d34d966544:1"
-      ],
       "src/lib/result-contract/runtime-outcome.ts": [
         "471508583714f25a682e:1"
       ]
     },
     "canonical-read": {
-      "src/app/logic/displayClipboard.ts": [
-        "5a6382b347b57e136336:1"
-      ],
-      "src/app/runtime/historyDisplayEntry.ts": [
-        "fff4dda9a106c09d493a:1",
-        "39fde1548c89ecd01fc2:1"
-      ],
-      "src/app/runtime/useHistoryDisplayRuntime.ts": [
-        "18b0b5b51d78fffb770f:1"
-      ],
-      "src/app/runtime/workspace-display-state.ts": [
-        "3e589fec5a5de4d347e1:1"
-      ],
-      "src/app/shell/display-panel/DisplayOutcomeShell.tsx": [
-        "4ea53afe994af66c389f:1"
-      ],
-      "src/AppMain.tsx": [
-        "b1ed9d5768e352d08fd4:1"
+      "src/app/shell/history-result.ts": [
+        "67a564266a89021331ca:1"
       ],
       "src/lib/__golden__/print-hygiene-baseline.ts": [
         "64570c39e2fee23b334e:1"
-      ],
-      "src/lib/calculus/workspace/engine.ts": [
-        "d16a586960bc0b56a0c0:1",
-        "46e51933d462813a2519:1",
-        "d3e22e0c5e19a08b2eff:1",
-        "d3e22e0c5e19a08b2eff:2",
-        "d3e22e0c5e19a08b2eff:3",
-        "d3e22e0c5e19a08b2eff:4"
       ],
       "src/lib/display/notation/symbolic-output-hygiene.ts": [
         "d2afd7f56d2f4d126801:1"
       ],
       "src/lib/display/print-hygiene.ts": [
         "31e8fd7f698a26c3a239:1"
-      ],
-      "src/lib/display/result/display-read-model.ts": [
-        "4ac57f41f5ca09f9d67d:1",
-        "14c8abd384109fb442cf:1"
-      ],
-      "src/lib/history-replay/fixture-contract.ts": [
-        "eeac475715c58355bbff:1",
-        "5aece0872029f7f135eb:1"
       ],
       "src/lib/ooe/diagnostics/diagnostics-buffer.ts": [
         "a38be4c2d858859cf6b7:1",
@@ -271,8 +194,7 @@
         "3ff7d4c54b0a1ee0ad4a:2"
       ],
       "src/lib/result-contract/mathjson-coverage.ts": [
-        "e91614bdc560475ad735:1",
-        "e91614bdc560475ad735:2"
+        "e91614bdc560475ad735:1"
       ],
       "src/lib/result-contract/native-result.ts": [
         "56f7ce3c8e3ca53c1f2a:1",

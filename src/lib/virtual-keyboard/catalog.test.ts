@@ -13,7 +13,6 @@ describe('KEYBOARD_PAGE_SPECS', () => {
       'combinatorics',
       'calculus',
       'functions',
-      'series',
       'trig',
       'angles',
       'geometry',

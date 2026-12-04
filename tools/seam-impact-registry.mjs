@@ -60,11 +60,6 @@ export const SEAM_COMMANDS = [
     argv: ['npm', 'run', 'test:result-contract', '--', '--maxWorkers=1'],
   },
   {
-    id: 'canonical-result-v2-enforcement',
-    label: 'Canonical Result V2 frozen-producer enforcement',
-    argv: ['npm', 'run', 'test:canonical-result-v2-enforcement'],
-  },
-  {
     id: 'mathjson-coverage-ratchet',
     label: 'Producer-proven MathJSON coverage ratchet',
     argv: ['npm', 'run', 'test:mathjson-coverage'],
@@ -93,11 +88,6 @@ export const SEAM_COMMANDS = [
     id: 'clipboard-contracts',
     label: 'Canonical Clipboard envelope and host contracts',
     argv: ['npm', 'run', 'test:clipboard-contract'],
-  },
-  {
-    id: 'history-replay',
-    label: 'Versioned History replay ratchet',
-    argv: ['npm', 'run', 'test:history-replay'],
   },
   {
     id: 'notebook-gesture-ratchet',
@@ -244,14 +234,10 @@ export const SEAM_REGISTRY = [
     matchers: exact(
       'src/types/calculator/workspace-instance-types.ts',
       'src/app/runtime/workspace-instances.ts',
-      'src/app/runtime/workspace-runtime-state.ts',
-      'src/app/runtime/workspace-surface-state.ts',
-      'src/app/runtime/workspace-display-state.ts',
       'src/app/runtime/workspace-surfaces.ts',
       'src/app/runtime/workspaceTabJobs.ts',
       'src/app/runtime/useWorkspaceInstancesRuntime.ts',
       'src/app/runtime/useWorkspaceTabsRuntime.ts',
-      'src/app/runtime/useWorkspaceTabsShellRuntime.ts',
     ),
     additionalCommandIds: [
       'workspace-runtime-contracts',
@@ -309,7 +295,6 @@ export const SEAM_REGISTRY = [
         'src/app/logic/expressionRouting.ts',
         'src/app/shell/ActiveSurfaceHost.tsx',
         'src/app/shell/DisplayPanel.tsx',
-        'src/app/shell/FormulaViewerPage.tsx',
         'src/app/shell/HistoryPage.tsx',
         'src/app/shell/display-panel/DisplayOutcomeShell.tsx',
         'src/app/shell/display-panel/DisplayPreviewSurface.tsx',
@@ -368,7 +353,6 @@ export const SEAM_REGISTRY = [
     matchers: [
       ...prefix('src/lib/result-contract/'),
       ...exact(
-        'src/lib/calculus/workspace/result-document.ts',
         'src/types/calculator/canonical-result-types.ts',
         'tools/mathjson-coverage-ratchet.ts',
         'tools/mathjson-coverage-baseline.json',
@@ -378,12 +362,10 @@ export const SEAM_REGISTRY = [
       'workspace-runtime-contracts',
       'feature-probes',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'mathjson-coverage-ratchet',
       'display-contracts',
       'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
-      'history-replay',
     ],
     baselineEvidenceIds: [
       'workspace-canaries',
@@ -408,9 +390,7 @@ export const SEAM_REGISTRY = [
       'workspace-runtime-contracts',
       'feature-probes',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'display-contract-inversion-ratchet',
-      'history-replay',
     ],
     baselineEvidenceIds: [
       'workspace-canaries',
@@ -433,26 +413,6 @@ export const SEAM_REGISTRY = [
     baselineEvidenceIds: ['workspace-canaries', 'surface-protocol', 'ui-tests'],
   },
   {
-    id: 'history-replay',
-    label: 'History replay snapshots and deterministic fixtures',
-    matchers: [
-      ...prefix('src/lib/history-replay/'),
-      ...exact(
-        'src/app/runtime/useHistoryDisplayRuntime.ts',
-        'src/lib/app-state/schemas.ts',
-        'src/types/calculator/history-replay-types.ts',
-        'src/types/calculator/runtime-types.ts',
-        'tools/import-history-replay.mjs',
-        'tools/import-history-replay.test.mjs',
-        'tools/report-history-replay.ts',
-        'tools/update-history-replay-fixtures.ts',
-        '.github/workflows/weekly-anti-regression.yml',
-      ),
-    ],
-    additionalCommandIds: ['history-replay', 'mathjson-coverage-ratchet'],
-    baselineEvidenceIds: ['workspace-canaries', 'ui-tests', 'app-identity'],
-  },
-  {
     id: 'shared-type-contract',
     label: 'Shared calculator type contracts',
     matchers: [
@@ -463,7 +423,6 @@ export const SEAM_REGISTRY = [
       'workspace-runtime-contracts',
       'display-contracts',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'mathjson-coverage-ratchet',
       'app-state-contracts',
       'display-contract-inversion-ratchet',
@@ -506,7 +465,6 @@ export const SEAM_REGISTRY = [
       'app-runtime-contracts',
       'display-contracts',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'app-state-contracts',
       'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
@@ -530,7 +488,7 @@ export const SEAM_REGISTRY = [
 export const LANE_REGISTRY = [
   { id: 'graphing', matchers: prefix('src/lib/graphing/', 'src/app/graphing/', 'src/styles/app/graphing-', 'e2e/graphing-') },
   { id: 'equation', matchers: prefix('src/lib/equation/', 'src/lib/modes/equation') },
-  { id: 'calculus', matchers: prefix('src/lib/calculus/', 'src/lib/symbolic-engine/', 'src/lib/modes/calculus') },
+  { id: 'calculus', matchers: prefix('src/lib/calculus/', 'src/lib/symbolic-engine/') },
   {
     id: 'guide-notebook',
     matchers: [

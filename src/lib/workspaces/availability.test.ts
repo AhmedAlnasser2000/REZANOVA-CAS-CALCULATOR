@@ -19,7 +19,7 @@ describe('workspace availability', () => {
 
   it('keeps Guide as the only open calculator-shell mode', () => {
     expect(isShellModeAvailable('guide')).toBe(true);
-    for (const mode of ['calculate', 'equation', 'matrix', 'vector', 'table', 'calculus', 'trigonometry', 'statistics', 'geometry', 'labs'] as const) {
+    for (const mode of ['calculate', 'equation', 'matrix', 'vector', 'table', 'trigonometry', 'statistics', 'geometry', 'labs'] as const) {
       expect(isShellModeAvailable(mode)).toBe(false);
     }
   });

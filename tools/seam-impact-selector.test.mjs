@@ -165,7 +165,6 @@ describe('seam impact selector', () => {
       'workspace-runtime-contracts',
       'display-contracts',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'mathjson-coverage-ratchet',
       'display-contract-inversion-ratchet',
       'app-state-contracts',
@@ -185,44 +184,17 @@ describe('seam impact selector', () => {
     const plan = buildExplicitPathPlan([
       'src/lib/equation/roots/readback.ts',
       'src/lib/modes/equation-worker-runtime.ts',
-      'src/lib/modes/calculus-worker-client.ts',
+      'src/lib/calculus/new-integration/runtime.ts',
     ]);
 
     assert.equal(plan.summary.seamImpact, false);
     assert.equal(plan.summary.laneOnly, true);
     assert.deepEqual(plan.laneIds, ['calculus', 'equation']);
     assert.deepEqual(
-      plan.paths.find((entry) => entry.path.endsWith('calculus-worker-client.ts'))?.laneIds,
+      plan.paths.find((entry) => entry.path.endsWith('new-integration/runtime.ts'))?.laneIds,
       ['calculus'],
     );
     assert.deepEqual(plan.additionalCommands, []);
-  });
-
-  it('selects the History replay ratchet only for relevant replay seams', () => {
-    const plan = buildExplicitPathPlan([
-      'src/types/calculator/history-replay-types.ts',
-      'src/app/runtime/useHistoryDisplayRuntime.ts',
-    ]);
-
-    assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
-      'app-runtime',
-      'history-replay',
-      'shared-type-contract',
-    ]);
-    assert.deepEqual(plan.additionalCommands.map((entry) => entry.id), [
-      'workspace-runtime-contracts',
-      'app-runtime-contracts',
-      'display-contracts',
-      'result-contracts',
-      'canonical-result-v2-enforcement',
-      'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
-      'app-state-contracts',
-      'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
-      'clipboard-contracts',
-      'history-replay',
-    ]);
   });
 
   it('selects the Notebook gesture ratchet for editor, layout, publication, and e2e paths', () => {
@@ -258,14 +230,12 @@ describe('seam impact selector', () => {
       'feature-probes',
       'display-contracts',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'mathjson-coverage-ratchet',
       'display-contract-inversion-ratchet',
       'app-state-contracts',
       'printer-migration-ratchet',
       'detail-segment-migration-ratchet',
       'clipboard-contracts',
-      'history-replay',
     ]);
   });
 
@@ -283,13 +253,11 @@ describe('seam impact selector', () => {
       'workspace-runtime-contracts',
       'feature-probes',
       'result-contracts',
-      'canonical-result-v2-enforcement',
       'display-contract-inversion-ratchet',
-      'history-replay',
     ]);
   });
 
-  it('selects runtime, feature, and replay evidence for formal proof comparison', () => {
+  it('selects runtime and feature evidence for formal proof comparison', () => {
     const plan = buildExplicitPathPlan([
       'src/lib/result-contract/formal-mathjson-comparison.ts',
     ]);
@@ -300,13 +268,12 @@ describe('seam impact selector', () => {
     for (const commandId of [
       'workspace-runtime-contracts',
       'feature-probes',
-      'history-replay',
     ]) {
       assert.equal(plan.additionalCommands.some((entry) => entry.id === commandId), true);
     }
   });
 
-  it('selects Equation contract, feature, and replay evidence for finite-root presentation', () => {
+  it('selects Equation contract and feature evidence for finite-root presentation', () => {
     const plan = buildExplicitPathPlan([
       'src/lib/equation/presentation/finite-roots.ts',
       'src/lib/equation/solution/finite-root-set.ts',
@@ -318,56 +285,9 @@ describe('seam impact selector', () => {
     for (const commandId of [
       'workspace-runtime-contracts',
       'feature-probes',
-      'history-replay',
     ]) {
       assert.equal(plan.additionalCommands.some((entry) => entry.id === commandId), true);
     }
-  });
-
-  it('selects canonical result contracts for the Calculus producer adapter', () => {
-    const plan = buildExplicitPathPlan([
-      'src/lib/calculus/workspace/result-document.ts',
-    ]);
-
-    assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
-      'canonical-result-contract',
-    ]);
-    assert.deepEqual(plan.laneIds, ['calculus']);
-    assert.deepEqual(plan.additionalCommands.map((entry) => entry.id), [
-      'workspace-runtime-contracts',
-      'feature-probes',
-      'display-contracts',
-      'result-contracts',
-      'canonical-result-v2-enforcement',
-      'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
-      'printer-migration-ratchet',
-      'history-replay',
-    ]);
-  });
-
-  // G1 STRIP1 (2026-12-04) removed the Trigonometry, Geometry, Statistics, Table, Matrix and Vector adapters; old
-  // Calculus's result document is the owner adapter left in this seam.
-  it('selects canonical result contracts for an owner result-document adapter', () => {
-    const plan = buildExplicitPathPlan([
-      'src/lib/calculus/workspace/result-document.ts',
-    ]);
-
-    assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
-      'canonical-result-contract',
-    ]);
-    assert.deepEqual([...plan.laneIds].sort(), ['calculus']);
-    assert.deepEqual(plan.additionalCommands.map((entry) => entry.id), [
-      'workspace-runtime-contracts',
-      'feature-probes',
-      'display-contracts',
-      'result-contracts',
-      'canonical-result-v2-enforcement',
-      'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
-      'printer-migration-ratchet',
-      'history-replay',
-    ]);
   });
 
   it('handles rename, copy, and delete records including both rename paths', () => {

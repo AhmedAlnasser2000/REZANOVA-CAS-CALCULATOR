@@ -3919,3 +3919,27 @@
   - **Controls:** Escape closes only the topmost open thing and never navigates; Ctrl+K (Cmd+K on macOS) opens the Menu (the tab strip's "+" menu) from anywhere; no app-wide F1–F6, Enter or arrows, because pages own their keys; Ctrl+G, Ctrl+, and the Menu's own keys stay. The full keyboard map comes with W0B-1.
   - **Settings:** angle unit, complex exact form, and the old Equation's answer mode, domain intent and auto-switch are removed on the web and the desktop; their replacements are to be discussed. History drops the removed modes' seeds and the replay snapshot's removed settings ("all old records were wiped"); old saved files still load.
   - **Packages:** `echarts`, `ml-matrix` and the four `@stdlib/stats-base-dists-*` packages are removed.
+
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL (user decisions; `docs/architecture/app-shell/old-code-removal-spec.md`):
+  - **The calculator shell is removed.** Guide stays as its page tab only. Its role will grow (documentation, syntax and grammar help, user notes) and its name and features may change. Every piece of old-engine code is stripped from it, and its articles of gone workspaces are removed.
+  - **Old Calculus is removed entirely:** no launcher entry and no ID; saved Calculus tabs are dropped on load.
+  - **Timing:** it runs now, before THEME1.
+  - **The Canonical Result V1 guard is retired.**
+  - **Dead code:** everything G0's map finds dead once the roots go (135 files, the old shared algebra included) is removed with its tests.
+  - **Delivery:** one PR. G0 is reported, and the owner gave the go for this CRITICAL route on 2026-12-04. G1–G4 are committed quietly; G5 is reported before its commit.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL, decisions taken after G0 (user):
+  - **The launcher is retired with the shell.** The tab strip's Menu (Ctrl+K, "+") is the way into every workspace. The locked workspaces stay there greyed and signed; Calculus's entry goes, which leaves seven.
+  - **Older saved data:** a saved calculator-shell Guide tab reopens as the Guide page; saved Calculus and locked-workspace tabs are dropped on load, and the app still loads.
+    - **As built (agent, G1):** workspace tabs were never saved, and a saved Guide mode never showed at startup (the app opened on an Equation tab), so there is no saved Guide tab to reopen. The saved mode, variables, answer and Calculus session are dropped on load; settings and History load. Confirmed in a browser with an older saved state.
+  - **Side panels:** all of the shell's side panels go (Variables, side History, side Settings, OOE diagnostics). History and Settings remain as page tabs; OOE itself and the editor's analysis control stay.
+  - **Gates regrouped (agent), so each commit compiles and passes on its own:**
+    - G1: the app without the shell, together with old Calculus, the old Integration engine, the V1 guard, the History replay lane and the startup-closure guard, which import or name one another's files;
+    - G2: the code G1 leaves dead, with its tests;
+    - G3: Guide's content, the `calculus` mode ID, the remaining ratchets, docs and records;
+    - G4: the Tauri leftovers and the report.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL, decisions taken after G1 (user), on what removing the shell left behind:
+  - **Formula Viewer is wiped entirely** (G2): its only button was on the shell's display panel. The page, its artifacts and its display parts go with their tests.
+  - **Old Calculus's saved History entries are dropped on load** (G3), so `calculus` leaves the code entirely, as a History label too.
+  - **The compartment error boundary is deleted** (G2): it only ever wrapped the calculator surface.
+  - **Settings that do nothing now:** the quick History inspector's notation is removed (G3). The History on/off setting and calculator memory stay; they are to be rebuilt or fixed to meet the new workspaces' needs.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OLD-CODE-REMOVAL G4 (user): the benchmarks stay. `benchmarks/calculus-corpus/` keeps both ledgers, `limits/` included, with their checks, although the Limits engine is removed (G2).

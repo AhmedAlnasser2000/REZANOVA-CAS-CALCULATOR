@@ -111,54 +111,9 @@ describe('canonicalizeMathInput', () => {
     expect(identifier.ok && identifier.canonicalLatex).toBe('catalog_9(x)=2');
   });
 
-  it('canonicalizes derivative shortcuts only in guided derivative contexts', () => {
-    const ordinary = canonicalizeMathInput('ddt(sin(t))', {
-      mode: 'calculus',
-      screenHint: 'derivative',
-      liveAssist: true,
-    });
-    const partial = canonicalizeMathInput('pdy(x^2y+y^3)', {
-      mode: 'calculus',
-      screenHint: 'partialDerivative',
-      liveAssist: true,
-    });
-    const plainPartial = canonicalizeMathInput('pd', {
-      mode: 'calculus',
-      screenHint: 'partialDerivative',
-      liveAssist: true,
-    });
-    const nonDerivative = canonicalizeMathInput('pdy(x)', {
-      mode: 'calculus',
-      screenHint: 'finiteLimit',
-      liveAssist: true,
-    });
-
-    expect(ordinary.ok && ordinary.canonicalLatex).toBe('\\frac{d}{dt}(\\sin(t))');
-    expect(partial.ok && partial.canonicalLatex).toBe(
-      '\\frac{\\partial}{\\partial y}(x^2y+y^3)',
-    );
-    expect(plainPartial.ok && plainPartial.canonicalLatex).toBe('\\partial');
-    expect(nonDerivative.ok && nonDerivative.canonicalLatex).toBe('pdy(x)');
-  });
-
-  it('normalizes live derivative shortcut input before derivative evaluation state sees it', () => {
-    expect(normalizeLiveInputOperatorLatex('pdx(x^2y)', {
-      mode: 'calculus',
-      screenHint: 'partialDerivative',
-    })).toBe('\\frac{\\partial}{\\partial x}(x^2y)');
-    expect(normalizeLiveInputOperatorLatex('ddtheta(sin(\\theta))', {
-      mode: 'calculus',
-      screenHint: 'derivative',
-    })).toBe('\\frac{d}{d\\theta}(sin(\\theta))');
-    expect(normalizeLiveInputOperatorLatex('pdx(x^2y)', {
-      mode: 'equation',
-      screenHint: 'symbolic',
-    })).toBe('pdx(x^2y)');
-  });
-
   it('canonicalizes pasted reciprocal trig function names', () => {
     const result = canonicalizeMathInput('csc(2x+3)^2+sec(x)tan(x)+cot(x)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
@@ -174,7 +129,7 @@ describe('canonicalizeMathInput', () => {
     const result = canonicalizeMathInput(
       'arctan(x)+arcsin(x)+sinh^2(x)+cosh^2(2x+1)+tanh(x)',
       {
-        mode: 'calculus',
+        mode: 'calculate',
         screenHint: 'indefiniteIntegral',
         liveAssist: true,
       },
@@ -187,7 +142,7 @@ describe('canonicalizeMathInput', () => {
 
   it('keeps safe implicit products before pasted grouped function names', () => {
     const result = canonicalizeMathInput('xarctan(x)+x^3arctan(x)+xsinh^2(x)+abcarctan(x)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
@@ -199,7 +154,7 @@ describe('canonicalizeMathInput', () => {
 
   it('canonicalizes split pasted function letters for textbook functions', () => {
     const result = canonicalizeMathInput('a r c t a n(x)+s i n h^2(x)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
@@ -207,50 +162,19 @@ describe('canonicalizeMathInput', () => {
     expect(result.ok && result.canonicalLatex).toBe('\\arctan(x)+\\sinh^{2}(x)');
   });
 
-  it('normalizes live Calculus integral function names before workspace state sees them', () => {
-    expect(normalizeLiveInputOperatorLatex('xarctan(x)+sinh^2(x)', {
-      mode: 'calculus',
-      screenHint: 'indefiniteIntegral',
-    })).toBe('x\\arctan(x)+\\sinh^{2}(x)');
-  });
-
-  it('preserves transient MathLive smart fences during live Calculus normalization', () => {
-    for (const screenHint of [
-      'derivative',
-      'derivativePoint',
-      'partialDerivative',
-      'indefiniteIntegral',
-      'definiteIntegral',
-      'improperIntegral',
-    ]) {
-      expect(normalizeLiveInputOperatorLatex('\\left(\\right)', {
-        mode: 'calculus',
-        screenHint,
-      })).toBe('\\left(\\right)');
-    }
-
-    expect(canonicalizeMathInput('\\left(x+1\\right)', {
-      mode: 'calculus',
-      screenHint: 'indefiniteIntegral',
-    })).toMatchObject({
-      ok: true,
-      canonicalLatex: '(x+1)',
-    });
-  });
-
   it('canonicalizes pasted textbook slash and star operators structurally', () => {
     const simple = canonicalizeMathInput('1/2*x', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
     const grouped = canonicalizeMathInput('(x+1)/(x-1)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
     const radical = canonicalizeMathInput('sqrt(x)/2+2/sqrt(x)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
@@ -264,7 +188,7 @@ describe('canonicalizeMathInput', () => {
 
   it('canonicalizes textbook function powers before grouped arguments', () => {
     const result = canonicalizeMathInput('1/2*(csc^2(x)-csc(x)cot(x))', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefiniteIntegral',
       liveAssist: true,
     });
@@ -272,54 +196,6 @@ describe('canonicalizeMathInput', () => {
     expect(result.ok && result.canonicalLatex).toBe(
       '\\frac{1}{2}\\cdot (\\csc^{2}(x)-\\csc(x)\\cot(x))',
     );
-  });
-
-  it('canonicalizes Calculus special-function names without changing Equation shorthand', () => {
-    const calculus = canonicalizeMathInput(
-      'erf(x)+erfi(x)+Si(2x+1)+Ci(x)+Ei(x)+li(x)+FresnelS(x)+FresnelC(x)+EllipticF(x,m)+EllipticE(x,m)+EllipticPi(n,x,m)',
-      {
-        mode: 'calculus',
-        screenHint: 'derivative',
-        liveAssist: true,
-      },
-    );
-    const splitPaste = canonicalizeMathInput('S i\\left(2x+1\\right)+Fresnel S(x)+Elliptic Pi(n,x,m)', {
-      mode: 'calculus',
-      screenHint: 'indefiniteIntegral',
-      liveAssist: true,
-    });
-    const equation = canonicalizeMathInput('Si(x)=1', {
-      mode: 'equation',
-      screenHint: 'symbolic',
-      liveAssist: true,
-    });
-
-    expect(calculus.ok && calculus.canonicalLatex).toBe(
-      '\\operatorname{erf}(x)+\\operatorname{erfi}(x)+\\operatorname{Si}(2x+1)+\\operatorname{Ci}(x)+\\operatorname{Ei}(x)+\\operatorname{li}(x)+\\operatorname{FresnelS}(x)+\\operatorname{FresnelC}(x)+\\operatorname{EllipticF}(x,m)+\\operatorname{EllipticE}(x,m)+\\operatorname{EllipticPi}(n,x,m)',
-    );
-    expect(splitPaste.ok && splitPaste.canonicalLatex).toBe(
-      '\\operatorname{Si}(2x+1)+\\operatorname{FresnelS}(x)+\\operatorname{EllipticPi}(n,x,m)',
-    );
-    expect(equation.ok && equation.canonicalLatex).toBe('Si(x)=1');
-  });
-
-  it('normalizes Calculus live special-function input before workspace state sees it', () => {
-    expect(normalizeLiveInputOperatorLatex('Si(2x+1)', {
-      mode: 'calculus',
-      screenHint: 'derivative',
-    })).toBe('\\operatorname{Si}(2x+1)');
-    expect(normalizeLiveInputOperatorLatex('Fresnel C(x)', {
-      mode: 'calculus',
-      screenHint: 'indefinite-integral',
-    })).toBe('\\operatorname{FresnelC}(x)');
-    expect(normalizeLiveInputOperatorLatex('Elliptic F(x,m)', {
-      mode: 'calculus',
-      screenHint: 'derivative',
-    })).toBe('\\operatorname{EllipticF}(x,m)');
-    expect(normalizeLiveInputOperatorLatex('Si(x)=1', {
-      mode: 'equation',
-      screenHint: 'symbolic',
-    })).toBe('Si(x)=1');
   });
 
   it('canonicalizes pi but leaves bare e alone', () => {
@@ -530,17 +406,17 @@ describe('canonicalizeMathInput', () => {
 
   it('canonicalizes pasted grouped exponents before MathLive can split them', () => {
     const exponential = canonicalizeMathInput('e^(x/2+1)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefinite-integral',
       liveAssist: true,
     });
     const rationalBase = canonicalizeMathInput('(1/2)^(3x-1)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefinite-integral',
       liveAssist: true,
     });
     const fractionalPower = canonicalizeMathInput('sqrt(x)+x^(1/3)', {
-      mode: 'calculus',
+      mode: 'calculate',
       screenHint: 'indefinite-integral',
       liveAssist: true,
     });
@@ -559,6 +435,13 @@ describe('canonicalizeMathInput', () => {
     expect(normalizeRelationOperatorLatex('x≧-3')).toBe('x\\ge-3');
     expect(normalizeRelationOperatorLatex('x\\leqslant 4')).toBe('x\\le 4');
     expect(normalizeRelationOperatorLatex('x\\geqslant 4')).toBe('x\\ge 4');
+  });
+});
+
+describe('normalizeLiveInputOperatorLatex', () => {
+  it('normalizes typed relation pairs and numeric powers as the user types', () => {
+    expect(normalizeLiveInputOperatorLatex('x<=2')).toBe('x\\le2');
+    expect(normalizeLiveInputOperatorLatex('x!=1')).toBe('x\\ne1');
   });
 });
 

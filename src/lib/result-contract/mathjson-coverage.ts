@@ -6,8 +6,6 @@ import type {
 } from '../../types/calculator';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../__golden__/golden-cases';
 import { runGoldenCase } from '../__golden__/golden-execution';
-import { executeHistoryReplayRequest } from '../history-replay/native-execution';
-import { HISTORY_REPLAY_FIXTURES } from '../history-replay/fixtures';
 import { resolveCanonicalResultForConsumer } from './consumer';
 import type {
   CanonicalResultSemantics,
@@ -32,7 +30,6 @@ export type CanonicalMathLeafReference = {
 
 export type MathJsonCoverageRouteSummary = {
   evidence: number;
-  replayFixtures: number;
   goldenCases: number;
   bytes: number;
   maxBytes: number;
@@ -43,7 +40,7 @@ export type MathJsonCoverageRouteSummary = {
 };
 
 export type MathJsonCoverageGap = {
-  evidenceKind: 'replay-fixture' | 'golden-case';
+  evidenceKind: 'golden-case';
   evidenceId: string;
   routeId: MathJsonRouteId;
   path: string;
@@ -54,7 +51,6 @@ export type MathJsonCoverageGap = {
 export type MathJsonCoverageReport = {
   version: 2;
   evidenceCount: number;
-  replayFixtureCount: number;
   goldenCaseCount: number;
   routeCount: number;
   exemptionIds: string[];
@@ -348,7 +344,6 @@ export function collectCanonicalMathLeaves(
 function emptySummary(): MathJsonCoverageRouteSummary {
   return {
     evidence: 0,
-    replayFixtures: 0,
     goldenCases: 0,
     bytes: 0,
     maxBytes: 0,
@@ -370,8 +365,7 @@ function recordDocumentCoverage(input: {
   const leaves = collectCanonicalMathLeaves(input.result);
   const bytes = new TextEncoder().encode(JSON.stringify(input.result.rawDocument)).byteLength;
   input.summary.evidence += 1;
-  if (input.evidenceKind === 'replay-fixture') input.summary.replayFixtures += 1;
-  else input.summary.goldenCases += 1;
+  input.summary.goldenCases += 1;
   input.summary.bytes += bytes;
   input.summary.maxBytes = Math.max(input.summary.maxBytes, bytes);
   input.summary.leaves += leaves.length;
@@ -401,28 +395,6 @@ export async function buildMathJsonCoverageReport(): Promise<MathJsonCoverageRep
   >;
   const gaps: MathJsonCoverageGap[] = [];
 
-  for (const fixture of HISTORY_REPLAY_FIXTURES) {
-    const routeId = `${fixture.workspace}.${fixture.family}` as MathJsonRouteId;
-    const policy = MATHJSON_ROUTE_REGISTRY[routeId];
-    if (!policy) throw new Error(`Unregistered MathJSON route ${routeId} for ${fixture.id}.`);
-    const execution = await executeHistoryReplayRequest(fixture.workspace, fixture.request);
-    if (execution.outcome.kind === 'prompt') {
-      throw new Error(`MathJSON probe ${fixture.id} produced a prompt instead of a canonical result.`);
-    }
-    const resolution = resolveCanonicalResultForConsumer(execution.outcome);
-    if (!resolution.ok || resolution.source !== 'native') {
-      throw new Error(`MathJSON probe ${fixture.id} did not resolve a native canonical result.`);
-    }
-    recordDocumentCoverage({
-      result: resolution,
-      evidenceKind: 'replay-fixture',
-      evidenceId: fixture.id,
-      routeId,
-      summary: routes[routeId],
-      gaps,
-    });
-  }
-
   for (const goldenCase of goldenCases) {
     const routeId = mathJsonRouteForGoldenCase(goldenCase.id);
     if (!routeId) throw new Error(`Unregistered golden MathJSON case ${goldenCase.id}.`);
@@ -451,14 +423,12 @@ export async function buildMathJsonCoverageReport(): Promise<MathJsonCoverageRep
   const summaries = Object.values(routes);
   return {
     version: 2,
-    evidenceCount: HISTORY_REPLAY_FIXTURES.length + goldenCases.length,
-    replayFixtureCount: HISTORY_REPLAY_FIXTURES.length,
+    evidenceCount: goldenCases.length,
     goldenCaseCount: goldenCases.length,
     routeCount: routeIds.length,
     exemptionIds: [...MATHJSON_COVERAGE_EXEMPTIONS],
     totals: {
       evidence: summaries.reduce((sum, entry) => sum + entry.evidence, 0),
-      replayFixtures: summaries.reduce((sum, entry) => sum + entry.replayFixtures, 0),
       goldenCases: summaries.reduce((sum, entry) => sum + entry.goldenCases, 0),
       bytes: summaries.reduce((sum, entry) => sum + entry.bytes, 0),
       maxBytes: Math.max(...summaries.map((entry) => entry.maxBytes)),

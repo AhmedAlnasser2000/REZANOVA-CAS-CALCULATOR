@@ -1,9 +1,4 @@
-import type {
-  CalculusDerivativeStrategy,
-  CalculusIntegrationStrategy,
-  ResultOrigin,
-} from '../../types/calculator';
-import type { RunCalculusModeRequest } from '../modes/calculus';
+import type { ResultOrigin } from '../../types/calculator';
 import type { GraphAnalysisRequestV1 } from '../graphing/contracts';
 
 type GoldenBase = {
@@ -11,11 +6,6 @@ type GoldenBase = {
   lane: string;
   expected: GoldenExpectation;
   knownLimitationNote?: string;
-};
-
-export type GoldenCalculusCase = GoldenBase & {
-  mode: 'calculus';
-  request: RunCalculusModeRequest;
 };
 
 export type GoldenGraphingCase = GoldenBase & {
@@ -39,7 +29,6 @@ export type GoldenNewIntegrationCase = GoldenBase & {
 export type GoldenCase =
   | GoldenNewEquationCase
   | GoldenNewIntegrationCase
-  | GoldenCalculusCase
   | GoldenGraphingCase;
 
 export type GoldenExpectation = {
@@ -54,8 +43,6 @@ export type GoldenExpectation = {
   periodicBranchesInclude?: string[];
   approxIncludes?: string[];
   resultOrigin?: ResultOrigin;
-  calculusStrategy?: CalculusIntegrationStrategy;
-  derivativeStrategiesInclude?: CalculusDerivativeStrategy[];
   detailTitlesInclude?: string[];
   errorIncludes?: string;
   warningIncludes?: string[];
@@ -74,72 +61,7 @@ export type GoldenExpectation = {
   runtimeStopReasonKind?: string;
 };
 
-const CALCULUS_REQUEST: RunCalculusModeRequest = {
-  screen: 'finiteLimit',
-  indefiniteIntegral: { bodyLatex: '' },
-  definiteIntegral: { bodyLatex: '', lower: '0', upper: '1' },
-  improperIntegral: {
-    bodyLatex: '',
-    lowerKind: 'finite',
-    lower: '0',
-    upperKind: 'posInfinity',
-    upper: '',
-  },
-  finiteLimit: { bodyLatex: '', target: '0', direction: 'two-sided' },
-  infiniteLimit: { bodyLatex: '', targetKind: 'posInfinity' },
-  limit: { requestLatex: '' },
-  maclaurin: { bodyLatex: '', kind: 'maclaurin', center: '0', order: 3 },
-  taylor: { bodyLatex: '', kind: 'taylor', center: '0', order: 3 },
-  laplace: { bodyLatex: '' },
-  partialDerivative: { bodyLatex: '', variable: 'x' },
-  firstOrderOde: { lhsLatex: '', rhsLatex: '', classification: 'separable' },
-  secondOrderOde: { a2: '1', a1: '0', a0: '1', forcingLatex: '0' },
-  numericIvp: { bodyLatex: '', x0: '0', y0: '1', xEnd: '1', step: '0.1', method: 'rk4' },
-  angleUnit: 'rad',
-  outputStyle: 'both',
-  ansLatex: '0',
-};
-
 const allGoldenCases: GoldenCase[] = [
-  {
-    id: 'calculus-left-pole-limit',
-    lane: 'calculus-limits',
-    mode: 'calculus',
-    request: {
-      ...CALCULUS_REQUEST,
-      screen: 'finiteLimit',
-      finiteLimit: { bodyLatex: '\\frac{1}{x}', target: '0', direction: 'left' },
-    },
-    expected: {
-      kind: 'success',
-      title: 'Finite Limit',
-      exactEquals: '-\\infty',
-      resultOrigin: 'rule-based-symbolic',
-    },
-  },
-  {
-    id: 'calculus-improper-arctan-integral',
-    lane: 'calculus-integrals',
-    mode: 'calculus',
-    request: {
-      ...CALCULUS_REQUEST,
-      screen: 'improperIntegral',
-      improperIntegral: {
-        bodyLatex: '\\frac{1}{1+x^2}',
-        lowerKind: 'finite',
-        lower: '0',
-        upperKind: 'posInfinity',
-        upper: '',
-      },
-    },
-    expected: {
-      kind: 'success',
-      title: 'Improper Integral',
-      exactEquals: '1.570796',
-      approxIncludes: ['1.570'],
-      resultOrigin: 'numeric-fallback',
-    },
-  },
   {
     id: 'graphing-analysis-quadratic',
     lane: 'graphing-analysis',

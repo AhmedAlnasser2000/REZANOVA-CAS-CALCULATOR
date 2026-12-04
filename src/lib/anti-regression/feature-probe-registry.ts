@@ -17,7 +17,7 @@ export type ExecutableFeatureProbe = {
 export const EXECUTABLE_FEATURE_PROBES = {
   'language-setting-component': {
     kind: 'component',
-    testFile: 'src/components/SettingsPanel.ui.test.tsx',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'shows the English language setting and patches languageCode from the chip',
   },
   // The old Equation engine's native probes were retired with it (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B), and the
@@ -37,15 +37,17 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'exposes full-page History notation controls with rendered-math confirmation',
   },
-  'history-disabled-persistence': {
-    kind: 'persistence',
-    testFile: 'src/app/runtime/useHistoryDisplayRuntime.ui.test.tsx',
-    testName: 'keeps display and Ans while discarding history when history is disabled',
+  // Nothing writes History since OLD-CODE-REMOVAL (2026-12-04) removed the calculator shell, so the setting's probe is
+  // its Settings page control until a workspace writes History again.
+  'history-enabled-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
+    testName: 'patches the History setting from the General and Privacy categories',
   },
   'calculator-memory-restore-persistence': {
     kind: 'persistence',
     testFile: 'src/app/runtime/useAppPersistenceRuntime.ui.test.tsx',
-    testName: 'restores calculator memory before bootstrap state when saved memory is enabled',
+    testName: 'restores settings and History from saved calculator memory and drops its old workspace state',
   },
   'calculator-memory-policy-persistence': {
     kind: 'persistence',
@@ -54,7 +56,7 @@ export const EXECUTABLE_FEATURE_PROBES = {
   },
   'calculator-memory-settings-component': {
     kind: 'component',
-    testFile: 'src/components/SettingsPanel.ui.test.tsx',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'configures calculator memory and exposes reset actions',
   },
   'graph-gpu-setting-component': {
@@ -70,7 +72,7 @@ export const EXECUTABLE_FEATURE_PROBES = {
   'surface-scale-contrast-component': {
     kind: 'component',
     testFile: 'src/app/shell/ActiveSurfaceHost.ui.test.tsx',
-    testName: 'applies page scale and high contrast to page surfaces without calculator context',
+    testName: 'applies page scale and high contrast to page surfaces',
   },
   'symbolic-notation-native': {
     kind: 'native',
@@ -89,7 +91,7 @@ export const EXECUTABLE_FEATURE_PROBES = {
   },
   'detailed-facts-component': {
     kind: 'component',
-    testFile: 'src/components/SettingsPanel.ui.test.tsx',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'offers detailed facts as an opt-in display setting',
   },
 } as const satisfies Record<string, ExecutableFeatureProbe>;
@@ -114,17 +116,13 @@ export const FEATURE_PROBE_REGISTRY = {
     policyClass: 'formatting',
     probes: ['math-notation-native'],
   },
-  historyInspectorNotationMode: {
-    policyClass: 'formatting',
-    probes: ['history-notation-component'],
-  },
   historyPageNotationMode: {
     policyClass: 'formatting',
     probes: ['history-notation-component'],
   },
   historyEnabled: {
     policyClass: 'persistence-privacy',
-    probes: ['history-disabled-persistence'],
+    probes: ['history-enabled-component'],
   },
   calculatorMemoryEnabled: {
     policyClass: 'persistence-privacy',

@@ -12,10 +12,10 @@ describe('Graph workspace runtime module loader', () => {
     resetGraphWorkspaceModuleLoaderForTest();
   });
 
-  it('does not load the Graph runtime for existing workspace kinds', async () => {
+  it('does not load the Graph runtime for other workspace kinds', async () => {
     expect(getGraphWorkspaceModuleLoadState()).toBe('idle');
     await expect(loadGraphWorkspaceRuntimeForInstance(
-      createWorkspaceInstance('calculate', 1, { now: () => 1 }),
+      createWorkspaceInstance('notebook', 1, { now: () => 1 }),
     )).resolves.toBeNull();
     expect(getGraphWorkspaceModuleLoadState()).toBe('idle');
   });

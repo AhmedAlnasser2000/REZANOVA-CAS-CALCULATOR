@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLauncherApp } from './helpers';
+import { openWorkspaceFromMenu } from './helpers';
 
 // GRAPHING-UI1: the Graph page fills the window at every size and zoom, its
 // menus close on an outside press, Escape or Tab, a press on the graph that
@@ -297,7 +297,7 @@ test('stacks the Both view in a compact window with its own remembered split', a
 
 test('closes the New Equation Example picker on an outside press and Escape', async ({ page }) => {
   await page.goto('/');
-  await openLauncherApp(page, 'Core', 'Equation');
+  await openWorkspaceFromMenu(page, 'Equation');
   const workspace = page.getByTestId('new-equation-page');
   const picker = workspace.locator('details.ne-examples');
   const summary = picker.locator('summary');

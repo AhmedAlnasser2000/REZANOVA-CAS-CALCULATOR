@@ -1,9 +1,8 @@
 {
   "version": 1,
-  "total": 4,
+  "total": 2,
   "perWorkspace": {
-    "new-equation": 2,
-    "calculus": 2
+    "new-equation": 2
   },
   "retired": {
     "equation": "The old Equation workspace and engine were retired by EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user decision 2026-10-14); its launcher leaf is gone and Equation is the New Equation page, which has its own canaries.",
@@ -13,6 +12,7 @@
     "statistics": "G1 STRIP1 (user-approved 2026-12-04) removed the Statistics workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
     "matrix": "G1 STRIP1 (user-approved 2026-12-04) removed the Matrix workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
     "vector": "G1 STRIP1 (user-approved 2026-12-04) removed the Vector workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
-    "table": "G1 STRIP1 (user-approved 2026-12-04) removed the Table workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt."
+    "table": "G1 STRIP1 (user-approved 2026-12-04) removed the Table workspace and its engine; its launcher leaf stays listed, greyed with the being-rebuilt sign, and gets new canaries when it is rebuilt.",
+    "calculus": "OLD-CODE-REMOVAL (user-approved 2026-12-04) removed old Calculus entirely, with its launcher leaf; New Integration, in the same compartment, is covered by its own specs."
   }
 }

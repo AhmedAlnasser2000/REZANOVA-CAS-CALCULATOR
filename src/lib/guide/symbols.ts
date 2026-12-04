@@ -1,38 +1,21 @@
 import { KEYBOARD_PAGE_SPECS } from '../virtual-keyboard/catalog';
 import type {
   CapabilityId,
-  GuideDomainId,
+  GuideArticleId,
   GuideSymbolRef,
   KeyboardKeySpec,
 } from '../../types/calculator';
 
-const DOMAIN_BY_CAPABILITY: Record<CapabilityId, GuideDomainId> = {
-  'keyboard-foundation': 'basics',
-  'algebra-core': 'algebra',
-  'discrete-core': 'discrete',
-  'calculus-core': 'calculus',
-  'linear-algebra-core': 'linearAlgebra',
-  'trigonometry-core': 'trigonometry',
-  'statistics-core': 'statistics',
-  'geometry-core': 'geometry',
-};
-
-const DEFAULT_ARTICLES_BY_DOMAIN: Record<GuideDomainId, string[]> = {
-  basics: ['basics-keyboard'],
-  algebra: ['algebra-manipulation'],
-  discrete: ['discrete-operators'],
-  calculus: ['calculus-derivatives'],
-  linearAlgebra: ['linear-algebra-matrix-vector'],
-  trigonometry: ['trig-special-angles', 'trig-identities'],
-  statistics: ['statistics-descriptive'],
-  geometry: ['geometry-shapes-2d', 'geometry-coordinate'],
+/** The article a symbol links to by default, by its key's capability: only New Equation's is left (OLD-CODE-REMOVAL). */
+const DEFAULT_ARTICLES_BY_CAPABILITY: Partial<Record<CapabilityId, GuideArticleId[]>> = {
+  'algebra-core': ['algebra-new-equation'],
 };
 
 const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   'core-ans': {
     id: 'symbol-ans',
     meaning: 'Reuse the most recent exact result as Ans.',
-    articleIds: ['basics-output'],
+    articleIds: [],
   },
   'core-pi': {
     id: 'symbol-pi',
@@ -77,310 +60,272 @@ const SYMBOL_OVERRIDES: Record<string, Partial<GuideSymbolRef>> = {
   'rel-equal': {
     id: 'symbol-equal',
     meaning: 'Equation relation used for solving and equality notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'rel-not-equal': {
     id: 'symbol-not-equal',
     meaning: 'Not-equal relation notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'rel-less': {
     id: 'symbol-less',
     meaning: 'Less-than relation notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'rel-greater': {
     id: 'symbol-greater',
     meaning: 'Greater-than relation notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'rel-less-equal': {
     id: 'symbol-less-equal',
     meaning: 'Less-than-or-equal relation notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'rel-greater-equal': {
     id: 'symbol-greater-equal',
     meaning: 'Greater-than-or-equal relation notation.',
-    articleIds: ['algebra-equations'],
+    articleIds: ['algebra-new-equation'],
   },
   'greek-sigma': {
     id: 'symbol-greek-sigma',
     meaning: 'Greek capital sigma used as a variable or notation symbol, not summation.',
-    articleIds: ['discrete-operators'],
+    articleIds: [],
   },
   'disc-sum': {
     id: 'symbol-sum',
     meaning: 'Finite summation operator with explicit index and bounds.',
-    articleIds: ['discrete-operators'],
+    articleIds: [],
   },
   'disc-product': {
     id: 'symbol-product',
     meaning: 'Finite product operator with explicit index and bounds.',
-    articleIds: ['discrete-operators'],
+    articleIds: [],
   },
   'disc-factorial': {
     id: 'symbol-factorial',
     meaning: 'Factorial for non-negative integers in the current milestone.',
-    articleIds: ['discrete-operators'],
+    articleIds: [],
   },
   'comb-ncr': {
     id: 'symbol-ncr',
     meaning: 'Combination count when order does not matter.',
-    articleIds: ['discrete-combinatorics'],
+    articleIds: [],
   },
   'comb-npr': {
     id: 'symbol-npr',
     meaning: 'Permutation count when order matters.',
-    articleIds: ['discrete-combinatorics'],
+    articleIds: [],
   },
   'calc-derivative': {
     id: 'symbol-derivative',
     meaning: 'Derivative with respect to x.',
-    articleIds: ['calculus-derivatives'],
+    articleIds: [],
   },
   'calc-derivative-at-point': {
     id: 'symbol-derivative-point',
     meaning: 'Derivative evaluated at a numeric point.',
-    articleIds: ['calculus-derivatives'],
+    articleIds: [],
   },
   'calc-integral': {
     id: 'symbol-integral',
     meaning: 'Indefinite integral template.',
-    articleIds: ['calculus-integrals-limits'],
+    articleIds: [],
   },
   'calc-definite-integral': {
     id: 'symbol-definite-integral',
     meaning: 'Definite integral with numeric lower and upper bounds.',
-    articleIds: ['calculus-integrals-limits'],
+    articleIds: [],
   },
   'calc-limit': {
     id: 'symbol-limit',
     meaning: 'Limit near a numeric target.',
-    articleIds: ['calculus-integrals-limits'],
-  },
-  'calc-partial-x': {
-    id: 'symbol-partial-x',
-    meaning: 'Insert a first-order partial derivative with respect to x.',
-    articleIds: ['calculus-derivatives', 'calculus-partials'],
-  },
-  'calc-partial-y': {
-    id: 'symbol-partial-y',
-    meaning: 'Insert a first-order partial derivative with respect to y.',
-    articleIds: ['calculus-derivatives', 'calculus-partials'],
-  },
-  'calc-partial-z': {
-    id: 'symbol-partial-z',
-    meaning: 'Insert a first-order partial derivative with respect to z.',
-    articleIds: ['calculus-derivatives', 'calculus-partials'],
+    articleIds: [],
   },
   'fn-sin': {
     id: 'symbol-sin',
     meaning: 'Insert a structured sin() function.',
-    articleIds: ['calculus-derivatives', 'trig-special-angles', 'trig-equations'],
-    bestModes: ['calculate', 'trigonometry', 'calculus'],
+    articleIds: [],
   },
   'trig-sin': {
     id: 'symbol-sin',
     meaning: 'Insert a structured sin() function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'fn-cos': {
     id: 'symbol-cos',
     meaning: 'Insert a structured cos() function.',
-    articleIds: ['calculus-derivatives', 'trig-special-angles', 'trig-equations'],
-    bestModes: ['calculate', 'trigonometry', 'calculus'],
+    articleIds: [],
   },
   'trig-cos': {
     id: 'symbol-cos',
     meaning: 'Insert a structured cos() function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'fn-tan': {
     id: 'symbol-tan',
     meaning: 'Insert a structured tan() function.',
-    articleIds: ['calculus-derivatives', 'trig-special-angles', 'trig-equations'],
-    bestModes: ['calculate', 'trigonometry', 'calculus'],
+    articleIds: [],
   },
   'trig-tan': {
     id: 'symbol-tan',
     meaning: 'Insert a structured tan() function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'trig-pi': {
     id: 'symbol-pi',
     meaning: 'Insert the constant pi.',
-    articleIds: ['trig-special-angles'],
+    articleIds: [],
   },
   'fn-log': {
     id: 'symbol-log',
     meaning: 'Insert a structured base-10 log() function.',
-    articleIds: ['calculus-derivatives'],
+    articleIds: [],
   },
   'fn-ln': {
     id: 'symbol-ln',
     meaning: 'Insert a structured natural-log function.',
-    articleIds: ['calculus-derivatives'],
+    articleIds: [],
   },
   'trig-asin': {
     id: 'symbol-asin',
     meaning: 'Insert the inverse sine function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'trig-acos': {
     id: 'symbol-acos',
     meaning: 'Insert the inverse cosine function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'trig-atan': {
     id: 'symbol-atan',
     meaning: 'Insert the inverse tangent function.',
-    articleIds: ['trig-special-angles', 'trig-equations'],
+    articleIds: [],
   },
   'trig-degree': {
     id: 'symbol-degree',
     meaning: 'Insert the degree symbol for angle notation.',
-    articleIds: ['trig-special-angles'],
+    articleIds: [],
   },
   'trig-radian': {
     id: 'symbol-radian',
     meaning: 'Insert a radian label.',
-    articleIds: ['trig-special-angles'],
+    articleIds: [],
   },
   'trig-product-to-sum': {
     id: 'symbol-product-to-sum',
     meaning: 'Insert product-to-sum identity notation.',
-    articleIds: ['trig-identities'],
+    articleIds: [],
   },
   'trig-sum-to-product': {
     id: 'symbol-sum-to-product',
     meaning: 'Insert sum-to-product identity notation.',
-    articleIds: ['trig-identities'],
+    articleIds: [],
   },
   'trig-sine-rule': {
     id: 'symbol-sine-rule',
     meaning: 'Insert the sine rule identity.',
-    articleIds: ['trig-triangles'],
+    articleIds: [],
   },
   'trig-cosine-rule': {
     id: 'symbol-cosine-rule',
     meaning: 'Insert the cosine rule identity.',
-    articleIds: ['trig-triangles'],
+    articleIds: [],
   },
   'geom-area': {
     id: 'symbol-geometry-area',
     meaning: 'Insert area notation.',
-    articleIds: ['geometry-shapes-2d', 'geometry-triangles'],
+    articleIds: [],
   },
   'geom-perimeter': {
     id: 'symbol-geometry-perimeter',
     meaning: 'Insert perimeter notation.',
-    articleIds: ['geometry-shapes-2d'],
+    articleIds: [],
   },
   'geom-volume': {
     id: 'symbol-geometry-volume',
     meaning: 'Insert volume notation.',
-    articleIds: ['geometry-solids-3d'],
+    articleIds: [],
   },
   'geom-circle-area': {
     id: 'symbol-circle-area',
     meaning: 'Insert the circle-area pattern pi r^2.',
-    articleIds: ['geometry-circles'],
+    articleIds: [],
   },
   'geom-circumference': {
     id: 'symbol-circumference',
     meaning: 'Insert the circumference pattern 2 pi r.',
-    articleIds: ['geometry-circles'],
+    articleIds: [],
   },
   'geom-heron': {
     id: 'symbol-heron',
     meaning: 'Insert Heron-formula notation.',
-    articleIds: ['geometry-triangles'],
+    articleIds: [],
   },
   'geom-point': {
     id: 'symbol-point',
     meaning: 'Insert a coordinate point template.',
-    articleIds: ['geometry-coordinate'],
+    articleIds: [],
   },
   'geom-distance': {
     id: 'symbol-distance',
     meaning: 'Insert the distance-formula pattern.',
-    articleIds: ['geometry-coordinate'],
+    articleIds: [],
   },
   'geom-midpoint': {
     id: 'symbol-midpoint',
     meaning: 'Insert midpoint-formula notation.',
-    articleIds: ['geometry-coordinate'],
+    articleIds: [],
   },
   'geom-slope': {
     id: 'symbol-slope',
     meaning: 'Insert slope-formula notation.',
-    articleIds: ['geometry-coordinate'],
+    articleIds: [],
   },
   'geom-line-standard': {
     id: 'symbol-line-standard',
     meaning: 'Insert the standard line form Ax+By=C.',
-    articleIds: ['geometry-coordinate'],
+    articleIds: [],
   },
   'lin-matrix-template': {
     id: 'symbol-matrix-template',
     meaning: 'Insert a structured matrix template for notation and reuse.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-vector-template': {
     id: 'symbol-vector-template',
     meaning: 'Insert a structured vector template for notation and reuse.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-transpose': {
     id: 'symbol-transpose',
     meaning: 'Insert transpose notation.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-inverse': {
     id: 'symbol-inverse',
     meaning: 'Insert inverse notation.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-det': {
     id: 'symbol-det',
     meaning: 'Insert determinant notation.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-dot': {
     id: 'symbol-dot',
     meaning: 'Insert a dot-product template.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-cross': {
     id: 'symbol-cross',
     meaning: 'Insert a cross-product template.',
-    articleIds: ['linear-algebra-matrix-vector'],
+    articleIds: [],
   },
   'lin-norm': {
     id: 'symbol-norm',
     meaning: 'Insert norm notation.',
-    articleIds: ['linear-algebra-matrix-vector'],
-  },
-  'series-maclaurin': {
-    id: 'symbol-maclaurin',
-    meaning: 'Insert Maclaurin-series notation.',
-    articleIds: ['calculus-series'],
-  },
-  'series-taylor': {
-    id: 'symbol-taylor',
-    meaning: 'Insert Taylor-series notation.',
-    articleIds: ['calculus-series'],
-  },
-  'calculus-pos-infinity': {
-    id: 'symbol-pos-infinity',
-    meaning: 'Insert positive infinity.',
-    articleIds: ['calculus-limits'],
-  },
-  'calculus-neg-infinity': {
-    id: 'symbol-neg-infinity',
-    meaning: 'Insert negative infinity.',
-    articleIds: ['calculus-limits'],
+    articleIds: [],
   },
 };
 
@@ -409,12 +354,6 @@ function inferMeaning(key: KeyboardKeySpec) {
   return generic[key.label] ?? `Insert ${key.label}.`;
 }
 
-function bestModesForKey(key: KeyboardKeySpec) {
-  return (key.modeVisibility ?? ['calculate', 'equation', 'table']).filter(
-    (mode): mode is GuideSymbolRef['bestModes'][number] => mode !== 'guide',
-  );
-}
-
 function isLookupCandidate(key: KeyboardKeySpec) {
   return key.action.kind === 'insert-latex' || key.action.kind === 'insert-template';
 }
@@ -438,7 +377,6 @@ export function getActiveGuideSymbols(enabledCapabilities: readonly CapabilityId
         continue;
       }
 
-      const domainId = DOMAIN_BY_CAPABILITY[key.capability];
       const override = SYMBOL_OVERRIDES[key.id] ?? {};
       const supportLevel = override.supportLevel ?? key.supportLevel;
       if (!isGuideSupportLevel(supportLevel)) {
@@ -449,12 +387,10 @@ export function getActiveGuideSymbols(enabledCapabilities: readonly CapabilityId
         id: override.id ?? `symbol-${key.id}`,
         label: key.label,
         latex: override.latex ?? keyToLatex(key),
-        domainId: override.domainId ?? domainId,
         keyboardPageId: override.keyboardPageId ?? page.id,
         supportLevel,
         meaning: override.meaning ?? inferMeaning(key),
-        bestModes: override.bestModes ?? bestModesForKey(key),
-        articleIds: override.articleIds ?? DEFAULT_ARTICLES_BY_DOMAIN[domainId],
+        articleIds: override.articleIds ?? DEFAULT_ARTICLES_BY_CAPABILITY[key.capability] ?? [],
         active: override.active ?? true,
       });
     }

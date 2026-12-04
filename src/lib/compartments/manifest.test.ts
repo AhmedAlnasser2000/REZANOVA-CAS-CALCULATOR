@@ -73,7 +73,7 @@ describe('compartment manifest', () => {
 
   it('resolves known OOE facts and leaves unknown facts unlabeled', () => {
     expect(resolveOoeBackedCompartment({
-      capabilityId: 'calculus.evaluate',
+      capabilityId: 'calculus.new-integration',
     })).toMatchObject({
       compartmentId: 'calculus',
     });

@@ -8,10 +8,6 @@ import {
   createCanonicalRuntimeResult,
   type CanonicalResultProducerInputV1,
 } from '../lib/result-contract';
-import {
-  buildDisplayBlocks,
-  type BuildDisplayBlocksOptions,
-} from '../lib/display/result/display-blocks';
 
 export function canonicalResultFixture<Kind extends 'success' | 'error'>(
   input: CanonicalResultProducerInputV1 & { outcomeKind: Kind },
@@ -24,11 +20,4 @@ export function canonicalResultFixture<Kind extends 'success' | 'error'>(
     buildCanonicalResultDocumentFromProducer(input),
     options,
   ) as Extract<CanonicalRuntimeOutcome, { kind: Kind }>;
-}
-
-export function buildCanonicalDisplayBlocksFixture(
-  input: CanonicalResultProducerInputV1,
-  options?: BuildDisplayBlocksOptions,
-) {
-  return buildDisplayBlocks(canonicalResultFixture(input), options);
 }

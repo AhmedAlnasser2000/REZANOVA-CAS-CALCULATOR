@@ -9,7 +9,9 @@ import type { CanonicalResultDocumentV4 } from './canonical-result-v4-types';
 import type { TransferTarget } from './execution-types';
 import type { ModeId } from './mode-types';
 import type { RuntimeAdvisories } from './runtime-policy-types';
-import type { CurrentCanonicalRuntimeAction, CurrentCanonicalRuntimeResult } from './canonical-result-runtime';
+import type {
+  CurrentCanonicalRuntimeResult,
+} from './canonical-result-runtime';
 
 export type PromptOutcome = {
   kind: 'prompt';
@@ -108,11 +110,5 @@ export type CanonicalRuntimeVersionedResultOutcome =
   | CanonicalRuntimeResultOutcomeV3
   | CanonicalRuntimeResultOutcomeV4
   | {kind: 'success'; canonicalResult: CanonicalResultDocumentV5; actions?: never; runtimeAdvisories?: RuntimeAdvisories};
-
-export type CanonicalRuntimeAction =
-  | CurrentCanonicalRuntimeAction
-  | CanonicalRuntimeActionV1
-  | CanonicalRuntimeActionV2
-  | CanonicalRuntimeActionV3;
 
 export type CanonicalRuntimeOutcome = CanonicalRuntimeVersionedResultOutcome | PromptOutcome;

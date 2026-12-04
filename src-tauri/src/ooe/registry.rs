@@ -187,16 +187,6 @@ const BUILTIN_PLAN_DEFINITIONS: &[OoeBuiltinPlanDefinition] = &[
     },
     OoeBuiltinPlanDefinition {
         category: OoeBuiltinPlanCategory::Calculus,
-        capability_id: "calculus.evaluate",
-        host_id: "calculus-worker-runtime",
-        entrypoint: "runCalculusWorkerRuntime",
-        description: "Evaluate a Calculus workbench request through the isolated Calculus worker runtime shell.",
-        task_class: OoeTaskClass::Explicit,
-        priority_class: OoePriorityClass::UserVisible,
-        commit_policy: OoeCommitPolicy::CommitLatestOnly,
-    },
-    OoeBuiltinPlanDefinition {
-        category: OoeBuiltinPlanCategory::Calculus,
         capability_id: "calculus.new-integration",
         host_id: "new-integration-worker-runtime",
         entrypoint: "runNewIntegrationWorker",
@@ -373,8 +363,6 @@ mod tests {
         "equation-runtime",
         "equation-worker-runtime",
         "equation-direct-symbolic-worker-runtime",
-        "calculus-runtime",
-        "calculus-worker-runtime",
         "new-integration-worker-runtime",
         "new-equation-worker-runtime",
         "editor-analysis-runtime",
@@ -426,7 +414,6 @@ mod tests {
                 "editor.equationTransformEligibility",
                 "editor.previewRender",
                 "table.build",
-                "calculus.evaluate",
                 "calculus.new-integration",
                 "trigonometry.evaluate",
                 "statistics.evaluate",
@@ -554,7 +541,6 @@ mod tests {
             if matches!(
                 node.capability_id.as_str(),
                 "table.build"
-                    | "calculus.evaluate"
                     | "calculus.new-integration"
                     | "equation.new-equation"
                     | "trigonometry.evaluate"

@@ -384,7 +384,6 @@ const metadataSchema = z.object({
     'vector',
     'table',
     'guide',
-    'calculus',
     'trigonometry',
     'statistics',
     'geometry',

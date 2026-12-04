@@ -9,7 +9,6 @@ export type NotebookToolTarget = {
 export const NOTEBOOK_TOOL_TARGETS: readonly NotebookToolTarget[] = [
   { id: 'calculate', label: 'Calculate', live: true },
   { id: 'equation', label: 'Equation', live: true },
-  { id: 'calculus', label: 'Calculus', live: false },
   { id: 'trigonometry', label: 'Trigonometry', live: false },
   { id: 'statistics', label: 'Statistics', live: false },
   { id: 'geometry', label: 'Geometry', live: false },

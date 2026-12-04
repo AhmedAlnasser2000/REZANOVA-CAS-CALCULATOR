@@ -12,17 +12,6 @@ import {
   buildCanonicalResultDocumentV2,
   buildCanonicalRuntimeActionV2,
 } from './producer-v2';
-import {
-  CANONICAL_RESULT_PRODUCER_VERSION_REGISTRY,
-  CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES,
-  CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES,
-  CANONICAL_RESULT_V2_PRODUCER_SELECTORS,
-  CANONICAL_RESULT_V3_PRODUCER_SELECTORS,
-  CANONICAL_RESULT_V4_PRODUCER_SELECTORS,
-  FROZEN_V1_PRODUCER_ROUTE_IDS,
-  canonicalResultVersionForProducer,
-} from './producer-version-registry';
-import { MATHJSON_ROUTE_REGISTRY } from './mathjson-route-registry';
 import { validateCanonicalRuntimeVersionedResultOutcome } from './runtime-outcome-versioned';
 import { validateCanonicalResultDocumentV2 } from './validation-v2';
 import { validateCanonicalResultDocumentVersioned } from './validation-router';
@@ -332,47 +321,5 @@ describe('Canonical Result V2 contract', () => {
       ok: false,
       failure: { reason: 'invalid-shape' },
     });
-  });
-
-  // The bootstrap froze 57 routes. Equation's 9 retired with the old Equation engine (EQUATION-RECONSTRUCTION-CLOSEOUT1
-  // PR B); G1 STRIP1 (2026-12-04) retired old Calculus's derivative family and the 42 routes of the removed workspaces.
-  // Old Calculus's five leave with OLD-CODE-REMOVAL.
-  it('keeps the frozen 5-route inventory (57 less the 52 retired routes) while enabling the reviewed V2 producer gates', () => {
-    const routeIds = Object.keys(MATHJSON_ROUTE_REGISTRY).sort();
-    expect(FROZEN_V1_PRODUCER_ROUTE_IDS).toHaveLength(5);
-    expect(routeIds.filter((routeId) =>
-      (FROZEN_V1_PRODUCER_ROUTE_IDS as readonly string[]).includes(routeId)))
-      .toEqual([...FROZEN_V1_PRODUCER_ROUTE_IDS].sort());
-    expect(Object.keys(CANONICAL_RESULT_PRODUCER_VERSION_REGISTRY).sort()).toEqual(routeIds);
-    expect(CANONICAL_RESULT_V2_DEFAULT_PRODUCER_ROUTES).toEqual([]);
-    expect(CANONICAL_RESULT_V2_PRODUCER_SELECTORS).toEqual({
-      'calculus.integrals': ['indefiniteIntegral:standard', 'indefiniteIntegral:error', 'newIntegration:standard', 'newIntegration:error'],
-    });
-    expect(CANONICAL_RESULT_V3_PRODUCER_SELECTORS).toEqual({});
-    expect(CANONICAL_RESULT_V4_PRODUCER_SELECTORS).toEqual({
-      'calculus.integrals': ['indefiniteIntegral:special-function'],
-    });
-    for (const routeId of FROZEN_V1_PRODUCER_ROUTE_IDS) {
-      const defaultVersion = (CANONICAL_RESULT_CURRENT_PRODUCER_ROUTES as readonly string[]).includes(routeId) ? 7 : 1;
-      const selectorVersions = routeId === 'calculus.integrals'
-        ? {
-            'indefiniteIntegral:standard': 2,
-            'indefiniteIntegral:error': 2,
-            'indefiniteIntegral:special-function': 4,
-            'newIntegration:root-log': 5,
-            'newIntegration:standard': 2,
-            'newIntegration:error': 2,
-          }
-        : {};
-      expect(canonicalResultVersionForProducer({ routeId })).toBe(defaultVersion);
-      expect(CANONICAL_RESULT_PRODUCER_VERSION_REGISTRY[routeId]).toEqual({
-        defaultVersion,
-        selectorVersions,
-      });
-    }
-    expect(canonicalResultVersionForProducer({
-      routeId: 'calculus.integrals',
-      selector: 'indefiniteIntegral:special-function',
-    })).toBe(4);
   });
 });

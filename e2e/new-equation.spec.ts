@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { setMathFieldLatex, getMathFieldLatex } from './helpers';
-import { installClipboardCapture } from './calculus-integral-evidence';
+import { installClipboardCapture, setMathFieldLatex, getMathFieldLatex } from './helpers';
 
 // EQUATION-ADOPTION1: the New Equation workspace on the real app (worker, presentation, drafts), with screenshots.
 const open = async (page: Page) => {

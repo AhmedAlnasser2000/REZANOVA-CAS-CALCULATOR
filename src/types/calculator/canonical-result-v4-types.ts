@@ -86,5 +86,3 @@ export type CanonicalResultDocument =
   | CanonicalResultDocumentV5
   | CanonicalResultDocumentV6
   | CurrentCanonicalResultDocument;
-
-export type CanonicalResultVersion = CanonicalResultDocument['version'];

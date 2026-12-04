@@ -4,7 +4,6 @@ import {
   screen,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { HistoryPanel } from '../../components/HistoryPanel';
 import type {
   HistoryEntry,
   ModeId,
@@ -17,7 +16,6 @@ import '../../styles/app/side-surfaces.css';
 
 const modeLabels: Record<ModeId, string> = {
   calculate: 'Calculate',
-  calculus: 'Calculus',
   equation: 'Equation',
   geometry: 'Geometry',
   guide: 'Guide',
@@ -55,29 +53,6 @@ function pendingTicket(id: string, order: number, startedAtMs?: number): Pending
 }
 
 describe('History performance conformance', () => {
-  it('keeps the quick panel capped and free of rich row math', () => {
-    render(
-      <HistoryPanel
-        presentation="overlay"
-        history={Array.from({ length: 35 }, (_, index) => historyEntry(index + 1))}
-        pendingHistory={[
-          pendingTicket('pending.high', 100),
-          pendingTicket('pending.low', -1),
-        ]}
-        modeLabels={modeLabels}
-        notationMode="plainText"
-        onClear={vi.fn()}
-        onClose={vi.fn()}
-        onDelete={vi.fn()}
-        onReplay={vi.fn()}
-      />,
-    );
-
-    expect(screen.getAllByTestId('history-entry')).toHaveLength(20);
-    expect(screen.getAllByTestId('history-entry-pending')).toHaveLength(2);
-    expect(screen.getByTestId('history-panel').querySelector('[data-raw-latex]')).toBeNull();
-  });
-
   it('keeps full History rows virtualized/plain while selected inspector stays rich', () => {
     render(
       <HistoryPage

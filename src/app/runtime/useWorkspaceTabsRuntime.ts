@@ -10,23 +10,16 @@ import {
   type NotebookWorkspaceOpenQueryDetail,
   type NotebookWorkspaceTitleDetail,
 } from '../../lib/notebook/persistence/workspace-events';
-import type { ModeId, PendingHistoryTicket } from '../../types/calculator';
-import type { FormulaViewerArtifact } from './formula-viewer-artifacts';
 import {
   NOTEBOOK_PAGE_WORKSPACE_KIND,
   GRAPHING_PAGE_WORKSPACE_KIND,
   type SingletonAppPageWorkspaceKind,
 } from './app-page-workspaces';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
-import type { useWorkspaceDisplayStateHostRuntime } from './useWorkspaceDisplayStateHostRuntime';
-import type { useWorkspaceRuntimeStateHostRuntime } from './useWorkspaceRuntimeStateHostRuntime';
-import type { useWorkspaceSurfaceStateHostRuntime } from './useWorkspaceSurfaceStateHostRuntime';
 import {
-  type WorkspaceInstance,
   type WorkspaceInstanceId,
   type WorkspaceKind,
   DEFAULT_WORKSPACE_KIND,
-  isWorkspaceModeKind,
 } from './workspace-instances';
 import {
   requestWorkspaceTabJobCancellation,
@@ -40,9 +33,6 @@ import {
 } from './workspace-surfaces';
 
 type WorkspaceInstancesRuntime = ReturnType<typeof useWorkspaceInstancesRuntime>;
-type WorkspaceDisplayStateHostRuntime = ReturnType<typeof useWorkspaceDisplayStateHostRuntime>;
-type WorkspaceRuntimeStateHostRuntime = ReturnType<typeof useWorkspaceRuntimeStateHostRuntime>;
-type WorkspaceSurfaceStateHostRuntime = ReturnType<typeof useWorkspaceSurfaceStateHostRuntime>;
 
 type WorkspaceTabItem = {
   id: WorkspaceInstanceId;
@@ -53,73 +43,21 @@ type WorkspaceTabItem = {
   compartmentLabel: string;
   isActive: boolean;
   activeJobCount: number;
-  pendingTicketCount: number;
-  stoppingTicketCount: number;
 };
 
 type UseWorkspaceTabsRuntimeOptions = {
-  commitVisibleModeSelection: (mode: ModeId) => void;
-  currentMode: ModeId;
-  discardPendingHistoryTicketsForWorkspaceInstance: (workspaceInstanceId: WorkspaceInstanceId) => void;
-  markPendingHistoryTicketsForWorkspaceInstanceAsStopping: (
-    workspaceInstanceId: WorkspaceInstanceId,
-  ) => void;
-  pendingHistoryTickets: readonly PendingHistoryTicket[];
-  setEditorRuntimeStatusOverride: (status: string | null) => void;
-  workspaceDisplayHost: WorkspaceDisplayStateHostRuntime;
   workspaceInstances: WorkspaceInstancesRuntime;
-  workspaceRuntimeHost: WorkspaceRuntimeStateHostRuntime;
-  workspaceStateHost: WorkspaceSurfaceStateHostRuntime;
 };
 
-function latestWorkspaceInstance(instances: readonly WorkspaceInstance[]) {
-  return [...instances]
-    .sort((left, right) =>
-      left.lastActivatedAt === right.lastActivatedAt
-        ? left.order - right.order
-        : left.lastActivatedAt - right.lastActivatedAt)
-    .at(-1) ?? null;
-}
-
-function nextWorkspaceKindAfterClose(
-  instances: readonly WorkspaceInstance[],
-  closingInstanceId: WorkspaceInstanceId,
-): WorkspaceKind {
-  const remaining = instances.filter((instance) => instance.id !== closingInstanceId);
-  return latestWorkspaceInstance(remaining)?.workspaceKind ?? 'calculate';
-}
-
-function commitWorkspaceMode(
-  commitVisibleModeSelection: (mode: ModeId) => void,
-  workspaceKind: WorkspaceKind,
-) {
-  if (isWorkspaceModeKind(workspaceKind)) {
-    commitVisibleModeSelection(workspaceKind);
-  }
-}
-
-export function useWorkspaceTabsRuntime({
-  commitVisibleModeSelection,
-  currentMode,
-  discardPendingHistoryTicketsForWorkspaceInstance,
-  markPendingHistoryTicketsForWorkspaceInstanceAsStopping,
-  pendingHistoryTickets,
-  setEditorRuntimeStatusOverride,
-  workspaceDisplayHost,
-  workspaceInstances,
-  workspaceRuntimeHost,
-  workspaceStateHost,
-}: UseWorkspaceTabsRuntimeOptions) {
+/** The tab strip's actions on the open pages. */
+export function useWorkspaceTabsRuntime({ workspaceInstances }: UseWorkspaceTabsRuntimeOptions) {
   const [ooeJobRevision, setOoeJobRevision] = useState(0);
 
   useEffect(() => subscribeToWorkspaceTabJobChanges(() => {
     setOoeJobRevision((revision) => revision + 1);
   }), []);
 
-  const jobSummaries = summarizeWorkspaceTabJobs({
-    pendingHistoryTickets,
-    workspaceInstances: workspaceInstances.workspaceInstances,
-  });
+  const jobSummaries = summarizeWorkspaceTabJobs(workspaceInstances.workspaceInstances);
   void ooeJobRevision;
 
   const activeInstanceRef = useRef(workspaceInstances.activeInstance);
@@ -149,11 +87,7 @@ export function useWorkspaceTabsRuntime({
 
   const tabs = useMemo<WorkspaceTabItem[]>(() =>
     workspaceInstances.workspaceInstances.map((instance) => {
-      const summary = jobSummaries[instance.id] ?? {
-        activeJobCount: 0,
-        pendingTicketCount: 0,
-        stoppingTicketCount: 0,
-      };
+      const summary = jobSummaries[instance.id] ?? { activeJobCount: 0 };
       const surfaceDescriptor = resolveWorkspaceSurfaceDescriptor(instance.workspaceKind);
       return {
         actionPolicy: surfaceDescriptor.tabActionPolicy,
@@ -164,8 +98,6 @@ export function useWorkspaceTabsRuntime({
         compartmentLabel: instance.compartmentLabel,
         isActive: instance.id === workspaceInstances.activeInstanceId,
         activeJobCount: summary.activeJobCount,
-        pendingTicketCount: summary.pendingTicketCount,
-        stoppingTicketCount: summary.stoppingTicketCount,
       };
     }), [
       jobSummaries,
@@ -174,204 +106,56 @@ export function useWorkspaceTabsRuntime({
     ]);
 
   const focusTab = useCallback((instanceId: WorkspaceInstanceId) => {
-    const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target || target.workspaceKind === 'labs') {
-      return;
-    }
-
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
-    workspaceStateHost.focusInstance(instanceId);
-    commitWorkspaceMode(commitVisibleModeSelection, target.workspaceKind);
-  }, [
-    commitVisibleModeSelection,
-    workspaceDisplayHost,
-    workspaceRuntimeHost,
-    workspaceInstances.workspaceInstances,
-    workspaceStateHost,
-  ]);
+    workspaceInstances.focusInstance(instanceId);
+  }, [workspaceInstances]);
 
   const createTab = useCallback(() => {
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
     // A new tab is an Equation tab, the starting workspace (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B).
-    workspaceStateHost.createBlankInstance(DEFAULT_WORKSPACE_KIND);
-  }, [workspaceDisplayHost, workspaceRuntimeHost, workspaceStateHost]);
-
-  const duplicateTab = useCallback((instanceId: WorkspaceInstanceId) => {
-    const source = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!source || source.workspaceKind === 'labs') {
-      return;
-    }
-    if (!resolveWorkspaceSurfaceDescriptor(source.workspaceKind).tabActionPolicy.canDuplicate) {
-      return;
-    }
-
-    const capturedSurfaceState =
-      source.id === workspaceInstances.activeInstanceId
-        ? workspaceStateHost.captureActiveSurfaceState()
-        : undefined;
-    const capturedDisplayState =
-      source.id === workspaceInstances.activeInstanceId
-        ? workspaceDisplayHost.captureActiveDisplayState()
-        : undefined;
-    const capturedRuntimeState =
-      source.id === workspaceInstances.activeInstanceId
-        ? workspaceRuntimeHost.captureActiveRuntimeState()
-        : undefined;
-    workspaceInstances.duplicateInstance(
-      instanceId,
-      capturedSurfaceState,
-      capturedDisplayState,
-      capturedRuntimeState,
-    );
-    commitWorkspaceMode(commitVisibleModeSelection, source.workspaceKind);
-  }, [
-    commitVisibleModeSelection,
-    workspaceDisplayHost,
-    workspaceRuntimeHost,
-    workspaceInstances,
-    workspaceStateHost,
-  ]);
+    workspaceInstances.createBlankInstance(DEFAULT_WORKSPACE_KIND);
+  }, [workspaceInstances]);
 
   const cancelTabJobs = useCallback((instanceId: WorkspaceInstanceId, reason: string) =>
     requestWorkspaceTabJobCancellation(instanceId, reason), []);
 
   const closeTab = useCallback((instanceId: WorkspaceInstanceId) => {
-    const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target) {
+    if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
-
     cancelTabJobs(instanceId, 'Workspace tab closed.');
-    discardPendingHistoryTicketsForWorkspaceInstance(instanceId);
-    const nextKind = target.id === workspaceInstances.activeInstanceId
-      ? nextWorkspaceKindAfterClose(workspaceInstances.workspaceInstances, instanceId)
-      : currentMode;
-    if (target.id === workspaceInstances.activeInstanceId) {
-      workspaceDisplayHost.captureActiveDisplayState();
-      workspaceRuntimeHost.captureActiveRuntimeState();
-    }
     workspaceInstances.closeInstance(instanceId);
-    if (target.id === workspaceInstances.activeInstanceId) {
-      commitWorkspaceMode(commitVisibleModeSelection, nextKind);
-    }
-  }, [
-    cancelTabJobs,
-    commitVisibleModeSelection,
-    currentMode,
-    discardPendingHistoryTicketsForWorkspaceInstance,
-    workspaceDisplayHost,
-    workspaceInstances,
-    workspaceRuntimeHost,
-  ]);
+  }, [cancelTabJobs, workspaceInstances]);
 
   const closeOtherTabs = useCallback((instanceId: WorkspaceInstanceId) => {
-    const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target || target.workspaceKind === 'labs') {
+    if (!workspaceInstances.workspaceInstances.some((instance) => instance.id === instanceId)) {
       return;
     }
-
     for (const instance of workspaceInstances.workspaceInstances) {
-      if (instance.id === instanceId) {
-        continue;
+      if (instance.id !== instanceId) {
+        cancelTabJobs(instance.id, 'Other workspace tabs closed.');
       }
-      cancelTabJobs(instance.id, 'Other workspace tabs closed.');
-      discardPendingHistoryTicketsForWorkspaceInstance(instance.id);
     }
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
     workspaceInstances.closeOtherInstances(instanceId);
-    commitWorkspaceMode(commitVisibleModeSelection, target.workspaceKind);
-  }, [
-    cancelTabJobs,
-    commitVisibleModeSelection,
-    discardPendingHistoryTicketsForWorkspaceInstance,
-    workspaceDisplayHost,
-    workspaceInstances,
-    workspaceRuntimeHost,
-  ]);
-
-  const clearTabState = useCallback((instanceId: WorkspaceInstanceId) => {
-    const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
-    if (!target || !resolveWorkspaceSurfaceDescriptor(target.workspaceKind).tabActionPolicy.canClearState) {
-      return;
-    }
-
-    if (instanceId === workspaceInstances.activeInstanceId) {
-      workspaceStateHost.restoreActiveSurfaceState(null);
-      workspaceDisplayHost.restoreActiveDisplayState(null);
-      workspaceRuntimeHost.restoreActiveRuntimeState(null);
-    }
-    workspaceInstances.clearInstanceState(instanceId);
-  }, [workspaceDisplayHost, workspaceInstances, workspaceRuntimeHost, workspaceStateHost]);
+  }, [cancelTabJobs, workspaceInstances]);
 
   const stopTabJobs = useCallback((instanceId: WorkspaceInstanceId) => {
     const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
     if (!target || !resolveWorkspaceSurfaceDescriptor(target.workspaceKind).tabActionPolicy.canStopJobs) {
       return;
     }
-
-    const cancelled = cancelTabJobs(instanceId, 'Workspace tab Stop requested.');
-    if (cancelled > 0) {
-      markPendingHistoryTicketsForWorkspaceInstanceAsStopping(instanceId);
-      if (instanceId === workspaceInstances.activeInstanceId) {
-        setEditorRuntimeStatusOverride('Stop requested');
-      }
-    }
-  }, [
-    cancelTabJobs,
-    markPendingHistoryTicketsForWorkspaceInstanceAsStopping,
-    setEditorRuntimeStatusOverride,
-    workspaceInstances.activeInstanceId,
-    workspaceInstances.workspaceInstances,
-  ]);
-
-  const openFormulaViewerTab = useCallback((artifact: FormulaViewerArtifact) => {
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
-    workspaceStateHost.captureActiveSurfaceState();
-    workspaceInstances.openFormulaViewerInstance(artifact);
-  }, [
-    workspaceDisplayHost,
-    workspaceInstances,
-    workspaceRuntimeHost,
-    workspaceStateHost,
-  ]);
+    cancelTabJobs(instanceId, 'Workspace tab Stop requested.');
+  }, [cancelTabJobs, workspaceInstances.workspaceInstances]);
 
   const openAppPageTab = useCallback((workspaceKind: SingletonAppPageWorkspaceKind) => {
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
-    workspaceStateHost.captureActiveSurfaceState();
     workspaceInstances.openAppPageInstance(workspaceKind);
-  }, [
-    workspaceDisplayHost,
-    workspaceInstances,
-    workspaceRuntimeHost,
-    workspaceStateHost,
-  ]);
+  }, [workspaceInstances]);
 
   const createNotebookPageTab = useCallback(() => {
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
-    workspaceStateHost.captureActiveSurfaceState();
-    workspaceStateHost.createBlankInstance(NOTEBOOK_PAGE_WORKSPACE_KIND);
-  }, [
-    workspaceDisplayHost,
-    workspaceRuntimeHost,
-    workspaceStateHost,
-  ]);
+    workspaceInstances.createBlankInstance(NOTEBOOK_PAGE_WORKSPACE_KIND);
+  }, [workspaceInstances]);
 
   const createGraphPageTab = useCallback(() => {
-    workspaceDisplayHost.captureActiveDisplayState();
-    workspaceRuntimeHost.captureActiveRuntimeState();
-    workspaceStateHost.captureActiveSurfaceState();
-    workspaceStateHost.createBlankInstance(GRAPHING_PAGE_WORKSPACE_KIND);
-  }, [
-    workspaceDisplayHost,
-    workspaceRuntimeHost,
-    workspaceStateHost,
-  ]);
+    workspaceInstances.createBlankInstance(GRAPHING_PAGE_WORKSPACE_KIND);
+  }, [workspaceInstances]);
 
   const renameTab = useCallback((instanceId: WorkspaceInstanceId, title: string) => {
     const target = workspaceInstances.workspaceInstances.find((instance) => instance.id === instanceId);
@@ -441,30 +225,24 @@ export function useWorkspaceTabsRuntime({
   }, [closeTab, focusTab, syncNotebookTitle, workspaceInstances.workspaceInstances]);
 
   return useMemo(() => ({
-    onClearTabState: clearTabState,
     onCloseOtherTabs: closeOtherTabs,
     onCloseTab: closeTab,
     onCreateBlankTab: createTab,
     onCreateGraphPageTab: createGraphPageTab,
-    onDuplicateTab: duplicateTab,
     onFocusTab: focusTab,
     onCreateNotebookPageTab: createNotebookPageTab,
     onOpenAppPageTab: openAppPageTab,
-    onOpenFormulaViewerTab: openFormulaViewerTab,
     onRenameTab: renameTab,
     onStopJobsInTab: stopTabJobs,
     tabs,
   }), [
-    clearTabState,
     closeOtherTabs,
     closeTab,
     createTab,
     createGraphPageTab,
-    duplicateTab,
     focusTab,
     createNotebookPageTab,
     openAppPageTab,
-    openFormulaViewerTab,
     renameTab,
     stopTabJobs,
     tabs,

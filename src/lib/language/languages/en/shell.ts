@@ -1,25 +1,6 @@
 import type { LanguageCatalog } from '../../types';
 
 export const englishShell = {
-  modeStrip: {
-    guide: 'Guide',
-    guideTitle: 'Guide (Ctrl+G)',
-    settings: 'Settings',
-    settingsTitle: 'Settings (Ctrl+,)',
-    variables: 'Vars',
-    variablesTitle: 'Variables',
-    ooeDiagnostics: 'OOE',
-    ooeDiagnosticsTitle: 'OOE diagnostics',
-    showHistory: 'Show Hist',
-    hideHistory: 'Hide Hist',
-    desktopRuntime: 'Desktop runtime',
-  },
-  launcher: {
-    openHere: 'Open Here',
-    openInNewTab: 'Open in New Tab',
-    openInNewTabAria: 'Open in new tab',
-    openEntryInNewTab: (label) => `Open ${label} in new tab`,
-  },
   workspaceTabs: {
     workspaceTabs: 'Workspace tabs',
     openWorkspaces: 'Open workspaces',
@@ -33,41 +14,23 @@ export const englishShell = {
     openHistoryPage: 'Open History Page',
     openNewIntegrationPage: 'New Integration',
     beingRebuiltTitle: 'Being rebuilt',
-    openActions: 'Open actions',
     workspaceTabName: 'Workspace tab name',
     save: 'Save',
     cancel: 'Cancel',
     close: 'Close',
     rename: 'Rename',
-    duplicate: 'Duplicate',
     closeOthers: 'Close Others',
-    clearTabState: 'Clear Tab State',
     stopJobsInThisTab: 'Stop Jobs in This Tab',
     cancelJobsAndClose: 'Cancel jobs and close',
     keepOpen: 'Keep open',
     closeWithActiveJobs: 'Close workspace tab with active jobs',
     activeWorkCloseMessage: 'This tab has active work. Cancel jobs before closing?',
     runningMeta: 'running',
-    stoppingMeta: 'stopping',
     closeTab: (title) => `Close ${title}`,
     openActionsFor: (title) => `Open actions for ${title}`,
     closeTabPrompt: (title) => `Close ${title}?`,
     closeOtherTabsAround: (title) => `Close other tabs around ${title}?`,
     otherTabsActiveWorkCloseMessage: (count) =>
       `${count} other tab${count === 1 ? ' has' : 's have'} active work. Cancel jobs before closing?`,
-    otherTabsActiveJobs: (count) =>
-      count === 1 ? '1 other tab has active jobs' : `${count} other tabs have active jobs`,
-  },
-  runtimeControls: {
-    run: 'Run',
-    stop: 'Stop',
-    restartEditor: 'Restart Editor',
-    runTitle: 'Run the current editor input and resume editor analysis.',
-    stopTitle: 'Pause editor analysis and request stop for the current runtime lane.',
-    restartEditorTitle: 'Clear and remount the active editor, then restart editor analysis.',
-  },
-  menuInspector: {
-    menu: 'Menu',
-    close: 'Close',
   },
 } satisfies LanguageCatalog['shell'];

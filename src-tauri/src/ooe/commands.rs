@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn list_command_helper_returns_builtin_descriptors() {
-        assert_eq!(list_builtin_plans_for_command().len(), 23);
+        assert_eq!(list_builtin_plans_for_command().len(), 22);
     }
 
     #[test]
@@ -114,8 +114,6 @@ mod tests {
             .map(|descriptor| descriptor.host_id.as_str().to_string())
             .collect::<BTreeSet<_>>();
         let expected_host_ids = [
-            "calculus-runtime",
-            "calculus-worker-runtime",
             "new-integration-worker-runtime",
             "new-equation-worker-runtime",
             "calculate-runtime",

@@ -96,29 +96,6 @@ describe('detail-segment migration ratchet', () => {
     assert.equal(report.summary.undeclaredCount, 0);
   });
 
-  it('keeps Symbolic Limits routes off legacy string inference helpers', () => {
-    const limitsRoot = path.join(process.cwd(), 'src/lib/symbolic-engine/limits');
-    const legacyCall = /\b(?:limitDetailSectionFromLines|limitMethodSection|withLimitDetailLineParts)\s*\(/u;
-    const offenders = collectTypeScriptFiles(limitsRoot)
-      .filter((file) => !file.endsWith('.test.ts'))
-      .filter((file) => path.basename(file) !== 'detail-readback.ts')
-      .filter((file) => legacyCall.test(fs.readFileSync(file, 'utf8')))
-      .map((file) => path.relative(process.cwd(), file));
-
-    assert.deepEqual(offenders, []);
-  });
-
-  it('keeps Calculus routes off legacy Limits string inference helpers', () => {
-    const calculusRoot = path.join(process.cwd(), 'src/lib/calculus');
-    const legacyCall = /\b(?:limitDetailSectionFromLines|limitMethodSection|withLimitDetailLineParts)\s*\(/u;
-    const offenders = collectTypeScriptFiles(calculusRoot)
-      .filter((file) => !file.endsWith('.test.ts'))
-      .filter((file) => legacyCall.test(fs.readFileSync(file, 'utf8')))
-      .map((file) => path.relative(process.cwd(), file));
-
-    assert.deepEqual(offenders, []);
-  });
-
   it('pins undeclared fingerprints while ignoring line-only movement', () => {
     const repoPath = 'src/lib/modes/equation/sample.ts';
     const source = `

@@ -241,7 +241,6 @@ export const canonicalResultMetadataSchemaV1 = z.object({
     'vector',
     'table',
     'guide',
-    'calculus',
     'trigonometry',
     'statistics',
     'geometry',

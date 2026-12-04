@@ -7,20 +7,16 @@ import {
   EQUATION_IMAGINARY_UNIT_LATEX,
   EQUATION_IMAGINARY_UNIT_SYMBOL,
 } from './complex-input-policy';
-import { isDerivativeShortcutContext } from './derivative-shortcuts';
 import {
   COMMAND_FUNCTION_NAMES,
   canonicalCommandFor,
-  isIntegralFunctionContext,
   isReservedCanonicalFunction,
-  isSpecialFunctionContext,
   normalizeSplitFunctionTokens,
   splitImplicitFunctionSuffix,
 } from './function-canonicalization';
 import { canonicalizeAsciiOperatorExpression } from './ascii-operator-canonicalization';
 import {
   normalizeDerivativeDisplay,
-  normalizeDerivativeShortcuts,
   normalizeDerivativeTokens,
 } from './derivative-token-canonicalization';
 import { canonicalizeCalculateTextualNthRoots } from './calculate-textual-nth-root';
@@ -557,30 +553,16 @@ export function normalizeRelationOperatorLatex(latex: string) {
     .replace(/!\s*=/g, '\\ne');
 }
 
-export function normalizeLiveInputOperatorLatex(
-  latex: string,
-  context?: Pick<CanonicalizationContext, 'mode' | 'screenHint'>,
-) {
+export function normalizeLiveInputOperatorLatex(latex: string) {
   const changes: CanonicalizationChange[] = [];
-  const specialFunctionContext = isSpecialFunctionContext(context);
   const numericLogBaseNormalized = normalizeNumericLogBaseSyntax(latex, changes);
   const splitFunctionNormalized = normalizeSplitFunctionTokens(numericLogBaseNormalized, changes, {
-    enableSpecialFunctions: specialFunctionContext,
+    enableSpecialFunctions: false,
   });
-  const derivativeShortcutNormalized = isDerivativeShortcutContext(context)
-    ? normalizeDerivativeShortcuts(splitFunctionNormalized, changes)
-    : splitFunctionNormalized;
-  const operatorNormalized = normalizeUngroupedNumericPowers(
-    normalizeRelationOperatorLatex(derivativeShortcutNormalized),
+  return normalizeUngroupedNumericPowers(
+    normalizeRelationOperatorLatex(splitFunctionNormalized),
     changes,
   );
-  return specialFunctionContext
-    ? canonicalizeSegment(operatorNormalized, changes, {
-      enableSpecialFunctions: true,
-      canonicalizationScope: isIntegralFunctionContext(context) ? 'all' : 'special-functions',
-      preserveLatexFences: true,
-    })
-    : operatorNormalized;
 }
 
 function normalizeRelationOperatorTokens(source: string, changes: CanonicalizationChange[]) {
@@ -895,26 +877,22 @@ export function canonicalizeMathInput(
     };
   }
   changes.push(...textualNthRootNormalized.changes);
-  const specialFunctionContext = isSpecialFunctionContext(context);
   const integralBoundsNormalized = normalizeEmptyIntegralBounds(textualNthRootNormalized.latex, changes);
   const integralSpacingNormalized = normalizeIntegralSpacing(integralBoundsNormalized);
   const numericLogBaseNormalized = normalizeNumericLogBaseSyntax(integralSpacingNormalized, changes);
   const splitFunctionsNormalized = normalizeSplitFunctionTokens(numericLogBaseNormalized, changes, {
-    enableSpecialFunctions: specialFunctionContext,
+    enableSpecialFunctions: false,
   });
-  const derivativeShortcutNormalized = isDerivativeShortcutContext(context)
-    ? normalizeDerivativeShortcuts(splitFunctionsNormalized, changes)
-    : splitFunctionsNormalized;
-  const derivativeDisplayNormalized = normalizeDerivativeDisplay(derivativeShortcutNormalized);
+  const derivativeDisplayNormalized = normalizeDerivativeDisplay(splitFunctionsNormalized);
   const derivativeNormalized = normalizeDerivativeTokens(derivativeDisplayNormalized, changes);
   const relationNormalized = normalizeRelationOperatorTokens(derivativeNormalized, changes);
   const exponentialNormalized = normalizeExponentialEBase(relationNormalized, changes);
   const numericPowerNormalized = normalizeUngroupedNumericPowers(exponentialNormalized, changes);
-  const groupedPowerNormalized = normalizeGroupedPowers(numericPowerNormalized, changes, { normalizeImaginaryUnit: context.mode === 'equation', enableSpecialFunctions: specialFunctionContext });
+  const groupedPowerNormalized = normalizeGroupedPowers(numericPowerNormalized, changes, { normalizeImaginaryUnit: context.mode === 'equation', enableSpecialFunctions: false });
   const spacingNormalized = normalizeHarmlessMathSpacing(groupedPowerNormalized);
   const canonicalLatex = canonicalizeSegment(spacingNormalized, changes, {
     normalizeImaginaryUnit: context.mode === 'equation',
-    enableSpecialFunctions: specialFunctionContext,
+    enableSpecialFunctions: false,
   });
 
   return {

@@ -5,7 +5,6 @@ export * from './producer';
 export * from './producer-v2';
 export * from './producer-v3';
 export * from './producer-v4';
-export * from './producer-version-registry';
 export * from './proven-answer-mathjson';
 export * from './runtime-outcome';
 export * from './runtime-outcome-versioned';

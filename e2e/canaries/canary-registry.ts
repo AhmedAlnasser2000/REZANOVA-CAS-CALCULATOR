@@ -18,27 +18,19 @@ export type CanarySettings = {
   outputStyle: OutputStyle;
 };
 
-export type CanaryExpectation =
-  | {
-      surface: 'answer';
-      rawLatexIncludes: readonly string[];
-      visibleTextIncludes?: readonly string[];
-    }
-  | {
-      /** New Equation: the outcome kind, the verified flag, and the plain text that Copy text writes. */
-      surface: 'new-equation';
-      outcome: 'solved' | 'empty';
-      copyText: string;
-    };
+/** New Equation: the outcome kind, the verified flag, and the plain text that Copy text writes. */
+export type CanaryExpectation = {
+  surface: 'new-equation';
+  outcome: 'solved' | 'empty';
+  copyText: string;
+};
 
 /**
  * G1 STRIP1 (2026-12-04) removed the Calculate, Trigonometry, Geometry, Statistics, Matrix, Vector and Table workspaces,
- * so their canaries and drivers left with them (see canary-floor.json's retired section). Old Calculus's cases stay,
- * unrun while it is locked, until OLD-CODE-REMOVAL.
+ * and OLD-CODE-REMOVAL (2026-12-04) removed old Calculus, so their canaries and drivers left with them (see
+ * canary-floor.json's retired section).
  */
-export type CanaryDriver =
-  | { kind: 'new-equation'; inputLatex: string }
-  | { kind: 'calculus'; tool: 'Derivative' | 'Integral'; inputLatex: string };
+export type CanaryDriver = { kind: 'new-equation'; inputLatex: string };
 
 export type CanaryCase = {
   id: string;
@@ -71,24 +63,6 @@ export const WORKSPACE_CANARIES = [
         settings: EXACT,
         driver: { kind: 'new-equation', inputLatex: '3x+5=20' },
         expectation: { surface: 'new-equation', outcome: 'solved', copyText: 'x = 5' },
-      },
-    ],
-  },
-  {
-    workspace: 'calculus',
-    label: 'Calculus',
-    cases: [
-      {
-        id: 'calculus-derivative-polynomial',
-        settings: EXACT,
-        driver: { kind: 'calculus', tool: 'Derivative', inputLatex: 'd/dx(x^2)' },
-        expectation: { surface: 'answer', rawLatexIncludes: ['2x'] },
-      },
-      {
-        id: 'calculus-integral-linear',
-        settings: EXACT,
-        driver: { kind: 'calculus', tool: 'Integral', inputLatex: 'x' },
-        expectation: { surface: 'answer', rawLatexIncludes: ['\\frac{x^{2}}{2}+C'] },
       },
     ],
   },

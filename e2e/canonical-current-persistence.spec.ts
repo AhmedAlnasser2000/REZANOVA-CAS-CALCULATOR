@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test';
 import {DEFAULT_SETTINGS} from '../src/types/calculator';
 import {DEFAULT_INTEGRATION_LIMITS} from '../src/lib/calculus/new-integration/types';
 import {DEFAULT_EQUATION_LIMITS} from '../src/lib/new-equation/types';
-import {getMathFieldLatex, openLauncherApp} from './helpers';
+import {getMathFieldLatex, openWorkspaceFromMenu} from './helpers';
 
 test('focused migration cleans incompatible results and preserves independent workspace drafts', async ({page}) => {
   const directory = '.task_tmp/canonical-result-consolidation/persistence-browser';
@@ -37,7 +37,7 @@ test('focused migration cleans incompatible results and preserves independent wo
   expect(stored.calculatorMemory.ansLatex).toBe('0');
   expect(stored.calculatorMemory.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);
   expect(stored.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);
-  await openLauncherApp(page, 'Calculus', 'New Integration');
+  await openWorkspaceFromMenu(page, 'New Integration');
   const integral = page.getByTestId('new-integration-page');
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x^2');
   await expect(integral.getByTestId('integration-result')).toHaveCount(0);

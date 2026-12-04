@@ -7,8 +7,6 @@ const HISTORY_ENTRY_FIELDS = [
   'id',
   'mode',
   'inputLatex',
-  'calculusScreen',
-  'calculusSeed',
   'historyLaunchOrder',
   'runtimeElapsedMs',
   'replaySnapshot',

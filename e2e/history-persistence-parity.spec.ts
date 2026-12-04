@@ -37,8 +37,6 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
   id: 'history.browser-reload.1',
   mode: 'equation',
   inputLatex: 'x+y=3, x-y=-1',
-  calculusScreen: 'finiteLimit',
-  calculusSeed: { bodyLatex: '1/x', target: '0', direction: 'left' },
   historyLaunchOrder: 7,
   runtimeElapsedMs: 42,
   replaySnapshot: {
@@ -46,7 +44,6 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
     ansLatex: '5',
     outputStyle: 'both',
     mathNotationDisplay: 'rendered',
-    historyInspectorNotationMode: 'plainText',
     historyPageNotationMode: 'latex',
     symbolicDisplayMode: 'powers',
     flattenNestedRootsWhenSafe: false,
@@ -96,6 +93,8 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
  */
 const OLDER_SAVED_ROW = {
   ...RICH_HISTORY_ENTRY,
+  calculusScreen: 'finiteLimit',
+  calculusSeed: { bodyLatex: '1/x', target: '0', direction: 'left' },
   calculateScreen: 'limit',
   calculateSeed: { bodyLatex: '1/x', target: '0', direction: 'left', targetKind: 'finite' },
   geometryScreen: 'rectangle',
@@ -130,6 +129,7 @@ const OLDER_SAVED_ROW = {
   numericInterval: { start: '-10', end: '10', subdivisions: 40 },
   replaySnapshot: {
     ...RICH_HISTORY_ENTRY.replaySnapshot,
+    historyInspectorNotationMode: 'plainText',
     angleUnit: 'rad',
     equationAnswerMode: 'exact',
     equationDomainIntent: 'complex',

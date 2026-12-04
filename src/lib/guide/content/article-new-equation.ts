@@ -7,7 +7,7 @@ export const NEW_EQUATION_ARTICLE: GuideArticleDraft = {
   title: 'New Equation',
   summary: 'Solve equations, inequalities and systems exactly, one relation per row, with every answer verified.',
   whatItIs: [
-    'New Equation is a separate workspace (Menu → Core → New Equation). It solves equations, inequalities, ≠ conditions and systems exactly, and checks every answer before showing it.',
+    'New Equation is a separate workspace (Menu → New Equation tab). It solves equations, inequalities, ≠ conditions and systems exactly, and checks every answer before showing it.',
     'Each row holds one relation, or relations joined with ∧ (and), ∨ (or) and ¬ (not). All rows hold together: a row with ≠ removes points, an inequality keeps an interval, and several equations form a system.',
     'Inequalities in several unknowns give a region, written like Mathematica\'s Reduce: ranges of the first unknown, then of the next as functions of the earlier ones, for example −1 < x < 1 and −√(1 − x²) < y < √(1 − x²).',
   ],
@@ -31,8 +31,7 @@ export const NEW_EQUATION_ARTICLE: GuideArticleDraft = {
     'Conditions used lists where the expressions are defined (x > 0 for ln x); the engine applies them automatically.',
     'Regions, quantifiers and several parameters are decided by cylindrical algebraic decomposition, for real polynomial rows; the answer is checked at a sample of every cell and against a second decomposition in another variable order.',
   ],
-  whereToFindIt: ['Menu → Core → New Equation', 'Keys: Enter solves, Shift+Enter adds a row'],
-  bestModes: ['equation'],
+  whereToFindIt: ['Menu (Ctrl+K) → New Equation tab', 'Keys: Enter solves, Shift+Enter adds a row'],
   symbols: [],
   examples: [],
   pitfalls: [
@@ -45,5 +44,4 @@ export const NEW_EQUATION_ARTICLE: GuideArticleDraft = {
   exactVsNumeric: [
     'Answers are exact. Decimal and Both add certified decimals; they never replace the exact answer that was verified.',
   ],
-  relatedArticleIds: ['algebra-equations'],
 };
