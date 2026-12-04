@@ -1,6 +1,6 @@
 # The Equation Page's Look
 
-Date: 2026-12-03. Status: **the user's decision on the mockups made before planning W0B-1 WIRING1.** W0B-1 builds the page in this look. The mockup images were delivered in the conversation and are not stored in the repository.
+Date: 2026-12-03, updated 2026-12-04. Status: **the user's decision on the mockups made before planning W0B-1 WIRING1.** W0B-1 builds the page in this look. The mockup images were delivered in the conversation and are not stored in the repository. How themes are built across the app is the [theme token contract](../app-shell/theme-token-contract.md).
 
 ## 1. Decision (user, 2026-12-03)
 
@@ -12,10 +12,14 @@ Date: 2026-12-03. Status: **the user's decision on the mockups made before plann
   - W0B-1 writes its styles against tokens rather than raw colours.
   - This keeps a later theme cheap without building one now.
 - **Instrument had to come alive.** The user found the first Instrument batch dull for declarations, compared with the mockups made for the input gates. The revision (§2) gives each kind of name its own colour.
+- **Then calmed (user, 2026-12-04, after the outside review).** The revision's keyword keys were solid, lit keys, and Real was solid blue, so both competed with Solve and with the diagnostics.
+  - The keys are now recessed: a dark fill, with coloured text and a coloured edge.
+  - Real/Complex is now recessed too.
+  - Solve is the only solid, bright control.
 
 ## 2. Instrument, revised
 
-**The idea:** each kind of name has one colour. The colour runs from the declaration row (a coloured keyword key, like a calculator's shift key, and a band on the LCD) to the name's chip in the Names panel.
+**The idea:** each kind of name has one colour. The colour runs from the declaration row (the keyword key's text and edge, and a band on the LCD) to the name's chip in the Names panel.
 
 | Kind | Colour | Where it shows |
 | --- | --- | --- |
@@ -25,7 +29,7 @@ Date: 2026-12-03. Status: **the user's decision on the mockups made before plann
 | Defaults (readings) | neutral, dashed | Readings chips |
 
 **The other colours have one job each:**
-- **Blue** is also the interaction colour: focus rings, the selected menu line, Real/Complex, and the fix buttons. The app's Equation page already uses this blue.
+- **Blue** is also the interaction colour: focus rings, the selected menu line, the selected half of Real/Complex (recessed: blue text and edge), and the fix buttons. The app's Equation page already uses this blue.
 - **Amber** is the Solve key.
 - **Statuses:** red for errors, amber for warnings, sky for hints, green for Verified.
 
@@ -39,7 +43,8 @@ Date: 2026-12-03. Status: **the user's decision on the mockups made before plann
 | Text, muted, headings | `#dce4db`, `#9fb0a3`, `#f0f6e9` |
 | LCD field (rows) | `linear-gradient(180deg, #dfe5c9, #bccbab)`, ink `#15251b`, inset shadow |
 | Declaration LCD | the same with 5% of the kind colour, and a 6 px band of it on the left |
-| Keyword key | the kind colour as a lit key (lighter at the top), dark ink, uppercase IBM Plex Mono |
+| Keyword key | recessed: 13% of the kind colour on `#0d1617`, the kind's light ink (constant `#e6deff`, parameter `#c2f5ec`), a 62% kind edge, an inset shadow; uppercase IBM Plex Mono |
+| Real/Complex, selected | recessed: `rgba(85,152,255,.16)`, ink `#d3e3ff`, a blue inner edge |
 | Answer display | the LCD, larger (`#dfe5c9` → `#b7c7a4`) |
 | Solve | `linear-gradient(180deg, #dcb265, #b88f45)`, ink `#1c1406` |
 | Focus | `#6ea8ff`, ring `rgba(110,168,255,.42)` |
@@ -70,10 +75,10 @@ A declaration's field stays beside its key, and a `constant` row's meaning slot 
 | Theme | The look | Before it ships |
 | --- | --- | --- |
 | **Ink** | A dark code editor: near-black rows (`#091013`), light ink, sky focus and Solve (`#7dcfff`), violet keywords (`#c79bf0`), IDE-like menus. The calmest and densest. | Nothing beyond the tokens. |
-| **Paper** | A textbook sheet: a cream page (`#f3eedf`) on a dark desk, serif text (KaTeX Main), equation numbers, underlined lines, proofreading marks in red ink (`#8a3b2a`), navy Solve (`#1f3a5f`). | **The user: too bright to look at.** It needs a dimmer sheet, for example a darker cream or a sepia page, and a check of its contrast. |
-| **Aero** | Windows 7 glass: a blue desktop (`#0b4f9c`), frosted panels, glossy two-tone buttons, white fields with a blue glow (`#3399ff`). | **A large engineering gate** (the user's words when asking for it). Every control needs its own glossy style, and the frosted glass (`backdrop-filter`) costs rendering time, which has to be measured on the app's slowest targets. |
+| **Paper, dimmed** (the light theme, built second) | A textbook sheet: serif text (KaTeX Main), equation numbers, underlined lines, proofreading marks in red ink (`#7c3424`), navy Solve (`#24415f`). | **Dimmed (user, 2026-12-04).** The first version was too bright to look at: a near-white sheet (`#f3eedf`, luminance about 0.86) inside a dark desk, like a lamp in a dark room. Calmer colours alone do not fix that, because brightness is the luminance of the large surfaces and their surround. The dimmed version (mocked 2026-12-04): a `#dcd5c5` sheet (about 0.67) on a light desk (`#bdb6a6`), nothing near-white (cards `#e2dbcb`, menus `#e6dfcf`), ink `#2e2a23` (above 9:1), muted text `#5f574a`, accents darkened (error `#a3302a`, warning `#85590f`, ok `#2c6541`). It ships once every screen a user can see reads tokens. |
+| **Aero** (after Equation Phase 3) | Windows 7 glass: a blue desktop (`#0b4f9c`), frosted panels, glossy two-tone buttons, white fields with a blue glow (`#3399ff`). | **A large engineering gate** (the user's words when asking for it). Every control needs its own glossy style, and the frosted glass (`backdrop-filter`) costs rendering time. Its refinements and its WebKitGTK budget are in the [theme token contract](../app-shell/theme-token-contract.md) §6. |
 
-**Choosing a theme** is a Settings decision, taken when the themes are built. It is listed among the roadmap's "to be decided" items.
+**The order:** Paper, dimmed, is the light theme, built second; Ink comes later; Aero comes after Equation Phase 3. Once two themes exist, a "follow the system" setting can choose between light and dark. The order is recorded in the [theme token contract](../app-shell/theme-token-contract.md) §1.
 
 ## Attribution
 
