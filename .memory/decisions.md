@@ -3984,3 +3984,12 @@
   - **Experience track:** an investigation gate beside K1; pure-UI parts before K6, kernel-bound parts at K6; how visibly the states show is decided there with mock-ups.
   - **`rezanova-bigint`:** as recorded in the entry above (W0A-9 BIGINT4, then a second gate only if Graphing's measurement asks). In the roadmap, K1 needs BIGINT4's rounded conversion to a double and X1 its early-stopping gcd. Prime fields, any-precision floats and polynomial types stay Graphing's own.
   - **Records first:** this records-only gate precedes any code.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] G2 THEME1, the theme foundation (user, in planning and review rounds; `docs/architecture/app-shell/theme-token-contract.md` §3a and §5):
+  - **Scope:** the shared shell plus New Integration and the MathLive package convert; New Equation waits for W0B-1, which rebuilds it; Graphing and Notebook stay frozen by the ratchet.
+  - **Engines:** the web build's `browserslist` target is kept (G2 needs only custom properties and `color-mix()`); the WebKitGTK floor stays 2.52; the engine probe records newer features for a later raise.
+  - **The ratchet** counts colours and paint (gradients, shadows, blurs not written as `var()`) in CSS and in TS/TSX strings; theme files are exempt; counts only go down.
+  - **Order:** sweep dead styles and give Guide its own stylesheet first (pixel-identical); then a palette review page before the shell converts; then the conversion with a before-and-after report in both engines.
+  - **Tokens are role scales,** not one name per use: ink, surfaces, borders and accent steps, named one-offs for statuses and chips, and whole-value paint tokens. Near-identical colours merge (ΔE2000 ≤ 2, a few up to 2.5). The palette was approved as shown.
+  - **High contrast** still overrides only the page palette, on pages; converted uses that merged into those tokens now follow it too (approved).
+  - **The focus ring stays cream** (`rgba(215, 223, 171, 0.82)`); the Equation look's blue is W0B-1's call. **Eight role colours** (var, let, function, sequence, index, matrix, field, unit) are proposals, to tune in W0B-1.
+  - **One theme now:** Instrument. Paper and the theme picker in Settings come once every screen reads tokens; high contrast stays a token override.
