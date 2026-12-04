@@ -410,6 +410,124 @@ for (let t = tierCount - 1; t < tierCount; t++) {
   }
 }
 
+// ---------- directed rounding and the early-stopping extended GCD (W0A-9 BIGINT4) ----------
+// Directions: 0 Down, 1 Up, 2 TowardZero, 3 Nearest. shr_round and ext_gcd_until against exact BigInt references;
+// to_f64_scaled by exact checks on the decoded doubles, and against Number(bigint) for integers to nearest.
+function shrRef(a, k, d) {
+  const p = 1n << k;
+  const [q, rem] = floorDivRem(a, p);
+  let out = q;
+  if (d === 1 && rem !== 0n) out = q + 1n;
+  if (d === 2) out = a / p;
+  if (d === 3 && (2n * rem > p || (2n * rem === p && (q & 1n) === 1n))) out = q + 1n;
+  return [out, rem !== 0n ? 1n : 0n];
+}
+for (let i = 0; i < 6000; i++) {
+  const a = i < SIGNED_EDGES.length ? SIGNED_EDGES[i] : randomInt(i % 10 === 0 ? 2500 : 300);
+  const k = BigInt(i % 5 === 0 ? BOUNDARY[below(BOUNDARY.length)] : below(i % 7 === 0 ? 2600 : 320));
+  for (let d = 0; d < 4; d++) expect('shr_round', [a, k, d], r(call(37, I(a), U(k), U(d))), shrRef(a, k, d));
+}
+
+function euclidUntil(a, b, bound) {
+  if (bound <= 0n) return 'status 1';
+  let [r0, r1, s0, s1, t0, t1] = [abs(a), abs(b), 1n, 0n, 0n, 1n];
+  while (r1 >= bound) {
+    const q = r0 / r1;
+    [r0, r1] = [r1, r0 - q * r1];
+    [s0, s1] = [s1, s0 - q * s1];
+    [t0, t1] = [t1, t0 - q * t1];
+  }
+  return [r0, r1, a < 0n ? -s1 : s1, b < 0n ? -t1 : t1];
+}
+for (let i = 0; i < 3000; i++) {
+  const a = randomInt(i % 10 === 0 ? 3000 : 500);
+  const b = randomInt(i % 10 === 0 ? 3000 : 500);
+  const top = Number(bitLen(abs(a) > abs(b) ? a : b)) + 2;
+  const bound = i % 50 === 0 ? BigInt(below(3)) - 1n : withBits(below(top) + 1);
+  const want = euclidUntil(a, b, bound);
+  expect('ext_gcd_until', [a, b, bound], r(call(39, I(a), I(b), I(bound))), want);
+  if (i % 3 === 0) for (let t = 0; t < 3; t++) expect(`ext_gcd_until-tier-${t}`, [a, b, bound], r(call(40, U(t), I(a), I(b), I(bound))), want);
+}
+
+const F = new DataView(new ArrayBuffer(8));
+const bitsOf = (x) => { F.setFloat64(0, x); return F.getBigUint64(0); };
+const ofBits = (b) => { F.setBigUint64(0, b); return F.getFloat64(0); };
+const nextUp = (x) => ofBits(bitsOf(x) + 1n);
+const nextDown = (x) => (x === 0 ? 0 : ofBits(bitsOf(x) - 1n));
+/** A non-negative double as [mantissa, exponent]; +∞ as 2^1024 (the step after the largest finite). */
+function decodePos(x) {
+  if (x === Infinity) return [1n, 1024n];
+  const b = bitsOf(x);
+  const e = (b >> 52n) & 0x7FFn;
+  const f = b & ((1n << 52n) - 1n);
+  return e === 0n ? [f, -1074n] : [f | (1n << 52n), e - 1075n];
+}
+function cmpD([a, ea], [b, eb]) {
+  const e = ea < eb ? ea : eb;
+  const x = a << (ea - e);
+  const y = b << (eb - e);
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+function refusedRef(m, e, sticky, d) {
+  if (!sticky) return false;
+  const l = bitLen(m);
+  if (l === 0n) return true;
+  const top = l - 1n + e;
+  if (top >= 1024n) return false;
+  const p = top >= -1022n ? 53n : top + 1075n;
+  return l < p || (l === p && d === 3);
+}
+const scaled = (m, e, sticky, d) => call(38, I(m), I(e), U(sticky ? 1 : 0), U(d));
+function checkScaled(m, e, sticky) {
+  const res = [0, 1, 2, 3].map((d) => scaled(m, e, sticky, d));
+  res.forEach((x, d) => expect('to_f64_scaled-refusal', [m, e, sticky, d], x.status === 1, refusedRef(m, e, sticky, d)));
+  if (res[0].status !== 0) return;
+  const [down, up, toward, nearest] = res.map((x) => (x.status === 0 ? x.values[0] : null));
+  const lo = [m, e];
+  const hi = [m + 1n, e];
+  let ok = Number.isFinite(down) && down >= 0 && cmpD(decodePos(down), lo) <= 0;
+  if (Number.isFinite(nextUp(down))) ok &&= sticky ? cmpD(decodePos(nextUp(down)), hi) >= 0 : cmpD(decodePos(nextUp(down)), lo) > 0;
+  ok &&= Object.is(toward, down);
+  ok &&= up === Infinity || cmpD(decodePos(up), sticky ? hi : lo) >= 0;
+  if (up > 0) ok &&= sticky ? cmpD(decodePos(nextDown(up)), lo) <= 0 : cmpD(decodePos(nextDown(up)), lo) < 0;
+  const exact = Object.is(down, up);
+  ok &&= (exact && !sticky) || Object.is(nextUp(down), up);
+  if (nearest !== null) {
+    const [dm, de] = decodePos(down);
+    const [um, ue] = decodePos(up);
+    const em = (de < ue ? de : ue) - 1n;
+    const mid = [(dm << (de - em - 1n)) + (um << (ue - em - 1n)), em];
+    let want;
+    if (exact) want = down;
+    else if (sticky) want = cmpD(hi, mid) <= 0 ? down : up;
+    else {
+      const c = cmpD(lo, mid);
+      want = c < 0 ? down : c > 0 ? up : (up === Infinity || (bitsOf(up) & 1n) === 0n ? up : down);
+    }
+    ok &&= Object.is(nearest, want);
+    if (e === 0n && !sticky) ok &&= Object.is(nearest, Number(m));
+  }
+  expect('to_f64_scaled', [m, e, sticky], ok, true);
+  if (m === 0n) return;
+  // Negative values mirror positive ones.
+  for (const [nd, pd] of [[0, 1], [1, 0], [2, 2], [3, 3]]) {
+    const neg = scaled(-m, e, sticky, nd);
+    const pos = res[pd];
+    expect('to_f64_scaled-mirror', [m, e, sticky, nd], neg.status === 0 ? neg.values : `status ${neg.status}`,
+      pos.status === 0 ? [-pos.values[0]] : `status ${pos.status}`);
+  }
+}
+const SCALE_EDGES = [-1200n, -1130n, -1076n, -1075n, -1074n, -1073n, -1023n, -1022n, -1021n, -53n, 0n, 1n, 970n, 971n, 1023n, 1024n];
+for (const m of [1n, 3n, (1n << 53n) - 1n, 1n << 53n, (1n << 53n) + 1n, (1n << 54n) + 1n, (1n << 64n) - 1n, (1n << 200n) - 1n]) {
+  for (const e of SCALE_EDGES) for (const sticky of [false, true]) checkScaled(m, e, sticky);
+}
+checkScaled(0n, 5n, false);
+checkScaled(0n, 5n, true);
+for (let i = 0; i < 4000; i++) {
+  const m = withBits(below(i % 9 === 0 ? 400 : 120));
+  checkScaled(m, BigInt(below(2400)) - 1250n, coin());
+}
+
 const digits = r(call(27));
 expect('digit_bits', [], digits, [32n]);
 expect('unknown-op', [], r(call(99)), 'status 3');

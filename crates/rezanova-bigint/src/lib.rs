@@ -30,12 +30,15 @@ mod radix;
 mod radix_dc;
 mod repr;
 mod root;
+mod round;
 #[doc(hidden)]
 pub mod tiers;
 
+pub use gcd::EuclidStop;
 pub use montgomery::MontgomeryCtx;
 pub use radix::ParseBigIntError;
 pub use repr::BigInt;
+pub use round::Round;
 
 /// Bits per internal digit in this build (32 in WebAssembly or with the `limb32` feature, otherwise 64).
 /// Exposed for diagnostics and tests only; no result depends on it.

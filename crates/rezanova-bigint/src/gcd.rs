@@ -10,7 +10,7 @@
 use alloc::vec::Vec;
 
 use crate::limb::Limb;
-use crate::nat::lehmer::{Matrix, reduce};
+use crate::nat::lehmer::{Matrix, reduce, reduce_until};
 use crate::nat::thresholds::{GCD_HGCD, GCDEXT_HGCD};
 use crate::nat::{self, cmp, div::div_rem, hgcd::hgcd_at};
 use crate::repr::BigInt;
@@ -119,6 +119,29 @@ fn ext_mag(tier: GcdTier, a: &[Limb], b: &[Limb], mut force: bool) -> (Vec<Limb>
     (u, s, t)
 }
 
+/// Where Euclid's remainder sequence crossed a bound ([`BigInt::ext_gcd_until`], W0A-9 BIGINT4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EuclidStop {
+    /// rₖ₋₁, at least the bound whenever k ≥ 2.
+    pub r_prev: BigInt,
+    /// rₖ, the first remainder below the bound.
+    pub r: BigInt,
+    /// sₖ, with sₖ·a + tₖ·b = rₖ.
+    pub s: BigInt,
+    /// tₖ.
+    pub t: BigInt,
+}
+
+/// Applies the inputs' signs to Euclid's cofactors (a cofactor is negated only when its input is negative).
+fn signed_stop(a: &BigInt, b: &BigInt, r_prev: BigInt, r: BigInt, s: BigInt, t: BigInt) -> EuclidStop {
+    EuclidStop {
+        r_prev,
+        r,
+        s: if a.is_negative() { -s } else { s },
+        t: if b.is_negative() { -t } else { t },
+    }
+}
+
 impl BigInt {
     /// The non-negative greatest common divisor; `gcd(0, 0) = 0`.
     pub fn gcd(&self, other: &BigInt) -> BigInt {
@@ -188,6 +211,81 @@ impl BigInt {
         let s = if self.is_negative() { -s0 } else { s0 };
         let t = if other.is_negative() { -t0 } else { t0 };
         (r0, s, t)
+    }
+
+    /// Euclid's remainder sequence r₀ = |self|, r₁ = |other|, rᵢ₊₁ = rᵢ₋₁ mod rᵢ, stopped at the first k ≥ 1 with
+    /// rₖ < `bound` (W0A-9 BIGINT4), with Euclid's own cofactors (s₀, t₀) = (1, 0), (s₁, t₁) = (0, 1),
+    /// sᵢ₊₁ = sᵢ₋₁ − qᵢ·sᵢ, tᵢ₊₁ = tᵢ₋₁ − qᵢ·tᵢ, each negated only when its input is negative, so that
+    /// s·self + t·other = rₖ. `None` when `bound ≤ 0`. Every tier returns the same result.
+    ///
+    /// For every k ≥ 1, `r_prev·|t| ≤ |self|` and `r_prev·|s| ≤ |other|`. Rational reconstruction of u mod m with
+    /// bounds N, D (unique only when 2·N·D < m): `m.ext_gcd_until(u, N + 1)` gives n = r, d = t; accept when d ≠ 0,
+    /// |d| ≤ D and gcd(n, d) = 1. Charge `cost::ext_gcd`.
+    pub fn ext_gcd_until(&self, other: &BigInt, bound: &BigInt) -> Option<EuclidStop> {
+        self.ext_gcd_until_tier(GcdTier::Lehmer, other, bound)
+    }
+
+    /// [`BigInt::ext_gcd_until`] by a chosen tier (diagnostics and tests): `Euclid` runs the reference; `Lehmer` and
+    /// `HalfGcd` run Lehmer steps (no half-GCD step is taken: in rational reconstruction the bound sits near the
+    /// half-GCD's own stopping point).
+    pub(crate) fn ext_gcd_until_with(&self, tier: GcdTier, other: &BigInt, bound: &BigInt) -> Option<EuclidStop> {
+        self.ext_gcd_until_tier(tier, other, bound)
+    }
+
+    fn ext_gcd_until_tier(&self, tier: GcdTier, other: &BigInt, bound: &BigInt) -> Option<EuclidStop> {
+        if !bound.is_positive() {
+            return None;
+        }
+        if tier == GcdTier::Euclid {
+            return self.ext_gcd_until_euclid(other, bound);
+        }
+        let (r0, r1) = (self.abs(), other.abs());
+        if r1 < *bound {
+            return Some(signed_stop(self, other, r0, r1, BigInt::ZERO, BigInt::ONE));
+        }
+        // Euclid's first quotient is 0 when r₀ < r₁: r₂ = r₀ with cofactors (1, 0), and the sequence continues from
+        // (r₁, r₀) with the roles of the cofactors exchanged.
+        let swapped = r0 < r1;
+        if swapped && r0 < *bound {
+            return Some(signed_stop(self, other, r1, r0, BigInt::ONE, BigInt::ZERO));
+        }
+        let (a, b) = if swapped { (r1, r0) } else { (r0, r1) };
+        let (m, u, v) = reduce_until(a.parts().1.slice(), b.parts().1.slice(), bound.parts().1.slice());
+        // (a, b) = M·(u, v), so v = det·(−m₁₀·a + m₀₀·b).
+        let det_negative = m.negative;
+        let [m00, _, m10, _] = m.m;
+        let (sa, tb) = (
+            BigInt::from_parts(!det_negative, m10),
+            BigInt::from_parts(det_negative, m00),
+        );
+        let (s, t) = if swapped { (tb, sa) } else { (sa, tb) };
+        Some(signed_stop(
+            self,
+            other,
+            BigInt::from_parts(false, u),
+            BigInt::from_parts(false, v),
+            s,
+            t,
+        ))
+    }
+
+    /// The reference for [`BigInt::ext_gcd_until`]: Euclid's sequence with full divisions.
+    pub(crate) fn ext_gcd_until_euclid(&self, other: &BigInt, bound: &BigInt) -> Option<EuclidStop> {
+        if !bound.is_positive() {
+            return None;
+        }
+        let (mut r0, mut r1) = (self.abs(), other.abs());
+        let (mut s0, mut s1) = (BigInt::ONE, BigInt::ZERO);
+        let (mut t0, mut t1) = (BigInt::ZERO, BigInt::ONE);
+        while r1 >= *bound {
+            let (q, r) = r0.div_rem_trunc(&r1);
+            (r0, r1) = (r1, r);
+            let s2 = &s0 - &(&q * &s1);
+            (s0, s1) = (s1, s2);
+            let t2 = &t0 - &(&q * &t1);
+            (t0, t1) = (t1, t2);
+        }
+        Some(signed_stop(self, other, r0, r1, s1, t1))
     }
 
     /// The inverse of `self` modulo `m` in `[0, m)`; `None` when `m ≤ 0` or `gcd(self, m) ≠ 1`.

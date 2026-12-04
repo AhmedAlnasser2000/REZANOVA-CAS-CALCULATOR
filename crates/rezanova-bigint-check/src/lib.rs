@@ -9,7 +9,7 @@
 //! `3` f64 (its 8 IEEE bytes LE). Comparison results are 0 (less), 1 (equal) or 2 (greater). `run` returns 0 with results, 1 when the operation has no result (`None`),
 //! 2 for malformed input and 3 for an unknown operation.
 
-use rezanova_bigint::{BigInt, MontgomeryCtx, tiers};
+use rezanova_bigint::{BigInt, EuclidStop, MontgomeryCtx, Round, tiers};
 use std::cell::RefCell;
 
 /// One value on the wire.
@@ -82,6 +82,17 @@ fn ints(v: Vec<BigInt>) -> Vec<Arg> {
 }
 
 /// The tier with wire code `code` from `all`.
+fn direction(code: u64) -> Result<Round, Status> {
+    [Round::Down, Round::Up, Round::TowardZero, Round::Nearest]
+        .get(usize::try_from(code).map_err(|_| Status::BadInput)?)
+        .copied()
+        .ok_or(Status::BadInput)
+}
+
+fn stop(s: EuclidStop) -> Vec<Arg> {
+    ints(vec![s.r_prev, s.r, s.s, s.t])
+}
+
 fn pick<T>(all: &[T], code: u64) -> Result<&T, Status> {
     usize::try_from(code)
         .ok()
@@ -156,7 +167,23 @@ pub fn dispatch(op: u32, args: &[Arg]) -> Result<Vec<Arg>, Status> {
         // Which build this is (1 for the SIMD WebAssembly build, W0A-3 part 2c) and how many multiplication tiers it
         // names (codes 0 to n − 1; the SIMD build's transform, the last code, is refused elsewhere).
         (36, []) => vec![U64(u64::from(tiers::SIMD_BUILD)), U64(tiers::ALL.len() as u64)],
-        (1..=36, _) => return Err(Status::BadInput),
+        // Directed rounding and the early-stopping extended GCD (W0A-9 BIGINT4). Directions: 0 Down, 1 Up,
+        // 2 TowardZero, 3 Nearest.
+        (37, [Int(a), U64(k), U64(d)]) => {
+            let (q, inexact) = a.shr_round(*k, direction(*d)?);
+            vec![Int(q), U64(u64::from(inexact))]
+        }
+        (38, [Int(m), Int(e), U64(sticky), U64(d)]) => {
+            let e = e.to_i64().ok_or(Status::BadInput)?;
+            vec![F64(m
+                .to_f64_scaled(e, *sticky != 0, direction(*d)?)
+                .ok_or_else(none)?)]
+        }
+        (39, [Int(a), Int(b), Int(bound)]) => stop(a.ext_gcd_until(b, bound).ok_or_else(none)?),
+        (40, [U64(t), Int(a), Int(b), Int(bound)]) => {
+            stop(tiers::ext_gcd_until_with(*pick(&tiers::GCD_ALL, *t)?, a, b, bound).ok_or_else(none)?)
+        }
+        (1..=40, _) => return Err(Status::BadInput),
         _ => return Err(Status::UnknownOp),
     })
 }
@@ -364,6 +391,20 @@ mod tests {
         assert_eq!(dispatch(4, &[i(7), i(0)]), Err(Status::NoResult));
         assert_eq!(dispatch(1, &[i(2)]), Err(Status::BadInput));
         assert_eq!(dispatch(99, &[]), Err(Status::UnknownOp));
+        assert_eq!(
+            dispatch(37, &[i(-5), Arg::U64(1), Arg::U64(0)]),
+            Ok(vec![i(-3), Arg::U64(1)])
+        );
+        assert_eq!(dispatch(37, &[i(5), Arg::U64(1), Arg::U64(4)]), Err(Status::BadInput));
+        assert_eq!(
+            dispatch(38, &[i(0), i(0), Arg::U64(1), Arg::U64(0)]),
+            Err(Status::NoResult)
+        );
+        assert_eq!(
+            dispatch(39, &[i(240), i(46), i(10)]),
+            Ok(vec![i(10), i(6), i(-4), i(21)])
+        );
+        assert_eq!(dispatch(39, &[i(240), i(46), i(0)]), Err(Status::NoResult));
         assert_eq!(dispatch(21, &[i(1), i(2)]), Ok(vec![Arg::U64(0)]));
         assert_eq!(dispatch(21, &[i(2), i(2)]), Ok(vec![Arg::U64(1)]));
         assert_eq!(dispatch(31, &[Arg::U64(1), i(17), i(5)]), Ok(vec![i(3), i(2)]));
