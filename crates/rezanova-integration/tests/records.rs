@@ -1,6 +1,7 @@
-//! PORT1 G5 parity: every corpus problem in `vectors/records.tsv` (written by `tools/integration-port/records.ts`
-//! from the frozen TypeScript referee) is solved through the contract, and its compared part must equal the
-//! referee's record byte for byte.
+//! PORT1 G5 parity (PORT2 G5 for exponentials): every corpus problem in `vectors/records.tsv` and
+//! `vectors/records-exp.tsv` (written by `tools/integration-port/records.ts` and `records-exp.ts` from the frozen
+//! TypeScript referee) is solved through the contract, and its compared part must equal the referee's record byte for
+//! byte.
 //! - **Better than the referee:** where TypeScript stopped (`resource-limit`), a Rust antiderivative is accepted
 //!   and counted; a Rust stop where TypeScript answered fails.
 //! - **The same answer everywhere:** the FNV-1a digest of every full result (answer, readable form, proof and usage)
@@ -14,6 +15,7 @@ use rezanova_integration::contract::json::{JSON_BOUNDS, parse};
 use rezanova_integration::contract::{compared_part, solve_json};
 
 const RECORDS: &str = include_str!("vectors/records.tsv");
+const EXP_RECORDS: &str = include_str!("vectors/records-exp.tsv");
 const PINNED: &str = include_str!("vectors/records-digest.txt");
 
 fn pinned(key: &str) -> &'static str {
@@ -37,11 +39,17 @@ impl Fnv {
 const STOP: &str =
     r#"{"contract":"rezanova-integration/result","version":1,"outcome":"error","error":{"code":"resource-limit"}}"#;
 
-#[test]
-fn rust_matches_the_typescript_referee_on_the_corpus() {
+/// Solves every record's problem and compares its compared part with TypeScript's; then pins the digest of every
+/// full result and the counts under `prefix`.
+fn replay(records: &str, prefix: &str) {
     let mut hash = Fnv(0xcbf29ce484222325);
     let (mut identical, mut better, mut failures) = (0, Vec::new(), Vec::new());
-    for line in RECORDS.lines() {
+    let answer = [
+        r#""outcome":"antiderivative""#,
+        r#""outcome":"exponential-antiderivative""#,
+        r#""outcome":"non-elementary""#,
+    ];
+    for line in records.lines() {
         let [name, problem, expected] = line.split('\t').collect::<Vec<_>>()[..] else {
             panic!("layout: {line}")
         };
@@ -51,7 +59,7 @@ fn rust_matches_the_typescript_referee_on_the_corpus() {
         let got = compared_part(&result).unwrap();
         if got == expected {
             identical += 1;
-        } else if expected == STOP && got.contains(r#""outcome":"antiderivative""#) {
+        } else if expected == STOP && answer.iter().any(|a| got.contains(a)) {
             better.push(name);
         } else {
             failures.push(format!("{name}:\n  rust       {got}\n  typescript {expected}"));
@@ -65,18 +73,28 @@ fn rust_matches_the_typescript_referee_on_the_corpus() {
     );
     let digest = format!("{:016x}", hash.0);
     let counts = [
-        ("problems", RECORDS.lines().count()),
+        ("problems", records.lines().count()),
         ("identical", identical),
         ("better", better.len()),
     ];
     assert_eq!(
         digest,
-        pinned("fnv1a64"),
+        pinned(&format!("{prefix}fnv1a64")),
         "the full results' digest changed (counts {counts:?}; better: {better:?})"
     );
     for (key, value) in counts {
-        assert_eq!(value.to_string(), pinned(key), "{key}");
+        assert_eq!(value.to_string(), pinned(&format!("{prefix}{key}")), "{prefix}{key}");
     }
+}
+
+#[test]
+fn rust_matches_the_typescript_referee_on_the_corpus() {
+    replay(RECORDS, "");
+}
+
+#[test]
+fn rust_matches_the_typescript_referee_on_the_exponential_corpus() {
+    replay(EXP_RECORDS, "exp-");
 }
 
 fn chain(nodes: &[String], root: usize) -> String {

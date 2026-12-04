@@ -22,16 +22,7 @@ pub fn real_root_count<F: RealField>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F:
     if p.degree() < 1 {
         return Ok(0);
     }
-    let mut chain = Vec::from([p.clone(), r.derivative(ctx, p)?]);
-    loop {
-        ctx.tick(1)?;
-        let n = chain.len();
-        let rem = divide(ctx, r, &chain[n - 2], &chain[n - 1])?.remainder;
-        if rem.is_zero() {
-            break;
-        }
-        chain.push(r.neg(ctx, &rem)?);
-    }
+    let chain = chain(ctx, r, p)?;
     let (mut plus, mut minus) = (Vec::with_capacity(chain.len()), Vec::with_capacity(chain.len()));
     for q in &chain {
         let s = r.base.sign(ctx, &r.leading(q)?)?;
@@ -47,6 +38,43 @@ pub fn positive<F: RealField>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F::E>) ->
         return Ok(false);
     }
     Ok(real_root_count(ctx, r, p)? == 0 && r.base.sign(ctx, &r.leading(p)?)? > 0)
+}
+
+/// The Sturm chain of a nonconstant `p`: p, p′, then each negated remainder.
+fn chain<F: RealField>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F::E>) -> Res<Vec<Poly<F::E>>> {
+    let mut chain = Vec::from([p.clone(), r.derivative(ctx, p)?]);
+    loop {
+        ctx.tick(1)?;
+        let n = chain.len();
+        let rem = divide(ctx, r, &chain[n - 2], &chain[n - 1])?.remainder;
+        if rem.is_zero() {
+            return Ok(chain);
+        }
+        chain.push(r.neg(ctx, &rem)?);
+    }
+}
+
+/// Whether `p` is positive for every t > 0 (PORT2 G4: t = e^g never vanishes and is positive). Powers of t are
+/// stripped; then p has no root in (0, ∞) (Sturm's count of sign changes at 0 minus at +∞, valid since p(0) ≠ 0)
+/// and a positive leading coefficient.
+pub fn positive_on_half_line<F: RealField>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F::E>) -> Res<bool> {
+    if p.is_zero() {
+        return Ok(false);
+    }
+    let low = p.coefficients().iter().take_while(|c| r.base.is_zero(c)).count();
+    let p = r.make(ctx, p.coefficients()[low..].to_vec())?;
+    let lead = r.base.sign(ctx, &r.leading(&p)?)?;
+    if p.degree() < 1 {
+        return Ok(lead > 0);
+    }
+    let chain = chain(ctx, r, &p)?;
+    let (mut zero, mut plus) = (Vec::with_capacity(chain.len()), Vec::with_capacity(chain.len()));
+    for q in &chain {
+        let c0 = q.coefficient(0).cloned().unwrap_or_else(|| r.base.zero());
+        zero.push(r.base.sign(ctx, &c0)?);
+        plus.push(r.base.sign(ctx, &r.leading(q)?)?);
+    }
+    Ok(changes(&zero) == changes(&plus) && lead > 0)
 }
 
 #[cfg(test)]
@@ -97,5 +125,18 @@ mod tests {
         assert_eq!(real_root_count(c, &rk, &f).unwrap(), 0);
         let g = rk.make(c, Vec::from([qd(1, 0), qd(0, -2), qd(1, 0)])).unwrap();
         assert_eq!(real_root_count(c, &rk, &g).unwrap(), 2);
+        // On t > 0: t + 2 and t² − t + 1 are positive; t − 1, t² − 3t + 2 and −t are not; t²·(t + 1) is.
+        for (v, yes) in [
+            (&[2, 1][..], true),
+            (&[1, -1, 1][..], true),
+            (&[-1, 1][..], false),
+            (&[2, -3, 1][..], false),
+            (&[0, -1][..], false),
+            (&[0, 0, 1, 1][..], true),
+            (&[3][..], true),
+        ] {
+            let q = p(c, v);
+            assert_eq!(positive_on_half_line(c, &r, &q).unwrap(), yes, "{v:?}");
+        }
     }
 }

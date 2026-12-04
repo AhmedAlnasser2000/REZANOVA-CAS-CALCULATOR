@@ -4,13 +4,15 @@
 //
 // PORT1 G5: checks Integration's WebAssembly module (rezanova-integration-wasm, built with the test-only `harness`
 // feature) in Node with built-ins only (the rust-core CI job installs no npm packages):
-// - every corpus problem in crates/rezanova-integration/tests/vectors/records.tsv solves through `rint_solve`, and its
+// - every corpus problem in crates/rezanova-integration/tests/vectors/records.tsv and records-exp.tsv (PORT2) solves
+//   through `rint_solve`, and its
 //   compared part equals the TypeScript referee's record byte for byte; where TypeScript stopped (`resource-limit`),
 //   an antiderivative counts as better than the referee;
 // - the same answer everywhere: the FNV-1a digest of every full result (answer, readable form, proof and usage) and
 //   the counts equal crates/rezanova-integration/tests/vectors/records-digest.txt, which the native test pins;
 // - chains nested far past MAX_DEPTH (the pinned depths) solve;
-// - the G1 and G2 differential vectors replay inside the module (`rint_vectors`), through the kernel's own harness;
+// - the G1 and G2 differential vectors, and PORT2's G1 vectors, field laws and G2 vectors, replay inside the module
+//   (`rint_vectors`), through the kernel's own harness;
 // - malformed input and bytes that are not UTF-8 give typed outcomes, and the module goes on.
 // With --product, it checks the product module instead (built without `harness`, the module the app will load):
 // it exports exactly the product functions, holds none of the harness's text (so no test code ships), and it solves a
@@ -29,7 +31,8 @@ const timingsOut = timingsAt >= 0 ? args.splice(timingsAt, 2)[1] : undefined;
 const productAt = args.indexOf('--product');
 const product = productAt >= 0 && args.splice(productAt, 1).length === 1;
 const wasmPath = args[0] ?? path.join(root, 'crates/target/harness/wasm32-unknown-unknown/release/rezanova_integration_wasm.wasm');
-const records = readFileSync(path.join(vectors, 'records.tsv'), 'utf8').trimEnd().split('\n').map(line => line.split('\t'));
+const readRecords = file => readFileSync(path.join(vectors, file), 'utf8').trimEnd().split('\n').map(line => line.split('\t'));
+const records = readRecords('records.tsv'), expRecords = readRecords('records-exp.tsv');
 const pinned = Object.fromEntries(readFileSync(path.join(vectors, 'records-digest.txt'), 'utf8').trim().split('\n').map(l => l.split(' ')));
 
 const { instance } = await WebAssembly.instantiate(readFileSync(wasmPath), {});
@@ -62,7 +65,7 @@ if (product) {
   const doc = JSON.parse(decoder.decode(solve('{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}').out));
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = readFileSync(wasmPath).toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 or 2'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 5'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || doc.outcome !== 'antiderivative' || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; outcome ${doc.outcome}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -75,39 +78,46 @@ if (typeof ex.rint_vectors !== 'function') {
   process.exit(1);
 }
 
-// The corpus, and the digest the native test pins.
-let hash = 0xcbf29ce484222325n;
-const fnv = bytes => {
-  for (const b of bytes) {
-    hash ^= BigInt(b);
-    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
-  }
-};
+// The corpora (rational, then exponential: PORT2 G5), and the digests the native test pins.
 const STOP = '{"contract":"rezanova-integration/result","version":1,"outcome":"error","error":{"code":"resource-limit"}}';
-let identical = 0;
-const better = [], timings = [];
-const started = performance.now();
-for (const [name, problem, expected] of records) {
-  const t = performance.now();
-  const { status, out } = solve(problem);
-  timings.push({ name, ms: performance.now() - t });
-  fnv(out);
-  fnv([0x0a]);
-  if (status !== 0) {
-    fail(`${name}: status ${status}`);
-    continue;
+const ANSWER = /"outcome":"(antiderivative|exponential-antiderivative|non-elementary)"/u;
+const timings = [];
+const replayRecords = (rows, prefix) => {
+  let hash = 0xcbf29ce484222325n;
+  const fnv = bytes => {
+    for (const b of bytes) {
+      hash ^= BigInt(b);
+      hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+    }
+  };
+  let identical = 0;
+  const better = [];
+  for (const [name, problem, expected] of rows) {
+    const t = performance.now();
+    const { status, out } = solve(problem);
+    timings.push({ name, ms: performance.now() - t });
+    fnv(out);
+    fnv([0x0a]);
+    if (status !== 0) {
+      fail(`${name}: status ${status}`);
+      continue;
+    }
+    const got = compared(decoder.decode(out));
+    if (got === expected) identical += 1;
+    else if (expected === STOP && ANSWER.test(got)) better.push(name);
+    else fail(`${name}:\n  wasm       ${got}\n  typescript ${expected}`);
   }
-  const got = compared(decoder.decode(out));
-  if (got === expected) identical += 1;
-  else if (expected === STOP && got.includes('"outcome":"antiderivative"')) better.push(name);
-  else fail(`${name}:\n  wasm       ${got}\n  typescript ${expected}`);
-}
+  const digest = hash.toString(16).padStart(16, '0');
+  if (digest !== pinned[`${prefix}fnv1a64`]) fail(`the ${prefix || 'rational '}results' digest ${digest} is not the native ${pinned[`${prefix}fnv1a64`]}`);
+  for (const [key, value] of [['problems', rows.length], ['identical', identical], ['better', better.length]]) {
+    if (String(value) !== pinned[`${prefix}${key}`]) fail(`${prefix}${key} ${value}, native ${pinned[`${prefix}${key}`]}`);
+  }
+  return { identical, better };
+};
+const started = performance.now();
+const { identical, better } = replayRecords(records, '');
+const exp = replayRecords(expRecords, 'exp-');
 const elapsed = performance.now() - started;
-const digest = hash.toString(16).padStart(16, '0');
-if (digest !== pinned.fnv1a64) fail(`the full results' digest ${digest} is not the native ${pinned.fnv1a64}`);
-for (const [key, value] of [['problems', records.length], ['identical', identical], ['better', better.length]]) {
-  if (String(value) !== pinned[key]) fail(`${key} ${value}, native ${pinned[key]}`);
-}
 
 // Chains nested far past MAX_DEPTH (the pinned multiples).
 const x = '{"q":{"n":["0","1"],"d":["1"]}}';
@@ -123,7 +133,7 @@ if (leading(solve(chain(added, added.length - 1)).out) !== `${additions + 1}/2`)
 
 // The G1 and G2 vectors, replayed inside the module.
 const replayed = [];
-for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv']]) {
+for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv']]) {
   const text = readFileSync(path.join(vectors, file), 'utf8');
   const { status, out } = call(encoder.encode(text), kind);
   const lines = text.trimEnd().split('\n').length;
@@ -140,7 +150,8 @@ const outcome = text => {
 for (const [what, text, want] of [
   ['malformed JSON', '{"contract":', '0:error:invalid-input'],
   ['a wrong version', '{"contract":"rezanova-integration/problem","version":2}', '0:error:invalid-input'],
-  ['an exponential atom', chain(['{"exp":{"n":["0","1"],"d":["1"]}}'], 0), '0:unsupported:'],
+  ['an exponential atom (PORT2)', chain(['{"exp":{"n":["0","1"],"d":["1"]}}'], 0), '0:exponential-antiderivative:'],
+  ['independent exponential families', chain(['{"exp":{"n":["0","1"],"d":["1"]}}', '{"exp":{"n":["0","0","1"],"d":["1"]}}', '{"add":[0,1]}'], 2), '0:unsupported:'],
 ]) {
   const got = outcome(text);
   if (got !== want) fail(`${what}: ${got}, expected ${want}`);
@@ -157,7 +168,8 @@ if (failures.length > 0) {
 } else {
   console.log(
     `Integration module: ${records.length} corpus problems as native (${identical} identical to TypeScript, ${better.length} better: ` +
-      `${better.join(', ')}; ${elapsed.toFixed(0)} ms in all), chains of ${negations} and ${additions} levels solve, ` +
+      `${better.join(', ')}), ${expRecords.length} exponential problems as native (${exp.identical} identical, ${exp.better.length} better); ` +
+      `${elapsed.toFixed(0)} ms in all; chains of ${negations} and ${additions} levels solve, ` +
       `vectors replayed (${replayed.join(', ')}), bad input typed.`,
   );
 }

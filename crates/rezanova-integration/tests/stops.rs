@@ -1,10 +1,18 @@
-//! Resource stops: every G1 module, run under every budget from zero up to what it needs, either finishes with the
-//! unlimited answer or stops with a typed work or allocation stop; never a panic or another error, and the context
-//! stays stopped afterwards.
+//! Resource stops: every module (PORT1, and PORT2 from G1), run under every budget from zero up to what it needs,
+//! either finishes with the unlimited answer or stops with a typed work or allocation stop; never a panic or another
+//! error, and the context stays stopped afterwards.
 
 use rezanova_bigint::BigInt;
+use rezanova_integration::admission::build_exponential;
 use rezanova_integration::decision::{integrate_rational, rational_candidate};
+use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
+use rezanova_integration::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
+use rezanova_integration::exp_certificate::{certify_nonelementary, check_nonelementary};
+use rezanova_integration::exp_decision::exp_candidate;
+use rezanova_integration::exp_hermite::exp_hermite;
+use rezanova_integration::exp_residue::exp_residues;
+use rezanova_integration::exp_verify::{certify_exponential, check_exponential};
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
@@ -12,14 +20,18 @@ use rezanova_integration::hermite::hermite_reduce;
 use rezanova_integration::linear::{LinearSystem, solve_linear_system};
 use rezanova_integration::lrt::lrt_reduce;
 use rezanova_integration::multivariate::{MvRing, Term, mv_gcd};
-use rezanova_integration::normalize::{Node, NormalizationInput};
+use rezanova_integration::normalize::{Node, NormalizationInput, normalize_exponential};
 use rezanova_integration::poly::{Poly, PolyRing, extended_gcd};
 use rezanova_integration::primitive::FormalDomain;
+use rezanova_integration::proof::exp::{decode_exponential, encode_exponential, replay_exponential};
+use rezanova_integration::proof::negative::{decode_nonelementary, encode_nonelementary, replay_nonelementary};
 use rezanova_integration::proof::{DEFAULT_BOUNDS, RationalProof, decode_rational, encode_rational, replay_rational};
 use rezanova_integration::quotient::Quotient;
 use rezanova_integration::rational::Rational;
 use rezanova_integration::rational_function::FractionField;
+use rezanova_integration::rde::solve_rde;
 use rezanova_integration::readable::{check_readable, readable_rational};
+use rezanova_integration::readable_exp::{check_readable_exponential, readable_exponential};
 use rezanova_integration::square_free::square_free;
 use rezanova_integration::subresultant::subresultants;
 use rezanova_integration::verify::{certify_rational, check_rational};
@@ -182,4 +194,144 @@ fn every_module_stops_cleanly() {
     sweep("check readable", |c| {
         check_readable(c, &o, &normalization, &candidate, &readable)
     });
+}
+
+#[test]
+fn the_exponential_field_and_normalization_stop_cleanly() {
+    let o = FormalDomain::new("x").unwrap();
+    let k = &o.fractions;
+    let (one, x) = (k.one(), k.from_poly(p(&[0, 1])));
+    let x2 = k.from_poly(p(&[0, 2]));
+    // (x e^x + 1) / (e^{2x} + x), visited in post-order.
+    let input = NormalizationInput {
+        nodes: vec![
+            Node::Rational(x.clone()),
+            Node::Exponential(x.clone()),
+            Node::Multiply(0, 1),
+            Node::Rational(one.clone()),
+            Node::Add(2, 3),
+            Node::Exponential(x2.clone()),
+            Node::Rational(x.clone()),
+            Node::Add(5, 6),
+            Node::Divide(4, 7),
+        ],
+        root: 8,
+        supplied: vec![],
+    };
+    sweep("exponential normalization", |c| normalize_exponential(c, k, &input));
+    sweep("admission", |c| build_exponential(c, k, "t", &[x.clone(), x2.clone()]));
+    let normalization = normalize_exponential(&mut unlimited(), k, &input).unwrap();
+    sweep("execution input", |c| {
+        construct_execution_input(c, k, "x", &normalization.classification)
+    });
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &normalization.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential derivative", |c| e.field.derive(c, &e.input));
+    // G2a: Hermite in t and the residues of e^x / (e^{2x} + 1), whose residues ±i/2 are constant.
+    let one = k.one();
+    let arctan = NormalizationInput {
+        nodes: vec![
+            Node::Exponential(x.clone()),
+            Node::Exponential(x2.clone()),
+            Node::Rational(one),
+            Node::Add(1, 2),
+            Node::Divide(0, 3),
+        ],
+        root: 4,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &arctan).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential hermite", |c| exp_hermite(c, &e.field, &e.input));
+    let h = exp_hermite(&mut unlimited(), &e.field, &e.input).unwrap();
+    sweep("exponential residues", |c| exp_residues(c, &e.field, &h.residual));
+    // G2b: its candidate (elementary: an arctangent's log terms), the candidate of e^{x²} (the Laurent obstruction),
+    // and a rational Risch equation.
+    sweep("exponential candidate", |c| exp_candidate(c, &o, &e));
+    // G3a: its proof, from certification to replay.
+    let candidate = exp_candidate(&mut unlimited(), &o, &e).unwrap();
+    sweep("exponential certify", |c| certify_exponential(c, &e, &candidate));
+    let proof = certify_exponential(&mut unlimited(), &e, &candidate).unwrap();
+    sweep("exponential check", |c| check_exponential(c, &e, &proof));
+    sweep("exponential encode", |c| encode_exponential(c, &proof));
+    let bytes = encode_exponential(&mut unlimited(), &proof).unwrap();
+    sweep("exponential decode", |c| {
+        decode_exponential(c, &o, &bytes, DEFAULT_BOUNDS)
+    });
+    sweep("exponential replay", |c| {
+        replay_exponential(c, &o, &arctan, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+    });
+    let square = k.from_poly(p(&[0, 0, 1]));
+    let gauss = NormalizationInput {
+        nodes: vec![Node::Exponential(square)],
+        root: 0,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &gauss).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    sweep("exponential candidate (Laurent)", |c| exp_candidate(c, &o, &e));
+    // G3b: the Laurent proof of e^{x²}, then the nonconstant-residue proof of x / (e^x + 1).
+    let negative = |name: &str, input: &NormalizationInput, e: &ExponentialInput| {
+        let candidate = exp_candidate(&mut unlimited(), &o, e).unwrap();
+        sweep(&format!("{name} certify"), |c| certify_nonelementary(c, e, &candidate));
+        let proof = certify_nonelementary(&mut unlimited(), e, &candidate).unwrap();
+        sweep(&format!("{name} check"), |c| check_nonelementary(c, e, &proof));
+        sweep(&format!("{name} encode"), |c| encode_nonelementary(c, &proof));
+        let bytes = encode_nonelementary(&mut unlimited(), &proof).unwrap();
+        sweep(&format!("{name} decode"), |c| {
+            decode_nonelementary(c, &o, &bytes, DEFAULT_BOUNDS)
+        });
+        sweep(&format!("{name} replay"), |c| {
+            replay_nonelementary(c, &o, input, &bytes, DEFAULT_BOUNDS).map(|(_, p)| p)
+        });
+    };
+    negative("Laurent proof", &gauss, &e);
+    // G4: the readable form of arctan(e^x) and its check (from e^x / (e^{2x} + 1)).
+    let n = normalize_exponential(&mut unlimited(), k, &arctan).unwrap();
+    let ExecutionInput::Exponential(ea) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    let candidate = exp_candidate(&mut unlimited(), &o, &ea).unwrap();
+    let primitive = candidate.primitive.clone().unwrap();
+    let z = &candidate.conditions;
+    sweep("exponential readable", |c| {
+        readable_exponential(c, &o, &n, &ea, &primitive, z)
+    });
+    let readable = readable_exponential(&mut unlimited(), &o, &n, &ea, &primitive, z).unwrap();
+    sweep("exponential readable check", |c| {
+        check_readable_exponential(c, &o, &n, &ea, &primitive, z, &readable)
+    });
+    let dilog = NormalizationInput {
+        nodes: vec![
+            Node::Rational(x.clone()),
+            Node::Exponential(x.clone()),
+            Node::Rational(k.one()),
+            Node::Add(1, 2),
+            Node::Divide(0, 3),
+        ],
+        root: 4,
+        supplied: vec![],
+    };
+    let n = normalize_exponential(&mut unlimited(), k, &dilog).unwrap();
+    let ExecutionInput::Exponential(e) =
+        construct_execution_input(&mut unlimited(), k, "x", &n.classification).unwrap()
+    else {
+        panic!("not exponential")
+    };
+    negative("residue proof", &dilog, &e);
+    let (two, x2) = (k.from_poly(p(&[2])), k.from_poly(p(&[0, 0, 1])));
+    sweep("rational Risch equation", |c| solve_rde(c, k, &two, &x2));
 }

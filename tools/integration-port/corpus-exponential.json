@@ -1,0 +1,449 @@
+{
+ "description": "PORT2 exponential corpus: inputs only, run by tools/integration-port/vectors-exp-g1.ts (and later PORT2 gates). G0's 89 cases (2026-12-04): New Integration's exponential test and Playwright sources, structured families (polynomial and Laurent parts, logs and arctangents in t, Hermite steps, other arguments, both non-elementary obstructions, other variable names) and 24 seeded rational functions in e^x (seed 20261204). Kept apart from corpus.json until PORT2 G5. G5's additions (spec §4): the integrands the exponential core tests feed to the decision (captured by a temporary hook, removed afterwards; each source is read back by the lowering to the same integrand, or the same with a coarser generator) and New Integration's newer test sources.",
+ "cases": [
+  {
+   "name": "ni:e^x",
+   "source": "\\int e^x\\,dx"
+  },
+  {
+   "name": "ni:e^{-x}",
+   "source": "\\int e^{-x}\\,dx"
+  },
+  {
+   "name": "ni:\\exp(x)",
+   "source": "\\int \\exp(x)\\,dx"
+  },
+  {
+   "name": "ni:\\frac{1}{1+e^x}",
+   "source": "\\int \\frac{1}{1+e^x}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{1}{(1+e^x)^2}",
+   "source": "\\int \\frac{1}{(1+e^x)^2}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{e^x}{1+e^{2x}}",
+   "source": "\\int \\frac{e^x}{1+e^{2x}}\\,dx"
+  },
+  {
+   "name": "ni:2xe^{x^2}",
+   "source": "\\int 2xe^{x^2}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{-e^{1/x}}{x^2}",
+   "source": "\\int \\frac{-e^{1/x}}{x^2}\\,dx"
+  },
+  {
+   "name": "ni:e^{x+1}",
+   "source": "\\int e^{x+1}\\,dx"
+  },
+  {
+   "name": "ni:(e^{x/2})^2",
+   "source": "\\int (e^{x/2})^2\\,dx"
+  },
+  {
+   "name": "ni:e^{x^2}",
+   "source": "\\int e^{x^2}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{e^x}{x}",
+   "source": "\\int \\frac{e^x}{x}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{1}{e^x+x}",
+   "source": "\\int \\frac{1}{e^x+x}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{e^{2x}+e^x+e^xe^{x^2}+e^{x^2}}{e^x+e^{x^2}}",
+   "source": "\\int \\frac{e^{2x}+e^x+e^xe^{x^2}+e^{x^2}}{e^x+e^{x^2}}\\,dx"
+  },
+  {
+   "name": "ni:e^x+e^{x^2}",
+   "source": "\\int e^x+e^{x^2}\\,dx"
+  },
+  {
+   "name": "ni:e^{e^x}",
+   "source": "\\int e^{e^x}\\,dx"
+  },
+  {
+   "name": "ni:2^x",
+   "source": "\\int 2^x\\,dx"
+  },
+  {
+   "name": "ni:e^1",
+   "source": "\\int e^1\\,dx"
+  },
+  {
+   "name": "ni:\\frac{1}{e^x-e^x}",
+   "source": "\\int \\frac{1}{e^x-e^x}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{1}{x^2+1}+e^x",
+   "source": "\\int \\frac{1}{x^2+1}+e^x\\,dx"
+  },
+  {
+   "name": "ni:e^{x+1}+e^{2x+2}",
+   "source": "\\int e^{x+1}+e^{2x+2}\\,dx"
+  },
+  {
+   "name": "ni:900719925474099312345e^x",
+   "source": "\\int 900719925474099312345e^x\\,dx"
+  },
+  {
+   "name": "ni:e^{0.100000000000000005x}",
+   "source": "\\int e^{0.100000000000000005x}\\,dx"
+  },
+  {
+   "name": "ni:e^1-e^1",
+   "source": "\\int e^1-e^1\\,dx"
+  },
+  {
+   "name": "ni:0e^{1/x}",
+   "source": "\\int 0e^{1/x}\\,dx"
+  },
+  {
+   "name": "ni:\\frac{e^x+e^{2x}+e^{x^2}+e^{x+x^2}+e^{x^3}+e^{x+x^3}}{e^x+e^{x^2}+e^{x^3}}",
+   "source": "\\int \\frac{e^x+e^{2x}+e^{x^2}+e^{x+x^2}+e^{x^3}+e^{x+x^3}}{e^x+e^{x^2}+e^{x^3}}\\,dx"
+  },
+  {
+   "name": "ni:\\exp(e) de",
+   "source": "\\int \\exp(e)\\,de"
+  },
+  {
+   "name": "ni:e^e de",
+   "source": "\\int e^e\\,de"
+  },
+  {
+   "name": "e2e:1+e^{x+1}",
+   "source": "\\int 1+e^{x+1}\\,dx"
+  },
+  {
+   "name": "e2e:1+(e^{x/2})^2",
+   "source": "\\int 1+(e^{x/2})^2\\,dx"
+  },
+  {
+   "name": "e2e:e^{-x^2}",
+   "source": "\\int e^{-x^2}\\,dx"
+  },
+  {
+   "name": "e2e:\\frac{e^{1/x}}{e^{1/x}}",
+   "source": "\\int \\frac{e^{1/x}}{e^{1/x}}\\,dx"
+  },
+  {
+   "name": "e2e:\\frac{e^x}{e^{2x}+1}",
+   "source": "\\int \\frac{e^x}{e^{2x}+1}\\,dx"
+  },
+  {
+   "name": "family:xe^x",
+   "source": "\\int xe^x\\,dx"
+  },
+  {
+   "name": "family:x^2e^x",
+   "source": "\\int x^2e^x\\,dx"
+  },
+  {
+   "name": "family:(x^2+1)e^{2x}",
+   "source": "\\int (x^2+1)e^{2x}\\,dx"
+  },
+  {
+   "name": "family:x^3e^{-x}",
+   "source": "\\int x^3e^{-x}\\,dx"
+  },
+  {
+   "name": "family:e^{2x}+e^{3x}",
+   "source": "\\int e^{2x}+e^{3x}\\,dx"
+  },
+  {
+   "name": "family:(1+2x)e^{x^2+x}",
+   "source": "\\int (1+2x)e^{x^2+x}\\,dx"
+  },
+  {
+   "name": "family:\\frac{(x-1)e^x}{x^2}",
+   "source": "\\int \\frac{(x-1)e^x}{x^2}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^x}{x^2}",
+   "source": "\\int \\frac{e^x}{x^2}\\,dx"
+  },
+  {
+   "name": "family:e^{-x}+e^x",
+   "source": "\\int e^{-x}+e^x\\,dx"
+  },
+  {
+   "name": "family:\\frac{1}{e^x}",
+   "source": "\\int \\frac{1}{e^x}\\,dx"
+  },
+  {
+   "name": "family:\\frac{x}{e^x}",
+   "source": "\\int \\frac{x}{e^x}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^x}{e^x+1}",
+   "source": "\\int \\frac{e^x}{e^x+1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{2x}}{e^x+1}",
+   "source": "\\int \\frac{e^{2x}}{e^x+1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{1}{e^{2x}-1}",
+   "source": "\\int \\frac{1}{e^{2x}-1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^x}{e^{2x}-1}",
+   "source": "\\int \\frac{e^x}{e^{2x}-1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{1}{e^x+2}",
+   "source": "\\int \\frac{1}{e^x+2}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^x}{e^{2x}+2e^x+5}",
+   "source": "\\int \\frac{e^x}{e^{2x}+2e^x+5}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{3x}}{e^{2x}+1}",
+   "source": "\\int \\frac{e^{3x}}{e^{2x}+1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{1}{e^{3x}+1}",
+   "source": "\\int \\frac{1}{e^{3x}+1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^x}{(e^x+1)^2}",
+   "source": "\\int \\frac{e^x}{(e^x+1)^2}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{2x}}{(e^x-1)^3}",
+   "source": "\\int \\frac{e^{2x}}{(e^x-1)^3}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{2x}}{1+e^{4x}}",
+   "source": "\\int \\frac{e^{2x}}{1+e^{4x}}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{x/3}}{1+e^{x/3}}",
+   "source": "\\int \\frac{e^{x/3}}{1+e^{x/3}}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{1/x}}{x^2(1+e^{1/x})}",
+   "source": "\\int \\frac{e^{1/x}}{x^2(1+e^{1/x})}\\,dx"
+  },
+  {
+   "name": "family:\\frac{(2x+1)e^{x^2+x}}{1+e^{x^2+x}}",
+   "source": "\\int \\frac{(2x+1)e^{x^2+x}}{1+e^{x^2+x}}\\,dx"
+  },
+  {
+   "name": "family:\\frac{x}{e^x+1}",
+   "source": "\\int \\frac{x}{e^x+1}\\,dx"
+  },
+  {
+   "name": "family:\\frac{1}{x(e^x+1)}",
+   "source": "\\int \\frac{1}{x(e^x+1)}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{x}}{e^{x}+x}",
+   "source": "\\int \\frac{e^{x}}{e^{x}+x}\\,dx"
+  },
+  {
+   "name": "family:e^{\\frac{x}{x+1}}",
+   "source": "\\int e^{\\frac{x}{x+1}}\\,dx"
+  },
+  {
+   "name": "family:\\frac{e^{\\frac{x}{x+1}}}{(x+1)^2}",
+   "source": "\\int \\frac{e^{\\frac{x}{x+1}}}{(x+1)^2}\\,dx"
+  },
+  {
+   "name": "family:e^t dt",
+   "source": "\\int e^t\\,dt"
+  },
+  {
+   "name": "family:\\frac{1}{1+e^{y}} dy",
+   "source": "\\int \\frac{1}{1+e^{y}}\\,dy"
+  },
+  {
+   "name": "seeded-0:\\frac{(2+0x)+(2+1x)e^{x}}{(1)+(4)e^{x}+(1)e^{2x}}",
+   "source": "\\int \\frac{(2+0x)+(2+1x)e^{x}}{(1)+(4)e^{x}+(1)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-1:\\frac{(3+1x)+(-2+-1x)e^{x}}{(2)+(-1)e^{x}+(0)e^{2x}+(1)e^{3x}}",
+   "source": "\\int \\frac{(3+1x)+(-2+-1x)e^{x}}{(2)+(-1)e^{x}+(0)e^{2x}+(1)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-2:\\frac{(2+0x)+(3+1x)e^{x}}{(-3)+(0)e^{x}+(3)e^{2x}+(3)e^{3x}}",
+   "source": "\\int \\frac{(2+0x)+(3+1x)e^{x}}{(-3)+(0)e^{x}+(3)e^{2x}+(3)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-3:\\frac{(-3+-1x)+(1+1x)e^{x}+(-2+0x)e^{2x}}{(4)+(3)e^{x}+(-1)e^{2x}+(1)e^{3x}}",
+   "source": "\\int \\frac{(-3+-1x)+(1+1x)e^{x}+(-2+0x)e^{2x}}{(4)+(3)e^{x}+(-1)e^{2x}+(1)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-4:\\frac{(0+-1x)+(-2+2x)e^{x}+(1+-2x)e^{2x}}{(-1)+(-3)e^{x}+(-4)e^{2x}+(2)e^{3x}}",
+   "source": "\\int \\frac{(0+-1x)+(-2+2x)e^{x}+(1+-2x)e^{2x}}{(-1)+(-3)e^{x}+(-4)e^{2x}+(2)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-5:\\frac{(-3+2x)}{(0)+(1)e^{x}}",
+   "source": "\\int \\frac{(-3+2x)}{(0)+(1)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-6:\\frac{(-2+2x)+(1+-2x)e^{x}}{(-1)+(1)e^{x}}",
+   "source": "\\int \\frac{(-2+2x)+(1+-2x)e^{x}}{(-1)+(1)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-7:\\frac{(2+1x)+(-2+1x)e^{x}}{(-2)+(-2)e^{x}+(-2)e^{2x}+(3)e^{3x}}",
+   "source": "\\int \\frac{(2+1x)+(-2+1x)e^{x}}{(-2)+(-2)e^{x}+(-2)e^{2x}+(3)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-8:\\frac{(-2+0x)+(-2+2x)e^{x}+(-3+2x)e^{2x}}{(3)+(2)e^{x}}",
+   "source": "\\int \\frac{(-2+0x)+(-2+2x)e^{x}+(-3+2x)e^{2x}}{(3)+(2)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-9:\\frac{(3+2x)+(-2+-2x)e^{x}+(1+1x)e^{2x}}{(0)+(3)e^{x}}",
+   "source": "\\int \\frac{(3+2x)+(-2+-2x)e^{x}+(1+1x)e^{2x}}{(0)+(3)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-10:\\frac{(3+-1x)+(-1+0x)e^{x}}{(-1)+(3)e^{x}+(-2)e^{2x}+(1)e^{3x}}",
+   "source": "\\int \\frac{(3+-1x)+(-1+0x)e^{x}}{(-1)+(3)e^{x}+(-2)e^{2x}+(1)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-11:\\frac{(-2+0x)+(-2+-1x)e^{x}+(1+2x)e^{2x}}{(3)+(-4)e^{x}+(3)e^{2x}}",
+   "source": "\\int \\frac{(-2+0x)+(-2+-1x)e^{x}+(1+2x)e^{2x}}{(3)+(-4)e^{x}+(3)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-12:\\frac{(2+-2x)+(-2+2x)e^{x}}{(-4)+(-4)e^{x}+(2)e^{2x}}",
+   "source": "\\int \\frac{(2+-2x)+(-2+2x)e^{x}}{(-4)+(-4)e^{x}+(2)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-13:\\frac{(0+-2x)+(-2+1x)e^{x}}{(3)+(-2)e^{x}+(2)e^{2x}}",
+   "source": "\\int \\frac{(0+-2x)+(-2+1x)e^{x}}{(3)+(-2)e^{x}+(2)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-14:\\frac{(-1+-2x)}{(3)+(-4)e^{x}+(2)e^{2x}}",
+   "source": "\\int \\frac{(-1+-2x)}{(3)+(-4)e^{x}+(2)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-15:\\frac{(2+-1x)+(2+0x)e^{x}+(3+2x)e^{2x}}{(2)+(4)e^{x}+(2)e^{2x}}",
+   "source": "\\int \\frac{(2+-1x)+(2+0x)e^{x}+(3+2x)e^{2x}}{(2)+(4)e^{x}+(2)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-16:\\frac{(-1+-1x)+(3+2x)e^{x}}{(-1)+(-2)e^{x}+(1)e^{2x}}",
+   "source": "\\int \\frac{(-1+-1x)+(3+2x)e^{x}}{(-1)+(-2)e^{x}+(1)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-17:\\frac{(1+-2x)}{(3)+(0)e^{x}+(3)e^{2x}}",
+   "source": "\\int \\frac{(1+-2x)}{(3)+(0)e^{x}+(3)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-18:\\frac{(3+-2x)+(0+1x)e^{x}+(0+0x)e^{2x}}{(-1)+(2)e^{x}}",
+   "source": "\\int \\frac{(3+-2x)+(0+1x)e^{x}+(0+0x)e^{2x}}{(-1)+(2)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-19:\\frac{(0+1x)+(0+-1x)e^{x}}{(-4)+(4)e^{x}+(2)e^{2x}}",
+   "source": "\\int \\frac{(0+1x)+(0+-1x)e^{x}}{(-4)+(4)e^{x}+(2)e^{2x}}\\,dx"
+  },
+  {
+   "name": "seeded-20:\\frac{(0+-1x)+(3+2x)e^{x}+(3+0x)e^{2x}}{(-4)+(2)e^{x}+(2)e^{2x}+(1)e^{3x}}",
+   "source": "\\int \\frac{(0+-1x)+(3+2x)e^{x}+(3+0x)e^{2x}}{(-4)+(2)e^{x}+(2)e^{2x}+(1)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-21:\\frac{(3+1x)+(3+1x)e^{x}+(1+-2x)e^{2x}}{(0)+(4)e^{x}+(-1)e^{2x}+(3)e^{3x}}",
+   "source": "\\int \\frac{(3+1x)+(3+1x)e^{x}+(1+-2x)e^{2x}}{(0)+(4)e^{x}+(-1)e^{2x}+(3)e^{3x}}\\,dx"
+  },
+  {
+   "name": "seeded-22:\\frac{(3+-1x)+(-2+1x)e^{x}+(-1+-1x)e^{2x}}{(0)+(2)e^{x}}",
+   "source": "\\int \\frac{(3+-1x)+(-2+1x)e^{x}+(-1+-1x)e^{2x}}{(0)+(2)e^{x}}\\,dx"
+  },
+  {
+   "name": "seeded-23:\\frac{(-1+2x)+(0+1x)e^{x}}{(-4)+(3)e^{x}}",
+   "source": "\\int \\frac{(-1+2x)+(0+1x)e^{x}}{(-4)+(3)e^{x}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[1]/[1]}/{[]/[1]|[1]/[1]|[2]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)}{(1)\\cdot e^{(x)}+(2)\\cdot e^{(2x)}+(1)\\cdot e^{(3x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[1]/[1]|[]/[1]|[]/[1]|[]/[1]|[1]/[1]}/{[]/[1]|[]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)+(1)\\cdot e^{(4x)}}{(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[1]/[1]|[1]/[1]}/{[0 1]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)+(1)\\cdot e^{(x)}}{(x)+(1)\\cdot e^{(x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[1]/[1]|[1]/[0 1]|[1]/[0 1]}/{[1]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)+\\frac{1}{x}\\cdot e^{(x)}+\\frac{1}{x}\\cdot e^{(2x)}}{(1)+(1)\\cdot e^{(x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 0 1]/[1]:{[1]/[1]}/{[1]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)}{(1)+(1)\\cdot e^{(x^{2})}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[1]/[0 1]:{[1]/[1]}/{[1]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(1)}{(1)+(1)\\cdot e^{\\frac{1}{x}}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 0 1]/[1]:{[]/[1]|[0 -2]/[1]|[0 4]/[1]|[0 2]/[1]}/{[1]/[1]|[3]/[1]|[3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(-2x)\\cdot e^{(x^{2})}+(4x)\\cdot e^{(2x^{2})}+(2x)\\cdot e^{(3x^{2})}}{(1)+(3)\\cdot e^{(x^{2})}+(3)\\cdot e^{(2x^{2})}+(1)\\cdot e^{(3x^{2})}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[1 1]/[1]:{[-2 -3 1 2 1]/[1 2 1]|[-3 0 5 4 1]/[1 2 1]|[1 2]/[1]|[1]/[1]}/{[0 0 0 1]/[1]|[0 0 3]/[1]|[0 3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{\\frac{x^{4}+2x^{3}+x^{2}-3x-2}{x^{2}+2x+1}+\\frac{x^{4}+4x^{3}+5x^{2}-3}{x^{2}+2x+1}\\cdot e^{(x+1)}+(2x+1)\\cdot e^{(2x+2)}+(1)\\cdot e^{(3x+3)}}{(x^{3})+(3x^{2})\\cdot e^{(x+1)}+(3x)\\cdot e^{(2x+2)}+(1)\\cdot e^{(3x+3)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[1]/[0 1]:{[]/[1]|[1]/[0 0 1]|[-2]/[0 0 1]|[-1]/[0 0 1]}/{[1]/[1]|[3]/[1]|[3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{\\frac{1}{x^{2}}\\cdot e^{\\frac{1}{x}}+\\frac{-2}{x^{2}}\\cdot e^{\\frac{2}{x}}+\\frac{-1}{x^{2}}\\cdot e^{\\frac{3}{x}}}{(1)+(3)\\cdot e^{\\frac{1}{x}}+(3)\\cdot e^{\\frac{2}{x}}+(1)\\cdot e^{\\frac{3}{x}}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[1 1]/[1]:{[]/[1]|[-1]/[1]|[2]/[1]|[1]/[1]}/{[1]/[1]|[3]/[1]|[3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(-1)\\cdot e^{(x+1)}+(2)\\cdot e^{(2x+2)}+(1)\\cdot e^{(3x+3)}}{(1)+(3)\\cdot e^{(x+1)}+(3)\\cdot e^{(2x+2)}+(1)\\cdot e^{(3x+3)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[1]/[1 0 1]|[1]/[1]|[1]/[1 0 1]}/{[1]/[1]|[]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{\\frac{1}{x^{2}+1}+(1)\\cdot e^{(x)}+\\frac{1}{x^{2}+1}\\cdot e^{(2x)}}{(1)+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[-2]/[1]|[-4]/[1]|[4]/[1]}/{[2]/[1]|[-1]/[1]|[-2]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(-2)\\cdot e^{(x)}+(-4)\\cdot e^{(2x)}+(4)\\cdot e^{(3x)}}{(2)+(-1)\\cdot e^{(x)}+(-2)\\cdot e^{(2x)}+(1)\\cdot e^{(3x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[2]/[1]|[2]/[1]}/{[-1 0 1]/[1]|[0 2]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(2)+(2)\\cdot e^{(x)}}{(x^{2}-1)+(2x)\\cdot e^{(x)}+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[9007199254740993/2]/[1]}/{[1]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(\\frac{9007199254740993}{2})}{(1)+(1)\\cdot e^{(x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[-3]/[1]}/{[1]/[1]|[2]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(-3)\\cdot e^{(x)}}{(1)+(2)\\cdot e^{(x)}+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[-1]/[1]}/{[4]/[1]|[4]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(-1)\\cdot e^{(x)}}{(4)+(4)\\cdot e^{(x)}+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[5]/[1]}/{[9]/[1]|[6]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(5)\\cdot e^{(x)}}{(9)+(6)\\cdot e^{(x)}+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[13]/[1]}/{[16]/[1]|[8]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(13)\\cdot e^{(x)}}{(16)+(8)\\cdot e^{(x)}+(1)\\cdot e^{(2x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 1]/[1]:{[]/[1]|[]/[1]|[]/[1]|[3]/[1]}/{[1]/[1]|[]/[1]|[]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{(3)\\cdot e^{(3x)}}{(1)+(1)\\cdot e^{(3x)}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[0 0 1]/[1]:{[-2 -3 1 2 1]/[1 2 1]|[-1 -2 0 4 4 2]/[1 2 1]|[1 0 4]/[1]|[0 2]/[1]}/{[0 0 0 1]/[1]|[0 0 3]/[1]|[0 3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{\\frac{x^{4}+2x^{3}+x^{2}-3x-2}{x^{2}+2x+1}+\\frac{2x^{5}+4x^{4}+4x^{3}-2x-1}{x^{2}+2x+1}\\cdot e^{(x^{2})}+(4x^{2}+1)\\cdot e^{(2x^{2})}+(2x)\\cdot e^{(3x^{2})}}{(x^{3})+(3x^{2})\\cdot e^{(x^{2})}+(3x)\\cdot e^{(2x^{2})}+(1)\\cdot e^{(3x^{2})}}\\,dx"
+  },
+  {
+   "name": "core:x:g=[1]/[0 1]:{[-2 -3 1 2 1]/[1 2 1]|[2 2 -2 0 3 2]/[0 0 1 2 1]|[-2 1]/[0 1]|[-1]/[0 0 1]}/{[0 0 0 1]/[1]|[0 0 3]/[1]|[0 3]/[1]|[1]/[1]}",
+   "source": "\\int \\frac{\\frac{x^{4}+2x^{3}+x^{2}-3x-2}{x^{2}+2x+1}+\\frac{2x^{5}+3x^{4}-2x^{2}+2x+2}{x^{4}+2x^{3}+x^{2}}\\cdot e^{\\frac{1}{x}}+\\frac{x-2}{x}\\cdot e^{\\frac{2}{x}}+\\frac{-1}{x^{2}}\\cdot e^{\\frac{3}{x}}}{(x^{3})+(3x^{2})\\cdot e^{\\frac{1}{x}}+(3x)\\cdot e^{\\frac{2}{x}}+(1)\\cdot e^{\\frac{3}{x}}}\\,dx"
+  },
+  {
+   "name": "new-integration:\\int \\frac{e^{x}}{e^{x}}\\cdot\\frac{1}{x}\\,dx",
+   "source": "\\int \\frac{e^{x}}{e^{x}}\\cdot\\frac{1}{x}\\,dx"
+  }
+ ]
+}

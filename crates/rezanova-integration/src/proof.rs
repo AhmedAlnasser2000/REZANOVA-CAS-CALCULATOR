@@ -1,5 +1,6 @@
 //! L7 (G3): Rust's own proof formats. Version 1 holds a verified rational antiderivative with its derivative
-//! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate).
+//! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate), and since PORT2 G3a a verified
+//! exponential antiderivative (kind 2, [`exp`]) and since G3b a non-elementarity proof (kinds 3 and 4, [`negative`]).
 //!
 //! **The layout:**
 //! - the header: the magic number `RZNI`, then the format version and the kind (varints);
@@ -15,13 +16,16 @@
 //! separately supplied input. It never reruns a producer: no Hermite, no LRT, no inverse computation. Old
 //! TypeScript artifacts are not read; their problems are solved again (PORT-DESIGN1 §5).
 
+pub mod exp;
+pub mod negative;
 pub mod wire;
 
 use alloc::vec::Vec;
 
 use crate::decision::{Candidate, Conditions};
 use crate::execution::{Code, Ctx, Res, demand};
-use crate::normalize::{Normalization, NormalizationInput, normalize};
+use crate::execution_input::{ExecutionInput, construct_execution_input};
+use crate::normalize::{Node, Normalization, NormalizationInput, normalize, normalize_exponential};
 use crate::primitive::{FormalDomain, RootLogTerm};
 use crate::verify::{Certificate, TermCertificate, check_rational, residue_ring};
 pub use wire::{Bounds, DEFAULT_BOUNDS, Reader, Writer};
@@ -166,8 +170,9 @@ pub fn export_rational(ctx: &mut Ctx, o: &FormalDomain, proof: &RationalProof) -
     encode_rational(ctx, proof)
 }
 
-/// Replays a saved proof against the separately supplied, lowered input: normalizes the input, decodes the proof
-/// within `bounds`, requires that it belongs to this integrand, and checks its certificate. No producer runs.
+/// Replays a saved proof against the separately supplied, lowered input: normalizes the input (through the exponential
+/// normalization when its exponentials cancel, PORT2 G5), decodes the proof within `bounds`, requires that it belongs
+/// to this integrand, and checks its certificate. No producer runs.
 pub fn replay_rational(
     ctx: &mut Ctx,
     o: &FormalDomain,
@@ -175,7 +180,24 @@ pub fn replay_rational(
     bytes: &[u8],
     bounds: Bounds,
 ) -> Res<(Normalization, RationalProof)> {
-    let normalization = normalize(ctx, &o.fractions, input)?;
+    let normalization = if input.nodes.iter().any(|n| matches!(n, Node::Exponential(_))) {
+        // PORT2 G5: exponentials that cancel leave a rational integrand.
+        let n = normalize_exponential(ctx, &o.fractions, input)?;
+        let classified = construct_execution_input(ctx, &o.fractions, o.variable(), &n.classification)?;
+        let ExecutionInput::Rational(integrand) = classified else {
+            return Err(crate::execution::Error {
+                code: Code::VerificationFailed,
+                reason: "the proof belongs to another integrand".into(),
+            });
+        };
+        Normalization {
+            values: Vec::new(),
+            restrictions: Vec::new(),
+            integrand,
+        }
+    } else {
+        normalize(ctx, &o.fractions, input)?
+    };
     let proof = decode_rational(ctx, o, bytes, bounds)?;
     let bound = proof.candidate.input == normalization.integrand;
     demand(
