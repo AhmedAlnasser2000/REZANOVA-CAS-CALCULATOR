@@ -19,8 +19,9 @@ export interface EquationPrintOptions {
   /** Symbols that stand for numbers (root binders), for relation layout. */
   readonly constants?: ReadonlySet<string>;
   /**
-   * Relation layout: a sum against 0 with one of these symbols as a lone term (and nowhere else) reads as that symbol
-   * against the rest (√a + b > 0 reads b > −√a); the last listed symbol is preferred.
+   * Relation layout: a sum against 0 with one of these symbols as a lone term, alone or times a rational, and nowhere
+   * else, reads as that symbol against the rest (√a + b > 0 reads b > −√a; 2b − a > 0 reads b > a/2); the last listed
+   * symbol is preferred.
    */
   readonly isolate?: readonly string[];
 }
@@ -320,16 +321,24 @@ export function printRelation(expr: Json, op: RelationOperator, other: Json = 0,
     let lhs = expr, rhs = other, o = op;
     if (zero(lhs) && !zero(rhs)) { [lhs, rhs] = [rhs, lhs]; o = FLIP[o]; }
     const occurs = (v: Json, x: string): boolean => v === x || (Array.isArray(v) && v.some(w => occurs(w as Json, x)));
+    // A term r·x with r a positive rational magnitude (the sign is the term's own), or undefined.
+    const coefficientOf = (body: Json, x: string): [bigint, bigint] | undefined => {
+      if (body === x) return [1n, 1n];
+      if (head(body) !== 'Multiply' || args(body).length !== 2) return undefined;
+      const [a, b] = args(body), r = b === x ? rationalOf(a) : a === x ? rationalOf(b) : undefined;
+      return r && r[0] > 0n ? r : undefined;
+    };
     const lone = zero(rhs) && options.isolate ? [...options.isolate].reverse().map(x => {
-      const ts = pr.terms(lhs), i = ts.findIndex(t => t.body === x);
-      return i >= 0 && ts.length > 1 && ts.every((t, j) => j === i || !occurs(t.body, x)) ? { x, ts, i } : undefined;
+      const ts = pr.terms(lhs), i = ts.findIndex(t => coefficientOf(t.body, x) !== undefined);
+      return i >= 0 && ts.length > 1 && ts.every((t, j) => j === i || !occurs(t.body, x)) ? { x, ts, i, r: coefficientOf(ts[i].body, x) as [bigint, bigint] } : undefined;
     }).find(c => c !== undefined) : undefined;
     if (lone) {
-      // σ·x + rest op 0  ⇔  x op −rest (σ = +)  or  x flip(op) rest (σ = −).
+      // σ·r·x + rest op 0  ⇔  x op −rest/r (σ = +)  or  x flip(op) rest/r (σ = −), with r > 0 (TIDY1 step 3).
       const rest = lone.ts.filter((_, j) => j !== lone.i).map(t => (t.negative ? ['Negate', t.body] : t.body) as Json);
       const sum: Json = rest.length === 1 ? rest[0] : ['Add', ...rest];
+      const [p, q] = lone.r, over = (v: Json): Json => (p === 1n && q === 1n ? v : ['Multiply', ['Rational', { num: q.toString() }, { num: p.toString() }], v]);
       lhs = lone.x;
-      if (lone.ts[lone.i].negative) { o = FLIP[o]; rhs = sum; } else rhs = ['Negate', sum];
+      if (lone.ts[lone.i].negative) { o = FLIP[o]; rhs = over(sum); } else rhs = over(['Negate', sum]);
     } else if (zero(rhs)) {
       const ts = pr.terms(lhs);
       if (ts.length === 1 && ts[0].negative) { lhs = ts[0].body; o = FLIP[o]; }

@@ -73,7 +73,8 @@ group('New Equation service', () => {
     expect(shown(assumed)).toBe('Assuming a > 0\nx = √a\nx = -√a');
     expect(v6(assumed).primary.assumptions?.length).toBe(1);
     expect(assumed.rowNotes).toEqual([{ kind: 'relation' }, { kind: 'assumption' }]);
-    expect(shown(solve(['x^2=a']))).toContain('If a < 0:');
+    // Two complementary cases read "If … / Otherwise" (TIDY1 step 4), the one with solutions first.
+    expect(shown(solve(['x^2=a']))).toBe('If a ≥ 0:\n  x = √a\n  x = -√a\nOtherwise:\n  No solution');
     expect(shown(solve(['ax+1=0', 'a\\ne0']))).toBe('Assuming a ≠ 0\nx = -1/a');
   });
 
@@ -174,5 +175,12 @@ group('tidier answers', () => {
     expect(shown(solve(['2x-z+1=0'], ['x']))).toBe('x = (z - 1)/2');
     expect(shown(solve(['ax+b=c', 'a>0', 'b>0'], ['x']))).toContain('x = (c - b)/a');
     expect(shown(solve(['I=c(e^{V}-1)'], ['V']))).toContain('c ≠ 0 and c^2 + cI ≤ 0');
+  });
+
+  it('reads the diode under its assumptions: a name for the condition, and Otherwise (steps 2–4)', () => {
+    expect(shown(solve(['I=c(e^{V}-1)', 'c>0'], ['V']))).toBe('Assuming c > 0\nIf I > -c:\n  V = ln((c + I)/c)\nOtherwise:\n  No solution');
+    expect(shown(solve(['I=I_s(e^{qV/(kT)}-1)', 'q>0', 'k>0', 'I_s>0', 'T>0'], ['V']))).toBe(
+      'Assuming q > 0 and k > 0 and I_s > 0 and T > 0\nIf I > -I_s:\n  V = kTln((I + I_s)/I_s)/q\nOtherwise:\n  No solution');
+    expect(shown(solve(['y=ae^{x}', 'a<0'], ['x']))).toBe('Assuming a < 0\nIf y < 0:\n  x = ln(y/a)\nOtherwise:\n  No solution');
   });
 });

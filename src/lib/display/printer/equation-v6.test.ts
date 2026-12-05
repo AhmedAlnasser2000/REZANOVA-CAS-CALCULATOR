@@ -49,4 +49,16 @@ describe('Equation V6 printer', () => {
     expect(r(['Add', ['Multiply', -1, ['Power', 'c', 2]], ['Multiply', 'c', 'I']], 'ge')).toBe('cI - c^2 ≥ 0');
     expect(r(['Add', ['Multiply', -1, 'a'], -1], 'ge')).toBe('a ≤ -1');
   });
+
+  it('reads a linear condition for one name, dividing by its coefficient (TIDY1 step 3)', () => {
+    const r = (v: unknown, op: 'gt' | 'ge', isolate: string[]) => printRelation(v as SerializableMathJson, op, 0, { isolate })?.text;
+    expect(r(['Add', 'I', 'c'], 'gt', ['c', 'I'])).toBe('I > -c');
+    expect(r(['Add', ['Multiply', 2, 'b'], 'a'], 'gt', ['b'])).toBe('b > -a/2');
+    // A negative coefficient flips the relation.
+    expect(r(['Add', ['Multiply', -2, 'b'], 'a'], 'gt', ['b'])).toBe('b < a/2');
+    expect(r(['Add', ['Multiply', ['Rational', -1, 3], 'b'], 'a'], 'ge', ['b'])).toBe('b ≤ 3a');
+    // A name inside a product with another name is not alone: never divided out (only the constant moves across).
+    expect(r(['Add', ['Multiply', 'a', 'b'], 1], 'gt', ['b'])).toBe('ab > -1');
+  });
 });
+

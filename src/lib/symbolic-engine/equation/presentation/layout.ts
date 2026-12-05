@@ -86,6 +86,19 @@ class Layout {
 
   get #constants(): ReadonlySet<string> { return new Set(this.#binder.keys()); }
 
+  /**
+   * Parameters for a condition's layout, the preferred last (the printer prefers the last): those named in an assumption
+   * first, the rest after, so I + Iₛ > 0 under Iₛ > 0 reads I > −Iₛ (TIDY1 step 3). Without assumptions, the order is
+   * the document's.
+   */
+  get #isolate(): readonly string[] {
+    const named = new Set<string>();
+    const visit = (v: unknown) => { if (typeof v === 'string') named.add(v); else if (Array.isArray(v)) v.slice(1).forEach(visit); };
+    for (const r of this.#doc.primary.assumptions ?? []) { visit(r.lhs.mathJson); visit(r.rhs.mathJson); }
+    const ps = this.#doc.primary.parameters;
+    return [...ps.filter(p => named.has(p)), ...ps.filter(p => !named.has(p))];
+  }
+
   exactJson(v: CanonicalMathValue): SerializableMathJson {
     let json = v.mathJson;
     const core = this.#core;
@@ -186,11 +199,46 @@ class Layout {
     const op: Record<string, RelationOperator> = { nonzero: 'ne', positive: 'gt', nonnegative: 'ge', equal: 'eq', 'not-equal': 'ne' };
     const other = 'other' in c ? this.exactJson(c.other) : 0;
     // Case conditions read with a parameter alone on one side where it stands alone in the sum (b > −√a).
-    const printed = printRelation(this.exactJson(c.expr), op[c.kind], other, { constants: this.#constants, isolate: this.#doc.primary.parameters });
+    const printed = printRelation(this.exactJson(c.expr), op[c.kind], other, { constants: this.#constants, isolate: this.#isolate });
     if (!printed) return { printed: { latex: c.expr.canonicalLatex, text: c.expr.canonicalLatex }, key: JSON.stringify(c.expr.mathJson) };
     // Reading order from structure: the left side, then the relation, then the right side.
     const rank: Record<RelationOperator, number> = { eq: 0, ne: 1, lt: 2, le: 3, gt: 4, ge: 5 };
     return { printed, key: `${JSON.stringify(printed.leftJson)}\u0000${rank[printed.op]}\u0000${JSON.stringify(printed.rightJson)}` };
+  }
+
+  /**
+   * Two cases whose single conditions are exact complements, the one with solutions first, or undefined (TIDY1 step 4).
+   * Complements: the two conditions lay out with the same sides structurally (never compared as text) and opposite
+   * relations (> with ≤, ≥ with <, = with ≠), and their expressions are polynomials, defined everywhere, so the
+   * second holds exactly where the first does not.
+   */
+  complementary(cases: Extract<CanonicalEquationSet, { kind: 'case-tree' }>['cases']): typeof cases | undefined {
+    if (cases.length !== 2 || cases.some(c => c.conditions.length !== 1 || c.conditions[0].kind === 'in-domain')) return undefined;
+    const polynomial = (v: unknown): boolean => {
+      if (typeof v === 'string' || typeof v === 'number' || (v !== null && typeof v === 'object' && !Array.isArray(v))) return true;
+      if (!Array.isArray(v)) return false;
+      const [h, ...a] = v as unknown[];
+      if (h === 'Add' || h === 'Multiply' || h === 'Negate') return a.every(polynomial);
+      if (h === 'Rational') return true;
+      if (h === 'Power') {
+        const e = a[1], n = typeof e === 'number' ? e : e !== null && typeof e === 'object' && typeof (e as { num?: unknown }).num === 'string' ? Number((e as { num: string }).num) : NaN;
+        return polynomial(a[0]) && Number.isInteger(n) && n >= 0;
+      }
+      return false;
+    };
+    const opposite: Record<RelationOperator, RelationOperator> = { gt: 'le', le: 'gt', ge: 'lt', lt: 'ge', eq: 'ne', ne: 'eq' };
+    const sides = cases.map(c => {
+      const k = c.conditions[0], json = [k.expr.mathJson, ...('other' in k ? [k.other.mathJson] : [])];
+      const printed = json.every(polynomial) ? this.condition(k).printed : undefined;
+      return printed && 'op' in printed ? printed : undefined;
+    });
+    // Structure with every integer written one way (1 and {num: "1"} are the same number).
+    const canon = (v: unknown): unknown => (typeof v === 'number' ? { num: String(v) } : Array.isArray(v) ? v.map(canon) : v);
+    const same = (x: unknown, y: unknown) => JSON.stringify(canon(x)) === JSON.stringify(canon(y));
+    const [a, b] = sides;
+    if (!a || !b || opposite[a.op] !== b.op || !same(a.leftJson, b.leftJson) || !same(a.rightJson, b.rightJson)) return undefined;
+    const empty = (s: CanonicalEquationSet) => s.kind === 'finite' && s.points.length === 0;
+    return empty(cases[0].set) && !empty(cases[1].set) ? [cases[1], cases[0]] : cases;
   }
 
   /** Conditions joined by "and", in reading order, with paired bounds chained (−1 ≤ y ≤ 1). */
@@ -361,7 +409,16 @@ class Layout {
         return;
       }
       case 'union': s.sets.forEach(x => this.set(x, depth)); return;
-      case 'case-tree':
+      case 'case-tree': {
+        const otherwise = this.complementary(s.cases);
+        if (otherwise) {
+          const cond = this.conditions(otherwise[0].conditions);
+          this.push('case', depth, { latex: `\\text{If } ${cond.latex}\\text{:}`, text: `If ${cond.text}:` });
+          this.set(otherwise[0].set, depth + 1);
+          this.push('case', depth, { latex: '\\text{Otherwise:}', text: 'Otherwise:' });
+          this.set(otherwise[1].set, depth + 1);
+          return;
+        }
         for (const c of s.cases) {
           if (c.conditions.length === 0) { this.set(c.set, depth); continue; }
           const cond = this.conditions(c.conditions);
@@ -369,6 +426,7 @@ class Layout {
           this.set(c.set, depth + 1);
         }
         return;
+      }
       case 'periodic-set': {
         const k = this.fresh('k'), kp = printEquationMath(k) ?? { latex: k, text: k };
         const range = this.whole(s.range) ? { latex: '', text: '' } : (() => { const r = this.interval(s.range); return { latex: `,\\ ${lhs.latex} \\in ${r.latex}`, text: `, ${lhs.text} ∈ ${r.text}` }; })();
