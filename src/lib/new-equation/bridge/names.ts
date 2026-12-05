@@ -28,7 +28,7 @@ export function symbolName(key: string): string {
   if (!m) throw new Unnamable(`the name ${key}`);
   const label = m[2] ?? m[3];
   const sub = label === undefined ? '' : `_${label.replace(STYLE, '$1').replace(/\\|\s|[{}]/g, '')}`;
-  const name = `${m[1].replace('\\', '')}${sub}`;
+  const name = `${m[1].replace(/^\\/, '')}${sub}`;
   if (!SYMBOL.test(name)) throw new Unnamable(`the name ${key}`);
   return name;
 }

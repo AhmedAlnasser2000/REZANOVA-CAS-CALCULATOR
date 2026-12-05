@@ -26,6 +26,7 @@
 5. `3283607e` The page reads with the binder in a worker; the solver takes bridge rows; Compute Engine test-only, with the import check.
 6. `ad489274` The binder reads typed `\lbrack` brackets and refuses units until U1 (Rust).
 7. `a59c7067` Declaration rows on the Equation page.
-8. Playwright checks, the kind list's colours in WebKitGTK, and records (the specification's §8, the roadmap, this dossier, memory).
+8. `ec16c5b7` Playwright checks, the kind list's colours in WebKitGTK, and records (the specification's §8, the roadmap, this dossier, memory).
+9. CI fix: `test:ui`, `test:app-runtime-contracts` and `test:feature-probes` build the input module first (`ci-linux`'s seam step ran a UI test before it existed); the bridge strips a name's leading backslash with an anchored pattern (CodeQL).
 
 One pull request (part 1a), merged with a merge commit. Parts 1b and 1c follow as their own pull requests.
