@@ -46,6 +46,11 @@ type MathEditorProps = {
   onPasteCanonicalize?: (
     text: string,
   ) => string | null | undefined | Promise<string | null | undefined>;
+  /**
+   * Report the field's own LaTeX, not a normalised copy (W0B-1 WIRING1): the Equation page binds exactly this text,
+   * and the binder's positions refer to it.
+   */
+  rawValue?: boolean;
 };
 
 type MathEditorContainmentProps = {
@@ -157,6 +162,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       shortcutProfile,
       screenHint,
       onPasteCanonicalize,
+      rawValue = false,
     },
     forwardedRef,
   ) {
@@ -164,9 +170,9 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
     const hasSyncedValueRef = useRef(false);
     // Callers pass inline callbacks; reading them through a ref keeps a parent
     // re-render from reconfiguring the field, which makes MathLive re-typeset.
-    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit });
+    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue });
     useLayoutEffect(() => {
-      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit };
+      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue };
     });
 
     useImperativeHandle(forwardedRef, () => elementRef.current as MathfieldElement, []);
@@ -195,7 +201,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       const handleInput = () => {
         const rawLatex = field.getValue('latex');
-        callbacksRef.current.onChange(normalizeLiveInputOperatorLatex(rawLatex));
+        callbacksRef.current.onChange(callbacksRef.current.rawValue ? rawLatex : normalizeLiveInputOperatorLatex(rawLatex));
       };
 
       const handleFocus = () => {

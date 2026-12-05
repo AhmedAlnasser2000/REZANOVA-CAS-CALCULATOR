@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
-import { MathEditor } from '../../components/MathEditor';
 import type { RowInput } from '../../lib/input-language/contract';
 import { checkRows, pickOrder } from '../../lib/new-equation/rows';
 import type { EquationDraft, EquationLimits } from '../../lib/new-equation/types';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
 import { answerOutdated, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
+import { EquationRow } from './EquationRow';
 import { NewEquationAnswer } from './NewEquationAnswer';
+import { KEYWORDS, type Keyword } from './row-kinds';
 import { rowProblems } from './row-problems';
 import { useBoundProblem } from './useBoundProblem';
 import { problemReader } from '../../lib/new-equation/problem-reader';
@@ -23,14 +24,25 @@ const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
   { label: 'With an assumption', rows: math('x^2=a', 'a>0') },
   { label: 'Region', rows: math('x^2+y^2<1', 'y>x') },
   { label: 'For all (∀)', rows: math('\\forall x: x^2+ax+1>0') },
-  { label: 'Statement', rows: math('\\forall x,\\exists y: y>x^2') },
+  { label: 'Statement', rows: math('\\forall x:\\exists y: y>x^2') },
+  // Declaration rows (W0B-1 WIRING1): the diode equation with its two constants, and parameters with guards.
+  { label: 'Diode (constants)', rows: [
+    { keyword: 'constant', main: 'q', meaning: 'elementary-charge' }, { keyword: 'constant', main: 'k', meaning: 'boltzmann' },
+    { keyword: 'param', main: 'I_{s},T>0' }, { keyword: 'var', main: 'V' }, { math: 'I=I_{s}\\left(e^{\\frac{qV}{kT}}-1\\right)' },
+  ] },
+  { label: 'Parameters (param)', rows: [{ keyword: 'param', main: 'a,b>0', where: 'a<b' }, { math: 'x^2-(a+b)x+ab=0' }] },
 ];
 const LIMIT_LABELS: Readonly<Record<keyof EquationLimits, string>> = { work: 'Work', allocation: 'Memory (allocation units)' };
 
 export default function NewEquationPage({ instance, runtime }: { instance: WorkspaceInstance; runtime: NewEquationRuntime }) {
   const draft = runtime.draftOf(instance.id), view = runtime.views[instance.id] ?? {};
   const fields = useRef<(MathfieldElement | null)[]>([]);
-  // The Example picker closes on an outside press, Escape (focus back to its summary) or Tab out (GRAPHING-UI1).
+  // The Example and Declaration pickers close on an outside press, Escape (focus back to its summary) or Tab out (GRAPHING-UI1).
+  const [declOpen, setDeclOpen] = useState(false);
+  const declMenu = useRef<HTMLDivElement>(null);
+  const declSummary = useRef<HTMLElement>(null);
+  const declTriggers = useMemo(() => [declSummary], []);
+  useLightDismiss({ open: declOpen, onClose: () => setDeclOpen(false), layerRef: declMenu, triggerRefs: declTriggers });
   const [examplesOpen, setExamplesOpen] = useState(false);
   const examplesMenu = useRef<HTMLDivElement>(null);
   const examplesSummary = useRef<HTMLElement>(null);
@@ -76,11 +88,9 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
   });
 
   const setRow = (i: number, row: RowInput) => update({ rows: draft.rows.map((r, k) => (k === i ? row : r)) });
-  const addRow = (after: number) => { update({ rows: [...draft.rows.slice(0, after + 1), { math: '' }, ...draft.rows.slice(after + 1)] }); focusRow.current = after + 1; };
+  const addRow = (after: number, row: RowInput = { math: '' }) => { update({ rows: [...draft.rows.slice(0, after + 1), row, ...draft.rows.slice(after + 1)] }); focusRow.current = after + 1; };
+  const addDeclaration = (keyword: Keyword) => addRow(draft.rows.length - 1, keyword === 'constant' ? { keyword, main: '', meaning: '' } : { keyword, main: '' });
   const removeRow = (i: number) => update({ rows: draft.rows.length > 1 ? draft.rows.filter((_, k) => k !== i) : [{ math: '' }] });
-  const rowKeys = (i: number) => (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); addRow(i); }
-  };
   const setTargets = (next: string[] | null) => update({ targets: next });
 
   return <main className="new-equation-page" data-testid="new-equation-page">
@@ -92,30 +102,28 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     <section className="ne-panel" aria-label="Rows">
       <ol className="ne-rows">
         {draft.rows.map((row, i) => {
-          const pending = bound.reading, problem = problems[i], error = pending ? undefined : problem.error;
-          const latex = 'math' in row ? row.math : row.main;
-          return <li key={i} className="ne-row" data-row-kind={pending ? 'reading' : error ? 'error' : problem.kind} onKeyDownCapture={rowKeys(i)}>
-            <span className="ne-row-number" aria-hidden="true">{i + 1}</span>
-            <div className="ne-row-field" onPointerMove={hoverAt(i)} onPointerLeave={() => setHover(undefined)}>
-              <MathEditor ref={el => { fields.current[i] = el; }} value={latex} onChange={v => setRow(i, 'math' in row ? { math: v } : { ...row, main: v })} onSubmit={solve} keyboardLayouts={keyboardLayouts}
-                placeholder={i === 0 ? 'An equation, inequality or ≠' : 'Another row (optional)'} dataTestId={`new-equation-row-${i + 1}`} />
-              {hover?.row === i && <span className="ne-symbol-tip" role="tooltip" data-testid="new-equation-symbol-tip" style={{ left: hover.x, top: hover.y }}>{hover.text}</span>}
-              {pending && <p className="ne-row-reading" aria-hidden="true">Reading…</p>}
-              {!pending && problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
-              {error && <p className="ne-row-note" role="alert">{error}</p>}
-            </div>
-            <button className="ne-remove" aria-label={`Remove row ${i + 1}`} onClick={() => removeRow(i)}>×</button>
-          </li>;
+          const pending = bound.reading, problem = problems[i];
+          return <EquationRow key={i} index={i} row={row} problem={problem} pending={pending} meanings={problemReader.meanings ?? []}
+            keyboardLayouts={keyboardLayouts} mainRef={el => { fields.current[i] = el; }} onChange={next => setRow(i, next)}
+            onRemove={() => removeRow(i)} onAddBelow={() => addRow(i)} onSubmit={solve} onPointerMove={hoverAt(i)} onPointerLeave={() => setHover(undefined)}>
+            {hover?.row === i && <span className="ne-symbol-tip" role="tooltip" data-testid="new-equation-symbol-tip" style={{ left: hover.x, top: hover.y }}>{hover.text}</span>}
+            {pending && <p className="ne-row-reading" aria-hidden="true">Reading…</p>}
+            {!pending && problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
+          </EquationRow>;
         })}
       </ol>
       <div className="ne-actions">
         <button onClick={() => addRow(draft.rows.length - 1)}>+ Add row</button>
+        <details className="ne-examples" open={declOpen} onToggle={e => setDeclOpen(e.currentTarget.open)}>
+          <summary ref={declSummary}>+ Declaration ▾</summary>
+          <div role="menu" ref={declMenu}>{KEYWORDS.map(k => <button role="menuitem" key={k} onClick={() => { addDeclaration(k); setDeclOpen(false); }}>{k}</button>)}</div>
+        </details>
         <details className="ne-examples" open={examplesOpen} onToggle={e => setExamplesOpen(e.currentTarget.open)}>
           <summary ref={examplesSummary}>Example ▾</summary>
           <div role="menu" ref={examplesMenu}>{EXAMPLES.map(x => <button role="menuitem" key={x.label} onClick={() => { update({ rows: [...x.rows], targets: null }); setExamplesOpen(false); }}>{x.label}</button>)}</div>
         </details>
       </div>
-      <p className="ne-tip">Enter to solve · Shift+Enter for a new row</p>
+      <p className="ne-tip">Enter to solve · Shift+Enter for a new row · / or a keyword and a space starts a declaration (/param)</p>
     </section>
 
     <section className="ne-panel ne-setup" aria-label="Setup">

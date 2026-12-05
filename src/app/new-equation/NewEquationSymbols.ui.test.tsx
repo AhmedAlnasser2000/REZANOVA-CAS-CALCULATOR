@@ -3,7 +3,7 @@ import { forwardRef } from 'react';
 import type { VirtualKeyboardLayout } from 'mathlive';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import NewEquationPage from './NewEquationPage';
-import { LOGIC_SYMBOLS, newEquationKeyboardLayouts, symbolTooltip } from './symbols';
+import { LOG10_KEY, LOGIC_SYMBOLS, newEquationKeyboardLayouts, symbolTooltip } from './symbols';
 import { blankEquationDraft } from '../runtime/new-equation-drafts';
 import type { NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
@@ -56,4 +56,11 @@ it('shows the tooltip of the symbol under the pointer in a row, and hides it off
   expect(screen.getByRole('tooltip').textContent).toContain('not (¬)');
   fireEvent.pointerLeave(field);
   expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
+it('has log₁₀ in place of a plain log, which means the natural logarithm', () => {
+  const keys = newEquationKeyboardLayouts().flatMap(l => (typeof l === 'object' && 'rows' in l ? l.rows.flat() : [])) as { insert?: string; label?: string }[];
+  expect(keys.some(k => k.insert === LOG10_KEY.insert && k.label === 'log₁₀')).toBe(true);
+  expect(keys.some(k => k.insert === '\\log\\left(#@\\right)')).toBe(false);
+  expect(keys.some(k => k.insert === '\\ln\\left(#@\\right)')).toBe(true);
 });
