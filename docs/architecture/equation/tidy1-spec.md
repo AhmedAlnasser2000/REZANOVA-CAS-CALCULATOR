@@ -1,6 +1,6 @@
 # TIDY1: tidier Equation answers (signs, factors of known sign, isolation, "Otherwise")
 
-Status: in progress (2026-12-05). Approved plan: two tracks (user decision 2026-12-05). This gate is the small TypeScript track. The full simplifier is designed separately in SIMPLIFY-DESIGN1 and built in W5, in Rust.
+Status: built (2026-12-05); results in §7. Approved plan: two tracks (user decision 2026-12-05). This gate is the small TypeScript track. The full simplifier is designed separately in SIMPLIFY-DESIGN1 and built in W5, in Rust.
 
 ## 1. The problem
 
@@ -147,6 +147,23 @@ Substituting a symbolic answer back into the equation symbolically (exp∘ln und
   4. "Otherwise" printed for non-complements;
   5. the verifier accepting a non-equivalent condition.
 - **Playwright:** the page's diode example reads "If I > −Iₛ" and "Otherwise".
+
+## 7. Results (2026-12-05)
+
+- **Built:** steps 1–4 and the verifier amendment, in `kernels.ts` (step 1a), the Equation printer (1b, 1c, 3), `core/parameters/tidy.ts` with `assume.ts` (2 and §4), and `presentation/layout.ts` (3, 4).
+- **The diode** reads "If I > −Iₛ: V = kT·ln((I + Iₛ)/Iₛ)/q / Otherwise: No solution" on the page (Playwright, built app).
+- **Corpus** (`tidy1-corpus-diff.md`, 3,080 runs a side, `main` against this branch):
+  - no outcome kind changed;
+  - 183 answer texts changed, each read: 114 to "Otherwise", 30 double negatives removed (`-(-` 30 → 0), 45 other sign and isolation changes;
+  - no case went over the 60 s limit after; one did before, on a machine shared with another run.
+- **The first corpus run found three worse texts**, corrected before this record: `d = 2c/2` (the rest is now divided term by term), `-(c + a)` printed `-c - a` (a −1 goes into a numerator only when that leaves fewer minus signs), and root definitions under "Otherwise" (an answer with root definitions keeps every case).
+- **Mutation checks**, each caught by the tests:
+  1. a factor of unknown sign dropped: the certificate keeps it; with the certificate removed too, three tests fail (the verifier rejects the outcome);
+  2. a relation flipped without a proven negative sign: three tests fail;
+  3. isolation by a negative coefficient without flipping: three tests fail;
+  4. "Otherwise" without the complement check: one test fails; without the one-condition guard: the extra-condition test fails;
+  5. the verifier's equivalence check always true: the equivalence test fails.
+- **Seen, left for SIMPLIFY-DESIGN1:** polynomial conditions are not factored (`9999 + 160000n² + 80000n > 0`); `0/(abs)` is not reduced in the corpus rows that read `abs(z)` as a name. Not this gate's: a subscripted parameter (Iₛ) prints upright in the answer and italic in the input.
 
 ## Attribution
 
