@@ -19,7 +19,7 @@ The same happens for `I = c(eⱽ − 1), c > 0` (`If cI + c² > 0`) and for `y =
   - it builds the positivity condition N·D > 0 as one expanded polynomial, so c·(I + c) becomes cI + c²;
   - it builds τ as `store.div(store.neg(P(a0)), P(a1))`, and the store never distributes, which leaves the double negative.
 - **The assumption step** (`assumeOutcome`, `core/parameters/assume.ts`) can drop a case, or remove a condition the assumptions imply, but never rewrite a condition.
-- **The printer** (`src/lib/display/printer/equation-v6.ts`):
+- **The printer** (`src/lib/display/printer/equation.ts`, named `equation-v6.ts` before this pull request):
   - it does not push a leading −1 into a lone sum over a denominator;
   - it flips a relation only when it has a single negative term.
 

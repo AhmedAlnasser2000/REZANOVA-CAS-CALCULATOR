@@ -2,7 +2,7 @@ import type { OutputStyle, SerializableMathJson } from '../../../../types/calcul
 import type { CanonicalEquationCondition, CanonicalEquationEndpoint, CanonicalEquationInterval, CanonicalEquationOutcome, CanonicalEquationRegionCell, CanonicalEquationRootBinder, CanonicalEquationSet } from '../../../../types/calculator/canonical-result-equation';
 import type { CanonicalEquationDocument } from '../../../../types/calculator/canonical-result-current';
 import type { CanonicalMathValue } from '../../../../types/calculator/canonical-result-common';
-import { chainRelations, printEquationMath, printRelation, printSigned, type PrintedRelation, type RelationOperator } from '../../../display/printer/equation-v6';
+import { chainRelations, printEquationMath, printRelation, printSigned, type PrintedRelation, type RelationOperator } from '../../../display/printer/equation';
 import { validateCanonicalAnswer } from '../../../result-contract/current';
 import { EquationAlgebraError, type ExecutionContext } from '../core/execution';
 import { compareReal, type RealRootOf } from '../core/algebraic/root-of';

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { SerializableMathJson } from '../../../types/calculator';
-import { equationV6Printer, printEquationMath, printRelation } from './equation-v6';
+import { equationPrinter, printEquationMath, printRelation } from './equation';
 
 const p = (v: unknown, descendingIn?: string) => printEquationMath(v as SerializableMathJson, descendingIn ? { descendingIn } : {});
 
-describe('Equation V6 printer', () => {
+describe('Equation printer', () => {
   it.each([
     ['e − 1 from −1 + e', ['Add', -1, ['Exp', 1]], 'e - 1', 'e - 1'],
     ['−(1 − e) distributed', ['Multiply', -1, ['Add', 1, ['Multiply', -1, ['Exp', 1]]]], 'e - 1', 'e - 1'],
@@ -41,9 +41,9 @@ describe('Equation V6 printer', () => {
 
   it('refuses unknown heads (the caller falls back) and serves the adapter contract', () => {
     expect(p(['RootOf', ['List', 1, 2], 1])).toBeUndefined();
-    const ok = equationV6Printer.print(['Sqrt', 2], { profile: 'pedagogical-v1', target: 'plain-text' }, {});
+    const ok = equationPrinter.print(['Sqrt', 2], { profile: 'pedagogical-v1', target: 'plain-text' }, {});
     expect(ok).toMatchObject({ ok: true, text: '√2', canonicalLatex: '\\sqrt{2}' });
-    expect(equationV6Printer.print(['Foo', 1], { profile: 'pedagogical-v1', target: 'canonical-latex' }, {}).ok).toBe(false);
+    expect(equationPrinter.print(['Foo', 1], { profile: 'pedagogical-v1', target: 'canonical-latex' }, {}).ok).toBe(false);
   });
 
   it('flips a relation whose terms are all negative, and only then (TIDY1 step 1c)', () => {

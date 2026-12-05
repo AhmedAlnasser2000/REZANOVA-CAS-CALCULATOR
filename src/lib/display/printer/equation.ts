@@ -3,9 +3,10 @@ import { CANONICAL_RESULT_MAX_DEPTH } from '../../result-contract/limits';
 import { defineCanonicalPrinterAdapter } from './adapter';
 
 /**
- * Visible LaTeX and plain text for V6 Equation math (EQUATION-PRESENTATION1, part B).
+ * Visible LaTeX and plain text for Equation math, the leaves of the typed `equation-outcome` answer
+ * (EQUATION-PRESENTATION1, part B).
  *
- * A deterministic, precedence-aware structural printer over the V6 math grammar. It changes no value: the layout
+ * A deterministic, precedence-aware structural printer over the Equation math grammar. It changes no value: the layout
  * identities it applies are ring identities (a −1 distributed over a sum, or into the lone sum of a fraction's
  * numerator, a positive term moved to the front, factors with negative integer exponents moved under a fraction bar,
  * q^(1/n) shown as a root) and, for relations, multiplying both sides by a nonzero rational. Value rewrites
@@ -390,7 +391,7 @@ export function printSigned(value: Json, options: EquationPrintOptions = {}): Pr
   }
 }
 
-/** Print V6 Equation math; returns undefined when the value cannot be printed (the caller falls back). */
+/** Print Equation math; returns undefined when the value cannot be printed (the caller falls back). */
 export function printEquationMath(value: Json, options: EquationPrintOptions = {}): PrintedEquationMath | undefined {
   try {
     const out = new Printer(options).print(value);
@@ -400,8 +401,8 @@ export function printEquationMath(value: Json, options: EquationPrintOptions = {
   }
 }
 
-export const equationV6Printer = defineCanonicalPrinterAdapter<Json, EquationPrintOptions>({
-  id: 'equation-v6',
+export const equationPrinter = defineCanonicalPrinterAdapter<Json, EquationPrintOptions>({
+  id: 'equation',
   print: (value, request, options) => {
     const printed = printEquationMath(value, options);
     if (!printed) return { ok: false, profile: request.profile, target: request.target, reason: 'serialization-error', message: 'Equation math could not be printed.' };

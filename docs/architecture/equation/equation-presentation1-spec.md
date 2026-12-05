@@ -79,9 +79,9 @@ This file is registered in the core isolation test as an adapter. It works in a 
 
 ## Part B: printer and read model
 
-### The printer (`src/lib/display/printer/equation-v6.ts`)
+### The printer (`src/lib/display/printer/equation.ts`; `equation-v6.ts` until CANONICAL-RESULT-RETIREMENT1)
 
-The printer is a canonical printer adapter (`equationV6Printer`), plus `printEquationMath` and `printRelation`. It turns V6 math into visible LaTeX and plain text, deterministically, and needs no core. Everything it does is a ring identity; it changes no value:
+The printer is a canonical printer adapter (`equationPrinter`), plus `printEquationMath` and `printRelation`. It turns Equation math into visible LaTeX and plain text, deterministically, and needs no core. Everything it does is a ring identity; it changes no value:
 - **Sums**: a −1 is distributed over an inner sum (−(1 − e) reads e − 1), and a positive term comes first. Polynomial definitions are ordered by descending degree.
 - **Products**:
   - constants come first (π, e), then symbols alphabetically (4ac, ax, πx³), then the rest, with i last;
@@ -98,7 +98,7 @@ The printer is a canonical printer adapter (`equationV6Printer`), plus `printEqu
 
 ### The read model (`presentation/layout.ts`)
 
-`presentEquationV6(document, { outputStyle, approxDigits }, ctx)` returns:
+`presentEquation(document, { outputStyle, approxDigits }, ctx)` returns:
 - the rows, each with a role (solution, case, definition, message), a depth, LaTeX and text;
 - `copyLatex`, always exact;
 - `plainText`;
@@ -143,7 +143,7 @@ A source-scan test fails if `layout.ts` or the printer ever inspects `.text`/`.l
 
 ## Evidence (part B)
 
-- **`display/printer/equation-v6.test.ts`** (20 tests): signs and distribution; roots and fractions; content cancellation; functions; binder names; the `\cdot` and control-word spacing; huge integers; polynomial order; refusal of unknown heads; the adapter contract.
+- **`display/printer/equation.test.ts`** (20 tests): signs and distribution; roots and fractions; content cancellation; functions; binder names; the `\cdot` and control-word spacing; huge integers; polynomial order; refusal of unknown heads; the adapter contract.
 - **`presentation/layout.test.ts`** (78 tests, including the source-scan guard):
   - **goldens**:
     - P4 and P9 (decimal plus ranked definitions);

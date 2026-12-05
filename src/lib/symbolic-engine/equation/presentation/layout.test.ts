@@ -149,7 +149,7 @@ group('Otherwise', () => {
 group('no layout decision reads rendered text', () => {
   // Rendering is output only: decisions come from MathJSON structure or engine facts, never from printed strings.
   const RENDERED = /\.(text|latex)\.(startsWith|endsWith|slice|includes|match|localeCompare|indexOf|charAt)\(|\.(text|latex)\s*[!=]==|\/[^/\n]*\/[a-z]*\.test\((latex|text|pl|pt|[a-z]*\.(latex|text))\)/;
-  it.each(['src/lib/symbolic-engine/equation/presentation/layout.ts', 'src/lib/display/printer/equation-v6.ts'])('%s', file => {
+  it.each(['src/lib/symbolic-engine/equation/presentation/layout.ts', 'src/lib/display/printer/equation.ts'])('%s', file => {
     const offending = readFileSync(file, 'utf8').split('\n').filter(line => RENDERED.test(line));
     expect(offending).toEqual([]);
   });

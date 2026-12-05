@@ -2,7 +2,7 @@ import type { SerializableMathJson } from '../../types/calculator';
 import { exactSymbolLatex } from './exact-arithmetic-latex';
 
 /**
- * The restricted exact grammar of V6 Equation math leaves, and its deterministic canonical LaTeX.
+ * The restricted exact grammar of Equation math leaves (the `equation-outcome` answer), and its deterministic canonical LaTeX.
  *
  * Leaves: safe integers, `{ num }` integers, bound symbols and the constants Pi, ExponentialE, ImaginaryUnit.
  * Heads: arithmetic, roots, exp/log, trig and inverse trig, Abs and the two real Lambert W branches. The
