@@ -3993,3 +3993,8 @@
   - **High contrast** still overrides only the page palette, on pages; converted uses that merged into those tokens now follow it too (approved).
   - **The focus ring stays cream** (`rgba(215, 223, 171, 0.82)`); the Equation look's blue is W0B-1's call. **Eight role colours** (var, let, function, sequence, index, matrix, field, unit) are proposals, to tune in W0B-1.
   - **One theme now:** Instrument. Paper and the theme picker in Settings come once every screen reads tokens; high contrast stays a token override.
+- 2026-12-04 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W0A-6 SIGNREFINE1 (user, after G2 merged; `docs/architecture/equation/w0a6-signrefine1-spec.md`):
+  - **Next gate:** SIGNREFINE1 before W0B-1.
+  - **Algorithm:** Abbott's quadratic interval refinement, not interval Newton or both.
+  - **Rust only:** TypeScript keeps bisection, the independent referee for exact signs; its other `refineReal` users keep their intervals.
+  - **The exact-zero test** (α's minimal polynomial divides p): measure first, add only if still below target and with the user's OK. Measured 2026-12-05: not needed (the zero cases are 13.6–84× on Chromium).

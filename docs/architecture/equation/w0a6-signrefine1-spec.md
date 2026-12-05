@@ -1,6 +1,6 @@
 # W0A-6 SIGNREFINE1: quadratic interval refinement for exact signs
 
-Date: 2026-12-05. Status: **built; measured in §6.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It answers the [SPIKE1 checkpoint](w0a2-spike1-report.md) §4–§6, which BIGINT2 and BIGINT3 left open for the CAD exact-zero cases.
+Date: 2026-12-05. Status: **built and measured (§6). The exact-zero cases are now 13.6–84× of TypeScript on Chromium, so the exact-zero test is not needed.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It answers the [SPIKE1 checkpoint](w0a2-spike1-report.md) §4–§6, which BIGINT2 and BIGINT3 left open for the CAD exact-zero cases.
 
 ## 1. Decisions
 
@@ -73,7 +73,7 @@ QIR is from J. Abbott, "Quadratic Interval Refinement for Real Roots" (2006); M.
 
 ## 4. Not in this gate
 
-- **The exact-zero test**, unless §6 asks for it.
+- **The exact-zero test:** §6 did not ask for it. It remains an option if a later workload needs it.
 - **A wider rework of the zero path,** such as interval Horner with directed rounding by BIGINT4's `shr_round`, or a smarter precision schedule than doubling. Each would be its own decision.
 - **Any change to TypeScript.**
 
@@ -107,7 +107,40 @@ QIR is from J. Abbott, "Quadratic Interval Refinement for Real Roots" (2006); M.
 
 ## 6. Measurement
 
-To be filled with the re-measure: the spike's six CAD cases, with factor and Gröbner as controls, on Node, Chromium and native, in the BIGINT3 protocol. Rust with QIR against TypeScript with bisection is not like for like, so the native QIR-against-bisection figures isolate the algorithm's gain.
+**Setup:** every spike case in the BIGINT3 protocol (`tools/spike1/run-node.mjs` and `run-chromium.mjs` with `--suffix signrefine1`, the SIMD build picked at load). Chromium 158.0.8127.36, Node v24.22.3, rustc 1.100.1, on the same 4-core Xeon as before.
+
+**Files in `benchmarks/spike1/`:**
+- `results-{chromium,node,native}-signrefine1.json`;
+- `results-native-signrefine1-bisection.json`, from `spike-native --bisection`, the algorithm's own baseline.
+
+**Medians, TypeScript against WebAssembly** (crossing included; ratio = TypeScript ÷ WebAssembly):
+
+| Case | Chromium now | Chromium BIGINT3 | Node now | Node BIGINT3 |
+| --- | --- | --- | --- | --- |
+| cad-small-zero | 46.1 / 3.40 ms = **13.6×** | 1.20× | 91.0 / 3.44 ms = **26.5×** | 2.25× |
+| cad-medium-zero | 474.8 / 11.0 ms = **43.2×** | 0.72× | 878.4 / 10.8 ms = **81.1×** | 1.39× |
+| cad-heavy-zero | 1234.6 / 14.7 ms = **84.0×** | 0.67× | 2127.4 / 14.0 ms = **152.3×** | 1.23× |
+| cad-small | 2.08× | 1.88× | 2.52× | 2.37× |
+| cad-medium | 4.12× | 3.58× | 3.62× | 3.55× |
+| cad-heavy | 6.27× | 6.02× | 6.39× | 6.23× |
+
+Factor and Gröbner are the controls: refinement is not on their path, and their ratios match BIGINT3 within run-to-run noise (S₅: Chromium 0.95× against 1.14×, Node 1.36× against 1.47×; WebAssembly's own time is unchanged, 1,263 ms against 1,258 ms on Chromium).
+
+**Natively, QIR against bisection:** the same build, so this isolates the algorithm.
+
+| Case | QIR | Bisection | Gain |
+| --- | --- | --- | --- |
+| cad-small-zero | 1.89 ms | 14.69 ms | 7.8× |
+| cad-medium-zero | 5.15 ms | 202.68 ms | 39.4× |
+| cad-heavy-zero | 6.62 ms | 503.40 ms | 76.1× |
+| cad-small, cad-medium, cad-heavy | 3.4–3.5, 19.9–20.3, 118.8–121.6 ms | 3.6, 20.2–21.1, 121.9–123.6 ms | 1.0–1.06× (three runs each) |
+
+**Reading it:**
+- **Rust (QIR) against TypeScript (bisection) is not like for like.** Most of the zero cases' gain is the algorithm: a dozen evaluations instead of thousands. TypeScript would gain from QIR too, but it stays on bisection by decision (§1).
+- **The ordinary cases do not slow down.** They refine only to low precision, where a QIR step costs about as much as a bisection step.
+- **Every CAD case is now above 1.5× on both engines.** S₅ factorization (Hensel lifting on large moduli) stays near parity, as it was after BIGINT3; it is not on the refinement's path.
+
+**The "measure first" rule (§1):** the zero cases are far above the 1.5× target on both engines, so the exact-zero test is not built. It stays a possible later improvement, recorded in §4.
 
 ## Attribution
 
