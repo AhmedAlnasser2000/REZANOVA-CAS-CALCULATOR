@@ -41,3 +41,28 @@ Throwaway spec and screenshots under `.task_tmp/graph-modround1/visual/` (outsid
 ## Not run, and why
 
 No full unit, UI or canary suite: the change is confined to Graphing's evaluators and GPU program, and the affected Graphing groups were run. No Integration or Equation test was run.
+
+## Gate 2 (`backend`): `mod` typed as a function
+
+Run on the branch after it was moved onto `main` `18ce4d6d`.
+
+| Check | Result |
+| --- | --- |
+| New tests, `src/lib/graphing/parser/mod-call.test.ts` | 31 pass; 20 of the first 30 failed before the rule existed. Values are compared with the floored remainder at ten points for nineteen spellings, among them nested calls, powers, fractions and a factor written before `mod(`. |
+| Mutation checks (5 planted wrong versions, one at a time) | each makes the tests fail: no implied product (5 fail), no power of a call (3), any number of arguments (2), only the symbol (11), only the leading command (4) |
+| `npm run test:graph-parser` (with the boundary ratchet) | 4 files, 84 tests pass |
+| `npm run test:graph-sampling` | 18 files, 146 tests pass |
+| `npm run test:graph-gpu`; the GPU driver parity spec in Chromium | 60 tests pass; 1 pass |
+| `npx vitest run src/app/graphing`; the Graphing page UI test | 16 files, 71 tests pass; 25 tests pass |
+| `npx tsc -b --pretty false`; `npx eslint` on the changed files; file sizes | exit 0; clean; within caps |
+| `npm run test:memory-protocol`, `git diff --check` | pass, clean |
+
+### Visual check (Playwright, the built app, keys typed on the keyboard)
+
+- `mod(x,3)`: the field holds `\bmod\left(x,3\right)` and the sawtooth between 0 and 3 is drawn, with no message.
+- `mod(x,-3)`: drawn, between −3 and 0.
+- `2mod(x,3)+1`: drawn, a sawtooth between 1 and 7.
+- `x mod 3`: drawn as before.
+- `mod(x)`: "Keep typing to finish the expression", nothing drawn.
+
+A first run of this check lost the first typed letters; a key-by-key test showed every letter arrives once the field has focus, so the loss was the test typing too early, not the app.

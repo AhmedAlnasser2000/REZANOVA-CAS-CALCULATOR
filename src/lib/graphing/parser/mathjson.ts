@@ -4,6 +4,7 @@ import {
 } from '../../display/printer/math-json';
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import type { GraphExpressionIR } from '../contracts';
+import { readGraphModCalls } from './mod-call';
 import { graphNodeOperands, graphNodeOperator, graphSymbolName } from './structure';
 import { graphParserFailure, type GraphParserFailure } from './types';
 
@@ -226,7 +227,7 @@ export function parseGraphLatexToStructuralMathJson(sourceLatex: string) {
   try {
     return {
       ok: true as const,
-      mathJson: graphParserEngine.parse(sourceLatex, { form: 'structural' }).json,
+      mathJson: readGraphModCalls(graphParserEngine.parse(sourceLatex, { form: 'structural' }).json),
     };
   } catch {
     return graphParserFailure('unsupported-relation', 'latex-parse-failed');
