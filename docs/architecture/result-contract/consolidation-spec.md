@@ -157,3 +157,12 @@ The retirement was deferred by the 2026-10-06 scope revision until the old works
   - accepts only schema-7 appends;
   - treats versions above 7 as future;
   - counts schema-7 rows at start-up (it counted V1–V3 only).
+
+**Result (2026-12-05, done):**
+- **Deleted:** 32 source and test files (the V1–V6 contract, its fixtures and V-only tests, and the dead printer payload with its test) and the two gates' 10 tool files. The retirement commits (`4a64e964`…`4f6dd395`) change 117 files: 10,470 lines removed, 1,091 added.
+- **One reader:** `readCanonicalRuntimeResult` (`consumer.ts`) for the generic read model, beside the typed dispatcher `resolveCanonicalResultForConsumer` (`current/`). Runtime actions are version 7 only.
+- **Tests carried over:** the cases with no current counterpart are in `current/contract.test.ts` (gradian angle, the elliptic expression with its LaTeX and History round trip, the row-swap law, structured-value edge cases, table bounds, error text) and `current/equation-contract.test.ts` (Equation binding and assumption rules, oversize documents).
+- **History found a second problem**, fixed here: History and calculator memory load at once, and a web write-back re-saved both cleaned, so the notice undercounted (1 or 2 where 3 rows went, varying by run). Each cleanup now writes back only its own field, and memory writes back whenever its rows changed.
+- **A typed answer in History** (an Equation outcome, say) keeps its row and replay, with "This result can't be shown in History yet." in place of the answer, until W0B-2.
+- **Size:** eager JavaScript 1,359.37 kB → 1,323.82 kB raw (384.51 → 377.61 kB gzip); worker bundles 4,993.42 → 4,978.22 kB.
+- **Mutation checks:** a V1 row kept by History, a version-8 row dropped, the desktop accepting a V3 append, and the full write-back restored are each caught.

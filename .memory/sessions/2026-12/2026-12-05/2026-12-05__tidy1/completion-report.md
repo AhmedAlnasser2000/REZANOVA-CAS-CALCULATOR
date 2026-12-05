@@ -22,7 +22,18 @@
 - **Step 4:** two single-condition cases that are structural complements read "If … / Otherwise", with the solutions first, unless the answer has root definitions.
 - **Corpus:** no outcome kind changed; 183 of 3,080 answer texts are tidier, each read (`docs/architecture/equation/tidy1-corpus-diff.md`).
 
+## Outcome (CANONICAL-RESULT-RETIREMENT1, folded in)
+
+- **One result format:** the V1–V6 validators, builders, version router, versioned runtime outcomes, native-result authority, their types and fixtures are deleted. Every result is a schema-7 `CanonicalResultDocument`; the generic read model is `readCanonicalRuntimeResult`, the typed dispatcher `resolveCanonicalResultForConsumer`.
+- **History reads schema 7 only**, in the app and the desktop store. V1–V6 rows are removed on load with the existing notice; newer rows stay unread; the V1 size fallback is gone; appends accept 7 only; the desktop's start-up count reads schema 7 (it counted V1–V3).
+- **A typed answer in History** (an Equation outcome) keeps its row and replay, with "This result can't be shown in History yet." until W0B-2.
+- **Found and fixed:** History and calculator memory clean up concurrently, and a full write-back hid one side's removals from the notice (1 or 2 where 3 rows went). Each now writes back only its own field.
+- **Two gates retired** (display-contract inversion, detail-segment migration); AGENTS.md's policy rewritten for the current contract; the Equation printer is `equation.ts`.
+- **Size:** eager JavaScript 1,359.37 → 1,323.82 kB raw (384.51 → 377.61 kB gzip).
+
 ## Not done here
 
 - The full simplifier: SIMPLIFY-DESIGN1 designs it, W5 builds it in Rust. Seen in the corpus for it: polynomial conditions are not factored; `0/(abs)` is not reduced.
 - A subscripted parameter (Iₛ) prints upright in the answer and italic in the input (the printer's name rule, not this gate's).
+- History display of typed answers (Equation outcomes, typed antiderivatives): W0B-2.
+- The print-hygiene report keeps its `canonicalResult.primaryMath` path label for the primary answer (a stable report key in its accepted baseline).

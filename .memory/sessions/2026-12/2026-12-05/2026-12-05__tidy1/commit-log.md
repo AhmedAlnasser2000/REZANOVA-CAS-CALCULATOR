@@ -25,4 +25,11 @@
 4. `7acd97bf` 4/5: a linear condition read for one name, and "Otherwise" for two structural complements (layout only).
 5. `b94941dd` CANONICAL-RESULT-RETIREMENT1's decisions, folded into this pull request (owner decision).
 6. `2216bcab` 5a/5: three corrections from the corpus before/after report.
-7. TIDY1 5/5: the corpus report, the diode's Playwright check, these records.
+7. `7a758e01` TIDY1 5/5: the corpus report, the diode's Playwright check, the TIDY1 records.
+8. `4a64e964` CANONICAL-RESULT-RETIREMENT1: the current result format only; History reads schema 7 (TypeScript and the desktop store together); the V-only tests deleted, their uncovered cases carried into the current contract tests.
+9. `e6e969cf` The display-contract-inversion and detail-segment-migration gates retired; the seam registry points at the current types; AGENTS.md's result-contract policy rewritten.
+10. `945f63fe` The Equation printer loses its version name (`equation.ts`, `equationPrinter`).
+11. `4f6dd395` History cleanup: each loader writes back only its own field (the notice undercounted when History and memory both lost rows).
+12. The retirement's records: consolidation spec result, this dossier, journal, current state, roadmap.
+
+One pull request (TIDY1 with the retirement folded in, owner decision 2026-12-05), merged with a merge commit.
