@@ -3,7 +3,7 @@
 //
 // Seam 1 (W0A-4 INPUT1 part 4c-2, INPUT1 spec §15): every parity-corpus row read twice into one expression store,
 // by today's reading (Compute Engine: parseRow, then readRelations or readFormula) and by the new one (the input
-// language's WebAssembly module, the strict contract decoder, toMathJson, then the same readers), compared by
+// language's WebAssembly module, the strict contract decoder, the Equation page's bridge (W0B-1), then the same readers), compared by
 // relation keys. Each row lands in one class:
 // - same: equal keys;
 // - unread: neither side reads it as an Equation row (a rule whose fix makes both read it alike is recorded);
@@ -28,7 +28,7 @@ import { canonicalFormula, formulaKey } from '../../src/lib/symbolic-engine/equa
 import { readFormula, readRelations } from '../../src/lib/symbolic-engine/equation/core/representation/mathjson';
 import { canonicalRelation, relationKey } from '../../src/lib/symbolic-engine/equation/core/representation/relation';
 import { ContractViolation, decodeBoundProblem, ROWS, VERSION, type BoundProblem, type Edit, type Fix } from '../../src/lib/input-language/contract';
-import { toMathJson } from './to-mathjson';
+import { lowerProblem } from '../../src/lib/new-equation/bridge';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -87,19 +87,6 @@ function selfCheck(): string[] {
 type Reading = { readonly kind: 'ok'; readonly key: string } | { readonly kind: 'not'; readonly why: string; readonly rules: readonly string[] };
 const not = (why: string, rules: readonly string[] = []): Reading => ({ kind: 'not', why, rules });
 
-const LOGIC = new Set(['Or', 'Not', 'ForAll', 'Exists']);
-/** Whether a row's relations are combined with ∨, ¬, ∀ or ∃ (as parseRow decides): read as a formula. */
-function isLogic(json: unknown): boolean {
-  const pending: unknown[] = [json];
-  while (pending.length > 0) {
-    const v = pending.pop();
-    if (!Array.isArray(v) || typeof v[0] !== 'string') continue;
-    if (LOGIC.has(v[0])) return true;
-    if (v[0] === 'And' || v[0] === 'Delimiter') pending.push(...v.slice(1));
-  }
-  return false;
-}
-
 function keys(store: ExpressionStore, json: unknown, logic: boolean): Reading {
   if (logic) {
     const f = readFormula(store, json);
@@ -125,9 +112,11 @@ function fresh(store: ExpressionStore, p: BoundProblem): Reading {
   if (row.kind !== 'math') return not(row.kind, p.diagnostics.filter(d => d.level === 'error').map(d => d.rule));
   const errors = p.diagnostics.filter(d => d.level === 'error').map(d => d.rule);
   if (errors.length > 0) return not('blocked', [...new Set(errors)]);
-  const json = toMathJson(p, row.tree);
-  if (json.kind !== 'ok') return not(`${json.kind} ${json.what}`);
-  return keys(store, json.json, isLogic(json.json));
+  const lowered = lowerProblem(p);
+  if (lowered.refusals.length > 0) return not(`unsupported ${lowered.refusals[0].message}`);
+  const relation = lowered.rows.find(r => !r.declared);
+  if (!relation) return not('empty');
+  return keys(store, relation.json, relation.logic === true);
 }
 
 // ---- explanations ----
@@ -192,9 +181,9 @@ const NAMED: readonly { readonly key: string; readonly row?: RegExp; readonly na
   { key: 'today: This row is incomplete.', row: /@[A-Za-z]/, name: 'language spec §6: @name is an explicit name (Compute Engine cannot read @)' },
   { key: 'today: Write one relation per row.', row: /@[A-Za-z]/, name: 'language spec §6: @name is an explicit name (Compute Engine cannot read @)' },
   { key: 'today: This row is incomplete.', row: /\\frac\{d\}/, name: 'INPUT1 spec §11: a lone d is a name (Compute Engine starts a derivative)' },
-  { key: 'new: unsupported the function re', name: 'language spec §8: Re is the real part (Compute Engine reads a name Re)' },
-  { key: 'new: unsupported the function im', name: 'language spec §8: Im is the imaginary part (Compute Engine reads a name Im)' },
-  { key: 'new: unsupported the function conj', name: 'language spec §8: conj is the conjugate (Compute Engine reads a name conj)' },
+  { key: 'new: unsupported Re (the real part) is not solved yet.', name: 'language spec §8: Re is the real part (Compute Engine reads a name Re)' },
+  { key: 'new: unsupported Im (the imaginary part) is not solved yet.', name: 'language spec §8: Im is the imaginary part (Compute Engine reads a name Im)' },
+  { key: 'new: unsupported conj (the conjugate) is not solved yet.', name: 'language spec §8: conj is the conjugate (Compute Engine reads a name conj)' },
 ];
 function named(latex: string, a: Reading, b: Reading): string | undefined {
   const key = a.kind === 'ok' ? `new: ${(b as { why: string }).why}` : `today: ${a.why}`;
@@ -269,7 +258,7 @@ function markdown(): string {
     '',
     `Every row of the parity corpus (\`tools/equation-parity/corpus.json\`, ${results.length} rows) is read twice into one expression store:`,
     "- **today's reading:** Compute Engine (`parseRow`), then `readRelations` or `readFormula`;",
-    '- **the new reading:** the input language\'s WebAssembly module, the strict decoder of contract version 2, the conversion to MathJSON (a plain log is the natural log, x° is x·π/180), then the same readers.',
+    '- **the new reading:** the input language\'s WebAssembly module, the strict decoder of contract version 2, the Equation page\'s bridge to solver rows (W0B-1 WIRING1; a plain log is the natural log, x° is x·π/180), then the same readers.',
     '',
     'Both are compared by relation keys. Each row lands in one class:',
     '',

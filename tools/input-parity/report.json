@@ -43,7 +43,7 @@
    "id": "L84",
    "latex": "\\operatorname{Re}(z)=1",
    "today": "read",
-   "fresh": "unsupported the function re",
+   "fresh": "unsupported Re (the real part) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: Re is the real part (Compute Engine reads a name Re)"
@@ -53,7 +53,7 @@
    "id": "L85",
    "latex": "\\operatorname{Im}(z)=1",
    "today": "read",
-   "fresh": "unsupported the function im",
+   "fresh": "unsupported Im (the imaginary part) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: Im is the imaginary part (Compute Engine reads a name Im)"
@@ -63,7 +63,7 @@
    "id": "L86",
    "latex": "\\overline{z}=1",
    "today": "unsupported OverBar",
-   "fresh": "unsupported accent",
+   "fresh": "unsupported An accented expression cannot be solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -71,7 +71,7 @@
    "id": "L87",
    "latex": "\\operatorname{conj}(z)=1",
    "today": "read",
-   "fresh": "unsupported the function conj",
+   "fresh": "unsupported conj (the conjugate) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: conj is the conjugate (Compute Engine reads a name conj)"
@@ -81,7 +81,7 @@
    "id": "L90",
    "latex": "\\operatorname{Re}(a)=1",
    "today": "read",
-   "fresh": "unsupported the function re",
+   "fresh": "unsupported Re (the real part) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: Re is the real part (Compute Engine reads a name Re)"
@@ -171,7 +171,7 @@
    "id": "L211",
    "latex": "x=1,\\;y=2,\\;z=3",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -179,7 +179,7 @@
    "id": "L214",
    "latex": "x=1,\\;y=2",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -187,7 +187,7 @@
    "id": "L225",
    "latex": "x<-2\\;\\cup\\;x>2",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -196,7 +196,7 @@
    "id": "L227",
    "latex": "x\\le-2\\;\\cup\\;x\\ge2",
    "today": "unsupported GreaterEqual",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -205,7 +205,7 @@
    "id": "L231",
    "latex": "x<1\\;\\cup\\;x>1",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -244,7 +244,7 @@
    "id": "L242",
    "latex": "x<-2\\;\\cup\\;x>1",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -253,7 +253,7 @@
    "id": "L245",
    "latex": "x\\le-2\\;\\cup\\;2\\le x<3",
    "today": "unsupported Union",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -261,7 +261,7 @@
    "id": "L248",
    "latex": "x<\\frac{-7}{2}\\;\\cup\\;x>\\frac{-5}{4}",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -270,7 +270,7 @@
    "id": "L250",
    "latex": "x\\le-3\\;\\cup\\;x\\ge1",
    "today": "unsupported GreaterEqual",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -279,7 +279,7 @@
    "id": "L253",
    "latex": "x<\\frac{1+2e^{4}}{1-e^{4}}\\;\\cup\\;x>1",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -288,7 +288,7 @@
    "id": "L257",
    "latex": "x\\le-3\\;\\cup\\;x\\ge2",
    "today": "unsupported GreaterEqual",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -297,7 +297,7 @@
    "id": "L263",
    "latex": "-\\sqrt{10}\\le x\\le -1\\;\\cup\\;1\\le x\\le \\sqrt{10}",
    "today": "unsupported Union",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -315,7 +315,7 @@
    "id": "L283",
    "latex": "-\\sqrt{1+e^{8}}<x<-1\\;\\cup\\;1<x<\\sqrt{1+e^{8}}",
    "today": "unsupported Union",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -373,7 +373,7 @@
    "id": "L335",
    "latex": "u=\\pm \\sqrt{a}",
    "today": "unsupported PlusMinus",
-   "fresh": "unsupported the prefix pm",
+   "fresh": "unsupported The sign pm is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -381,7 +381,7 @@
    "id": "L338",
    "latex": "u=\\pm \\sqrt[4]{a}",
    "today": "unsupported PlusMinus",
-   "fresh": "unsupported the prefix pm",
+   "fresh": "unsupported The sign pm is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -472,7 +472,7 @@
    "id": "L443",
    "latex": "\\frac{dy}{dx}=-\\frac{x}{y}",
    "today": "read",
-   "fresh": "unsupported diff",
+   "fresh": "unsupported A derivative cannot be solved yet.",
    "class": "explained",
    "rules": [
     "leibniz"
@@ -483,7 +483,7 @@
    "id": "L446",
    "latex": "\\frac{dy}{dx}=\\frac{1-y}{x+\\cos(y)}",
    "today": "read",
-   "fresh": "unsupported diff",
+   "fresh": "unsupported A derivative cannot be solved yet.",
    "class": "explained",
    "rules": [
     "leibniz"
@@ -634,7 +634,7 @@
    "id": "L667",
    "latex": "\\Delta=0,\\ p=0,\\ q=0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -642,7 +642,7 @@
    "id": "L668",
    "latex": "\\Delta<0,\\ p<0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -650,7 +650,7 @@
    "id": "L671",
    "latex": "\\left\\{-\\frac{A}{3}+2\\sqrt{-\\frac{p}{3}}\\cos\\left(\\frac{1}{3}\\arccos\\left(\\frac{3q}{2p}\\sqrt{-\\frac{3}{p}}\\right)-\\frac{2\\pi k}{3}\\right)\\mid k=0,1,2\\right\\}",
    "today": "This row is incomplete.",
-   "fresh": "unsupported the operator mid",
+   "fresh": "unsupported The operator mid is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -658,7 +658,7 @@
    "id": "L677",
    "latex": "\\Delta=0,\\ p\\ne0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -666,7 +666,7 @@
    "id": "L679",
    "latex": "k=0,1,2",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -735,7 +735,7 @@
    "id": "L800",
    "latex": "z_0,\\quad\\Delta>0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -743,7 +743,7 @@
    "id": "L801",
    "latex": "z_k,\\quad\\Delta<0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -751,7 +751,7 @@
    "id": "L802",
    "latex": "z_0, \\Delta>0",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -759,7 +759,7 @@
    "id": "L803",
    "latex": "z=\\tilde\\infty",
    "today": "unsupported ComplexInfinity",
-   "fresh": "unsupported accent",
+   "fresh": "unsupported An accented expression cannot be solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -777,7 +777,7 @@
    "id": "L853",
    "latex": "x=\\pm\\sqrt{s_{\\pm}}",
    "today": "unsupported PlusMinus",
-   "fresh": "unsupported the prefix pm",
+   "fresh": "unsupported The sign pm is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -795,7 +795,7 @@
    "id": "L941",
    "latex": "(x, y) ~= (2, 1)",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -835,7 +835,7 @@
    "id": "L973",
    "latex": "x=a,\\ y=b",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -853,7 +853,7 @@
    "id": "L982",
    "latex": "\\operatorname{Re}\\left(a\\right)>0\\ \\lor\\ \\left(\\operatorname{Re}\\left(a\\right)=0\\ \\land\\ \\operatorname{Im}\\left(a\\right)\\ge0\\right)",
    "today": "read",
-   "fresh": "unsupported the function re",
+   "fresh": "unsupported Re (the real part) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: Re is the real part (Compute Engine reads a name Re)"
@@ -863,7 +863,7 @@
    "id": "L983",
    "latex": "a=0\\ \\lor\\ -\\frac{\\pi}{5}<\\arg\\left(a\\right)\\le\\frac{\\pi}{5}",
    "today": "unsupported Less",
-   "fresh": "unsupported the function arg",
+   "fresh": "unsupported arg (the argument) is not solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -871,7 +871,7 @@
    "id": "L984",
    "latex": "F_{+}=-\\left(3p+2Y+\\frac{2q}{S}\\right)",
    "today": "unsupported Subplus",
-   "fresh": "unsupported the name F_{+}",
+   "fresh": "unsupported F_{+} cannot be solved for yet (the name F_{+}).",
    "class": "unread",
    "rules": []
   },
@@ -879,7 +879,7 @@
    "id": "L985",
    "latex": "F_{-}=-\\left(3p+2Y-\\frac{2q}{S}\\right)",
    "today": "unsupported Subminus",
-   "fresh": "unsupported the name F_{-}",
+   "fresh": "unsupported F_{-} cannot be solved for yet (the name F_{-}).",
    "class": "unread",
    "rules": []
   },
@@ -972,7 +972,7 @@
    "id": "L1094",
    "latex": "(x,y)=(1,2)",
    "today": "Write one relation per row.",
-   "fresh": "unsupported the operator comma",
+   "fresh": "unsupported The operator comma is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -1143,7 +1143,7 @@
    "id": "L1288",
    "latex": "a=0\\ \\lor\\ -\\frac{\\pi}{3}<\\arg\\left(a\\right)\\le\\frac{\\pi}{3}",
    "today": "unsupported Less",
-   "fresh": "unsupported the function arg",
+   "fresh": "unsupported arg (the argument) is not solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -1151,7 +1151,7 @@
    "id": "L1289",
    "latex": "\\operatorname{Re}\\left(\\frac{d-c}{a}\\right)>0",
    "today": "read",
-   "fresh": "unsupported the function re",
+   "fresh": "unsupported Re (the real part) is not solved yet.",
    "class": "today-only",
    "rules": [
     "language spec §8: Re is the real part (Compute Engine reads a name Re)"
@@ -1161,7 +1161,7 @@
    "id": "L1364",
    "latex": "x<0\\;\\cup\\;x>1",
    "today": "unsupported Greater",
-   "fresh": "unsupported the operator cup",
+   "fresh": "unsupported The operator cup is not supported by the solver yet.",
    "class": "unread",
    "rules": [],
    "fix": "relation-both-ways: write ∨ (or) for ∪"
@@ -1180,7 +1180,7 @@
    "id": "L1410",
    "latex": "\\sin(x!)=0",
    "today": "unsupported Factorial",
-   "fresh": "unsupported the postfix factorial",
+   "fresh": "unsupported factorial is not supported by the solver yet.",
    "class": "unread",
    "rules": []
   },
@@ -1268,7 +1268,7 @@
    "id": "L1473",
    "latex": "\\max(x^7-x,0)=5",
    "today": "unsupported Max",
-   "fresh": "unsupported max of 2 arguments",
+   "fresh": "unsupported max of 2 arguments is not solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -1276,7 +1276,7 @@
    "id": "L1474",
    "latex": "\\min(x^7-x,0)=-5",
    "today": "unsupported Min",
-   "fresh": "unsupported min of 2 arguments",
+   "fresh": "unsupported min of 2 arguments is not solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -1284,7 +1284,7 @@
    "id": "L1487",
    "latex": "12+\\frac{d}{dx}(5x)+6x=5",
    "today": "Add a relation sign: =, ≠, <, ≤, > or ≥.",
-   "fresh": "unsupported diff",
+   "fresh": "unsupported A derivative cannot be solved yet.",
    "class": "unread",
    "rules": []
   },
@@ -1313,7 +1313,7 @@
    "id": "L1500",
    "latex": "\\int x\\,dx+x=3",
    "today": "unsupported Integrate",
-   "fresh": "unsupported bigOp",
+   "fresh": "unsupported A sum, product or integral cannot be solved yet.",
    "class": "unread",
    "rules": []
   },
