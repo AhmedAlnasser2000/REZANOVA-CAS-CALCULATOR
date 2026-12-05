@@ -299,7 +299,8 @@ test('closes the New Equation Example picker on an outside press and Escape', as
   await page.goto('/');
   await openWorkspaceFromMenu(page, 'Equation');
   const workspace = page.getByTestId('new-equation-page');
-  const picker = workspace.locator('details.ne-examples');
+  // Two pickers share the class since W0B-1 part 1a (+ Declaration beside Example): take the Example one.
+  const picker = workspace.locator('details.ne-examples').filter({ has: page.locator('summary', { hasText: 'Example' }) });
   const summary = picker.locator('summary');
   await summary.click();
   await expect(picker).toHaveAttribute('open', '');

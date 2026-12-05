@@ -2,6 +2,16 @@
 
 The user tested the Equation page (W0B-1 part 1a) and reported the bugs below in a handoff with screenshots. At the user's request each was traced to its root cause and recorded, not fixed. The fixes are the PAGE-FIX gate in the Phase 2 roadmap; the design questions are in `.memory/open-questions.md` (2026-12-05).
 
+**Fixed in PAGE-FIX (2026-12-05, `docs/architecture/equation/page-fix-spec.md`):**
+- Bug 1 (an empty Solve-for list);
+- Bug 3 (the false missing unknown);
+- the jumping rows;
+- Fix 4 (gate IDs and roadmap wording);
+- Fix 5 (the `sequence` and `function` messages; the `a_n` syntax itself stays an open question);
+- the picker's raw LaTeX, the red-border target and the name field's icons.
+
+Bug 2 (Complex mode) is left as it is, by the user's decision: a capability gate for later.
+
 ## Attribution
 
 - primary_agent: claude
