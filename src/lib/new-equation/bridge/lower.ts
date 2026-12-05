@@ -11,7 +11,7 @@
 // - `function`, `sequence` and `index` rows are typed refusals naming the phase that brings them.
 // Every refusal carries its place, so the page can point at it.
 import type { At, BoundProblem, Node, Row } from '../../input-language/contract';
-import { logicLeaves, RowError, RELATIONS, type ParsedRow, type RelationSign } from '../rows';
+import { autoTargets, logicLeaves, RowError, RELATIONS, type ParsedRow, type RelationSign } from '../rows';
 import { convert, nameOf, newContext, RELATION_HEADS, Refusal, type ConvertContext, type LetDef, type Place } from './convert';
 
 /** One solver row: a relation row, with the page row it came from. */
@@ -159,4 +159,14 @@ export function lowerProblem(p: BoundProblem): LoweredProblem {
     targets: named(p.targets),
     candidates: named(p.free).sort(),
   };
+}
+
+/**
+ * The automatic unknowns: the declared `var` names; without any, the old rule (one name per equation row, x, y, z, t
+ * first) over the undeclared free names only, so parameters and constants are never picked (language spec §5).
+ */
+export function automaticTargets(l: LoweredProblem): string[] {
+  if (l.targets.length > 0) return [...l.targets];
+  const candidates = new Set(l.candidates);
+  return autoTargets(l.rows.filter(r => !r.declared).map(r => ({ ...r, symbols: r.symbols.filter(s => candidates.has(s)) })));
 }

@@ -3,10 +3,12 @@
 //
 // The binder in Node, for tests and tools: the module `npm run build:input-wasm` copied into ./generated/.
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { instantiateBinder, type Binder } from './binder';
 
-export const INPUT_WASM_PATH = fileURLToPath(new URL('./generated/rezanova-input.wasm', import.meta.url));
+// From the file's own path as a string: jsdom tests replace the global URL with one Node's fileURLToPath refuses.
+export const INPUT_WASM_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'generated', 'rezanova-input.wasm');
 let cached: Promise<Binder> | undefined;
 
 /** The shared Node binder (instantiated once per process). */

@@ -1,4 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
+import { equationRows } from '../../../../new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
 import { rational } from '../algebra/rational';
 import { lowerEquation } from '../../service/input';
@@ -14,7 +15,7 @@ import { describe } from '../decision/test-helpers';
 function solve(rows: readonly string[], targets: readonly string[]) {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
   const store = new ExpressionStore(ctx);
-  const { problem } = lowerEquation(store, { rows: [...rows], targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows(rows), targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   return { store, problem, outcome: decideEquation(problem) };
 }
 function rejects(f: () => void, reason: RegExp) {

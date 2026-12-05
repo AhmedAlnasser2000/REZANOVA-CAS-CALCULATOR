@@ -5,9 +5,10 @@ import { executeEquation } from '../../lib/symbolic-engine/equation/service/serv
 import { DEFAULT_EQUATION_LIMITS, type EquationPreview } from '../../lib/new-equation/types';
 import { equationFailure } from '../../lib/new-equation/runtime';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';
+import { equationRows } from '../../lib/new-equation/testing/latex-rows';
 
 vi.mock('../../lib/clipboard/system-clipboard', () => ({ writeTextClipboard: vi.fn(async () => true) }));
-const solve = (rows: string[], targets = ['x']) => executeEquation({ rows, targets, domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+const solve = (rows: string[], targets = ['x']) => executeEquation({ ...equationRows(rows), targets, domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
 
 it('shows the answer, the verified line, the assumption, the style toggle and exact copies', async () => {
   const onStyle = vi.fn();
@@ -45,7 +46,7 @@ it('shows row errors from the input as a message', () => {
 
 it('shows a decided answer at once as not checked yet, and warns when it is copied', async () => {
   let preview: EquationPreview | undefined;
-  executeEquation({ rows: ['x^2=4'], targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, p => { preview = p; });
+  executeEquation({ ...equationRows(['x^2=4']), targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, p => { preview = p; });
   const view = render(<NewEquationAnswer preview={preview} style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
   expect(screen.getByTestId('new-equation-unchecked').textContent).toBe('Not checked yet');
   expect(screen.getByText('Checking the answer exactly…')).toBeTruthy();
@@ -61,7 +62,7 @@ it('shows a decided answer at once as not checked yet, and warns when it is copi
 });
 
 it('withdraws an answer whose verification failed', () => {
-  const failed = equationFailure({ rows: ['x^2=4'], targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, 'Verification rejected x = 3.');
+  const failed = equationFailure({ ...equationRows(['x^2=4']), targets: ['x'], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }, 'Verification rejected x = 3.');
   render(<NewEquationAnswer response={failed} withdrawn style="exact" outdated={false} onStyle={vi.fn()} onSolve={vi.fn()} />);
   expect(screen.getByRole('alert').textContent).toBe('Verification failed — this answer was withdrawn.');
   expect(screen.getByText('Verification rejected x = 3.')).toBeTruthy();

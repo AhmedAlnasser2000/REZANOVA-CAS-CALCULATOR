@@ -1,12 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { forwardRef } from 'react';
 import type { VirtualKeyboardLayout } from 'mathlive';
-import { expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import NewEquationPage from './NewEquationPage';
 import { LOGIC_SYMBOLS, newEquationKeyboardLayouts, symbolTooltip } from './symbols';
 import { blankEquationDraft } from '../runtime/new-equation-drafts';
 import type { NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
+import { problemReader } from '../../lib/new-equation/problem-reader';
+import { localBinding } from '../../lib/new-equation/testing/local-binding';
+
+beforeAll(() => problemReader.useLocal(localBinding()));
+afterAll(() => problemReader.useLocal(undefined));
 
 // Logic symbols in New Equation (EQUATION-SEMIALGEBRAIC1): keyboard keys with tooltips, and tooltips on hover in rows.
 const seen = vi.hoisted(() => ({ layouts: vi.fn() }));
@@ -16,7 +21,7 @@ vi.mock('../../components/MathEditor', () => ({
 }));
 
 function setup(rows: string[]) {
-  const draft = { ...blankEquationDraft(), rows };
+  const draft = { ...blankEquationDraft(), rows: rows.map(math => ({ math })) };
   const runtime = { views: {}, open: vi.fn(), run: vi.fn(), stop: vi.fn(), draftOf: () => draft, change: vi.fn() } as unknown as NewEquationRuntime;
   render(<NewEquationPage instance={{ id: 'tab-1' } as WorkspaceInstance} runtime={runtime} />);
 }

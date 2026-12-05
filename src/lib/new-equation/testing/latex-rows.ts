@@ -1,10 +1,16 @@
 import { ComputeEngine } from '@cortex-js/compute-engine';
 
-import { logicLeaves, RELATIONS, RowError, SYMBOL, type ParsedRow, type RelationSign } from './rows';
+import type { RowInput } from '../../input-language/contract';
+import type { EquationRow } from '../bridge';
+import { isBlankLatex, logicLeaves, RELATIONS, RowError, SYMBOL, type ParsedRow, type RelationSign } from '../rows';
 
-export { autoTargets, checkRows, isAssumption, pickOrder, type ParsedRow, type RelationSign, type RowCheck } from './rows';
+export { autoTargets, checkRows, isAssumption, pickOrder, type ParsedRow, type RelationSign, type RowCheck } from '../rows';
 
 /**
+ * TEST AND TOOL CODE ONLY (W0B-1 WIRING1, user decision 2026-12-05): the Equation page reads its rows with the input
+ * binder; this Compute Engine reader stays so the solver's own tests and tools can write problems as LaTeX. A unit test
+ * fails if the page, its runtime or either worker can reach this file.
+ *
  * New Equation rows: one relation per row (or relations combined with ∧, ∨, ¬, ∀ and ∃), read from the editor's LaTeX by Compute Engine in raw form (numbers
  * kept as exact decimal text). The MathJSON is then put in the shape the Equation core reads:
  * - implicit products become Multiply (2x, xy);
@@ -14,7 +20,6 @@ export { autoTargets, checkRows, isAssumption, pickOrder, type ParsedRow, type R
  */
 const CONSTANTS = new Set(['Pi', 'ExponentialE', 'ImaginaryUnit', 'Half', 'GoldenRatio']);
 const RENAMED: Readonly<Record<string, string>> = { e: 'ExponentialE', i: 'ImaginaryUnit' };
-const BLANK = /^(?:\s|\\[,;:!]|\\quad|\\qquad|\\placeholder\{\})*$/;
 
 let engine: ComputeEngine | undefined;
 const ce = () => (engine ??= new ComputeEngine());
@@ -59,7 +64,7 @@ function shape(raw: unknown, symbols: Set<string>): unknown {
 }
 
 /** Whether a row holds nothing (spacing and placeholders only); exactly the rows `parseRow` reads as empty. */
-export const isBlankRow = (latex: string) => BLANK.test(latex);
+export const isBlankRow = isBlankLatex;
 
 /** Read one row. Slow on some unfinished rows (Compute Engine's error recovery): the page reads rows in a worker. */
 export function parseRow(latex: string): ParsedRow {
@@ -80,3 +85,14 @@ export function parseRow(latex: string): ParsedRow {
   }
 }
 
+
+/** LaTeX rows as a solver request's rows and page input: each readable row with its index; blank rows are skipped. */
+export function equationRows(latex: readonly string[]): { rows: EquationRow[]; input: RowInput[] } {
+  const rows: EquationRow[] = [];
+  latex.forEach((text, source) => {
+    const row = parseRow(text);
+    if (row.kind === 'error') throw new Error(`row ${source + 1} could not be read: ${row.message}`);
+    if (row.kind === 'relation') rows.push({ ...row, source });
+  });
+  return { rows, input: latex.map(math => ({ math })) };
+}

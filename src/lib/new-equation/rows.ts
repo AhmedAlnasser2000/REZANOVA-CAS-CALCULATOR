@@ -17,6 +17,9 @@ export type ParsedRow =
     };
 
 export class RowError extends Error {}
+const BLANK = /^(?:\s|\\[,;:!]|\\quad|\\qquad|\\placeholder\{\})*$/;
+/** Whether a row's LaTeX holds nothing (spacing and placeholders only). */
+export const isBlankLatex = (latex: string) => BLANK.test(latex);
 export const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 const LOGIC = new Set(['And', 'Or', 'Not', 'ForAll', 'Exists', 'Delimiter']);

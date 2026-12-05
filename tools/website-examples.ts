@@ -8,7 +8,7 @@ import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { executeEquation } from '../src/lib/symbolic-engine/equation/service/service';
-import { autoTargets, parseRow } from '../src/lib/new-equation/parse';
+import { autoTargets, equationRows, parseRow } from '../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../src/lib/new-equation/types';
 import { verificationSummary } from '../src/lib/new-equation/verification';
 import { executeIntegration } from '../src/lib/calculus/new-integration/service';
@@ -48,7 +48,7 @@ const round = (ms: number) => Math.max(1, Math.round(ms));
 const equation = EQUATIONS.map((example) => {
   const parsed = example.rows.map(parseRow);
   const response = executeEquation({
-    rows: example.rows, targets: autoTargets(parsed), domain: example.domain ?? 'real',
+    ...equationRows(example.rows), targets: autoTargets(parsed), domain: example.domain ?? 'real',
     limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6,
   });
   if (response.document.outcomeKind === 'error') fail(`${example.id}: ${response.document.title}`);

@@ -2,24 +2,28 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerE
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
 import { MathEditor } from '../../components/MathEditor';
-import { checkRows, pickOrder } from '../../lib/new-equation/parse';
+import type { RowInput } from '../../lib/input-language/contract';
+import { checkRows, pickOrder } from '../../lib/new-equation/rows';
 import type { EquationDraft, EquationLimits } from '../../lib/new-equation/types';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
 import { answerOutdated, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import { NewEquationAnswer } from './NewEquationAnswer';
-import { useRowReadings } from './useRowReadings';
+import { rowProblems } from './row-problems';
+import { useBoundProblem } from './useBoundProblem';
+import { problemReader } from '../../lib/new-equation/problem-reader';
 import { newEquationKeyboardLayouts, symbolTooltip } from './symbols';
 import '../../styles/app/new-equation.css';
 
-const EXAMPLES: readonly { label: string; rows: string[] }[] = [
-  { label: 'Quadratic', rows: ['x^2-5x+6=0'] },
-  { label: 'System', rows: ['x^2+y^2=5', 'xy=2'] },
-  { label: 'Inequality', rows: ['x^2-4\\le0'] },
-  { label: 'Trigonometric', rows: ['\\sin x=\\frac{1}{2}'] },
-  { label: 'With an assumption', rows: ['x^2=a', 'a>0'] },
-  { label: 'Region', rows: ['x^2+y^2<1', 'y>x'] },
-  { label: 'For all (∀)', rows: ['\\forall x: x^2+ax+1>0'] },
-  { label: 'Statement', rows: ['\\forall x,\\exists y: y>x^2'] },
+const math = (...rows: string[]): RowInput[] => rows.map(m => ({ math: m }));
+const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
+  { label: 'Quadratic', rows: math('x^2-5x+6=0') },
+  { label: 'System', rows: math('x^2+y^2=5', 'xy=2') },
+  { label: 'Inequality', rows: math('x^2-4\\le0') },
+  { label: 'Trigonometric', rows: math('\\sin x=\\frac{1}{2}') },
+  { label: 'With an assumption', rows: math('x^2=a', 'a>0') },
+  { label: 'Region', rows: math('x^2+y^2<1', 'y>x') },
+  { label: 'For all (∀)', rows: math('\\forall x: x^2+ax+1>0') },
+  { label: 'Statement', rows: math('\\forall x,\\exists y: y>x^2') },
 ];
 const LIMIT_LABELS: Readonly<Record<keyof EquationLimits, string>> = { work: 'Work', allocation: 'Memory (allocation units)' };
 
@@ -48,16 +52,19 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     if (hover?.row === i && hover.text === text) return;
     setHover({ row: i, text, x: (info?.bounds?.left ?? e.clientX) - box.left, y: (info?.bounds?.bottom ?? e.clientY) - box.top + 4 });
   };
-  // Rows are read off the main thread (TYPING: an unfinished nested row can take long to read); never during render.
-  const readings = useRowReadings(instance.id, draft.rows);
-  const parsed = readings.settled;
-  const targets = resolvedTargets(draft, parsed);
-  const check = checkRows(parsed, targets, draft.domain);
-  const names = pickOrder(parsed.flatMap(r => (r.kind === 'relation' ? r.symbols : [])));
+  // Rows are bound off the main thread by the input binder (W0B-1 WIRING1); never during render.
+  const bound = useBoundProblem(instance.id, draft.rows);
+  const lowered = bound.settled?.lowered;
+  const targets = resolvedTargets(draft, lowered);
+  const check = checkRows(lowered?.rows ?? [], targets, draft.domain);
+  // Only undeclared free names and declared unknowns can be chosen (parameters and constants never are).
+  const names = pickOrder([...(lowered?.candidates ?? []), ...(lowered?.targets ?? [])]);
   const response = view.response;
   const shownRun = view.preview ?? response;
   const outdated = answerOutdated(draft, shownRun, targets);
-  const notes = shownRun && !outdated ? shownRun.rowNotes : undefined;
+  const problems = rowProblems(draft.rows.length, bound.settled, check, shownRun && !outdated ? shownRun : undefined);
+  const blocked = !bound.settled || bound.settled.problem.blocked || (lowered?.refusals.length ?? 0) > 0;
+  const ready = !blocked && check.ready;
   const update = (patch: Partial<EquationDraft>) => runtime.change(instance.id, { ...draft, ...patch });
   const solve = () => void runtime.run(instance.id);
 
@@ -68,9 +75,9 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     focusRow.current = undefined;
   });
 
-  const setRow = (i: number, latex: string) => update({ rows: draft.rows.map((r, k) => (k === i ? latex : r)) });
-  const addRow = (after: number) => { update({ rows: [...draft.rows.slice(0, after + 1), '', ...draft.rows.slice(after + 1)] }); focusRow.current = after + 1; };
-  const removeRow = (i: number) => update({ rows: draft.rows.length > 1 ? draft.rows.filter((_, k) => k !== i) : [''] });
+  const setRow = (i: number, row: RowInput) => update({ rows: draft.rows.map((r, k) => (k === i ? row : r)) });
+  const addRow = (after: number) => { update({ rows: [...draft.rows.slice(0, after + 1), { math: '' }, ...draft.rows.slice(after + 1)] }); focusRow.current = after + 1; };
+  const removeRow = (i: number) => update({ rows: draft.rows.length > 1 ? draft.rows.filter((_, k) => k !== i) : [{ math: '' }] });
   const rowKeys = (i: number) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); addRow(i); }
   };
@@ -84,17 +91,17 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
 
     <section className="ne-panel" aria-label="Rows">
       <ol className="ne-rows">
-        {draft.rows.map((latex, i) => {
-          const pending = readings.current[i] === undefined, live = check.rows[i], solved = notes?.[i];
-          const error = pending ? undefined : live.kind === 'error' ? live.message : solved?.kind === 'error' ? solved.message : undefined;
-          return <li key={i} className="ne-row" data-row-kind={pending ? 'reading' : error ? 'error' : live.kind} onKeyDownCapture={rowKeys(i)}>
+        {draft.rows.map((row, i) => {
+          const pending = bound.reading, problem = problems[i], error = pending ? undefined : problem.error;
+          const latex = 'math' in row ? row.math : row.main;
+          return <li key={i} className="ne-row" data-row-kind={pending ? 'reading' : error ? 'error' : problem.kind} onKeyDownCapture={rowKeys(i)}>
             <span className="ne-row-number" aria-hidden="true">{i + 1}</span>
             <div className="ne-row-field" onPointerMove={hoverAt(i)} onPointerLeave={() => setHover(undefined)}>
-              <MathEditor ref={el => { fields.current[i] = el; }} value={latex} onChange={v => setRow(i, v)} onSubmit={solve} keyboardLayouts={keyboardLayouts}
+              <MathEditor ref={el => { fields.current[i] = el; }} value={latex} onChange={v => setRow(i, 'math' in row ? { math: v } : { ...row, main: v })} onSubmit={solve} keyboardLayouts={keyboardLayouts}
                 placeholder={i === 0 ? 'An equation, inequality or ≠' : 'Another row (optional)'} dataTestId={`new-equation-row-${i + 1}`} />
               {hover?.row === i && <span className="ne-symbol-tip" role="tooltip" data-testid="new-equation-symbol-tip" style={{ left: hover.x, top: hover.y }}>{hover.text}</span>}
               {pending && <p className="ne-row-reading" aria-hidden="true">Reading…</p>}
-              {!pending && live.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
+              {!pending && problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
               {error && <p className="ne-row-note" role="alert">{error}</p>}
             </div>
             <button className="ne-remove" aria-label={`Remove row ${i + 1}`} onClick={() => removeRow(i)}>×</button>
@@ -127,11 +134,12 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
         <button aria-pressed={draft.domain === 'complex'} onClick={() => update({ domain: 'complex' })}>Complex</button>
       </div>
     </section>
+    {bound.failure && <p className="ne-message" role="alert">{bound.failure} <button onClick={() => problemReader.retry()}>Retry</button></p>}
     {check.orderOverComplex && <p className="ne-message" role="alert">Inequalities need real numbers. <button onClick={() => update({ domain: 'real' })}>Switch to Real</button></p>}
     {check.missingTargets.length > 0 && <p className="ne-message" role="alert">{check.missingTargets.join(', ')} {check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.</p>}
 
     <div className="ne-actions ne-run">
-      <button className="ne-primary" onClick={solve} disabled={!check.ready && !readings.reading}>{view.running ? 'Restart' : 'Solve'}</button>
+      <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
       <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button>
       {view.running && !view.preview && <span role="status">Solving…</span>}
       {view.notice && <span role="status">{view.notice}</span>}

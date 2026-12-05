@@ -4,6 +4,7 @@ import { executeIntegration } from '../calculus/new-integration/service';
 import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
 import { DEFAULT_EQUATION_LIMITS } from '../new-equation/types';
 import { readIntegrationPresentation } from '../result-contract/integration-presentation';
+import { equationRows } from '../new-equation/testing/latex-rows';
 import { executeEquation } from '../symbolic-engine/equation/service/service';
 import { createCanonicalRuntimeResult } from '../result-contract';
 import { runGraphAnalysisRequest } from '../graphing/analysis';
@@ -29,7 +30,7 @@ const typedOutcome = (document: CanonicalResultDocument) =>
 export async function runGoldenCase(goldenCase: GoldenCase): Promise<GoldenExecution> {
   switch (goldenCase.mode) {
     case 'new-equation': {
-      const response = executeEquation({ rows: goldenCase.rows, targets: goldenCase.targets, domain: 'real',
+      const response = executeEquation({ ...equationRows(goldenCase.rows), targets: goldenCase.targets, domain: 'real',
         limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
       return { outcome: typedOutcome(response.document), typed: { document: response.document, presentedText: response.presentations?.exact?.plainText } };
     }

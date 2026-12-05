@@ -5,37 +5,34 @@ import { blankEquationDraft } from '../runtime/new-equation-drafts';
 import type { NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
 import type { EquationDraft } from '../../lib/new-equation/types';
-import { parseRow } from '../../lib/new-equation/parse';
-import { ROW_READ_DEBOUNCE_MS } from './useRowReadings';
+import type { RowInput } from '../../lib/input-language/contract';
+import { PROBLEM_READ_DEBOUNCE_MS } from './useBoundProblem';
 import NewEquationPage from './NewEquationPage';
 
-// Typing freeze (NEW-EQUATION-RESPONSIVE1): an unfinished nested row once took minutes to parse on the main thread.
-vi.mock('../../lib/new-equation/parse', async original => {
-  const actual = await original<typeof import('../../lib/new-equation/parse')>();
-  return { ...actual, parseRow: vi.fn(actual.parseRow) };
-});
+// Typing stays smooth (NEW-EQUATION-RESPONSIVE1, W0B-1 WIRING1): rows are bound in the reader's worker after a pause in
+// typing, never on the main thread, and only a tab's latest rows are read.
 vi.mock('../../components/MathEditor', () => ({
   MathEditor: forwardRef<HTMLInputElement, { value: string; onChange: (v: string) => void; dataTestId?: string }>(
     ({ value, onChange, dataTestId }, ref) => <input ref={ref} data-testid={dataTestId} value={value} onChange={e => onChange(e.target.value)} />),
 }));
 
-const workers: { posted: string[]; terminated: boolean }[] = [];
+type Posted = { id: number; rows: RowInput[] };
+const workers: { posted: Posted[]; onmessage: ((e: MessageEvent) => void) | null }[] = [];
 beforeAll(() => {
   vi.useFakeTimers();
   vi.stubGlobal('Worker', class {
-    posted: string[] = [];
-    terminated = false;
-    onmessage = null;
+    posted: Posted[] = [];
+    onmessage: ((e: MessageEvent) => void) | null = null;
     onerror = null;
     constructor() { workers.push(this); }
-    postMessage(latex: string) { this.posted.push(latex); }
-    terminate() { this.terminated = true; }
+    postMessage(message: Posted) { this.posted.push(message); }
+    terminate() {}
   });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
-it('never parses on the main thread while typing; an edit abandons the old read', () => {
-  let draft: EquationDraft = { ...blankEquationDraft(), rows: [''] };
+it('binds in the worker after a pause in typing, and only the latest rows', () => {
+  let draft: EquationDraft = { ...blankEquationDraft(), rows: [{ math: '' }] };
   const runtime = { views: {}, open: vi.fn(), run: vi.fn(), stop: vi.fn(), draftOf: () => draft,
     change: vi.fn((_id: string, next: EquationDraft) => { draft = next; }) } as unknown as NewEquationRuntime;
   const instance = { id: 'tab-1' } as WorkspaceInstance;
@@ -44,16 +41,21 @@ it('never parses on the main thread while typing; an edit abandons the old read'
     fireEvent.change(screen.getByTestId('new-equation-row-1'), { target: { value: latex } });
     view.rerender(<NewEquationPage instance={instance} runtime={runtime} />);
   };
-  const nest = '\\left(\\left(\\left(\\left(\\left(x+';
-  for (let i = 1; i <= nest.length; i += 6) type(nest.slice(0, i));
+  const posted = () => workers.flatMap(w => w.posted.map(p => p.rows.map(r => ('math' in r ? r.math : r.main)).join('|')));
+  const nest = '\\left(\\left(\\left(x+';
+  for (let i = 1; i <= nest.length; i += 4) type(nest.slice(0, i));
   type(nest);
-  expect(workers.flatMap(w => w.posted)).toEqual([]);
-  act(() => { vi.advanceTimersByTime(ROW_READ_DEBOUNCE_MS); });
-  expect(workers.at(-1)?.posted).toEqual([nest]);
-  expect(screen.getByRole('button', { name: 'Solve' })).toHaveProperty('disabled', false);
+  expect(posted()).toEqual([]);
+  act(() => { vi.advanceTimersByTime(PROBLEM_READ_DEBOUNCE_MS); });
+  expect(posted()).toEqual([nest]);
+  // Edits while a read is in flight wait for it; then only the latest rows are read.
   type(`${nest}1`);
-  act(() => { vi.advanceTimersByTime(ROW_READ_DEBOUNCE_MS); });
-  expect(workers.at(-2)?.terminated).toBe(true);
-  expect(workers.at(-1)?.posted).toEqual([`${nest}1`]);
-  expect(vi.mocked(parseRow)).not.toHaveBeenCalled();
+  act(() => { vi.advanceTimersByTime(PROBLEM_READ_DEBOUNCE_MS); });
+  type(`${nest}1)`);
+  act(() => { vi.advanceTimersByTime(PROBLEM_READ_DEBOUNCE_MS); });
+  expect(posted()).toEqual([nest]);
+  const [worker] = workers;
+  act(() => { worker.onmessage?.({ data: { id: worker.posted[0].id, reading: { kind: 'failed', message: 'not read in this test' } } } as MessageEvent); });
+  expect(posted()).toEqual([nest, `${nest}1)`]);
+  expect(workers).toHaveLength(1);
 });

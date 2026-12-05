@@ -20,7 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseRow } from '../../src/lib/new-equation/parse';
+import { parseRow } from '../../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../../src/lib/new-equation/types';
 import { ExecutionContext } from '../../src/lib/symbolic-engine/equation/core/execution';
 import { ExpressionStore } from '../../src/lib/symbolic-engine/equation/core/representation/expression';
