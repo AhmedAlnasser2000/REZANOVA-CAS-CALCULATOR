@@ -16,13 +16,13 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::admission::{ExpElement, QxElement};
+use crate::admission::{FirstElement, QxElement};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::ExponentialInput;
 use crate::exp_decision::{ExpCandidate, ExpKind};
-use crate::exp_primitive::{ExpCondition, ExpTermCertificate, certify_log_term};
-use crate::exp_residue::{Elimination, ExpLogTerm, elimination_ring, residue_inputs};
 use crate::field::Ring;
+use crate::first_primitive::{FirstCondition, LogTermCertificate, certify_log_term};
+use crate::first_residue::{Elimination, LogTerm, elimination_ring, residue_inputs};
 use crate::poly::{Bezout, Poly, extended_gcd};
 use crate::rational::Rational;
 use crate::rde::{Rde, Triple};
@@ -48,11 +48,11 @@ pub struct ChainStep {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResidueCertificate {
     /// Hermite's field part F.
-    pub field_part: ExpElement,
+    pub field_part: FirstElement,
     /// Hermite's Laurent part L (its denominator is a power of t).
-    pub laurent: ExpElement,
+    pub laurent: FirstElement,
     /// Hermite's residual A/D.
-    pub residual: ExpElement,
+    pub residual: FirstElement,
     /// s and u with s·D + u·D(D) = 1.
     pub normal: (Poly<QxElement>, Poly<QxElement>),
     /// The Brown chain of D and A − z·D(D) over Q(x)[z].
@@ -86,11 +86,11 @@ pub struct RdeCertificate {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaurentCertificate {
     /// Hermite's field part F.
-    pub field_part: ExpElement,
+    pub field_part: FirstElement,
     /// The residues' log terms.
-    pub logs: Vec<ExpLogTerm>,
+    pub logs: Vec<LogTerm>,
     /// Their derivative certificates.
-    pub certificates: Vec<ExpTermCertificate>,
+    pub certificates: Vec<LogTermCertificate>,
     /// k ≠ 0, the power whose coefficient fails.
     pub power: BigInt,
     /// The failing equation's certificate.
@@ -114,9 +114,9 @@ pub struct NonElementaryProof {
     /// The admission's original arguments.
     pub arguments: Vec<QxElement>,
     /// The integrand f.
-    pub input: ExpElement,
+    pub input: FirstElement,
     /// The input's conditions.
-    pub conditions: Vec<ExpCondition>,
+    pub conditions: Vec<FirstCondition>,
     /// The certificate.
     pub obstruction: Obstruction,
 }

@@ -12,9 +12,9 @@ use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::{Code, Ctx};
 use rezanova_integration::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
 use rezanova_integration::exp_decision::{ExpKind, exp_candidate};
-use rezanova_integration::exp_primitive::{certify_log_term, conditions, lift, residue_ring};
 use rezanova_integration::exp_verify::{ExponentialProof, certify_exponential, check_exponential};
 use rezanova_integration::field::Ring;
+use rezanova_integration::first_primitive::{certify_log_term, conditions, lift, residue_ring};
 use rezanova_integration::normalize::{NormalizationInput, normalize_exponential};
 use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::proof::exp::{
@@ -341,8 +341,8 @@ fn replay_never_runs_a_producer() {
         ("exp_verify/check.rs", include_str!("../src/exp_verify/check.rs")),
     ];
     let producers = [
-        "exp_hermite",
-        "exp_residues",
+        "first_hermite",
+        "first_residues",
         "integrate_sum",
         "solve_rde",
         "exp_candidate",

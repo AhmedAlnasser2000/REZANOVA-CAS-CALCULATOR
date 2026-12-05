@@ -15,9 +15,9 @@ use rezanova_integration::exp_certificate::{
     NonElementaryProof, Obstruction, certify_nonelementary, check_nonelementary,
 };
 use rezanova_integration::exp_decision::{ExpKind, exp_candidate};
-use rezanova_integration::exp_residue::elimination_ring;
 use rezanova_integration::exp_verify::certify_exponential;
 use rezanova_integration::field::Ring;
+use rezanova_integration::first_residue::elimination_ring;
 use rezanova_integration::normalize::{NormalizationInput, normalize_exponential};
 use rezanova_integration::primitive::FormalDomain;
 use rezanova_integration::proof::exp::{encode_exponential, replay_exponential};
@@ -427,8 +427,8 @@ fn replay_never_runs_a_producer() {
         ),
     ];
     let producers = [
-        "exp_hermite(",
-        "exp_residues(",
+        "first_hermite(",
+        "first_residues(",
         "integrate_sum(",
         "solve_rde(",
         "exp_candidate(",

@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1 and G2a done; G2b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1 and G2 done; G3 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -154,6 +154,44 @@ Their answers (particular solutions and nullspace bases) follow from the solutio
 **G2a parity:**
 - **The inputs:** every input PORT3's 46 kernel test files pass to the six TypeScript functions, captured by temporary hooks (reverted): 911 calls, 246 distinct inputs (`tools/integration-port/corpus-g2a.json`). Plus 160 seeded inputs, including simple poles with integer residues so that resonance runs.
 - **The result:** `tools/integration-port/vectors-g2a.ts` writes 406 vectors (`tests/vectors/g2a.tsv`), and Rust reproduces all of them byte for byte, natively and in both WebAssembly builds (vector kind 7). The rational and exponential corpora keep their pinned digests over the full results.
+
+**G2b (2026-12-05, committed with the owner's OK): the logarithmic field and the one-level decision.** As the owner decided, PORT2's exponential code is generalized rather than written again:
+- **The monomial (`differential`):** PORT2's `Exponential` becomes `Monomial` with a `Rule`: t′ = a′·t for t = e^a, or t′ = a′/a for t = log a. The total derivative of a polynomial in t follows the rule; the exponential branch performs exactly PORT2's operations.
+- **The shared first-level parts,** renamed as TypeScript names them (`first-level-rational-*`):
+  - the modules: `exp_hermite` → `first_hermite`, `exp_residue` → `first_residue`, `exp_primitive` → `first_primitive`;
+  - the types: `FirstField`, `FirstElement`, `FirstHermite`, `FirstResidue`, `LogTerm`, `FirstPrimitive`, `FirstCondition`, `LogTermCertificate`.
+
+  What depends on the monomial's kind is exactly TypeScript's:
+  - the special power of t (exponentials only), in Hermite reduction and in the outer-denominator conditions;
+  - the construction conditions: an exponential's argument denominators, a logarithm's argument numerator and denominator.
+
+  The rational embedding moves into `first_primitive`, shared by both decisions. The exponential-only parts (`exp_sum`, `exp_decision`, `exp_verify`, `exp_certificate`, `readable_exp`) keep their names.
+- **`log_admission`:** t = log a over Q(x) (`buildLogarithm`). The witness is the first square-free component of a's numerator, or of its denominator when the numerator is constant. Its residue ±m makes a′/a a non-derivative in Q(x), so t is transcendental. A constant argument is refused (`constant-extension`) and zero is invalid input. A checker recomputes every hypothesis.
+- **`log_polynomial`:** the polynomial part (`reduceLogarithmicPolynomial`). For each top coefficient p_m, G2a's limited integration finds p_m + c·η = u′, and u·t^m − c/(m+1)·t^{m+1} lowers the degree. A coefficient without a limited integral is the obstruction (`polynomial-coefficient`).
+- **`log_decision`:** the candidate (`produceLogarithmicRationalCandidateWithin`): Hermite reduction in t, the residues (a nonconstant one is the obstruction `nonconstant-residue`), the residue logarithms' derivative, the polynomial reduction, PORT1's rational decision on the remainder in Q(x), the assembled answer and TypeScript's conditions. Its checker verifies Hermite's identity, the remainder identity, every reduction step, the conditions, and an elementary answer by exact differentiation. The two obstructions' certificates are G5's.
+
+PORT1's and PORT2's vectors, records and pinned digests (metering included) are unchanged.
+
+**G2b parity:**
+- **The inputs:** every input PORT3's 46 kernel test files pass to `buildLogarithm` over Q(x) and to the logarithmic decision, captured by temporary hooks (reverted): 237 calls, 37 distinct (`tools/integration-port/corpus-g2b.json`). Plus structured families over 12 arguments (powers of t, η·t^n, quotients with rational and algebraic residues, li- and dilogarithm-type obstructions, derivatives of quotients, log terms) and 60 seeded cases (seed 20261205).
+- **The ceiling:** every case runs in TypeScript in its own process (`log-cases.ts`). A watchdog stops a case after 3 minutes without output and resumes after it (the owner's rule); none reached it.
+- **The result:** `tools/integration-port/vectors-g2b.ts` writes 295 vectors (`tests/vectors/g2b.tsv`), and Rust reproduces all of them byte for byte, natively and in both WebAssembly builds (vector kind 8).
+  - The admissions: 20, including 2 refusals and 2 invalid inputs.
+  - The decisions: 275, of which 209 are elementary, 45 stop at a nonconstant residue and 21 at a polynomial coefficient.
+  - Coverage: 38 log terms over algebraic residues, and 95 polynomial reductions, 14 of them with several steps.
+
+**G2b timings** (release builds, best of 5, or one run past 2 s; both sides decide and check; the same machine):
+
+| Inputs | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| PORT3's 29 captured decisions | 5.81 s | 60.5 ms | 96× (9× to 390× per case) |
+| 246 structured and seeded decisions | 536 s | 877 ms | 612× (10× to 4,914×, median 136×) |
+| by outcome: 209 elementary | 529 s | 881 ms | 601× |
+| by outcome: 45 nonconstant residues | 11.9 s | 52.0 ms | 229× |
+| by outcome: 21 polynomial coefficients | 832 ms | 4.4 ms | 188× |
+| the slowest TypeScript case (seeded, elementary) | 116 s | 23.7 ms | 4,914× |
+
+The gap grows with the size of the fractions in t. TypeScript reduces them with Euclid's algorithm over Q(x), whose coefficients grow; even building the seeded inputs took it seconds each. Rust takes the GCD in Q(x)[t] by the subresultant PRS over Q[x] (PORT2), and its slowest case takes 87 ms. TypeScript was not profiled.
 
 ### G3: towers (backend)
 

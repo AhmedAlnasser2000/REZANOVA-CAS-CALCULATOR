@@ -6,15 +6,15 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::admission::{ExpElement, ExpField, Qx, QxElement};
+use crate::admission::{FirstElement, FirstField, Qx, QxElement};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::ExponentialInput;
-use crate::exp_hermite::special_power;
-use crate::exp_primitive::conditions;
-use crate::exp_residue::{Elimination, elimination_ring, residue_inputs};
 use crate::exp_verify::check_log_term;
 use crate::field::{RationalField, Ring};
+use crate::first_hermite::special_power;
+use crate::first_primitive::conditions;
+use crate::first_residue::{Elimination, elimination_ring, residue_inputs};
 use crate::poly::{Poly, PolyRing, divide};
 use crate::rational::Rational;
 use crate::rde::{columns, degree_bound, hasse, multiply_factor, rde_matrix};
@@ -33,7 +33,7 @@ fn power(ctx: &mut Ctx, d: &PolyRing<Qx>, a: &Poly<QxElement>, n: isize) -> Res<
 }
 
 /// Whether a denominator in t is a power of t.
-fn special(field: &ExpField, d: &Poly<QxElement>) -> bool {
+fn special(field: &FirstField, d: &Poly<QxElement>) -> bool {
     special_power(d, |c| field.base().is_zero(c)) as isize == d.degree()
 }
 
@@ -41,7 +41,7 @@ fn special(field: &ExpField, d: &Poly<QxElement>) -> bool {
 /// two such parts leaving Laurent remainders differ by one whose derivative is Laurent, which has no normal pole, so
 /// is zero. Without it an added constant, or an added Laurent term with a solvable coefficient, would give another
 /// valid certificate.
-fn hermite_shaped(field: &ExpField, f: &ExpElement) -> bool {
+fn hermite_shaped(field: &FirstField, f: &FirstElement) -> bool {
     let (n, d) = (f.numerator(), f.denominator());
     n.is_zero() || (n.degree() < d.degree() && d.coefficient(0).is_some_and(|v| !field.base().is_zero(v)))
 }
@@ -281,7 +281,7 @@ fn check_laurent(ctx: &mut Ctx, e: &ExponentialInput, c: &LaurentCertificate) ->
         return fail(FAIL, "Laurent coefficient");
     };
     let scale = k.of_integer(ctx, &c.power)?;
-    let a = k.mul(ctx, &scale, &field.rate)?;
+    let a = k.mul(ctx, &scale, field.rate()?)?;
     check_no_solution(ctx, k, &a, coefficient, &c.rde)
 }
 

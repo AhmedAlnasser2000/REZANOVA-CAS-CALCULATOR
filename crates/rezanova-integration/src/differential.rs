@@ -4,14 +4,16 @@
 //! [`Differential`] is the lasting contract, "a field with a derivative" (the owner's decision, 2026-12-04). The
 //! decision code is written against it. Two fields implement it:
 //! - **Q(x)**, PORT1's [`FractionField`] over Q, with d/dx;
-//! - **[`Exponential`]**, one exponential monomial t over any differential base F, with t′ = a′·t: the field F(t) of
-//!   canonical fractions of polynomials in t over F. PORT2 uses it as Q(x)(t).
+//! - **[`Monomial`]**, one monomial t over any differential base F: the field F(t) of canonical fractions of
+//!   polynomials in t over F, with t′ given by its [`Rule`]. PORT2 uses an exponential, t = e^a with t′ = a′·t; PORT3
+//!   G2b adds a logarithm, t = log a with t′ = a′/a. Both are Q(x)(t) so far.
 //!
-//! PORT3 adds a logarithmic extension and a run-time stacker for towers whose height depends on the input, on this
-//! same trait. The TypeScript owner registries, owner chains and immutability checks are replaced by Rust types.
+//! PORT3 adds a run-time stacker for towers whose height depends on the input on this same trait. The TypeScript owner
+//! registries, owner chains and immutability checks are replaced by Rust types.
 //!
-//! The derivative of a fraction n/d is (P(n)·d − n·P(d)) / d², made canonical, where P(Σ cᵢtⁱ) = Σ (D cᵢ + i·a′·cᵢ) tⁱ
-//! is the total derivative of a polynomial in t. The canonical form is unique, so the result is the TypeScript kernel's.
+//! The derivative of a fraction n/d is (P(n)·d − n·P(d)) / d², made canonical, where P is the total derivative of a
+//! polynomial in t: P(Σ cᵢtⁱ) = Σ (D cᵢ + i·a′·cᵢ) tⁱ for an exponential, Σ (D cᵢ + (i+1)·c_{i+1}·a′/a) tⁱ for a
+//! logarithm. The canonical form is unique, so the result is the TypeScript kernel's.
 //!
 //! **Reducing fractions in F(t)** needs the GCD of polynomials in t over F, through [`Differential::poly_gcd`]. Its
 //! default is Euclid's algorithm. Q(x) overrides it with Brown's subresultant PRS over Q[x] after clearing
@@ -112,16 +114,25 @@ pub fn qx_poly_gcd(
     monic(ctx, ring, &g)
 }
 
-/// F(t) for a differential base F, with t′ = rate·t (rate = a′ for t = e^a).
+/// How the monomial t differentiates.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Exponential<F: Differential> {
-    /// F(t): canonical fractions of polynomials in t over F.
-    pub fractions: FractionField<F>,
-    /// t′ / t, an element of F.
-    pub rate: F::E,
+pub enum Rule<E> {
+    /// t = e^a: t′ = rate·t, with the rate a′ in F.
+    Exponential(E),
+    /// t = log a: t′ = a′/a, in F.
+    Logarithmic(E),
 }
 
-impl<F: Differential + Clone> Exponential<F> {
+/// F(t) for a differential base F and one monomial t.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Monomial<F: Differential> {
+    /// F(t): canonical fractions of polynomials in t over F.
+    pub fractions: FractionField<F>,
+    /// t′.
+    pub rule: Rule<F::E>,
+}
+
+impl<F: Differential + Clone> Monomial<F> {
     /// The canonical form of `numerator / denominator`: coprime, with a monic denominator (as `FractionField::make`,
     /// with the base's GCD).
     pub fn make(&self, ctx: &mut Ctx, numerator: &Poly<F::E>, denominator: &Poly<F::E>) -> Res<Fraction<F::E>> {
@@ -151,12 +162,41 @@ impl<F: Differential + Clone> Exponential<F> {
         ))
     }
 
-    /// F(t) with t′ = rate·t, the generator named `variable`.
-    pub fn new(base: F, variable: &str, rate: F::E) -> Res<Exponential<F>> {
-        Ok(Exponential {
+    /// F(t) with t′ = rate·t (t = e^a, rate = a′), the generator named `variable`.
+    pub fn exponential(base: F, variable: &str, rate: F::E) -> Res<Monomial<F>> {
+        Ok(Monomial {
             fractions: FractionField::new(PolyRing::new(base, variable)?),
-            rate,
+            rule: Rule::Exponential(rate),
         })
+    }
+
+    /// F(t) with t′ = derivative (t = log a, derivative = a′/a), the generator named `variable`.
+    pub fn logarithmic(base: F, variable: &str, derivative: F::E) -> Res<Monomial<F>> {
+        Ok(Monomial {
+            fractions: FractionField::new(PolyRing::new(base, variable)?),
+            rule: Rule::Logarithmic(derivative),
+        })
+    }
+
+    /// Whether t is an exponential, so that t divides t′ (t is special).
+    pub fn is_exponential(&self) -> bool {
+        matches!(self.rule, Rule::Exponential(_))
+    }
+
+    /// t′/t for an exponential; a logarithm is refused.
+    pub fn rate(&self) -> Res<&F::E> {
+        match &self.rule {
+            Rule::Exponential(rate) => Ok(rate),
+            Rule::Logarithmic(_) => crate::execution::fail(Code::DomainMismatch, "exponential monomial required"),
+        }
+    }
+
+    /// t′ for a logarithm; an exponential is refused.
+    pub fn log_derivative(&self) -> Res<&F::E> {
+        match &self.rule {
+            Rule::Logarithmic(derivative) => Ok(derivative),
+            Rule::Exponential(_) => crate::execution::fail(Code::DomainMismatch, "logarithmic monomial required"),
+        }
     }
 
     /// F[t].
@@ -201,17 +241,29 @@ impl<F: Differential + Clone> Exponential<F> {
         Ok(out)
     }
 
-    /// The total derivative of a polynomial in t: P(Σ cᵢtⁱ) = Σ (D cᵢ + i·rate·cᵢ) tⁱ.
+    /// The total derivative of a polynomial in t: P(Σ cᵢtⁱ) = Σ (D cᵢ + i·rate·cᵢ) tⁱ for an exponential, and
+    /// Σ (D cᵢ + (i+1)·c_{i+1}·t′) tⁱ for a logarithm.
     pub fn total_derivative(&self, ctx: &mut Ctx, p: &Poly<F::E>) -> Res<Poly<F::E>> {
         let base = self.base();
-        ctx.allocate(p.coefficients().len() as u64)?;
-        let mut out = Vec::with_capacity(p.coefficients().len());
-        for (i, c) in p.coefficients().iter().enumerate() {
+        let cs = p.coefficients();
+        ctx.allocate(cs.len() as u64)?;
+        let mut out = Vec::with_capacity(cs.len());
+        for (i, c) in cs.iter().enumerate() {
             let mut d = base.derive(ctx, c)?;
-            if i > 0 {
-                let k = base.of_integer(ctx, &BigInt::from(i as u64))?;
-                let ic = base.mul(ctx, c, &k)?;
-                let term = base.mul(ctx, &ic, &self.rate)?;
+            let term = match &self.rule {
+                Rule::Exponential(rate) if i > 0 => {
+                    let k = base.of_integer(ctx, &BigInt::from(i as u64))?;
+                    let ic = base.mul(ctx, c, &k)?;
+                    Some(base.mul(ctx, &ic, rate)?)
+                }
+                Rule::Logarithmic(derivative) if i + 1 < cs.len() => {
+                    let k = base.of_integer(ctx, &BigInt::from(i as u64 + 1))?;
+                    let ic = base.mul(ctx, &cs[i + 1], &k)?;
+                    Some(base.mul(ctx, &ic, derivative)?)
+                }
+                _ => None,
+            };
+            if let Some(term) = term {
                 d = base.add(ctx, &d, &term)?;
             }
             out.push(d);
@@ -220,7 +272,7 @@ impl<F: Differential + Clone> Exponential<F> {
     }
 }
 
-impl<F: Differential + Clone> Ring for Exponential<F> {
+impl<F: Differential + Clone> Ring for Monomial<F> {
     type E = Fraction<F::E>;
     fn zero(&self) -> Self::E {
         self.fractions.zero()
@@ -261,14 +313,14 @@ impl<F: Differential + Clone> Ring for Exponential<F> {
     }
 }
 
-impl<F: Differential + Clone> IntegralDomain for Exponential<F> {
+impl<F: Differential + Clone> IntegralDomain for Monomial<F> {
     fn exact_divide(&self, ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E> {
         let inverse = self.inverse(ctx, b)?;
         self.mul(ctx, a, &inverse)
     }
 }
 
-impl<F: Differential + Clone> Field for Exponential<F> {
+impl<F: Differential + Clone> Field for Monomial<F> {
     fn inverse(&self, ctx: &mut Ctx, a: &Self::E) -> Res<Self::E> {
         demand(
             !a.numerator().is_zero(),
@@ -279,7 +331,7 @@ impl<F: Differential + Clone> Field for Exponential<F> {
     }
 }
 
-impl<F: Differential + Clone> Differential for Exponential<F> {
+impl<F: Differential + Clone> Differential for Monomial<F> {
     fn derive(&self, ctx: &mut Ctx, a: &Self::E) -> Res<Self::E> {
         let r = self.ring();
         let (n, d) = (a.numerator(), a.denominator());

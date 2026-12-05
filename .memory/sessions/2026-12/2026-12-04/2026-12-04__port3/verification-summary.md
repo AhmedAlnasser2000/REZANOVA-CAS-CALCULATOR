@@ -51,3 +51,23 @@
   - Those derivatives are now computed only when a resonance occurs, and both digests match their pinned values again.
 - **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all seven vector files.
 - **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.
+
+## G2b
+
+- **Unit tests:** 110 in the crate's library. G2b adds 10:
+  - the logarithmic admission: witnesses and rules, refusals, derivatives of powers of log x, tampered admissions refused;
+  - the polynomial part: log x, log x / x and x·(log x)² integrate, the dilogarithm is the obstruction, tampered reductions refused, non-polynomials and exponentials refused;
+  - the decision: log x, log x / x, 1/(x·log x) and 1/x elementary, li(x) and the dilogarithm non-elementary, tampered candidates refused.
+- **Parity:** `tests/vectors_g2b.rs` replays 295 vectors byte for byte:
+  - 20 admissions (2 refusals, 2 invalid inputs) and 275 decisions (209 elementary, 45 nonconstant residues, 21 polynomial coefficients);
+  - by source: 37 distinct inputs PORT3's kernel tests pass (237 calls, captured by reverted hooks), structured families over 12 arguments, 60 seeded cases.
+
+  A tampered vector is caught. The WebAssembly harness replays them as kind 8; its unknown-kind example moved to 9.
+- **The ceiling:** every TypeScript case ran in its own process under the owner's 3-minute ceiling. None reached it; the slowest took 116 s.
+- **PORT1 and PORT2 unchanged** after the generalization and the renames: their vectors, records and pinned digests match.
+- **Timings (release, best of 5 or one run past 2 s, decision and check):**
+  - all 275 decisions: 542 s in TypeScript against 0.94 s in Rust (578×);
+  - the 29 captured decisions: 96×;
+  - per case from 9× to 4,914×, with a median of 116×.
+- **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all eight vector files.
+- **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.

@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::differential::{Differential, Exponential};
+use crate::differential::{Differential, Monomial, Rule};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::{IntegralDomain, RationalField, Ring};
 use crate::integer::{iexact, igcd, imul};
@@ -28,9 +28,9 @@ pub type Qx = FractionField<RationalField>;
 /// An element of Q(x).
 pub type QxElement = Fraction<Rational>;
 /// Q(x)(t) for one exponential t.
-pub type ExpField = Exponential<Qx>;
+pub type FirstField = Monomial<Qx>;
 /// An element of Q(x)(t).
-pub type ExpElement = Fraction<QxElement>;
+pub type FirstElement = Fraction<QxElement>;
 
 /// Why t = e^a is transcendental over Q(x).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,11 +74,11 @@ pub struct ExponentialAdmission {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdmittedField {
     /// Q(x)(t).
-    pub field: ExpField,
+    pub field: FirstField,
     /// The admission.
     pub admission: ExponentialAdmission,
     /// t^k for each argument.
-    pub aliases: Vec<ExpElement>,
+    pub aliases: Vec<FirstElement>,
 }
 
 /// An admitted batch.
@@ -195,7 +195,7 @@ pub fn build_exponential(
         arguments: arguments.to_vec(),
         exponents,
     };
-    let field = Exponential::new(k.clone(), variable, derivative)?;
+    let field = Monomial::exponential(k.clone(), variable, derivative)?;
     check_admission(ctx, k, &field, &admission)?;
     ctx.allocate(arguments.len() as u64 + 3)?;
     let t = field.generator(ctx)?;
@@ -211,7 +211,7 @@ pub fn build_exponential(
 }
 
 /// Checks an admission's hypotheses, as `verifyAdmission` does for an exponential: no producer runs.
-pub fn check_admission(ctx: &mut Ctx, k: &Qx, field: &ExpField, a: &ExponentialAdmission) -> Res<()> {
+pub fn check_admission(ctx: &mut Ctx, k: &Qx, field: &FirstField, a: &ExponentialAdmission) -> Res<()> {
     let r = &k.ring;
     demand(
         scalar_value(&a.argument).is_none(),
@@ -281,7 +281,7 @@ pub fn check_admission(ctx: &mut Ctx, k: &Qx, field: &ExpField, a: &ExponentialA
         "exponential basis orientation",
     )?;
     demand(
-        field.rate == derivative,
+        field.rule == Rule::Exponential(derivative),
         Code::VerificationFailed,
         "admitted derivation rule",
     )

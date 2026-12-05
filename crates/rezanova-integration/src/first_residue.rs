@@ -17,7 +17,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::admission::{ExpElement, ExpField, Qx, QxElement, scalar_value};
+use crate::admission::{FirstElement, FirstField, Qx, QxElement, scalar_value};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, RationalField, Ring};
@@ -29,20 +29,20 @@ use crate::subresultant::subresultants;
 
 /// A log term c·log(argument) summed over the roots c of the modulus.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpLogTerm {
+pub struct LogTerm {
     /// The modulus q ∈ Q[z], monic and square-free.
     pub modulus: Poly<Rational>,
     /// The weight, z mod q.
     pub weight: Poly<Rational>,
     /// The argument, a polynomial in z over Q(x)(t) reduced mod q.
-    pub argument: Poly<ExpElement>,
+    pub argument: Poly<FirstElement>,
     /// Its norm res_z(q, argument), in Q(x)(t).
-    pub norm: ExpElement,
+    pub norm: FirstElement,
 }
 
 /// The residues of a residual.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpResidue {
+pub struct FirstResidue {
     /// The monic resultant R(z) ∈ Q(x)[z].
     pub monic: Poly<QxElement>,
     /// The first coefficient of R with a nonzero derivative: a nonconstant residue.
@@ -50,7 +50,7 @@ pub struct ExpResidue {
     /// For constant residues, R's square-free decomposition over Q.
     pub decomposition: Option<SquareFree<Rational>>,
     /// The log terms, group by group in TypeScript's order.
-    pub terms: Vec<ExpLogTerm>,
+    pub terms: Vec<LogTerm>,
 }
 
 /// A polynomial in t over Q(x)[z].
@@ -64,7 +64,7 @@ struct Rings {
 }
 
 /// The residue variable: `z`, extended by `1` until it differs from the variables of Q(x)(t).
-fn residue_variable(field: &ExpField) -> alloc::string::String {
+fn residue_variable(field: &FirstField) -> alloc::string::String {
     let names = [field.base().ring.variable.as_str(), field.ring().variable.as_str()];
     let mut z = alloc::string::String::from("z");
     while names.contains(&z.as_str()) {
@@ -74,7 +74,7 @@ fn residue_variable(field: &ExpField) -> alloc::string::String {
 }
 
 /// The rings of the residue resultant for `field`.
-fn rings(field: &ExpField) -> Res<Rings> {
+fn rings(field: &FirstField) -> Res<Rings> {
     let z = residue_variable(field);
     let kz = PolyRing::new(field.base().clone(), &z)?;
     Ok(Rings {
@@ -85,7 +85,7 @@ fn rings(field: &ExpField) -> Res<Rings> {
 }
 
 /// (Q(x)[z])[t], the ring of the residue resultant's inputs.
-pub fn elimination_ring(field: &ExpField) -> Res<PolyRing<PolyRing<Qx>>> {
+pub fn elimination_ring(field: &FirstField) -> Res<PolyRing<PolyRing<Qx>>> {
     Ok(rings(field)?.elimination)
 }
 
@@ -93,8 +93,8 @@ pub fn elimination_ring(field: &ExpField) -> Res<PolyRing<PolyRing<Qx>>> {
 /// total derivative of D.
 pub fn residue_inputs(
     ctx: &mut Ctx,
-    field: &ExpField,
-    residual: &ExpElement,
+    field: &FirstField,
+    residual: &FirstElement,
     dn: &Poly<QxElement>,
 ) -> Res<(Elimination, Elimination)> {
     inputs(ctx, &rings(field)?, residual, dn)
@@ -104,7 +104,7 @@ pub fn residue_inputs(
 fn inputs(
     ctx: &mut Ctx,
     rings: &Rings,
-    residual: &ExpElement,
+    residual: &FirstElement,
     dn: &Poly<QxElement>,
 ) -> Res<(Elimination, Elimination)> {
     let (kz, k) = (&rings.kz, &rings.kz.base);
@@ -168,10 +168,10 @@ fn specialize(
 /// A polynomial in t over Q(x)[z]/(q) as a polynomial in z over Q(x)(t) (`selectionArgument`).
 fn selection_argument(
     ctx: &mut Ctx,
-    field: &ExpField,
-    fz: &PolyRing<ExpField>,
+    field: &FirstField,
+    fz: &PolyRing<FirstField>,
     argument: &Poly<Poly<QxElement>>,
-) -> Res<Poly<ExpElement>> {
+) -> Res<Poly<FirstElement>> {
     let k = field.base();
     let length = argument
         .coefficients()
@@ -197,12 +197,12 @@ fn selection_argument(
 /// The log term for modulus q, a weight in Q[z] and an argument in Q(x)(t)[z] (`makeFirstLevelLogTerm`).
 pub(crate) fn log_term(
     ctx: &mut Ctx,
-    field: &ExpField,
+    field: &FirstField,
     qz: &PolyRing<RationalField>,
     modulus: &Poly<Rational>,
     weight: &Poly<Rational>,
-    argument: &Poly<ExpElement>,
-) -> Res<ExpLogTerm> {
+    argument: &Poly<FirstElement>,
+) -> Res<LogTerm> {
     Quotient::new(ctx, qz.clone(), modulus.clone())?;
     let fz = PolyRing::new(field.clone(), &qz.variable)?;
     let mut lifted = Vec::with_capacity(modulus.coefficients().len());
@@ -220,7 +220,7 @@ pub(crate) fn log_term(
     demand(!field.is_zero(&norm), Code::VerificationFailed, "logarithm norm")?;
     let weight = divide(ctx, qz, weight, modulus)?.remainder;
     ctx.allocate(9)?;
-    Ok(ExpLogTerm {
+    Ok(LogTerm {
         modulus: modulus.clone(),
         weight,
         argument: reduced,
@@ -229,7 +229,7 @@ pub(crate) fn log_term(
 }
 
 /// The residues and log terms of a nonzero residual with a square-free normal denominator.
-pub fn exp_residues(ctx: &mut Ctx, field: &ExpField, residual: &ExpElement) -> Res<ExpResidue> {
+pub fn first_residues(ctx: &mut Ctx, field: &FirstField, residual: &FirstElement) -> Res<FirstResidue> {
     demand(
         !field.is_zero(residual),
         Code::InvalidInput,
@@ -254,7 +254,7 @@ pub fn exp_residues(ctx: &mut Ctx, field: &ExpField, residual: &ExpElement) -> R
         }
     }
     if nonconstant.is_some() {
-        return Ok(ExpResidue {
+        return Ok(FirstResidue {
             monic,
             nonconstant,
             decomposition: None,
@@ -317,7 +317,7 @@ pub fn exp_residues(ctx: &mut Ctx, field: &ExpField, residual: &ExpElement) -> R
             terms.push(log_term(ctx, field, &rings.qz, &q, &z, &selected)?);
         }
     }
-    Ok(ExpResidue {
+    Ok(FirstResidue {
         monic,
         nonconstant: None,
         decomposition: Some(decomposition),

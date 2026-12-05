@@ -34,11 +34,11 @@
 //! - L3 [`differential`], [`admission`]: differential fields (PORT2 G1): the [`differential::Differential`] trait, Q(x)
 //!   with d/dx, one exponential t = e^{a(x)} over any differential base, and the admission of Q(x)(t);
 //! - L4 [`execution_input`] (PORT2 G1): the integrand as the decision receives it, in Q(x) or Q(x)(t);
-//! - L4 [`exp_hermite`], [`exp_residue`] (PORT2 G2a): Hermite reduction in t, and the residues and log terms of the
+//! - L4 [`first_hermite`], [`first_residue`] (PORT2 G2a): Hermite reduction in t, and the residues and log terms of the
 //!   residual (a nonconstant residue proves the integral non-elementary);
 //! - L4 [`rde`], [`exp_sum`], [`exp_decision`] (PORT2 G2b): the rational Risch equation, the Laurent part integrated
 //!   term by term (a Risch equation without a rational solution proves the integral non-elementary), and the
-//!   exponential decision's candidate; [`exp_primitive`]: an exponential answer's parts, log-term derivative
+//!   exponential decision's candidate; [`first_primitive`]: an exponential answer's parts, log-term derivative
 //!   certificates and conditions;
 //! - L4 [`normalize`] (generalized to the exponential basis and classification in PORT2 G1), [`hermite`], [`primitive`], [`lrt`], [`decision`]: the rational decision (PORT1 G2): the
 //!   integrand's normalization with its restrictions, Hermite reduction, Lazard–Rioboo–Trager and the candidate.
@@ -69,14 +69,14 @@ pub mod execution;
 pub mod execution_input;
 pub mod exp_certificate;
 pub mod exp_decision;
-pub mod exp_hermite;
-pub mod exp_primitive;
-pub mod exp_residue;
 pub mod exp_sum;
 pub mod exp_verify;
 pub mod factor;
 pub mod field;
 pub mod finite;
+pub mod first_hermite;
+pub mod first_primitive;
+pub mod first_residue;
 pub mod harness;
 pub mod hermite;
 pub mod integer;
@@ -86,6 +86,9 @@ pub mod lecerf;
 pub mod limited;
 pub mod line;
 pub mod linear;
+pub mod log_admission;
+pub mod log_decision;
+pub mod log_polynomial;
 pub mod log_relations;
 pub mod lrt;
 pub mod modular;

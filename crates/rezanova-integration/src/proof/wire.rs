@@ -18,7 +18,7 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::admission::{ExpElement, ExpField};
+use crate::admission::{FirstElement, FirstField};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::RationalField;
 use crate::normalize::QFraction;
@@ -117,13 +117,13 @@ impl Writer {
     }
 
     /// An element of Q(x)(t).
-    pub fn exp(&mut self, e: &ExpElement) {
+    pub fn exp(&mut self, e: &FirstElement) {
         self.fraction_poly(e.numerator());
         self.fraction_poly(e.denominator());
     }
 
     /// A polynomial over Q(x)(t).
-    pub fn exp_poly(&mut self, p: &Poly<ExpElement>) {
+    pub fn exp_poly(&mut self, p: &Poly<FirstElement>) {
         self.varint(p.coefficients().len() as u64);
         for c in p.coefficients() {
             self.exp(c);
@@ -363,7 +363,7 @@ impl<'a> Reader<'a> {
     }
 
     /// A canonical element of Q(x)(t).
-    pub fn exp(&mut self, ctx: &mut Ctx, field: &ExpField) -> Res<ExpElement> {
+    pub fn exp(&mut self, ctx: &mut Ctx, field: &FirstField) -> Res<FirstElement> {
         self.node()?;
         self.enter()?;
         let n = self.fraction_poly(ctx, field.ring())?;
@@ -380,7 +380,7 @@ impl<'a> Reader<'a> {
     }
 
     /// A trimmed polynomial over Q(x)(t).
-    pub fn exp_poly(&mut self, ctx: &mut Ctx, field: &ExpField, r: &PolyRing<ExpField>) -> Res<Poly<ExpElement>> {
+    pub fn exp_poly(&mut self, ctx: &mut Ctx, field: &FirstField, r: &PolyRing<FirstField>) -> Res<Poly<FirstElement>> {
         self.node()?;
         self.enter()?;
         let n = self.count(ctx)?;

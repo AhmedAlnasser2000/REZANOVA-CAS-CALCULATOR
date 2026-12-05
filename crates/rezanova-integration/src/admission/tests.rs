@@ -27,7 +27,7 @@ fn qx(k: &Qx, n: &[i64], d: &[i64]) -> QxElement {
     k.make(c, &n, &d).unwrap()
 }
 
-fn admitted(c: &mut Ctx, k: &Qx, args: &[QxElement]) -> (ExpField, ExponentialAdmission, Vec<ExpElement>) {
+fn admitted(c: &mut Ctx, k: &Qx, args: &[QxElement]) -> (FirstField, ExponentialAdmission, Vec<FirstElement>) {
     match build_exponential(c, k, "t", args).unwrap() {
         Ok(Admitted::Field(a)) => (a.field, a.admission, a.aliases),
         other => panic!("not admitted: {other:?}"),
@@ -93,9 +93,9 @@ fn refusals_keep_the_typescript_reasons() {
     );
 }
 
-fn k_one_in(c: &mut Ctx, k: &Qx) -> ExpElement {
+fn k_one_in(c: &mut Ctx, k: &Qx) -> FirstElement {
     let rate = k.one();
-    let f = Exponential::new(k.clone(), "t", rate).unwrap();
+    let f = Monomial::exponential(k.clone(), "t", rate).unwrap();
     let _ = c;
     f.one()
 }
@@ -131,7 +131,7 @@ fn the_check_rejects_every_broken_hypothesis() {
         );
     }
     // A field whose rule is not t′ = a′t.
-    let wrong = Exponential::new(k.clone(), "t", qx(&k, &[2], &[1])).unwrap();
+    let wrong = Monomial::exponential(k.clone(), "t", qx(&k, &[2], &[1])).unwrap();
     assert_eq!(
         check_admission(c, &k, &wrong, &good).unwrap_err().code,
         Code::VerificationFailed
@@ -141,7 +141,7 @@ fn the_check_rejects_every_broken_hypothesis() {
     a.argument = qx(&k, &[0, -1], &[1]);
     a.derivative = qx(&k, &[-1], &[1]);
     a.exponents = alloc::vec![BigInt::from(-1), BigInt::from(-2)];
-    let negative = Exponential::new(k.clone(), "t", a.derivative.clone()).unwrap();
+    let negative = Monomial::exponential(k.clone(), "t", a.derivative.clone()).unwrap();
     assert_eq!(
         check_admission(c, &k, &negative, &a).unwrap_err().code,
         Code::VerificationFailed

@@ -11,6 +11,7 @@
 pub mod exp;
 pub mod factor;
 pub mod g2a;
+pub mod g2b;
 
 use alloc::format;
 use alloc::string::{String, ToString};

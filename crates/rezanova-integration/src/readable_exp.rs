@@ -24,13 +24,13 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::admission::{ExpElement, ExpField, Qx, QxElement, scalar_value};
+use crate::admission::{FirstElement, FirstField, Qx, QxElement, scalar_value};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::execution_input::ExponentialInput;
-use crate::exp_primitive::{Category, ExpCondition, ExpPrimitive, log_derivative};
-use crate::exp_residue::ExpLogTerm;
 use crate::field::{IntegralDomain, RationalField, Ring};
+use crate::first_primitive::{Category, FirstCondition, FirstPrimitive, log_derivative};
+use crate::first_residue::LogTerm;
 use crate::multivariate::Mv;
 use crate::normalize::{ExpNormalization, QFraction, RestrictionKind};
 use crate::poly::{Poly, PolyRing};
@@ -57,13 +57,13 @@ pub struct ExpReadable {
     /// g, so that t reads as e^g.
     pub argument: QxElement,
     /// The field part, unchanged.
-    pub field_part: ExpElement,
+    pub field_part: FirstElement,
     /// The logs in x (the embedded rational part's), by field.
     pub x_groups: Vec<Group>,
     /// The logs in t with number coefficients, by field; their pieces are polynomials in t.
     pub t_groups: Vec<Group>,
     /// The terms kept as exact root sums (x next to e^g), with their index.
-    pub exact: Vec<(usize, ExpLogTerm)>,
+    pub exact: Vec<(usize, LogTerm)>,
     /// The conditions, with duplicates merged.
     pub conditions: Vec<ExpReadableCondition>,
 }
@@ -72,16 +72,16 @@ pub struct ExpReadable {
 struct Partition {
     x: Vec<(usize, RootLogTerm)>,
     t: Vec<(usize, RootLogTerm)>,
-    exact: Vec<(usize, ExpLogTerm)>,
+    exact: Vec<(usize, LogTerm)>,
 }
 
 /// The formal domain of t, for the logs in t.
-fn t_domain(field: &ExpField) -> Res<FormalDomain> {
+fn t_domain(field: &FirstField) -> Res<FormalDomain> {
     FormalDomain::new(&field.ring().variable)
 }
 
 /// Splits the answer's log terms by kind, as root-log terms where they are PORT1's.
-fn partition(ctx: &mut Ctx, o: &FormalDomain, ot: &FormalDomain, primitive: &ExpPrimitive) -> Res<Partition> {
+fn partition(ctx: &mut Ctx, o: &FormalDomain, ot: &FormalDomain, primitive: &FirstPrimitive) -> Res<Partition> {
     let mut out = Partition {
         x: Vec::new(),
         t: Vec::new(),
@@ -147,8 +147,8 @@ pub fn readable_exponential(
     o: &FormalDomain,
     normalization: &ExpNormalization,
     e: &ExponentialInput,
-    primitive: &ExpPrimitive,
-    conditions: &[ExpCondition],
+    primitive: &FirstPrimitive,
+    conditions: &[FirstCondition],
 ) -> Res<ExpReadable> {
     let ot = t_domain(&e.field)?;
     let parts = partition(ctx, o, &ot, primitive)?;
@@ -196,7 +196,7 @@ fn restriction_poly(
 }
 
 /// A polynomial in t over Q(x) from (power, coefficient) pairs, shifted so its lowest power is 0.
-fn from_powers(ctx: &mut Ctx, field: &ExpField, pairs: &[(i64, QxElement)]) -> Res<Poly<QxElement>> {
+fn from_powers(ctx: &mut Ctx, field: &FirstField, pairs: &[(i64, QxElement)]) -> Res<Poly<QxElement>> {
     let (r, k) = (field.ring(), field.base());
     let low = pairs.iter().map(|p| p.0).min().unwrap_or(0);
     let high = pairs.iter().map(|p| p.0).max().unwrap_or(0);
@@ -211,7 +211,7 @@ fn from_powers(ctx: &mut Ctx, field: &ExpField, pairs: &[(i64, QxElement)]) -> R
 }
 
 /// p normalized: powers of t removed, x-denominators cleared, numeric leading coefficient 1.
-fn normalized(ctx: &mut Ctx, field: &ExpField, p: &Poly<QxElement>) -> Res<Poly<QxElement>> {
+fn normalized(ctx: &mut Ctx, field: &FirstField, p: &Poly<QxElement>) -> Res<Poly<QxElement>> {
     let (r, k) = (field.ring(), field.base());
     let low = p.coefficients().iter().take_while(|c| k.is_zero(c)).count();
     let p = r.make(ctx, p.coefficients()[low..].to_vec())?;
@@ -263,7 +263,7 @@ pub fn readable_conditions(
     o: &FormalDomain,
     normalization: &ExpNormalization,
     e: &ExponentialInput,
-    conditions: &[ExpCondition],
+    conditions: &[FirstCondition],
 ) -> Res<Vec<ExpReadableCondition>> {
     let (field, k) = (&e.field, e.field.base());
     let origin = |category: &str, path: String| Origin {
@@ -330,7 +330,7 @@ pub fn readable_conditions(
 }
 
 /// A function of t alone, read in Q(x)(t).
-fn lift_t(ctx: &mut Ctx, field: &ExpField, q: &QFraction) -> Res<ExpElement> {
+fn lift_t(ctx: &mut Ctx, field: &FirstField, q: &QFraction) -> Res<FirstElement> {
     let (r, k) = (field.ring(), field.base());
     let read = |ctx: &mut Ctx, p: &Poly<Rational>| -> Res<Poly<QxElement>> {
         let mut cs = Vec::with_capacity(p.coefficients().len());
@@ -349,8 +349,8 @@ pub fn check_readable_exponential(
     o: &FormalDomain,
     normalization: &ExpNormalization,
     e: &ExponentialInput,
-    primitive: &ExpPrimitive,
-    conditions: &[ExpCondition],
+    primitive: &FirstPrimitive,
+    conditions: &[FirstCondition],
     readable: &ExpReadable,
 ) -> Res<()> {
     let failed = Code::VerificationFailed;
@@ -374,7 +374,7 @@ pub fn check_readable_exponential(
     // D(f(t)) = f′(t)·D(t) = f′(t)·g′·t.
     let dt = lift_t(ctx, field, &dt)?;
     let t = field.generator(ctx)?;
-    let rate = field.embed(ctx, field.rate.clone())?;
+    let rate = field.embed(ctx, field.rate()?.clone())?;
     let dtg = field.mul(ctx, &dt, &t)?;
     let dtg = field.mul(ctx, &dtg, &rate)?;
     total = field.add(ctx, &total, &dtg)?;
