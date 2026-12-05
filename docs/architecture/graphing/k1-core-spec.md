@@ -1,10 +1,12 @@
 # GRAPH-KERNEL1 K1: the kernel's core
 
-Date: 2026-12-04. Owner: Claude (Fable 5.2). Status: **specification, awaiting the user's approval; nothing is built.** One pull request, one commit per gate. Route CRITICAL: code starts only on the user's explicit go, and after the experience investigation E0 (§1).
+Date: 2026-12-04, amended 2026-12-05. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; nothing is built.** One pull request, one commit per gate. Route CRITICAL: code starts only on the user's explicit go, and after the experience investigation E0 (§1).
 
 K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md) (§2.1, step 1). The techniques are in the [kernel roadmap](graph-kernel-roadmap.md) §3.1–§3.3; the states a result may claim are in the [outcome ladder](graphing-outcome-ladder.md). This document settles what K1 builds, in which gates, and what each gate must show.
 
-## 1. Decisions (user, 2026-12-04, in planning rounds)
+## 1. Decisions (user, in planning rounds)
+
+Of 2026-12-04:
 
 - **One library crate.** `rezanova-graph` holds three modules, `base`, `kernel` and `exact`; `rezanova-graph-wasm` is the boundary. A check fails the build when a module imports in a direction that is not allowed (§5). Splitting into several crates would be its own later milestone, once the exact tier's parts show what the modules really share.
 - **Delivery:** one pull request with one commit per gate (G1–G7).
@@ -15,6 +17,13 @@ K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md
 - **Parity corpus:** the expressions in Graphing's existing tests and in the examples gallery that use only K1's operators, plus generated expressions with fixed seeds checked against the exact referee.
 - **Benchmark:** Graphing's own, not inside the Equation session's spike harness.
 - **Sequence:** E0 first, then K1's code, then X1. The batch interface of G6 is completed in this document after E0 reports what a frame needs from the kernel.
+
+Of 2026-12-05, after the user asked for the grounding findings to be checked:
+
+- **Float operations come from the platform.** Square root, floor, ceiling, truncation and round-to-even are the standard library's, each a single instruction. The kernel links the standard library for these only, and a check forbids every other float method of it (G1, G3). This replaces the first version of this document, which built them from integer arithmetic. Measured on 20 million inputs, natively and in both WebAssembly builds: identical bits from both routes, and the platform's square root about a hundred times faster than a straightforward integer one.
+- **`mod` is the floored remainder,** x − y·⌊x/y⌋, with the sign of the divisor. This is the rule of Desmos (checked by the user), Graphest, libfive, Wolfram, MATLAB, Maxima and TI-Nspire. Today's engine used the truncated remainder, which none of them calls `mod`.
+- **`round` takes halves to the even integer** (the IEEE 754 default; Wolfram's and Maxima's rule).
+- **Today's TypeScript engine is changed to both rules first,** in its own gate (GRAPH-MODROUND1), so the app shows them before the switch and K1's parity tests compare the same mathematics.
 
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
@@ -42,12 +51,14 @@ Each gate is verified and recorded in the dossier before the next starts. All ar
 
 ### G1: crates and wiring
 
-- `crates/rezanova-graph`: `#![no_std]` with `alloc`, `#![forbid(unsafe_code)]`, `#![warn(missing_docs)]`; depends only on `rezanova-bigint`.
+- `crates/rezanova-graph`: `#![forbid(unsafe_code)]`, `#![warn(missing_docs)]`; depends only on `rezanova-bigint`.
+- **The standard library is linked for float operations only.** The crate keeps the core prelude (`#![no_std]` with `alloc`, plus `extern crate std;`), so the float methods are available and nothing else of the standard library is in scope by default.
+- **The float-method check.** Allowed on doubles: `sqrt`, `floor`, `ceil`, `trunc`, `round_ties_even`. Forbidden: every other float method of the standard library (the elementary functions, `powf`, `powi`, `mul_add`, `round`, and the rest), because they are not correctly rounded on every target or are not one instruction in WebAssembly; and every `std::` path. The method list is enforced by clippy's `disallowed_methods` in the crate's own `clippy.toml` (checked on the pinned toolchain: it flags `x.sin()` and `f64::sin(x)` and passes `x.sqrt()`); the `std::` paths by the policy tool.
 - `crates/rezanova-graph-wasm`: raw exports only; joins `UNSAFE_ALLOWED` in `tools/rust-core-policy-core.mjs` and the list in `AGENTS.md`.
 - `tools/run-rust-core.mjs`: tests on both digit sizes, clippy for native and both WebAssembly targets, the WebAssembly builds.
 - The module check (§5), run by `npm run test:rust-core`.
 
-**Evidence:** `npm run test:rust-core` passes with the empty crates; the module check fails on a planted forbidden import and passes without it.
+**Evidence:** `npm run test:rust-core` passes with the empty crates; the module check fails on a planted forbidden import and passes without it; the float-method check fails on a planted `sin` call, a planted `mul_add` call and a planted `std::` path, and passes without them.
 
 ### G2: exact rationals (`base`)
 
@@ -66,14 +77,21 @@ For each operation, the bound returned is the tightest double below (or above) t
 
 - **Addition and subtraction:** round to nearest, then the exact error from TwoSum decides whether to step down or up.
 - **Multiplication:** the exact error from Dekker's TwoProduct with Veltkamp splitting. No fused multiply-add is used.
-- **Division and square root:** the sign of the exact remainder decides the direction.
+- **Division and square root:** the platform's result is the correctly rounded nearest double (IEEE 754; the WebAssembly specification requires the same of `f64.sqrt`). The sign of the exact remainder, from the error-free product, decides the direction.
 - **Neighbours:** the next double below and above, from the bit pattern.
 - **Edges of the range:** where a splitting would overflow, or an error term falls below the smallest subnormal and is not representable, the proved bounds of Rump and Zimmermann apply, so containment never depends on the fast path.
 - **Integer powers:** a square is a product. For a higher power the exact value is formed with big integers (a double is m·2^e, so its n-th power is mⁿ·2^(en)) and rounded once by `to_f64_scaled`; a negative exponent rounds the exact reciprocal the same way. K2's double-word arithmetic later adds a fast path that must return the same bits.
-- **What the platform does not give us.** Checked on the pinned toolchain (Rust 1.100.1, `no_std`, `wasm32-unknown-unknown`): `sqrt`, `floor` and `mul_add` are not available without the standard library (`core::f64::math` is unstable). K1 therefore computes the square root, floor, ceiling, round and the remainder of mod itself, from the bit pattern with integer arithmetic. The square root comes from an exact integer square root of the scaled mantissa, which yields both directed results at once.
+- **What the platform gives, and what it does not.** Checked on the pinned toolchain (Rust 1.100.1, `wasm32-unknown-unknown`):
+  - with the standard library linked, `sqrt`, `floor`, `ceil`, `trunc` and `round_ties_even` compile to the single instructions `f64.sqrt`, `f64.floor`, `f64.ceil`, `f64.trunc` and `f64.nearest` (natively the square root is `sqrtsd`), at no cost in size;
+  - without it they do not compile, and the two ways around it (`core::f64::math`, `core::arch::wasm32`) are unstable;
+  - `mul_add` compiles to a call of a software routine in WebAssembly, so it stays forbidden and the products use Dekker's form;
+  - the remainder operator `%` on doubles compiles without the standard library; its result is always a double, and it is used for `mod`.
+- **`mod`** is the floored remainder x − y·⌊x/y⌋. On two doubles it is the exact remainder of `%`, plus one directed addition of y where the signs differ (that sum is not always a double: `mod(−10⁻³⁰⁰, 3)` lies just below 3).
+- **`round`** is `round_ties_even`.
 
 **Evidence:**
 - every operation's two bounds equal the exact directed roundings computed with the rationals, on generated operands that include subnormals, values next to overflow, exact results, ties and signed zeros;
+- the platform's operations (`sqrt`, `floor`, `ceil`, `trunc`, `round_ties_even`, `%`) are checked against the rationals in the same way, so a platform that broke its standard would fail the tests;
 - mutation checks: one wrong direction, one missing edge fallback, one wrong neighbour each make a test fail;
 - native and both WebAssembly builds return identical bits.
 
@@ -86,7 +104,9 @@ For each operation, the bound returned is the tightest double below (or above) t
 - **Operator notes:**
   - division by an interval containing zero follows the standard: an unbounded result, decorated `trv`;
   - floor, ceiling, round and sign are exact; they are `dac` only when constant on the input;
-  - round and mod keep today's meaning so that parity is on the same mathematics: round takes halves upward, and mod is the remainder of truncated division (the sign of the dividend). Desmos's mod takes the sign of the divisor; which one Graphing shows is a question for the input layer (§8);
+  - round takes halves to the even integer, so `round(2.5)` is 2 and `round(3.5)` is 4;
+  - mod is the floored remainder: for a fixed y its range is [0, y) when y > 0 and (y, 0] when y < 0, and it is undefined at y = 0, as in today's engine. It jumps where x/y crosses a whole number;
+  - both match today's engine after GRAPH-MODROUND1, so parity is on the same mathematics;
   - absolute value, minimum and maximum are exact, and clear the "differentiable" flag when a kink lies in the input.
 
 **Evidence:** containment against the rationals on generated boxes; each bound of a basic operation is the tightest double; a decoration is never stronger than the truth (checked on inputs built to straddle each discontinuity); mutation checks on one decoration per operator.
@@ -170,18 +190,18 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 7. Risks
 
-- **Speed is unknown until G7.** Exact rounding costs several floating-point operations per basic operation, and K1's own square root and integer powers are slower than a hardware instruction. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
+- **Speed is unknown until G7.** Exact rounding costs several floating-point operations per basic operation, and K1's integer powers above the square go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
 - **The edges of the range** (overflow in splitting, unrepresentable error terms) are where a wrong bound would hide. They carry their own proofs and generated tests.
 - **The list design precedes the input layer's list syntax.** A detail may need a version 2 of the tape contract; the tape is never stored, so that costs code only.
 - **The batch interface may change after E0.** It is the last gate but one for that reason.
 - **Our own JSON reader** is new code in a proof kernel. It accepts only the contract's shape and refuses everything else.
+- **Linking the standard library** would let a platform function such as `sin` compile, and those differ between machines. The float-method check of G1 is what prevents it, so it is tested with planted violations.
 
 ## 8. Open
 
 1. **The batch interface** (G6): after E0.
 2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. Desmos's limit is to be confirmed in E0's comparison; the value is the user's.
-3. **Which mod Graphing shows** (truncated, as today, or floored, as Desmos): for the input layer's design, with K7.
-4. **The bar for parity on generated expressions:** containment is absolute; whether any width comparison applies to them is decided with the report.
+3. **The bar for parity on generated expressions:** containment is absolute; whether any width comparison applies to them is decided with the report.
 
 ## Attribution
 

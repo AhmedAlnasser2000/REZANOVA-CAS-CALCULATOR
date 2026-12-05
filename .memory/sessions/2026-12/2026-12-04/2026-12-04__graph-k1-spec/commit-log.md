@@ -20,4 +20,5 @@
 
 Authored in the user's name with Claude as co-author. Branch `claude/graph-k1-spec`, created from `main` `c8599030`, in the agent's own worktree.
 
-- One commit: the specification, the roadmap's step 1 note, and these records. Committed and pushed only after the user's approval of each step; the user merges the pull request.
+- `016258c6`: the specification, the roadmap's step 1 note, and these records (approved by the user, 2026-12-05).
+- A second commit: the amendment of 2026-12-05 (platform float operations, floored `mod`, `round` to even). Committed and pushed only after the user's approval of each step; the user merges the pull request.
