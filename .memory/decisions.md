@@ -4088,3 +4088,8 @@
     - its MathLive overlay (marks, the gutter's badge and bulb, menus, completion) is dropped for E2, and the paste review moves to E2 (user);
     - 1c is the page's look only.
   - **Page defects:** PAGE-FIX, within the freeze, with a check that no new file imports `mathlive`.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] PAGE-FIX (user; `docs/architecture/equation/page-fix-spec.md`):
+  - **Solve for:** removing a chip drops only that letter, never back to Automatic. An empty list is allowed. Deleting a row drops the chosen letters that no longer appear in any row.
+  - **While the binder reads:** no "Reading…" indicator; rows keep their last notes until the new reading arrives.
+  - **Complex mode** with real parameters and constants is left as it is: a capability gate, designed when it is reached.
+  - **The constant-name field's icons** are hidden, through MathLive's documented `::part` selectors.
