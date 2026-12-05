@@ -4044,3 +4044,31 @@
   - the display-contract-inversion and detail-segment-migration gates are retired;
   - the Equation printer loses its V6 name.
 
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] SIMPLIFY-DESIGN1 approved (user, after Gemini's review; `docs/architecture/equation/simplify-design1-spec.md`, the review and its evaluation in `2026-12-05__simplify-design1`):
+  - **The review adopted with changes:**
+    - √(a^c) → a^{c/2} needs K(c·Ln a) = 0 over ℂ;
+    - merges made by the e-class analysis are logged and checked as identities;
+    - denesting with parameters is certified by squaring and non-negativity;
+    - Brown's solution formulas run only on a CAD built with its projection factors;
+    - factored forms sit beside expanded ones;
+    - a deterministic budget keeps finished certified layers, while Stop discards everything;
+    - re-verification and ball refutation are added.
+  - **User decisions:**
+    1. **One e-graph copy per case first,** replacing the colored e-graphs of the 2026-12-05 boundary 4; colored e-graphs only if measurement needs them.
+    2. **Outside systems as offline test oracles** (FLINT/Calcium, REDUCE/Redlog, QEPCAD B, SymPy): separate programs in a manual or scheduled harness, never linked or shipped, outside per-pull-request CI.
+    3. **Root binders to radicals by the review's rules:**
+       - degree ≤ 2 always;
+       - degree 3–4 only without non-real radicals for a real root in Real mode, and within a size limit (about 30 nodes);
+       - otherwise "Show radical form".
+    4. **W2 plans both factorizers:** a dense one (Lecerf 2007/2010 or Wang's EEZ) for small dense inputs, and Monagan–Tuncer for sparse many-variable ones, chosen by measurement.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The Equation editor (user, after the live testing of the 1a page):
+  - **Direction:** MathLive's source (tag v0.111.4, MIT, licence and copyright kept) comes into the repository as our own editor package. New behaviour is built into it rather than drawn over it.
+  - **The overlay plan of W0B-1 part 1b is replaced.** The add-on in `src/lib/mathlive-ext/` is not extended further; its pieces move into the editor's core where they create behaviour MathLive lacks.
+  - **One interface, like a language server:** the binder publishes ranges with kind, diagnostics and fixes, and the editor shows them.
+  - **Order:**
+    1. SIMPLIFY-DESIGN1.
+    2. A bring-in gate with no behaviour change.
+    3. An editor design gate with an outside review.
+    4. The build in parts, with W0B-1 part 1c's look on top.
+  - **Workarounds:** today's MathLive workarounds (`.memory/research/audits/equation-live-testing-2026-12-05.md`) are recorded and discussed when each is reached.
+  - **Page defects:** the PAGE-FIX gate, timing set by the user.
