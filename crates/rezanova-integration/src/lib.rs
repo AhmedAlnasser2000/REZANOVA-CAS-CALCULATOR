@@ -25,8 +25,12 @@
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
 //! - L3 [`factor`]: complete factorization over Q;
-//! - L3 [`mv_factor`] (PORT3 G1): multivariate factorization over Q; G1a has TypeScript's choice of a point, a prime
-//!   and the modular factors, which fixes the order of its factors;
+//! - L3 [`univariate`], [`lattice`] (PORT3 G1b): certified factorization over Q of univariate images (Zassenhaus up
+//!   to 10 modular factors; van Hoeij's knapsack lattice with an integral LLL above);
+//! - L3 [`series`], [`lecerf`], [`line`] (PORT3 G1b): truncated series and Hensel lifting over Q and F_p, Lecerf's
+//!   bivariate (2010) and multivariate (2007) recombinations, and his line reduction with word-size modular lifting;
+//! - L3 [`mv_factor`] (PORT3 G1): multivariate factorization over Q, certified, in TypeScript's order (its choice of a
+//!   point, a prime and the modular factors replayed node by node);
 //! - L3 [`differential`], [`admission`]: differential fields (PORT2 G1): the [`differential::Differential`] trait, Q(x)
 //!   with d/dx, one exponential t = e^{a(x)} over any differential base, and the admission of Q(x)(t);
 //! - L4 [`execution_input`] (PORT2 G1): the integrand as the decision receives it, in Q(x) or Q(x)(t);
@@ -76,6 +80,9 @@ pub mod finite;
 pub mod harness;
 pub mod hermite;
 pub mod integer;
+pub mod lattice;
+pub mod lecerf;
+pub mod line;
 pub mod linear;
 pub mod lrt;
 pub mod modular;
@@ -93,8 +100,10 @@ pub mod rde;
 pub mod readable;
 pub mod readable_exp;
 pub mod realform;
+pub mod series;
 pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
+pub mod univariate;
 pub mod verify;

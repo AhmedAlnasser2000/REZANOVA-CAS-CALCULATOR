@@ -1,6 +1,7 @@
 //! PORT3 G1's differential vectors (`tools/integration-port/vectors-factor-g1.ts`): the sparse helpers of
-//! multivariate factorization, the modular ring, rational reconstruction and TypeScript's choice of a point, a prime
-//! and the modular factors, replayed in Rust and printed as the TypeScript exporter prints them.
+//! multivariate factorization, the modular ring, rational reconstruction, TypeScript's choice of a point, a prime
+//! and the modular factors, and (G1b) the factors in TypeScript's order, replayed in Rust and printed as the
+//! TypeScript exporter prints them.
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -14,7 +15,7 @@ use crate::field::RationalField;
 use crate::integer::iparse;
 use crate::modular::{ModularRing, modular_divide, multiply_mod, rational_reconstruction, reduce};
 use crate::multivariate::{Mv, MvRing, Term};
-use crate::mv_factor::choose;
+use crate::mv_factor::{choose, factor_certified_multivariate, factor_multivariate, verify_factored};
 use crate::poly::PolyRing;
 use crate::rational::Rational;
 use crate::sparse::{
@@ -229,6 +230,24 @@ fn run(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
                     ]
                 }
             }
+        }
+        "mvfactor" => {
+            need(2)?;
+            let r = arity(f[0])?;
+            let p = mv(c, &r, f[1])?;
+            match factor_multivariate(c, &r, &p) {
+                Err(e) => alloc::vec![code(e)],
+                Ok(leaves) => alloc::vec![leaves.iter().map(show).collect::<Vec<_>>().join(";")],
+            }
+        }
+        "mvstop" => {
+            // TypeScript stops here; Rust must factor the input and its certificate must verify.
+            need(2)?;
+            let r = arity(f[0])?;
+            let p = mv(c, &r, f[1])?;
+            let claim = factor_certified_multivariate(c, &r, &p).map_err(super::err)?;
+            verify_factored(c, &r, &p, &claim).map_err(super::err)?;
+            alloc::vec!["typescript-stops".into()]
         }
         _ => return Err(format!("unknown vector operation {op}")),
     })

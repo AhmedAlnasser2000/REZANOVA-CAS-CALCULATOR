@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0 and G1a done; G1b next** (owner decisions of 2026-12-04). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0 and G1 done; G2 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -79,6 +79,41 @@ What moves out of G1, by the same rule as G0 (port what runs, with its first use
 - `recursive-polynomial-factorization` and the two arithmetic-frame files: they convert tower polynomials, so they move to G3 with the tower's run-time stacker. G1 factors over Q[x_0, …, x_n].
 
 **Parity:** `tools/integration-port/vectors-factor-g1.ts` runs the frozen TypeScript kernel and writes 325 vectors (`tests/vectors/factor-g1.tsv`): specialization points for arities 0 to 4; shifts, partial degrees and specializations; divisions; square-free decompositions (with content and error cases); contents and integral normalizations; division, `multiplyMod` and inverses in Z/m for prime-power and composite moduli; reconstructions; and TypeScript's recorded choice at each of 70 factor-tree nodes, 7 of them on hand-made inputs that force later points and primes. Rust reproduces all of them byte for byte, natively and in both WebAssembly builds (vector kind 6).
+
+**G1b (2026-12-05): finding the factors, TypeScript's order, and the certificates.** Six new modules:
+- **`series`:** truncated power series in the inner variables, over Q and over word-size prime fields, and multi-factor Hensel lifting one homogeneous degree at a time.
+- **`lecerf`:** Lecerf 2010's bivariate recombination (Alg. 1, 3, 4: lifting to z^(d_z+1), the map D_F from D̃(G) and the division of Lemma 3, the reduced echelon kernel basis, recovery and the product check), and Lecerf 2007's (z)^(2d) recombination with the Euler operator (Alg. 1), kept as the last resort for several inner variables. Their verifiers rebuild the system from stored lifts, checked by their product identity (Hensel's uniqueness makes them the analytic factors), and require the kernel to have exactly as many dimensions as factors are claimed.
+- **`line`** (owner's choice, 2026-12-05): Lecerf 2007's line reduction (Alg. 2), made deterministic by its certificate, for two or more inner variables.
+  - A linear change z_i → z_i + a_i x_0 + b_i reaches (H), so every factor has a constant leading coefficient and there is no leading-coefficient problem.
+  - The restriction to a line z = c·t is factored over Q by the bivariate recombination, which groups the image's factors. Factoring over Q, not modulo a prime, keeps inputs such as (x + y + z)^4 + 1 (irreducible over Q, split modulo every prime) from over-splitting.
+  - Each factor is recovered from its group's lifts to precision (z)^(deg + 1), not (z)^(2d), computed over word-size primes and combined by the Chinese remainder theorem past 2·|lc|·B, with B = 2^(Σ partial degrees)·‖G‖₁ (multivariate Mahler measure). The exact product is checked.
+  - A bad line fails that check and the next direction is tried; after 8 lines the (z)^(2d) recombination runs.
+  - Certificate: the line's bivariate certificate (exactly r irreducible factors there) plus the exact product, since every factorization restricts to the line with as many factors. No multivariate lift is stored.
+- **`univariate`:** the certified factorization of the image over Q, as FLINT does. Up to 10 modular factors, Zassenhaus with Rabin's test for each modular factor, the lifts' product, and every proper subset of each factor excluded. Above 10, van Hoeij's knapsack recombination in BHKS's polynomial-time form (all logarithmic-derivative coefficients, rounding digits from Lemma 5.1's bounds, precision doubled until the kept projections reduce to a 0-1 partition whose products divide).
+- **`lattice`:** Cohen's integral LLL (δ = 3/4) with its transformation V and its inverse U, exact integer Gram–Schmidt, and the check Λ = U·R, R = V·Λ (Thiemann et al., Sec. 7). The knapsack certificate is checked by those two products, the exact Gram–Schmidt norms past the cut (BHKS Lemma 5.3) and the rank of the kept projections. Tested on (x − 1)⋯(x − 11) and on the irreducible Swinnerton-Dyer octic times eight linear factors (12 modular factors).
+- **`mv_factor`, completed:**
+  - Inner variables that do not occur are dropped (the arity-9 test call is bivariate), and the factors are found by the univariate, bivariate or line path.
+  - They are put in TypeScript's order by replaying its rule node by node: choose, compute each factor's mask, take the smallest, divide. The rule holds because TypeScript recovers every true factor from its own subset, a recovered divisor's image modulo the prime is its subset's product (the leading coefficient is a unit there), and a union of disjoint masks is larger than each of them.
+  - `verify_factored` checks a factorization and its evidence without searching.
+
+PORT1's lifting helpers in `factor` became visible inside the crate; `factor_rational` is unchanged.
+
+**G1b parity:**
+- **The inputs:** every polynomial PORT3's 46 kernel test files pass to TypeScript's multivariate factorizer, captured by a temporary hook (reverted): 97 calls, 19 distinct (`tools/integration-port/corpus-factor.json`). Plus seeded products (one inner variable, then richer ones where every inner variable occurs and leading coefficients depend on them), and stress cases that are irreducible over Q but not absolutely irreducible.
+- **TypeScript's run:** each rich and stress case runs in its own process under a 3-minute wall-clock ceiling (owner's rule); a case it does not finish, or stops on, only asks Rust to factor and verify.
+- **The result:** `factor-g1.tsv` now holds 453 vectors: the 325 of G1a, 113 factor orders (19 captured, 89 seeded, 5 stress) and 15 products where TypeScript stops. Rust reproduces TypeScript's factors in its order byte for byte, natively and in both WebAssembly builds, and its certificates verify where TypeScript stops.
+
+**G1b timings** (release builds, best of 5, the same machine):
+
+| Inputs | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| PORT3's 97 test calls | 83.2 ms | 4.8 ms | 17× |
+| 75 seeded products, one inner variable | 703 ms | 37 ms | 19× (4× to 98× per case) |
+| 14 seeded products, three inner variables | 478 ms | 173 ms | 2.8× (1.5× to 6× per case) |
+| 5 stress cases, irreducible over Q but not absolutely | 97.5 ms | 13.3 ms | 7.3× ((x + y + z)^4 + 1: 10.1 ms against 0.11 ms) |
+| 15 products where TypeScript stops | stops | 359 ms | Rust factors and verifies them |
+
+The (z)^(2d) recombination alone was 3× slower than TypeScript on the three-variable products (466 ms against 31 ms at worst), which led to the owner's choice of the line reduction with modular lifting.
 
 ### G2: the one-level logarithmic decision (backend)
 

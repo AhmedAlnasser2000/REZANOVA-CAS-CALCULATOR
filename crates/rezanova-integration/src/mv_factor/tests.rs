@@ -82,3 +82,73 @@ fn a_univariate_input_has_only_the_empty_point() {
     let square = mv(c, &r, &[(1, &[2]), (2, &[1]), (1, &[0])]);
     assert_eq!(choose(c, &r, &square).unwrap_err().code, Code::VerificationFailed);
 }
+
+/// TypeScript's leaves for (x − y)(x + y + 1): at the origin modulo 2 the images are z and z + 1, masks 1 and 2.
+#[test]
+fn factors_come_in_typescript_order() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 2));
+    let a = mv(c, &r, &[(1, &[1, 0]), (-1, &[0, 1])]);
+    let b = mv(c, &r, &[(1, &[1, 0]), (1, &[0, 1]), (1, &[0, 0])]);
+    let ab = r.mul(c, &a, &b).unwrap();
+    assert_eq!(factor_multivariate(c, &r, &ab).unwrap(), [a.clone(), b.clone()]);
+    // The order depends only on the masks, not on the order the factors were found in.
+    let swapped = typescript_order(c, &r, &ab, vec![b.clone(), a.clone()]).unwrap();
+    assert_eq!(swapped, [a, b]);
+}
+
+#[test]
+fn absent_variables_are_dropped_and_restored() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 4));
+    // (x^2 − w − 1)(x + w) in Q[x, y, z, w]: y and z do not occur.
+    let a = mv(c, &r, &[(1, &[2, 0, 0, 0]), (-1, &[0, 0, 0, 1]), (-1, &[0, 0, 0, 0])]);
+    let b = mv(c, &r, &[(1, &[1, 0, 0, 0]), (1, &[0, 0, 0, 1])]);
+    let ab = r.mul(c, &a, &b).unwrap();
+    let leaves = factor_multivariate(c, &r, &ab).unwrap();
+    assert_eq!(leaves.len(), 2);
+    assert!(leaves.contains(&a) && leaves.contains(&b));
+    // Univariate in disguise: (x^2 − 2)(x + 3) with three absent inner variables.
+    let u = mv(c, &r, &[(1, &[2, 0, 0, 0]), (-2, &[0, 0, 0, 0])]);
+    let v = mv(c, &r, &[(1, &[1, 0, 0, 0]), (3, &[0, 0, 0, 0])]);
+    let uv = r.mul(c, &u, &v).unwrap();
+    let leaves = factor_multivariate(c, &r, &uv).unwrap();
+    assert!(leaves.len() == 2 && leaves.contains(&u) && leaves.contains(&v));
+    // An irreducible input is its own leaf.
+    assert_eq!(factor_multivariate(c, &r, &a).unwrap(), [a]);
+}
+
+#[test]
+fn certified_factorizations_verify_and_wrong_claims_fail() {
+    let (c, r) = (&mut ctx(), MvRing::new(RationalField, 3));
+    // Bivariate after dropping z, multivariate, univariate and linear inputs.
+    let a = mv(c, &r, &[(1, &[2, 0, 0]), (-1, &[0, 1, 0]), (-1, &[0, 0, 0])]);
+    let b = mv(c, &r, &[(1, &[1, 0, 0]), (1, &[0, 1, 0])]);
+    let m = mv(c, &r, &[(1, &[2, 0, 0]), (-1, &[0, 1, 1]), (-1, &[0, 0, 0])]);
+    let n = mv(c, &r, &[(1, &[1, 0, 0]), (1, &[0, 1, 0]), (-2, &[0, 0, 1])]);
+    let u = mv(c, &r, &[(1, &[2, 0, 0]), (-2, &[0, 0, 0])]);
+    let w = mv(c, &r, &[(1, &[1, 0, 0]), (3, &[0, 0, 0])]);
+    let inputs = [
+        r.mul(c, &a, &b).unwrap(),
+        r.mul(c, &m, &n).unwrap(),
+        r.mul(c, &u, &w).unwrap(),
+        b.clone(),
+    ];
+    for input in &inputs {
+        let claim = factor_certified_multivariate(c, &r, input).unwrap();
+        verify_factored(c, &r, input, &claim).unwrap();
+        if claim.factors.len() > 1 {
+            // The same evidence cannot certify the input itself as irreducible.
+            let coarse = Factored {
+                factors: vec![input.clone()],
+                evidence: claim.evidence.clone(),
+            };
+            assert_eq!(
+                verify_factored(c, &r, input, &coarse).unwrap_err().code,
+                Code::VerificationFailed
+            );
+        }
+    }
+    let claim = factor_certified_multivariate(c, &r, &inputs[1]).unwrap();
+    assert!(matches!(claim.evidence, Evidence::Line { .. }));
+    let claim = factor_certified_multivariate(c, &r, &inputs[0]).unwrap();
+    assert!(matches!(claim.evidence, Evidence::Bivariate { .. }));
+}
