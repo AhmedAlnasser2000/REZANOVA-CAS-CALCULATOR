@@ -559,6 +559,29 @@ describe('web-preview app-state persistence', () => {
     expect(storage.getItem('notebook-document')).toBe('notebook content');
   });
 
+  it('counts History and memory cleanups fully whichever loader writes back first', async () => {
+    // The app loads both at once; each cleanup writes back only its own field, so neither hides the other's count.
+    const valid = createTypedHistoryEntry('current-result');
+    const retired = { ...valid, id: 'retired-result', resultDocument: { ...valid.resultDocument, version: 2 } };
+    const bad = { ...valid, id: 'invalid-result', resultDocument: { version: 7 } };
+    const seed = () => storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+      settings: DEFAULT_SETTINGS, history: [retired, valid],
+      calculatorMemory: { version: 1, savedAt: '2026-10-06T00:00:00Z', settings: DEFAULT_SETTINGS,
+        history: [retired, valid, bad], variableMemory: [], ansLatex: '99', displayOutcome: null, session: {} },
+    }));
+    const stored = () => JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}') as {
+      history: { id: string }[]; calculatorMemory: { history: { id: string }[] } };
+
+    seed();
+    expect((await loadHistoryEntriesWithCleanup()).removedCount).toBe(1);
+    expect((await loadCalculatorMemorySnapshotWithCleanup()).removedCount).toBe(2);
+    seed();
+    expect((await loadCalculatorMemorySnapshotWithCleanup()).removedCount).toBe(2);
+    expect((await loadHistoryEntriesWithCleanup()).removedCount).toBe(1);
+    expect(stored().history.map((row) => row.id)).toEqual(['current-result']);
+    expect(stored().calculatorMemory.history.map((row) => row.id)).toEqual(['current-result']);
+  });
+
   it('can repeat memory cleanup after an interrupted atomic storage replacement', async () => {
     const raw = JSON.stringify({ settings: DEFAULT_SETTINGS, history: [], calculatorMemory: {
       version: 1, savedAt: '2026-10-06T00:00:00Z', settings: DEFAULT_SETTINGS,

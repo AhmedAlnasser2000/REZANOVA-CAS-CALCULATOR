@@ -12,8 +12,9 @@ test('focused migration cleans incompatible results and preserves independent wo
     if (sessionStorage.getItem('current-persistence-seeded')) return;
     localStorage.clear();
     sessionStorage.setItem('current-persistence-seeded', 'yes');
-    const legacy = {id: 'deferred-result', mode: 'calculate', inputLatex: '2', timestamp: '2026-10-06T00:00:00Z',
-      resultDocument: {version: 2, outcomeKind: 'success', title: 'Deferred result', primary: {kind: 'math', value: {canonicalLatex: '2', mathJson: 2}}, warnings: []}};
+    // A well-formed row of the retired V2 format (CANONICAL-RESULT-RETIREMENT1): removed from History and memory.
+    const legacy = {id: 'retired-result', mode: 'calculate', inputLatex: '2', timestamp: '2026-10-06T00:00:00Z',
+      resultDocument: {version: 2, outcomeKind: 'success', title: 'Retired result', primary: {kind: 'math', value: {canonicalLatex: '2', mathJson: 2}}, warnings: []}};
     const current = {...legacy, id: 'current-result', resultDocument: {...legacy.resultDocument, version: 7}};
     const invalid = {...legacy, id: 'incompatible-result', resultDocument: {version: 7}};
     const savedSettings = {...settings, calculatorMemoryEnabled: true};
@@ -31,12 +32,13 @@ test('focused migration cleans incompatible results and preserves independent wo
     localStorage.setItem('rezanova.history-wipe.equation-retirement.v1', 'done');
   }, {settings: DEFAULT_SETTINGS, integrationLimits: DEFAULT_INTEGRATION_LIMITS, equationLimits: DEFAULT_EQUATION_LIMITS});
   await page.goto('/');
-  await expect(page.getByTestId('app-notice')).toContainText('1 incompatible History record was removed.');
+  // One retired row from History, and the retired and the invalid row from calculator memory.
+  await expect(page.getByTestId('app-notice')).toContainText('3 incompatible History records were removed.');
   await page.screenshot({path: `${directory}/cleanup-notice.png`, fullPage: true});
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('rezanova-cas:app-state:v1') ?? '{}'));
   expect(stored.calculatorMemory.ansLatex).toBe('0');
-  expect(stored.calculatorMemory.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);
-  expect(stored.history.map((row: {id: string}) => row.id)).toEqual(['deferred-result', 'current-result']);
+  expect(stored.calculatorMemory.history.map((row: {id: string}) => row.id)).toEqual(['current-result']);
+  expect(stored.history.map((row: {id: string}) => row.id)).toEqual(['current-result']);
   await openWorkspaceFromMenu(page, 'New Integration');
   const integral = page.getByTestId('new-integration-page');
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toContain('x^2');
