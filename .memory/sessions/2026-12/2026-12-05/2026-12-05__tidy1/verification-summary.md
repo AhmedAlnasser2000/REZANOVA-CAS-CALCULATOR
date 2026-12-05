@@ -29,7 +29,7 @@
 | --- | --- |
 | `tsc -b` | pass |
 | ESLint | pass (one existing Graphing warning) |
-| Unit tests (`vitest run`, Integration's slow lanes excluded by config) | 266 files, 2,317 tests pass (2 skipped) |
+| Unit tests (`vitest run`, Integration's slow lanes excluded by config), on the final tree | 266 files, 2,318 tests pass (2 skipped) |
 | `test:ui` | 46 files, 269 tests pass |
 | Result contract, current contract (40 tests incl. the carried-over cases), MathJSON coverage, golden, print hygiene | pass |
 | App-state, runtime and History shell tests after the cleanup fix | 108 tests pass |
