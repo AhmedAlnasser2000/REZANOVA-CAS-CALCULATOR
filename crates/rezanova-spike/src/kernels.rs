@@ -5,7 +5,7 @@
 use std::str::FromStr;
 
 use rezanova_bigint::BigInt;
-use rezanova_equation::execution::{Ctx, EqError};
+use rezanova_equation::execution::{Ctx, EqError, Refinement};
 use rezanova_equation::factor::factor_z;
 use rezanova_equation::groebner::{Order, Poly, Term, basis_json, groebner, normalize};
 use rezanova_equation::poly::{self, ZZ};
@@ -174,7 +174,13 @@ fn value(r: &RealRoot) -> Value {
 impl Prepared {
     /// Runs the kernel with a fresh metered context and returns its canonical output.
     pub fn run(&self) -> Result<String, SpikeError> {
+        self.run_with(Refinement::default())
+    }
+
+    /// [`Prepared::run`] with a chosen interval refinement (W0A-6 SIGNREFINE1: bisection is the baseline).
+    pub fn run_with(&self, refinement: Refinement) -> Result<String, SpikeError> {
         let mut ctx = Ctx::unbounded();
+        ctx.set_refinement(refinement);
         let ctx = &mut ctx;
         match self {
             Prepared::Factor { coefficients } => {

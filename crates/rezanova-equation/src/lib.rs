@@ -27,4 +27,5 @@ pub mod poly;
 pub mod rational;
 pub mod real_roots;
 pub mod recursive;
+pub mod refine;
 pub mod sign;
