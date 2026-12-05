@@ -50,6 +50,19 @@ group('New Equation rows', () => {
     expect(checkRows(['x=1', 'b>0'].map(parseRow), ['x'], 'real').rows[1]).toEqual({ kind: 'error', message: 'b does not appear in the other rows.' });
     expect(checkRows(['x=1'].map(parseRow), ['z'], 'real').missingTargets).toEqual(['z']);
   });
+
+  it('with no unknowns chosen, calls no Math row an assumption and asks for an unknown (PAGE-FIX)', () => {
+    // The live-testing case: param k > 0 (a declared guard) beside kx = 1, after the last chip was removed.
+    const guard = { ...parseRow('k>0'), declared: true as const };
+    const rows = [guard, parseRow('kx=1')];
+    const none = checkRows(rows, [], 'real');
+    expect(none.rows.map(r => r.kind)).toEqual(['assumption', 'relation']);
+    expect(none).toMatchObject({ ready: false, needsTarget: true, missingTargets: [] });
+    expect(checkRows(rows, ['x'], 'real')).toMatchObject({ ready: true, needsTarget: false });
+    // A closed statement still needs no unknown.
+    const closed = checkRows([parseRow('\\forall x: x^2+1>0')], [], 'real');
+    expect(closed).toMatchObject({ ready: true, needsTarget: false });
+  });
 });
 
 group('New Equation service', () => {

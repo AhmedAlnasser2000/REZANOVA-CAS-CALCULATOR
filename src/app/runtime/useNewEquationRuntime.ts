@@ -36,6 +36,9 @@ export function answerOutdated(draft: EquationDraft, response: { request: Equati
   return JSON.stringify(filled(r.input)) !== JSON.stringify(filled(draft.rows)) || JSON.stringify(r.targets) !== JSON.stringify(targets) || r.domain !== draft.domain;
 }
 
+/** What an empty Solve-for list asks for (PAGE-FIX: removing the last chip leaves the list empty, never Automatic). */
+export const CHOOSE_UNKNOWN = 'Choose an unknown to solve for.';
+
 /** What blocks Solve in a reading, as one notice; undefined when the rows can be solved. */
 export function blockedNotice(reading: ProblemReading, targets: readonly string[], domain: EquationDraft['domain']): string | undefined {
   if (reading.kind === 'failed') return reading.message;
@@ -43,6 +46,7 @@ export function blockedNotice(reading: ProblemReading, targets: readonly string[
   const check = checkRows(reading.lowered.rows, targets, domain);
   if (check.ready) return undefined;
   if (check.orderOverComplex) return 'Inequalities need real numbers.';
+  if (check.needsTarget) return CHOOSE_UNKNOWN;
   if (check.missingTargets.length) return `${check.missingTargets.join(', ')} ${check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.`;
   if (!reading.lowered.rows.some(r => !r.declared)) return 'Enter an equation or inequality.';
   return 'Fix the marked rows first.';

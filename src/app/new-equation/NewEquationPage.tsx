@@ -5,7 +5,7 @@ import type { RowInput } from '../../lib/input-language/contract';
 import { checkRows, pickOrder } from '../../lib/new-equation/rows';
 import type { EquationDraft, EquationLimits } from '../../lib/new-equation/types';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
-import { answerOutdated, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
+import { answerOutdated, CHOOSE_UNKNOWN, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import { EquationRow } from './EquationRow';
 import { NewEquationAnswer } from './NewEquationAnswer';
 import { KEYWORDS, type Keyword } from './row-kinds';
@@ -90,7 +90,23 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
   const setRow = (i: number, row: RowInput) => update({ rows: draft.rows.map((r, k) => (k === i ? row : r)) });
   const addRow = (after: number, row: RowInput = { math: '' }) => { update({ rows: [...draft.rows.slice(0, after + 1), row, ...draft.rows.slice(after + 1)] }); focusRow.current = after + 1; };
   const addDeclaration = (keyword: Keyword) => addRow(draft.rows.length - 1, keyword === 'constant' ? { keyword, main: '', meaning: '' } : { keyword, main: '' });
-  const removeRow = (i: number) => update({ rows: draft.rows.length > 1 ? draft.rows.filter((_, k) => k !== i) : [{ math: '' }] });
+  // Deleting a row drops the chosen unknowns that no longer appear in any row (PAGE-FIX, user decision): never back to
+  // Automatic. Checked on the first clean reading after the deletion, never while the binding fails.
+  const pruneAfterRemoval = useRef(false);
+  const removeRow = (i: number) => {
+    pruneAfterRemoval.current = draft.targets !== null;
+    update({ rows: draft.rows.length > 1 ? draft.rows.filter((_, k) => k !== i) : [{ math: '' }] });
+  };
+  useEffect(() => {
+    if (!pruneAfterRemoval.current) return;
+    if (draft.targets === null) { pruneAfterRemoval.current = false; return; }
+    const reading = bound.current;
+    if (reading?.kind !== 'ok' || reading.problem.blocked || reading.lowered.refusals.length > 0) return;
+    pruneAfterRemoval.current = false;
+    const present = new Set([...reading.lowered.candidates, ...reading.lowered.targets]);
+    const kept = draft.targets.filter(t => present.has(t));
+    if (kept.length !== draft.targets.length) update({ targets: kept });
+  });
   const setTargets = (next: string[] | null) => update({ targets: next });
 
   return <main className="new-equation-page" data-testid="new-equation-page">
@@ -144,7 +160,9 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     </section>
     {bound.failure && <p className="ne-message" role="alert">{bound.failure} <button onClick={() => problemReader.retry()}>Retry</button></p>}
     {check.orderOverComplex && <p className="ne-message" role="alert">Inequalities need real numbers. <button onClick={() => update({ domain: 'real' })}>Switch to Real</button></p>}
-    {check.missingTargets.length > 0 && <p className="ne-message" role="alert">{check.missingTargets.join(', ')} {check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.</p>}
+    {/* After a failed binding the rows' own errors explain it; no unknown is "missing" then (PAGE-FIX). */}
+    {!blocked && check.missingTargets.length > 0 && <p className="ne-message" role="alert">{check.missingTargets.join(', ')} {check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.</p>}
+    {!blocked && check.needsTarget && <p className="ne-message" role="status" data-testid="new-equation-choose-unknown">{CHOOSE_UNKNOWN}</p>}
 
     <div className="ne-actions ne-run">
       <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
