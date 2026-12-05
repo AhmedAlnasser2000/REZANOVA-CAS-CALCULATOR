@@ -4044,3 +4044,47 @@
   - the display-contract-inversion and detail-segment-migration gates are retired;
   - the Equation printer loses its V6 name.
 
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] SIMPLIFY-DESIGN1 approved (user, after Gemini's review; `docs/architecture/equation/simplify-design1-spec.md`, the review and its evaluation in `2026-12-05__simplify-design1`):
+  - **The review adopted with changes:**
+    - √(a^c) → a^{c/2} needs K(c·Ln a) = 0 over ℂ;
+    - merges made by the e-class analysis are logged and checked as identities;
+    - denesting with parameters is certified by squaring and non-negativity;
+    - Brown's solution formulas run only on a CAD built with its projection factors;
+    - factored forms sit beside expanded ones;
+    - a deterministic budget keeps finished certified layers, while Stop discards everything;
+    - re-verification and ball refutation are added.
+  - **User decisions:**
+    1. **One e-graph copy per case first,** replacing the colored e-graphs of the 2026-12-05 boundary 4; colored e-graphs only if measurement needs them.
+    2. **Outside systems as offline test oracles** (FLINT/Calcium, REDUCE/Redlog, QEPCAD B, SymPy): separate programs in a manual or scheduled harness, never linked or shipped, outside per-pull-request CI.
+    3. **Root binders to radicals by the review's rules:**
+       - degree ≤ 2 always;
+       - degree 3–4 only without non-real radicals for a real root in Real mode, and within a size limit (about 30 nodes);
+       - otherwise "Show radical form".
+    4. **W2 plans both factorizers:** a dense one (Lecerf 2007/2010 or Wang's EEZ) for small dense inputs, and Monagan–Tuncer for sparse many-variable ones, chosen by measurement.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Our own native math editor, and MathLive frozen until it replaces it (user, after the live testing of the 1a page; Gemini's handoff adopted with corrections, `2026-12-05__simplify-design1/gemini-native-editor-handoff.md`; the Phase 2 roadmap's E row):
+  - **No fork.** Copying MathLive's source into the repository, discussed earlier the same day, is dropped: it would keep MathLive's own tree beside ours.
+  - **The editor:**
+    - a headless Rust core, `rezanova-editor-core`, editing `rezanova-input`'s lossless tree (one tree);
+    - Rust TeX-box layout with OpenType MATH metrics, behind a thin DOM/SVG layer;
+    - a hidden `<textarea>` for the keyboard, because EditContext is Chromium-only;
+    - one renderer for fields and answers;
+    - field profiles;
+    - fuzz and Playwright typing tests.
+  - **Not used:** EditContext as the main input, MathML for layout, canvas-only rendering.
+  - **When:** E0–E3 start only after Wave 0 is complete, and before W1. E0 is the specification with an outside review. E3 retires MathLive everywhere, Notebook included (user), with Graphing's cutover coordinated with the Graphing session.
+  - **Corrections to the handoff:**
+    - the keystroke budget is main-thread work per keystroke, set in E0 from a measurement (a frame cannot paint in 2 ms);
+    - re-binding is the declaration pass plus the rows it affects, not one row;
+    - the core runs as WebAssembly on the main thread, loaded lazily;
+    - E0 also settles the font, MATH-table parsing, composition inside structural nodes and the screen-reader tree.
+  - **The freeze until then** (AGENTS.md):
+    - no new MathLive features, internal access or Shadow DOM workarounds;
+    - fixes only for what blocks Wave 0 testing;
+    - existing workarounds stay;
+    - new code goes through `MathEditor`;
+    - `docs/architecture/input/editor-pain-log.md` records each pain with its cause.
+  - **W0B-1:**
+    - 1b keeps the Problems panel, the Names panel and per-rule hiding;
+    - its MathLive overlay (marks, the gutter's badge and bulb, menus, completion) is dropped for E2, and the paste review moves to E2 (user);
+    - 1c is the page's look only.
+  - **Page defects:** PAGE-FIX, within the freeze, with a check that no new file imports `mathlive`.
