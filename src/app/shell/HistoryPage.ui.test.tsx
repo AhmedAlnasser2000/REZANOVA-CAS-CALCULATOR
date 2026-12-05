@@ -14,7 +14,7 @@ import type {
 } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
 import { HistoryPage } from './HistoryPage';
-import { historyEntryFixture } from '../../test-utils/history-result-document';
+import { fixtureMath, historyEntryFixture } from '../../test-utils/history-result-document';
 import '../../styles/app/shell.css';
 
 const historyText = getLanguageCatalog('en').history;
@@ -164,11 +164,11 @@ describe('HistoryPage', () => {
     const structuredEntry: HistoryEntry = {
       ...entry('1'),
       resultDocument: {
-        version: 1,
+        version: 7,
         outcomeKind: 'success',
         title: 'Original Equation Card',
-        primaryMath: { canonicalLatex: 'x=4' },
-        supplements: [{ canonicalLatex: 'x\\in\\mathbb{R}' }],
+        primary: { kind: 'math', value: fixtureMath('x=4') },
+        supplements: [{ role: 'general', presentationLatex: 'x\\in\\mathbb{R}', math: fixtureMath('x\\in\\mathbb{R}') }],
         warnings: [],
       },
     };

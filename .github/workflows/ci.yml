@@ -108,12 +108,6 @@ jobs:
       - name: Validate printer migration ratchet
         run: npm run test:printer-migration
 
-      - name: Validate detail segment migration ratchet
-        run: npm run test:detail-segment-migration
-
-      - name: Validate Display contract inversion ratchet
-        run: npm run test:display-contract-inversion
-
       - name: Validate MathJSON coverage ratchet
         run: npm run test:mathjson-coverage
 

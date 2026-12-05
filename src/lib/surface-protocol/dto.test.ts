@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome } from '../../types/calculator';
 import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../result-contract';
+  canonicalDocumentFixture,
+  canonicalRuntimeResultFixture,
+  mathValue,
+} from '../../test-utils/canonical-result-current-fixture';
 import {
   SURFACE_PROTOCOL_VERSION,
   canonicalOutcomeToSurfaceResultSummary,
@@ -11,26 +12,22 @@ import {
   surfaceFailure,
   surfaceOk,
 } from './dto';
-import {
-  canonicalRuntimeResultV2Fixture,
-  standardV2MathValue,
-} from '../../test-utils/canonical-result-v2-fixture';
 
 describe('Surface Protocol DTO firewall', () => {
   it('maps a canonical runtime outcome to a compact Surface result summary', () => {
     const outcome: CanonicalRuntimeOutcome = {
       kind: 'success',
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'success',
         title: 'Equation Result',
-        primaryMath: canonicalMathValue('x=2', ['Equal', 'x', 2]),
-        approxText: 'x ≈ 2',
-        supplements: ['x\\ne0'],
-        solveSummaryParts: [[{ kind: 'text', text: 'Solved exactly.' }]],
+        primary: { kind: 'math', value: mathValue('x=2', ['Equal', 'x', 2]) },
+        approximations: { primary: 'x ≈ 2' },
+        supplements: [{ role: 'condition', presentationLatex: 'x\\ne0', math: mathValue('x\\ne0', ['NotEqual', 'x', 0]) }],
+        summaries: { solve: [[{ kind: 'text', text: 'Solved exactly.' }]] },
         branchReadback: {
-          targetLatex: 'x',
-          relationLatex: '=',
-          branchesLatex: ['2'],
+          target: mathValue('x', 'x'),
+          relation: '=',
+          branches: [mathValue('2', 2)],
           countLabel: 'roots',
         },
         warnings: ['Check denominator exclusions.'],
@@ -66,7 +63,7 @@ describe('Surface Protocol DTO firewall', () => {
       ],
     });
     const serialized = JSON.stringify(canonicalOutcomeToSurfaceResultSummary('equation', outcome));
-    expect(serialized).not.toContain('primaryMath');
+    expect(serialized).not.toContain('mathJson');
     expect(serialized).not.toContain('Equal');
   });
 
@@ -76,15 +73,11 @@ describe('Surface Protocol DTO firewall', () => {
       runtimeAdvisories: {
         stopReason: { kind: 'unsupported-family', source: 'host' },
       },
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'error',
         title: 'Unsupported',
         error: 'No route.',
-        detailSections: [{
-          title: 'Diagnostics',
-          lines: ['internal route missed'],
-          lineKind: 'text',
-        }],
+        details: [{ title: 'Diagnostics', lines: [[{ kind: 'text', text: 'internal route missed' }]] }],
         warnings: [],
       }),
     });
@@ -96,15 +89,15 @@ describe('Surface Protocol DTO firewall', () => {
     expect(serialized).not.toContain('internal route missed');
   });
 
-  it('maps V2 through the same normalized Surface DTO without leaking typed internals', () => {
-    const outcome = canonicalRuntimeResultV2Fixture({
+  it('maps typed values through the normalized Surface DTO without leaking typed internals', () => {
+    const outcome = canonicalRuntimeResultFixture({
       outcomeKind: 'success',
       title: 'Typed Equation Result',
-      primary: { kind: 'math', value: standardV2MathValue('x=2', ['Equal', 'x', 2]) },
+      primary: { kind: 'math', value: mathValue('x=2', ['Equal', 'x', 2]) },
       supplements: [{
         role: 'exclusion',
         presentationLatex: 'x\\ne0',
-        math: standardV2MathValue('x\\ne0', ['NotEqual', 'x', 0]),
+        math: mathValue('x\\ne0', ['NotEqual', 'x', 0]),
       }],
       warnings: [],
       metadata: { answerDomain: 'real', solutionKind: 'exact-symbolic' },

@@ -72,7 +72,8 @@ const scene = (id, title, steps, viewport = WIDE, init = '') => ({ id, title, vi
 const HISTORY_SEED = (() => {
   const entry = (n, mode, input, result, title) => ({
     id: `history.theme.${n}`, mode, inputLatex: input, timestamp: `2026-12-0${n}T10:00:00.000Z`,
-    resultDocument: { version: 1, outcomeKind: 'success', title, primaryMath: { canonicalLatex: result }, warnings: [] },
+    // The current result format (schema 7); the MathJSON stands in for the LaTeX, as History's fixtures do.
+    resultDocument: { version: 7, outcomeKind: 'success', title, primary: { kind: 'math', value: { canonicalLatex: result, mathJson: ['Latex', result] } }, warnings: [] },
   });
   const history = [
     entry(4, 'equation', 'x^2=4', 'x=-2\\lor x=2', 'Solved equation'),

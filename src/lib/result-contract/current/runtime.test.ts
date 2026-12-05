@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildCanonicalResultDocument } from './index';
-import { validateCanonicalRuntimeVersionedResultOutcome } from '../runtime-outcome-versioned';
-import { resolveCanonicalResultForConsumer } from '../consumer';
-import { createCanonicalRuntimeResult } from '../runtime-outcome';
+import { createCanonicalRuntimeResult, validateCanonicalRuntimeOutcome } from '../runtime-outcome';
+import { readCanonicalRuntimeResult } from '../consumer';
 import { historyEntrySchema } from '../../app-state/schemas';
 import type { CanonicalMathValue } from '../../../types/calculator/canonical-result-common';
 import { exactIntegrationMathLatex } from './integration-schema';
@@ -16,8 +15,8 @@ describe('current contract runtime boundary', () => {
     const result = createCanonicalRuntimeResult(document(), { actions: [{ version: 7, kind: 'send', target: 'equation', math }] });
     const clone = structuredClone(result);
     expect(clone.actions).toHaveLength(1);
-    expect(validateCanonicalRuntimeVersionedResultOutcome(clone)).toMatchObject({ ok: true });
-    expect(resolveCanonicalResultForConsumer(clone)).toMatchObject({ ok: true, sourceVersion: 7,
+    expect(validateCanonicalRuntimeOutcome(clone)).toMatchObject({ ok: true });
+    expect(readCanonicalRuntimeResult(clone)).toMatchObject({ ok: true,
       semantics: { primary: { kind: 'math', value: math } } });
     expect(historyEntrySchema.safeParse({ id: 'current', mode: 'calculate', inputLatex: '1+1',
       timestamp: '2026-10-06T00:00:00.000Z', resultDocument: clone.canonicalResult }).success).toBe(true);
@@ -28,8 +27,8 @@ describe('current contract runtime boundary', () => {
       { version: 7, kind: 'send', target: 'equation', math: { canonicalLatex: '2' } },
       { version: 2, kind: 'send', target: 'equation', math },
       { version: 7, kind: 'send', target: 'invalid', math },
-    ]) expect(validateCanonicalRuntimeVersionedResultOutcome({ ...result, actions: [action] }).ok).toBe(false);
-    expect(validateCanonicalRuntimeVersionedResultOutcome({ ...result, kind: 'error' }).ok).toBe(false);
+    ]) expect(validateCanonicalRuntimeOutcome({ ...result, actions: [action] }).ok).toBe(false);
+    expect(validateCanonicalRuntimeOutcome({ ...result, kind: 'error' }).ok).toBe(false);
   });
   it('does not silently lose restrictions in generic answer reuse or actions', () => {
     const value = buildCanonicalResultDocument({ outcomeKind: 'success', title: 'Restricted',
@@ -37,9 +36,9 @@ describe('current contract runtime boundary', () => {
         variable: 'x', entries: [{ kind: 'nonzero', origins: [{ category: 'source', path: 'input.divisor' }], value: { canonicalLatex: 'x', mathJson: 'x' } }],
       } });
     const result = createCanonicalRuntimeResult(value);
-    expect(resolveCanonicalResultForConsumer(result)).toMatchObject({ ok: false,
+    expect(readCanonicalRuntimeResult(result)).toMatchObject({ ok: false,
       failure: { reason: 'unsupported-semantics' } });
-    expect(validateCanonicalRuntimeVersionedResultOutcome({ ...result,
+    expect(validateCanonicalRuntimeOutcome({ ...result,
       actions: [{ version: 7, kind: 'send', target: 'calculate', math }] }).ok).toBe(false);
   });
 
@@ -54,10 +53,10 @@ describe('current contract runtime boundary', () => {
         restrictions: [{kind: 'nonzero', value: norm, origins: [{category: 'log-norm', path: 'log.0'}]}],
       }});
     const result = structuredClone(createCanonicalRuntimeResult(value));
-    expect(validateCanonicalRuntimeVersionedResultOutcome(result)).toMatchObject({ok: true});
+    expect(validateCanonicalRuntimeOutcome(result)).toMatchObject({ok: true});
     expect(result.canonicalResult).toEqual(value);
-    expect(resolveCanonicalResultForConsumer(result)).toMatchObject({ok: false, failure: {reason: 'unsupported-semantics'}});
-    expect(validateCanonicalRuntimeVersionedResultOutcome({...result,
+    expect(readCanonicalRuntimeResult(result)).toMatchObject({ok: false, failure: {reason: 'unsupported-semantics'}});
+    expect(validateCanonicalRuntimeOutcome({...result,
       actions: [{version: 7, kind: 'send', target: 'calculate', math}]}).ok).toBe(false);
   });
 });

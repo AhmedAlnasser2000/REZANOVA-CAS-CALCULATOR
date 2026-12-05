@@ -7,6 +7,10 @@ function storage(): Storage | null {
   try { return typeof window === 'undefined' ? null : window.localStorage; } catch { return null; }
 }
 
+/** The notice shown when History rows of a retired result format (or invalid rows) were removed on load. */
+export const HISTORY_CANONICAL_CLEANUP_NOTICE =
+  (count: number) => `${count} incompatible History ${count === 1 ? 'record was' : 'records were'} removed.`;
+
 /** Notification state only. It conveys no result or mathematical authority. */
 export function rememberResultCleanup(kind: keyof Counts, count: number): number {
   const store = storage();

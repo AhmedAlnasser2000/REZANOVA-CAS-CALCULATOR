@@ -6,17 +6,23 @@ import type {
   TableResponse,
 } from '../../types/calculator';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentation,
 } from '../../lib/result-contract/consumer';
 
 type SuccessfulCanonicalOutcome = Extract<CanonicalRuntimeOutcome, { kind: 'success' }>;
 
-/** A saved History entry read for the History page. */
+/** Shown for a stored answer of a kind with its own workspace read model (an Equation outcome, a typed antiderivative). */
+export const HISTORY_RESULT_NOT_SHOWN = "This result can't be shown in History yet.";
+
+/**
+ * A saved History entry read for the History page. `unsupported` is a current (schema 7) answer whose kind the generic
+ * read model does not show: the row keeps its input and replay, with a notice in place of the answer.
+ */
 export type HistoryResultReadModel = {
-  source: 'structured';
-  sourceVersion: 1 | 2 | 3 | 4 | 7;
+  source: 'structured' | 'unsupported';
   outcome: SuccessfulCanonicalOutcome;
+  notice?: string;
   title: string;
   primaryLatex?: string;
   resolvedInputLatex?: string;
@@ -67,12 +73,11 @@ export function readHistoryResult(entry: HistoryEntry): HistoryResultReadModel {
     kind: 'success',
     canonicalResult: entry.resultDocument,
   } as SuccessfulCanonicalOutcome;
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (resolution.ok && resolution.presentation.outcomeKind === 'success') {
     const { presentation, semantics } = resolution;
     return {
       source: 'structured',
-      sourceVersion: resolution.sourceVersion,
       outcome,
       title: presentation.title,
       primaryLatex: presentation.primaryLatex,
@@ -84,6 +89,17 @@ export function readHistoryResult(entry: HistoryEntry): HistoryResultReadModel {
       detailSearchText: canonicalDetailSearchText(presentation.details),
       warnings: [...presentation.warnings],
       tableResponse: canonicalTableResponse(presentation),
+    };
+  }
+  if (!resolution.ok && resolution.failure.reason === 'unsupported-semantics') {
+    return {
+      source: 'unsupported',
+      outcome,
+      notice: HISTORY_RESULT_NOT_SHOWN,
+      title: entry.resultDocument.title,
+      supplementLatex: [],
+      detailSearchText: [],
+      warnings: [...entry.resultDocument.warnings],
     };
   }
   throw new Error('History entry requires a valid canonical result document.');

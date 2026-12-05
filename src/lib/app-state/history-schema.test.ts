@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { historyEntrySchema } from './schemas';
-import { historyResultDocument } from '../../test-utils/history-result-document';
+import { fixtureMath, historyResultDocument } from '../../test-utils/history-result-document';
 
 function parseHistoryEntry(input: Record<string, unknown>) {
   const resultLatex = input.resultLatex;
@@ -85,9 +85,9 @@ describe('history entry schema', () => {
       resultLatex: '5',
       resultDocument: historyResultDocument('5', {
         metadata: {
-          resolvedInput: { canonicalLatex: '4+1' },
+          resolvedInput: fixtureMath('4+1'),
           variableSubstitutions: [
-            { name: 'a', value: { canonicalLatex: '4' }, numericValue: 4 },
+            { name: 'a', value: fixtureMath('4'), numericValue: 4 },
           ],
         },
       }),
@@ -95,7 +95,7 @@ describe('history entry schema', () => {
     });
 
     expect(parsed.resultDocument.metadata?.variableSubstitutions).toEqual([
-      { name: 'a', value: { canonicalLatex: '4' }, numericValue: 4 },
+      { name: 'a', value: fixtureMath('4'), numericValue: 4 },
     ]);
   });
 
@@ -110,10 +110,10 @@ describe('history entry schema', () => {
           details: [{
             title: 'Coordinate Proof',
             lines: [
-              [{ kind: 'math', math: { canonicalLatex: 'A c=b' } }],
+              [{ kind: 'math', math: fixtureMath('A c=b') }],
               [
                 { kind: 'text', text: 'Therefore ' },
-                { kind: 'math', math: { canonicalLatex: 'c=\\begin{bmatrix}1\\\\2\\end{bmatrix}' } },
+                { kind: 'math', math: fixtureMath('c=\\begin{bmatrix}1\\\\2\\end{bmatrix}') },
               ],
             ],
           }],

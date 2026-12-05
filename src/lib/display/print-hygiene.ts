@@ -4,7 +4,7 @@ import type {
 } from '../../types/calculator';
 import { collectCanonicalResultMathValues, type CanonicalResultDocument } from '../result-contract/current';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentation,
 } from '../result-contract/consumer';
 
@@ -165,7 +165,7 @@ export function collectCanonicalRuntimeMathFragments(
     return fragments;
   }
 
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (!resolution.ok) {
     throw new Error(
       'Print hygiene canonical resolution failed: '

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '../../types/calculator';
 import { hasValidHistoryResultDocument, historyEntrySchema } from './schemas';
-import { historyResultDocument } from '../../test-utils/history-result-document';
+import { fixtureMath, historyResultDocument } from '../../test-utils/history-result-document';
 
 const HISTORY_ENTRY_FIELDS = [
   'id',
@@ -11,7 +11,6 @@ const HISTORY_ENTRY_FIELDS = [
   'runtimeElapsedMs',
   'replaySnapshot',
   'resultDocument',
-  'resultStorageMode',
   'timestamp',
 ] as const satisfies readonly (keyof HistoryEntry)[];
 
@@ -36,9 +35,9 @@ describe('HistoryEntry persistence parity', () => {
       resultDocument: historyResultDocument('(x,y)=(1,2)', {
         overrides: {
           systemReadback: {
-            variables: [{ canonicalLatex: 'x' }, { canonicalLatex: 'y' }],
+            variables: [fixtureMath('x'), fixtureMath('y')],
             rows: [{
-              values: [{ canonicalLatex: '1' }, { canonicalLatex: '2' }],
+              values: [fixtureMath('1'), fixtureMath('2')],
               approxText: '(1.0, 2.0)',
             }],
             label: 'Solution',
@@ -49,10 +48,7 @@ describe('HistoryEntry persistence parity', () => {
       timestamp: '2026-07-11T00:00:00.000Z',
     });
 
-    expect(parsed.resultDocument.systemReadback?.rows[0]?.values).toEqual([
-      { canonicalLatex: '1' },
-      { canonicalLatex: '2' },
-    ]);
+    expect(parsed.resultDocument.systemReadback?.rows[0]?.values).toEqual([fixtureMath('1'), fixtureMath('2')]);
   });
 
   it('preserves validated future extension fields without interpreting them', () => {
@@ -74,38 +70,41 @@ describe('HistoryEntry persistence parity', () => {
     });
   });
 
-  it('accepts valid success documents and rejects malformed V1 authority', () => {
+  it('accepts current success documents and rejects retired, malformed and error documents', () => {
+    const current = historyResultDocument('4');
     const valid = historyEntrySchema.parse({
       id: 'structured-result-1',
       mode: 'calculate',
       inputLatex: '2+2',
-      resultDocument: {
-        version: 1,
-        outcomeKind: 'success',
-        title: 'Calculate',
-        primaryMath: { canonicalLatex: '4', mathJson: 4 },
-        warnings: [],
-      },
+      resultDocument: current,
       timestamp: '2026-07-12T00:00:00.000Z',
     });
     expect(hasValidHistoryResultDocument(valid)).toBe(true);
 
-    expect(() => historyEntrySchema.parse({
-      id: 'structured-result-malformed',
-      mode: 'calculate',
-      inputLatex: '2+2',
-      resultDocument: { version: 1, title: 'Malformed V1 shape' },
-      timestamp: '2026-07-12T00:00:00.000Z',
-    })).toThrow();
+    for (const resultDocument of [
+      // A well-formed V1 document: its format is retired (CANONICAL-RESULT-RETIREMENT1).
+      { version: 1, outcomeKind: 'success', title: 'Calculate', primaryMath: { canonicalLatex: '4', mathJson: 4 }, warnings: [] },
+      { ...current, version: 6 },
+      { version: 7, title: 'Malformed shape' },
+      { version: 7, outcomeKind: 'error', title: 'Stopped', error: 'Stopped.', warnings: [] },
+    ]) {
+      expect(() => historyEntrySchema.parse({
+        id: 'structured-result-rejected',
+        mode: 'calculate',
+        inputLatex: '2+2',
+        resultDocument,
+        timestamp: '2026-07-12T00:00:00.000Z',
+      })).toThrow();
+    }
   });
 
-  it('accepts typed V3 angle quantities and keeps canonical-only fallback V1-only', () => {
+  it('accepts typed angle quantities and rejects the retired storage-mode field', () => {
     const entry = {
-      id: 'vector-angle-grad-v3',
+      id: 'vector-angle-grad',
       mode: 'vector',
       inputLatex: 'angle(u,v)',
       resultDocument: {
-        version: 3,
+        version: 7,
         outcomeKind: 'success',
         title: 'Angle',
         primary: {
@@ -119,10 +118,10 @@ describe('HistoryEntry persistence parity', () => {
       timestamp: '2026-07-15T00:00:00.000Z',
     } as const;
 
-    expect(historyEntrySchema.parse(entry).resultDocument.version).toBe(3);
+    expect(historyEntrySchema.parse(entry).resultDocument.version).toBe(7);
     expect(() => historyEntrySchema.parse({
       ...entry,
       resultStorageMode: 'canonical-only-fallback',
-    })).toThrow(/limited to V1/u);
+    })).toThrow(/resultStorageMode has been removed/u);
   });
 });

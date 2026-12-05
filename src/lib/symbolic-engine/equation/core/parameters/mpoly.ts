@@ -1,5 +1,5 @@
 import type { ExecutionContext } from '../execution';
-import { rAdd, rational, rMultiply, rNegate, type Rational } from '../algebra/rational';
+import { rAdd, rational, rInverse, rMultiply, rNegate, type Rational } from '../algebra/rational';
 import type { ExprId, ExpressionStore } from '../representation/expression';
 
 /**
@@ -174,3 +174,29 @@ export function positiveLead(ctx: ExecutionContext, a: MPoly): MPoly {
   }
   return c && c.numerator < 0n ? negate(ctx, a) : a;
 }
+
+/**
+ * a = k · ∏ varsᵢ^eᵢ · rest (TIDY1): k > 0 is the rational content (the gcd of the numerators over the lcm of the
+ * denominators) and eᵢ each variable's smallest exponent over the terms. Undefined for the zero polynomial.
+ */
+export function monomialContent(ctx: ExecutionContext, a: MPoly): { readonly k: Rational; readonly exponents: readonly number[]; readonly rest: MPoly } | undefined {
+  if (isZero(a)) return undefined;
+  const gcd = (x: bigint, y: bigint): bigint => (y === 0n ? (x < 0n ? -x : x) : gcd(y, x % y));
+  const all = [...a.terms].map(([k, c]) => [exps(k), c] as const);
+  const exponents = a.vars.map((_, i) => Math.min(...all.map(([e]) => e[i])));
+  let num = 0n, den = 1n;
+  for (const [, c] of all) {
+    ctx.tick();
+    num = gcd(num, c.numerator);
+    den = (den / gcd(den, c.denominator)) * c.denominator;
+  }
+  const k = rational(ctx, num, den), inverse = rInverse(ctx, k);
+  const rest = new Map(all.map(([e, c]) => [key(e.map((x, i) => x - exponents[i])), rMultiply(ctx, c, inverse)] as const));
+  return { k, exponents, rest: { vars: a.vars, terms: rest } };
+}
+
+/** a · ∏ varsᵢ^eᵢ for non-negative exponents (TIDY1). */
+export function timesMonomial(ctx: ExecutionContext, a: MPoly, exponents: readonly number[]): MPoly {
+  return { vars: a.vars, terms: new Map([...a.terms].map(([k, c]) => { ctx.tick(); return [key(exps(k).map((x, i) => x + exponents[i])), c] as const; })) };
+}
+

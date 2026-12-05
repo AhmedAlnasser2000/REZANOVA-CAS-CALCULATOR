@@ -1,6 +1,6 @@
 import { buildCanonicalResultDocument } from '../../result-contract/current';
 import {
-  requireProvenCanonicalMathValueV2,
+  requireProvenCanonicalMathValue,
 } from '../../result-contract';
 import type {
   GraphAnalysisEvidenceV1,
@@ -14,14 +14,14 @@ function exactValue(value: GraphFeatureValueV1 | undefined) {
 
 function reproveExact(value: ReturnType<typeof exactValue>) {
   if (!value) return undefined;
-  return requireProvenCanonicalMathValueV2({ canonicalLatex: value.canonicalLatex,
+  return requireProvenCanonicalMathValue({ canonicalLatex: value.canonicalLatex,
     mathJson: value.mathJson, owner: 'graphing', routeId: 'graphing.analysis',
     source: 'Graph analysis canonical result summary' });
 }
 
 export function graphAnalysisExactValue(value: number) {
   const canonicalLatex = Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(14)));
-  return requireProvenCanonicalMathValueV2({
+  return requireProvenCanonicalMathValue({
     canonicalLatex,
     mathJson: value,
     owner: 'graphing',
@@ -37,7 +37,7 @@ export function graphAnalysisExactValue(value: number) {
 export function graphAnalysisExactForm(value: number, form?: { latex: string; mathJson: unknown }) {
   if (form) {
     try {
-      return requireProvenCanonicalMathValueV2({
+      return requireProvenCanonicalMathValue({
         canonicalLatex: form.latex, mathJson: form.mathJson, owner: 'graphing', routeId: 'graphing.analysis',
         source: 'Graph analysis exact closed-form producer',
       });

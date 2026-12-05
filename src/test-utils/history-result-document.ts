@@ -1,45 +1,59 @@
-import type {
-  CanonicalResultDocumentV1,
-  CanonicalResultSemanticMetadataV1,
-  DisplayDetailSection,
-  DisplaySystemSolutionReadback,
-  HistoryEntry,
-  VariableSubstitutionSnapshot,
-} from '../types/calculator';
+import type { CanonicalResultDocument, HistoryEntry } from '../types/calculator';
+import type { CanonicalResultSemanticMetadata } from '../types/calculator/canonical-result-common';
+import { fixtureMath } from './canonical-result-current-fixture';
 
+export { fixtureMath };
+
+/** History fixtures in the current result format (schema 7). */
 export type HistoryResultDocumentOptions = {
   title?: string;
   primaryLatex?: string;
-  metadata?: CanonicalResultSemanticMetadataV1;
-  overrides?: Partial<CanonicalResultDocumentV1>;
+  metadata?: CanonicalResultSemanticMetadata;
+  overrides?: Partial<CanonicalResultDocument>;
 };
 
 export function historyResultDocument(
   primaryLatex = '1',
   options: HistoryResultDocumentOptions = {},
-): CanonicalResultDocumentV1 {
+): CanonicalResultDocument {
   return {
-    version: 1,
+    version: 7,
     outcomeKind: 'success',
     title: options.title ?? 'Result',
-    primaryMath: { canonicalLatex: options.primaryLatex ?? primaryLatex },
+    primary: { kind: 'math', value: fixtureMath(options.primaryLatex ?? primaryLatex) },
     warnings: [],
     ...(options.metadata ? { metadata: options.metadata } : {}),
     ...options.overrides,
   };
 }
 
+/** A detail section given as rendered lines, the way the History tests describe them. */
+export type HistoryFixtureDetailSection = {
+  title: string;
+  lines: string[];
+  lineKind?: 'math' | 'text';
+  lineKinds?: Array<'math' | 'text'>;
+  lineParts?: Array<Array<{ kind: 'math'; latex: string } | { kind: 'text'; text: string }> | undefined>;
+};
+
+export type HistoryFixtureSystemReadback = {
+  variablesLatex: string[];
+  rows: Array<{ valuesLatex: string[]; approxText?: string }>;
+  label?: string;
+  source?: string;
+};
+
 export type HistoryEntryFixtureInput = Partial<Omit<HistoryEntry, 'resultDocument'>> & {
-  resultDocument?: CanonicalResultDocumentV1;
+  resultDocument?: CanonicalResultDocument;
   resolvedInputLatex?: string;
   resultLatex?: string;
   exactSupplementLatex?: string[];
   approxText?: string;
-  detailSections?: DisplayDetailSection[];
-  systemReadback?: DisplaySystemSolutionReadback;
-  answerDomain?: CanonicalResultSemanticMetadataV1['answerDomain'];
-  solutionKind?: CanonicalResultSemanticMetadataV1['solutionKind'];
-  variableSubstitutions?: VariableSubstitutionSnapshot[];
+  detailSections?: HistoryFixtureDetailSection[];
+  systemReadback?: HistoryFixtureSystemReadback;
+  answerDomain?: CanonicalResultSemanticMetadata['answerDomain'];
+  solutionKind?: CanonicalResultSemanticMetadata['solutionKind'];
+  variableSubstitutions?: Array<{ name: string; valueLatex: string; numericValue: number }>;
 };
 
 export function historyEntryFixture(input: HistoryEntryFixtureInput = {}): HistoryEntry {
@@ -56,15 +70,15 @@ export function historyEntryFixture(input: HistoryEntryFixtureInput = {}): Histo
     resultDocument,
     ...current
   } = input;
-  const metadata: CanonicalResultSemanticMetadataV1 = {
-    ...(resolvedInputLatex ? { resolvedInput: { canonicalLatex: resolvedInputLatex } } : {}),
+  const metadata: CanonicalResultSemanticMetadata = {
+    ...(resolvedInputLatex ? { resolvedInput: fixtureMath(resolvedInputLatex) } : {}),
     ...(answerDomain ? { answerDomain } : {}),
     ...(solutionKind ? { solutionKind } : {}),
     ...(variableSubstitutions?.length
       ? {
           variableSubstitutions: variableSubstitutions.map((substitution) => ({
             name: substitution.name,
-            value: { canonicalLatex: substitution.valueLatex },
+            value: fixtureMath(substitution.valueLatex),
             numericValue: substitution.numericValue,
           })),
         }
@@ -82,7 +96,13 @@ export function historyEntryFixture(input: HistoryEntryFixtureInput = {}): Histo
       metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
       overrides: {
         ...(exactSupplementLatex?.length
-          ? { supplements: exactSupplementLatex.map((canonicalLatex) => ({ canonicalLatex })) }
+          ? {
+              supplements: exactSupplementLatex.map((latex) => ({
+                role: 'general' as const,
+                presentationLatex: latex,
+                math: fixtureMath(latex),
+              })),
+            }
           : {}),
         ...(approxText ? { approximations: { primary: approxText } } : {}),
         ...(detailSections?.length
@@ -93,12 +113,12 @@ export function historyEntryFixture(input: HistoryEntryFixtureInput = {}): Histo
                   const parts = section.lineParts?.[index];
                   if (parts) {
                     return parts.map((part) => part.kind === 'math'
-                      ? { kind: 'math' as const, math: { canonicalLatex: part.latex } }
+                      ? { kind: 'math' as const, math: fixtureMath(part.latex) }
                       : { kind: 'text' as const, text: part.text });
                   }
                   return section.lineKinds?.[index] === 'text' || section.lineKind === 'text'
                     ? [{ kind: 'text' as const, text: line }]
-                    : [{ kind: 'math' as const, math: { canonicalLatex: line } }];
+                    : [{ kind: 'math' as const, math: fixtureMath(line) }];
                 }),
               })),
             }
@@ -106,9 +126,9 @@ export function historyEntryFixture(input: HistoryEntryFixtureInput = {}): Histo
         ...(systemReadback
           ? {
               systemReadback: {
-                variables: systemReadback.variablesLatex.map((canonicalLatex) => ({ canonicalLatex })),
+                variables: systemReadback.variablesLatex.map(fixtureMath),
                 rows: systemReadback.rows.map((row) => ({
-                  values: row.valuesLatex.map((canonicalLatex) => ({ canonicalLatex })),
+                  values: row.valuesLatex.map(fixtureMath),
                   ...(row.approxText ? { approxText: row.approxText } : {}),
                 })),
                 ...(systemReadback.label ? { label: systemReadback.label } : {}),

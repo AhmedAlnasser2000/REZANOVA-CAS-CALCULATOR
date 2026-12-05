@@ -1,9 +1,6 @@
-import type {
-  CanonicalSpecialFunctionExpressionV4,
-  CanonicalSpecialFunctionNameV4,
-} from '../../types/calculator';
+import type { CanonicalSpecialFunctionExpression, CanonicalSpecialFunctionName } from '../../types/calculator/canonical-result-special';
 
-const FUNCTION_LATEX: Record<CanonicalSpecialFunctionNameV4, string> = {
+const FUNCTION_LATEX: Record<CanonicalSpecialFunctionName, string> = {
   erfi: String.raw`\operatorname{erfi}`,
   Si: String.raw`\operatorname{Si}`,
   Ci: String.raw`\operatorname{Ci}`,
@@ -16,7 +13,7 @@ const FUNCTION_LATEX: Record<CanonicalSpecialFunctionNameV4, string> = {
 
 type Precedence = 0 | 1 | 2 | 3 | 4;
 
-function expressionPrecedence(expression: CanonicalSpecialFunctionExpressionV4): Precedence {
+function expressionPrecedence(expression: CanonicalSpecialFunctionExpression): Precedence {
   if (expression.kind === 'sum' || expression.kind === 'piecewise') return 0;
   if (expression.kind === 'negation') return 1;
   if (expression.kind === 'product' || expression.kind === 'quotient') return 2;
@@ -29,14 +26,14 @@ function grouped(latex: string) {
 }
 
 function renderChild(
-  expression: CanonicalSpecialFunctionExpressionV4,
+  expression: CanonicalSpecialFunctionExpression,
   parentPrecedence: Precedence,
 ) {
-  const rendered = renderCanonicalSpecialFunctionExpressionV4(expression);
+  const rendered = renderCanonicalSpecialFunctionExpression(expression);
   return expressionPrecedence(expression) < parentPrecedence ? grouped(rendered) : rendered;
 }
 
-function renderSum(terms: CanonicalSpecialFunctionExpressionV4[]) {
+function renderSum(terms: CanonicalSpecialFunctionExpression[]) {
   return terms.map((term, index) => {
     if (term.kind === 'negation') {
       const value = renderChild(term.operand, 1);
@@ -48,25 +45,25 @@ function renderSum(terms: CanonicalSpecialFunctionExpressionV4[]) {
 }
 
 function renderPiecewise(expression: Extract<
-  CanonicalSpecialFunctionExpressionV4,
+  CanonicalSpecialFunctionExpression,
   { kind: 'piecewise' }
 >) {
   const rows = expression.branches.map((branch) => (
-    `${renderCanonicalSpecialFunctionExpressionV4(branch.value)}`
+    `${renderCanonicalSpecialFunctionExpression(branch.value)}`
       + String.raw` & \text{if } `
       + branch.condition.canonicalLatex
   ));
   if (expression.otherwise) {
     rows.push(
-      `${renderCanonicalSpecialFunctionExpressionV4(expression.otherwise)}`
+      `${renderCanonicalSpecialFunctionExpression(expression.otherwise)}`
         + String.raw` & \text{otherwise}`,
     );
   }
   return String.raw`\begin{cases} ${rows.join(String.raw` \\ `)} \end{cases}`;
 }
 
-export function renderCanonicalSpecialFunctionExpressionV4(
-  expression: CanonicalSpecialFunctionExpressionV4,
+export function renderCanonicalSpecialFunctionExpression(
+  expression: CanonicalSpecialFunctionExpression,
 ): string {
   switch (expression.kind) {
     case 'standard-math':
@@ -74,25 +71,19 @@ export function renderCanonicalSpecialFunctionExpressionV4(
     case 'named-function':
       return FUNCTION_LATEX[expression.name]
         + String.raw`\left(`
-        + expression.arguments.map(renderCanonicalSpecialFunctionExpressionV4).join(',')
+        + expression.arguments.map(renderCanonicalSpecialFunctionExpression).join(',')
         + String.raw`\right)`;
     case 'sum':
       return renderSum(expression.terms);
     case 'product':
       return expression.factors.map((factor) => renderChild(factor, 2)).join(String.raw` \cdot `);
     case 'quotient':
-      return String.raw`\frac{${renderCanonicalSpecialFunctionExpressionV4(expression.numerator)}}{${renderCanonicalSpecialFunctionExpressionV4(expression.denominator)}}`;
+      return String.raw`\frac{${renderCanonicalSpecialFunctionExpression(expression.numerator)}}{${renderCanonicalSpecialFunctionExpression(expression.denominator)}}`;
     case 'power':
-      return `{${renderChild(expression.base, 3)}}^{${renderCanonicalSpecialFunctionExpressionV4(expression.exponent)}}`;
+      return `{${renderChild(expression.base, 3)}}^{${renderCanonicalSpecialFunctionExpression(expression.exponent)}}`;
     case 'negation':
       return `-${renderChild(expression.operand, 1)}`;
     case 'piecewise':
       return renderPiecewise(expression);
   }
-}
-
-export function canonicalSpecialFunctionExpressionActionLatexV4(
-  expression: CanonicalSpecialFunctionExpressionV4,
-) {
-  return renderCanonicalSpecialFunctionExpressionV4(expression);
 }

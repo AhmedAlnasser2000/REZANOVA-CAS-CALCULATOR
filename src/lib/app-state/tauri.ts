@@ -3,12 +3,11 @@ import {
   DEFAULT_SETTINGS,
   type AppBootstrap,
   type CalculatorMemorySnapshot,
-  type CanonicalResultDocumentV1,
   type HistoryEntry,
   type Settings,
   type SettingsPatch,
 } from '../../types/calculator';
-import { validateCanonicalResultDocumentVersioned } from '../result-contract/validation-router';
+import { validateCanonicalResultDocument } from '../result-contract/current';
 import { rememberResultCleanup } from './result-cleanup-notice';
 import { historyRetirementWipeOwed, markHistoryRetirementWipeDone } from './history-retirement-wipe';
 import {
@@ -28,7 +27,7 @@ export const HISTORY_ENTRY_LIMIT = 80;
 export const HISTORY_ENTRY_MAX_SERIALIZED_BYTES = 2_000_000;
 
 export type HistoryPersistenceWriteResult =
-  | { ok: true; storageMode?: 'canonical-only-fallback' }
+  | { ok: true }
   | { ok: false; reason: 'invalid' | 'over-size' | 'unavailable' };
 
 /**
@@ -41,6 +40,8 @@ type WebPreviewState = {
   history: unknown[];
   calculatorMemory: CalculatorMemorySnapshot | null;
   calculatorMemoryRemovedCount?: number;
+  /** The stored memory's rows changed on read (rows removed, or retired fields dropped): its cleanup writes back. */
+  calculatorMemoryChanged?: boolean;
 };
 
 function hasTauriRuntime() {
@@ -132,8 +133,7 @@ function hasRetiredHistoryFields(row: unknown) {
         Object.prototype.hasOwnProperty.call(row.replaySnapshot, field)));
 }
 
-export const HISTORY_CANONICAL_CLEANUP_NOTICE =
-  (count: number) => `${count} incompatible History ${count === 1 ? 'record was' : 'records were'} removed.`;
+export { HISTORY_CANONICAL_CLEANUP_NOTICE } from './result-cleanup-notice';
 
 export type HistoryLoadResult = {
   entries: HistoryEntry[];
@@ -162,10 +162,13 @@ function hasHistoryEnvelope(value: unknown): value is Record<string, unknown> {
     && value.timestamp.trim().length > 0;
 }
 
+/** The current result format. Rows of an older format (V1–V6) are removed with the notice; rows of a newer one are kept unread. */
+const CURRENT_RESULT_VERSION = 7;
+
 function isFutureHistoryRow(value: unknown) {
   if (!hasHistoryEnvelope(value) || !isRecord(value.resultDocument)) return false;
   const version = value.resultDocument.version;
-  return typeof version === 'number' && Number.isInteger(version) && version > 4 && version !== 7;
+  return typeof version === 'number' && Number.isInteger(version) && version > CURRENT_RESULT_VERSION;
 }
 
 function sanitizeCurrentHistoryEntry(value: unknown): HistoryEntry | null {
@@ -185,7 +188,7 @@ function sanitizeCurrentHistoryEntry(value: unknown): HistoryEntry | null {
   }
   const parsed = historyEntrySchema.safeParse(sanitized);
   if (!parsed.success || !hasValidHistoryResultDocument(sanitized)) return null;
-  const validation = validateCanonicalResultDocumentVersioned(sanitized.resultDocument);
+  const validation = validateCanonicalResultDocument(sanitized.resultDocument);
   if (!validation.ok || validation.validated.value.outcomeKind !== 'success') return null;
   sanitized.resultDocument = validation.validated.value;
   return sanitized as HistoryEntry;
@@ -289,12 +292,13 @@ function readWebPreviewState(): WebPreviewState {
     const payload = JSON.parse(raw) as Record<string, unknown>;
     const settings = settingsSchema.safeParse(payload.settings);
 
+    const memoryLedger = isRecord(payload.calculatorMemory) ? parseHistoryLedger(payload.calculatorMemory.history) : undefined;
     return {
       settings: settings.success ? settings.data : DEFAULT_SETTINGS,
       history: Array.isArray(payload.history) ? payload.history : [],
       calculatorMemory: parseCalculatorMemory(payload.calculatorMemory),
-      calculatorMemoryRemovedCount: isRecord(payload.calculatorMemory)
-        ? parseHistoryLedger(payload.calculatorMemory.history).removedCount : 0,
+      calculatorMemoryRemovedCount: memoryLedger?.removedCount ?? 0,
+      calculatorMemoryChanged: memoryLedger?.changed ?? false,
     };
   } catch {
     storage.removeItem(key);
@@ -314,6 +318,30 @@ function writeWebPreviewState(updater: (state: WebPreviewState) => WebPreviewSta
   // Reached only when the write succeeded: the state now lives under the new key.
   storage?.removeItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY);
   return nextState;
+}
+
+/**
+ * Writes back one loader's cleanup and leaves the other field as stored. History and calculator memory load at the
+ * same time and each counts the rows it removes for the notice; a full write would also clean the other field, and its
+ * loader would then count nothing.
+ */
+function writeWebPreviewCleanup(field: 'history' | 'calculatorMemory', value: unknown) {
+  const storage = getWebPreviewStorage();
+  if (!storage) return;
+  const state = readWebPreviewState();
+  let stored: Record<string, unknown> = {};
+  try {
+    const raw = storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? storage.getItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (isRecord(parsed)) stored = parsed;
+  } catch { /* Corrupt state was already cleared by the read above. */ }
+  storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
+    version: 1,
+    settings: state.settings,
+    history: field === 'history' ? value : (Array.isArray(stored.history) ? stored.history : []),
+    calculatorMemory: field === 'calculatorMemory' ? value : (stored.calculatorMemory ?? null),
+  }));
+  storage.removeItem(LEGACY_WEB_PREVIEW_APP_STATE_STORAGE_KEY);
 }
 
 export async function bootApp(): Promise<AppBootstrap> {
@@ -363,22 +391,11 @@ export async function loadHistoryEntriesWithCleanup(): Promise<HistoryLoadResult
     if (nativePayload) {
       await optionalInvoke('replace_history', { entries: parsed.storageRows });
     } else {
-      writeWebPreviewState((state) => ({ ...state, history: parsed.storageRows }));
+      writeWebPreviewCleanup('history', parsed.storageRows);
     }
   }
   return { entries: parsed.entries, removedCount: parsed.removedCount,
     pendingNoticeCount: rememberResultCleanup('history', parsed.removedCount) };
-}
-
-function stripOptionalMathJson(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripOptionalMathJson);
-  if (!isRecord(value)) return value;
-  const result: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === 'mathJson' && typeof value.canonicalLatex === 'string') continue;
-    result[key] = stripOptionalMathJson(entry);
-  }
-  return result;
 }
 
 export function prepareHistoryEntryForPersistence(
@@ -389,21 +406,7 @@ export function prepareHistoryEntryForPersistence(
   }
   const entryBytes = serializedByteLength(entry);
   if (entryBytes === null) return { ok: false, reason: 'invalid' };
-  if (entryBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES) return { ok: true, entry };
-  if (entry.resultDocument.version !== 1) return { ok: false, reason: 'over-size' };
-
-  const canonicalOnlyEntry = {
-    ...entry,
-    resultDocument: stripOptionalMathJson(entry.resultDocument) as CanonicalResultDocumentV1,
-    resultStorageMode: 'canonical-only-fallback' as const,
-  };
-  if (!hasValidHistoryResultDocument(canonicalOnlyEntry)) {
-    return { ok: false, reason: 'invalid' };
-  }
-  const canonicalOnlyBytes = serializedByteLength(canonicalOnlyEntry);
-  return canonicalOnlyBytes !== null && canonicalOnlyBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES
-    ? { ok: true, entry: canonicalOnlyEntry }
-    : { ok: false, reason: 'over-size' };
+  return entryBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES ? { ok: true, entry } : { ok: false, reason: 'over-size' };
 }
 
 export async function appendHistoryEntry(
@@ -416,10 +419,7 @@ export async function appendHistoryEntry(
   try {
     if (hasTauriRuntime()) {
       await optionalInvoke('append_history', { entry: persistedEntry });
-      return {
-        ok: true,
-        ...(persistedEntry.resultStorageMode ? { storageMode: persistedEntry.resultStorageMode } : {}),
-      };
+      return { ok: true };
     }
 
     if (!getWebPreviewStorage()) {
@@ -430,10 +430,7 @@ export async function appendHistoryEntry(
       ...state,
       history: [...state.history, persistedEntry],
     }));
-    return {
-      ok: true,
-      ...(persistedEntry.resultStorageMode ? { storageMode: persistedEntry.resultStorageMode } : {}),
-    };
+    return { ok: true };
   } catch {
     return { ok: false, reason: 'unavailable' };
   }
@@ -470,17 +467,18 @@ export async function loadCalculatorMemorySnapshotWithCleanup(): Promise<{
 }> {
   const payload = await optionalInvoke<CalculatorMemorySnapshot | null>('load_calculator_memory');
   if (hasTauriRuntime()) {
-    const removedCount = isRecord(payload) ? parseHistoryLedger(payload.history).removedCount : 0;
+    const ledger = isRecord(payload) ? parseHistoryLedger(payload.history) : undefined;
+    const removedCount = ledger?.removedCount ?? 0;
     const snapshot = parseCalculatorMemory(payload);
-    if (snapshot && removedCount > 0) await optionalInvoke('save_calculator_memory', { snapshot });
+    if (snapshot && ledger?.changed) await optionalInvoke('save_calculator_memory', { snapshot });
     return { snapshot, removedCount, pendingNoticeCount: rememberResultCleanup('memory', removedCount) };
   }
   const state = readWebPreviewState();
   const removedCount = state.calculatorMemoryRemovedCount ?? 0;
-  if (removedCount > 0) {
+  if (state.calculatorMemoryChanged) {
     // One atomic localStorage replacement; a failed write leaves the original
     // intact so the next load can safely repeat cleanup.
-    writeWebPreviewState(current => ({ ...current, calculatorMemory: state.calculatorMemory }));
+    writeWebPreviewCleanup('calculatorMemory', state.calculatorMemory);
   }
   return { snapshot: state.calculatorMemory, removedCount, pendingNoticeCount: rememberResultCleanup('memory', removedCount) };
 }

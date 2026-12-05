@@ -1,9 +1,6 @@
 import { ComputeEngine } from '@cortex-js/compute-engine';
-import type {
-  CanonicalMathValueV1,
-  CanonicalMathValueV2,
-  SerializableMathJson,
-} from '../../types/calculator';
+import type { SerializableMathJson } from '../../types/calculator';
+import type { CanonicalMathValue } from '../../types/calculator/canonical-result-common';
 import {
   printCompatibilityLatex,
   validateSerializableMathJson,
@@ -38,11 +35,8 @@ export type ProvenStandardAnswerMathJson = ProvenAnswerMathJson & {
   readonly [provenStandardAnswerMathJsonBrand]: true;
 };
 
-export type ProvenCanonicalMathValue = Omit<CanonicalMathValueV1, 'mathJson'> & {
-  mathJson: ProvenAnswerMathJson;
-};
-
-export type ProvenCanonicalMathValueV2 = Omit<CanonicalMathValueV2, 'mathJson'> & {
+/** A canonical math value whose MathJSON a producer proved: standard operators only, equal to its LaTeX. */
+export type ProvenCanonicalMathValue = Omit<CanonicalMathValue, 'mathJson'> & {
   mathJson: ProvenStandardAnswerMathJson;
 };
 
@@ -173,12 +167,7 @@ type InternalProvenAnswerMathJsonResult = ProvenAnswerMathJsonResult | {
   failure: Extract<ProvenStandardAnswerMathJsonFailure, { reason: 'custom-operator' }>;
 };
 
-type MathJsonProofComparisonMode = 'answer' | 'standard';
-
-function proveAnswerMathJsonForMode(
-  input: ProveAnswerMathJsonInput,
-  comparisonMode: MathJsonProofComparisonMode,
-): InternalProvenAnswerMathJsonResult {
+function proveAnswerMathJsonTree(input: ProveAnswerMathJsonInput): InternalProvenAnswerMathJsonResult {
   const canonicalLatex = input.canonicalLatex.trim();
   const { provenance } = input.candidate;
   if (
@@ -207,17 +196,15 @@ function proveAnswerMathJsonForMode(
       `Answer MathJSON uses the private operator ${forbiddenOperator}.`,
     );
   }
-  if (comparisonMode === 'standard') {
-    const customOperator = findCustomMathJsonOperator(validation.validated.value);
-    if (customOperator) {
-      return {
-        ok: false,
-        failure: {
-          reason: 'custom-operator',
-          message: `V2 answer MathJSON uses the non-standard operator ${customOperator}.`,
-        },
-      };
-    }
+  const customOperator = findCustomMathJsonOperator(validation.validated.value);
+  if (customOperator) {
+    return {
+      ok: false,
+      failure: {
+        reason: 'custom-operator',
+        message: `Answer MathJSON uses the non-standard operator ${customOperator}.`,
+      },
+    };
   }
 
   let cloned: SerializableMathJson;
@@ -377,15 +364,11 @@ function proveAnswerMathJsonForMode(
   };
 }
 
-export function proveAnswerMathJson(input: ProveAnswerMathJsonInput): ProvenAnswerMathJsonResult {
-  return proveAnswerMathJsonForMode(input, 'answer') as ProvenAnswerMathJsonResult;
-}
-
 export function proveStandardAnswerMathJson(input: {
   canonicalLatex: string;
   candidate: ProducerOwnedAnswerMathJsonCandidate;
 }): ProvenStandardAnswerMathJsonResult {
-  const result = proveAnswerMathJsonForMode(input, 'standard');
+  const result = proveAnswerMathJsonTree(input);
   if (!result.ok) return result;
   return {
     ok: true,
@@ -396,22 +379,23 @@ export function proveStandardAnswerMathJson(input: {
   };
 }
 
-export function canonicalMathValueV2FromProof(
+export function canonicalMathValueFromProof(
   evidence: ProvenStandardAnswerMathJsonEvidence,
-): ProvenCanonicalMathValueV2 {
+): ProvenCanonicalMathValue {
   return {
     canonicalLatex: evidence.canonicalLatex,
     mathJson: evidence.mathJson,
   };
 }
 
-export function requireProvenCanonicalMathValueV2(input: {
+/** A producer's MathJSON proved against its LaTeX (standard operators only); throws when the proof fails. */
+export function requireProvenCanonicalMathValue(input: {
   canonicalLatex: string;
   mathJson: unknown;
   owner: CanonicalMathJsonProducerOwner;
   routeId: MathJsonRouteId;
   source: string;
-}): ProvenCanonicalMathValueV2 {
+}): ProvenCanonicalMathValue {
   const result = proveStandardAnswerMathJson({
     canonicalLatex: input.canonicalLatex,
     candidate: declareProducerOwnedAnswerMathJson({
@@ -421,62 +405,8 @@ export function requireProvenCanonicalMathValueV2(input: {
       source: input.source,
     }),
   });
-  if (result.ok) return canonicalMathValueV2FromProof(result.evidence);
+  if (result.ok) return canonicalMathValueFromProof(result.evidence);
   throw new Error(
-    `V2 producer MathJSON proof failed for ${input.routeId}: ${result.failure.reason}: ${result.failure.message}`,
+    `Producer MathJSON proof failed for ${input.routeId}: ${result.failure.reason}: ${result.failure.message}`,
   );
-}
-
-export function canonicalMathValueFromProof(
-  evidence: ProvenAnswerMathJsonEvidence,
-): ProvenCanonicalMathValue {
-  return {
-    canonicalLatex: evidence.canonicalLatex,
-    mathJson: evidence.mathJson,
-  };
-}
-
-export function requireProvenCanonicalMathValue(input: {
-  canonicalLatex: string;
-  mathJson: unknown;
-  owner: CanonicalMathJsonProducerOwner;
-  routeId: MathJsonRouteId;
-  source: string;
-}): ProvenCanonicalMathValue {
-  const value = tryProvenCanonicalMathValue(input);
-  if (!value) {
-    const result = proveAnswerMathJson({
-      canonicalLatex: input.canonicalLatex,
-      candidate: declareProducerOwnedAnswerMathJson({
-        mathJson: input.mathJson,
-        owner: input.owner,
-        routeId: input.routeId,
-        source: input.source,
-      }),
-    });
-    if (result.ok) return canonicalMathValueFromProof(result.evidence);
-    throw new Error(
-      `Producer MathJSON proof failed for ${input.routeId}: ${result.failure.reason}: ${result.failure.message}`,
-    );
-  }
-  return value;
-}
-
-export function tryProvenCanonicalMathValue(input: {
-  canonicalLatex: string;
-  mathJson: unknown;
-  owner: CanonicalMathJsonProducerOwner;
-  routeId: MathJsonRouteId;
-  source: string;
-}): ProvenCanonicalMathValue | undefined {
-  const result = proveAnswerMathJson({
-    canonicalLatex: input.canonicalLatex,
-    candidate: declareProducerOwnedAnswerMathJson({
-      mathJson: input.mathJson,
-      owner: input.owner,
-      routeId: input.routeId,
-      source: input.source,
-    }),
-  });
-  return result.ok ? canonicalMathValueFromProof(result.evidence) : undefined;
 }

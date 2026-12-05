@@ -1,9 +1,10 @@
 import type { CanonicalResultDocument } from '../../types/calculator/canonical-result-current';
-import type { CanonicalMathValueV2, SerializableMathJson } from '../../types/calculator';
+import type { SerializableMathJson } from '../../types/calculator';
+import type { CanonicalMathValue } from '../../types/calculator/canonical-result-common';
 import { integrationPrinter, presentIntegrationMath, type IntegrationMathPresentation } from '../display/printer/integration';
 import type { MathJsonValidationLimits } from '../display/printer/math-json';
 import { exactSymbolLatex } from './exact-arithmetic-latex';
-import { CANONICAL_RESULT_MAX_BYTES, CANONICAL_RESULT_MAX_NODES } from './validation';
+import { CANONICAL_RESULT_MAX_BYTES, CANONICAL_RESULT_MAX_NODES } from './limits';
 import { requireCanonicalResultAuthority } from './current';
 
 type Condition = {latex: string; origins: string[]};
@@ -40,9 +41,9 @@ function formatIntegrationPayload(native: Pick<CanonicalResultDocument, 'primary
   const nodeLimit = Math.min(limits.maxNodes ?? CANONICAL_RESULT_MAX_NODES, CANONICAL_RESULT_MAX_NODES);
   let expandedTraversalExceeded = false;
   const output = (text: string) => {if (text.length > byteLimit || new TextEncoder().encode(text).length > byteLimit) throw Error('Presentation output limit'); return text;};
-  const cache = new Map<CanonicalMathValueV2, Map<string, IntegrationMathPresentation>>();
+  const cache = new Map<CanonicalMathValue, Map<string, IntegrationMathPresentation>>();
   const originalConditions: Condition[] = [], conditions: Condition[] = [], seen = new Map<string, Condition>();
-  const format = (value: CanonicalMathValueV2, variables: string[], expand = true): IntegrationMathPresentation => {
+  const format = (value: CanonicalMathValue, variables: string[], expand = true): IntegrationMathPresentation => {
     const key = JSON.stringify([variables, expand]);
     let entry = cache.get(value); if (!entry) {entry = new Map(); cache.set(value, entry);}
     const known = entry.get(key); if (known) return known;
@@ -58,7 +59,7 @@ function formatIntegrationPayload(native: Pick<CanonicalResultDocument, 'primary
       return save({latex: value.canonicalLatex, key: JSON.stringify(value.mathJson), zero: false, one: false, nonzeroConstant: false});
     }
   };
-  const addCondition = (value: CanonicalMathValueV2, origin: string, variables: string[], isRelation = false) => {
+  const addCondition = (value: CanonicalMathValue, origin: string, variables: string[], isRelation = false) => {
     const original = format(value, variables).latex + (isRelation ? '' : '\\ne0');
     originalConditions.push({latex: original, origins: [origin]});
     let operand = value;
@@ -95,7 +96,7 @@ function formatIntegrationPayload(native: Pick<CanonicalResultDocument, 'primary
       generatorDefinition = `${exactSymbolLatex(construction.generator)}=e^{${format(construction.argument, [p.variable]).latex}}`;
     }
     const abbreviate = extra > 256;
-    const render = (value: CanonicalMathValueV2, variables: string[], full = false) => format(value, variables, full || !abbreviate);
+    const render = (value: CanonicalMathValue, variables: string[], full = false) => format(value, variables, full || !abbreviate);
     if (negative) {
       compact = render(negative.subject, [negative.variable]).latex;
       expanded = () => render(negative.subject, [negative.variable], true).latex;

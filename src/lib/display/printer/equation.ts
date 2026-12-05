@@ -1,13 +1,15 @@
 import type { SerializableMathJson } from '../../../types/calculator';
-import { CANONICAL_RESULT_MAX_DEPTH } from '../../result-contract/validation';
+import { CANONICAL_RESULT_MAX_DEPTH } from '../../result-contract/limits';
 import { defineCanonicalPrinterAdapter } from './adapter';
 
 /**
- * Visible LaTeX and plain text for V6 Equation math (EQUATION-PRESENTATION1, part B).
+ * Visible LaTeX and plain text for Equation math, the leaves of the typed `equation-outcome` answer
+ * (EQUATION-PRESENTATION1, part B).
  *
- * A deterministic, precedence-aware structural printer over the V6 math grammar. It changes no value: the layout
- * identities it applies are ring identities (a −1 distributed over a sum, a positive term moved to the front,
- * factors with negative integer exponents moved under a fraction bar, q^(1/n) shown as a root). Value rewrites
+ * A deterministic, precedence-aware structural printer over the Equation math grammar. It changes no value: the layout
+ * identities it applies are ring identities (a −1 distributed over a sum, or into the lone sum of a fraction's
+ * numerator, a positive term moved to the front, factors with negative integer exponents moved under a fraction bar,
+ * q^(1/n) shown as a root) and, for relations, multiplying both sides by a nonzero rational. Value rewrites
  * (2√3 for √12, …) are proven by the core before printing, never here. Rendering is never authority.
  */
 export interface EquationPrintOptions {
@@ -18,8 +20,9 @@ export interface EquationPrintOptions {
   /** Symbols that stand for numbers (root binders), for relation layout. */
   readonly constants?: ReadonlySet<string>;
   /**
-   * Relation layout: a sum against 0 with one of these symbols as a lone term (and nowhere else) reads as that symbol
-   * against the rest (√a + b > 0 reads b > −√a); the last listed symbol is preferred.
+   * Relation layout: a sum against 0 with one of these symbols as a lone term, alone or times a rational, and nowhere
+   * else, reads as that symbol against the rest (√a + b > 0 reads b > −√a; 2b − a > 0 reads b > a/2); the last listed
+   * symbol is preferred.
    */
   readonly isolate?: readonly string[];
 }
@@ -157,8 +160,32 @@ class Printer {
       starts: !first || ts[0].negative || first.prec <= SUM ? 'other' : first.starts, endsWord: !!last && last.prec > SUM && last.endsWord };
   }
 
+  /**
+   * −(1 − z)/2 as (z − 1)/2: a fraction whose whole numerator is one sum takes the −1 into that sum (TIDY1 step 1b),
+   * when that leaves fewer minus signs: the sum has no more positive terms than negative ones (−(c + a)/2 stays).
+   */
+  negatedFraction(body: Json): Json | undefined {
+    const flat: Json[] = [];
+    const visit = (t: Json) => { if (head(t) === 'Multiply') args(t).forEach(visit); else flat.push(t); };
+    visit(body);
+    let sums = 0, others = 0, below = false;
+    for (const f of flat) {
+      const r = rationalOf(f);
+      if (r) { below ||= r[1] !== 1n; continue; }
+      const e = head(f) === 'Power' ? integerOf(args(f)[1]) : undefined;
+      if (e !== undefined && e < 0n) { below = true; continue; }
+      if (head(f) === 'Add') sums++; else others++;
+    }
+    if (sums !== 1 || others !== 0 || !below) return undefined;
+    const ts = this.terms(flat.find(f => head(f) === 'Add') as Json);
+    if (ts.filter(t => !t.negative).length > ts.filter(t => t.negative).length) return undefined;
+    return ['Multiply', ...flat.map(f => (head(f) === 'Add' ? ['Add', ...ts.map(t => (t.negative ? t.body : ['Negate', t.body]))] as Json : f))];
+  }
+
   product(v: Json, depth: number): Out {
     const s = this.signed(v);
+    const flipped = s.negative ? this.negatedFraction(s.body) : undefined;
+    if (flipped) return this.product(flipped, depth);
     if (s.negative) {
       const b = this.print(s.body, depth + 1), wrap = b.prec <= SUM;
       return { latex: `-${wrap ? `\\left(${b.latex}\\right)` : b.latex}`, text: `-${wrap ? `(${b.text})` : b.text}`, prec: PRODUCT, starts: 'other', endsWord: !wrap && b.endsWord };
@@ -290,8 +317,9 @@ export function chainRelations(lower: PrintedRelation, upper: PrintedRelation): 
 }
 
 /**
- * A relation laid out for reading, by ring identities only: 0 moves to the right; E op 0 with a single negative
- * term flips to −E flip(op) 0; a variable term and a constant term are separated (1 − a ≥ 0 reads a ≤ 1).
+ * A relation laid out for reading, by ring identities only: 0 moves to the right; E op 0 whose terms are all negative
+ * flips to −E flip(op) 0 (−c² − cI ≥ 0 reads cI + c² ≤ 0); a variable term and a constant term are separated
+ * (1 − a ≥ 0 reads a ≤ 1).
  */
 export function printRelation(expr: Json, op: RelationOperator, other: Json = 0, options: EquationPrintOptions = {}): PrintedRelation | undefined {
   try {
@@ -299,13 +327,32 @@ export function printRelation(expr: Json, op: RelationOperator, other: Json = 0,
     let lhs = expr, rhs = other, o = op;
     if (zero(lhs) && !zero(rhs)) { [lhs, rhs] = [rhs, lhs]; o = FLIP[o]; }
     const occurs = (v: Json, x: string): boolean => v === x || (Array.isArray(v) && v.some(w => occurs(w as Json, x)));
+    // A term r·x with r a positive rational magnitude (the sign is the term's own), or undefined.
+    const coefficientOf = (body: Json, x: string): [bigint, bigint] | undefined => {
+      if (body === x) return [1n, 1n];
+      if (head(body) !== 'Multiply' || args(body).length !== 2) return undefined;
+      const [a, b] = args(body), r = b === x ? rationalOf(a) : a === x ? rationalOf(b) : undefined;
+      return r && r[0] > 0n ? r : undefined;
+    };
     const lone = zero(rhs) && options.isolate ? [...options.isolate].reverse().map(x => {
-      const ts = pr.terms(lhs), i = ts.findIndex(t => t.body === x);
-      return i >= 0 && ts.length > 1 && ts.every((t, j) => j === i || !occurs(t.body, x)) ? { x, ts, i } : undefined;
+      const ts = pr.terms(lhs), i = ts.findIndex(t => coefficientOf(t.body, x) !== undefined);
+      return i >= 0 && ts.length > 1 && ts.every((t, j) => j === i || !occurs(t.body, x)) ? { x, ts, i, r: coefficientOf(ts[i].body, x) as [bigint, bigint] } : undefined;
     }).find(c => c !== undefined) : undefined;
     if (lone) {
-      // σ·x + rest op 0  ⇔  x op −rest (σ = +)  or  x flip(op) rest (σ = −).
-      const rest = lone.ts.filter((_, j) => j !== lone.i).map(t => (t.negative ? ['Negate', t.body] : t.body) as Json);
+      // σ·r·x + rest op 0  ⇔  x op −rest/r (σ = +)  or  x flip(op) rest/r (σ = −), with r > 0 (TIDY1 step 3). The rest
+      // is divided term by term, each rational coefficient by r, so 2d − 2c = 0 reads d = c (never d = 2c/2).
+      const [p, q] = lone.r;
+      const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+      const divided = (t: { negative: boolean; body: Json }): Json => {
+        const whole = rationalOf(t.body), lead = head(t.body) === 'Multiply' ? rationalOf(args(t.body)[0]) : undefined;
+        const [cn, cd] = whole ?? lead ?? [1n, 1n];
+        const factors = whole ? [] : lead ? args(t.body).slice(1) : [t.body];
+        const g = gcd(cn * q, cd * p), n = (cn * q) / g, d = (cd * p) / g;
+        const c: Json = d === 1n ? { num: n.toString() } : ['Rational', { num: n.toString() }, { num: d.toString() }];
+        const body: Json = factors.length === 0 ? c : n === 1n && d === 1n ? (factors.length === 1 ? factors[0] : ['Multiply', ...factors]) : ['Multiply', c, ...factors];
+        return t.negative ? ['Negate', body] : body;
+      };
+      const rest = lone.ts.filter((_, j) => j !== lone.i).map(divided);
       const sum: Json = rest.length === 1 ? rest[0] : ['Add', ...rest];
       lhs = lone.x;
       if (lone.ts[lone.i].negative) { o = FLIP[o]; rhs = sum; } else rhs = ['Negate', sum];
@@ -318,6 +365,10 @@ export function printRelation(expr: Json, op: RelationOperator, other: Json = 0,
         lhs = v.body;
         rhs = v.negative === c.negative ? ['Negate', c.body] : c.body;
         if (v.negative) { o = FLIP[o]; rhs = c.negative ? ['Negate', c.body] : c.body; }
+      } else if (ts.length > 1 && ts.every(t => t.negative)) {
+        // Every term negative (TIDY1 step 1c): −E op 0 reads E flip(op) 0.
+        lhs = ['Add', ...ts.map(t => t.body)];
+        o = FLIP[o];
       }
     }
     const a = pr.print(lhs), b = pr.print(rhs);
@@ -340,7 +391,7 @@ export function printSigned(value: Json, options: EquationPrintOptions = {}): Pr
   }
 }
 
-/** Print V6 Equation math; returns undefined when the value cannot be printed (the caller falls back). */
+/** Print Equation math; returns undefined when the value cannot be printed (the caller falls back). */
 export function printEquationMath(value: Json, options: EquationPrintOptions = {}): PrintedEquationMath | undefined {
   try {
     const out = new Printer(options).print(value);
@@ -350,8 +401,8 @@ export function printEquationMath(value: Json, options: EquationPrintOptions = {
   }
 }
 
-export const equationV6Printer = defineCanonicalPrinterAdapter<Json, EquationPrintOptions>({
-  id: 'equation-v6',
+export const equationPrinter = defineCanonicalPrinterAdapter<Json, EquationPrintOptions>({
+  id: 'equation',
   print: (value, request, options) => {
     const printed = printEquationMath(value, options);
     if (!printed) return { ok: false, profile: request.profile, target: request.target, reason: 'serialization-error', message: 'Equation math could not be printed.' };

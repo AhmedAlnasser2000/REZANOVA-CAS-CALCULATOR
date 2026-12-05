@@ -412,6 +412,12 @@ function HistoryDetailInspector({
           </div>
         </section>
       ) : null}
+      {result.notice ? (
+        <section>
+          <span>{historyText.labels.result}</span>
+          <p>{result.notice}</p>
+        </section>
+      ) : null}
       {result.approxText ? (
         <section>
           <span>{historyText.labels.approx}</span>

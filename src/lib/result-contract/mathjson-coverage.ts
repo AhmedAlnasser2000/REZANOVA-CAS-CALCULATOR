@@ -1,12 +1,10 @@
 import { collectCanonicalResultMathValues } from './current';
-import { collectCanonicalResultMathValuesV5 } from './validation-v5';
-import { collectCanonicalResultMathValuesV6 } from './validation-v6';
 import type {
   CanonicalResultDocument,
 } from '../../types/calculator';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../__golden__/golden-cases';
 import { runGoldenCase } from '../__golden__/golden-execution';
-import { resolveCanonicalResultForConsumer } from './consumer';
+import { readCanonicalRuntimeResult } from './consumer';
 import type {
   CanonicalResultSemantics,
   NormalizedCanonicalResult,
@@ -161,7 +159,7 @@ function addSpecialExpressionLeaves(
 }
 
 export function collectCanonicalMathLeaves(
-  input: CanonicalResultDocument | Pick<NormalizedCanonicalResult, 'sourceVersion' | 'semantics'>,
+  input: CanonicalResultDocument | Pick<NormalizedCanonicalResult, 'semantics'>,
 ): CanonicalMathLeafReference[] {
   if ('version' in input && input.version === 7) {
     const typedPaths = {
@@ -186,16 +184,6 @@ export function collectCanonicalMathLeaves(
       return [...typedLeaves, ...collectCanonicalMathLeaves(common)];
     }
   }
-  if ('version' in input && input.version === 5) {
-    const {primary: _primary, ...common} = input; void _primary;
-    return [...collectCanonicalResultMathValuesV5(input).map(v => ({...v, leafPath: 'primary.rationalPrimitive[*]' as const})),
-      ...collectCanonicalMathLeaves({...common, version: 2})];
-  }
-  if ('version' in input && input.version === 6) {
-    const {primary: _primary, ...common} = input; void _primary;
-    return [...collectCanonicalResultMathValuesV6(input).map(v => ({...v, leafPath: 'primary.equationOutcome[*]' as const})),
-      ...collectCanonicalMathLeaves({...common, version: 2})];
-  }
   const result = 'semantics' in input ? input : normalizeCanonicalResultDocument(input);
   const { semantics } = result;
   const references: CanonicalMathLeafReference[] = [];
@@ -204,8 +192,8 @@ export function collectCanonicalMathLeaves(
     add(
       references,
       primary.value,
-      result.sourceVersion === 1 ? 'primaryMath' : 'primary.value',
-      result.sourceVersion === 1 ? 'primaryMath' : 'primary.value',
+      'primary.value',
+      'primary.value',
     );
   } else if (primary?.kind === 'period-phase') {
     add(references, primary.normalizedEquation, 'primary.normalizedEquation', 'primary.normalizedEquation');
@@ -289,8 +277,8 @@ export function collectCanonicalMathLeaves(
   semantics.supplements?.forEach((value, index) => add(
     references,
     value.math,
-    result.sourceVersion === 1 ? `supplements[${index}]` : `supplements[${index}].math`,
-    result.sourceVersion === 1 ? 'supplements[*]' : 'supplements[*].math',
+    `supplements[${index}].math`,
+    'supplements[*].math',
   ));
   semantics.details?.forEach((section, sectionIndex) => addParts(
     references,
@@ -317,24 +305,16 @@ export function collectCanonicalMathLeaves(
       add(
         references,
         row.primary.value,
-        result.sourceVersion === 1
-          ? `table.rows[${index}].primary`
-          : `table.rows[${index}].primary.value`,
-        result.sourceVersion === 1
-          ? 'table.rows[*].primary'
-          : 'table.rows[*].primary.value',
+        `table.rows[${index}].primary.value`,
+        'table.rows[*].primary.value',
       );
     }
     if (row.secondary && row.secondary.kind !== 'undefined') {
       add(
         references,
         row.secondary.value,
-        result.sourceVersion === 1
-          ? `table.rows[${index}].secondary`
-          : `table.rows[${index}].secondary.value`,
-        result.sourceVersion === 1
-          ? 'table.rows[*].secondary'
-          : 'table.rows[*].secondary.value',
+        `table.rows[${index}].secondary.value`,
+        'table.rows[*].secondary.value',
       );
     }
   });
@@ -406,7 +386,7 @@ export async function buildMathJsonCoverageReport(): Promise<MathJsonCoverageRep
     if (execution.outcome.kind === 'prompt') {
       throw new Error(`Golden MathJSON case ${goldenCase.id} produced a prompt instead of a canonical result.`);
     }
-    const resolution = resolveCanonicalResultForConsumer(execution.outcome);
+    const resolution = readCanonicalRuntimeResult(execution.outcome);
     if (!resolution.ok || resolution.source !== 'native') {
       throw new Error(`Golden MathJSON case ${goldenCase.id} did not resolve a native canonical result.`);
     }

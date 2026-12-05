@@ -244,6 +244,10 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('V = kTln(');
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('Assuming q > 0 and k > 0');
+  // TIDY1: the condition is read for I, and its complement is "Otherwise".
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('If I > -I_s:');
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('Otherwise:\n  No solution');
+  await expect(workspace.getByText('Otherwise', { exact: false }).first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('diode-constants.png'), fullPage: true });
 
   // A unit stops Solve until the units wave; nothing is solved with it dropped.

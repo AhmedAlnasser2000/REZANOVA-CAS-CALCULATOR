@@ -1,12 +1,10 @@
-import type {
-  CanonicalRuntimeOutcome,
-} from '../../types/calculator';
+import type { CanonicalRuntimeOutcome } from '../../types/calculator';
+import { validateCanonicalResultDocument } from './current';
 import {
   normalizeCanonicalResultDocument,
   canUseOrdinaryReadModel,
   type NormalizedCanonicalResult,
 } from './normalized-result';
-import { validateCanonicalResultDocumentVersioned } from './validation-router';
 
 export type {
   CanonicalResultPresentation,
@@ -23,7 +21,6 @@ export type CanonicalResultConsumerResolution =
   | {
       ok: true;
       source: 'native';
-      sourceVersion: 1 | 2 | 3 | 4 | 7;
       rawDocument: NormalizedCanonicalResult['rawDocument'];
       presentation: NormalizedCanonicalResult['presentation'];
       semantics: NormalizedCanonicalResult['semantics'];
@@ -33,7 +30,12 @@ export type CanonicalResultConsumerResolution =
       failure: CanonicalResultConsumerFailure;
     };
 
-export function resolveCanonicalResultForConsumer(
+/**
+ * A runtime outcome's result read through the generic read model: the current (schema 7) document validated, then
+ * normalized. Prompts, invalid documents and answer kinds with their own workspace read model are refused with a
+ * reason. (The typed dispatcher for owned answer kinds is `resolveCanonicalResultForConsumer` in `./current`.)
+ */
+export function readCanonicalRuntimeResult(
   outcome: CanonicalRuntimeOutcome,
 ): CanonicalResultConsumerResolution {
   if (outcome.kind === 'prompt') {
@@ -56,7 +58,7 @@ export function resolveCanonicalResultForConsumer(
     };
   }
 
-  const validation = validateCanonicalResultDocumentVersioned(outcome.canonicalResult);
+  const validation = validateCanonicalResultDocument(outcome.canonicalResult);
   if (!validation.ok) {
     return {
       ok: false,
@@ -66,7 +68,8 @@ export function resolveCanonicalResultForConsumer(
       },
     };
   }
-  if (validation.validated.value.outcomeKind !== outcome.kind) {
+  const document = validation.validated.value;
+  if (document.outcomeKind !== outcome.kind) {
     return {
       ok: false,
       failure: {
@@ -75,13 +78,18 @@ export function resolveCanonicalResultForConsumer(
       },
     };
   }
-  if (validation.validated.value.version === 5) return {ok: false, failure: {reason: 'unsupported-semantics', message: 'Use the rational-antiderivative V5 read model; generic answer reuse is unsupported.'}};
-  if (validation.validated.value.version === 6) return {ok: false, failure: {reason: 'unsupported-semantics', message: 'Use the Equation outcome V6 read model; generic answer reuse is unsupported.'}};
-  if (validation.validated.value.version === 7 && !canUseOrdinaryReadModel(validation.validated.value)) return {ok: false, failure: {reason: 'unsupported-semantics', message: 'Use the typed workspace read model; generic answer reuse does not support this answer or its restrictions.'}};
-  const normalized = normalizeCanonicalResultDocument(validation.validated.value);
+  if (!canUseOrdinaryReadModel(document)) {
+    return {
+      ok: false,
+      failure: {
+        reason: 'unsupported-semantics',
+        message: 'Use the typed workspace read model; generic answer reuse does not support this answer or its restrictions.',
+      },
+    };
+  }
   return {
     ok: true,
     source: 'native',
-    ...normalized,
+    ...normalizeCanonicalResultDocument(document),
   };
 }

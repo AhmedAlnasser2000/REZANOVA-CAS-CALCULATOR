@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome } from '../../types/calculator';
 import type { OoeEventEnvelope } from '../ooe/events/event-outbox';
 import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../result-contract';
+  canonicalDocumentFixture,
+  fixtureMath,
+} from '../../test-utils/canonical-result-current-fixture';
 import {
   SURFACE_CONTRACT_CURRENT_RESULT_FIXTURE,
   SURFACE_CONTRACT_FAILURE_FIXTURE,
@@ -23,17 +23,17 @@ import {
 
 const resultFixtureOutcome: CanonicalRuntimeOutcome = {
   kind: 'success',
-  canonicalResult: buildCanonicalResultDocumentFromProducer({
+  canonicalResult: canonicalDocumentFixture({
     outcomeKind: 'success',
     title: 'Equation Result',
-    primaryMath: canonicalMathValue('x=2'),
-    approxText: 'x ≈ 2',
-    supplements: ['x\\ne0'],
-    solveSummaryParts: [[{ kind: 'text', text: 'Solved exactly.' }]],
+    primary: { kind: 'math', value: fixtureMath('x=2') },
+    approximations: { primary: 'x ≈ 2' },
+    supplements: [{ role: 'condition', presentationLatex: 'x\\ne0', math: fixtureMath('x\\ne0') }],
+    summaries: { solve: [[{ kind: 'text', text: 'Solved exactly.' }]] },
     branchReadback: {
-      targetLatex: 'x',
-      relationLatex: '=',
-      branchesLatex: ['2'],
+      target: fixtureMath('x'),
+      relation: '=',
+      branches: [fixtureMath('2')],
       countLabel: 'roots',
     },
     warnings: ['Check denominator exclusions.'],
