@@ -22,8 +22,9 @@
 1. SIMPLIFY-DESIGN1:
    - the review handoff with its outcome line, and the approved specification;
    - Gemini's review and its evaluation in this dossier;
-   - the roadmap: SIMPLIFY-DESIGN1 approved, TIDY1 merged, the EDITOR and PAGE-FIX rows, W2's two factorizers, W5's tiers;
+   - the roadmap: SIMPLIFY-DESIGN1 approved, TIDY1 merged, the PAGE-FIX row, W2's two factorizers, W5's tiers;
    - the decisions (SIMPLIFY-DESIGN1, the editor direction) and the open questions from the live testing;
+2. The editor direction rewritten (user, same day): our own native editor in E0–E3 after Wave 0, MathLive frozen until then (AGENTS.md), the pain log started, W0B-1 1b and 1c reduced; the earlier fork plan dropped. Gemini's editor handoff stored here.
    - the live-testing record and TIDY1's manual checklist;
    - journal and current state.
 

@@ -134,4 +134,9 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Real parameters and constants in a Complex solve.** `R, L, ω > 0` or a constant's sign row `q > 0` stops a Complex solve ("Inequalities need real numbers."). This is a contract rule (EQUATION-ADOPTION1): the page check, the schema's validation and the solver's parameter handling all assume parameters are complex. Allowing real parameters in a complex solve needs a design and a gate. W4's C4 is complex parameters, not this.
   - **`sequence a_n` as a declaration.** The language's grammar is `sequence a(n)`. Accepting the subscript form is a language change. The message that names `f(x)` is PAGE-FIX's.
   - **`var` and `let` on one name.** Today this is a `redeclared` error. Whether a `let` on a declared unknown should become an equation row is a language decision.
-  - **Gate names** for the EDITOR bring-in and design gates: set when they are planned.
+  - **Left for the native editor's E0** (after Wave 0 completes; the Phase 2 roadmap's E row):
+    - the font (STIX Two Math, OFL, or Latin Modern Math, GUST licence) and its size;
+    - parsing the OpenType MATH table with our own code or a library;
+    - composition (Arabic, CJK) inside fractions and scripts;
+    - whether to build the screen-reader tree now: the roadmap still lists screen readers as undecided;
+    - the keystroke budget, from a prototype measurement.

@@ -157,7 +157,7 @@ The "Reading…" line dates from EQUATION-ADOPTION1 (October). It is not MathLiv
 
 ### What the roadmap said for each item (before this record)
 
-Since recorded: the roadmap's PAGE-FIX row takes the page defects, and SIMPLIFY-DESIGN1's specification takes the common factor 2 (content before cancellation), the perfect-square discriminant (the ± rule) and `kT ≠ 0` (pruning implied conditions).
+Since recorded: the roadmap's PAGE-FIX row takes the page defects; the native editor (row E, after Wave 0) takes the marks, bulbs, menus, completion and colour inside fields, replacing 1b's overlay; and SIMPLIFY-DESIGN1's specification takes the common factor 2 (content before cancellation), the perfect-square discriminant (the ± rule) and `kT ≠ 0` (pruning implied conditions).
 
 | Item | Roadmap |
 |---|---|
@@ -183,18 +183,12 @@ Since recorded: the roadmap's PAGE-FIX row takes the page defects, and SIMPLIFY-
   - nothing inline that needs layout space, such as an inline hint or a unit chip.
 - **Colour inside the maths is possible even on MathLive:** `applyStyle` on a range, with `getValue('latex-unstyled')` for a clean value. It is absent by the look decision, not by a limit.
 
-## The editor direction (user, 2026-12-05; recorded in `.memory/decisions.md` and the roadmap's EDITOR row)
+## The editor direction (user, 2026-12-05; `.memory/decisions.md` and the Phase 2 roadmap's E row)
 
-- **Direction:** bring MathLive's source into the repository as our own editor package and build new behaviour into it. The source is the GitHub tag v0.111.4 (MIT; the npm package ships only built files). Its licence and copyright stay.
-- **The add-on (`src/lib/mathlive-ext/`)** is not extended further. Its pieces move into the editor's core where they create behaviour MathLive lacks.
-- **Between the binder and the editor:** one interface, like a language server. The binder publishes ranges with kind, diagnostics and fixes; the editor shows them.
-- **Order:**
-  1. #78 merges.
-  2. SIMPLIFY-DESIGN1 (review, then the adopted spec).
-  3. **A bring-in gate:** the source enters the repo, the 22 product files that import `mathlive` move to it, and the npm package goes. No behaviour changes; the existing tests and Playwright pass unchanged.
-  4. **An editor design gate** with an outside review. It replaces the overlay plan of W0B-1 part 1b; part 1c's look applies on top.
-  5. The build, in parts.
-- **The page bugs** go in a separate small fix gate, whenever the user says.
+- **Our own native editor:** a Rust core on `rezanova-input`'s lossless tree, Rust TeX-box layout, a hidden-textarea input, one renderer for fields and answers. It is built in E0–E3, only after Wave 0 is complete and before W1.
+- **No fork of MathLive.** Discussed earlier the same day; dropped because it would keep MathLive's own tree.
+- **Until then MathLive is frozen** (AGENTS.md). The pains go in `docs/architecture/input/editor-pain-log.md`, which this record seeded.
+- **W0B-1:** 1b keeps the Problems panel, the Names panel and per-rule hiding; its overlay and paste review move to E2. 1c is page-only.
 
 ## Workarounds to discuss when we reach them (record only)
 

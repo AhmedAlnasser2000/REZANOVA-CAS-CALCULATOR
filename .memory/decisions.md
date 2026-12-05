@@ -4061,14 +4061,30 @@
        - degree 3–4 only without non-real radicals for a real root in Real mode, and within a size limit (about 30 nodes);
        - otherwise "Show radical form".
     4. **W2 plans both factorizers:** a dense one (Lecerf 2007/2010 or Wang's EEZ) for small dense inputs, and Monagan–Tuncer for sparse many-variable ones, chosen by measurement.
-- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The Equation editor (user, after the live testing of the 1a page):
-  - **Direction:** MathLive's source (tag v0.111.4, MIT, licence and copyright kept) comes into the repository as our own editor package. New behaviour is built into it rather than drawn over it.
-  - **The overlay plan of W0B-1 part 1b is replaced.** The add-on in `src/lib/mathlive-ext/` is not extended further; its pieces move into the editor's core where they create behaviour MathLive lacks.
-  - **One interface, like a language server:** the binder publishes ranges with kind, diagnostics and fixes, and the editor shows them.
-  - **Order:**
-    1. SIMPLIFY-DESIGN1.
-    2. A bring-in gate with no behaviour change.
-    3. An editor design gate with an outside review.
-    4. The build in parts, with W0B-1 part 1c's look on top.
-  - **Workarounds:** today's MathLive workarounds (`.memory/research/audits/equation-live-testing-2026-12-05.md`) are recorded and discussed when each is reached.
-  - **Page defects:** the PAGE-FIX gate, timing set by the user.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Our own native math editor, and MathLive frozen until it replaces it (user, after the live testing of the 1a page; Gemini's handoff adopted with corrections, `2026-12-05__simplify-design1/gemini-native-editor-handoff.md`; the Phase 2 roadmap's E row):
+  - **No fork.** Copying MathLive's source into the repository, discussed earlier the same day, is dropped: it would keep MathLive's own tree beside ours.
+  - **The editor:**
+    - a headless Rust core, `rezanova-editor-core`, editing `rezanova-input`'s lossless tree (one tree);
+    - Rust TeX-box layout with OpenType MATH metrics, behind a thin DOM/SVG layer;
+    - a hidden `<textarea>` for the keyboard, because EditContext is Chromium-only;
+    - one renderer for fields and answers;
+    - field profiles;
+    - fuzz and Playwright typing tests.
+  - **Not used:** EditContext as the main input, MathML for layout, canvas-only rendering.
+  - **When:** E0–E3 start only after Wave 0 is complete, and before W1. E0 is the specification with an outside review. E3 retires MathLive everywhere, Notebook included (user), with Graphing's cutover coordinated with the Graphing session.
+  - **Corrections to the handoff:**
+    - the keystroke budget is main-thread work per keystroke, set in E0 from a measurement (a frame cannot paint in 2 ms);
+    - re-binding is the declaration pass plus the rows it affects, not one row;
+    - the core runs as WebAssembly on the main thread, loaded lazily;
+    - E0 also settles the font, MATH-table parsing, composition inside structural nodes and the screen-reader tree.
+  - **The freeze until then** (AGENTS.md):
+    - no new MathLive features, internal access or Shadow DOM workarounds;
+    - fixes only for what blocks Wave 0 testing;
+    - existing workarounds stay;
+    - new code goes through `MathEditor`;
+    - `docs/architecture/input/editor-pain-log.md` records each pain with its cause.
+  - **W0B-1:**
+    - 1b keeps the Problems panel, the Names panel and per-rule hiding;
+    - its MathLive overlay (marks, the gutter's badge and bulb, menus, completion) is dropped for E2, and the paste review moves to E2 (user);
+    - 1c is the page's look only.
+  - **Page defects:** PAGE-FIX, within the freeze, with a check that no new file imports `mathlive`.

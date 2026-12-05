@@ -33,10 +33,10 @@
   - both factorizers in W2.
 - **Recorded in the same pull request:**
   - the user's live testing of the Equation page, with root causes and nothing fixed (`.memory/research/audits/equation-live-testing-2026-12-05.md`). The PAGE-FIX roadmap row takes the defects; the design questions are in `open-questions.md`;
-  - the editor direction: MathLive's source as our own editor, replacing part 1b's overlay plan;
+  - our own native editor (Gemini's handoff, stored here as `gemini-native-editor-handoff.md`, adopted with corrections). It is built in E0–E3 after Wave 0 completes, with MathLive frozen until then (AGENTS.md) and the editor pain log started. It replaces part 1b's overlay; 1b keeps its panels.
   - TIDY1's manual checklist.
 
 ## Not done here
 
 - Nothing is built: the simplifier is W5's, in tiers.
-- PAGE-FIX and the EDITOR gates are planned, not started.
+- PAGE-FIX is planned; E0–E3 wait for Wave 0 to complete.
