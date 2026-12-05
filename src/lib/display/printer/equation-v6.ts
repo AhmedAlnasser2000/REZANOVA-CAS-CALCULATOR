@@ -6,8 +6,9 @@ import { defineCanonicalPrinterAdapter } from './adapter';
  * Visible LaTeX and plain text for V6 Equation math (EQUATION-PRESENTATION1, part B).
  *
  * A deterministic, precedence-aware structural printer over the V6 math grammar. It changes no value: the layout
- * identities it applies are ring identities (a −1 distributed over a sum, a positive term moved to the front,
- * factors with negative integer exponents moved under a fraction bar, q^(1/n) shown as a root). Value rewrites
+ * identities it applies are ring identities (a −1 distributed over a sum, or into the lone sum of a fraction's
+ * numerator, a positive term moved to the front, factors with negative integer exponents moved under a fraction bar,
+ * q^(1/n) shown as a root) and, for relations, multiplying both sides by a nonzero rational. Value rewrites
  * (2√3 for √12, …) are proven by the core before printing, never here. Rendering is never authority.
  */
 export interface EquationPrintOptions {
@@ -157,8 +158,27 @@ class Printer {
       starts: !first || ts[0].negative || first.prec <= SUM ? 'other' : first.starts, endsWord: !!last && last.prec > SUM && last.endsWord };
   }
 
+  /** −(z − 1)/2 as (1 − z)/2: a fraction whose whole numerator is one sum takes the −1 into that sum (TIDY1 step 1b). */
+  negatedFraction(body: Json): Json | undefined {
+    const flat: Json[] = [];
+    const visit = (t: Json) => { if (head(t) === 'Multiply') args(t).forEach(visit); else flat.push(t); };
+    visit(body);
+    let sums = 0, others = 0, below = false;
+    for (const f of flat) {
+      const r = rationalOf(f);
+      if (r) { below ||= r[1] !== 1n; continue; }
+      const e = head(f) === 'Power' ? integerOf(args(f)[1]) : undefined;
+      if (e !== undefined && e < 0n) { below = true; continue; }
+      if (head(f) === 'Add') sums++; else others++;
+    }
+    if (sums !== 1 || others !== 0 || !below) return undefined;
+    return ['Multiply', ...flat.map(f => (head(f) === 'Add' ? ['Add', ...this.terms(f).map(t => (t.negative ? t.body : ['Negate', t.body]))] as Json : f))];
+  }
+
   product(v: Json, depth: number): Out {
     const s = this.signed(v);
+    const flipped = s.negative ? this.negatedFraction(s.body) : undefined;
+    if (flipped) return this.product(flipped, depth);
     if (s.negative) {
       const b = this.print(s.body, depth + 1), wrap = b.prec <= SUM;
       return { latex: `-${wrap ? `\\left(${b.latex}\\right)` : b.latex}`, text: `-${wrap ? `(${b.text})` : b.text}`, prec: PRODUCT, starts: 'other', endsWord: !wrap && b.endsWord };
@@ -290,8 +310,9 @@ export function chainRelations(lower: PrintedRelation, upper: PrintedRelation): 
 }
 
 /**
- * A relation laid out for reading, by ring identities only: 0 moves to the right; E op 0 with a single negative
- * term flips to −E flip(op) 0; a variable term and a constant term are separated (1 − a ≥ 0 reads a ≤ 1).
+ * A relation laid out for reading, by ring identities only: 0 moves to the right; E op 0 whose terms are all negative
+ * flips to −E flip(op) 0 (−c² − cI ≥ 0 reads cI + c² ≤ 0); a variable term and a constant term are separated
+ * (1 − a ≥ 0 reads a ≤ 1).
  */
 export function printRelation(expr: Json, op: RelationOperator, other: Json = 0, options: EquationPrintOptions = {}): PrintedRelation | undefined {
   try {
@@ -318,6 +339,10 @@ export function printRelation(expr: Json, op: RelationOperator, other: Json = 0,
         lhs = v.body;
         rhs = v.negative === c.negative ? ['Negate', c.body] : c.body;
         if (v.negative) { o = FLIP[o]; rhs = c.negative ? ['Negate', c.body] : c.body; }
+      } else if (ts.length > 1 && ts.every(t => t.negative)) {
+        // Every term negative (TIDY1 step 1c): −E op 0 reads E flip(op) 0.
+        lhs = ['Add', ...ts.map(t => t.body)];
+        o = FLIP[o];
       }
     }
     const a = pr.print(lhs), b = pr.print(rhs);

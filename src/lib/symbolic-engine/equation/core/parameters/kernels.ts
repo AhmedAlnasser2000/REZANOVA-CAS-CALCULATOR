@@ -6,7 +6,7 @@ import { isSymbolName, type ExprId, type ExpressionStore } from '../representati
 import type { Condition, RelationProblem } from '../representation/relation';
 import { finiteSet, type Interval, type PointValue, type SolutionSet } from '../representation/solution-set';
 import type { CellsResult, ParamCase } from './cells';
-import { add, coefficientsIn, degreeIn, fractionOf, multiply, negate, scale, subtract, toExpression, type MPoly } from './mpoly';
+import { add, coefficientsIn, degreeIn, fractionOf, multiply, negate, positiveLead, scale, subtract, toExpression, type MPoly } from './mpoly';
 import { constantSign, holds } from './tree';
 
 /**
@@ -92,7 +92,10 @@ export function decideKernels(problem: RelationProblem): CellsResult {
   const ordered = op === 'lt' || op === 'le';
   const a1 = ordered ? multiply(ctx, A, D) : A, a0 = ordered ? multiply(ctx, C0, D) : C0;
   const P = (g: MPoly) => toExpression(store, g), alphaE = P(alpha), betaE = P(beta), deltaE = P(delta);
-  const tau = store.div(store.neg(P(a0)), P(a1));
+  // τ = −a₀/a₁ as one fraction over a denominator with a positive leading coefficient: (I + c)/c, never −(−I − c)/c
+  // (TIDY1 step 1a; the same value by a ring identity).
+  const [tauNum, tauDen] = positiveLead(ctx, a1) === a1 ? [negate(ctx, a0), a1] : [a0, negate(ctx, a1)];
+  const tau = store.div(P(tauNum), P(tauDen));
   /** sign(τ − c) = sign((−a₀ − c·a₁)·a₁). */
   const tauVs = (c: bigint) => multiply(ctx, subtract(ctx, negate(ctx, a0), scale(ctx, a1, rational(ctx, c))), a1);
 

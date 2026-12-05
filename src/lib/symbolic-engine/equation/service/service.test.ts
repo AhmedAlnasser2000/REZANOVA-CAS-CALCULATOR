@@ -162,3 +162,17 @@ group('New Equation service', () => {
     expect(none).toEqual([]);
   });
 });
+
+// TIDY1 (docs/architecture/equation/tidy1-spec.md): tidier answers, each the same value.
+group('tidier answers', () => {
+  it('builds the inverse of a kernel without a double negative (step 1a)', () => {
+    expect(shown(solve(['I=c(e^{V}-1)'], ['V']))).toContain('V = ln((c + I)/c)');
+    expect(shown(solve(['I=c(e^{V}-1)'], ['V']))).not.toContain('-(-');
+  });
+
+  it('prints −(1 − z)/2 as (z − 1)/2, and an all-negative condition flipped (steps 1b, 1c)', () => {
+    expect(shown(solve(['2x-z+1=0'], ['x']))).toBe('x = (z - 1)/2');
+    expect(shown(solve(['ax+b=c', 'a>0', 'b>0'], ['x']))).toContain('x = (c - b)/a');
+    expect(shown(solve(['I=c(e^{V}-1)'], ['V']))).toContain('c ≠ 0 and c^2 + cI ≤ 0');
+  });
+});

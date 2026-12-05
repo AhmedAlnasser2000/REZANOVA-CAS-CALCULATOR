@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SerializableMathJson } from '../../../types/calculator';
-import { equationV6Printer, printEquationMath } from './equation-v6';
+import { equationV6Printer, printEquationMath, printRelation } from './equation-v6';
 
 const p = (v: unknown, descendingIn?: string) => printEquationMath(v as SerializableMathJson, descendingIn ? { descendingIn } : {});
 
@@ -24,6 +24,10 @@ describe('Equation V6 printer', () => {
     ['(x + 1)²', ['Power', ['Add', 'x', 1], 2], '\\left(x + 1\\right)^{2}', '(x + 1)^2'],
     ['huge integer', { num: '-123456789012345678901234567890' }, '-123456789012345678901234567890', '-123456789012345678901234567890'],
     ['(1 − √5)/2', ['Add', ['Rational', 1, 2], ['Multiply', ['Rational', -1, 2], ['Power', 5, ['Rational', 1, 2]]]], '\\frac{1}{2} - \\frac{\\sqrt{5}}{2}', '1/2 - √5/2'],
+    // TIDY1 step 1b: a −1 goes into a fraction's lone sum numerator; not into a numerator with other factors.
+    ['−(z − 1)/2 reads (1 − z)/2', ['Multiply', ['Rational', -1, 2], ['Add', 'z', -1]], '\\frac{1 - z}{2}', '(1 - z)/2'],
+    ['−(b − c)/a reads (c − b)/a', ['Multiply', -1, ['Add', 'b', ['Multiply', -1, 'c']], ['Power', 'a', -1]], '\\frac{c - b}{a}', '(c - b)/a'],
+    ['−x(z − 1)/2 keeps its sign', ['Multiply', ['Rational', -1, 2], 'x', ['Add', 'z', -1]], '-\\frac{x\\left(z - 1\\right)}{2}', '-x(z - 1)/2'],
   ])('%s', (_, v, latex, text) => {
     expect(p(v)).toEqual({ latex, text });
   });
@@ -37,5 +41,12 @@ describe('Equation V6 printer', () => {
     const ok = equationV6Printer.print(['Sqrt', 2], { profile: 'pedagogical-v1', target: 'plain-text' }, {});
     expect(ok).toMatchObject({ ok: true, text: '√2', canonicalLatex: '\\sqrt{2}' });
     expect(equationV6Printer.print(['Foo', 1], { profile: 'pedagogical-v1', target: 'canonical-latex' }, {}).ok).toBe(false);
+  });
+
+  it('flips a relation whose terms are all negative, and only then (TIDY1 step 1c)', () => {
+    const r = (v: unknown, op: 'gt' | 'ge') => printRelation(v as SerializableMathJson, op)?.text;
+    expect(r(['Add', ['Multiply', -1, ['Power', 'c', 2]], ['Multiply', -1, 'c', 'I']], 'ge')).toBe('c^2 + cI ≤ 0');
+    expect(r(['Add', ['Multiply', -1, ['Power', 'c', 2]], ['Multiply', 'c', 'I']], 'ge')).toBe('cI - c^2 ≥ 0');
+    expect(r(['Add', ['Multiply', -1, 'a'], -1], 'ge')).toBe('a ≤ -1');
   });
 });
