@@ -21,7 +21,7 @@ const REAL_CASES: Array<[string, GraphExpressionIR['mathJson']]> = [
   ['even root', ['Root', 'x', 4]],
   ['sqrt domain', ['Sqrt', ['Add', 4, ['Negate', ['Power', 'x', 2]]]]],
   ['logs', ['Add', ['Ln', 'x'], ['Log', 'y'], ['Log', 'x', ['Add', 'y', 3]]]],
-  ['js modulo', ['Mod', ['Multiply', 3, 'x'], ['Add', 'y', 0.5]]],
+  ['floored modulo', ['Mod', ['Multiply', 3, 'x'], ['Add', 'y', 0.5]]],
   ['rounding', ['Add', ['Round', ['Multiply', 2, 'x']], ['Floor', 'y'], ['Ceil', 'x'], ['Sign', 'y']]],
   ['reciprocal trig', ['Add', ['Sec', 'x'], ['Csc', 'y'], ['Cot', ['Add', 'x', 'y']]]],
   ['inverse trig', ['Add', ['Arcsin', ['Divide', 'x', 2]], ['Arccos', ['Divide', 'y', 3]], ['Arctan', 'x']]],

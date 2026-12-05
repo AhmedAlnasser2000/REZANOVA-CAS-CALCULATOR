@@ -84,7 +84,7 @@ function apply(operator: string, args: Entry[], k: number): Entry {
     }
     case 'Mod': {
       const v = I.mod(a.v, b.v);
-      // Away from its jumps a % b has slope a′ for a fixed b; with b varying the slope is not bounded here.
+      // Away from its jumps mod(a, b) has slope a′ for a fixed b; with b varying the slope is not bounded here.
       const fixed = b.d.every((partial) => partial.lo === 0 && partial.hi === 0);
       return { v, d: a.d.map((partial) => (fixed ? partial : { ...I.interval(-Infinity, Infinity), continuous: false, smooth: false })) };
     }

@@ -1,4 +1,5 @@
 import type { GraphGpuRealOpV1, GraphGpuRealProgramV1 } from '../../contracts/gpu-types';
+import { roundHalfEven } from '../../evaluator/remainder';
 import type { CompiledGraphExpressionPlan } from '../../evaluator/types';
 
 export type { GraphGpuRealProgramV1 } from '../../contracts/gpu-types';
@@ -108,7 +109,7 @@ function emitRealGlsl(ops: GraphGpuRealOp[], functionName: string): { ok: true; 
       case 'Negate': assign(`-(${a})`); break;
       case 'Abs': assign(`abs(${a})`); break;
       case 'Divide': case 'Rational': assign(`${a} / ${b}`, `${b} != 0.0`); break;
-      case 'Mod': assign(`${a} - ${b} * trunc(${a} / ${b})`, `${b} != 0.0`); break;
+      case 'Mod': assign(`${a} - ${b} * floor(${a} / ${b})`, `${b} != 0.0`); break;
       case 'Power': assign(`graphJsPow(${a}, ${b}, ok)`); break;
       case 'Root': assign(`graphJsRoot(${a}, ${b}, ok)`); break;
       case 'Sqrt': assign(`sqrt(max(${a}, 0.0))`, `${a} >= 0.0`); break;
@@ -135,7 +136,7 @@ function emitRealGlsl(ops: GraphGpuRealOp[], functionName: string): { ok: true; 
       case 'Artanh': assign(`atanh(clamp(${a}, -0.99999994, 0.99999994))`, `abs(${a}) < 1.0`); break;
       case 'Floor': assign(`floor(${a})`); break;
       case 'Ceil': assign(`ceil(${a})`); break;
-      case 'Round': assign(`floor(${a} + 0.5)`); break;
+      case 'Round': assign(`roundEven(${a})`); break;
       case 'Sign': assign(`sign(${a})`); break;
       default: return { ok: false, reason: `unsupported-operator:${op.operator}` };
     }
@@ -188,7 +189,7 @@ export function interpretGraphRealProgramF32(
       case 'Negate': value = -a; break;
       case 'Abs': value = Math.abs(a); break;
       case 'Divide': case 'Rational': ok = ok && b !== 0; value = a / b; break;
-      case 'Mod': ok = ok && b !== 0; value = a - b * Math.trunc(f(a / b)); break;
+      case 'Mod': ok = ok && b !== 0; value = a - b * Math.floor(f(a / b)); break;
       case 'Power': value = jsPow(a, b); break;
       case 'Root': value = a < 0 && Number.isInteger(b) && Math.abs(b % 2) === 1 ? -jsPow(-a, f(1 / b)) : jsPow(a, f(1 / b)); break;
       case 'Sqrt': ok = ok && a >= 0; value = Math.sqrt(Math.max(a, 0)); break;
@@ -216,7 +217,7 @@ export function interpretGraphRealProgramF32(
       case 'Artanh': ok = ok && Math.abs(a) < 1; value = Math.atanh(Math.max(-0.99999994, Math.min(0.99999994, a))); break;
       case 'Floor': value = Math.floor(a); break;
       case 'Ceil': value = Math.ceil(a); break;
-      case 'Round': value = Math.floor(f(a + 0.5)); break;
+      case 'Round': value = roundHalfEven(a); break;
       case 'Sign': value = Math.sign(a); break;
       default: return null;
     }
