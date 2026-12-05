@@ -697,6 +697,10 @@ mod tests {
             ("\\left|x\\right|", "(group L|| x)"),
             ("[0,1)", "(group [) (0 , 1))"),
             ("\\left[0,1\\right)", "(group L[) (0 , 1))"),
+            // MathLive writes typed square brackets as \lbrack and \rbrack.
+            ("\\left\\lbrack 0,1\\right\\rbrack", "(group L[] (0 , 1))"),
+            ("\\lbrack 0,1)", "(group [) (0 , 1))"),
+            ("\\left\\lbrack 0,1\\right)", "(group L[) (0 , 1))"),
             (
                 "\\left.\\frac{d}{dx}x\\right|_{x=0}",
                 "(scripts (group L.| (juxt (frac d (juxt d x)) x)) _{(x = 0)})",

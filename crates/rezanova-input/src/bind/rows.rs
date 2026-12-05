@@ -52,7 +52,10 @@ impl Binder {
             }
             NodeKind::Text(t) => return self.text_in_math(src, t),
             NodeKind::Placeholder => return self.empty_slot(src),
-            NodeKind::Unit(u) => ExprKind::Unit(u.id.clone()),
+            NodeKind::Unit(u) => {
+                self.units_not_yet(src, false);
+                ExprKind::Unit(u.id.clone())
+            }
             NodeKind::LoneOp(_) | NodeKind::Bound(..) => {
                 let message = "A lone sign or relation means nothing here.".into();
                 self.diag(Rule::LoneScript, src, message, Vec::new());
@@ -110,6 +113,9 @@ impl Binder {
                 let rest = rest
                     .iter()
                     .map(|(op, x)| {
+                        if matches!(op, Op::Unc(_)) {
+                            self.uncertainty_not_yet(x.src);
+                        }
                         let e = if matches!(op, Op::In | Op::NotIn) {
                             self.bind_set(x)
                         } else {

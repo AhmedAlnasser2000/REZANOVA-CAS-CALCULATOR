@@ -209,6 +209,8 @@ pub enum Decl {
         names: Vec<Name>,
         /// The annotation, if any.
         annotation: Option<Annotation>,
+        /// The annotation's brackets in the field, if any (W0B-1: the binder reports units until U1 reads them).
+        annotation_src: Option<Src>,
         /// The guards, in order.
         guards: Vec<Guard>,
         /// The `where` relations, in order.
@@ -416,8 +418,8 @@ fn split_colon(src: &str) -> ((usize, usize), Option<(usize, usize)>) {
         let t = lx.bump();
         match t.tok {
             Tok::End => return ((0, src.len()), None),
-            Tok::Open | Tok::Char('(' | '[') | Tok::Command("left") => depth += 1,
-            Tok::Close | Tok::Char(')' | ']') | Tok::Command("right") => depth = depth.saturating_sub(1),
+            Tok::Open | Tok::Char('(' | '[') | Tok::Command("left" | "lbrack") => depth += 1,
+            Tok::Close | Tok::Char(')' | ']') | Tok::Command("right" | "rbrack") => depth = depth.saturating_sub(1),
             Tok::Char(':') | Tok::Command("colon") if depth == 0 => return ((0, t.start), Some((t.end, src.len()))),
             _ => {}
         }
@@ -563,7 +565,7 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
         kind => (Node::at(kind, last_src), Vec::new()),
     };
     let mut names = items.iter().map(name_of).collect::<Res<Vec<Name>>>()?;
-    let (name, annotation) = annotated_name(last)?;
+    let (name, annotation, annotation_src) = annotated_name(last)?;
     names.push(name);
     let mut guards = Vec::new();
     for (op, rhs) in raw_guards {
@@ -579,6 +581,7 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
             keyword: kw,
             names,
             annotation,
+            annotation_src,
             guards,
             conditions,
         }),
@@ -643,7 +646,7 @@ fn is_relation(node: &Node) -> bool {
 }
 
 /// The items of a head: name symbols, then possibly one group.
-fn split_head(node: Node) -> (Vec<Node>, Option<crate::tree::Group>) {
+fn split_head(node: Node) -> (Vec<Node>, Option<(crate::tree::Group, Src)>) {
     let src = node.src;
     let mut items = match node.kind {
         NodeKind::Juxt(items) => items,
@@ -656,8 +659,8 @@ fn split_head(node: Node) -> (Vec<Node>, Option<crate::tree::Group>) {
         }) => match items.pop() {
             Some(Node {
                 kind: NodeKind::Group(g),
-                ..
-            }) => (items, Some(g)),
+                src,
+            }) => (items, Some((g, src))),
             _ => (items, None),
         },
         _ => (items, None),
@@ -668,22 +671,24 @@ fn split_head(node: Node) -> (Vec<Node>, Option<crate::tree::Group>) {
 fn head_of(node: Node) -> Res<(Name, Option<Vec<Node>>)> {
     let (items, group) = split_head(node);
     let args = match group {
-        Some(g) if g.open == Delim::Paren && g.close == Delim::Paren => Some(commas(*g.body)),
-        Some(g) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
+        Some((g, _)) if g.open == Delim::Paren && g.close == Delim::Paren => Some(commas(*g.body)),
+        Some((g, _)) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
         None => None,
     };
     Ok((name_from(items)?, args))
 }
 
-/// A name and, if written, its bracketed annotation.
-fn annotated_name(node: Node) -> Res<(Name, Option<Annotation>)> {
+/// A name and, if written, its bracketed annotation with the brackets' range.
+fn annotated_name(node: Node) -> Res<(Name, Option<Annotation>, Option<Src>)> {
     let (items, group) = split_head(node);
-    let annotation = match group {
-        Some(g) if g.open == Delim::Bracket && g.close == Delim::Bracket => Some(annotation(*g.body)?),
-        Some(g) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
-        None => None,
+    let (annotation, src) = match group {
+        Some((g, src)) if g.open == Delim::Bracket && g.close == Delim::Bracket => {
+            (Some(annotation(*g.body)?), Some(src))
+        }
+        Some((g, _)) => return Err(ErrorKind::BadName(print(&Node::new(NodeKind::Group(g))))),
+        None => (None, None),
     };
-    Ok((name_from(items)?, annotation))
+    Ok((name_from(items)?, annotation, src))
 }
 
 fn annotation(body: Node) -> Res<Annotation> {
@@ -709,8 +714,8 @@ fn annotation(body: Node) -> Res<Annotation> {
 
 fn name_of(node: &Node) -> Res<Name> {
     match annotated_name(node.clone())? {
-        (name, None) => Ok(name),
-        (_, Some(_)) => Err(ErrorKind::BadAnnotation(
+        (name, None, _) => Ok(name),
+        (_, Some(_), _) => Err(ErrorKind::BadAnnotation(
             "write the annotation after the last name; it applies to all".into(),
         )),
     }

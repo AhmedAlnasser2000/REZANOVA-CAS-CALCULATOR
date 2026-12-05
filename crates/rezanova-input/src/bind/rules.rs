@@ -225,6 +225,9 @@ pub enum Rule {
     ConstantShadows,
     /// A `constant` row whose name is not one of the constant's conventional symbols (a quiet note; W0A-8).
     UnusualSymbol,
+    /// A unit annotation, unit token or uncertainty token: units are read from U1 on, so nothing can be solved with
+    /// one yet (W0B-1 WIRING1; a unit is never dropped silently).
+    UnitsNotYet,
 }
 
 impl Rule {
@@ -308,6 +311,7 @@ impl Rule {
             Rule::EPower => "e-power",
             Rule::ConstantShadows => "constant-shadows",
             Rule::UnusualSymbol => "unusual-symbol",
+            Rule::UnitsNotYet => "units-not-yet",
         }
     }
 

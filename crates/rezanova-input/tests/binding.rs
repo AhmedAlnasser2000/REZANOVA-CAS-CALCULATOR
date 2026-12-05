@@ -1122,22 +1122,36 @@ diagnostics
     );
 }
 
-/// Unit tokens bind as reserved, uninterpreted nodes; a declaration's unit annotation is kept by part 4a.
+/// Unit tokens bind as reserved, uninterpreted nodes, and a declaration's unit annotation is kept (part 4a); until the
+/// units wave reads them, each is an error whose fix removes it, as is an uncertainty token with its operand (W0B-1
+/// WIRING1: a unit is never dropped silently). Plain brackets are not units.
 #[test]
-fn units_stay_uninterpreted() {
+fn units_wait_for_the_units_wave() {
     case(
         &[
             r"!param m [\htmlData{unit=kg}{\mathrm{kg}}] > 0",
             r"m=3\htmlData{unit=kg}{\mathrm{kg}}",
+            r"y=150\htmlData{unc=std}{\pm}1",
+            r"x\in\left\lbrack 0,m\right\rbrack",
         ],
         r##"
 symbols
-  #0 m param declared(0) guards(>0) uses=1
+  #0 m param declared(0) guards(>0) uses=2
+  #1 y free undeclared uses=1
+  #2 x free undeclared uses=1
 rows
   0 decl param #0
   1 math (m = (* 3 (unit kg)))
+  2 math (y = (150 \htmlData{unc=std}{\pm} 1))
+  3 math (x \in (interval [0, m]))
 readings
 diagnostics
+  error r0:2..35 units-not-yet "Units are read from the units wave (U1) on; remove the unit to solve now."
+    fix "remove the unit annotation" r0:2..35=""
+  error r1:3..34 units-not-yet "Units are read from the units wave (U1) on; remove the unit to solve now."
+    fix "remove the unit" r1:3..34=""
+  error r2:5..29 units-not-yet "Uncertainties are read from the units wave (U1) on; remove it to solve now."
+    fix "remove the uncertainty" r2:5..29=""
 "##,
     );
 }

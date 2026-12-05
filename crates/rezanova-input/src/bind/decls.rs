@@ -345,8 +345,12 @@ impl Binder {
                 names,
                 guards,
                 conditions,
+                annotation_src,
                 ..
             } => {
+                if let Some(src) = annotation_src {
+                    self.units_not_yet(*src, true);
+                }
                 let mut bound_guards = Vec::new();
                 let mut moved = Vec::new();
                 for g in guards {
