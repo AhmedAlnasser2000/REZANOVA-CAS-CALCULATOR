@@ -79,7 +79,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | Step | Built | Needs |
 | --- | --- | --- |
 | 0 | This records gate (GRAPH-ROADMAP1) | — |
-| 1 | K1, X1 and E0, side by side | big-integer gate 1, W0A-9 BIGINT4 (§5) |
+| 1 | K1, X1 and E0. Worked in this order (user decision, 2026-12-04): E0, then K1's code, then X1. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
 | 2 | K2; X2 | step 1 |
 | 3 | K3; X3a | step 2; big-integer gate 2 if the measurement asks for it |
 | 4 | K4 | K1–K3, X3a |
@@ -99,7 +99,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 
 | Need | Provider | State |
 | --- | --- | --- |
-| **Big-integer gate 1, W0A-9 BIGINT4:** `shr_round`, `to_f64_scaled` with `to_f64_round`, `ext_gcd_until` | Equation session builds; Graphing reviews the interface | decided 2026-12-04 (`.memory/decisions.md`, "The `rezanova-bigint` extension for Graphing"); next in that session's order; not built |
+| **Big-integer gate 1, W0A-9 BIGINT4:** `shr_round`, `to_f64_scaled` with `to_f64_round`, `ext_gcd_until` | Equation session builds; Graphing reviews the interface | decided 2026-12-04 (`.memory/decisions.md`, "The `rezanova-bigint` extension for Graphing"); built and merged on 2026-12-04, with Graphing's review requests folded in |
 | **Big-integer gate 2:** an opaque fixed-capacity magnitude type and an exact rounded product | Equation session, only if Graphing's measurement asks for it | Graphing measures before X3a; the user sets the bar |
 | The WebAssembly loader (shared or per workspace) | W0C-1, Equation session | open |
 | The shared input layer | the input sessions | W0B-1, after the strip-and-theme pause |

@@ -1,4 +1,5 @@
 import { nextDown, nextUp } from '../../numeric/directed-rounding';
+import { floorQuotient, roundHalfEven } from './remainder';
 
 // Interval primitives for PTX-ENGINE1 (gate E2): every result encloses the
 // true range. + − × ÷ and √ are correctly rounded in IEEE arithmetic, so one
@@ -163,7 +164,7 @@ function step(a: GraphIntervalValue, f: (x: number) => number) {
 }
 export const floor = (a: GraphIntervalValue) => step(a, Math.floor);
 export const ceil = (a: GraphIntervalValue) => step(a, Math.ceil);
-export const round = (a: GraphIntervalValue) => step(a, Math.round);
+export const round = (a: GraphIntervalValue) => step(a, roundHalfEven);
 export function sign(a: GraphIntervalValue) {
   const lo = Math.sign(a.lo); const hi = Math.sign(a.hi);
   return from(lo, hi, [a], 2, lo === hi && lo !== 0, lo === hi && lo !== 0);
@@ -180,15 +181,21 @@ export function maximum(values: readonly GraphIntervalValue[]) {
   return from(lo, hi, values, 2, true, !overlapping);
 }
 
-/** a % b (JavaScript remainder): exact when no wrap happens across the input, otherwise bounded by |b|. */
+/**
+ * mod(a, b) = a − b·⌊a/b⌋, the floored remainder: in [0, b) for b > 0 and in (b, 0] for b < 0.
+ * Exact when no wrap happens across the input (one ⌊a/b⌋ throughout), otherwise bounded by b.
+ */
 export function mod(a: GraphIntervalValue, b: GraphIntervalValue) {
   if (b.lo <= 0 && b.hi >= 0) return from(-Infinity, Infinity, [a, b], b.lo === 0 && b.hi === 0 ? 0 : 1, false, false);
-  const bound = Math.max(Math.abs(b.lo), Math.abs(b.hi));
+  const lo = b.lo > 0 ? 0 : b.lo; const hi = b.lo > 0 ? b.hi : 0;
   if (b.lo === b.hi) {
-    const qLo = Math.trunc(a.lo / b.lo); const qHi = Math.trunc(a.hi / b.lo);
-    if (qLo === qHi) return subtract(a, multiply(point(qLo), b));
+    // ⌊a/b⌋ is monotone in a, so equal at both ends means equal throughout. NaN (a quotient too large) never matches.
+    const qLo = floorQuotient(a.lo, b.lo); const qHi = floorQuotient(a.hi, b.lo);
+    if (qLo === qHi) {
+      const shifted = subtract(a, multiply(point(qLo), b));
+      return { ...shifted, lo: Math.max(shifted.lo, lo), hi: Math.min(shifted.hi, hi) };
+    }
   }
-  const lo = a.lo >= 0 ? 0 : -bound; const hi = a.hi <= 0 ? 0 : bound;
   return from(lo, hi, [a, b], 2, false, false);
 }
 

@@ -1,3 +1,4 @@
+import { flooredRemainder, roundHalfEven } from './remainder';
 import type { CompiledGraphExpressionPlan, GraphEvaluationEnvironment } from './types';
 
 // Forward-mode automatic differentiation on the same postfix tape as the
@@ -75,9 +76,9 @@ function apply(operator: string, args: Dual[], k: number): Dual {
       return { v: best.v, d: [...best.d] };
     }
     case 'Mod': {
-      // a % b = a − trunc(a/b)·b, so its slope is a' − trunc(a/b)·b' away from the jumps.
-      const q = Math.trunc(a.v / b.v);
-      return { v: a.v % b.v, d: a.d.map((partial, index) => partial - q * b.d[index]!) };
+      // mod(a, b) = a − ⌊a/b⌋·b, so its slope is a' − ⌊a/b⌋·b' away from the jumps.
+      const q = Math.floor(a.v / b.v);
+      return { v: flooredRemainder(a.v, b.v), d: a.d.map((partial, index) => partial - q * b.d[index]!) };
     }
     case 'Multiply': return args.reduce(product, constant(1, k));
     case 'Negate': return chain(a, -a.v, -1);
@@ -86,7 +87,7 @@ function apply(operator: string, args: Dual[], k: number): Dual {
       const value = oddIntegerRoot(a.v, b.v);
       return chain(a, value, value / (b.v * a.v));
     }
-    case 'Round': return chain(a, Math.round(a.v), 0);
+    case 'Round': return chain(a, roundHalfEven(a.v), 0);
     case 'Sec': { const c = Math.cos(a.v); return chain(a, 1 / c, Math.sin(a.v) / (c * c)); }
     case 'Sign': return chain(a, Math.sign(a.v), 0);
     case 'Sin': return chain(a, Math.sin(a.v), Math.cos(a.v));
