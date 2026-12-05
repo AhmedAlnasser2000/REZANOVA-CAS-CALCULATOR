@@ -173,6 +173,12 @@
   - Rust files follow the file-size rule like all others: 1,300 code lines, 1,500 for tests.
   - Determinism: work ticks count size-normalized work, so WebAssembly and native stop at the same point. Never use randomly seeded hash maps where order can affect an answer.
 - MathLive is extended through our own package, never by editing its source. Use its public API first. Any access to its internals sits in one adapter file, with the MathLive version pinned and upgrade tests covering every internal touched. The package is `src/lib/mathlive-ext/` (W0A-5 MATHLIVE1), and its one adapter is `src/lib/mathlive-ext/adapter.ts` (W0A-8: MathLive's cached element boxes); `npm run test:mathlive-ext` checks it on real MathLive and runs on every change to it and on every MathLive upgrade (MathLive is pinned exactly, 0.111.4 since 2026-12-03).
+- **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after Wave 0 completes):
+  - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
+  - only fixes for crashes or regressions that block Wave 0 testing;
+  - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
+  - new code uses MathLive only through `MathEditor`;
+  - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.
 - No heuristic methods without the user's approval (user decision, 2026-11-16). Where only heuristics seem available (methods that may find answers but cannot prove they found all of them, as for most nonlinear ODEs and PDEs), do not implement them: first search the recent literature (arXiv, ISSAC and journal proceedings) for a decision procedure or a newer complete method, then bring the findings to the user and wait for their decision. A newly published paper can remove a limit that looked permanent.
 - Shared helpers may remove duplicated wiring, but they must not merge independently owned workers, hosts, capabilities, solvers, seeds, replay contracts, or user-facing workspace responsibilities.
 - The locked runtime-shell model is: one shared OOE contract, multiple per-workspace shells. A generic helper may file the shared paperwork, but each workspace keeps its own host descriptor, capability IDs, request shape, result handler, fallback host, diagnostics evidence, and replay seed.

@@ -130,3 +130,13 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **The batch interface** between TypeScript and the kernel: completed after E0 reports what a frame of a moving slider needs.
   - **The list length limit:** a document limit; Desmos's value is to be confirmed in E0's comparison, and the user sets ours.
   - **Generated expressions:** whether any width comparison applies to them beyond containment; decided with K1's report.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Left open by the user's live testing of the Equation page (`.memory/research/audits/equation-live-testing-2026-12-05.md`):
+  - **Real parameters and constants in a Complex solve.** `R, L, ω > 0` or a constant's sign row `q > 0` stops a Complex solve ("Inequalities need real numbers."). This is a contract rule (EQUATION-ADOPTION1): the page check, the schema's validation and the solver's parameter handling all assume parameters are complex. Allowing real parameters in a complex solve needs a design and a gate. W4's C4 is complex parameters, not this.
+  - **`sequence a_n` as a declaration.** The language's grammar is `sequence a(n)`. Accepting the subscript form is a language change. The message that names `f(x)` is PAGE-FIX's.
+  - **`var` and `let` on one name.** Today this is a `redeclared` error. Whether a `let` on a declared unknown should become an equation row is a language decision.
+  - **Left for the native editor's E0** (after Wave 0 completes; the Phase 2 roadmap's E row):
+    - the font (STIX Two Math, OFL, or Latin Modern Math, GUST licence) and its size;
+    - parsing the OpenType MATH table with our own code or a library;
+    - composition (Arabic, CJK) inside fractions and scripts;
+    - whether to build the screen-reader tree now: the roadmap still lists screen readers as undecided;
+    - the keystroke budget, from a prototype measurement.
