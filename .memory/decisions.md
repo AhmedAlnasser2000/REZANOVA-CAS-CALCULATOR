@@ -4013,3 +4013,12 @@
   - **`mod` is the floored remainder,** x − y·⌊x/y⌋ (sign of the divisor). Read first-hand: Graphest, libfive, Wolfram, MATLAB, Maxima and TI-Nspire are floored; GeoGebra and Fidget are always non-negative; none uses the truncated remainder under the name `mod`. Desmos is floored (`mod(-1,3) = 2`, `mod(1,-3) = -2`, typed by the user).
   - **`round` takes halves to the even integer** (the user's choice among: follow Desmos, to even, away from zero, keep today's upward rule).
   - **Today's TypeScript engine changes to both rules now,** in its own gate (GRAPH-MODROUND1), before K1's code, so the app shows them before K6 and the kernel carries one `mod` and one `round`.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W0B-1 WIRING1, the real Equation page (user, in planning rounds after SIGNREFINE1 merged; `docs/architecture/equation/w0b1-wiring1-spec.md`):
+  - **Parts:** three pull requests: 1a the reader, 1b the overlay, side panel and paste, 1c the look.
+  - **WebAssembly build:** Cloudflare installs Rust (`tools/cloudflare-build.sh` installs the pinned toolchain and target, then `npm run build` builds the module); the user changes the Cloudflare build command. No binaries in git.
+  - **Declarations to today's solver:** var → Solve for; param guards and `where` → parameters plus assumption rows; constant → kept as a positive symbol; let → expanded into the rows; function, sequence, index → a typed refusal naming the phase.
+  - **The solver's tests** keep Compute Engine as their LaTeX reader through one test-only helper; product code never imports it for Equation input (a check enforces it); seam 1 is re-run through the new bridge as a pinned test.
+  - **`[+ unit]` slot and siunitx paste:** built now; until U1 any unit stops Solve with a typed error (`units-not-yet`).
+  - **Per-rule hiding** of warnings and hints in Settings, with the Problems panel's "hidden" filter, and **the paste review banner:** both in 1b.
+  - **Role colours** are tuned in 1c's screenshot review.
+  - **Focus colour:** blue for the whole app, #6ea8ff, not sky blue (already the hint colour, and nearly invisible on the pale row fields).

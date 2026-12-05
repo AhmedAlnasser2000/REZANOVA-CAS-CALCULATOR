@@ -18,7 +18,10 @@ export type RetiredRuntimeProbeWorkspaceId = typeof RETIRED_RUNTIME_PROBE_WORKSP
 // Worker-required workspaces have no fallback host or History launch ticket.
 // Their successful worker path is covered by the workspace tests and browser probes.
 const integrationRequest = { request: { source: '\\int x\\,dx', limits: DEFAULT_INTEGRATION_LIMITS } };
-const newEquationRequest: EquationRequest = { rows: ['x^2=1'], targets: ['x'], domain: 'real', limits: DEFAULT_EQUATION_LIMITS, digits: 6 };
+const newEquationRequest: EquationRequest = {
+  rows: [{ kind: 'relation', json: ['Equal', ['Power', 'x', { num: '2' }], { num: '1' }], symbols: ['x'], signs: ['eq'], source: 0 }],
+  input: [{ math: 'x^2=1' }], targets: ['x'], domain: 'real', limits: DEFAULT_EQUATION_LIMITS, digits: 6,
+};
 export const WORKER_REQUIRED_RUNTIME_PROBES = [{
   workspace: 'new-integration',
   capabilityId: INTEGRATION_CAPABILITY,

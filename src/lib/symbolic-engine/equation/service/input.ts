@@ -1,5 +1,5 @@
 import type { EquationRequest, EquationRowNote } from '../../../new-equation/types';
-import { checkRows, isAssumption, parseRow } from '../../../new-equation/parse';
+import { checkRows, isAssumption } from '../../../new-equation/rows';
 import { assumptionsSatisfiable } from '../core/parameters/assume';
 import type { ExprId, ExpressionStore } from '../core/representation/expression';
 import { canonicalFormula, formulaRelations, hasQuantifier } from '../core/representation/formula';
@@ -7,8 +7,9 @@ import { readFormula, readRelations } from '../core/representation/mathjson';
 import { canonicalRelation, relationProblem, type Condition, type Formula, type Relation, type RelationInput, type RelationProblem } from '../core/representation/relation';
 
 /**
- * New Equation lowering: the page's rows become one relation problem in the core's store, plus assumptions
- * (rows naming parameters only). Every refusal names its row; nothing is guessed or partially solved.
+ * New Equation lowering: the solver rows (the page's bound problem through the bridge, W0B-1 WIRING1) become one
+ * relation problem in the core's store, plus assumptions (rows naming parameters only). Every refusal names its row;
+ * nothing is guessed or partially solved.
  */
 export class EquationInputError extends Error {
   readonly notes: EquationRowNote[];
@@ -23,8 +24,8 @@ export interface LoweredEquation { readonly problem: RelationProblem; readonly a
 
 export function lowerEquation(store: ExpressionStore, request: EquationRequest): LoweredEquation {
   const ctx = store.ctx;
-  for (const row of request.rows) { ctx.allocate(row.length); ctx.tick(row.length); }
-  const parsed = request.rows.map(parseRow);
+  for (const row of request.rows) { const size = JSON.stringify(row.json).length; ctx.allocate(size); ctx.tick(size); }
+  const parsed = request.rows;
   const checked = checkRows(parsed, request.targets, request.domain);
   const notes: EquationRowNote[] = checked.rows.map(r => (r.kind === 'error' ? { kind: 'error', message: r.message } : { kind: r.kind }));
   const relations: RelationInput[] = [], assumptions: RelationInput[] = [], formulas: Formula[] = [];

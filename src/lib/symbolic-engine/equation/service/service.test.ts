@@ -1,13 +1,13 @@
 import { describe as group, expect, it } from 'vitest';
 import type { CanonicalEquationDocument } from '../../../../types/calculator/canonical-result-current';
-import { autoTargets, checkRows, parseRow, pickOrder } from '../../../new-equation/parse';
+import { autoTargets, checkRows, parseRow, pickOrder, equationRows } from '../../../new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS, type EquationPreview, type EquationRequest } from '../../../new-equation/types';
 import { verificationSummary } from '../../../new-equation/verification';
 import { validateCanonicalResultDocument } from '../../../result-contract/current';
 import { executeEquation } from './service';
 
 const request = (rows: string[], targets: string[], over: Partial<EquationRequest> = {}): EquationRequest =>
-  ({ rows, targets, domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6, ...over });
+  ({ ...equationRows(rows), targets, domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6, ...over });
 const solve = (rows: string[], targets?: string[], over: Partial<EquationRequest> = {}) =>
   executeEquation(request(rows, targets ?? autoTargets(rows.map(parseRow)), over));
 const shown = (r: ReturnType<typeof solve>, style: 'exact' | 'decimal' | 'both' = 'exact') => r.presentations?.[style]?.plainText;
@@ -89,9 +89,11 @@ group('New Equation service', () => {
 
   it('reports non-answers and row errors plainly', () => {
     expect(v6(solve(['e^x+\\sin x=0'])).primary.outcome.kind).toMatch(/incomplete|undecided/);
-    const bad = solve(['x^2=1', 'x=']);
+    // Rows the page cannot read never reach the solver (the binder and the bridge refuse them); a row the solver
+    // refuses names itself.
+    const bad = solve(['x^2=1', 'b>0']);
     expect(bad.document.outcomeKind).toBe('error');
-    expect(bad.rowNotes[1]).toEqual({ kind: 'error', message: 'This row is incomplete.' });
+    expect(bad.rowNotes[1]).toEqual({ kind: 'error', message: 'b does not appear in the other rows.' });
     expect(solve(['x>1'], ['x'], { domain: 'complex' }).document.error).toBe('Inequalities need real numbers.');
   });
 
@@ -156,7 +158,7 @@ group('New Equation service', () => {
     // Non-answers have nothing to preview.
     const none: EquationPreview[] = [];
     executeEquation(request(['e^x+\\sin x=0'], ['x']), p => none.push(p));
-    executeEquation(request(['x='], ['x']), p => none.push(p));
+    executeEquation(request(['x^2=1', 'b>0'], ['x']), p => none.push(p));
     expect(none).toEqual([]);
   });
 });

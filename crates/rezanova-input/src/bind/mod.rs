@@ -221,6 +221,52 @@ impl Binder {
             text: text.into(),
         }
     }
+
+    /// A unit at `src` (a declaration's annotation, or a token in an expression): units are read from U1 on, so
+    /// solving waits (W0B-1 WIRING1). The fix removes it; a token's fix is offered only when the row still reads
+    /// without it (`x = \mathrm{m}` would leave `x =`), an annotation's always (it is an optional suffix).
+    pub(crate) fn units_not_yet(&mut self, src: Src, annotation: bool) {
+        let fix = Fix {
+            title: (if annotation {
+                "remove the unit annotation"
+            } else {
+                "remove the unit"
+            })
+            .into(),
+            edits: alloc::vec![self.edit(src, "")],
+            add_rows: Vec::new(),
+            remove_rows: Vec::new(),
+            jump: None,
+        };
+        let fixes = if annotation || self.reads_after(&fix.edits) {
+            alloc::vec![fix]
+        } else {
+            Vec::new()
+        };
+        let message = "Units are read from the units wave (U1) on; remove the unit to solve now.".into();
+        self.diag(Rule::UnitsNotYet, src, message, fixes);
+    }
+
+    /// An uncertainty token before `operand`: from the token to the end of its operand, with the fix that removes both.
+    pub(crate) fn uncertainty_not_yet(&mut self, operand: Src) {
+        let head = self.text.get(..operand.start).unwrap_or("");
+        let start = head.rfind("\\htmlData{unc=").unwrap_or(operand.start);
+        let src = Src::new(start, operand.end);
+        let fix = Fix {
+            title: "remove the uncertainty".into(),
+            edits: alloc::vec![self.edit(src, "")],
+            add_rows: Vec::new(),
+            remove_rows: Vec::new(),
+            jump: None,
+        };
+        let fixes = if self.reads_after(&fix.edits) {
+            alloc::vec![fix]
+        } else {
+            Vec::new()
+        };
+        let message = "Uncertainties are read from the units wave (U1) on; remove it to solve now.".into();
+        self.diag(Rule::UnitsNotYet, src, message, fixes);
+    }
 }
 
 enum Parsed {

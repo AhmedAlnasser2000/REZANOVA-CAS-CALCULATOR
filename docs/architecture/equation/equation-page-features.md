@@ -145,6 +145,7 @@ The two look-alike rules are separate, so a user who writes T and t on purpose c
 | A second solidus without brackets | km/h·s | error: two readings | (km/h)·s, or km/(h·s) |
 | A kind mismatch (declared kinds only) | a torque answered in kW·h | warning | answer in N·m |
 | Hand-typed letters after a number that spell a unit | t = 2.5h | hint | make it the unit h |
+| **Until U1** (`units-not-yet`, W0B-1 WIRING1): any unit annotation, unit token or uncertainty token, so nothing is solved with a unit dropped | var v [km/h]; 3 kg; 150 ±ᵤ 1 | error | remove it (a token's fix only when the row still reads without it) |
 | Dimensions the rows don't fix | a · b = 6 m² | hint (on the answer) | state the unit |
 
 ### Severity and control

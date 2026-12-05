@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
-import { autoTargets, parseRow } from '../../../../new-equation/parse';
+import { autoTargets, parseRow, equationRows } from '../../../../new-equation/testing/latex-rows';
 import { lowerEquation } from '../../service/input';
 import { decideEquation, verifyEquationOutcome } from '../decide';
 import { ExecutionContext } from '../execution';
@@ -13,7 +13,7 @@ function run(latex: string, domain: 'real' | 'complex', work = 400_000_000) {
   const ctx = new ExecutionContext(limits), store = new ExpressionStore(ctx);
   const row = parseRow(latex);
   if (row.kind === 'error') throw new Error(row.message);
-  const { problem } = lowerEquation(store, { rows: [latex], targets: autoTargets([row]), domain, limits, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows([latex]), targets: autoTargets([row]), domain, limits, digits: 6 });
   const outcome = decideEquation(problem);
   if (outcome.kind === 'solved' || outcome.kind === 'empty') verifyEquationOutcome(problem, outcome);
   return outcome.kind;

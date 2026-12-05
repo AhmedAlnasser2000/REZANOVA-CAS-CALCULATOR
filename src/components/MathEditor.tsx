@@ -25,6 +25,7 @@ import { buildInlineShortcutOverrides } from './math-editor-shortcuts';
 import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control';
 import { readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
+import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 
 type MathEditorProps = {
   value: string;
@@ -46,6 +47,11 @@ type MathEditorProps = {
   onPasteCanonicalize?: (
     text: string,
   ) => string | null | undefined | Promise<string | null | undefined>;
+  /**
+   * Report the field's own LaTeX, not a normalised copy (W0B-1 WIRING1): the Equation page binds exactly this text,
+   * and the binder's positions refer to it.
+   */
+  rawValue?: boolean;
 };
 
 type MathEditorContainmentProps = {
@@ -157,6 +163,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       shortcutProfile,
       screenHint,
       onPasteCanonicalize,
+      rawValue = false,
     },
     forwardedRef,
   ) {
@@ -164,9 +171,9 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
     const hasSyncedValueRef = useRef(false);
     // Callers pass inline callbacks; reading them through a ref keeps a parent
     // re-render from reconfiguring the field, which makes MathLive re-typeset.
-    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit });
+    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue });
     useLayoutEffect(() => {
-      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit };
+      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue };
     });
 
     useImperativeHandle(forwardedRef, () => elementRef.current as MathfieldElement, []);
@@ -195,7 +202,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       const handleInput = () => {
         const rawLatex = field.getValue('latex');
-        callbacksRef.current.onChange(normalizeLiveInputOperatorLatex(rawLatex));
+        callbacksRef.current.onChange(callbacksRef.current.rawValue ? rawLatex : normalizeLiveInputOperatorLatex(rawLatex));
       };
 
       const handleFocus = () => {
@@ -260,6 +267,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         field.insert(nextLatex);
       };
 
+      // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
+      const giveBackFocus = takeFocusAtOnce(field);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);
@@ -267,6 +276,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       field.addEventListener('paste', handlePaste);
 
       return () => {
+        giveBackFocus();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);

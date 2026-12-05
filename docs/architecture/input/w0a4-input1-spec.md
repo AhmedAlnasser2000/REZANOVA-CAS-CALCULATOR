@@ -125,7 +125,7 @@ For every tree the reader produces, reading the printed LaTeX gives the same tre
 - A plain `\pm` keeps its mathematical meaning; only the token is an uncertainty.
 - The uncertainty token is an additive operator, so `150 km ±ᵤ 1 km` and `(150 ±ᵤ 1) km` read as written. The bare `150 ±ᵤ 1 km` also reads, as 150 ±ᵤ (1 km), so the binder can give its one-click fix.
 - MathLive 0.108.3 keeps `\htmlData{…}{…}` intact. Whether its editing respects the markers is W0A-5's check.
-- **Not reserved here:** asymmetric bounds written with scripts (12.3^{+0.2}_{-0.1}) read as ordinary scripts until the uncertainty wave gives them a marker; siunitx paste (`\qty{12.3(1)}{m}`) is an editor conversion (W0B-1).
+- **Not reserved here:** asymmetric bounds written with scripts (12.3^{+0.2}_{-0.1}) read as ordinary scripts until the uncertainty wave gives them a marker; siunitx paste (`\qty{12.3(1)}{m}`) is an editor conversion ([W0B-1](../equation/w0b1-wiring1-spec.md) part 1b).
 
 ## 6. Declaration rows
 

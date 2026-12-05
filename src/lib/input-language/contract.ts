@@ -4,8 +4,8 @@
 // The bound-problem contract, version 2 (W0A-4 INPUT1 spec §14; W0A-8 adds `meaning`), as TypeScript types and a
 // strict decoder: every
 // object must have exactly its keys, every value its type, every node a known kind. Anything else throws, so a change
-// to the Rust writer that the spec does not describe fails the comparison instead of being read loosely. Tool code
-// for the seam-1 comparison (part 4c-2); it moves into src/ with W0B-1.
+// to the Rust writer that the spec does not describe fails loudly instead of being read loosely. First written for the
+// seam-1 comparison (part 4c-2); the Equation page reads its rows through it since W0B-1 WIRING1.
 
 export const BOUND_PROBLEM = 'rezanova-input/bound-problem';
 export const VERSION = 2;

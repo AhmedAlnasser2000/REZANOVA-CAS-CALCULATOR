@@ -69,6 +69,10 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
+      - name: Install the Rust core's pinned toolchain (the input module's wasm32 target)
+        working-directory: crates
+        run: rustup toolchain install
+
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
@@ -192,6 +196,10 @@ jobs:
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+
+      - name: Install the Rust core's pinned toolchain (the input module's wasm32 target)
+        working-directory: crates
+        run: rustup toolchain install
 
       - name: Build frontend for preview server
         run: npm run build

@@ -30,6 +30,20 @@ export function symbolTooltip(latex: string | undefined): string | undefined {
   return command ? LOGIC_SYMBOLS.find(s => s.commands.includes(command))?.tooltip : undefined;
 }
 
+/** The plain log key as the shared catalogue builds it, and Equation's base-10 key in its place. */
+const PLAIN_LOG = '\\log\\left(#@\\right)';
+export const LOG10_KEY = { label: 'log₁₀', insert: '\\log_{10}\\left(#@\\right)', tooltip: 'Base-10 logarithm (a plain log is the natural logarithm)' };
+
+/**
+ * Equation's keypad has log₁₀ in place of log, because a plain log means the natural logarithm in the input language
+ * (language spec §10, §15; W0B-1 WIRING1). The shared catalogue is unchanged, so other pages keep their keys.
+ */
+function withLog10(layouts: VirtualKeyboardLayout[]): VirtualKeyboardLayout[] {
+  return layouts.map(layout => (typeof layout === 'object' && 'rows' in layout && Array.isArray(layout.rows)
+    ? { ...layout, rows: layout.rows.map(row => row.map(key => (typeof key === 'object' && key.insert === PLAIN_LOG ? { ...key, ...LOG10_KEY } : key))) }
+    : layout));
+}
+
 /** The Equation keyboard pages, then a Logic page with ∧ ∨ ¬ and parentheses. */
 export function newEquationKeyboardLayouts(): VirtualKeyboardLayout[] {
   const logic: VirtualKeyboardLayout = {
@@ -46,5 +60,5 @@ export function newEquationKeyboardLayouts(): VirtualKeyboardLayout[] {
       ],
     ],
   };
-  return [...buildVirtualKeyboardLayouts(createKeyboardContext('equation')), logic];
+  return [...withLog10(buildVirtualKeyboardLayouts(createKeyboardContext('equation'))), logic];
 }

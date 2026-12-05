@@ -1,4 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
+import { equationRows } from '../../../../new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
 import { lowerEquation } from '../../service/input';
 import { decideEquation, verifyEquationOutcome } from '../decide';
@@ -12,7 +13,7 @@ import { conditionsSatisfiable } from './feasible';
 function solve(rows: readonly string[], targets: readonly string[]) {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
   const store = new ExpressionStore(ctx);
-  const { problem, assumptions } = lowerEquation(store, { rows: [...rows], targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem, assumptions } = lowerEquation(store, { ...equationRows(rows), targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   return { store, problem, assumptions, outcome: decideEquation(problem) };
 }
 const caseCount = (o: EquationOutcome) => (o.kind === 'solved' && o.set.kind === 'case-tree' ? o.set.cases.length : 0);

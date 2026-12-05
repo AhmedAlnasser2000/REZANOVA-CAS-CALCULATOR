@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
-import { checkRows, parseRow } from '../../../../new-equation/parse';
+import { checkRows, parseRow, equationRows } from '../../../../new-equation/testing/latex-rows';
 import { lowerEquation } from '../../service/input';
 import { decideEquation, verifyEquationOutcome } from '../decide';
 import { EquationAlgebraError, ExecutionContext } from '../execution';
@@ -14,7 +14,7 @@ import { describe } from '../decision/test-helpers';
 function solve(rows: readonly string[], targets: readonly string[] = ['x'], domain: 'real' | 'complex' = 'real') {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
   const store = new ExpressionStore(ctx);
-  const { problem } = lowerEquation(store, { rows: [...rows], targets: [...targets], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows(rows), targets: [...targets], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   const outcome = decideEquation(problem);
   return { store, problem, outcome, text: describe(store, outcome) };
 }

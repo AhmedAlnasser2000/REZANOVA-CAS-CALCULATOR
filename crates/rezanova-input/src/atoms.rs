@@ -109,7 +109,8 @@ fn accent(cmd: &str) -> Option<Accent> {
 fn open_delim(tok: Tok<'_>) -> Option<Delim> {
     Some(match tok {
         Tok::Char('(') => Delim::Paren,
-        Tok::Char('[') => Delim::Bracket,
+        // MathLive writes a typed [ as \lbrack (W0B-1 WIRING1).
+        Tok::Char('[') | Tok::Command("lbrack") => Delim::Bracket,
         Tok::Char('|') | Tok::Command("vert" | "lvert") => Delim::Bar,
         Tok::Char('.') => Delim::Null,
         Tok::Command("{" | "lbrace") => Delim::Brace,
@@ -123,7 +124,7 @@ fn open_delim(tok: Tok<'_>) -> Option<Delim> {
 fn close_delim(tok: Tok<'_>) -> Option<Delim> {
     Some(match tok {
         Tok::Char(')') => Delim::Paren,
-        Tok::Char(']') => Delim::Bracket,
+        Tok::Char(']') | Tok::Command("rbrack") => Delim::Bracket,
         Tok::Char('|') | Tok::Command("vert" | "rvert") => Delim::Bar,
         Tok::Char('.') => Delim::Null,
         Tok::Command("}" | "rbrace") => Delim::Brace,
@@ -164,7 +165,7 @@ impl Parser<'_> {
                 Ok(NodeKind::Number(n.into()))
             }
             Tok::Char('(') => self.group(Delim::Paren, &t),
-            Tok::Char('[') => self.group(Delim::Bracket, &t),
+            Tok::Char('[') | Tok::Command("lbrack") => self.group(Delim::Bracket, &t),
             Tok::Char('|') | Tok::Command("vert") => self.bar_group(false, &t),
             Tok::Command("|" | "Vert") => self.bar_group(true, &t),
             Tok::Command("{" | "lbrace") => self.group(Delim::Brace, &t),
@@ -216,13 +217,16 @@ impl Parser<'_> {
         let c = self.peek();
         let close = match (open, c.tok) {
             (Delim::Paren | Delim::Bracket, Tok::Char(')')) => Delim::Paren,
-            (Delim::Paren | Delim::Bracket, Tok::Char(']')) => Delim::Bracket,
+            (Delim::Paren | Delim::Bracket, Tok::Char(']') | Tok::Command("rbrack")) => Delim::Bracket,
             (Delim::Brace, Tok::Command("}" | "rbrace")) => Delim::Brace,
             (Delim::Bar, Tok::Command("rvert")) => Delim::Bar,
             (Delim::DoubleBar, Tok::Command("rVert")) => Delim::DoubleBar,
             (Delim::Angle, Tok::Command("rangle")) => Delim::Angle,
             (_, Tok::End) => return self.err(ErrorKind::Unclosed(text_of(self.lx.src(), t)), t),
-            (_, Tok::Char(')' | ']') | Tok::Command("}" | "rbrace" | "rvert" | "rVert" | "rangle" | "right")) => {
+            (
+                _,
+                Tok::Char(')' | ']') | Tok::Command("}" | "rbrace" | "rbrack" | "rvert" | "rVert" | "rangle" | "right"),
+            ) => {
                 let kind = ErrorKind::Mismatched {
                     open: text_of(self.lx.src(), t),
                     close: text_of(self.lx.src(), &c),

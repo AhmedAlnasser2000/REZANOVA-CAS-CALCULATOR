@@ -4,7 +4,7 @@
 // What a switch or fix does to the prototype's rows (W0A-5 part 5b): the binder's own fixes, applied at UTF-16
 // positions, read back by the binder (WebAssembly in the test process).
 import { expect, test } from '@playwright/test';
-import type { Fix } from '../../../tools/input-parity/contract';
+import type { Fix } from '../../../src/lib/input-language/contract';
 import { applyFix, reach, rowInputs, type Row } from '../model';
 import { bindRows } from './bind';
 

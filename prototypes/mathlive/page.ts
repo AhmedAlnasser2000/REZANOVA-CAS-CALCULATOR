@@ -17,7 +17,7 @@ import {
   readGeometry, rectOfRange, searchMeanings, wordBeforeCaret, type Completion, type Mark, type MenuLine, type Rect,
 } from '../../src/lib/mathlive-ext';
 import { configureMathLiveRuntime } from '../../src/mathlive-runtime';
-import type { At, BoundProblem, Fix, Reading } from '../../tools/input-parity/contract';
+import type { At, BoundProblem, Fix, Reading } from '../../src/lib/input-language/contract';
 import { loadBinder, type Binder } from './binder';
 import { meaningSlot, type MeaningSlot } from './meaning-slot';
 import { applyFix, covers, KEYWORDS, reach, rowInputs, type Row, type RowKind } from './model';

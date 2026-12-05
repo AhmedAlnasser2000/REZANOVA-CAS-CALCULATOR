@@ -8,7 +8,7 @@
 .new-equation-page .ne-primary {background: #275dad; border-color: #275dad; color: white;}
 .ne-panel {padding: 18px; border: 1px solid #64748b55; border-radius: 12px; margin-bottom: 16px; min-width: 0;}
 .ne-rows {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;}
-.ne-row {display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: start; gap: 10px;}
+.ne-row {display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: start; gap: 10px;}
 .ne-row-number {padding-top: 14px; text-align: end; opacity: .6; font-variant-numeric: tabular-nums;}
 .ne-row-field {min-width: 0; position: relative;}
 .ne-row-field math-field {display: block; width: 100%; min-height: 52px; font-size: 1.35rem; box-sizing: border-box; border: 1px solid #64748b55; border-radius: 8px; padding: 6px 10px;}
@@ -70,3 +70,23 @@
 .ne-badge {display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border: 1px solid #d9770699; border-radius: 999px; color: #f59e0b; font-size: .8rem; font-weight: 600; vertical-align: middle;}
 .ne-checking {margin: 8px 0 0; font-size: .92rem; opacity: .8;}
 .ne-symbol-tip {position: absolute; z-index: 5; max-width: 22rem; padding: 4px 8px; border-radius: 6px; background: #1e293b; color: #f8fafc; font-size: .85rem; line-height: 1.3; pointer-events: none; white-space: normal;}
+/* W0B-1 WIRING1 part 1a: declaration rows and their slots, on theme tokens only (part 1c gives them the Instrument look). */
+.ne-kind {align-self: start; margin-top: 12px; padding: 4px 6px; font-size: .85rem; color-scheme: dark; background: var(--surface-well-3); color: var(--ink-primary); border-color: var(--border-3);}
+.ne-kind option {background: var(--surface-popover); color: var(--ink-primary);}
+.ne-row-line {display: flex; align-items: flex-start; gap: 8px; min-width: 0;}
+.ne-row-main {position: relative; flex: 1 1 auto; min-width: 0;}
+.ne-row[data-kind='constant'] .ne-row-main {flex: 0 1 12rem;}
+.ne-where {display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0;}
+.ne-where-field {flex: 1 1 auto; min-width: 0; min-height: 40px; font-size: 1.15rem; border: 1px solid var(--border-2); border-radius: 8px; padding: 4px 8px;}
+.ne-where-label {font-style: italic; color: var(--ink-secondary);}
+.ne-slots {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;}
+.new-equation-page .ne-slot-add, .new-equation-page .ne-slot-remove {padding: 2px 9px; font-size: .85rem;}
+.ne-slash {position: absolute; inset-inline-end: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--surface-popover); color: var(--ink-primary); font-size: .85rem;}
+.ne-meaning-slot {position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0;}
+.ne-meaning-colon {font-size: 1.3rem; color: var(--ink-secondary);}
+.ne-meaning-input {flex: 1 1 auto; min-width: 0; padding: 12px 10px; border: 1px solid var(--border-2); border-radius: 8px; background: transparent; color: inherit; font: inherit;}
+.ne-meaning-slot[data-invalid='true'] .ne-meaning-input {border-color: var(--diag-error);}
+.ne-meaning-list {position: absolute; z-index: 6; inset-inline-start: 1rem; top: 100%; margin: 4px 0 0; padding: 4px; min-width: 16rem; list-style: none; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
+.ne-meaning-list li {display: flex; flex-direction: column; padding: 4px 8px; border-radius: 6px; cursor: pointer;}
+.ne-meaning-list li[aria-selected='true'] {background: var(--surface-tint-2);}
+.ne-meaning-list small {color: var(--ink-secondary);}

@@ -1,4 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
+import { equationRows } from '../../../../new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
 import { lowerEquation } from '../../service/input';
 import { decideEquation, verifyEquationOutcome } from '../decide';
@@ -12,7 +13,7 @@ const ROWS = ['x^3y^2+x=4y', 'x+y=7-x^2'];
 function setup(domain: 'real' | 'complex', work: number) {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS, work });
   const store = new ExpressionStore(ctx);
-  const { problem } = lowerEquation(store, { rows: ROWS, targets: ['x', 'y'], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows(ROWS), targets: ['x', 'y'], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   const outcome = decideEquation(problem) as Extract<EquationOutcome, { kind: 'solved' }>;
   if (outcome.kind !== 'solved' || outcome.set.kind !== 'finite') throw new Error(outcome.kind);
   return { problem, outcome, set: outcome.set, ctx };

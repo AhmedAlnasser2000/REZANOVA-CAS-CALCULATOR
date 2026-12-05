@@ -108,7 +108,7 @@ impl Binder {
 
     /// Whether the row reads after a fix's edits, or stops only at another unknown command (each removed in turn).
     /// Checked at most [`CHECKS_PER_ROW`] times per row, so a row of many texts stays linear; past that, no fix.
-    fn reads_after(&mut self, edits: &[Edit]) -> bool {
+    pub(crate) fn reads_after(&mut self, edits: &[Edit]) -> bool {
         if self.checked >= CHECKS_PER_ROW {
             return false;
         }

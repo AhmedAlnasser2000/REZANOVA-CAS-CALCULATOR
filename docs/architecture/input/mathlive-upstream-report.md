@@ -48,6 +48,40 @@ The reconstruction roadmap's MathLive ledger recorded a phantom open fence after
 
 ## 3. Seen, not filed
 
-- **Keys typed within about 100 ms of a click are lost.** The focus reaches MathLive's keyboard sink about 100 ms after the click, although `hasFocus()` already reports `true`. People rarely type that fast after a click; the checks wait for the sink's focus.
+- **Keys typed within about 100 ms of a click are lost.** Moved to §4 (W0B-1 WIRING1, 2026-12-05): it also sends keys into the field before, so it is drafted for filing.
 - **A `\htmlData` group has two caret positions inside it.** A letter typed at the inner position after its glyph goes into the group, and Backspace there leaves an empty `\htmlData{…}{}`. That is consistent for a group. Our package keeps the caret outside meaning tokens instead (`src/lib/mathlive-ext/meanings.ts`).
 - **Backspace right after an inline shortcut** removes the inserted symbol's content (α from `alpha` goes whole; `\mathit{mass}` becomes `\mathit{mas}`). It does not give the typed letters back. That is consistent for MathLive's own shortcuts and ours.
+
+## 4. To file: the focus reaches the keyboard sink only after a timer
+
+Found on the Equation page (W0B-1 WIRING1, 2026-12-05). The app works around it (`takeFocusAtOnce` in `src/lib/mathlive-ext/adapter.ts`).
+
+> **Title:** Keystrokes right after a click or `focus()` are lost or go to the previously focused element
+>
+> **Version:** 0.111.4. Chromium and WebKitGTK 2.52.
+>
+> **Steps:**
+> ```html
+> <math-field id="a"></math-field>
+> <math-field id="b"></math-field>
+> ```
+> 1. Click `a` and type `x+y=4` straight away.
+> 2. With `a` focused, run `b.focus()` and type at once.
+>
+> **Expected:** every key goes into the field that was clicked or focused.
+>
+> **Actual:**
+> - In 1, the first keys are lost: they reach `document.body`.
+> - In 2, the first keys go into `a`.
+>
+> The DOM focus reaches `b`'s keyboard sink about 65–70 ms later, although `b.hasFocus()` already reports `true`.
+>
+> **Where:**
+> - `onPointerDown` prevents the default and calls `onFocus()`.
+> - `onFocus()` renders, then moves the DOM focus into the keyboard sink only inside a `setTimeout`.
+> - `focus()` takes the same path.
+>
+> **Suggestion:** focus the keyboard sink synchronously in `onFocus()`, before rendering, and keep the timer only for its checks.
+
+**Why it matters here:** one key can silently change a row the user has already finished. This happened after Shift+Enter, which adds a row below and moves into it.
+

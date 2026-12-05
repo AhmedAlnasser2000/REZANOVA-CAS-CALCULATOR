@@ -4,7 +4,7 @@
 // The prototype's rows and what a switch or fix does to them (W0A-5 part 5b). A fix is the binder's own (contract
 // version 1): edits at UTF-16 ranges of a row's field, rows to remove, rows to add. Text a fix does not touch stays
 // exactly as written.
-import type { At, Fix, RowInput } from '../../tools/input-parity/contract';
+import type { At, Fix, RowInput } from '../../src/lib/input-language/contract';
 
 export const KEYWORDS = ['param', 'var', 'function', 'sequence', 'let', 'index', 'constant'] as const;
 export type RowKind = 'math' | (typeof KEYWORDS)[number];

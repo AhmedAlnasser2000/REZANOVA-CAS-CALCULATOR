@@ -1,6 +1,6 @@
 // One New Equation case, phase by phase (run by tools/equation-slow-case-probe.mjs in its own process).
 // Each phase prints one JSON line as soon as it starts and ends, so a killed run still names its phase.
-import { parseRow, autoTargets } from '../src/lib/new-equation/parse';
+import { parseRow, autoTargets, equationRows } from '../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../src/lib/new-equation/types';
 import { decideEquation, verifyEquationOutcome } from '../src/lib/symbolic-engine/equation/core/decide';
 import { ExecutionContext } from '../src/lib/symbolic-engine/equation/core/execution';
@@ -31,7 +31,7 @@ const targets = input.targets ?? autoTargets(parsed);
 const domain = input.domain ?? 'real';
 const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
 const store = new ExpressionStore(ctx);
-const { problem, assumptions } = phase('lower', () => lowerEquation(store, { rows: input.rows, targets, domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }));
+const { problem, assumptions } = phase('lower', () => lowerEquation(store, { ...equationRows(input.rows), targets, domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 }));
 const outcome = phase('decide', () => decideEquation(problem));
 emit({ phase: 'decide', event: 'outcome', kind: outcome.kind });
 if (!assumptions.length && (outcome.kind === 'solved' || outcome.kind === 'empty')) {

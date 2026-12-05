@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
-import { autoTargets, parseRow } from '../../../../new-equation/parse';
+import { autoTargets, parseRow, equationRows } from '../../../../new-equation/testing/latex-rows';
 import { lowerEquation } from '../../service/input';
 import { decideEquation, verifyEquationOutcome } from '../decide';
 import { ExecutionContext } from '../execution';
@@ -12,7 +12,7 @@ function decide(latex: string) {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS }), store = new ExpressionStore(ctx);
   const row = parseRow(latex);
   if (row.kind === 'error') throw new Error(row.message);
-  const { problem } = lowerEquation(store, { rows: [latex], targets: autoTargets([row]), domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows([latex]), targets: autoTargets([row]), domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   const outcome = decideEquation(problem);
   if (outcome.kind === 'solved' || outcome.kind === 'empty') verifyEquationOutcome(problem, outcome);
   return { problem, outcome };
@@ -54,7 +54,7 @@ group('zero-product split (factor first)', () => {
     const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS }), store = new ExpressionStore(ctx);
     const row = parseRow(latex);
     if (row.kind === 'error') throw new Error(row.message);
-    const { problem } = lowerEquation(store, { rows: [latex], targets: ['z'], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+    const { problem } = lowerEquation(store, { ...equationRows([latex]), targets: ['z'], domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
     const outcome = decideEquation(problem);
     expect(outcome.kind).toBe('solved');
     verifyEquationOutcome(problem, outcome);
