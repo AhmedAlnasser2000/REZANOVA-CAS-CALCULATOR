@@ -10,8 +10,10 @@ export const PROBLEM_READ_DEBOUNCE_MS = 120;
 export interface BoundRows {
   /** The rows' reading, or undefined while they are being read. */
   readonly current: ProblemReading | undefined;
-  /** The latest reading that succeeded, standing in while the rows are read (chips and names stay put). */
+  /** The latest reading that succeeded, standing in while the rows are read (chips, names and notes stay put). */
   readonly settled: Extract<ProblemReading, { kind: 'ok' }> | undefined;
+  /** The rows `settled` was read from, so its notes can follow their rows after an insertion or a removal. */
+  readonly settledRows: readonly RowInput[] | undefined;
   readonly reading: boolean;
   /** Why rows cannot be read at all (the module did not start). */
   readonly failure: string | undefined;
@@ -23,7 +25,7 @@ export interface BoundRows {
  */
 export function useBoundProblem(owner: string, rows: readonly RowInput[], reader: ProblemReader = problemReader): BoundRows {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
-  const [last, setLast] = useState<Extract<ProblemReading, { kind: 'ok' }> | undefined>(undefined);
+  const [last, setLast] = useState<{ reading: Extract<ProblemReading, { kind: 'ok' }>; rows: readonly RowInput[] } | undefined>(undefined);
   const key = JSON.stringify(rows);
 
   useEffect(() => reader.subscribe(refresh), [reader]);
@@ -35,7 +37,7 @@ export function useBoundProblem(owner: string, rows: readonly RowInput[], reader
 
   const current = reader.peek(rows);
   // Readings are cached objects, so an unchanged one compares equal and this settles at once.
-  if (current?.kind === 'ok' && current !== last) setLast(current);
-  const settled = current?.kind === 'ok' ? current : last;
-  return { current, settled, reading: current === undefined, failure: reader.failure };
+  if (current?.kind === 'ok' && current !== last?.reading) setLast({ reading: current, rows });
+  const settled = current?.kind === 'ok' ? { reading: current, rows } : last;
+  return { current, settled: settled?.reading, settledRows: settled?.rows, reading: current === undefined, failure: reader.failure };
 }

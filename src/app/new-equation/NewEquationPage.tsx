@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
 import type { RowInput } from '../../lib/input-language/contract';
-import { checkRows, pickOrder } from '../../lib/new-equation/rows';
+import { checkRows, isEmptyDeclaration, pickOrder } from '../../lib/new-equation/rows';
 import type { EquationDraft, EquationLimits } from '../../lib/new-equation/types';
 import type { WorkspaceInstance } from '../runtime/workspace-instances';
-import { answerOutdated, CHOOSE_UNKNOWN, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
+import { answerOutdated, CHOOSE_UNKNOWN, emptyRowNotice, resolvedTargets, type NewEquationRuntime } from '../runtime/useNewEquationRuntime';
 import { EquationRow } from './EquationRow';
 import { NewEquationAnswer } from './NewEquationAnswer';
 import { KEYWORDS, type Keyword } from './row-kinds';
@@ -74,7 +74,9 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
   const response = view.response;
   const shownRun = view.preview ?? response;
   const outdated = answerOutdated(draft, shownRun, targets);
-  const problems = rowProblems(draft.rows.length, bound.settled, check, shownRun && !outdated ? shownRun : undefined);
+  const problems = rowProblems(draft.rows, bound.settled, bound.settledRows, check, shownRun && !outdated ? shownRun : undefined);
+  // An empty declaration row shows no note (it would push the rows below down); the line beside Solve names it.
+  const emptyRow = draft.rows.findIndex(isEmptyDeclaration);
   const blocked = !bound.settled || bound.settled.problem.blocked || (lowered?.refusals.length ?? 0) > 0;
   const ready = !blocked && check.ready;
   const update = (patch: Partial<EquationDraft>) => runtime.change(instance.id, { ...draft, ...patch });
@@ -118,13 +120,12 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     <section className="ne-panel" aria-label="Rows">
       <ol className="ne-rows">
         {draft.rows.map((row, i) => {
-          const pending = bound.reading, problem = problems[i];
-          return <EquationRow key={i} index={i} row={row} problem={problem} pending={pending} meanings={problemReader.meanings ?? []}
+          const problem = problems[i];
+          return <EquationRow key={i} index={i} row={row} problem={problem} meanings={problemReader.meanings ?? []}
             keyboardLayouts={keyboardLayouts} mainRef={el => { fields.current[i] = el; }} onChange={next => setRow(i, next)}
             onRemove={() => removeRow(i)} onAddBelow={() => addRow(i)} onSubmit={solve} onPointerMove={hoverAt(i)} onPointerLeave={() => setHover(undefined)}>
             {hover?.row === i && <span className="ne-symbol-tip" role="tooltip" data-testid="new-equation-symbol-tip" style={{ left: hover.x, top: hover.y }}>{hover.text}</span>}
-            {pending && <p className="ne-row-reading" aria-hidden="true">Reading…</p>}
-            {!pending && problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
+            {problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
           </EquationRow>;
         })}
       </ol>
@@ -168,6 +169,7 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
       <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
       <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button>
       {view.running && !view.preview && <span role="status">Solving…</span>}
+      {!view.running && !view.notice && emptyRow >= 0 && <span role="status" data-testid="new-equation-empty-row">{emptyRowNotice(emptyRow)}</span>}
       {view.notice && <span role="status">{view.notice}</span>}
     </div>
 

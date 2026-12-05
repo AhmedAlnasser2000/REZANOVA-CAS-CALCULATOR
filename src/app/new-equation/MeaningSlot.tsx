@@ -7,6 +7,7 @@
 // anything else as written, so the binder reports it with the closest constants as fixes. A plain text input: words
 // typed in a math field would become products of letters.
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { MathStatic } from '../../components/MathStatic';
 import { exactMeaning, searchMeanings, type MeaningChoice } from '../../lib/mathlive-ext';
 
 export interface MeaningSlotProps {
@@ -81,7 +82,8 @@ export function MeaningSlot({ row, value, symbol, meanings, onCommit, invalid }:
     {open && <ul className="ne-meaning-list" id={listId} role="listbox" aria-label="Constants">
       {items.map((m, k) => <li key={m.id} id={`${listId}-${k}`} role="option" aria-selected={k === active}
         onPointerDown={e => { e.preventDefault(); accept(k); }}>
-        <span>{m.name}</span><small>{m.symbols.length ? `${m.symbols.join(', ')} · ${m.id}` : m.id}</small>
+        {/* The usual symbols are LaTeX: rendered as maths, as answers are, never shown as raw \pi (PAGE-FIX). */}
+        <span>{m.name}</span><small>{m.symbols.length > 0 && <><MathStatic className="ne-meaning-symbols" latex={m.symbols.join(',\\;')} normalizeDisplay={false} /> · </>}{m.id}</small>
       </li>)}
     </ul>}
   </span>;

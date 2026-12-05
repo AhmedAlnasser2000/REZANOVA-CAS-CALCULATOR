@@ -4,6 +4,8 @@
  * free names and the sign of each relation. The page's rows reach this shape through the input binder and the bridge
  * (`./bridge`); the solver's tests reach it through `./testing/latex-rows`.
  */
+import type { RowInput } from '../input-language/contract';
+
 export type RelationSign = 'eq' | 'ne' | 'order';
 export type ParsedRow =
   | { readonly kind: 'empty' }
@@ -22,6 +24,11 @@ export class RowError extends Error {}
 const BLANK = /^(?:\s|\\[,;:!]|\\quad|\\qquad|\\placeholder\{\})*$/;
 /** Whether a row's LaTeX holds nothing (spacing and placeholders only). */
 export const isBlankLatex = (latex: string) => BLANK.test(latex);
+/**
+ * A declaration row with nothing typed yet. The page shows no note under it while it is empty: the note would push the
+ * rows below it down just after the row was added (PAGE-FIX); the line beside Solve names it instead.
+ */
+export const isEmptyDeclaration = (row: RowInput): boolean => !('math' in row) && isBlankLatex(row.main);
 export const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 const LOGIC = new Set(['And', 'Or', 'Not', 'ForAll', 'Exists', 'Delimiter']);

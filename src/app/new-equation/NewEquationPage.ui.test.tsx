@@ -156,6 +156,29 @@ it("stores a constant row's meaning id from its slot", () => {
   expect(t.draft().rows[0]).toEqual({ keyword: 'constant', main: 'q', meaning: 'elementary-charge' });
 });
 
+it('renders the picker\'s usual symbols as maths, never as raw LaTeX (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'constant', main: 'h', meaning: '' }, { math: 'E=h' }] });
+  const slot = screen.getByRole('combobox', { name: 'Row 1 meaning' });
+  fireEvent.focus(slot);
+  fireEvent.change(slot, { target: { value: 'planck' } });
+  const options = screen.getAllByRole('option');
+  expect(options.length).toBeGreaterThan(0);
+  for (const o of options) expect(o.textContent).not.toMatch(/\\[a-z]+/);
+});
+
+it('marks the field an error names: a clashing constant marks its name, not its meaning (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'param', main: 'k>0' }, { keyword: 'constant', main: 'k', meaning: 'boltzmann' }, { math: 'kx=1' }] });
+  const row = screen.getByTestId('new-equation-row-2').closest('li') as HTMLElement;
+  expect(row.dataset.errorField).toBe('main');
+  expect(screen.getByRole('combobox', { name: 'Row 2 meaning' }).getAttribute('aria-invalid')).toBeNull();
+});
+
+it('shows no note under an empty declaration row; the line beside Solve names it (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'var', main: '' }, { math: 'x=1' }] });
+  expect(screen.queryByText('The row is empty.')).toBeNull();
+  expect(screen.getByTestId('new-equation-empty-row').textContent).toBe('Row 1 is empty.');
+});
+
 it("shows the binder's errors and the bridge's refusals under their rows, and Solve waits", () => {
   setup({ rows: [{ keyword: 'function', main: 'f(t)' }, { math: 'x=1' }] });
   expect(screen.getByText(/ODEs come in Phase 2/)).toBeTruthy();

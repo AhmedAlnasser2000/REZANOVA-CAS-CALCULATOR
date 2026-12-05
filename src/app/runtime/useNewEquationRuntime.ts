@@ -3,7 +3,7 @@ import type { OutputStyle } from '../../types/calculator';
 import type { RowInput } from '../../lib/input-language/contract';
 import { automaticTargets, type LoweredProblem } from '../../lib/new-equation/bridge';
 import { problemReader, type ProblemReading } from '../../lib/new-equation/problem-reader';
-import { checkRows, isBlankLatex } from '../../lib/new-equation/rows';
+import { checkRows, isBlankLatex, isEmptyDeclaration } from '../../lib/new-equation/rows';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
 import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
@@ -38,11 +38,16 @@ export function answerOutdated(draft: EquationDraft, response: { request: Equati
 
 /** What an empty Solve-for list asks for (PAGE-FIX: removing the last chip leaves the list empty, never Automatic). */
 export const CHOOSE_UNKNOWN = 'Choose an unknown to solve for.';
+/** An empty declaration row, named beside Solve rather than under the row (PAGE-FIX). */
+export const emptyRowNotice = (index: number) => `Row ${index + 1} is empty.`;
 
 /** What blocks Solve in a reading, as one notice; undefined when the rows can be solved. */
-export function blockedNotice(reading: ProblemReading, targets: readonly string[], domain: EquationDraft['domain']): string | undefined {
+export function blockedNotice(reading: ProblemReading, targets: readonly string[], domain: EquationDraft['domain'], rows: readonly RowInput[] = []): string | undefined {
   if (reading.kind === 'failed') return reading.message;
-  if (reading.problem.blocked || reading.lowered.refusals.length > 0) return 'Fix the marked rows first.';
+  if (reading.problem.blocked || reading.lowered.refusals.length > 0) {
+    const empty = rows.findIndex(isEmptyDeclaration);
+    return empty >= 0 ? emptyRowNotice(empty) : 'Fix the marked rows first.';
+  }
   const check = checkRows(reading.lowered.rows, targets, domain);
   if (check.ready) return undefined;
   if (check.orderOverComplex) return 'Inequalities need real numbers.';
@@ -145,7 +150,7 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
       return;
     }
     const targets = resolvedTargets(draft, reading.kind === 'ok' ? reading.lowered : undefined);
-    const blocked = blockedNotice(reading, targets, draft.domain);
+    const blocked = blockedNotice(reading, targets, draft.domain, draft.rows);
     if (blocked || reading.kind !== 'ok') {
       release();
       setView(id, { notice: blocked });
