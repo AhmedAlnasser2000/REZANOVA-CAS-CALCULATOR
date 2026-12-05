@@ -50,7 +50,7 @@ do not reparse printed mathematics, drop a route or relabel mathematics as text.
 | CANONICAL-RESULT-EQUATION-CALCULUS-MIGRATION1 | ui | Remaining old Equation/Calculus native answer leaves and actions |
 | CANONICAL-RESULT-GUIDED-MIGRATION1 | ui | Remaining Geometry/Trigonometry/Table leaves and actions |
 | CANONICAL-RESULT-PERSISTENCE1 | ui | Current storage, affected-only reset, notices and dependent answer invalidation |
-| CANONICAL-RESULT-RETIREMENT1 | backend | Delete old production APIs and temporary coexistence; final consumer cutover and cross-workspace verification |
+| CANONICAL-RESULT-RETIREMENT1 | backend | Delete old production APIs and temporary coexistence; final consumer cutover and cross-workspace verification. Done with TIDY1 (2026-12-05; section below) |
 | INTEGRATION-EXPONENTIAL-RESULT-CONTRACT1 | backend | Checked native exponential primitive/negative projection and exact restrictions |
 | INTEGRATION-EXPONENTIAL-ADOPTION1 | ui | Exact source lowering, worker routing, presentation, imports/exports and browser verification |
 
@@ -131,3 +131,29 @@ temporary migration adapters only after route capability coverage is verified. R
 historical-only tests while retaining their mathematical/behavior fixtures in the
 current format. Keep mathematical coverage exemptions empty. Do not retire any
 workspace or merge solver-native representations, workers or OOE identities.
+
+## CANONICAL-RESULT-RETIREMENT1 (2026-12-05)
+
+The retirement was deferred by the 2026-10-06 scope revision until the old workspaces were gone. G1 STRIP1 and OLD-CODE-REMOVAL removed them, so New Equation, New Integration and Graphing are the only producers left, and all three build and check schema 7 through `current/`. The user folded the retirement into the TIDY1 pull request (`docs/architecture/equation/tidy1-spec.md`).
+
+**User decisions (2026-12-05):**
+- **Old History rows (V1–V6)** are dropped on load, with the existing "incompatible History records were removed" notice. The saved Ans resets when a calculator-memory row goes; this is the channel OLD-CODE-REMOVAL used.
+- **Rows newer than 7** stay unread ("future" rows) in TypeScript and in the desktop's Rust store, so an older build never deletes newer History.
+- **Two gates are retired:** display-contract inversion and detail-segment migration. Both measure only the V1–V4 producer drafts, so nothing is left for them to measure.
+- **The Equation printer** loses its V6 name (`src/lib/display/printer/equation.ts`, `equationPrinter`).
+
+**Scope:**
+- Deleted:
+  - the V1–V6 validators, builders, version router, versioned runtime outcomes and native-result authority;
+  - the V1–V6 type files, including `display-types.ts`;
+  - their test-only fixtures and tests.
+- Ported to schema 7, in `current/contract.test.ts`: the mathematical fixtures of those tests.
+- Kept, with the versioned parts removed:
+  - the read model (`normalized-result.ts`), the consumer, the runtime outcome and the special-function renderer;
+  - the standard-mode proof helper, renamed `requireProvenCanonicalMathValue`;
+  - MathJSON coverage.
+- History: validates with `current` only; a schema-7 row that the generic read model cannot show displays its input instead of failing the page.
+- The desktop store:
+  - accepts only schema-7 appends;
+  - treats versions above 7 as future;
+  - counts schema-7 rows at start-up (it counted V1–V3 only).

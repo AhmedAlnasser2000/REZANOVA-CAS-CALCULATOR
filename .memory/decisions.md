@@ -4037,4 +4037,10 @@
     4. E-graphs: polynomials in canonical forms (no AC saturation), colored e-graphs for assumption-guarded rewrites, our own deterministic Rust (no egg).
     5. Equation-only: no simplifier shared with Integration.
   - **Narrowing recorded in the spec:** factors of known sign are tidied only under assumptions. The outcome without assumptions stays the untouched reference for the assumption verifier.
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] CANONICAL-RESULT-RETIREMENT1 is folded into the TIDY1 pull request (user; `docs/architecture/result-contract/consolidation-spec.md`):
+  - all V1–V6 result-contract code goes;
+  - History reads only schema 7 and drops V1–V6 rows on load, with the existing notice;
+  - rows newer than 7 stay unread (TypeScript and the desktop's Rust store);
+  - the display-contract-inversion and detail-segment-migration gates are retired;
+  - the Equation printer loses its V6 name.
 
