@@ -152,3 +152,53 @@ fn certified_factorizations_verify_and_wrong_claims_fail() {
     let claim = factor_certified_multivariate(c, &r, &inputs[0]).unwrap();
     assert!(matches!(claim.evidence, Evidence::Bivariate { .. }));
 }
+
+/// The same factors as PORT1's `factor_rational`, possibly in another order; leaves come in TypeScript's order.
+#[test]
+fn rational_factors_in_typescript_order() {
+    let c = &mut ctx();
+    let q = PolyRing::new(RationalField, "x").unwrap();
+    let make = |c: &mut Ctx, cs: &[i64]| {
+        q.make(c, cs.iter().map(|&v| Rational::integer(BigInt::from(v))).collect())
+            .unwrap()
+    };
+    // (x^2 + 1)(x − 3)(x + 2)^2 (2x − 1).
+    let parts = [
+        make(c, &[1, 0, 1]),
+        make(c, &[-3, 1]),
+        make(c, &[2, 1]),
+        make(c, &[2, 1]),
+        make(c, &[-1, 2]),
+    ];
+    let mut p = q.one();
+    for f in &parts {
+        p = q.mul(c, &p, f).unwrap();
+    }
+    let ordered = factor_rational_ordered(c, &q, &p).unwrap().unwrap();
+    let port1 = crate::factor::factor_rational(c, &q, &p).unwrap().unwrap();
+    assert_eq!(ordered.unit, port1.unit);
+    let mut a = ordered.factors.clone();
+    let mut b = port1.factors.clone();
+    a.sort_by_key(|(g, m)| {
+        (
+            *m,
+            g.coefficients()
+                .iter()
+                .map(|v| v.numerator().to_i64().unwrap())
+                .collect::<Vec<_>>(),
+        )
+    });
+    b.sort_by_key(|(g, m)| {
+        (
+            *m,
+            g.coefficients()
+                .iter()
+                .map(|v| v.numerator().to_i64().unwrap())
+                .collect::<Vec<_>>(),
+        )
+    });
+    assert_eq!(a, b);
+    // Multiplicity 1 first, then 2.
+    assert_eq!(ordered.factors.last().unwrap().1, 2);
+    assert!(factor_rational_ordered(c, &q, &q.zero()).unwrap().is_none());
+}

@@ -507,5 +507,42 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
     }
 }
 
+/// The complete factorization of a nonzero polynomial over Q in TypeScript's order (`factorRationalPolynomial`, PORT3
+/// G2a): the square-free components by increasing multiplicity, and within each the leaves of TypeScript's integer
+/// factor tree, left first, made monic. The leaves are found by the certified univariate factorization and ordered by
+/// [`typescript_order`] in one variable, whose choice is then TypeScript's `selectFinite`: for a primitive input, a
+/// prime that keeps the degree also keeps the leading coefficient a unit. PORT1's [`crate::factor::factor_rational`]
+/// gives the same factors in another order and stays unchanged.
+pub fn factor_rational_ordered(
+    ctx: &mut Ctx,
+    ring: &PolyRing<RationalField>,
+    input: &Poly<Rational>,
+) -> Res<Option<crate::factor::Factorization>> {
+    if input.is_zero() {
+        return Ok(None);
+    }
+    let decomposition = crate::square_free::square_free(ctx, ring, input)?;
+    let one = MvRing::new(RationalField, 1);
+    let mut factors = Vec::new();
+    for part in &decomposition.factors {
+        let cs = crate::factor::integral(ctx, &part.factor)?;
+        let p = to_mv(ctx, &one, &cs)?;
+        let found = factor_certified(ctx, &cs)?
+            .factors
+            .iter()
+            .map(|f| to_mv(ctx, &one, f))
+            .collect::<Res<Vec<_>>>()?;
+        for leaf in typescript_order(ctx, &one, &p, found)? {
+            let values = specialize(ctx, &one, &leaf)?;
+            let g = ring.make(ctx, values.into_iter().map(Rational::integer).collect())?;
+            factors.push((crate::poly::monic(ctx, ring, &g)?, part.multiplicity));
+        }
+    }
+    Ok(Some(crate::factor::Factorization {
+        unit: decomposition.scalar,
+        factors,
+    }))
+}
+
 #[cfg(test)]
 mod tests;

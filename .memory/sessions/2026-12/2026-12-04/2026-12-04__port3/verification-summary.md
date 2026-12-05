@@ -33,3 +33,21 @@
 - **Timings (release, best of 5):** PORT3's 97 calls 83.2 ms in TypeScript, 4.8 ms in Rust (17×); 75 one-variable products 19×; 14 three-variable products 2.8× (each 1.5× to 6×); the 15 TypeScript stops take Rust 359 ms in all.
 - **Stress timings:** the 5 stress cases take 97.5 ms in TypeScript and 13.3 ms in Rust (7.3×); (x + y + z)^4 + 1 is certified from the line alone (0.11 ms against 10.1 ms).
 - **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying `factor-g1.tsv`'s 453 vectors. `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.
+
+## G2a
+
+- **Unit tests:** 100 in the crate's library. G2a adds 8 and changes 1:
+  - integer roots: positive roots in ascending order, agreement with evaluation on 60 seeded polynomials, tampered evidence refused;
+  - the resonance branch: y′ + y/x = 1 gives x/2 with homogeneous 1/x; a = b = 3/x gives U = x³; a = −2/x has no roots;
+  - the rational factorization in TypeScript's order;
+  - limited integration, the parametric RDE and the logarithmic relations, each with its checker.
+- **Parity:** `tests/vectors_g2a.rs` replays 406 vectors byte for byte:
+  - by operation: 56 integer roots, 44 factorizations, 45 RDEs, 66 limited integrations, 130 parametric RDEs and 65 relation sets;
+  - by source: the 246 distinct inputs PORT3's kernel tests pass (911 calls, captured by reverted hooks) and 160 seeded ones.
+
+  The WebAssembly harness replays them as kind 7; its unknown-kind example moved to 8.
+- **PORT1 and PORT2 unchanged:** the first full run caught a metering change.
+  - The rational and exponential corpora still matched TypeScript record by record, but their pinned digests over the full results moved. Those results carry work and allocation, and the RDE bound had started computing A's Hasse derivatives on every call.
+  - Those derivatives are now computed only when a resonance occurs, and both digests match their pinned values again.
+- **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all seven vector files.
+- **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.

@@ -58,7 +58,7 @@ pub fn factor_rational(
 }
 
 /// The primitive integer polynomial (positive leading coefficient) with the same roots as `p`.
-fn integral(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
+pub(crate) fn integral(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
     let mut denominator = BigInt::ONE;
     for c in p.coefficients() {
         let g = igcd(ctx, &denominator, c.denominator())?;

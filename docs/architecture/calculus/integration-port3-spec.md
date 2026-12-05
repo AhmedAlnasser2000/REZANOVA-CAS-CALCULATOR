@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0 and G1 done; G2 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1 and G2a done; G2b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -117,15 +117,51 @@ The (z)^(2d) recombination alone was 3× slower than TypeScript on the three-var
 
 ### G2: the one-level logarithmic decision (backend)
 
-The logarithmic field and its decision, limited integration and the parametric RDE over Q(x), integer roots, ordered restrictions and the logarithmic relations between constants.
+The logarithmic field and its decision, limited integration and the parametric RDE over Q(x), integer roots, and the logarithmic relations between constants.
+
+**What G2 measured before planning (2026-12-05).**
+- The one-level logarithmic decision reaches the 8 logarithmic files and rational limited integration. Everything else it runs is the first-level machinery shared with exponentials (Hermite reduction in t, residues, log terms, conditions), which Rust has only in PORT2's exponential form.
+- The parametric RDE, integer roots and logarithmic relations are Q(x) building blocks that only the tower code (G3, G4) calls. Each is exported, so it can be checked against TypeScript directly.
+- Limited integration, the parametric RDE and the logarithmic relations are linear algebra over Q. Their answers (a particular solution and a basis) follow TypeScript's elimination order, which Rust's `linear` already ports exactly.
+- The logarithmic relations factor denominators in Q[x] only, so they need PORT1's `factor_rational`, not G3's recursive factorizer.
+- Integer roots are the exception: TypeScript bisects [1, Cauchy bound] with Sturm sequences over Q, and the result is canonical (the positive integer roots, ascending).
+- New Integration lowers only rational and exponential integrands, so the corpus is the kernel tests' logarithmic fixtures plus structured families and seeded cases, exported as data (§4).
+
+**Owner decisions (2026-12-05):**
+- **Blocks first.** G2a, committed once verified: limited integration, the parametric RDE, integer roots (which also open PORT2's RDE resonance branch, refused until now), and the logarithmic relations, each with TypeScript vectors. G2b, reported before its commit: the field Q(x)(t) with t = log a(x), its admission, the shared first-level parts for logarithms, the polynomial part and the logarithmic decision, with decision vectors and timings.
+- **Ordered restrictions and restriction classification move to G3 and G4**, with the tower code that uses them.
+- **Integer roots: research first.** The literature is searched live (newest work included) and the candidates are read in full, for example p-adic root lifting and roots from G1's certified factorization. A recommendation with its certificate comes back to the owner before anything is built.
+- **Integer roots: the method (owner, 2026-12-05, after the research; read in full: Nir 2026, Feng–Nir 2026, Harvey–Hittmeir 2022).** Deterministic p-adic lifting: Loos 1983, as proved by Harvey and Hittmeir (2022, App. A), with exact evaluation for acceptance. It runs on the square-free part TypeScript also uses, and keeps the positive roots in ascending order (TypeScript's output). The certificate, checked without searching:
+  - the square-free reduction by exact multiplication (F = c·∏gᵢ^i);
+  - the prime p: prime, not dividing the leading coefficient, f_p square-free;
+  - the roots mod p: distinct, each a root, complete because their count is deg gcd(f_p, x^p − x);
+  - each lift: congruent to its root, f(lift) ≡ 0 mod p^k, with p^k past the root bound B = min(|a₀|, 1 + ⌊max|aᵢ|/|a_d|⌋) (after factors of x are removed), so Hensel's uniqueness makes every positive root its own lift;
+  - acceptance by exact evaluation; a lift is rejected if it is 0, above B, or not a root.
+
+  Nir's weighted lifting tree and Feng–Nir's complex route are asymptotic refinements, not needed at PORT3's sizes. The owner weighed a second opinion (Gemini), whose refinements (the explicit square-free and mod-p checks, acceptance by evaluation past B instead of a factor check past Mignotte's bound) are adopted.
+- **PORT2's exponential modules are generalized** to either monomial through the `Differential` trait, as TypeScript shares them, so no mathematics is written twice. PORT2's vectors and records must stay byte-identical.
+
+**G2a (2026-12-05): the Q(x) building blocks.** New modules in `crates/rezanova-integration`:
+- **`integer_roots`:** the positive integer roots of a polynomial over Q, by the owner's method: deterministic p-adic lifting with exact evaluation (Loos; Harvey and Hittmeir). The certificate holds the square-free decomposition, the prime, the roots mod p, p^k past B and the lifts, and a verifier checks it without searching. It agrees with direct evaluation on 60 seeded polynomials, and tampered evidence is refused.
+- **The RDE's resonance branch** (`rde`, refused in PORT2): at a simple pole p of a, the indicial resultant res_x(p, H_{s−1}(B) − m·H_s(A)) in Q[m] is computed, its positive integer roots split p, and each part's power is raised to max(s − 1, m). y′ + (3/x)·y = 3/x now finds 1 + c·x⁻³. PORT2's proofs are unchanged, since the exponential path never resonates; A's Hasse derivatives are computed only when a resonance occurs, so PORT1's and PORT2's full results, metering included, stay byte-identical.
+- **`mv_factor::factor_rational_ordered`:** the complete factorization over Q in TypeScript's order (square-free components, then the integer tree's leaves left first). It reuses G1b's certified factors and order replay in one variable, where its prime choice is TypeScript's `selectFinite`. PORT1's `factor_rational` is unchanged.
+- **`limited`:** limited integration over Q(x) (Hermite reduction of f and each wⱼ, then the residuals' coefficient system over Q), with a checker that differentiates each member.
+- **`param_rde`:** the parametric RDE over Q(x) (lcm clearing, PORT2's denominator bound with resonance, the degree bound of the primitive equation with the largest forcing, one linear system), with a checker.
+- **`log_relations`:** the relations Σ cᵢ·vᵢ = Σ e_j·g_j′/g_j over the denominators' factors in TypeScript's order, as radical relations (index and powers), with the independence nullspace and a checker.
+
+Their answers (particular solutions and nullspace bases) follow from the solution spaces and the order of the unknowns, which Rust keeps as TypeScript has them. The row bookkeeping is internal.
+
+**G2a parity:**
+- **The inputs:** every input PORT3's 46 kernel test files pass to the six TypeScript functions, captured by temporary hooks (reverted): 911 calls, 246 distinct inputs (`tools/integration-port/corpus-g2a.json`). Plus 160 seeded inputs, including simple poles with integer residues so that resonance runs.
+- **The result:** `tools/integration-port/vectors-g2a.ts` writes 406 vectors (`tests/vectors/g2a.tsv`), and Rust reproduces all of them byte for byte, natively and in both WebAssembly builds (vector kind 7). The rational and exponential corpora keep their pinned digests over the full results.
 
 ### G3: towers (backend)
 
-Admission over a certified tower, the certified tower, the recursive RDE, recursive limited integration, and the logarithmic relations, descent and membership over a tower.
+Admission over a certified tower, the certified tower, the recursive RDE, recursive limited integration, the logarithmic relations, descent and membership over a tower, and the ordered restrictions (moved from G2, 2026-12-05).
 
 ### G4: the transcendental decision assembly (backend)
 
-The decision over a tower, level by level, with its conditions and restrictions, and the hyperexponential decision's remaining branches.
+The decision over a tower, level by level, with its conditions and restrictions (restriction classification moved here from G2, 2026-12-05), and the hyperexponential decision's remaining branches.
 
 ### G5: verification and Rust proof kinds for tower answers (backend)
 
