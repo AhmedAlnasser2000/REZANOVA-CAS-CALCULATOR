@@ -105,6 +105,18 @@ export function canonicalCondition(store: ExpressionStore, c: Condition): Condit
   return Object.freeze({ kind: c.kind, expr: c.expr });
 }
 
+/** The negation of a condition, as a condition (undefined for `in-domain`). */
+export function conditionNegation(store: ExpressionStore, c: Condition): Condition | undefined {
+  switch (c.kind) {
+    case 'positive': return { kind: 'nonnegative', expr: store.neg(c.expr) };
+    case 'nonnegative': return { kind: 'positive', expr: store.neg(c.expr) };
+    case 'nonzero': return { kind: 'equal', expr: c.expr, other: store.integer(0) };
+    case 'equal': return { kind: 'not-equal', expr: c.expr, other: c.other };
+    case 'not-equal': return { kind: 'equal', expr: c.expr, other: c.other };
+    case 'in-domain': return undefined;
+  }
+}
+
 export function relationKey(store: ExpressionStore, r: Relation): string { return `${r.op}|${store.digest(r.lhs)}|${store.digest(r.rhs)}`; }
 export function conditionKey(store: ExpressionStore, c: Condition): string {
   return 'other' in c ? `${c.kind}|${store.digest(c.expr)}|${store.digest(c.other)}` : `${c.kind}|${store.digest(c.expr)}`;
