@@ -66,6 +66,16 @@ group('New Equation rows', () => {
 });
 
 group('New Equation service', () => {
+  it('refuses the imaginary unit in Real mode in plain words, with no gate ID (PAGE-FIX)', () => {
+    const r = solve(['x+iy=1'], ['x', 'y']);
+    const outcome = v6(r).primary.outcome;
+    expect(outcome).toMatchObject({ kind: 'unsupported' });
+    const reason = (outcome as { reason: string }).reason;
+    expect(reason).toBe('in Real mode, an equation with the imaginary unit is solved only for one unknown without parameters');
+    expect(shown(r)).toBe('Not supported: in Real mode, an equation with the imaginary unit is solved only for one unknown without parameters');
+    expect(shown(r)).not.toMatch(/[A-Z]{3,}-[A-Z0-9-]+\d/);
+  });
+
   it('solves a quadratic exactly, with every style', () => {
     const r = solve(['x^2-5x+6=0']);
     expect(v6(r).primary.outcome.kind).toBe('solved');

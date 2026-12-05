@@ -18,23 +18,24 @@ import { ProofLogBuilder } from './representation/transform';
  * complex zero test, never by rounding. Orders (non-real values are not ordered), parameters, several targets and
  * other set kinds are typed stops. sin x = i → ∅; (1 + i)(1 − i)·x = 2 → x = 1; sin x + i = i → x = kπ.
  */
-const OWNER = 'EQUATION-RECONSTRUCTION-CLOSEOUT1';
-const stop = (detail: string): EquationOutcome => ({ kind: 'unsupported', reason: `${OWNER}: i in Real mode: ${detail}` });
+// Owner: EQUATION-RECONSTRUCTION-CLOSEOUT1. The reasons are shown to users as written (PAGE-FIX): plain words, no
+// gate ID, and "the imaginary unit" rather than "i", which a user may have declared as a name of their own.
+const stop = (detail: string): EquationOutcome => ({ kind: 'unsupported', reason: `in Real mode, ${detail}` });
 
 export function complexProblemOf(problem: RelationProblem): RelationProblem {
   return relationProblem(problem.store, { domain: 'complex', targets: problem.targets, relations: problem.relations, conditions: problem.conditions });
 }
 
 export function decideRealRestriction(problem: RelationProblem, decide: (p: RelationProblem) => EquationOutcome): EquationOutcome {
-  if (problem.targets.length !== 1 || problem.parameters.length || problem.formulas.length || problem.generators.length || problem.constraints.length) return stop('one unknown without parameters');
+  if (problem.targets.length !== 1 || problem.parameters.length || problem.formulas.length || problem.generators.length || problem.constraints.length) return stop('an equation with the imaginary unit is solved only for one unknown without parameters');
   if (problem.relations.some(r => r.op !== 'eq' && r.op !== 'ne') || problem.conditions.some(c => c.kind === 'positive' || c.kind === 'nonnegative')) {
-    return stop('non-real values are not ordered');
+    return stop('inequalities cannot hold the imaginary unit: non-real values are not ordered');
   }
   const out = decide(complexProblemOf(problem)), proof = new ProofLogBuilder(problem).build();
   if (out.kind === 'empty') return { kind: 'empty', proof };
   if (out.kind !== 'solved') return out;
   const real = realPart(problem.store, out.set);
-  if (real === undefined) return stop('a complex answer whose real members cannot be separated exactly');
+  if (real === undefined) return stop('the real members of this complex answer cannot be separated exactly');
   if (real === 'empty') return { kind: 'empty', proof };
   return { kind: 'solved', set: normalizeSet(problem.store, real, 'real'), proof };
 }

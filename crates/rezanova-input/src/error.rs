@@ -149,9 +149,19 @@ impl ErrorKind {
             ErrorKind::BareNaturals => "A bare ℕ is ambiguous: write ℕ₀ (from 0) or ℕ≥1 (from 1).".into(),
             ErrorKind::NotARelation => "A where clause holds relations only.".into(),
             ErrorKind::BadAnnotation(reason) => format!("Malformed annotation: {reason}."),
-            ErrorKind::BadSignature(reason) => format!("Malformed signature: {reason}."),
+            // A full sentence (PAGE-FIX): the reason says what to write, without "Malformed signature".
+            ErrorKind::BadSignature(reason) => sentence(reason),
             ErrorKind::BadConstant(reason) => format!("Malformed constant row: {reason}."),
         }
+    }
+}
+
+/// A reason as a sentence: its first letter capitalised and a full stop.
+fn sentence(reason: &str) -> String {
+    let mut chars = reason.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
+        None => String::new(),
     }
 }
 

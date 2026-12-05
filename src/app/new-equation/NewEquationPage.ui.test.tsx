@@ -181,7 +181,7 @@ it('shows no note under an empty declaration row; the line beside Solve names it
 
 it("shows the binder's errors and the bridge's refusals under their rows, and Solve waits", () => {
   setup({ rows: [{ keyword: 'function', main: 'f(t)' }, { math: 'x=1' }] });
-  expect(screen.getByText(/ODEs come in Phase 2/)).toBeTruthy();
+  expect(screen.getByText(/ODEs come in a later update/)).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Solve' }) as HTMLButtonElement).disabled).toBe(true);
 });
 

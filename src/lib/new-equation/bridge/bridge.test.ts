@@ -97,9 +97,9 @@ describe('the bridge: declarations', () => {
   it('refuses function, sequence and index rows, naming the phase that brings them', async () => {
     const l = await lower([{ keyword: 'function', main: 'f(t)' }, { keyword: 'sequence', main: 'u(n)' }, { keyword: 'index', main: 'k' }, { math: 'x=1' }]);
     expect(l.refusals.map(r => [r.at.row, r.message])).toEqual([
-      [0, '`function` rows are not solved yet: ODEs come in Phase 2\'s last wave.'],
-      [1, '`sequence` rows are not solved yet: recurrences come in Phase 2\'s last wave.'],
-      [2, '`index` rows are not solved yet: sums come with recurrences, in Phase 2\'s last wave.'],
+      [0, '`function` rows are not solved yet: ODEs come in a later update.'],
+      [1, '`sequence` rows are not solved yet: recurrences come in a later update.'],
+      [2, '`index` rows are not solved yet: sums come with recurrences, in a later update.'],
     ]);
   });
 });
