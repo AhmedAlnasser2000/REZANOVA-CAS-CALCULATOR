@@ -4,7 +4,7 @@ import type { CanonicalEquationDocument } from '../../../types/calculator/canoni
 import type { CanonicalMathValue } from '../../../types/calculator/canonical-result-common';
 import { equationMathLatex } from '../../result-contract/equation-math-latex';
 import { buildCanonicalResultDocument, requireCanonicalAnswer } from '../../result-contract/current';
-import type { CanonicalResultValidationLimits } from '../../result-contract/validation';
+import type { CanonicalResultValidationLimits } from '../../result-contract/limits';
 import { validateCanonicalAnswer } from '../../result-contract/current';
 import { verifyEquationOutcome } from './core/decide';
 import { EquationAlgebraError } from './core/execution';

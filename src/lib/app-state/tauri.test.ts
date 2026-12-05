@@ -14,12 +14,9 @@ import {
   persistCalculatorMemorySnapshot,
   persistSettings,
 } from './tauri';
-import { historyResultDocument } from '../../test-utils/history-result-document';
+import { fixtureMath, historyResultDocument } from '../../test-utils/history-result-document';
 import { HISTORY_RETIREMENT_WIPE_KEY } from './history-retirement-wipe';
-import {
-  canonicalResultDocumentV2Fixture,
-  standardV2MathValue,
-} from '../../test-utils/canonical-result-v2-fixture';
+import { canonicalDocumentFixture, mathValue } from '../../test-utils/canonical-result-current-fixture';
 
 /** Read helpers over the loaders the app uses. */
 async function loadHistoryEntries() {
@@ -60,29 +57,29 @@ function createHistoryEntry(id: string): HistoryEntry {
   };
 }
 
-function createV2HistoryEntry(id: string): HistoryEntry {
+function createTypedHistoryEntry(id: string): HistoryEntry {
   return {
     id,
     mode: 'calculate',
     inputLatex: `${id}+1`,
-    resultDocument: canonicalResultDocumentV2Fixture({
+    resultDocument: canonicalDocumentFixture({
       outcomeKind: 'success',
-      title: 'V2 result',
-      primary: { kind: 'math', value: standardV2MathValue('2', 2) },
-      request: { kind: 'math', value: standardV2MathValue('1+1', ['Add', 1, 1]) },
+      title: 'Typed result',
+      primary: { kind: 'math', value: mathValue('2', 2) },
+      request: { kind: 'math', value: mathValue('1+1', ['Add', 1, 1]) },
       warnings: [],
     }),
     timestamp: '2026-07-14T00:00:00.000Z',
   };
 }
 
-function createV3HistoryEntry(id: string): HistoryEntry {
+function createAngleHistoryEntry(id: string): HistoryEntry {
   return {
     id,
     mode: 'vector',
     inputLatex: 'angle(u,v)',
     resultDocument: {
-      version: 3,
+      version: 7,
       outcomeKind: 'success',
       title: 'Angle',
       primary: {
@@ -120,32 +117,35 @@ function createRichHistoryEntry(): HistoryEntry & {
       detailedFactsEnabled: true,
     },
     resultDocument: {
-      version: 1,
+      version: 7,
       outcomeKind: 'success',
       title: 'Solved system',
-      primaryMath: { canonicalLatex: '(x,y)=(1,2)' },
-      supplements: [{ canonicalLatex: 'x=1' }, { canonicalLatex: 'y=2' }],
+      primary: { kind: 'math', value: fixtureMath('(x,y)=(1,2)') },
+      supplements: [
+        { role: 'general', presentationLatex: 'x=1', math: fixtureMath('x=1') },
+        { role: 'general', presentationLatex: 'y=2', math: fixtureMath('y=2') },
+      ],
       approximations: { primary: '(1.0, 2.0)' },
       details: [{
         title: 'Verification',
-        lines: [[{ kind: 'math', math: { canonicalLatex: 'x+y=3' } }]],
+        lines: [[{ kind: 'math', math: fixtureMath('x+y=3') }]],
       }],
       systemReadback: {
-        variables: [{ canonicalLatex: 'x' }, { canonicalLatex: 'y' }],
+        variables: [fixtureMath('x'), fixtureMath('y')],
         rows: [{
-          values: [{ canonicalLatex: '1' }, { canonicalLatex: '2' }],
+          values: [fixtureMath('1'), fixtureMath('2')],
           approxText: '(1.0, 2.0)',
         }],
         label: 'Solution',
         source: 'linear-system',
       },
       metadata: {
-        resolvedInput: { canonicalLatex: 'x+y=3, x-y=-1' },
+        resolvedInput: fixtureMath('x+y=3, x-y=-1'),
         answerDomain: 'complex',
         solutionKind: 'exact-symbolic',
         variableSubstitutions: [{
           name: 'a',
-          value: { canonicalLatex: '2' },
+          value: fixtureMath('2'),
           numericValue: 2,
         }],
       },
@@ -420,19 +420,19 @@ describe('web-preview app-state persistence', () => {
     expect((await bootApp()).settings).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('round-trips V2 and V3 as current visible History versions beside byte-preserved V1', async () => {
-    const v1 = createRichHistoryEntry();
-    const v2 = createV2HistoryEntry('history.v2.1');
-    const v3 = createV3HistoryEntry('history.v3.1');
-    expect(await appendHistoryEntry(v1)).toEqual({ ok: true });
-    expect(await appendHistoryEntry(v2)).toEqual({ ok: true });
-    expect(await appendHistoryEntry(v3)).toEqual({ ok: true });
+  it('round-trips current answers of each ordinary kind byte for byte', async () => {
+    const rich = createRichHistoryEntry();
+    const typed = createTypedHistoryEntry('history.typed.1');
+    const angle = createAngleHistoryEntry('history.angle.1');
+    expect(await appendHistoryEntry(rich)).toEqual({ ok: true });
+    expect(await appendHistoryEntry(typed)).toEqual({ ok: true });
+    expect(await appendHistoryEntry(angle)).toEqual({ ok: true });
 
-    expect(await loadHistoryEntries()).toEqual([v1, v2, v3]);
+    expect(await loadHistoryEntries()).toEqual([rich, typed, angle]);
     const stored = JSON.parse(
       storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}',
     ) as { history: unknown[] };
-    expect(stored.history).toEqual([v1, v2, v3]);
+    expect(stored.history).toEqual([rich, typed, angle]);
   });
 
   it('reports invalid, oversized, and unavailable History persistence without discarding session ownership', async () => {
@@ -447,25 +447,17 @@ describe('web-preview app-state persistence', () => {
       resultDocument: { version: 2, title: 'Future shape' },
     } as unknown as HistoryEntry)).toEqual({ ok: false, reason: 'invalid' });
 
-    const fallback = createHistoryEntry('fallback');
-    fallback.inputLatex = 'x'.repeat(1_760_000);
-    if (fallback.resultDocument.version !== 1) throw new Error('Expected V1 fixture');
-    fallback.resultDocument.primaryMath = {
-      canonicalLatex: '1',
-      mathJson: 'x'.repeat(300_000),
-    };
-    expect(await appendHistoryEntry(fallback)).toEqual({
-      ok: true,
-      storageMode: 'canonical-only-fallback',
-    });
-    expect((await loadHistoryEntries()).at(-1)).toMatchObject({
-      resultStorageMode: 'canonical-only-fallback',
-      resultDocument: { primaryMath: { canonicalLatex: '1' } },
-    });
-    const loadedFallback = (await loadHistoryEntries()).at(-1)?.resultDocument;
-    expect(loadedFallback?.version).toBe(1);
-    if (loadedFallback?.version !== 1) throw new Error('Expected V1 fallback');
-    expect(loadedFallback.primaryMath).not.toHaveProperty('mathJson');
+    // A retired result format is refused, however small (CANONICAL-RESULT-RETIREMENT1).
+    expect(await appendHistoryEntry({
+      ...createHistoryEntry('retired-format'),
+      resultDocument: { version: 1, outcomeKind: 'success', title: 'V1', primaryMath: { canonicalLatex: '1' }, warnings: [] },
+    } as unknown as HistoryEntry)).toEqual({ ok: false, reason: 'invalid' });
+
+    // An entry over the size cap is refused; there is no smaller stored form.
+    const large = createHistoryEntry('large');
+    large.inputLatex = 'x'.repeat(1_760_000);
+    large.resultDocument = historyResultDocument('1', { overrides: { primary: { kind: 'math', value: { canonicalLatex: '1', mathJson: 'x'.repeat(300_000) } } } });
+    expect(await appendHistoryEntry(large)).toEqual({ ok: false, reason: 'over-size' });
 
     expect(await appendHistoryEntry({
       ...createHistoryEntry('oversized'),
@@ -473,12 +465,12 @@ describe('web-preview app-state persistence', () => {
     })).toEqual({ ok: false, reason: 'over-size' });
 
     expect(await appendHistoryEntry({
-      ...createV2HistoryEntry('oversized-v2'),
+      ...createTypedHistoryEntry('oversized-v2'),
       inputLatex: 'x'.repeat(HISTORY_ENTRY_MAX_SERIALIZED_BYTES),
     })).toEqual({ ok: false, reason: 'over-size' });
 
     expect(await appendHistoryEntry({
-      ...createV3HistoryEntry('oversized-v3'),
+      ...createAngleHistoryEntry('oversized-v3'),
       inputLatex: 'x'.repeat(HISTORY_ENTRY_MAX_SERIALIZED_BYTES),
     })).toEqual({ ok: false, reason: 'over-size' });
 
@@ -547,7 +539,7 @@ describe('web-preview app-state persistence', () => {
   });
 
   it('cleans only incompatible memory results, invalidates dependent Ans and preserves drafts and settings', async () => {
-    const valid = createV2HistoryEntry('deferred-result');
+    const valid = createTypedHistoryEntry('deferred-result');
     const bad = { ...valid, id: 'invalid-result', resultDocument: { version: 7 } };
     const settings = { ...DEFAULT_SETTINGS, approxDigits: 9 };
     const raw = { settings, currentMode: 'calculate', history: [valid], variableMemory: [],
@@ -581,22 +573,27 @@ describe('web-preview app-state persistence', () => {
     expect(await loadCalculatorMemorySnapshotWithCleanup()).toMatchObject({removedCount: 0});
   });
 
-  it('removes legacy rows once while preserving versions above V4 verbatim and outside retention', async () => {
+  it('removes rows of a retired format once, with the notice, and keeps newer versions verbatim outside retention', async () => {
     const future = {
-      id: 'future-result-v5',
+      id: 'future-result-v8',
       mode: 'calculate',
       inputLatex: 'future()',
-      resultDocument: { version: 5, title: 'Future result', payload: ['kept', 'verbatim'] },
+      resultDocument: { version: 8, title: 'Future result', payload: ['kept', 'verbatim'] },
       timestamp: '2026-07-12T00:00:00.000Z',
     };
+    const retiredV1 = { id: 'retired-v1', mode: 'calculate', inputLatex: '2+2', timestamp: '2026-07-10T00:00:00.000Z',
+      resultDocument: { version: 1, outcomeKind: 'success', title: 'V1', primaryMath: { canonicalLatex: '4', mathJson: 4 }, warnings: [] } };
+    const retiredV6 = { ...createHistoryEntry('retired-v6'), resultDocument: { ...historyResultDocument('4'), version: 6 } };
     storage.setItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY, JSON.stringify({
       currentMode: 'calculate',
       settings: DEFAULT_SETTINGS,
       history: [
         future,
         { id: 'legacy', mode: 'calculate', inputLatex: '2+2', resultLatex: '4', timestamp: '2026-07-10T00:00:00.000Z' },
+        retiredV1,
+        retiredV6,
         ...Array.from({ length: 41 }, (_, index) => createHistoryEntry(String(index))),
-        createV2HistoryEntry('mixed-v2'),
+        createTypedHistoryEntry('mixed-typed'),
         ...Array.from({ length: 41 }, (_, index) => createHistoryEntry(String(index + 41))),
       ],
       variableMemory: [],
@@ -604,10 +601,10 @@ describe('web-preview app-state persistence', () => {
     }));
 
     const loaded = await loadHistoryEntriesWithCleanup();
-    expect(loaded.removedCount).toBe(1);
+    expect(loaded.removedCount).toBe(3);
     expect(loaded.entries).toHaveLength(80);
     expect(loaded.entries[0]?.id).toBe('3');
-    expect(loaded.entries.some((entry) => entry.id === 'mixed-v2')).toBe(true);
+    expect(loaded.entries.some((entry) => entry.id === 'mixed-typed')).toBe(true);
 
     const stored = JSON.parse(storage.getItem(WEB_PREVIEW_APP_STATE_STORAGE_KEY) ?? '{}') as {
       history: unknown[];

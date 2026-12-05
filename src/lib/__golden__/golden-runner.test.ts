@@ -3,7 +3,7 @@ import { DEFAULT_LAUNCHER_CATEGORIES } from '../../types/calculator';
 import { isLauncherEntryAvailable } from '../workspaces/availability';
 import { goldenCases, type GoldenExpectation } from './golden-cases';
 import { runGoldenCase, type GoldenExecution } from './golden-execution';
-import { resolveCanonicalResultForConsumer } from '../result-contract';
+import { readCanonicalRuntimeResult } from '../result-contract';
 
 function assertIncludesAll(label: string, actual: string | undefined, expected: readonly string[] | undefined) {
   for (const expectedSubstring of expected ?? []) {
@@ -23,7 +23,7 @@ function assertExpectation(execution: GoldenExecution, expected: GoldenExpectati
   }
   const resolution = outcome.kind === 'prompt'
     ? undefined
-    : resolveCanonicalResultForConsumer(outcome);
+    : readCanonicalRuntimeResult(outcome);
   const presentation = resolution?.ok ? resolution.presentation : undefined;
   const metadata = resolution?.ok ? resolution.semantics.metadata : undefined;
   expect(outcome.kind).toBe(expected.kind);

@@ -3,7 +3,7 @@ import { CONTRACT_GOLDEN_CASES as goldenCases } from '../../__golden__/golden-ca
 import { runGoldenCase } from '../../__golden__/golden-execution';
 import type { CanonicalRuntimeOutcome } from '../../../types/calculator';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentationDetailPart,
 } from '../../result-contract';
 
@@ -13,7 +13,7 @@ function canonicalLineText(line: readonly CanonicalResultPresentationDetailPart[
 
 function assertDeclaredResultIntent(outcome: CanonicalRuntimeOutcome, label: string) {
   if (outcome.kind === 'prompt') return;
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (!resolution.ok) throw new Error(`${label}: canonical resolution failed.`);
   const { presentation } = resolution;
 

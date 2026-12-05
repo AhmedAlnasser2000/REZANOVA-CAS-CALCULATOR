@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
   AbsoluteValueEquationFamilyKind,
-  ResultProducerDraft,
   EquationExecutionBudget,
   EvaluateRequest,
   GuardedSolveRequest,
@@ -35,12 +34,6 @@ describe('calculator runtime contract exports', () => {
       numericInterval: interval,
     };
 
-    const outcome: ResultProducerDraft = {
-      kind: 'success',
-      title: 'Solve',
-      exactLatex: 'x=1',
-      warnings: [],
-    };
     const advisories: RuntimeAdvisories = {
       stopReason: {
         kind: 'planner-hard-stop',
@@ -70,7 +63,6 @@ describe('calculator runtime contract exports', () => {
 
     expect(evaluateRequest.document.latex).toBe('2+2');
     expect(guardedSolveRequest.numericInterval?.subdivisions).toBe(8);
-    expect(outcome.kind).toBe('success');
     expect(advisories.stopReason?.source).toBe('planner');
     expect(absFamilyKind).toBe('abs-equals-abs');
     expect(runtimeProfile.budget.equation.maxRecursionDepth).toBe(4);

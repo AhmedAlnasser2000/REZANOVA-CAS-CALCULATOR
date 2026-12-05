@@ -9,7 +9,7 @@ import type {
   CanonicalRuntimeOutcome,
 } from '../../../types/calculator';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentation,
   type CanonicalResultPresentationDetailPart,
 } from '../../result-contract/consumer';
@@ -261,7 +261,7 @@ export function summarizeCanonicalRuntimeOutcome(outcome: unknown): OoeDiagnosti
   if (kind !== 'success' && kind !== 'error') {
     return { kind: 'unknown' };
   }
-  const resolution = resolveCanonicalResultForConsumer(outcome as CanonicalRuntimeOutcome);
+  const resolution = readCanonicalRuntimeResult(outcome as CanonicalRuntimeOutcome);
   if (!resolution.ok) {
     return { kind, errorSummary: `Canonical result unavailable: ${resolution.failure.reason}` };
   }
@@ -306,7 +306,7 @@ export function readEquationCanonicalDiagnostics(
     };
   }
 
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (!resolution.ok) {
     return {
       detailSectionTitles: [],

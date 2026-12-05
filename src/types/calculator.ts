@@ -1,10 +1,5 @@
 export * from './calculator/history-replay-types';
-export * from './calculator/canonical-result-types';
-export * from './calculator/canonical-result-v2-types';
-export * from './calculator/canonical-result-v3-types';
-export * from './calculator/canonical-result-v4-types';
 export * from './calculator/canonical-runtime-outcome-types';
 export * from './calculator/runtime-types';
 export * from './calculator/workspace-instance-types';
-export * from './calculator/canonical-result-v5-types';
-export * from './calculator/canonical-result-v6-types';
+export type { CanonicalResultDocument } from './calculator/canonical-result-current';

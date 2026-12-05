@@ -198,14 +198,35 @@ fn history_result_document_version(entry: &serde_json::Value) -> Option<u64> {
         .and_then(serde_json::Value::as_u64)
 }
 
+/// The current result format (schema 7). Rows of an older format (V1–V6) were retired with CANONICAL-RESULT-RETIREMENT1:
+/// the app removes them on load, with its notice, and appends accept schema 7 only. Rows of a newer format are kept
+/// unread.
+const CURRENT_RESULT_VERSION: u64 = 7;
+
 fn is_future_history_value(entry: &serde_json::Value) -> bool {
-    history_result_document_version(entry).is_some_and(|version| version > 3 && version != 7)
+    history_result_document_version(entry).is_some_and(|version| version > CURRENT_RESULT_VERSION)
+}
+
+fn is_current_history_value(entry: &serde_json::Value) -> bool {
+    history_result_document_version(entry) == Some(CURRENT_RESULT_VERSION)
+}
+
+/// The History count the app starts with: rows with a valid envelope in the current result format.
+fn current_history_count(history: &[serde_json::Value]) -> usize {
+    history
+        .iter()
+        .filter(|entry| {
+            validate_history_envelope(entry, false).is_ok() && is_current_history_value(entry)
+        })
+        .count()
 }
 
 fn validate_current_history_append(entry: &serde_json::Value) -> Result<(), String> {
     validate_history_envelope(entry, true)?;
-    if !matches!(history_result_document_version(entry), Some(1..=3 | 7)) {
-        return Err("History append requires a supported canonical result document (schema 7 for migrated producers).".into());
+    if !is_current_history_value(entry) {
+        return Err(
+            "History append requires a current canonical result document (schema 7).".into(),
+        );
     }
     let object = entry
         .as_object()
@@ -221,6 +242,7 @@ fn validate_current_history_append(entry: &serde_json::Value) -> Result<(), Stri
         "solutionKind",
         "variableSubstitutions",
         "resultDocumentOmissionReason",
+        "resultStorageMode",
     ] {
         if object.contains_key(field) {
             return Err(format!(
@@ -495,7 +517,8 @@ mod tests {
             "id": "history.kept",
             "mode": "equation",
             "inputLatex": "x=1",
-            "resultDocument": {"version": 3, "outcomeKind": "success", "title": "Result", "warnings": []},
+            "resultDocument": {"version": 7, "outcomeKind": "success", "title": "Result",
+                "primary": {"kind": "math", "value": {"canonicalLatex": "1", "mathJson": 1}}, "warnings": []},
             "timestamp": "2026-07-15T00:00:00.000Z"
         });
         let older = serde_json::json!({
@@ -543,19 +566,19 @@ mod tests {
             "runtimeElapsedMs": 17,
             "replaySnapshot": {"version": 1, "futureReplayField": {"kept": true}},
             "resultDocument": {
-                "version": 1,
+                "version": 7,
                 "outcomeKind": "success",
                 "title": "Solved system",
-                "primaryMath": {"canonicalLatex": "(x,y)=(1,2)"},
+                "primary": {"kind": "math", "value": {"canonicalLatex": "(x,y)=(1,2)", "mathJson": ["Latex", "(x,y)=(1,2)"]}},
                 "details": [{
                     "title": "Verification",
-                    "lines": [[{"kind": "math", "math": {"canonicalLatex": "x+y=3"}}]]
+                    "lines": [[{"kind": "math", "math": {"canonicalLatex": "x+y=3", "mathJson": ["Equal", ["Add", "x", "y"], 3]}}]]
                 }],
                 "systemReadback": {
-                    "variables": [{"canonicalLatex": "x"}, {"canonicalLatex": "y"}],
+                    "variables": [{"canonicalLatex": "x", "mathJson": "x"}, {"canonicalLatex": "y", "mathJson": "y"}],
                     "rows": [{"values": [
-                        {"canonicalLatex": "1"},
-                        {"canonicalLatex": "2"}
+                        {"canonicalLatex": "1", "mathJson": 1},
+                        {"canonicalLatex": "2", "mathJson": 2}
                     ]}],
                     "source": "linear-system"
                 },
@@ -632,10 +655,10 @@ mod tests {
                 "mode": "calculate",
                 "inputLatex": format!("{index}+1"),
                 "resultDocument": {
-                    "version": 1,
+                    "version": 7,
                     "outcomeKind": "success",
                     "title": "Result",
-                    "primaryMath": {"canonicalLatex": format!("{}", index + 1)},
+                    "primary": {"kind": "math", "value": {"canonicalLatex": format!("{}", index + 1), "mathJson": index + 1}},
                     "warnings": []
                 },
                 "futureExtension": {"index": index},
@@ -650,25 +673,43 @@ mod tests {
     }
 
     #[test]
-    fn appends_and_counts_current_v1_v2_v3_history_rows() {
-        let storage_dir = unique_test_storage_dir("history-current-versions");
+    fn appends_only_current_schema_seven_rows_and_counts_them() {
+        // CANONICAL-RESULT-RETIREMENT1: rows of the retired V1–V6 formats are refused, and so is a newer format the app
+        // does not write; the start-up count reads schema 7 only.
+        let storage_dir = unique_test_storage_dir("history-current-version");
         let state = AppState::load(storage_dir.clone()).expect("state should initialize");
-        for version in 1..=3 {
-            let entry = serde_json::json!({
-                "id": format!("history.current.v{version}"),
+        let row = |version: u64| {
+            serde_json::json!({
+                "id": format!("history.v{version}"),
                 "mode": "calculate",
                 "inputLatex": "1+1",
                 "resultDocument": {
                     "version": version,
                     "outcomeKind": "success",
                     "title": "Result",
+                    "primary": {"kind": "math", "value": {"canonicalLatex": "2", "mathJson": 2}},
                     "warnings": []
                 },
                 "timestamp": "2026-07-15T00:00:00.000Z"
-            });
-            append_history_value(entry, &state).expect("current history version should append");
+            })
+        };
+        for version in (1..=6).chain([8]) {
+            let error = append_history_value(row(version), &state)
+                .expect_err("only the current result format may be appended");
+            assert!(error.contains("schema 7"), "{error}");
         }
-        assert_eq!(load_history_values(&state).unwrap().len(), 3);
+        append_history_value(row(7), &state).expect("the current result format should append");
+        let mut retired_field = row(7);
+        retired_field["resultStorageMode"] = serde_json::json!("canonical-only-fallback");
+        assert!(append_history_value(retired_field, &state).is_err());
+
+        let history = load_history_values(&state).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(current_history_count(&history), 1);
+        assert_eq!(
+            current_history_count(&[row(1), row(3), row(6), row(7), row(8)]),
+            1
+        );
         fs::remove_dir_all(storage_dir).expect("temporary state should be removed");
     }
 
@@ -695,25 +736,25 @@ mod tests {
     fn preserves_future_history_rows_through_retention_clear_and_restart() {
         let storage_dir = unique_test_storage_dir("history-future-preservation");
         let future = serde_json::json!({
-            "id": "history.future.v4",
+            "id": "history.future.v8",
             "mode": "calculate",
             "inputLatex": "future()",
             "resultDocument": {
-                "version": 4,
+                "version": 8,
                 "title": "Future result",
                 "payload": ["kept", "verbatim"]
             },
             "timestamp": "2026-07-13T00:00:00.000Z"
         });
         let current = serde_json::json!({
-            "id": "history.current.v1",
+            "id": "history.current",
             "mode": "calculate",
             "inputLatex": "2+2",
             "resultDocument": {
-                "version": 1,
+                "version": 7,
                 "outcomeKind": "success",
                 "title": "Calculate",
-                "primaryMath": {"canonicalLatex": "4"},
+                "primary": {"kind": "math", "value": {"canonicalLatex": "4", "mathJson": 4}},
                 "warnings": []
             },
             "timestamp": "2026-07-13T00:00:01.000Z"
@@ -743,14 +784,7 @@ fn boot_app(state: State<'_, AppState>) -> Result<AppBootstrap, String> {
 
     Ok(AppBootstrap {
         settings: snapshot.settings,
-        history_count: snapshot
-            .history
-            .iter()
-            .filter(|entry| {
-                validate_history_envelope(entry, false).is_ok()
-                    && matches!(history_result_document_version(entry), Some(1..=3))
-            })
-            .count(),
+        history_count: current_history_count(&snapshot.history),
         version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }

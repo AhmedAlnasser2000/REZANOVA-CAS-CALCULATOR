@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome } from '../../types/calculator';
 import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../result-contract';
+  canonicalDocumentFixture,
+  fixtureMath,
+} from '../../test-utils/canonical-result-current-fixture';
 import {
   recordOoeEvent,
   resetOoeEventOutboxForTests,
@@ -96,20 +96,19 @@ describe('Surface Protocol conformance', () => {
       variableSubstitutions: [{ name: 'x', valueLatex: '2', numericValue: 2 }],
       mathJsonTree: ['Add', 'x', 2],
       nonSerializable: () => 'hidden',
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'success',
         title: 'Equation Result',
-        primaryMath: canonicalMathValue('x=2'),
-        detailSections: [{
+        primary: { kind: 'math', value: fixtureMath('x=2') },
+        details: [{
           title: 'DisplayBlock',
-          lines: ['MathJSON tree', 'solver object', '/home/ahmed/local'],
-          lineKind: 'text',
+          lines: [[{ kind: 'text', text: 'MathJSON tree' }], [{ kind: 'text', text: 'solver object' }], [{ kind: 'text', text: '/home/ahmed/local' }]],
         }],
         warnings: [],
         metadata: {
           variableSubstitutions: [{
             name: 'x',
-            value: canonicalMathValue('2'),
+            value: fixtureMath('2'),
             numericValue: 2,
           }],
         },

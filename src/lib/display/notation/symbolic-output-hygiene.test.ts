@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCanonicalResultDocumentFromProducer, canonicalMathValue } from '../../result-contract';
+import { canonicalDocumentFixture, fixtureMath as f } from '../../../test-utils/canonical-result-current-fixture';
 import {
   collectUnsafeSymbolicOutputFragments,
   hasInternalSymbolicErrorLatex,
@@ -15,19 +15,19 @@ describe('symbolic output hygiene', () => {
   it('scans success outcomes across exact, supplement, detail, and periodic latex', () => {
     const outcome = {
       kind: 'success' as const,
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'success',
         title: 'Solve',
-        primaryMath: canonicalMathValue('x=2'),
-        supplements: ['x\\ne0'],
-        detailSections: [{ title: 'Facts', lines: ['safe'], lineKind: 'text' }],
+        primary: { kind: 'math', value: f('x=2') },
+        supplements: [{ role: 'general', presentationLatex: 'x\\ne0', math: f('x\\ne0') }],
+        details: [{ title: 'Facts', lines: [[{ kind: 'text', text: 'safe' }]] }],
         periodicFamily: {
-          carrierLatex: 'x',
-          parameterLatex: 'n\\in\\mathbb{Z}',
-          branchesLatex: ['x=2\\pi n'],
+          carrier: f('x'),
+          parameter: f('n\\in\\mathbb{Z}'),
+          branches: [f('x=2\\pi n')],
           piecewiseBranches: [{
-            conditionLatex: 'n\\in\\mathbb{Z}',
-            resultLatex: '\\mathtip{\\error{\\blacksquare}}{tuple<bad>}',
+            condition: f('n\\in\\mathbb{Z}'),
+            result: f('\\mathtip{\\error{\\blacksquare}}{tuple<bad>}'),
           }],
         },
         warnings: [],

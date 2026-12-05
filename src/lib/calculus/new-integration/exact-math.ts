@@ -1,6 +1,6 @@
 import type { SerializableMathJson } from '../../../types/calculator';
 import { exactArithmeticLatex } from '../../result-contract/exact-arithmetic-latex';
-import { requireProvenCanonicalMathValueV2 } from '../../result-contract/proven-answer-mathjson';
+import { requireProvenCanonicalMathValue } from '../../result-contract/proven-answer-mathjson';
 import { demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import { rational, type Rational } from '../../symbolic-engine/integration/core/rational';
 import type { FormalPrimitiveDomain, QPolynomial, QRationalFunction } from '../../symbolic-engine/integration/core/formal-primitive';
@@ -47,5 +47,5 @@ export function treeFraction(ctx: ExecutionContext, o: FormalPrimitiveDomain, v:
 }
 export function provenMath(ctx: ExecutionContext, tree: SerializableMathJson) {
   const serialized = JSON.stringify(tree); ctx.allocate(serialized.length * 4); ctx.tick(serialized.length);
-  return requireProvenCanonicalMathValueV2({mathJson: tree, canonicalLatex: exactArithmeticLatex(tree), owner: 'calculus', routeId: 'calculus.integrals', source: 'New Integration verified native exact projection'});
+  return requireProvenCanonicalMathValue({mathJson: tree, canonicalLatex: exactArithmeticLatex(tree), owner: 'calculus', routeId: 'calculus.integrals', source: 'New Integration verified native exact projection'});
 }

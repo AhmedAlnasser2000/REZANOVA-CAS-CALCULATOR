@@ -6,6 +6,13 @@ import { buildCanonicalResultDocument, collectCanonicalResultMathValues, require
   resolveCanonicalResultForConsumer, validateCanonicalResultDocument } from './index';
 import { exactIntegrationMathLatex } from './integration-schema';
 import { equationFixtures } from './equation-fixtures.test-support';
+import { CANONICAL_RESULT_TABLE_MAX_ROWS } from '../limits';
+import { normalizeCanonicalResultDocument } from '../normalized-result';
+import { collectCanonicalMathLeaves } from '../mathjson-coverage';
+import { renderCanonicalSpecialFunctionExpression } from '../special-function-expression';
+import { createCanonicalRuntimeResult } from '../runtime-outcome';
+import { readCanonicalRuntimeResult } from '../consumer';
+import { historyEntrySchema } from '../../app-state/schemas';
 
 const m = (mathJson: SerializableMathJson) => ({ mathJson, canonicalLatex: exactIntegrationMathLatex(mathJson) });
 const draft = (primary?: CanonicalResultDraft['primary']): CanonicalResultDraft => ({ outcomeKind: 'success', title: 'Answer', warnings: [], ...(primary ? { primary } : {}) });
@@ -179,5 +186,68 @@ describe('current canonical result foundation', () => {
     }
     const cyclic: Record<string, unknown> = { ...d }; cyclic.other = cyclic;
     expect(validateCanonicalResultDocument(cyclic)).toMatchObject({ ok: false, failure: { reason: 'cyclic-value' } });
+  });
+});
+
+// Carried over from the retired V1–V4 suites (CANONICAL-RESULT-RETIREMENT1): the cases that had no current counterpart.
+describe('current contract: cases from the retired versioned suites', () => {
+  it('keeps a gradian angle\'s presentation with its typed magnitude and unit', () => {
+    const d = buildCanonicalResultDocument(draft({ kind: 'angle-quantity', presentation: { primaryLatex: '100^{g}' }, magnitude: m(100), unit: 'grad' }));
+    expect(normalizeCanonicalResultDocument(d)).toMatchObject({ presentation: { primaryLatex: '100^{g}' },
+      semantics: { primary: { kind: 'angle-quantity', magnitude: { canonicalLatex: '100', mathJson: 100 }, unit: 'grad' } } });
+    expect(collectCanonicalMathLeaves(d)).toEqual([{ path: 'primary.magnitude', leafPath: 'primary.magnitude', value: m(100) }]);
+  });
+
+  it('renders, reads and stores an elliptic special-function expression', () => {
+    const v = (canonicalLatex: string, mathJson: SerializableMathJson) => ({ kind: 'standard-math' as const, value: { canonicalLatex, mathJson } });
+    const expression = { kind: 'sum' as const, terms: [
+      { kind: 'product' as const, factors: [v('2', 2), { kind: 'named-function' as const, name: 'EllipticF' as const, arguments: [v(String.raw`\arcsin(x)`, ['Arcsin', 'x']), v('m', 'm')] }] },
+      { kind: 'negation' as const, operand: { kind: 'named-function' as const, name: 'EllipticE' as const, arguments: [v('x', 'x'), v('m', 'm')] } },
+    ] };
+    const d = buildCanonicalResultDocument({ ...draft({ kind: 'special-function-expression', expression }), title: 'Indefinite Integral',
+      request: { kind: 'math', value: { canonicalLatex: String.raw`\sqrt{x^3+x}`, mathJson: ['Sqrt', ['Add', ['Power', 'x', 3], 'x']] } } });
+    const latex = String.raw`2 \cdot \operatorname{EllipticF}\left(\arcsin(x),m\right) - \operatorname{EllipticE}\left(x,m\right)`;
+    expect(renderCanonicalSpecialFunctionExpression(expression)).toBe(latex);
+    expect(collectCanonicalResultMathValues(d)).toHaveLength(6);
+    expect(readCanonicalRuntimeResult(createCanonicalRuntimeResult(d))).toMatchObject({ ok: true,
+      presentation: { primaryLatex: latex }, semantics: { primary: { kind: 'special-function-expression' } } });
+    expect(historyEntrySchema.safeParse({ id: 'elliptic', mode: 'calculate', inputLatex: String.raw`\int\sqrt{x^3+x}\,dx`,
+      timestamp: '2026-12-05T00:00:00.000Z', resultDocument: d }).success).toBe(true);
+  });
+
+  it('rejects a row swap of a row with itself', () => {
+    const d = buildCanonicalResultDocument(draft({ kind: 'math', value: m(1) }));
+    expect(validateCanonicalResultDocument({ ...d, details: [{ title: 'Invalid swap', lines: [[{ kind: 'row-operation',
+      presentationLatex: 'R_1\\leftrightarrow R_1', operation: { kind: 'swap', firstRow: 1, secondRow: 1 } }]] }] }))
+      .toMatchObject({ ok: false, failure: { reason: 'invalid-shape' } });
+  });
+
+  it('rejects functions, non-finite numbers, non-plain objects, gaps, accessors and hidden properties', () => {
+    const d = () => buildCanonicalResultDocument({ ...draft({ kind: 'math', value: m(1) }), warnings: ['note'],
+      metadata: { candidateValues: [1] } }) as unknown as Record<string, unknown> & { warnings: string[]; metadata: { candidateValues: number[] } };
+    const reason = (value: unknown) => { const r = validateCanonicalResultDocument(value); return r.ok ? 'ok' : r.failure.reason; };
+    expect(reason({ ...d(), future: () => 1 })).toBe('unsupported-value');
+    const nan = d(); nan.metadata.candidateValues = [Number.NaN];
+    expect(reason(nan)).toBe('non-finite-number');
+    expect(reason({ ...d(), future: new Date() })).toBe('non-plain-object');
+    const gap = d(); gap.warnings = new Array(1);
+    expect(validateCanonicalResultDocument(gap)).toMatchObject({ ok: false, failure: { reason: 'unsupported-value', path: '$.warnings[0]' } });
+    const accessor = d(); Object.defineProperty(accessor.warnings, '0', { enumerable: true, get: () => 'computed' });
+    expect(validateCanonicalResultDocument(accessor)).toMatchObject({ ok: false, failure: { reason: 'unsupported-value', path: '$.warnings[0]' } });
+    const symbolKey = d(); Object.defineProperty(symbolKey.warnings, Symbol('hidden'), { value: 'hidden' });
+    expect(validateCanonicalResultDocument(symbolKey)).toMatchObject({ ok: false, failure: { reason: 'unsupported-value', path: '$.warnings' } });
+    const custom = d(); Object.defineProperty(custom.warnings, 'note', { enumerable: true, value: 'hidden from JSON' });
+    expect(validateCanonicalResultDocument(custom)).toMatchObject({ ok: false, failure: { reason: 'unsupported-value', path: '$.warnings' } });
+  });
+
+  it('bounds a table\'s rows and requires error text only on error documents', () => {
+    const d = buildCanonicalResultDocument(draft({ kind: 'math', value: m(1) }));
+    const rows = Array.from({ length: CANONICAL_RESULT_TABLE_MAX_ROWS + 1 }, (_, i) => ({ x: m(i), primary: { kind: 'value', value: m(i * i) } }));
+    expect(validateCanonicalResultDocument({ ...d, table: { headers: ['x', 'y'], rows } }).ok).toBe(false);
+    expect(validateCanonicalResultDocument({ ...d, table: { headers: ['x', 'y'], rows: rows.slice(1) } }).ok).toBe(true);
+    const failure = { version: 7, outcomeKind: 'error', title: 'Stopped', warnings: [] };
+    expect(validateCanonicalResultDocument(failure).ok).toBe(false);
+    expect(validateCanonicalResultDocument({ ...failure, error: '   ' }).ok).toBe(false);
+    expect(validateCanonicalResultDocument({ ...failure, error: 'Stopped at the work limit.' }).ok).toBe(true);
   });
 });

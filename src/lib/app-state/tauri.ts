@@ -3,12 +3,11 @@ import {
   DEFAULT_SETTINGS,
   type AppBootstrap,
   type CalculatorMemorySnapshot,
-  type CanonicalResultDocumentV1,
   type HistoryEntry,
   type Settings,
   type SettingsPatch,
 } from '../../types/calculator';
-import { validateCanonicalResultDocumentVersioned } from '../result-contract/validation-router';
+import { validateCanonicalResultDocument } from '../result-contract/current';
 import { rememberResultCleanup } from './result-cleanup-notice';
 import { historyRetirementWipeOwed, markHistoryRetirementWipeDone } from './history-retirement-wipe';
 import {
@@ -28,7 +27,7 @@ export const HISTORY_ENTRY_LIMIT = 80;
 export const HISTORY_ENTRY_MAX_SERIALIZED_BYTES = 2_000_000;
 
 export type HistoryPersistenceWriteResult =
-  | { ok: true; storageMode?: 'canonical-only-fallback' }
+  | { ok: true }
   | { ok: false; reason: 'invalid' | 'over-size' | 'unavailable' };
 
 /**
@@ -132,8 +131,7 @@ function hasRetiredHistoryFields(row: unknown) {
         Object.prototype.hasOwnProperty.call(row.replaySnapshot, field)));
 }
 
-export const HISTORY_CANONICAL_CLEANUP_NOTICE =
-  (count: number) => `${count} incompatible History ${count === 1 ? 'record was' : 'records were'} removed.`;
+export { HISTORY_CANONICAL_CLEANUP_NOTICE } from './result-cleanup-notice';
 
 export type HistoryLoadResult = {
   entries: HistoryEntry[];
@@ -162,10 +160,13 @@ function hasHistoryEnvelope(value: unknown): value is Record<string, unknown> {
     && value.timestamp.trim().length > 0;
 }
 
+/** The current result format. Rows of an older format (V1–V6) are removed with the notice; rows of a newer one are kept unread. */
+const CURRENT_RESULT_VERSION = 7;
+
 function isFutureHistoryRow(value: unknown) {
   if (!hasHistoryEnvelope(value) || !isRecord(value.resultDocument)) return false;
   const version = value.resultDocument.version;
-  return typeof version === 'number' && Number.isInteger(version) && version > 4 && version !== 7;
+  return typeof version === 'number' && Number.isInteger(version) && version > CURRENT_RESULT_VERSION;
 }
 
 function sanitizeCurrentHistoryEntry(value: unknown): HistoryEntry | null {
@@ -185,7 +186,7 @@ function sanitizeCurrentHistoryEntry(value: unknown): HistoryEntry | null {
   }
   const parsed = historyEntrySchema.safeParse(sanitized);
   if (!parsed.success || !hasValidHistoryResultDocument(sanitized)) return null;
-  const validation = validateCanonicalResultDocumentVersioned(sanitized.resultDocument);
+  const validation = validateCanonicalResultDocument(sanitized.resultDocument);
   if (!validation.ok || validation.validated.value.outcomeKind !== 'success') return null;
   sanitized.resultDocument = validation.validated.value;
   return sanitized as HistoryEntry;
@@ -370,17 +371,6 @@ export async function loadHistoryEntriesWithCleanup(): Promise<HistoryLoadResult
     pendingNoticeCount: rememberResultCleanup('history', parsed.removedCount) };
 }
 
-function stripOptionalMathJson(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stripOptionalMathJson);
-  if (!isRecord(value)) return value;
-  const result: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === 'mathJson' && typeof value.canonicalLatex === 'string') continue;
-    result[key] = stripOptionalMathJson(entry);
-  }
-  return result;
-}
-
 export function prepareHistoryEntryForPersistence(
   entry: HistoryEntry,
 ): { ok: true; entry: HistoryEntry } | { ok: false; reason: 'invalid' | 'over-size' } {
@@ -389,21 +379,7 @@ export function prepareHistoryEntryForPersistence(
   }
   const entryBytes = serializedByteLength(entry);
   if (entryBytes === null) return { ok: false, reason: 'invalid' };
-  if (entryBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES) return { ok: true, entry };
-  if (entry.resultDocument.version !== 1) return { ok: false, reason: 'over-size' };
-
-  const canonicalOnlyEntry = {
-    ...entry,
-    resultDocument: stripOptionalMathJson(entry.resultDocument) as CanonicalResultDocumentV1,
-    resultStorageMode: 'canonical-only-fallback' as const,
-  };
-  if (!hasValidHistoryResultDocument(canonicalOnlyEntry)) {
-    return { ok: false, reason: 'invalid' };
-  }
-  const canonicalOnlyBytes = serializedByteLength(canonicalOnlyEntry);
-  return canonicalOnlyBytes !== null && canonicalOnlyBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES
-    ? { ok: true, entry: canonicalOnlyEntry }
-    : { ok: false, reason: 'over-size' };
+  return entryBytes <= HISTORY_ENTRY_MAX_SERIALIZED_BYTES ? { ok: true, entry } : { ok: false, reason: 'over-size' };
 }
 
 export async function appendHistoryEntry(
@@ -416,10 +392,7 @@ export async function appendHistoryEntry(
   try {
     if (hasTauriRuntime()) {
       await optionalInvoke('append_history', { entry: persistedEntry });
-      return {
-        ok: true,
-        ...(persistedEntry.resultStorageMode ? { storageMode: persistedEntry.resultStorageMode } : {}),
-      };
+      return { ok: true };
     }
 
     if (!getWebPreviewStorage()) {
@@ -430,10 +403,7 @@ export async function appendHistoryEntry(
       ...state,
       history: [...state.history, persistedEntry],
     }));
-    return {
-      ok: true,
-      ...(persistedEntry.resultStorageMode ? { storageMode: persistedEntry.resultStorageMode } : {}),
-    };
+    return { ok: true };
   } catch {
     return { ok: false, reason: 'unavailable' };
   }
