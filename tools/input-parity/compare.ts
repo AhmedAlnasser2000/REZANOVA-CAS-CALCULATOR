@@ -27,13 +27,13 @@ import { ExpressionStore } from '../../src/lib/symbolic-engine/equation/core/rep
 import { canonicalFormula, formulaKey } from '../../src/lib/symbolic-engine/equation/core/representation/formula';
 import { readFormula, readRelations } from '../../src/lib/symbolic-engine/equation/core/representation/mathjson';
 import { canonicalRelation, relationKey } from '../../src/lib/symbolic-engine/equation/core/representation/relation';
-import { ContractViolation, decodeBoundProblem, ROWS, VERSION, type BoundProblem, type Edit, type Fix } from './contract';
+import { ContractViolation, decodeBoundProblem, ROWS, VERSION, type BoundProblem, type Edit, type Fix } from '../../src/lib/input-language/contract';
 import { toMathJson } from './to-mathjson';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const write = args.includes('--write');
-const wasmPath = args.find(a => a.endsWith('.wasm')) ?? path.join(root, 'crates/target/wasm32-unknown-unknown/release/rezanova_input_wasm.wasm');
+const wasmPath = args.find(a => a.endsWith('.wasm')) ?? path.join(root, 'src/lib/input-language/generated/rezanova-input.wasm');
 const REPORT_MD = path.join(root, 'docs/architecture/input/seam1-report.md');
 const REPORT_JSON = path.join(root, 'tools/input-parity/report.json');
 

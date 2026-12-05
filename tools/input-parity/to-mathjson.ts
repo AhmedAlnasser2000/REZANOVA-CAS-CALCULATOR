@@ -5,7 +5,7 @@
 // seam-1 comparison (W0A-4 INPUT1 part 4c-2). Each node maps to the heads the core knows, with the new language's
 // meanings: a plain log is the natural log, log₁₀ is Log with base 10, lg and lb are Lg and Lb, x° is x·π/180 and
 // D°M′S″ is a rational times π. Kinds the core cannot hold are `unsupported`, naming the kind; nothing is guessed.
-import type { BoundProblem, Node } from './contract';
+import type { BoundProblem, Node } from '../../src/lib/input-language/contract';
 
 export type Converted = { readonly kind: 'ok'; readonly json: unknown } | { readonly kind: 'unsupported'; readonly what: string } | { readonly kind: 'invalid'; readonly what: string };
 
