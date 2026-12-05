@@ -135,6 +135,12 @@ group('Otherwise', () => {
     expect(shown.match(/If /g)).toHaveLength(2);
   });
 
+  it('keeps every case when the answer has root definitions (they print after the last case)', () => {
+    const shown = text(eq(['Divide', add(pow('x', 3), 'x', 1), add('x', mul(-1, 'm'))]), 'exact');
+    expect(shown).toContain('the real root of');
+    expect(shown).not.toContain('Otherwise');
+  });
+
   it('keeps every case when there are more than two', () => {
     expect(text(eq(['Sin', 'x'], add(1, mul(-1, 'a'))), 'exact')).not.toContain('Otherwise');
   });

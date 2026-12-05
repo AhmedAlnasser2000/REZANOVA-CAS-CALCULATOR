@@ -214,6 +214,8 @@ class Layout {
    */
   complementary(cases: Extract<CanonicalEquationSet, { kind: 'case-tree' }>['cases']): typeof cases | undefined {
     if (cases.length !== 2 || cases.some(c => c.conditions.length !== 1 || c.conditions[0].kind === 'in-domain')) return undefined;
+    // Root definitions print after the last case; under "Otherwise: No solution" they would read as part of it.
+    if (this.#doc.primary.roots.length > 0) return undefined;
     const polynomial = (v: unknown): boolean => {
       if (typeof v === 'string' || typeof v === 'number' || (v !== null && typeof v === 'object' && !Array.isArray(v))) return true;
       if (!Array.isArray(v)) return false;

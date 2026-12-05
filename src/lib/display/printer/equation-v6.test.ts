@@ -28,6 +28,9 @@ describe('Equation V6 printer', () => {
     ['−(z − 1)/2 reads (1 − z)/2', ['Multiply', ['Rational', -1, 2], ['Add', 'z', -1]], '\\frac{1 - z}{2}', '(1 - z)/2'],
     ['−(b − c)/a reads (c − b)/a', ['Multiply', -1, ['Add', 'b', ['Multiply', -1, 'c']], ['Power', 'a', -1]], '\\frac{c - b}{a}', '(c - b)/a'],
     ['−x(z − 1)/2 keeps its sign', ['Multiply', ['Rational', -1, 2], 'x', ['Add', 'z', -1]], '-\\frac{x\\left(z - 1\\right)}{2}', '-x(z - 1)/2'],
+    // Only when that leaves fewer minus signs: −(c + a)/2 keeps its sign, and −½(2c + 2a) still reads −(c + a).
+    ['−(c + a)/2 keeps its sign', ['Multiply', ['Rational', -1, 2], ['Add', 'c', 'a']], '-\\frac{c + a}{2}', '-(c + a)/2'],
+    ['−½(2c + 2a) reads −(c + a)', ['Multiply', ['Rational', -1, 2], ['Add', ['Multiply', 2, 'c'], ['Multiply', 2, 'a']]], '-\\left(c + a\\right)', '-(c + a)'],
   ])('%s', (_, v, latex, text) => {
     expect(p(v)).toEqual({ latex, text });
   });
@@ -57,6 +60,10 @@ describe('Equation V6 printer', () => {
     // A negative coefficient flips the relation.
     expect(r(['Add', ['Multiply', -2, 'b'], 'a'], 'gt', ['b'])).toBe('b < a/2');
     expect(r(['Add', ['Multiply', ['Rational', -1, 3], 'b'], 'a'], 'ge', ['b'])).toBe('b ≤ 3a');
+    // The rest is divided term by term: 2d − 2c = 0 reads d = c, 4a + 4b > 0 reads b > −a, 400n + 99 = 0 reads n = −99/400.
+    expect(printRelation(['Add', ['Multiply', 2, 'd'], ['Multiply', -2, 'c']] as SerializableMathJson, 'eq', 0, { isolate: ['d'] })?.text).toBe('d = c');
+    expect(r(['Add', ['Multiply', 4, 'a'], ['Multiply', 4, 'b']], 'gt', ['a', 'b'])).toBe('b > -a');
+    expect(printRelation(['Add', ['Multiply', 400, 'n'], 99] as SerializableMathJson, 'eq', 0, { isolate: ['n'] })?.text).toBe('n = -99/400');
     // A name inside a product with another name is not alone: never divided out (only the constant moves across).
     expect(r(['Add', ['Multiply', 'a', 'b'], 1], 'gt', ['b'])).toBe('ab > -1');
   });

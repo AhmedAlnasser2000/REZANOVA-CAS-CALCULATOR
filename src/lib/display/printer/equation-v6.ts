@@ -1,5 +1,5 @@
 import type { SerializableMathJson } from '../../../types/calculator';
-import { CANONICAL_RESULT_MAX_DEPTH } from '../../result-contract/validation';
+import { CANONICAL_RESULT_MAX_DEPTH } from '../../result-contract/limits';
 import { defineCanonicalPrinterAdapter } from './adapter';
 
 /**
@@ -159,7 +159,10 @@ class Printer {
       starts: !first || ts[0].negative || first.prec <= SUM ? 'other' : first.starts, endsWord: !!last && last.prec > SUM && last.endsWord };
   }
 
-  /** −(z − 1)/2 as (1 − z)/2: a fraction whose whole numerator is one sum takes the −1 into that sum (TIDY1 step 1b). */
+  /**
+   * −(1 − z)/2 as (z − 1)/2: a fraction whose whole numerator is one sum takes the −1 into that sum (TIDY1 step 1b),
+   * when that leaves fewer minus signs: the sum has no more positive terms than negative ones (−(c + a)/2 stays).
+   */
   negatedFraction(body: Json): Json | undefined {
     const flat: Json[] = [];
     const visit = (t: Json) => { if (head(t) === 'Multiply') args(t).forEach(visit); else flat.push(t); };
@@ -173,7 +176,9 @@ class Printer {
       if (head(f) === 'Add') sums++; else others++;
     }
     if (sums !== 1 || others !== 0 || !below) return undefined;
-    return ['Multiply', ...flat.map(f => (head(f) === 'Add' ? ['Add', ...this.terms(f).map(t => (t.negative ? t.body : ['Negate', t.body]))] as Json : f))];
+    const ts = this.terms(flat.find(f => head(f) === 'Add') as Json);
+    if (ts.filter(t => !t.negative).length > ts.filter(t => t.negative).length) return undefined;
+    return ['Multiply', ...flat.map(f => (head(f) === 'Add' ? ['Add', ...ts.map(t => (t.negative ? t.body : ['Negate', t.body]))] as Json : f))];
   }
 
   product(v: Json, depth: number): Out {
@@ -333,12 +338,23 @@ export function printRelation(expr: Json, op: RelationOperator, other: Json = 0,
       return i >= 0 && ts.length > 1 && ts.every((t, j) => j === i || !occurs(t.body, x)) ? { x, ts, i, r: coefficientOf(ts[i].body, x) as [bigint, bigint] } : undefined;
     }).find(c => c !== undefined) : undefined;
     if (lone) {
-      // σ·r·x + rest op 0  ⇔  x op −rest/r (σ = +)  or  x flip(op) rest/r (σ = −), with r > 0 (TIDY1 step 3).
-      const rest = lone.ts.filter((_, j) => j !== lone.i).map(t => (t.negative ? ['Negate', t.body] : t.body) as Json);
+      // σ·r·x + rest op 0  ⇔  x op −rest/r (σ = +)  or  x flip(op) rest/r (σ = −), with r > 0 (TIDY1 step 3). The rest
+      // is divided term by term, each rational coefficient by r, so 2d − 2c = 0 reads d = c (never d = 2c/2).
+      const [p, q] = lone.r;
+      const gcd = (a: bigint, b: bigint): bigint => (b === 0n ? (a < 0n ? -a : a) : gcd(b, a % b));
+      const divided = (t: { negative: boolean; body: Json }): Json => {
+        const whole = rationalOf(t.body), lead = head(t.body) === 'Multiply' ? rationalOf(args(t.body)[0]) : undefined;
+        const [cn, cd] = whole ?? lead ?? [1n, 1n];
+        const factors = whole ? [] : lead ? args(t.body).slice(1) : [t.body];
+        const g = gcd(cn * q, cd * p), n = (cn * q) / g, d = (cd * p) / g;
+        const c: Json = d === 1n ? { num: n.toString() } : ['Rational', { num: n.toString() }, { num: d.toString() }];
+        const body: Json = factors.length === 0 ? c : n === 1n && d === 1n ? (factors.length === 1 ? factors[0] : ['Multiply', ...factors]) : ['Multiply', c, ...factors];
+        return t.negative ? ['Negate', body] : body;
+      };
+      const rest = lone.ts.filter((_, j) => j !== lone.i).map(divided);
       const sum: Json = rest.length === 1 ? rest[0] : ['Add', ...rest];
-      const [p, q] = lone.r, over = (v: Json): Json => (p === 1n && q === 1n ? v : ['Multiply', ['Rational', { num: q.toString() }, { num: p.toString() }], v]);
       lhs = lone.x;
-      if (lone.ts[lone.i].negative) { o = FLIP[o]; rhs = over(sum); } else rhs = over(['Negate', sum]);
+      if (lone.ts[lone.i].negative) { o = FLIP[o]; rhs = sum; } else rhs = ['Negate', sum];
     } else if (zero(rhs)) {
       const ts = pr.terms(lhs);
       if (ts.length === 1 && ts[0].negative) { lhs = ts[0].body; o = FLIP[o]; }
