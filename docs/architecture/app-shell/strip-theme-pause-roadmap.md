@@ -1,13 +1,13 @@
 # The Strip-and-Theme Pause
 
-Date: 2026-12-04. Status: **a short pause of the Equation Phase 2 roadmap** (user decisions 2026-12-04). Phase 2 stops before W0B-1 WIRING1 and resumes there once the gates below are merged.
+Date: 2026-12-04. Status: **finished (2026-12-04): every gate below is merged** (TS7 waits for TypeScript 7.1). It was a short pause of the Equation Phase 2 roadmap (user decisions 2026-12-04). Phase 2 resumes with W0A-6 SIGNREFINE1, then W0B-1 WIRING1 (user decision 2026-12-04).
 
 **Progress:**
 - G1 STRIP1 is merged ([spec](g1-strip1-spec.md)).
 - OLD-CODE-REMOVAL is merged ([spec](old-code-removal-spec.md)), so G2 THEME1 converts a smaller shell.
 - TOOLCHAIN1 is merged.
 - W0A-9 BIGINT4, the shared big-integer extension Graphing's first kernel part needs, is merged (outside this pause; it touches only the big-integer crates; [specification](../equation/w0a9-bigint4-spec.md)).
-- G2 THEME1 is built and awaits its merge: Instrument's tokens, the ratchet, and the shell, Guide, New Integration and the MathLive package on tokens ([contract](theme-token-contract.md) §3a).
+- G2 THEME1 is merged (`AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR#73`): Instrument's tokens, the ratchet, and the shell, Guide, New Integration and the MathLive package on tokens ([contract](theme-token-contract.md) §3a).
 
 ## Why
 
