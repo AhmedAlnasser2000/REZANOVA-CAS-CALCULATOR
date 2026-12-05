@@ -22,7 +22,7 @@ async function solve(page: Page) {
 test('New Equation: answers, systems, assumptions, families, roots and styles', async ({ page }, testInfo) => {
   await installClipboardCapture(page);
   const workspace = await open(page);
-  await expect(workspace.getByText('Enter to solve · Shift+Enter for a new row')).toBeVisible();
+  await expect(workspace.getByText(/^Enter to solve · Shift\+Enter for a new row/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('empty.png'), fullPage: true });
 
   await row(page, 1, 'x^2-5x+6=0');
@@ -117,7 +117,8 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await row(page, 2, '');
   // ∨ in a row: its tooltip on hover, and the Logic keyboard page.
   await row(page, 1, 'x^2+y^2<1\\lor x>2');
-  const bounds = await page.getByTestId('new-equation-row-1').evaluate(el => {
+  // The ∨ atom's box, once the field has drawn the row (polled: the row is read and the page settles first).
+  const lorBox = () => page.getByTestId('new-equation-row-1').evaluate(el => {
     const f = el as unknown as { getElementInfo(o: number): { latex?: string; bounds?: DOMRect } | undefined; lastOffset: number };
     for (let o = 0; o <= f.lastOffset; o++) {
       const info = f.getElementInfo(o);
@@ -125,7 +126,8 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
     }
     return undefined;
   });
-  expect(bounds).toBeDefined();
+  await expect.poll(lorBox).toBeDefined();
+  const bounds = await lorBox();
   await page.mouse.move((bounds as { x: number }).x, (bounds as { y: number }).y);
   await expect(workspace.getByTestId('new-equation-symbol-tip')).toContainText('or (∨)');
   await page.screenshot({ path: testInfo.outputPath('symbol-tooltip.png'), fullPage: true });
@@ -138,7 +140,7 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('a ∈ (-2, 2)');
   await page.screenshot({ path: testInfo.outputPath('forall.png'), fullPage: true });
-  await row(page, 1, '\\forall x,\\exists y: y>x^2');
+  await row(page, 1, '\\forall x:\\exists y: y>x^2');
   await solve(page);
   await expect(answer(page)).toContainText('True');
   await page.screenshot({ path: testInfo.outputPath('statement.png'), fullPage: true });
@@ -220,4 +222,65 @@ test('New Equation: plain non-answers, ℂ refusals, keys, Stop, tabs, drafts an
     return [...el.querySelectorAll('*')].filter(c => c.getBoundingClientRect().right > box.right + 1 && !c.closest('.ne-rows-out, .ne-math')).length + Math.max(0, el.scrollWidth - el.clientWidth);
   });
   expect(overflow).toBe(0);
+});
+
+// W0B-1 WIRING1 part 1a: the rows are read by the input binder; declaration rows reach the solver.
+test('New Equation: declaration rows, constants, slots, units, typed brackets and log₁₀', async ({ page }, testInfo) => {
+  await installClipboardCapture(page);
+  const workspace = await open(page);
+  const solveButton = workspace.getByRole('button', { name: 'Solve', exact: true });
+
+  // A keyword and a space at the start of an empty row make it a declaration row.
+  // Focus first: keys pressed before MathLive takes the focus from a click are lost (also on main before W0B-1).
+  await page.getByTestId('new-equation-row-1').focus();
+  await page.keyboard.type('param');
+  await page.keyboard.press('Space');
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
+
+  // The diode equation with its two constants: the constants stay as names in the answer, assumed positive.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Diode (constants)' }).click();
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 meaning' })).toHaveValue('the elementary charge');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('V = kTln(');
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('Assuming q > 0 and k > 0');
+  await page.screenshot({ path: testInfo.outputPath('diode-constants.png'), fullPage: true });
+
+  // A unit stops Solve until the units wave; nothing is solved with it dropped.
+  await workspace.getByRole('button', { name: '+ unit' }).first().click();
+  await page.keyboard.type('K');
+  await expect(workspace.getByText(/Units are read from the units wave/)).toBeVisible();
+  await expect(solveButton).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath('unit-blocked.png'), fullPage: true });
+
+  // Square brackets typed in the editor read (MathLive writes them as \lbrack and \rbrack).
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await row(page, 1, '');
+  await page.getByTestId('new-equation-row-1').focus();
+  await page.keyboard.type('x+[1+2]=4');
+  expect(await getMathFieldLatex(page, 'new-equation-row-1')).toContain('\\lbrack');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('x = 1');
+
+  // Equation's keypad has log₁₀ in place of a plain log (which is the natural logarithm).
+  const layouts = await page.evaluate(() => JSON.stringify((window as unknown as { mathVirtualKeyboard: { layouts: unknown } }).mathVirtualKeyboard.layouts));
+  expect(layouts).toContain('log₁₀');
+  expect(layouts).not.toContain('"\\\\log\\\\left(#@\\\\right)"');
+});
+
+test('New Equation: drafts saved before the binder load as math rows', async ({ page }) => {
+  await installClipboardCapture(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('rezanova.new-equation.drafts.v2')) return;
+    localStorage.setItem('rezanova.new-equation.drafts.v1', JSON.stringify([{ title: 'Old draft', draft: { rows: ['x^2=9'], targets: null, domain: 'real', style: 'exact', limits: { work: 20000000000, allocation: 1000000000000 } } }]));
+  });
+  const workspace = await open(page);
+  expect(await getMathFieldLatex(page, 'new-equation-row-1')).toBe('x^2=9');
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('math');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('x = 3');
 });

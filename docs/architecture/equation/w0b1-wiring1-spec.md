@@ -1,6 +1,6 @@
 # W0B-1 WIRING1: the real Equation page
 
-Date: 2026-12-05. Status: **part 1a under way; 1b and 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
+Date: 2026-12-05. Status: **part 1a built (§8); 1b and 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
 - the Rust input binder ([W0A-4 INPUT1](../input/w0a4-input1-spec.md), with [W0A-8 CONSTANT1](../input/w0a8-constant1-spec.md)'s `constant` row);
 - the MathLive package ([W0A-5 MATHLIVE1](../input/w0a5-mathlive1-spec.md));
 - the Instrument look on theme tokens ([the page's look](equation-page-look.md), the [theme token contract](../app-shell/theme-token-contract.md)).
@@ -149,6 +149,45 @@ Date: 2026-12-05. Status: **part 1a under way; 1b and 1c planned.** It is part o
 - **The build** from a clean generated directory, with the bundle report.
 - **A WebKitGTK smoke test** of the built app: bind a row and solve.
 - **Mutation checks** for the riskiest code of each part.
+
+## 8. Part 1a results (2026-12-05)
+
+**What was built:** §3 and §4, in seven commits after the specification. Two findings changed the plan:
+- **Typed square brackets did not read.** MathLive writes a typed `[` as `\left\lbrack … \right\rbrack`, and the reader refused `\lbrack` as "not a delimiter", so no bracket typed on the real page could be read. `\lbrack` and `\rbrack` now read as square brackets, sized or not (a reader fix in `atoms.rs` and `decl.rs`, with test cases).
+- **Nested quantifiers are written with colons.** The language reads `\forall x:\exists y: …`; the comma form (`\forall x,\exists y: …`) is a reading error with a clear message. The page's Statement example uses the colon form.
+
+**Also found, not changed here:** keys pressed in the first moments after clicking an empty row are lost (MathLive takes the focus a moment later). It happens identically on `main` before this gate, so it is not 1a's; the Playwright checks focus the field before typing.
+
+**Size** (the bundle report, against `main` at `8c8be52c`):
+
+| | `main` | 1a |
+| --- | --- | --- |
+| Eager JavaScript | 2,386.94 kB (659.56 kB gzip) | 1,359.40 kB (384.54 kB gzip) |
+| Equation solver worker | 1,723.9 kB | 667.5 kB |
+| Row reading | `row-reader.worker` 1,055.8 kB | `problem.worker` 18.9 kB + the module 655.2 kB |
+
+The page no longer loads Compute Engine at start (it is still loaded on demand, for the shared math display), and neither worker contains it.
+
+**Evidence:**
+- **Rust:** every `rezanova-input` test with 64-bit and 32-bit digits; `cargo fmt`; clippy `-D warnings` for the workspace and wasm32; the input module's corpus check in both WebAssembly builds (1,540 rows bind as native); the policy.
+- **Seam 1** through the bridge: 1,397 same, 110 unread, 9 explained, 11 new-only, 13 today-only, 0 unexplained. Only the refusals' wording changed in the pinned report.
+- **Unit tests:** 272 files, 2,355 tests, all passing, without Integration's slow lanes. Among them:
+  - the bridge (16): each row of the mapping table, `let` written out with its parameters in order, nested `let`s, constants assumed positive, every registry constant classified, refusals with their places;
+  - the problem reader (6), the binder (4), the import check (5), seam 1 pinned (1), the row kinds (5), the drafts' migration.
+- **UI tests:** 46 files, 269 tests. The Equation page's include declaration rows by keyword and space, slash command and kind list, Backspace, `where` by button and by typing, the unit slot, the meaning slot, refusals and units blocking Solve, the + Declaration menu, and log₁₀.
+- **Playwright** (Chromium, on the built app):
+  - the Equation spec's 4 tests, two of them new: declaration rows, the diode solved with its constants, a unit blocking Solve, typed brackets solving, log₁₀; and a version 1 draft loading as math rows;
+  - the canaries (2); persistence, History and Guide (8); the MathLive prototype (31).
+- **WebKitGTK 2.52.6** (the desktop engine, through G2's runner): the built app binds a row, solves x² = 4 (verified), then solves the diode example.
+- **Mutation checks**, each caught:
+  1. a `where` condition dropped;
+  2. a constant not assumed positive;
+  3. a `let`'s parameters in the wrong order;
+  4. declared unknowns ignored;
+  5. the runtime importing the test-only reader.
+- **Static checks:** `tsc -b`, ESLint (no errors; one existing warning in Graphing), stylelint, the colour ratchet, file sizes, CI alignment, the seam selector, the clipboard contract, placeholders, feature probes, canary registry and boundaries.
+
+**For the owner before 1a merges:** set Cloudflare's build command to `bash tools/cloudflare-build.sh`. The script was run here both with Rust present and from an empty home directory, where it installed rustup and the pinned 1.100.1 toolchain with its wasm32 target.
 
 ## Attribution
 
