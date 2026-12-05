@@ -15,7 +15,7 @@ Sources:
 ## 1. Decisions
 
 1. **The crates.**
-   - `rezanova-graph` is a pure library: `no_std`, `#![forbid(unsafe_code)]`, no outside crates. It depends only on `rezanova-bigint`, `rezanova-input` and pure-data contracts.
+   - `rezanova-graph` is a pure library: `#![forbid(unsafe_code)]`, no outside crates, and the standard library linked for five float operations only (square root, floor, ceiling, truncation, round-to-even; user decision, 2026-12-05, [K1 specification](k1-core-spec.md) G1). It depends only on `rezanova-bigint`, `rezanova-input` and pure-data contracts.
    - `rezanova-graph-wasm` is the thin boundary with raw exports, following `rezanova-input-wasm` and `rezanova-integration-wasm`. It joins the policy's list of crates allowed `unsafe`.
    - Both are built natively and as plain and SIMD WebAssembly, on the pinned toolchain.
 2. **Only advanced methods** (standing rule: `AGENTS.md`'s no-heuristics rule, 2026-11-16, and the research-grade direction, 2026-12-02; restated 2026-12-04). Each layer uses the most rigorous technique available (§3). Anything cheaper appears only as a proved fallback for edge ranges, or as the parity referee.
@@ -161,7 +161,7 @@ Alongside: smooth slider animation and visual quality, which are UI and stay in 
 
 ## 7. Constraints carried over
 
-- **Rules:** `no_std`; `unsafe` forbidden outside the boundary crate; no outside crates; the pinned toolchain; the code-line file-size caps; every new kernel line is Rust (Rust first, to avoid double work); `npm run test:rust-core` covers both crates.
+- **Rules:** no standard library beyond the five float operations of the K1 specification (G1), enforced by a check; `unsafe` forbidden outside the boundary crate; no outside crates; the pinned toolchain; the code-line file-size caps; every new kernel line is Rust (Rust first, to avoid double work); `npm run test:rust-core` covers both crates.
 - **No shared math:** the kernel never imports another workspace's math (`rezanova-equation`, `rezanova-integration`). It shares only `rezanova-bigint` and, from K7, `rezanova-input`.
 - **Determinism (amended 2026-12-04):** there are no work budgets. Native and both WebAssembly builds give the same ladder state for every pixel and point; only "out of memory" depends on the machine. No randomly seeded hash maps where order can affect a result.
 - **Depth:** anything that walks a user's tree keeps its stack use per level small and tests against `MAX_DEPTH`, never a literal (`AGENTS.md`, Native core).
