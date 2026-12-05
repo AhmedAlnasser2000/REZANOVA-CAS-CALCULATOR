@@ -8,11 +8,12 @@ use std::cmp::Ordering;
 use rezanova_bigint::BigInt;
 
 use crate::division::{primitive_part, pseudo_divide};
-use crate::execution::{Code, Ctx, Res, demand};
+use crate::execution::{Code, Ctx, Refined, Refinement, Res, demand};
 use crate::factor::factor_q;
 use crate::integer::{iabs, iadd, idivmod, imul};
 use crate::poly::{self, QQ, ZZ};
 use crate::rational::{Rational, r_compare, r_subtract, rational};
+use crate::refine::{self, value_scaled};
 
 /// An isolating interval `(lo, hi)`, or a point when `lo = hi`.
 pub type Interval = (Rational, Rational);
@@ -295,15 +296,7 @@ pub fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> Res<Vec<RealRoot>> {
 
 /// Sign of `f(p/q)`, `q > 0`, by homogeneous integer Horner.
 pub fn sign_scaled(ctx: &mut Ctx, f: &[BigInt], p: &BigInt, q: &BigInt) -> Res<i32> {
-    let mut acc = f[f.len() - 1].clone();
-    let mut q_power = BigInt::ONE;
-    for i in (0..f.len() - 1).rev() {
-        q_power = imul(ctx, &q_power, q)?;
-        let x = imul(ctx, &acc, p)?;
-        let y = imul(ctx, &f[i], &q_power)?;
-        acc = &x + &y;
-    }
-    Ok(acc.signum())
+    Ok(value_scaled(ctx, f, p, q)?.signum())
 }
 
 fn sign_at(ctx: &mut Ctx, f: &[BigInt], x: &Rational) -> Res<i32> {
@@ -336,21 +329,25 @@ pub fn bisect_real(ctx: &mut Ctx, r: &RealRoot) -> Res<RealRoot> {
 }
 
 /// Refines until the interval width is at most `width`, reusing the narrowest refinement already reached for
-/// the same number in this context.
+/// the same number in this context. Quadratic interval refinement unless the context asks for bisection
+/// (`crate::refine`).
 pub fn refine_real(ctx: &mut Ctx, r: &RealRoot, width: &Rational) -> Res<RealRoot> {
     demand(
         width.num.is_positive(),
         Code::InvalidInput,
         "refinement width must be positive",
     )?;
-    let start = match ctx.refined.get(&r.id) {
-        Some((lo, hi)) => RealRoot {
-            id: r.id,
-            poly: r.poly.clone(),
-            lo: lo.clone(),
-            hi: hi.clone(),
-        },
-        None => r.clone(),
+    let (start, log_n) = match ctx.refined.get(&r.id) {
+        Some(c) => (
+            RealRoot {
+                id: r.id,
+                poly: r.poly.clone(),
+                lo: c.lo.clone(),
+                hi: c.hi.clone(),
+            },
+            c.log_n,
+        ),
+        None => (r.clone(), refine::START_LOG_N),
     };
     if start.is_rational() {
         return Ok(start);
@@ -359,42 +356,24 @@ pub fn refine_real(ctx: &mut Ctx, r: &RealRoot, width: &Rational) -> Res<RealRoo
     if r_compare(ctx, &w, width)? != Ordering::Greater {
         return Ok(start);
     }
-    let b = imul(ctx, &start.lo.den, &start.hi.den)?;
-    let mut lo = imul(ctx, &start.lo.num, &start.hi.den)?;
-    let mut hi = imul(ctx, &start.hi.num, &start.lo.den)?;
-    let mut scale = b;
-    let s_lo = sign_scaled(ctx, &start.poly, &lo, &scale)?;
-    demand(
-        s_lo != 0,
-        Code::VerificationFailed,
-        "irreducible polynomial vanished at a rational point",
-    )?;
-    loop {
-        let gap = imul(ctx, &(&hi - &lo), &width.den)?;
-        let limit = imul(ctx, &width.num, &scale)?;
-        if gap <= limit {
-            break;
-        }
-        ctx.tick(1)?;
-        let mid = &lo + &hi;
-        lo = lo.shl(1);
-        hi = hi.shl(1);
-        scale = scale.shl(1);
-        let s = sign_scaled(ctx, &start.poly, &mid, &scale)?;
-        demand(
-            s != 0,
-            Code::VerificationFailed,
-            "irreducible polynomial vanished at a rational point",
-        )?;
-        if s == s_lo {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    let out_lo = rational(ctx, lo, scale.clone())?;
-    let out_hi = rational(ctx, hi, scale)?;
-    ctx.refined.insert(r.id, (out_lo.clone(), out_hi.clone()));
+    let scale = imul(ctx, &start.lo.den, &start.hi.den)?;
+    let lo = imul(ctx, &start.lo.num, &start.hi.den)?;
+    let hi = imul(ctx, &start.hi.num, &start.lo.den)?;
+    let s = refine::Scaled { lo, hi, scale };
+    let (s, log_n) = match ctx.refinement() {
+        Refinement::Quadratic => refine::quadratic(ctx, &start.poly, s, width, log_n)?,
+        Refinement::Bisection => (refine::bisection(ctx, &start.poly, s, width)?, log_n),
+    };
+    let out_lo = rational(ctx, s.lo, s.scale.clone())?;
+    let out_hi = rational(ctx, s.hi, s.scale)?;
+    ctx.refined.insert(
+        r.id,
+        Refined {
+            lo: out_lo.clone(),
+            hi: out_hi.clone(),
+            log_n,
+        },
+    );
     Ok(RealRoot {
         id: r.id,
         poly: r.poly.clone(),

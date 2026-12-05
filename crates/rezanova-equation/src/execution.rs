@@ -56,6 +56,24 @@ pub fn demand(condition: bool, code: Code, reason: &'static str) -> Res<()> {
     }
 }
 
+/// How isolating intervals are narrowed (W0A-6 SIGNREFINE1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Refinement {
+    /// Quadratic interval refinement (the default).
+    #[default]
+    Quadratic,
+    /// Bisection, one bit per step: TypeScript's method, kept as the reference and the measurement baseline.
+    Bisection,
+}
+
+/// The narrowest refinement reached for a real algebraic number, and QIR's grid exponent to resume from.
+#[derive(Clone, Debug)]
+pub(crate) struct Refined {
+    pub(crate) lo: Rational,
+    pub(crate) hi: Rational,
+    pub(crate) log_n: u32,
+}
+
 /// Work and allocation budgets with their running usage.
 #[derive(Debug)]
 pub struct Ctx {
@@ -65,7 +83,9 @@ pub struct Ctx {
     allocation: u64,
     /// The narrowest refinement reached for each real algebraic number (by its identity), as TypeScript keeps
     /// per context.
-    pub(crate) refined: BTreeMap<u64, (Rational, Rational)>,
+    pub(crate) refined: BTreeMap<u64, Refined>,
+    refinement: Refinement,
+    refinement_steps: u64,
     next_root_id: u64,
 }
 
@@ -78,6 +98,8 @@ impl Ctx {
             work: 0,
             allocation: 0,
             refined: BTreeMap::new(),
+            refinement: Refinement::default(),
+            refinement_steps: 0,
             next_root_id: 0,
         }
     }
@@ -124,6 +146,25 @@ impl Ctx {
     pub fn charge(&mut self, c: Cost) -> Res<()> {
         self.tick(c.work.max(1))?;
         self.allocate(c.words)
+    }
+
+    /// Chooses how isolating intervals are narrowed (tests and measurements; the default is quadratic).
+    pub fn set_refinement(&mut self, r: Refinement) {
+        self.refinement = r;
+    }
+
+    /// How isolating intervals are narrowed.
+    pub fn refinement(&self) -> Refinement {
+        self.refinement
+    }
+
+    /// Refinement steps taken so far, by either method (a measurement; it is not charged as work).
+    pub fn refinement_steps(&self) -> u64 {
+        self.refinement_steps
+    }
+
+    pub(crate) fn count_refinement_step(&mut self) {
+        self.refinement_steps += 1;
     }
 
     /// A fresh identity for a real algebraic number.
