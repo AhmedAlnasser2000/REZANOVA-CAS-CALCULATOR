@@ -231,8 +231,7 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   const solveButton = workspace.getByRole('button', { name: 'Solve', exact: true });
 
   // A keyword and a space at the start of an empty row make it a declaration row.
-  // Focus first: keys pressed before MathLive takes the focus from a click are lost (also on main before W0B-1).
-  await page.getByTestId('new-equation-row-1').focus();
+  await page.getByTestId('new-equation-row-1').click();
   await page.keyboard.type('param');
   await page.keyboard.press('Space');
   await expect(workspace.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
@@ -258,7 +257,7 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   await workspace.getByText('Example ▾').click();
   await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
   await row(page, 1, '');
-  await page.getByTestId('new-equation-row-1').focus();
+  await page.getByTestId('new-equation-row-1').click();
   await page.keyboard.type('x+[1+2]=4');
   expect(await getMathFieldLatex(page, 'new-equation-row-1')).toContain('\\lbrack');
   await solve(page);
@@ -269,6 +268,43 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   const layouts = await page.evaluate(() => JSON.stringify((window as unknown as { mathVirtualKeyboard: { layouts: unknown } }).mathVirtualKeyboard.layouts));
   expect(layouts).toContain('log₁₀');
   expect(layouts).not.toContain('"\\\\log\\\\left(#@\\\\right)"');
+});
+
+// MathLive moves the focus into a field only after a timer; until the app took the focus at once (W0B-1 WIRING1), keys
+// typed in that moment were dropped, or typed into the row before (Shift+Enter, then the first key ended the row above).
+test('New Equation: keys typed at once land in the field they were meant for', async ({ page }) => {
+  const workspace = await open(page);
+  const latex = (id: string) => getMathFieldLatex(page, id);
+
+  // A click, then typing with no pause.
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('x+y=4');
+  expect(await latex('new-equation-row-1')).toBe('x+y=4');
+
+  // Shift+Enter, then typing with no pause: the new row gets every key, the row above none.
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('x-y=2');
+  await expect(workspace.locator('.ne-row')).toHaveCount(3);
+  expect(await latex('new-equation-row-1')).toBe('x+y=4');
+  expect(await latex('new-equation-row-2')).toBe('x-y=2');
+
+  // A declaration typed straight through: the keyword, the names, then `where ` opening its own field.
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('param a,b where a<b', { delay: 30 });
+  await expect(workspace.getByRole('combobox', { name: 'Row 3 kind' })).toHaveValue('param');
+  expect(await latex('new-equation-row-3')).toBe('a,b');
+  expect(await latex('new-equation-where-3')).toBe('a<b');
+
+  // A click inside text puts the caret there, and the key typed at once goes in at that place.
+  const plus = await page.getByTestId('new-equation-row-1').evaluate(el => {
+    const leaf = [...(el.shadowRoot?.querySelectorAll('span') ?? [])].find(s => s.textContent === '+' && s.children.length === 0);
+    const r = leaf?.getBoundingClientRect();
+    return r ? { x: r.x + 1, y: r.y + r.height / 2 } : null;
+  });
+  expect(plus).not.toBeNull();
+  await page.mouse.click(plus!.x, plus!.y);
+  await page.keyboard.type('a');
+  expect(await latex('new-equation-row-1')).toBe('xa+y=4');
 });
 
 test('New Equation: drafts saved before the binder load as math rows', async ({ page }) => {

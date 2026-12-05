@@ -25,6 +25,7 @@ import { buildInlineShortcutOverrides } from './math-editor-shortcuts';
 import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control';
 import { readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
+import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 
 type MathEditorProps = {
   value: string;
@@ -266,6 +267,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         field.insert(nextLatex);
       };
 
+      // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
+      const giveBackFocus = takeFocusAtOnce(field);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);
@@ -273,6 +276,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       field.addEventListener('paste', handlePaste);
 
       return () => {
+        giveBackFocus();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);

@@ -26,10 +26,12 @@
 - **The page:** declaration rows with the kind list, slash commands and keyword-and-space, `[+ where]` (by button or by typing `where `), `[+ unit]`, and the constant's meaning slot; the keypad's log₁₀; version 2 drafts, with version 1 read once.
 - **The binder** reads typed `\lbrack` brackets and has the `units-not-yet` rule, so a unit never passes silently.
 - **Size:** eager JavaScript 2.39 MB → 1.36 MB; the solver worker 1.72 MB → 0.67 MB.
+- **Keys typed at once** reach the field they were meant for. Before, MathLive's late focus dropped them, or typed them into the row before (after Shift+Enter). The adapter's `takeFocusAtOnce` serves every MathEditor. Also on `main`; fixed here by owner decision.
 
 ## Not done here
+
+- **Tidier answers:** the owner chose a gate of its own after 1a, to be discussed first. Today assumptions are not used to simplify conditions, and double negatives stay.
 
 - **Part 1b:** marks, the gutter, the lightbulb and meaning menus, completion, the Names and Problems panel, per-rule hiding, the paste banner and siunitx conversion. Until then, only errors show, as text under the row.
 - **Part 1c:** the Instrument look, the role colours, the app-wide focus colour, the tab strip's clipped focus ring.
 - **Cloudflare's build command** is the owner's change, before 1a merges.
-- **The lost first keys** after clicking an empty row: found on `main` too; recorded in open questions.

@@ -156,7 +156,19 @@ Date: 2026-12-05. Status: **part 1a built (§8); 1b and 1c planned.** It is part
 - **Typed square brackets did not read.** MathLive writes a typed `[` as `\left\lbrack … \right\rbrack`, and the reader refused `\lbrack` as "not a delimiter", so no bracket typed on the real page could be read. `\lbrack` and `\rbrack` now read as square brackets, sized or not (a reader fix in `atoms.rs` and `decl.rs`, with test cases).
 - **Nested quantifiers are written with colons.** The language reads `\forall x:\exists y: …`; the comma form (`\forall x,\exists y: …`) is a reading error with a clear message. The page's Statement example uses the colon form.
 
-**Also found, not changed here:** keys pressed in the first moments after clicking an empty row are lost (MathLive takes the focus a moment later). It happens identically on `main` before this gate, so it is not 1a's; the Playwright checks focus the field before typing.
+**Keys typed at once went astray (fixed in 1a, owner decision).** It was on `main` too.
+- **The cause:** MathLive 0.111.4 moves the focus into its keyboard sink only in a timer after a press or `focus()`: about 70 ms in Chromium and 65 ms in WebKitGTK.
+- **What it did:** until the timer ran, keys went to whatever still had the focus.
+  - After a click, the first keys were dropped.
+  - After Shift+Enter, the first key went into the row above: `x+y=4` became `x+y=4x`, even at 120 ms a key.
+  - After `where `, the condition went into the main field.
+- **The fix:** `takeFocusAtOnce` (`src/lib/mathlive-ext/adapter.ts`, the package's one place for MathLive internals) focuses the sink at once, for every MathEditor.
+  - It runs on a mouse or pen press, and after MathLive's own `focus()`, so the scroll into view still happens.
+  - MathLive itself is unchanged.
+- **Checks:**
+  - a Playwright test that types with no pause: a click, Shift+Enter, a declaration with `where `, and a click inside text;
+  - it fails without the fix.
+- **Upstream:** a report is drafted (`docs/architecture/input/mathlive-upstream-report.md` §4).
 
 **Size** (the bundle report, against `main` at `8c8be52c`):
 
@@ -176,9 +188,10 @@ The page no longer loads Compute Engine at start (it is still loaded on demand, 
   - the problem reader (6), the binder (4), the import check (5), seam 1 pinned (1), the row kinds (5), the drafts' migration.
 - **UI tests:** 46 files, 269 tests. The Equation page's include declaration rows by keyword and space, slash command and kind list, Backspace, `where` by button and by typing, the unit slot, the meaning slot, refusals and units blocking Solve, the + Declaration menu, and log₁₀.
 - **Playwright** (Chromium, on the built app):
-  - the Equation spec's 4 tests, two of them new: declaration rows, the diode solved with its constants, a unit blocking Solve, typed brackets solving, log₁₀; and a version 1 draft loading as math rows;
+  - the Equation spec's 5 tests, three of them new: declaration rows, the diode solved with its constants, a unit blocking Solve, typed brackets solving, log₁₀; a version 1 draft loading as math rows; keys typed at once landing in the right field;
   - the canaries (2); persistence, History and Guide (8); the MathLive prototype (31).
 - **WebKitGTK 2.52.6** (the desktop engine, through G2's runner): the built app binds a row, solves x² = 4 (verified), then solves the diode example.
+- **WebKitGTK focus timing:** after a press and after `focus()`, the focus reaches the field at once with the fix (0 ms), against 65 ms without it.
 - **Mutation checks**, each caught:
   1. a `where` condition dropped;
   2. a constant not assumed positive;

@@ -29,4 +29,6 @@
 8. `ec16c5b7` Playwright checks, the kind list's colours in WebKitGTK, and records (the specification's §8, the roadmap, this dossier, memory).
 9. CI fix: `test:ui`, `test:app-runtime-contracts` and `test:feature-probes` build the input module first (`ci-linux`'s seam step ran a UI test before it existed); the bridge strips a name's leading backslash with an anchored pattern (CodeQL).
 
+10. Keys typed at once land in the field meant for them: `takeFocusAtOnce` in the MathLive adapter, used by MathEditor; a Playwright test that types with no pause; the records.
+
 One pull request (part 1a), merged with a merge commit. Parts 1b and 1c follow as their own pull requests.

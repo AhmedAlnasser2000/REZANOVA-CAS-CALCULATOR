@@ -24,8 +24,11 @@
 | Seam 1 through the bridge (pinned test and report) | 1,397 same, 110 unread, 9 explained, 11 new-only, 13 today-only, 0 unexplained |
 | `test:unit` (without Integration's slow lanes and Notebook) | 272 files, 2,355 tests pass |
 | `test:ui` | 46 files, 269 tests pass |
-| Playwright, Chromium, built app: `e2e/new-equation.spec.ts` | 4 of 4 (two new) |
+| Playwright, Chromium, built app: `e2e/new-equation.spec.ts` | 5 of 5 (three new) |
+| Keys typed at once (click, Shift+Enter, `where `, click inside text), and the same test with the fix removed | pass; fails without it (field `""`) |
+| WebKitGTK 2.52.6 focus timing after a press and after `focus()` | 0 ms with the fix, 65 ms without |
 | Playwright: canaries; persistence, History and Guide; the MathLive prototype | 2; 8; 31 pass |
+| After the focus fix: `test:ui`; canaries; CI's browser smoke | 269 tests; 2; 7 pass |
 | WebKitGTK 2.52.6 smoke through G2's runner | the built app binds, solves x² = 4 and the diode |
 | Mutation checks: `where` dropped; constant not positive; `let` parameters swapped; declared unknowns ignored; runtime importing the test reader | all five caught |
 | `tsc -b`, ESLint, stylelint, colour ratchet, file sizes, CI alignment, seam selector, clipboard contract, placeholders, feature probes, canary registry, boundaries | pass (ESLint: one existing Graphing warning) |

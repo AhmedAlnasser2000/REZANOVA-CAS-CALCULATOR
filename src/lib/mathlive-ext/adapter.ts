@@ -17,3 +17,53 @@ interface WithInternals { _mathfield?: { atomBoundsCache?: Map<string, unknown> 
 export function forgetCachedBounds(field: MathfieldElement): void {
   (field as unknown as WithInternals)._mathfield?.atomBoundsCache?.clear();
 }
+
+// Late focus (found in W0B-1 WIRING1, 2026-12-05): on a press, MathLive prevents the browser's own focus, renders the
+// field, and moves the DOM focus into its keyboard sink only inside a `setTimeout` (`onFocus`); its public `focus()`
+// takes the same path. Until that timer runs (about 70 ms in Chromium, longer on a slow machine), keys go to whatever
+// still has the focus: dropped on the page, or typed into the field before (after Shift+Enter, the first key of the
+// new row landed at the end of the row above). Focusing the sink at once starts MathLive's own focus handling from
+// the sink's focus event, and its timer then finds the focus already in place. Checked on the real page by
+// `e2e/new-equation.spec.ts` ("keys typed at once land in the field they were meant for"), which fails if MathLive
+// renames its sink.
+const SINK = '[part="keyboard-sink"]';
+const TOGGLES = new Set(['menu-toggle', 'virtual-keyboard-toggle']);
+
+/**
+ * Moves the DOM focus into the field's keyboard sink now, not after MathLive's timer. Never scrolls: bringing the field
+ * into view is MathLive's `focus()`'s work. False if the field cannot take the focus.
+ */
+export function focusKeyboardSinkNow(field: MathfieldElement): boolean {
+  if (field.readOnly || field.hasAttribute('disabled')) return false;
+  const sink = field.shadowRoot?.querySelector<HTMLElement>(SINK);
+  if (!sink) return false;
+  if (field.shadowRoot?.activeElement !== sink) sink.focus({ preventScroll: true });
+  return true;
+}
+
+/**
+ * Makes the field take the keyboard at once: on a mouse or pen press inside it (not on its menu or keyboard toggles;
+ * touch keeps MathLive's timing, since an on-screen keyboard is opened first) and whenever code calls its `focus()`.
+ * Returns the function that undoes it.
+ */
+export function takeFocusAtOnce(field: MathfieldElement): () => void {
+  const press = (e: PointerEvent) => {
+    if (e.button !== 0 || e.pointerType === 'touch') return;
+    const onToggle = e.composedPath().some(n => n instanceof Element && TOGGLES.has(n.getAttribute('part') ?? ''));
+    if (!onToggle) focusKeyboardSinkNow(field);
+  };
+  field.addEventListener('pointerdown', press, { capture: true });
+  const ownFocus = Object.getOwnPropertyDescriptor(field, 'focus');
+  // MathLive types `focus()` without arguments; at run time it reads `preventScroll` from its options.
+  const focus = field.focus as (this: MathfieldElement, options?: FocusOptions) => void;
+  // MathLive's own `focus()` first: it returns early while a focus is in progress, which would skip its scroll into view.
+  field.focus = function focusAtOnce(options?: FocusOptions) {
+    focus.call(field, options);
+    focusKeyboardSinkNow(field);
+  };
+  return () => {
+    field.removeEventListener('pointerdown', press, { capture: true });
+    if (ownFocus) Object.defineProperty(field, 'focus', ownFocus);
+    else delete (field as { focus?: unknown }).focus;
+  };
+}
