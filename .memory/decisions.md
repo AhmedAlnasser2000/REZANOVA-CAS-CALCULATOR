@@ -4022,3 +4022,19 @@
   - **Per-rule hiding** of warnings and hints in Settings, with the Problems panel's "hidden" filter, and **the paste review banner:** both in 1b.
   - **Role colours** are tuned in 1c's screenshot review.
   - **Focus colour:** blue for the whole app, #6ea8ff, not sky blue (already the hint colour, and nearly invisible on the pale row fields).
+- 2026-12-05 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Tidier Equation answers (user, after the diode's untidy answer on the 1a page; `docs/architecture/equation/tidy1-spec.md`):
+  - **Two tracks:**
+    - **TIDY1:** in today's TypeScript engine, after W0B-1 1a (merged #77) and before 1b. Four deterministic steps:
+      - signs and double negatives;
+      - factors whose sign the assumptions fix, dropped from case conditions;
+      - a linear condition read for one name;
+      - "Otherwise" for two complementary cases.
+    - **SIMPLIFY-DESIGN1:** a records-only design spec for the full simplifier, with an outside review, built in W5 in Rust.
+  - **Gemini's review boundaries,** adopted:
+    1. TIDY1 fenced to deterministic, independently verified steps.
+    2. Safety: value equality, domain and branch preservation, and A ⊨ (C_orig ⇔ C_tidied) each certified by an independent check, never by the tidier.
+    3. The Risch structure theorem stated with its constant-field caveat.
+    4. E-graphs: polynomials in canonical forms (no AC saturation), colored e-graphs for assumption-guarded rewrites, our own deterministic Rust (no egg).
+    5. Equation-only: no simplifier shared with Integration.
+  - **Narrowing recorded in the spec:** factors of known sign are tidied only under assumptions. The outcome without assumptions stays the untouched reference for the assumption verifier.
+

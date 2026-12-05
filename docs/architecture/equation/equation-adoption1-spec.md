@@ -89,6 +89,7 @@ Nothing from the old Equation engine (`src/lib/equation/`) is used, and the old 
   - **Anything else**: kept as it is. It is still true, possibly vacuous, and the page notes "Some cases could not be checked against the assumptions".
 - **Evidence** (`verifyAssumedOutcome`, run by the adapter after the full outcome is verified):
   - every kept case is a case of the full outcome, with a subset of its conditions;
+    - since TIDY1 (2026-12-05, [specification](tidy1-spec.md) §4), a kept condition may instead be one the verifier itself proves equivalent to a condition of that case: with K the assumptions and the kept case's other conditions on the same parameters, both K ∧ C ∧ ¬C′ and K ∧ C′ ∧ ¬C must be unsatisfiable;
   - at a grid of parameter values (each parameter's cell samples, and −2, −1, 0, ½, 1, 2) where every assumption holds, exactly one kept case holds, with the full outcome's set there;
   - re-deriving gives the same outcome.
   - A tampered pruning (a dropped live case, swapped sets) is rejected.
