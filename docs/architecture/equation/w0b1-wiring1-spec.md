@@ -1,6 +1,6 @@
 # W0B-1 WIRING1: the real Equation page
 
-Date: 2026-12-05. Status: **part 1a built (§8); 1b and 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
+Date: 2026-12-05. Status: **part 1a built (§8); 1b planned again, reduced (§5, user 2026-12-06); 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
 - the Rust input binder ([W0A-4 INPUT1](../input/w0a4-input1-spec.md), with [W0A-8 CONSTANT1](../input/w0a8-constant1-spec.md)'s `constant` row);
 - the MathLive package ([W0A-5 MATHLIVE1](../input/w0a5-mathlive1-spec.md));
 - the Instrument look on theme tokens ([the page's look](equation-page-look.md), the [theme token contract](../app-shell/theme-token-contract.md)).
@@ -9,13 +9,13 @@ Date: 2026-12-05. Status: **part 1a built (§8); 1b and 1c planned.** It is part
 
 | Topic | Decision |
 | --- | --- |
-| Parts | Three pull requests: **1a** the reader, **1b** the overlay, the side panel and paste, **1c** the look. |
+| Parts | Three pull requests: **1a** the reader, **1b** the overlay, the side panel and paste, **1c** the look. *Changed 2026-12-05 (user): 1b keeps only the panels and per-rule hiding (§5); 1c is the page's look only.* |
 | WebAssembly build | **Cloudflare installs Rust.** `tools/cloudflare-build.sh` installs the pinned toolchain and the wasm32 target, then runs `npm run build`, which builds the binder module. The user sets Cloudflare's build command to `bash tools/cloudflare-build.sh`. Local builds need Rust too. |
 | Declarations sent to the solver | **Map what today's solver has** (§3). |
 | The solver's own tests | **Compute Engine stays as their LaTeX reader,** through one test-only helper; product code never imports it for Equation input, and a check enforces it. Seam 1 is re-run through the new bridge as a pinned test. |
-| `[+ unit]` slot and siunitx paste | **Built now** (1a and 1b). Until U1 every unit stops Solve with a typed error (`units-not-yet`, §4). |
+| `[+ unit]` slot and siunitx paste | **Built now** (1a and 1b). Until U1 every unit stops Solve with a typed error (`units-not-yet`, §4). *The slot is built (1a); siunitx paste moves to E2 (user, 2026-12-06).* |
 | Per-rule hiding of warnings and hints | **In 1b:** a switch per rule in Settings (errors never), and a "hidden" filter in the Problems panel. |
-| The paste review banner | **In 1b.** |
+| The paste review banner | **In 1b.** *Moved to E2 (user, 2026-12-05).* |
 | Role colours | **Tuned in 1c's screenshot review,** on the real page. |
 | Focus colour | **Blue for the whole app, #6ea8ff.** Not sky blue, which is already the hint colour (`--diag-hint`), and which nearly vanishes where it meets the pale row fields (1.0–1.4:1 against 1.4–1.9:1). The tab strip's clipped focus ring is fixed in 1c. |
 
@@ -107,25 +107,43 @@ Date: 2026-12-05. Status: **part 1a built (§8); 1b and 1c planned.** It is part
 - **Fix:** remove it.
 - **Scope:** the binder is shared, so the rule holds for every workspace until U1 replaces it with the units checker.
 
-## 5. Part 1b: overlay, panel and paste
+## 5. Part 1b: the Names and Problems panels, and hiding rules one by one
 
-- **Marks** on every field, from diagnostics and refusals.
-- **The gutter:** the red error badge on any row with an error, and the amber bulb on the edited row when it has a switch or a fix, in a fixed slot.
-- **Menus:**
-  - the lightbulb menu: reading, switch, fix and explain, with titles as math;
-  - Ctrl+. (Cmd+. on macOS), Alt+Enter, a gutter click or a click on an underlined symbol opens it;
-  - switches and fixes show their reach and offer Undo;
-  - the meaning menu has its three scopes.
-- **Completion,** as W0A-5 specified.
-- **The side panel:**
-  - Names: Solve for, Parameters, Constants, and Readings as dashed chips;
-  - Problems: counts, a line per diagnostic, its fixes, the "hidden" filter, and Ctrl+Shift+M to reach it.
-  It sits beside the rows from 1000 px wide and under them below that.
-- **Settings → Equation:** a switch per warning and hint rule. The rule list comes from a new `ri_rules()` export, matched exactly by a test.
-- **Paste:**
-  - siunitx (`\qty`, `\num`, `\unit`, `\si`, `\SI`) is converted to unit and uncertainty tokens;
-  - multi-line LaTeX splits into rows;
-  - one banner lists every default or inferred reading and every diagnostic in what was pasted, each with its switch or fix. Nothing is applied for the user.
+**Reduced under the MathLive freeze (user, 2026-12-05).** 1b keeps the Names panel, the Problems panel and per-rule hiding. Everything inside the maths fields moves to the native editor's E2:
+- the marks;
+- the gutter's badge and bulb;
+- the lightbulb and meaning menus;
+- completion.
+
+All paste handling moves to E2 too: the paste review, siunitx conversion and multi-line splitting.
+
+**Decisions (user, 2026-12-06):**
+
+| Topic | Decision |
+| --- | --- |
+| Solve for | **Moves into the Names panel.** A choosable name's chip moves it up; × moves it back. The empty list and Automatic stay. Real/Complex moves beside Solve. |
+| Readings chips | **Shown only, until E2.** No switches. |
+| Warnings and hints | **In the Problems panel only.** Errors stay under their rows. |
+| Hiding | **"Hide this rule" on each warning or hint line, with Undo,** besides the switch per rule in Settings → Equation and the "hidden" filter. Errors can never be hidden. |
+| Fixes | **Listed only, until E2.** Nothing rewrites a row. |
+| Below 1000 px | **The panel follows the answer.** Nothing above it moves as problems come and go. |
+
+**The parts:**
+- **The binder's texts mark their maths.** Messages, reading texts and fix titles wrap their maths as `\(…\)`, the delimiters LaTeX uses for maths in text. The panels and the row notes render them through one component, so no raw LaTeX reaches the page (W0A-5 §4: "W0B-1 renders them as math"). A check in every binding test keeps raw LaTeX out of the prose.
+- **The rules document.**
+  - `ri_rules()` lists every rule with its level and a plain-words title.
+  - The app keeps the warnings and hints as a TypeScript list, so Settings needs no WebAssembly.
+  - A test requires the list to match the module exactly.
+- **The setting.** `equationHiddenRules`, kept on the web and on the desktop, holds hideable rule ids only.
+- **Settings → Equation.** A switch per warning and hint rule, and "Show all".
+- **The side panel.**
+  - **Names:** Solve for, Parameters (each choosable name with "Solve for"), Constants (name · meaning), and Readings as dashed chips.
+  - **Problems:**
+    - counts, and a line per problem with its row and its fixes as text;
+    - "Hide this rule" with Undo;
+    - the "hidden" filter;
+    - Ctrl+Shift+M to reach it.
+  - It sits beside the rows from 1000 px wide, and after the answer below that.
 
 ## 6. Part 1c: the look
 
