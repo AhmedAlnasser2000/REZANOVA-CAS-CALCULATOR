@@ -103,7 +103,7 @@ export function EquationRow(p: EquationRowProps) {
     <div className="ne-row-field">
       <div className="ne-row-line">
         <div className="ne-row-main" data-field="main" onPointerMove={p.onPointerMove} onPointerLeave={p.onPointerLeave}>
-          <MathEditor ref={el => { mainField.current = el; p.mainRef(el); }} value={main} rawValue onChange={onMain} onSubmit={p.onSubmit}
+          <MathEditor ref={el => { mainField.current = el; p.mainRef(el); }} className="mle-field" value={main} rawValue onChange={onMain} onSubmit={p.onSubmit}
             keyboardLayouts={p.keyboardLayouts} placeholder={placeholder} dataTestId={`new-equation-row-${i + 1}`} />
           {slash !== undefined && <span className="ne-slash" role="status" data-testid={`new-equation-slash-${i + 1}`}>/{slash}{slashKeyword(slash) ? ` → ${slashKeyword(slash)}` : ''}</span>}
         </div>
@@ -112,7 +112,7 @@ export function EquationRow(p: EquationRowProps) {
       </div>
       {hasWhere(kind) && where !== null && !('math' in row) && <div className="ne-where" data-field="where">
         <span className="ne-where-label">where</span>
-        <MathEditor ref={el => { whereField.current = el; p.fieldRef?.('where', el); }} className="ne-where-field" value={where} rawValue onChange={v => change({ ...row, where: v })} onSubmit={p.onSubmit}
+        <MathEditor ref={el => { whereField.current = el; p.fieldRef?.('where', el); }} className="ne-where-field mle-field" value={where} rawValue onChange={v => change({ ...row, where: v })} onSubmit={p.onSubmit}
           keyboardLayouts={p.keyboardLayouts} placeholder="Conditions, such as a < b" dataTestId={`new-equation-where-${i + 1}`} />
         <button className="ne-slot-remove" aria-label={`Remove the where of row ${i + 1}`} onClick={() => change({ keyword: row.keyword, main: row.main }, 'main')}>×</button>
       </div>}
