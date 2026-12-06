@@ -65,8 +65,39 @@ await clickTestId('settings-category-${category}');
 
 const WIDE = { width: 1440, height: 900 };
 const NARROW = { width: 1024, height: 768 };
+const PHONE = { width: 390, height: 844 };
+
+/** Equation page steps (W0B-1 1c): load an example, set rows as the editor would, solve. */
+const EQUATION = `
+async function example(label) {
+  (await waitFor(() => [...document.querySelectorAll('.ne-examples summary')].find((el) => el.textContent.startsWith('Example')), 'Example')).click();
+  await sleep(150);
+  (await waitFor(() => [...document.querySelectorAll('.ne-examples [role="menuitem"]')].find((el) => el.textContent.startsWith(label)), label)).click();
+  await sleep(300);
+}
+async function setRow(n, latex) {
+  const field = await waitFor(() => byTestId('new-equation-row-' + n), 'row ' + n);
+  field.focus();
+  field.setValue(latex);
+  field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  await sleep(400);
+}
+async function problemsSay(re) { await waitFor(() => re.test(byTestId('new-equation-problems')?.textContent || '') && byTestId('new-equation-problems'), String(re)); }
+async function solve() {
+  const button = await waitFor(() => { const b = document.querySelector('.ne-primary'); return b && !b.disabled ? b : undefined; }, 'Solve');
+  button.click();
+  await waitFor(() => byTestId('new-equation-verified'), 'a verified answer', 60000);
+}
+`;
+const declarations = `${EQUATION}
+await example('Diode');
+await waitFor(() => /elementary charge/.test(byTestId('new-equation-names')?.textContent || '') && byTestId('new-equation-names'), 'the constants');
+`;
 
 const scene = (id, title, steps, viewport = WIDE, init = '') => ({ id, title, viewport, init, steps: `${steps}\n${FINISH}` });
+/** A scene that keeps the keyboard focus it sets (FINISH drops focus). */
+const KEEP_FOCUS = FINISH.replace(/^document\.activeElement.*\n/m, '');
+const focusScene = (id, title, steps, viewport = WIDE) => ({ id, title, viewport, init: '', steps: `${steps}\n${KEEP_FOCUS}` });
 
 /** Seeds History before the app starts (as e2e/history-persistence-parity.spec.ts does): one row per chip tone. */
 const HISTORY_SEED = (() => {
@@ -87,6 +118,35 @@ localStorage.setItem('rezanova-cas:app-state:v1', ${JSON.stringify(JSON.stringif
 export const SCENES = [
   scene('equation', 'New Equation tab with the tab strip', ''),
   scene('equation-narrow', 'New Equation tab, 1024×768', '', NARROW),
+  // W0B-1 1c: the Equation page's Instrument look.
+  scene('equation-declarations', 'Equation: declaration rows (constant, param, var) and the Names panel', declarations),
+  scene('equation-declarations-narrow', 'Equation: declaration rows, 1024×768', declarations, NARROW),
+  scene('equation-declarations-phone', 'Equation: declaration rows, 390×844', declarations, PHONE),
+  scene('equation-error', 'Equation: an error under its row, Solve blocked', `${EQUATION}
+await setRow(1, 'x^2+');
+await problemsSay(/1 error/);
+`),
+  scene('equation-warning', 'Equation: a warning in the Problems panel', `${EQUATION}
+await setRow(1, 'x^2=k');
+await setRow(2, 'X=1');
+await problemsSay(/differ only in case/);
+`),
+  scene('equation-answer', 'Equation: a verified answer on the answer LCD', `${EQUATION}
+await example('Quadratic');
+await solve();
+`),
+  scene('equation-high-contrast', 'Equation with high contrast on', `${settings('display')}
+const toggle = await waitFor(() => [...document.querySelectorAll('[role="switch"], .settings-switch, button')].find((el) => /high contrast/i.test(el.getAttribute('aria-label') || '')), 'the High contrast switch');
+toggle.click();
+await sleep(300);
+(await waitFor(() => [...document.querySelectorAll('.workspace-tab-main')].find((el) => el.textContent.includes('Equation')), 'the Equation tab')).click();
+${declarations}
+`),
+  focusScene('tab-focus', 'Keyboard focus on a workspace tab', `
+const tab = await waitFor(() => document.querySelector('.workspace-tab-main'), 'a tab');
+tab.focus({ focusVisible: true });
+await sleep(200);
+`),
   scene('menu', 'The tab strip\'s Menu', `
 await clickTestId('workspace-tab-add-menu');
 await waitFor(() => byTestId('workspace-tab-create-menu'), 'the tab menu');

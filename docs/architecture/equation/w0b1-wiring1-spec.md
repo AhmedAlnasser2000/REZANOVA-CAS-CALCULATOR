@@ -283,6 +283,60 @@ The page no longer loads Compute Engine at start (it is still loaded on demand, 
   - the desktop app's `Settings` has no `notebook` or `historyPageNotationMode` fields, so those preferences fall back to their defaults after a save on the desktop (open questions);
   - the MathLive prototype's suite (not in CI) passes 30 of 31; its marks-follow-a-moved-field test fails in the full run and passes alone (3 of 3).
 
+## 10. Part 1c results (2026-12-06)
+
+- **Built** as §6 says, in five commits.
+- **The binder reports display commands only.**
+  - The lexer's blank list splits into spacing and display commands; reading still skips both.
+  - The hint lists display commands in words ("display style", "text style", "a bracket size", "limits placement"), each once.
+  - The rule's title is "Display commands"; its id stays `formatting-only`.
+  - The corpus has no display commands, so the hint leaves 32 rows and 13 more rows come out clean (1,239 of 1,486 read). The pinned corpus contract hash changes in texts only.
+  - **Seam 1 needed a real fix.** It had explained its two `\quad+\quad` rows through the hint's "remove them" fix. The comparison now blanks spacing itself and names it "reading skips spacing (INPUT1 spec §4)", and stays at 0 unexplained.
+- **Every page fills the window.**
+  - The shared `.app-page` card fills the window as History's did. History's own copy of that rule is gone.
+  - Guide's reading column is at most 1,240 px, centred.
+  - Settings, Guide and History measure the same box at 1280 and 1920 px.
+  - In WebKitGTK the old card's `100vw` counted the scrollbar, so pages ran wider than the window and showed a horizontal scrollbar; that is gone too.
+- **Focus.**
+  - `--focus-ring` is #6ea8ff; the field focus tokens follow it.
+  - The two shell rules that drew focus in accent colours (Guide's route buttons, Settings' switches) now read it.
+  - The tab strip's buttons draw their ring inside, so the tab's clipping no longer cuts it.
+  - Graphing's and Notebook's own focus styles are theirs and unchanged.
+- **The Instrument look,** with `new-equation.css` at 0 raw colours and 0 shadows (from 25 and 1):
+  - LCD fields, a 5% tint and 6 px band per declaration kind;
+  - recessed keys in the kind's colours;
+  - Solve the one bright control; Real/Complex and the answer style recessed;
+  - the answer on the larger LCD.
+  - The new theme tokens are listed in the theme token contract (§3).
+- **Phone width.** Below 600 px a declaration's field stays beside its key, and a constant's meaning takes its own line. The key drops its arrow there, so "CONSTANT" fits; it stays a select for the keyboard and screen readers.
+- **High contrast reaches the Equation page,** through its own block in the theme, because the page is not an `.app-page`.
+- **`mle-field`.** The page's fields carry the MathLive package's class, and the page imports the package's `theme.css`. Its colour rules had reached no field before. Caret, selection and placeholder now follow the theme.
+- **Screenshots** (`tools/theme-screenshots`, 9 new scenes, before = `main` at `10a6c588`):
+
+  | Scenes | Chromium | WebKitGTK |
+  | --- | --- | --- |
+  | The ten Equation scenes, the tab menu and the tab focus | changed (the look) | changed (the look) |
+  | Settings (10) and Guide (3) | changed (they fill the window) | changed (they fill the window; no horizontal scrollbar) |
+  | History (2), Graph, Notebook, New Integration | ΔE 0 | ΔE 0 |
+
+- **Measured on the built app (Playwright, Chromium):**
+  - typing `x␣+␣1=3` puts `\quad` in the row and leaves the Problems panel at "no errors, no warnings, no hints";
+  - the row field's background is the LCD gradient, and its caret colour is the LCD ink (`#15251b`);
+  - a keyboard-focused tab's ring is `rgb(110, 168, 255)` at −3 px;
+  - Settings and Guide measure History's box at 1280 and 1920 px;
+  - high contrast turns the Equation page's ink white;
+  - at 390 px a `param` row's key ends before its field starts, on the same line.
+- **WebKitGTK** (the built app): typed spacing gives no hint; the row fields and the answer are LCDs; Solve gives a verified x = ±2. A scripted focus is not keyboard focus in WebKit, so the ring is measured in Chromium only.
+- **Mutation checks, each caught:**
+  - spacing reported again (the checker test);
+  - a raw colour in `new-equation.css` (the colour ratchet);
+  - the card capped again;
+  - the focus ring left cream;
+  - the tab's ring outside the tab;
+  - high contrast not reaching the page;
+  - `mle-field` removed.
+- **Waiting on the user:** the role colours' review, before 1c merges (§6).
+
 ## Attribution
 
 - primary_agent: claude

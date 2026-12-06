@@ -463,3 +463,75 @@ test('New Equation: the Names and Problems panels, hiding a rule, and the layout
   expect(narrowSide!.y).toBeGreaterThanOrEqual(answerBox!.y + answerBox!.height);
   await page.screenshot({ path: testInfo.outputPath('panel-narrow.png'), fullPage: true });
 });
+
+// W0B-1 1c (user decisions 2026-12-06): typed spaces raise no hint; every page fills the window; the focus ring is
+// blue and a tab's ring is not cut; the Instrument look (LCD fields, a declaration's key beside its field at phone
+// width); high contrast reaches the Equation page.
+test('New Equation: the look, spaces, full-window pages, focus and high contrast', async ({ page }, testInfo) => {
+  const workspace = await open(page);
+  const problems = page.getByTestId('new-equation-problems');
+
+  // Space types \quad in the page's editor; the binder no longer reports spacing.
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('x');
+  await page.keyboard.press('Space');
+  await page.keyboard.type('+');
+  await page.keyboard.press('Space');
+  await page.keyboard.type('1=3');
+  await expect.poll(() => getMathFieldLatex(page, 'new-equation-row-1')).toContain('\\quad');
+  await expect(page.getByTestId('new-equation-problem-counts')).toHaveText('no errors, no warnings, no hints');
+  await expect(problems).not.toContainText('quad');
+
+  // The rows are LCD fields: the theme's sage gradient on the field itself.
+  const fieldPaint = await page.getByTestId('new-equation-row-1').evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(fieldPaint).toContain('linear-gradient');
+  // The MathLive package's colour variables reach the field (its mle-field class): the caret takes the LCD's ink.
+  const caret = await page.getByTestId('new-equation-row-1').evaluate(el => getComputedStyle(el).getPropertyValue('--caret-color').trim());
+  expect(caret).toBe('#15251b');
+
+  // Keyboard focus on a tab: the ring is #6ea8ff and drawn inside the tab, so nothing clips it.
+  await page.locator('.workspace-tab-main').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement as Element); return { color: s.outlineColor, offset: s.outlineOffset }; });
+  expect(ring).toEqual({ color: 'rgb(110, 168, 255)', offset: '-3px' });
+
+  // Settings, Guide and History fill the window alike.
+  for (const viewport of [{ width: 1280, height: 860 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(viewport);
+    const boxes: Record<string, { width: number; height: number }> = {};
+    for (const [item, id] of [['Open Settings Page', 'settings-page'], ['Open Guide Page', 'guide-page'], ['Open History Page', 'history-page']] as const) {
+      await page.getByTestId('workspace-tab-add-menu').click();
+      await page.getByRole('menuitem', { name: item }).click();
+      await expect(page.getByTestId(id)).toBeVisible();
+      const box = await page.locator('.app-page').first().boundingBox();
+      boxes[id] = { width: Math.round(box!.width), height: Math.round(box!.height) };
+    }
+    expect(boxes['settings-page']).toEqual(boxes['history-page']);
+    expect(boxes['guide-page']).toEqual(boxes['history-page']);
+    expect(boxes['settings-page'].width).toBeGreaterThan(viewport.width - 80);
+  }
+  await page.screenshot({ path: testInfo.outputPath('full-window.png') });
+
+  // High contrast (Settings → Display) lifts the Equation page's ink too.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const ink = () => workspace.evaluate(el => getComputedStyle(el).color);
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  const plainInk = await ink();
+  await page.getByRole('tab', { name: /^Settings/ }).first().click();
+  await page.getByTestId('settings-category-display').click();
+  await page.getByRole('switch', { name: /high contrast/i }).locator('xpath=..').click();
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  await expect.poll(ink).toBe('rgb(255, 255, 255)');
+  expect(plainInk).not.toBe('rgb(255, 255, 255)');
+
+  // Phone width: a declaration's field stays beside its key.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('combobox', { name: 'Row 1 kind' }).selectOption('param');
+  const key = await page.getByRole('combobox', { name: 'Row 1 kind' }).boundingBox();
+  const field = await page.getByTestId('new-equation-row-1').boundingBox();
+  expect(key!.x + key!.width).toBeLessThanOrEqual(field!.x);
+  expect(Math.abs(key!.y - field!.y)).toBeLessThan(field!.height);
+  await expect(page.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
+  await page.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
+});
