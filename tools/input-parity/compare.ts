@@ -171,6 +171,21 @@ function explain(latex: string, p: BoundProblem): Candidate | undefined {
 }
 
 /**
+ * Spacing, which the new reader skips (INPUT1 spec §4) and no longer reports (user decision 2026-12-06, W0B-1 1c):
+ * a row whose two readings agree once its spacing commands are blanked is explained by that, because today's reader
+ * takes spacing as an operand (`5x\quad+\quad 6` read as 5·x·6).
+ */
+const SPACING = /\\(?:[,;:>! ]|quad|qquad|enspace|thinspace|medspace|thickspace|negthinspace|negmedspace|negthickspace)(?![A-Za-z])|~/g;
+const SPACING_EXPLANATION: Candidate = { rule: 'spacing', title: 'reading skips spacing (INPUT1 spec §4)', edits: [] };
+function explainSpacing(latex: string): Candidate | undefined {
+  const blanked = latex.replace(SPACING, ' ');
+  if (blanked === latex) return undefined;
+  const store = new ExpressionStore(new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS }));
+  const a = today(store, blanked), b = fresh(store, bind(blanked));
+  return a.kind === 'ok' && b.kind === 'ok' && a.key === b.key ? SPACING_EXPLANATION : undefined;
+}
+
+/**
  * Rows only one side reads with no reading or error rule on them, each named by the input-language rule behind the
  * new reading (spec section). The key is the side that does not read: today's reason (`today: …`) or the conversion's
  * (`new: …`); `row` narrows a broad reason to the rows it covers. Anything not here is unexplained.
@@ -213,7 +228,7 @@ for (const c of corpus.cases) {
     results.push({ ...base, class: 'unread', rules: b.rules, ...(fixed ? { fix: `${fixed.rule}: ${fixed.title}` } : {}) });
     continue;
   }
-  const closed = explain(c.latex, p);
+  const closed = explain(c.latex, p) ?? explainSpacing(c.latex);
   if (closed) { results.push({ ...base, class: 'explained', rules: [closed.rule], fix: closed.title }); continue; }
   const side: Class = a.kind === 'ok' ? 'today-only' : 'new-only';
   // A row only today reads is named by the new reader's errors on it; one only the new reader reads, by the rule

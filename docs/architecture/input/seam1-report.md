@@ -28,8 +28,8 @@ Both are compared by relation keys. Each row lands in one class:
 | L443 | `\frac{dy}{dx}=-\frac{x}{y}` | `leibniz` | \((d\cdot y)/(d\cdot x)\), a product |
 | L446 | `\frac{dy}{dx}=\frac{1-y}{x+\cos(y)}` | `leibniz` | \((d\cdot y)/(d\cdot x)\), a product |
 | L694 | `\log\left(z+a\right)=b` | `default-meaning` | \(\log_{10}\), log base 10 |
-| L948 | `y=x^2\quad+\quad 4x` | `formatting-only` | remove them |
-| L949 | `y=5x\quad+\quad 6` | `formatting-only` | remove them |
+| L948 | `y=x^2\quad+\quad 4x` | `spacing` | reading skips spacing (INPUT1 spec §4) |
+| L949 | `y=5x\quad+\quad 6` | `spacing` | reading skips spacing (INPUT1 spec §4) |
 
 ## Read by the new reader only
 

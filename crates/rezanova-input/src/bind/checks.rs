@@ -213,19 +213,19 @@ impl Binder {
         super::Expr::new(super::ExprKind::Invalid, src)
     }
 
-    /// Formatting-only commands (spacing, display sizes, `\limits`): one hint per row, with a fix removing them all.
+    /// Display commands (`\displaystyle`, the `\big` sizes, `\limits`), which arrive by paste: one hint per row,
+    /// with a fix removing them all. Spacing commands are not reported (user decision 2026-12-06).
     pub(crate) fn check_formatting(&mut self) {
-        let found = crate::lex::formatting(&self.text);
+        let found = crate::lex::display_formatting(&self.text);
         let Some(&(start, end)) = found.first() else { return };
-        let mut names: Vec<&str> = Vec::new();
+        let mut shown: Vec<String> = Vec::new();
         for &(s, e) in &found {
-            let n = self.text.get(s..e).unwrap_or("");
-            if !names.contains(&n) {
-                names.push(n);
+            let n = formatting_name(self.text.get(s..e).unwrap_or(""));
+            if !shown.contains(&n) {
+                shown.push(n);
             }
         }
-        let shown: Vec<String> = names.iter().map(|n| formatting_name(n)).collect();
-        let message = format!("Formatting only, ignored when reading: {}.", shown.join(", "));
+        let message = format!("Display formatting, ignored when reading: {}.", shown.join(", "));
         let fix = Fix {
             title: "remove them".into(),
             edits: found.iter().map(|&(s, e)| self.edit(Src::new(s, e), " ")).collect(),
@@ -828,14 +828,14 @@ fn closer(src: &str) -> Option<String> {
     }
 }
 
-/// A formatting command in a message, in words where it is a space (spacing is invisible as maths).
+/// A display command in a message, in words (spacing commands are never reported: the page's editor writes them).
 fn formatting_name(written: &str) -> String {
-    match written.trim_end() {
-        "\\," => "a thin space".into(),
-        "\\:" | "\\>" => "a medium space".into(),
-        "\\;" => "a thick space".into(),
-        "\\!" => "a negative space".into(),
-        "\\" => "a space".into(),
-        other => command(other),
+    let name = written.trim_end().trim_start_matches('\\');
+    match name {
+        "displaystyle" => "display style".into(),
+        "textstyle" => "text style".into(),
+        "limits" | "nolimits" => "limits placement".into(),
+        _ if name.starts_with("big") || name.starts_with("Big") => "a bracket size".into(),
+        _ => command(written.trim_end()),
     }
 }

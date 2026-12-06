@@ -105,3 +105,15 @@ it('renders binder maths in the panel and the row notes, never raw LaTeX', () =>
     expect(note.textContent).not.toMatch(/\\\(|\\\)/);
   }
 });
+
+it('reports no hint for the spaces the editor types', () => {
+  // The page's editor writes \quad for a typed space (user decision 2026-12-06, W0B-1 1c).
+  setup({ rows: [{ math: 'x\\quad+\\quad 1=2' }] });
+  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('no errors, no warnings, no hints');
+});
+
+it('names a pasted display command in words', () => {
+  setup({ rows: [{ math: '\\displaystyle x=1' }] });
+  expect(screen.getByTestId('new-equation-problem-counts').textContent).toBe('no errors, no warnings, 1 hint');
+  expect(within(problems()).getByText(/Display formatting, ignored when reading: display style\./)).toBeTruthy();
+});

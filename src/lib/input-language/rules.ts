@@ -17,7 +17,7 @@ export const HIDEABLE_RULES: readonly HideableRule[] = [
   { id: 'degree-on-inverse', level: 'hint', title: 'Degrees on an inverse trigonometric result' },
   { id: 'invisible-fence', level: 'warning', title: 'A bracket closed by an invisible fence' },
   { id: 'relation-both-ways', level: 'warning', title: 'A chain of relations pointing both ways' },
-  { id: 'formatting-only', level: 'hint', title: 'Spacing and display commands' },
+  { id: 'formatting-only', level: 'hint', title: 'Display commands' },
   { id: 'case-only', level: 'warning', title: 'Names that differ only in case' },
   { id: 'look-alike', level: 'warning', title: 'Names that differ only by a look-alike letter' },
   { id: 'index-i', level: 'hint', title: 'i as a sum\'s index beside the imaginary unit' },
