@@ -6,7 +6,7 @@
 // input in the module's memory, binds, frees it, and reads the output where `ri_out_ptr`/`ri_out_len` say. Memory can
 // grow during a call, so every view of it is taken after the call. Used by the Equation page's worker, the Node test
 // helper, the MathLive prototype and the tools.
-import { decodeBoundProblem, decodeMeanings, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput } from './contract';
+import { decodeBoundProblem, decodeMeanings, decodeRules, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput, type RuleEntry } from './contract';
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
@@ -14,6 +14,7 @@ interface Exports {
   ri_free(ptr: number, len: number): void;
   ri_bind(ptr: number, len: number): number;
   ri_meanings(): number;
+  ri_rules(): number;
   ri_out_ptr(): number;
   ri_out_len(): number;
   ri_version(): number;
@@ -24,6 +25,8 @@ export interface Binder {
   bind(rows: readonly RowInput[]): BoundProblem;
   /** The meanings document: every constant, set and plain name a meaning slot can hold. */
   readonly meanings: readonly MeaningEntry[];
+  /** The rules document: every rule's id, level and title (W0B-1 WIRING1 part 1b). */
+  readonly rules: readonly RuleEntry[];
 }
 
 /** The binder over an instantiated module; throws if the module speaks another contract version. */
@@ -34,8 +37,11 @@ export function createBinder(instance: WebAssembly.Instance): Binder {
   const output = () => decoder.decode(new Uint8Array(ex.memory.buffer, ex.ri_out_ptr(), ex.ri_out_len()));
   ex.ri_meanings();
   const meanings = decodeMeanings(output());
+  ex.ri_rules();
+  const rules = decodeRules(output());
   return {
     meanings,
+    rules,
     bind(rows) {
       const input = encoder.encode(JSON.stringify({ contract: ROWS, version: VERSION, rows }));
       const ptr = ex.ri_alloc(input.length);

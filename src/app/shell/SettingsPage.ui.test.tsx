@@ -175,6 +175,42 @@ describe('SettingsPage', () => {
     expect(await screen.findByTestId('graphics-diagnostics')).toBeInTheDocument();
   });
 
+  it('hides and shows Equation warning and hint rules from the Equation category', () => {
+    const onPatch = vi.fn();
+    const { rerender } = render(
+      <SettingsPage
+        settings={{ ...DEFAULT_SETTINGS, equationHiddenRules: [] } satisfies Settings}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('settings-category-equation'));
+    const warnings = screen.getByTestId('equation-settings-warnings');
+    const hints = screen.getByTestId('equation-settings-hints');
+    // One switch per hideable rule, in two cards; errors have none.
+    expect(within(warnings).getAllByRole('switch')).toHaveLength(11);
+    expect(within(hints).getAllByRole('switch')).toHaveLength(10);
+    expect(screen.queryByTestId('equation-rule-unreadable')).toBeNull();
+    const caseOnly = screen.getByTestId('equation-rule-case-only');
+    expect(caseOnly).toBeChecked();
+    fireEvent.click(caseOnly);
+    expect(onPatch).toHaveBeenLastCalledWith({ equationHiddenRules: ['case-only'] });
+    rerender(
+      <SettingsPage
+        settings={{ ...DEFAULT_SETTINGS, equationHiddenRules: ['unused', 'case-only'] } satisfies Settings}
+        onPatch={onPatch}
+        onClearHistory={vi.fn()}
+        onResetCalculatorMemory={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('equation-rule-case-only')).not.toBeChecked();
+    fireEvent.click(screen.getByTestId('equation-rule-case-only'));
+    expect(onPatch).toHaveBeenLastCalledWith({ equationHiddenRules: ['unused'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(onPatch).toHaveBeenLastCalledWith({ equationHiddenRules: [] });
+  });
+
   // The probes the side Settings panel carried until OLD-CODE-REMOVAL (2026-12-04) removed it: the page has the same
   // controls.
   it('shows the English language setting and patches languageCode from the chip', () => {

@@ -291,12 +291,15 @@ pub fn check_bound(rows: &[RowInput], b: &Bound) {
     for d in &b.diagnostics {
         check_location(rows, &d.at, d.rule.id());
     }
-    // Every text the page shows marks its maths (W0B-1 WIRING1 part 1b).
+    // Every text the page shows marks its maths, and the rules document says which rules give readings (W0B-1
+    // WIRING1 part 1b).
     for r in &b.readings {
+        assert!(r.rule.is_reading(), "{} gave a reading", r.rule.id());
         check_text(&r.text, r.rule.id());
         r.switches.iter().for_each(|s| check_text(&s.title, r.rule.id()));
     }
     for d in &b.diagnostics {
+        assert!(!d.rule.is_reading(), "{} gave a diagnostic", d.rule.id());
         check_text(&d.message, d.rule.id());
         d.fixes.iter().for_each(|f| check_text(&f.title, d.rule.id()));
     }

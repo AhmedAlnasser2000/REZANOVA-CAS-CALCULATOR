@@ -11,7 +11,8 @@
 // - nesting at the bound (ri_max_depth, never a literal) binds, one level more is the typed error too-deep, and the
 //   module still binds the next row;
 // - malformed input, a wrong version and bytes that are not UTF-8 give their statuses, and the module goes on;
-// - the meanings document (ri_meanings, W0A-8) lists the registry with its conventional symbols.
+// - the meanings document (ri_meanings, W0A-8) lists the registry with its conventional symbols;
+// - the rules document (ri_rules, W0B-1 1b) lists every rule with its level and title.
 //
 // Usage: node tools/input-wasm-check.mjs <rezanova_input_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -168,6 +169,14 @@ if (meaningsDoc.contract !== 'rezanova-input/meanings' || meaningsDoc.version !=
   fail(`meanings document: ${JSON.stringify(meaningsDoc).slice(0, 200)}`);
 }
 if (firstRow('x+1=2').status !== 0) fail('after the meanings document, the module does not bind');
+// The rules document (ri_rules, W0B-1 1b): every rule with its level and a plain-words title.
+if (ex.ri_rules() !== 0) fail('ri_rules did not return OK');
+const rulesDoc = JSON.parse(decoder.decode(new Uint8Array(ex.memory.buffer, ex.ri_out_ptr(), ex.ri_out_len()).slice()));
+const caseOnly = rulesDoc.rules?.find(r => r.id === 'case-only');
+if (rulesDoc.contract !== 'rezanova-input/rules' || rulesDoc.version !== 2 || caseOnly?.level !== 'warning' || !rulesDoc.rules.every(r => r.title)) {
+  fail(`rules document: ${JSON.stringify(rulesDoc).slice(0, 200)}`);
+}
+if (firstRow('x+1=2').status !== 0) fail('after the rules document, the module does not bind');
 
 if (failures.length > 0) {
   for (const f of failures.slice(0, 20)) console.error(f);

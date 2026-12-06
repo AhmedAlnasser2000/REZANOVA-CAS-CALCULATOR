@@ -316,6 +316,195 @@ impl Rule {
         }
     }
 
+    /// Every rule, in the order they are declared (the rules document lists them so).
+    pub const ALL: [Rule; 78] = [
+        Rule::DefaultMeaning,
+        Rule::AdjacentLetters,
+        Rule::LetterBeforeBrackets,
+        Rule::WeakBuiltin,
+        Rule::UprightWord,
+        Rule::SubscriptLabel,
+        Rule::IndexedName,
+        Rule::Unreadable,
+        Rule::Redeclared,
+        Rule::NameCollision,
+        Rule::Shadowing,
+        Rule::RecursiveLet,
+        Rule::GuardNotConstant,
+        Rule::Unused,
+        Rule::AmbiguousSplit,
+        Rule::AmbiguousSubscript,
+        Rule::UnknownFunction,
+        Rule::UnknownMeaning,
+        Rule::WrongArity,
+        Rule::MissingArgument,
+        Rule::BareNaturals,
+        Rule::Derivative,
+        Rule::Leibniz,
+        Rule::DifferentialForm,
+        Rule::InverseFunction,
+        Rule::ParameterSlot,
+        Rule::Sequence,
+        Rule::Boundary,
+        Rule::PrimeOnVariable,
+        Rule::SequenceConflict,
+        Rule::SubscriptOperation,
+        Rule::DerivativeOrder,
+        Rule::LeibnizAmbiguous,
+        Rule::DifferentialFormShape,
+        Rule::FunctionPower,
+        Rule::TwoReadings,
+        Rule::SlashJuxtaposition,
+        Rule::DoubleScript,
+        Rule::MatrixIndexComma,
+        Rule::InitialValueDomain,
+        Rule::NoInitialValues,
+        Rule::FractionalConvention,
+        Rule::NoSuchSlot,
+        Rule::Radians,
+        Rule::DegreeOnPower,
+        Rule::PartialDegrees,
+        Rule::SlashDegree,
+        Rule::DegreeOnInverse,
+        Rule::Unclosed,
+        Rule::InvisibleFence,
+        Rule::AmbiguousBars,
+        Rule::EmptySlot,
+        Rule::DanglingOperator,
+        Rule::RelationBothWays,
+        Rule::DecimalComma,
+        Rule::UnknownCommand,
+        Rule::TextInMath,
+        Rule::FormattingOnly,
+        Rule::CaseOnly,
+        Rule::LookAlike,
+        Rule::IndexI,
+        Rule::TwoMeanings,
+        Rule::DuplicateRow,
+        Rule::RepeatedGuard,
+        Rule::BoundAndFree,
+        Rule::UnknownSet,
+        Rule::NotAName,
+        Rule::BadLocal,
+        Rule::MissingDifferential,
+        Rule::LoneScript,
+        Rule::DeclaredMeaning,
+        Rule::NotAConstant,
+        Rule::DuplicateConstant,
+        Rule::ConstantTwoNames,
+        Rule::EPower,
+        Rule::ConstantShadows,
+        Rule::UnusualSymbol,
+        Rule::UnitsNotYet,
+    ];
+
+    /// A plain-words title, for the page's Settings and its Problems panel (W0B-1 WIRING1 part 1b).
+    pub fn title(self) -> &'static str {
+        match self {
+            Rule::DefaultMeaning => "Default meanings: e, i, π, ℏ and a plain log",
+            Rule::AdjacentLetters => "Adjacent letters read as a product",
+            Rule::LetterBeforeBrackets => "A letter before brackets read as a product",
+            Rule::WeakBuiltin => "A built-in's letter typed by hand, read as a product",
+            Rule::UprightWord => "An upright word read as one name",
+            Rule::SubscriptLabel => "A word in a subscript read as a label",
+            Rule::IndexedName => "A letter in a subscript read as part of the name",
+            Rule::Unreadable => "A row that cannot be read",
+            Rule::Redeclared => "A name declared twice",
+            Rule::NameCollision => "A name that splits into declared names",
+            Rule::Shadowing => "A declaration hiding a constant or a built-in",
+            Rule::RecursiveLet => "A let that refers to itself",
+            Rule::GuardNotConstant => "A guard comparing names",
+            Rule::Unused => "A declaration used nowhere",
+            Rule::AmbiguousSplit => "Letters that split into declared names in two ways",
+            Rule::AmbiguousSubscript => "A subscript that is a label or a product",
+            Rule::UnknownFunction => "An unknown function",
+            Rule::UnknownMeaning => "An unknown meaning",
+            Rule::WrongArity => "A function with the wrong number of arguments",
+            Rule::MissingArgument => "A function without its argument",
+            Rule::BareNaturals => "A bare ℕ",
+            Rule::Derivative => "Derivatives read from primes and dots",
+            Rule::Leibniz => "dy/dx read as a derivative",
+            Rule::DifferentialForm => "Differentials read as a differential form",
+            Rule::InverseFunction => "sin⁻¹ read as arcsin",
+            Rule::ParameterSlot => "A built-in's superscript read as its parameter",
+            Rule::Sequence => "Sequences read from subscripts",
+            Rule::Boundary => "∂ before a name read as a boundary",
+            Rule::PrimeOnVariable => "Primes or dots on a declared variable",
+            Rule::SequenceConflict => "A sequence used without its index",
+            Rule::SubscriptOperation => "An operation in a subscript",
+            Rule::DerivativeOrder => "A derivative whose orders do not add up",
+            Rule::LeibnizAmbiguous => "dy/dx with d used elsewhere",
+            Rule::DifferentialFormShape => "A differential form with a term missing its differential",
+            Rule::FunctionPower => "A power on a declared function",
+            Rule::TwoReadings => "A function without brackets before several letters",
+            Rule::SlashJuxtaposition => "A slash fraction followed by more items",
+            Rule::DoubleScript => "A power tower",
+            Rule::MatrixIndexComma => "Matrix indices without a comma",
+            Rule::InitialValueDomain => "An initial value outside the index set",
+            Rule::NoInitialValues => "A sequence with no initial values",
+            Rule::FractionalConvention => "A fractional derivative without its convention",
+            Rule::NoSuchSlot => "A script a function has no slot for",
+            Rule::Radians => "Bare numbers in trigonometric arguments read in radians",
+            Rule::DegreeOnPower => "Degrees on a power",
+            Rule::PartialDegrees => "Degrees on part of a sum",
+            Rule::SlashDegree => "Degrees after a slash fraction",
+            Rule::DegreeOnInverse => "Degrees on an inverse trigonometric result",
+            Rule::Unclosed => "A bracket never closed",
+            Rule::InvisibleFence => "A bracket closed by an invisible fence",
+            Rule::AmbiguousBars => "Absolute-value bars that pair in two ways",
+            Rule::EmptySlot => "An empty slot",
+            Rule::DanglingOperator => "An operator with a term missing",
+            Rule::RelationBothWays => "A chain of relations pointing both ways",
+            Rule::DecimalComma => "A comma between digits",
+            Rule::UnknownCommand => "A command the input language does not read",
+            Rule::TextInMath => "Text in a math row",
+            Rule::FormattingOnly => "Spacing and display commands",
+            Rule::CaseOnly => "Names that differ only in case",
+            Rule::LookAlike => "Names that differ only by a look-alike letter",
+            Rule::IndexI => "i as a sum's index beside the imaginary unit",
+            Rule::TwoMeanings => "One letter with two meanings",
+            Rule::DuplicateRow => "A row repeating an earlier row",
+            Rule::RepeatedGuard => "A row repeating a declaration's condition",
+            Rule::BoundAndFree => "A bound variable that is also a name elsewhere",
+            Rule::UnknownSet => "An unknown number set",
+            Rule::NotAName => "A symbol that cannot be a name here",
+            Rule::BadLocal => "A sum, limit or quantifier whose variable cannot be read",
+            Rule::MissingDifferential => "An integral without its differential",
+            Rule::LoneScript => "A script or relation that means nothing here",
+            Rule::DeclaredMeaning => "A declared constant's meaning",
+            Rule::NotAConstant => "A constant row whose meaning is not a constant",
+            Rule::DuplicateConstant => "A constant row repeated",
+            Rule::ConstantTwoNames => "One constant under two names",
+            Rule::EPower => "A declared e raised to a power with a letter",
+            Rule::ConstantShadows => "A constant row giving e, i or π another meaning",
+            Rule::UnusualSymbol => "An unusual symbol for a constant",
+            Rule::UnitsNotYet => "Units, which are not read yet",
+        }
+    }
+
+    /// Whether the rule gives readings (visible defaults, shown on Names chips) rather than diagnostics.
+    pub fn is_reading(self) -> bool {
+        matches!(
+            self,
+            Rule::DefaultMeaning
+                | Rule::AdjacentLetters
+                | Rule::LetterBeforeBrackets
+                | Rule::WeakBuiltin
+                | Rule::UprightWord
+                | Rule::SubscriptLabel
+                | Rule::IndexedName
+                | Rule::Derivative
+                | Rule::Leibniz
+                | Rule::DifferentialForm
+                | Rule::InverseFunction
+                | Rule::ParameterSlot
+                | Rule::Sequence
+                | Rule::Boundary
+                | Rule::Radians
+                | Rule::DeclaredMeaning
+        )
+    }
+
     /// The level of a diagnostic of this rule.
     pub fn level(self) -> Level {
         match self {
@@ -431,6 +620,28 @@ pub fn declare(title: &str, keyword: &str, main: &str) -> Fix {
 mod tests {
     use super::*;
     use alloc::vec;
+
+    #[test]
+    fn every_rule_is_listed_once_with_a_plain_title() {
+        // `id()` matches every variant (the compiler checks it), so its arms count the variants.
+        let source = include_str!("rules.rs");
+        let ids = &source[source.find("pub fn id(self)").unwrap()..source.find("pub const ALL").unwrap()];
+        assert_eq!(
+            ids.matches(" => \"").count(),
+            Rule::ALL.len(),
+            "Rule::ALL misses a rule"
+        );
+        let mut seen = alloc::collections::BTreeSet::new();
+        for rule in Rule::ALL {
+            assert!(seen.insert(rule.id()), "{} listed twice", rule.id());
+            let title = rule.title();
+            assert!(
+                !title.is_empty() && crate::text::well_formed(title).is_ok(),
+                "{title:?}"
+            );
+            assert!(!title.contains("\\("), "{title:?} holds maths");
+        }
+    }
 
     #[test]
     fn fixes_apply_backwards_and_skip_ranges_that_do_not_fit() {

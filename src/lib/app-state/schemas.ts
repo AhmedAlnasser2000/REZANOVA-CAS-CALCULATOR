@@ -15,6 +15,7 @@ import {
   NOTEBOOK_RETAINED_VERSION_OPTIONS,
   NOTEBOOK_RETENTION_DAYS_OPTIONS,
 } from '../notebook/preferences';
+import { sanitizeHiddenRules } from '../input-language/rules';
 import { validateCanonicalResultDocument } from '../result-contract/current';
 export const variableSubstitutionSnapshotSchema = z.object({
   name: z.string(),
@@ -168,6 +169,8 @@ export const settingsSchema = z.object({
   scientificNotationStyle: scientificNotationStyleSchema.default('times10'),
   detailedFactsEnabled: z.boolean().default(false),
   graphGpuRendering: z.enum(['auto', 'off']).default('auto'),
+  // Only the warning and hint rules a user may hide, each once (W0B-1 WIRING1 part 1b); anything else is dropped.
+  equationHiddenRules: z.preprocess((value) => (Array.isArray(value) ? sanitizeHiddenRules(value) : []), z.array(z.string())),
   notebook: notebookPreferencesSchema,
 });
 

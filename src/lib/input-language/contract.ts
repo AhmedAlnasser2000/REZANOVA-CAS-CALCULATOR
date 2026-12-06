@@ -11,6 +11,7 @@ export const BOUND_PROBLEM = 'rezanova-input/bound-problem';
 export const VERSION = 2;
 export const ROWS = 'rezanova-input/rows';
 export const MEANINGS = 'rezanova-input/meanings';
+export const RULES = 'rezanova-input/rules';
 
 export interface At { readonly row: number; readonly field: 'main' | 'where' | 'meaning'; readonly start: number; readonly end: number }
 export interface Edit { readonly at: At; readonly text: string }
@@ -249,4 +250,24 @@ export function decodeMeanings(text: string): readonly MeaningEntry[] {
   try { doc = JSON.parse(text); } catch (e) { return fail('meanings', `not JSON: ${String(e)}`); }
   meaningsDocument(doc, 'meanings');
   return (doc as { meanings: MeaningEntry[] }).meanings;
+}
+
+/** One of the binder's rules (the rules document, W0B-1 WIRING1 part 1b): its id, its diagnostics' level, a title. */
+export interface RuleEntry {
+  readonly id: string;
+  /** `reading` for rules that give visible defaults (Names chips) rather than diagnostics. */
+  readonly level: 'error' | 'warning' | 'hint' | 'reading';
+  readonly title: string;
+}
+const rulesDocument = shape({
+  contract: oneOf(RULES), version: (v, w) => { if (v !== VERSION) fail(w, `not ${VERSION}`); },
+  rules: list(shape({ id: str, level: oneOf('error', 'warning', 'hint', 'reading'), title: str })),
+});
+
+/** Decodes the rules document, or throws naming the first place it is not version 2. */
+export function decodeRules(text: string): readonly RuleEntry[] {
+  let doc: unknown;
+  try { doc = JSON.parse(text); } catch (e) { return fail('rules', `not JSON: ${String(e)}`); }
+  rulesDocument(doc, 'rules');
+  return (doc as { rules: RuleEntry[] }).rules;
 }

@@ -8,6 +8,7 @@
 //! - `ri_bind(ptr, len) → status` binds a rows document (`rezanova-input/rows`, version 2, UTF-8 JSON) and keeps the
 //!   bound problem (`rezanova-input/bound-problem`, version 2) as the output, or the reason it was refused;
 //! - `ri_meanings() → status` keeps the meaning registry (`rezanova-input/meanings`, W0A-8) as the output;
+//! - `ri_rules() → status` keeps the rules document (`rezanova-input/rules`, W0B-1 1b) as the output;
 //! - `ri_out_ptr()` and `ri_out_len()` locate the last output; `ri_version()` gives the contracts' version, and
 //!   `ri_max_depth()` the nesting bound (`MAX_DEPTH`), so depth checks never use a literal.
 //!
@@ -17,7 +18,7 @@
 use std::cell::RefCell;
 
 use rezanova_input::MAX_DEPTH;
-use rezanova_input::contract::{VERSION, bind_json, meanings_json};
+use rezanova_input::contract::{VERSION, bind_json, meanings_json, rules_json};
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -81,6 +82,14 @@ pub extern "C" fn ri_meanings() -> u32 {
     OK
 }
 
+/// Keeps the rules document as the output (the page's Settings and Problems panel, W0B-1 WIRING1 part 1b); always
+/// `OK`.
+#[unsafe(no_mangle)]
+pub extern "C" fn ri_rules() -> u32 {
+    OUT.with(|o| *o.borrow_mut() = rules_json().into_bytes());
+    OK
+}
+
 /// Where the last output starts.
 #[unsafe(no_mangle)]
 pub extern "C" fn ri_out_ptr() -> *const u8 {
@@ -140,6 +149,14 @@ mod tests {
         );
         assert!(meanings.contains(r#"{"id":"elementary-charge","kind":"exact-constant","name":"the elementary charge","symbol":"e","symbols":["e","q","q_e"],"constant":true}"#));
         assert!(meanings.contains(r#""id":"infinity","kind":"math-constant","name":"infinity","symbol":"\\infty","symbols":[],"constant":false}"#));
+        assert_eq!(ri_rules(), OK);
+        // SAFETY: as above.
+        let rules = unsafe { std::slice::from_raw_parts(ri_out_ptr(), ri_out_len()) };
+        let rules = String::from_utf8(rules.to_vec()).unwrap();
+        assert!(rules.starts_with(
+            r#"{"contract":"rezanova-input/rules","version":2,"rules":[{"id":"default-meaning","level":"reading","#
+        ));
+        assert!(rules.contains(r#"{"id":"case-only","level":"warning","title":"Names that differ only in case"}"#));
         assert_eq!(ri_max_depth(), MAX_DEPTH);
     }
 }

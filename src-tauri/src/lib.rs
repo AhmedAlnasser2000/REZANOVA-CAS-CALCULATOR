@@ -56,6 +56,8 @@ struct Settings {
     scientific_notation_style: String,
     detailed_facts_enabled: bool,
     graph_gpu_rendering: String,
+    /// Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b).
+    equation_hidden_rules: Vec<String>,
 }
 
 impl Default for Settings {
@@ -79,6 +81,7 @@ impl Default for Settings {
             scientific_notation_style: "times10".into(),
             detailed_facts_enabled: false,
             graph_gpu_rendering: "auto".into(),
+            equation_hidden_rules: Vec::new(),
         }
     }
 }
@@ -104,6 +107,7 @@ struct SettingsPatch {
     scientific_notation_style: Option<String>,
     detailed_facts_enabled: Option<bool>,
     graph_gpu_rendering: Option<String>,
+    equation_hidden_rules: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -285,6 +289,23 @@ fn sanitize_language_code(language_code: String) -> String {
     }
 }
 
+/// Hidden rule ids as the app stores them: rule ids (lowercase letters, digits and hyphens), each once, at most 200.
+/// The web side keeps only the rules a user may hide; this side only keeps the list well formed.
+fn sanitize_hidden_rules(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        let well_formed = !id.is_empty()
+            && id.len() <= 64
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        if well_formed && !out.contains(&id) && out.len() < 200 {
+            out.push(id);
+        }
+    }
+    out
+}
+
 fn sanitize_settings(settings: &mut Settings) {
     if settings.language_code != "en" {
         settings.language_code = "en".into();
@@ -295,6 +316,8 @@ fn sanitize_settings(settings: &mut Settings) {
     if settings.graph_gpu_rendering != "off" {
         settings.graph_gpu_rendering = "auto".into();
     }
+    settings.equation_hidden_rules =
+        sanitize_hidden_rules(std::mem::take(&mut settings.equation_hidden_rules));
     settings.calculator_memory_autosave_interval_seconds =
         settings.calculator_memory_autosave_interval_seconds.max(20);
     settings.approx_digits = settings.approx_digits.clamp(0, 20);
@@ -439,17 +462,29 @@ mod tests {
     fn isolates_the_desktop_cache_home_from_shared_user_caches() {
         use std::ffi::OsString;
         assert_eq!(
-            isolated_cache_home(Some(OsString::from("/home/u/.cache")), Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            isolated_cache_home(
+                Some(OsString::from("/home/u/.cache")),
+                Some(OsString::from("/home/u"))
+            ),
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         assert_eq!(
             isolated_cache_home(None, Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         // A relative XDG_CACHE_HOME is invalid per the XDG spec and ignored.
         assert_eq!(
-            isolated_cache_home(Some(OsString::from("relative")), Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            isolated_cache_home(
+                Some(OsString::from("relative")),
+                Some(OsString::from("/home/u"))
+            ),
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         assert_eq!(isolated_cache_home(None, None), None);
     }
@@ -465,10 +500,44 @@ mod tests {
         sanitize_settings(&mut settings);
         assert_eq!(settings.graph_gpu_rendering, "auto");
 
-        let legacy: Settings = serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
         assert_eq!(legacy.graph_gpu_rendering, "auto");
-        let patch: SettingsPatch = serde_json::from_str(r#"{"graphGpuRendering":"off"}"#).expect("patch");
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"graphGpuRendering":"off"}"#).expect("patch");
         assert_eq!(patch.graph_gpu_rendering.as_deref(), Some("off"));
+    }
+
+    #[test]
+    fn keeps_hidden_equation_rules_well_formed() {
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        assert!(legacy.equation_hidden_rules.is_empty());
+        let mut settings = Settings {
+            equation_hidden_rules: vec![
+                "unused".into(),
+                "case-only".into(),
+                "unused".into(),
+                "Bad Id".into(),
+                String::new(),
+            ],
+            ..Settings::default()
+        };
+        sanitize_settings(&mut settings);
+        assert_eq!(settings.equation_hidden_rules, ["unused", "case-only"]);
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"equationHiddenRules":["look-alike"]}"#).expect("patch");
+        assert_eq!(
+            patch.equation_hidden_rules.as_deref(),
+            Some(&["look-alike".to_string()][..])
+        );
+        let round: Settings =
+            serde_json::from_str(&serde_json::to_string(&settings).expect("write")).expect("read");
+        assert_eq!(round.equation_hidden_rules, ["unused", "case-only"]);
+        assert_eq!(
+            sanitize_hidden_rules((0..300).map(|i| format!("r{i}")).collect()).len(),
+            200
+        );
     }
 
     #[test]
@@ -501,9 +570,13 @@ mod tests {
             "complexExactForm",
             "autoSwitchToEquation",
         ] {
-            assert!(written.get(removed).is_none(), "{removed} should not be written back");
+            assert!(
+                written.get(removed).is_none(),
+                "{removed} should not be written back"
+            );
         }
-        let patch: SettingsPatch = serde_json::from_str(r#"{"angleUnit":"rad","approxDigits":7}"#).expect("older patch");
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"angleUnit":"rad","approxDigits":7}"#).expect("older patch");
         assert_eq!(patch.approx_digits, Some(7));
     }
 
@@ -528,7 +601,8 @@ mod tests {
             "variableMemory": [{"name": "a", "valueLatex": "2", "numericValue": 2.0}],
             "calculatorMemory": {"version": 1, "currentMode": "calculus"}
         });
-        fs::write(storage_dir.join("calculator-state.json"), older.to_string()).expect("older state file");
+        fs::write(storage_dir.join("calculator-state.json"), older.to_string())
+            .expect("older state file");
 
         let state = AppState::load(storage_dir.clone()).expect("older state should load");
         let snapshot = state.state.lock().unwrap().clone();
@@ -538,7 +612,8 @@ mod tests {
 
         state.save_snapshot(&snapshot).expect("state should save");
         let written: serde_json::Value = serde_json::from_str(
-            &fs::read_to_string(storage_dir.join("calculator-state.json")).expect("saved state file"),
+            &fs::read_to_string(storage_dir.join("calculator-state.json"))
+                .expect("saved state file"),
         )
         .expect("saved state json");
         assert!(written.get("currentMode").is_none());
@@ -811,6 +886,9 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     if let Some(calculator_memory_enabled) = patch.calculator_memory_enabled {
         snapshot.settings.calculator_memory_enabled = calculator_memory_enabled;
     }
+    if let Some(equation_hidden_rules) = patch.equation_hidden_rules {
+        snapshot.settings.equation_hidden_rules = sanitize_hidden_rules(equation_hidden_rules);
+    }
     if let Some(graph_gpu_rendering) = patch.graph_gpu_rendering {
         snapshot.settings.graph_gpu_rendering = if graph_gpu_rendering == "off" {
             "off".into()
@@ -946,7 +1024,9 @@ fn isolated_cache_home(
 
 #[cfg(target_os = "linux")]
 fn isolate_linux_runtime_caches() {
-    let Some(cache_home) = isolated_cache_home(std::env::var_os("XDG_CACHE_HOME"), std::env::var_os("HOME")) else {
+    let Some(cache_home) =
+        isolated_cache_home(std::env::var_os("XDG_CACHE_HOME"), std::env::var_os("HOME"))
+    else {
         return;
     };
     if fs::create_dir_all(&cache_home).is_ok() {
