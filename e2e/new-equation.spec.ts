@@ -253,7 +253,8 @@ test('New Equation: declaration rows, constants, slots, units, typed brackets an
   // A unit stops Solve until the units wave; nothing is solved with it dropped.
   await workspace.getByRole('button', { name: '+ unit' }).first().click();
   await page.keyboard.type('K');
-  await expect(workspace.getByText(/Units are read from the units wave/)).toBeVisible();
+  // Under its row (and in the Problems panel, W0B-1 1b).
+  await expect(workspace.getByRole('region', { name: 'Rows' }).getByText(/Units are read from the units wave/)).toBeVisible();
   await expect(solveButton).toBeDisabled();
   await page.screenshot({ path: testInfo.outputPath('unit-blocked.png'), fullPage: true });
 
@@ -382,4 +383,83 @@ test('New Equation: rows keep their place while the rows are read, and Solve for
     .map(part => field.shadowRoot?.querySelector(`[part="${part}"]`))
     .map(el => (el ? getComputedStyle(el).display : 'none')));
   expect(toggles).toEqual(['none', 'none']);
+});
+
+// W0B-1 WIRING1 part 1b (user decisions 2026-12-06): the Names and Problems panels beside the rows from 1000 px and
+// after the answer below that; warnings only in the panel, so rows never move as they come and go; hiding a rule
+// with Undo, and its switch in Settings → Equation; Ctrl+Shift+M and Tab reach the panel.
+test('New Equation: the Names and Problems panels, hiding a rule, and the layout', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const workspace = await open(page);
+  const side = workspace.getByRole('complementary', { name: 'Names and problems' });
+  const problems = workspace.getByTestId('new-equation-problems');
+  const rows = workspace.getByRole('region', { name: 'Rows' });
+  await row(page, 1, 'x^2=4');
+  await workspace.getByText('+ Declaration ▾').click();
+  await workspace.getByRole('menuitem', { name: 'param' }).click();
+  // A blank draft has two rows, so the declaration is row 3.
+  await row(page, 3, 'k');
+  await expect(problems).toContainText('declared but not used');
+  await expect(rows).not.toContainText('declared but not used');
+
+  // Beside the rows: to their right, starting level with them.
+  const [rowsBox, sideBox] = [await rows.boundingBox(), await side.boundingBox()];
+  expect(sideBox!.x).toBeGreaterThanOrEqual(rowsBox!.x + rowsBox!.width);
+  expect(sideBox!.y).toBeLessThan(rowsBox!.y + rowsBox!.height);
+  await page.screenshot({ path: testInfo.outputPath('panel-wide.png'), fullPage: true });
+
+  // Using k clears the warning, and declaring a second unused name brings one back: no row moves either time.
+  const moves = async (action: () => Promise<void>): Promise<number[]> => {
+    const recording = page.evaluate(() => new Promise<number[]>(resolve => {
+      const tops = () => [...document.querySelectorAll('.ne-rows > li')].map(li => Math.round(li.getBoundingClientRect().top));
+      const first = tops(), seen = first.map(t => [t]), t0 = performance.now();
+      const frame = () => {
+        tops().slice(0, first.length).forEach((t, i) => { if (seen[i][seen[i].length - 1] !== t) seen[i].push(t); });
+        if (performance.now() - t0 < 1200) requestAnimationFrame(frame); else resolve(seen.map(v => v.length - 1));
+      };
+      requestAnimationFrame(frame);
+    }));
+    await action();
+    return recording;
+  };
+  const used = await moves(() => row(page, 1, 'x^2=k'));
+  await expect(problems).not.toContainText('declared but not used');
+  expect(used, `rows moved ${JSON.stringify(used)}`).toEqual([0, 0, 0]);
+  const unused = await moves(() => row(page, 3, 'k,m'));
+  await expect(problems).toContainText('declared but not used');
+  expect(unused, `rows moved ${JSON.stringify(unused)}`).toEqual([0, 0, 0]);
+
+  // Hide the rule, Undo, hide it again: Settings → Equation shows its switch off.
+  await problems.getByRole('button', { name: 'Hide this rule' }).click();
+  await expect(problems).not.toContainText('declared but not used');
+  await expect(problems.getByRole('status')).toContainText('“A declaration used nowhere” is hidden.');
+  await problems.getByRole('button', { name: 'Undo' }).click();
+  await expect(problems).toContainText('declared but not used');
+  await problems.getByRole('button', { name: 'Hide this rule' }).click();
+  await expect(problems.getByRole('button', { name: '1 hidden' })).toBeVisible();
+
+  // Keyboard: Ctrl+Shift+M from a row reaches the panel's heading; Tab goes on into the panel.
+  await page.getByTestId('new-equation-row-1').focus();
+  await page.keyboard.press('Control+Shift+M');
+  await expect(problems.getByRole('heading', { name: 'Problems' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(problems.getByRole('button', { name: '1 hidden' })).toBeFocused();
+
+  await page.getByTestId('workspace-tab-add-menu').click();
+  await page.getByRole('menuitem', { name: 'Open Settings Page' }).click();
+  await page.getByTestId('settings-category-equation').click();
+  const unusedSwitch = page.getByTestId('equation-rule-unused');
+  await expect(unusedSwitch).not.toBeChecked();
+  // The switch's box takes no pointer; its label does.
+  await unusedSwitch.locator('xpath=..').click();
+  await expect(unusedSwitch).toBeChecked();
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  await expect(problems).toContainText('declared but not used');
+
+  // Below 1000 px the panel follows the answer.
+  await solve(page);
+  await page.setViewportSize({ width: 800, height: 900 });
+  const [answerBox, narrowSide] = [await answer(page).boundingBox(), await side.boundingBox()];
+  expect(narrowSide!.y).toBeGreaterThanOrEqual(answerBox!.y + answerBox!.height);
+  await page.screenshot({ path: testInfo.outputPath('panel-narrow.png'), fullPage: true });
 });

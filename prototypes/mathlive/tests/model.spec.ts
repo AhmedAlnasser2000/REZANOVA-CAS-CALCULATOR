@@ -44,7 +44,7 @@ test("the binder's own fixes apply and clear their problems", async () => {
   const rows: Row[] = [{ kind: 'param', main: 'mass' }, { kind: 'math', main: String.raw`mas\cdot a=F` }];
   const before = await bindRows(rowInputs(rows));
   const unused = before.diagnostics.find(d => d.rule === 'unused')!;
-  const make = unused.fixes.find(f => f.title.startsWith('make it mass'))!;
+  const make = unused.fixes.find(f => f.title.startsWith('make it \\(mass\\)'))!;
   const after = await bindRows(rowInputs(applyFix(rows, make)));
   expect(after.diagnostics.filter(d => d.rule === 'unused')).toEqual([]);
   // A plain log's switch to log base 10 leaves no default reading.

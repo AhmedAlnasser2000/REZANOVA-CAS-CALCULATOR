@@ -140,3 +140,6 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - composition (Arabic, CJK) inside fractions and scripts;
     - whether to build the screen-reader tree now: the roadmap still lists screen readers as undecided;
     - the keystroke budget, from a prototype measurement.
+- 2026-12-06 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Found while building W0B-1 part 1b (`docs/architecture/equation/w0b1-wiring1-spec.md` §9):
+  - **The desktop app drops two settings.** `src-tauri/src/lib.rs`'s `Settings` and `SettingsPatch` have no `notebook` or `historyPageNotationMode` fields. A save on the desktop app returns settings without them, and the web side's schema fills in the defaults. So Notebook preferences and History's notation fall back to their defaults on the desktop. 1b's `equationHiddenRules` is stored on both sides. The fix belongs to Notebook and the shell.
+  - **Ctrl+Shift+M in a browser.** Some browsers keep the shortcut for themselves (Chrome's profile menu on Windows), so on the web it may not reach the page. The desktop app and the Playwright run get it.

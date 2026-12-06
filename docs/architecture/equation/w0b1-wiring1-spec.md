@@ -1,6 +1,6 @@
 # W0B-1 WIRING1: the real Equation page
 
-Date: 2026-12-05. Status: **part 1a built (§8); 1b planned again, reduced (§5, user 2026-12-06); 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
+Date: 2026-12-05. Status: **part 1a built (§8); 1b built, reduced (§5, §9; user 2026-12-06); 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
 - the Rust input binder ([W0A-4 INPUT1](../input/w0a4-input1-spec.md), with [W0A-8 CONSTANT1](../input/w0a8-constant1-spec.md)'s `constant` row);
 - the MathLive package ([W0A-5 MATHLIVE1](../input/w0a5-mathlive1-spec.md));
 - the Instrument look on theme tokens ([the page's look](equation-page-look.md), the [theme token contract](../app-shell/theme-token-contract.md)).
@@ -219,6 +219,49 @@ The page no longer loads Compute Engine at start (it is still loaded on demand, 
 - **Static checks:** `tsc -b`, ESLint (no errors; one existing warning in Graphing), stylelint, the colour ratchet, file sizes, CI alignment, the seam selector, the clipboard contract, placeholders, feature probes, canary registry and boundaries.
 
 **For the owner before 1a merges:** set Cloudflare's build command to `bash tools/cloudflare-build.sh`. The script was run here both with Rust present and from an empty home directory, where it installed rustup and the pinned 1.100.1 toolchain with its wasm32 target.
+
+## 9. Part 1b results (2026-12-06)
+
+- **Built** as §5 says, in five commits.
+- **The binder's texts mark their maths.**
+  - `crates/rezanova-input/src/text.rs` holds the form and its helpers (`math`, `delimiter`, `command`, `mention`, `well_formed`).
+  - About 160 message, reading and title sites now mark their maths. Parse errors name tokens in words ("an opening brace", "“frac”") or as maths.
+  - The check in `tests/common::check_bound` covers every binding test, the 1,540 corpus rows and the sweeps: no text holds raw LaTeX outside `\(…\)`.
+  - The test dumps, the pinned corpus contract hash and the seam-1 report change in their texts only. Seam 1 stays at 0 unexplained.
+  - The bridge marks the displays in its own refusals, including the name in "cannot be solved for yet (the name …)".
+- **The rules document.**
+  - `Rule::title` gives all 78 rules a plain-words title. `Rule::is_reading` marks the 16 rules that give readings, and every binding test checks it.
+  - `ri_rules()` writes `rezanova-input/rules`.
+  - `src/lib/input-language/rules.ts` holds the 21 hideable rules (11 warnings, 10 hints). A test requires it to equal the module's warnings and hints exactly.
+- **The setting.**
+  - `equationHiddenRules` keeps hideable ids only on the web.
+  - The desktop store keeps well-formed ids, each once, at most 200.
+  - It has its feature probe. Settings → Equation has a switch per rule and "Show all".
+- **The panel.**
+  - The Names panel: Solve for (moved from the bar under the rows), the choosable names with "Solve for", the parameters, the constants, and the readings by text.
+  - The Problems panel: the counts, the lines with their fixes as text, "Row n", "Hide this rule" with Undo, the hidden filter, and Ctrl+Shift+M.
+  - Real/Complex sits beside Solve.
+- **One addition to the plan.** An empty declaration row stays out of the Problems panel as well as off its row (PAGE-FIX's rule). The line beside Solve names it.
+- **Measured on the built app (Playwright, Chromium):**
+  - at 1280 px the panel sits to the right of the rows; at 800 px it follows the answer;
+  - using a declared name clears its "unused" warning, and declaring a new unused name brings one back: no row moves either time ([0, 0, 0] both times);
+  - hiding a rule, Undo, the hidden filter, Ctrl+Shift+M, Tab into the panel, and the Settings switch all work.
+- **WebKitGTK 2.52.6** (the built app):
+  - a case-only warning appears in the panel, with no raw LaTeX;
+  - the panel sits beside the rows;
+  - hiding works, and Ctrl+Shift+M focuses the panel's heading;
+  - Solve answers.
+- **Mutation checks, each caught:**
+  - a message with an unmarked LaTeX display (the texts check);
+  - the hidden filter ignored;
+  - an error rule made hideable;
+  - a rule missing from the TypeScript list;
+  - the panel under the rows at 800 px;
+  - warnings under rows;
+  - the desktop store's sanitizing removed.
+- **Not this gate's:**
+  - the desktop app's `Settings` has no `notebook` or `historyPageNotationMode` fields, so those preferences fall back to their defaults after a save on the desktop (open questions);
+  - the MathLive prototype's suite (not in CI) passes 30 of 31; its marks-follow-a-moved-field test fails in the full run and passes alone (3 of 3).
 
 ## Attribution
 
