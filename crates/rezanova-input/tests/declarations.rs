@@ -315,21 +315,24 @@ fn plain_signature_messages() {
     };
     assert_eq!(
         message("sequence a_n"),
-        "A sequence is declared with its index in parentheses, a(n); in Math rows a_n reads as a(n)."
+        "A sequence is declared with its index in parentheses, \\(a(n)\\); in Math rows \\(a_n\\) reads as \\(a(n)\\)."
     );
     assert_eq!(
         message("function f"),
-        "A function is declared with its variables in parentheses, f(t)."
+        "A function is declared with its variables in parentheses, \\(f(t)\\)."
     );
     assert_eq!(
         message("function f(x+1)=2"),
-        "A function row declares the name and its variables, f(t); write its equation in a Math row."
+        "A function row declares the name and its variables, \\(f(t)\\); write its equation in a Math row."
     );
     assert_eq!(
         message("function f(x+1)"),
-        "A function's variables are names, as in f(t)."
+        "A function's variables are names, as in \\(f(t)\\)."
     );
-    assert_eq!(message("sequence a(n+1)"), "A sequence's index is a name, as in a(n).");
+    assert_eq!(
+        message("sequence a(n+1)"),
+        "A sequence's index is a name, as in \\(a(n)\\)."
+    );
     assert_eq!(message("let x"), "A let row is name = value.");
     for text in ["sequence a_n", "function f", "function f(x+1)=2", "let x"] {
         assert!(!message(text).contains("Malformed"), "{text}");

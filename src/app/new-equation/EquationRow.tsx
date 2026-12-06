@@ -12,6 +12,7 @@ import type { MathfieldElement, VirtualKeyboardLayout } from 'mathlive';
 import { MathEditor } from '../../components/MathEditor';
 import type { MeaningEntry, RowInput } from '../../lib/input-language/contract';
 import { MeaningSlot } from './MeaningSlot';
+import { BinderText } from './BinderText';
 import type { RowProblem } from './row-problems';
 import {
   hasWhere, KEYWORDS, KIND_LABELS, keywordTyped, kindOf, MAIN_PLACEHOLDERS, mainOf, slashKeyword, whereTyped, withKind, withUnitSlot, type RowKind,
@@ -118,7 +119,7 @@ export function EquationRow(p: EquationRowProps) {
         <button className="ne-slot-add" onClick={() => change({ ...row, main: withUnitSlot(row.main) }, 'unit')}>+ unit</button>
       </div>}
       {p.children}
-      {error && <p className="ne-row-note" role="alert">{error}</p>}
+      {error && <p className="ne-row-note" role="alert"><BinderText text={error} /></p>}
     </div>
     <button className="ne-remove" aria-label={`Remove row ${i + 1}`} onClick={p.onRemove}>×</button>
   </li>;

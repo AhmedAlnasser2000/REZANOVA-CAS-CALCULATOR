@@ -36,6 +36,7 @@ pub mod lex;
 mod math;
 pub mod print;
 pub mod sexp;
+pub mod text;
 pub mod tokens;
 pub mod tree;
 pub mod units;

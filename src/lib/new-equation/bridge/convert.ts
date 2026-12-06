@@ -6,6 +6,7 @@
 // maps to a head the core knows, with the input language's meanings: a plain log is the natural log, log₁₀ is Log with
 // base 10, lg and lb are Lg and Lb, x° is x·π/180, D°M′S″ is a rational times π. `let` names are written out where
 // they are used. What the core cannot hold is a refusal at the node that needs it; nothing is guessed or dropped.
+import { markMath } from '../../input-language/text';
 import type { At, BoundProblem, Node, Symbol } from '../../input-language/contract';
 import { symbolName, Unnamable } from './names';
 
@@ -77,7 +78,7 @@ export function nameOf(s: Symbol, at: At): string {
   try {
     return symbolName(s.key);
   } catch (e) {
-    if (e instanceof Unnamable) throw new Refusal(at, `${s.display} cannot be solved for yet (${e.message}).`);
+    if (e instanceof Unnamable) throw new Refusal(at, `${markMath(s.display)} cannot be solved for yet (${e.message}).`);
     throw e;
   }
 }
@@ -87,7 +88,7 @@ export function constantName(s: Symbol, at: At): string {
   try {
     return symbolName(s.display);
   } catch (e) {
-    if (e instanceof Unnamable) throw new Refusal(at, `${s.display} cannot be used as a name for a constant yet (${e.message}).`);
+    if (e instanceof Unnamable) throw new Refusal(at, `${markMath(s.display)} cannot be used as a name for a constant yet (${e.message}).`);
     throw e;
   }
 }
@@ -101,7 +102,7 @@ export function convert(ctx: ConvertContext, root: Node, place: Place, env: Read
   const expand = (node: Node, id: number, args: readonly unknown[]): unknown => {
     const def = ctx.lets.get(id) ?? refuse(node, 'This let has no definition.');
     if (expanding.has(id)) refuse(node, 'A let cannot use itself.');
-    if (args.length !== def.params.length) refuse(node, `${p.symbols[id]?.display ?? 'This let'} takes ${def.params.length} argument${def.params.length === 1 ? '' : 's'}.`);
+    if (args.length !== def.params.length) refuse(node, `${markMath(p.symbols[id]?.display ?? '') || 'This let'} takes ${def.params.length} argument${def.params.length === 1 ? '' : 's'}.`);
     const inner = new Map(def.params.map((param, i) => [param, args[i]] as const));
     return convert(ctx, def.body, { row: def.row, field: 'main' }, inner, new Set([...expanding, id]));
   };
@@ -114,7 +115,7 @@ export function convert(ctx: ConvertContext, root: Node, place: Place, env: Read
       case 'constant': {
         const head = MATH_CONSTANTS[s.kind.id];
         if (head) return head;
-        if (!POSITIVE_CONSTANTS.has(s.kind.id)) return refuse(node, `${s.display} (${s.kind.id}) is not a constant the solver can use yet.`);
+        if (!POSITIVE_CONSTANTS.has(s.kind.id)) return refuse(node, `${markMath(s.display)} (${s.kind.id}) is not a constant the solver can use yet.`);
         const name = constantName(s, at(node));
         ctx.names.add(name);
         ctx.constants.set(s.kind.id, name);
@@ -126,7 +127,7 @@ export function convert(ctx: ConvertContext, root: Node, place: Place, env: Read
         return name;
       }
       case 'let':
-        if (s.kind.arity !== 0) return refuse(node, `${s.display} needs its arguments.`);
+        if (s.kind.arity !== 0) return refuse(node, `${markMath(s.display)} needs its arguments.`);
         return expand(node, id, []);
       case 'builtin': return refuse(node, `${builtinName(s.kind.id)} needs an argument.`);
       default: return refuse(node, LATER[s.kind.k] ?? `A ${s.kind.k} cannot be solved yet.`);
@@ -137,10 +138,10 @@ export function convert(ctx: ConvertContext, root: Node, place: Place, env: Read
     const head = p.symbols[node.head as number] ?? refuse(node, 'This function is not bound.');
     const args = node.args as Node[], slots = node.slots as Slot[];
     if (head.kind.k === 'let') {
-      if (slots.length) refuse(node, `${head.display} takes no ${slots[0].slot}.`);
+      if (slots.length) refuse(node, `${markMath(head.display)} takes no ${slots[0].slot}.`);
       return expand(node, node.head as number, args.map(go));
     }
-    if (head.kind.k !== 'builtin') return refuse(node, LATER[head.kind.k] ?? `${head.display} cannot be applied here.`);
+    if (head.kind.k !== 'builtin') return refuse(node, LATER[head.kind.k] ?? `${markMath(head.display)} cannot be applied here.`);
     const id = head.kind.id;
     if (args.length !== 1) return refuse(node, `${builtinName(id)} of ${args.length} arguments is not solved yet.`);
     const arg = go(args[0]);

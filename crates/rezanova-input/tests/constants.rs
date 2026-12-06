@@ -51,14 +51,14 @@ fn j_for_the_imaginary_unit() {
     let d = &b.diagnostics[0];
     assert_eq!(
         d.message,
-        "the imaginary unit is both j (row 1) and i here: one constant under two names."
+        "the imaginary unit is both \\(j\\) (row 1) and \\(i\\) here: one constant under two names."
     );
     assert_eq!(
         titles(&d.fixes),
         [
-            "write j",
-            "make i a plain name: adds `var i`",
-            "make i a parameter: adds `param i`"
+            "write \\(j\\)",
+            "make \\(i\\) a plain name: adds the row var \\(i\\)",
+            "make \\(i\\) a parameter: adds the row param \\(i\\)"
         ]
     );
     let fixed = bind(&apply(&input, &d.fixes[1]));
@@ -80,7 +80,10 @@ fn diode_with_q() {
     let q = reading(&b, Rule::DeclaredMeaning, 2);
     assert_eq!(
         q.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(),
-        ["q · the elementary charge · row 1", "k · Boltzmann's constant · row 2"]
+        [
+            "\\(q\\) · the elementary charge · row 1",
+            "\\(k\\) · Boltzmann's constant · row 2"
+        ]
     );
 }
 
@@ -100,14 +103,14 @@ fn diode_with_e_and_coulomb() {
     let d = &b.diagnostics[1];
     assert_eq!(
         d.message,
-        "e here means the elementary charge (row 1), not Euler's number."
+        "\\(e\\) here means the elementary charge (row 1), not Euler's number."
     );
     assert_eq!((d.at.start, d.at.end), (11, 12));
     assert_eq!(
         titles(&d.fixes),
         [
-            "make this e Euler's number",
-            "rename the constant to q, so e^{…} is Euler's number"
+            "make this \\(e\\) Euler's number",
+            "rename the constant to \\(q\\), so \\(e^{…}\\) is Euler's number"
         ]
     );
     let marked = apply(&input, &d.fixes[0]);
@@ -124,7 +127,7 @@ fn diode_with_e_and_coulomb() {
     assert_eq!(diags(&coulomb), [("constant-shadows", Level::Hint, 0)]);
     assert_eq!(
         coulomb.diagnostics[0].message,
-        r"e is the elementary charge in every row, not Euler's number; write \mathrm{e} for Euler's number where you need it."
+        r"\(e\) is the elementary charge in every row, not Euler's number; write \(\mathrm{e}\) for Euler's number where you need it."
     );
 }
 
@@ -137,9 +140,9 @@ fn e_power_on_declared_names_and_order() {
     assert_eq!(powers[0].at.row, 1);
     assert_eq!(
         powers[0].message,
-        "e here means the parameter declared (row 1), not Euler's number."
+        "\\(e\\) here means the parameter declared (row 1), not Euler's number."
     );
-    assert_eq!(titles(&powers[0].fixes), ["make this e Euler's number"]);
+    assert_eq!(titles(&powers[0].fixes), ["make this \\(e\\) Euler's number"]);
     // The row is read in any order.
     let (_, later) = bound(&["F=q E", "!constant q: elementary-charge"]);
     assert_eq!(symbol(&later, "q").kind, SymKind::Constant("elementary-charge"));
@@ -152,7 +155,7 @@ fn unusual_symbol() {
     assert_eq!(diags(&b), [("unusual-symbol", Level::Hint, 0)]);
     assert_eq!(
         b.diagnostics[0].message,
-        r"x is an unusual symbol for pi (usually \pi)."
+        r"\(x\) is an unusual symbol for pi (usually \(\pi\))."
     );
     let x = b.symbols.iter().position(|s| s.display == "x").unwrap();
     assert!(!b.free_names().iter().any(|id| id.0 as usize == x));
@@ -170,7 +173,7 @@ fn one_constant_under_two_names() {
         r"F=\htmlData{sym=elementary-charge}{e}E+qE",
     ]);
     assert_eq!(diags(&b), [("constant-two-names", Level::Warning, 1)]);
-    assert_eq!(titles(&b.diagnostics[0].fixes), ["write q"]);
+    assert_eq!(titles(&b.diagnostics[0].fixes), ["write \\(q\\)"]);
     let fixed = apply(&input, &b.diagnostics[0].fixes[0]);
     assert_eq!(fixed[1], RowInput::Math("F=qE+qE".into()));
 
@@ -183,7 +186,7 @@ fn one_constant_under_two_names() {
     let d = &b.diagnostics[0];
     assert_eq!(
         d.message,
-        "the elementary charge is already q (row 1): one constant under two names."
+        "the elementary charge is already \\(q\\) (row 1): one constant under two names."
     );
     let fixed = apply(&input, &d.fixes[0]);
     assert_eq!(fixed, rows(&["!constant q: elementary-charge", "F=q E"]));
@@ -215,7 +218,10 @@ fn meanings_a_constant_row_refuses() {
     assert_eq!(b.diagnostics[0].at.field, Field::Meaning);
     assert_eq!(
         titles(&b.diagnostics[0].fixes),
-        ["make e a plain name: `var e`", "make e a plain name: `param e`"]
+        [
+            "make \\(e\\) a plain name: the row becomes var \\(e\\)",
+            "make \\(e\\) a plain name: the row becomes param \\(e\\)"
+        ]
     );
     for spec in ["!constant K: reals", "!constant x: infinity"] {
         let (_, b) = bound(&[spec]);
@@ -246,14 +252,14 @@ fn meaning_menu_scopes() {
     let scope = e[0]
         .switches
         .iter()
-        .find(|s| s.title == "the elementary charge (every e in the problem)")
+        .find(|s| s.title == "the elementary charge (every \\(e\\) in the problem)")
         .expect("the problem scope");
     let declared = apply(&input, scope);
     assert_eq!(declared[1], rows(&["!constant e: elementary-charge"])[0]);
     let after = bind(&declared);
     assert!(reading(&after, Rule::DefaultMeaning, 0).is_empty());
     let menu = reading(&after, Rule::DeclaredMeaning, 0);
-    assert_eq!(menu[0].text, "e · the elementary charge · row 2");
+    assert_eq!(menu[0].text, "\\(e\\) · the elementary charge · row 2");
     assert_eq!(titles(&menu[0].switches), ["Euler's number (this occurrence)"]);
     assert_eq!(
         apply(&declared, &menu[0].switches[0])[0],

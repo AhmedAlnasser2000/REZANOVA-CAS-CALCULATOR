@@ -7,6 +7,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::RowInput;
+use crate::text::math;
 
 /// Which field of a row a range belongs to (a math row has only `Main`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -420,7 +421,7 @@ pub fn declare(title: &str, keyword: &str, main: &str) -> Fix {
         meaning: None,
     };
     Fix {
-        title: format!("{title}: adds `{keyword} {main}`"),
+        title: format!("{title}: adds the row {keyword} {}", math(main)),
         add_rows: alloc::vec![row],
         ..Fix::default()
     }

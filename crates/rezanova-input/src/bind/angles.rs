@@ -13,6 +13,7 @@ use super::Binder;
 use super::expr::{Expr, ExprKind};
 use super::rules::{Edit, Fix, Rule};
 use super::symbols::SymKind;
+use crate::text::math;
 use crate::tree::{Delim, Node, NodeKind, Op, PostOp, PreOp, Src};
 
 /// The trigonometric functions, whose arguments are angles.
@@ -62,7 +63,7 @@ impl Binder {
         };
         let whole = String::from(self.source(x.src));
         let mut fixes = vec![Fix {
-            title: format!("({whole})°: the power in degrees"),
+            title: format!("{}: the power in degrees", math(&format!("({whole})°"))),
             edits: vec![self.insert(x.src.start, "("), self.insert(x.src.end, ")")],
             ..Fix::default()
         }];
@@ -77,7 +78,7 @@ impl Binder {
                 format!("({exp})^{{\\circ}}")
             };
             fixes.push(Fix {
-                title: format!("{base}^{{{exp}°}}: the exponent in degrees"),
+                title: format!("{}: the exponent in degrees", math(&format!("{base}^{{{exp}°}}"))),
                 edits: vec![self.edit(Src::new(x.src.start, src.end), &format!("{base}^{{{exp_deg}}}"))],
                 ..Fix::default()
             });
@@ -127,11 +128,16 @@ impl Binder {
 
     fn radians(&mut self, src: Src, n: &str) {
         let switch = Fix {
-            title: format!("make it {n}°"),
+            title: format!("make it {}", math(&format!("{n}°"))),
             edits: vec![self.token(src, format!("{n}^{{\\circ}}"))],
             ..Fix::default()
         };
-        self.reading(Rule::Radians, src, format!("{n} · radians · default"), vec![switch]);
+        self.reading(
+            Rule::Radians,
+            src,
+            format!("{} · radians · default", math(n)),
+            vec![switch],
+        );
     }
 
     /// sin(x + 5°): ° applies only to 5, so x is in radians. A hint, with the fix (x + 5)°.
@@ -145,10 +151,11 @@ impl Binder {
         let shown: Vec<String> = deg.iter().map(|t| self.without(t.src, &strip)).collect();
         let rest: Vec<&str> = plain.iter().map(|t| self.source(t.src)).collect();
         let verb = if rest.len() == 1 { "is" } else { "are" };
+        let maths = |parts: &[&str]| parts.iter().map(|p| math(p)).collect::<Vec<_>>().join(" and ");
         let message = format!(
             "° applies only to {} here, so {} {verb} in radians.",
-            shown.join(" and "),
-            rest.join(" and ")
+            maths(&shown.iter().map(String::as_str).collect::<Vec<_>>()),
+            maths(&rest)
         );
         let fixes = if fixable {
             let mut edits = vec![self.insert(sum.src.start, "(")];
@@ -156,7 +163,7 @@ impl Binder {
             edits.push(self.insert(sum.src.end, ")^{\\circ}"));
             let whole = self.without(sum.src, &strip);
             vec![Fix {
-                title: format!("({whole})°"),
+                title: math(&format!("({whole})°")),
                 edits,
                 ..Fix::default()
             }]
@@ -198,17 +205,17 @@ impl Binder {
             let l = String::from(self.source(left.src));
             let fixes = vec![
                 Fix {
-                    title: format!("({l}/{shown})°"),
+                    title: math(&format!("({l}/{shown})°")),
                     edits: vec![self.insert(left.src.start, "("), close],
                     ..Fix::default()
                 },
                 Fix {
-                    title: format!("keep {l}/({shown}°)"),
+                    title: format!("keep {}", math(&format!("{l}/({shown}°)"))),
                     edits: vec![self.insert(right.src.start, "("), self.insert(right.src.end, ")")],
                     ..Fix::default()
                 },
             ];
-            let message = format!("° applies only to {shown} here.");
+            let message = format!("° applies only to {} here.", math(&shown));
             self.diag(Rule::SlashDegree, left.src.cover(right.src), message, fixes);
         }
     }

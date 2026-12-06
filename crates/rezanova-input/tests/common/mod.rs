@@ -6,6 +6,7 @@
 use rezanova_input::bind::dump::dump;
 use rezanova_input::bind::{Bound, Field, Location, RowInput, Rule, apply, bind};
 use rezanova_input::sexp::sexp;
+use rezanova_input::text::well_formed;
 use rezanova_input::{parse_math, print};
 
 /// A JSON value.
@@ -289,6 +290,23 @@ pub fn check_bound(rows: &[RowInput], b: &Bound) {
     }
     for d in &b.diagnostics {
         check_location(rows, &d.at, d.rule.id());
+    }
+    // Every text the page shows marks its maths (W0B-1 WIRING1 part 1b).
+    for r in &b.readings {
+        check_text(&r.text, r.rule.id());
+        r.switches.iter().for_each(|s| check_text(&s.title, r.rule.id()));
+    }
+    for d in &b.diagnostics {
+        check_text(&d.message, d.rule.id());
+        d.fixes.iter().for_each(|f| check_text(&f.title, d.rule.id()));
+    }
+}
+
+/// A binder text (a message, a reading's text, a switch or fix title) keeps its maths inside `\(…\)`, so the page
+/// renders the maths and prints the prose (W0B-1 WIRING1 part 1b; `rezanova_input::text`).
+pub fn check_text(text: &str, what: &str) {
+    if let Err(why) = well_formed(text) {
+        panic!("{what}: {text:?} {why}");
     }
 }
 

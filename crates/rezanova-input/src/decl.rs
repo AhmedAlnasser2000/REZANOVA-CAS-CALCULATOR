@@ -494,8 +494,9 @@ fn constant(main: &str, meaning: Option<&str>) -> Result<Decl, DeclError> {
 }
 
 /// The usual way to write a declaration's head, for messages: `a(n)` for a sequence, `f(t)` otherwise.
-fn head_example(kw: Keyword) -> &'static str {
-    if kw == Keyword::Sequence { "a(n)" } else { "f(t)" }
+/// The head a declaration takes, as maths in a message.
+fn head_example(kw: Keyword) -> String {
+    crate::text::math(if kw == Keyword::Sequence { "a(n)" } else { "f(t)" })
 }
 
 fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
@@ -511,7 +512,7 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
     let (name, args) = head_of(head)?;
     let Some(args) = args else {
         return Err(ErrorKind::BadSignature(if kw == Keyword::Sequence {
-            "a sequence is declared with its index in parentheses, a(n); in Math rows a_n reads as a(n)".into()
+            "a sequence is declared with its index in parentheses, \\(a(n)\\); in Math rows \\(a_n\\) reads as \\(a(n)\\)".into()
         } else {
             format!(
                 "a {} is declared with its variables in parentheses, {}",
@@ -523,7 +524,7 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
     if kw == Keyword::Sequence {
         let [arg]: [Node; 1] = args
             .try_into()
-            .map_err(|_| ErrorKind::BadSignature("a sequence has one index, a(n)".into()))?;
+            .map_err(|_| ErrorKind::BadSignature("a sequence has one index, \\(a(n)\\)".into()))?;
         let (index, index_domain) = match &arg.kind {
             NodeKind::Infix(n, rest) if rest.len() == 1 && rest[0].0 == Op::In => {
                 let d = domain(&rest[0].1)?;
@@ -534,7 +535,7 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
             }
             _ => (
                 name_of(&arg)
-                    .map_err(|_| ErrorKind::BadSignature("a sequence's index is a name, as in a(n)".into()))?,
+                    .map_err(|_| ErrorKind::BadSignature("a sequence's index is a name, as in \\(a(n)\\)".into()))?,
                 None,
             ),
         };
@@ -592,7 +593,7 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
         return Ok(Decl::Let { name, params, value });
     }
     let mut items = commas(tree);
-    let last = items.pop().ok_or(ErrorKind::BadName("nothing".into()))?;
+    let last = items.pop().ok_or(ErrorKind::BadName(String::new()))?;
     let last_src = last.src;
     let (last, raw_guards) = match last.kind {
         NodeKind::Infix(first, rest) if is_relation_chain(&rest) => (*first, rest),
@@ -607,7 +608,12 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
             Op::In => Guard::In(domain(&rhs)?),
             Op::Gt | Op::Ge | Op::Lt | Op::Le | Op::Ne => Guard::Cmp(op, rhs),
             Op::Eq => return Err(ErrorKind::BadGuard("use let for a known value".into())),
-            other => return Err(ErrorKind::BadGuard(format!("{} is not a guard", op_latex(&other)))),
+            other => {
+                return Err(ErrorKind::BadGuard(format!(
+                    "{} is not a guard",
+                    crate::text::math(&op_latex(&other))
+                )));
+            }
         });
     }
     match kw {
@@ -640,7 +646,7 @@ fn symbols_like(kw: Keyword, tree: Node, conditions: Vec<Node>) -> Res<Decl> {
                 _ => None,
             };
             let (scalar, rows, cols) =
-                shape.ok_or_else(|| ErrorKind::BadDomain("a matrix is written A ∈ S^{m×n}".into()))?;
+                shape.ok_or_else(|| ErrorKind::BadDomain("a matrix is written \\(A \\in S^{m\\times n}\\)".into()))?;
             Ok(Decl::Matrix {
                 names,
                 scalar,
@@ -758,7 +764,7 @@ fn name_of(node: &Node) -> Res<Name> {
 /// A name from its symbols.
 fn name_from(items: Vec<Node>) -> Res<Name> {
     if items.is_empty() {
-        return Err(ErrorKind::BadName("nothing".into()));
+        return Err(ErrorKind::BadName(String::new()));
     }
     let last = items.len() - 1;
     let src = items[0].src.cover(items[last].src);

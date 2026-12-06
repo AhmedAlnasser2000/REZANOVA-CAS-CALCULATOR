@@ -8,6 +8,7 @@
 // typed in a math field would become products of letters.
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { MathStatic } from '../../components/MathStatic';
+import { plainBinderText } from './binder-text';
 import { exactMeaning, searchMeanings, type MeaningChoice } from '../../lib/mathlive-ext';
 
 export interface MeaningSlotProps {
@@ -72,7 +73,7 @@ export function MeaningSlot({ row, value, symbol, meanings, onCommit, invalid }:
     <input className="ne-meaning-input" type="text" autoComplete="off" spellCheck={false} placeholder="a constant"
       data-testid={`new-equation-meaning-${row + 1}`} role="combobox" aria-autocomplete="list" aria-expanded={open}
       aria-controls={listId} aria-activedescendant={open ? `${listId}-${active}` : undefined} aria-label={`Row ${row + 1} meaning`}
-      aria-invalid={invalid ? true : undefined} title={invalid}
+      aria-invalid={invalid ? true : undefined} title={invalid === undefined ? undefined : plainBinderText(invalid)}
       value={shown}
       onFocus={e => { e.currentTarget.select(); setQuery(''); setActive(0); }}
       onChange={e => { setText(e.target.value); setQuery(e.target.value); setActive(0); }}
