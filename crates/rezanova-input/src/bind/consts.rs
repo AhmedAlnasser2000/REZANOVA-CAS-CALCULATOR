@@ -12,6 +12,7 @@ use super::rules::{Edit, Fix, Rule};
 use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::bare_arguments;
 use super::{Binder, RowInput};
+use crate::text::math;
 use crate::tree::{Atom, Base, Node, NodeKind, Op, Src, Style};
 
 impl Binder {
@@ -62,7 +63,11 @@ impl Binder {
         if let Origin::Default(_) = origin {
             let m = meanings::by_id(id);
             let glyph = Src::new(item.src.start, self.base_end(item, a));
-            let text = format!("{} · {} · default", self.symbol_text(a), m.map_or("", |m| m.name));
+            let text = format!(
+                "{} · {} · default",
+                math(&self.symbol_text(a)),
+                m.map_or("", |m| m.name)
+            );
             let switches = self.meaning_switches(glyph, id, true);
             self.reading(Rule::DefaultMeaning, glyph, text, switches);
         }
@@ -103,7 +108,7 @@ impl Binder {
             });
             if problem && meanings::accepts_constant(m) {
                 out.push(Fix {
-                    title: format!("{} (every {text} in the problem)", m.name),
+                    title: format!("{} (every {} in the problem)", m.name, math(&text)),
                     add_rows: vec![RowInput::Decl {
                         keyword: "constant".into(),
                         main: text.clone(),
@@ -125,7 +130,7 @@ impl Binder {
             None => matches!(a.base, Base::Symbol(_)) || a.style == Style::Blackboard,
         };
         if a.primes > 0 && fixed {
-            let message = format!("Primes cannot go on {}.", self.source(item.src));
+            let message = format!("Primes cannot go on {}.", math(self.source(item.src)));
             self.diag(Rule::NotAName, item.src, message, Vec::new());
             return Some(Expr::new(ExprKind::Invalid, item.src));
         }
@@ -157,7 +162,11 @@ impl Binder {
             (Base::Letter('e'), Style::Upright) if bare => Some(self.constant_expr(item, a, "euler-e", explicit)),
             (Base::Letter('i'), Style::Upright) if bare => Some(self.constant_expr(item, a, "imaginary-i", explicit)),
             (Base::Letter('d'), Style::Upright) => {
-                let message = "An upright d is a differential: write its variable after it, as in d x.".into();
+                let message = format!(
+                    "An upright {} is a differential: write its variable after it, as in {}.",
+                    math("\\mathrm{d}"),
+                    math("\\mathrm{d}x")
+                );
                 self.diag(Rule::NotAName, item.src, message, Vec::new());
                 Some(Expr::new(ExprKind::Invalid, item.src))
             }
@@ -173,7 +182,7 @@ impl Binder {
                     self.name(item, &plain, true, None).0
                 }
                 _ => {
-                    let message = format!("{} needs something to act on after it.", self.source(item.src));
+                    let message = format!("{} needs something to act on after it.", math(self.source(item.src)));
                     self.diag(Rule::NotAName, item.src, message, Vec::new());
                     Expr::new(ExprKind::Invalid, item.src)
                 }
@@ -202,7 +211,7 @@ impl Binder {
                 let fixes = ["\\mathbb{N}_{0}", "\\mathbb{N}_{\\ge 1}"]
                     .iter()
                     .map(|t| Fix {
-                        title: format!("write {t}"),
+                        title: format!("write {}", math(t)),
                         edits: vec![self.token(item.src, String::from(*t))],
                         ..Fix::default()
                     })
@@ -227,7 +236,7 @@ impl Binder {
             _ => {
                 let message = format!(
                     "{} is not a number set the input language knows.",
-                    self.source(item.src)
+                    math(self.source(item.src))
                 );
                 self.diag(Rule::UnknownSet, item.src, message, Vec::new());
                 return Expr::new(ExprKind::Invalid, item.src);

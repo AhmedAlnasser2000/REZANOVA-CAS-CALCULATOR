@@ -17,6 +17,7 @@ use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::{atom, comma_items, is_paren, letter_of};
 use crate::lex::{Lexer, Tok};
 use crate::print::print;
+use crate::text::math;
 use crate::tree::{Atom, Base, Node, NodeKind, PreOp, Src, Style};
 
 /// A function about to be applied.
@@ -34,7 +35,7 @@ impl Binder {
                 Base::Word(w) => w.clone(),
                 Base::Letter(c) => String::from(*c),
                 _ => {
-                    let message = format!("{} is not a known function.", self.source(item.src));
+                    let message = format!("{} is not a known function.", math(self.source(item.src)));
                     self.diag(Rule::UnknownFunction, item.src, message, Vec::new());
                     return Some(Err(Expr::new(ExprKind::Invalid, item.src)));
                 }
@@ -160,14 +161,14 @@ impl Binder {
             }
             let inner = paren_body(n);
             if is_sup && matches!(n.kind, NodeKind::LoneOp(_)) {
-                let message = format!("A lone {} on a function means nothing.", self.source(n.src));
+                let message = format!("A lone {} on a function means nothing.", math(self.source(n.src)));
                 self.diag(Rule::LoneScript, n.src, message, Vec::new());
                 continue;
             }
             match (role, is_sup) {
                 (Some(r), _) => {
                     if r == Slot::Parameter && inner.is_some() {
-                        let text = format!("{} · a parameter, not a derivative", self.source(n.src));
+                        let text = format!("{} · a parameter, not a derivative", math(self.source(n.src)));
                         self.reading(Rule::ParameterSlot, n.src, text, Vec::new());
                     }
                     let e = self.bind(inner.unwrap_or(n));
@@ -179,7 +180,7 @@ impl Binder {
                 }
                 (None, true) => power = Some(n),
                 (None, false) => {
-                    let message = format!("{} has no subscript here.", self.table.get(sym).display);
+                    let message = format!("{} has no subscript here.", math(&self.table.get(sym).display));
                     self.diag(Rule::NoSuchSlot, n.src, message, Vec::new());
                 }
             }
@@ -189,14 +190,14 @@ impl Binder {
             && slots.iter().all(|(r, _)| *r != Slot::Base)
         {
             let switch = Fix {
-                title: "log base 10".into(),
+                title: format!("{}, log base 10", math("\\log_{10}")),
                 edits: vec![self.token(item.src, "\\log_{10}".into())],
                 ..Fix::default()
             };
             self.reading(
                 Rule::DefaultMeaning,
                 item.src,
-                "log · natural logarithm · default".into(),
+                format!("{} · natural logarithm · default", math("\\log")),
                 vec![switch],
             );
         }
@@ -343,11 +344,11 @@ impl Binder {
         let glyph = String::from(self.source(Src::new(item.src.start, self.base_end(item, a))));
         let rest = String::from(self.source(Src::new(item.src.end, end)));
         let switch = Fix {
-            title: format!("1/{}, a reciprocal", glyph.trim_start_matches('\\')),
+            title: format!("{}, a reciprocal", math(&format!("1/{glyph}"))),
             edits: vec![self.token(src, format!("\\frac{{1}}{{{glyph}{rest}}}"))],
             ..Fix::default()
         };
-        let text = format!("{glyph}^{{-1}} · {} · default", inv.name);
+        let text = format!("{} · {} · default", math(&format!("{glyph}^{{-1}}")), inv.name);
         self.reading(Rule::InverseFunction, item.src, text, vec![switch]);
         let sym = self.builtin(inv);
         self.table.used(sym);
@@ -365,12 +366,18 @@ impl Binder {
         let head = String::from(self.source(item.src));
         let fixes = vec![
             Fix {
-                title: format!("{head}({})·…", self.source(Src::new(first.src.start, first_end))),
+                title: format!(
+                    "{}·…",
+                    math(&format!(
+                        "{head}({})",
+                        self.source(Src::new(first.src.start, first_end))
+                    ))
+                ),
                 edits: vec![insert(self, first.src.start, "("), insert(self, first_end, ")")],
                 ..Fix::default()
             },
             Fix {
-                title: format!("{head}({})", self.source(first.src.cover(last.src))),
+                title: math(&format!("{head}({})", self.source(first.src.cover(last.src)))),
                 edits: vec![insert(self, first.src.start, "("), insert(self, last.src.end, ")")],
                 ..Fix::default()
             },
@@ -383,18 +390,18 @@ impl Binder {
     fn function_power(&mut self, item: &Node, src: Src, glyph: &str, rest: &str, p: &Node) {
         let sup = String::from(self.source(p.src));
         let mut fixes = vec![Fix {
-            title: format!("({glyph}{rest})^{sup}, a power"),
+            title: format!("{}, a power", math(&format!("({glyph}{rest})^{{{sup}}}"))),
             edits: vec![self.token(src, format!("\\left({glyph}{rest}\\right)^{{{sup}}}"))],
             ..Fix::default()
         }];
         if sup == "2" && !rest.is_empty() {
             fixes.push(Fix {
-                title: format!("{glyph}({glyph}{rest}), a composition"),
+                title: format!("{}, a composition", math(&format!("{glyph}({glyph}{rest})"))),
                 edits: vec![self.token(src, format!("{glyph}\\left({glyph}{rest}\\right)"))],
                 ..Fix::default()
             });
         }
-        let message = format!("A power on the function {glyph} reads two ways.");
+        let message = format!("A power on the function {} reads two ways.", math(glyph));
         self.diag(Rule::FunctionPower, item.src, message, fixes);
     }
 
@@ -426,16 +433,19 @@ impl Binder {
             })
             .collect();
         switches.push(declare(
-            &format!("read {shown} as a function"),
+            &format!("read {} as a function", math(&shown)),
             "function",
             &format!("{shown}({})", params.join(",")),
         ));
         let (rule, text) = if weak.is_empty() {
-            (Rule::LetterBeforeBrackets, format!("{shown}·(…) (product)"))
+            (
+                Rule::LetterBeforeBrackets,
+                format!("{} (product)", math(&format!("{shown}·(…)"))),
+            )
         } else {
             (
                 Rule::WeakBuiltin,
-                format!("{shown}·(…) (product; not {})", weak[0].name),
+                format!("{} (product; not {})", math(&format!("{shown}·(…)")), weak[0].name),
             )
         };
         self.reading(rule, item.src.cover(group_src), text, switches);
@@ -538,12 +548,12 @@ impl Binder {
         };
         vec![
             Fix {
-                title: format!("{base_text}^({one}^{two})"),
+                title: math(&format!("{base_text}^{{({one}^{{{two}}})}}")),
                 edits: vec![edit(first, end, format!("^{{{one}^{{{two}}}}}"))],
                 ..Fix::default()
             },
             Fix {
-                title: format!("({base_text}^{one})^{two}"),
+                title: math(&format!("({base_text}^{{{one}}})^{{{two}}}")),
                 edits: vec![
                     edit(base, base, "\\left(".into()),
                     edit(at.start, at.start, "\\right)".into()),

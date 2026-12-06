@@ -20,12 +20,12 @@ symbols
 rows
   0 math (((\sin 30) + (\cos 45) + (\tan (- 60))) = 0)
 readings
-  r0:5..7 radians "30 · radians · default"
-    switch "make it 30°" r0:5..7="30^{\\circ}"
-  r0:13..15 radians "45 · radians · default"
-    switch "make it 45°" r0:13..15="45^{\\circ}"
-  r0:23..25 radians "60 · radians · default"
-    switch "make it 60°" r0:23..25="60^{\\circ}"
+  r0:5..7 radians "\\(30\\) · radians · default"
+    switch "make it \\(30°\\)" r0:5..7="30^{\\circ}"
+  r0:13..15 radians "\\(45\\) · radians · default"
+    switch "make it \\(45°\\)" r0:13..15="45^{\\circ}"
+  r0:23..25 radians "\\(60\\) · radians · default"
+    switch "make it \\(60°\\)" r0:23..25="60^{\\circ}"
 diagnostics
 "##,
     );
@@ -39,7 +39,7 @@ symbols
 rows
   0 math (((\sin (* 2 x)) + (\sin (\pi / 6)) + (\sin (dms 30 _ _))) = 0)
 readings
-  r0:14..17 default-meaning "\\pi · pi · default"
+  r0:14..17 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:14..17="\\htmlData{sym=name}{\\pi}"
 diagnostics
 "##,
@@ -54,8 +54,8 @@ rows
 readings
 diagnostics
   error r0:0..15 degree-on-power "° on a power reads two ways."
-    fix "((x+1)^2)°: the power in degrees" r0:0..0="(" r0:7..7=")"
-    fix "(x+1)^{2°}: the exponent in degrees" r0:0..15="(x+1)^{2^{\\circ}}"
+    fix "\\(((x+1)^2)°\\): the power in degrees" r0:0..0="(" r0:7..7=")"
+    fix "\\((x+1)^{2°}\\): the exponent in degrees" r0:0..15="(x+1)^{2^{\\circ}}"
 "##,
     );
     case(
@@ -79,11 +79,11 @@ symbols
 rows
   0 math ((\cos ((\pi / 6) + (* 2 (deg x)) - 3)) = 0)
 readings
-  r0:5..8 default-meaning "\\pi · pi · default"
+  r0:5..8 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:5..8="\\htmlData{sym=name}{\\pi}"
 diagnostics
-  hint r0:5..23 partial-degrees "° applies only to 2x here, so \\pi/6 and 3 are in radians."
-    fix "(\\pi/6+2x-3)°" r0:5..5="(" r0:13..21="" r0:23..23=")^{\\circ}"
+  hint r0:5..23 partial-degrees "° applies only to \\(2x\\) here, so \\(\\pi/6\\) and \\(3\\) are in radians."
+    fix "\\((\\pi/6+2x-3)°\\)" r0:5..5="(" r0:13..21="" r0:23..23=")^{\\circ}"
 "##,
     );
     case(
@@ -108,9 +108,9 @@ rows
   0 math ((a / (deg x)) = 1)
 readings
 diagnostics
-  hint r0:0..11 slash-degree "° applies only to x here."
-    fix "(a/x)°" r0:0..0="(" r0:3..3=")"
-    fix "keep a/(x°)" r0:2..2="(" r0:11..11=")"
+  hint r0:0..11 slash-degree "° applies only to \\(x\\) here."
+    fix "\\((a/x)°\\)" r0:0..0="(" r0:3..3=")"
+    fix "keep \\(a/(x°)\\)" r0:2..2="(" r0:11..11=")"
 "##,
     );
     case(
@@ -133,8 +133,8 @@ symbols
 rows
   0 math ((deg (paren (\arcsin x))) = 1)
 readings
-  r0:1..10 inverse-function "\\sin^{-1} · inverse sine · default"
-    switch "1/sin, a reciprocal" r0:1..12="\\frac{1}{\\sin x}"
+  r0:1..10 inverse-function "\\(\\sin^{-1}\\) · inverse sine · default"
+    switch "\\(1/\\sin\\), a reciprocal" r0:1..12="\\frac{1}{\\sin x}"
 diagnostics
   hint r0:0..21 degree-on-inverse "arcsin already gives radians; ° multiplies by π/180 again."
     fix "remove the °" r0:13..21=""
@@ -167,7 +167,7 @@ rows
 readings
 diagnostics
   error r0:0..1 unclosed "The bracket opened here is never closed."
-    fix "close it at the end with )" r0:6..6=")"
+    fix "close it at the end with \\()\\)" r0:6..6=")"
 "##,
     );
     case(
@@ -179,7 +179,7 @@ rows
 readings
 diagnostics
   error r0:0..5 unclosed "The bracket opened here is never closed."
-    fix "close it at the end with \\right]" r0:11..11="\\right]"
+    fix "close it at the end with \\(]\\)" r0:11..11="\\right]"
 "##,
     );
     case(
@@ -192,7 +192,7 @@ rows
 readings
 diagnostics
   warning r0:9..16 invisible-fence "This bracket is closed by an invisible fence; probably not intended."
-    fix "write \\right)" r0:9..16="\\right)"
+    fix "write \\()\\)" r0:9..16="\\right)"
 "##,
     );
     case(
@@ -219,8 +219,8 @@ rows
 readings
 diagnostics
   error r0:0..7 ambiguous-bars "Bars written as | read two ways here."
-    fix "|a|·b·|c|" r0:0..1="\\lvert " r0:2..3="\\rvert " r0:4..5="\\lvert " r0:6..7="\\rvert "
-    fix "|a·|b|·c|" r0:0..1="\\lvert " r0:2..3="\\lvert " r0:4..5="\\rvert " r0:6..7="\\rvert "
+    fix "\\(|a|·b·|c|\\)" r0:0..1="\\lvert " r0:2..3="\\rvert " r0:4..5="\\lvert " r0:6..7="\\rvert "
+    fix "\\(|a·|b|·c|\\)" r0:0..1="\\lvert " r0:2..3="\\lvert " r0:4..5="\\rvert " r0:6..7="\\rvert "
 "##,
     );
     case(
@@ -269,7 +269,7 @@ rows
   0 unreadable
 readings
 diagnostics
-  error r0:2..3 dangling-operator "A term is missing: found `=`."
+  error r0:2..3 dangling-operator "A term is missing: found \\(=\\)."
     fix "go to the gap" jump r0:2..2
 "##,
     );
@@ -283,7 +283,7 @@ rows
 readings
 diagnostics
   warning r0:0..5 relation-both-ways "This chain of relations points both ways."
-    fix "split into 1<x and x>2" r0:0..5="1<x" +math "x>2"
+    fix "split into \\(1<x\\) and \\(x>2\\)" r0:0..5="1<x" +math "x>2"
 "##,
     );
     case(
@@ -333,9 +333,9 @@ rows
   0 math ((x = 1) , 5)
 readings
 diagnostics
-  error r0:2..5 decimal-comma "1,5 reads two ways: one number or two items."
-    fix "1.5, one number" r0:3..4="."
-    fix "1, 5: two items" r0:3..4=", "
+  error r0:2..5 decimal-comma "\\(1,5\\) reads two ways: one number or two items."
+    fix "\\(1.5\\), one number" r0:3..4="."
+    fix "\\(1\\) and \\(5\\): two items" r0:3..4=", "
 "##,
     );
     case(
@@ -350,8 +350,8 @@ rows
   1 math ((y = 1) , 5)
   2 math ((k = 0) , 1 , 2)
 readings
-  r0:0..6 letter-before-brackets "f·(…) (product)"
-    switch "read f as a function: adds `function f(x_{1},x_{2})`" +function "f(x_{1},x_{2})"
+  r0:0..6 letter-before-brackets "\\(f·(…)\\) (product)"
+    switch "read \\(f\\) as a function: adds the row function \\(f(x_{1},x_{2})\\)" +function "f(x_{1},x_{2})"
 diagnostics
 "##,
     );
@@ -369,8 +369,8 @@ rows
   0 unreadable
 readings
 diagnostics
-  error r0:0..4 unknown-command "\\foo is not part of the input language."
-    fix "remove \\foo" r0:0..4=" "
+  error r0:0..4 unknown-command "“foo” is not part of the input language."
+    fix "remove “foo”" r0:0..4=" "
 "##,
     );
     case(
@@ -434,12 +434,12 @@ rows
   0 math ((* x y z) = 1)
   1 math ((\sin x) = 1)
 readings
-  r0:14..25 adjacent-letters "x·y·z (product)"
-    switch "make xyz one name: adds `var xyz`" +var "xyz"
+  r0:14..25 adjacent-letters "\\(x·y·z\\) (product)"
+    switch "make \\(xyz\\) one name: adds the row var \\(xyz\\)" +var "xyz"
 diagnostics
-  hint r0:0..13 formatting-only "Formatting only, ignored when reading: \\displaystyle \\, \\quad."
+  hint r0:0..13 formatting-only "Formatting only, ignored when reading: “displaystyle”, a thin space, “quad”."
     fix "remove them" r0:0..13=" " r0:15..17=" " r0:18..23=" "
-  hint r1:4..6 formatting-only "Formatting only, ignored when reading: \\,."
+  hint r1:4..6 formatting-only "Formatting only, ignored when reading: a thin space."
     fix "remove them" r1:4..6=" "
 "##,
     );
@@ -471,8 +471,8 @@ rows
   0 math ((x + X) = 1)
 readings
 diagnostics
-  warning r0:2..3 case-only "x and X differ only in case."
-    fix "go to x" jump r0:0..1
+  warning r0:2..3 case-only "\\(x\\) and \\(X\\) differ only in case."
+    fix "go to \\(x\\)" jump r0:0..1
 "##,
     );
     case(
@@ -486,8 +486,8 @@ rows
   1 math ((t + T) = 1)
 readings
 diagnostics
-  warning r1:0..1 case-only "T and t differ only in case."
-    fix "go to T" jump r0:0..1
+  warning r1:0..1 case-only "\\(T\\) and \\(t\\) differ only in case."
+    fix "go to \\(T\\)" jump r0:0..1
 "##,
     );
     case(
@@ -515,9 +515,9 @@ rows
   0 math ((\phi + \varphi) = 1)
 readings
 diagnostics
-  warning r0:5..12 look-alike "\\phi and \\varphi look alike but are different names."
-    fix "merge into \\phi" r0:5..12="\\phi"
-    fix "merge into \\varphi" r0:0..4="\\varphi"
+  warning r0:5..12 look-alike "\\(\\phi\\) and \\(\\varphi\\) look alike but are different names."
+    fix "merge into \\(\\phi\\)" r0:5..12="\\phi"
+    fix "merge into \\(\\varphi\\)" r0:0..4="\\varphi"
 "##,
     );
     case(
@@ -532,9 +532,9 @@ rows
   2 math (\varphi = 2)
 readings
 diagnostics
-  warning r1:0..4 look-alike "\\varphi and \\phi look alike but are different names."
-    fix "merge into \\varphi" r1:0..4="\\varphi"
-    fix "merge into \\phi" r2:0..7="\\phi" r0:0..7="\\phi"
+  warning r1:0..4 look-alike "\\(\\varphi\\) and \\(\\phi\\) look alike but are different names."
+    fix "merge into \\(\\varphi\\)" r1:0..4="\\varphi"
+    fix "merge into \\(\\phi\\)" r2:0..7="\\phi" r0:0..7="\\phi"
 "##,
     );
     case(
@@ -547,9 +547,9 @@ rows
   0 math ((v + \nu) = 1)
 readings
 diagnostics
-  warning r0:2..5 look-alike "v and \\nu look alike but are different names."
-    fix "merge into v" r0:2..5="v"
-    fix "merge into \\nu" r0:0..1="\\nu"
+  warning r0:2..5 look-alike "\\(v\\) and \\(\\nu\\) look alike but are different names."
+    fix "merge into \\(v\\)" r0:2..5="v"
+    fix "merge into \\(\\nu\\)" r0:0..1="\\nu"
 "##,
     );
     case(
@@ -575,14 +575,14 @@ symbols
 rows
   0 math ((sum i#2 :from 1 :to n (entry a i#2)) + (* 3 \mathrm{i}))
 readings
-  r0:13..16 sequence "a · a sequence in n · inferred"
-    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
-  r0:18..19 default-meaning "i · the imaginary unit · default"
+  r0:13..16 sequence "\\(a\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
+  r0:18..19 default-meaning "\\(i\\) · the imaginary unit · default"
     switch "a plain name (this occurrence)" r0:18..19="\\htmlData{sym=name}{i}"
 diagnostics
-  hint r0:13..16 no-initial-values "a has no initial values, so the answer will contain free constants."
-  hint r0:6..7 index-i "Inside this sum, i is the index, not the imaginary unit."
-    fix "rename the bound i to j" r0:6..7="j" r0:15..16="j"
+  hint r0:13..16 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
+  hint r0:6..7 index-i "Inside this sum, \\(i\\) is the index, not the imaginary unit."
+    fix "rename the bound \\(i\\) to \\(j\\)" r0:6..7="j" r0:15..16="j"
 "##,
     );
     case(
@@ -609,9 +609,9 @@ rows
   0 math ((^ \mathrm{e} x) = \mathrm{e})
   1 math ((* e V) = 1)
 readings
-  r0:0..1 default-meaning "e · Euler's number · default"
+  r0:0..1 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:0..1="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:0..1="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -630,11 +630,11 @@ rows
   0 decl param #0
   1 math (p = ((* m a s) \cdot v))
 readings
-  r1:2..5 adjacent-letters "m·a·s (product)"
-    switch "make mas one name: adds `var mas`" +var "mas"
+  r1:2..5 adjacent-letters "\\(m·a·s\\) (product)"
+    switch "make \\(mas\\) one name: adds the row var \\(mas\\)" +var "mas"
 diagnostics
-  warning r0:0..4 unused "mass is declared but not used. Row 2 has mas, one letter away."
-    fix "make it mass (row 2)" r1:2..5="mass "
+  warning r0:0..4 unused "\\(mass\\) is declared but not used. Row 2 has \\(mas\\), one letter away."
+    fix "make it \\(mass\\) (row 2)" r1:2..5="mass "
     fix "remove this row" -row0
 "##,
     );
@@ -665,10 +665,10 @@ rows
   0 decl param #0
   1 math (p = ((* x y) \cdot v))
 readings
-  r1:2..4 adjacent-letters "x·y (product)"
-    switch "make xy one name: adds `var xy`" +var "xy"
+  r1:2..4 adjacent-letters "\\(x·y\\) (product)"
+    switch "make \\(xy\\) one name: adds the row var \\(xy\\)" +var "xy"
 diagnostics
-  warning r0:0..4 unused "mass is declared but not used."
+  warning r0:0..4 unused "\\(mass\\) is declared but not used."
     fix "remove this row" -row0
 "##,
     );
@@ -759,8 +759,8 @@ rows
   0 math ((int x#0 :from 0 :to 1 x#0) = x)
 readings
 diagnostics
-  warning r0:12..13 bound-and-free "x is bound here and is also a name elsewhere in the problem."
-    fix "rename the bound x to t" r0:12..13="t" r0:9..10="t"
+  warning r0:12..13 bound-and-free "\\(x\\) is bound here and is also a name elsewhere in the problem."
+    fix "rename the bound \\(x\\) to \\(t\\)" r0:12..13="t" r0:9..10="t"
 "##,
     );
     case(
@@ -773,10 +773,10 @@ symbols
 rows
   0 math (((entry a (n + 1)) + (entry a (y + 1))) = 0)
 readings
-  r0:0..7 sequence "a · a sequence in n · inferred"
-    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+  r0:0..7 sequence "\\(a\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 diagnostics
-  hint r0:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r0:0..7 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -790,13 +790,13 @@ symbols
 rows
   0 math ((d^2 y) = ((entry a (t + 1)) + (entry a (y + 1))))
 readings
-  r0:0..3 derivative "y · a function of x · default"
-    switch "a function of t: adds `function y(t)`" +function "y(t)"
-    switch "y^{\\prime\\prime} is a name: adds `var y^{\\prime\\prime}`" +var "y^{\\prime\\prime}"
-  r0:4..11 sequence "a · a sequence in t · inferred"
-    switch "declare sequence a(t): adds `sequence a(t)`" +sequence "a(t)"
+  r0:0..3 derivative "\\(y\\) · a function of \\(x\\) · default"
+    switch "a function of \\(t\\): adds the row function \\(y(t)\\)" +function "y(t)"
+    switch "\\(y^{\\prime\\prime}\\) is a name: adds the row var \\(y^{\\prime\\prime}\\)" +var "y^{\\prime\\prime}"
+  r0:4..11 sequence "\\(a\\) · a sequence in \\(t\\) · inferred"
+    switch "declare sequence \\(a(t)\\): adds the row sequence \\(a(t)\\)" +sequence "a(t)"
 diagnostics
-  hint r0:4..11 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r0:4..11 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -813,7 +813,7 @@ rows
   2 math ((sum k#3 :from 0 :to n (entry a k#3)) = 1)
 readings
 diagnostics
-  hint r1:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r1:0..7 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -846,7 +846,7 @@ rows
   0 math (x \in invalid)
 readings
 diagnostics
-  error r0:4..14 unknown-set "\\mathbb{P} is not a number set the input language knows."
+  error r0:4..14 unknown-set "\\(\\mathbb{P}\\) is not a number set the input language knows."
 "##,
     );
     case(
@@ -858,9 +858,9 @@ rows
   0 math ((invalid + invalid + (* invalid u)) = 0)
 readings
 diagnostics
-  error r0:0..11 not-a-name "Primes cannot go on \\mathbb{R}'."
-  error r0:12..19 not-a-name "Primes cannot go on \\infty'."
-  error r0:20..29 not-a-name "Primes cannot go on \\partial'."
+  error r0:0..11 not-a-name "Primes cannot go on \\(\\mathbb{R}'\\)."
+  error r0:12..19 not-a-name "Primes cannot go on \\(\\infty'\\)."
+  error r0:20..29 not-a-name "Primes cannot go on \\(\\partial'\\)."
 "##,
     );
     case(
@@ -872,7 +872,7 @@ rows
   0 math ((* invalid x) = 0)
 readings
 diagnostics
-  error r0:0..12 not-a-name "An upright d is a differential: write its variable after it, as in d x."
+  error r0:0..12 not-a-name "An upright \\(\\mathrm{d}\\) is a differential: write its variable after it, as in \\(\\mathrm{d}x\\)."
 "##,
     );
     case(
@@ -884,7 +884,7 @@ rows
   0 math ((* invalid (paren x)) = 1)
 readings
 diagnostics
-  error r0:0..21 unknown-function "\\operatorname{\\alpha} is not a known function."
+  error r0:0..21 unknown-function "\\(\\operatorname{\\alpha}\\) is not a known function."
 "##,
     );
     case(
@@ -909,7 +909,7 @@ rows
   0 math ((lim x) = 1)
 readings
 diagnostics
-  error r0:6..7 bad-local "A limit names its variable and approach below it: x \\to 0."
+  error r0:6..7 bad-local "A limit names its variable and approach below it: \\(x \\to 0\\)."
 "##,
     );
     case(
@@ -946,8 +946,8 @@ symbols
 rows
   0 math ((iint (* f d x)) = 1)
 readings
-  r0:6..10 adjacent-letters "f·d·x (product)"
-    switch "make fdx one name: adds `var fdx`" +var "fdx"
+  r0:6..10 adjacent-letters "\\(f·d·x\\) (product)"
+    switch "make \\(fdx\\) one name: adds the row var \\(fdx\\)" +var "fdx"
 diagnostics
   error r0:0..10 missing-differential "This integral needs two differentials at the end, as in dx dy."
 "##,
@@ -981,8 +981,8 @@ rows
   0 math (invalid = 2)
 readings
 diagnostics
-  error r0:3..4 lone-script "z^{*} has no agreed meaning; write the conjugate as \\overline{z}."
-    fix "\\overline{z}, the conjugate" r0:0..5="\\overline{z}"
+  error r0:3..4 lone-script "\\(z^{*}\\) has no agreed meaning; write the conjugate as \\(\\overline{z}\\)."
+    fix "\\(\\overline{z}\\), the conjugate" r0:0..5="\\overline{z}"
 "##,
     );
     case(
@@ -995,8 +995,8 @@ symbols
 rows
   0 math ((lim x#1 :to (side a +) (* g (paren x#1))) = 1)
 readings
-  r0:18..22 letter-before-brackets "g·(…) (product)"
-    switch "read g as a function: adds `function g(x)`" +function "g(x)"
+  r0:18..22 letter-before-brackets "\\(g·(…)\\) (product)"
+    switch "read \\(g\\) as a function: adds the row function \\(g(x)\\)" +function "g(x)"
 diagnostics
 "##,
     );

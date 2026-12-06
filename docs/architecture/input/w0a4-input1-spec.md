@@ -559,6 +559,12 @@ Both parts are built: **4c-1**, the contract, `rezanova-input-wasm` and its Node
 ## 14. Part 4c-1: the contract and the WebAssembly boundary
 
 > **Version 2 (W0A-8 CONSTANT1, 2026-12-03):** declaration rows gain `meaning` (`constant` rows), a location's `field` may be `"meaning"`, and a third document, `rezanova-input/meanings` (`ri_meanings()`), lists the meaning registry for the page. Version 1 below is kept as the record of 4c-1; see the [W0A-8 specification](w0a8-constant1-spec.md).
+>
+> **Still version 2 (W0B-1 WIRING1 part 1b, 2026-12-06):**
+> - A fourth document, `rezanova-input/rules` (`ri_rules()`), lists every rule with its level (`error`, `warning`, `hint`, or `reading` for the rules that give readings) and a plain-words title. The page's Settings and Problems panel use it.
+> - Every message, reading text and fix title marks its maths as `\(…\)` (`crates/rezanova-input/src/text.rs`). The schema is unchanged.
+>
+> See the [W0B-1 specification](../equation/w0b1-wiring1-spec.md) §5 and §9.
 
 **Decisions** (user, 2026-12-03): 4c ships in two pull requests (4c-1 here, 4c-2 the comparison), and seam 1 is run as §1 says. **Contract version 1 is approved with this pull request** (spec §11: "a contract extension, approved when built").
 

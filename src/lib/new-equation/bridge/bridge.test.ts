@@ -67,7 +67,7 @@ describe('the bridge: declarations', () => {
 
   it('refuses a set other than ℝ', async () => {
     const l = await lower([{ keyword: 'param', main: 'n\\in\\mathbb{Z}' }, { math: 'x^2=n' }]);
-    expect(l.refusals.map(r => r.message)).toEqual(['n ∈ ℤ: only real names (ℝ) can be solved yet.']);
+    expect(l.refusals.map(r => r.message)).toEqual(['\\(n \\in \\mathbb{Z}\\): only real names (ℝ) can be solved yet.']);
     expect(l.refusals[0].at.row).toBe(0);
   });
 

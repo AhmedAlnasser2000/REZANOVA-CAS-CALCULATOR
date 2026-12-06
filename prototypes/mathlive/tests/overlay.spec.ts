@@ -72,13 +72,14 @@ test('the lightbulb menu by keyboard: a switch applies, and Undo restores', asyn
   await focusRow(page, 4, 1); // just after \log
   await page.keyboard.press('Control+.');
   await expect(page.locator('.mle-menu')).toBeVisible();
-  expect(await menuLabels(page)).toEqual(['log · natural logarithm · default', 'log base 10']);
+  // Binder texts mark their maths (W0B-1 1b); the prototype drops the markers and shows the LaTeX as written.
+  expect(await menuLabels(page)).toEqual(['\\log · natural logarithm · default', '\\log_{10}, log base 10']);
   await expect(page.locator('.mle-menu-line--switch')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('.mle-menu')).toHaveCount(0);
   await expect.poll(() => value(page, 4)).toBe(String.raw`\log_{10} x=2`);
   await expect(page.locator('.chip--reading', { hasText: 'natural logarithm' })).toHaveCount(0);
-  await expect(page.locator('#toast')).toContainText('Applied: log base 10');
+  await expect(page.locator('#toast')).toContainText('log base 10');
   await page.locator('#toast button').click();
   await expect.poll(() => value(page, 4)).toBe(String.raw`\log x=2`);
   await expect(page.locator('.chip--reading', { hasText: 'natural logarithm' })).toHaveCount(1);

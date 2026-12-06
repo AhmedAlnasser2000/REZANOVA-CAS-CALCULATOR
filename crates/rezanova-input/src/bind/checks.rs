@@ -14,6 +14,7 @@ use super::{Binder, RowInput, meanings};
 use crate::decl::{Decl, Guard, Name};
 use crate::error::ErrorKind;
 use crate::print::print;
+use crate::text::{command, delimiter, math, mention};
 use crate::tree::{Atom, Base, Delim, Level, Node, NodeKind, Op, Src};
 
 /// Where a name, constant or local variable is written.
@@ -144,7 +145,7 @@ impl Binder {
                 let end = self.text.len();
                 let fixes = closer(self.source(Src::new(src.start, end)))
                     .map(|c| Fix {
-                        title: format!("close it at the end with {c}"),
+                        title: format!("close it at the end with {}", delimiter(&c)),
                         edits: vec![self.insert(end, &c)],
                         ..Fix::default()
                     })
@@ -164,7 +165,7 @@ impl Binder {
             }
             ErrorKind::UnknownCommand(_) => {
                 let fix = Fix {
-                    title: format!("remove {}", self.source(src)),
+                    title: format!("remove {}", command(self.source(src))),
                     edits: vec![self.edit(src, " ")],
                     ..Fix::default()
                 };
@@ -200,7 +201,7 @@ impl Binder {
             });
         }
         fixes.retain(|f| self.reads_after(&f.edits));
-        let message = format!("Text is not read in a math row: “{}”.", text.trim());
+        let message = format!("Text is not read in a math row: {}.", mention(text.trim()));
         self.diag(Rule::TextInMath, src, message, fixes);
         super::Expr::new(super::ExprKind::Invalid, src)
     }
@@ -223,7 +224,8 @@ impl Binder {
                 names.push(n);
             }
         }
-        let message = format!("Formatting only, ignored when reading: {}.", names.join(" "));
+        let shown: Vec<String> = names.iter().map(|n| formatting_name(n)).collect();
+        let message = format!("Formatting only, ignored when reading: {}.", shown.join(", "));
         let fix = Fix {
             title: "remove them".into(),
             edits: found.iter().map(|&(s, e)| self.edit(Src::new(s, e), " ")).collect(),
@@ -298,7 +300,7 @@ impl Binder {
             _ => "\\right\\rangle",
         };
         let fix = Fix {
-            title: format!("write {matching}"),
+            title: format!("write {}", delimiter(matching)),
             edits: vec![self.edit(fence, matching)],
             ..Fix::default()
         };
@@ -318,7 +320,10 @@ impl Binder {
             let (a, c) = (inner(p), inner(q));
             let mid = Src::new(items[w[0] + 1].src.start, items[w[1] - 1].src.end);
             let (ta, tb, tc) = (self.source(a), self.source(mid), self.source(c));
-            let titles = [format!("|{ta}|·{tb}·|{tc}|"), format!("|{ta}·|{tb}|·{tc}|")];
+            let titles = [
+                math(&format!("|{ta}|·{tb}·|{tc}|")),
+                math(&format!("|{ta}·|{tb}|·{tc}|")),
+            ];
             let bar = |b: &Binder, at: usize, text: &str| b.edit(Src::new(at, at + 1), text);
             let [l, r] = ["\\lvert ", "\\rvert "];
             let fixes = vec![
@@ -410,7 +415,10 @@ impl Binder {
             }]
         } else if self.source(node.src).trim() == whole && segments.len() >= 2 {
             vec![Fix {
-                title: format!("split into {}", segments.join(" and ")),
+                title: format!(
+                    "split into {}",
+                    segments.iter().map(|s| math(s)).collect::<Vec<_>>().join(" and ")
+                ),
                 edits: vec![self.edit(node.src, &segments[0])],
                 add_rows: segments[1..].iter().map(|s| RowInput::Math(s.clone())).collect(),
                 ..Fix::default()
@@ -453,18 +461,18 @@ impl Binder {
                 );
                 let mut fixes = vec![
                     Fix {
-                        title: format!("{a}.{b}, one number"),
+                        title: format!("{}, one number", math(&format!("{a}.{b}"))),
                         edits: vec![self.edit(comma, ".")],
                         ..Fix::default()
                     },
                     Fix {
-                        title: format!("{a}, {b}: two items"),
+                        title: format!("{} and {}: two items", math(&a), math(&b)),
                         edits: vec![self.edit(comma, ", ")],
                         ..Fix::default()
                     },
                 ];
                 fixes.retain(|f| self.reads_after(&f.edits));
-                let message = format!("{a},{b} reads two ways: one number or two items.");
+                let message = format!("{} reads two ways: one number or two items.", math(&format!("{a},{b}")));
                 self.diag(Rule::DecimalComma, Src::new(start, end), message, fixes);
             }
         }
@@ -526,8 +534,13 @@ impl Binder {
                 continue;
             };
             let (da, db) = (self.table.get(a).display.clone(), self.table.get(b).display.clone());
-            let message = format!("{da} and {db} differ only in case.");
-            self.diag_at(Rule::CaseOnly, at_b, message, vec![jump(&format!("go to {da}"), at_a)]);
+            let message = format!("{} and {} differ only in case.", math(&da), math(&db));
+            self.diag_at(
+                Rule::CaseOnly,
+                at_b,
+                message,
+                vec![jump(&format!("go to {}", math(&da)), at_a)],
+            );
         }
     }
 
@@ -565,12 +578,12 @@ impl Binder {
                     text: shown.clone(),
                 }));
                 fixes.push(Fix {
-                    title: format!("merge into {shown}"),
+                    title: format!("merge into {}", math(shown)),
                     edits,
                     ..Fix::default()
                 });
             }
-            let message = format!("{da} and {db} look alike but are different names.");
+            let message = format!("{} and {} look alike but are different names.", math(&da), math(&db));
             self.diag_at(Rule::LookAlike, at, message, fixes);
         }
     }
@@ -620,17 +633,20 @@ impl Binder {
             let (rule, message) = if kind == BinderKind::Sum && key == "i" && imaginary {
                 (
                     Rule::IndexI,
-                    "Inside this sum, i is the index, not the imaginary unit.".into(),
+                    format!("Inside this sum, {} is the index, not the imaginary unit.", math("i")),
                 )
             } else if free.is_some() {
-                let message = format!("{display} is bound here and is also a name elsewhere in the problem.");
+                let message = format!(
+                    "{} is bound here and is also a name elsewhere in the problem.",
+                    math(&display)
+                );
                 (Rule::BoundAndFree, message)
             } else {
                 continue;
             };
             let fixes = Self::fresh(kind, idx)
                 .map(|c| Fix {
-                    title: format!("rename the bound {display} to {c}"),
+                    title: format!("rename the bound {} to {}", math(&display), math(c)),
                     edits: self.rename(local, c, idx),
                     ..Fix::default()
                 })
@@ -657,14 +673,14 @@ impl Binder {
                 continue;
             };
             let row = self.occurrences[other].at.row + 1;
-            let message = format!("{glyph} has two meanings in this problem (row {row}).");
+            let message = format!("{} has two meanings in this problem (row {row}).", math(glyph));
             let own = match self.table.get(token.sym).kind {
                 SymKind::Constant(id) => meanings::by_id(id).filter(|m| m.symbol != glyph && !m.symbol.is_empty()),
                 _ => None,
             };
             let fixes = own
                 .map(|m| Fix {
-                    title: format!("write it as {}", m.symbol),
+                    title: format!("write it as {}", math(m.symbol)),
                     edits: vec![Edit {
                         at: token.at,
                         text: format!("\\htmlData{{sym={}}}{{{}}}", m.id, m.symbol),
@@ -809,5 +825,17 @@ fn closer(src: &str) -> Option<String> {
         (false, ".") => None,
         (true, c) => Some(format!("\\right{c}")),
         (false, c) => Some(String::from(c)),
+    }
+}
+
+/// A formatting command in a message, in words where it is a space (spacing is invisible as maths).
+fn formatting_name(written: &str) -> String {
+    match written.trim_end() {
+        "\\," => "a thin space".into(),
+        "\\:" | "\\>" => "a medium space".into(),
+        "\\;" => "a thick space".into(),
+        "\\!" => "a negative space".into(),
+        "\\" => "a space".into(),
+        other => command(other),
     }
 }

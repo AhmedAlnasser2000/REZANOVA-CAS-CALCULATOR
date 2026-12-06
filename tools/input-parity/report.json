@@ -37,7 +37,7 @@
    "rules": [
     "default-meaning"
    ],
-   "fix": "log base 10"
+   "fix": "\\(\\log_{10}\\), log base 10"
   },
   {
    "id": "L84",
@@ -444,7 +444,7 @@
    "rules": [
     "default-meaning"
    ],
-   "fix": "log base 10"
+   "fix": "\\(\\log_{10}\\), log base 10"
   },
   {
    "id": "L412",
@@ -455,7 +455,7 @@
    "rules": [
     "default-meaning"
    ],
-   "fix": "log base 10"
+   "fix": "\\(\\log_{10}\\), log base 10"
   },
   {
    "id": "L426",
@@ -466,7 +466,7 @@
    "rules": [
     "default-meaning"
    ],
-   "fix": "log base 10"
+   "fix": "\\(\\log_{10}\\), log base 10"
   },
   {
    "id": "L443",
@@ -477,7 +477,7 @@
    "rules": [
     "leibniz"
    ],
-   "fix": "(d·y)/(d·x), a product"
+   "fix": "\\((d\\cdot y)/(d\\cdot x)\\), a product"
   },
   {
    "id": "L446",
@@ -488,7 +488,7 @@
    "rules": [
     "leibniz"
    ],
-   "fix": "(d·y)/(d·x), a product"
+   "fix": "\\((d\\cdot y)/(d\\cdot x)\\), a product"
   },
   {
    "id": "L526",
@@ -679,7 +679,7 @@
    "rules": [
     "default-meaning"
    ],
-   "fix": "log base 10"
+   "fix": "\\(\\log_{10}\\), log base 10"
   },
   {
    "id": "L755",
@@ -871,7 +871,7 @@
    "id": "L984",
    "latex": "F_{+}=-\\left(3p+2Y+\\frac{2q}{S}\\right)",
    "today": "unsupported Subplus",
-   "fresh": "unsupported F_{+} cannot be solved for yet (the name F_{+}).",
+   "fresh": "unsupported \\(F_{+}\\) cannot be solved for yet (the name \\(F_{+}\\)).",
    "class": "unread",
    "rules": []
   },
@@ -879,7 +879,7 @@
    "id": "L985",
    "latex": "F_{-}=-\\left(3p+2Y-\\frac{2q}{S}\\right)",
    "today": "unsupported Subminus",
-   "fresh": "unsupported F_{-} cannot be solved for yet (the name F_{-}).",
+   "fresh": "unsupported \\(F_{-}\\) cannot be solved for yet (the name \\(F_{-}\\)).",
    "class": "unread",
    "rules": []
   },

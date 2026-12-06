@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import type { MathfieldElement } from 'mathlive';
 import type { RowInput } from '../../lib/input-language/contract';
@@ -9,6 +9,9 @@ import { answerOutdated, CHOOSE_UNKNOWN, emptyRowNotice, resolvedTargets, type N
 import { EquationRow } from './EquationRow';
 import { NewEquationAnswer } from './NewEquationAnswer';
 import { KEYWORDS, type Keyword } from './row-kinds';
+import { NamesPanel } from './NamesPanel';
+import { namesOf, problemsOf, type ProblemLine } from './panel-model';
+import { ProblemsPanel } from './ProblemsPanel';
 import { rowProblems } from './row-problems';
 import { useBoundProblem } from './useBoundProblem';
 import { problemReader } from '../../lib/new-equation/problem-reader';
@@ -34,9 +37,18 @@ const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
 ];
 const LIMIT_LABELS: Readonly<Record<keyof EquationLimits, string>> = { work: 'Work', allocation: 'Memory (allocation units)' };
 
-export default function NewEquationPage({ instance, runtime }: { instance: WorkspaceInstance; runtime: NewEquationRuntime }) {
+export default function NewEquationPage({ instance, runtime, hiddenRules = [], onHiddenRulesChange = () => {} }: {
+  instance: WorkspaceInstance;
+  runtime: NewEquationRuntime;
+  /** The warning and hint rules hidden in Settings (W0B-1 WIRING1 part 1b). */
+  hiddenRules?: readonly string[];
+  onHiddenRulesChange?: (hiddenRules: string[]) => void;
+}) {
   const draft = runtime.draftOf(instance.id), view = runtime.views[instance.id] ?? {};
   const fields = useRef<(MathfieldElement | null)[]>([]);
+  // The where fields and meaning boxes by row, and the Problems heading, for the side panel (W0B-1 1b).
+  const otherFields = useRef(new Map<string, HTMLElement>());
+  const problemsHeading = useRef<HTMLHeadingElement>(null);
   // The Example and Declaration pickers close on an outside press, Escape (focus back to its summary) or Tab out (GRAPHING-UI1).
   const [declOpen, setDeclOpen] = useState(false);
   const declMenu = useRef<HTMLDivElement>(null);
@@ -110,8 +122,25 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     if (kept.length !== draft.targets.length) update({ targets: kept });
   });
   const setTargets = (next: string[] | null) => update({ targets: next });
+  // The side panel (W0B-1 1b) reads the last settled reading, like the rows' notes.
+  const settled = bound.settled;
+  const panelNames = settled ? namesOf(settled.problem, targets, names, problemReader.meanings ?? []) : undefined;
+  // An empty declaration row is not a problem until Solve (PAGE-FIX): the line beside Solve names it.
+  const lines = settled ? problemsOf(settled.problem, settled.lowered, check.rows, hiddenRules)
+    .filter(l => { const row = bound.settledRows?.[l.row]; return !(row && isEmptyDeclaration(row)); }) : [];
+  const goTo = (line: ProblemLine) => {
+    const other = line.field === 'main' ? undefined : otherFields.current.get(`${line.row}:${line.field}`);
+    (other ?? fields.current[line.row])?.focus();
+  };
+  // Ctrl+Shift+M (⌘+Shift+M) reaches the Problems panel, from anywhere on the page.
+  const pageKeys = (e: KeyboardEvent<HTMLElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      problemsHeading.current?.focus();
+    }
+  };
 
-  return <main className="new-equation-page" data-testid="new-equation-page">
+  return <main className="new-equation-page" data-testid="new-equation-page" onKeyDown={pageKeys}>
     <header>
       <div><h1>Equation</h1><p>Equations, inequalities and systems · exact answers, each verified</p></div>
       <button onClick={runtime.open}>New tab</button>
@@ -122,7 +151,8 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
         {draft.rows.map((row, i) => {
           const problem = problems[i];
           return <EquationRow key={i} index={i} row={row} problem={problem} meanings={problemReader.meanings ?? []}
-            keyboardLayouts={keyboardLayouts} mainRef={el => { fields.current[i] = el; }} onChange={next => setRow(i, next)}
+            keyboardLayouts={keyboardLayouts} mainRef={el => { fields.current[i] = el; }}
+            fieldRef={(field, el) => { if (el) otherFields.current.set(`${i}:${field}`, el); else otherFields.current.delete(`${i}:${field}`); }} onChange={next => setRow(i, next)}
             onRemove={() => removeRow(i)} onAddBelow={() => addRow(i)} onSubmit={solve} onPointerMove={hoverAt(i)} onPointerLeave={() => setHover(undefined)}>
             {hover?.row === i && <span className="ne-symbol-tip" role="tooltip" data-testid="new-equation-symbol-tip" style={{ left: hover.x, top: hover.y }}>{hover.text}</span>}
             {problem.kind === 'assumption' && <p className="ne-row-hint">Assumption: cases where it fails are left out of the answer.</p>}
@@ -143,22 +173,6 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
       <p className="ne-tip">Enter to solve · Shift+Enter for a new row · / or a keyword and a space starts a declaration (/param)</p>
     </section>
 
-    <section className="ne-panel ne-setup" aria-label="Setup">
-      <div className="ne-solve-for" role="group" aria-label="Solve for">
-        <span>Solve for</span>
-        {targets.map(t => <span className="ne-chip" key={t}>{t}
-          <button aria-label={`Stop solving for ${t}`} onClick={() => setTargets(targets.filter(x => x !== t))}>×</button></span>)}
-        {names.filter(n => !targets.includes(n)).length > 0 && <select aria-label="Add an unknown" value="" onChange={e => { if (e.target.value) setTargets([...targets, e.target.value]); }}>
-          <option value="">+</option>
-          {names.filter(n => !targets.includes(n)).map(n => <option key={n} value={n}>{n}</option>)}
-        </select>}
-        {draft.targets !== null && <button className="ne-link" onClick={() => setTargets(null)}>Automatic</button>}
-      </div>
-      <div className="ne-segmented" role="group" aria-label="Number domain">
-        <button aria-pressed={draft.domain === 'real'} onClick={() => update({ domain: 'real' })}>Real</button>
-        <button aria-pressed={draft.domain === 'complex'} onClick={() => update({ domain: 'complex' })}>Complex</button>
-      </div>
-    </section>
     {bound.failure && <p className="ne-message" role="alert">{bound.failure} <button onClick={() => problemReader.retry()}>Retry</button></p>}
     {check.orderOverComplex && <p className="ne-message" role="alert">Inequalities need real numbers. <button onClick={() => update({ domain: 'real' })}>Switch to Real</button></p>}
     {/* After a failed binding the rows' own errors explain it; no unknown is "missing" then (PAGE-FIX). */}
@@ -168,6 +182,10 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
     <div className="ne-actions ne-run">
       <button className="ne-primary" onClick={solve} disabled={!ready && !bound.reading}>{view.running ? 'Restart' : 'Solve'}</button>
       <button disabled={!view.running} onClick={() => runtime.stop(instance.id)}>Stop</button>
+      <div className="ne-segmented" role="group" aria-label="Number domain">
+        <button aria-pressed={draft.domain === 'real'} onClick={() => update({ domain: 'real' })}>Real</button>
+        <button aria-pressed={draft.domain === 'complex'} onClick={() => update({ domain: 'complex' })}>Complex</button>
+      </div>
       {view.running && !view.preview && <span role="status">Solving…</span>}
       {!view.running && !view.notice && emptyRow >= 0 && <span role="status" data-testid="new-equation-empty-row">{emptyRowNotice(emptyRow)}</span>}
       {view.notice && <span role="status">{view.notice}</span>}
@@ -175,6 +193,13 @@ export default function NewEquationPage({ instance, runtime }: { instance: Works
 
     {shownRun && <NewEquationAnswer response={response} preview={view.preview} unchecked={view.unchecked} withdrawn={view.withdrawn}
       style={draft.style} outdated={outdated} onStyle={style => update({ style })} onSolve={solve} />}
+
+    {/* Beside the rows from 1000 px wide; below that, after the answer (user decision, 2026-12-06). */}
+    <aside className="ne-side" aria-label="Names and problems">
+      {panelNames && <NamesPanel names={panelNames} explicit={draft.targets !== null}
+        onSolveFor={n => setTargets([...targets, n])} onStop={n => setTargets(targets.filter(x => x !== n))} onAutomatic={() => setTargets(null)} />}
+      <ProblemsPanel ref={problemsHeading} lines={lines} hiddenRules={hiddenRules} onHiddenRulesChange={onHiddenRulesChange} onGoTo={goTo} />
+    </aside>
 
     <details className="ne-panel ne-limits-panel">
       <summary>Advanced limits</summary>

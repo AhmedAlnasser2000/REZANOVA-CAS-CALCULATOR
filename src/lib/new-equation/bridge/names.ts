@@ -4,6 +4,7 @@
 // Solver names for bound symbols (W0B-1 WIRING1, docs/architecture/equation/w0b1-wiring1-spec.md §3). The Equation
 // core names symbols with plain identifiers, spelled as Compute Engine spelled them before the switch (x, x_1, alpha,
 // theta_0), so answers print as they did. First written for the seam-1 comparison (W0A-4 part 4c-2).
+import { markMath } from '../../input-language/text';
 import { SYMBOL } from '../rows';
 
 /** A name the solver cannot hold; the caller turns it into a refusal at the symbol. */
@@ -25,10 +26,10 @@ export function symbolName(key: string): string {
   if (/^(bf|cal|sf):/.test(key)) throw new Unnamable('a styled name');
   if (key.includes("'")) throw new Unnamable('a primed name');
   const m = /^(\\?[A-Za-z]+)(?:_\{(.*)\}|_([A-Za-z0-9]))?$/.exec(key);
-  if (!m) throw new Unnamable(`the name ${key}`);
+  if (!m) throw new Unnamable(`the name ${markMath(key)}`);
   const label = m[2] ?? m[3];
   const sub = label === undefined ? '' : `_${label.replace(STYLE, '$1').replace(/\\|\s|[{}]/g, '')}`;
   const name = `${m[1].replace(/^\\/, '')}${sub}`;
-  if (!SYMBOL.test(name)) throw new Unnamable(`the name ${key}`);
+  if (!SYMBOL.test(name)) throw new Unnamable(`the name ${markMath(key)}`);
   return name;
 }

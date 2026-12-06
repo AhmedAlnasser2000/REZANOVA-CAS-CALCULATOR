@@ -21,13 +21,13 @@ Both are compared by relation keys. Each row lands in one class:
 
 | Row | LaTeX | Rule | Switch or fix |
 | --- | --- | --- | --- |
-| L76 | `\sin(z)+\log(z)+2^z=0` | `default-meaning` | log base 10 |
-| L411 | `\log(x^2+9x-5)=\log(8x+\ln 4)` | `default-meaning` | log base 10 |
-| L412 | `2\log\left(x\right)-1=0` | `default-meaning` | log base 10 |
-| L426 | `\log_{4}\left(4x\right)+\log\left(6x\right)=5` | `default-meaning` | log base 10 |
-| L443 | `\frac{dy}{dx}=-\frac{x}{y}` | `leibniz` | (d·y)/(d·x), a product |
-| L446 | `\frac{dy}{dx}=\frac{1-y}{x+\cos(y)}` | `leibniz` | (d·y)/(d·x), a product |
-| L694 | `\log\left(z+a\right)=b` | `default-meaning` | log base 10 |
+| L76 | `\sin(z)+\log(z)+2^z=0` | `default-meaning` | \(\log_{10}\), log base 10 |
+| L411 | `\log(x^2+9x-5)=\log(8x+\ln 4)` | `default-meaning` | \(\log_{10}\), log base 10 |
+| L412 | `2\log\left(x\right)-1=0` | `default-meaning` | \(\log_{10}\), log base 10 |
+| L426 | `\log_{4}\left(4x\right)+\log\left(6x\right)=5` | `default-meaning` | \(\log_{10}\), log base 10 |
+| L443 | `\frac{dy}{dx}=-\frac{x}{y}` | `leibniz` | \((d\cdot y)/(d\cdot x)\), a product |
+| L446 | `\frac{dy}{dx}=\frac{1-y}{x+\cos(y)}` | `leibniz` | \((d\cdot y)/(d\cdot x)\), a product |
+| L694 | `\log\left(z+a\right)=b` | `default-meaning` | \(\log_{10}\), log base 10 |
 | L948 | `y=x^2\quad+\quad 4x` | `formatting-only` | remove them |
 | L949 | `y=5x\quad+\quad 6` | `formatting-only` | remove them |
 
@@ -94,8 +94,8 @@ The last column names a rule whose fix, applied to the row, makes both sides rea
 | unsupported Max | unsupported max of 2 arguments is not solved yet. | 1: L1473 |  |
 | unsupported Min | unsupported min of 2 arguments is not solved yet. | 1: L1474 |  |
 | unsupported OverBar | unsupported An accented expression cannot be solved yet. | 1: L86 |  |
-| unsupported Subminus | unsupported F_{-} cannot be solved for yet (the name F_{-}). | 1: L985 |  |
-| unsupported Subplus | unsupported F_{+} cannot be solved for yet (the name F_{+}). | 1: L984 |  |
+| unsupported Subminus | unsupported \(F_{-}\) cannot be solved for yet (the name \(F_{-}\)). | 1: L985 |  |
+| unsupported Subplus | unsupported \(F_{+}\) cannot be solved for yet (the name \(F_{+}\)). | 1: L984 |  |
 
 ## The same reading: the chips shown on those rows
 

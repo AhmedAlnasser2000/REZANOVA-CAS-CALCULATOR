@@ -10,6 +10,7 @@
 // - `let` names are written out where they are used;
 // - `function`, `sequence` and `index` rows are typed refusals naming the phase that brings them.
 // Every refusal carries its place, so the page can point at it.
+import { markMath } from '../../input-language/text';
 import type { At, BoundProblem, Node, Row } from '../../input-language/contract';
 import { autoTargets, logicLeaves, RowError, RELATIONS, type ParsedRow, type RelationSign } from '../rows';
 import { convert, nameOf, newContext, RELATION_HEADS, Refusal, type ConvertContext, type LetDef, type Place } from './convert';
@@ -39,7 +40,7 @@ const LATER_ROWS: Readonly<Record<string, string>> = {
   sequence: '`sequence` rows are not solved yet: recurrences come in a later update.',
   index: '`index` rows are not solved yet: sums come with recurrences, in a later update.',
 };
-const SET_NAMES: Readonly<Record<string, string>> = { C: 'ℂ', Q: 'ℚ', Z: 'ℤ', N0: 'ℕ₀', N1: 'ℕ' };
+const SET_LATEX: Readonly<Record<string, string>> = { C: '\\mathbb{C}', Q: '\\mathbb{Q}', Z: '\\mathbb{Z}', N0: '\\mathbb{N}_0', N1: '\\mathbb{N}_{\\ge 1}' };
 
 /** The parameters of each `let`: the row's first `arity` local symbols, which the binder creates in the head's order. */
 function letDefs(p: BoundProblem): Map<number, LetDef> {
@@ -94,7 +95,7 @@ function guardRows(ctx: ConvertContext, row: Extract<Row, { kind: 'decl' }>, r: 
     if (!s) continue;
     for (const g of s.guards as readonly { k: string; op?: string; domain?: string; value?: Node }[]) {
       if (g.k === 'in') {
-        if (g.domain !== 'R') refusals.push({ at: rowStart(r), message: `${s.display} ∈ ${SET_NAMES[g.domain ?? ''] ?? g.domain}: only real names (ℝ) can be solved yet.` });
+        if (g.domain !== 'R') refusals.push({ at: rowStart(r), message: `${markMath(`${s.display} \\in ${SET_LATEX[g.domain ?? ''] ?? g.domain}`)}: only real names (ℝ) can be solved yet.` });
         continue;
       }
       const head = RELATION_HEADS[g.op ?? ''], value = g.value;

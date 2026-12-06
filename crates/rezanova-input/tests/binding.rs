@@ -57,8 +57,8 @@ symbols
 rows
   0 math v_{max}
 readings
-  r0:0..7 subscript-label "v_max · one name"
-    switch "split into m·a·x" r0:3..6="m\\cdot a\\cdot x"
+  r0:0..7 subscript-label "\\(v_max\\) · one name"
+    switch "split into \\(m·a·x\\)" r0:3..6="m\\cdot a\\cdot x"
 diagnostics
 "##,
     );
@@ -104,10 +104,10 @@ symbols
 rows
   0 math ((entry a (n + 1)) = (* 2 (entry a n)))
 readings
-  r0:0..7 sequence "a · a sequence in n · inferred"
-    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+  r0:0..7 sequence "\\(a\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 diagnostics
-  hint r0:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r0:0..7 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -119,10 +119,10 @@ symbols
 rows
   0 math ((entry F (n + 1)) = ((entry F n) + (entry F (n - 1))))
 readings
-  r0:0..7 sequence "F · a sequence in n · inferred"
-    switch "declare sequence F(n): adds `sequence F(n)`" +sequence "F(n)"
+  r0:0..7 sequence "\\(F\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(F(n)\\): adds the row sequence \\(F(n)\\)" +sequence "F(n)"
 diagnostics
-  hint r0:0..7 no-initial-values "F has no initial values, so the answer will contain free constants."
+  hint r0:0..7 no-initial-values "\\(F\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -135,10 +135,10 @@ symbols
 rows
   0 math (sum k#2 :from 0 :to n (entry a k#2))
 readings
-  r0:13..16 sequence "a · a sequence in n · inferred"
-    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+  r0:13..16 sequence "\\(a\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 diagnostics
-  hint r0:13..16 no-initial-values "a has no initial values, so the answer will contain free constants."
+  hint r0:13..16 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -152,11 +152,11 @@ symbols
 rows
   0 math ((* H \mathrm{e} a t) = 2)
 readings
-  r0:0..4 adjacent-letters "H·e·a·t (product)"
-    switch "make Heat one name: adds `var Heat`" +var "Heat"
-  r0:1..2 default-meaning "e · Euler's number · default"
+  r0:0..4 adjacent-letters "\\(H·e·a·t\\) (product)"
+    switch "make \\(Heat\\) one name: adds the row var \\(Heat\\)" +var "Heat"
+  r0:1..2 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:1..2="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:1..2="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -169,7 +169,7 @@ symbols
 rows
   0 math (\mathrm{Heat} = 2)
 readings
-  r0:0..13 upright-word "\\mathrm{Heat} · one name"
+  r0:0..13 upright-word "\\(\\mathrm{Heat}\\) · one name"
 diagnostics
 "##,
     );
@@ -182,8 +182,8 @@ symbols
 rows
   0 math ((* \Delta t) = 2)
 readings
-  r0:0..8 adjacent-letters "\\Delta·t (product)"
-    switch "treat \\Delta t as one variable: adds `var \\Delta t`" +var "\\Delta t"
+  r0:0..8 adjacent-letters "\\(\\Delta·t\\) (product)"
+    switch "treat \\(\\Delta t\\) as one variable: adds the row var \\(\\Delta t\\)" +var "\\Delta t"
 diagnostics
 "##,
     );
@@ -197,8 +197,8 @@ symbols
 rows
   0 math (* M (paren ((^ a 2) + (^ b 2))))
 readings
-  r0:0..10 letter-before-brackets "M·(…) (product)"
-    switch "read M as a function: adds `function M(x)`" +function "M(x)"
+  r0:0..10 letter-before-brackets "\\(M·(…)\\) (product)"
+    switch "read \\(M\\) as a function: adds the row function \\(M(x)\\)" +function "M(x)"
 diagnostics
 "##,
     );
@@ -211,8 +211,8 @@ symbols
 rows
   0 math ((* f (paren x)) = (^ x 2))
 readings
-  r0:0..4 letter-before-brackets "f·(…) (product)"
-    switch "read f as a function: adds `function f(x)`" +function "f(x)"
+  r0:0..4 letter-before-brackets "\\(f·(…)\\) (product)"
+    switch "read \\(f\\) as a function: adds the row function \\(f(x)\\)" +function "f(x)"
 diagnostics
 "##,
     );
@@ -225,9 +225,9 @@ symbols
 rows
   0 math ((* W_{0} (paren x)) = 1)
 readings
-  r0:0..6 weak-builtin "W_{0}·(…) (product; not Lambert W)"
+  r0:0..6 weak-builtin "\\(W_{0}·(…)\\) (product; not Lambert W)"
     switch "read as Lambert W" r0:0..3="\\htmlData{sym=lambert-w}{W_0}"
-    switch "read W_{0} as a function: adds `function W_{0}(x)`" +function "W_{0}(x)"
+    switch "read \\(W_{0}\\) as a function: adds the row function \\(W_{0}(x)\\)" +function "W_{0}(x)"
 diagnostics
 "##,
     );
@@ -240,9 +240,9 @@ symbols
 rows
   0 math ((* W_{-1} (paren x)) = 1)
 readings
-  r0:0..9 weak-builtin "W_{-1}·(…) (product; not Lambert W)"
+  r0:0..9 weak-builtin "\\(W_{-1}·(…)\\) (product; not Lambert W)"
     switch "read as Lambert W" r0:0..6="\\htmlData{sym=lambert-w}{W_{-1}}"
-    switch "read W_{-1} as a function: adds `function W_{-1}(x)`" +function "W_{-1}(x)"
+    switch "read \\(W_{-1}\\) as a function: adds the row function \\(W_{-1}(x)\\)" +function "W_{-1}(x)"
 diagnostics
 "##,
     );
@@ -255,9 +255,9 @@ symbols
 rows
   0 math ((* J_{\nu} (paren x)) = 0)
 readings
-  r0:0..8 weak-builtin "J_{\\nu}·(…) (product; not Bessel J)"
+  r0:0..8 weak-builtin "\\(J_{\\nu}·(…)\\) (product; not Bessel J)"
     switch "read as Bessel J" r0:0..5="\\htmlData{sym=bessel-j}{J_\\nu}"
-    switch "read J_{\\nu} as a function: adds `function J_{\\nu}(x)`" +function "J_{\\nu}(x)"
+    switch "read \\(J_{\\nu}\\) as a function: adds the row function \\(J_{\\nu}(x)\\)" +function "J_{\\nu}(x)"
 diagnostics
 "##,
     );
@@ -307,8 +307,8 @@ symbols
 rows
   0 math ((diff [x^1] y) = y)
 readings
-  r0:0..13 leibniz "dy/dx · a derivative · default"
-    switch "(d·y)/(d·x), a product" r0:7..7="\\cdot " r0:11..11="\\cdot "
+  r0:0..13 leibniz "\\(dy/dx\\) · a derivative · default"
+    switch "\\((d\\cdot y)/(d\\cdot x)\\), a product" r0:7..7="\\cdot " r0:11..11="\\cdot "
 diagnostics
 "##,
     );
@@ -332,7 +332,7 @@ symbols
 rows
   0 math ((diff [x^1] (paren (^ x 2))) = 2)
 readings
-  r0:0..17 leibniz "d/dx · a derivative · default"
+  r0:0..17 leibniz "\\(d/dx\\) · a derivative · default"
 diagnostics
 "##,
     );
@@ -360,7 +360,7 @@ rows
   0 math (((* M (dx x)) + (* N (dx y))) = 0)
 readings
   r0:2..4 differential-form "d⟨x⟩ · a differential form · default"
-    switch "d is a coefficient: adds `param d`" +param "d"
+    switch "d is a coefficient: adds the row param \\(d\\)" +param "d"
 diagnostics
 "##,
     );
@@ -373,9 +373,9 @@ symbols
 rows
   0 math ((d^1 y) = y)
 readings
-  r0:0..2 derivative "y · a function of x · default"
-    switch "a function of t: adds `function y(t)`" +function "y(t)"
-    switch "y^{\\prime} is a name: adds `var y^{\\prime}`" +var "y^{\\prime}"
+  r0:0..2 derivative "\\(y\\) · a function of \\(x\\) · default"
+    switch "a function of \\(t\\): adds the row function \\(y(t)\\)" +function "y(t)"
+    switch "\\(y^{\\prime}\\) is a name: adds the row var \\(y^{\\prime}\\)" +var "y^{\\prime}"
 diagnostics
 "##,
     );
@@ -423,11 +423,11 @@ rows
   1 math ((* J_{0} (paren x)) = 1)
   2 math ((J :order 0 x) = 1)
 readings
-  r1:0..6 weak-builtin "J_{0}·(…) (product; not Bessel J)"
+  r1:0..6 weak-builtin "\\(J_{0}·(…)\\) (product; not Bessel J)"
     switch "read as Bessel J" r1:0..3="\\htmlData{sym=bessel-j}{J_0}"
-    switch "read J_{0} as a function: adds `function J_{0}(x)`" +function "J_{0}(x)"
+    switch "read \\(J_{0}\\) as a function: adds the row function \\(J_{0}(x)\\)" +function "J_{0}(x)"
 diagnostics
-  warning r0:0..1 unused "J is declared but not used."
+  warning r0:0..1 unused "\\(J\\) is declared but not used."
     fix "remove this row" -row0
 "##,
     );
@@ -443,8 +443,8 @@ rows
   0 decl param #0
   1 math (((* mass (d^2 x t)) + (* k (x t))) = 0)
 readings
-  r1:5..8 derivative "x · a function of t · inferred"
-    switch "x^{\\prime\\prime} is a name: adds `var x^{\\prime\\prime}`" +var "x^{\\prime\\prime}"
+  r1:5..8 derivative "\\(x\\) · a function of \\(t\\) · inferred"
+    switch "\\(x^{\\prime\\prime}\\) is a name: adds the row var \\(x^{\\prime\\prime}\\)" +var "x^{\\prime\\prime}"
 diagnostics
 "##,
     );
@@ -461,10 +461,10 @@ rows
   1 math ((mass + m + a + s) = 1)
 readings
 diagnostics
-  error r0:0..4 name-collision "mass also reads as m·a·s·s from declared names; rename one of them."
-    fix "go to the declaration of m" jump r0:6..7
-    fix "go to the declaration of a" jump r0:9..10
-    fix "go to the declaration of s" jump r0:12..13
+  error r0:0..4 name-collision "\\(mass\\) also reads as \\(m·a·s·s\\) from declared names; rename one of them."
+    fix "go to the declaration of \\(m\\)" jump r0:6..7
+    fix "go to the declaration of \\(a\\)" jump r0:9..10
+    fix "go to the declaration of \\(s\\)" jump r0:12..13
 "##,
     );
 }
@@ -502,8 +502,8 @@ rows
   1 math ((sum k#2 :from 0 :to n (^ k#2 2)) = k)
 readings
 diagnostics
-  warning r1:6..7 bound-and-free "k is bound here and is also a name elsewhere in the problem."
-    fix "rename the bound k to j" r1:6..7="j" r1:13..14="j"
+  warning r1:6..7 bound-and-free "\\(k\\) is bound here and is also a name elsewhere in the problem."
+    fix "rename the bound \\(k\\) to \\(j\\)" r1:6..7="j" r1:13..14="j"
 "##,
     );
     case(
@@ -518,9 +518,9 @@ rows
   1 math ((f 3) = y)
 readings
 diagnostics
-  error r0:0..1 recursive-let "The value of f refers to f; a let is a known definition, not an equation."
-    fix "declare `function f(x)` and write an equation row" +function "f(x)" +math "f(x) = f(x-1)+1" -row0
-    fix "declare `sequence f(n)` and write an equation row" +sequence "f(n)" +math "f(x) = f(x-1)+1" -row0
+  error r0:0..1 recursive-let "The value of \\(f\\) refers to \\(f\\); a let is a known definition, not an equation."
+    fix "declare function \\(f(x)\\) and write an equation row" +function "f(x)" +math "f(x) = f(x-1)+1" -row0
+    fix "declare sequence \\(f(n)\\) and write an equation row" +sequence "f(n)" +math "f(x) = f(x-1)+1" -row0
 "##,
     );
     case(
@@ -534,7 +534,7 @@ rows
   2 math (k = 1)
 readings
 diagnostics
-  error r1:0..1 redeclared "k is declared in rows 1 and 2."
+  error r1:0..1 redeclared "\\(k\\) is declared in rows 1 and 2."
     fix "go to the first declaration" jump r0:0..1
 "##,
     );
@@ -556,7 +556,7 @@ symbols
 rows
   0 math ((L :degree n :parameter \alpha x) = 0)
 readings
-  r0:31..39 parameter-slot "(\\alpha) · a parameter, not a derivative"
+  r0:31..39 parameter-slot "\\((\\alpha)\\) · a parameter, not a derivative"
 diagnostics
 "##,
     );
@@ -570,9 +570,9 @@ symbols
 rows
   0 math ((* (^ L_{n} (paren \alpha)) (paren x)) = 0)
 readings
-  r0:0..17 weak-builtin "L_{n}·(…) (product; not Laguerre L)"
+  r0:0..17 weak-builtin "\\(L_{n}·(…)\\) (product; not Laguerre L)"
     switch "read as Laguerre L" r0:0..14="\\htmlData{sym=laguerre-l}{L_n^{(\\alpha)}}"
-    switch "read L_{n} as a function: adds `function L_{n}(x)`" +function "L_{n}(x)"
+    switch "read \\(L_{n}\\) as a function: adds the row function \\(L_{n}(x)\\)" +function "L_{n}(x)"
 diagnostics
 "##,
     );
@@ -598,9 +598,9 @@ symbols
 rows
   0 math ((d^1 J_{\nu} x) = 0)
 readings
-  r0:0..6 derivative "J_{\\nu} · a function of x · inferred"
-    switch "a function of t: adds `function J_{\\nu}(t)`" +function "J_{\\nu}(t)"
-    switch "J_{\\nu}^{\\prime} is a name: adds `var J_{\\nu}^{\\prime}`" +var "J_{\\nu}^{\\prime}"
+  r0:0..6 derivative "\\(J_{\\nu}\\) · a function of \\(x\\) · inferred"
+    switch "a function of \\(t\\): adds the row function \\(J_{\\nu}(t)\\)" +function "J_{\\nu}(t)"
+    switch "\\(J_{\\nu}^{\\prime}\\) is a name: adds the row var \\(J_{\\nu}^{\\prime}\\)" +var "J_{\\nu}^{\\prime}"
     switch "the derivative of Bessel J" r0:0..6="\\htmlData{sym=bessel-j}{J_{\\nu}}'"
 diagnostics
 "##,
@@ -616,9 +616,9 @@ rows
   1 math ((^ (f x) 2) = 1)
 readings
 diagnostics
-  error r1:0..3 function-power "A power on the function f reads two ways."
-    fix "(f(x))^2, a power" r1:0..6="\\left(f(x)\\right)^{2}"
-    fix "f(f(x)), a composition" r1:0..6="f\\left(f(x)\\right)"
+  error r1:0..3 function-power "A power on the function \\(f\\) reads two ways."
+    fix "\\((f(x))^{2}\\), a power" r1:0..6="\\left(f(x)\\right)^{2}"
+    fix "\\(f(f(x))\\), a composition" r1:0..6="f\\left(f(x)\\right)"
 "##,
     );
     // A power after the brackets is on the value and reads one way: f(t)² is (f(t))² (seam 1, 4c-2).
@@ -649,8 +649,8 @@ symbols
 rows
   0 math ((d^1 x) = ((* x (\cos \theta)) - (* y (\sin \theta))))
 readings
-  r0:0..2 derivative "x · a function of t · default"
-    switch "x^{\\prime} is a name: adds `var x^{\\prime}`" +var "x^{\\prime}"
+  r0:0..2 derivative "\\(x\\) · a function of \\(t\\) · default"
+    switch "\\(x^{\\prime}\\) is a name: adds the row var \\(x^{\\prime}\\)" +var "x^{\\prime}"
 diagnostics
 "##,
     );
@@ -664,14 +664,14 @@ rows
   0 math (a_{n} = (* 2 b_{n}))
   1 math (b_{n} = (a_{n} + 1))
 readings
-  r0:0..3 indexed-name "a_n · one name"
-    switch "make a a sequence: adds `sequence a(n)`" +sequence "a(n)"
-  r0:5..8 indexed-name "b_n · one name"
-    switch "make b a sequence: adds `sequence b(n)`" +sequence "b(n)"
-  r1:0..3 indexed-name "b_n · one name"
-    switch "make b a sequence: adds `sequence b(n)`" +sequence "b(n)"
-  r1:4..7 indexed-name "a_n · one name"
-    switch "make a a sequence: adds `sequence a(n)`" +sequence "a(n)"
+  r0:0..3 indexed-name "\\(a_n\\) · one name"
+    switch "make \\(a\\) a sequence: adds the row sequence \\(a(n)\\)" +sequence "a(n)"
+  r0:5..8 indexed-name "\\(b_n\\) · one name"
+    switch "make \\(b\\) a sequence: adds the row sequence \\(b(n)\\)" +sequence "b(n)"
+  r1:0..3 indexed-name "\\(b_n\\) · one name"
+    switch "make \\(b\\) a sequence: adds the row sequence \\(b(n)\\)" +sequence "b(n)"
+  r1:4..7 indexed-name "\\(a_n\\) · one name"
+    switch "make \\(a\\) a sequence: adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 diagnostics
 "##,
     );
@@ -689,8 +689,8 @@ rows
   3 math ((entry b n) = ((entry a n) + 1))
 readings
 diagnostics
-  hint r2:0..3 no-initial-values "a has no initial values, so the answer will contain free constants."
-  hint r2:5..8 no-initial-values "b has no initial values, so the answer will contain free constants."
+  hint r2:0..3 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
+  hint r2:5..8 no-initial-values "\\(b\\) has no initial values, so the answer will contain free constants."
 "##,
     );
 }
@@ -713,7 +713,7 @@ rows
 readings
 diagnostics
   error r2:3..5 matrix-index-comma "A matrix's indices are separated by a comma."
-    fix "write i,j" r2:3..5="i,j"
+    fix "write \\(i,j\\)" r2:3..5="i,j"
 "##,
     );
     case(
@@ -748,8 +748,8 @@ symbols
 rows
   0 math ((fracderiv unknown :order \alpha (* y (paren t))) = 1)
 readings
-  r0:11..15 letter-before-brackets "y·(…) (product)"
-    switch "read y as a function: adds `function y(t)`" +function "y(t)"
+  r0:11..15 letter-before-brackets "\\(y·(…)\\) (product)"
+    switch "read \\(y\\) as a function: adds the row function \\(y(t)\\)" +function "y(t)"
 diagnostics
   error r0:0..10 fractional-convention "A fractional derivative needs its convention: Caputo or Riemann–Liouville."
     fix "Caputo, from 0" r0:0..10="{}_{0}^{C}D_{t}^{\\alpha}"
@@ -766,8 +766,8 @@ symbols
 rows
   0 math ((fracderiv caputo :order \alpha :from 0 :in t (* y (paren t))) = 1)
 readings
-  r0:25..29 letter-before-brackets "y·(…) (product)"
-    switch "read y as a function: adds `function y(t)`" +function "y(t)"
+  r0:25..29 letter-before-brackets "\\(y·(…)\\) (product)"
+    switch "read \\(y\\) as a function: adds the row function \\(y(t)\\)" +function "y(t)"
 diagnostics
 "##,
     );
@@ -840,13 +840,13 @@ symbols
 rows
   0 math ((* F (^ r 2)) = (* k (^ \mathrm{e} 2)))
 readings
-  r0:0..3 adjacent-letters "F·r (product)"
-    switch "make Fr one name: adds `var Fr`" +var "Fr"
-  r0:6..9 adjacent-letters "k·e (product)"
-    switch "make ke one name: adds `var ke`" +var "ke"
-  r0:8..9 default-meaning "e · Euler's number · default"
+  r0:0..3 adjacent-letters "\\(F·r\\) (product)"
+    switch "make \\(Fr\\) one name: adds the row var \\(Fr\\)" +var "Fr"
+  r0:6..9 adjacent-letters "\\(k·e\\) (product)"
+    switch "make \\(ke\\) one name: adds the row var \\(ke\\)" +var "ke"
+  r0:8..9 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:8..9="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:8..9="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -869,12 +869,12 @@ rows
   0 decl param #0,#1,#2
   1 math (I = (* I_{0} (paren ((^ \mathrm{e} ((* e V) / (paren (* k T)))) - 1))))
 readings
-  r1:6..7 default-meaning "e · Euler's number · default"
+  r1:6..7 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r1:6..7="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r1:6..7="\\htmlData{sym=name}{e}"
 diagnostics
-  hint r1:9..44 two-meanings "e has two meanings in this problem (row 2)."
+  hint r1:9..44 two-meanings "\\(e\\) has two meanings in this problem (row 2)."
 "##,
     );
     case(
@@ -891,17 +891,17 @@ symbols
 rows
   0 math (I = (* I_{0} (paren ((^ \mathrm{e} ((* e V) / (paren (* k T)))) - 1))))
 readings
-  r0:2..54 weak-builtin "I_{0}·(…) (product; not modified Bessel I)"
+  r0:2..54 weak-builtin "\\(I_{0}·(…)\\) (product; not modified Bessel I)"
     switch "read as modified Bessel I" r0:2..5="\\htmlData{sym=bessel-i}{I_0}"
-    switch "read I_{0} as a function: adds `function I_{0}(x)`" +function "I_{0}(x)"
-  r0:6..7 default-meaning "e · Euler's number · default"
+    switch "read \\(I_{0}\\) as a function: adds the row function \\(I_{0}(x)\\)" +function "I_{0}(x)"
+  r0:6..7 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:6..7="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:6..7="\\htmlData{sym=name}{e}"
-  r0:47..49 adjacent-letters "k·T (product)"
-    switch "make kT one name: adds `var kT`" +var "kT"
+  r0:47..49 adjacent-letters "\\(k·T\\) (product)"
+    switch "make \\(kT\\) one name: adds the row var \\(kT\\)" +var "kT"
 diagnostics
-  hint r0:9..44 two-meanings "e has two meanings in this problem (row 1)."
+  hint r0:9..44 two-meanings "\\(e\\) has two meanings in this problem (row 1)."
 "##,
     );
     case(
@@ -915,11 +915,11 @@ symbols
 rows
   0 math ((* (frac 1 2) k (^ x 2)) = (* (frac 1 2) k_{\mathrm{B}} T))
 readings
-  r0:11..13 adjacent-letters "k·x (product)"
-    switch "make kx one name: adds `var kx`" +var "kx"
+  r0:11..13 adjacent-letters "\\(k·x\\) (product)"
+    switch "make \\(kx\\) one name: adds the row var \\(kx\\)" +var "kx"
 diagnostics
-  hint r0:27..54 two-meanings "k has two meanings in this problem (row 1)."
-    fix "write it as k_{\\mathrm{B}}" r0:27..54="\\htmlData{sym=boltzmann}{k_{\\mathrm{B}}}"
+  hint r0:27..54 two-meanings "\\(k\\) has two meanings in this problem (row 1)."
+    fix "write it as \\(k_{\\mathrm{B}}\\)" r0:27..54="\\htmlData{sym=boltzmann}{k_{\\mathrm{B}}}"
 "##,
     );
     case(
@@ -932,8 +932,8 @@ symbols
 rows
   0 math (E = (* m (^ c 2)))
 readings
-  r0:2..4 adjacent-letters "m·c (product)"
-    switch "make mc one name: adds `var mc`" +var "mc"
+  r0:2..4 adjacent-letters "\\(m·c\\) (product)"
+    switch "make \\(mc\\) one name: adds the row var \\(mc\\)" +var "mc"
 diagnostics
 "##,
     );
@@ -946,8 +946,8 @@ symbols
 rows
   0 math ((\log x) = 2)
 readings
-  r0:0..4 default-meaning "log · natural logarithm · default"
-    switch "log base 10" r0:0..4="\\log_{10}"
+  r0:0..4 default-meaning "\\(\\log\\) · natural logarithm · default"
+    switch "\\(\\log_{10}\\), log base 10" r0:0..4="\\log_{10}"
 diagnostics
 "##,
     );
@@ -997,7 +997,7 @@ symbols
 rows
   0 math (((\sin (dms 30 _ _)) + (\cos (\pi / 3))) = 1)
 readings
-  r0:21..24 default-meaning "\\pi · pi · default"
+  r0:21..24 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:21..24="\\htmlData{sym=name}{\\pi}"
 diagnostics
 "##,
@@ -1035,8 +1035,8 @@ rows
   0 math ((\sin (x + (dms 5 _ _))) = (frac 1 2))
 readings
 diagnostics
-  hint r0:5..16 partial-degrees "° applies only to 5 here, so x is in radians."
-    fix "(x+5)°" r0:5..5="(" r0:7..16="5" r0:16..16=")^{\\circ}"
+  hint r0:5..16 partial-degrees "° applies only to \\(5\\) here, so \\(x\\) is in radians."
+    fix "\\((x+5)°\\)" r0:5..5="(" r0:7..16="5" r0:16..16=")^{\\circ}"
 "##,
     );
     case(
@@ -1075,8 +1075,8 @@ rows
 readings
 diagnostics
   error r0:0..11 degree-on-power "° on a power reads two ways."
-    fix "(x^2)°: the power in degrees" r0:0..0="(" r0:3..3=")"
-    fix "x^{2°}: the exponent in degrees" r0:0..11="x^{2^{\\circ}}"
+    fix "\\((x^2)°\\): the power in degrees" r0:0..0="(" r0:3..3=")"
+    fix "\\(x^{2°}\\): the exponent in degrees" r0:0..11="x^{2^{\\circ}}"
 "##,
     );
     case(
@@ -1088,9 +1088,9 @@ rows
   0 math ((1 / (dms 2 _ _)) = y)
 readings
 diagnostics
-  hint r0:0..11 slash-degree "° applies only to 2 here."
-    fix "(1/2)°" r0:0..0="(" r0:2..11="2)^{\\circ}"
-    fix "keep 1/(2°)" r0:2..2="(" r0:11..11=")"
+  hint r0:0..11 slash-degree "° applies only to \\(2\\) here."
+    fix "\\((1/2)°\\)" r0:0..0="(" r0:2..11="2)^{\\circ}"
+    fix "keep \\(1/(2°)\\)" r0:2..2="(" r0:11..11=")"
 "##,
     );
     case(
@@ -1177,17 +1177,17 @@ rows
   1 math ((\log x) = 2)
   2 math ((^ \mathrm{e} (* \mathrm{i} \pi)) = (- 1))
 readings
-  r0:0..3 adjacent-letters "F·r (product)"
-    switch "make Fr one name: adds `var Fr`" +var "Fr"
-  r0:6..9 adjacent-letters "k·e (product)"
-    switch "make ke one name: adds `var ke`" +var "ke"
-  r0:8..9 default-meaning "e · Euler's number · default"
+  r0:0..3 adjacent-letters "\\(F·r\\) (product)"
+    switch "make \\(Fr\\) one name: adds the row var \\(Fr\\)" +var "Fr"
+  r0:6..9 adjacent-letters "\\(k·e\\) (product)"
+    switch "make \\(ke\\) one name: adds the row var \\(ke\\)" +var "ke"
+  r0:8..9 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:8..9="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:8..9="\\htmlData{sym=name}{e}"
-  r1:0..4 default-meaning "log · natural logarithm · default"
-    switch "log base 10" r1:0..4="\\log_{10}"
-  r2:22..25 default-meaning "\\pi · pi · default"
+  r1:0..4 default-meaning "\\(\\log\\) · natural logarithm · default"
+    switch "\\(\\log_{10}\\), log base 10" r1:0..4="\\log_{10}"
+  r2:22..25 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r2:22..25="\\htmlData{sym=name}{\\pi}"
 diagnostics
 "##,

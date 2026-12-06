@@ -18,6 +18,7 @@ import {
 } from '../../src/lib/mathlive-ext';
 import { configureMathLiveRuntime } from '../../src/mathlive-runtime';
 import type { At, BoundProblem, Fix, Reading } from '../../src/lib/input-language/contract';
+import { splitBinderText } from '../../src/lib/input-language/text';
 import { loadBinder, type Binder } from './binder';
 import { meaningSlot, type MeaningSlot } from './meaning-slot';
 import { applyFix, covers, KEYWORDS, reach, rowInputs, type Row, type RowKind } from './model';
@@ -76,9 +77,11 @@ const list = $<HTMLOListElement>('rows'), status = $<HTMLParagraphElement>('stat
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (className) e.className = className;
-  if (text) e.textContent = text;
+  if (text) e.textContent = unmark(text);
   return e;
 }
+/** A binder text as plain text: its maths markers (`\\(…\\)`, W0B-1 1b) dropped; the prototype shows LaTeX as written. */
+const unmark = (text: string) => splitBinderText(text).map(p => p.text).join('');
 const glyphOf = (at: At) => (rows[at.row]?.[at.field] ?? '').slice(at.start, at.end);
 
 // ---- rows ----
@@ -168,7 +171,7 @@ function marksOf(i: number): Mark[] {
   const p = problem;
   if (!p) return [];
   const marks: Mark[] = p.diagnostics.filter(d => d.at.row === i && d.at.field === 'main' && d.at.end > d.at.start)
-    .map(d => ({ start: d.at.start, end: d.at.end, kind: d.level, label: d.message }));
+    .map(d => ({ start: d.at.start, end: d.at.end, kind: d.level, label: unmark(d.message) }));
   if (p.diagnostics.some(d => d.rule === 'two-meanings')) {
     const text = rows[i].main;
     for (const m of text.matchAll(/\\htmlData\{sym=[a-z0-9-]+\}\{/g)) {
@@ -304,7 +307,7 @@ function moreConstants(r: Reading) {
   const v = views[r.at.row];
   if (!v) return;
   const anchor = rectOfRange(readGeometry(v.field), r.at.start, r.at.end) ?? v.icon.getBoundingClientRect();
-  openMenu({ anchor, title: `${glyph}: more constants`, lines, returnFocus: v.field });
+  openMenu({ anchor, title: `${glyph}: more constants`, lines: lines.map(l => ({ ...l, label: unmark(l.label) })), returnFocus: v.field });
 }
 
 function openRowMenu(i: number, range?: { start: number; end: number }, anchor?: Rect) {
@@ -316,7 +319,7 @@ function openRowMenu(i: number, range?: { start: number; end: number }, anchor?:
   const geometry = readGeometry(v.field);
   const at = anchor ?? (range ? rectOfRange(geometry, range.start, range.end) : undefined) ?? v.icon.getBoundingClientRect();
   const what = range ? `: ${glyphOf({ row: i, field: 'main', start: range.start, end: range.end })}` : '';
-  openMenu({ anchor: at, title: `Row ${i + 1}${what}`, lines, returnFocus: v.field });
+  openMenu({ anchor: at, title: `Row ${i + 1}${what}`, lines: lines.map(l => ({ ...l, label: unmark(l.label) })), returnFocus: v.field });
 }
 
 /** The symbol at the caret (the one before it, else after it), as a LaTeX range. */

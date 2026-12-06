@@ -90,17 +90,19 @@ pub(crate) struct Parser<'a> {
 /// Describes a token for messages.
 pub(crate) fn describe(t: &Spanned<'_>) -> String {
     match t.tok {
+        // Text the page shows marks its maths (W0B-1 WIRING1 part 1b, `crate::text`).
         Tok::End => "the end of the row".into(),
-        Tok::Letter(c) | Tok::Char(c) | Tok::Other(c) => format!("`{c}`"),
-        Tok::Number(n) => format!("`{n}`"),
+        Tok::Char(c @ ('&' | '#' | '$' | '%' | '~')) | Tok::Other(c) => format!("“{c}”"),
+        Tok::Letter(c) | Tok::Char(c) => crate::text::math(c.encode_utf8(&mut [0; 4])),
+        Tok::Number(n) => crate::text::math(n),
         Tok::Command("htmlData") => "a token marker".into(),
-        Tok::Command(c) => format!("`\\{c}`"),
-        Tok::Open => "`{`".into(),
-        Tok::Close => "`}`".into(),
-        Tok::Sup => "`^`".into(),
-        Tok::Sub => "`_`".into(),
-        Tok::Prime => "`'`".into(),
-        Tok::PreScripts => "`{}`".into(),
+        Tok::Command(c) => crate::text::command(&format!("\\{c}")),
+        Tok::Open => "an opening brace".into(),
+        Tok::Close => "a closing brace".into(),
+        Tok::Sup => "a superscript mark".into(),
+        Tok::Sub => "a subscript mark".into(),
+        Tok::Prime => "a prime".into(),
+        Tok::PreScripts => "empty braces before scripts".into(),
     }
 }
 
@@ -261,7 +263,7 @@ impl<'a> Parser<'a> {
             let inner = self.lx.trim(body);
             if &self.lx.src()[inner.0..inner.1] != "\\pm" {
                 return Err(ParseError::new(
-                    ErrorKind::BadMarker("an uncertainty marker shows \\pm".into()),
+                    ErrorKind::BadMarker("an uncertainty marker shows \\(\\pm\\)".into()),
                     t.start,
                     after,
                 ));

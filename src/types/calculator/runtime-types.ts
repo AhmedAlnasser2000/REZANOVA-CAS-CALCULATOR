@@ -257,6 +257,8 @@ export type Settings = {
   scientificNotationStyle: ScientificNotationStyle;
   detailedFactsEnabled: boolean;
   graphGpuRendering: 'auto' | 'off';
+  /** Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b); errors never. */
+  equationHiddenRules: string[];
   notebook: NotebookPreferences;
 };
 
@@ -315,6 +317,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scientificNotationStyle: 'times10',
   detailedFactsEnabled: false,
   graphGpuRendering: 'auto',
+  equationHiddenRules: [],
   notebook: DEFAULT_NOTEBOOK_PREFERENCES,
 };
 

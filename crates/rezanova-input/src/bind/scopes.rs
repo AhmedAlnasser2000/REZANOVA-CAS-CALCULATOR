@@ -12,6 +12,7 @@ use super::names::{atom_parts, key};
 use super::rules::Rule;
 use super::walk::{atom, differentials};
 use crate::print::print;
+use crate::text::math;
 use crate::tree::{BigOp, BigOpKind, NodeKind, Op, Quant, Src};
 
 impl Binder {
@@ -141,7 +142,10 @@ impl Binder {
                 };
                 let Some((var, to, parts)) = var.and_then(|(v, to)| Some((v, to, atom(v).and_then(atom_parts)?)))
                 else {
-                    let message = "A limit names its variable and approach below it: x \\to 0.".into();
+                    let message = format!(
+                        "A limit names its variable and approach below it: {}.",
+                        math("x \\to 0")
+                    );
                     self.diag(
                         Rule::BadLocal,
                         b.sub.as_deref().map_or(src, |s| s.src),

@@ -4093,3 +4093,12 @@
   - **While the binder reads:** no "Reading…" indicator; rows keep their last notes until the new reading arrives.
   - **Complex mode** with real parameters and constants is left as it is: a capability gate, designed when it is reached.
   - **The constant-name field's icons** are hidden, through MathLive's documented `::part` selectors.
+- 2026-12-06 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W0B-1 part 1b, reduced (user; `docs/architecture/equation/w0b1-wiring1-spec.md` §5):
+  - **Solve for moves into the Names panel.** A choosable name's chip moves it up; × moves it back. The empty list and Automatic stay. Real/Complex moves beside Solve.
+  - **Readings chips show only, until E2.** No switches.
+  - **Warnings and hints go in the Problems panel only.** Errors stay under their rows.
+  - **"Hide this rule"** on each warning or hint line, with Undo; also a switch per rule in Settings → Equation and the "hidden" filter. Errors can never be hidden.
+  - **Fixes are listed only, until E2.** Nothing rewrites a row.
+  - **Below 1000 px the panel sits under the answer.** Nothing above it moves as problems come and go.
+  - **The binder's texts mark their maths** as `\(…\)`, so messages, readings and fix titles render as maths (W0A-5 §4); a check in every binding test keeps raw LaTeX out of the prose.
+  - **Paste** (the review, siunitx conversion, multi-line splitting) moves to E2 with the in-field overlay.

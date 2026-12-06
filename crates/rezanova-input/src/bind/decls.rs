@@ -14,6 +14,7 @@ use super::symbols::{BoundGuard, Origin, SymKind, Symbol, SymbolId};
 use super::{Binder, RowInput};
 use crate::decl::{Decl, Guard, Keyword, Name};
 use crate::print::op_latex;
+use crate::text::math;
 use crate::tree::{Level, Src};
 
 /// A `let` row, for the cycle check: its row, symbol, name, parameters' count, and the symbols its value refers to.
@@ -33,9 +34,9 @@ pub(crate) fn name_parts(name: &Name) -> Vec<String> {
 /// What a declared name hides: e, i, π, a built-in's word typed as letters, or Γ and ζ.
 pub(crate) fn shadows(parts: &[String]) -> Option<String> {
     match parts {
-        [p] if p == "e" => return Some("Euler's number e".into()),
-        [p] if p == "i" => return Some("the imaginary unit i".into()),
-        [p] if p == "\\pi" => return Some("π".into()),
+        [p] if p == "e" => return Some(format!("Euler's number {}", crate::text::math("e"))),
+        [p] if p == "i" => return Some(format!("the imaginary unit {}", crate::text::math("i"))),
+        [p] if p == "\\pi" => return Some(crate::text::math("\\pi")),
         _ => {}
     }
     let joined: String = parts.concat();
@@ -184,7 +185,7 @@ impl Binder {
             {
                 let message = format!(
                     "{} is declared in rows {} and {}.",
-                    name.latex(),
+                    math(&name.latex()),
                     at.row + 1,
                     self.row + 1
                 );
@@ -197,7 +198,7 @@ impl Binder {
                 continue;
             }
             if let Some(what) = shadows(&parts) {
-                let message = format!("{} hides {what} in every row.", name.latex());
+                let message = format!("{} hides {what} in every row.", math(&name.latex()));
                 self.diag(Rule::Shadowing, name.src, message, Vec::new());
             }
             let origin = Origin::Declared { row: self.row };
@@ -290,13 +291,13 @@ impl Binder {
                             .map(|g| parts[g.start..g.start + g.len].to_vec())?;
                         let id = self.table.global(&key(&keyed))?;
                         let at = self.decl_at.iter().find(|(i, _)| *i == id)?.1;
-                        Some(jump(&format!("go to the declaration of {s}"), at))
+                        Some(jump(&format!("go to the declaration of {}", math(s)), at))
                     })
                     .collect();
                 let message = format!(
                     "{} also reads as {} from declared names; rename one of them.",
-                    name.latex(),
-                    shown.join("·")
+                    math(&name.latex()),
+                    math(&shown.join("·"))
                 );
                 self.diag(Rule::NameCollision, name.src, message, fixes);
             }
@@ -486,7 +487,7 @@ impl Binder {
             let fixes = heads
                 .into_iter()
                 .map(|(kw, head)| Fix {
-                    title: format!("declare `{kw} {head}` and write an equation row"),
+                    title: format!("declare {kw} {} and write an equation row", math(&head)),
                     remove_rows: vec![l.row],
                     add_rows: vec![
                         RowInput::Decl {
@@ -500,7 +501,11 @@ impl Binder {
                     ..Fix::default()
                 })
                 .collect();
-            let message = format!("The value of {n} refers to {n}; a let is a known definition, not an equation.");
+            let message = format!(
+                "The value of {} refers to {}; a let is a known definition, not an equation.",
+                math(&n),
+                math(&n)
+            );
             self.diag(Rule::RecursiveLet, l.name.src, message, fixes);
         }
     }
@@ -532,7 +537,7 @@ impl Binder {
                     } else {
                         Src::new(names[i - 1].src.end, names[i].src.end)
                     };
-                    let title = format!("remove {}", names[i].latex());
+                    let title = format!("remove {}", math(&names[i].latex()));
                     Fix {
                         title,
                         edits: vec![Edit {
@@ -542,7 +547,7 @@ impl Binder {
                         ..Fix::default()
                     }
                 };
-                let mut message = format!("{} is declared but not used.", names[i].latex());
+                let mut message = format!("{} is declared but not used.", math(&names[i].latex()));
                 let mut fixes = self.near_spellings(&name_parts(names[i]), &names[i].latex(), &mut message);
                 fixes.push(fix);
                 self.diag(Rule::Unused, names[i].src, message, fixes);
@@ -561,12 +566,16 @@ impl Binder {
         }
         let near: Vec<&(Vec<String>, Location)> = self.runs.iter().filter(|(run, _)| one_apart(run, parts)).collect();
         if let Some((run, at)) = near.first() {
-            message.push_str(&format!(" Row {} has {}, one letter away.", at.row + 1, run.concat()));
+            message.push_str(&format!(
+                " Row {} has {}, one letter away.",
+                at.row + 1,
+                math(&run.concat())
+            ));
         }
         near.iter()
             .take(3)
             .map(|(_, at)| Fix {
-                title: format!("make it {latex} (row {})", at.row + 1),
+                title: format!("make it {} (row {})", math(latex), at.row + 1),
                 edits: vec![Edit {
                     at: *at,
                     text: format!("{latex} "),

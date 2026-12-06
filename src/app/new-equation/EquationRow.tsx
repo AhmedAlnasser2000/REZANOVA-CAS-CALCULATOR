@@ -12,6 +12,7 @@ import type { MathfieldElement, VirtualKeyboardLayout } from 'mathlive';
 import { MathEditor } from '../../components/MathEditor';
 import type { MeaningEntry, RowInput } from '../../lib/input-language/contract';
 import { MeaningSlot } from './MeaningSlot';
+import { BinderText } from './BinderText';
 import type { RowProblem } from './row-problems';
 import {
   hasWhere, KEYWORDS, KIND_LABELS, keywordTyped, kindOf, MAIN_PLACEHOLDERS, mainOf, slashKeyword, whereTyped, withKind, withUnitSlot, type RowKind,
@@ -24,6 +25,8 @@ export interface EquationRowProps {
   readonly meanings: readonly MeaningEntry[];
   readonly keyboardLayouts: readonly VirtualKeyboardLayout[];
   readonly mainRef: (field: MathfieldElement | null) => void;
+  /** The where field and the meaning box, for the Problems panel's "Row n" (W0B-1 1b). */
+  readonly fieldRef?: (field: 'where' | 'meaning', element: HTMLElement | null) => void;
   readonly onChange: (row: RowInput) => void;
   readonly onRemove: () => void;
   readonly onAddBelow: () => void;
@@ -105,11 +108,11 @@ export function EquationRow(p: EquationRowProps) {
           {slash !== undefined && <span className="ne-slash" role="status" data-testid={`new-equation-slash-${i + 1}`}>/{slash}{slashKeyword(slash) ? ` → ${slashKeyword(slash)}` : ''}</span>}
         </div>
         {kind === 'constant' && !('math' in row) && <MeaningSlot row={i} value={row.meaning ?? ''} symbol={main} meanings={p.meanings}
-          invalid={errorField === 'meaning' ? error : undefined} onCommit={meaning => change({ ...row, meaning })} />}
+          invalid={errorField === 'meaning' ? error : undefined} inputRef={el => p.fieldRef?.('meaning', el)} onCommit={meaning => change({ ...row, meaning })} />}
       </div>
       {hasWhere(kind) && where !== null && !('math' in row) && <div className="ne-where" data-field="where">
         <span className="ne-where-label">where</span>
-        <MathEditor ref={el => { whereField.current = el; }} className="ne-where-field" value={where} rawValue onChange={v => change({ ...row, where: v })} onSubmit={p.onSubmit}
+        <MathEditor ref={el => { whereField.current = el; p.fieldRef?.('where', el); }} className="ne-where-field" value={where} rawValue onChange={v => change({ ...row, where: v })} onSubmit={p.onSubmit}
           keyboardLayouts={p.keyboardLayouts} placeholder="Conditions, such as a < b" dataTestId={`new-equation-where-${i + 1}`} />
         <button className="ne-slot-remove" aria-label={`Remove the where of row ${i + 1}`} onClick={() => change({ keyword: row.keyword, main: row.main }, 'main')}>×</button>
       </div>}
@@ -118,7 +121,7 @@ export function EquationRow(p: EquationRowProps) {
         <button className="ne-slot-add" onClick={() => change({ ...row, main: withUnitSlot(row.main) }, 'unit')}>+ unit</button>
       </div>}
       {p.children}
-      {error && <p className="ne-row-note" role="alert">{error}</p>}
+      {error && <p className="ne-row-note" role="alert"><BinderText text={error} /></p>}
     </div>
     <button className="ne-remove" aria-label={`Remove row ${i + 1}`} onClick={p.onRemove}>×</button>
   </li>;

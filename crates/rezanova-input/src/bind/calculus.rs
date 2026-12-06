@@ -16,6 +16,7 @@ use super::rules::{Edit, Fix, Rule, declare};
 use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::{atom, comma_items, is_paren, italic_d};
 use crate::print::print;
+use crate::text::math;
 use crate::tree::{Atom, Base, Node, NodeKind, Op, PreOp, Src, Style};
 
 /// The order written as a superscript on d, ∂ or a variable: none is 1; anything but a whole number is `None`.
@@ -112,7 +113,7 @@ impl Binder {
                         ..Fix::default()
                     },
                     Fix {
-                        title: "a product: d·y over d·x".into(),
+                        title: format!("a product: {} over {}", math("d\\cdot y"), math("d\\cdot x")),
                         edits: product,
                         ..Fix::default()
                     },
@@ -180,19 +181,24 @@ impl Binder {
                 })
                 .collect();
             let switch = Fix {
-                title: "(d·y)/(d·x), a product".into(),
+                title: format!("{}, a product", math("(d\\cdot y)/(d\\cdot x)")),
                 edits,
                 ..Fix::default()
             };
             self.reading(
                 Rule::Leibniz,
                 src,
-                "dy/dx · a derivative · default".into(),
+                format!("{} · a derivative · default", math("dy/dx")),
                 vec![switch],
             );
         }
         if !italic.is_empty() && operator {
-            self.reading(Rule::Leibniz, src, "d/dx · a derivative · default".into(), Vec::new());
+            self.reading(
+                Rule::Leibniz,
+                src,
+                format!("{} · a derivative · default", math("d/dx")),
+                Vec::new(),
+            );
         }
         Some(Expr::new(
             ExprKind::Diff {
@@ -359,7 +365,7 @@ impl Binder {
             self.reading(
                 Rule::Boundary,
                 src,
-                format!("{display} · a boundary (one name)"),
+                format!("{} · a boundary (one name)", math(&display)),
                 Vec::new(),
             );
             out.push(Expr::new(ExprKind::Sym(id), src));
@@ -457,8 +463,8 @@ impl Binder {
         let source = self.evidence.sources.get(&head).copied().unwrap_or(VarSource::Default);
         let var = vars.join(",");
         let text = match source {
-            VarSource::Default => format!("{display} · a function of {var} · default"),
-            _ => format!("{display} · a function of {var} · inferred"),
+            VarSource::Default => format!("{} · a function of {} · default", math(&display), math(&var)),
+            _ => format!("{} · a function of {} · inferred", math(&display), math(&var)),
         };
         let mut switches = Vec::new();
         // The other usual variable, never the function's own name (x′ = … in a rotation is a function of t).
@@ -467,14 +473,14 @@ impl Binder {
             && let Some(other) = other
         {
             switches.push(declare(
-                &format!("a function of {other}"),
+                &format!("a function of {}", math(other)),
                 "function",
                 &format!("{display}({other})"),
             ));
         }
         if let Some(a) = a.filter(|a| a.primes > 0) {
             let primed = print(&Node::new(NodeKind::Atom(Atom { sup: None, ..a.clone() })));
-            switches.push(declare(&format!("{primed} is a name"), "var", &primed));
+            switches.push(declare(&format!("{} is a name", math(&primed)), "var", &primed));
             // J_ν′(x) typed by hand: also the weak built-in written this way (spec §8).
             if let Base::Letter(c) = a.base
                 && a.sup.is_none()
@@ -501,7 +507,7 @@ impl Binder {
         let mut fixes = Vec::new();
         if a.primes > 0 {
             let primed = print(&Node::new(NodeKind::Atom(Atom { sup: None, ..a.clone() })));
-            fixes.push(declare(&format!("{primed} is a name"), "var", &primed));
+            fixes.push(declare(&format!("{} is a name", math(&primed)), "var", &primed));
         }
         // A declaration of this name alone becomes a function of t.
         let alone = self
@@ -512,23 +518,23 @@ impl Binder {
             .filter(|at| self.decl_at.iter().filter(|(_, other)| other.row == at.row).count() == 1);
         if let Some(at) = alone {
             let mut fix = declare(
-                &format!("make {display} a function of t"),
+                &format!("make {} a function of {}", math(&display), math("t")),
                 "function",
                 &format!("{display}(t)"),
             );
             fix.remove_rows.push(at.row);
             fixes.push(fix);
         }
-        let message = match s.kind {
-            SymKind::Param => {
-                format!("{display} is declared as a parameter; primes and dots mean derivatives of functions.")
-            }
-            SymKind::Index(_) => format!("{display} is an index; primes and dots mean derivatives of functions."),
-            SymKind::Independent => {
-                format!("{display} is a derivative's variable here; primes and dots mean derivatives of functions.")
-            }
-            _ => format!("{display} is declared as a variable; primes and dots mean derivatives of functions."),
+        let what = match s.kind {
+            SymKind::Param => "is declared as a parameter",
+            SymKind::Index(_) => "is an index",
+            SymKind::Independent => "is a derivative's variable here",
+            _ => "is declared as a variable",
         };
+        let message = format!(
+            "{} {what}; primes and dots mean derivatives of functions.",
+            math(&display)
+        );
         self.diag(Rule::PrimeOnVariable, item.src, message, fixes);
         Expr::new(ExprKind::Invalid, src)
     }
@@ -571,7 +577,7 @@ impl Binder {
         self.reading(
             Rule::Derivative,
             src,
-            format!("(…)′ · a derivative in {var} · default"),
+            format!("(…)′ · a derivative in {} · default", math(var)),
             Vec::new(),
         );
         Expr::new(

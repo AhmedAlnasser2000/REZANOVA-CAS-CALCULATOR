@@ -64,6 +64,11 @@ export const EXECUTABLE_FEATURE_PROBES = {
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
     testName: 'patches Graph GPU rendering from the Graphing category',
   },
+  'equation-hidden-rules-component': {
+    kind: 'component',
+    testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
+    testName: 'hides and shows Equation warning and hint rules from the Equation category',
+  },
   'notebook-settings-component': {
     kind: 'component',
     testFile: 'src/app/shell/SettingsPage.ui.test.tsx',
@@ -139,6 +144,10 @@ export const FEATURE_PROBE_REGISTRY = {
   graphGpuRendering: {
     policyClass: 'shell-accessibility',
     probes: ['graph-gpu-setting-component'],
+  },
+  equationHiddenRules: {
+    policyClass: 'shell-accessibility',
+    probes: ['equation-hidden-rules-component'],
   },
   notebook: {
     policyClass: 'persistence-privacy',

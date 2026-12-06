@@ -8,6 +8,7 @@
 // typed in a math field would become products of letters.
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { MathStatic } from '../../components/MathStatic';
+import { plainBinderText } from './binder-text';
 import { exactMeaning, searchMeanings, type MeaningChoice } from '../../lib/mathlive-ext';
 
 export interface MeaningSlotProps {
@@ -20,9 +21,11 @@ export interface MeaningSlotProps {
   readonly meanings: readonly MeaningChoice[];
   readonly onCommit: (value: string) => void;
   readonly invalid?: string;
+  /** The text box, for the Problems panel's "Row n" (W0B-1 1b). */
+  readonly inputRef?: (input: HTMLInputElement | null) => void;
 }
 
-export function MeaningSlot({ row, value, symbol, meanings, onCommit, invalid }: MeaningSlotProps) {
+export function MeaningSlot({ row, value, symbol, meanings, onCommit, invalid, inputRef }: MeaningSlotProps) {
   const listId = `${useId()}-meanings`;
   const nameOf = (v: string) => meanings.find(m => m.id === v)?.name ?? v;
   const [text, setText] = useState<string | undefined>(undefined);
@@ -69,10 +72,10 @@ export function MeaningSlot({ row, value, symbol, meanings, onCommit, invalid }:
 
   return <span className="ne-meaning-slot" data-invalid={invalid ? 'true' : undefined}>
     <span className="ne-meaning-colon" aria-hidden="true">:</span>
-    <input className="ne-meaning-input" type="text" autoComplete="off" spellCheck={false} placeholder="a constant"
+    <input ref={inputRef} className="ne-meaning-input" type="text" autoComplete="off" spellCheck={false} placeholder="a constant"
       data-testid={`new-equation-meaning-${row + 1}`} role="combobox" aria-autocomplete="list" aria-expanded={open}
       aria-controls={listId} aria-activedescendant={open ? `${listId}-${active}` : undefined} aria-label={`Row ${row + 1} meaning`}
-      aria-invalid={invalid ? true : undefined} title={invalid}
+      aria-invalid={invalid ? true : undefined} title={invalid === undefined ? undefined : plainBinderText(invalid)}
       value={shown}
       onFocus={e => { e.currentTarget.select(); setQuery(''); setActive(0); }}
       onChange={e => { setText(e.target.value); setQuery(e.target.value); setActive(0); }}

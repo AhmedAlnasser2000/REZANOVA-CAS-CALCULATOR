@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { forwardRef } from 'react';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import NewEquationPage from './NewEquationPage';
@@ -58,7 +58,8 @@ it('shows automatic unknowns as chips, edits them, and returns to automatic', ()
   const t = setup({ rows: math('x^2=a', 'a>0') });
   expect(screen.getByRole('group', { name: 'Solve for' }).textContent).toContain('x');
   expect(screen.getByText('Assumption: cases where it fails are left out of the answer.')).toBeTruthy();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Add an unknown' }), { target: { value: 'a' } });
+  // Solve for lives in the Names panel (W0B-1 1b): a parameter's chip moves it up.
+  fireEvent.click(within(screen.getByRole('group', { name: 'Parameters' })).getByRole('button', { name: 'Solve for a' }));
   expect(t.draft().targets).toEqual(['x', 'a']);
   t.rerender();
   fireEvent.click(screen.getByRole('button', { name: 'Stop solving for a' }));
@@ -181,13 +182,15 @@ it('shows no note under an empty declaration row; the line beside Solve names it
 
 it("shows the binder's errors and the bridge's refusals under their rows, and Solve waits", () => {
   setup({ rows: [{ keyword: 'function', main: 'f(t)' }, { math: 'x=1' }] });
-  expect(screen.getByText(/ODEs come in a later update/)).toBeTruthy();
+  // Under its row, and in the Problems panel (W0B-1 1b).
+  expect(within(screen.getByRole('region', { name: 'Rows' })).getByText(/ODEs come in a later update/)).toBeTruthy();
+  expect(within(screen.getByTestId('new-equation-problems')).getByText(/ODEs come in a later update/)).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Solve' }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it('blocks Solve on a unit until the units wave', () => {
   setup({ rows: [{ keyword: 'var', main: 'v\\left[\\mathrm{km}\\right]' }, { math: 'v=1' }] });
-  expect(screen.getByText(/Units are read from the units wave/)).toBeTruthy();
+  expect(within(screen.getByRole('region', { name: 'Rows' })).getByText(/Units are read from the units wave/)).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Solve' }) as HTMLButtonElement).disabled).toBe(true);
 });
 

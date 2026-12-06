@@ -9,6 +9,7 @@
 //!
 //! Ids are ASCII letters, digits, `-`, `_` and `.`; a coverage factor is a positive exact decimal.
 
+use crate::text::mention;
 use alloc::format;
 use alloc::string::{String, ToString};
 
@@ -46,10 +47,10 @@ pub fn parse_marker(data: &str) -> Result<Marker, String> {
     let data = data.trim();
     let (key, value) = data
         .split_once('=')
-        .ok_or_else(|| format!("expected key=value, found {data:?}"))?;
+        .ok_or_else(|| format!("expected key=value, found {}", mention(data)))?;
     let value = value.trim();
     match key.trim() {
-        "sym" | "unit" if !valid_id(value) => Err(format!("{value:?} is not a valid id")),
+        "sym" | "unit" if !valid_id(value) => Err(format!("{} is not a valid id", mention(value))),
         "sym" => Ok(Marker::Sym(value.into())),
         "unit" => Ok(Marker::Unit(value.into())),
         "unc" => {
@@ -62,14 +63,18 @@ pub fn parse_marker(data: &str) -> Result<Marker, String> {
                 ("exp", [k]) => match k.split_once('=').map(|(a, b)| (a.trim(), b.trim())) {
                     Some(("k", f)) if valid_factor(f) => Ok(Marker::Unc(UncKind::Expanded(f.into()))),
                     _ => Err(format!(
-                        "an expanded uncertainty needs k=<positive decimal>, found {k:?}"
+                        "an expanded uncertainty needs k=<positive decimal>, found {}",
+                        mention(k)
                     )),
                 },
                 ("exp", []) => Err("an expanded uncertainty needs its coverage factor k".into()),
-                _ => Err(format!("unknown uncertainty kind {value:?} (std, exp,k=… or bnd)")),
+                _ => Err(format!(
+                    "unknown uncertainty kind {} (std, exp,k=… or bnd)",
+                    mention(value)
+                )),
             }
         }
-        other => Err(format!("unknown marker key {other:?} (sym, unit or unc)")),
+        other => Err(format!("unknown marker key {} (sym, unit or unc)", mention(other))),
     }
 }
 
