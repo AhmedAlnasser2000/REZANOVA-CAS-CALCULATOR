@@ -330,8 +330,6 @@ rows
   1 math ((* mass g) = (* k_{\mathrm{B}} T))
 readings
 diagnostics
-  hint r1:5..7 formatting-only "Formatting only, ignored when reading: a thin space."
-    fix "remove them" r1:5..7=" "
 "##,
     );
 }

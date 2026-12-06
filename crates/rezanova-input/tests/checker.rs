@@ -437,10 +437,25 @@ readings
   r0:14..25 adjacent-letters "\\(x·y·z\\) (product)"
     switch "make \\(xyz\\) one name: adds the row var \\(xyz\\)" +var "xyz"
 diagnostics
-  hint r0:0..13 formatting-only "Formatting only, ignored when reading: “displaystyle”, a thin space, “quad”."
-    fix "remove them" r0:0..13=" " r0:15..17=" " r0:18..23=" "
-  hint r1:4..6 formatting-only "Formatting only, ignored when reading: a thin space."
-    fix "remove them" r1:4..6=" "
+  hint r0:0..13 formatting-only "Display formatting, ignored when reading: display style."
+    fix "remove them" r0:0..13=" "
+"##,
+    );
+    // Spacing commands are never reported, because the page's editor writes `\quad` for a typed space; display
+    // commands, which arrive by paste, are named in words (user decision 2026-12-06, W0B-1 1c).
+    case(
+        &[r"x~=\;1\!+\qquad y\enspace", r"\big(x\Big)+\textstyle y=1"],
+        r##"
+symbols
+  #0 x free undeclared uses=2
+  #1 y free undeclared uses=2
+rows
+  0 math (x = (1 + y))
+  1 math (((paren x) + y) = 1)
+readings
+diagnostics
+  hint r1:0..4 formatting-only "Display formatting, ignored when reading: a bracket size, text style."
+    fix "remove them" r1:0..4=" " r1:6..10=" " r1:12..22=" "
 "##,
     );
     case(

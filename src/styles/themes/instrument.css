@@ -64,7 +64,7 @@
   --accent-border-11: rgba(215, 223, 171, 0.62);
   --accent-border-12: rgba(184, 212, 156, 0.76);
   --accent-border-13: rgba(190, 218, 160, 0.82);
-  --focus-ring: rgba(215, 223, 171, 0.82);
+  --focus-ring: #6ea8ff; /* blue for the whole app (W0B-1 decision, 2026-12-05) */
 
   /* Statuses and chips */
   --status-danger-fg: #ffd2cb;
@@ -90,7 +90,7 @@
   --border-slate-2: rgba(100, 116, 139, 0.37);
   --btn-action-bg: #275dad;
   --btn-action-fg: #ffffff;
-  --field-border-focus: rgba(125, 207, 255, 0.82);
+  --field-border-focus: var(--focus-ring);
 
   /* Paint: whole gradients, shadows and blurs */
   --surface-shell:
@@ -151,7 +151,7 @@
   --field-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.025)),
     rgba(4, 13, 14, 0.84);
-  --shadow-field-focus: 0 0 0 3px rgba(125, 207, 255, 0.16);
+  --shadow-field-focus: 0 0 0 3px rgba(110, 168, 255, 0.42);
   --paint-preview:
     radial-gradient(circle at 16% 4%, rgba(255, 255, 255, 0.06), transparent 44%),
     rgba(255, 255, 255, 0.035);
@@ -259,6 +259,44 @@
   --role-unit-border: color-mix(in srgb, var(--role-unit-fg) 62%, transparent);
   --role-unit-bg: color-mix(in srgb, var(--role-unit-fg) 13%, #0d1617);
   --role-unit-fg-math: #6b4f1d;
+
+  /* The Equation page (W0B-1 1c; equation-page-look.md §2): the LCD fields, the answer's larger LCD, recessed keys,
+     the recessed Real/Complex switch and the selected menu line. A declaration row's LCD carries 5% of its kind's
+     colour and a 6 px band of it; its keyword key, the kind's dark fill, light ink and edge. */
+  --surface-math-answer: linear-gradient(180deg, #dfe5c9, #b7c7a4);
+  --border-math: rgba(21, 37, 27, 0.3);
+  --shadow-math: inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --shadow-math-error: inset 0 0 0 2px var(--diag-error-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --shadow-key: inset 0 1px 3px rgba(0, 0, 0, 0.42);
+  --role-unknown-ink: #d3e3ff;
+  --role-var-ink: color-mix(in srgb, var(--role-var-fg) 40%, #ffffff);
+  --surface-math-var: linear-gradient(180deg, color-mix(in srgb, var(--role-var-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-var-fg) 5%, #bccbab));
+  --shadow-math-var: inset 6px 0 0 var(--role-var-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-param-ink: #c2f5ec;
+  --surface-math-param: linear-gradient(180deg, color-mix(in srgb, var(--role-param-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-param-fg) 5%, #bccbab));
+  --shadow-math-param: inset 6px 0 0 var(--role-param-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-constant-ink: #e6deff;
+  --surface-math-constant: linear-gradient(180deg, color-mix(in srgb, var(--role-constant-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-constant-fg) 5%, #bccbab));
+  --shadow-math-constant: inset 6px 0 0 var(--role-constant-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-let-ink: color-mix(in srgb, var(--role-let-fg) 40%, #ffffff);
+  --surface-math-let: linear-gradient(180deg, color-mix(in srgb, var(--role-let-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-let-fg) 5%, #bccbab));
+  --shadow-math-let: inset 6px 0 0 var(--role-let-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-function-ink: color-mix(in srgb, var(--role-function-fg) 40%, #ffffff);
+  --surface-math-function: linear-gradient(180deg, color-mix(in srgb, var(--role-function-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-function-fg) 5%, #bccbab));
+  --shadow-math-function: inset 6px 0 0 var(--role-function-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-sequence-ink: color-mix(in srgb, var(--role-sequence-fg) 40%, #ffffff);
+  --surface-math-sequence: linear-gradient(180deg, color-mix(in srgb, var(--role-sequence-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-sequence-fg) 5%, #bccbab));
+  --shadow-math-sequence: inset 6px 0 0 var(--role-sequence-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --role-index-ink: color-mix(in srgb, var(--role-index-fg) 40%, #ffffff);
+  --surface-math-index: linear-gradient(180deg, color-mix(in srgb, var(--role-index-fg) 5%, #dfe5c9), color-mix(in srgb, var(--role-index-fg) 5%, #bccbab));
+  --shadow-math-index: inset 6px 0 0 var(--role-index-fg-math), inset 0 1px 3px rgba(4, 13, 14, 0.32);
+  --surface-segment-selected: color-mix(in srgb, var(--role-unknown-fg) 16%, transparent);
+  --ink-segment-selected: var(--role-unknown-ink);
+  --shadow-segment-selected: inset 0 0 0 1px var(--role-unknown-border);
+  --surface-menu-selected: color-mix(in srgb, var(--role-unknown-fg) 20%, transparent);
+  --shadow-menu-selected: inset 3px 0 0 var(--role-unknown-fg);
+  --status-warning-tint: color-mix(in srgb, var(--diag-warning) 14%, transparent);
+  --status-warning-border: color-mix(in srgb, var(--diag-warning) 60%, transparent);
 }
 
 /* Aliases of other tokens, declared again on each page so high contrast reaches them. */
@@ -292,4 +330,21 @@
     0 28px 86px rgba(0, 0, 0, 0.52),
     0 0 0 1px rgba(236, 255, 215, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* High contrast reaches the Equation page too, which is not an .app-page (W0B-1 1c): ink, hairlines, the statuses and
+   the LCD ink lift; the role colours keep their hue. */
+[data-theme='instrument'] .active-surface--page.is-high-contrast .new-equation-page {
+  --ink-primary: #ffffff;
+  --ink-secondary: #e4eee2;
+  --ink-muted: #cad8c8;
+  --border-2: rgba(242, 246, 236, 0.26);
+  --border-3: rgba(242, 246, 236, 0.4);
+  --btn-control-border: rgba(242, 246, 236, 0.4);
+  --border-math: rgba(0, 0, 0, 0.6);
+  --ink-math: #000000;
+  --diag-error: #ff9a8f;
+  --diag-warning: #ffd27a;
+  --diag-hint: #b3dbff;
+  --status-verified-fg: #c4ec9f;
 }

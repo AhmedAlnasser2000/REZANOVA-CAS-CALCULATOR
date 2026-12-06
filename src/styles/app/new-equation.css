@@ -1,88 +1,117 @@
-.new-equation-page {width: min(100%, 1040px); margin: 0 auto; padding: 24px; box-sizing: border-box; overflow: auto; color: var(--text-primary, inherit);}
+/* W0B-1 1c: the Instrument look (equation-page-look.md §2), on theme tokens only. Maths sits on pale LCD fields; each kind
+   of name has one colour, from its row's keyword key and LCD band to its chip; Solve is the one bright control. */
+.new-equation-page {width: min(100%, 1040px); margin: 0 auto; padding: 24px; box-sizing: border-box; overflow: auto; color: var(--ink-primary);}
 .new-equation-page header {display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px;}
 .new-equation-page h1 {margin: 0 0 6px; font-size: 1.65rem;}
 .new-equation-page h2 {margin: 0; font-size: 1.15rem;}
 .new-equation-page p {line-height: 1.55;}
-.new-equation-page button, .new-equation-page select {padding: 7px 13px; border: 1px solid #64748b66; border-radius: 7px; cursor: pointer; font: inherit; background: transparent; color: inherit;}
+.new-equation-page button, .new-equation-page select {padding: 7px 13px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer; font: inherit; background: transparent; color: inherit;}
+.ne-actions > button, .ne-examples summary {background: var(--btn-control-bg); box-shadow: var(--btn-control-highlight);}
 .new-equation-page button:disabled {opacity: .45; cursor: default;}
-.new-equation-page .ne-primary {background: #275dad; border-color: #275dad; color: white;}
-.ne-panel {padding: 18px; border: 1px solid #64748b55; border-radius: 12px; margin-bottom: 16px; min-width: 0;}
+.new-equation-page .ne-primary {border-color: transparent; background: var(--btn-primary-bg); box-shadow: var(--btn-primary-shadow); color: var(--btn-primary-fg); font-weight: 600;}
+.ne-panel {padding: 18px; border: 1px solid var(--border-2); border-radius: var(--radius-panel); margin-bottom: 16px; min-width: 0; background: var(--surface-panel); box-shadow: var(--shadow-panel);}
 .ne-rows {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;}
-.ne-row {display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: start; gap: 10px;}
-.ne-row-number {padding-top: 14px; text-align: end; opacity: .6; font-variant-numeric: tabular-nums;}
+/* A row's kind sets its LCD tint and band (--ne-surface, --ne-shadow) and its keyword key's colours (theme tokens). */
+.ne-row {--ne-surface: var(--surface-math); --ne-shadow: var(--shadow-math); --ne-key-bg: var(--surface-well-3); --ne-key-ink: var(--ink-primary); --ne-key-border: var(--border-3); display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: start; gap: 10px;}
+.ne-row-number {padding-top: 14px; text-align: end; color: var(--ink-muted); font-variant-numeric: tabular-nums;}
 .ne-row-field {min-width: 0; position: relative;}
-.ne-row-field math-field {display: block; width: 100%; min-height: 52px; font-size: 1.35rem; box-sizing: border-box; border: 1px solid #64748b55; border-radius: 8px; padding: 6px 10px;}
-.ne-row[data-row-kind='assumption'] math-field {border-style: dashed;}
+/* The LCD. */
+.ne-row-field math-field {display: block; width: 100%; min-height: 52px; font-size: 1.35rem; box-sizing: border-box; border: 1px solid var(--border-math); border-radius: 8px; padding: 6px 10px; background: var(--ne-surface); box-shadow: var(--ne-shadow); color: var(--ink-math);}
+.ne-row[data-row-kind='assumption'] math-field {border-style: dashed; border-color: var(--ink-math);}
 /* The mark sits on the field the error names (PAGE-FIX): the main field or the where field; the meaning slot marks itself. */
 .ne-row[data-error-field='main'] .ne-row-main math-field,
-.ne-row[data-error-field='where'] .ne-where math-field {border-color: #c2410c;}
+.ne-row[data-error-field='where'] .ne-where math-field {border-color: var(--diag-error-math);}
 .ne-row .ne-remove {margin-top: 9px; padding: 4px 10px;}
-.ne-row-note {margin: 4px 0 0; color: #c2410c; font-size: .92rem;}
-.ne-row-hint {margin: 4px 0 0; font-size: .88rem; opacity: .7;}
+.ne-row-note {margin: 4px 0 0; color: var(--diag-error); font-size: .92rem;}
+.ne-row-hint {margin: 4px 0 0; font-size: .88rem; color: var(--ink-secondary);}
 .ne-actions {display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0;}
 .ne-examples {position: relative;}
-.ne-examples summary {list-style: none; padding: 7px 13px; border: 1px solid #64748b66; border-radius: 7px; cursor: pointer;}
+.ne-examples summary {list-style: none; padding: 7px 13px; border: 1px solid var(--btn-control-border); border-radius: var(--radius-control); cursor: pointer;}
 .ne-examples summary::-webkit-details-marker {display: none;}
-.ne-examples [role='menu'] {position: absolute; z-index: 5; margin-top: 6px; display: flex; flex-direction: column; min-width: 190px; padding: 6px; border: 1px solid #64748b55; border-radius: 9px; background: var(--page-bg-raised, #152223); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);}
+.ne-examples [role='menu'] {position: absolute; z-index: 5; margin-top: 6px; display: flex; flex-direction: column; min-width: 190px; padding: 6px; border: 1px solid var(--border-2); border-radius: 9px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
 .ne-examples [role='menu'] button {border: 0; text-align: start;}
-.ne-examples [role='menu'] button:hover, .ne-examples [role='menu'] button:focus-visible {background: #275dad33;}
-.ne-tip {margin: 4px 0 0; font-size: .88rem; opacity: .65;}
-.ne-chip {display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 999px; background: #275dad22; font-style: italic; font-family: 'Times New Roman', serif; font-size: 1.1rem;}
+.ne-examples [role='menu'] button:hover, .ne-examples [role='menu'] button:focus-visible {background: var(--surface-menu-selected); box-shadow: var(--shadow-menu-selected);}
+.ne-tip {margin: 4px 0 0; font-size: .88rem; color: var(--ink-muted);}
+.ne-chip {display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 999px; background: var(--surface-tint-1); font-style: italic; font-family: 'Times New Roman', serif; font-size: 1.1rem;}
 .ne-chip button {border: 0; padding: 0 7px; font-style: normal;}
 .ne-link {border: 0 !important; text-decoration: underline;}
-.ne-segmented {display: inline-flex; border: 1px solid #64748b66; border-radius: 8px; overflow: hidden;}
+/* Recessed: the selected half has blue ink and a blue inner edge, never a solid fill (user, 2026-12-04). */
+.ne-segmented {display: inline-flex; border: 1px solid var(--btn-control-border); border-radius: 8px; overflow: hidden; background: var(--surface-well-3); box-shadow: var(--shadow-key);}
 .ne-segmented button {border: 0; border-radius: 0;}
-.ne-segmented button[aria-pressed='true'] {background: #275dad; color: white;}
-.ne-message {margin: 8px 0; color: #c2410c;}
+.ne-segmented button[aria-pressed='true'] {background: var(--surface-segment-selected); box-shadow: var(--shadow-segment-selected); color: var(--ink-segment-selected);}
+.ne-message {margin: 8px 0; color: var(--diag-error);}
 .ne-message.ne-plain {color: inherit; font-size: 1.05rem;}
 .ne-limits-panel summary, .ne-answer summary {cursor: pointer; font-weight: 600;}
-.ne-limits-panel p {opacity: .8;}
+.ne-limits-panel p {color: var(--ink-secondary);}
 .ne-limits {display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;}
 .ne-limits label {display: flex; flex-direction: column; gap: 6px;}
 .ne-limits input {min-width: 0; padding: 7px;}
 .ne-answer[data-outdated='true'] > :not(.ne-outdated) {opacity: .45;}
-.ne-outdated {margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: #f59e0b22;}
+.ne-outdated {margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--status-warning-tint);}
 .ne-outdated button {margin-inline-start: 4px;}
 .ne-answer-head {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px;}
-.ne-rows-out {min-width: 0; overflow-x: auto;}
+/* The answer on a larger LCD. */
+.ne-rows-out {min-width: 0; overflow-x: auto; padding: 6px 16px; border: 1px solid var(--border-math); border-radius: 8px; background: var(--surface-math-answer); box-shadow: var(--shadow-math); color: var(--ink-math);}
 .ne-out {min-width: 0;}
 .ne-out-assumption {opacity: .8; font-style: italic;}
 .ne-out-definition {opacity: .85; font-size: .95em;}
 /* overflow-x: auto makes overflow-y auto too; tall fractions then got a stray vertical scrollbar. */
 .ne-math {max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 6px 0; font-size: 1.3rem;}
 .ne-conditions .ne-math {font-size: 1.1rem;}
-.ne-answer details {border-top: 1px solid #64748b44; padding: 10px 0;}
-.ne-verified summary {color: #15803d;}
-.ne-note {opacity: .8; font-size: .92rem;}
-.ne-usage {margin: 6px 0 0; font-size: .8rem; opacity: .55;}
+.ne-answer details {border-top: 1px solid var(--border-2); padding: 10px 0;}
+.ne-rows-out details {border-top-color: var(--border-math);}
+.ne-verified summary {color: var(--status-verified-fg);}
+.ne-note {color: var(--ink-secondary); font-size: .92rem;}
+.ne-usage {margin: 6px 0 0; font-size: .8rem; color: var(--ink-muted);}
 @media (max-width: 640px) {
   .new-equation-page {padding: 12px;}
   .ne-panel {padding: 12px;}
   .new-equation-page header {align-items: flex-start;}
-  .ne-row {grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: 6px;}
 }
-.ne-badge {display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border: 1px solid #d9770699; border-radius: 999px; color: #f59e0b; font-size: .8rem; font-weight: 600; vertical-align: middle;}
-.ne-checking {margin: 8px 0 0; font-size: .92rem; opacity: .8;}
-.ne-symbol-tip {position: absolute; z-index: 5; max-width: 22rem; padding: 4px 8px; border-radius: 6px; background: #1e293b; color: #f8fafc; font-size: .85rem; line-height: 1.3; pointer-events: none; white-space: normal;}
+/* Phone width (equation-page-look.md §3): a declaration's field stays beside its key, and a constant row's meaning slot
+   takes its own line. */
+@media (max-width: 600px) {
+  .ne-row {grid-template-columns: 1.1rem auto minmax(0, 1fr) auto; gap: 4px;}
+  /* The key drops its arrow to leave room for the maths; it stays a select for the keyboard and screen readers. */
+  .new-equation-page .ne-kind {padding: 4px 5px; appearance: none; font-size: .68rem; letter-spacing: 0;}
+  .ne-row-line {flex-wrap: wrap;}
+  .ne-row[data-kind='constant'] .ne-row-main {flex: 1 1 8rem;}
+  .ne-meaning-slot {flex: 1 1 100%;}
+}
+.ne-badge {display: inline-block; margin-inline-start: 8px; padding: 2px 9px; border: 1px solid var(--status-warning-border); border-radius: 999px; color: var(--diag-warning); font-size: .8rem; font-weight: 600; vertical-align: middle;}
+.ne-checking {margin: 8px 0 0; font-size: .92rem; color: var(--ink-secondary);}
+.ne-symbol-tip {position: absolute; z-index: 5; max-width: 22rem; padding: 4px 8px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface-popover); box-shadow: var(--shadow-popover); color: var(--ink-primary); font-size: .85rem; line-height: 1.3; pointer-events: none; white-space: normal;}
 /* W0B-1 WIRING1 part 1a: declaration rows and their slots, on theme tokens only (part 1c gives them the Instrument look). */
-.ne-kind {align-self: start; margin-top: 12px; padding: 4px 6px; font-size: .85rem; color-scheme: dark; background: var(--surface-well-3); color: var(--ink-primary); border-color: var(--border-3);}
+/* The keyword key: recessed, in the row's kind colour (a plain maths row's key stays neutral). */
+.ne-row[data-kind='var'] {--ne-surface: var(--surface-math-var); --ne-shadow: var(--shadow-math-var); --ne-key-bg: var(--role-var-bg); --ne-key-ink: var(--role-var-ink); --ne-key-border: var(--role-var-border);}
+.ne-row[data-kind='param'] {--ne-surface: var(--surface-math-param); --ne-shadow: var(--shadow-math-param); --ne-key-bg: var(--role-param-bg); --ne-key-ink: var(--role-param-ink); --ne-key-border: var(--role-param-border);}
+.ne-row[data-kind='constant'] {--ne-surface: var(--surface-math-constant); --ne-shadow: var(--shadow-math-constant); --ne-key-bg: var(--role-constant-bg); --ne-key-ink: var(--role-constant-ink); --ne-key-border: var(--role-constant-border);}
+.ne-row[data-kind='let'] {--ne-surface: var(--surface-math-let); --ne-shadow: var(--shadow-math-let); --ne-key-bg: var(--role-let-bg); --ne-key-ink: var(--role-let-ink); --ne-key-border: var(--role-let-border);}
+.ne-row[data-kind='function'] {--ne-surface: var(--surface-math-function); --ne-shadow: var(--shadow-math-function); --ne-key-bg: var(--role-function-bg); --ne-key-ink: var(--role-function-ink); --ne-key-border: var(--role-function-border);}
+.ne-row[data-kind='sequence'] {--ne-surface: var(--surface-math-sequence); --ne-shadow: var(--shadow-math-sequence); --ne-key-bg: var(--role-sequence-bg); --ne-key-ink: var(--role-sequence-ink); --ne-key-border: var(--role-sequence-border);}
+.ne-row[data-kind='index'] {--ne-surface: var(--surface-math-index); --ne-shadow: var(--shadow-math-index); --ne-key-bg: var(--role-index-bg); --ne-key-ink: var(--role-index-ink); --ne-key-border: var(--role-index-border);}
+/* An error's mark on the LCD: a red inner edge on the field it names. */
+.ne-row[data-error-field='main'] {--ne-shadow: var(--shadow-math-error);}
+.new-equation-page .ne-kind {align-self: start; margin-top: 12px; padding: 4px 6px; border-color: var(--ne-key-border); background: var(--ne-key-bg); box-shadow: var(--shadow-key); color: var(--ne-key-ink); color-scheme: dark; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;}
 .ne-kind option {background: var(--surface-popover); color: var(--ink-primary);}
 .ne-row-line {display: flex; align-items: flex-start; gap: 8px; min-width: 0;}
 .ne-row-main {position: relative; flex: 1 1 auto; min-width: 0;}
 .ne-row[data-kind='constant'] .ne-row-main {flex: 0 1 12rem;}
-.ne-where {display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0;}
-.ne-where-field {flex: 1 1 auto; min-width: 0; min-height: 40px; font-size: 1.15rem; border: 1px solid var(--border-2); border-radius: 8px; padding: 4px 8px;}
+/* The where field is a plain LCD, without the kind's band. */
+.ne-where {--ne-surface: var(--surface-math); --ne-shadow: var(--shadow-math); display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0;}
+.ne-row[data-error-field='where'] .ne-where {--ne-shadow: var(--shadow-math-error);}
+.ne-where-field {flex: 1 1 auto; min-width: 0; min-height: 40px; font-size: 1.15rem; border: 1px solid var(--border-math); border-radius: 8px; padding: 4px 8px;}
 .ne-where-label {font-style: italic; color: var(--ink-secondary);}
 .ne-slots {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;}
 .new-equation-page .ne-slot-add, .new-equation-page .ne-slot-remove {padding: 2px 9px; font-size: .85rem;}
 .ne-slash {position: absolute; inset-inline-end: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--surface-popover); color: var(--ink-primary); font-size: .85rem;}
 .ne-meaning-slot {position: relative; display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0;}
 .ne-meaning-colon {font-size: 1.3rem; color: var(--ink-secondary);}
-.ne-meaning-input {flex: 1 1 auto; min-width: 0; padding: 12px 10px; border: 1px solid var(--border-2); border-radius: 8px; background: transparent; color: inherit; font: inherit;}
+.ne-meaning-input {flex: 1 1 auto; min-width: 0; padding: 12px 10px; border: 1px solid var(--role-constant-border); border-radius: 8px; background: var(--surface-well-3); box-shadow: var(--shadow-key); color: var(--role-constant-ink); font: inherit;}
 .ne-meaning-slot[data-invalid='true'] .ne-meaning-input {border-color: var(--diag-error);}
 .ne-meaning-list {position: absolute; z-index: 6; inset-inline-start: 1rem; top: 100%; margin: 4px 0 0; padding: 4px; min-width: 16rem; list-style: none; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-popover); box-shadow: var(--shadow-popover);}
 .ne-meaning-list li {display: flex; flex-direction: column; padding: 4px 8px; border-radius: 6px; cursor: pointer;}
-.ne-meaning-list li[aria-selected='true'] {background: var(--surface-tint-2);}
+.ne-meaning-list li[aria-selected='true'] {background: var(--surface-menu-selected); box-shadow: var(--shadow-menu-selected);}
 .ne-meaning-list small {color: var(--ink-secondary);}
 
 /* A constant's name field holds one symbol: no keyboard or menu icons over it (PAGE-FIX; MathLive's documented parts). */
@@ -92,7 +121,7 @@
 /* W0B-1 WIRING1 part 1b: the side panel (Names and Problems), on theme tokens only. Beside the rows from 1000 px wide;
    after the answer below that, so nothing above it moves as problems come and go (user decision, 2026-12-06). */
 .ne-side {display: flex; flex-direction: column; gap: 14px; min-width: 0; margin-bottom: 16px;}
-.ne-side > section {min-width: 0; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: var(--radius-panel);}
+.ne-side > section {min-width: 0; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: var(--radius-panel); background: var(--surface-panel); box-shadow: var(--shadow-panel);}
 .new-equation-page .ne-side h2 {font-size: 1rem;}
 .ne-side h2:focus-visible {outline: 2px solid var(--focus-ring); outline-offset: 2px;}
 .ne-names-group {margin-top: 10px;}

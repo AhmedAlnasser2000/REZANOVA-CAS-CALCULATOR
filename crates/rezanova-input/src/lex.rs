@@ -50,7 +50,9 @@ pub struct Spanned<'a> {
 }
 
 /// Commands that are spacing or display directives only.
-const BLANK_COMMANDS: &[&str] = &[
+/// Spacing commands: reading skips them, and the problem checker does not mention them, because the page's editor
+/// writes `\quad` for a typed space (user decision 2026-12-06, W0B-1 1c).
+const SPACING_COMMANDS: &[&str] = &[
     ",",
     ";",
     ":",
@@ -66,6 +68,11 @@ const BLANK_COMMANDS: &[&str] = &[
     "negthinspace",
     "negmedspace",
     "negthickspace",
+];
+
+/// Display commands: reading skips them too, and the problem checker names them, because they only arrive in
+/// pasted LaTeX.
+const DISPLAY_COMMANDS: &[&str] = &[
     "displaystyle",
     "textstyle",
     "big",
@@ -86,27 +93,29 @@ const BLANK_COMMANDS: &[&str] = &[
     "Biggm",
 ];
 
-/// The spacing and display-only commands written in a source (`\\,`, `\\quad`, `~`, `\\displaystyle`, `\\big`,
-/// `\\limits`), which reading skips: their byte ranges, in order (the problem checker's formatting hint).
-pub fn formatting(src: &str) -> Vec<(usize, usize)> {
+/// Whether reading skips the command `\name` as blank (`\limits` and `\nolimits` are skipped where they follow an
+/// operator, not here).
+fn is_blank_command(name: &str) -> bool {
+    SPACING_COMMANDS.contains(&name) || DISPLAY_COMMANDS.contains(&name)
+}
+
+/// The display-only commands written in a source (`\displaystyle`, `\big`, `\limits`), which reading skips: their
+/// byte ranges, in order (the problem checker's formatting hint). Spacing commands (`\,`, `\quad`, `~`) are skipped
+/// too but not listed.
+pub fn display_formatting(src: &str) -> Vec<(usize, usize)> {
     let lx = Lexer::new(src, 0, src.len());
     let mut out = Vec::new();
     let mut i = 0;
     while let Some(c) = src[i..].chars().next() {
-        match c {
-            '~' => {
-                out.push((i, i + 1));
-                i += 1;
+        if c == '\\' {
+            let e = lx.command_end(i);
+            let name = &src[i + 1..e];
+            if DISPLAY_COMMANDS.contains(&name) || name == "limits" || name == "nolimits" {
+                out.push((i, e));
             }
-            '\\' => {
-                let e = lx.command_end(i);
-                let name = &src[i + 1..e];
-                if BLANK_COMMANDS.contains(&name) || name == "limits" || name == "nolimits" {
-                    out.push((i, e));
-                }
-                i = e;
-            }
-            _ => i += c.len_utf8(),
+            i = e;
+        } else {
+            i += c.len_utf8();
         }
     }
     out
@@ -192,7 +201,7 @@ impl<'a> Lexer<'a> {
                 Some(b'~') => i += 1,
                 Some(b'\\') => {
                     let e = self.command_end(i);
-                    if BLANK_COMMANDS.contains(&&self.src[i + 1..e]) {
+                    if is_blank_command(&self.src[i + 1..e]) {
                         i = e
                     } else {
                         return i;

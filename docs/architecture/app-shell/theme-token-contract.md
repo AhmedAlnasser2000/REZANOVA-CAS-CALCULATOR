@@ -97,7 +97,9 @@ The tokens live in `src/styles/themes/instrument.css`, under `:root[data-theme='
 
 **High contrast** (Settings → Display) is a token override on pages, as before: `[data-theme='instrument'] .active-surface--page.is-high-contrast .app-page` lifts `--ink-primary`, `--ink-secondary`, `--ink-muted`, `--accent`, `--border-2` and the page shadow. Tokens that alias these are declared again on `.app-page`, so they follow it. Since G2, converted uses that merged into these tokens follow it too (user decision).
 
-**The focus ring stays the shell's cream** (`rgba(215, 223, 171, 0.82)`); the Equation look's blue (`#6ea8ff`) is W0B-1's call (user decision).
+**The focus ring is blue for the whole app** (`#6ea8ff`, W0B-1 1c; it was the shell's cream, `rgba(215, 223, 171, 0.82)`, until then). `--field-border-focus` reads it, and `--shadow-field-focus` is its 42% ring.
+
+**The Equation page's tokens (W0B-1 1c):** the answer's LCD `--surface-math-answer`, `--border-math`, `--shadow-math` and `--shadow-math-error`; per declaration kind (var, param, constant, let, function, sequence, index) the LCD tint `--surface-math-<kind>`, its band `--shadow-math-<kind>` and the key's light ink `--role-<kind>-ink` (with `--role-unknown-ink`); the recessed key `--shadow-key`; the recessed switch's selected half `--surface-segment-selected`, `--ink-segment-selected` and `--shadow-segment-selected`; the selected menu line `--surface-menu-selected` and `--shadow-menu-selected`; and `--status-warning-tint` and `--status-warning-border`. High contrast reaches the Equation page through its own block, because the page is not an `.app-page`.
 
 ## 4. What changed from the review, and why
 

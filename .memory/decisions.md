@@ -4102,3 +4102,9 @@
   - **Below 1000 px the panel sits under the answer.** Nothing above it moves as problems come and go.
   - **The binder's texts mark their maths** as `\(…\)`, so messages, readings and fix titles render as maths (W0A-5 §4); a check in every binding test keeps raw LaTeX out of the prose.
   - **Paste** (the review, siunitx conversion, multi-line splitting) moves to E2 with the in-field overlay.
+- 2026-12-06 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W0B-1 part 1c and History, after the user tested 1b (user; `docs/architecture/equation/w0b1-wiring1-spec.md` §6, `.memory/research/audits/equation-live-testing-2026-12-05.md`):
+  - **The binder stops reporting spacing commands.** The page's editor turns a plain Space into `\quad`, and the formatting rule reported it as "“quad”". Spacing commands are now ignored without a note. Display commands, which only arrive by paste (`\displaystyle`, `\big`, `\limits`), are still reported, named in words. The rule keeps its id `formatting-only`. Space keeps inserting `\quad`.
+  - **In 1c,** with Settings' width (user: "Fold into 1c").
+  - **Settings and Guide fill the window** like History, Graphing and Notebook.
+  - **History gets its own gate after Wave 0** (user: "history needs a big gate fix because we need to store how answers are shown and accessed"): the Phase 2 roadmap's H row, replacing "global History". 1c leaves History alone. Its starting list: the LaTeX default of History's notation, old Calculate entries whose answer is `Nothing`, plain text's `\mathrm`, Equation's answers not shown, and an entry keeping one input string.
+  - **Wave 0's order is otherwise unchanged:** 1c, then W0B-2 CONTRACT1, W0C-1 PORT1…n, W0C-2 PARITY1.

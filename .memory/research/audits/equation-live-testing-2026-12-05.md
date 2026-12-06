@@ -200,6 +200,17 @@ Since recorded: the roadmap's PAGE-FIX row takes the page defects; the native ed
 - **Until then MathLive is frozen** (AGENTS.md). The pains go in `docs/architecture/input/editor-pain-log.md`, which this record seeded.
 - **W0B-1:** 1b keeps the Problems panel, the Names panel and per-rule hiding; its overlay and paste review move to E2. 1c is page-only.
 
+## Testing W0B-1 1b (user, 2026-12-06)
+
+The user tested 1b after it merged (#81), with screenshots of the Equation page, Settings and History. Root causes:
+
+| What the user saw | Root cause | Decision (user, 2026-12-06) |
+| --- | --- | --- |
+| A hint, "Formatting only, ignored when reading: “quad”", on a row typed with spaces | `src/components/MathEditor.tsx` (lines 222–226, since PTX-REAL-POI1) inserts `\quad` on a plain Space. The binder's formatting rule (`bind/checks.rs` `check_formatting`, through `lex::formatting`) reported every spacing and display command, and named `\quad` by its command name | Stop reporting spacing commands; still report display commands, which only arrive by paste, named in words. Fixed in 1c |
+| Settings is a narrow card while History fills the window | The shared `.app-page` card (`src/styles/app/shell.css`) is capped at 1668 × 900 px; History, Graphing and Notebook override the cap, Settings and Guide do not | Settings and Guide fill the window. Fixed in 1c |
+| History's Result preview shows `\mathrm{Nothing}` for two Calculate entries with an empty Input | History's own notation setting defaults to LaTeX (`src/lib/app-state/schemas.ts`, `historyPageNotationMode`), so every answer shows as code; those old Calculate entries stored `Nothing` as their answer; plain-text mode also turns `\mathrm{…}` into "mathrm…", because the converter does not know `\mathrm` | A History gate after Wave 0 ("History needs a big gate fix because we need to store how answers are shown and accessed"). Also there: Equation's answers read "can't be shown in History yet", and an entry keeps one input string, so an Equation problem cannot be reopened exactly. The Phase 2 roadmap's H row |
+| "Not solved yet: inequalities inside a system are coming in a later update" for `var speed, velocity, bump, accident where speed ≠ velocity·bump/accident` | A known limit of today's solver, not a 1b defect | None needed |
+
 ## Workarounds to discuss when we reach them (record only)
 
 | Where | What it works around |

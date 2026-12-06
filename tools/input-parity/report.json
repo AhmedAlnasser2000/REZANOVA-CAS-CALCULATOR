@@ -806,9 +806,9 @@
    "fresh": "read",
    "class": "explained",
    "rules": [
-    "formatting-only"
+    "spacing"
    ],
-   "fix": "remove them"
+   "fix": "reading skips spacing (INPUT1 spec §4)"
   },
   {
    "id": "L949",
@@ -817,9 +817,9 @@
    "fresh": "read",
    "class": "explained",
    "rules": [
-    "formatting-only"
+    "spacing"
    ],
-   "fix": "remove them"
+   "fix": "reading skips spacing (INPUT1 spec §4)"
   },
   {
    "id": "L972",
