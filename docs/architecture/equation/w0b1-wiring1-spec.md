@@ -145,17 +145,37 @@ All paste handling moves to E2 too: the paste review, siunitx conversion and mul
     - Ctrl+Shift+M to reach it.
   - It sits beside the rows from 1000 px wide, and after the answer below that.
 
-## 6. Part 1c: the look
+## 6. Part 1c: the look, with the fixes from testing 1b
 
+**Already decided (user, 2026-12-05):**
+- the focus colour is #6ea8ff for the whole app;
+- 1c fixes the tab strip's clipped focus ring;
+- the user tunes the role colours in a screenshot review before 1c merges.
+
+**Decisions after testing 1b (user, 2026-12-06):**
+
+| Topic | Decision |
+| --- | --- |
+| The "Formatting only… “quad”" hint | **Stop flagging spaces.** The page's editor turns a plain Space into `\quad`, and the binder then reported it. The binder no longer reports spacing commands, which reading ignores and which never change the meaning. It still reports display commands, which only arrive by paste (`\displaystyle`, `\big`, `\limits`), named in words ("display style"). Space keeps inserting `\quad`, so typing keeps its visual gap. |
+| When | **In 1c,** with the Settings width. |
+| Settings and Guide | **Both fill the window, like History.** The shared page card was capped at 1668 × 900 px, and only History, Graphing and Notebook overrode the cap. Guide keeps a readable line length inside. |
+| History | **Its own gate, after Wave 0,** with the roadmap's "global History" item (the user: History "needs a big gate fix because we need to store how answers are shown and accessed"). 1c leaves History alone. |
+
+**The parts:**
+- **The binder reports display commands only.** The rule keeps its id (`formatting-only`), so hidden-rule settings stay valid. Its title becomes "Display commands".
+- **Every page fills the window.** The shared `.app-page` card fills it, as History's did.
+- **Focus.** `--focus-ring` and the field focus tokens become #6ea8ff app-wide. A workspace tab draws its ring inside its button, so the tab's clipping and the strip's scroll box no longer cut it.
 - **Instrument on tokens,** per [the page's look](equation-page-look.md):
-  - pale LCD fields, one colour per kind of name, recessed keys;
+  - pale LCD fields, with a band of the kind's colour on declaration rows;
+  - recessed keyword keys, one colour per kind of name;
   - Solve as the one bright control, a recessed Real/Complex switch;
-  - the phone layout, high contrast.
-- **`new-equation.css`** reaches zero raw colours.
-- **Focus:** `--focus-ring` becomes #6ea8ff app-wide.
+  - the answer on a larger LCD;
+  - the phone layout (below 600 px a declaration's field stays beside its key);
+  - high contrast, which did not reach the Equation page before.
+- **`new-equation.css`** reaches zero raw colours. Its fields get the MathLive package's `mle-field` class, whose colour rules reached no field before.
 - **Review:**
-  - new Equation scenes, captured in Chromium and WebKitGTK, on a private review page;
-  - other pages stay at ΔE 0 except where a focus ring shows;
+  - the Equation scenes, captured in Chromium and WebKitGTK, on a private review page;
+  - Settings and Guide change because they fill the window; other pages stay at ΔE 0;
   - the user tunes the role colours before it merges.
 
 ## 7. Evidence (each part)
