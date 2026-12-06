@@ -64,7 +64,7 @@
   --accent-border-11: rgba(215, 223, 171, 0.62);
   --accent-border-12: rgba(184, 212, 156, 0.76);
   --accent-border-13: rgba(190, 218, 160, 0.82);
-  --focus-ring: rgba(215, 223, 171, 0.82);
+  --focus-ring: #6ea8ff; /* blue for the whole app (W0B-1 decision, 2026-12-05) */
 
   /* Statuses and chips */
   --status-danger-fg: #ffd2cb;
@@ -90,7 +90,7 @@
   --border-slate-2: rgba(100, 116, 139, 0.37);
   --btn-action-bg: #275dad;
   --btn-action-fg: #ffffff;
-  --field-border-focus: rgba(125, 207, 255, 0.82);
+  --field-border-focus: var(--focus-ring);
 
   /* Paint: whole gradients, shadows and blurs */
   --surface-shell:
@@ -151,7 +151,7 @@
   --field-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.025)),
     rgba(4, 13, 14, 0.84);
-  --shadow-field-focus: 0 0 0 3px rgba(125, 207, 255, 0.16);
+  --shadow-field-focus: 0 0 0 3px rgba(110, 168, 255, 0.42);
   --paint-preview:
     radial-gradient(circle at 16% 4%, rgba(255, 255, 255, 0.06), transparent 44%),
     rgba(255, 255, 255, 0.035);
