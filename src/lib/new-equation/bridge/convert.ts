@@ -43,12 +43,12 @@ const BUILTIN_NAMES: Readonly<Record<string, string>> = {
   re: 'Re (the real part)', im: 'Im (the imaginary part)', conj: 'conj (the conjugate)', arg: 'arg (the argument)',
 };
 const builtinName = (id: string) => BUILTIN_NAMES[id] ?? id;
-/** Kinds the page cannot solve yet, with the phase that brings them. */
+/** Kinds the page cannot solve yet, in plain words (no phase or gate names: PAGE-FIX). */
 const LATER: Readonly<Record<string, string>> = {
-  function: 'Functions (ODEs) are solved in Phase 2\'s last wave.',
-  sequence: 'Sequences (recurrences) are solved in Phase 2\'s last wave.',
-  matrix: 'Matrices come in Phase 3.',
-  field: 'Fields come in Phase 3.',
+  function: 'Functions (ODEs) are not solved yet: they come in a later update.',
+  sequence: 'Sequences (recurrences) are not solved yet: they come in a later update.',
+  matrix: 'Matrices are not solved yet: they come in a later version.',
+  field: 'Fields are not solved yet: they come in a later version.',
 };
 /** Nodes a written-out problem may hold at most (nested `let`s can multiply). */
 const MAX_NODES = 200_000;

@@ -324,3 +324,62 @@ test('New Equation: drafts saved before the binder load as math rows', async ({ 
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('x = 3');
 });
+
+// PAGE-FIX (the user's live testing): rows never jump while the binder reads; an empty Solve-for list asks for an
+// unknown; the constant-name field has no keyboard or menu icons.
+test('New Equation: rows keep their place while the rows are read, and Solve for can be empty', async ({ page }, testInfo) => {
+  const workspace = await open(page);
+  // Row 2 carries an error note: it must stay put while the rows below are added and changed.
+  await row(page, 1, 'x^2=4');
+  await workspace.getByRole('button', { name: '+ Add row' }).click();
+  await row(page, 2, 'x+');
+  await expect(workspace.locator('.ne-row-note')).toHaveCount(1);
+  await page.waitForTimeout(600);
+
+  // Each existing row's top, frame by frame for 1.2 s after an action: it may move once (a real change), never back.
+  const moves = async (action: () => Promise<void>): Promise<number[]> => {
+    // The recorder starts in the page before the action is sent, and reports how often each existing row moved.
+    const recording = page.evaluate(() => new Promise<number[]>(resolve => {
+      const tops = () => [...document.querySelectorAll('.ne-rows > li')].map(li => Math.round(li.getBoundingClientRect().top));
+      const first = tops(), seen = first.map(t => [t]), t0 = performance.now();
+      const frame = () => {
+        tops().slice(0, first.length).forEach((t, i) => { if (seen[i][seen[i].length - 1] !== t) seen[i].push(t); });
+        if (performance.now() - t0 < 1200) requestAnimationFrame(frame); else resolve(seen.map(v => v.length - 1));
+      };
+      requestAnimationFrame(frame);
+    }));
+    await action();
+    return recording;
+  };
+
+  for (const [name, action] of [
+    ['+ Add row', async () => { await workspace.getByRole('button', { name: '+ Add row' }).click(); }],
+    ['+ Declaration', async () => { await workspace.getByText('+ Declaration ▾').click(); await workspace.getByRole('menuitem', { name: 'param' }).click(); }],
+    ['a kind change', async () => { await workspace.getByRole('combobox', { name: 'Row 3 kind' }).selectOption('var'); }],
+  ] as const) {
+    const changes = await moves(action);
+    expect(changes.every(n => n <= 1), `${name}: row moves ${JSON.stringify(changes)}`).toBe(true);
+  }
+  // No "Reading…" line, and no note under the empty declaration rows; the line beside Solve names one.
+  await expect(workspace.getByText('Reading…')).toHaveCount(0);
+  await expect(workspace.getByText('The row is empty.')).toHaveCount(0);
+  await expect(workspace.getByTestId('new-equation-empty-row')).toHaveText(/^Row \d is empty\.$/);
+  await page.screenshot({ path: testInfo.outputPath('rows-steady.png'), fullPage: true });
+
+  // Removing the last chip leaves Solve for empty: a request for an unknown, no row errors, Solve off.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await workspace.getByRole('button', { name: 'Stop solving for x' }).click();
+  await expect(workspace.getByTestId('new-equation-choose-unknown')).toHaveText('Choose an unknown to solve for.');
+  await expect(workspace.getByText(/not appear in the other rows/)).toHaveCount(0);
+  await expect(workspace.getByRole('button', { name: 'Solve', exact: true })).toBeDisabled();
+
+  // The constant-name field has no keyboard or menu icons.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Diode (constants)' }).click();
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 meaning' })).toHaveValue('the elementary charge');
+  const toggles = await page.getByTestId('new-equation-row-1').evaluate(field => ['virtual-keyboard-toggle', 'menu-toggle']
+    .map(part => field.shadowRoot?.querySelector(`[part="${part}"]`))
+    .map(el => (el ? getComputedStyle(el).display : 'none')));
+  expect(toggles).toEqual(['none', 'none']);
+});

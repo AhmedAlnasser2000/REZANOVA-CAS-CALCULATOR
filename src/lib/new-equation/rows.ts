@@ -4,6 +4,8 @@
  * free names and the sign of each relation. The page's rows reach this shape through the input binder and the bridge
  * (`./bridge`); the solver's tests reach it through `./testing/latex-rows`.
  */
+import type { RowInput } from '../input-language/contract';
+
 export type RelationSign = 'eq' | 'ne' | 'order';
 export type ParsedRow =
   | { readonly kind: 'empty' }
@@ -14,12 +16,19 @@ export type ParsedRow =
       readonly logic?: true;
       /** Names bound by ∀ or ∃ in the row. */
       readonly bound?: readonly string[];
+      /** The row comes from a declaration (a guard, a `where` clause or a constant's sign), not from a Math row. */
+      readonly declared?: true;
     };
 
 export class RowError extends Error {}
 const BLANK = /^(?:\s|\\[,;:!]|\\quad|\\qquad|\\placeholder\{\})*$/;
 /** Whether a row's LaTeX holds nothing (spacing and placeholders only). */
 export const isBlankLatex = (latex: string) => BLANK.test(latex);
+/**
+ * A declaration row with nothing typed yet. The page shows no note under it while it is empty: the note would push the
+ * rows below it down just after the row was added (PAGE-FIX); the line beside Solve names it instead.
+ */
+export const isEmptyDeclaration = (row: RowInput): boolean => !('math' in row) && isBlankLatex(row.main);
 export const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 const LOGIC = new Set(['And', 'Or', 'Not', 'ForAll', 'Exists', 'Delimiter']);
@@ -86,6 +95,8 @@ export function autoTargets(rows: readonly ParsedRow[]): string[] {
 
 /** A relation row whose names are all parameters (none of the unknowns) is an assumption. */
 export function isAssumption(row: ParsedRow, targets: readonly string[]): boolean {
+  // With no unknowns chosen, only declared rows are assumptions: a Math row is never one for lack of unknowns (PAGE-FIX).
+  if (targets.length === 0 && !(row.kind === 'relation' && row.declared)) return false;
   return row.kind === 'relation' && !row.logic && row.symbols.length > 0 && row.symbols.every(s => !targets.includes(s));
 }
 
@@ -93,9 +104,10 @@ export type RowCheck = { readonly kind: 'empty' | 'relation' | 'assumption' } | 
 
 /**
  * Checks before solving, per row: unreadable rows, order relations over ℂ, and assumptions on names that appear
- * in no other row; and unknowns that appear in no row. `ready` is true when nothing blocks solving.
+ * in no other row; and unknowns that appear in no row. `ready` is true when nothing blocks solving; `needsTarget`
+ * when only a chosen unknown is missing (an empty Solve-for list on rows that are not a closed statement).
  */
-export function checkRows(rows: readonly ParsedRow[], targets: readonly string[], domain: 'real' | 'complex'): { rows: RowCheck[]; ready: boolean; orderOverComplex: boolean; missingTargets: string[] } {
+export function checkRows(rows: readonly ParsedRow[], targets: readonly string[], domain: 'real' | 'complex'): { rows: RowCheck[]; ready: boolean; orderOverComplex: boolean; missingTargets: string[]; needsTarget: boolean } {
   const used = new Set(rows.flatMap(r => (r.kind === 'relation' && !isAssumption(r, targets) ? r.symbols : [])));
   let orderOverComplex = false;
   // A name quantified in one row is bound there: it cannot be an unknown, nor be used freely in another row.
@@ -117,5 +129,6 @@ export function checkRows(rows: readonly ParsedRow[], targets: readonly string[]
   // No unknowns only for a decided statement: every row's names are quantified (∀x: x² + 1 > 0).
   const closed = targets.length === 0 && rows.some(r => r.kind === 'relation' && (r.bound?.length ?? 0) > 0) && rows.every(r => r.kind !== 'relation' || r.symbols.length === 0);
   const ready = out.some(r => r.kind === 'relation') && out.every(r => r.kind !== 'error') && (targets.length > 0 || closed) && missingTargets.length === 0;
-  return { rows: out, ready, orderOverComplex, missingTargets };
+  const needsTarget = targets.length === 0 && !closed && out.some(r => r.kind === 'relation');
+  return { rows: out, ready, orderOverComplex, missingTargets, needsTarget };
 }

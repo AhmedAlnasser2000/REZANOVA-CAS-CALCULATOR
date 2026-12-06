@@ -35,9 +35,9 @@ export interface LoweredProblem {
 }
 
 const LATER_ROWS: Readonly<Record<string, string>> = {
-  function: '`function` rows are not solved yet: ODEs come in Phase 2\'s last wave.',
-  sequence: '`sequence` rows are not solved yet: recurrences come in Phase 2\'s last wave.',
-  index: '`index` rows are not solved yet: sums come with recurrences, in Phase 2\'s last wave.',
+  function: '`function` rows are not solved yet: ODEs come in a later update.',
+  sequence: '`sequence` rows are not solved yet: recurrences come in a later update.',
+  index: '`index` rows are not solved yet: sums come with recurrences, in a later update.',
 };
 const SET_NAMES: Readonly<Record<string, string>> = { C: 'ℂ', Q: 'ℚ', Z: 'ℤ', N0: 'ℕ₀', N1: 'ℕ' };
 

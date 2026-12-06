@@ -177,7 +177,7 @@
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
   - only fixes for crashes or regressions that block Wave 0 testing;
   - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
-  - new code uses MathLive only through `MathEditor`;
+  - new code uses MathLive only through `MathEditor` (`src/lib/mathlive-freeze.test.ts` lists today's importers; the list only shrinks);
   - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.
 - No heuristic methods without the user's approval (user decision, 2026-11-16). Where only heuristics seem available (methods that may find answers but cannot prove they found all of them, as for most nonlinear ODEs and PDEs), do not implement them: first search the recent literature (arXiv, ISSAC and journal proceedings) for a decision procedure or a newer complete method, then bring the findings to the user and wait for their decision. A newly published paper can remove a limit that looked permanent.
 - Shared helpers may remove duplicated wiring, but they must not merge independently owned workers, hosts, capabilities, solvers, seeds, replay contracts, or user-facing workspace responsibilities.

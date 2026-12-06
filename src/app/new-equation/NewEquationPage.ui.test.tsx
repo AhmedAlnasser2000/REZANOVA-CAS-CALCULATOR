@@ -68,6 +68,40 @@ it('shows automatic unknowns as chips, edits them, and returns to automatic', ()
   expect(t.draft().targets).toBeNull();
 });
 
+it('keeps an empty Solve-for list after the last chip goes: no row errors, a request for an unknown (PAGE-FIX)', () => {
+  // The live-testing rows: param k > 0, constant k₁ (Boltzmann), kx = 1, solving for x.
+  const rows: RowInput[] = [{ keyword: 'param', main: 'k>0' }, { keyword: 'constant', main: 'k_1', meaning: 'boltzmann' }, { math: 'kx=1' }];
+  const t = setup({ rows, targets: ['x'] });
+  expect(screen.queryByTestId('new-equation-choose-unknown')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Stop solving for x' }));
+  expect(t.draft().targets).toEqual([]);
+  t.rerender();
+  expect(screen.queryByText(/do(es)? not appear in the other rows/)).toBeNull();
+  expect(screen.getByTestId('new-equation-choose-unknown').textContent).toBe('Choose an unknown to solve for.');
+  expect((screen.getByRole('button', { name: 'Solve' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Automatic' })).toBeTruthy();
+});
+
+it('drops a chosen unknown when its row is deleted, never back to Automatic (PAGE-FIX)', () => {
+  const t = setup({ rows: math('x+y=1', 'z=2'), targets: ['x', 'z'] });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+  t.rerender();
+  expect(t.draft()).toMatchObject({ rows: math('x+y=1'), targets: ['x'] });
+});
+
+it('keeps every chosen unknown that still appears after a row is deleted (PAGE-FIX)', () => {
+  const t = setup({ rows: math('x+y=1', 'x=2'), targets: ['x'] });
+  fireEvent.click(screen.getByRole('button', { name: 'Remove row 2' }));
+  t.rerender();
+  expect(t.draft()).toMatchObject({ rows: math('x+y=1'), targets: ['x'] });
+});
+
+it('reports no missing unknown after a failed binding: the rows explain it (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'let', main: 'u=v+1' }, { keyword: 'let', main: 'v=u-1' }, { math: 'ux=5' }], targets: ['x'] });
+  expect(screen.queryByText(/does not appear in an equation row/)).toBeNull();
+  expect(screen.getAllByText(/refers to/).length).toBeGreaterThan(0);
+});
+
 it('marks inequalities over ℂ, offers Switch to Real and blocks Solve', () => {
   const t = setup({ rows: math('x^2-4\\le0'), domain: 'complex' });
   expect(screen.getAllByText('Inequalities need real numbers.').length).toBeGreaterThan(0);
@@ -122,9 +156,32 @@ it("stores a constant row's meaning id from its slot", () => {
   expect(t.draft().rows[0]).toEqual({ keyword: 'constant', main: 'q', meaning: 'elementary-charge' });
 });
 
+it('renders the picker\'s usual symbols as maths, never as raw LaTeX (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'constant', main: 'h', meaning: '' }, { math: 'E=h' }] });
+  const slot = screen.getByRole('combobox', { name: 'Row 1 meaning' });
+  fireEvent.focus(slot);
+  fireEvent.change(slot, { target: { value: 'planck' } });
+  const options = screen.getAllByRole('option');
+  expect(options.length).toBeGreaterThan(0);
+  for (const o of options) expect(o.textContent).not.toMatch(/\\[a-z]+/);
+});
+
+it('marks the field an error names: a clashing constant marks its name, not its meaning (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'param', main: 'k>0' }, { keyword: 'constant', main: 'k', meaning: 'boltzmann' }, { math: 'kx=1' }] });
+  const row = screen.getByTestId('new-equation-row-2').closest('li') as HTMLElement;
+  expect(row.dataset.errorField).toBe('main');
+  expect(screen.getByRole('combobox', { name: 'Row 2 meaning' }).getAttribute('aria-invalid')).toBeNull();
+});
+
+it('shows no note under an empty declaration row; the line beside Solve names it (PAGE-FIX)', () => {
+  setup({ rows: [{ keyword: 'var', main: '' }, { math: 'x=1' }] });
+  expect(screen.queryByText('The row is empty.')).toBeNull();
+  expect(screen.getByTestId('new-equation-empty-row').textContent).toBe('Row 1 is empty.');
+});
+
 it("shows the binder's errors and the bridge's refusals under their rows, and Solve waits", () => {
   setup({ rows: [{ keyword: 'function', main: 'f(t)' }, { math: 'x=1' }] });
-  expect(screen.getByText(/ODEs come in Phase 2/)).toBeTruthy();
+  expect(screen.getByText(/ODEs come in a later update/)).toBeTruthy();
   expect((screen.getByRole('button', { name: 'Solve' }) as HTMLButtonElement).disabled).toBe(true);
 });
 

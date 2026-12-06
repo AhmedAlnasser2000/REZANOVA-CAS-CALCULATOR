@@ -50,9 +50,32 @@ group('New Equation rows', () => {
     expect(checkRows(['x=1', 'b>0'].map(parseRow), ['x'], 'real').rows[1]).toEqual({ kind: 'error', message: 'b does not appear in the other rows.' });
     expect(checkRows(['x=1'].map(parseRow), ['z'], 'real').missingTargets).toEqual(['z']);
   });
+
+  it('with no unknowns chosen, calls no Math row an assumption and asks for an unknown (PAGE-FIX)', () => {
+    // The live-testing case: param k > 0 (a declared guard) beside kx = 1, after the last chip was removed.
+    const guard = { ...parseRow('k>0'), declared: true as const };
+    const rows = [guard, parseRow('kx=1')];
+    const none = checkRows(rows, [], 'real');
+    expect(none.rows.map(r => r.kind)).toEqual(['assumption', 'relation']);
+    expect(none).toMatchObject({ ready: false, needsTarget: true, missingTargets: [] });
+    expect(checkRows(rows, ['x'], 'real')).toMatchObject({ ready: true, needsTarget: false });
+    // A closed statement still needs no unknown.
+    const closed = checkRows([parseRow('\\forall x: x^2+1>0')], [], 'real');
+    expect(closed).toMatchObject({ ready: true, needsTarget: false });
+  });
 });
 
 group('New Equation service', () => {
+  it('refuses the imaginary unit in Real mode in plain words, with no gate ID (PAGE-FIX)', () => {
+    const r = solve(['x+iy=1'], ['x', 'y']);
+    const outcome = v6(r).primary.outcome;
+    expect(outcome).toMatchObject({ kind: 'unsupported' });
+    const reason = (outcome as { reason: string }).reason;
+    expect(reason).toBe('in Real mode, an equation with the imaginary unit is solved only for one unknown without parameters');
+    expect(shown(r)).toBe('Not supported: in Real mode, an equation with the imaginary unit is solved only for one unknown without parameters');
+    expect(shown(r)).not.toMatch(/[A-Z]{3,}-[A-Z0-9-]+\d/);
+  });
+
   it('solves a quadratic exactly, with every style', () => {
     const r = solve(['x^2-5x+6=0']);
     expect(v6(r).primary.outcome.kind).toBe('solved');

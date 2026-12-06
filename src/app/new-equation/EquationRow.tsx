@@ -21,7 +21,6 @@ export interface EquationRowProps {
   readonly index: number;
   readonly row: RowInput;
   readonly problem: RowProblem;
-  readonly pending: boolean;
   readonly meanings: readonly MeaningEntry[];
   readonly keyboardLayouts: readonly VirtualKeyboardLayout[];
   readonly mainRef: (field: MathfieldElement | null) => void;
@@ -90,8 +89,10 @@ export function EquationRow(p: EquationRowProps) {
   };
 
   const placeholder = kind === 'math' ? (i === 0 ? 'An equation, inequality or ≠' : 'Another row (optional)') : MAIN_PLACEHOLDERS[kind];
-  const error = p.pending ? undefined : p.problem.error;
-  return <li className="ne-row" data-row-kind={p.pending ? 'reading' : error ? 'error' : p.problem.kind} data-kind={kind} onKeyDownCapture={keys}>
+  // Notes stay while the rows are read (PAGE-FIX): the row keeps its place, and the mark sits on the field it names.
+  const error = p.problem.error;
+  const errorField = error ? p.problem.errorField ?? 'main' : undefined;
+  return <li className="ne-row" data-row-kind={error ? 'error' : p.problem.kind} data-error-field={errorField} data-kind={kind} onKeyDownCapture={keys}>
     <span className="ne-row-number" aria-hidden="true">{i + 1}</span>
     <select className="ne-kind" aria-label={`Row ${i + 1} kind`} value={kind} onChange={e => setKind(e.target.value as RowKind)}>
       {(['math', ...KEYWORDS] as const).map(k => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
@@ -104,7 +105,7 @@ export function EquationRow(p: EquationRowProps) {
           {slash !== undefined && <span className="ne-slash" role="status" data-testid={`new-equation-slash-${i + 1}`}>/{slash}{slashKeyword(slash) ? ` → ${slashKeyword(slash)}` : ''}</span>}
         </div>
         {kind === 'constant' && !('math' in row) && <MeaningSlot row={i} value={row.meaning ?? ''} symbol={main} meanings={p.meanings}
-          invalid={error} onCommit={meaning => change({ ...row, meaning })} />}
+          invalid={errorField === 'meaning' ? error : undefined} onCommit={meaning => change({ ...row, meaning })} />}
       </div>
       {hasWhere(kind) && where !== null && !('math' in row) && <div className="ne-where" data-field="where">
         <span className="ne-where-label">where</span>

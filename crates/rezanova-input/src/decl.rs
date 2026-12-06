@@ -493,18 +493,37 @@ fn constant(main: &str, meaning: Option<&str>) -> Result<Decl, DeclError> {
     })
 }
 
+/// The usual way to write a declaration's head, for messages: `a(n)` for a sequence, `f(t)` otherwise.
+fn head_example(kw: Keyword) -> &'static str {
+    if kw == Keyword::Sequence { "a(n)" } else { "f(t)" }
+}
+
 fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
+    // An equation typed in the declaration (`function f(x+1)=2`) belongs in a Math row (PAGE-FIX: plain messages).
+    if is_relation(&head) {
+        let what = if kw == Keyword::Sequence { "index" } else { "variables" };
+        return Err(ErrorKind::BadSignature(format!(
+            "a {} row declares the name and its {what}, {}; write its equation in a Math row",
+            kw.word(),
+            head_example(kw)
+        )));
+    }
     let (name, args) = head_of(head)?;
     let Some(args) = args else {
-        return Err(ErrorKind::BadSignature(format!(
-            "a {} is written with its arguments, f(x)",
-            kw.word()
-        )));
+        return Err(ErrorKind::BadSignature(if kw == Keyword::Sequence {
+            "a sequence is declared with its index in parentheses, a(n); in Math rows a_n reads as a(n)".into()
+        } else {
+            format!(
+                "a {} is declared with its variables in parentheses, {}",
+                kw.word(),
+                head_example(kw)
+            )
+        }));
     };
     if kw == Keyword::Sequence {
         let [arg]: [Node; 1] = args
             .try_into()
-            .map_err(|_| ErrorKind::BadSignature("a sequence has one index, F(n)".into()))?;
+            .map_err(|_| ErrorKind::BadSignature("a sequence has one index, a(n)".into()))?;
         let (index, index_domain) = match &arg.kind {
             NodeKind::Infix(n, rest) if rest.len() == 1 && rest[0].0 == Op::In => {
                 let d = domain(&rest[0].1)?;
@@ -513,7 +532,11 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
                 }
                 (name_of(n)?, Some(d.scalar))
             }
-            _ => (name_of(&arg)?, None),
+            _ => (
+                name_of(&arg)
+                    .map_err(|_| ErrorKind::BadSignature("a sequence's index is a name, as in a(n)".into()))?,
+                None,
+            ),
         };
         let codomain = match sig {
             Some(Sig::To(d)) => Some(d),
@@ -526,7 +549,18 @@ fn function_like(kw: Keyword, head: Node, sig: Option<Sig>) -> Res<Decl> {
             codomain,
         });
     }
-    let args = args.iter().map(name_of).collect::<Res<Vec<Name>>>()?;
+    let args = args
+        .iter()
+        .map(|a| {
+            name_of(a).map_err(|_| {
+                ErrorKind::BadSignature(format!(
+                    "a {}'s variables are names, as in {}",
+                    kw.word(),
+                    head_example(kw)
+                ))
+            })
+        })
+        .collect::<Res<Vec<Name>>>()?;
     let signature = match sig {
         Some(Sig::FromTo(a, b)) => Some((a, b)),
         _ if kw == Keyword::Field => return Err(ErrorKind::BadSignature("a field needs its signature".into())),
