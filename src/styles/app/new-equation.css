@@ -27,14 +27,8 @@
 .ne-examples [role='menu'] button {border: 0; text-align: start;}
 .ne-examples [role='menu'] button:hover, .ne-examples [role='menu'] button:focus-visible {background: #275dad33;}
 .ne-tip {margin: 4px 0 0; font-size: .88rem; opacity: .65;}
-.ne-setup {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;}
-.ne-solve-for {display: flex; flex-wrap: wrap; align-items: center; gap: 8px;}
 .ne-chip {display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border-radius: 999px; background: #275dad22; font-style: italic; font-family: 'Times New Roman', serif; font-size: 1.1rem;}
 .ne-chip button {border: 0; padding: 0 7px; font-style: normal;}
-.ne-solve-for select {color-scheme: dark; background: #13202a; color: #e8eef5; border-color: #8fa3b8aa; font-size: 1.05rem; min-width: 3.4rem;}
-.ne-solve-for select:focus-visible {outline: 2px solid #6ea8ff; outline-offset: 1px;}
-.ne-solve-for option {background: #13202a; color: #f1f5f9; font-family: 'Times New Roman', serif; font-style: italic; font-size: 1.1rem;}
-.ne-solve-for option[value=""] {font-family: inherit; font-style: normal;}
 .ne-link {border: 0 !important; text-decoration: underline;}
 .ne-segmented {display: inline-flex; border: 1px solid #64748b66; border-radius: 8px; overflow: hidden;}
 .ne-segmented button {border: 0; border-radius: 0;}
@@ -94,3 +88,43 @@
 /* A constant's name field holds one symbol: no keyboard or menu icons over it (PAGE-FIX; MathLive's documented parts). */
 .ne-row[data-kind='constant'] .ne-row-main math-field::part(virtual-keyboard-toggle),
 .ne-row[data-kind='constant'] .ne-row-main math-field::part(menu-toggle) {display: none;}
+
+/* W0B-1 WIRING1 part 1b: the side panel (Names and Problems), on theme tokens only. Beside the rows from 1000 px wide;
+   after the answer below that, so nothing above it moves as problems come and go (user decision, 2026-12-06). */
+.ne-side {display: flex; flex-direction: column; gap: 14px; min-width: 0; margin-bottom: 16px;}
+.ne-side > section {min-width: 0; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: var(--radius-panel);}
+.new-equation-page .ne-side h2 {font-size: 1rem;}
+.ne-side h2:focus-visible {outline: 2px solid var(--focus-ring); outline-offset: 2px;}
+.ne-names-group {margin-top: 10px;}
+.ne-names-group h3 {margin: 0 0 5px; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-secondary);}
+.ne-names-chips {display: flex; flex-wrap: wrap; align-items: center; gap: 6px;}
+.ne-names-none {font-size: .88rem; color: var(--ink-secondary);}
+.ne-chip[data-role='unknown'] {border: 1px solid var(--role-unknown-border); background: var(--role-unknown-bg);}
+.ne-chip[data-role='param'] {border: 1px solid var(--role-param-border); background: var(--role-param-bg);}
+.ne-chip[data-role='constant'] {padding-inline-end: 10px; border: 1px solid var(--role-constant-border); background: var(--role-constant-bg); font-family: inherit; font-size: .9rem; font-style: normal;}
+.new-equation-page .ne-chip--choosable {padding: 2px 12px; border-style: dashed; border-radius: 999px;}
+.ne-chip--reading {padding: 2px 10px; border: 1px dashed var(--border-3); background: transparent; font-family: inherit; font-size: .88rem; font-style: normal;}
+.ne-chip-count {color: var(--ink-secondary);}
+.ne-binder-math {display: inline;}
+.ne-problems-counts {margin: 6px 0; font-size: .88rem; color: var(--ink-secondary);}
+.ne-problems-undo {margin: 4px 0 8px; font-size: .88rem;}
+.ne-problems-list {display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none;}
+.ne-problems-none {font-size: .9rem; color: var(--ink-secondary);}
+.ne-problem {display: grid; grid-template-columns: 1.2rem minmax(0, 1fr); gap: 6px;}
+.ne-problem[data-level='error'] .ne-problem-mark {color: var(--diag-error);}
+.ne-problem[data-level='warning'] .ne-problem-mark {color: var(--diag-warning);}
+.ne-problem[data-level='hint'] .ne-problem-mark {color: var(--diag-hint);}
+.ne-problem[data-hidden='true'] {opacity: .62;}
+.ne-problem-body {min-width: 0;}
+.new-equation-page .ne-problem-text {margin: 0; font-size: .92rem; line-height: 1.45;}
+.new-equation-page .ne-problem-fixes {margin: 0; font-size: .92rem; line-height: 1.45; color: var(--ink-secondary);}
+.ne-problem-actions {display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2px;}
+.new-equation-page .ne-side .ne-link {padding: 0; font-size: .82rem;}
+.ne-visually-hidden {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;}
+
+@media (min-width: 1000px) {
+  .new-equation-page {display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 20px; align-items: start; width: min(100%, 1360px);}
+  .new-equation-page > * {grid-column: 1;}
+  .new-equation-page > header {grid-column: 1 / -1;}
+  .new-equation-page > .ne-side {position: sticky; top: 0; grid-row: 2 / span 20; grid-column: 2;}
+}
