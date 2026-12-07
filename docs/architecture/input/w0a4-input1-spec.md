@@ -256,7 +256,7 @@ Measured before the bound, on 1 MiB:
 - **group 5:** the typed refusals of `matrix` and of the delay equation in Phase 2's Equation: W0C-1 (the workspace's capability check);
 - **group 7:** smart mode off, an undeclared "Heat" never becoming text, and mass snapping to one token after `param mass > 0`: W0A-5 MATHLIVE1 (the editor prototype) and W0B-1 WIRING1 (Playwright on the real page);
 - **group 8, the display:** Euler's e upright and the charge italic, the markers, the meaning menu's k_B rewrite and the footnote: W0B-1 WIRING1;
-- **group 8, the answers:** V = (kT/e)·ln(I/I₀ + 1) with its two cases, x = ±√(k_B·T/k), m = E/c² with the c = 0 cases, x = e², 100 and 8 for the four logarithms, sin 30° + cos(π/3) = 1, the degree equations and their answers in degrees, and 30°15′ = 121π/720 as a value: W0C-1 and later (the Equation engine on the new reading);
+- **group 8, the answers:** V = (kT/e)·ln(I/I₀ + 1) with its two cases, x = ±√(k_B·T/k), m = E/c² with the c = 0 cases, x = e², 100 and 8 for the four logarithms, sin 30° + cos(π/3) = 1, the degree equations and their answers in degrees, and 30°15′ = 121π/720 as a value: W0C-1 and later (the Equation engine on the new reading). They are parity cases of W0C-1's PORT4 ([port specification](../equation/w0c1-port-spec.md) §1, user decision 2026-12-07); what TypeScript doesn't answer right, and the answers in degrees, go to a later wave;
 - **every case, end to end in the app:** W0B-1 sends the page's rows through the contract, and W0B-2 CONTRACT1 stores the bound problem in History.
 
 The reading of every case above is checked here (§11–§13); seam 1 (§15) checks the new reading against today's on the corpus.
