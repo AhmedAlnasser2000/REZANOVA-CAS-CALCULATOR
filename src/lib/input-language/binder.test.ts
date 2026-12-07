@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { instantiateBinder } from './binder';
+import { BUILD_IDENTITY, instantiateBinder } from './binder';
 import { INPUT_WASM_PATH, nodeBinder } from './binder-node';
 import { readFileSync } from 'node:fs';
 
@@ -10,6 +10,12 @@ describe('the input module behind the binder interface', () => {
     expect(p.rows.map(r => r.kind)).toEqual(['math', 'decl']);
     expect(p.symbols.map(s => s.key)).toEqual(expect.arrayContaining(['x', 'a']));
     expect(p.blocked).toBe(false);
+  });
+
+  it('names its build: the input crate version and the hash of its sources (W0B-2 CONTRACT1)', async () => {
+    const { build } = await nodeBinder();
+    expect(build).toMatch(BUILD_IDENTITY);
+    expect(build.startsWith('rezanova-input 0.1.0 fnv1a64:')).toBe(true);
   });
 
   it('loads the meanings document once', async () => {

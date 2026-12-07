@@ -27,7 +27,7 @@ self.onmessage = async (event: MessageEvent<{ id: number; rows: RowInput[] }>) =
   let reading: ProblemReading;
   try {
     const problem = module.bind(rows);
-    reading = { kind: 'ok', problem, lowered: lowerProblem(problem) };
+    reading = { kind: 'ok', problem, lowered: lowerProblem(problem), build: module.build };
   } catch (e) {
     reading = { kind: 'failed', message: `These rows could not be read (${reason(e)}).` };
   }

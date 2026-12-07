@@ -1,6 +1,9 @@
 import type { OutputStyle } from '../../types/calculator';
 import type { CanonicalResultDocument } from '../../types/calculator/canonical-result-current';
-import type { RowInput } from '../input-language/contract';
+import type { CanonicalEquationProblem } from '../../types/calculator/canonical-result-equation';
+import { checkEquationProblem } from '../result-contract/current/equation-problem-schema';
+import { storesRows } from './problem-record';
+import { validRowInput, type RowInput } from '../input-language/contract';
 import type { EquationRow } from './bridge';
 
 /** New Equation (EQUATION-ADOPTION1): the request, response and draft shapes shared by the page and the worker. */
@@ -24,6 +27,8 @@ export interface EquationRequest {
   limits: EquationLimits;
   /** Decimal places for the Decimal and Both presentations. */
   digits: number;
+  /** The problem as the page read it, stored in the answer's document (W0B-2 CONTRACT1). The page always sends it. */
+  problem?: CanonicalEquationProblem;
 }
 
 export interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
@@ -88,19 +93,11 @@ export function validEquationLimits(v: unknown): v is EquationLimits {
 }
 
 const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-const KEYWORDS = new Set(['var', 'param', 'constant', 'let', 'function', 'sequence', 'index']);
 const SIGNS = new Set(['eq', 'ne', 'order']);
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-const optionalText = (v: unknown) => v === undefined || v === null || typeof v === 'string';
 
-/** A page row as the binder takes it: `{math}`, or a declaration's keyword with its fields. */
-export function validRowInput(v: unknown): v is RowInput {
-  if (!isRecord(v)) return false;
-  const keys = Object.keys(v);
-  if ('math' in v) return keys.length === 1 && typeof v.math === 'string';
-  return typeof v.keyword === 'string' && KEYWORDS.has(v.keyword) && typeof v.main === 'string' && optionalText(v.where) && optionalText(v.meaning)
-    && keys.every(k => ['keyword', 'main', 'where', 'meaning'].includes(k));
-}
+/** A page row as the binder takes it (the input-language contract's check). */
+export { validRowInput };
 
 /** A row's text, every field together. */
 export const rowText = (row: RowInput): string => ('math' in row ? row.math : [row.main, row.where ?? '', row.meaning ?? ''].join('\u0000'));
@@ -119,10 +116,23 @@ function validEquationRow(v: unknown, inputRows: number): boolean {
     && Object.keys(v).every(k => ['kind', 'json', 'symbols', 'signs', 'source', 'declared', 'logic', 'bound'].includes(k));
 }
 
+/** A stored problem the result contract accepts (W0B-2 CONTRACT1). */
+function validStoredProblem(v: unknown): v is CanonicalEquationProblem {
+  try {
+    checkEquationProblem(v, () => { throw new Error('invalid'); });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function validEquationRequest(v: unknown): v is EquationRequest {
   if (!isRecord(v)) return false;
   const r = v;
-  if (Object.keys(r).length !== 6 || !Array.isArray(r.input) || r.input.length === 0 || !r.input.every(validRowInput)) return false;
+  const keys = Object.keys(r);
+  if (keys.length !== (r.problem === undefined ? 6 : 7) || !Array.isArray(r.input) || r.input.length === 0 || !r.input.every(validRowInput)) return false;
+  // A stored problem is well formed and stores exactly the request's rows.
+  if (r.problem !== undefined && (!validStoredProblem(r.problem) || !storesRows(r.problem, r.input as RowInput[]))) return false;
   if (sourceBytes(r.input as RowInput[]) > MAX_EQUATION_SOURCE_BYTES) return false;
   return Array.isArray(r.rows) && r.rows.length > 0 && r.rows.every(x => validEquationRow(x, (r.input as unknown[]).length))
     && JSON.stringify(r.rows).length <= MAX_EQUATION_ROWS_JSON

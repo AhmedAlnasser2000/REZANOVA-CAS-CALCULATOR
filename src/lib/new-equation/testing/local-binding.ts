@@ -19,7 +19,7 @@ export function localBinding(): LocalBinding {
     read: rows => {
       try {
         const problem = binder.bind(rows);
-        return { kind: 'ok', problem, lowered: lowerProblem(problem) };
+        return { kind: 'ok', problem, lowered: lowerProblem(problem), build: binder.build };
       } catch (e) {
         return { kind: 'failed', message: `These rows could not be read (${e instanceof Error ? e.message : String(e)}).` };
       }

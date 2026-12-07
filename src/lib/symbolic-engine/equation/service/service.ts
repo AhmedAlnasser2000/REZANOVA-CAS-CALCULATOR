@@ -11,7 +11,7 @@ import { assumeOutcome } from '../core/parameters/assume';
 import { ExpressionStore } from '../core/representation/expression';
 import { resourceOutcome, type EquationOutcome } from '../core/representation/solution-set';
 import { presentConditionList, presentEquation } from '../presentation/layout';
-import { previewEquationDocument, projectConditions, projectEquationOutcome } from '../result';
+import { previewEquationDocument, projectConditions, projectEquationOutcome, withStoredProblem } from '../result';
 import { domainConditions, EquationInputError, lowerEquation } from './input';
 
 const STOPPED: Readonly<Record<string, string>> = {
@@ -62,7 +62,9 @@ export function executeEquation(request: EquationRequest, onPreview?: (preview: 
       }
       if (presentations) onPreview({ request, presentations, rowNotes: notes, assumptionsComplete: complete });
     }
-    const document = projectEquationOutcome(problem, outcome, {}, assumptions.length ? { assumptions, full: outcome.kind === 'resource' ? outcome : full } : undefined).canonicalResult;
+    const projected = projectEquationOutcome(problem, outcome, {}, assumptions.length ? { assumptions, full: outcome.kind === 'resource' ? outcome : full } : undefined).canonicalResult;
+    // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
+    const document = withStoredProblem(projected, request.problem);
     const presentations = presentAll(document, request.digits, ctx);
     let shown: EquationShownCondition[] = [];
     try {

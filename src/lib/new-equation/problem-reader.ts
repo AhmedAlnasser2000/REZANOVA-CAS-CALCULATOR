@@ -11,7 +11,8 @@ import type { BoundProblem, MeaningEntry, RowInput } from '../input-language/con
 import type { LoweredProblem } from './bridge';
 
 export type ProblemReading =
-  | { readonly kind: 'ok'; readonly problem: BoundProblem; readonly lowered: LoweredProblem }
+  /** `build`: the identity of the binder module that read it (W0B-2 CONTRACT1), recorded with a stored problem. */
+  | { readonly kind: 'ok'; readonly problem: BoundProblem; readonly lowered: LoweredProblem; readonly build: string }
   | { readonly kind: 'failed'; readonly message: string };
 export interface ProblemWorkerReply { readonly id: number; readonly reading: ProblemReading; readonly meanings?: readonly MeaningEntry[]; readonly fatal?: true }
 /** Binds rows on the calling thread: hosts without workers in tests. */

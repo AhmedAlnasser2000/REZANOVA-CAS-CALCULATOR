@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import { describe, expect, it } from 'vitest';
-import { markMath, splitBinderText } from './text';
+import { binderTextProblem, markMath, splitBinderText } from './text';
 
 describe('binder texts (W0B-1 WIRING1 part 1b)', () => {
   it('splits prose and maths at the \\( and \\) tokens', () => {
@@ -29,5 +29,18 @@ describe('binder texts (W0B-1 WIRING1 part 1b)', () => {
     expect(markMath('a\\\\)')).toBe('\\(a\\\\)\\)');
     expect(markMath('  ')).toBe('');
     expect(splitBinderText(`${markMath('I_{s}')} cannot be solved for yet.`)[0]).toEqual({ kind: 'math', text: 'I_{s}' });
+  });
+});
+
+describe('binderTextProblem: the rule every binder text follows (W0B-2 reads stored texts back)', () => {
+  it('accepts marked maths and plain prose, and names what is wrong otherwise', () => {
+    expect(binderTextProblem('\\(\\log\\) read as \\(\\ln\\)')).toBeUndefined();
+    expect(binderTextProblem('plain words only')).toBeUndefined();
+    expect(binderTextProblem('x_n in prose')).toBe('has LaTeX in its prose');
+    expect(binderTextProblem('\\log in prose')).toBe('has LaTeX in its prose');
+    expect(binderTextProblem('\\( \\) empty')).toBe('has empty maths');
+    expect(binderTextProblem('\\(a \\(b\\)\\)')).toBe('nests maths');
+    expect(binderTextProblem('\\(a')).toBe('leaves maths open');
+    expect(binderTextProblem('a\\)')).toBe('closes maths it never opened');
   });
 });

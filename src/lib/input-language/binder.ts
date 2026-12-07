@@ -6,7 +6,7 @@
 // input in the module's memory, binds, frees it, and reads the output where `ri_out_ptr`/`ri_out_len` say. Memory can
 // grow during a call, so every view of it is taken after the call. Used by the Equation page's worker, the Node test
 // helper, the MathLive prototype and the tools.
-import { decodeBoundProblem, decodeMeanings, decodeRules, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput, type RuleEntry } from './contract';
+import { BUILD_IDENTITY, decodeBoundProblem, decodeMeanings, decodeRules, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput, type RuleEntry } from './contract';
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
@@ -15,6 +15,7 @@ interface Exports {
   ri_bind(ptr: number, len: number): number;
   ri_meanings(): number;
   ri_rules(): number;
+  ri_build(): number;
   ri_out_ptr(): number;
   ri_out_len(): number;
   ri_version(): number;
@@ -27,7 +28,11 @@ export interface Binder {
   readonly meanings: readonly MeaningEntry[];
   /** The rules document: every rule's id, level and title (W0B-1 WIRING1 part 1b). */
   readonly rules: readonly RuleEntry[];
+  /** The module's build identity: the input crate's version and the hash of its sources (W0B-2 CONTRACT1). */
+  readonly build: string;
 }
+
+export { BUILD_IDENTITY };
 
 /** The binder over an instantiated module; throws if the module speaks another contract version. */
 export function createBinder(instance: WebAssembly.Instance): Binder {
@@ -39,9 +44,13 @@ export function createBinder(instance: WebAssembly.Instance): Binder {
   const meanings = decodeMeanings(output());
   ex.ri_rules();
   const rules = decodeRules(output());
+  ex.ri_build();
+  const build = output();
+  if (!BUILD_IDENTITY.test(build)) throw new Error(`the input module's build identity is malformed: ${build}`);
   return {
     meanings,
     rules,
+    build,
     bind(rows) {
       const input = encoder.encode(JSON.stringify({ contract: ROWS, version: VERSION, rows }));
       const ptr = ex.ri_alloc(input.length);

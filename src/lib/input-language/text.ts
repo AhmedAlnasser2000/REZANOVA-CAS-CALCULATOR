@@ -56,3 +56,30 @@ export function markMath(latex: string): string {
   }
   return inner.trim() ? `\\(${inner}\\)` : '';
 }
+
+/**
+ * Why a binder text is malformed, or undefined when it is well formed: the rule `crates/rezanova-input/src/text.rs`'s
+ * `well_formed` checks for every text the binder writes. Maths opens with the token `\(` and closes with `\)`, never
+ * nested and never empty; prose holds no `\`, `_`, `^`, `{` or `}`. Used where a stored text is read back (W0B-2).
+ */
+export function binderTextProblem(text: string): string | undefined {
+  const chars = [...text];
+  let inMath = false, empty = true;
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (!inMath) {
+      if (c === '\\') {
+        const next = chars[++i];
+        if (next === '(') { inMath = true; empty = true; } else if (next === ')') return 'closes maths it never opened';
+        else return 'has LaTeX in its prose';
+      } else if (c === '_' || c === '^' || c === '{' || c === '}') return 'has LaTeX in its prose';
+      continue;
+    }
+    if (c === '\\') {
+      const next = chars[++i];
+      if (next === ')') { if (empty) return 'has empty maths'; inMath = false; } else if (next === '(') return 'nests maths';
+      else empty = false;
+    } else if (c.trim() !== '') empty = false;
+  }
+  return inMath ? 'leaves maths open' : undefined;
+}
