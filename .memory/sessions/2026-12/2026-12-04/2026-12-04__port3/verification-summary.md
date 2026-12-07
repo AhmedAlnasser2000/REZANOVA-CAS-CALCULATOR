@@ -71,3 +71,22 @@
   - per case from 9× to 4,914×, with a median of 116×.
 - **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all eight vector files.
 - **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.
+
+## G3a
+
+- **Unit tests:** 123 in the crate's library. G3a adds 13:
+  - `zmv`: arithmetic and exact division, monomial and integer contents, agreement with `mv_gcd` on 100 seeded products in one to four variables, and a 40-variable GCD without native recursion;
+  - `tower`: canonical forms, views and text, agreement with PORT2's field at height 2, derivatives on log and exp towers, and a 40-level logarithm chain;
+  - `coefficients`: a unique, an inconsistent and a one-dimensional solution set;
+  - `tower_factor`: a factorization with multiplicities, zero and constants;
+  - `restrictions`: order and paths, 2^32 represented occurrences verified without expansion, and rejections.
+- **Parity:** `tests/vectors_g3a.rs` replays 9,005 vectors byte for byte (4,013 products, 3,659 sums, 754 GCDs, 290 derivatives, 259 coefficient systems, 30 factorizations), from every such tower operation PORT3's 46 kernel test files perform and 24 structured towers up to height 20.
+  - The WebAssembly harness replays them as kind 9; its unknown-kind example moved to 10.
+  - The vectors carry their own inputs (owner's choice), and regenerating them from those inputs gives a byte-identical file.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Found while exporting:**
+  - TypeScript's multivariate GCD over Q outgrows the kernel tests' integer bound while flattening a degree-14/12 fraction, in the exporter's normalization, not the kernel's sum. The exporter's own context allows larger integers.
+  - Systems with no unknowns print their rows as empty text, so the runner and the harness read one empty row per right-hand side.
+- **Timings:** 422× faster than TypeScript over all 9,005 operations (22.3 s against 53 ms); from 31× (factorizations) to 3,040× (derivatives).
+- **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all ten vector files. PORT1's and PORT2's records and pinned digests are unchanged.
+- **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.

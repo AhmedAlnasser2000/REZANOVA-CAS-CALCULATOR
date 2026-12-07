@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1 and G2 done; G3 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2 and G3a done; G3b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -196,6 +196,89 @@ The gap grows with the size of the fractions in t. TypeScript reduces them with 
 ### G3: towers (backend)
 
 Admission over a certified tower, the certified tower, the recursive RDE, recursive limited integration, the logarithmic relations, descent and membership over a tower, and the ordered restrictions (moved from G2, 2026-12-05).
+
+**What G3 holds (measured from G0's table, 2026-12-05):** 29 files, about 3,000 TypeScript code lines, roughly 57% of PORT3:
+- the tower itself: 830 lines (admission, certified tower, conditions, constant extraction, coefficient systems, ordered restrictions), plus 352 for tower arithmetic frames, the exact matrix and factorization over towers;
+- the recursive RDE: 1,328 lines (denominator, poles, normalization, degree, polynomial part, families, integer roots, hyperexponential resonance, the compact solver and the p-adic linear system);
+- recursive limited integration and the logarithmic relations, membership and descent: 506 lines.
+
+TypeScript has no tower height limit. It walks heights with generator frames (`owned-arithmetic-frames` and the arithmetic-frame files) and tests towers up to 32 levels.
+
+**Owner decisions (2026-12-05):**
+- **Towers: research, then decide.** Three designs are compared by a live literature search and small measured prototypes:
+  - TypeScript's frames, as an explicit continuation stack over nested fractions;
+  - flat fractions of sparse polynomials in x, t1…tk, with no per-level recursion and a modern multivariate GCD;
+  - nested recursion with a height cap, which would need an exception to PORT-DESIGN1's rule on deep recursion.
+
+  The recommendation and its evidence come back to the owner before anything is built.
+- **Three parts:**
+  - G3a, the tower (admission, certified tower, arithmetic, conditions, ordered restrictions, coefficient systems, factorization over towers), committed once verified;
+  - G3b, the recursive RDE with the p-adic linear solver, reported;
+  - G3c, recursive limited integration and the logarithmic relations, membership and descent, reported.
+
+  Each has its own TypeScript vectors and timings.
+
+**The tower design (owner decision after the research, 2026-12-05):**
+- **The evidence:**
+  - TypeScript's tower work in PORT3's 46 kernel test files (8,426 distinct sums, products and GCDs, captured by reverted hooks) was replayed in Rust two ways: nested (PORT2's `Monomial` stacked), and flat (sparse fractions over Q[x, t1…tk], normalized by `mv_gcd`). All 7,632 comparable answers are identical.
+  - Nested is 2.2–2.6× faster on one-level fields. Flat is 4–24× faster on every deeper field and takes 0.04–0.06 ms per operation up to height 15.
+  - Frames would run the nested algorithms plus interpretation, so they were not built.
+  - TypeScript's cost is fraction normalization (78% of its slowest tower test, 65% in its extended GCD). The GCDs are shallow (97% over Q(x), the deepest over height 7) and tiny (median 5 terms, degree ≤ 13).
+  - Read in full: Hu–Monagan (JSC 2021), Huang–Monagan (arXiv 2609.10626, 2026), Huang–Gao (arXiv 2609.08074, 2026).
+- **Flat towers:**
+  - Tower elements are flat fractions with primitive integer numerator and denominator, coprime, the denominator's leading coefficient positive in a fixed monomial order. Arithmetic and derivation are flat.
+  - Algorithms see one level at a time, and TypeScript's nested canonical text is produced only for parity. PORT2's nested field stays for one-level fields.
+  - Flat normalization is valid because every layer is a certified transcendental monomial, algebraically independent over Q(x). Algebraic extensions (PORT4) need another treatment.
+- **The GCD:** `mv_gcd`'s method, with its recursion rewritten as an explicit work stack, so no native recursion grows with tower height (PORT-DESIGN1, and WebAssembly's stack).
+  - It strips monomial contents and first probes one specialization: a coprime image at a point where the leading coefficients do not vanish proves the GCD has degree 0 in that variable.
+  - The subresultant and primitive PRS give the same monic GCD; the faster on the captured inputs is kept.
+  - A certified sparse GCD (Huang–Monagan's separation) is the path if inputs grow. Its certificate must be exact division plus either the per-variable degree argument from images at points where the leading coefficients do not vanish, or the cofactors' coprimality shown by such a specialization.
+
+**The cut, re-ordered (owner decision, 2026-12-05):** in TypeScript, admitting a tower level needs recursive limited integration and logarithmic membership and the RDE's family module, and constant extraction needs the RDE's pole analysis. The RDE and limited integration need only each level's rule (kind, argument, t′), not its certificate. So:
+- **G3a** (committed once verified): the flat tower field built from given levels (arithmetic, derivation, one-level views, nested canonical text, the explicit-stack GCD), coefficient systems, ordered restrictions and factorization over towers;
+- **G3b** (reported): the recursive RDE with constant extraction and the p-adic linear solver;
+- **G3c** (reported): limited integration and the logarithmic relations, membership and descent, then tower admission and its conditions.
+
+Until G3c, vector inputs use the levels TypeScript admitted.
+
+**G3a (2026-12-07): the flat tower.** New modules in `crates/rezanova-integration`:
+- **`zmv`:** sparse polynomials over Z, flat in all their variables, with exact division, contents and pseudo-remainders.
+  - Their GCD (`zgcd`) is TypeScript's method, the primitive PRS with recursive contents, run as an explicit frame machine: no native recursion grows with the number of variables.
+  - Before the remainder sequence it strips monomial contents and probes one specialization. Modulo 65,521, at a fixed point where both leading coefficients survive, coprime images prove coprime primitive parts.
+  - On the captured GCDs it was 5–9× faster than PORT1's `mv_gcd` over Q, and as fast as the subresultant PRS, which was then dropped by the owner's rule.
+- **`tower`:** the tower Q(x)(t_1)…(t_k) from given levels (kind, argument, rule).
+  - Elements are reduced fractions over Z (x innermost, the top generator outermost), unique because the generators are algebraically independent over Q(x).
+  - It provides field arithmetic, embedding, derivation through partial derivatives and the rules, the GCD of polynomials over a tower field, and TypeScript's one-level view (a fraction of polynomials in t_{h−1} over the field below, the denominator monic).
+  - The text is the flat canonical form. TypeScript's nested text expands shared constants: 1 at height h prints 2^h times, 983 KB at height 17.
+- **`coefficients`:** a linear system over a tower field, descended to Q (`descendCoefficientSystem`): rows cleared by the lcm of reduced denominators, one equation per monomial of the cleared support. TypeScript clears with unreduced products, so the rows differ, but the solution set is the same, and so are the particular solution and the reduced-echelon nullspace the callers use.
+- **`tower_factor`:** factorization over a tower field (`factorRecursivePolynomial`). The input is cleared into Q[z, t_{h−1}, …, x], z outermost as TypeScript converts it, and its canonical primitive part goes through G1's square-free decomposition, certified factors and TypeScript's order. The factors are made monic, and the unit is the leading coefficient.
+- **`restrictions`:** ordered restrictions (`ordered-restrictions.ts`), a provenance tree with shared subtrees.
+  - Expansion is bounded, and every walk uses an explicit stack.
+  - Mapping is memoized per shared subtree and state; verification is structural, once per node pair.
+  - 2^32 represented occurrences are checked without expansion. The saved format (`ordered-restrictions-wire.ts`) is not ported.
+
+**G3a parity:**
+- **The inputs:**
+  - captured from PORT3's 46 kernel test files by reverted hooks: every distinct tower sum, product and GCD (8,426), derivative with its tower's rules (266), coefficient system (259) and factorization over a tower field (30), heights 1 to 15;
+  - 24 structured towers built in the exporter: chains of logarithms, of exponentials of x^j, and both alternating, up to height 20.
+- **The vectors carry their own inputs** (owner, 2026-12-07). `tools/integration-port/vectors-g3a.ts` writes `tests/vectors/g3a.tsv` in the flat canonical form (9,005 vectors, 0.8 MB), and regenerates it from its own lines through TypeScript's inverse conversion; the regenerated file is byte-identical. The 2.3 MB nested capture is kept outside git.
+- **The ceiling:** every TypeScript case runs in its own process under the owner's 3-minute ceiling; none reached it.
+- **The result:** Rust reproduces all 9,005 vectors byte for byte, natively and in both WebAssembly builds (vector kind 9):
+  - 4,013 products, 3,659 sums, 754 GCDs, 290 derivatives;
+  - 259 systems' solutions;
+  - 30 factorizations in TypeScript's order.
+
+**G3a timings** (release builds, best of 5, or one run past 2 s; the operation only, inputs already built; the same machine):
+
+| Operations | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| 4,013 products | 4,906 ms | 21.8 ms | 225× |
+| 3,659 sums | 6,774 ms | 13.0 ms | 521× |
+| 754 GCDs over tower fields | 4,301 ms | 7.5 ms | 573× |
+| 290 derivatives | 5,900 ms | 1.9 ms | 3,040× |
+| 259 coefficient systems, solved | 240 ms | 2.1 ms | 112× |
+| 30 factorizations over tower fields | 202 ms | 6.6 ms | 31× |
+| All 9,005 | 22.3 s | 53 ms | 422× |
 
 ### G4: the transcendental decision assembly (backend)
 

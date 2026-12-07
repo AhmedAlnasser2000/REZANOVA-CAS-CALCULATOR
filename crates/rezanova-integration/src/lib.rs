@@ -62,6 +62,7 @@
 extern crate alloc;
 
 pub mod admission;
+pub mod coefficients;
 pub mod contract;
 pub mod decision;
 pub mod differential;
@@ -107,10 +108,14 @@ pub mod rde;
 pub mod readable;
 pub mod readable_exp;
 pub mod realform;
+pub mod restrictions;
 pub mod series;
 pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
+pub mod tower;
+pub mod tower_factor;
 pub mod univariate;
 pub mod verify;
+pub mod zmv;
