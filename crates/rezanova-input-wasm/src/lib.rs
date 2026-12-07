@@ -9,6 +9,7 @@
 //!   bound problem (`rezanova-input/bound-problem`, version 2) as the output, or the reason it was refused;
 //! - `ri_meanings() → status` keeps the meaning registry (`rezanova-input/meanings`, W0A-8) as the output;
 //! - `ri_rules() → status` keeps the rules document (`rezanova-input/rules`, W0B-1 1b) as the output;
+//! - `ri_build() → status` keeps the binder's build identity ([`BUILD`], W0B-2 CONTRACT1) as the output;
 //! - `ri_out_ptr()` and `ri_out_len()` locate the last output; `ri_version()` gives the contracts' version, and
 //!   `ri_max_depth()` the nesting bound (`MAX_DEPTH`), so depth checks never use a literal.
 //!
@@ -23,6 +24,16 @@ use rezanova_input::contract::{VERSION, bind_json, meanings_json, rules_json};
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
+
+/// The binder's build identity (W0B-2 CONTRACT1, spec §4): the input crate's version and the FNV-1a 64 hash of the
+/// sources it is built from (`fingerprint.rs`). Equation's stored problem records it, so a later binder that reads the
+/// same rows differently can be told apart.
+pub const BUILD: &str = concat!(
+    "rezanova-input ",
+    env!("RI_INPUT_VERSION"),
+    " fnv1a64:",
+    env!("RI_SOURCE_FNV")
+);
 
 /// Status: the bound problem is the output.
 pub const OK: u32 = 0;
@@ -90,6 +101,13 @@ pub extern "C" fn ri_rules() -> u32 {
     OK
 }
 
+/// Keeps the binder's build identity ([`BUILD`]) as the output; always `OK`.
+#[unsafe(no_mangle)]
+pub extern "C" fn ri_build() -> u32 {
+    OUT.with(|o| *o.borrow_mut() = BUILD.as_bytes().to_vec());
+    OK
+}
+
 /// Where the last output starts.
 #[unsafe(no_mangle)]
 pub extern "C" fn ri_out_ptr() -> *const u8 {
@@ -115,8 +133,69 @@ pub extern "C" fn ri_max_depth() -> u32 {
 }
 
 #[cfg(test)]
+#[path = "../fingerprint.rs"]
+mod fingerprint;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_build_identity_names_the_version_and_the_sources_hash() {
+        let (head, hash) = BUILD.rsplit_once(" fnv1a64:").unwrap();
+        assert_eq!(head, "rezanova-input 0.1.0");
+        assert!(
+            hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
+            "{BUILD}"
+        );
+        assert_eq!(ri_build(), OK);
+        OUT.with(|o| assert_eq!(o.borrow().as_slice(), BUILD.as_bytes()));
+        // The module's identity is the hash of today's sources.
+        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let files = fingerprint::collect(crates).unwrap();
+        assert_eq!(format!("{:016x}", fingerprint::fingerprint(&files)), hash);
+    }
+
+    #[test]
+    fn the_fingerprint_follows_every_source_and_nothing_else() {
+        use fingerprint::fingerprint;
+        let file = |n: &str, t: &str| (n.to_string(), t.as_bytes().to_vec());
+        let base = [file("a/x.rs", "fn a() {}\n"), file("b/y.rs", "fn b() {}\n")];
+        let h = fingerprint(&base);
+        // Order and line endings do not matter.
+        assert_eq!(fingerprint(&[base[1].clone(), base[0].clone()]), h);
+        assert_eq!(fingerprint(&[file("a/x.rs", "fn a() {}\r\n"), base[1].clone()]), h);
+        // A changed byte, a renamed file, an added or a removed file do.
+        assert_ne!(fingerprint(&[file("a/x.rs", "fn a() {} \n"), base[1].clone()]), h);
+        assert_ne!(fingerprint(&[file("a/z.rs", "fn a() {}\n"), base[1].clone()]), h);
+        assert_ne!(fingerprint(&[base[0].clone(), base[1].clone(), file("c.rs", "")]), h);
+        assert_ne!(fingerprint(&base[..1]), h);
+        // Every Rust file of the binder's crates is hashed.
+        let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let names: Vec<String> = fingerprint::collect(crates)
+            .unwrap()
+            .into_iter()
+            .map(|(n, _)| n)
+            .collect();
+        fn count(dir: &std::path::Path) -> usize {
+            std::fs::read_dir(dir)
+                .unwrap()
+                .map(|e| e.unwrap())
+                .map(|e| {
+                    if e.file_type().unwrap().is_dir() {
+                        count(&e.path())
+                    } else {
+                        usize::from(e.file_name().to_string_lossy().ends_with(".rs"))
+                    }
+                })
+                .sum()
+        }
+        for tree in ["rezanova-input/src", "rezanova-input-wasm/src", "rezanova-bigint/src"] {
+            let listed = names.iter().filter(|n| n.starts_with(&format!("{tree}/"))).count();
+            assert_eq!(listed, count(&crates.join(tree)), "{tree}");
+        }
+        assert!(names.iter().any(|n| n == "rezanova-input/Cargo.toml"));
+    }
 
     #[test]
     fn binds_and_refuses_through_the_interface() {
