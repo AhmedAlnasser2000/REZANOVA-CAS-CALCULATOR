@@ -1,5 +1,8 @@
 import type { OutputStyle } from '../../types/calculator';
 import type { CanonicalResultDocument } from '../../types/calculator/canonical-result-current';
+import type { CanonicalEquationProblem } from '../../types/calculator/canonical-result-equation';
+import { checkEquationProblem } from '../result-contract/current/equation-problem-schema';
+import { storesRows } from './problem-record';
 import { validRowInput, type RowInput } from '../input-language/contract';
 import type { EquationRow } from './bridge';
 
@@ -24,6 +27,8 @@ export interface EquationRequest {
   limits: EquationLimits;
   /** Decimal places for the Decimal and Both presentations. */
   digits: number;
+  /** The problem as the page read it, stored in the answer's document (W0B-2 CONTRACT1). The page always sends it. */
+  problem?: CanonicalEquationProblem;
 }
 
 export interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
@@ -111,10 +116,23 @@ function validEquationRow(v: unknown, inputRows: number): boolean {
     && Object.keys(v).every(k => ['kind', 'json', 'symbols', 'signs', 'source', 'declared', 'logic', 'bound'].includes(k));
 }
 
+/** A stored problem the result contract accepts (W0B-2 CONTRACT1). */
+function validStoredProblem(v: unknown): v is CanonicalEquationProblem {
+  try {
+    checkEquationProblem(v, () => { throw new Error('invalid'); });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function validEquationRequest(v: unknown): v is EquationRequest {
   if (!isRecord(v)) return false;
   const r = v;
-  if (Object.keys(r).length !== 6 || !Array.isArray(r.input) || r.input.length === 0 || !r.input.every(validRowInput)) return false;
+  const keys = Object.keys(r);
+  if (keys.length !== (r.problem === undefined ? 6 : 7) || !Array.isArray(r.input) || r.input.length === 0 || !r.input.every(validRowInput)) return false;
+  // A stored problem is well formed and stores exactly the request's rows.
+  if (r.problem !== undefined && (!validStoredProblem(r.problem) || !storesRows(r.problem, r.input as RowInput[]))) return false;
   if (sourceBytes(r.input as RowInput[]) > MAX_EQUATION_SOURCE_BYTES) return false;
   return Array.isArray(r.rows) && r.rows.length > 0 && r.rows.every(x => validEquationRow(x, (r.input as unknown[]).length))
     && JSON.stringify(r.rows).length <= MAX_EQUATION_ROWS_JSON
