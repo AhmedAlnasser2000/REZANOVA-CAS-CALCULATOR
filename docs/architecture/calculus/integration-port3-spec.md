@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a, G3b1, G3b2a and G3b2b done; G3c next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2 and G3 done; G4 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -385,6 +385,21 @@ Each half has its own parity vectors and timings.
 | 26 compact parametric families | 556 ms | 15 ms | 36× |
 | 25 compact limited integrations | 600 ms | 17 ms | 35× |
 | All 584 | 35.6 s | 0.23 s | 157× |
+
+**G3c, how Rust guarantees a certified tower (owner decision, 2026-12-07):** a `CertifiedTower` that only the admission functions can build, its fields private, keeping each level's full admission evidence for G5's certificates, with an explicit `check` that re-verifies everything from scratch. TypeScript's per-operation re-verification (`ScopedProof`) and immutability walks (`owned-validation`) guard against forged objects, which Rust's types rule out; they are not ported. The public RDE, limited-integration and relation entry points are methods of `CertifiedTower`; the building blocks on plain towers stay inside the crate, where the parity harnesses replay them.
+
+**G3c (2026-12-07): tower admission.** A new module, `tower_admission`:
+- **First level** over Q(x) (`CertifiedTowerView.firstLevel`): PORT2's exponential admission or G2b's logarithmic one, re-checked, with the level's rate.
+- **Recursive admission** (`recursive-differential-admission.ts`) of a primitive (t′ = η), a hyperexponential (t′/t = η), log a or e^a: a primitive is admitted exactly when η has no antiderivative below (G3b2b's limited integration), a hyperexponential exactly when η is not a radical logarithmic derivative below (G3b1's membership). A dependent construction gets its invariant: t − v constant, or t^n/Π g_j^{e_j} constant at the least index.
+- **Structured admission** (`structured-differential-admission.ts`, the structure theorem) of log a or e^a over a tower of logarithms and exponentials (`requireExpLogTower`): one coefficient system over Q against the levels' rates (logarithm), or 1, the exponentials' arguments and the logarithms (exponential), decides dependence, with an additive representative (checked by derivation) or the least radical index.
+- **The conditions** of every admission: the tower's, the argument's (nonzero for a logarithm) and the rate's, in the new field.
+
+**G3c parity:**
+- **The inputs:** every admission in PORT3's 46 kernel test files (a third capture by reverted hooks: 87 recursive and 9 structured, parent heights 1 to 7), and 35 generated admissions by both routes where they apply, admitted (log x, e^x, log log x, log(x·log x)) and dependent (log(x²), e^(log x), exp(2·log x), ∫ 2x, t′/t = 1/x, log(e^x), exp(x + log x) over e^x).
+- **The vectors** (`tests/vectors/g3c.tsv`): 80 (58 recursive, 22 structured; 58 admitted, 21 dependent with every invariant shape, and log 0 refused), carrying their own inputs. Regenerating them gives a byte-identical file, and no TypeScript case reached the 3-minute ceiling.
+- **The result:** Rust reproduces all 80 byte for byte, natively and in both WebAssembly builds (vector kind 13). Each vector's parent tower is rebuilt by Rust's own admissions, so every level of those towers agrees too.
+
+**G3c timings** (release builds, best of 3; the admission only, the parent tower already certified): 57 recursive admissions 420 ms in TypeScript against 14.4 ms in Rust (29×); 22 structured admissions 102 ms against 3.5 ms (29×); all 79 that succeed 522 ms against 18 ms (29×).
 
 ### G4: the transcendental decision assembly (backend)
 

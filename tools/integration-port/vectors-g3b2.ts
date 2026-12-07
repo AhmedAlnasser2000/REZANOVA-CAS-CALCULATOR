@@ -1,8 +1,9 @@
-// PORT3 G3b2 differential vectors: runs the frozen TypeScript kernel's recursive RDE, its parts and limited integration,
-// and writes the results in the flat canonical form, which crates/rezanova-integration/tests/vectors_g3b2a.rs and
-// vectors_g3b2b.rs reproduce in Rust byte for byte. From the repository root (the third argument lists the operations):
+// PORT3 G3b2 and G3c differential vectors: runs the frozen TypeScript kernel's recursive RDE, its parts, limited
+// integration and tower admission, and writes the results in the flat canonical form, which
+// crates/rezanova-integration/tests/vectors_g3b2a.rs, vectors_g3b2b.rs and vectors_g3c.rs reproduce in Rust byte for byte. From the repository root (the third argument lists the operations):
 //   node_modules/.bin/vite-node tools/integration-port/vectors-g3b2.ts crates/rezanova-integration/tests/vectors/g3b2a.tsv crates/rezanova-integration/tests/vectors/g3b2a.tsv norm,den,eq
 //   node_modules/.bin/vite-node tools/integration-port/vectors-g3b2.ts crates/rezanova-integration/tests/vectors/g3b2b.tsv crates/rezanova-integration/tests/vectors/g3b2b.tsv deg,spde,hom,rde,lim,crde,clim
+//   node_modules/.bin/vite-node tools/integration-port/vectors-g3b2.ts crates/rezanova-integration/tests/vectors/g3c.tsv crates/rezanova-integration/tests/vectors/g3c.tsv radm,sadm
 // The vectors carry their own inputs (owner's choice, 2026-12-07): given a .tsv, the exporter re-runs TypeScript on the
 // flat inputs of its lines. The inputs were first built from a .jsonl capture of these procedures' calls in PORT3's 46
 // kernel test files (temporary hooks, TypeScript's nested text; kept outside git), plus generated reductions with
@@ -24,7 +25,12 @@
 // - hom (the homogeneous family): a, the f_j => the basis;
 // - rde, crde (the parametric family, by the reduced echelon form or the rank-block solver): a, b, the f_j => the
 //   kind, the particular member, the directions and the conditions;
-// - lim, clim (limited integration, likewise): f, the generators => the same.
+// - lim, clim (limited integration, likewise): f, the generators => the same;
+// G3c (`g3c.tsv`), over the tower of height h:
+// - radm, sadm (recursive and structured admission): the construction (`logarithm`, `exponential`, `primitive`,
+//   `hyperexponential`) and its argument or integrand => `admitted` or `dependent`, the rate η, the invariant (`-`,
+//   `a|representative`, or `m|index|factors|powers`), the structure theorem's particular solution (`-` otherwise), and
+//   the conditions in the new field.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -83,12 +89,34 @@ function generatedFamilies(): G3b2Case[] {
   rde(3, LL, '0', `{${inner}}/{1}`); rde(3, LE, '1', '{0|{{0|1}/{1}}/{1}}/{1}'); rde(3, LE, '1', '{0|{0|1}/{1}}/{1}');
   return out;
 }
+/** Generated admissions (nested text), by both routes where they apply: over Q(x), Q(x)(log x) and Q(x)(log x)(e^x),
+ * admitted (log x, e^x, log log x, log(x·log x), exp(x + log x) below e^x) and dependent (log(x^2), e^(log x),
+ * exp(2·log x), ∫ 2x, t′/t = 1/x, log(e^x), exp(x + log x) above e^x). */
+function generatedAdmissions(): G3b2Case[] {
+  const out: G3b2Case[] = [], x = '{0|1}/{1}', x2 = `{${x}}/{1}`, t = '{0|1}/{1}';
+  const L1: G3b1Level[] = [{ tag: 'log', arg: x }], LE: G3b1Level[] = [...L1, { tag: 'exp', arg: x2 }];
+  type K = NonNullable<G3b2Case['kind']>;
+  const both = (h: number, levels: G3b1Level[], kind: K, arg: string) => {
+    out.push({ op: 'radm', h, levels, kind, arg });
+    if (kind === 'logarithm' || kind === 'exponential') out.push({ op: 'sadm', h, levels, kind, arg });
+  };
+  for (const [kind, arg] of [['logarithm', x], ['exponential', x], ['logarithm', '{0|0|1}/{1}'], ['exponential', '{0|0|1}/{1}'],
+    ['primitive', '{1}/{0|1}'], ['primitive', '{0|2}/{1}'], ['hyperexponential', '1'], ['hyperexponential', '{1}/{0|1}'],
+    ['logarithm', '{1|0|1}/{1}'], ['hyperexponential', '{0|2}/{1}']] as [K, string][]) both(1, [], kind, arg);
+  // Over Q(x)(log x): log t, log(x·t), log(x^2), e^t (= x), e^(2t), e^x, e^(x + t), ∫ 1/(x t)… as a primitive.
+  for (const [kind, arg] of [['logarithm', t], ['logarithm', `{0|${x}}/{1}`], ['logarithm', '{{0|0|1}/{1}}/{1}'], ['exponential', t],
+    ['exponential', '{0|2}/{1}'], ['exponential', x2], ['exponential', `{${x}|1}/{1}`], ['primitive', '{{1}/{0|1}}/{0|1}'],
+    ['hyperexponential', '{{1}/{0|1}}/{1}']] as [K, string][]) both(2, L1, kind, arg);
+  // Over Q(x)(log x)(e^x): log θ (= x), exp(x + log x) (= x·θ), log(θ + 1).
+  for (const [kind, arg] of [['logarithm', '{0|1}/{1}'], ['exponential', `{{${x}|1}/{1}}/{1}`], ['logarithm', '{1|1}/{1}']] as [K, string][]) both(3, LE, kind, arg);
+  return out;
+}
 if (source.endsWith('.jsonl')) {
   for (const line of readFileSync(source, 'utf8').split('\n').filter(l => l)) {
     const d = JSON.parse(line);
     if (ops.has(d.op)) cases.push(d as G3b2Case);
   }
-  cases.push(...[...generated(), ...generatedFamilies()].filter(k => ops.has(k.op)));
+  cases.push(...[...generated(), ...generatedFamilies(), ...generatedAdmissions()].filter(k => ops.has(k.op)));
 } else {
   for (const line of readFileSync(source, 'utf8').split('\n').filter(l => l)) {
     const f = line.split('\t'), arrow = f.indexOf('=>'), op = f[0] as G3b2Case['op'], inputs = f.slice(1, arrow);
@@ -99,6 +127,7 @@ if (source.endsWith('.jsonl')) {
     if (op === 'deg' || op === 'spde') Object.assign(k, { A: inputs[4], B: inputs[5], C: polys(inputs[6]), ...(op === 'spde' ? { n: inputs[7] } : {}) });
     else if (op === 'lim' || op === 'clim') Object.assign(k, { f: inputs[4], generators: items(inputs[5], ';') });
     else if (op === 'rde' || op === 'crde') Object.assign(k, { a: inputs[4], b: inputs[5], forcing: items(inputs[6], ';') });
+    else if (op === 'radm' || op === 'sadm') Object.assign(k, { kind: inputs[4], arg: inputs[5] });
     else Object.assign(k, { a: inputs[4], forcing: items(inputs[5], ';'), ...(op === 'eq' ? { u: inputs[6] } : {}) });
     cases.push(k);
   }

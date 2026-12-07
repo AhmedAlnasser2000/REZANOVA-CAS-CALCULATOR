@@ -1,4 +1,4 @@
-// PORT3 G3b2: runs TypeScript's recursive RDE, its parts and limited integration on a list of cases, one output line per case, in its own process,
+// PORT3 G3b2 and G3c: runs TypeScript's recursive RDE, its parts, limited integration and tower admission on a list of cases, one output line per case, in its own process,
 // so that vectors-g3b2.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.
 //   PORT3_G3B2_CASES=1 node_modules/.bin/vite-node tools/integration-port/g3b2-cases.ts <cases.json> <first index>
 // Certified towers are rebuilt as g3b1-cases.ts does; elements are nested text (as captured) or the flat form.
@@ -17,11 +17,16 @@ import { solveRecursiveLimitedIntegrationWithin } from '../../src/lib/symbolic-e
 import { solveCompactRecursiveParametricRdeWithin } from '../../src/lib/symbolic-engine/integration/core/compact-recursive-rde';
 import { solveCompactRecursiveLimitedIntegrationWithin } from '../../src/lib/symbolic-engine/integration/core/compact-recursive-limited';
 import type { Rational } from '../../src/lib/symbolic-engine/integration/core/rational';
+import { certifyRecursiveDifferentialExtension } from '../../src/lib/symbolic-engine/integration/core/recursive-differential-admission';
+import { certifyStructuredDifferentialExtensionWithin } from '../../src/lib/symbolic-engine/integration/core/structured-differential-admission';
+import { composeDifferentialDerivative } from '../../src/lib/symbolic-engine/integration/core/differential-derivative';
+import { DifferentialField } from '../../src/lib/symbolic-engine/integration/core/differential-field';
 import { flat } from './tower-cases';
 import { certified, code, coefficients, conditionsText, flatPoly, levelInputs, limits, list, parse, q, type G3b1Level } from './g3b1-cases';
 
 export interface G3b2Case {
-  op: 'norm' | 'den' | 'eq' | 'deg' | 'spde' | 'hom' | 'rde' | 'lim' | 'crde' | 'clim'; flat?: boolean; h: number; levels: G3b1Level[];
+  op: 'norm' | 'den' | 'eq' | 'deg' | 'spde' | 'hom' | 'rde' | 'lim' | 'crde' | 'clim' | 'radm' | 'sadm'; flat?: boolean; h: number; levels: G3b1Level[];
+  kind?: 'logarithm' | 'exponential' | 'primitive' | 'hyperexponential'; arg?: string;
   a?: string; b?: string; forcing?: string[]; u?: string;
   A?: string; B?: string; C?: string[]; n?: string; f?: string; generators?: string[];
 }
@@ -41,6 +46,21 @@ export function runCase(k: G3b2Case): string {
       type Fam = {particular: {coefficients: readonly Rational[]; value: E}; directions: readonly {coefficients: readonly Rational[]; value: E}[]} | null;
       const family = (kind: string, fam: Fam, cs: Parameters<typeof conditionsText>[2]) =>
         [kind, fam ? member(fam.particular) : '-', list((fam?.directions ?? []).map(member)), conditionsText(ctx, F, cs)];
+      if (k.op === 'radm' || k.op === 'sadm') {
+        // Admission of a new level over the tower of height h (G3c).
+        const arg = el(k.arg!), log = k.kind === 'logarithm', hyper = k.kind === 'exponential' || k.kind === 'hyperexponential';
+        inputs.push(k.kind!, fl(arg));
+        const derivative = k.kind === 'logarithm' || k.kind === 'exponential' ? composeDifferentialDerivative(ctx, F, arg).derivative : null;
+        const rate = log ? F.exactDivide(ctx, derivative!, arg) : derivative ?? arg;
+        const owner = DifferentialField.formal(ctx, F, `t${k.h}`, hyper ? [F.fromInteger(ctx, 0n), rate] : [rate], bounds);
+        const d = k.op === 'radm'
+          ? certifyRecursiveDifferentialExtension(ctx, view, owner, k.kind === 'primitive' || k.kind === 'hyperexponential' ? { kind: k.kind, integrand: arg } : { kind: k.kind!, argument: arg }, bounds)
+          : certifyStructuredDifferentialExtensionWithin(ctx, view, owner, { kind: k.kind as 'logarithm' | 'exponential', argument: arg }, bounds);
+        const inv = d.invariant === null ? '-' : d.invariant.kind === 'additive' ? `a|${fl(d.invariant.representative)}`
+          : `m|${d.invariant.index}|${d.invariant.factors.map(fl).join(';')}|${d.invariant.powers.join(',')}`;
+        const particular = 'linear' in d.evidence ? (d.evidence.linear.kind === 'consistent' ? d.evidence.linear.particular.map(q).join(',') || '-' : '-') : '-';
+        return [d.kind, fl(d.evidence.rate), inv, particular, conditionsText(ctx, owner, d.evidence.conditions)];
+      }
       if (k.op === 'deg' || k.op === 'spde') {
         const below = view.parent!.owner, ring = F.fractions!.ring, fp = (p: P<E>) => flatPoly(ctx, below, p.coefficients);
         const poly = (t: string) => ring.make(ctx, coefficients(t).map(x => parse(ctx, below, x, k.flat)));

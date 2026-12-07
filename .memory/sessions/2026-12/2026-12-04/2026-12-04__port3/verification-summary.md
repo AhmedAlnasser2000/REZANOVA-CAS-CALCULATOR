@@ -130,3 +130,12 @@
   - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Timings:** 157× faster than TypeScript (35.6 s against 0.23 s); from 35× (compact limited integration) to 295× (parametric families).
+
+## G3c
+
+- **Unit tests:** 147 in the crate's library. G3c adds 2 (`tower_admission`): recursive admission admitting t′ = 1/x and e^x and finding the invariants of ∫ 2x (x²) and t′/t = 1/x (x), log log x admitted over G2b's first-level log x and its tower re-checked; the structure theorem's dependent log(x²) (2·log x) and e^(log x), e^x admitted over log x and re-checked, a primitive level refused by the structure theorem, and a tampered tower refused by `check`.
+- **Parity:** `tests/vectors_g3c.rs` replays 80 vectors byte for byte (58 recursive and 22 structured admissions: 58 admitted, 21 dependent with additive and multiplicative invariants, log 0 refused), from every admission in PORT3's 46 kernel test files and 35 generated ones; each parent tower is rebuilt by Rust's own admissions.
+  - The WebAssembly harness replays them as kind 13; its unknown-kind example moved to 14.
+  - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file; G3b2a's and G3b2b's files still regenerate byte for byte with the extended runner.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Timings:** 29× faster than TypeScript (522 ms against 18 ms) on both routes.

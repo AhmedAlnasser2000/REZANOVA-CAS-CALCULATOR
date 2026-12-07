@@ -117,6 +117,7 @@ pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
 pub mod tower;
+pub mod tower_admission;
 pub mod tower_factor;
 pub mod tower_field;
 pub mod tower_poles;
