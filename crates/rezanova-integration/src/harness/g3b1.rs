@@ -24,11 +24,11 @@ use crate::tower_relations::{hyperexponential_resonance, tower_membership, tower
 /// TypeScript prints at most this many conditions, then `many`.
 const MANY: usize = 5000;
 
-fn code(e: Error) -> String {
+pub(super) fn code(e: Error) -> String {
     format!("error:{}", e.code.name())
 }
 
-fn joined(items: Vec<String>, sep: &str) -> String {
+pub(super) fn joined(items: Vec<String>, sep: &str) -> String {
     if items.is_empty() {
         String::from("-")
     } else {
@@ -37,7 +37,7 @@ fn joined(items: Vec<String>, sep: &str) -> String {
 }
 
 /// The `sep`-separated items of a list; `-` (and an empty row of a system) has none.
-fn items(text: &str, sep: char) -> Vec<&str> {
+pub(super) fn items(text: &str, sep: char) -> Vec<&str> {
     if text == "-" || text.is_empty() {
         Vec::new()
     } else {
@@ -60,7 +60,7 @@ fn height(text: &str) -> R<usize> {
 }
 
 /// The certified tower of the tags, arguments and rules.
-fn certified(c: &mut Ctx, tags: &str, args: &str, rules: &str) -> R<Tower> {
+pub(super) fn certified(c: &mut Ctx, tags: &str, args: &str, rules: &str) -> R<Tower> {
     let (tags, args) = (items(tags, ','), items(args, ';'));
     let rules: Vec<String> = if rules == "-" {
         Vec::new()

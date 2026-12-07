@@ -36,24 +36,24 @@ export interface G3b1Case {
   a?: string; prime?: string; e?: string; inputs?: string[]; sources?: G3b1Source[];
 }
 
-const limits = { work: 1e15, integerBits: 1 << 24, degree: 1e6, allocation: 1e15 };
-const MANY = 5000;
+export const limits = { work: 1e15, integerBits: 1 << 24, degree: 1e6, allocation: 1e15 };
+export const MANY = 5000;
 
-const q = (v: Rational) => (v.denominator === 1n ? `${v.numerator}` : `${v.numerator}/${v.denominator}`);
-const qs = (vs: readonly Rational[]) => vs.map(q).join(',') || '-';
-const list = (xs: readonly string[]) => xs.join(';') || '-';
+export const q = (v: Rational) => (v.denominator === 1n ? `${v.numerator}` : `${v.numerator}/${v.denominator}`);
+export const qs = (vs: readonly Rational[]) => vs.map(q).join(',') || '-';
+export const list = (xs: readonly string[]) => xs.join(';') || '-';
 export const parseQ = (ctx: ExecutionContext, t: string) => { const [n, d] = t.split('/'); return rational(ctx, BigInt(n), BigInt(d ?? '1')); };
-const relation = (b: RadicalRelation) => `${b.coefficients.map(q).join(',')}|${b.valuations.map(q).join(',')}|${b.index}|${b.powers.join(',')}`;
-const code = (e: unknown) => { if (e instanceof AlgebraError) return `error:${e.code}`; throw e; };
+export const relation = (b: RadicalRelation) => `${b.coefficients.map(q).join(',')}|${b.valuations.map(q).join(',')}|${b.index}|${b.powers.join(',')}`;
+export const code = (e: unknown) => { if (e instanceof AlgebraError) return `error:${e.code}`; throw e; };
 
-function parse(ctx: ExecutionContext, F: DifferentialField, text: string, isFlat?: boolean): E {
+export function parse(ctx: ExecutionContext, F: DifferentialField, text: string, isFlat?: boolean): E {
   return isFlat ? parseFlat(ctx, F, text) : parseIn(ctx, F, text);
 }
 /** The coefficients of `(c_0;c_1;…)`. */
 export const coefficients = (text: string) => { const inner = text.slice(1, -1); return inner ? inner.split(';') : []; };
 /** Rules `(…);(…)` as coefficient lists. */
 export const ruleLists = (text: string) => (text ? text.split(');(').map(r => coefficients(`(${r.replace(/^\(|\)$/g, '')})`)) : []);
-const flatPoly = (ctx: ExecutionContext, F: DifferentialField, cs: readonly E[]) => `(${cs.map(e => flat(ctx, F, e)).join(';')})`;
+export const flatPoly = (ctx: ExecutionContext, F: DifferentialField, cs: readonly E[]) => `(${cs.map(e => flat(ctx, F, e)).join(';')})`;
 const flatRules = (ctx: ExecutionContext, fields: readonly DifferentialField[]) =>
   fields.slice(2).map((f, i) => flatPoly(ctx, fields[i + 1], f.rule!.coefficients)).join(';') || '-';
 
@@ -87,13 +87,13 @@ export function certified(levels: readonly G3b1Level[], isFlat?: boolean): Certi
   views.set(key, built);
   return built;
 }
-function levelInputs(ctx: ExecutionContext, chainViews: readonly CertifiedTowerView[], levels: readonly G3b1Level[], isFlat?: boolean): string[] {
+export function levelInputs(ctx: ExecutionContext, chainViews: readonly CertifiedTowerView[], levels: readonly G3b1Level[], isFlat?: boolean): string[] {
   const tags = levels.map(l => l.tag).join(',') || '-';
   const args = levels.map((l, i) => flat(ctx, chainViews[i].owner, parse(ctx, chainViews[i].owner, l.arg, isFlat))).join(';') || '-';
   const rules = chainViews.slice(1).map(v => flatPoly(ctx, v.parent!.owner, v.owner.rule!.coefficients)).join(';') || '-';
   return [tags, args, rules];
 }
-function conditionsText(ctx: ExecutionContext, F: DifferentialField, cs: Parameters<typeof restrictionEntries<RecursiveCondition>>[1]): string {
+export function conditionsText(ctx: ExecutionContext, F: DifferentialField, cs: Parameters<typeof restrictionEntries<RecursiveCondition>>[1]): string {
   const out: string[] = [];
   for (const c of restrictionEntries<RecursiveCondition>(ctx, cs)) {
     if (out.length >= MANY) return 'many';

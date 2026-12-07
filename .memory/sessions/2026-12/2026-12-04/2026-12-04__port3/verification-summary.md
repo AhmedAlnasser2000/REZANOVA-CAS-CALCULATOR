@@ -111,3 +111,13 @@
 - **Timings:** 73× faster than TypeScript over the 755 calls that succeed (16.2 s against 0.22 s); from 4.7× (conditions, whose nested paths the flat tower rebuilds) to 88× (compact systems, with Dixon's prime 2^31 − 1, the owner's choice; 25× from TypeScript's prime 2).
 - **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all eleven vector files (757 for G3b1). PORT1's and PORT2's records and pinned digests are unchanged.
 - **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.
+
+## G3b2a
+
+- **Unit tests:** 142 in the crate's library. G3b2a adds 4 (`tower_rde`): the gauge removes a positive resonance; the universal denominator at a normal pole and at the special pole of an exponential level; the polynomial equation is the cleared equation (A·P′ + B·P = common·U²·(y′ + a·y), checked by derivation in the tower); the family maps and the paired identity, with a wrong pair refused.
+- **Parity:** `tests/vectors_g3b2a.rs` replays 356 vectors byte for byte (119 weak normalizations, 121 universal denominators, 116 polynomial equations), from every such call in PORT3's 46 kernel test files and 51 generated reductions.
+  - The WebAssembly harness replays them as kind 11; its unknown-kind example moved to 12.
+  - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Timings:** 39× faster than TypeScript (697 ms against 18 ms); 59× on normalizations, 36× on denominators, 32× on equations.
+- **Fixed on the way:** `npm run lint` covers `tools/`, and G3a's `tower-cases.ts` carried a `prefer-const` error (`let` for two bindings never reassigned); fixed here. The suite's clippy step also caught four `cloned_ref_to_slice_refs` findings in the new tests, which a colored local run had hidden; local clippy now runs with `--color never`.

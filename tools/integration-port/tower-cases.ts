@@ -107,7 +107,7 @@ export function flat(ctx: ExecutionContext, F: DifferentialField, e: E): string 
   const f = flattenFactorCoefficient(ctx, factorCoefficientDomain(ctx, F), ring, e);
   const g = multivariateGcd(ctx, ring, f.numerator, f.denominator);
   const terms = (p: MultivariatePolynomial<Rational>) => p.terms.map(t => ({ powers: [...t.powers], c: big(t.coefficient) }));
-  let n = terms(g.left), d = terms(g.right);
+  const n = terms(g.left), d = terms(g.right);
   let lcm = 1n;
   for (const t of [...n, ...d]) lcm = lcm / integerGcd(c0, lcm, t.c.denominator) * t.c.denominator;
   const ints = (ts: typeof n) => ts.map(t => ({ powers: t.powers, k: t.c.numerator * (lcm / t.c.denominator) }));

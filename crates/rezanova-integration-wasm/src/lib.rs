@@ -15,8 +15,8 @@
 //! Test builds only (cargo feature `harness`): `rint_vectors(kind, ptr, len) → status` replays the G1 (`kind` 1) or
 //! G2 (`kind` 2) differential vectors, PORT2 G1's exponential vectors (`kind` 3) and field laws (`kind` 4), PORT2
 //! G2's decision vectors (`kind` 5), PORT3 G1's factorization vectors (`kind` 6), PORT3 G2a's Q(x) building blocks
-//! (`kind` 7), PORT3 G2b's logarithmic decision (`kind` 8), PORT3 G3a's tower arithmetic (`kind` 9) or PORT3
-//! G3b1's recursive building blocks (`kind` 10), passed in, through the kernel's shared harness module; the output is
+//! (`kind` 7), PORT3 G2b's logarithmic decision (`kind` 8), PORT3 G3a's tower arithmetic (`kind` 9), PORT3 G3b1's
+//! recursive building blocks (`kind` 10) or PORT3 G3b2a's RDE reductions (`kind` 11), passed in, through the kernel's shared harness module; the output is
 //! the number of vectors checked, or the first mismatch. Without the feature nothing refers to the harness, so the
 //! product module carries none of it.
 //!
@@ -39,7 +39,7 @@ pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
 /// Status (harness): the vector kind is not 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws), 5 (PORT2 G2), 6
-/// (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a) or 10 (PORT3 G3b1).
+/// (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a), 10 (PORT3 G3b1) or 11 (PORT3 G3b2a).
 pub const UNKNOWN_KIND: u32 = 3;
 
 /// Solves a problem document's bytes: the status and the output (the result document).
@@ -58,6 +58,7 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::g2b::replay_g2b;
     use rezanova_integration::harness::g3a::replay_g3a;
     use rezanova_integration::harness::g3b1::replay_g3b1;
+    use rezanova_integration::harness::g3b2a::replay_g3b2a;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -73,7 +74,8 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
         8 => replay_g2b(text),
         9 => replay_g3a(text),
         10 => replay_g3b1(text),
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 10".to_vec()),
+        11 => replay_g3b2a(text),
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 11".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -115,7 +117,8 @@ pub unsafe extern "C" fn rint_solve(ptr: *const u8, len: usize) -> u32 {
 }
 
 /// Replays the vector text in `ptr[..len]` of `kind` 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws), 5 (PORT2
-/// G2), 6 (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a) or 10 (PORT3 G3b1) (harness builds only).
+/// G2), 6 (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a), 10 (PORT3 G3b1) or 11 (PORT3 G3b2a)
+/// (harness builds only).
 ///
 /// # Safety
 /// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
@@ -192,6 +195,6 @@ mod tests {
         );
         let tampered = g2.replacen("=>\t", "=>\t9", 1);
         assert_eq!(vectors_bytes(2, tampered.as_bytes()).0, MISMATCH);
-        assert_eq!(vectors_bytes(11, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(12, b"").0, UNKNOWN_KIND);
     }
 }

@@ -120,6 +120,7 @@ pub mod tower;
 pub mod tower_factor;
 pub mod tower_field;
 pub mod tower_poles;
+pub mod tower_rde;
 pub mod tower_relations;
 pub mod univariate;
 pub mod verify;

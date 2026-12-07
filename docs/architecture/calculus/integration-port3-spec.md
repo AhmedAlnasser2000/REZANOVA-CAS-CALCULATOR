@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a and G3b1 done; G3b2 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a, G3b1 and G3b2a done; G3b2b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -292,6 +292,10 @@ Each half has its own parity vectors and timings.
 - PORT3's 106 compact systems are tiny: median 2×2, at most 7 rows, coefficients at most 181 bits.
 - The method keeps TypeScript's rank-block evidence (rows, pivots, inverse, inconsistency witness) for G5's certificates.
 
+**G3b2, the cut (owner decision, 2026-12-07):** two halves.
+- **G3b2a** (committed once verified, then straight on): the parts of the recursive RDE that do not recurse: weak normalization, the denominator bound, the polynomial equation and the family maps, with their own vectors.
+- **G3b2b** (reported): the degree bound, SPDE and the coefficient steps, the parametric RDE and limited integration as one explicit frame machine (no native recursion grows with tower height, PORT-DESIGN1), the compact wrappers and per-call reuse.
+
 **G3b1 (2026-12-07): the recursive building blocks that never call the RDE.** New modules in `crates/rezanova-integration`:
 - **`compact`:** the compact solver (`compact-rational-linear.ts`, `rational-padic-matrix.ts`).
   - Bareiss rank selection runs over the rows cleared of denominators; Dixon inverts the rank block modulo 2^31 − 1 first (owner's choice, below), then 2, 3, 5, … as TypeScript, and every reconstruction is checked exactly.
@@ -336,6 +340,26 @@ Each half has its own parity vectors and timings.
 
 - **Compact systems (owner decision, 2026-12-07):** TypeScript's lifting from the prime 2 takes one bit per step, so the seeded 120-bit systems dominate. Rust tries 2^31 − 1 first and falls back to TypeScript's primes when the block is singular modulo it. The inverse is unique and the prime appears in neither the answer nor its evidence, so the answers are the same; the 193 systems took 614 ms from the prime 2, 174 ms now.
 - **Conditions:** these gain least. Their paths are TypeScript's nested ones, which the flat tower rebuilds level by level through views.
+
+**G3b2a (2026-12-07): the recursive RDE's reductions that do not recurse.** A new module, `tower_rde`, for y′ + a·y = Σ c_j·f_j over the field of height h ≥ 2, seen one level at a time:
+- **Weak normalization** (`recursive-rde-normalization.ts`): at each normal prime of a's denominator where a has a simple pole resonating at a positive integer n, the gauge g = Π p^n turns the equation into z′ + (a − g′/g)·z = Σ c_j·g·f_j. An exponential level's generator is not a normal prime.
+- **The universal denominator** (`recursive-rde-denominator.ts`): at every prime of the denominators, and at t for an exponential level, a solution's pole order is bounded by the valuations, a positive normal resonance, or the special pole's hyperexponential resonance (G3b1); U is the product of the primes to their bounds.
+- **The polynomial equation** (`recursive-rde-equation.ts`): y = P/U gives A·P′ + B·P = Σ c_j·C_j. The denominators are cleared by their product, as TypeScript, because A, B and the C_j are compared.
+- **The family maps** (`recursive-rde-family.ts`): combinations of constant vectors, elements and polynomials, the constraint that a combination of polynomials vanishes, and the paired identity y′ + a·y = initial + Σ c_j·f_j. These serve G3b2b and are unit-tested here.
+
+**G3b2a parity:**
+- **The inputs:** captured from PORT3's 46 kernel test files by reverted hooks, in the same run as G3b2b's: 123 normalizations, 125 denominator bounds and 120 equations, heights 2 to 8. Added in the exporter: 51 generated reductions (simple poles at t and t + 1 over Q(x)(log x) with residues 1, 2, 3, −1 and ½; coefficients over Q(x)(e^x) whose special pole resonates; a height-3 tower).
+- **The vectors** (`tools/integration-port/vectors-g3b2.ts`, `tests/vectors/g3b2a.tsv`): 356 (119 normalizations, 121 bounds, 116 equations), carrying their own inputs. Regenerating them from those inputs gives a byte-identical file, and no TypeScript case reached the 3-minute ceiling.
+- **The result:** Rust reproduces all 356 byte for byte, natively and in both WebAssembly builds (vector kind 11), including 5 positive normal resonances, 71 special poles and 18 actual special resonances.
+
+**G3b2a timings** (release builds, best of 3; the kernel call only, TypeScript's tower certificate checked before the clock starts):
+
+| Operations | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| 119 weak normalizations | 200 ms | 3.4 ms | 59× |
+| 121 universal denominators | 281 ms | 7.9 ms | 36× |
+| 116 polynomial equations | 216 ms | 6.8 ms | 32× |
+| All 356 | 697 ms | 18 ms | 39× |
 
 ### G4: the transcendental decision assembly (backend)
 
