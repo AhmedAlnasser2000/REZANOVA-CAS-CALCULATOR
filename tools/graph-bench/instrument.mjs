@@ -14,6 +14,10 @@ export function installGraphBenchInstrumentation() {
     shaderCompiles: 0,
     longTasks: [],
     frames: null,
+    sliderInputs: [],
+    sliderValues: [],
+    probe: false,
+    probeSamples: [],
   };
   window.__graphBench = state;
 
@@ -52,6 +56,12 @@ export function installGraphBenchInstrumentation() {
         if (!target?.closest('.graph-svg-sampled-geometry, .graph-svg-gesture-paths')) continue;
         if (record.attributeName === 'd' || record.type === 'childList') {
           state.svgGeometryWrites.push(now);
+          if (state.probe) {
+            // The first drawn curve's first point: for the line y = a its row shows which value was drawn.
+            const path = document.querySelector('.graph-svg-gesture-paths path[d], .graph-svg-sampled-geometry .graph-svg-paths path[d]');
+            const start = /^M\s*(-?[\d.]+)[ ,]\s*(-?[\d.]+)/.exec(path?.getAttribute('d') ?? '');
+            state.probeSamples.push({ time: now, y: start ? Number(start[2]) : null });
+          }
           break;
         }
       }
@@ -64,6 +74,30 @@ export function installGraphBenchInstrumentation() {
       for (const entry of list.getEntries()) state.longTasks.push({ time: entry.startTime, duration: entry.duration });
     }).observe({ entryTypes: ['longtask'] });
   } catch { /* longtask unsupported (WebKit) */ }
+
+  // Slider marks (GRAPH-E0): when the user's hand moved the slider, and when the page showed a new value.
+  document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.type === 'range') state.sliderInputs.push({ time: event.timeStamp, value: input.valueAsNumber });
+  }, true);
+  window.__graphBenchWatchSlider = (symbol, probe) => {
+    const output = document.querySelector(`output[aria-label="${symbol} value"]`);
+    if (!output) return false;
+    state.probe = probe === true;
+    const read = () => state.sliderValues.push({ time: performance.now(), value: Number(output.textContent) });
+    read();
+    new MutationObserver(read).observe(output, { childList: true, characterData: true, subtree: true });
+    return true;
+  };
+  window.__graphBenchSliderData = (mark) => ({
+    svgGeometryWrites: state.svgGeometryWrites.slice(mark.svgGeometryWrites),
+    complexTileUpdates: state.complexTileUpdates.slice(mark.complexTileUpdates),
+    canvasImageDraws: state.canvasImageDraws.slice(mark.canvasImageDraws),
+    webglDraws: state.webglDraws.slice(mark.webglDraws),
+    sliderInputs: state.sliderInputs.filter((entry) => entry.time >= mark.time),
+    sliderValues: state.sliderValues.filter((entry) => entry.time >= mark.time),
+    probeSamples: state.probeSamples.filter((entry) => entry.time >= mark.time),
+  });
 
   window.__graphBenchStartFrames = () => {
     const record = { active: true, frames: [] };

@@ -84,9 +84,43 @@ export const GRAPH_BENCH_CASES = [
   },
 ];
 
-export function selectGraphBenchCases(ids) {
-  if (!ids || ids.length === 0) return GRAPH_BENCH_CASES;
-  const unknown = ids.filter((id) => !GRAPH_BENCH_CASES.some((entry) => entry.id === id));
+// Slider scenarios (GRAPH-E0). Each has a slider `a` (in Calcwiz: from -3 to 3
+// in steps of 0.1, starting at 1) that is dragged across its range and then
+// played. `calcwizRows` are entered in order, the slider row first, as the
+// examples gallery does. `probe: 'level'` marks the one scenario whose picture
+// shows the slider's value (the line y = a), so the delay from a value to its
+// picture can be measured. `select` clicks the curve at that point first, so
+// its proved points show while the slider moves.
+export const GRAPH_BENCH_SLIDER_SCENARIOS = [
+  { id: 'level', pane: 'real', probe: 'level', calcwizRows: ['a=1', 'y=a'] },
+  { id: 'sine', pane: 'real', calcwizRows: ['a=1', 'y=\\sin(ax)'] },
+  { id: 'family', pane: 'real', calcwizRows: ['a=1', 'b=0', 'y=ax^2+b'] },
+  { id: 'roots', pane: 'real', select: [0, -1], calcwizRows: ['a=1', 'y=x^2-a'] },
+  { id: 'piecewise', pane: 'real', calcwizRows: ['a=1', 'y=\\begin{cases}x^2&x<a\\\\3-x&x\\ge a\\end{cases}'] },
+  { id: 'parametric', pane: 'real', calcwizRows: ['a=1', '(\\sin(at),\\cos(2t))'] },
+  { id: 'polar', pane: 'real', calcwizRows: ['a=1', 'r=2\\cos(a\\theta)'] },
+  { id: 'circle', pane: 'real', calcwizRows: ['a=1', 'x^2+y^2=a^2+1'] },
+  { id: 'implicit-nested-log', pane: 'real', calcwizRows: ['a=1', '\\sin(\\ln(\\cos(y)+x))=\\frac{a}{4}'] },
+  { id: 'inequality', pane: 'real', calcwizRows: ['a=1', 'y<\\sin(ax)'] },
+  { id: 'complex', pane: 'complex', calcwizRows: ['a=1', 'f(z)=\\frac{z^3}{z^2+a}'] },
+];
+
+export const GRAPH_BENCH_SLIDER_CASES = GRAPH_BENCH_SLIDER_SCENARIOS.flatMap((scenario) => (
+  ['slider-drag', 'slider-play'].map((gesture) => ({
+    ...scenario, id: `slider-${scenario.id}-${gesture === 'slider-drag' ? 'drag' : 'play'}`, scenario: scenario.id, gesture, slider: 'a',
+  }))));
+
+const SUITES = {
+  gestures: GRAPH_BENCH_CASES,
+  sliders: GRAPH_BENCH_SLIDER_CASES,
+  all: [...GRAPH_BENCH_CASES, ...GRAPH_BENCH_SLIDER_CASES],
+};
+
+/** The cases of a suite (`gestures` when none is named), or the named cases from any suite. */
+export function selectGraphBenchCases(ids, suite = 'gestures') {
+  if (!(suite in SUITES)) throw new Error(`Unknown graph bench suite ${suite}`);
+  if (!ids || ids.length === 0) return SUITES[suite];
+  const unknown = ids.filter((id) => !SUITES.all.some((entry) => entry.id === id));
   if (unknown.length > 0) throw new Error(`Unknown graph bench case(s): ${unknown.join(', ')}`);
-  return GRAPH_BENCH_CASES.filter((entry) => ids.includes(entry.id));
+  return SUITES.all.filter((entry) => ids.includes(entry.id));
 }
