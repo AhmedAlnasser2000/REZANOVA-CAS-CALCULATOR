@@ -7,7 +7,7 @@
 use std::process::ExitCode;
 use std::time::Instant;
 
-use rezanova_equation::execution::Refinement;
+use rezanova_equation::core::execution::Refinement;
 use rezanova_spike::json::{self, Json};
 use rezanova_spike::kernels::{case_id, prepare};
 use rezanova_spike::protocol::{summarize, tier};

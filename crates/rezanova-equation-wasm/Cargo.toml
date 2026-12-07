@@ -1,0 +1,25 @@
+[package]
+name = "rezanova-equation-wasm"
+version = "0.1.0"
+description = "Equation's WebAssembly boundary (W0C-1 PORT1): a request in, the response out, as JSON through raw exports; the module imports its memory so the loader sets the maximum."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-equation?/limb32"]
+# Test builds only: the parity vectors' replay, the usage totals and the crash and memory probes. The module the app
+# will load is built without it.
+harness = ["dep:rezanova-equation"]
+
+[dependencies]
+rezanova-contract = { path = "../rezanova-contract" }
+# The engine itself joins the product module with PORT2; in PORT1 only the harness uses it.
+rezanova-equation = { path = "../rezanova-equation", optional = true }
