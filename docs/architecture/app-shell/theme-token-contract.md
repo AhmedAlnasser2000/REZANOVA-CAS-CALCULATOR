@@ -135,7 +135,7 @@ The tokens live in `src/styles/themes/instrument.css`, under `:root[data-theme='
    - It maps its colours to the semantic tokens above, about 80–120, with tints derived from them (`color-mix()` or relative colour where the engines allow).
    - It is proven by side-by-side before-and-after screenshots and a perceptual-difference report that the user reviews. Instrument may change slightly where near-identical colours merge.
    - A pixel-identical conversion was rejected: the shell uses 455 distinct colours, and merging only invisible differences still leaves 424, about one token each.
-4. **Each workspace converts when it is rebuilt,** and Notebook when it is reconstructed. Graphing's canvas reads computed tokens (§2, rule 6).
+4. **Each workspace converts when it is rebuilt,** and Notebook when it is reconstructed. Graphing's canvas reads computed tokens (§2, rule 6). **The Instrument look itself** (the LCD, the bright primary control, recessed switches, kinds of name) is adopted the same way, by each workspace's owner (user, 2026-12-07); [the handoff](instrument-look-handoff.md) lists the tokens to reuse.
 5. **The second theme** (Paper, dimmed) ships once every screen a user can see reads tokens.
 
 **Engines (user decisions 2026-12-04):**
