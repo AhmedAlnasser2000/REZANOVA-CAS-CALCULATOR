@@ -93,7 +93,7 @@ pub(super) fn certified(c: &mut Ctx, tags: &str, args: &str, rules: &str) -> R<T
     Tower::new(c, tower.levels).map_err(err)
 }
 
-fn conditions_text(c: &mut Ctx, t: &Tower, cs: &Conditions) -> R<String> {
+pub(super) fn conditions_text(c: &mut Ctx, t: &Tower, cs: &Conditions) -> R<String> {
     let Ok(entries) = materialize(c, cs, MANY) else {
         return Ok(String::from("many"));
     };

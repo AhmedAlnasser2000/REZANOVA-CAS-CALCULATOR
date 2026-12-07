@@ -121,3 +121,12 @@
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Timings:** 39× faster than TypeScript (697 ms against 18 ms); 59× on normalizations, 36× on denominators, 32× on equations.
 - **Fixed on the way:** `npm run lint` covers `tools/`, and G3a's `tower-cases.ts` carried a `prefer-const` error (`let` for two bindings never reassigned); fixed here. The suite's clippy step also caught four `cloned_ref_to_slice_refs` findings in the new tests, which a colored local run had hidden; local clippy now runs with `--color never`.
+
+## G3b2b
+
+- **Unit tests:** 145 in the crate's library. G3b2b adds 3 (`tower_rde_solve`): limited integration finding ∫ log(x)/x, refusing 1/(x·log x) in Q(x)(log x) and finding it one level up, and cancelling it with itself as generator; y′ + y = e^x, the homogeneous y′ − y = 0 and ∫ e^x by both solvers, the compact family and conditions equal to the reduced-echelon ones; a degree bound and polynomial solutions each solving its equation.
+- **Parity:** `tests/vectors_g3b2b.rs` replays 584 vectors byte for byte (100 degree bounds, 99 polynomial solutions, 186 homogeneous families, 88 parametric families, 60 limited integrations, 26 compact parametric families, 25 compact limited integrations), from every such call in PORT3's 46 kernel test files and 60 generated families.
+  - The WebAssembly harness replays them as kind 12; its unknown-kind example moved to 13.
+  - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Timings:** 157× faster than TypeScript (35.6 s against 0.23 s); from 35× (compact limited integration) to 295× (parametric families).

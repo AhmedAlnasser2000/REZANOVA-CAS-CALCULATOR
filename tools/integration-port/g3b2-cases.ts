@@ -1,4 +1,4 @@
-// PORT3 G3b2: runs TypeScript's recursive RDE parts on a list of cases, one output line per case, in its own process,
+// PORT3 G3b2: runs TypeScript's recursive RDE, its parts and limited integration on a list of cases, one output line per case, in its own process,
 // so that vectors-g3b2.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.
 //   PORT3_G3B2_CASES=1 node_modules/.bin/vite-node tools/integration-port/g3b2-cases.ts <cases.json> <first index>
 // Certified towers are rebuilt as g3b1-cases.ts does; elements are nested text (as captured) or the flat form.
@@ -10,12 +10,20 @@ import { normalizeRecursiveRde } from '../../src/lib/symbolic-engine/integration
 import { boundRecursiveDenominator } from '../../src/lib/symbolic-engine/integration/core/recursive-rde-denominator';
 import { recursivePolynomialEquation } from '../../src/lib/symbolic-engine/integration/core/recursive-rde-equation';
 import { INTEGRATION_BOUNDS as bounds } from '../../src/lib/calculus/new-integration/exponential-lowering';
+import { boundRecursiveDegree } from '../../src/lib/symbolic-engine/integration/core/recursive-rde-degree';
+import { solveRecursivePolynomial } from '../../src/lib/symbolic-engine/integration/core/recursive-rde-polynomial';
+import { solveRecursiveHomogeneousRdeWithin, solveRecursiveParametricRdeWithin } from '../../src/lib/symbolic-engine/integration/core/recursive-rde';
+import { solveRecursiveLimitedIntegrationWithin } from '../../src/lib/symbolic-engine/integration/core/recursive-limited-integration';
+import { solveCompactRecursiveParametricRdeWithin } from '../../src/lib/symbolic-engine/integration/core/compact-recursive-rde';
+import { solveCompactRecursiveLimitedIntegrationWithin } from '../../src/lib/symbolic-engine/integration/core/compact-recursive-limited';
+import type { Rational } from '../../src/lib/symbolic-engine/integration/core/rational';
 import { flat } from './tower-cases';
-import { certified, code, coefficients, flatPoly, levelInputs, limits, list, parse, q, type G3b1Level } from './g3b1-cases';
+import { certified, code, coefficients, conditionsText, flatPoly, levelInputs, limits, list, parse, q, type G3b1Level } from './g3b1-cases';
 
 export interface G3b2Case {
-  op: 'norm' | 'den' | 'eq'; flat?: boolean; h: number; levels: G3b1Level[];
-  a: string; forcing: string[]; u?: string;
+  op: 'norm' | 'den' | 'eq' | 'deg' | 'spde' | 'hom' | 'rde' | 'lim' | 'crde' | 'clim'; flat?: boolean; h: number; levels: G3b1Level[];
+  a?: string; b?: string; forcing?: string[]; u?: string;
+  A?: string; B?: string; C?: string[]; n?: string; f?: string; generators?: string[];
 }
 /** Polynomials `(…)` joined by `;`: split between `)` and `(`. */
 export const polys = (text: string) => (text === '-' ? [] : text.split(');(').map(t => `(${t.replace(/^\(|\)$/g, '')})`));
@@ -26,10 +34,43 @@ export function runCase(k: G3b2Case): string {
   let inputs: string[] = [], outputs: string[];
   try {
     outputs = ctx.operation(() => {
-      const cv = certified(k.levels, k.flat), view = cv[k.h - 1], F = view.owner, below = view.parent!.owner, ring = F.fractions!.ring;
-      const a = parse(ctx, F, k.a, k.flat), forcing = k.forcing.map(t => parse(ctx, F, t, k.flat));
-      inputs = [`${k.h}`, ...levelInputs(ctx, cv, k.levels, k.flat), flat(ctx, F, a), list(forcing.map(f => flat(ctx, F, f)))];
-      const fp = (p: P<E>) => flatPoly(ctx, below, p.coefficients);
+      const cv = certified(k.levels, k.flat), view = cv[k.h - 1], F = view.owner;
+      const el = (t: string) => parse(ctx, F, t, k.flat), fl = (e: E) => flat(ctx, F, e);
+      inputs = [`${k.h}`, ...levelInputs(ctx, cv, k.levels, k.flat)];
+      const member = (p: {coefficients: readonly Rational[]; value: E}) => `${p.coefficients.map(q).join(',')}|${fl(p.value)}`;
+      type Fam = {particular: {coefficients: readonly Rational[]; value: E}; directions: readonly {coefficients: readonly Rational[]; value: E}[]} | null;
+      const family = (kind: string, fam: Fam, cs: Parameters<typeof conditionsText>[2]) =>
+        [kind, fam ? member(fam.particular) : '-', list((fam?.directions ?? []).map(member)), conditionsText(ctx, F, cs)];
+      if (k.op === 'deg' || k.op === 'spde') {
+        const below = view.parent!.owner, ring = F.fractions!.ring, fp = (p: P<E>) => flatPoly(ctx, below, p.coefficients);
+        const poly = (t: string) => ring.make(ctx, coefficients(t).map(x => parse(ctx, below, x, k.flat)));
+        const A = poly(k.A!), B = poly(k.B!), C = k.C!.map(poly);
+        inputs.push(fp(A), fp(B), list(C.map(fp)));
+        if (k.op === 'deg') {
+          const d = boundRecursiveDegree(ctx, view, A, B, C, bounds);
+          return [`${d.baseline}`, `${d.bound}`, d.membership ? (d.membership.actual ? '1' : '0') : '-',
+            d.limited ? (d.limited.family ? q(d.limited.family.particular.coefficients[0]) : 'none') : '-',
+            d.hyper ? `${d.hyper.exponent ? q(d.hyper.exponent) : '-'}@${d.hyper.actual ? 1 : 0}` : '-'];
+        }
+        inputs.push(k.n!);
+        return [list(solveRecursivePolynomial(ctx, view, A, B, C, BigInt(k.n!), bounds).basis.map(member))];
+      }
+      if (k.op === 'lim' || k.op === 'clim') {
+        const f = el(k.f!), gens = k.generators!.map(el);
+        inputs.push(fl(f), list(gens.map(fl)));
+        const l = k.op === 'lim' ? solveRecursiveLimitedIntegrationWithin(ctx, view, f, gens, bounds) : solveCompactRecursiveLimitedIntegrationWithin(ctx, view, f, gens, bounds);
+        return family(l.kind, l.family, l.conditions);
+      }
+      const a = el(k.a!), forcing = k.forcing!.map(el);
+      inputs.push(fl(a));
+      if (k.op === 'rde' || k.op === 'crde') {
+        const b = el(k.b!); inputs.push(fl(b), list(forcing.map(fl)));
+        const r = k.op === 'rde' ? solveRecursiveParametricRdeWithin(ctx, view, a, b, forcing, bounds) : solveCompactRecursiveParametricRdeWithin(ctx, view, a, b, forcing, bounds);
+        return family(r.kind, r.family, r.conditions);
+      }
+      inputs.push(list(forcing.map(fl)));
+      if (k.op === 'hom') return [list(solveRecursiveHomogeneousRdeWithin(ctx, view, a, forcing, bounds).basis.map(member))];
+      const below = view.parent!.owner, ring = F.fractions!.ring, fp = (p: P<E>) => flatPoly(ctx, below, p.coefficients);
       if (k.op === 'norm') {
         const n = normalizeRecursiveRde(ctx, view, a, forcing, bounds);
         return [list(n.poles.map(p => `${fp(p.factor)}|${p.valuation.order ?? '-'}|${p.resonance?.positive ?? '-'}`)),

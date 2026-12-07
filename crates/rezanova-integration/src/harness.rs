@@ -7,7 +7,7 @@
 //! vectors check the same code natively and inside both WebAssembly builds. Malformed text is an error, never a
 //! panic: a panic would abort the WebAssembly module. PORT2's vectors are replayed by [`exp`], PORT3 G1's by
 //! [`factor`], PORT3 G2a's by [`g2a`], G2b's by [`g2b`], G3a's by [`g3a`], G3b1's by [`g3b1`], G3b2a's by
-//! [`g3b2a`].
+//! [`g3b2a`], G3b2b's by [`g3b2b`].
 
 pub mod exp;
 pub mod factor;
@@ -16,6 +16,7 @@ pub mod g2b;
 pub mod g3a;
 pub mod g3b1;
 pub mod g3b2a;
+pub mod g3b2b;
 
 use alloc::format;
 use alloc::string::{String, ToString};

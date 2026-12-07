@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a, G3b1 and G3b2a done; G3b2b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a, G3b1, G3b2a and G3b2b done; G3c next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -360,6 +360,31 @@ Each half has its own parity vectors and timings.
 | 121 universal denominators | 281 ms | 7.9 ms | 36× |
 | 116 polynomial equations | 216 ms | 6.8 ms | 32× |
 | All 356 | 697 ms | 18 ms | 39× |
+
+**G3b2b (2026-12-07): the recursive RDE and recursive limited integration.** A new module, `tower_rde_solve`:
+- **The homogeneous family** of y′ + a·y = Σ c_j·f_j (`recursive-rde.ts`): over Q(x), G2a's parametric RDE; above, G3b2a's reductions, the degree bound and the polynomial solutions, each divided by the gauge and U. Every member's identity is checked, and the family's independence is a system over Q whose nullspace must be empty.
+- **The degree bound** (`recursive-rde-degree.ts`): the forcing's degree, raised by the hyperexponential resonance of the leading coefficients (exponential level), or by limited integration one level down for the next coefficient's cancellation (logarithmic level), after a membership test when the degrees are equal.
+- **The polynomial solutions** (`recursive-rde-polynomial.ts`): SPDE's steps while A has positive degree, then the coefficients from the top, by a constraint, a direct correction, or the homogeneous family one level down for the coefficient of t^n. Every constraint is a system over Q whose reduced-echelon nullspace remaps the constants, so the family is unique for its solution set.
+- **The parametric family** (slice at b's constant 1) and **limited integration** (a = 0, members made constant-free, the directions at the pivots of their constants), with their conditions (`recursive-limited-integration.ts`); the **compact variants** solve the same systems by G3b1's rank-block solver, whose nullspace and particular solution are the reduced-echelon ones (`compact-recursive-rde.ts`, `compact-recursive-limited.ts`).
+- **One machine:** the five procedures call each other (a logarithmic level's degree bound runs limited integration below, which runs the RDE below) through an explicit stack of suspended frames, TypeScript's generator frames as data: no native recursion grows with the tower's height (PORT-DESIGN1). Within one call, homogeneous, parametric and limited problems already solved are reused (`recursive-procedure-reuse.ts`).
+
+**G3b2b parity:**
+- **The inputs:** captured in G3b2a's run (100 degree bounds, 120 polynomial solutions, 280 homogeneous families, 115 parametric RDEs, 72 limited integrations, 16 + 8 compact ones; heights 1 to 8), and 60 generated families by both solvers: limited integration and parametric RDEs over Q(x)(log x), Q(x)(e^x), Q(x)(log x)(log log x) and Q(x)(log x)(e^x), with and without antiderivatives in the field (∫ log x, ∫ x·e^x, ∫ 1/(x·log x), y′ − y = e^x, and e^x·log x, which is not elementary).
+- **The vectors** (`tests/vectors/g3b2b.tsv`): 584 (100 degree bounds, 99 polynomial solutions, 186 homogeneous families, 88 parametric families, 60 limited integrations, 26 + 25 compact ones), carrying their own inputs. Regenerating them gives a byte-identical file, and no TypeScript case reached the 3-minute ceiling.
+- **The result:** Rust reproduces all 584 byte for byte, natively and in both WebAssembly builds (vector kind 12), including 58 hyperexponential resonances and 26 limited integrations inside degree bounds.
+
+**G3b2b timings** (release builds, best of 3; the kernel call only, TypeScript's tower certificate checked before the clock starts):
+
+| Operations | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| 100 degree bounds | 470 ms | 7.6 ms | 62× |
+| 99 polynomial solutions | 3,770 ms | 38 ms | 100× |
+| 186 homogeneous families | 12,214 ms | 61 ms | 199× |
+| 88 parametric families | 16,081 ms | 55 ms | 295× |
+| 60 limited integrations | 1,870 ms | 33 ms | 56× |
+| 26 compact parametric families | 556 ms | 15 ms | 36× |
+| 25 compact limited integrations | 600 ms | 17 ms | 35× |
+| All 584 | 35.6 s | 0.23 s | 157× |
 
 ### G4: the transcendental decision assembly (backend)
 
