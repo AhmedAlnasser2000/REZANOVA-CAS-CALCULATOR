@@ -99,7 +99,7 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 - **Where records are checked:**
   - natively, with 64-bit and 32-bit digits;
   - in the plain and SIMD WebAssembly builds, through a harness build of the boundary crate (cargo feature `harness`, its own target directory, as Integration's);
-  - a digest pins the whole set.
+  - a digest pins the whole set: every vector's output with this crate's own floats, and its work and allocation (`base-outputs.txt`).
 - **Refinement.** Isolating intervals appear in the answer (root definitions carry `lo` and `hi`), and two refinements give different intervals:
   - TypeScript narrows by bisection;
   - SIGNREFINE1's quadratic refinement is the Rust product's method.
@@ -121,7 +121,7 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 - **The preview:** from PORT2, an imported `req_preview(ptr, len)` hands the decided answer to the worker during the solve, before verification, as the TypeScript worker's preview does.
 - **Test-only exports** (feature `harness`, never in the module the app loads):
   - `req_vectors(ptr, len) → status` replays a vector set (the output is the tally or the first mismatch);
-  - `req_usage(ptr, len) → status` gives the set's total work and allocation, which must equal the native run's;
+  - `req_outputs(ptr, len) → status` gives the set's total work and allocation and the FNV-1a 64 digest of every output with its usage, which must equal the native run's;
   - `req_test(ptr, len)`: `memory` allocates until memory runs out, `panic` panics, `spin` never returns (for Stop).
 - **Status:** 0 ok, 1 input not UTF-8, 2 refused by the boundary (the reason is the output), 3 a vector mismatch (harness), 4 an unknown kind (harness).
 - **Memory.** The module imports its memory, so the loader sets the maximum.
@@ -188,4 +188,32 @@ Ported as they are (decision 7), each with the wave that owns it. None is a wron
 
 ## 10. Results
 
-Filled in when each part is built.
+Each part adds its results here.
+
+### PORT1 (2026-12-07)
+
+- **The base layers:** the spike's modules moved to the TypeScript paths, and every file §8 lists is ported. `rezanova-spike` follows the new paths, and its parity is still byte-identical.
+- **The vectors** (`crates/rezanova-equation/tests/vectors/base.tsv`): 16,791 in all, from 171 corpus polynomials (every univariate polynomial in the corpus's rows and answers) and seeded vectors (integers at the tiers' crossovers, linear systems, cyclotomic polynomials, the float functions).
+  - **The tally,** pinned in `base-tally.txt`:
+    - 16,261 byte for byte;
+    - 7 by meaning (the conjugate pairs of a complex-root list in another order, with the correctly rounded floats);
+    - 523 float values where V8 is not correctly rounded. Ours are proven nearer the exact value with a 2,400-bit ball, and all 523 were confirmed with 90-digit arithmetic.
+  - **Replayed** natively with 64-bit and 32-bit digits, and in the plain and SIMD WebAssembly harness builds.
+  - **The same outputs everywhere:** work and allocation (637,784,815 and 150,547,812) and the digest of every output with its usage, pinned in `base-outputs.txt`, are equal in all four.
+- **The boundary:**
+  - the product module exports 8 functions and imports its memory, with no harness text;
+  - its document passes TypeScript's schema-7 validator;
+  - the memory stop and a crash are typed in Node, Chromium and WebKitGTK 2.52.6 (by hand).
+- **The loader:**
+  - Stop answers the next run within 2 s on Chromium, using the ready worker (2 ms in WebKitGTK);
+  - the build choice is SIMD on Node 24, Chromium and WebKitGTK.
+- **Mutation checks,** 6 of 6 caught:
+
+| Mutation | Caught by |
+| --- | --- |
+| A coefficient sign flipped in root arithmetic (the sum's shift) | the vectors |
+| Bisection replaced by quadratic refinement in the referee mode | the vectors |
+| The JSON writer escaping backspace as `\u0008` | the contract's writer test |
+| The out-of-memory flag never set | `test:equation-engine` (the memory stop reads as a crash) |
+| The ready worker not replaced after a run | the pool test (Stop) |
+| One more work unit per charge with 32-bit digits | the vectors' outputs test (work and the digest differ) |

@@ -34,15 +34,15 @@ fn base_layers_match_the_referee() {
     assert_eq!(tally.text(), include_str!("vectors/base-tally.txt").trim());
 }
 
-/// Work is counted in 64-bit words from bit lengths, so the totals are the same for both digit sizes here and in
-/// WebAssembly (`tools/equation-port/wasm-parity.mjs` compares the module's totals with this file).
+/// The same outputs and work everywhere: work is counted in 64-bit words from bit lengths, so the totals and the
+/// digest of every output with its usage are the same for both digit sizes here and in WebAssembly
+/// (`tools/equation-port/wasm-parity.mjs` compares the module's with this file).
 #[test]
-fn work_counts_are_the_same_everywhere() {
+fn outputs_and_work_counts_are_the_same_everywhere() {
     let text = include_str!("vectors/base.tsv");
-    let (work, allocation) = rezanova_equation::harness::usage(text).expect("usage");
-    let got = format!("{work} {allocation}");
-    if let Ok(path) = std::env::var("REZANOVA_USAGE_REPORT") {
+    let got = rezanova_equation::harness::outputs(text).expect("outputs").text();
+    if let Ok(path) = std::env::var("REZANOVA_OUTPUTS_REPORT") {
         std::fs::write(path, &got).expect("the report is writable");
     }
-    assert_eq!(got, include_str!("vectors/base-usage.txt").trim());
+    assert_eq!(got, include_str!("vectors/base-outputs.txt").trim());
 }

@@ -527,14 +527,41 @@ pub fn replay(text: &str) -> Result<Tally, String> {
     Ok(tally)
 }
 
-/// The total work and allocation of every vector in a file (with this crate's own floats): the same on every
-/// platform and digit size (work is counted in 64-bit words from bit lengths, spec §5).
-pub fn usage(text: &str) -> Result<(u64, u64), String> {
-    let (mut work, mut allocation) = (0u64, 0u64);
-    for line in text.lines().filter(|l| !l.is_empty()) {
-        let (_, _, (w, a)) = run_line(line)?;
-        work += w;
-        allocation += a;
+/// What every vector in a file gives with this crate's own floats: the total work and allocation, and the FNV-1a 64
+/// digest of each vector's name, output and usage. It is the same on every platform and digit size (work is counted
+/// in 64-bit words from bit lengths, spec §5), so it proves the same answers everywhere, not only answers that each
+/// match the referee.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Outputs {
+    /// Total work.
+    pub work: u64,
+    /// Total allocation.
+    pub allocation: u64,
+    /// The FNV-1a 64 digest of every `name \t output \t work \t allocation \n`, in file order.
+    pub digest: u64,
+}
+
+impl Outputs {
+    /// The pinned text: `work allocation fnv1a64:digest`.
+    pub fn text(&self) -> String {
+        format!("{} {} fnv1a64:{:016x}", self.work, self.allocation, self.digest)
     }
-    Ok((work, allocation))
+}
+
+/// Runs every vector in a file once with this crate's own floats ([`Outputs`]).
+pub fn outputs(text: &str) -> Result<Outputs, String> {
+    let mut out = Outputs {
+        digest: 0xcbf2_9ce4_8422_2325,
+        ..Outputs::default()
+    };
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let (got, _, (w, a)) = run_line(line)?;
+        out.work += w;
+        out.allocation += a;
+        let name = line.split('\t').next().unwrap_or("");
+        for b in format!("{name}\t{got}\t{w}\t{a}\n").bytes() {
+            out.digest = (out.digest ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    Ok(out)
 }

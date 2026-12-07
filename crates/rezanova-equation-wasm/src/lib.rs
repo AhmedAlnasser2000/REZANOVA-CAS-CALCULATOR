@@ -14,7 +14,8 @@
 //!   stop from a crash.
 //!
 //! Test builds only (cargo feature `harness`): `req_vectors(ptr, len)` replays parity vectors (the output is the tally
-//! or the first mismatch), `req_usage(ptr, len)` gives the vectors' total work and allocation, and `req_test(ptr, len)`
+//! or the first mismatch), `req_outputs(ptr, len)` gives the vectors' total work and allocation and the digest of every output, and
+//! `req_test(ptr, len)`
 //! traps or spins on purpose: `memory` allocates until memory runs out, `panic` panics, `spin` never returns.
 //!
 //! Status: 0 ok, 1 input not UTF-8, 2 refused (the reason is the output), 3 a vector mismatch (harness), 4 an unknown
@@ -257,18 +258,19 @@ pub unsafe extern "C" fn req_vectors(ptr: *const u8, len: usize) -> u32 {
     }
 }
 
-/// The parity vectors' total work and allocation, `"work allocation"` (harness builds only).
+/// The parity vectors' total work and allocation and the digest of every output, `"work allocation fnv1a64:digest"`
+/// (harness builds only).
 ///
 /// # Safety
 /// As [`req_solve`].
 #[cfg(feature = "harness")]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn req_usage(ptr: *const u8, len: usize) -> u32 {
+pub unsafe extern "C" fn req_outputs(ptr: *const u8, len: usize) -> u32 {
     let Ok(text) = std::str::from_utf8(input(ptr, len)) else {
         return keep(NOT_UTF8, b"the input is not UTF-8".to_vec());
     };
-    match rezanova_equation::harness::usage(text) {
-        Ok((w, a)) => keep(OK, format!("{w} {a}").into_bytes()),
+    match rezanova_equation::harness::outputs(text) {
+        Ok(outputs) => keep(OK, outputs.text().into_bytes()),
         Err(e) => keep(MISMATCH, e.into_bytes()),
     }
 }
