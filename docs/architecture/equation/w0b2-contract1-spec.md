@@ -1,6 +1,6 @@
 # W0B-2 CONTRACT1: Equation's answer stores its problem
 
-Date: 2026-12-07. Status: **in progress.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. The [math input language specification](../input/math-input-language-spec.md) §11 calls for it: "a `problemContext` with the canonical declarations, the bound symbols with their origins, and the binding notes recorded at solve time, for exact replay. This is a contract extension, approved when built."
+Date: 2026-12-07. Status: **built (§6), waiting on the user's merge.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. The [math input language specification](../input/math-input-language-spec.md) §11 calls for it: "a `problemContext` with the canonical declarations, the bound symbols with their origins, and the binding notes recorded at solve time, for exact replay. This is a contract extension, approved when built."
 
 ## Attribution
 
@@ -69,3 +69,40 @@ An optional part of the Equation answer (`CanonicalEquationPrimary.problem`):
 - **Through the page's runtime:** the stored rows, `solveFor` (automatic and chosen) and the limits.
 - **Contract tests:** the validator accepts the new part and refuses each malformed one.
 - **Mutation checks** for the riskiest code; Playwright as a regression check (nothing on the page changes).
+
+## 6. Results (2026-12-07)
+
+- **Built** as §3 and §4 say, in five commits.
+- **The build identity:**
+  - `crates/rezanova-input-wasm/fingerprint.rs` hashes the Rust files and manifests of the input, wasm and bigint crates, and `build.rs` includes it;
+  - `ri_build()` gives, for example, `rezanova-input 0.1.0 fnv1a64:7ad0ae5e6d88c4a7`;
+  - every reading carries the identity of the module that read it;
+  - `tools/input-wasm-check.mjs` recomputes the hash from today's sources. A module built before a one-line source change fails it (checked).
+- **The contract:**
+  - `primary.problem` is optional, and documents stay schema 7;
+  - `checkEquationProblem` reuses the input language's own row, kind and origin checks (the row check moved from Equation's types into the language contract);
+  - the notes' marked maths is checked by a TypeScript twin of the binder's `well_formed`;
+  - keys are checked as exact sets, as the rest of the validator does, not in a fixed order.
+- **The record:**
+  - the page builds it from the settled reading and sends it in the request;
+  - the request check refuses a record that does not store the request's own rows;
+  - the solver copies it into the answer (`withStoredProblem`). A record that would take the document over its size limits is left out, the answer keeps a warning, and a malformed one throws.
+- **What a name's key is:** the binder's own key, which is not always the letter. A constant's key is its meaning (`#elementary-charge`, displayed `q`) and a built-in's is `#fn:log`, so a stored problem keeps both `key` and `display`.
+- **Measured:**
+  - the round trip holds for all 1,540 corpus rows as one-row problems, and for multi-row problems with every keyword, constants with meanings, readings and empty rows, under automatic and chosen Solve for;
+  - the largest corpus record is under 16 KB and 100 names, against the document's 640 KB.
+- **Through the solver and the page:**
+  - the record is kept for an answer, an empty set, an incomplete one and a stop;
+  - the runtime sends the draft's rows, `null` or the chosen list, and the limits, and the answer's document stores the record unchanged.
+- **Mutation checks, each caught:**
+  - an origin cut down to its kind;
+  - the validator accepting an extra key;
+  - the solver not copying the record;
+  - Solve for stored as the resolved list;
+  - the comparison ignoring the notes;
+  - the build identity skipping a source tree.
+- **Unchanged:**
+  - seam 1 (0 unexplained);
+  - the page (Playwright regression, 15 of 15);
+  - WebKitGTK (a solve verifies).
+
