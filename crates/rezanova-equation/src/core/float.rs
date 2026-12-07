@@ -16,7 +16,49 @@
 //! These guesses are not metered: TypeScript does not charge them either, and they are bounded by the double's
 //! precision, not by the problem.
 
+use std::cell::RefCell;
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
 use rezanova_bigint::{BigInt, Round};
+
+/// A function this module computes, for the referee's table of V8's own values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Function {
+    /// `sin`.
+    Sin,
+    /// `cos`.
+    Cos,
+    /// `log2`.
+    Log2,
+    /// `2^y`.
+    Exp2,
+}
+
+thread_local! {
+    /// The parity harness's table of the referee's own values, by function and argument bits. Empty in the product.
+    static OVERRIDES: RefCell<BTreeMap<(Function, u64), f64>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// Runs `f` with the referee's values for these arguments (the parity harness only): a vector replayed with the
+/// referee's guesses must match byte for byte, whatever the referee's platform rounded.
+pub fn with_referee_values<R>(table: BTreeMap<(Function, u64), f64>, f: impl FnOnce() -> R) -> R {
+    OVERRIDES.with(|o| *o.borrow_mut() = table);
+    let out = f();
+    OVERRIDES.with(|o| o.borrow_mut().clear());
+    out
+}
+
+fn referee_value(f: Function, x: f64) -> Option<f64> {
+    OVERRIDES.with(|o| {
+        let table = o.borrow();
+        if table.is_empty() {
+            None
+        } else {
+            table.get(&(f, x.to_bits())).copied()
+        }
+    })
+}
 
 /// A fixed-point ball at scale `2^-s`: the value lies in `[(v − e)·2^-s, (v + e)·2^-s]`.
 #[derive(Clone, Debug)]
@@ -188,6 +230,36 @@ fn sin_cos_series(r: &Ball, s: u64, want_sin: bool) -> Ball {
     }
 }
 
+/// `sin x` or `cos x` for a nonzero finite `x = m·2^ex` as a ball at the returned scale, evaluated at `w` bits.
+fn sin_cos_ball(m: &BigInt, ex: i64, w: u64, want_sin: bool) -> (Ball, u64) {
+    let lead = ex + m.bit_len() as i64;
+    // Reduce by q·π/2 with π at enough bits for q's size, then evaluate at w + 16 bits.
+    let wp = w + lead.max(0) as u64 + 32;
+    let p = pi(wp);
+    let xb = ball_of(m, ex, wp);
+    // q = round(2x/π).
+    let q = (&xb.v.shl(2) + &p.v).div_rem_floor(&p.v.shl(1)).0;
+    // r = x − q·π/2 at scale 2^-(wp+1).
+    let r = Ball {
+        v: &xb.v.shl(1) - &(&q * &p.v),
+        e: &xb.e.shl(1) + &(&q.abs() * &p.e),
+    };
+    let s = w + 16;
+    let r = r.coarsen(wp + 1 - s);
+    let (use_sin, negate) = match (want_sin, q.rem_euclid_small(4)) {
+        (true, 0) => (true, false),
+        (true, 1) => (false, false),
+        (true, 2) => (true, true),
+        (true, _) => (false, true),
+        (false, 0) => (false, false),
+        (false, 1) => (true, true),
+        (false, 2) => (false, true),
+        (false, _) => (true, false),
+    };
+    let value = sin_cos_series(&r, s, use_sin);
+    (if negate { value.neg() } else { value }, s)
+}
+
 fn sin_or_cos(x: f64, want_sin: bool) -> f64 {
     if !x.is_finite() {
         return f64::NAN;
@@ -199,32 +271,7 @@ fn sin_or_cos(x: f64, want_sin: bool) -> f64 {
     let lead = ex + m.bit_len() as i64;
     let mut w: u64 = 128 + (-lead).max(0) as u64;
     loop {
-        // Reduce by q·π/2 with π at enough bits for q's size, then evaluate at w + 16 bits.
-        let wp = w + lead.max(0) as u64 + 32;
-        let p = pi(wp);
-        let xb = ball_of(&m, ex, wp);
-        // q = round(2x/π).
-        let q = (&xb.v.shl(2) + &p.v).div_rem_floor(&p.v.shl(1)).0;
-        // r = x − q·π/2 at scale 2^-(wp+1).
-        let r = Ball {
-            v: &xb.v.shl(1) - &(&q * &p.v),
-            e: &xb.e.shl(1) + &(&q.abs() * &p.e),
-        };
-        let s = w + 16;
-        let r = r.coarsen(wp + 1 - s);
-        let quadrant = q.rem_euclid_small(4);
-        let (use_sin, negate) = match (want_sin, quadrant) {
-            (true, 0) => (true, false),
-            (true, 1) => (false, false),
-            (true, 2) => (true, true),
-            (true, _) => (false, true),
-            (false, 0) => (false, false),
-            (false, 1) => (true, true),
-            (false, 2) => (false, true),
-            (false, _) => (true, false),
-        };
-        let value = sin_cos_series(&r, s, use_sin);
-        let value = if negate { value.neg() } else { value };
+        let (value, s) = sin_cos_ball(&m, ex, w, want_sin);
         if let Some(d) = value.round(s, 0) {
             return d;
         }
@@ -234,12 +281,12 @@ fn sin_or_cos(x: f64, want_sin: bool) -> f64 {
 
 /// `sin x`, correctly rounded.
 pub fn sin(x: f64) -> f64 {
-    sin_or_cos(x, true)
+    referee_value(Function::Sin, x).unwrap_or_else(|| sin_or_cos(x, true))
 }
 
 /// `cos x`, correctly rounded.
 pub fn cos(x: f64) -> f64 {
-    sin_or_cos(x, false)
+    referee_value(Function::Cos, x).unwrap_or_else(|| sin_or_cos(x, false))
 }
 
 /// `2·atanh(t)` for `0 ≤ t ≤ 1/3`, at scale `2^-s`.
@@ -263,6 +310,9 @@ fn two_atanh(t: &Ball, s: u64) -> Ball {
 
 /// `log2 x`, correctly rounded (`x > 0` finite; JavaScript's results for the other inputs).
 pub fn log2(x: f64) -> f64 {
+    if let Some(y) = referee_value(Function::Log2, x) {
+        return y;
+    }
     if x.is_nan() || x < 0.0 {
         return f64::NAN;
     }
@@ -278,20 +328,9 @@ pub fn log2(x: f64) -> f64 {
     if m.is_one() {
         return ex as f64;
     }
-    // x = 2^k·y with 1 < y < 2.
-    let k = ex + m.bit_len() as i64 - 1;
     let mut s: u64 = 128;
     loop {
-        let y = ball_of(&m, ex - k, s);
-        let one = Ball::int(1, s);
-        let t = y.sub(&one).div(&y.add(&one), s);
-        let ln_y = two_atanh(&t, s);
-        let third = Ball {
-            v: BigInt::ONE.shl(s).div_rem_floor(&BigInt::from(3)).0,
-            e: BigInt::ONE,
-        };
-        let ln2 = two_atanh(&third, s);
-        let value = ln_y.div(&ln2, s).add(&Ball::int(k, s));
+        let value = log2_ball(&m, ex, s);
         if let Some(d) = value.round(s, 0) {
             return d;
         }
@@ -299,8 +338,30 @@ pub fn log2(x: f64) -> f64 {
     }
 }
 
+/// `log2 x` for `x = m·2^ex`, `m` odd and not 1, as a ball at scale `2^-s`.
+fn log2_ball(m: &BigInt, ex: i64, s: u64) -> Ball {
+    // x = 2^k·y with 1 < y < 2.
+    let k = ex + m.bit_len() as i64 - 1;
+    let y = ball_of(m, ex - k, s);
+    let one = Ball::int(1, s);
+    let t = y.sub(&one).div(&y.add(&one), s);
+    let ln_y = two_atanh(&t, s);
+    ln_y.div(&ln2(s), s).add(&Ball::int(k, s))
+}
+
+fn ln2(s: u64) -> Ball {
+    let third = Ball {
+        v: BigInt::ONE.shl(s).div_rem_floor(&BigInt::from(3)).0,
+        e: BigInt::ONE,
+    };
+    two_atanh(&third, s)
+}
+
 /// `2^y`, correctly rounded (JavaScript's `2 ** y`).
 pub fn exp2(y: f64) -> f64 {
+    if let Some(v) = referee_value(Function::Exp2, y) {
+        return v;
+    }
     if y.is_nan() {
         return f64::NAN;
     }
@@ -317,29 +378,80 @@ pub fn exp2(y: f64) -> f64 {
     let n = n.clamp(-1_200_000.0, 1_200_000.0) as i64;
     let mut s: u64 = 128;
     loop {
-        let third = Ball {
-            v: BigInt::ONE.shl(s).div_rem_floor(&BigInt::from(3)).0,
-            e: BigInt::ONE,
-        };
-        let ln2 = two_atanh(&third, s);
-        let z = ball_of(&m, ex, s).mul(&ln2, s);
-        // exp(z) for 0 < z < ln 2.
-        let mut term = Ball::int(1, s);
-        let mut sum = term.clone();
-        let mut k = 1u64;
-        loop {
-            term = term.mul(&z, s).div_small(k);
-            sum = sum.add(&term);
-            k += 1;
-            if term.v.abs() <= BigInt::ONE {
-                sum.e = &sum.e + &(&term.e + &BigInt::from(2)).shl(1);
-                break;
-            }
-        }
-        if let Some(d) = sum.round(s, n) {
+        if let Some(d) = exp2_fraction_ball(&m, ex, s).round(s, n) {
             return d;
         }
         s *= 2;
+    }
+}
+
+/// `2^f` for the fraction `0 < f = m·2^ex < 1`, as a ball at scale `2^-s`.
+fn exp2_fraction_ball(m: &BigInt, ex: i64, s: u64) -> Ball {
+    let z = ball_of(m, ex, s).mul(&ln2(s), s);
+    // exp(z) for 0 < z < ln 2.
+    let mut term = Ball::int(1, s);
+    let mut sum = term.clone();
+    let mut k = 1u64;
+    loop {
+        term = term.mul(&z, s).div_small(k);
+        sum = sum.add(&term);
+        k += 1;
+        if term.v.abs() <= BigInt::ONE {
+            sum.e = &sum.e + &(&term.e + &BigInt::from(2)).shl(1);
+            return sum;
+        }
+    }
+}
+
+/// Which of two doubles lies nearer the exact value of `f(x)`: `Less` when `a` does, `Greater` when `b` does, `None`
+/// when they are equal or the arguments are outside the ordinary domain. The parity harness uses it to prove that
+/// a result differing from the referee's platform is the correctly rounded one.
+pub fn nearer(f: Function, x: f64, a: f64, b: f64) -> Option<Ordering> {
+    if !x.is_finite() || !a.is_finite() || !b.is_finite() || a == b || x == 0.0 {
+        return None;
+    }
+    let (m, ex) = dyadic(x);
+    let w: u64 = 2400;
+    let (value, s, shift) = match f {
+        Function::Sin | Function::Cos => {
+            let (v, s) = sin_cos_ball(&m, ex, w, f == Function::Sin);
+            (v, s, 0)
+        }
+        Function::Log2 => {
+            if x < 0.0 {
+                return None;
+            }
+            let tz = m.trailing_zeros().unwrap_or(0);
+            let (m, ex) = (m.shr_floor(tz), ex + tz as i64);
+            if m.is_one() {
+                return None;
+            }
+            (log2_ball(&m, ex, w), w, 0)
+        }
+        Function::Exp2 => {
+            let n = x.floor();
+            if n == x {
+                return None;
+            }
+            let (fm, fe) = dyadic(x - n);
+            (exp2_fraction_ball(&fm, fe, w), w, n as i64)
+        }
+    };
+    // a and b as integers at the value's scale 2^-(s) after removing 2^shift.
+    let at_scale = |d: f64| {
+        let (dm, de) = dyadic(d);
+        let k = de + s as i64 - shift;
+        if k >= 0 { Some(dm.shl(k as u64)) } else { None }
+    };
+    let (av, bv) = (at_scale(a)?, at_scale(b)?);
+    let da = (&av - &value.v).abs();
+    let db = (&bv - &value.v).abs();
+    if &da + &value.e < &db - &value.e {
+        Some(Ordering::Less)
+    } else if &db + &value.e < &da - &value.e {
+        Some(Ordering::Greater)
+    } else {
+        None
     }
 }
 

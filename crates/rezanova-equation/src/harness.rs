@@ -1,0 +1,540 @@
+//! The parity vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
+//! native tests and the WebAssembly harness build. Each line of a vector file is `name`, `operation`, input JSON and
+//! expected JSON, tab-separated (`tools/equation-port/referee.ts`). Every vector runs in a fresh unbounded context in
+//! the referee mode (bisection), with the same sequence of calls as the referee:
+//! - a polynomial vector runs once with the referee's own float values for its guesses (V8's `Math.sin`, `cos` and
+//!   `log2`, recorded in the vector), and must equal the expected text byte for byte: the port is faithful. It runs
+//!   again with this crate's correctly rounded floats, and must equal it byte for byte, or by meaning (the complex
+//!   disks aside, everything equal) when one of V8's values was not the correctly rounded one (spec §1, §9);
+//! - a float vector must equal V8's value, or be proven the nearer one to the exact value;
+//! - every other vector must equal the expected text byte for byte.
+
+use rezanova_bigint::BigInt;
+use rezanova_contract::json::{Json, parse};
+
+use crate::core::algebra::domain::QQ;
+use crate::core::algebra::factor::factor_q;
+use crate::core::algebra::integer::{iextgcd, iroot, perfect_power};
+use crate::core::algebra::linear::{LinearSolution, determinant, solve_linear};
+use crate::core::algebra::modular::rational_reconstruct;
+use crate::core::algebra::polynomial::{self as poly};
+use crate::core::algebra::polynomial_gcd::{extended_gcd_q, gcd_q};
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::algebra::square_free::square_free;
+use crate::core::algebra::subresultant::resultant_q;
+use crate::core::algebraic::arithmetic::{add, inverse, multiply, negate, power, scale, subtract};
+use crate::core::algebraic::cyclotomic::{cyclotomic, euler_phi};
+use crate::core::algebraic::root_of::{
+    RootOf, all_roots, compare_real, complex_decimal, real_decimal, real_roots, refine_real, sign_at_real,
+    to_rational_polynomial,
+};
+use crate::core::execution::{Ctx, EqError, Refinement};
+use crate::core::float::{self, Function};
+
+type Out = Result<Json, String>;
+
+fn eq(e: EqError) -> String {
+    format!("{:?}: {}", e.code, e.reason)
+}
+
+fn referee_ctx() -> Ctx {
+    let mut ctx = Ctx::unbounded();
+    ctx.set_refinement(Refinement::Bisection);
+    ctx
+}
+
+fn int_of(v: &Json) -> Result<BigInt, String> {
+    v.as_str()
+        .and_then(|s| s.parse::<BigInt>().ok())
+        .ok_or_else(|| format!("not an integer: {}", v.to_text()))
+}
+
+fn ints_of(v: &Json) -> Result<Vec<BigInt>, String> {
+    v.as_array().ok_or("not an array")?.iter().map(int_of).collect()
+}
+
+fn rat_of(ctx: &mut Ctx, v: &Json) -> Result<Rational, String> {
+    let s = v.as_str().ok_or("not a rational")?;
+    let (n, d) = s.split_once('/').ok_or("not n/d")?;
+    let n = n.parse::<BigInt>().map_err(|_| "numerator")?;
+    let d = d.parse::<BigInt>().map_err(|_| "denominator")?;
+    rational(ctx, n, d).map_err(eq)
+}
+
+fn rats_of(ctx: &mut Ctx, v: &Json) -> Result<Vec<Rational>, String> {
+    v.as_array()
+        .ok_or("not an array")?
+        .iter()
+        .map(|x| rat_of(ctx, x))
+        .collect()
+}
+
+fn s(v: &BigInt) -> Json {
+    Json::str(v.to_string())
+}
+
+fn ints(c: &[BigInt]) -> Json {
+    Json::Array(c.iter().map(s).collect())
+}
+
+fn r(v: &Rational) -> Json {
+    Json::str(v.text())
+}
+
+fn rats(c: &[Rational]) -> Json {
+    Json::Array(c.iter().map(r).collect())
+}
+
+fn root_fields(x: &RootOf) -> Vec<(&'static str, Json)> {
+    match x {
+        RootOf::Real(x) => vec![
+            ("kind", Json::str("real")),
+            ("poly", ints(&x.poly)),
+            ("lo", r(&x.lo)),
+            ("hi", r(&x.hi)),
+        ],
+        RootOf::Complex(c) => vec![
+            ("kind", Json::str("complex")),
+            ("poly", ints(&c.poly)),
+            ("re", r(&c.re)),
+            ("im", r(&c.im)),
+            ("radius", r(&c.radius)),
+        ],
+    }
+}
+
+fn root(x: &RootOf) -> Json {
+    Json::object(root_fields(x))
+}
+
+fn polynomial_vector(ctx: &mut Ctx, input: &Json) -> Out {
+    let coefficients = ints_of(input.get("p").ok_or("p")?)?;
+    let q = to_rational_polynomial(ctx, &coefficients).map_err(eq)?;
+    let sf = square_free(ctx, &q).map_err(eq)?;
+    let fq = factor_q(ctx, &q).map_err(eq)?;
+    let d = poly::derivative::<QQ>(ctx, &q).map_err(eq)?;
+    let g = gcd_q(ctx, &q, &d).map_err(eq)?;
+    let res = resultant_q(ctx, &q, &d).map_err(eq)?;
+    let mut real = Vec::new();
+    for (x, m) in real_roots(ctx, &q).map_err(eq)? {
+        let width = rational(ctx, BigInt::ONE, BigInt::ONE.shl(64)).map_err(eq)?;
+        let refined = refine_real(ctx, &x, &width).map_err(eq)?;
+        let d6 = real_decimal(ctx, &x, 6).map_err(eq)?;
+        let d12 = real_decimal(ctx, &x, 12).map_err(eq)?;
+        let sign = sign_at_real(ctx, &d, &x).map_err(eq)?;
+        let mut fields = root_fields(&RootOf::Real(x));
+        fields.extend([
+            ("m", Json::int(m as i64)),
+            ("refined", Json::Array(vec![r(&refined.lo), r(&refined.hi)])),
+            ("d6", Json::str(d6)),
+            ("d12", Json::str(d12)),
+            ("sign", Json::int(i64::from(sign))),
+        ]);
+        real.push(Json::object(fields));
+    }
+    let rr: Vec<_> = real_roots(ctx, &q).map_err(eq)?.into_iter().map(|(x, _)| x).collect();
+    let mut cmp = Vec::new();
+    for i in 1..rr.len() {
+        let o = compare_real(ctx, &rr[i - 1], &rr[i]).map_err(eq)?;
+        cmp.push(Json::int(o as i64));
+    }
+    let all = all_roots(ctx, &q).map_err(eq)?;
+    let mut complex = Vec::new();
+    for (x, m) in &all {
+        if let RootOf::Complex(c) = x {
+            let (re, im) = complex_decimal(ctx, c, 6).map_err(eq)?;
+            let mut fields = root_fields(x);
+            fields.extend([
+                ("m", Json::int(*m as i64)),
+                ("d6", Json::Array(vec![Json::str(re), Json::str(im)])),
+            ]);
+            complex.push(Json::object(fields));
+        }
+    }
+    // The root operations the referee chose (those it finishes; spec §9), in its order.
+    let mut arith = Vec::new();
+    let ops: Vec<&str> = input
+        .get("ops")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(Json::as_str)
+        .collect();
+    for op in ops {
+        let a = all[0].0.clone();
+        let b = all[all.len() - 1].0.clone();
+        let zero = a.poly().len() == 2 && a.poly()[0].is_zero();
+        let result = match op {
+            "add" => add(ctx, &a, &b),
+            "subtract" => subtract(ctx, &a, &b),
+            "multiply" => multiply(ctx, &a, &b),
+            "power" => power(ctx, &a, &BigInt::from(2)),
+            "negate" => negate(ctx, &a),
+            "inverse" if zero => {
+                arith.push(Json::Null);
+                continue;
+            }
+            "inverse" => inverse(ctx, &a),
+            "scale" => {
+                let half = rational(ctx, BigInt::ONE, BigInt::from(2)).map_err(eq)?;
+                scale(ctx, &a, &half)
+            }
+            other => return Err(format!("unknown root operation {other}")),
+        };
+        arith.push(root(&result.map_err(eq)?));
+    }
+    let sf_json = Json::object(vec![
+        ("unit", r(&sf.unit)),
+        (
+            "factors",
+            Json::Array(
+                sf.factors
+                    .iter()
+                    .map(|(f, m)| Json::object(vec![("factor", rats(f)), ("m", Json::int(*m as i64))]))
+                    .collect(),
+            ),
+        ),
+    ]);
+    let fq_json = Json::object(vec![
+        ("unit", r(&fq.unit)),
+        (
+            "factors",
+            Json::Array(
+                fq.factors
+                    .iter()
+                    .map(|(f, m)| Json::object(vec![("factor", ints(f)), ("m", Json::int(*m as i64))]))
+                    .collect(),
+            ),
+        ),
+    ]);
+    Ok(Json::object(vec![
+        ("sf", sf_json),
+        ("factors", fq_json),
+        ("gcd", rats(&g)),
+        ("res", r(&res)),
+        ("real", Json::Array(real)),
+        ("cmp", Json::Array(cmp)),
+        ("complex", Json::Array(complex)),
+        ("arith", Json::Array(arith)),
+    ]))
+}
+
+fn solution(s: &LinearSolution) -> Json {
+    match s {
+        LinearSolution::Consistent {
+            rank,
+            pivots,
+            particular,
+            nullspace,
+        } => Json::object(vec![
+            ("kind", Json::str("consistent")),
+            ("rank", Json::int(*rank as i64)),
+            (
+                "pivots",
+                Json::Array(pivots.iter().map(|&p| Json::int(p as i64)).collect()),
+            ),
+            ("particular", rats(particular)),
+            ("nullspace", Json::Array(nullspace.iter().map(|v| rats(v)).collect())),
+        ]),
+        LinearSolution::Inconsistent { rank, witness } => Json::object(vec![
+            ("kind", Json::str("inconsistent")),
+            ("rank", Json::int(*rank as i64)),
+            ("witness", rats(witness)),
+        ]),
+    }
+}
+
+fn matrix_of(ctx: &mut Ctx, v: &Json) -> Result<Vec<Vec<Rational>>, String> {
+    v.as_array()
+        .ok_or("not a matrix")?
+        .iter()
+        .map(|row| rats_of(ctx, row))
+        .collect()
+}
+
+fn bits_of(v: &Json) -> Result<f64, String> {
+    let text = v.as_str().ok_or("not float bits")?;
+    u64::from_str_radix(text, 16)
+        .map(f64::from_bits)
+        .map_err(|_| "float bits".into())
+}
+
+fn run(ctx: &mut Ctx, op: &str, input: &Json) -> Out {
+    match op {
+        "poly" => polynomial_vector(ctx, input),
+        "iextgcd" => {
+            let a = input.as_array().ok_or("pair")?;
+            let (g, s_, t) = iextgcd(ctx, &int_of(&a[0])?, &int_of(&a[1])?).map_err(eq)?;
+            Ok(Json::Array(vec![s(&g), s(&s_), s(&t)]))
+        }
+        "iroot" => {
+            let a = input.as_array().ok_or("pair")?;
+            let k = a[1].as_f64().ok_or("k")? as u64;
+            Ok(s(&iroot(ctx, &int_of(&a[0])?, k).map_err(eq)?))
+        }
+        "perfect_power" => {
+            let (root, e) = perfect_power(ctx, &int_of(input)?).map_err(eq)?;
+            Ok(Json::Array(vec![s(&root), Json::int(e as i64)]))
+        }
+        "rational_reconstruct" => {
+            let a = input.as_array().ok_or("pair")?;
+            Ok(
+                match rational_reconstruct(ctx, &int_of(&a[0])?, &int_of(&a[1])?).map_err(eq)? {
+                    Some(v) => r(&v),
+                    None => Json::Null,
+                },
+            )
+        }
+        "extended_gcd_q" => {
+            let a = input.as_array().ok_or("pair")?;
+            let pa = rats_of(ctx, &a[0])?;
+            let pb = rats_of(ctx, &a[1])?;
+            let pa = poly::make::<QQ>(ctx, pa).map_err(eq)?;
+            let pb = poly::make::<QQ>(ctx, pb).map_err(eq)?;
+            let e = extended_gcd_q(ctx, &pa, &pb).map_err(eq)?;
+            Ok(Json::object(vec![
+                ("gcd", rats(&e.gcd)),
+                ("s", rats(&e.s)),
+                ("t", rats(&e.t)),
+            ]))
+        }
+        "solve_linear" => {
+            let a = matrix_of(ctx, input.get("a").ok_or("a")?)?;
+            let b = rats_of(ctx, input.get("b").ok_or("b")?)?;
+            Ok(solution(&solve_linear(ctx, &a, &b, None).map_err(eq)?))
+        }
+        "determinant" => {
+            let a = matrix_of(ctx, input)?;
+            Ok(r(&determinant(ctx, &a).map_err(eq)?))
+        }
+        "cyclotomic" => {
+            let n = int_of(input)?;
+            let phi = cyclotomic(ctx, &n).map_err(eq)?;
+            let totient = euler_phi(ctx, &n).map_err(eq)?;
+            Ok(Json::object(vec![("phi", ints(&phi)), ("totient", s(&totient))]))
+        }
+        "float" => {
+            let x = bits_of(input.get("x").ok_or("x")?)?;
+            let y = match input.get("f").and_then(Json::as_str).ok_or("f")? {
+                "sin" => float::sin(x),
+                "cos" => float::cos(x),
+                "log2" => float::log2(x),
+                "exp2" => float::exp2(x),
+                other => return Err(format!("unknown float function {other}")),
+            };
+            Ok(Json::str(format!("{:016x}", y.to_bits())))
+        }
+        other => Err(format!("unknown operation {other}")),
+    }
+}
+
+fn function_of(name: &str) -> Option<Function> {
+    match name {
+        "sin" => Some(Function::Sin),
+        "cos" => Some(Function::Cos),
+        "log2" => Some(Function::Log2),
+        "exp2" => Some(Function::Exp2),
+        _ => None,
+    }
+}
+
+/// The referee's float values recorded in a vector (`v8`: `[function, x bits, y bits]`).
+fn referee_values(input: &Json) -> Result<std::collections::BTreeMap<(Function, u64), f64>, String> {
+    let mut table = std::collections::BTreeMap::new();
+    for entry in input.get("v8").and_then(Json::as_array).unwrap_or(&[]) {
+        let e = entry.as_array().ok_or("a v8 entry")?;
+        let f = e
+            .first()
+            .and_then(Json::as_str)
+            .and_then(function_of)
+            .ok_or("a v8 function")?;
+        let x = bits_of(e.get(1).ok_or("a v8 argument")?)?;
+        let y = bits_of(e.get(2).ok_or("a v8 value")?)?;
+        table.insert((f, x.to_bits()), y);
+    }
+    Ok(table)
+}
+
+/// Whether one of the referee's recorded values is not the correctly rounded one.
+fn referee_rounding_differs(table: &std::collections::BTreeMap<(Function, u64), f64>) -> bool {
+    table.iter().any(|(&(f, x), &y)| {
+        let x = f64::from_bits(x);
+        let ours = match f {
+            Function::Sin => float::sin(x),
+            Function::Cos => float::cos(x),
+            Function::Log2 => float::log2(x),
+            Function::Exp2 => float::exp2(x),
+        };
+        ours.to_bits() != y.to_bits()
+    })
+}
+
+/// A JSON value with the complex disks' centres and radii blanked and the non-real roots taken as a set (the
+/// by-meaning comparison): TypeScript orders non-real roots by their disks' centres, so a conjugate pair whose
+/// centres differ only in the last bits can swap places when a guess is rounded differently.
+fn without_disks(v: &Json) -> Json {
+    match v {
+        Json::Array(items) => Json::Array(items.iter().map(without_disks).collect()),
+        Json::Object(pairs) => {
+            let complex = pairs.iter().any(|(k, x)| k == "kind" && x.as_str() == Some("complex"));
+            Json::Object(
+                pairs
+                    .iter()
+                    .map(|(k, x)| {
+                        let blank = complex && matches!(k.as_str(), "re" | "im" | "radius");
+                        let value = match (k.as_str(), without_disks(x)) {
+                            _ if blank => Json::Null,
+                            ("complex", Json::Array(mut items)) => {
+                                items.sort_by_key(Json::to_text);
+                                Json::Array(items)
+                            }
+                            (_, other) => other,
+                        };
+                        (k.clone(), value)
+                    })
+                    .collect(),
+            )
+        }
+        other => other.clone(),
+    }
+}
+
+/// How a vector matched.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// Byte for byte.
+    Exact,
+    /// A polynomial vector: byte for byte with the referee's floats, and by meaning with this crate's correctly
+    /// rounded ones, because one of V8's values was not correctly rounded.
+    Meaning,
+    /// A float vector where V8's value is not correctly rounded and this crate's is proven nearer.
+    V8NotCorrectlyRounded,
+}
+
+/// One line's vector (`name`, `operation`, input, expected) run in a fresh context: the output text, the expected
+/// text and the context's usage `(work, allocation)`.
+pub fn run_line(line: &str) -> Result<(String, String, (u64, u64)), String> {
+    let mut fields = line.split('\t');
+    let (Some(name), Some(op), Some(input), Some(expected)) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    else {
+        return Err(format!("a malformed line: {line}"));
+    };
+    let input = parse(input).map_err(|e| format!("{name}: input JSON {}", e.message))?;
+    let mut ctx = referee_ctx();
+    let got = run(&mut ctx, op, &input).map_err(|e| format!("{name}: {e}"))?.to_text();
+    Ok((got, expected.to_string(), ctx.usage()))
+}
+
+/// One line's vector checked: how it matched, or why it does not.
+pub fn check_line(line: &str) -> Result<Outcome, String> {
+    let fields: Vec<&str> = line.split('\t').collect();
+    let (name, op) = (
+        fields.first().copied().unwrap_or("?"),
+        fields.get(1).copied().unwrap_or("?"),
+    );
+    let differs = |expected: &str, got: &str| format!("{name} differs\n  expected {expected}\n  got      {got}");
+    let input = parse(fields.get(2).copied().unwrap_or("")).map_err(|e| format!("{name}: input JSON {}", e.message))?;
+    match op {
+        "poly" => {
+            let table = referee_values(&input)?;
+            let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
+            if with_referee.0 != with_referee.1 {
+                return Err(format!(
+                    "with the referee's floats: {}",
+                    differs(&with_referee.1, &with_referee.0)
+                ));
+            }
+            let (got, expected, _) = run_line(line)?;
+            if got == expected {
+                return Ok(Outcome::Exact);
+            }
+            let same_meaning = |a: &str, b: &str| -> Result<bool, String> {
+                let (pa, pb) = (parse(a).map_err(|e| e.message)?, parse(b).map_err(|e| e.message)?);
+                Ok(without_disks(&pa) == without_disks(&pb))
+            };
+            if referee_rounding_differs(&table) && same_meaning(&got, &expected)? {
+                Ok(Outcome::Meaning)
+            } else {
+                let why = if referee_rounding_differs(&table) {
+                    "by meaning"
+                } else {
+                    "byte for byte (V8 rounded every guess correctly)"
+                };
+                Err(format!(
+                    "with correctly rounded floats, not even {why}: {}",
+                    differs(&expected, &got)
+                ))
+            }
+        }
+        "float" => {
+            let (got, expected, _) = run_line(line)?;
+            if got == expected {
+                return Ok(Outcome::Exact);
+            }
+            let f = input.get("f").and_then(Json::as_str).and_then(function_of).ok_or("f")?;
+            let x = bits_of(input.get("x").ok_or("x")?)?;
+            let value = |t: &str| bits_of(&parse(t).map_err(|e| e.message.to_string())?);
+            let (ours, theirs) = (value(&got)?, value(&expected)?);
+            if float::nearer(f, x, ours, theirs) == Some(std::cmp::Ordering::Less) {
+                Ok(Outcome::V8NotCorrectlyRounded)
+            } else {
+                Err(differs(&expected, &got))
+            }
+        }
+        _ => {
+            let (got, expected, _) = run_line(line)?;
+            if got == expected {
+                Ok(Outcome::Exact)
+            } else {
+                Err(differs(&expected, &got))
+            }
+        }
+    }
+}
+
+/// The outcome counts of a vector file.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Tally {
+    /// Byte for byte.
+    pub exact: usize,
+    /// By meaning (polynomial vectors with one of V8's values not correctly rounded).
+    pub meaning: usize,
+    /// Float vectors where V8 is not correctly rounded.
+    pub v8_not_correctly_rounded: usize,
+}
+
+impl Tally {
+    /// The summary text.
+    pub fn text(&self) -> String {
+        format!(
+            "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
+            self.exact, self.meaning, self.v8_not_correctly_rounded
+        )
+    }
+}
+
+/// Replays every line of a vector file: the tally, or the first mismatch.
+pub fn replay(text: &str) -> Result<Tally, String> {
+    let mut tally = Tally::default();
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        match check_line(line)? {
+            Outcome::Exact => tally.exact += 1,
+            Outcome::Meaning => tally.meaning += 1,
+            Outcome::V8NotCorrectlyRounded => tally.v8_not_correctly_rounded += 1,
+        }
+    }
+    Ok(tally)
+}
+
+/// The total work and allocation of every vector in a file (with this crate's own floats): the same on every
+/// platform and digit size (work is counted in 64-bit words from bit lengths, spec §5).
+pub fn usage(text: &str) -> Result<(u64, u64), String> {
+    let (mut work, mut allocation) = (0u64, 0u64);
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let (_, _, (w, a)) = run_line(line)?;
+        work += w;
+        allocation += a;
+    }
+    Ok((work, allocation))
+}

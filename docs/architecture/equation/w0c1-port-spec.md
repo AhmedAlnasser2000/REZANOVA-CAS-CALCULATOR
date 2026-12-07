@@ -176,7 +176,11 @@ A worker that trapped is never reused.
 
 ## 9. Found in TypeScript while porting
 
-Ported as they are (decision 7), each with the wave that owns it. None so far.
+Ported as they are (decision 7), each with the wave that owns it. None is a wrong answer.
+
+| Found | What TypeScript does | Owner |
+| --- | --- | --- |
+| PORT1, root arithmetic (`algebraic/arithmetic.ts`) | Multiplying the real root by a non-real root of the corpus cubic 2⁴⁸x³ + 927390813388800x² + 6671511579721728x − 144215816802121 never settles on one candidate: the work grows linearly (10⁹ units in 26 s) until the work limit stops it. Their sum and difference take milliseconds. The vectors record only the operations TypeScript finishes within 2·10⁷ units, chosen by the referee and written into each vector, so Rust replays exactly them | W1 (housekeeping): find why the candidate pool does not narrow (likely a refinement that stops shrinking a disk) |
 
 ## 10. Results
 

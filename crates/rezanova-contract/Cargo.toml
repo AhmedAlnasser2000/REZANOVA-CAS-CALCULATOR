@@ -1,0 +1,12 @@
+[package]
+name = "rezanova-contract"
+version = "0.1.0"
+description = "Result-contract data with no maths (W0C-1): a JSON value, reader and writer equal to JavaScript's JSON.stringify, and the schema-7 document builders."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[dependencies]

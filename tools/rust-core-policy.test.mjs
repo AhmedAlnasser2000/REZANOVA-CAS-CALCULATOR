@@ -43,6 +43,19 @@ test('rejects an outside dependency, in the manifest and in the lockfile', () =>
   assert.ok(errors.some((e) => e.includes('registry or git source')));
 });
 
+test('accepts an optional path dependency on our own crate, and nothing looser', () => {
+  const rootDir = fixture({
+    ...GOOD,
+    'crates/rezanova-bigint-check/Cargo.toml': '[package]\nname = "rezanova-bigint-check"\n\n[dependencies]\nrezanova-bigint = { path = "../rezanova-bigint", optional = true }\n',
+  });
+  assert.equal(checkRustCorePolicy({ rootDir }).ok, true);
+  const loose = fixture({
+    ...GOOD,
+    'crates/rezanova-bigint-check/Cargo.toml': '[package]\nname = "rezanova-bigint-check"\n\n[dependencies]\nrezanova-bigint = { path = "../rezanova-bigint", version = "1" }\n',
+  });
+  assert.ok(checkRustCorePolicy({ rootDir: loose }).errors.some((e) => e.includes('only path dependencies')));
+});
+
 test('rejects an unpinned toolchain and a library without forbid(unsafe_code)', () => {
   const rootDir = fixture({
     ...GOOD,

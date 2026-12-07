@@ -9,11 +9,12 @@ import path from 'node:path';
  * - library crates forbid `unsafe`; only the listed boundary crates may use it: raw WebAssembly exports
  *   (`rezanova-bigint-check`, W0A-1), the speed-spike harness's exports and counting allocator
  *   (`rezanova-spike`, W0A-2), neither of which ships, and the input language's raw exports
- *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1) and Integration's raw exports (`rezanova-integration-wasm`,
- *   PORT1 G5), which the app will load.
+ *   (`rezanova-input-wasm`, W0A-4 INPUT1 part 4c-1), Integration's raw exports (`rezanova-integration-wasm`,
+ *   PORT1 G5) and Equation's raw exports and allocator watch (`rezanova-equation-wasm`, W0C-1 PORT1), which the app
+ *   will load. A path dependency may be optional (behind a feature).
  */
 export const CRATES_DIR = 'crates';
-export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike', 'rezanova-input-wasm', 'rezanova-integration-wasm']);
+export const UNSAFE_ALLOWED = new Set(['rezanova-bigint-check', 'rezanova-spike', 'rezanova-input-wasm', 'rezanova-integration-wasm', 'rezanova-equation-wasm']);
 
 function read(rootDir, repoPath) {
   const full = path.join(rootDir, repoPath);
@@ -72,7 +73,8 @@ export function checkRustCorePolicy({ rootDir = process.cwd() } = {}) {
   for (const name of crates) {
     const toml = read(rootDir, `${CRATES_DIR}/${name}/Cargo.toml`) ?? '';
     for (const line of dependencyLines(toml)) {
-      const ok = /^rezanova-[a-z0-9-]+\s*=\s*\{\s*path\s*=\s*"[^"]+"\s*\}$/u.test(line);
+      // A path dependency on one of our crates, optionally behind a feature (`optional = true`).
+      const ok = /^rezanova-[a-z0-9-]+\s*=\s*\{\s*path\s*=\s*"[^"]+"\s*(?:,\s*optional\s*=\s*true\s*)?\}$/u.test(line);
       if (!ok) errors.push(`crates/${name}/Cargo.toml: only path dependencies on rezanova-* crates are allowed: ${line}`);
     }
     const lib = read(rootDir, `${CRATES_DIR}/${name}/src/lib.rs`);
