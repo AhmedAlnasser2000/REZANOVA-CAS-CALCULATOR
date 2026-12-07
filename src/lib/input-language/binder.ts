@@ -6,7 +6,7 @@
 // input in the module's memory, binds, frees it, and reads the output where `ri_out_ptr`/`ri_out_len` say. Memory can
 // grow during a call, so every view of it is taken after the call. Used by the Equation page's worker, the Node test
 // helper, the MathLive prototype and the tools.
-import { decodeBoundProblem, decodeMeanings, decodeRules, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput, type RuleEntry } from './contract';
+import { BUILD_IDENTITY, decodeBoundProblem, decodeMeanings, decodeRules, ROWS, VERSION, type BoundProblem, type MeaningEntry, type RowInput, type RuleEntry } from './contract';
 
 interface Exports {
   readonly memory: WebAssembly.Memory;
@@ -32,8 +32,7 @@ export interface Binder {
   readonly build: string;
 }
 
-/** The module's build identity: `rezanova-input <version> fnv1a64:<16 hex digits>`. */
-export const BUILD_IDENTITY = /^rezanova-input \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/;
+export { BUILD_IDENTITY };
 
 /** The binder over an instantiated module; throws if the module speaks another contract version. */
 export function createBinder(instance: WebAssembly.Instance): Binder {

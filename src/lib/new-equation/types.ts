@@ -1,6 +1,6 @@
 import type { OutputStyle } from '../../types/calculator';
 import type { CanonicalResultDocument } from '../../types/calculator/canonical-result-current';
-import type { RowInput } from '../input-language/contract';
+import { validRowInput, type RowInput } from '../input-language/contract';
 import type { EquationRow } from './bridge';
 
 /** New Equation (EQUATION-ADOPTION1): the request, response and draft shapes shared by the page and the worker. */
@@ -88,19 +88,11 @@ export function validEquationLimits(v: unknown): v is EquationLimits {
 }
 
 const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-const KEYWORDS = new Set(['var', 'param', 'constant', 'let', 'function', 'sequence', 'index']);
 const SIGNS = new Set(['eq', 'ne', 'order']);
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
-const optionalText = (v: unknown) => v === undefined || v === null || typeof v === 'string';
 
-/** A page row as the binder takes it: `{math}`, or a declaration's keyword with its fields. */
-export function validRowInput(v: unknown): v is RowInput {
-  if (!isRecord(v)) return false;
-  const keys = Object.keys(v);
-  if ('math' in v) return keys.length === 1 && typeof v.math === 'string';
-  return typeof v.keyword === 'string' && KEYWORDS.has(v.keyword) && typeof v.main === 'string' && optionalText(v.where) && optionalText(v.meaning)
-    && keys.every(k => ['keyword', 'main', 'where', 'meaning'].includes(k));
-}
+/** A page row as the binder takes it (the input-language contract's check). */
+export { validRowInput };
 
 /** A row's text, every field together. */
 export const rowText = (row: RowInput): string => ('math' in row ? row.math : [row.main, row.where ?? '', row.meaning ?? ''].join('\u0000'));
