@@ -18,9 +18,9 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::integer::{bit_length, idivmod, imul};
-use crate::rational::Rational;
+use crate::core::algebra::integer::{bit_length, idivmod, imul};
+use crate::core::algebra::rational::Rational;
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// The cap on QIR's grid exponent, far beyond any precision reached (so doubling it never overflows).
 const MAX_LOG_N: u32 = 1 << 24;

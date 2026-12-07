@@ -5,11 +5,11 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, EqError, Res, Stop, demand};
-use crate::integer::{bit_length, imul};
-use crate::rational::{Rational, rational};
-use crate::real_roots::{RealRoot, refine_real};
-use crate::recursive::{RPoly, degrees, is_zero, substitute, true_level};
+use crate::core::algebra::integer::{bit_length, imul};
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::algebraic::root_of::{RealRoot, refine_real};
+use crate::core::cad::recursive::{RPoly, degrees, is_zero, substitute, true_level};
+use crate::core::execution::{Code, Ctx, EqError, Res, Stop, demand};
 
 /// A coordinate value: rational, or a real algebraic number.
 #[derive(Clone, Debug)]

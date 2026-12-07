@@ -1,19 +1,16 @@
-//! Real root isolation and real algebraic numbers (ports of the parts of `algebraic/real-roots.ts` and
-//! `algebraic/root-of.ts` that CAD sign evaluation uses): Vincent–Collins–Akritas isolation checked against an
-//! independent Sturm count, real roots through the complete factorization, exact comparison, bisection, and
-//! refinement with the per-context cache TypeScript keeps.
+//! Real root isolation (port of `algebraic/real-roots.ts`): Vincent–Collins–Akritas isolation checked against an
+//! independent Sturm count, exact evaluation at rational points, and Descartes bounds on an interval.
 
 use std::cmp::Ordering;
 
 use rezanova_bigint::BigInt;
 
-use crate::division::{primitive_part, pseudo_divide};
-use crate::execution::{Code, Ctx, Refined, Refinement, Res, demand};
-use crate::factor::factor_q;
-use crate::integer::{iabs, iadd, idivmod, imul};
-use crate::poly::{self, QQ, ZZ};
-use crate::rational::{Rational, r_compare, r_subtract, rational};
-use crate::refine::{self, value_scaled};
+use crate::core::algebra::domain::ZZ;
+use crate::core::algebra::integer::{iabs, iadd, idivmod, imul, ipow};
+use crate::core::algebra::polynomial::{self as poly};
+use crate::core::algebra::polynomial_division::{primitive_part, pseudo_divide};
+use crate::core::algebra::rational::{Rational, r_add, r_multiply, r_subtract, rational};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// An isolating interval `(lo, hi)`, or a point when `lo = hi`.
 pub type Interval = (Rational, Rational);
@@ -55,7 +52,7 @@ pub fn taylor_shift1(ctx: &mut Ctx, c: &[BigInt]) -> Res<Vec<BigInt>> {
     Ok(a)
 }
 
-fn descartes01(ctx: &mut Ctx, c: &[BigInt]) -> Res<usize> {
+pub(crate) fn descartes01(ctx: &mut Ctx, c: &[BigInt]) -> Res<usize> {
     let mut rev = c.to_vec();
     rev.reverse();
     let shifted = taylor_shift1(ctx, &rev)?;
@@ -231,189 +228,55 @@ pub fn sturm_real_root_count(ctx: &mut Ctx, f: &[BigInt]) -> Res<usize> {
     Ok(changes(&signs_at(false)) - changes(&signs_at(true)))
 }
 
-/// A real algebraic number: minimal polynomial (irreducible, primitive, positive leading coefficient) and an
-/// isolating interval; a rational number has a linear polynomial and `lo = hi`.
-#[derive(Clone, Debug)]
-pub struct RealRoot {
-    /// Identity for the refinement cache.
-    pub id: u64,
-    /// Minimal polynomial, ascending.
-    pub poly: Vec<BigInt>,
-    /// Interval start.
-    pub lo: Rational,
-    /// Interval end.
-    pub hi: Rational,
+/// The exact value of `f` at a rational point (Horner with a common denominator: `Σ cᵢ·nⁱ·d^(n−i) / dⁿ`).
+pub fn evaluate_at(ctx: &mut Ctx, f: &[BigInt], x: &Rational) -> Res<Rational> {
+    if f.is_empty() {
+        return rational(ctx, BigInt::ZERO, BigInt::ONE);
+    }
+    let n = f.len() - 1;
+    let mut acc = BigInt::ZERO;
+    for i in (0..=n).rev() {
+        let a = imul(ctx, &acc, &x.num)?;
+        let dp = ipow(ctx, &x.den, (n - i) as u64)?;
+        let c = imul(ctx, &f[i], &dp)?;
+        acc = iadd(ctx, &a, &c)?;
+    }
+    let den = ipow(ctx, &x.den, n as u64)?;
+    rational(ctx, acc, den)
 }
 
-impl RealRoot {
-    /// Whether the number is rational.
-    pub fn is_rational(&self) -> bool {
-        self.poly.len() == 2
-    }
-}
-
-fn make_real(ctx: &mut Ctx, poly: Vec<BigInt>, lo: Rational, hi: Rational) -> Res<RealRoot> {
-    let id = ctx.root_id();
-    if poly.len() == 2 {
-        let v = rational(ctx, -&poly[0], poly[1].clone())?;
-        return Ok(RealRoot {
-            id,
-            poly,
-            lo: v.clone(),
-            hi: v,
-        });
-    }
-    Ok(RealRoot { id, poly, lo, hi })
-}
-
-/// All distinct real roots of a nonzero integer polynomial, ascending (multiplicities dropped).
-pub fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> Res<Vec<RealRoot>> {
-    let mut q = Vec::with_capacity(p.len());
-    for c in p {
-        q.push(rational(ctx, c.clone(), BigInt::ONE)?);
-    }
-    let q = poly::make::<QQ>(ctx, q)?;
-    demand(!q.is_empty(), Code::InvalidInput, "real roots of the zero polynomial")?;
-    let mut out = Vec::new();
-    if poly::degree(&q) == 0 {
-        return Ok(out);
-    }
-    for (factor, _) in factor_q(ctx, &q)?.factors {
-        for (lo, hi) in isolate_real_roots(ctx, &factor)? {
-            out.push(make_real(ctx, factor.clone(), lo, hi)?);
+/// A Descartes upper bound for the number of roots of `f` in the open interval `(lo, hi)`.
+pub fn roots_in_interval_bound(ctx: &mut Ctx, f: &[BigInt], lo: &Rational, hi: &Rational) -> Res<usize> {
+    // g(t) = f(lo + (hi − lo)·t) with cleared denominators, then Descartes on (0, 1).
+    let width = r_subtract(ctx, hi, lo)?;
+    let mut g = vec![rational(ctx, BigInt::ZERO, BigInt::ONE)?];
+    for c in f.iter().rev() {
+        let mut next = Vec::with_capacity(g.len() + 1);
+        for _ in 0..=g.len() {
+            next.push(rational(ctx, BigInt::ZERO, BigInt::ONE)?);
         }
-    }
-    // Stable insertion sort by exact comparison (refinement can fail, so no comparator closure).
-    for i in 1..out.len() {
-        let mut j = i;
-        while j > 0 && compare_real(ctx, &out[j - 1], &out[j])? == Ordering::Greater {
-            out.swap(j - 1, j);
-            j -= 1;
+        for (j, v) in g.iter().enumerate() {
+            let a = r_multiply(ctx, v, lo)?;
+            next[j] = r_add(ctx, &next[j], &a)?;
+            let b = r_multiply(ctx, v, &width)?;
+            next[j + 1] = r_add(ctx, &next[j + 1], &b)?;
         }
+        let cr = rational(ctx, c.clone(), BigInt::ONE)?;
+        next[0] = r_add(ctx, &next[0], &cr)?;
+        g = next;
     }
-    Ok(out)
-}
-
-/// Sign of `f(p/q)`, `q > 0`, by homogeneous integer Horner.
-pub fn sign_scaled(ctx: &mut Ctx, f: &[BigInt], p: &BigInt, q: &BigInt) -> Res<i32> {
-    Ok(value_scaled(ctx, f, p, q)?.signum())
-}
-
-fn sign_at(ctx: &mut Ctx, f: &[BigInt], x: &Rational) -> Res<i32> {
-    sign_scaled(ctx, f, &x.num, &x.den)
-}
-
-/// Halves the isolating interval, keeping the sign change.
-pub fn bisect_real(ctx: &mut Ctx, r: &RealRoot) -> Res<RealRoot> {
-    if r.is_rational() {
-        return Ok(r.clone());
+    let mut lcm = BigInt::ONE;
+    for v in &g {
+        let p = imul(ctx, &lcm, &v.den)?;
+        lcm = p.div_rem_trunc(&lcm.gcd(&v.den)).0;
     }
-    let n = &(&r.lo.num * &r.hi.den) + &(&r.hi.num * &r.lo.den);
-    let d = (&r.lo.den * &r.hi.den).shl(1);
-    let mid = rational(ctx, n, d)?;
-    let s_mid = sign_at(ctx, &r.poly, &mid)?;
-    let s_lo = sign_at(ctx, &r.poly, &r.lo)?;
-    demand(
-        s_mid != 0 && s_lo != 0,
-        Code::VerificationFailed,
-        "irreducible polynomial vanished at a rational point",
-    )?;
-    let mut out = r.clone();
-    out.id = ctx.root_id();
-    if s_mid == s_lo {
-        out.lo = mid;
-    } else {
-        out.hi = mid;
+    let mut ints = Vec::with_capacity(g.len());
+    for v in &g {
+        let k = lcm.div_rem_trunc(&v.den).0;
+        ints.push(imul(ctx, &v.num, &k)?);
     }
-    Ok(out)
-}
-
-/// Refines until the interval width is at most `width`, reusing the narrowest refinement already reached for
-/// the same number in this context. Quadratic interval refinement unless the context asks for bisection
-/// (`crate::refine`).
-pub fn refine_real(ctx: &mut Ctx, r: &RealRoot, width: &Rational) -> Res<RealRoot> {
-    demand(
-        width.num.is_positive(),
-        Code::InvalidInput,
-        "refinement width must be positive",
-    )?;
-    let (start, log_n) = match ctx.refined.get(&r.id) {
-        Some(c) => (
-            RealRoot {
-                id: r.id,
-                poly: r.poly.clone(),
-                lo: c.lo.clone(),
-                hi: c.hi.clone(),
-            },
-            c.log_n,
-        ),
-        None => (r.clone(), refine::START_LOG_N),
-    };
-    if start.is_rational() {
-        return Ok(start);
+    while ints.len() > 1 && ints[ints.len() - 1].is_zero() {
+        ints.pop();
     }
-    let w = r_subtract(ctx, &start.hi, &start.lo)?;
-    if r_compare(ctx, &w, width)? != Ordering::Greater {
-        return Ok(start);
-    }
-    let scale = imul(ctx, &start.lo.den, &start.hi.den)?;
-    let lo = imul(ctx, &start.lo.num, &start.hi.den)?;
-    let hi = imul(ctx, &start.hi.num, &start.lo.den)?;
-    let s = refine::Scaled { lo, hi, scale };
-    let (s, log_n) = match ctx.refinement() {
-        Refinement::Quadratic => refine::quadratic(ctx, &start.poly, s, width, log_n)?,
-        Refinement::Bisection => (refine::bisection(ctx, &start.poly, s, width)?, log_n),
-    };
-    let out_lo = rational(ctx, s.lo, s.scale.clone())?;
-    let out_hi = rational(ctx, s.hi, s.scale)?;
-    ctx.refined.insert(
-        r.id,
-        Refined {
-            lo: out_lo.clone(),
-            hi: out_hi.clone(),
-            log_n,
-        },
-    );
-    Ok(RealRoot {
-        id: r.id,
-        poly: r.poly.clone(),
-        lo: out_lo,
-        hi: out_hi,
-    })
-}
-
-/// Exact ordering of two real algebraic numbers.
-pub fn compare_real(ctx: &mut Ctx, a: &RealRoot, b: &RealRoot) -> Res<Ordering> {
-    let (mut x, mut y) = (a.clone(), b.clone());
-    loop {
-        ctx.tick(1)?;
-        if compare_rational(ctx, &x.hi, &y.lo)? == Ordering::Less {
-            return Ok(Ordering::Less);
-        }
-        if compare_rational(ctx, &y.hi, &x.lo)? == Ordering::Less {
-            return Ok(Ordering::Greater);
-        }
-        if x.is_rational() && y.is_rational() {
-            return Ok(Ordering::Equal);
-        }
-        if x.poly == y.poly {
-            let lo = if compare_rational(ctx, &x.lo, &y.lo)? == Ordering::Greater {
-                x.lo.clone()
-            } else {
-                y.lo.clone()
-            };
-            let hi = if compare_rational(ctx, &x.hi, &y.hi)? == Ordering::Less {
-                x.hi.clone()
-            } else {
-                y.hi.clone()
-            };
-            if compare_rational(ctx, &lo, &hi)? == Ordering::Less
-                && sign_at(ctx, &x.poly, &lo)? * sign_at(ctx, &x.poly, &hi)? < 0
-            {
-                return Ok(Ordering::Equal);
-            }
-        }
-        x = bisect_real(ctx, &x)?;
-        y = bisect_real(ctx, &y)?;
-    }
+    descartes01(ctx, &ints)
 }

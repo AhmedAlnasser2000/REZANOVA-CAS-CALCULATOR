@@ -5,11 +5,16 @@
 use std::cmp::Ordering;
 
 use rezanova_bigint::BigInt;
-use rezanova_equation::execution::{Ctx, Refinement};
-use rezanova_equation::rational::{Rational, rational};
-use rezanova_equation::real_roots::{RealRoot, real_roots, refine_real, sign_scaled};
-use rezanova_equation::recursive::{self as r, RPoly};
-use rezanova_equation::sign::{Value, sign_at_point};
+use rezanova_equation::core::algebra::rational::{Rational, rational};
+use rezanova_equation::core::algebraic::root_of::{RealRoot, real_roots_z, refine_real, sign_scaled};
+use rezanova_equation::core::cad::recursive::{self as r, RPoly};
+use rezanova_equation::core::cad::sign::{Value, sign_at_point};
+use rezanova_equation::core::execution::{Ctx, Refinement};
+
+/// The distinct real roots of an integer polynomial, ascending, without their multiplicities.
+fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> rezanova_equation::core::execution::Res<Vec<RealRoot>> {
+    Ok(real_roots_z(ctx, p)?.into_iter().map(|(r, _)| r).collect())
+}
 
 fn z(c: &[i64]) -> Vec<BigInt> {
     c.iter().map(|&v| BigInt::from(v)).collect()

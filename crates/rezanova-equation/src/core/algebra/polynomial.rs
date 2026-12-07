@@ -1,160 +1,23 @@
-//! Exact coefficient domains and dense univariate polynomials (port of `algebra/domain.ts` and
-//! `algebra/polynomial.ts`). A polynomial is its ascending coefficient vector with no trailing zeros (zero is
+//! Dense univariate polynomials over an exact domain (port of `algebra/polynomial.ts`; the domains are in
+//! `domain.rs`). A polynomial is its ascending coefficient vector with no trailing zeros (zero is
 //! empty). Products of ℤ[x] and ℚ[x] polynomials with at least four coefficients each go through Kronecker
 //! substitution, exactly as in TypeScript; shorter ones use the schoolbook method. (TypeScript's Karatsuba branch
 //! needs at least 24 coefficients on both sides and so is never reached for ℤ or ℚ.)
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, EqError, Res, demand};
-use crate::integer::{iadd, iexact, igcd, imul, isub};
-use crate::rational::{
-    Rational, r_add, r_divide, r_equal, r_from_integer, r_inverse, r_is_zero, r_multiply, r_negate, r_subtract,
-    rational,
-};
+use crate::core::algebra::domain::Domain;
+use crate::core::algebra::integer::{iexact, igcd, imul};
+use crate::core::algebra::rational::{Rational, r_from_integer, rational};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
+/// Below this many coefficients on either side, products in other domains are schoolbook rather than Karatsuba
+/// (TypeScript's `KARATSUBA_THRESHOLD`, a crossover, not a limit).
+const KARATSUBA_THRESHOLD: usize = 24;
 /// Below this many coefficients on either side, products are schoolbook (TypeScript's crossover).
-const KRONECKER_THRESHOLD: usize = 4;
+pub(crate) const KRONECKER_THRESHOLD: usize = 4;
 
-/// An exact coefficient domain of characteristic zero.
-pub trait Domain {
-    /// Element type.
-    type E: Clone + PartialEq + std::fmt::Debug;
-    /// Whether the domain is a field.
-    const IS_FIELD: bool;
-    /// Zero.
-    fn zero() -> Self::E;
-    /// Charges the membership check TypeScript performs.
-    fn assert(ctx: &mut Ctx, a: &Self::E) -> Res<()>;
-    /// An integer as an element.
-    fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<Self::E>;
-    /// Zero test.
-    fn is_zero(ctx: &mut Ctx, a: &Self::E) -> Res<bool>;
-    /// Equality.
-    fn equal(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<bool>;
-    /// `a + b`.
-    fn add(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
-    /// `a − b`.
-    fn sub(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
-    /// `−a`.
-    fn neg(ctx: &mut Ctx, a: &Self::E) -> Res<Self::E>;
-    /// `a · b`.
-    fn mul(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
-    /// Exact quotient (`NonexactDivision` when it does not divide).
-    fn exact_div(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
-    /// Multiplicative inverse (fields only).
-    fn inverse(ctx: &mut Ctx, a: &Self::E) -> Res<Self::E>;
-    /// Raw product of coefficient vectors (may carry trailing zeros).
-    fn multiply_arrays(ctx: &mut Ctx, a: &[Self::E], b: &[Self::E]) -> Res<Vec<Self::E>>;
-}
-
-/// The integers.
-pub struct ZZ;
-/// The rationals.
-pub struct QQ;
-
-impl Domain for ZZ {
-    type E = BigInt;
-    const IS_FIELD: bool = false;
-    fn zero() -> BigInt {
-        BigInt::ZERO
-    }
-    fn assert(ctx: &mut Ctx, _: &BigInt) -> Res<()> {
-        ctx.tick(1)
-    }
-    fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<BigInt> {
-        ctx.tick(1)?;
-        Ok(n.clone())
-    }
-    fn is_zero(ctx: &mut Ctx, a: &BigInt) -> Res<bool> {
-        ctx.tick(1)?;
-        Ok(a.is_zero())
-    }
-    fn equal(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<bool> {
-        ctx.tick(1)?;
-        Ok(a == b)
-    }
-    fn add(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
-        iadd(ctx, a, b)
-    }
-    fn sub(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
-        isub(ctx, a, b)
-    }
-    fn neg(ctx: &mut Ctx, a: &BigInt) -> Res<BigInt> {
-        ctx.tick(1)?;
-        Ok(-a)
-    }
-    fn mul(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
-        imul(ctx, a, b)
-    }
-    fn exact_div(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
-        iexact(ctx, a, b)
-    }
-    fn inverse(_: &mut Ctx, _: &BigInt) -> Res<BigInt> {
-        Err(EqError {
-            code: Code::DomainMismatch,
-            reason: "the integers are not a field",
-        })
-    }
-    fn multiply_arrays(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
-        if a.is_empty() || b.is_empty() {
-            return Ok(Vec::new());
-        }
-        if a.len().min(b.len()) >= KRONECKER_THRESHOLD {
-            return kronecker(ctx, a, b);
-        }
-        schoolbook::<ZZ>(ctx, a, b)
-    }
-}
-
-impl Domain for QQ {
-    type E = Rational;
-    const IS_FIELD: bool = true;
-    fn zero() -> Rational {
-        Rational::integer(BigInt::ZERO)
-    }
-    fn assert(ctx: &mut Ctx, _: &Rational) -> Res<()> {
-        ctx.tick(1)
-    }
-    fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<Rational> {
-        r_from_integer(ctx, n)
-    }
-    fn is_zero(ctx: &mut Ctx, a: &Rational) -> Res<bool> {
-        r_is_zero(ctx, a)
-    }
-    fn equal(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<bool> {
-        r_equal(ctx, a, b)
-    }
-    fn add(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
-        r_add(ctx, a, b)
-    }
-    fn sub(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
-        r_subtract(ctx, a, b)
-    }
-    fn neg(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
-        r_negate(ctx, a)
-    }
-    fn mul(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
-        r_multiply(ctx, a, b)
-    }
-    fn exact_div(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
-        r_divide(ctx, a, b)
-    }
-    fn inverse(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
-        r_inverse(ctx, a)
-    }
-    fn multiply_arrays(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) -> Res<Vec<Rational>> {
-        if a.is_empty() || b.is_empty() {
-            return Ok(Vec::new());
-        }
-        if a.len().min(b.len()) >= KRONECKER_THRESHOLD {
-            return rational_kronecker(ctx, a, b);
-        }
-        schoolbook::<QQ>(ctx, a, b)
-    }
-}
-
-fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
+pub(crate) fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len() + b.len() - 1;
     ctx.allocate(n as u64)?;
     let zero = D::from_int(ctx, &BigInt::ZERO)?;
@@ -174,7 +37,7 @@ fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>
 /// Integer products by Kronecker substitution: pack each polynomial into one integer at `2^K` per slot, multiply
 /// once, and unpack signed digits (every product coefficient is below `2^(K−2)` in absolute value, so each
 /// slot's digit in `(−2^(K−1), 2^(K−1))` is unique; the final remainder must be zero).
-fn kronecker(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
+pub(crate) fn kronecker(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
     let n = a.len() + b.len() - 1;
     let top = |v: &[BigInt]| v.iter().map(|c| c.abs()).max().unwrap_or(BigInt::ZERO);
     let (ma, mb) = (top(a), top(b));
@@ -215,7 +78,7 @@ fn kronecker(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
 }
 
 /// ℚ[x] products: `a = A/la`, `b = B/lb` with integer `A`, `B`, so `a·b = (A·B)/(la·lb)`.
-fn rational_kronecker(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) -> Res<Vec<Rational>> {
+pub(crate) fn rational_kronecker(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) -> Res<Vec<Rational>> {
     fn scale(ctx: &mut Ctx, v: &[Rational]) -> Res<(BigInt, Vec<BigInt>)> {
         let mut l = BigInt::ONE;
         for c in v {
@@ -407,4 +270,125 @@ pub fn derivative<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
         out.push(D::mul(ctx, c, &k)?);
     }
     make::<D>(ctx, out)
+}
+
+/// Raw coefficient products in a domain without a substitution method: schoolbook below
+/// `KARATSUBA_THRESHOLD` coefficients on either side, else Karatsuba (TypeScript's `multiplyArrays` for any domain
+/// other than ℤ and ℚ). Results may carry trailing zeros.
+pub fn multiply_arrays_generic<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
+    if a.is_empty() || b.is_empty() {
+        return Ok(Vec::new());
+    }
+    if a.len().min(b.len()) < KARATSUBA_THRESHOLD {
+        return schoolbook::<D>(ctx, a, b);
+    }
+    let m = a.len().max(b.len()) / 2;
+    let split = |v: &[D::E]| -> (Vec<D::E>, Vec<D::E>) {
+        let k = m.min(v.len());
+        (v[..k].to_vec(), v[k..].to_vec())
+    };
+    let (a0, a1) = split(a);
+    let (b0, b1) = split(b);
+    ctx.allocate((a.len() + b.len()) as u64)?;
+    let z0 = multiply_arrays_generic::<D>(ctx, &a0, &b0)?;
+    let z2 = multiply_arrays_generic::<D>(ctx, &a1, &b1)?;
+    let sa = add_arrays::<D>(ctx, &a0, &a1)?;
+    let sb = add_arrays::<D>(ctx, &b0, &b1)?;
+    let mid = multiply_arrays_generic::<D>(ctx, &sa, &sb)?;
+    let partial = sub_arrays::<D>(ctx, &mid, &z0)?;
+    let z1 = sub_arrays::<D>(ctx, &partial, &z2)?;
+    let n = a.len() + b.len() - 1;
+    ctx.allocate(n as u64)?;
+    let zero = D::from_int(ctx, &BigInt::ZERO)?;
+    let mut out = vec![zero; n];
+    for (src, offset) in [(&z0, 0), (&z1, m), (&z2, 2 * m)] {
+        for (i, v) in src.iter().enumerate() {
+            if i + offset < n {
+                out[i + offset] = D::add(ctx, &out[i + offset], v)?;
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn add_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
+    let n = a.len().max(b.len());
+    ctx.allocate(n as u64)?;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        out.push(if i >= a.len() {
+            b[i].clone()
+        } else if i >= b.len() {
+            a[i].clone()
+        } else {
+            D::add(ctx, &a[i], &b[i])?
+        });
+    }
+    Ok(out)
+}
+
+fn sub_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
+    let n = a.len().max(b.len());
+    ctx.allocate(n as u64)?;
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        out.push(if i >= a.len() {
+            D::neg(ctx, &b[i])?
+        } else if i >= b.len() {
+            a[i].clone()
+        } else {
+            D::sub(ctx, &a[i], &b[i])?
+        });
+    }
+    Ok(out)
+}
+
+/// The constant polynomial `c`.
+pub fn constant<D: Domain>(ctx: &mut Ctx, c: D::E) -> Res<Vec<D::E>> {
+    make::<D>(ctx, vec![c])
+}
+
+/// The polynomial 1.
+pub fn one<D: Domain>(ctx: &mut Ctx) -> Res<Vec<D::E>> {
+    let c = D::from_int(ctx, &BigInt::ONE)?;
+    make::<D>(ctx, vec![c])
+}
+
+/// The zero polynomial.
+pub fn zero<D: Domain>(ctx: &mut Ctx) -> Res<Vec<D::E>> {
+    make::<D>(ctx, Vec::new())
+}
+
+/// A polynomial from integer coefficients (TypeScript's `fromIntegers`).
+pub fn from_integers<D: Domain>(ctx: &mut Ctx, coefficients: &[BigInt]) -> Res<Vec<D::E>> {
+    let mut out = Vec::with_capacity(coefficients.len());
+    for c in coefficients {
+        out.push(D::from_int(ctx, c)?);
+    }
+    make::<D>(ctx, out)
+}
+
+/// `a · x^k`.
+pub fn shift<D: Domain>(ctx: &mut Ctx, a: &[D::E], k: usize) -> Res<Vec<D::E>> {
+    ctx.tick(1)?;
+    if a.is_empty() {
+        return Ok(Vec::new());
+    }
+    ctx.allocate(k as u64)?;
+    let zero = D::from_int(ctx, &BigInt::ZERO)?;
+    let mut out = vec![zero; k];
+    out.extend_from_slice(a);
+    make::<D>(ctx, out)
+}
+
+/// Horner evaluation at a domain element.
+pub fn evaluate<D: Domain>(ctx: &mut Ctx, a: &[D::E], x: &D::E) -> Res<D::E> {
+    ctx.tick(1)?;
+    D::assert(ctx, x)?;
+    let mut acc = D::from_int(ctx, &BigInt::ZERO)?;
+    for c in a.iter().rev() {
+        let p = D::mul(ctx, &acc, x)?;
+        acc = D::add(ctx, &p, c)?;
+    }
+    Ok(acc)
 }

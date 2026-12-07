@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::rational::Rational;
+use crate::core::algebra::rational::Rational;
 use rezanova_bigint::cost::Cost;
 
 /// A resource stop.
@@ -69,6 +69,8 @@ pub enum Refinement {
 /// The narrowest refinement reached for a real algebraic number, and QIR's grid exponent to resume from.
 #[derive(Clone, Debug)]
 pub(crate) struct Refined {
+    /// The refined number object's own identity (TypeScript caches the object it returned).
+    pub(crate) id: u64,
     pub(crate) lo: Rational,
     pub(crate) hi: Rational,
     pub(crate) log_n: u32,

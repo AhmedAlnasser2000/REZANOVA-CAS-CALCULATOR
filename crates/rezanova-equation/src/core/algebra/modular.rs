@@ -5,8 +5,9 @@ use std::cell::RefCell;
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::integer::{iadd, imul, irem, isub};
+use crate::core::algebra::integer::{iabs, iadd, iextgcd, imul, iquot, irem, isqrt, isub};
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Primes are below this bound (a representation bound, not a solver limit).
 const WORD_PRIME_EXCLUSIVE_BOUND: u64 = 1 << 26;
@@ -114,4 +115,36 @@ pub fn symmetric(ctx: &mut Ctx, x: &BigInt, m: &BigInt) -> Res<BigInt> {
     let r = irem(ctx, x, m)?;
     let r = if r.is_negative() { &r + m } else { r };
     Ok(if &r.shl(1) > m { &r - m } else { r })
+}
+
+/// Rational reconstruction (Wang): `n/d` with `|n|, d ≤ √(m/2)` and `n ≡ u·d (mod m)`, or `None` when no such
+/// fraction exists. Checked before return.
+pub fn rational_reconstruct(ctx: &mut Ctx, u: &BigInt, m: &BigInt) -> Res<Option<Rational>> {
+    demand(*m > BigInt::ONE, Code::InvalidInput, "reconstruction modulus")?;
+    let half = iquot(ctx, m, &BigInt::from(2))?;
+    let bound = isqrt(ctx, &half)?;
+    let reduced = irem(ctx, u, m)?;
+    let (mut r0, mut r1) = (m.clone(), &(&reduced + m) % m);
+    let (mut t0, mut t1) = (BigInt::ZERO, BigInt::ONE);
+    while r1 > bound {
+        let q = iquot(ctx, &r0, &r1)?;
+        let qr = imul(ctx, &q, &r1)?;
+        let nr = isub(ctx, &r0, &qr)?;
+        r0 = std::mem::replace(&mut r1, nr);
+        let qt = imul(ctx, &q, &t1)?;
+        let nt = isub(ctx, &t0, &qt)?;
+        t0 = std::mem::replace(&mut t1, nt);
+    }
+    if t1.is_zero() || iabs(&t1) > bound || !iextgcd(ctx, &r1, &t1)?.0.is_one() {
+        return Ok(None);
+    }
+    let value = rational(ctx, r1, t1)?;
+    let ud = imul(ctx, u, &value.den)?;
+    let diff = isub(ctx, &ud, &value.num)?;
+    demand(
+        irem(ctx, &diff, m)?.is_zero(),
+        Code::VerificationFailed,
+        "rational reconstruction",
+    )?;
+    Ok(Some(value))
 }

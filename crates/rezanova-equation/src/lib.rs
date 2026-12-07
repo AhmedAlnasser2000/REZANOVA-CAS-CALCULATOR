@@ -9,23 +9,10 @@
 //! resultants, real root isolation, interval evaluation with the Liouville bound), and reduced Gröbner bases
 //! (Buchberger with the Gebauer–Möller criteria). Same algorithms, prime choices and seeded generator as
 //! TypeScript, so outputs are identical; every operation is metered through [`execution::Ctx`] as in production.
-//! W0C keeps and extends this crate.
+//! W0C keeps and extends this crate (W0C-1, `docs/architecture/equation/w0c1-port-spec.md`): each module mirrors one
+//! TypeScript file at the same path under `core/` (`core/algebra/factor.rs` for `core/algebra/factor.ts`).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-pub mod division;
-pub mod execution;
-pub mod factor;
-pub mod finite_field;
-pub mod gcd;
-pub mod groebner;
-pub mod hensel;
-pub mod integer;
-pub mod modular;
-pub mod poly;
-pub mod rational;
-pub mod real_roots;
-pub mod recursive;
-pub mod refine;
-pub mod sign;
+pub mod core;

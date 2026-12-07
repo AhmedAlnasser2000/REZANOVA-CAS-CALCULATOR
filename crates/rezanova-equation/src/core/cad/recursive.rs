@@ -5,9 +5,9 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::integer::{iadd, iexact, igcd, imul, ipow};
-use crate::rational::Rational;
+use crate::core::algebra::integer::{iadd, iexact, igcd, imul, ipow};
+use crate::core::algebra::rational::Rational;
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// A recursive polynomial.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -3,10 +3,11 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::integer::{iexact, igcd, imul};
-use crate::poly::{self, Domain, QQ, ZZ};
-use crate::rational::{Rational, rational};
+use crate::core::algebra::domain::{Domain, QQ, ZZ};
+use crate::core::algebra::integer::{iexact, igcd, imul};
+use crate::core::algebra::polynomial::{self as poly};
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 fn check_division<D: Domain>(ctx: &mut Ctx, lhs: &[D::E], b: &[D::E], q: &[D::E], r: &[D::E]) -> Res<()> {
     let qb = poly::mul::<D>(ctx, q, b)?;

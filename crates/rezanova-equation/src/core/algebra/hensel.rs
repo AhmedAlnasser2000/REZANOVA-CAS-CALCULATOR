@@ -2,10 +2,10 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::finite_field::{Fp, fp_ext_gcd, fp_mul, fp_scale};
-use crate::integer::{imul, irem};
-use crate::poly::{Domain, ZZ};
+use crate::core::algebra::domain::{Domain, ZZ};
+use crate::core::algebra::finite_field::{Fp, fp_ext_gcd, fp_mul, fp_scale};
+use crate::core::algebra::integer::{imul, irem};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Polynomials over ℤ/m as ascending residues in `[0, m)`.
 type Zm = Vec<BigInt>;

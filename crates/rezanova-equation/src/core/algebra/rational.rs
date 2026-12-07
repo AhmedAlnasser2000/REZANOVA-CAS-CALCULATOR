@@ -4,8 +4,8 @@ use std::cmp::Ordering;
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::integer::{iadd, iexact, igcd, imul, isub};
+use crate::core::algebra::integer::{iadd, iexact, igcd, imul, isub};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// A reduced fraction.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,4 +147,46 @@ pub fn r_compare(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Ordering> {
     let y = imul(ctx, &b.num, &a.den)?;
     let d = isub(ctx, &x, &y)?;
     Ok(d.signum().cmp(&0))
+}
+
+/// `numerator / 2^k` in lowest terms (`k ≥ 0`).
+pub fn r_dyadic(ctx: &mut Ctx, numerator: &BigInt, k: u64) -> Res<Rational> {
+    ctx.tick(1)?;
+    if numerator.is_zero() {
+        return Ok(Rational::integer(BigInt::ZERO));
+    }
+    let t = numerator.trailing_zeros().unwrap_or(0).min(k);
+    ctx.allocate(2)?;
+    Ok(Rational {
+        num: numerator.shr_floor(t),
+        den: BigInt::ONE.shl(k - t),
+    })
+}
+
+/// Whether `a` is an integer.
+pub fn r_is_integer(ctx: &mut Ctx, a: &Rational) -> Res<bool> {
+    ctx.tick(1)?;
+    Ok(a.den.is_one())
+}
+
+/// The sign of `a`: −1, 0 or 1.
+pub fn r_sign(ctx: &mut Ctx, a: &Rational) -> Res<i32> {
+    ctx.tick(1)?;
+    Ok(a.num.signum())
+}
+
+/// `|a|`.
+pub fn r_abs(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
+    ctx.tick(1)?;
+    if a.num.is_negative() {
+        r_negate(ctx, a)
+    } else {
+        Ok(a.clone())
+    }
+}
+
+/// The height `max(|numerator|, denominator)`.
+pub fn r_height(a: &Rational) -> BigInt {
+    let n = a.num.abs();
+    if n > a.den { n } else { a.den.clone() }
 }

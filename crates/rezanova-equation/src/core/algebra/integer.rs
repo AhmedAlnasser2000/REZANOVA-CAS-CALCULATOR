@@ -2,7 +2,7 @@
 
 use rezanova_bigint::{BigInt, cost};
 
-use crate::execution::{Code, Ctx, Res, demand};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Exact bit length of `|v|` (0 for zero).
 pub fn bit_length(v: &BigInt) -> u64 {
@@ -75,7 +75,7 @@ pub fn isqrt(ctx: &mut Ctx, n: &BigInt) -> Res<BigInt> {
         "square root of a negative integer",
     )?;
     ctx.charge(cost::nth_root(n, 2))?;
-    n.isqrt().ok_or(crate::execution::EqError {
+    n.isqrt().ok_or(crate::core::execution::EqError {
         code: Code::InvalidInput,
         reason: "square root",
     })
@@ -90,4 +90,59 @@ pub fn iabs(v: &BigInt) -> BigInt {
 #[inline]
 pub fn big(v: i64) -> BigInt {
     BigInt::from(v)
+}
+
+/// The extended gcd `s·a + t·b = g` with `g ≥ 0` by the Euclidean algorithm on truncated quotients, exactly as
+/// TypeScript's `iextgcd` (so the same Bézout pair), checked before return.
+pub fn iextgcd(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<(BigInt, BigInt, BigInt)> {
+    let (mut r0, mut r1) = (a.clone(), b.clone());
+    let (mut s0, mut s1) = (BigInt::ONE, BigInt::ZERO);
+    let (mut t0, mut t1) = (BigInt::ZERO, BigInt::ONE);
+    while !r1.is_zero() {
+        let (q, r) = idivmod(ctx, &r0, &r1)?;
+        r0 = std::mem::replace(&mut r1, r);
+        let qs = imul(ctx, &q, &s1)?;
+        let ns = isub(ctx, &s0, &qs)?;
+        s0 = std::mem::replace(&mut s1, ns);
+        let qt = imul(ctx, &q, &t1)?;
+        let nt = isub(ctx, &t0, &qt)?;
+        t0 = std::mem::replace(&mut t1, nt);
+    }
+    if r0.is_negative() {
+        r0 = -&r0;
+        s0 = -&s0;
+        t0 = -&t0;
+    }
+    let sa = imul(ctx, &s0, a)?;
+    let tb = imul(ctx, &t0, b)?;
+    let sum = iadd(ctx, &sa, &tb)?;
+    demand(sum == r0, Code::VerificationFailed, "integer Bezout identity")?;
+    Ok((r0, s0, t0))
+}
+
+/// `⌊n^(1/k)⌋` of a non-negative integer, `k ≥ 1`, checked.
+pub fn iroot(ctx: &mut Ctx, n: &BigInt, k: u64) -> Res<BigInt> {
+    demand(!n.is_negative(), Code::InvalidInput, "root of a negative integer")?;
+    demand(k >= 1, Code::InvalidInput, "root index")?;
+    ctx.charge(cost::nth_root(n, k))?;
+    let x = n.nth_root(k).ok_or(crate::core::execution::EqError {
+        code: Code::InvalidInput,
+        reason: "integer k-th root",
+    })?;
+    demand(
+        x.pow(k) <= *n && (&x + &BigInt::ONE).pow(k) > *n,
+        Code::VerificationFailed,
+        "integer k-th root",
+    )?;
+    Ok(x)
+}
+
+/// The largest `m` with `n = r^m` for an integer `r` (`n ≥ 2`), and that `r`; `(n, 1)` when there is none.
+pub fn perfect_power(ctx: &mut Ctx, n: &BigInt) -> Res<(BigInt, u64)> {
+    demand(*n >= BigInt::from(2), Code::InvalidInput, "perfect power of n < 2")?;
+    ctx.charge(cost::perfect_power(n))?;
+    n.perfect_power().ok_or(crate::core::execution::EqError {
+        code: Code::InvalidInput,
+        reason: "perfect power of n < 2",
+    })
 }

@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, EqError, Res};
-use crate::rational::{Rational, r_add, r_divide, r_is_zero, r_multiply, r_negate, rational};
+use crate::core::algebra::rational::{Rational, r_add, r_divide, r_is_zero, r_multiply, r_negate, rational};
+use crate::core::execution::{Code, Ctx, EqError, Res};
 
 /// A term: exponent vector and nonzero rational coefficient.
 #[derive(Clone, Debug, PartialEq, Eq)]

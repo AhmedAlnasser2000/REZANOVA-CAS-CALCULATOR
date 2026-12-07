@@ -1,98 +1,27 @@
-//! Square-free decomposition and complete factorization over ℚ (ports of `algebra/square-free.ts` and
-//! `algebra/factor.ts`): Yun over ℚ, then Cantor–Zassenhaus modulo a chosen word prime, Hensel lifting and
+//! Complete factorization over ℚ (port of `algebra/factor.ts`): square-free parts (`square_free.rs`), then
+//! Cantor–Zassenhaus modulo a chosen word prime, Hensel lifting and
 //! Zassenhaus recombination. Every result is reconstructed exactly before return. (TypeScript also keeps a
 //! per-context cache of factorizations; it never hits within one spike run and is left to W0C.)
 
 use rezanova_bigint::BigInt;
 
-use crate::division::{exact_quotient, integer_content, monic, primitive_part, rational_to_primitive};
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::finite_field::{fp_distinct_degree, fp_factor_square_free, fp_from_big, fp_is_square_free, fp_monic};
-use crate::gcd::gcd_q;
-use crate::hensel::{hensel_lift, lift_modulus};
-use crate::integer::{iadd, imul, ipow, irem, isqrt};
-use crate::modular::word_prime;
-use crate::poly::{self, Domain, QQ, ZZ};
-use crate::rational::{Rational, r_equal, r_multiply, rational};
+use crate::core::algebra::domain::{QQ, ZZ};
+use crate::core::algebra::finite_field::{
+    fp_distinct_degree, fp_factor_square_free, fp_from_big, fp_is_square_free, fp_monic,
+};
+use crate::core::algebra::hensel::{hensel_lift, lift_modulus};
+use crate::core::algebra::integer::{iadd, imul, ipow, irem, isqrt};
+use crate::core::algebra::modular::word_prime;
+use crate::core::algebra::polynomial::{self as poly};
+use crate::core::algebra::polynomial_division::{
+    exact_quotient, integer_content, primitive_part, rational_to_primitive,
+};
+use crate::core::algebra::rational::{Rational, r_multiply, rational};
+use crate::core::algebra::square_free::square_free;
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Suitable primes compared when choosing the one with the fewest modular factors (affects only speed).
 const PRIME_CHOICE_SAMPLES: usize = 3;
-
-/// `a = unit · ∏ factorᵢ^mᵢ` with monic, square-free, pairwise coprime factors, increasing multiplicities.
-pub struct SquareFree {
-    /// The leading coefficient.
-    pub unit: Rational,
-    /// `(factor, multiplicity)`.
-    pub factors: Vec<(Vec<Rational>, u64)>,
-}
-
-/// Yun's square-free decomposition over ℚ, checked.
-pub fn square_free(ctx: &mut Ctx, a: &[Rational]) -> Res<SquareFree> {
-    demand(!a.is_empty(), Code::InvalidInput, "square-free decomposition of zero")?;
-    let unit = poly::leading(a)?;
-    let mut factors = Vec::new();
-    if poly::degree(a) > 0 {
-        let f = monic::<QQ>(ctx, a)?;
-        let df = poly::derivative::<QQ>(ctx, &f)?;
-        let g = gcd_q(ctx, &f, &df)?;
-        let mut b = exact_quotient::<QQ>(ctx, &f, &g)?;
-        let mut c = exact_quotient::<QQ>(ctx, &df, &g)?;
-        let db = poly::derivative::<QQ>(ctx, &b)?;
-        let mut d = poly::sub::<QQ>(ctx, &c, &db)?;
-        let mut i = 1;
-        while poly::degree(&b) > 0 {
-            ctx.tick(1)?;
-            let h = gcd_q(ctx, &b, &d)?;
-            b = exact_quotient::<QQ>(ctx, &b, &h)?;
-            c = exact_quotient::<QQ>(ctx, &d, &h)?;
-            let db = poly::derivative::<QQ>(ctx, &b)?;
-            d = poly::sub::<QQ>(ctx, &c, &db)?;
-            if poly::degree(&h) > 0 {
-                factors.push((h, i));
-            }
-            i += 1;
-        }
-    }
-    let result = SquareFree { unit, factors };
-    verify_square_free(ctx, a, &result)?;
-    Ok(result)
-}
-
-fn verify_square_free(ctx: &mut Ctx, a: &[Rational], r: &SquareFree) -> Res<()> {
-    let mut product = poly::make::<QQ>(ctx, vec![r.unit.clone()])?;
-    let mut last = 0;
-    let one = QQ::from_int(ctx, &BigInt::ONE)?;
-    for (factor, m) in &r.factors {
-        demand(*m > last, Code::VerificationFailed, "multiplicities not increasing")?;
-        last = *m;
-        let lead = poly::leading(factor)?;
-        demand(
-            poly::degree(factor) > 0 && r_equal(ctx, &lead, &one)?,
-            Code::VerificationFailed,
-            "factor not monic",
-        )?;
-        let d = poly::derivative::<QQ>(ctx, factor)?;
-        let g = gcd_q(ctx, factor, &d)?;
-        demand(
-            poly::degree(&g) == 0,
-            Code::VerificationFailed,
-            "factor not square-free",
-        )?;
-        let pw = poly::power::<QQ>(ctx, factor, *m)?;
-        product = poly::mul::<QQ>(ctx, &product, &pw)?;
-    }
-    for i in 0..r.factors.len() {
-        for j in i + 1..r.factors.len() {
-            let g = gcd_q(ctx, &r.factors[i].0, &r.factors[j].0)?;
-            demand(poly::degree(&g) == 0, Code::VerificationFailed, "factors not coprime")?;
-        }
-    }
-    demand(
-        poly::equal::<QQ>(ctx, &product, a)?,
-        Code::VerificationFailed,
-        "square-free reconstruction",
-    )
-}
 
 /// Mignotte-type bound: every factor g of f satisfies `|coeff(g)| ≤ 2^deg(f) · ‖f‖₂`.
 fn factor_coefficient_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
@@ -147,7 +76,7 @@ pub fn factor_square_free_z(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>
             break;
         }
     }
-    let (p, count) = best.ok_or(crate::execution::EqError {
+    let (p, count) = best.ok_or(crate::core::execution::EqError {
         code: Code::VerificationFailed,
         reason: "no suitable prime",
     })?;

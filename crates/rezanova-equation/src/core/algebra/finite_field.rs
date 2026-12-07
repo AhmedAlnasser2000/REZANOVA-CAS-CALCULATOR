@@ -4,8 +4,8 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::execution::{Code, Ctx, Res, demand};
-use crate::modular::{inv_mod, mul_mod};
+use crate::core::algebra::modular::{inv_mod, mul_mod};
+use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// A polynomial over F_p.
 pub type Fp = Vec<u64>;
