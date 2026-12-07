@@ -16,6 +16,7 @@ import { rowProblems } from './row-problems';
 import { useBoundProblem } from './useBoundProblem';
 import { problemReader } from '../../lib/new-equation/problem-reader';
 import { newEquationKeyboardLayouts, symbolTooltip } from './symbols';
+import '../../lib/mathlive-ext/theme.css'; // MathLive's public colour variables for fields with the class mle-field
 import '../../styles/app/new-equation.css';
 
 const math = (...rows: string[]): RowInput[] => rows.map(m => ({ math: m }));

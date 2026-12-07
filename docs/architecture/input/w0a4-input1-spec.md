@@ -493,7 +493,7 @@ Both parts are built: **4c-1**, the contract, `rezanova-input-wasm` and its Node
 | `decimal-comma` | error: x = 1,5 | 1.5; two items |
 | `unknown-command` | error (4a's, environments too) | remove it |
 | `text-in-math` | error: `\text{if }` outside a subscript | remove it; ∧ or ∨ for "and" and "or" |
-| `formatting-only` | hint: `\,`, `\quad`, `\displaystyle`, `\big`, `\limits`, `~` | remove them |
+| `formatting-only` | hint: `\displaystyle`, `\big`, `\limits`. *Changed 2026-12-06 (user, W0B-1 1c): spacing commands (`\,`, `\quad`, `~`) are no longer reported, because the page's editor writes `\quad` for a typed space; reading still ignores them* | remove them |
 | `case-only` | warning: x and X | jump to the other |
 | `look-alike` | warning: φ and ϕ, v and ν, ε and ϵ, θ and ϑ | merge into either (not where both are declared) |
 | `index-i` | hint: Σ over i beside the imaginary unit | rename the index |
@@ -695,7 +695,7 @@ It is listed with the policy's boundary crates, and built and checked with both 
 - ° and `@name` are not read at all.
 
 **Taken while building 4c-2** (for the user to confirm):
-- **"Explained" reads both sides again** after the rule's switch or fix. Two kinds of rule close a row this way: a switch to today's meaning (a plain log to log₁₀), and a rule naming what today misreads (spacing read as an operand).
+- **"Explained" reads both sides again** after the rule's switch or fix. Two kinds of rule close a row this way: a switch to today's meaning (a plain log to log₁₀), and a rule naming what today misreads (spacing read as an operand). *Since W0B-1 1c (2026-12-06) spacing is no longer reported, so the comparison blanks spacing itself and names it "reading skips spacing".*
 - **A row only the new reader reads is named by the rule behind its reading** (language spec §6, §8 and §15, and §11 here), not by the chips on the row. Those chips (π and i on the ω₁ rows) are not why today fails.
 - **A row today reads into something the engine lacks** (Re, Im, conj) is named by the registry rule (language spec §8).
 - **An ASCII `<=` stays a `dangling-operator` error** (4a: it is not LaTeX, and MathLive writes ≤), and `\ln_{3}` stays `no-such-slot`.

@@ -185,7 +185,8 @@ pub enum Rule {
     UnknownCommand,
     /// Text outside a subscript in a math row.
     TextInMath,
-    /// Spacing and display commands, which reading ignores.
+    /// Display commands (`\displaystyle`, the `\big` sizes, `\limits`), which reading ignores. Spacing commands are
+    /// ignored too but never reported.
     FormattingOnly,
     /// Names that differ only in case: x and X.
     CaseOnly,
@@ -458,7 +459,7 @@ impl Rule {
             Rule::DecimalComma => "A comma between digits",
             Rule::UnknownCommand => "A command the input language does not read",
             Rule::TextInMath => "Text in a math row",
-            Rule::FormattingOnly => "Spacing and display commands",
+            Rule::FormattingOnly => "Display commands",
             Rule::CaseOnly => "Names that differ only in case",
             Rule::LookAlike => "Names that differ only by a look-alike letter",
             Rule::IndexI => "i as a sum's index beside the imaginary unit",

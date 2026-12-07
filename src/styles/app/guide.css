@@ -308,10 +308,14 @@
   line-height: 1.45;
 }
 
+/* The page fills the window (W0B-1 1c); the reading column stays a readable width, centred. */
 .guide-page-content {
   display: grid;
   gap: 18px;
+  width: 100%;
+  max-width: 1240px;
   min-width: 0;
+  margin-inline: auto;
   color: var(--ink-primary);
 }
 

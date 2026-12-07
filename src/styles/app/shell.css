@@ -35,12 +35,14 @@
   min-height: min(900px, calc(100vh - 150px));
 }
 
+/* Every page fills the window (W0B-1 1c, user decision 2026-12-06): a page is a full-height workspace, not a capped
+   card. Graphing and Notebook set their own heights. */
 .app-page {
   position: relative;
-  width: min(1668px, calc(100vw - 36px));
+  width: 100%;
   margin-inline: auto;
-  height: min(900px, calc(100vh - 154px));
-  min-height: min(900px, calc(100vh - 154px));
+  height: calc(100vh - 154px);
+  min-height: calc(100vh - 154px);
   display: grid;
   grid-template-rows: 42px minmax(0, 1fr) 40px;
   border: 1px solid var(--border-2);
@@ -208,7 +210,7 @@
 }
 
 .guide-page-route-actions button:focus-visible {
-  outline: 2px solid var(--accent-border-13);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -701,7 +703,7 @@
 }
 
 .settings-switch input:focus-visible + .settings-switch-track {
-  outline: 2px solid var(--accent-border-12);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -959,11 +961,6 @@
 }
 
 .app-page--history {
-  width: 100%;
-  max-width: none;
-  /* Fill the window: the History ledger is a full-height workspace, not a capped card. */
-  height: calc(100vh - 154px);
-  min-height: calc(100vh - 154px);
   grid-template-rows: 42px auto auto minmax(0, 1fr) 40px;
 }
 
@@ -1457,6 +1454,12 @@ select:focus-visible,
 math-field:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* The tab strip scrolls sideways and each tab clips its content, so a ring drawn outside a button there is cut:
+   the strip's buttons draw their ring inside (W0B-1 1c). */
+.workspace-tabs-list button:focus-visible {
+  outline-offset: -3px;
 }
 
 .workspace-tabs-shell {
