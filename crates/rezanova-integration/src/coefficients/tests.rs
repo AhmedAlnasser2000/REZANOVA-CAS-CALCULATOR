@@ -26,6 +26,7 @@ fn tower(c: &mut Ctx) -> Tower {
             kind: Kind::Logarithmic,
             argument: x,
             rule,
+            logarithm: true,
         }],
     )
     .unwrap()

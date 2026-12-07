@@ -30,11 +30,13 @@ fn log_exp(c: &mut Ctx) -> Tower {
             kind: Kind::Logarithmic,
             argument: x,
             rule: inv_x,
+            logarithm: true,
         },
         Level {
             kind: Kind::Exponential,
             argument: x2,
             rule: one2,
+            logarithm: false,
         },
     ];
     let _ = one;
@@ -207,6 +209,7 @@ fn a_forty_level_logarithm_chain() {
             kind: Kind::Logarithmic,
             argument: argument.clone(),
             rule: rule.clone(),
+            logarithm: true,
         });
         let generator = tower.generator(&mut c, h + 1).unwrap();
         derivative = tower.embed(&mut c, h, h + 1, &rule).unwrap();

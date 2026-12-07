@@ -38,8 +38,8 @@ pub enum Kind {
     Logarithmic,
 }
 
-/// A reduced fraction over Z of the field's variables.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A reduced fraction over Z of the field's variables (ordered, so that it can key a map).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Element {
     /// The numerator.
     pub num: ZPoly,
@@ -56,6 +56,9 @@ pub struct Level {
     pub argument: Element,
     /// The rule: the rate a′ (t_i′ = rate·t_i) or η = a′/a (t_i′ = η).
     pub rule: Element,
+    /// Whether t_i = log a, whose argument must stay nonzero (false for exponentials, and for levels given by their
+    /// integrand, where `argument` is the rule).
+    pub logarithm: bool,
 }
 
 /// Q(x)(t_1)…(t_k).

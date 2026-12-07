@@ -16,19 +16,20 @@ use crate::tower::{Element, Kind, Level, Tower};
 use crate::tower_factor::factor_tower_polynomial;
 
 /// A tower of height h with placeholder levels, for arithmetic that never differentiates.
-fn plain(h: usize) -> Tower {
+pub(super) fn plain(h: usize) -> Tower {
     let empty = Tower { levels: Vec::new() };
     let levels = (1..h)
         .map(|base| Level {
             kind: Kind::Exponential,
             argument: empty.zero(base),
             rule: empty.one(base),
+            logarithm: false,
         })
         .collect();
     Tower { levels }
 }
 
-fn polynomial(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
+pub(super) fn polynomial(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
     let inner = text
         .strip_prefix('(')
         .and_then(|s| s.strip_suffix(')'))
@@ -39,7 +40,7 @@ fn polynomial(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
     inner.split(';').map(|e| t.parse(c, h, e).map_err(err)).collect()
 }
 
-fn show_polynomial(c: &mut Ctx, t: &Tower, p: &[Element]) -> R<String> {
+pub(super) fn show_polynomial(c: &mut Ctx, t: &Tower, p: &[Element]) -> R<String> {
     let mut parts = Vec::with_capacity(p.len());
     for e in p {
         parts.push(t.text(c, e).map_err(err)?);
@@ -47,9 +48,9 @@ fn show_polynomial(c: &mut Ctx, t: &Tower, p: &[Element]) -> R<String> {
     Ok(format!("({})", parts.join(";")))
 }
 
-/// The tower whose rules for heights 2…h are given: one coefficient is a logarithm (t′ = η), two with a zero constant
-/// an exponential (t′ = rate·t). The arguments are placeholders: these vectors only differentiate.
-fn from_rules(c: &mut Ctx, rules: &str) -> R<Tower> {
+/// The tower whose rules for heights 2…h are given: no coefficient is t′ = 0, one is a logarithm (t′ = η), two with a
+/// zero constant an exponential (t′ = rate·t). The arguments are placeholders: these vectors only differentiate.
+pub(super) fn from_rules(c: &mut Ctx, rules: &str) -> R<Tower> {
     let mut tower = Tower { levels: Vec::new() };
     // `(a;b);(c)`: the rules are separated by `);(`.
     for (i, rule) in rules.split(");(").enumerate() {
@@ -57,15 +58,24 @@ fn from_rules(c: &mut Ctx, rules: &str) -> R<Tower> {
         let text = format!("({})", rule.trim_start_matches('(').trim_end_matches(')'));
         let cs = polynomial(c, &tower, base, &text)?;
         let level = match cs.as_slice() {
+            // t′ = 0 (a degenerate formal level some tests build).
+            [] => Level {
+                kind: Kind::Logarithmic,
+                argument: tower.zero(base),
+                rule: tower.zero(base),
+                logarithm: false,
+            },
             [eta] => Level {
                 kind: Kind::Logarithmic,
                 argument: tower.zero(base),
                 rule: eta.clone(),
+                logarithm: false,
             },
             [zero, rate] if tower.is_zero(zero) => Level {
                 kind: Kind::Exponential,
                 argument: tower.zero(base),
                 rule: rate.clone(),
+                logarithm: false,
             },
             _ => return Err(format!("rule shape at height {}: {text}", base + 1)),
         };

@@ -90,3 +90,24 @@
 - **Timings:** 422× faster than TypeScript over all 9,005 operations (22.3 s against 53 ms); from 31× (factorizations) to 3,040× (derivatives).
 - **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all ten vector files. PORT1's and PORT2's records and pinned digests are unchanged.
 - **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.
+
+## G3b1
+
+- **Unit tests:** 138 in the crate's library. G3b1 adds 15:
+  - `compact`: agreement with the reduced-echelon solver on 300 seeded systems (rank-deficient, consistent and inconsistent), a 5×5 block with 60-bit entries, tampered proofs rejected, a block singular modulo 2^31 − 1 inverted through the fallback primes, a huge count of unknowns refused or stopped without overflow, and empty and zero systems;
+  - `tower_field`: rationals at height 0, views and values, and division and the extended Euclidean algorithm over Q(x)[t];
+  - `tower_poles`: signed integer roots over a tower field, a simple pole at log x with and without positive resonance, and constants level by level;
+  - `conditions`: every coefficient path and the construction's conditions in TypeScript's order, and a zero logarithm argument refused;
+  - `tower_relations`: relations at both levels, radical and non-members, the exponential generator, resonance by ratio and by relations, and a tampered relation refused.
+- **Parity:** `tests/vectors_g3b1.rs` replays 757 vectors byte for byte (195 compact systems, 45 pole resonances, 44 constants, 360 condition lists, 51 relation sets, 33 memberships, 29 resonances), from 928 distinct calls in PORT3's 46 kernel test files and 198 generated cases.
+  - The WebAssembly harness replays them as kind 10; its unknown-kind example moved to 11.
+  - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file. TypeScript re-admits each certified tower by its own admission.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Found while exporting:**
+  - One captured call (a test of a mismatched request) was refused before its inputs could be rebuilt; it carries no inputs and is left out.
+  - Some tests build a degenerate level with t′ = 0; the harness reads an empty rule as that.
+  - TypeScript prints a system without unknowns as empty rows; the harness reads them as such.
+  - One captured system declares 2^53 − 1 unknowns (a test of invalid sizes). On wasm32 that count exceeds `usize`, so the harness clamps it; the kernel refuses it as TypeScript does, and its allocation charge now saturates instead of overflowing.
+- **Timings:** 73× faster than TypeScript over the 755 calls that succeed (16.2 s against 0.22 s); from 4.7× (conditions, whose nested paths the flat tower rebuilds) to 88× (compact systems, with Dixon's prime 2^31 − 1, the owner's choice; 25× from TypeScript's prime 2).
+- **Suite:** `npm run test:rust-core` passes: format, clippy at both digit sizes and both WebAssembly targets, the tests at both digit sizes, and both WebAssembly builds, each replaying all eleven vector files (757 for G3b1). PORT1's and PORT2's records and pinned digests are unchanged.
+- **Other checks:** `npm run test:file-sizes`, `npm run test:memory-protocol` and `npx tsc -b` pass.

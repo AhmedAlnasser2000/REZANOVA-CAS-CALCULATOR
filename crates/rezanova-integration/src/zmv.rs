@@ -26,7 +26,7 @@ use crate::multivariate::Term;
 use crate::poly::{PolyRing, gcd as poly_gcd};
 
 /// A polynomial over Z: nonzero terms in descending lexicographic order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ZPoly {
     terms: Vec<Term<BigInt>>,
 }

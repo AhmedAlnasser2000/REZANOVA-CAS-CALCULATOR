@@ -16,7 +16,7 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, Ring, ring_power};
 
 /// One term: exponents (one per variable) and a nonzero coefficient.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Term<E> {
     /// The exponents, outermost variable first.
     pub powers: Vec<u64>,

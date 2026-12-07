@@ -63,6 +63,8 @@ extern crate alloc;
 
 pub mod admission;
 pub mod coefficients;
+pub mod compact;
+pub mod conditions;
 pub mod contract;
 pub mod decision;
 pub mod differential;
@@ -116,6 +118,9 @@ pub mod sturm;
 pub mod subresultant;
 pub mod tower;
 pub mod tower_factor;
+pub mod tower_field;
+pub mod tower_poles;
+pub mod tower_relations;
 pub mod univariate;
 pub mod verify;
 pub mod zmv;

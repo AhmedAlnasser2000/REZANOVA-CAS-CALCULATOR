@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2 and G3a done; G3b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3a and G3b1 done; G3b2 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -241,6 +241,13 @@ TypeScript has no tower height limit. It walks heights with generator frames (`o
 
 Until G3c, vector inputs use the levels TypeScript admitted.
 
+**The cut, re-ordered again (owner decision, 2026-12-07):** reading G3b's sources showed that the recursive RDE and recursive limited integration call each other (the degree bound of a logarithmic level runs limited integration over the level below, which runs the RDE), that the RDE's exponential cases (the special pole and infinity) need the hyperexponential resonance and so the logarithmic relations, membership and descent, and that every RDE, limited-integration and relations decision carries its conditions. Only admission is separate, and it needs the RDE's parts. So:
+- **G3b1** (reported): the parts that never call the RDE: the compact solver (Bareiss and Dixon), recursive integer roots, poles and valuations, constant extraction, conditions, and the logarithmic descent, relations and membership with the hyperexponential resonance;
+- **G3b2** (reported): the recursive RDE and recursive limited integration together, with the compact wrappers and the per-call reuse of solved subproblems;
+- **G3c** (reported): tower admission (certified towers) alone.
+
+Each half has its own parity vectors and timings.
+
 **G3a (2026-12-07): the flat tower.** New modules in `crates/rezanova-integration`:
 - **`zmv`:** sparse polynomials over Z, flat in all their variables, with exact division, contents and pseudo-remainders.
   - Their GCD (`zgcd`) is TypeScript's method, the primitive PRS with recursive contents, run as an explicit frame machine: no native recursion grows with the number of variables.
@@ -279,6 +286,56 @@ Until G3c, vector inputs use the levels TypeScript admitted.
 | 259 coefficient systems, solved | 240 ms | 2.1 ms | 112× |
 | 30 factorizations over tower fields | 202 ms | 6.6 ms | 31× |
 | All 9,005 | 22.3 s | 53 ms | 422× |
+
+**G3b, the compact linear solver (owner decision, 2026-12-07):** TypeScript's method is ported: fraction-free Bareiss rank selection, then Dixon's p-adic inversion of the rank block with rational reconstruction, checked exactly, reusing G1's modular arithmetic.
+- The answers are unique, so an exact reduced-echelon solver would give the same ones.
+- PORT3's 106 compact systems are tiny: median 2×2, at most 7 rows, coefficients at most 181 bits.
+- The method keeps TypeScript's rank-block evidence (rows, pivots, inverse, inconsistency witness) for G5's certificates.
+
+**G3b1 (2026-12-07): the recursive building blocks that never call the RDE.** New modules in `crates/rezanova-integration`:
+- **`compact`:** the compact solver (`compact-rational-linear.ts`, `rational-padic-matrix.ts`).
+  - Bareiss rank selection runs over the rows cleared of denominators; Dixon inverts the rank block modulo 2^31 − 1 first (owner's choice, below), then 2, 3, 5, … as TypeScript, and every reconstruction is checked exactly.
+  - The nullspace, the particular solution or the inconsistency witness come from the inverse, and the whole answer is verified before return.
+- **`tower_field`:** one level of the flat tower as a PORT1 field (`TowerField`), so that division and the extended Euclidean algorithm run over it unchanged, with TypeScript's one-level fractions (`recursiveFraction`, `recursivePolynomialValue`).
+- **`tower_poles`:** exact valuations at a prime, the integer resonance of a simple normal pole (`recursive-rde-poles.ts`), recursive integer roots and constant extraction.
+  - The integer roots are those of the GCD over Q of the indicial polynomial's monomial coefficients, signed through G2a's positive roots of p(n) and p(−n) (`recursive-integer-roots.ts`).
+  - The constant is the constant term of the polynomial part, level by level (`recursive-constant-extraction.ts`).
+- **`conditions`:** the conditions a decision carries (`recursive-conditions.ts`): every denominator of every coefficient at every level, with TypeScript's nested paths, and every logarithm's argument.
+  - Equal coefficients share one subtree, computed once per call in postorder with an explicit stack. TypeScript shares them by object identity; the entries are the same.
+  - A level now records whether it is a logarithm (`Level::logarithm`), the one fact the conditions need beyond its rule and argument.
+- **`tower_relations`:** the logarithmic descent, the recursive logarithmic relations, membership and the hyperexponential resonance.
+  - The relations descend one level at a time with an explicit stack down to G2a's relations over Q(x), then lift back.
+  - The descent clears with the product of the denominators, as TypeScript; the system it descends has the same solution set either way.
+  - The relations are checked before return: each identity Σ cᵢ·vᵢ = Σ e_j·D(f_j)/f_j, each index, and the independence of the projections.
+
+**G3b1 parity:**
+- **The inputs:**
+  - captured from PORT3's 46 kernel test files by reverted hooks: 928 distinct calls (559 condition sets, 95 constants, 88 relations, 65 compact systems, 63 memberships, 48 resonances, 10 pole resonances), heights 1 to 8;
+  - generated in the exporter: 160 seeded rational systems up to 8×8 (entries up to 120 bits, rank deficiency by thin products, a third consistent by construction), and 38 simple poles over Q(x)(log x) and Q(x)(e^x) with integer and non-integer residues.
+- **Rebuilding towers:** TypeScript accepts only certified towers, so the exporter re-admits each one by TypeScript's own admission (structured for log and exp levels, recursive for levels given by their integrand), as the kernel tests' fixtures do. The vectors carry each level's tag, argument and rule.
+- **The vectors carry their own inputs** (owner, 2026-12-07). `tools/integration-port/vectors-g3b1.ts` writes `tests/vectors/g3b1.tsv` in the flat canonical form (757 vectors, 2.2 MB, of which 1.8 MB are condition lists), and regenerating it from its own lines gives a byte-identical file. One captured call TypeScript refused before its inputs could be rebuilt (a test of a mismatched request) carries no inputs and is left out.
+- **The ceiling:** every TypeScript case runs in its own process under the owner's 3-minute ceiling; none reached it.
+- **The result:** Rust reproduces all 757 vectors byte for byte, natively and in both WebAssembly builds (vector kind 10):
+  - 195 compact systems (2 refused with TypeScript's code);
+  - 45 pole resonances and 44 constants;
+  - 360 condition lists;
+  - 51 relation sets, 33 memberships and 29 resonances.
+
+**G3b1 timings** (release builds, best of 3; the kernel call only, inputs already built, TypeScript's tower certificate checked before the clock starts; the same machine):
+
+| Operations | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| 193 compact systems | 15,295 ms | 174 ms | 88× |
+| 45 pole resonances | 259 ms | 4.3 ms | 61× |
+| 44 constants | 4.5 ms | 0.37 ms | 12× |
+| 360 condition sets | 141 ms | 30 ms | 4.7× |
+| 51 relation sets | 381 ms | 7.3 ms | 52× |
+| 33 memberships | 89 ms | 4.7 ms | 19× |
+| 29 resonances | 5.1 ms | 0.15 ms | 34× |
+| All 755 that succeed | 16.2 s | 0.22 s | 73× |
+
+- **Compact systems (owner decision, 2026-12-07):** TypeScript's lifting from the prime 2 takes one bit per step, so the seeded 120-bit systems dominate. Rust tries 2^31 − 1 first and falls back to TypeScript's primes when the block is singular modulo it. The inverse is unique and the prime appears in neither the answer nor its evidence, so the answers are the same; the 193 systems took 614 ms from the prime 2, 174 ms now.
+- **Conditions:** these gain least. Their paths are TypeScript's nested ones, which the flat tower rebuilds level by level through views.
 
 ### G4: the transcendental decision assembly (backend)
 
