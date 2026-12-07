@@ -120,8 +120,9 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
   - `req_out_of_memory()` returns 1 when an allocation has failed.
 - **The preview:** from PORT2, an imported `req_preview(ptr, len)` hands the decided answer to the worker during the solve, before verification, as the TypeScript worker's preview does.
 - **Test-only exports** (feature `harness`, never in the module the app loads):
-  - `req_vectors(kind, ptr, len) → status` replays a vector set;
-  - `req_test(kind, n) → status`: allocate until memory runs out, panic, or charge `n` work ticks and report the count.
+  - `req_vectors(ptr, len) → status` replays a vector set (the output is the tally or the first mismatch);
+  - `req_usage(ptr, len) → status` gives the set's total work and allocation, which must equal the native run's;
+  - `req_test(ptr, len)`: `memory` allocates until memory runs out, `panic` panics, `spin` never returns (for Stop).
 - **Status:** 0 ok, 1 input not UTF-8, 2 refused by the boundary (the reason is the output), 3 a vector mismatch (harness), 4 an unknown kind (harness).
 - **Memory.** The module imports its memory, so the loader sets the maximum.
   - A wrapper around the system allocator, the one `unsafe` piece in the boundary crate (as `rezanova-spike`'s counting allocator), records a failed allocation in a flag before the module aborts.
@@ -171,8 +172,11 @@ A worker that trapped is never reused.
 - **The boundary in PORT1:** `req_solve` reads and checks the request and answers every request with a schema-7 error document, "Not solved by the Rust engine yet." TypeScript's validator checks that document in a test.
 - **The loader in PORT1:**
   - unit tests on fake workers;
-  - `npm run test:equation-engine` checks it against the real module in Node: the build choice, Stop with the spare, the memory stop at a small maximum, a crash, and ticks equal to native;
-  - one Playwright check in Chromium on a test page, and the same by hand in WebKitGTK.
+  - `npm run test:equation-engine` builds the modules, then checks the loader against them:
+    - in Node: the build choice, both builds' identity, the schema-7 validator on the Rust document, the memory stop at a small maximum, and a crash;
+    - in Chromium (Playwright, a test page with real workers): the same, plus Stop with the spare;
+  - the same page by hand in WebKitGTK;
+  - work equal to native is checked by `wasm-parity.mjs` in `npm run test:rust-core`, on every vector.
 
 ## 9. Found in TypeScript while porting
 

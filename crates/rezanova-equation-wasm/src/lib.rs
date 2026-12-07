@@ -14,8 +14,8 @@
 //!   stop from a crash.
 //!
 //! Test builds only (cargo feature `harness`): `req_vectors(ptr, len)` replays parity vectors (the output is the tally
-//! or the first mismatch), `req_usage(ptr, len)` gives the vectors' total work and allocation, and `req_test(kind)`
-//! traps on purpose: 1 allocates until memory runs out, 2 panics.
+//! or the first mismatch), `req_usage(ptr, len)` gives the vectors' total work and allocation, and `req_test(ptr, len)`
+//! traps or spins on purpose: `memory` allocates until memory runs out, `panic` panics, `spin` never returns.
 //!
 //! Status: 0 ok, 1 input not UTF-8, 2 refused (the reason is the output), 3 a vector mismatch (harness), 4 an unknown
 //! kind (harness). The module imports its memory (`build.rs`), so the loader sets its maximum.
@@ -273,12 +273,16 @@ pub unsafe extern "C" fn req_usage(ptr: *const u8, len: usize) -> u32 {
     }
 }
 
-/// Traps on purpose (harness builds only): 1 allocates until memory runs out, 2 panics.
+/// Traps or spins on purpose (harness builds only), by the input text: `memory` allocates until memory runs out,
+/// `panic` panics, `spin` never returns (for Stop).
+///
+/// # Safety
+/// As [`req_solve`].
 #[cfg(feature = "harness")]
 #[unsafe(no_mangle)]
-pub extern "C" fn req_test(kind: u32) -> u32 {
-    match kind {
-        1 => {
+pub unsafe extern "C" fn req_test(ptr: *const u8, len: usize) -> u32 {
+    match input(ptr, len) {
+        b"memory" => {
             let mut hoard: Vec<Vec<u8>> = Vec::new();
             loop {
                 let mut block = Vec::<u8>::with_capacity(1 << 20);
@@ -286,7 +290,13 @@ pub extern "C" fn req_test(kind: u32) -> u32 {
                 hoard.push(block);
             }
         }
-        2 => panic!("a deliberate crash (harness)"),
+        b"panic" => panic!("a deliberate crash (harness)"),
+        b"spin" => {
+            let mut x: u64 = 1;
+            loop {
+                x = std::hint::black_box(x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1));
+            }
+        }
         _ => keep(UNKNOWN_KIND, b"unknown test kind".to_vec()),
     }
 }

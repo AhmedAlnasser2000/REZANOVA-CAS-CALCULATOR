@@ -101,7 +101,7 @@ console.log(`vectors: ${replay.text}; work and allocation ${usage.text}, as nati
 // The typed memory stop: a small maximum, then allocation until it fails.
 {
   const small = instance(minimum + 64);
-  try { small.x.req_test(1); fail('allocating forever returned'); } catch (e) {
+  try { small.call('req_test', 'memory'); fail('allocating forever returned'); } catch (e) {
     if (!(e instanceof WebAssembly.RuntimeError)) throw e;
     if (small.x.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after the memory trap');
   }
@@ -109,7 +109,7 @@ console.log(`vectors: ${replay.text}; work and allocation ${usage.text}, as nati
 // A crash: a panic traps with the flag clear.
 {
   const crash = instance(minimum + 64);
-  try { crash.x.req_test(2); fail('the deliberate panic returned'); } catch (e) {
+  try { crash.call('req_test', 'panic'); fail('the deliberate panic returned'); } catch (e) {
     if (!(e instanceof WebAssembly.RuntimeError)) throw e;
     if (crash.x.req_out_of_memory() !== 0) fail('a crash reads as the memory stop');
   }
