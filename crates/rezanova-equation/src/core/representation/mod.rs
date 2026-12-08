@@ -8,6 +8,7 @@ pub mod digest;
 pub mod enclosure;
 pub mod evaluate;
 pub mod expression;
+pub mod formula;
 pub mod kernel_identity;
 pub mod log_zero;
 pub mod mathjson;

@@ -1,7 +1,35 @@
 //! Schema-7 result documents (`src/lib/result-contract/current/`), built as TypeScript's builders build them so the
-//! texts compare byte for byte. W0C-1 PORT1 has the error document; the answer documents come with PORT2.
+//! texts compare byte for byte. W0C-1 PORT1 has the error document; PORT2b adds the builder the answer documents use.
+//!
+//! TypeScript's builders validate the shape and the size. Rust builds documents of the right shape by construction
+//! (TypeScript's schema-7 validator checks every Rust document, spec §1), so only the size is checked here, with the
+//! same bounds, reasons and messages.
 
 use crate::json::Json;
+use crate::limits::{Failure, Limits};
+use crate::structured_value::inspect;
+
+/// The label TypeScript's validator puts in its messages.
+pub const LABEL: &str = "Canonical result";
+
+/// The size part of `validateCanonicalResultDocument` with the shared bounds.
+pub fn check_document(document: &Json) -> Result<(), Failure> {
+    inspect(document, LABEL, Limits::DEFAULT).map(|_| ())
+}
+
+/// `buildCanonicalResultDocument(draft)`: the draft's pairs, then `version: 7`, checked as TypeScript checks it.
+pub fn build_document(draft: Vec<(&str, Json)>) -> Result<Json, Failure> {
+    let mut pairs = draft;
+    pairs.push(("version", Json::int(SCHEMA_VERSION)));
+    let document = Json::object(pairs);
+    check_document(&document)?;
+    Ok(document)
+}
+
+/// The message of TypeScript's `CanonicalResultAuthorityError` for a refused document.
+pub fn authority_message(failure: &Failure) -> String {
+    format!("Canonical result rejected: {}", failure.message)
+}
 
 /// The result contract's schema version.
 pub const SCHEMA_VERSION: i64 = 7;
@@ -23,6 +51,28 @@ pub fn error_document(message: &str, title: &str) -> Json {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::limits::Reason;
+
+    #[test]
+    fn the_builder_appends_the_version_and_refuses_an_oversized_document() {
+        let d = build_document(vec![
+            ("outcomeKind", Json::str("success")),
+            ("warnings", Json::Array(Vec::new())),
+        ]);
+        assert_eq!(
+            d.map(|d| d.to_text()),
+            Ok(r#"{"outcomeKind":"success","warnings":[],"version":7}"#.to_string())
+        );
+        // The root, the array and 9,998 numbers are 10,000 values; the version is the 10,001st.
+        let many = |n: usize| vec![("primary", Json::Array(vec![Json::int(1); n]))];
+        assert!(build_document(many(9_997)).is_ok());
+        let e = build_document(many(9_998)).expect_err("too many");
+        assert_eq!(e.reason, Reason::NodeLimit);
+        assert_eq!(
+            authority_message(&e),
+            "Canonical result rejected: Canonical result exceeds the 10000 node limit."
+        );
+    }
 
     #[test]
     fn the_error_document_reads_as_typescript_writes_it() {

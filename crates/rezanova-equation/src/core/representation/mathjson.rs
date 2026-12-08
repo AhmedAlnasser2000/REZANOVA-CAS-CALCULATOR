@@ -1,7 +1,7 @@
 //! Pure-data MathJSON reader and writer for the subset the app produces (port of `representation/mathjson.ts`).
 //! Input is plain JSON (`rezanova_contract::json`). An unknown head or constant is the typed `unsupported` result
-//! naming it; malformed input is `invalid`. Nesting depth costs only budget (explicit stack). `readFormula`, which
-//! reads logic rows, is ported in PORT2b with `formula.ts`.
+//! naming it; malformed input is `invalid`. Nesting depth costs only budget (explicit stack). [`read_formula`] reads
+//! logic rows (PORT2b, with `formula.ts`).
 
 use rezanova_bigint::BigInt;
 use rezanova_contract::json::{Json, number_text};
@@ -10,6 +10,7 @@ use crate::core::algebra::integer::ipow;
 use crate::core::algebra::rational::{Rational, r_multiply, rational};
 use crate::core::execution::{Code, EqError, Res};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Func, Node, is_symbol_name, safe_count};
+use crate::core::representation::formula::FormulaInput;
 use crate::core::representation::relation::{Op, Relation};
 use crate::core::representation::root_identity::minimal_polynomial;
 
@@ -595,6 +596,138 @@ fn read_relations_inner(store: &mut ExpressionStore, json: &Json) -> R<Vec<Relat
         }
     }
     Ok(out)
+}
+
+/// `{ "fn": [...] }` unwrapped, as the reader accepts both forms.
+fn unwrap_fn(item: &Json) -> &Json {
+    match item.get("fn") {
+        Some(f @ Json::Array(_)) => f,
+        _ => item,
+    }
+}
+
+/// A quantified variable: a name, `{ "sym": name }`, or `["Element", name, "RealNumbers"]`.
+fn quantified_name(v: &Json) -> Option<&str> {
+    fn name_of(x: &Json) -> Option<&str> {
+        match x {
+            Json::String(s) => Some(s),
+            Json::Object(_) => x.get("sym").and_then(Json::as_str),
+            _ => None,
+        }
+    }
+    let v = unwrap_fn(v);
+    match v {
+        Json::String(s) => Some(s),
+        Json::Object(_) => v.get("sym").and_then(Json::as_str),
+        Json::Array(items)
+            if items.len() == 3
+                && items[0].as_str() == Some("Element")
+                && (items[2].as_str() == Some("RealNumbers")
+                    || (matches!(items[2], Json::Object(_))
+                        && items[2].get("sym").and_then(Json::as_str) == Some("RealNumbers"))) =>
+        {
+            name_of(&items[1])
+        }
+        _ => None,
+    }
+}
+
+fn read_formula_inner(store: &mut ExpressionStore, item: &Json) -> R<FormulaInput> {
+    store.ctx.tick(1)?;
+    let list = unwrap_fn(item);
+    let items = match list {
+        Json::Array(items) if matches!(items.first(), Some(Json::String(_))) => items,
+        _ => return invalid("expected a relation"),
+    };
+    let Json::String(head) = &items[0] else {
+        return invalid("expected a relation");
+    };
+    let args = &items[1..];
+    match head.as_str() {
+        "Delimiter" => {
+            if args.len() == 1 {
+                read_formula_inner(store, &args[0])
+            } else {
+                invalid("a parenthesized list")
+            }
+        }
+        "And" | "Or" => {
+            if args.is_empty() {
+                return invalid(format!("{head} needs arguments"));
+            }
+            let mut read = Vec::with_capacity(args.len());
+            for a in args {
+                read.push(read_formula_inner(store, a)?);
+            }
+            Ok(if head == "And" {
+                FormulaInput::And(read)
+            } else {
+                FormulaInput::Or(read)
+            })
+        }
+        "Not" => {
+            if args.len() == 1 {
+                Ok(FormulaInput::Not(Box::new(read_formula_inner(store, &args[0])?)))
+            } else {
+                invalid("Not takes one formula")
+            }
+        }
+        "ForAll" | "Exists" => {
+            if args.len() != 2 {
+                return invalid(format!("{head} needs a variable and a formula"));
+            }
+            let Some(name) = quantified_name(&args[0])
+                .filter(|n| is_symbol_name(n))
+                .map(str::to_string)
+            else {
+                return invalid(format!("{head} needs a variable name"));
+            };
+            let body = Box::new(read_formula_inner(store, &args[1])?);
+            Ok(if head == "ForAll" {
+                FormulaInput::Forall(name, body)
+            } else {
+                FormulaInput::Exists(name, body)
+            })
+        }
+        _ => {
+            let Some(op) = relation_head(head) else {
+                return if arity(head).is_some() || function_head(head).is_some() {
+                    invalid("expected a relation, got an expression")
+                } else {
+                    unsupported(head.clone(), format!("relation {head} is not supported"))
+                };
+            };
+            if args.len() < 2 {
+                return invalid(format!("{head} needs at least two sides"));
+            }
+            let mut sides = Vec::with_capacity(args.len());
+            for x in args {
+                sides.push(read_tree(store, x)?);
+            }
+            let mut rels: Vec<FormulaInput> = sides
+                .windows(2)
+                .map(|w| {
+                    FormulaInput::Rel(Relation {
+                        op,
+                        lhs: w[0],
+                        rhs: w[1],
+                    })
+                })
+                .collect();
+            Ok(if rels.len() == 1 {
+                rels.remove(0)
+            } else {
+                FormulaInput::And(rels)
+            })
+        }
+    }
+}
+
+/// A row's formula (EQUATION-SEMIALGEBRAIC1): relations and chains under ["And", …], ["Or", …], ["Not", f],
+/// ["ForAll", x, f] and ["Exists", x, f], parentheses (["Delimiter", f]) dropped. A quantified variable may be
+/// written x or ["Element", x, "RealNumbers"]. ¬ applies to a formula, never to an expression.
+pub fn read_formula(store: &mut ExpressionStore, json: &Json) -> ReadResult<FormulaInput> {
+    guarded(read_formula_inner(store, json))
 }
 
 // ---- writer ----

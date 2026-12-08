@@ -1,0 +1,14 @@
+[package]
+name = "rezanova-display"
+version = "0.1.0"
+description = "Display with no maths (W0C-1 PORT2b): the Equation LaTeX and plain-text printer and the canonical LaTeX of Equation math, byte for byte as TypeScript's src/lib/display/."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }
+rezanova-contract = { path = "../rezanova-contract" }

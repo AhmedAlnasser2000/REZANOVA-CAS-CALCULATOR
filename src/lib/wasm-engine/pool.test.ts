@@ -78,6 +78,48 @@ describe('the engine pool (W0C-1 PORT1)', () => {
     expect(() => new EnginePool({ engine: async () => { throw new Error(); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: 1000, prefix: 'req', callable: ['solve'] })).toThrow('whole 64 KiB pages');
   });
 
+  it('hands each preview to the run before its answer, and none after the run settles (PORT2b)', async () => {
+    /** A worker that posts `previews`, then the answer (or nothing, for `hang`). */
+    class PreviewWorker extends FakeWorker {
+      readonly previews: readonly string[];
+      readonly then: EngineOutcome | 'hang';
+      constructor(previews: readonly string[], then: EngineOutcome | 'hang') { super(() => then); this.previews = previews; this.then = then; }
+      override postMessage(m: WorkerRequest): void {
+        if (m.type === 'load') { super.postMessage(m); return; }
+        queueMicrotask(() => {
+          for (const text of this.previews) this.onmessage?.({ data: { type: 'preview', text } });
+          if (this.then !== 'hang') this.onmessage?.({ data: { type: 'done', outcome: this.then } });
+        });
+      }
+    }
+    const make = (previews: readonly string[], then: EngineOutcome | 'hang') => {
+      const workers: PreviewWorker[] = [];
+      const p = new EnginePool({
+        engine: async () => ({ module: {} as WebAssembly.Module, initialPages: 18, build: 'plain' }),
+        createWorker: () => { const w = new PreviewWorker(previews, then); workers.push(w); return w; },
+        maximumBytes: 64 * PAGE_BYTES, prefix: 'req', callable: ['solve'],
+      });
+      return { p, workers };
+    };
+    const heard: string[] = [];
+    const { p } = make(['the preview'], answer('the answer'));
+    const outcome = p.run('solve', 'x', undefined, text => heard.push(`preview: ${text}`)).then(o => { heard.push('answer'); return o; });
+    await expect(outcome).resolves.toEqual(answer('the answer'));
+    expect(heard).toEqual(['preview: the preview', 'answer']);
+    // Without a listener a preview is dropped; the answer still arrives.
+    await expect(make(['ignored'], answer('fine')).p.run('solve', 'x')).resolves.toEqual(answer('fine'));
+    // Stopped first: the worker is gone, and a preview it had queued is never heard.
+    const late: string[] = [];
+    const stopped = make([], 'hang');
+    const stop = new AbortController();
+    const running = stopped.p.run('solve', 'x', stop.signal, text => late.push(text));
+    await new Promise(r => setTimeout(r, 5));
+    stop.abort();
+    await expect(running).resolves.toEqual({ kind: 'stopped' });
+    stopped.workers[0].onmessage?.({ data: { type: 'preview', text: 'too late' } });
+    expect(late).toEqual([]);
+  });
+
   it('refuses a name the workspace does not list, before any worker hears of it', async () => {
     const calls: string[] = [];
     const { p, workers } = pool(name => { calls.push(name); return answer('ran'); });

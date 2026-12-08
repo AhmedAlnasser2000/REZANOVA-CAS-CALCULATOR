@@ -1,5 +1,8 @@
 /// <reference lib="webworker" />
-/** The engine loader's worker (W0C-1 PORT1; spec §7): one engine instance per worker, which the pool discards after one run. */
+/**
+ * The engine loader's worker (W0C-1 PORT1; spec §7): one engine instance per worker, which the pool discards after one
+ * run. A preview the module hands over during the call is posted at once, before the call's answer (PORT2b).
+ */
 import { EngineHost } from './host';
 import type { WorkerReply, WorkerRequest } from './pool';
 
@@ -14,7 +17,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       return;
     }
     if (!host) throw new Error('the engine is not loaded');
-    post({ type: 'done', outcome: host.call(m.name, m.input) });
+    post({ type: 'done', outcome: host.call(m.name, m.input, text => post({ type: 'preview', text })) });
   } catch (e) {
     post({ type: 'failed', message: e instanceof Error ? e.message : String(e) });
   }

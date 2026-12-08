@@ -6,8 +6,10 @@
 //!
 //! - `req_alloc(len) → ptr` and `req_free(ptr, len)` for the input buffer;
 //! - `req_solve(ptr, len) → status` reads an `EquationRequest` (UTF-8 JSON) and keeps the response as the output: an
-//!   `EquationResponse` without `elapsedMs`, which the worker measures. In PORT1 every readable request is answered
-//!   with the schema-7 error document "Not solved by the Rust engine yet."; PORT2 on solve;
+//!   `EquationResponse` without `elapsedMs`, which the worker measures. The engine answers it (`execute_equation`,
+//!   W0C-1 PORT2b); a route it does not port yet answers the schema-7 error document "Not solved by the Rust engine
+//!   yet.". A decided answer's preview (laid out, not verified yet) is handed over first, through the imported
+//!   `env.req_preview(ptr, len)` with the preview's UTF-8 JSON, valid only during that call (spec §6);
 //! - `req_out_ptr()` and `req_out_len()` locate the last output; `req_version()` gives the boundary's version;
 //! - `req_build() → status` keeps the module's build identity ([`BUILD`]) as the output;
 //! - `req_out_of_memory()` is 1 once an allocation has failed: after a trap, the worker reads it to tell the memory
@@ -19,14 +21,15 @@
 //! traps or spins on purpose: `memory` allocates until memory runs out, `panic` panics, `spin` never returns.
 //!
 //! Status: 0 ok, 1 input not UTF-8, 2 refused (the reason is the output), 3 a vector mismatch (harness), 4 an unknown
-//! kind (harness). The module imports its memory (`build.rs`), so the loader sets its maximum.
+//! kind (harness). The module imports its memory (`build.rs`), so the loader sets its maximum, and `req_preview`.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rezanova_contract::document::{DEFAULT_ERROR_TITLE, error_document};
 use rezanova_contract::json::{Json, parse};
+use rezanova_equation::service::service::execute_equation;
+pub use rezanova_equation::service::service::{INVALID_REQUEST, NOT_PORTED};
 
 /// The boundary's version.
 pub const VERSION: u32 = 1;
@@ -49,12 +52,6 @@ pub const REFUSED: u32 = 2;
 pub const MISMATCH: u32 = 3;
 /// Status (harness): an unknown test kind.
 pub const UNKNOWN_KIND: u32 = 4;
-
-/// What PORT1 answers every readable request.
-pub const NOT_PORTED: &str = "Not solved by the Rust engine yet.";
-/// TypeScript's message for a request it refuses (`service.ts`).
-pub const INVALID_REQUEST: &str =
-    "Invalid request: rows exceed 64 KiB, no unknown is chosen, or the limits are invalid.";
 
 static OUT_OF_MEMORY: AtomicBool = AtomicBool::new(false);
 
@@ -104,50 +101,9 @@ thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-fn row_notes(request: &Json) -> Json {
-    let count = request.get("rows").and_then(Json::as_array).map_or(0, <[Json]>::len);
-    Json::Array(
-        (0..count)
-            .map(|_| Json::object(vec![("kind", Json::str("empty"))]))
-            .collect(),
-    )
-}
-
-/// A failed run's response, as TypeScript's service builds it (`failed`), without `elapsedMs`.
-fn failed(request: Json, message: &str) -> Json {
-    let notes = row_notes(&request);
-    Json::object(vec![
-        ("request", request),
-        ("domainConditions", Json::Array(Vec::new())),
-        ("assumptionsComplete", Json::Bool(true)),
-        ("document", error_document(message, DEFAULT_ERROR_TITLE)),
-        ("rowNotes", notes),
-        (
-            "usage",
-            Json::object(vec![("work", Json::int(0)), ("allocation", Json::int(0))]),
-        ),
-    ])
-}
-
-/// The request's shape, as far as PORT1 reads it: an object with rows, targets, a domain, limits and digits.
-fn well_formed(request: &Json) -> bool {
-    let is_number = |v: Option<&Json>| {
-        v.and_then(Json::as_f64)
-            .is_some_and(|x| x.is_finite() && x >= 0.0 && x.fract() == 0.0)
-    };
-    request.get("rows").and_then(Json::as_array).is_some()
-        && request
-            .get("targets")
-            .and_then(Json::as_array)
-            .is_some_and(|t| t.iter().all(|x| x.as_str().is_some()))
-        && matches!(request.get("domain").and_then(Json::as_str), Some("real" | "complex"))
-        && is_number(request.get("limits").and_then(|l| l.get("work")))
-        && is_number(request.get("limits").and_then(|l| l.get("allocation")))
-        && is_number(request.get("digits"))
-}
-
-/// Solves a request's bytes: the status and the output.
-pub fn solve_bytes(input: &[u8]) -> (u32, Vec<u8>) {
+/// Solves a request's bytes: the status and the output. A decided answer's preview is handed to `on_preview` (UTF-8
+/// JSON) before verification.
+pub fn solve_bytes(input: &[u8], on_preview: &mut dyn FnMut(&[u8])) -> (u32, Vec<u8>) {
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
     };
@@ -161,12 +117,27 @@ pub fn solve_bytes(input: &[u8]) -> (u32, Vec<u8>) {
             );
         }
     };
-    let message = if well_formed(&request) {
-        NOT_PORTED
-    } else {
-        INVALID_REQUEST
-    };
-    (OK, failed(request, message).to_text().into_bytes())
+    let response = execute_equation(&request, &mut |preview| on_preview(preview.to_text().as_bytes()));
+    (OK, response.to_text().into_bytes())
+}
+
+#[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    /// The loader's preview listener: `ptr[..len]` is the preview's UTF-8 JSON, valid only during the call.
+    #[link_name = "req_preview"]
+    fn preview_import(ptr: *const u8, len: usize);
+}
+
+/// Hands a preview to the loader (in WebAssembly; natively there is no listener).
+fn send_preview(bytes: &[u8]) {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: the import reads `ptr[..len]` during the call only, and the bytes outlive it.
+    unsafe {
+        preview_import(bytes.as_ptr(), bytes.len());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = bytes;
 }
 
 fn keep(status: u32, out: Vec<u8>) -> u32 {
@@ -208,7 +179,7 @@ fn input<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
 /// `ptr[..len]` must be readable bytes (a buffer from `req_alloc` the caller filled).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn req_solve(ptr: *const u8, len: usize) -> u32 {
-    let (status, out) = solve_bytes(input(ptr, len));
+    let (status, out) = solve_bytes(input(ptr, len), &mut send_preview);
     keep(status, out)
 }
 
@@ -311,27 +282,56 @@ mod tests {
         std::str::from_utf8(out).expect("UTF-8")
     }
 
+    const REQUEST: &str = r#"{"rows":[{"kind":"relation","json":["Equal",["Power","x",2],4],"symbols":["x"],"signs":["eq"],"source":0}],"input":[{"math":"x^2=4"}],"targets":["x"],"domain":"real","limits":{"work":20000000000,"allocation":1000000000000},"digits":6}"#;
+
+    fn solve(request: &str) -> (u32, String, Vec<String>) {
+        let mut previews = Vec::new();
+        let (status, out) = solve_bytes(request.as_bytes(), &mut |p| previews.push(text(p).to_string()));
+        (status, text(&out).to_string(), previews)
+    }
+
     #[test]
-    fn every_readable_request_is_answered_with_the_not_ported_document() {
-        let request = r#"{"rows":[{"kind":"relation","json":["Equal","x",1]}],"targets":["x"],"domain":"real","limits":{"work":20000000000,"allocation":1000000000000},"digits":6}"#;
-        let (status, out) = solve_bytes(request.as_bytes());
+    fn a_request_is_answered_by_the_engine_with_its_preview_first() {
+        let (status, out, previews) = solve(REQUEST);
         assert_eq!(status, OK);
-        assert_eq!(
-            text(&out),
-            format!(
-                r#"{{"request":{request},"domainConditions":[],"assumptionsComplete":true,"document":{{"outcomeKind":"error","title":"Equation could not be solved","error":"{NOT_PORTED}","warnings":[],"version":7}},"rowNotes":[{{"kind":"empty"}}],"usage":{{"work":0,"allocation":0}}}}"#
-            )
+        let response = parse(&out).expect("JSON");
+        let document = response.get("document").expect("a document");
+        assert_eq!(document.get("outcomeKind").and_then(Json::as_str), Some("success"));
+        assert!(
+            response
+                .get("usage")
+                .is_some_and(|u| u.get("work").and_then(Json::as_f64).is_some_and(|w| w > 0.0))
         );
-        let (status, out) = solve_bytes(br#"{"rows":[],"targets":"x"}"#);
+        assert_eq!(previews.len(), 1);
+        let preview = parse(&previews[0]).expect("JSON");
+        let keys: Vec<&str> = match &preview {
+            Json::Object(fields) => fields.iter().map(|(k, _)| k.as_str()).collect(),
+            _ => Vec::new(),
+        };
+        assert_eq!(keys, ["request", "presentations", "rowNotes", "assumptionsComplete"]);
+        assert_eq!(preview.get("presentations"), response.get("presentations"));
+    }
+
+    #[test]
+    fn a_route_not_ported_yet_and_an_invalid_request_have_no_preview() {
+        let parametric = REQUEST.replace(r#""targets":["x"]"#, r#""targets":[]"#);
+        let (status, out, previews) = solve(&parametric);
         assert_eq!(status, OK);
-        assert!(text(&out).contains(INVALID_REQUEST));
+        assert!(out.contains(NOT_PORTED), "{out}");
+        assert!(out.ends_with(r#""usage":{"work":0,"allocation":0}}"#), "{out}");
+        assert!(previews.is_empty());
+        let (status, out, previews) = solve(r#"{"rows":[],"targets":"x"}"#);
+        assert_eq!(status, OK);
+        assert!(out.contains(INVALID_REQUEST));
+        assert!(previews.is_empty());
     }
 
     #[test]
     fn unreadable_input_is_refused() {
-        assert_eq!(solve_bytes(&[0xff, 0xfe]).0, NOT_UTF8);
-        assert_eq!(solve_bytes(b"[1]").0, REFUSED);
-        assert_eq!(solve_bytes(b"{").0, REFUSED);
+        let none = &mut |_: &[u8]| {};
+        assert_eq!(solve_bytes(&[0xff, 0xfe], none).0, NOT_UTF8);
+        assert_eq!(solve_bytes(b"[1]", none).0, REFUSED);
+        assert_eq!(solve_bytes(b"{", none).0, REFUSED);
         assert!(BUILD.starts_with("rezanova-equation 0.1.0 fnv1a64:"));
         assert_eq!(req_out_of_memory(), 0);
     }

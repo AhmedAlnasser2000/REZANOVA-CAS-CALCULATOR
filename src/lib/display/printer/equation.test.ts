@@ -12,6 +12,10 @@ describe('Equation printer', () => {
     ['√3/2', ['Multiply', ['Rational', 1, 2], ['Power', 3, ['Rational', 1, 2]]], '\\frac{\\sqrt{3}}{2}', '√3/2'],
     ['π/6 + 2πk', ['Add', ['Multiply', ['Rational', 1, 6], 'Pi'], ['Multiply', 2, 'Pi', 'k']], '\\frac{\\pi}{6} + 2\\pi k', 'π/6 + 2πk'],
     ['1/x', ['Power', 'x', -1], '\\frac{1}{x}', '1/x'],
+    // x^(−1/2) is 1/√x, never 1/x (W0C-1 PORT2b, user 2026-12-08).
+    ['1/√x', ['Power', 'x', ['Rational', -1, 2]], '\\frac{1}{\\sqrt{x}}', '1/√x'],
+    ['1/∛2', ['Power', 2, ['Rational', -1, 3]], '\\frac{1}{\\sqrt[3]{2}}', '1/∛2'],
+    ['1/x^(3/2)', ['Power', 'x', ['Rational', -3, 2]], '\\frac{1}{x^{\\frac{3}{2}}}', '1/x^(3/2)'],
     ['−1/a', ['Multiply', -1, ['Power', 'a', -1]], '-\\frac{1}{a}', '-1/a'],
     ['√(x + 1)', ['Power', ['Add', 'x', 1], ['Rational', 1, 2]], '\\sqrt{x + 1}', '√(x + 1)'],
     ['∛2', ['Power', 2, ['Rational', 1, 3]], '\\sqrt[3]{2}', '∛2'],

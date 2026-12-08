@@ -8,7 +8,8 @@ import { importedMemoryMinimum } from '../../../src/lib/wasm-engine/module.ts';
 const [file, vectors, op, out] = process.argv.slice(2);
 const bytes = new Uint8Array(readFileSync(file));
 const memory = new WebAssembly.Memory({ initial: importedMemoryMinimum(bytes), maximum: 16_384 });
-const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory } }).exports;
+// The preview listener (PORT2b): a response vector's preview is handed over and dropped, as the harness keeps it itself.
+const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory, req_preview: () => {} } }).exports;
 const call = input => {
   const data = new TextEncoder().encode(input), ptr = x.req_alloc(data.length);
   new Uint8Array(memory.buffer, ptr, data.length).set(data);

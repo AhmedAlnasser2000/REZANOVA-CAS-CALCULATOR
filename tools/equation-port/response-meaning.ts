@@ -1,0 +1,64 @@
+// W0C-1 PORT2b: a Rust response in the product mode (quadratic refinement, correctly rounded floats) against the
+// referee's (crates/rezanova-equation/tests/vectors/responses.tsv), as tools/equation-port/engine-check.ts (Node) and
+// tools/equation-port/browser/ (Chromium) check it. The native and WebAssembly harness tests prove every root binder
+// isolates the same root (src/harness/respond.rs); here the loader's side is checked: the same text everywhere except
+// the root binders' regions and the copy text that prints them.
+
+/** A response vector: the request, and the referee's response (without usage) and preview. */
+export interface ResponseVector {
+  readonly name: string;
+  readonly request: unknown;
+  readonly response: Record<string, unknown>;
+  readonly preview: unknown;
+}
+
+/** The vectors of responses.tsv's text. */
+export function responseVectors(text: string): ResponseVector[] {
+  return text.split('\n').filter(Boolean).map(line => {
+    const [name, , input, expected] = line.split('\t');
+    const { request } = JSON.parse(input) as { request: unknown };
+    const { response, preview } = JSON.parse(expected) as { response: Record<string, unknown>; preview: unknown };
+    return { name, request, response, preview };
+  });
+}
+
+const REGIONS: Record<string, readonly string[]> = {
+  'real-algebraic': ['lo', 'hi'], 'indexed-real-root': ['lo', 'hi'], 'complex-algebraic': ['re', 'im', 'radius'],
+};
+const LATEX_REGIONS = ['\\text{ with } \\left|', '\\text{ in } \\left('];
+const TEXT_REGIONS = [' with |', ' in ('];
+
+/** Copy text with each row cut where it starts printing a root's region. */
+function cut(text: string, separator: string, markers: readonly string[]): string {
+  return text.split(separator).map(row => {
+    const ends = markers.map(m => { const at = row.indexOf(m); return at < 0 ? Infinity : at + m.length; });
+    const end = Math.min(...ends);
+    return end === Infinity ? row : row.slice(0, end);
+  }).join(separator);
+}
+
+/** The value with every root binder's region left out and the copy text cut where it prints one. */
+function withoutRegions(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(withoutRegions);
+  if (v === null || typeof v !== 'object') return v;
+  const o = v as Record<string, unknown>;
+  const skip = 'symbol' in o && typeof o.kind === 'string' ? REGIONS[o.kind] ?? [] : [];
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(o)) {
+    if (skip.includes(k)) continue;
+    out[k] = k === 'copyLatex' && typeof x === 'string' ? cut(x, ' \\\\ ', LATEX_REGIONS)
+      : k === 'plainText' && typeof x === 'string' ? cut(x, '\n', TEXT_REGIONS) : withoutRegions(x);
+  }
+  return out;
+}
+
+/** Why a product-mode response and preview differ from the referee's by meaning, or undefined when they do not. */
+export function meaningDiffers(v: ResponseVector, responseText: string, previews: readonly string[]): string | undefined {
+  const { usage, ...response } = JSON.parse(responseText) as Record<string, unknown>;
+  if (typeof usage !== 'object' || usage === null) return 'no usage';
+  if (Object.keys(response).join() !== Object.keys(v.response).join()) return `keys ${Object.keys(response).join()}`;
+  if (JSON.stringify(withoutRegions(response)) !== JSON.stringify(withoutRegions(v.response))) return 'the response differs';
+  if (previews.length !== (v.preview === null ? 0 : 1)) return `${previews.length} previews (the referee gave ${v.preview === null ? 0 : 1})`;
+  if (previews.length && JSON.stringify(withoutRegions(JSON.parse(previews[0]))) !== JSON.stringify(withoutRegions(v.preview))) return 'the preview differs';
+  return undefined;
+}

@@ -1,0 +1,240 @@
+//! Equation's presentation (mirrors `src/lib/symbolic-engine/equation/presentation/`): display values ([`values`])
+//! and the layout of a document into rows ([`layout`]), with `presentEquation`, the service's `presentAll` and
+//! `presentConditionList`.
+//!
+//! One core per document across the three styles, as TypeScript's `CORES` map keeps it: it is built in a store of its
+//! own on the run's execution context (moved in for the presentation and back after, so work, refinements and root
+//! identities stay shared as in TypeScript), and a typed stop falls back to the plain presentation. A core that
+//! stops while it is built is not kept, so the next style tries again.
+
+pub mod layout;
+pub mod values;
+
+use std::collections::BTreeMap;
+
+use rezanova_contract::json::Json;
+use rezanova_display::printer::equation::{
+    EquationPrintOptions, RelationOperator, print_equation_math, print_relation,
+};
+
+use crate::core::execution::{Code, Ctx, EqError, Res};
+use crate::core::representation::evaluate::EvaluationDomain;
+use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::solution_set::PointValue;
+use crate::new_equation::types::{OutputStyle, PRESENTATION_STYLES};
+use crate::result_read::read_root_binders;
+use layout::{Core, Layout, Row, field};
+use values::proven_equal;
+
+/// A presentation of a document.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Presentation {
+    /// The rows on screen.
+    pub rows: Vec<Row>,
+    /// The exact LaTeX to copy, rows joined.
+    pub copy_latex: String,
+    /// The rows as plain text.
+    pub plain_text: String,
+    /// True when the core stopped and the fallback was used.
+    pub fallback: bool,
+}
+
+impl Presentation {
+    /// The snapshot the response carries (`EquationPresentationSnapshot`).
+    pub fn to_json(&self) -> Json {
+        let rows = self
+            .rows
+            .iter()
+            .map(|r| {
+                Json::object(vec![
+                    ("role", Json::str(r.role.name())),
+                    ("depth", Json::int(r.depth as i64)),
+                    ("latex", Json::str(r.latex.clone())),
+                    ("text", Json::str(r.text.clone())),
+                ])
+            })
+            .collect();
+        Json::object(vec![
+            ("rows", Json::Array(rows)),
+            ("copyLatex", Json::str(self.copy_latex.clone())),
+            ("plainText", Json::str(self.plain_text.clone())),
+            ("fallback", Json::Bool(self.fallback)),
+        ])
+    }
+}
+
+fn is_stop(e: &EqError) -> bool {
+    matches!(e.code, Code::Resource(_))
+}
+
+fn domain_of(doc: &Json) -> EvaluationDomain {
+    if field(field(doc, "primary"), "domain").as_str() == Some("complex") {
+        EvaluationDomain::Complex
+    } else {
+        EvaluationDomain::Real
+    }
+}
+
+/// Expressions by binder symbol.
+type BySymbol = BTreeMap<String, crate::core::representation::expression::ExprId>;
+
+/// `coreFor`: the binders read in the store, their values, and the closed forms proven equal to them.
+fn core_parts(store: &mut ExpressionStore, doc: &Json) -> Res<(crate::result_read::RootBinders, BySymbol, BySymbol)> {
+    let binders = read_root_binders(store, doc)?;
+    let domain = domain_of(doc);
+    let (mut values, mut forms) = (BTreeMap::new(), BTreeMap::new());
+    let entries: Vec<(String, PointValue)> = binders.algebraic.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    for (s, v) in entries {
+        let PointValue::Algebraic { root, form } = v else {
+            continue;
+        };
+        let id = store.algebraic(&root)?;
+        values.insert(s.clone(), id);
+        // A closed form replaces the binder only when the core proves it equal to the root.
+        if let Some(form) = form
+            && proven_equal(store, form, id, domain)?
+        {
+            forms.insert(s, form);
+        }
+    }
+    Ok((binders, values, forms))
+}
+
+fn present(doc: &Json, style: OutputStyle, digits: usize, mut core: Option<&mut Core>) -> Res<Presentation> {
+    let fallback = core.is_none();
+    let mut screen = Layout::new(doc, core.as_deref_mut(), style, digits, false);
+    screen.build()?;
+    let rows = screen.rows;
+    let mut copy = Layout::new(doc, core, style, digits, true);
+    copy.build()?;
+    let copy_latex = copy
+        .rows
+        .iter()
+        .map(|r| r.latex.as_str())
+        .collect::<Vec<_>>()
+        .join(" \\\\ ");
+    let plain_text = rows
+        .iter()
+        .map(|r| format!("{}{}", "  ".repeat(r.depth), r.text))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok(Presentation {
+        rows,
+        copy_latex,
+        plain_text,
+        fallback,
+    })
+}
+
+/// The run's context while a document is presented: in the shared core once built, else waiting for it.
+struct Shared {
+    core: Option<Core>,
+    ctx: Option<Ctx>,
+}
+
+impl Shared {
+    fn present(&mut self, doc: &Json, style: OutputStyle, digits: usize) -> Res<Presentation> {
+        if self.core.is_none() {
+            let ctx = self.ctx.take().expect("the run's context");
+            let mut store = ExpressionStore::new(ctx);
+            match core_parts(&mut store, doc) {
+                Ok((binders, values, forms)) => {
+                    self.core = Some(Core {
+                        store,
+                        binders,
+                        values,
+                        forms,
+                    })
+                }
+                Err(e) => {
+                    self.ctx = Some(std::mem::replace(&mut store.ctx, Ctx::new(0, 0)));
+                    return if is_stop(&e) {
+                        present(doc, style, digits, None)
+                    } else {
+                        Err(e)
+                    };
+                }
+            }
+        }
+        match present(doc, style, digits, self.core.as_mut()) {
+            Err(e) if is_stop(&e) => present(doc, style, digits, None),
+            other => other,
+        }
+    }
+
+    fn into_ctx(self) -> Ctx {
+        match self.core {
+            Some(core) => core.store.ctx,
+            None => self.ctx.expect("the run's context"),
+        }
+    }
+}
+
+/// `presentAll`: the document in every style, keyed by style; the run's context is lent from `owner` and given back.
+pub fn present_all(owner: &mut ExpressionStore, doc: &Json, digits: usize) -> Res<Json> {
+    let ctx = std::mem::replace(&mut owner.ctx, Ctx::new(0, 0));
+    let mut shared = Shared {
+        core: None,
+        ctx: Some(ctx),
+    };
+    let mut out = Vec::with_capacity(PRESENTATION_STYLES.len());
+    let mut failure = None;
+    for style in PRESENTATION_STYLES {
+        match shared.present(doc, style, digits) {
+            Ok(p) => out.push((style.name(), p.to_json())),
+            Err(e) => {
+                failure = Some(e);
+                break;
+            }
+        }
+    }
+    owner.ctx = shared.into_ctx();
+    match failure {
+        Some(e) => Err(e),
+        None => Ok(Json::object(out)),
+    }
+}
+
+/// Conditions on the problem's own expressions, each laid out like a case condition, in reading order
+/// (`presentConditionList`).
+pub fn present_condition_list(conditions: &[Json]) -> Json {
+    let none = EquationPrintOptions::default();
+    let shown = conditions
+        .iter()
+        .map(|c| {
+            let expr = field(c, "expr");
+            let fallback = || {
+                let l = field(expr, "canonicalLatex").as_str().unwrap_or("").to_string();
+                (l.clone(), l)
+            };
+            let kind = field(c, "kind").as_str().unwrap_or("");
+            let (latex, text) = if kind == "in-domain" {
+                match print_equation_math(field(expr, "mathJson"), &none) {
+                    Some(e) => (
+                        format!("{}\\text{{ is defined}}", e.latex),
+                        format!("{} is defined", e.text),
+                    ),
+                    None => fallback(),
+                }
+            } else {
+                let op = match kind {
+                    "nonzero" | "not-equal" => RelationOperator::Ne,
+                    "positive" => RelationOperator::Gt,
+                    "nonnegative" => RelationOperator::Ge,
+                    _ => RelationOperator::Eq,
+                };
+                let other = if c.has("other") {
+                    field(field(c, "other"), "mathJson").clone()
+                } else {
+                    Json::int(0)
+                };
+                match print_relation(field(expr, "mathJson"), op, &other, &none) {
+                    Some(p) => (p.latex, p.text),
+                    None => fallback(),
+                }
+            };
+            Json::object(vec![("latex", Json::str(latex)), ("text", Json::str(text))])
+        })
+        .collect();
+    Json::Array(shown)
+}

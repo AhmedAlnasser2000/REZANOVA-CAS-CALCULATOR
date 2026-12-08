@@ -10,9 +10,15 @@
 //! - a decision vector (PORT2a, [`decide`]) runs with the app's default limits: in the referee mode as a polynomial
 //!   vector does, and once more in the product mode (quadratic refinement), where it must equal the expected outcome
 //!   by meaning: the same everywhere, with every root the same algebraic number;
+//! - a response vector (PORT2b, [`respond`]) runs a whole request as a polynomial vector does, preview included, and
+//!   once more in the product mode, where it must equal the expected response by meaning: every root binder the same
+//!   algebraic number, everything else equal;
+//! - a route vector (PORT2b) must name TypeScript's route, or say the CAD check is needed where TypeScript took CAD,
+//!   a system, a parametric problem or formulas;
 //! - every other vector must equal the expected text byte for byte.
 
 mod decide;
+mod respond;
 
 use rezanova_bigint::BigInt;
 use rezanova_contract::json::{Json, parse};
@@ -344,7 +350,10 @@ fn function_of(name: &str) -> Option<Function> {
 }
 
 /// The referee's float values recorded in a vector (`v8`: `[function, x bits, y bits]`).
-fn referee_values(input: &Json) -> Result<std::collections::BTreeMap<(Function, u64), f64>, String> {
+/// V8's recorded float values, by function and argument bits.
+type Table = std::collections::BTreeMap<(Function, u64), f64>;
+
+fn referee_values(input: &Json) -> Result<Table, String> {
     let mut table = std::collections::BTreeMap::new();
     for entry in input.get("v8").and_then(Json::as_array).unwrap_or(&[]) {
         let e = entry.as_array().ok_or("a v8 entry")?;
@@ -414,6 +423,9 @@ pub enum Outcome {
     Meaning,
     /// A float vector where V8's value is not correctly rounded and this crate's is proven nearer.
     V8NotCorrectlyRounded,
+    /// A route vector where Rust needs the CAD check first (not ported yet) and TypeScript took CAD, a system, a
+    /// parametric problem or formulas.
+    NeedsCadCheck,
 }
 
 /// One line's vector (`name`, `operation`, input, expected) run in a fresh context: the output text, the expected
@@ -426,6 +438,14 @@ pub fn run_line(line: &str) -> Result<(String, String, (u64, u64)), String> {
         return Err(format!("a malformed line: {line}"));
     };
     let input = parse(input).map_err(|e| format!("{name}: input JSON {}", e.message))?;
+    if op == "respond" {
+        let (out, usage) = respond::respond(&input, Refinement::Bisection).map_err(|e| format!("{name}: {e}"))?;
+        return Ok((out.to_text(), expected.to_string(), usage));
+    }
+    if op == "route" {
+        let out = respond::route(&input).map_err(|e| format!("{name}: {e}"))?;
+        return Ok((out.to_text(), expected.to_string(), (0, 0)));
+    }
     if op == "decide" {
         let (out, ctx) = decide::decision(decide::context(Refinement::Bisection), &input);
         let got = out.map_err(|e| format!("{name}: {e}"))?.to_text();
@@ -452,6 +472,52 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
     let differs = |expected: &str, got: &str| format!("{name} differs\n  expected {expected}\n  got      {got}");
     let input = parse(fields.get(2).copied().unwrap_or("")).map_err(|e| format!("{name}: input JSON {}", e.message))?;
     match op {
+        "respond" => {
+            let table = referee_values(&input)?;
+            let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
+            if with_referee.0 != with_referee.1 {
+                return Err(format!(
+                    "with the referee's floats: {}",
+                    differs(&with_referee.1, &with_referee.0)
+                ));
+            }
+            let expected = parse(&with_referee.1).map_err(|e| e.message)?;
+            let (product, _) = respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
+            if !respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)? {
+                return Err(format!(
+                    "in the product mode, not by meaning: {}",
+                    differs(&with_referee.1, &product.to_text())
+                ));
+            }
+            let (got, _, _) = run_line(line)?;
+            if got == with_referee.1 {
+                Ok(Outcome::Exact)
+            } else if referee_rounding_differs(&table)
+                && respond::same_by_meaning(
+                    &expected,
+                    &parse(&got).map_err(|e| e.message)?,
+                    &table,
+                    Refinement::Bisection,
+                )?
+            {
+                Ok(Outcome::Meaning)
+            } else {
+                Err(format!(
+                    "with correctly rounded floats: {}",
+                    differs(&with_referee.1, &got)
+                ))
+            }
+        }
+        "route" => {
+            let (got, expected, _) = run_line(line)?;
+            if got == expected {
+                Ok(Outcome::Exact)
+            } else if respond::needs_cad_check(&expected, &got) {
+                Ok(Outcome::NeedsCadCheck)
+            } else {
+                Err(differs(&expected, &got))
+            }
+        }
         "poly" | "decide" => {
             let table = referee_values(&input)?;
             let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
@@ -531,15 +597,32 @@ pub struct Tally {
     pub meaning: usize,
     /// Float vectors where V8 is not correctly rounded.
     pub v8_not_correctly_rounded: usize,
+    /// Route vectors where Rust needs the CAD check first.
+    pub needs_cad_check: usize,
 }
 
 impl Tally {
     /// The summary text.
     pub fn text(&self) -> String {
-        format!(
+        let text = format!(
             "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
             self.exact, self.meaning, self.v8_not_correctly_rounded
-        )
+        );
+        if self.needs_cad_check == 0 {
+            text
+        } else {
+            format!("{text}, {} routes needing the CAD check", self.needs_cad_check)
+        }
+    }
+
+    /// Counts one outcome.
+    pub fn add(&mut self, outcome: Outcome) {
+        match outcome {
+            Outcome::Exact => self.exact += 1,
+            Outcome::Meaning => self.meaning += 1,
+            Outcome::V8NotCorrectlyRounded => self.v8_not_correctly_rounded += 1,
+            Outcome::NeedsCadCheck => self.needs_cad_check += 1,
+        }
     }
 }
 
@@ -547,11 +630,7 @@ impl Tally {
 pub fn replay(text: &str) -> Result<Tally, String> {
     let mut tally = Tally::default();
     for line in text.lines().filter(|l| !l.is_empty()) {
-        match check_line(line)? {
-            Outcome::Exact => tally.exact += 1,
-            Outcome::Meaning => tally.meaning += 1,
-            Outcome::V8NotCorrectlyRounded => tally.v8_not_correctly_rounded += 1,
-        }
+        tally.add(check_line(line)?);
     }
     Ok(tally)
 }
