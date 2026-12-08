@@ -5,9 +5,10 @@
 //! - **Clearing:** with L the lcm of the denominators, A·y′ + B·y = C where A = L, B = (L/den a)·num a and
 //!   C = (L/den b)·num b, divided by gcd(A, B, C).
 //! - **The denominator bound U:** for each square-free block p^s of A, the parts of p where the Hasse derivatives
-//!   B, B′, B″/2, … stop vanishing set how far a pole of y can reach. The last step (a simple pole of a = B/A) is the
-//!   resonance branch; a is k·g′ for a rational g on the exponential path, which has no simple poles, so the branch
-//!   is unreachable there (G0) and is refused as a bug if reached.
+//!   B, B′, B″/2, … stop vanishing set how far a pole of y can reach. The last step is the resonance branch (PORT3
+//!   G2a; unreachable on PORT2's exponential path): where B's (s−1)-th Hasse derivative does not vanish, the indicial
+//!   resultant res_x(p, H_{s−1}(B) − m·H_s(A)) in Q[m] has positive integer roots m, which split p and raise the
+//!   power of each part to max(s − 1, m) ([`crate::integer_roots`]).
 //! - **The polynomial equation:** y = P/U gives (A·U)·P′ + (B·U − A·U′)·P = C·U², again made primitive.
 //! - **The degree bound n:** the larger of the forcing degree deg C − δ and the nonnegative integer root of the
 //!   leading terms, where δ = max(deg A − 1, deg B); −1 when neither exists (only P = 0).
@@ -21,10 +22,12 @@ use rezanova_bigint::BigInt;
 use crate::admission::{Qx, QxElement};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{RationalField, Ring};
+use crate::integer_roots::{IntegerRoots, positive_integer_roots};
 use crate::linear::{LinearSystem, Outcome, solve_linear_system};
 use crate::poly::{Bezout, Poly, PolyRing, exact_divide, extended_gcd, gcd};
 use crate::rational::Rational;
 use crate::square_free::{SquareFree, square_free};
+use crate::subresultant::resultant;
 
 type QPoly = Poly<Rational>;
 
@@ -49,6 +52,8 @@ pub struct Rde {
     /// Per square-free block p^s, the valuation splits: for j < s, gcd(remaining, B's j-th Hasse derivative) with its
     /// Bezout cofactors.
     pub splits: Vec<Vec<Bezout<Rational>>>,
+    /// Per square-free block, the resonance at its last step, when that step's component has positive degree.
+    pub resonance: Vec<Option<Resonance>>,
     /// The universal denominator U of every rational solution.
     pub denominator: QPoly,
     /// The polynomial equation for P = U·y.
@@ -64,15 +69,105 @@ pub struct Rde {
     pub witness: Option<Vec<Rational>>,
 }
 
+/// The resonance at a simple pole of a (`ResonanceEvidence`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Resonance {
+    /// gcd(p, H_s(A)) = 1: the indicial leading term is nonsingular.
+    pub leading_unit: Bezout<Rational>,
+    /// The indicial resultant res_x(p, H_{s−1}(B) − m·H_s(A)) in Q[m].
+    pub resultant: QPoly,
+    /// Its positive integer roots.
+    pub integers: IntegerRoots,
+    /// For each root m, gcd(remaining, H_{s−1}(B) − m·H_s(A)).
+    pub splits: Vec<Bezout<Rational>>,
+}
+
 /// The universal denominator with the evidence it comes from.
-struct Denominator {
-    decomposition: SquareFree<Rational>,
-    splits: Vec<Vec<Bezout<Rational>>>,
-    product: QPoly,
+pub(crate) struct Denominator {
+    pub(crate) decomposition: SquareFree<Rational>,
+    pub(crate) splits: Vec<Vec<Bezout<Rational>>>,
+    pub(crate) resonance: Vec<Option<Resonance>>,
+    pub(crate) product: QPoly,
+}
+
+/// The resonance of a component p of a block of multiplicity s (`resonance`), with ah = H_s(A) and bh = H_{s−1}(B).
+fn resonance(ctx: &mut Ctx, r: &PolyRing<RationalField>, factor: &QPoly, ah: &QPoly, bh: &QPoly) -> Res<Resonance> {
+    let leading_unit = extended_gcd(ctx, r, factor, ah)?;
+    demand(
+        leading_unit.gcd == r.one(),
+        Code::VerificationFailed,
+        "singular indicial leading term",
+    )?;
+    let indicial = indicial_resultant(ctx, r, factor, ah, bh)?;
+    demand(!indicial.is_zero(), Code::VerificationFailed, "zero indicial resultant")?;
+    let orders = PolyRing::new(RationalField, "m")?;
+    let integers = positive_integer_roots(ctx, &orders, &indicial)?;
+    let mut splits = Vec::with_capacity(integers.roots.len());
+    let mut remaining = factor.clone();
+    for m in &integers.roots {
+        let scale = r.base.of_integer(ctx, m)?;
+        let am = r.scale(ctx, ah, &scale)?;
+        let target = r.sub(ctx, bh, &am)?;
+        let split = extended_gcd(ctx, r, &remaining, &target)?;
+        ctx.allocate(1)?;
+        remaining = exact_divide(ctx, r, &remaining, &split.gcd)?;
+        splits.push(split);
+    }
+    ctx.allocate(4)?;
+    Ok(Resonance {
+        leading_unit,
+        resultant: indicial,
+        integers,
+        splits,
+    })
+}
+
+/// The indicial resultant res_x(p, H_{s−1}(B) − m·H_s(A)) in Q[m] (deterministic arithmetic, no search).
+pub(crate) fn indicial_resultant(
+    ctx: &mut Ctx,
+    r: &PolyRing<RationalField>,
+    factor: &QPoly,
+    ah: &QPoly,
+    bh: &QPoly,
+) -> Res<QPoly> {
+    let orders = PolyRing::new(RationalField, "m")?;
+    let nested = PolyRing::new(orders.clone(), r.variable.as_str())?;
+    let mut first = Vec::with_capacity(factor.coefficients().len());
+    for c in factor.coefficients() {
+        first.push(orders.constant(ctx, c.clone())?);
+    }
+    let count = ah.coefficients().len().max(bh.coefficients().len());
+    let zero = Rational::zero();
+    let mut second = Vec::with_capacity(count);
+    for i in 0..count {
+        let b = bh.coefficient(i).cloned().unwrap_or(zero.clone());
+        let a = ah.coefficient(i).cloned().unwrap_or(zero.clone());
+        let minus = a.neg(ctx)?;
+        second.push(orders.make(ctx, alloc::vec![b, minus])?);
+    }
+    let (f, g) = (nested.make(ctx, first)?, nested.make(ctx, second)?);
+    resultant(ctx, &nested, &f, &g)
+}
+
+/// max(s − 1, m) as an exponent; a resource stop when it cannot be a degree.
+pub(crate) fn resonance_exponent(ctx: &mut Ctx, s: usize, m: &BigInt) -> Res<u64> {
+    match m.to_u64() {
+        Some(n) if n < u64::MAX / 4 => Ok(n.max(s as u64 - 1)),
+        _ => {
+            ctx.allocate(u64::MAX)?;
+            fail(Code::VerificationFailed, "RDE degree")
+        }
+    }
 }
 
 /// A, B, C divided by their common monic GCD (A must be nonzero).
-fn primitive_triple(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &QPoly, c: &QPoly) -> Res<Triple> {
+pub(crate) fn primitive_triple(
+    ctx: &mut Ctx,
+    r: &PolyRing<RationalField>,
+    a: &QPoly,
+    b: &QPoly,
+    c: &QPoly,
+) -> Res<Triple> {
     demand(
         !a.is_zero(),
         Code::VerificationFailed,
@@ -129,18 +224,22 @@ pub(crate) fn multiply_factor(
     r.mul(ctx, product, &p)
 }
 
-/// The universal denominator of A·y′ + B·y = C (`boundDenominator`, without its resonance branch).
-fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &QPoly) -> Res<Denominator> {
+/// The universal denominator of A·y′ + B·y = C (`boundDenominator`).
+pub(crate) fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &QPoly) -> Res<Denominator> {
     let sf = square_free(ctx, r, a)?;
     let largest = sf.factors.last().map_or(0, |f| f.multiplicity) as usize;
     let hb = hasse(ctx, r, b, largest)?;
+    // A's Hasse derivatives only when a resonance occurs, so the exponential path is metered as in PORT2.
+    let mut ha: Option<Vec<QPoly>> = None;
     let mut product = r.one();
     let mut splits = Vec::with_capacity(sf.factors.len());
+    let mut resonances = Vec::with_capacity(sf.factors.len());
     ctx.allocate(sf.factors.len() as u64 + 5)?;
     for block in &sf.factors {
         let s = block.multiplicity as usize;
         let mut remaining = block.factor.clone();
         let mut evidence = Vec::with_capacity(s);
+        let mut found = None;
         for (j, h) in hb.iter().enumerate().take(s) {
             let split = extended_gcd(ctx, r, &remaining, h)?;
             let component = exact_divide(ctx, r, &remaining, &split.gcd)?;
@@ -150,18 +249,29 @@ fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &QPoly, b: &
             if j + 1 < s {
                 product = multiply_factor(ctx, r, &product, &component, j as u64)?;
             } else if component.degree() > 0 {
-                return fail(
-                    Code::VerificationFailed,
-                    "RDE resonance (a simple pole), unreachable on the exponential path",
-                );
+                if ha.is_none() {
+                    ha = Some(hasse(ctx, r, a, largest)?);
+                }
+                let ah = &ha.as_ref().expect("computed above")[s];
+                let e = resonance(ctx, r, &component, ah, &hb[s - 1])?;
+                let mut rest = component;
+                for (m, split) in e.integers.roots.iter().zip(&e.splits) {
+                    let power = resonance_exponent(ctx, s, m)?;
+                    product = multiply_factor(ctx, r, &product, &split.gcd, power)?;
+                    rest = exact_divide(ctx, r, &rest, &split.gcd)?;
+                }
+                product = multiply_factor(ctx, r, &product, &rest, s as u64 - 1)?;
+                found = Some(e);
             }
         }
         product = multiply_factor(ctx, r, &product, &remaining, s as u64 - 1)?;
         splits.push(evidence);
+        resonances.push(found);
     }
     Ok(Denominator {
         decomposition: sf,
         splits,
+        resonance: resonances,
         product,
     })
 }
@@ -268,11 +378,13 @@ pub(crate) fn columns(ctx: &mut Ctx, bound: &BigInt) -> Res<usize> {
 
 /// Solves y′ + a·y = b in Q(x) (`solveRationalRde`).
 pub fn solve_rde(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Rde> {
+    ctx.producer("solve_rde")?;
     let r = &k.ring;
     let cleared = clear(ctx, k, a, b)?;
     let Denominator {
         decomposition,
         splits,
+        resonance,
         product: denominator,
     } = bound_denominator(ctx, r, &cleared.a, &cleared.b)?;
     let polynomial = polynomial_equation(ctx, r, &cleared, &denominator)?;
@@ -312,6 +424,7 @@ pub fn solve_rde(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Rde
         cleared,
         decomposition,
         splits,
+        resonance,
         denominator,
         polynomial,
         bound,

@@ -1,8 +1,9 @@
-//! L4 (PORT2 G2a): Hermite reduction in t over a differential base (port of `core/first-level-rational-hermite.ts`
-//! for an exponential monomial).
+//! L4 (PORT2 G2a, shared with logarithms in PORT3 G2b): Hermite reduction in t over a differential base (port of
+//! `core/first-level-rational-hermite.ts`).
 //!
 //! For f = A/D in F(t) with t = e^a, the power of t dividing D is split off first: t is special (t′ = a′t is divisible
-//! by t), so it is not part of the normal denominator. For each square-free block v^m of the normal denominator:
+//! by t), so it is not part of the normal denominator. For t = log a nothing is special: the whole denominator is
+//! normal, and the Laurent part below is a polynomial in t. For each square-free block v^m of the normal denominator:
 //! - the numerator's share is h = (A·s) mod v^m, where s·u + ·v^m = 1 and u = D / v^m;
 //! - v is normal (gcd(v, D(v)) = 1, D the total derivative), so each step from m down to 2 removes one power of v:
 //!   t_j = −(h·σ)/(j−1) mod v with σ·D(v) + ·v = 1, and h ← (h + (j−1)·t_j·D(v) − D(t_j)·v) / v, adding t_j / v^{j−1} to
@@ -15,7 +16,7 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::differential::{Differential, Exponential};
+use crate::differential::{Differential, Monomial};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::Ring;
 use crate::poly::{Poly, divide, exact_divide, extended_gcd};
@@ -24,12 +25,12 @@ use crate::square_free::square_free;
 
 /// The Hermite reduction of an element of F(t).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ExpHermite<E> {
-    /// The power of t that divides the denominator.
+pub struct FirstHermite<E> {
+    /// The power of t that divides the denominator (0 for a logarithm).
     pub power: usize,
     /// The field part g, with f = D(g) + laurent + residual.
     pub field_part: Fraction<E>,
-    /// The part over powers of t alone.
+    /// The part over powers of t alone (a polynomial in t for a logarithm).
     pub laurent: Fraction<E>,
     /// The part with a square-free normal denominator.
     pub residual: Fraction<E>,
@@ -41,15 +42,19 @@ pub fn special_power<E>(denominator: &Poly<E>, is_zero: impl Fn(&E) -> bool) -> 
 }
 
 /// Hermite reduction of `input` in F(t).
-pub fn exp_hermite<F: Differential + Clone>(
+pub fn first_hermite<F: Differential + Clone>(
     ctx: &mut Ctx,
-    field: &Exponential<F>,
+    field: &Monomial<F>,
     input: &Fraction<F::E>,
-) -> Res<ExpHermite<F::E>> {
+) -> Res<FirstHermite<F::E>> {
     let (r, k) = (field.ring(), field.base());
     let denominator = input.denominator();
     demand(!denominator.is_zero(), Code::VerificationFailed, "zero denominator")?;
-    let power = special_power(denominator, |c| k.is_zero(c));
+    let power = if field.is_exponential() {
+        special_power(denominator, |c| k.is_zero(c))
+    } else {
+        0
+    };
     ctx.allocate((denominator.coefficients().len() - power) as u64)?;
     let normal = r.make(ctx, denominator.coefficients()[power..].to_vec())?;
     let decomposition = square_free(ctx, r, &normal)?;
@@ -92,7 +97,7 @@ pub fn exp_hermite<F: Differential + Clone>(
         residual = field.add(ctx, &residual, &rest)?;
     }
     let laurent = field.sub(ctx, input, &separated)?;
-    Ok(ExpHermite {
+    Ok(FirstHermite {
         power,
         field_part,
         laurent,
@@ -100,15 +105,62 @@ pub fn exp_hermite<F: Differential + Clone>(
     })
 }
 
-/// Checks the identity f = D(field part) + laurent + residual.
-pub fn check_exp_hermite<F: Differential + Clone>(
+/// Checks the identity f = D(field part) + laurent + residual, with the Laurent part over powers of t alone (a
+/// polynomial in t for a logarithm) and a proper residual.
+pub fn check_first_hermite<F: Differential + Clone>(
     ctx: &mut Ctx,
-    field: &Exponential<F>,
+    field: &Monomial<F>,
     input: &Fraction<F::E>,
-    h: &ExpHermite<F::E>,
+    h: &FirstHermite<F::E>,
 ) -> Res<()> {
+    let (k, den) = (field.base(), h.laurent.denominator());
+    let laurent = if field.is_exponential() {
+        special_power(den, |c| k.is_zero(c)) as isize == den.degree()
+    } else {
+        den.degree() == 0
+    };
+    demand(laurent, Code::VerificationFailed, "Hermite Laurent denominator")?;
+    demand(
+        h.residual.numerator().degree() < h.residual.denominator().degree(),
+        Code::VerificationFailed,
+        "proper normal residual",
+    )?;
     let dg = field.derive(ctx, &h.field_part)?;
-    let sum = field.add(ctx, &dg, &h.laurent)?;
+    hermite_identity(ctx, field, input, h, &dg)
+}
+
+/// Hermite's shape and identity with the field part's derivative given (PORT3 G5b: checked by the caller, so that
+/// replay never differentiates).
+pub fn check_first_hermite_with<F: Differential + Clone>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    input: &Fraction<F::E>,
+    h: &FirstHermite<F::E>,
+    dg: &Fraction<F::E>,
+) -> Res<()> {
+    let (k, den) = (field.base(), h.laurent.denominator());
+    let laurent = if field.is_exponential() {
+        special_power(den, |c| k.is_zero(c)) as isize == den.degree()
+    } else {
+        den.degree() == 0
+    };
+    demand(laurent, Code::VerificationFailed, "Hermite Laurent denominator")?;
+    demand(
+        h.residual.numerator().degree() < h.residual.denominator().degree(),
+        Code::VerificationFailed,
+        "proper normal residual",
+    )?;
+    hermite_identity(ctx, field, input, h, dg)
+}
+
+fn hermite_identity<F: Differential + Clone>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    input: &Fraction<F::E>,
+    h: &FirstHermite<F::E>,
+    dg: &Fraction<F::E>,
+) -> Res<()> {
+    let sum = field.add(ctx, dg, &h.laurent)?;
     let sum = field.add(ctx, &sum, &h.residual)?;
     demand(sum == *input, Code::VerificationFailed, "Hermite identity")
 }

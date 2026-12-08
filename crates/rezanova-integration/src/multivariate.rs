@@ -16,7 +16,7 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, Ring, ring_power};
 
 /// One term: exponents (one per variable) and a nonzero coefficient.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Term<E> {
     /// The exponents, outermost variable first.
     pub powers: Vec<u64>,
@@ -265,7 +265,7 @@ pub struct MvGcd<E> {
 }
 
 /// A content and its primitive part.
-type Content<E> = (Mv<E>, Mv<E>);
+pub type Content<E> = (Mv<E>, Mv<E>);
 
 /// The content in the outermost variable and the primitive part. A nonzero scalar coefficient is a unit and
 /// proves the content is one without any GCD.
@@ -359,6 +359,12 @@ fn compute<F: Field + Clone>(ctx: &mut Ctx, ring: &MvRing<F>, a: &Mv<F::E>, b: &
 /// The GCD of `a` and `b` with its cofactors.
 pub fn mv_gcd<F: Field + Clone>(ctx: &mut Ctx, ring: &MvRing<F>, a: &Mv<F::E>, b: &Mv<F::E>) -> Res<MvGcd<F::E>> {
     compute(ctx, ring, a, b)
+}
+
+/// The content of `a` in the outermost variable (a polynomial in the inner variables with leading coefficient one,
+/// zero only for zero) and the primitive part `a / content` (the TypeScript `multivariateContent`; PORT3 G1a).
+pub fn mv_content<F: Field + Clone>(ctx: &mut Ctx, ring: &MvRing<F>, a: &Mv<F::E>) -> Res<Content<F::E>> {
+    content(ctx, ring, a)
 }
 
 #[cfg(test)]

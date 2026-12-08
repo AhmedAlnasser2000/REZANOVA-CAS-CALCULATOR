@@ -1,5 +1,5 @@
 use super::*;
-use crate::admission::{Admitted, ExpField, Qx, QxElement, build_exponential};
+use crate::admission::{Admitted, FirstField, Qx, QxElement, build_exponential};
 use crate::execution::Limits;
 use crate::field::RationalField;
 use crate::poly::PolyRing;
@@ -25,7 +25,7 @@ fn qx(k: &Qx, n: &[i64], d: &[i64]) -> QxElement {
 }
 
 /// Q(x)(t) with t = e^x.
-fn setup() -> (Qx, ExpField) {
+fn setup() -> (Qx, FirstField) {
     let k = FractionField::new(PolyRing::new(RationalField, "x").unwrap());
     let x = qx(&k, &[0, 1], &[1]);
     let Ok(Admitted::Field(a)) = build_exponential(&mut ctx(), &k, "t", &[x]).unwrap() else {
@@ -35,7 +35,7 @@ fn setup() -> (Qx, ExpField) {
 }
 
 /// Σ cᵢtⁱ / Σ dᵢtⁱ with integer coefficients.
-fn element(f: &ExpField, k: &Qx, n: &[i64], d: &[i64]) -> Fraction<QxElement> {
+fn element(f: &FirstField, k: &Qx, n: &[i64], d: &[i64]) -> Fraction<QxElement> {
     let c = &mut ctx();
     let side = |c: &mut Ctx, v: &[i64]| {
         f.ring()
@@ -52,10 +52,10 @@ fn hermite_splits_the_special_power_and_satisfies_its_identity() {
     let c = &mut ctx();
     // 1 / (t²·(t + 1)²): the special power is 2, and the normal block (t + 1)² gives a field part.
     let g = element(&f, &k, &[1], &[0, 0, 1, 2, 1]);
-    let h = exp_hermite(c, &f, &g).unwrap();
+    let h = first_hermite(c, &f, &g).unwrap();
     assert_eq!(h.power, 2);
     assert!(!f.is_zero(&h.field_part));
-    check_exp_hermite(c, &f, &g, &h).unwrap();
+    check_first_hermite(c, &f, &g, &h).unwrap();
     // The residual's normal denominator is square-free, and the Laurent part's denominator is a power of t.
     let d = h.residual.denominator();
     let power = special_power(d, |e| k.is_zero(e));
@@ -71,7 +71,7 @@ fn hermite_splits_the_special_power_and_satisfies_its_identity() {
     assert_eq!(special_power(ld, |e| k.is_zero(e)) as isize, ld.degree());
     // A polynomial in t and t⁻¹ is all Laurent part.
     let p = element(&f, &k, &[3, 0, 0, 2], &[0, 1]);
-    let h = exp_hermite(c, &f, &p).unwrap();
+    let h = first_hermite(c, &f, &p).unwrap();
     assert_eq!(
         (
             h.power,
@@ -83,9 +83,9 @@ fn hermite_splits_the_special_power_and_satisfies_its_identity() {
     );
     // A square-free denominator leaves no field part.
     let r = element(&f, &k, &[1, 1], &[2, 0, 1]);
-    let h = exp_hermite(c, &f, &r).unwrap();
+    let h = first_hermite(c, &f, &r).unwrap();
     assert!(f.is_zero(&h.field_part));
-    check_exp_hermite(c, &f, &r, &h).unwrap();
+    check_first_hermite(c, &f, &r, &h).unwrap();
 }
 
 #[test]
@@ -93,10 +93,10 @@ fn a_broken_reduction_fails_its_check() {
     let (k, f) = setup();
     let c = &mut ctx();
     let g = element(&f, &k, &[1], &[1, 2, 1]);
-    let mut h = exp_hermite(c, &f, &g).unwrap();
+    let mut h = first_hermite(c, &f, &g).unwrap();
     h.residual = f.add(c, &h.residual, &f.one()).unwrap();
     assert_eq!(
-        check_exp_hermite(c, &f, &g, &h).unwrap_err().code,
+        check_first_hermite(c, &f, &g, &h).unwrap_err().code,
         Code::VerificationFailed
     );
 }

@@ -3,13 +3,13 @@
 //! a Risch solution (a test reads this source to keep it that way). Validating a modulus (monic, square-free),
 //! recomputing a norm's resultant and recomputing the conditions are checks of the stated answer, not production.
 
-use crate::admission::{ExpElement, ExpField};
+use crate::admission::{FirstElement, FirstField};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::execution_input::ExponentialInput;
-use crate::exp_primitive::{ExpTermCertificate, argument_derivative, conditions, lift, residue_ring};
-use crate::exp_residue::ExpLogTerm;
 use crate::field::{RationalField, Ring};
+use crate::first_primitive::{LogTermCertificate, argument_derivative, conditions, lift, residue_ring};
+use crate::first_residue::LogTerm;
 use crate::poly::{Poly, PolyRing, divide};
 use crate::quotient::Quotient;
 use crate::rational::Rational;
@@ -20,7 +20,7 @@ use super::ExponentialProof;
 /// A log argument's scale is fixed, since a constant factor leaves its derivative unchanged: its coefficients are
 /// polynomials in t; with positive degree in t, its leading coefficient in t is 1 (Lazard–Rioboo–Trager's monic
 /// arguments); with degree 0 in t, it is a polynomial in x over Q[z], monic in x (the embedded rational terms').
-fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> Res<()> {
+fn canonical_argument(ctx: &mut Ctx, field: &FirstField, s: &Poly<FirstElement>) -> Res<()> {
     let fail = Code::VerificationFailed;
     let (r, k) = (field.ring(), field.base());
     let polynomial = s.coefficients().iter().all(|c| *c.denominator() == r.one());
@@ -32,7 +32,7 @@ fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> 
         .max()
         .unwrap_or(-1);
     demand(dt >= 0, fail, "zero log argument")?;
-    let leading = |ctx: &mut Ctx, index: usize, at: &dyn Fn(&ExpElement) -> Option<Rational>| -> Res<bool> {
+    let leading = |ctx: &mut Ctx, index: usize, at: &dyn Fn(&FirstElement) -> Option<Rational>| -> Res<bool> {
         ctx.tick(s.coefficients().len() as u64)?;
         Ok(s.coefficients().iter().enumerate().all(|(j, c)| {
             let value = at(c).unwrap_or_else(Rational::zero);
@@ -49,7 +49,7 @@ fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> 
         });
         return demand(monic, fail, "log argument must be monic in t");
     }
-    let constant = |c: &ExpElement| c.numerator().coefficient(0).cloned().unwrap_or_else(|| k.zero());
+    let constant = |c: &FirstElement| c.numerator().coefficient(0).cloned().unwrap_or_else(|| k.zero());
     let in_x = s.coefficients().iter().all(|c| constant(c).denominator().degree() == 0);
     demand(in_x, fail, "log argument coefficients must be polynomials in x")?;
     let dx = s
@@ -59,7 +59,7 @@ fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> 
         .max()
         .unwrap_or(-1);
     demand(dx >= 0, fail, "zero log argument")?;
-    let at = |c: &ExpElement| constant(c).numerator().coefficient(dx as usize).cloned();
+    let at = |c: &FirstElement| constant(c).numerator().coefficient(dx as usize).cloned();
     let monic = leading(ctx, 0, &at)?;
     demand(monic, fail, "log argument must be monic in x")
 }
@@ -67,7 +67,7 @@ fn canonical_argument(ctx: &mut Ctx, field: &ExpField, s: &Poly<ExpElement>) -> 
 /// Checks one log term and its derivative certificate: the modulus monic and square-free over Q, the weight the
 /// residue, the argument reduced and canonical, the norm the resultant, then S·S⁻¹ ≡ 1, h·S ≡ w·D(S) and the trace
 /// of h by Newton sums. The trace is the term's derivative.
-pub fn check_log_term(ctx: &mut Ctx, field: &ExpField, t: &ExpLogTerm, c: &ExpTermCertificate) -> Res<()> {
+pub fn check_log_term(ctx: &mut Ctx, field: &FirstField, t: &LogTerm, c: &LogTermCertificate) -> Res<()> {
     let fail = Code::VerificationFailed;
     let qz = PolyRing::new(RationalField, "z")?;
     let residue = qz.x(ctx)?;

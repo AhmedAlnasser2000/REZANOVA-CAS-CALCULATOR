@@ -16,17 +16,17 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-use crate::admission::ExpField;
-use crate::differential::Exponential;
+use crate::admission::FirstField;
+use crate::differential::Monomial;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input, generator_name};
 use crate::exp_certificate::{
     ChainStep, LaurentCertificate, NonElementaryProof, Obstruction, RdeCertificate, ResidueCertificate,
     check_nonelementary,
 };
-use crate::exp_primitive::{ExpTermCertificate, residue_ring};
-use crate::exp_residue::{ExpLogTerm, elimination_ring};
 use crate::field::RationalField;
+use crate::first_primitive::{LogTermCertificate, residue_ring};
+use crate::first_residue::{LogTerm, elimination_ring};
 use crate::normalize::{NormalizationInput, normalize_exponential};
 use crate::poly::{Bezout, PolyRing};
 use crate::primitive::FormalDomain;
@@ -208,7 +208,7 @@ pub fn decode_nonelementary(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bound
     let k = &o.fractions;
     let argument = r.fraction(ctx, k)?;
     let rate = k.derivative(ctx, &argument)?;
-    let field: ExpField = Exponential::new(k.clone(), &generator_name(o.variable()), rate)?;
+    let field: FirstField = Monomial::exponential(k.clone(), &generator_name(o.variable()), rate)?;
     let m = r.count(ctx)?;
     let mut arguments = Vec::with_capacity(m);
     for _ in 0..m {
@@ -262,7 +262,7 @@ pub fn decode_nonelementary(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bound
             let weight = r.poly(ctx, &o.z)?;
             let argument = r.exp_poly(ctx, &field, &fz)?;
             let norm = r.exp(ctx, &field)?;
-            logs.push(ExpLogTerm {
+            logs.push(LogTerm {
                 modulus,
                 weight,
                 argument,
@@ -271,7 +271,7 @@ pub fn decode_nonelementary(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bound
             let inverse = r.exp_poly(ctx, &field, &fz)?;
             let log_derivative = r.exp_poly(ctx, &field, &fz)?;
             let trace = r.exp(ctx, &field)?;
-            certificates.push(ExpTermCertificate {
+            certificates.push(LogTermCertificate {
                 inverse,
                 log_derivative,
                 trace,

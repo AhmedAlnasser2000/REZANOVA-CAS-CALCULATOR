@@ -6,14 +6,14 @@
 //!
 //! The replay lives in the crate's `harness` module, so the WebAssembly harness build runs the same code.
 
-use rezanova_integration::admission::ExpElement;
+use rezanova_integration::admission::FirstElement;
 use rezanova_integration::differential::Differential;
 use rezanova_integration::execution::Ctx;
 use rezanova_integration::execution_input::ExponentialInput;
 use rezanova_integration::execution_input::{ExecutionInput, construct_execution_input};
 use rezanova_integration::exp_decision::{ExpKind, exp_candidate, log_derivative};
-use rezanova_integration::exp_hermite::{check_exp_hermite, exp_hermite};
 use rezanova_integration::field::Ring;
+use rezanova_integration::first_hermite::{check_first_hermite, first_hermite};
 use rezanova_integration::harness::exp::replay_exp_g2;
 use rezanova_integration::harness::{ctx, input};
 use rezanova_integration::normalize::normalize_exponential;
@@ -52,8 +52,8 @@ fn corpus() -> Vec<(String, FormalDomain, Box<ExponentialInput>)> {
 fn hermite_satisfies_its_identity_on_the_corpus() {
     for (name, _, e) in corpus() {
         let c = &mut ctx();
-        let h = exp_hermite(c, &e.field, &e.input).unwrap();
-        check_exp_hermite(c, &e.field, &e.input, &h).unwrap_or_else(|err| panic!("{name}: {}", err.reason));
+        let h = first_hermite(c, &e.field, &e.input).unwrap();
+        check_first_hermite(c, &e.field, &e.input, &h).unwrap_or_else(|err| panic!("{name}: {}", err.reason));
     }
 }
 
@@ -61,9 +61,9 @@ fn hermite_satisfies_its_identity_on_the_corpus() {
 fn derivative(
     c: &mut Ctx,
     e: &ExponentialInput,
-    field_part: &ExpElement,
-    terms: &[rezanova_integration::exp_residue::ExpLogTerm],
-) -> ExpElement {
+    field_part: &FirstElement,
+    terms: &[rezanova_integration::first_residue::LogTerm],
+) -> FirstElement {
     let mut sum = e.field.derive(c, field_part).unwrap();
     for t in terms {
         let d = log_derivative(c, &e.field, t).unwrap();

@@ -13,14 +13,14 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{base64, header, w_answer_tail, w_fraction, w_groups, w_list, w_poly, w_readable, write_str};
-use crate::admission::{ExpElement, QxElement};
+use crate::admission::{FirstElement, QxElement};
 use crate::decision::rational_candidate;
 use crate::execution::{Ctx, Res};
 use crate::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
 use crate::exp_certificate::{Obstruction, certify_nonelementary};
 use crate::exp_decision::{ExpCandidate, ExpKind, exp_candidate};
-use crate::exp_primitive::ExpCondition;
 use crate::exp_verify::certify_exponential;
+use crate::first_primitive::FirstCondition;
 use crate::multivariate::Mv;
 use crate::normalize::{ExpNormalization, Normalization, NormalizationInput, QFraction, normalize_exponential};
 use crate::primitive::FormalDomain;
@@ -31,7 +31,7 @@ use crate::readable::readable_rational;
 use crate::readable_exp::{ExpReadableCondition, readable_conditions, readable_exponential};
 use crate::verify::certify_rational;
 
-fn w_element(out: &mut String, e: &ExpElement) {
+fn w_element(out: &mut String, e: &FirstElement) {
     out.push_str("{\"n\":");
     w_list(out, e.numerator().coefficients(), w_fraction);
     out.push_str(",\"d\":");
@@ -67,7 +67,7 @@ fn w_basis_restrictions(out: &mut String, n: &ExpNormalization) {
     });
 }
 
-fn w_conditions(out: &mut String, conditions: &[ExpCondition]) {
+fn w_conditions(out: &mut String, conditions: &[FirstCondition]) {
     out.push_str(",\"conditions\":");
     w_list(out, conditions, |out, c| {
         out.push_str("{\"category\":");

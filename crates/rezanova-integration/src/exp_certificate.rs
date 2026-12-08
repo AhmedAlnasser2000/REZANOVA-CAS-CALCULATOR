@@ -16,13 +16,13 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::admission::{ExpElement, QxElement};
+use crate::admission::{FirstElement, QxElement};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::ExponentialInput;
 use crate::exp_decision::{ExpCandidate, ExpKind};
-use crate::exp_primitive::{ExpCondition, ExpTermCertificate, certify_log_term};
-use crate::exp_residue::{Elimination, ExpLogTerm, elimination_ring, residue_inputs};
 use crate::field::Ring;
+use crate::first_primitive::{FirstCondition, LogTermCertificate, certify_log_term};
+use crate::first_residue::{LogTerm, elimination_ring, residue_inputs};
 use crate::poly::{Bezout, Poly, extended_gcd};
 use crate::rational::Rational;
 use crate::rde::{Rde, Triple};
@@ -33,26 +33,50 @@ pub mod check;
 
 pub use check::check_nonelementary;
 
-/// One step of the Brown chain: pseudo-quotient, next remainder, and its negative principal coefficient.
+/// One step of the Brown chain: pseudo-quotient, next remainder, and its negative principal coefficient, over a base
+/// whose elements are `E` (Q(x) by default; tower levels since PORT3 G5b).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ChainStep {
+pub struct ChainStep<E = QxElement> {
     /// The pseudo-quotient.
-    pub quotient: Elimination,
+    pub quotient: Poly<Poly<E>>,
     /// The next remainder (the pseudo-remainder over Brown's divisor).
-    pub next: Elimination,
+    pub next: Poly<Poly<E>>,
     /// Brown's negative principal coefficient for `next`; `None` at the end.
-    pub principal: Option<Poly<QxElement>>,
+    pub principal: Option<Poly<E>>,
+}
+
+/// A Brown chain with the resultant it proves.
+pub type Chain<E> = (Vec<ChainStep<E>>, Poly<E>);
+
+/// The Brown chain of the residue resultant's inputs over K[z], with the resultant (a producer).
+pub fn residue_chain<F: crate::differential::RationalBase>(
+    ctx: &mut Ctx,
+    field: &crate::differential::Monomial<F>,
+    pair: &crate::first_residue::EliminationPair<F::E>,
+) -> Res<Chain<F::E>> {
+    let elimination = elimination_ring(field)?;
+    let prs = subresultants(ctx, &elimination, &pair.0, &pair.1)?;
+    let chain = prs
+        .steps
+        .into_iter()
+        .map(|s| ChainStep {
+            quotient: s.pseudo.quotient,
+            next: s.next,
+            principal: s.negative_principal,
+        })
+        .collect();
+    Ok((chain, prs.resultant))
 }
 
 /// A nonconstant residue.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResidueCertificate {
     /// Hermite's field part F.
-    pub field_part: ExpElement,
+    pub field_part: FirstElement,
     /// Hermite's Laurent part L (its denominator is a power of t).
-    pub laurent: ExpElement,
+    pub laurent: FirstElement,
     /// Hermite's residual A/D.
-    pub residual: ExpElement,
+    pub residual: FirstElement,
     /// s and u with s·D + u·D(D) = 1.
     pub normal: (Poly<QxElement>, Poly<QxElement>),
     /// The Brown chain of D and A − z·D(D) over Q(x)[z].
@@ -86,11 +110,11 @@ pub struct RdeCertificate {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaurentCertificate {
     /// Hermite's field part F.
-    pub field_part: ExpElement,
+    pub field_part: FirstElement,
     /// The residues' log terms.
-    pub logs: Vec<ExpLogTerm>,
+    pub logs: Vec<LogTerm>,
     /// Their derivative certificates.
-    pub certificates: Vec<ExpTermCertificate>,
+    pub certificates: Vec<LogTermCertificate>,
     /// k ≠ 0, the power whose coefficient fails.
     pub power: BigInt,
     /// The failing equation's certificate.
@@ -114,9 +138,9 @@ pub struct NonElementaryProof {
     /// The admission's original arguments.
     pub arguments: Vec<QxElement>,
     /// The integrand f.
-    pub input: ExpElement,
+    pub input: FirstElement,
     /// The input's conditions.
-    pub conditions: Vec<ExpCondition>,
+    pub conditions: Vec<FirstCondition>,
     /// The certificate.
     pub obstruction: Obstruction,
 }
@@ -137,7 +161,7 @@ fn square_free_bezout(
     Ok((b.s, b.t))
 }
 
-fn rde_certificate(ctx: &mut Ctx, k: &crate::admission::Qx, rde: &Rde) -> Res<RdeCertificate> {
+pub(crate) fn rde_certificate(ctx: &mut Ctx, k: &crate::admission::Qx, rde: &Rde) -> Res<RdeCertificate> {
     let Some(witness) = rde.witness.clone() else {
         return fail(Code::VerificationFailed, "a solved Risch equation is no obstruction");
     };
@@ -168,19 +192,9 @@ fn residue_certificate(ctx: &mut Ctx, e: &ExponentialInput, candidate: &ExpCandi
         Code::VerificationFailed,
         "residual normality",
     )?;
-    let (den, res) = residue_inputs(ctx, field, &h.residual, &dn)?;
-    let elimination = elimination_ring(field)?;
-    let prs = subresultants(ctx, &elimination, &den, &res)?;
-    let scalar = elimination.base.leading(&prs.resultant)?;
-    let chain = prs
-        .steps
-        .into_iter()
-        .map(|s| ChainStep {
-            quotient: s.pseudo.quotient,
-            next: s.next,
-            principal: s.negative_principal,
-        })
-        .collect();
+    let pair = residue_inputs(ctx, field, &h.residual, &dn)?;
+    let (chain, resultant) = residue_chain(ctx, field, &pair)?;
+    let scalar = elimination_ring(field)?.base.leading(&resultant)?;
     Ok(ResidueCertificate {
         field_part: h.field_part.clone(),
         laurent: h.laurent.clone(),

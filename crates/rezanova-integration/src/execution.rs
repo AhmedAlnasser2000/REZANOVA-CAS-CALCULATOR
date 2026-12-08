@@ -108,6 +108,7 @@ pub struct Ctx {
     limits: Limits,
     used: Usage,
     stopped: Option<Error>,
+    replay: bool,
 }
 
 impl Ctx {
@@ -117,7 +118,31 @@ impl Ctx {
             limits,
             used: Usage::default(),
             stopped: None,
+            replay: false,
         }
+    }
+
+    /// Replay (PORT3 G5): from now on every producer refuses to run, so a proof is checked without searching. It
+    /// charges nothing.
+    pub fn forbid_producers(&mut self) {
+        self.replay = true;
+    }
+
+    /// Whether producers are forbidden.
+    pub fn replaying(&self) -> bool {
+        self.replay
+    }
+
+    /// Called first by every producer (a search, a solver, a differentiation): fails during replay. It charges
+    /// nothing, so budgets and metering are unchanged.
+    pub fn producer(&self, name: &str) -> Res<()> {
+        if self.replay {
+            return Err(Error {
+                code: Code::VerificationFailed,
+                reason: alloc::format!("producer {name} invoked during replay"),
+            });
+        }
+        Ok(())
     }
 
     /// The budgets.
