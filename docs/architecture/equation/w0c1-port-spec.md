@@ -1,6 +1,6 @@
 # W0C-1: porting Equation's solver to Rust
 
-Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b built (2026-12-08), in review.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
+Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b merged (#87); PORT3 in progress (2026-12-08).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
 
 This specification covers the whole port (§1–§7) and each part as it is built (§8 on). Equation's TypeScript solver (`src/lib/symbolic-engine/equation/`) is ported to `crates/rezanova-equation` in four parts. Each part matches TypeScript byte for byte on its share of the corpus. The page keeps the TypeScript solver until W0C-2, which switches the page and deletes the TypeScript engine.
 
@@ -89,8 +89,8 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 | **PORT1** | **The engine host:** the boundary, the loader, Stop, the memory maximum, crashes, work counting. **The base:** execution, algebra, algebraic numbers (2,283 TypeScript lines) | every univariate polynomial in the corpus through the base layers, plus seeded vectors at the integer tiers' crossovers; no end-to-end answers yet |
 | **PORT2a** | representation; the one-unknown polynomial decision and its verifier (§11) | the 532 runs the router sends to the polynomial slice: the decided and verified outcome, written in full |
 | **PORT2b** | reading the rows with their notes; the router's shell; the answer, its replay and the display; the LaTeX printer in a new crate, `rezanova-display`; the preview | 1,002 runs, as whole responses: the 532 polynomial runs, 247 runs whose rows are refused while reading, and 223 runs the router refuses (an absolute value or radical of the target over ℂ). Every other run answers "not ported yet" and is not compared |
-| **PORT3** | certified numerics; the closed-form cycle (exp, log, Lambert W, trig, radicals, absolute values, the complex families); constants | adds every run on those routes |
-| **PORT4** | the routing cycle: CAD, systems, parameters, formulas, the real restriction, the full router | all 3,080 runs, and INPUT1's group-8 cases |
+| **PORT3** | certified numerics (isolated real zeros and their cover); the closed-form cycle (exp, log, Lambert W, trig, radicals, absolute values, the complex families); constants (§13) | adds 699 runs: the 666 closed-form runs and the 33 constants runs |
+| **PORT4** | the routing cycle: CAD, systems (with their certified points: the Krawczyk test), parameters, formulas, the real restriction, the full router | all 3,080 runs, and INPUT1's group-8 cases |
 
 ## 5. Records and parity
 
@@ -391,4 +391,40 @@ In replay, the isolated binders (`certifyIsolated`, `certifyPoint`, PORT3) and `
 - **Product mode (quadratic refinement, this crate's own floats):** by meaning. The responses and previews are equal except the root binders' regions, each pair the same algebraic number, and the copy text where it prints a region (a complex root's disk, a real root's interval). Each document is read back in the mode that wrote it (§9: a complex binder is read by its exact disk).
 - The tally and the digest (`responses-outputs.txt`) are equal everywhere.
 - **The engine tests (Node and Chromium):** the product module answers every share run; each document passes TypeScript's schema-7 validator; the preview arrives before the final answer where TypeScript gives one; a run outside the share answers "Not solved by the Rust engine yet.".
+
+## 13. PORT3
+
+PORT3 ports the closed-form routes and the constants route, with the certified numerics they use. After it, the router answers those routes; the page keeps TypeScript until W0C-2.
+
+**Decided (user, 2026-12-08):**
+- **One pull request,** on its own branch from `main` after PORT2b (#87) merged.
+- **A release-only lane** for the runs that take over 1 s in TypeScript: 13 runs, a fixed list in the referee, written to `responses-slow.tsv` and checked optimised, natively with both digit sizes and in both WebAssembly harness builds.
+- **The real restriction stays in PORT4:** it calls the router on an inner problem.
+
+**The share,** measured on the frozen TypeScript engine (2026-12-08): 699 runs.
+- 666 closed-form runs (403 over ℝ, 263 over ℂ) and 33 constants runs.
+- 513 solved, 45 empty, 136 incomplete, and 5 stopped on TypeScript's work limit.
+- 16 answers carry isolated roots.
+- None reaches PORT4's solvers or calls the router again.
+
+**What PORT3 ports** (about 4,900 TypeScript code lines, one Rust module per file under `core/`):
+
+| Part | TypeScript (`core/`) |
+| --- | --- |
+| certified numerics | `numeric/isolated`, `cover` |
+| composition | `composition/derivative`, `range`, `families`, `injective`, `limits`, `zeros` |
+| constraints | `constraints/elimination`, `normal-form`, `piecewise`, `radical-chain`, `radicals`, `tower` |
+| generators | `generators/closed-form-set`, `constants`, `inversion`, `lambert`, `lattice`, `normal-form`, `samples`, `solve`, `verify` |
+| periodic | `periodic/complex`, `complex-rules`, `complex-verify`, `complex-zeros`, `decide`, `families`, `inversion`, `normal-form` |
+| constants and specialisation | the rest of `parameters/constants`, and `parameters/specialize` (its call into the systems solver, reached by no PORT3 run, is "not ported yet") |
+
+Plus what PORT2b left as "not ported yet" on these routes: the router's closed-form and constants routes and their verifiers, isolated real roots in the document, and an `isolated-real-root` binder read back through `certifyIsolated`. Certified system points (`isolated-real-point`, `certifyPoint`) stay with PORT4.
+
+**Moved to PORT4 while porting:** the plan listed the Krawczyk test (`numeric/krawczyk`, `interval`). Only certified system points use it, so it belongs with the systems solver. No PORT3 run reaches it.
+
+**Floats:** certified numerics is exact, on rational intervals. No new float table is needed. The float evaluator with `Math.exp`, `sin` and the like (`numeric/floats`) belongs to the systems solver.
+
+**Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
+
+**The product mode:** an isolated root's interval may differ between the modes. The two are the same root when the intersection of their intervals is certified to hold the zero.
 
