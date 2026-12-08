@@ -12,7 +12,7 @@ test('the shared loader runs the engine in real workers: build choice, answers w
   expect(r.notPortedPreviews).toBe(0);
   // Every response vector: the referee's response by meaning, with the schema-7 validator's approval, and a preview
   // before the answer exactly where the referee gave one.
-  expect(r.responses).toEqual({ count: 1034, differ: [], differing: 0, previews: 528, outOfOrder: 0 });
+  expect(r.responses).toEqual({ count: 1040, differ: [], differing: 0, previews: 532, outOfOrder: 0 });
   console.log(`${(r.responses as { count: number }).count} responses through fresh workers in ${Math.round(r.responsesMs as number)} ms`);
   expect(r.memory).toBe('memory');
   expect(r.crashKind).toBe('crash');

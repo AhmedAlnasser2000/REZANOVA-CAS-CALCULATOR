@@ -219,3 +219,62 @@ fn run(
         ("usage", usage(Some(&store.ctx))),
     ]))
 }
+
+#[cfg(test)]
+mod tests {
+    use rezanova_contract::json::{Json, parse};
+
+    use super::execute_equation;
+
+    /// x² = 2, with a work limit.
+    fn request(work: u64) -> Json {
+        parse(&format!(
+            r#"{{"rows":[{{"kind":"relation","json":["Equal",["Power","x",2],2],"symbols":["x"],"signs":["eq"],"source":0}}],"input":[{{"math":"x^2=2"}}],"targets":["x"],"domain":"real","limits":{{"work":{work},"allocation":1000000000000}},"digits":6}}"#
+        ))
+        .expect("request")
+    }
+
+    /// The answer's document (its outcome kind, and the primary outcome's kind when there is one), whether a preview
+    /// was handed over, and the work used.
+    fn run(work: u64) -> (String, bool, u64) {
+        let mut previews = 0;
+        let r = execute_equation(&request(work), &mut |_| previews += 1);
+        let document = r.get("document");
+        let kind = document
+            .and_then(|d| d.get("outcomeKind"))
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        let primary = document
+            .and_then(|d| d.get("primary"))
+            .and_then(|p| p.get("outcome"))
+            .and_then(|o| o.get("kind"))
+            .and_then(Json::as_str)
+            .unwrap_or("-");
+        let used = r.get("usage").and_then(|u| u.get("work")).and_then(Json::as_f64);
+        (format!("{kind} {primary}"), previews > 0, used.unwrap_or(0.0) as u64)
+    }
+
+    #[test]
+    fn the_preview_is_handed_over_before_verification() {
+        let (answer, preview, full) = run(20_000_000_000);
+        assert_eq!((answer.as_str(), preview), ("success solved", true));
+        // The smallest work limit at which a preview is handed over: the decided answer is laid out, but projecting
+        // and verifying it still need work, so the answer there is a typed stop with the preview already sent.
+        let (mut lo, mut hi) = (1, full);
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if run(mid).1 {
+                hi = mid;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        let (answer, preview, _) = run(lo);
+        assert!(preview);
+        assert_ne!(
+            answer, "success solved",
+            "at the first limit with a preview ({lo} of {full})"
+        );
+        println!("at the first limit with a preview ({lo} of {full}): {answer}");
+    }
+}

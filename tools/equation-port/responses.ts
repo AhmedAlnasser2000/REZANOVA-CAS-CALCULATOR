@@ -4,8 +4,8 @@
 // tools/equation-port/wasm-parity.mjs in WebAssembly).
 //   vite-node tools/equation-port/responses.ts
 // Writes, tab-separated, one vector per line:
-// - crates/rezanova-equation/tests/vectors/responses.tsv: name (`case/domain`, or `request/…` for the request
-//   checks), `respond`, input JSON ({ route, request, v8 }) and expected JSON ({ response, preview }): the response
+// - crates/rezanova-equation/tests/vectors/responses.tsv: name (`case/domain`, or `request/…`, `stored/…` and
+//   `rows/…` for the request checks), `respond`, input JSON ({ route, request, v8 }) and expected JSON ({ response, preview }): the response
 //   without `usage` and `elapsedMs` (they are the engine's own), and the preview handed over before verification, or
 //   null. `v8` holds V8's own Math.sin, cos and log2 values used by the run's guesses, as in PORT1 and PORT2a.
 // - crates/rezanova-equation/tests/vectors/routes.tsv: every corpus run that reaches the solver, `route`, its request
@@ -72,6 +72,9 @@ function requestChecks(): [string, unknown][] {
     ['request/digits-1', request(['x^3=2'], ['x'], { digits: 1 })],
     ['request/digits-50', request(['x^3=2'], ['x'], { digits: 50 })],
     ['request/digits-51', request(['x^3=2'], ['x'], { digits: 51 })],
+    // A rational answer whose decimal ties at 6 places (1/128 = 0.0078125): rounded away from zero, either sign.
+    ['request/decimal-tie', request(['128x=1'], ['x'])],
+    ['request/decimal-tie-negative', request(['128x=-1'], ['x'])],
     ['request/digits-0', { ...ok, digits: 0 }],
     ['request/digits-fraction', { ...ok, digits: 1.5 }],
     ['request/digits-text', { ...ok, digits: '6' }],
@@ -100,6 +103,11 @@ function requestChecks(): [string, unknown][] {
     ['stored/wrong-version', { ...stored(ok), problem: { ...stored(ok).problem!, version: 2 } }],
     ['stored/bad-note', { ...stored(ok), problem: { ...stored(ok).problem!, notes: [{ rule: 'Not A Rule', row: 0, text: 'x' }] } }],
     ['stored/too-large', stored(ok, many as unknown as BoundProblem['symbols'])],
+    // Several rows: each note on its own row (the corpus runs have one row each).
+    ['rows/two-relations', request(['x^2=4', 'x>0'], ['x'])],
+    ['rows/blank-first', request(['', 'x^2=9'], ['x'])],
+    ['rows/stray-name', request(['x=1', 'b>0'], ['x'])],
+    ['rows/orders-over-complex', request(['x=0', 'x^2<4', 'x>1'], ['x'], { domain: 'complex' })],
   ];
   return checks;
 }

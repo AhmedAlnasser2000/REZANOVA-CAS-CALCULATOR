@@ -8,6 +8,7 @@ use crate::core::decide::{Route, decide_equation, route_of};
 use crate::core::execution::Ctx;
 use crate::new_equation::types::read_request;
 use crate::result::{project_conditions, project_equation_outcome};
+use crate::result_read::replay_equation_document;
 
 /// A request as the bridge builds it: one row per `(json, symbols, signs)`, one page row per row.
 fn request(rows: &[(&str, &[&str], &[&str])], targets: &[&str], domain: &str) -> Json {
@@ -297,4 +298,20 @@ fn the_complex_refusal_is_an_error_document() {
         result.document.to_text(),
         r#"{"outcomeKind":"error","title":"Equation","error":"No answer (unsupported).","warnings":[],"primary":{"kind":"equation-outcome","domain":"complex","targets":["x"],"parameters":[],"roots":[],"outcome":{"kind":"unsupported","reason":"absolute values and radicals of the target are decided over the reals only"},"provenance":{"verification":"not-applicable","rules":[]}},"version":7}"#
     );
+}
+
+#[test]
+fn a_document_does_not_replay_against_another_answer() {
+    // Replay compares the sets: the document of x² = 2 reads back to the same answer, never to x² = 3's.
+    let (mut s, out) = lowered(&[(r#"["Equal",["Power","x",2],2]"#, &["x"], &["eq"])], &["x"], "real");
+    let l = out.expect("lowered");
+    let outcome = decide_equation(&mut s, &l.problem).expect("decided");
+    let doc = project_equation_outcome(&mut s, &l.problem, &outcome, &[])
+        .expect("projected")
+        .document;
+    replay_equation_document(&mut s, &l.problem, &outcome, &doc, &[]).expect("its own answer");
+    let (mut t, out) = lowered(&[(r#"["Equal",["Power","x",2],3]"#, &["x"], &["eq"])], &["x"], "real");
+    let other = out.expect("lowered");
+    let different = decide_equation(&mut t, &other.problem).expect("decided");
+    assert!(replay_equation_document(&mut t, &other.problem, &different, &doc, &[]).is_err());
 }

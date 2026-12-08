@@ -1,6 +1,6 @@
 # W0C-1: porting Equation's solver to Rust
 
-Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b in progress (2026-12-08).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
+Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b built (2026-12-08), in review.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
 
 This specification covers the whole port (§1–§7) and each part as it is built (§8 on). Equation's TypeScript solver (`src/lib/symbolic-engine/equation/`) is ported to `crates/rezanova-equation` in four parts. Each part matches TypeScript byte for byte on its share of the corpus. The page keeps the TypeScript solver until W0C-2, which switches the page and deletes the TypeScript engine.
 
@@ -115,17 +115,17 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 
 - **Exports:**
   - `req_alloc(len)` and `req_free(ptr, len)` for the input buffer;
-  - `req_solve(ptr, len) → status` solves an `EquationRequest` (UTF-8 JSON) and keeps the `EquationResponse` as the output, without `elapsedMs`, which the worker measures;
+  - `req_solve(ptr, len) → status` solves an `EquationRequest` (UTF-8 JSON) and keeps the `EquationResponse` as the output, without `elapsedMs`, which the worker measures. From PORT2b the engine answers it (`execute_equation`); a route not ported yet answers PORT1's "Not solved by the Rust engine yet.";
   - `req_out_ptr()` and `req_out_len()` locate the last output; `req_version()` gives the boundary's version;
   - `req_build()` keeps the module's build identity as the output;
   - `req_out_of_memory()` returns 1 when an allocation has failed.
-- **The preview:** from PORT2, an imported `req_preview(ptr, len)` hands the decided answer to the worker during the solve, before verification, as the TypeScript worker's preview does.
+- **The preview** (PORT2b): the module imports `env.req_preview(ptr, len)`. During `req_solve`, a decided answer's preview (`{ request, presentations, rowNotes, assumptionsComplete }`, laid out but not verified) is handed over through it as UTF-8 JSON, before verification, as the TypeScript worker's preview is. The bytes are valid only during the import call. A non-answer, an invalid request and a route not ported yet hand over nothing.
 - **Test-only exports** (feature `harness`, never in the module the app loads):
   - `req_vectors(ptr, len) → status` replays a vector set (the output is the tally or the first mismatch);
   - `req_outputs(ptr, len) → status` gives the set's total work and allocation and the FNV-1a 64 digest of every output with its usage, which must equal the native run's;
   - `req_test(ptr, len)`: `memory` allocates until memory runs out, `panic` panics, `spin` never returns (for Stop).
 - **Status:** 0 ok, 1 input not UTF-8, 2 refused by the boundary (the reason is the output), 3 a vector mismatch (harness), 4 an unknown kind (harness).
-- **Memory.** The module imports its memory, so the loader sets the maximum.
+- **Memory.** The module imports its memory, so the loader sets the maximum. Its only other import is `req_preview`.
   - A wrapper around the system allocator, the one `unsafe` piece in the boundary crate (as `rezanova-spike`'s counting allocator), records a failed allocation in a flag before the module aborts.
   - After a trap, the worker reads `req_out_of_memory()`: when it is set, the outcome is the typed memory stop; otherwise it is a crash.
   - The worker is discarded after any trap.
@@ -138,6 +138,7 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 - **A spare worker:** one worker is kept ready, with the module instantiated. Stop terminates the busy worker and the spare takes over; a new spare starts at once.
 - **The memory maximum,** set per workspace in its loader configuration. Equation's is 1 GiB, a quarter of wasm32's 4 GiB and below every desktop browser's ceiling.
 - **Only listed names:** each workspace's configuration lists the exports its pages may call (Equation: `solve`; the tests add `test`). The pool refuses any other name, and the worker builds its call table once from the instance's own exports, so no export is looked up by a name that came in a message (PORT2a, after CodeQL's two alerts on PORT1).
+- **The preview** (PORT2b): the host gives `env.<prefix>_preview` to a module that imports it, and nothing to one that does not. During a call it decodes the text at once and passes it to that call's listener. The worker posts it as a `preview` message before the call's `done`; the pool hands it to the run's `onPreview`, and drops any preview that arrives after the run has settled (Stop). The text is passed on as it is: no maths here either.
 - **Typed outcomes:**
   - an answer;
   - the memory stop;
@@ -190,6 +191,8 @@ Ported as they are (decision 7), each with the wave that owns it, unless the row
 | PORT2a, the verifier (`decision/verify.ts`) | The check that every point of a finite set satisfies the leaf's atoms runs only after the claimed set has been compared with the set re-derived from the leaf, so it can fail only if `decideLeaf` itself is wrong. No outcome, however tampered, reaches it with a matching set; a mutation that skips it is not caught by any test. Not a wrong answer: a second line of defence that tests cannot exercise without breaking the decision | W1 (housekeeping): decide whether to keep it, or to test it with a deliberately broken leaf decision |
 | PORT2b, the answer document (`result.ts`) | `projectEquationOutcome` turns a document over the size bounds into the typed stop `stopped: result-size`, but it never can: the document builder (`buildCanonicalResultDocument`) checks it with the same default bounds first and throws, so an oversized answer becomes the error "Canonical result rejected: Canonical result exceeds the 10000 node limit." (or the depth or byte limit). Not a wrong answer: an error where a typed stop was meant | W1 (housekeeping): check the size before building, or build without the size check, so the typed stop is reached |
 | PORT2b, the printer (`display/printer/equation.ts`, `power`) | **A wrong displayed value, fixed in both engines** (user, 2026-12-08). A negative exponent whose numerator is −1 was shown as 1/base whatever its denominator: x^(−1/2) as 1/x, 2^(−1/2) as 1/2. The document was right; the page was not. One corpus run showed it (L310 over ℝ, tan(√ln(1/x²)) ≤ 1: exp(−t²/2) shown as 1/exp(t²)). Now base^(−p/q) reads 1/base^(p/q), and 1/base only for the exponent −1; TypeScript's printer tests gained three cases | fixed in PORT2b |
+| PORT2b, the request check (`service/service.ts`) | A request object whose `rows` is not an array makes `executeEquation` throw instead of answering: `failed` maps `request.rows` to empty notes before the request check's answer is built. Rust answers it with the "Invalid request" response. Not a wrong answer, and the page never sends one; the vectors hold only requests whose rows are an array | W0C-2: the worker's own error path, or the same response |
+| PORT2b, reading a document (`result-read.ts`, `readRootBinders`) | A complex root binder is read back by its exact disk, which must equal the reading engine's own canonical disk for that root. The disk follows the float guesses (§1), so a document written with V8's floats cannot be read where Rust's correctly rounded floats give another disk: replay refuses it ("a root binder does not isolate exactly one root"). One corpus run has such a root (L1257/complex, (z² + 1)³ = 1 + i, §10). Not a wrong answer: the document is refused, never misread | W0C-2: History reads documents TypeScript wrote, so read a complex binder by isolation (its disk holds exactly one root) |
 | PORT2b, the printer (`display/printer/equation.ts`, `join`) | A display name given for a symbol (a root binder's `r_{1}`) counts as starting with "other", so no space follows a control word before it: π·r₁ prints `\pir_{1}`, which LaTeX reads as an unknown command `\pir`. No corpus run reaches it (checked on all 2,904 runs). Not a wrong value: the row would fail to render | W1 (housekeeping): give named atoms the starting class of their text |
 
 ## 10. Results
@@ -270,6 +273,41 @@ The verifier's other per-point check (each point satisfies the leaf) cannot be r
 - **23 runs are slower in Rust** (the lowest 0.64×, x² + 2x + 5 = 0 over ℂ), all over ℂ. Complex root isolation calls the float guesses, and Rust computes each one itself, correctly rounded on big integers (decision 1), where TypeScript calls V8's `Math.sin` and `Math.cos`. Native Rust is still faster on most of them.
 - The base pipeline's figures were measured again: TypeScript 57.4 s, native 2.7 s, WebAssembly 3.6 s, the same ratios as before.
 
+### PORT2b (2026-12-08)
+
+- **The ports:** every file §12 lists. `rezanova-contract` gained the size bounds, the document builder and the stored problem's check; the new crate `rezanova-display` holds the LaTeX printer (it uses `rezanova-bigint` for JavaScript's `BigInt` and `Number` on exponents, besides `rezanova-contract`); `rezanova-equation` gained reading the rows, the router's shell, the document and its replay, the display and the service. The boundary answers with the engine; the loader passes the preview on.
+- **The vectors** (`responses.tsv`, written by the referee in about 20 s): 1,040 responses, the 1,002 share runs and 38 request checks.
+  - **The tally,** pinned in `responses-tally.txt`:
+    - 1,039 byte for byte, preview included;
+    - 1 by meaning: L1257/complex again (§10, PORT2a). With the referee's floats it is byte for byte; with our own, one disk differs in the last bits.
+  - **The product mode:** all 1,040 equal by meaning. The screen rows are all equal. Only L1257/complex differs at all: its copy text prints a complex root's disk, which follows the floats (§9).
+  - **Replayed** natively with 64-bit and 32-bit digits, and in the plain and SIMD WebAssembly harness builds. No run stops on a limit.
+  - **The same outputs everywhere:** work and allocation (390,004,162 and 178,451,247) and the digest, pinned in `responses-outputs.txt`, are equal in all four.
+- **The routes** (`routes.tsv`, all 2,904 runs that reach the solver): 2,261 name TypeScript's route; the other 643 need the CAD check first, where TypeScript took a parametric problem (553), CAD (61), a system (28) or formulas (1). Nine more runs pass the CAD guard but are routed earlier, to the real restriction, as in TypeScript. The tally is pinned in `routes-tally.txt`.
+- **The engine checks** (`npm run test:equation-engine`):
+  - Node, the plain and SIMD product modules: all 1,040 responses, each document approved by TypeScript's schema-7 validator, each preview handed over during the call exactly where the referee gave one (532), the response equal by meaning; one run on each of the seven routes outside the share answers "Not solved by the Rust engine yet." with no preview.
+  - Chromium, through the pool and real workers, a fresh worker for each run: the same 1,040 in about 13 s, every preview posted before its answer.
+  - The loader's own tests: the host hands a preview over during the call and gives the import only to a module that declares it (two modules built byte by byte in the test); the pool drops a preview that arrives after Stop.
+- **Two new unit tests** for what the vectors cannot reach: a document does not replay against another answer (projection replays only its own document), and the preview is handed over before verification (at the first work limit that yields a preview, the answer is a typed stop).
+- **Mutation checks,** 8 of 8 caught. Two first survived, and the cases that catch them were added: no answer's decimal tied at 6 places (now x = ±1/128), and replay and the preview's timing are unobservable in a response (the two unit tests above).
+
+| Mutation | Caught by |
+| --- | --- |
+| The node limit at 10,001 | the document builder's test (9,998 values plus the version) |
+| Replay skipping the set comparison | the replay test (x² = 2's document against x² = 3's answer) |
+| Negative bases printed without brackets | the printer's TypeScript cases ((−2)^x). Dropping only the `signed(…).negative` clause changes nothing: every negative base already prints below atom precedence, in both engines |
+| A decimal rounded half-down | the response vectors (x = ±1/128 at 6 places) |
+| The router's constraint check ignoring `abs` | the route and response vectors |
+| The preview sent after verification | the preview test |
+| The request check accepting 51 digits | the request-check test and the response vectors |
+| A row note given to the next row | the rows test and the response vectors (the `rows/…` checks) |
+
+**Speed against TypeScript** (`npm run bench:equation-port`, 2026-12-08): whole responses with their previews, the 1,040 requests, both engines bisecting, best of 3 after a warm-up pass, in Node 24.
+- **Totals:** TypeScript 7.0 s; Rust native 2.6 s; WebAssembly 4.0 s (SIMD 4.0 s). The 532 polynomial runs are 6.9 s of TypeScript's total and 3.9 s in WebAssembly.
+- **Per request, TypeScript ÷ WebAssembly:** median 2.95×, top tenth from 4.1×.
+- **79 are slower in Rust.** 70 are refusals and invalid requests that take under 6 ms either way, where reading and copying the JSON across the boundary is most of the call (the lowest is 0.30×, a request refused in 0.02 ms). The other 9 are polynomial runs at 0.77–0.98×, 7 of them over ℂ (L896, L898, P6, L583, L153, L201, L900); they are not profiled yet.
+- The earlier sets, measured again: the base pipeline TypeScript 69.5 s, WebAssembly 3.7 s (the machine was slower this time; the ratios are as before); whole decisions TypeScript 1,424 ms, WebAssembly 926 ms.
+
 ## 11. PORT2a
 
 PORT2 is split in two (user, 2026-12-08): PORT2a ports the maths of the polynomial route, and PORT2b ports the response.
@@ -345,12 +383,12 @@ In replay, the isolated binders (`certifyIsolated`, `certifyPoint`, PORT3) and `
 **The preview.** `execute_equation` hands the decided answer, laid out but not checked, to a callback before verification, as `executeEquation`'s `onPreview` does. In the module it is the imported `req_preview(ptr, len)` (§6); the loader passes the text to the worker, which posts it before the final answer.
 
 **The vectors** (`crates/rezanova-equation/tests/vectors/`, written by `tools/equation-port/responses.ts`):
-- `responses.tsv`, one line per vector: the name (`case/domain`), the route, the request with V8's float values, the expected response without `usage` and `elapsedMs`, and the expected preview or `-`. It holds the 1,002 share runs and request-check vectors (invalid requests; stored problems that are valid, of the wrong shape, or too large to store).
-- `routes.tsv`: every corpus run that reaches the solver, with the route TypeScript takes. Rust names the same route, or "needs the CAD check" where TypeScript's route is CAD, systems, parameters or formulas.
+- `responses.tsv`, one line per vector: the name (`case/domain`, or `request/…`, `stored/…` and `rows/…` for the request checks), `respond`, the input (`{ route, request, v8 }`: the route, the request and V8's float values) and the expected `{ response, preview }`: the response without `usage` and `elapsedMs` (the engine's own), and the preview, or `null` where none is handed over. It holds the 1,002 share runs and the request checks: invalid requests, each bound of `validEquationRequest`, stored problems that are valid, of the wrong shape or too large to store, and requests with several rows. The referee refuses a valid request check whose route is outside the share.
+- `routes.tsv`: every corpus run that reaches the solver (2,904), `route`, the request and the route TypeScript takes (or `input-refused`). Rust names the same route, or "needs the CAD check" where TypeScript's route is CAD, a system, a parametric problem or formulas.
 
 **The checks:**
 - **Referee mode (bisection):** byte for byte, natively with 64-bit and 32-bit digits and in both WebAssembly harness builds.
-- **Product mode (quadratic refinement):** by meaning. The documents are equal except root binders' intervals, each isolating the same root, and the display rows are equal.
+- **Product mode (quadratic refinement, this crate's own floats):** by meaning. The responses and previews are equal except the root binders' regions, each pair the same algebraic number, and the copy text where it prints a region (a complex root's disk, a real root's interval). Each document is read back in the mode that wrote it (§9: a complex binder is read by its exact disk).
 - The tally and the digest (`responses-outputs.txt`) are equal everywhere.
 - **The engine tests (Node and Chromium):** the product module answers every share run; each document passes TypeScript's schema-7 validator; the preview arrives before the final answer where TypeScript gives one; a run outside the share answers "Not solved by the Rust engine yet.".
 
