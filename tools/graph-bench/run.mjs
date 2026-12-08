@@ -4,15 +4,37 @@
 //
 //   node tools/graph-bench/run.mjs --target calcwiz --url http://127.0.0.1:4173/
 //   node tools/graph-bench/run.mjs --target equation-io --url http://127.0.0.1:4177/
+//   node tools/graph-bench/run.mjs --target geogebra --suite sliders --url http://127.0.0.1:8888/graphing.html
 //
 // Options: --gpu hardware|swiftshader, --cases id,id, --out <dir>, --chrome <path>,
-//          --repeat <n>. Calcwiz needs `npm run preview:test` (or any served
+//          --repeat <n>, --suite gestures|sliders|static|all (default gestures),
+//          --headed (a visible window), --cpu-throttle <n> (the processor
+//          slowed n times), --capture (also count what reaches the screen),
+//          --capture-check (measure the capture itself on a page that
+//          changes every frame, and exit). Calcwiz needs `npm run preview:test` (or any served
 //          build); Equation.io commands live in playground/sources/metadata/equation-io.yaml.
+//
+// The slider suite (GRAPH-E0) drags a slider across its range and then plays
+// it, and reports how often the value changed, how often a new picture was
+// drawn, the longest wait for one, and, for the line y = a, how long each
+// value took to appear.
+//
+// The static suite (Calcwiz only) enters each scenario as a still graph and
+// reports the time to its first picture and to its finished one.
+//
+// --capture is the yardstick shared by every tool: the browser's own screen
+// capture, with the moving controls made transparent so that only the graph
+// changes the screen, counted whenever a captured frame differs from the one
+// before. It costs some speed, so the other counts are taken without it.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import { selectGraphBenchCases } from './cases.mjs';
 import { installGraphBenchInstrumentation } from './instrument.mjs';
+import {
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, summarizeFrames, summarizePictures, summarizeValueChanges,
+} from './summary.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -25,8 +47,13 @@ const gpu = option('--gpu', 'hardware');
 const outDir = path.resolve(option('--out', '.task_tmp/graph-bench'));
 const chromePath = option('--chrome', process.env.GRAPH_GPU_CHROME ?? '/usr/bin/google-chrome');
 const repeat = Math.max(1, Number(option('--repeat', '1')));
-const cases = selectGraphBenchCases(option('--cases', '')?.split(',').filter(Boolean));
-if (!['calcwiz', 'equation-io'].includes(target)) throw new Error(`Unknown --target ${target}`);
+const suite = option('--suite', 'gestures');
+const headed = args.includes('--headed');
+const cpuThrottle = Math.max(1, Number(option('--cpu-throttle', '1')));
+const capture = args.includes('--capture');
+const captureCheck = args.includes('--capture-check');
+const cases = selectGraphBenchCases(option('--cases', '')?.split(',').filter(Boolean), suite);
+if (!['calcwiz', 'equation-io', 'geogebra'].includes(target)) throw new Error(`Unknown --target ${target}`);
 if (!['hardware', 'swiftshader'].includes(gpu)) throw new Error(`Unknown --gpu ${gpu}`);
 
 const GPU_ARGS = {
@@ -34,26 +61,25 @@ const GPU_ARGS = {
   swiftshader: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 };
 
-function summarizeFrames(frames) {
-  const intervals = frames.slice(1).map((value, index) => value - frames[index]).sort((a, b) => a - b);
-  if (intervals.length === 0) return { frameCount: 0, avgFrameMs: null, p95FrameMs: null, longFrames: 0 };
-  return {
-    frameCount: intervals.length,
-    avgFrameMs: Number((intervals.reduce((sum, value) => sum + value, 0) / intervals.length).toFixed(2)),
-    p95FrameMs: Number(intervals[Math.floor(intervals.length * 0.95)].toFixed(2)),
-    longFrames: intervals.filter((value) => value > 34).length,
-  };
+/** Types a row into the last (empty) expression row; a new empty row appears below it. */
+async function enterCalcwizRow(page, row) {
+  await page.locator('math-field').last().evaluate((element, value) => {
+    element.setValue(value);
+    element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+  }, row);
 }
 
-async function prepareCalcwiz(page, entry) {
+async function prepareCalcwiz(page, entry, rows = entry.calcwizRows ?? [entry.calcwiz]) {
   await page.goto(url);
   await page.getByTestId('workspace-tab-add-menu').click();
   await page.getByRole('menuitem', { name: 'New Graph' }).click();
   await page.getByTestId('graph-page').waitFor();
-  await page.locator('math-field').last().evaluate((element, value) => {
-    element.setValue(value);
-    element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
-  }, entry.calcwiz);
+  // Rows are entered in order; each one makes a new empty row below it.
+  for (const row of rows) {
+    await enterCalcwizRow(page, row);
+    if (entry.calcwizRows) await page.waitForTimeout(400);
+  }
+  if (entry.slider && rows.length > 0) await page.getByTestId(`graph-parameter-${entry.slider}`).waitFor();
   if (entry.pane === 'complex') {
     const canvas = page.getByTestId('graph-complex-viewport').getByLabel('Complex mapping visualization');
     await canvas.waitFor();
@@ -71,7 +97,9 @@ async function prepareCalcwiz(page, entry) {
 }
 
 async function prepareEquationIo(page, entry) {
-  await page.goto(`${url.replace(/\/$/, '')}/#${encodeURIComponent(entry.equationIo)}`);
+  // Rows travel in the link, separated by semicolons. The play case swaps the slider row for a time-driven one.
+  const rows = entry.gesture === 'slider-play' ? entry.equationIoPlay : entry.equationIoRows ?? [entry.equationIo];
+  await page.goto(`${url.replace(/\/$/, '')}/#${rows.map((row) => encodeURIComponent(row)).join(';')}`);
   const canvas = page.locator('#gl');
   await canvas.waitFor();
   return canvas;
@@ -115,8 +143,233 @@ async function runCase(page, entry, iteration) {
     status: status?.trim() ?? null, screenshots: [`${prefix}-before.png`, `${prefix}-after.png`] };
 }
 
+// What moves on the page besides the graph while a slider moves: made transparent (still clickable) under --capture.
+const MOVING_CONTROLS = {
+  calcwiz: '.graph-expression-rail, .graph-toolbar, .graph-status',
+  'equation-io': '#panel',
+  geogebra: '.toolbar',
+};
+
+/** GeoGebra's Graphing app (the local mirror): commands through its applet, which loads some of them a moment late. */
+async function prepareGeogebra(page, entry) {
+  if (!entry.geogebraRows) throw new Error('GeoGebra Graphing cannot draw this scenario');
+  await page.goto(url, { timeout: 120_000 });
+  await page.waitForFunction(() => typeof window.ggbApplet?.evalCommand === 'function', null, { timeout: 480_000 });
+  const rows = ['a = Slider(-3, 3, 0.1)', ...entry.geogebraRows];
+  let refused = 'the applet never accepted commands';
+  for (let attempt = 0; attempt < 60 && refused !== null; attempt += 1) {
+    refused = await page.evaluate((commands) => {
+      try {
+        for (const name of window.ggbApplet.getAllObjectNames()) window.ggbApplet.deleteObject(name);
+        for (const command of commands) if (!window.ggbApplet.evalCommand(command)) return `GeoGebra refused: ${command}`;
+        window.ggbApplet.setValue('a', 1);
+        return null;
+      } catch (error) { return `not ready: ${String(error).slice(0, 80)}`; }
+    }, rows);
+    if (refused?.startsWith('GeoGebra refused')) throw new Error(refused);
+    if (refused !== null) await page.waitForTimeout(1000);
+  }
+  if (refused !== null) throw new Error(refused);
+  await page.evaluate(() => { window.__graphBench.countStrokes = true; });
+  return page.locator('.EuclidianPanel canvas').first();
+}
+
+// How each tool's slider is found and played. `play: null` means the tool has no play control and the case's own
+// rows move by themselves (Equation.io's time variable), so there are no value changes to count.
+const SLIDER_TOOLS = {
+  calcwiz: {
+    prepare: (page, entry) => prepareCalcwiz(page, entry),
+    range: (page, entry) => page.getByLabel(`${entry.slider} slider`),
+    watch: (page, entry) => page.evaluate(([symbol, probe]) => window.__graphBenchWatchSlider(symbol, probe), [entry.slider, entry.probe === 'level']),
+    play: { start: (page, entry) => page.getByLabel(`Play ${entry.slider}`).click(), stop: (page, entry) => page.getByLabel(`Pause ${entry.slider}`).click() },
+    status: (page) => page.locator('.graph-status').first().textContent().catch(() => null),
+  },
+  geogebra: {
+    prepare: (page, entry) => prepareGeogebra(page, entry),
+    range: (page) => page.locator('.toolbar input[type=range]').first(),
+    // The slider's value is read once every animation frame and recorded when it has changed.
+    watch: (page) => page.evaluate(() => {
+      let last = Number.NaN;
+      const read = () => {
+        const value = window.ggbApplet.getValue('a');
+        if (value !== last) { last = value; window.__graphBench.sliderValues.push({ time: performance.now(), value }); }
+        requestAnimationFrame(read);
+      };
+      read();
+      return true;
+    }),
+    // The applet's own animation of the slider, the same as its play button.
+    play: {
+      start: (page) => page.evaluate(() => { window.ggbApplet.setAnimating('a', true); window.ggbApplet.startAnimation(); }),
+      stop: (page) => page.evaluate(() => { window.ggbApplet.stopAnimation(); }),
+    },
+    status: async () => null,
+  },
+  'equation-io': {
+    prepare: (page, entry) => prepareEquationIo(page, entry),
+    range: (page) => page.locator('input.eq-slider-range').first(),
+    watch: async () => true,
+    play: null,
+    status: async () => null,
+  },
+};
+
+/** Records the browser's screen capture: a time (ms since the epoch) and a digest of every frame it delivers. */
+async function startScreenCapture(page) {
+  const session = await page.context().newCDPSession(page);
+  const frames = [];
+  session.on('Page.screencastFrame', (frame) => {
+    frames.push({ time: frame.metadata.timestamp * 1000, digest: createHash('sha1').update(frame.data).digest('hex') });
+    void session.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
+  });
+  await session.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 720, maxHeight: 470, everyNthFrame: 1 });
+  return async () => { await session.send('Page.stopScreencast').catch(() => {}); return frames; };
+}
+
+/** The page's performance clock as milliseconds since the epoch, the capture's clock. */
+const wallClock = (page) => page.evaluate(() => performance.timeOrigin + performance.now());
+
+const DRAG_MS = 3000;
+const PLAY_MS = 6000;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Drags the slider across its range at a steady pace, or plays it, and measures what the page drew meanwhile. */
+async function runSliderCase(page, entry, iteration) {
+  const tool = SLIDER_TOOLS[target];
+  if (!tool) throw new Error(`${target} has no slider cases yet`);
+  await tool.prepare(page, entry);
+  await page.waitForTimeout(1500);
+  const prefix = path.join(outDir, `${target}-${gpu}-x${cpuThrottle}-${entry.id}-${iteration}`);
+  if (entry.select && target === 'calcwiz') {
+    const host = page.getByTestId('graph-viewport');
+    const hostBox = await host.boundingBox();
+    const [xMin, xMax, yMin, yMax] = (await host.getAttribute('data-viewport')).split(',').map(Number);
+    await page.mouse.click(hostBox.x + (entry.select[0] - xMin) / (xMax - xMin) * hostBox.width,
+      hostBox.y + (yMax - entry.select[1]) / (yMax - yMin) * hostBox.height);
+    await page.waitForTimeout(800);
+  }
+  const dragging = entry.gesture === 'slider-drag';
+  const track = dragging || tool.play ? await tool.range(page, entry).boundingBox() : null;
+  if ((dragging || tool.play) && !track) throw new Error(`${entry.id}: the slider has no bounds`);
+  if (!await tool.watch(page, entry)) throw new Error(`${entry.id}: the slider's value is not shown`);
+  const view = entry.probe === 'level' && target === 'calcwiz' ? await page.getByTestId('graph-viewport').evaluate((host) => {
+    const [, , yMin, yMax] = host.getAttribute('data-viewport').split(',').map(Number);
+    return { yMin, yMax, height: host.getBoundingClientRect().height };
+  }) : null;
+  await page.screenshot({ path: `${prefix}-before.png` });
+  let stopCapture = null;
+  if (capture) {
+    await page.addStyleTag({ content: `${MOVING_CONTROLS[target]} { opacity: 0 !important; }` });
+    await page.waitForTimeout(300);
+    stopCapture = await startScreenCapture(page);
+  }
+  const mark = await page.evaluate(() => window.__graphBenchMark());
+  await page.evaluate(() => window.__graphBenchStartFrames());
+  const start = await page.evaluate(() => performance.now());
+  const startWall = capture ? await wallClock(page) : 0;
+  if (entry.gesture === 'slider-drag') {
+    // One pointer move about every 16 ms of real time, whether or not the page keeps up.
+    const y = track.y + track.height / 2;
+    const from = track.x + 8; const to = track.x + track.width - 8;
+    await page.mouse.move(from, y);
+    await page.mouse.down();
+    const began = Date.now();
+    for (let elapsed = 0; elapsed < DRAG_MS; elapsed = Date.now() - began) {
+      await page.mouse.move(from + (to - from) * (elapsed / DRAG_MS), y);
+      await wait(Math.max(0, 16 - ((Date.now() - began) - elapsed)));
+    }
+    await page.mouse.move(to, y);
+    await page.mouse.up();
+  } else {
+    if (tool.play) await tool.play.start(page, entry);
+    await wait(PLAY_MS);
+    if (tool.play) await tool.play.stop(page, entry);
+  }
+  const end = await page.evaluate(() => performance.now());
+  const endWall = capture ? await wallClock(page) : 0;
+  const frames = await page.evaluate(() => window.__graphBenchStopFrames());
+  await page.waitForTimeout(1500);
+  const screen = stopCapture ? summarizePictures(changedFrameTimes(await stopCapture()), startWall, endWall) : null;
+  const channels = await page.evaluate(({ mark, inputEnd }) => window.__graphBenchSince(mark, inputEnd), { mark, inputEnd: end });
+  const data = await page.evaluate((mark) => window.__graphBenchSliderData(mark), mark);
+  await page.screenshot({ path: `${prefix}-after.png` });
+  const status = await tool.status(page);
+  // A new picture is a frame in which sampled geometry, a GPU field, a complex tile or a canvas image was drawn.
+  const drawn = {
+    svg: pictureTimes(data.svgGeometryWrites, frames), webgl: pictureTimes(data.webglDraws, frames),
+    tiles: pictureTimes(data.complexTileUpdates, frames), canvas: pictureTimes(data.canvasImageDraws, frames),
+    strokes: pictureTimes(data.canvasStrokes, frames),
+  };
+  const pictures = [...new Set(Object.values(drawn).flat())].sort((a, b) => a - b);
+  // A drag's values are the hand's (input events); play's are the page's own (the shown value).
+  // A tool with no play control has no value to watch: its motion is whatever it draws.
+  const changes = dragging ? data.sliderInputs : tool.play ? data.sliderValues : null;
+  const probe = view ? probeDelays(changes, data.probeSamples.map((sample) => ({ time: sample.time, value: levelFromPixel(sample.y, view) })), 0.02) : {};
+  return { case: entry.id, iteration, gesture: entry.gesture, cpuThrottle, durationMs: Math.round(end - start),
+    ...(changes ? summarizeValueChanges(changes, start, end) : {}), ...summarizePictures(pictures, start, end),
+    svgPictures: drawn.svg.filter((time) => time <= end).length, webglPictures: drawn.webgl.filter((time) => time <= end).length,
+    tilePictures: drawn.tiles.filter((time) => time <= end).length, canvasPictures: drawn.canvas.filter((time) => time <= end).length,
+    strokePictures: drawn.strokes.filter((time) => time <= end).length,
+    ...(screen ? { screenPicturesPerSecond: screen.picturesPerSecond, screenLongestGapMs: screen.longestGapMs } : {}),
+    ...probe, ...summarizeFrames(frames), shaderCompiles: channels.shaderCompiles, longTaskCount: channels.longTaskCount,
+    longestTaskMs: channels.longestTaskMs,
+    settleMs: Math.max(channels.svgGeometry.lastAfterInputMs ?? 0, channels.webgl.lastAfterInputMs ?? 0,
+      channels.complexTiles.lastAfterInputMs ?? 0, channels.canvasImage.lastAfterInputMs ?? 0),
+    status: status?.trim() ?? null, screenshots: [`${prefix}-before.png`, `${prefix}-after.png`] };
+}
+
+/** Enters a scenario as a still graph and times its first and its finished picture (Calcwiz). */
+async function runStaticCase(page, entry, iteration) {
+  if (target !== 'calcwiz') throw new Error(`${target} has no static cases`);
+  // Everything but the graph itself first (the slider rows), so the clock covers the graph alone.
+  // (The complex pane only exists once its function is entered, so the wait is for the real viewport.)
+  await prepareCalcwiz(page, { ...entry, pane: 'real' }, entry.calcwizRows.slice(0, -1));
+  await page.waitForTimeout(1500);
+  const prefix = path.join(outDir, `${target}-${gpu}-x${cpuThrottle}-${entry.id}-${iteration}`);
+  const mark = await page.evaluate(() => window.__graphBenchMark());
+  await enterCalcwizRow(page, entry.calcwizRows.at(-1));
+  // Finished: the status reads Ready and no new picture has come for 1.2 s (30 s at most).
+  const drawnSoFar = () => page.evaluate((mark) => {
+    const since = window.__graphBenchSince(mark, mark.time);
+    return since.svgGeometry.count + since.webgl.count + since.complexTiles.count + since.canvasImage.count;
+  }, mark);
+  let previous = -1; let quietSince = Date.now(); const began = Date.now();
+  while (Date.now() - began < 30_000) {
+    const [count, status] = [await drawnSoFar(), (await page.locator('.graph-status').first().textContent().catch(() => ''))?.trim()];
+    if (count !== previous || status !== 'Ready') { previous = count; quietSince = Date.now(); }
+    if (count > 0 && Date.now() - quietSince >= 1200) break;
+    await wait(100);
+  }
+  const channels = await page.evaluate((mark) => window.__graphBenchSince(mark, mark.time), mark);
+  await page.screenshot({ path: `${prefix}-after.png` });
+  const drawn = [channels.svgGeometry, channels.webgl, channels.complexTiles, channels.canvasImage].filter((channel) => channel.count > 0);
+  if (drawn.length === 0) throw new Error(`${entry.id}: nothing was drawn`);
+  return { case: entry.id, iteration, gesture: entry.gesture, cpuThrottle,
+    firstPictureMs: Math.min(...drawn.map((channel) => channel.firstMs)), finishedMs: Math.max(...drawn.map((channel) => channel.lastAfterInputMs)),
+    longTaskCount: channels.longTaskCount, longestTaskMs: channels.longestTaskMs, shaderCompiles: channels.shaderCompiles,
+    status: (await page.locator('.graph-status').first().textContent().catch(() => null))?.trim() ?? null, screenshots: [`${prefix}-after.png`] };
+}
+
 await fs.mkdir(outDir, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: chromePath, args: GPU_ARGS[gpu] });
+// A visible window must keep its full speed when another window covers it or takes the focus.
+const HEADED_ARGS = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
+const browser = await chromium.launch({ headless: !headed, executablePath: chromePath, args: [...GPU_ARGS[gpu], ...(headed ? HEADED_ARGS : [])] });
+if (captureCheck) {
+  // How fast can the capture itself count? A page that changes on every animation frame, captured for three seconds.
+  const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, deviceScaleFactor: 1 });
+  await page.setContent('<body style="margin:0"><div id="box" style="width:100vw;height:100vh"></div><script>let n = 0; const tick = () => { n += 1; box.style.background = `rgb(${n % 256}, ${(n * 7) % 256}, ${(n * 13) % 256})`; requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script></body>');
+  await page.waitForTimeout(500);
+  const stop = await startScreenCapture(page);
+  const startWall = await wallClock(page);
+  const firstFrame = await page.evaluate(() => n);
+  await wait(3000);
+  const lastFrame = await page.evaluate(() => n);
+  const endWall = await wallClock(page);
+  const counted = summarizePictures(changedFrameTimes(await stop()), startWall, endWall);
+  process.stdout.write(`capture check (${headed ? 'visible window' : 'headless'}): the page changed ${((lastFrame - firstFrame) / ((endWall - startWall) / 1000)).toFixed(1)} times a second under capture; the capture counted ${counted.picturesPerSecond} a second, longest gap ${counted.longestGapMs} ms\n`);
+  await browser.close();
+  process.exit(0);
+}
 const results = [];
 let renderer = null;
 try {
@@ -126,8 +379,13 @@ try {
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.addInitScript(`(${installGraphBenchInstrumentation.toString()})()`);
+      if (cpuThrottle > 1) {
+        const session = await page.context().newCDPSession(page);
+        await session.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle });
+      }
       try {
-        const result = await runCase(page, entry, iteration);
+        const run = entry.gesture.startsWith('slider-') ? runSliderCase : entry.gesture === 'static' ? runStaticCase : runCase;
+        const result = await run(page, entry, iteration);
         renderer ??= await page.evaluate(() => {
           const gl = document.createElement('canvas').getContext('webgl2');
           const info = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -145,7 +403,29 @@ try {
 } finally {
   await browser.close();
 }
-const report = { target, url, gpu, renderer, browserVersion: browser.version(), capturedAt: new Date().toISOString(), results };
-const reportPath = path.join(outDir, `${target}-${gpu}-report.json`);
+const report = { target, url, gpu, renderer, headed, cpuThrottle, suite, browserVersion: browser.version(), capturedAt: new Date().toISOString(), results };
+const label = suite === 'gestures' && cpuThrottle === 1 ? `${target}-${gpu}` : `${target}-${gpu}-${suite}-x${cpuThrottle}${capture ? '-capture' : ''}`;
+const reportPath = path.join(outDir, `${label}-report.json`);
 await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
-process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+const heading = `${target}, ${renderer ?? 'renderer unknown'}, ${headed ? 'visible window' : 'headless'}, processor slowed ${cpuThrottle}x, ${repeat} repeat(s)`;
+if (results.some((result) => result.case?.startsWith('static-'))) {
+  const table = markdownTable(aggregateRuns(results), [
+    { key: 'firstPictureMs', title: 'First picture (ms)' }, { key: 'finishedMs', title: 'Finished picture (ms)' },
+    { key: 'longestTaskMs', title: 'Longest task (ms)' },
+  ]);
+  await fs.writeFile(path.join(outDir, `${label}-summary.md`), `${heading}\n\n${table}\n`);
+  process.stdout.write(`${heading}\n\n${table}\n`);
+} else if (results.some((result) => result.gesture?.startsWith('slider-') || result.case?.startsWith('slider-'))) {
+  // The slider suite's table: medians over the repeats, with the range in brackets.
+  const table = markdownTable(aggregateRuns(results), [
+    { key: 'valueChangesPerSecond', title: 'Value changes/s' }, { key: 'picturesPerSecond', title: 'Pictures/s' },
+    { key: 'longestGapMs', title: 'Longest wait (ms)' },
+    ...(capture ? [{ key: 'screenPicturesPerSecond', title: 'On screen/s' }, { key: 'screenLongestGapMs', title: 'Longest wait on screen (ms)' }] : []), { key: 'probeMedianDelayMs', title: 'Value to picture, median (ms)' },
+    { key: 'probeShownShare', title: 'Values shown' }, { key: 'longestTaskMs', title: 'Longest task (ms)' },
+    { key: 'settleMs', title: 'Last picture after the end (ms)' },
+  ]);
+  await fs.writeFile(path.join(outDir, `${label}-summary.md`), `${heading}\n\n${table}\n`);
+  process.stdout.write(`${heading}\n\n${table}\n`);
+} else {
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+}
