@@ -426,6 +426,14 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 
 **The leaf modules** (those outside the closed-form cycle) are checked against the TypeScript modules on the same calls: each result as MathJSON and the store's node count afterwards, which pins the order nodes are created in (`core/leaf_cases.rs`, 47 cases). The other eleven files (`composition/families`, `zeros`, `constraints/piecewise`, `generators/closed-form-set`, `inversion`, `solve`, and `periodic/complex`, `complex-zeros`, `decide`, `families`, `inversion`) call one another, so they land together with the routes.
 
+**The routes, and TypeScript's suites:** the closed-form and constants routes are answered with their verifiers, in TypeScript's order. TypeScript's own suites for these modules are ported with their cases and expected answers: the generators, periodic, complex, composition, constraints, depth and constants suites, their verifier suites and the two substrate suites (`core/test_support.rs` is TypeScript's `describe`). Not ported: the wire round trips (Rust replays through the document, which the response vectors check), the cancellation stops (the Rust context has none; W0C stops a worker instead), and the cases that take the parametric route (PORT4). A resource case's tiny budget is in Rust's own units.
+
+**Two integer fixes,** found by the suites and the slow runs, both where Rust's cost model asked for more than TypeScript computes:
+- `iroot` returns n for k = 1 or n < 2, and 1 when k is at least n's bit length, as TypeScript does, without verifying through 2^k (which for a huge k does not fit in memory).
+- `ipow` of 0, 1 or −1 is one word whatever the exponent. Charging the size bound e·bits(base) stopped `2ˣ + 3ˣ = 6` and run L76 on a huge exponent that TypeScript squares in constant size. They are charged as e = 1, so the work counts of every earlier vector stay as pinned.
+
+**Checked ahead of the vectors** (debug build, before commit 4): of the 699 runs, 683 match TypeScript byte for byte (674 of the 686 ordinary ones and 9 of the 13 slow ones). The other 16 are the isolated roots, answered "not ported yet" until the document projects them.
+
 **Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
 
 **The product mode:** an isolated root's interval may differ between the modes. The two are the same root when the intersection of their intervals is certified to hold the zero.

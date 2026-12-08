@@ -19,3 +19,5 @@ pub mod parameters;
 pub mod periodic;
 pub mod representation;
 pub mod systems;
+#[cfg(test)]
+pub(crate) mod test_support;
