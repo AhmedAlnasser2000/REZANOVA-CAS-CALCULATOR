@@ -163,3 +163,33 @@ fn reports_typed_work_stops_never_partial_answers() {
     let (_, _, outcome) = setup(E1, store());
     assert_eq!(outcome.kind(), "solved");
 }
+
+/// An interval where the relation fails is rejected by the independent evidence, before anything is re-derived: with
+/// open ends, only its sample can show it. eˣ > 2 claimed on (−∞, ln 2) fails at the sample by a certified sign. (The
+/// set comparison would reject it too, so this pins the evidence's own sample check; not a TypeScript case.)
+#[test]
+fn rejects_an_interval_by_its_sample_before_re_deriving() {
+    let (mut s, problem, outcome) = setup(r#"["Greater",["Exp","x"],2]"#, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::Intervals { variables, intervals } = set else {
+        panic!("intervals");
+    };
+    let below = Interval {
+        lo: Endpoint::Infinity(-1),
+        hi: intervals[0].lo.clone(),
+        lo_closed: false,
+        hi_closed: false,
+    };
+    rejects(
+        &mut s,
+        &problem,
+        &EquationOutcome::Solved {
+            set: SolutionSet::Intervals {
+                variables,
+                intervals: vec![below],
+            },
+            proof,
+        },
+        &["an interval sample does not satisfy a relation"],
+    );
+}
