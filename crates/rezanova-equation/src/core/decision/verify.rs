@@ -1,0 +1,115 @@
+//! Independent check of a slice-1 outcome against its problem (port of `decision/verify.ts`):
+//! - the proof log replays (hashes, continuity, bookkeeping, measures, rule checkers);
+//! - it has one leaf, already in final polynomial form;
+//! - re-deciding that leaf gives the same canonical set (or empty);
+//! - every finite point satisfies every atom of the leaf, exactly;
+//! - every attached radical form evaluates exactly to its root.
+//!
+//! Refusal outcomes carry no certificate and are only shape-checked.
+
+use crate::core::execution::{Code, EqError, Res};
+use crate::core::representation::evaluate::ExactValue;
+use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::relation::RelationProblem;
+use crate::core::representation::solution_set::{
+    Endpoint, EquationOutcome, PointValue, SolutionSet, assert_outcome, normalize_set, set_key,
+};
+use crate::core::representation::transform::{MoveToZero, TransformRule, verify_proof_log};
+
+use super::radical_forms::form_matches;
+use super::rules::{NaturalDomain, POLYNOMIAL_RULES, ToPolynomial};
+use super::univariate::{LeafDecision, decide_leaf, problem_atoms, satisfies_all};
+
+fn fail<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+/// Checks `outcome` against `problem`; a failure is `verification-failed` naming the broken property.
+pub fn verify_outcome(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<()> {
+    assert_outcome(outcome)?;
+    let (proof, set) = match outcome {
+        EquationOutcome::Solved { set, proof } => (proof, Some(set)),
+        EquationOutcome::Empty { proof } => (proof, None),
+        _ => return Ok(()),
+    };
+    if proof.root != problem.hash {
+        return fail("proof does not start from the problem");
+    }
+    let report = verify_proof_log(store, proof, &POLYNOMIAL_RULES)?;
+    if report.leaves.len() != 1 {
+        return fail("expected exactly one leaf");
+    }
+    let Some(leaf) = proof.states.get(&report.leaves[0]).cloned() else {
+        return fail("leaf state missing");
+    };
+    let finals: [&dyn TransformRule; 3] = [&NaturalDomain, &MoveToZero, &ToPolynomial];
+    for r in finals {
+        if r.apply(store, &leaf)?.is_some() {
+            return fail("leaf is not in final polynomial form");
+        }
+    }
+    let decision = decide_leaf(store, &leaf)?;
+    if let LeafDecision::Refused { .. } = decision {
+        return fail("leaf is not decidable by this slice");
+    }
+    let domain = problem.domain;
+    let Some(set) = set else {
+        if !matches!(decision, LeafDecision::Empty) {
+            return fail("claimed empty, but the leaf has solutions");
+        }
+        return Ok(());
+    };
+    let LeafDecision::Set(derived) = decision else {
+        return fail("claimed solutions, but the leaf is empty");
+    };
+    let claimed = normalize_set(store, set, domain)?;
+    let claimed_key = set_key(store, &claimed)?;
+    let derived = normalize_set(store, &derived, domain)?;
+    if claimed_key != set_key(store, &derived)? {
+        return fail("solution set differs from the re-derived set");
+    }
+    if let SolutionSet::Finite { points, .. } = &claimed {
+        let Ok(atoms) = problem_atoms(store, &leaf)? else {
+            return fail("leaf is not decidable by this slice");
+        };
+        for p in points {
+            let v = match &p[0] {
+                PointValue::Rational(r) => ExactValue::Rational(r.clone()),
+                PointValue::Algebraic { root, .. } => ExactValue::Algebraic((**root).clone()),
+                _ => return fail("a point does not satisfy the leaf"),
+            };
+            if !satisfies_all(store, &atoms, &v, domain)? {
+                return fail("a point does not satisfy the leaf");
+            }
+        }
+    }
+    for v in values(set) {
+        if let PointValue::Algebraic { root, form: Some(f) } = v
+            && !form_matches(store, f, &root)?
+        {
+            return fail("radical form does not match its root");
+        }
+    }
+    Ok(())
+}
+
+fn values(set: &SolutionSet) -> Vec<PointValue> {
+    let ends = |e: &Endpoint| -> Vec<PointValue> {
+        match e {
+            Endpoint::Infinity(_) => Vec::new(),
+            Endpoint::Value(v) => vec![v.clone()],
+        }
+    };
+    match set {
+        SolutionSet::Finite { points, .. } => points.iter().flatten().cloned().collect(),
+        SolutionSet::Cofinite { except, .. } => except.iter().flatten().cloned().collect(),
+        SolutionSet::Intervals { intervals, .. } => intervals
+            .iter()
+            .flat_map(|i| [ends(&i.lo), ends(&i.hi)].concat())
+            .collect(),
+        _ => Vec::new(),
+    }
+}

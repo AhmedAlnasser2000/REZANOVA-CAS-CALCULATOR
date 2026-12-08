@@ -378,7 +378,7 @@ fn in_zero_form(store: &ExpressionStore, r: &Relation) -> bool {
     is_zero_expr(store, r.rhs) || (r.op.is_equality() && is_zero_expr(store, r.lhs))
 }
 
-fn single_step(
+pub(crate) fn single_step(
     rule: &str,
     from: &RelationProblem,
     out: RelationProblem,
