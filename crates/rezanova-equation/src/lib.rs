@@ -18,6 +18,7 @@
 pub mod core;
 pub mod harness;
 pub mod new_equation;
+pub mod presentation;
 pub mod result;
 pub mod result_read;
 pub mod service;

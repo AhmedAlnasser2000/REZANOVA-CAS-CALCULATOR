@@ -1,11 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-test('the shared loader runs the engine in real workers: build choice, answer, memory stop, crash, Stop', async ({ page }) => {
+test('the shared loader runs the engine in real workers: build choice, answers with previews, memory stop, crash, Stop', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#status')).toHaveText('ready');
   const r = await page.evaluate(() => (window as unknown as { engineCheck: () => Promise<Record<string, unknown>> }).engineCheck());
   expect(r.build).toBe('simd');
+  // PORT2b: an answer, its preview posted first; a route outside the share is not ported yet and has no preview.
+  expect(r.outcomeKind).toBe('success');
+  expect(r.order).toEqual(['preview', 'answer']);
   expect(r.error).toBe('Not solved by the Rust engine yet.');
+  expect(r.notPortedPreviews).toBe(0);
+  // Every response vector: the referee's response by meaning, with the schema-7 validator's approval, and a preview
+  // before the answer exactly where the referee gave one.
+  expect(r.responses).toEqual({ count: 1034, differ: [], differing: 0, previews: 528, outOfOrder: 0 });
+  console.log(`${(r.responses as { count: number }).count} responses through fresh workers in ${Math.round(r.responsesMs as number)} ms`);
   expect(r.memory).toBe('memory');
   expect(r.crashKind).toBe('crash');
   expect(String(r.crashBuild)).toMatch(/^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u);

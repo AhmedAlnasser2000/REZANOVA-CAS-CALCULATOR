@@ -13,6 +13,8 @@ export type WorkerRequest =
   | { readonly type: 'call'; readonly name: string; readonly input?: string };
 export type WorkerReply =
   | { readonly type: 'ready'; readonly build: string }
+  /** Text the module handed over during the call, before its answer (Equation's preview, W0C-1 PORT2b). */
+  | { readonly type: 'preview'; readonly text: string }
   | { readonly type: 'done'; readonly outcome: EngineOutcome }
   | { readonly type: 'failed'; readonly message: string };
 
@@ -72,8 +74,11 @@ export class EnginePool {
     return ready;
   }
 
-  /** Runs `<prefix>_<name>(input)` on the ready worker; `signal` is Stop. A name the workspace does not list is refused. */
-  async run(name: string, input?: string, signal?: AbortSignal): Promise<PoolOutcome> {
+  /**
+   * Runs `<prefix>_<name>(input)` on the ready worker; `signal` is Stop. A name the workspace does not list is refused.
+   * `onPreview` hears each preview the run hands over before its answer; none arrives after the run settles.
+   */
+  async run(name: string, input?: string, signal?: AbortSignal, onPreview?: (text: string) => void): Promise<PoolOutcome> {
     if (!this.#options.callable.includes(name)) throw new Error(`the engine does not offer ${name}`);
     let ready: Ready;
     try {
@@ -101,7 +106,8 @@ export class EnginePool {
       signal?.addEventListener('abort', stop, { once: true });
       worker.onmessage = event => {
         const reply = event.data;
-        if (reply.type === 'done') finish(reply.outcome);
+        if (reply.type === 'preview') { if (!settled) onPreview?.(reply.text); }
+        else if (reply.type === 'done') finish(reply.outcome);
         else finish({ kind: 'crash', message: reply.type === 'failed' ? reply.message : 'an unexpected reply', build });
       };
       worker.onerror = () => finish({ kind: 'crash', message: 'the engine worker failed', build });

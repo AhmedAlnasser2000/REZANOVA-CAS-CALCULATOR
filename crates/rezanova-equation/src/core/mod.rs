@@ -10,5 +10,6 @@ pub mod float;
 pub mod insertion;
 pub mod js_sort;
 pub mod parameters;
+pub mod periodic;
 pub mod representation;
 pub mod systems;

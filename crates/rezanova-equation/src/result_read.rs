@@ -14,6 +14,7 @@ use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
 use crate::core::decision::rational_form::{CPoly, Recognition, rational_form};
 use crate::core::execution::{Code, EqError, Res, Stop};
+use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::{ExactValue, as_root};
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::mathjson::read_expression;
@@ -76,8 +77,8 @@ pub struct IndexedBinder {
 /// Root binders of a document, decoded in a store, and a reader of math leaves that inlines them.
 #[derive(Clone, Debug, Default)]
 pub struct RootBinders {
-    /// Algebraic numbers, by symbol.
-    pub algebraic: BTreeMap<String, PointValue>,
+    /// Algebraic numbers, by symbol, in the document's binder order (the display walks them in it).
+    pub algebraic: InsertionMap<String, PointValue>,
     /// Indexed real roots, by symbol.
     pub indexed: BTreeMap<String, IndexedBinder>,
     /// Isolated values (certified numerics), by symbol.
@@ -295,7 +296,7 @@ impl Reader {
             None
         });
         if let Some(s) = field(v, "mathJson").as_str() {
-            if let Some(a) = self.binders.algebraic.get(s) {
+            if let Some(a) = self.binders.algebraic.get(&s.to_string()) {
                 return Ok(a.clone());
             }
             if let Some(b) = self.binders.indexed.get(s) {

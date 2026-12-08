@@ -5,12 +5,14 @@
 // W0C-1 PORT1: checks Equation's WebAssembly module (rezanova-equation-wasm) in Node with built-ins only (the rust-core
 // CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
 // - Harness module (built with the test-only `harness` feature): every parity vector in
-//   crates/rezanova-equation/tests/vectors/base.tsv and polynomial.tsv (PORT2a) replays with the same tally as natively
+//   crates/rezanova-equation/tests/vectors/base.tsv, polynomial.tsv (PORT2a), responses.tsv and routes.tsv (PORT2b)
+//   replays with the same tally as natively
 //   (<file>-tally.txt), and the vectors' total work and allocation and the digest of every output with its usage equal
 //   the native ones (<file>-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
 //   (`req_out_of_memory` = 1), and a deliberate panic traps as a crash (flag 0).
-// - With --product: the module the app will load exports exactly the product functions, imports only its memory,
-//   holds none of the harness's text, answers a request with the PORT1 response and reports its build identity.
+// - With --product: the module the app will load exports exactly the product functions, imports only its memory and
+//   the preview listener (`env.req_preview`, PORT2b), holds none of the harness's text, answers a request (its preview
+//   first), answers a route not ported yet with "Not solved by the Rust engine yet." and reports its build identity.
 //
 // Usage: node tools/equation-port/wasm-parity.mjs [--product] <rezanova_equation_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -49,8 +51,12 @@ const module = new WebAssembly.Module(bytes);
 const minimum = memoryMinimum(bytes);
 function instance(maximumPages) {
   const memory = new WebAssembly.Memory({ initial: minimum, maximum: maximumPages });
-  const x = new WebAssembly.Instance(module, { env: { memory } }).exports;
+  /** The previews handed over during the current call, in order (the bytes are valid only during the import). */
+  let previews = [];
+  const req_preview = (ptr, len) => { previews.push(new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len).slice())); };
+  const x = new WebAssembly.Instance(module, { env: { memory, req_preview } }).exports;
   const call = (name, input) => {
+    previews = [];
     let status;
     if (input === undefined) status = x[name]();
     else {
@@ -59,7 +65,7 @@ function instance(maximumPages) {
       status = x[name](ptr, data.length);
       x.req_free(ptr, data.length);
     }
-    return { status, text: new TextDecoder().decode(new Uint8Array(memory.buffer, x.req_out_ptr(), x.req_out_len())) };
+    return { status, text: new TextDecoder().decode(new Uint8Array(memory.buffer, x.req_out_ptr(), x.req_out_len())), previews };
   };
   return { x, call };
 }
@@ -67,28 +73,38 @@ const fail = message => { console.error(`FAIL ${message}`); process.exit(1); };
 const PRODUCT = ['memory?', 'req_alloc', 'req_build', 'req_free', 'req_out_len', 'req_out_of_memory', 'req_out_ptr', 'req_solve', 'req_version'];
 
 const imports = WebAssembly.Module.imports(module).map(i => `${i.module}.${i.name}:${i.kind}`);
-if (imports.join() !== 'env.memory:memory') fail(`imports ${imports.join()}`);
+if (imports.join() !== 'env.memory:memory,env.req_preview:function') fail(`imports ${imports.join()}`);
 
 if (product) {
   const exports = WebAssembly.Module.exports(module).map(e => e.name).filter(n => n !== 'memory' && !n.startsWith('__')).sort();
   const expected = PRODUCT.filter(n => n !== 'memory?');
   if (exports.join() !== expected.join()) fail(`exports ${exports.join()} (expected ${expected.join()})`);
-  for (const text of ['deliberate crash', 'differs', 'by meaning']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
+  // Text only the harness has (the engine's own messages say "differs" too, since PORT2b's verifier joined the module).
+  for (const text of ['deliberate crash', "with the referee's floats", 'by meaning', 'needing the CAD check']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
   const { call } = instance(16_384);
   const build = call('req_build');
   if (!/^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u.test(build.text)) fail(`build identity ${build.text}`);
-  const request = '{"rows":[{"kind":"relation","json":["Equal","x",1]}],"targets":["x"],"domain":"real","limits":{"work":20000000000,"allocation":1000000000000},"digits":6}';
-  const answer = call('req_solve', request);
-  const expectedText = `{"request":${request},"domainConditions":[],"assumptionsComplete":true,"document":{"outcomeKind":"error","title":"Equation could not be solved","error":"Not solved by the Rust engine yet.","warnings":[],"version":7},"rowNotes":[{"kind":"empty"}],"usage":{"work":0,"allocation":0}}`;
-  if (answer.status !== 0 || answer.text !== expectedText) fail(`req_solve gave ${answer.status} ${answer.text}`);
+  const request = (targets) => `{"rows":[{"kind":"relation","json":["Equal",["Power","x",2],4],"symbols":["x"],"signs":["eq"],"source":0}],"input":[{"math":"x^2=4"}],"targets":${targets},"domain":"real","limits":{"work":20000000000,"allocation":1000000000000},"digits":6}`;
+  const answer = call('req_solve', request('["x"]'));
+  if (answer.status !== 0) fail(`req_solve gave ${answer.status} ${answer.text}`);
+  const response = JSON.parse(answer.text);
+  if (response.document.outcomeKind !== 'success' || !/x = -2/u.test(response.presentations.exact.plainText)) fail(`req_solve gave ${answer.text.slice(0, 400)}`);
+  if (answer.previews.length !== 1) fail(`${answer.previews.length} previews`);
+  const preview = JSON.parse(answer.previews[0]);
+  if (Object.keys(preview).join() !== 'request,presentations,rowNotes,assumptionsComplete' || JSON.stringify(preview.presentations) !== JSON.stringify(response.presentations)) fail(`the preview ${answer.previews[0].slice(0, 400)}`);
+  // A route not ported yet (x is a parameter without a target: the parametric route) answers as PORT1 did.
+  const parametric = call('req_solve', request('[]'));
+  const notPorted = `{"request":${request('[]')},"domainConditions":[],"assumptionsComplete":true,"document":{"outcomeKind":"error","title":"Equation could not be solved","error":"Not solved by the Rust engine yet.","warnings":[],"version":7},"rowNotes":[{"kind":"empty"}],"usage":{"work":0,"allocation":0}}`;
+  if (parametric.status !== 0 || parametric.text !== notPorted || parametric.previews.length) fail(`a route not ported yet gave ${parametric.text.slice(0, 400)}`);
   if (call('req_solve', '[1]').status !== 2) fail('a non-object request is not refused');
-  console.log(`product module: exports ${expected.length} functions and its memory import, no harness text, ${build.text}`);
+  console.log(`product module: exports ${expected.length} functions, imports its memory and the preview listener, no harness text, answers with its preview first, ${build.text}`);
   process.exit(0);
 }
 
-// The base layers' vectors (PORT1) and the polynomial decision's (PORT2a): the same tally, and the same work,
-// allocation and outputs' digest, as natively.
-for (const file of ['base', 'polynomial']) {
+// The base layers' vectors (PORT1), the polynomial decision's (PORT2a), the responses and the routes (PORT2b): the same
+// tally, and the same work, allocation and outputs' digest, as natively (routes have no outputs file: no work is
+// counted, the route is the output).
+for (const file of ['base', 'polynomial', 'responses', 'routes']) {
   const text = readFileSync(path.join(vectors, `${file}.tsv`), 'utf8');
   const started = Date.now();
   const { call } = instance(65_536);
@@ -96,6 +112,10 @@ for (const file of ['base', 'polynomial']) {
   const tally = readFileSync(path.join(vectors, `${file}-tally.txt`), 'utf8').trim();
   if (replay.status !== 0) fail(`${file} vectors: ${replay.text.slice(0, 2000)}`);
   if (replay.text !== tally) fail(`${file} tally ${replay.text} (native ${tally})`);
+  if (file === 'routes') {
+    console.log(`${file} vectors: ${replay.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
+    continue;
+  }
   const outputs = call('req_outputs', text);
   const nativeOutputs = readFileSync(path.join(vectors, `${file}-outputs.txt`), 'utf8').trim();
   if (outputs.status !== 0 || outputs.text !== nativeOutputs) fail(`${file}: work, allocation and outputs ${outputs.text} (native ${nativeOutputs})`);
