@@ -1,6 +1,6 @@
 # W0C-1: porting Equation's solver to Rust
 
-Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a built (2026-12-08, in review).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
+Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b in progress (2026-12-08).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
 
 This specification covers the whole port (§1–§7) and each part as it is built (§8 on). Equation's TypeScript solver (`src/lib/symbolic-engine/equation/`) is ported to `crates/rezanova-equation` in four parts. Each part matches TypeScript byte for byte on its share of the corpus. The page keeps the TypeScript solver until W0C-2, which switches the page and deletes the TypeScript engine.
 
@@ -188,6 +188,7 @@ Ported as they are (decision 7), each with the wave that owns it. None is a wron
 | --- | --- | --- |
 | PORT1, root arithmetic (`algebraic/arithmetic.ts`) | Multiplying the real root by a non-real root of the corpus cubic 2⁴⁸x³ + 927390813388800x² + 6671511579721728x − 144215816802121 never settles on one candidate: the work grows linearly (10⁹ units in 26 s) until the work limit stops it. Their sum and difference take milliseconds. The vectors record only the operations TypeScript finishes within 2·10⁷ units, chosen by the referee and written into each vector, so Rust replays exactly them | W1 (housekeeping): find why the candidate pool does not narrow (likely a refinement that stops shrinking a disk) |
 | PORT2a, the verifier (`decision/verify.ts`) | The check that every point of a finite set satisfies the leaf's atoms runs only after the claimed set has been compared with the set re-derived from the leaf, so it can fail only if `decideLeaf` itself is wrong. No outcome, however tampered, reaches it with a matching set; a mutation that skips it is not caught by any test. Not a wrong answer: a second line of defence that tests cannot exercise without breaking the decision | W1 (housekeeping): decide whether to keep it, or to test it with a deliberately broken leaf decision |
+| PORT2b, the answer document (`result.ts`) | `projectEquationOutcome` turns a document over the size bounds into the typed stop `stopped: result-size`, but it never can: the document builder (`buildCanonicalResultDocument`) checks it with the same default bounds first and throws, so an oversized answer becomes the error "Canonical result rejected: Canonical result exceeds the 10000 node limit." (or the depth or byte limit). Not a wrong answer: an error where a typed stop was meant | W1 (housekeeping): check the size before building, or build without the size check, so the typed stop is reached |
 
 ## 10. Results
 
@@ -305,3 +306,49 @@ Rust reads the rows as `lowerEquation` does for these runs (`readRelations`, the
   - natively with 64-bit and 32-bit digits, and in both WebAssembly harness builds;
   - the tally and the digest of every output with its work and allocation (`polynomial-outputs.txt`) are equal everywhere.
 - **The product module does not change:** it still answers "Not solved by the Rust engine yet." until PORT2b.
+
+## 12. PORT2b
+
+PORT2b ports the response around PORT2a's decision: reading the rows with their notes, the router's shell, the answer document and its replay, the LaTeX printer, the display rows and the preview. After it, `req_solve` answers real requests; the page keeps TypeScript until W0C-2.
+
+**Decided (user, 2026-12-08):**
+- **Rust checks the whole request:** all of `validEquationRequest`, the stored problem's shape included (the problem schema, the input language's row, kind and origin rules and the binder-text rule). TypeScript's schema-7 validator still checks every Rust document (§1).
+- **One pull request**, on its own branch from `main`.
+
+**What PORT2b ports** (2,714 TypeScript code lines, measured on `main` at `60c122d3`):
+
+| Part | TypeScript | Rust | Lines |
+| --- | --- | --- | --- |
+| the size bounds and the document builder | `result-contract/limits.ts`, `structured-value.ts` (the size check), `current/index.ts` (the builder) | `rezanova-contract`: `limits`, `structured_value`, `document` | 120 |
+| the stored problem | `current/equation-problem-schema.ts`, the rules it uses from `input-language/contract.ts`, `binderTextProblem` (`input-language/text.ts`) | `rezanova-contract`: `equation_problem_schema`, `input_language`, `binder_text` | 300 |
+| the LaTeX printer | `display/printer/equation.ts` and its adapter, `result-contract/equation-math-latex.ts`, `exact-arithmetic-latex.ts` | the new crate `rezanova-display` | 448 |
+| the request and the rows | `new-equation/types.ts`, `rows.ts`, `problem-record.ts`, `error.ts` | `rezanova-equation`: `new_equation/` | 246 |
+| reading the rows | `service/input.ts`, `representation/formula.ts`, `readFormula` | `service/input`, `core/representation/formula`, `mathjson` | 173 |
+| the router's shell | `core/decide.ts` | `core/decide` | 70 |
+| the document and its replay | `result.ts`, `result-read.ts` | `result`, `result_read` | 414 |
+| the display | `presentation/layout.ts`, `values.ts`, and `periodic/rectangular.ts` for `complexIsZero` | `presentation/`, `core/periodic/rectangular` | 1,080 |
+| the service | `service/service.ts` | `service/service` | 73 |
+
+The size check keeps TypeScript's bounds (10,000 values, depth 64, 640,000 bytes), order and messages. The shape is not re-checked in Rust: Rust builds documents of the right shape, and TypeScript's validator checks them.
+
+**Partial modules.** Three files outside the share are ported only as far as PORT2b's runs reach them; each module says so at its top, and the rest comes with the part that owns it:
+- `parameters/assume.ts`: `assumptionsSatisfiable` with no assumptions (its empty path, the same store nodes). None of the share's runs has an assumption row; with assumptions, the run is not ported yet (PORT4).
+- `parameters/constants.ts`: `hasTranscendentalConstants`, which the router asks (PORT3 owns the rest).
+- `cad/solve.ts`: `routesToCad`'s first guard (real domain; several unknowns, a quantifier or a parameter; no generators or constraints). Where it passes, the answer needs `cadProblem` and `treeRefuses` (PORT4), and the run is not ported yet.
+
+In replay, the isolated binders (`certifyIsolated`, `certifyPoint`, PORT3) and `sameSet` (PORT4, reached only when the set keys differ) are not ported yet.
+
+**The router's shell** follows `decide.ts`'s order: the real restriction, the CAD route, formulas, the complex refusal of an absolute value or radical of the target, systems, parameters, closed forms, constants and the polynomial route. Every route but the last two answered ones is the typed "not ported yet", which the service answers with PORT1's response ("Not solved by the Rust engine yet.").
+
+**The preview.** `execute_equation` hands the decided answer, laid out but not checked, to a callback before verification, as `executeEquation`'s `onPreview` does. In the module it is the imported `req_preview(ptr, len)` (§6); the loader passes the text to the worker, which posts it before the final answer.
+
+**The vectors** (`crates/rezanova-equation/tests/vectors/`, written by `tools/equation-port/responses.ts`):
+- `responses.tsv`, one line per vector: the name (`case/domain`), the route, the request with V8's float values, the expected response without `usage` and `elapsedMs`, and the expected preview or `-`. It holds the 1,002 share runs and request-check vectors (invalid requests; stored problems that are valid, of the wrong shape, or too large to store).
+- `routes.tsv`: every corpus run that reaches the solver, with the route TypeScript takes. Rust names the same route, or "needs the CAD check" where TypeScript's route is CAD, systems, parameters or formulas.
+
+**The checks:**
+- **Referee mode (bisection):** byte for byte, natively with 64-bit and 32-bit digits and in both WebAssembly harness builds.
+- **Product mode (quadratic refinement):** by meaning. The documents are equal except root binders' intervals, each isolating the same root, and the display rows are equal.
+- The tally and the digest (`responses-outputs.txt`) are equal everywhere.
+- **The engine tests (Node and Chromium):** the product module answers every share run; each document passes TypeScript's schema-7 validator; the preview arrives before the final answer where TypeScript gives one; a run outside the share answers "Not solved by the Rust engine yet.".
+

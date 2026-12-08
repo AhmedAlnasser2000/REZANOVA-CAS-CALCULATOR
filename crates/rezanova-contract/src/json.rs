@@ -6,13 +6,22 @@
 //!   the same escapes (`\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`, other control characters as lowercase `\u00xx`,
 //!   everything else as itself). JavaScript puts integer-like keys first in an object; the app's documents have none,
 //!   and [`Json::object`] refuses them, so insertion order is the whole rule.
-//! - **Reading** is strict RFC 8259 JSON. A lone surrogate in a `\u` escape is refused: Rust strings hold Unicode
+//! - **Reading** is strict RFC 8259 JSON, with `JSON.parse`'s object order: integer-like keys first in ascending
+//!   order, then the others in the order read, and a repeated key keeps its last value at its first place. A lone surrogate in a `\u` escape is refused: Rust strings hold Unicode
 //!   scalar values only, and the app never sends one. Nesting is bounded by [`MAX_DEPTH`], a representation bound
 //!   (the solver's rows are bounded far below it by the input language), so reading, writing and dropping a value
 //!   never overflow the stack.
 
 /// The deepest nesting read (arrays and objects inside each other): a representation bound, not a solver limit.
 pub const MAX_DEPTH: usize = 1024;
+
+/// `Number.MAX_SAFE_INTEGER`.
+pub const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+/// A string's length as JavaScript counts it (UTF-16 code units).
+pub fn utf16_len(s: &str) -> usize {
+    s.chars().map(char::len_utf16).sum()
+}
 
 /// A JSON value. Objects keep their keys in insertion order.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,12 +103,55 @@ impl Json {
         }
     }
 
+    /// The `(key, value)` pairs in order, if this is an object.
+    pub fn as_object(&self) -> Option<&[(String, Json)]> {
+        match self {
+            Json::Object(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    /// The boolean, if this is one.
+    pub fn as_bool(&self) -> Option<bool> {
+        match self {
+            Json::Bool(b) => Some(*b),
+            _ => None,
+        }
+    }
+
+    /// The number, if it is one that `Number.isSafeInteger` accepts.
+    pub fn as_safe_integer(&self) -> Option<i64> {
+        self.as_f64()
+            .filter(|x| x.fract() == 0.0 && x.abs() <= MAX_SAFE_INTEGER)
+            .map(|x| x as i64)
+    }
+
+    /// Whether this is an object with `key` (JavaScript's `key in value` on a parsed object).
+    pub fn has(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+
     /// The text `JSON.stringify` gives for this value.
     pub fn to_text(&self) -> String {
         let mut out = String::new();
         write_value(self, &mut out);
         out
     }
+}
+
+/// An object's pairs in JavaScript's order: array-index keys first, ascending, then the rest as read.
+fn javascript_order(mut pairs: Vec<(String, Json)>) -> Vec<(String, Json)> {
+    if pairs.iter().any(|(k, _)| is_array_index(k)) {
+        // A stable sort keeps the other keys in the order read.
+        pairs.sort_by_key(|(k, _)| {
+            if is_array_index(k) {
+                (0, k.parse::<u64>().unwrap_or(0))
+            } else {
+                (1, 0)
+            }
+        });
+    }
+    pairs
 }
 
 /// Whether JavaScript treats the key as an array index (and so orders it first in an object).
@@ -301,7 +353,7 @@ impl Parser<'_> {
                     }
                     self.ws();
                     if self.eat(b'}') {
-                        return Ok(Json::Object(pairs));
+                        return Ok(Json::Object(javascript_order(pairs)));
                     }
                     if !self.eat(b',') {
                         return Err(self.err("expected , or }"));
@@ -478,5 +530,20 @@ mod tests {
             parse(r#"{"k":1,"k":2,"z":3}"#).expect("dup").to_text(),
             r#"{"k":2,"z":3}"#
         );
+        // JSON.stringify(JSON.parse(text)) in Node 24: array-index keys first, ascending; "01" and "4294967295" are not
+        // array indices.
+        assert_eq!(
+            parse(r#"{"b":1,"10":2,"a":3,"2":4,"01":5,"4294967295":6,"4294967294":7}"#)
+                .expect("keys")
+                .to_text(),
+            r#"{"2":4,"10":2,"4294967294":7,"b":1,"a":3,"01":5,"4294967295":6}"#
+        );
+        assert_eq!(utf16_len("aé😀"), 4);
+        assert_eq!(
+            Json::Number(9_007_199_254_740_991.0).as_safe_integer(),
+            Some(9_007_199_254_740_991)
+        );
+        assert_eq!(Json::Number(9_007_199_254_740_992.0).as_safe_integer(), None);
+        assert_eq!(Json::Number(-0.0).as_safe_integer(), Some(0));
     }
 }
