@@ -406,3 +406,147 @@ fn the_verifier_rejects_a_wrong_set() {
     let e = verify_outcome(&mut s, &problem, &wrong).unwrap_err();
     assert_eq!(e.reason, "solution set differs from the re-derived set");
 }
+
+/// Decides `json` over ℝ and returns the store, the problem and the outcome (verified).
+fn solved(json: &str) -> (ExpressionStore, RelationProblem, EquationOutcome) {
+    let mut s = ExpressionStore::new(Ctx::unbounded());
+    let problem = problem_of(&mut s, json, Domain::Real);
+    let outcome = decide_polynomial_problem(&mut s, &problem).unwrap();
+    verify_outcome(&mut s, &problem, &outcome).unwrap();
+    (s, problem, outcome)
+}
+
+fn rejected(s: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome, reason: &str) {
+    let e = verify_outcome(s, problem, outcome).expect_err("the verifier accepts a tampered outcome");
+    assert_eq!(e.code, crate::core::execution::Code::VerificationFailed, "{e:?}");
+    assert!(e.reason.contains(reason), "{} does not name {reason}", e.reason);
+}
+
+#[test]
+fn the_verifier_rejects_added_removed_and_forged_points() {
+    let (mut s, problem, outcome) = solved(r#"["Equal",["Power","x",2],2]"#);
+    let EquationOutcome::Solved {
+        set: SolutionSet::Finite { variables, points },
+        proof,
+    } = outcome
+    else {
+        panic!("finite")
+    };
+    let (minus, plus) = (points[0].clone(), points[1].clone());
+    let with = |pts: Vec<Vec<PointValue>>| EquationOutcome::Solved {
+        set: SolutionSet::Finite {
+            variables: variables.clone(),
+            points: pts,
+        },
+        proof: proof.clone(),
+    };
+    let five = vec![PointValue::Rational(crate::core::algebra::rational::Rational::integer(
+        5.into(),
+    ))];
+    rejected(
+        &mut s,
+        &problem,
+        &with(vec![minus.clone(), plus.clone(), five]),
+        "differs",
+    );
+    rejected(&mut s, &problem, &with(vec![plus.clone()]), "differs");
+    rejected(
+        &mut s,
+        &problem,
+        &EquationOutcome::Empty { proof: proof.clone() },
+        "claimed empty",
+    );
+    // A forged form: the form of −√2 attached to +√2.
+    let PointValue::Algebraic { form: minus_form, .. } = &minus[0] else {
+        panic!("algebraic")
+    };
+    let PointValue::Algebraic { root, .. } = &plus[0] else {
+        panic!("algebraic")
+    };
+    let forged = vec![PointValue::Algebraic {
+        root: root.clone(),
+        form: *minus_form,
+    }];
+    rejected(&mut s, &problem, &with(vec![minus.clone(), forged]), "radical form");
+}
+
+#[test]
+fn the_verifier_rejects_wrong_closedness() {
+    let (mut s, problem, outcome) = solved(r#"["GreaterEqual",["Divide",["Subtract","x",1],["Add","x",2]],0]"#);
+    let EquationOutcome::Solved {
+        set: SolutionSet::Intervals { variables, intervals },
+        proof,
+    } = outcome
+    else {
+        panic!("intervals")
+    };
+    let with = |list: Vec<Interval>| EquationOutcome::Solved {
+        set: SolutionSet::Intervals {
+            variables: variables.clone(),
+            intervals: list,
+        },
+        proof: proof.clone(),
+    };
+    let mut flipped = intervals.clone();
+    flipped[1].lo_closed = false;
+    rejected(&mut s, &problem, &with(flipped), "differs");
+    let mut pole = intervals.clone();
+    pole[0].hi_closed = true;
+    rejected(&mut s, &problem, &with(pole), "differs");
+}
+
+#[test]
+fn the_verifier_rejects_a_broken_log_and_a_foreign_problem() {
+    let (mut s, problem, outcome) =
+        solved(r#"["Equal",["Divide",["Subtract",["Power","x",2],1],["Subtract","x",1]],2]"#);
+    let EquationOutcome::Empty { proof } = outcome.clone() else {
+        panic!("empty")
+    };
+    assert_eq!(proof.records[0].rule, "natural-domain");
+    let mut dropped = (*proof).clone();
+    dropped.records.remove(0);
+    rejected(
+        &mut s,
+        &problem,
+        &EquationOutcome::Empty {
+            proof: Box::new(dropped),
+        },
+        "discontinuity",
+    );
+    let mut measure = (*proof).clone();
+    measure.records[0].measure.after = vec![1.into()];
+    rejected(
+        &mut s,
+        &problem,
+        &EquationOutcome::Empty {
+            proof: Box::new(measure),
+        },
+        "did not decrease",
+    );
+    let one = vec![PointValue::Rational(crate::core::algebra::rational::Rational::integer(
+        1.into(),
+    ))];
+    let claim = EquationOutcome::Solved {
+        set: SolutionSet::Finite {
+            variables: vec!["x".into()],
+            points: vec![one],
+        },
+        proof,
+    };
+    rejected(&mut s, &problem, &claim, "leaf is empty");
+    let other = problem_of(&mut s, r#"["Equal","x",3]"#, Domain::Real);
+    rejected(&mut s, &other, &outcome, "does not start from the problem");
+}
+
+#[test]
+fn typed_resource_stops_never_partial_answers() {
+    let mut tiny = ExpressionStore::new(Ctx::new(20_000, u64::MAX));
+    let json = r#"["Equal",["Add",1,["Multiply",-3,"x"],["Power","x",7]],0]"#;
+    let problem = problem_of(&mut tiny, json, Domain::Real);
+    let outcome = decide_polynomial_problem(&mut tiny, &problem).unwrap();
+    assert!(
+        matches!(outcome, EquationOutcome::Resource(crate::core::execution::Stop::Work)),
+        "{outcome:?}"
+    );
+    assert_eq!(real(json).chars().filter(|c| *c == '≈').count(), 3);
+}
