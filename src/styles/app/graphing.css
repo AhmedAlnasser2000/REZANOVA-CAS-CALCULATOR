@@ -1576,3 +1576,10 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
 @media (max-height: 520px) and (max-width: 840px) {
   .active-surface--page.active-surface--graphing { height: max(240px, calc(100vh - 120px)); }
 }
+
+/* A slider is moving: markers found for the saved values wait, hidden, until the motion rests (GRAPH-MOTION1). */
+:is(.graph-svg-viewport, .graph-complex-viewport)[data-live="true"] :is(
+  .graph-ptx-dots, .graph-ptx-asymptotes, .graph-ptx-stretches, .graph-ptx-mirror, .graph-trace-marker, .graph-trace-callout
+) {
+  visibility: hidden;
+}

@@ -33,7 +33,8 @@ import { chromium } from '@playwright/test';
 import { selectGraphBenchCases } from './cases.mjs';
 import { installGraphBenchInstrumentation } from './instrument.mjs';
 import {
-  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, summarizeFrames, summarizePictures, summarizeValueChanges,
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizeMotionWaits, summarizePictures,
+  summarizeValueChanges,
 } from './summary.mjs';
 
 const args = process.argv.slice(2);
@@ -214,8 +215,27 @@ const SLIDER_TOOLS = {
   },
 };
 
+/**
+ * Keeps the capture regular. Chrome's capture delivers a frame when the page's picture changes, and it samples
+ * less evenly when the changed area keeps changing its size (an SVG curve flattening and steepening): on such a
+ * page it skipped up to 16 frames in a row that the page did draw. This veil changes the whole window on every
+ * animation frame by an amount below one pixel level, so every frame is delivered and none differs because of
+ * it (`--capture-check` proves both).
+ */
+const STEADY_CAPTURE = () => {
+  if (window.__graphBenchVeil) return;
+  const veil = document.createElement('div');
+  veil.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:#000;opacity:0.0005';
+  document.documentElement.append(veil);
+  window.__graphBenchVeil = veil;
+  let on = false;
+  const tick = () => { on = !on; veil.style.opacity = on ? '0.001' : '0.0005'; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+};
+
 /** Records the browser's screen capture: a time (ms since the epoch) and a digest of every frame it delivers. */
 async function startScreenCapture(page) {
+  await page.evaluate(STEADY_CAPTURE);
   const session = await page.context().newCDPSession(page);
   const frames = [];
   session.on('Page.screencastFrame', (frame) => {
@@ -289,7 +309,8 @@ async function runSliderCase(page, entry, iteration) {
   const endWall = capture ? await wallClock(page) : 0;
   const frames = await page.evaluate(() => window.__graphBenchStopFrames());
   await page.waitForTimeout(1500);
-  const screen = stopCapture ? summarizePictures(changedFrameTimes(await stopCapture()), startWall, endWall) : null;
+  const screenChanges = stopCapture ? changedFrameTimes(await stopCapture()) : null;
+  const screen = screenChanges ? summarizePictures(screenChanges, startWall, endWall) : null;
   const channels = await page.evaluate(({ mark, inputEnd }) => window.__graphBenchSince(mark, inputEnd), { mark, inputEnd: end });
   const data = await page.evaluate((mark) => window.__graphBenchSliderData(mark), mark);
   await page.screenshot({ path: `${prefix}-after.png` });
@@ -304,6 +325,19 @@ async function runSliderCase(page, entry, iteration) {
   // A drag's values are the hand's (input events); play's are the page's own (the shown value).
   // A tool with no play control has no value to watch: its motion is whatever it draws.
   const changes = dragging ? data.sliderInputs : tool.play ? data.sliderValues : null;
+  // The capture's clock is the wall clock; the page's marks are on its performance clock.
+  const toWall = (time) => time + (startWall - start);
+  const moves = changes?.filter((change) => change.time >= start && change.time <= end) ?? [];
+  const waits = !screenChanges ? null : moves.length > 0
+    ? summarizeMotionWaits(screenChanges, toWall(moves[0].time), toWall(moves.at(-1).time))
+    : summarizeMotionWaits(screenChanges, startWall, endWall);
+  // Jobs our sampling worker finished during the motion, at whatever quality the moving picture is drawn
+  // (a stopped job reports no picture).
+  const moving = (data.samplingJobs ?? []).filter((job) => job.time <= end && job.status !== 'cancelled');
+  const sampling = moving.length > 0 ? {
+    samplingRoundTripMs: Number(quantile(moving.map((job) => job.roundTripMs), 0.5).toFixed(2)),
+    samplingComputeMs: Number(quantile(moving.map((job) => job.computeMs).filter((value) => value !== null), 0.5)?.toFixed(2) ?? Number.NaN),
+  } : {};
   const probe = view ? probeDelays(changes, data.probeSamples.map((sample) => ({ time: sample.time, value: levelFromPixel(sample.y, view) })), 0.02) : {};
   return { case: entry.id, iteration, gesture: entry.gesture, cpuThrottle, durationMs: Math.round(end - start),
     ...(changes ? summarizeValueChanges(changes, start, end) : {}), ...summarizePictures(pictures, start, end),
@@ -311,6 +345,8 @@ async function runSliderCase(page, entry, iteration) {
     tilePictures: drawn.tiles.filter((time) => time <= end).length, canvasPictures: drawn.canvas.filter((time) => time <= end).length,
     strokePictures: drawn.strokes.filter((time) => time <= end).length,
     ...(screen ? { screenPicturesPerSecond: screen.picturesPerSecond, screenLongestGapMs: screen.longestGapMs } : {}),
+    ...(waits ? { screenFirstResponseMs: waits.firstResponseMs, screenLongestGapMovingMs: waits.longestGapMovingMs } : {}),
+    ...sampling,
     ...probe, ...summarizeFrames(frames), shaderCompiles: channels.shaderCompiles, longTaskCount: channels.longTaskCount,
     longestTaskMs: channels.longestTaskMs,
     settleMs: Math.max(channels.svgGeometry.lastAfterInputMs ?? 0, channels.webgl.lastAfterInputMs ?? 0,
@@ -355,18 +391,29 @@ await fs.mkdir(outDir, { recursive: true });
 const HEADED_ARGS = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'];
 const browser = await chromium.launch({ headless: !headed, executablePath: chromePath, args: [...GPU_ARGS[gpu], ...(headed ? HEADED_ARGS : [])] });
 if (captureCheck) {
-  // How fast can the capture itself count? A page that changes on every animation frame, captured for three seconds.
-  const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, deviceScaleFactor: 1 });
-  await page.setContent('<body style="margin:0"><div id="box" style="width:100vw;height:100vh"></div><script>let n = 0; const tick = () => { n += 1; box.style.background = `rgb(${n % 256}, ${(n * 7) % 256}, ${(n * 13) % 256})`; requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script></body>');
-  await page.waitForTimeout(500);
-  const stop = await startScreenCapture(page);
-  const startWall = await wallClock(page);
-  const firstFrame = await page.evaluate(() => n);
-  await wait(3000);
-  const lastFrame = await page.evaluate(() => n);
-  const endWall = await wallClock(page);
-  const counted = summarizePictures(changedFrameTimes(await stop()), startWall, endWall);
-  process.stdout.write(`capture check (${headed ? 'visible window' : 'headless'}): the page changed ${((lastFrame - firstFrame) / ((endWall - startWall) / 1000)).toFixed(1)} times a second under capture; the capture counted ${counted.picturesPerSecond} a second, longest gap ${counted.longestGapMs} ms\n`);
+  // Three questions about the capture itself, three seconds each:
+  // does it count every change of a page that changes wholly on every frame; does it count nothing on a page
+  // that stands still; does it count every change of a small moving part (the case of a thin curve).
+  const pages = {
+    'whole page changing': '<div id="box" style="width:100vw;height:100vh"></div><script>let n = 0; const tick = () => { n += 1; box.style.background = `rgb(${n % 256}, ${(n * 7) % 256}, ${(n * 13) % 256})`; requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script>',
+    'still page': '<div style="width:100vw;height:100vh;background:linear-gradient(90deg,#123,#fed)"></div><script>let n = 0; const tick = () => { n += 1; requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script>',
+    'thin line whose length keeps changing': '<svg width="1440" height="940" style="background:#111"><path id="line" stroke="#6f6" stroke-width="2" fill="none"/></svg><script>let n = 0; const tick = () => { n += 1; const h = 200 * Math.sin(n / 29); line.setAttribute("d", `M0 ${470 - h}L${200 + (n * 37) % 1200} ${470 + h}`); requestAnimationFrame(tick); }; requestAnimationFrame(tick);</script>',
+  };
+  for (const [name, body] of Object.entries(pages)) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, deviceScaleFactor: 1 });
+    await page.setContent(`<body style="margin:0">${body}`);
+    await page.waitForTimeout(500);
+    const stop = await startScreenCapture(page);
+    const startWall = await wallClock(page);
+    const firstFrame = await page.evaluate(() => n);
+    await wait(3000);
+    const lastFrame = await page.evaluate(() => n);
+    const endWall = await wallClock(page);
+    const counted = summarizePictures(changedFrameTimes(await stop()), startWall, endWall);
+    const made = name === 'still page' ? 0 : (lastFrame - firstFrame) / ((endWall - startWall) / 1000);
+    process.stdout.write(`capture check (${headed ? 'visible window' : 'headless'}), ${name}: the page changed ${made.toFixed(1)} times a second (${((lastFrame - firstFrame) / ((endWall - startWall) / 1000)).toFixed(1)} animation frames a second); the capture counted ${counted.picturesPerSecond}, longest wait ${counted.longestGapMs} ms\n`);
+    await page.close();
+  }
   await browser.close();
   process.exit(0);
 }
@@ -420,9 +467,12 @@ if (results.some((result) => result.case?.startsWith('static-'))) {
   const table = markdownTable(aggregateRuns(results), [
     { key: 'valueChangesPerSecond', title: 'Value changes/s' }, { key: 'picturesPerSecond', title: 'Pictures/s' },
     { key: 'longestGapMs', title: 'Longest wait (ms)' },
-    ...(capture ? [{ key: 'screenPicturesPerSecond', title: 'On screen/s' }, { key: 'screenLongestGapMs', title: 'Longest wait on screen (ms)' }] : []), { key: 'probeMedianDelayMs', title: 'Value to picture, median (ms)' },
+    ...(capture ? [{ key: 'screenPicturesPerSecond', title: 'On screen/s' }, { key: 'screenLongestGapMs', title: 'Longest wait on screen (ms)' },
+      { key: 'screenFirstResponseMs', title: 'First move to picture (ms)' }, { key: 'screenLongestGapMovingMs', title: 'Longest wait while moving (ms)' }] : []), { key: 'probeMedianDelayMs', title: 'Value to picture, median (ms)' },
     { key: 'probeShownShare', title: 'Values shown' }, { key: 'longestTaskMs', title: 'Longest task (ms)' },
     { key: 'settleMs', title: 'Last picture after the end (ms)' },
+    ...(target === 'calcwiz' ? [{ key: 'samplingRoundTripMs', title: 'Sampling job, request to result (ms)' },
+      { key: 'samplingComputeMs', title: 'Sampling job, worker time (ms)' }] : []),
   ]);
   await fs.writeFile(path.join(outDir, `${label}-summary.md`), `${heading}\n\n${table}\n`);
   process.stdout.write(`${heading}\n\n${table}\n`);

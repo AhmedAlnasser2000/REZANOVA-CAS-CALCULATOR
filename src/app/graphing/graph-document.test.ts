@@ -160,9 +160,11 @@ describe('Move 8 Graph document editing', () => {
       },
     });
     const slider = createGraphParameterItem({ itemId: 'item.b', symbol: 'b' });
-    expect(slider.parameter).toMatchObject({
-      symbol: 'b', origin: 'slider-created', value: 1, minimum: -3, maximum: 3, step: 0.1,
+    // A new slider is continuous: the current shape, with no step.
+    expect(slider.parameter).toEqual({
+      version: 2, parameterId: 'item.b:parameter', symbol: 'b', origin: 'slider-created', value: 1, minimum: -3, maximum: 3,
     });
+    expect(authored.kind === 'parameter' && 'step' in authored.parameter).toBe(false);
     const withSlider = replaceGraphDocumentItem(document, slider);
     const updated = updateGraphParameterItem({
       document: withSlider,
@@ -173,6 +175,21 @@ describe('Move 8 Graph document editing', () => {
       kind: 'parameter',
       parameter: { value: 2, minimum: -4, maximum: 4, step: 0.25 },
     });
+  });
+
+  it('keeps the step of a slider stored in the old shape, and removes a step only when asked', () => {
+    const stored = createGraphParameterItem({ itemId: 'item.c', symbol: 'c' });
+    const old = { ...stored, parameter: { ...stored.parameter, version: 1 as const, step: 0.1 } };
+    const withOld = replaceGraphDocumentItem(document, old);
+    const moved = updateGraphParameterItem({ document: withOld, itemId: old.itemId, values: { value: 2 } });
+    expect(moved?.items[0]).toMatchObject({ parameter: { version: 2, value: 2, step: 0.1 } });
+    const continuous = updateGraphParameterItem({ document: moved!, itemId: old.itemId, values: { step: null } });
+    const parameter = continuous?.items[0]?.kind === 'parameter' ? continuous.items[0].parameter : null;
+    expect(parameter).toMatchObject({ version: 2, value: 2 });
+    expect(parameter && 'step' in parameter).toBe(false);
+    // A step must be a positive number.
+    expect(updateGraphParameterItem({ document: withOld, itemId: old.itemId, values: { step: 0 } })).toBeNull();
+    expect(updateGraphParameterItem({ document: withOld, itemId: old.itemId, values: { step: Number.NaN } })).toBeNull();
   });
 
   it('updates guided piecewise branches as structured IR without reparsing generated source', () => {

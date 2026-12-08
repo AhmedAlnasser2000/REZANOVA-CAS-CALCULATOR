@@ -31,6 +31,7 @@ import {
 import { graphParameterEnvironment } from './graph-controller-support';
 import { WHEEL_SETTLE_MS } from './graph-gesture-timing';
 import type { GraphGestureLane } from './useGraphGestureSampling';
+import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphRealFieldGpu } from './useGraphRealFieldGpu';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
@@ -241,8 +242,9 @@ export function GraphSvgViewport({
     }
     return [mesh.itemId, { minimum, maximum }] as const;
   }).filter(([, range]) => Number.isFinite(range.minimum))), [spatialScene]);
+  const motion = useGraphMotion();
   const { draw: gpuDraw, status: gpuStatus, suppressed: gpuSuppressed } = useGraphRealFieldGpu({
-    document, enabled: gpuRendering === 'auto', getSlot: getGpuSlot, presentation, surfaceRanges,
+    document, enabled: gpuRendering === 'auto', getSlot: getGpuSlot, presentation, readLiveValues: motion?.values, surfaceRanges,
   });
   const gpuDrawRef = useRef(gpuDraw);
   const gestureLaneRef = useRef(gestureLane);
@@ -316,6 +318,23 @@ export function GraphSvgViewport({
   useLayoutEffect(() => {
     rendererRef.current?.setSuppressedItems(gpuSuppressed);
   }, [gpuSuppressed]);
+
+  // A moving slider: GPU fields redraw from its live values in the same frame, sampled curves arrive as live
+  // pictures, and the markers (computed for the saved values) are hidden until the motion rests.
+  useLayoutEffect(() => {
+    if (!motion) return undefined;
+    const offValues = motion.subscribe(() => {
+      if (hostRef.current) hostRef.current.dataset.live = motion.isLive() ? 'true' : 'false';
+      // The view has not moved: of everything drawn per view, only the GPU fields depend on the values.
+      gpuDrawRef.current(liveViewportRef.current, hostRef.current?.dataset.interacting === 'true');
+    });
+    const offPicture = motion.subscribePicture((picture) => rendererRef.current?.setGestureScene(picture));
+    return () => { offValues(); offPicture(); };
+  }, [motion]);
+
+  useLayoutEffect(() => {
+    motion?.setGpuDrawnItems(gpuSuppressed);
+  }, [gpuSuppressed, motion]);
 
   useLayoutEffect(() => {
     gestureLaneRef.current = gestureLane;

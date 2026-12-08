@@ -55,8 +55,8 @@ export type GraphExpressionRowProps = {
   };
   onUpdateParameter?: (values: Partial<Pick<
     Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
-    'value' | 'minimum' | 'maximum' | 'step' | 'animation'
-  >>) => boolean;
+    'value' | 'minimum' | 'maximum' | 'animation'
+  >> & { step?: number | null }) => boolean;
   onSettleParameter?: () => void;
   samplingBusy?: boolean;
   piecewiseDraft?: GraphPiecewiseAuthoringDraftV1;

@@ -29,8 +29,10 @@ export type GraphGestureLane = {
   subscribe(listener: (scene: GraphGestureScene | null) => void): () => void;
 };
 
-function createGraphGestureLane({ readDocument, readSize, readWorkspace, isOpen }: {
+function createGraphGestureLane({ readDocument, readLiveValues, readSize, readWorkspace, isOpen }: {
   readDocument: () => GraphDocumentV4;
+  /** Values of sliders that are moving right now; they replace the saved ones. */
+  readLiveValues: () => Readonly<Record<string, number>> | null;
   readSize: () => { width: number; height: number };
   readWorkspace: () => WorkspaceInstanceRuntimeContext;
   isOpen: () => boolean;
@@ -64,7 +66,7 @@ function createGraphGestureLane({ readDocument, readSize, readWorkspace, isOpen 
       documentId: snapshot.documentId,
       revisions: { scene: current, mathematics: snapshot.mathematicsRevision, viewport: current, parameter: 0 },
       items,
-      parameterEnvironment: graphParameterEnvironment(snapshot),
+      parameterEnvironment: { ...graphParameterEnvironment(snapshot), ...readLiveValues() },
       viewport,
       cssSize: { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) },
       overlays: { unitCircle: false },
@@ -130,20 +132,26 @@ function createGraphGestureLane({ readDocument, readSize, readWorkspace, isOpen 
  * sequence and input revision, and never writes committed results, caches,
  * or pending state. Committed settle sampling replaces its output.
  */
-export function useGraphGestureSampling({ cssSize, document, workspaceContext }: {
+export function useGraphGestureSampling({ cssSize, document, readLiveValues, workspaceContext }: {
   cssSize: { width: number; height: number };
   document: GraphDocumentV4;
+  readLiveValues?: () => Readonly<Record<string, number>> | null;
   workspaceContext: WorkspaceInstanceRuntimeContext;
 }): GraphGestureLane {
   const documentRef = useRef(document);
   const sizeRef = useRef(cssSize);
   const workspaceRef = useRef(workspaceContext);
   const openRef = useRef(false);
-  useEffect(() => { documentRef.current = document; sizeRef.current = cssSize; workspaceRef.current = workspaceContext; });
+  const liveValuesRef = useRef(readLiveValues);
+  useEffect(() => {
+    documentRef.current = document; sizeRef.current = cssSize; workspaceRef.current = workspaceContext;
+    liveValuesRef.current = readLiveValues;
+  });
   // The shell rebuilds the context object on each render; the lane lives per instance.
   const instanceId = workspaceContext.workspaceInstanceId;
   const lane = useMemo(() => createGraphGestureLane({
     readDocument: () => documentRef.current,
+    readLiveValues: () => liveValuesRef.current?.() ?? null,
     readSize: () => sizeRef.current,
     readWorkspace: () => workspaceRef.current,
     isOpen: () => openRef.current,

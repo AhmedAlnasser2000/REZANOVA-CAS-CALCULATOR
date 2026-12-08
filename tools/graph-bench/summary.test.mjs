@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizePictures, summarizeValueChanges,
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizeMotionWaits,
+  summarizePictures, summarizeValueChanges,
 } from './summary.mjs';
 
 describe('graph bench summaries', () => {
@@ -80,5 +81,15 @@ describe('graph bench summaries', () => {
     const table = markdownTable(aggregates, [{ key: 'picturesPerSecond', title: 'Pictures/s' }, { key: 'missing', title: 'Other' }]);
     assert.equal(table.split('\n')[2], '| a | 3 (+1 failed) | 11 (10–14) |  |');
     assert.equal(table.split('\n')[3], '| b | 0 | failed: no slider | |');
+  });
+
+  it('measures the waits of a motion from its first move to the picture of its last move', () => {
+    // Moves from 100 to 300; pictures at 130, 150, 190, 200 and, at rest, 320 and 900.
+    const waits = summarizeMotionWaits([50, 130, 150, 190, 200, 320, 900], 100, 300);
+    // The picture at 50 came before the first move; 900 is a refinement at rest.
+    assert.deepEqual(waits, { firstResponseMs: 30, longestGapMovingMs: 120 });
+    assert.deepEqual(summarizeMotionWaits([130, 150, 190], 100, 300), { firstResponseMs: 30, longestGapMovingMs: 40 });
+    assert.deepEqual(summarizeMotionWaits([130], 100, 300), { firstResponseMs: 30, longestGapMovingMs: null });
+    assert.deepEqual(summarizeMotionWaits([50], 100, 300), { firstResponseMs: null, longestGapMovingMs: null });
   });
 });

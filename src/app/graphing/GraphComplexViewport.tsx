@@ -16,6 +16,7 @@ import {
 import { graphParameterEnvironment } from './graph-controller-support';
 import { WHEEL_SETTLE_MS } from './graph-gesture-timing';
 import { useGraphComplexGpu } from './useGraphComplexGpu';
+import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
 import { ptxBadge, ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
 import { ptxComplexText } from '../../lib/graphing';
@@ -201,6 +202,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const item = tile ? document.items.find((entry) => entry.itemId === tile.itemId) : undefined;
   const mathJson = item?.kind === 'relation' && item.relation.kind === 'complex-mapping' ? item.relation.expression.mathJson : null;
   const parameters = useMemo(() => graphParameterEnvironment(document), [document]);
+  const motion = useGraphMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const tileFacts = useMemo(() => {
     const scale: [number, number, number] = [1, 1, 1];
     let finite = false;
@@ -217,7 +220,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const { canvasRef: gpuCanvasRef, draw: gpuDraw, status: gpuStatus } = useGraphComplexGpu({
     colorVisionMode, componentScale: tileFacts.scale, cpuSupported: tile ? tileFacts.finite : null, displayMode,
     enabled: gpuRendering === 'auto' && paneView.dimension === '2d', mathJson, parameters,
-    programKey: tile?.itemId ?? 'complex',
+    programKey: tile?.itemId ?? 'complex', readLiveValues: motion?.values,
   });
   const { paintInto: paintLocusGpu, slotRef: locusSlotRef, suppressed: locusSuppressed } = useGraphComplexLocusGpu({ document, enabled: gpuRendering === 'auto' && paneView.dimension === '2d', presentation });
   const [traceEvaluator, setTraceEvaluator] = useState<((z: { re: number; im: number }) => GraphComplexTraceValue | null) | null>(null);
@@ -268,6 +271,9 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       if (!context) return;
       // Without a z-map the pane is a plain Argand plane; loci and roots draw on either.
       if (!tile) { context.clearRect(0, 0, width, height); if (plane.length) paintArgandPlane(context, liveRef.current, { originX: 0, originY: 0, width, height }, pixelRatio); }
+      // While a slider moves, the colouring follows its live value; loci, roots and markers were found for
+      // the saved values, so they wait until the motion rests.
+      if (motion?.isLive()) return;
       if (plane.length && (!tile || displayMode === 'domain-coloring')) {
         paintLocusGpu(context, liveRef.current, interactingRef.current, width, height);
         paintComplexPlaneItems(context, cpuPlane, liveRef.current, { originX: 0, originY: 0, width, height }, pixelRatio);
@@ -281,6 +287,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       }
     };
   });
+  useLayoutEffect(() => motion?.subscribe(() => {
+    if (sectionRef.current) sectionRef.current.dataset.live = motion.isLive() ? 'true' : 'false';
+    paintRef.current();
+  }), [motion]);
   const requestPaint = useCallback(() => {
     if (frameRef.current !== null) return;
     frameRef.current = requestAnimationFrame(() => { frameRef.current = null; paintRef.current(); });
@@ -391,7 +401,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     return { kind: 'probe', z: { re: probe.zRe, im: probe.zIm }, w: { re: probe.wRe, im: probe.wIm },
       magnitude: probe.magnitude, phase: probe.phase, warnings: nearCut ? ['near-branch-cut'] : [] };
   };
-  return <section className="graph-complex-viewport" data-testid="graph-complex-viewport">
+  return <section className="graph-complex-viewport" data-testid="graph-complex-viewport" ref={sectionRef}>
     <div className="graph-complex-toolbar">
       <div aria-label="Complex graph dimension" role="group"><button aria-pressed={paneView.dimension === '2d'}
         onClick={() => onPaneViewChange({ dimension: '2d' })} type="button">2D</button>

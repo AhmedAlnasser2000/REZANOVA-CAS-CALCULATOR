@@ -26,6 +26,9 @@ import { GraphPiecewiseEditor } from './GraphPiecewiseEditor';
 import { GraphExamplesGallery } from './GraphExamplesGallery';
 import { graphDocumentIsEmpty, graphSessionWithExample, type GraphExample } from './graph-examples';
 import { useGraphGestureSampling } from './useGraphGestureSampling';
+import { graphParameterEnvironment } from './graph-controller-support';
+import type { GraphLiveValues } from './motion/graph-live-lane';
+import { GraphMotionContext, useGraphLiveLane } from './motion/useGraphLiveLane';
 import { useGraphEqualAxes } from './useGraphEqualAxes';
 import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
@@ -261,7 +264,44 @@ export default function GraphWorkspacePage({
   const hasPolarRelation = controller.session.document.items.some((item) => (
     item.kind === 'relation' && item.visible && item.relation.kind === 'polar-radius'
   ));
-  const gestureLane = useGraphGestureSampling({ cssSize: viewportSize, document: controller.session.document, workspaceContext });
+  // A moving slider is drawn from the live lane; the document receives its value when the motion rests.
+  const controllerRef = useRef(controller);
+  useLayoutEffect(() => { controllerRef.current = controller; });
+  const commitLiveValues = useCallback((values: GraphLiveValues) => {
+    const current = controllerRef.current;
+    let changed = false;
+    current.session.document.items.forEach((item) => {
+      if (item.kind !== 'parameter' || !(item.parameter.symbol in values)) return;
+      const value = values[item.parameter.symbol]!;
+      if (value !== item.parameter.value && current.updateParameter(item.itemId, { value })) changed = true;
+    });
+    // Back on the saved value: nothing to save, but a refinement the motion stopped must run again.
+    if (!changed) current.flushSampling();
+  }, []);
+  const motion = useGraphLiveLane({ cssSize: viewportSize, document: controller.session.document, onCommit: commitLiveValues,
+    viewport: controller.session.surface.viewport, workspaceContext });
+  useLayoutEffect(() => motion.subscribe(() => controllerRef.current.setLiveMotion(motion.isLive())), [motion]);
+  // After the motion rests its last live picture stays until the saved picture can take its place: at once
+  // when the live picture shows other values, another document or another view, otherwise once the saved
+  // picture is at least as fine (a rested curve never turns coarse and fine again).
+  const savedResult = controller.sampleResult;
+  const savedSession = controller.session;
+  useLayoutEffect(() => {
+    const picture = motion.getPicture();
+    if (!picture || motion.isLive()) return;
+    const saved = graphParameterEnvironment(savedSession.document);
+    const sameInput = picture.mathematicsRevision === savedSession.document.mathematicsRevision
+      && picture.sourceViewport === savedSession.surface.viewport
+      && Object.entries(picture.values).every(([symbol, value]) => saved[symbol] === value);
+    const savedIsCurrent = savedResult !== null
+      && savedResult.revisions.mathematics === savedSession.document.mathematicsRevision
+      && savedResult.revisions.parameter === savedSession.surface.parameterRevision
+      && savedResult.revisions.viewport === savedSession.surface.viewportRevision;
+    const rank = { preview: 0, settled: 1, polish: 2 } as const;
+    if (!sameInput || (savedIsCurrent && rank[savedResult.quality] >= rank[picture.quality])) motion.clearPicture();
+  }, [motion, savedResult, savedSession]);
+  const gestureLane = useGraphGestureSampling({ cssSize: viewportSize, document: controller.session.document,
+    readLiveValues: motion.values, workspaceContext });
   const complexPlaneItems = useGraphComplexPlaneItems(controller.session.document, scene, controller.session.surface.appearance.colorVisionMode);
   const { dots: ptxDots, asymptotes: ptxAsymptotes, stretches: ptxStretches } = usePtxPointsOfInterest({ session: controller.session, workspaceContext });
   const [complexTraced, setComplexTraced] = useState<PtxTracedPoint>(null);
@@ -300,6 +340,7 @@ export default function GraphWorkspacePage({
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
   return (
+    <GraphMotionContext.Provider value={motion}>
     <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}
       data-testid="graph-page">
       <header className="app-page-shell-header graph-page-header">
@@ -552,5 +593,6 @@ export default function GraphWorkspacePage({
           : 'Click to trace · move to sweep · scroll to zoom · drag to pan'}</span>
       </footer>
     </article>
+    </GraphMotionContext.Provider>
   );
 }

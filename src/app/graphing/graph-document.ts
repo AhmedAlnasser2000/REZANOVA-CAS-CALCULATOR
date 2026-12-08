@@ -14,6 +14,7 @@ import {
   type GraphExpressionIR,
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
+  type GraphParameterSpecV2,
   type GraphItemSpecV2,
   type GraphNoteItemV1,
   type GraphRelationIR,
@@ -413,7 +414,7 @@ export function buildVisibleGraphItem(input: {
         kind: 'parameter',
         itemId: input.itemId,
         parameter: {
-          version: 1,
+          version: 2,
           parameterId: `${input.itemId}:parameter`,
           symbol: classified.symbol,
           origin: 'authored-definition',
@@ -421,7 +422,6 @@ export function buildVisibleGraphItem(input: {
           value: evaluated.value,
           minimum: Math.min(-3, evaluated.value),
           maximum: Math.max(3, evaluated.value),
-          step: 0.1,
         },
         visible,
       };
@@ -453,14 +453,13 @@ export function createGraphParameterItem(input: {
     kind: 'parameter',
     itemId: input.itemId,
     parameter: {
-      version: 1,
+      version: 2,
       parameterId: `${input.itemId}:parameter`,
       symbol: input.symbol,
       origin: 'slider-created',
       value: 1,
       minimum: -3,
       maximum: 3,
-      step: 0.1,
     },
     visible: true,
   };
@@ -469,20 +468,24 @@ export function createGraphParameterItem(input: {
 export function updateGraphParameterItem(input: {
   document: GraphDocumentV4;
   itemId: string;
+  /** `step: null` removes the step: the slider becomes continuous. */
   values: Partial<Pick<Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
-    'value' | 'minimum' | 'maximum' | 'step' | 'animation'>>;
+    'value' | 'minimum' | 'maximum' | 'animation'>> & { step?: number | null };
 }) {
   const item = input.document.items.find((candidate): candidate is Extract<GraphItemSpecV1, { kind: 'parameter' }> => (
     candidate.itemId === input.itemId && candidate.kind === 'parameter'
   ));
   if (!item) return null;
-  const parameter = { ...item.parameter, ...input.values };
+  const { step: nextStep, ...values } = input.values;
+  // An updated slider is stored in the current shape, where the step is optional.
+  const { step: previousStep, ...kept } = item.parameter;
+  const step = nextStep === undefined ? previousStep : nextStep ?? undefined;
+  const parameter: GraphParameterSpecV2 = { ...kept, ...values, version: 2, ...(step === undefined ? {} : { step }) };
   if (!Number.isFinite(parameter.value)
     || !Number.isFinite(parameter.minimum)
     || !Number.isFinite(parameter.maximum)
-    || !Number.isFinite(parameter.step)
     || parameter.minimum > parameter.maximum
-    || parameter.step <= 0) return null;
+    || (step !== undefined && !(Number.isFinite(step) && step > 0))) return null;
   parameter.value = Math.min(parameter.maximum, Math.max(parameter.minimum, parameter.value));
   return replaceGraphDocumentItem(input.document, { ...item, parameter });
 }

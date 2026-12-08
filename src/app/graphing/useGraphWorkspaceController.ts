@@ -106,6 +106,9 @@ export function useGraphWorkspaceController({
   ) => Promise<void>>(async () => undefined);
   const itemSequenceRef = useRef(firstFreeItem + 1);
   const historyRef = useRef<GraphHistory>({ undo: [], redo: [], typingItemId: null });
+  /** A slider is moving: the live lane has the sampling worker, and may stop a run of ours. */
+  const liveMotionRef = useRef(false);
+  const setLiveMotion = useCallback((live: boolean) => { liveMotionRef.current = live; }, []);
   const scheduledRevisionsRef = useRef({
     mathematics: initialSession.document.mathematicsRevision,
     parameter: initialSession.surface.parameterRevision,
@@ -572,8 +575,9 @@ export function useGraphWorkspaceController({
           || latest.document.mathematicsRevision !== request.revisions.mathematics
           || latest.surface.viewportRevision !== request.revisions.viewport
           || latest.surface.parameterRevision !== request.revisions.parameter
-          // Stopped for newer work waiting behind it (a resize changes no revision).
-          || (envelope.payload.status === 'cancelled' && queuedSamplesRef.current.length > 0);
+          // Stopped for newer work waiting behind it (a resize changes no revision), or by a moving
+          // slider's live picture; the motion's rest samples the saved values again.
+          || (envelope.payload.status === 'cancelled' && (queuedSamplesRef.current.length > 0 || liveMotionRef.current));
         if (!superseded) clearStaleScene('Graph sampling was cancelled; nothing is drawn until it runs again. Edit or pan to retry.');
         return;
       }
@@ -761,6 +765,7 @@ export function useGraphWorkspaceController({
     editItem,
     endTypingTransaction,
     flushSampling,
+    setLiveMotion,
     isScenePending,
     mutatePiecewiseDraft,
     redo,
@@ -808,6 +813,7 @@ export function useGraphWorkspaceController({
     editItem,
     endTypingTransaction,
     flushSampling,
+    setLiveMotion,
     historyAvailability,
     isScenePending,
     mutatePiecewiseDraft,

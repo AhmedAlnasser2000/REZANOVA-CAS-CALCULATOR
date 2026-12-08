@@ -8,6 +8,7 @@ import {
   type GraphViewportV1,
 } from '../../lib/graphing';
 import { graphParameterEnvironment } from './graph-controller-support';
+import { useGraphMotion } from './motion/useGraphLiveLane';
 
 type Translation =
   | { program: Extract<ReturnType<GraphGpuModule['translateGraphRealPlan']>, { kind: 'real' }>; reason: null }
@@ -77,7 +78,11 @@ export function useGraphSurfaceGpu({ document, enabled, viewport }: {
     }
   }, [gpu, surfaces, translations]);
 
-  const parameters = useMemo(() => (document ? graphParameterEnvironment(document) : {}), [document]);
+  // A moving slider's live value replaces the saved one. Only this hook's component re-renders for it.
+  const motion = useGraphMotion();
+  const [liveValues, setLiveValues] = useState<Readonly<Record<string, number>> | null>(null);
+  useEffect(() => motion?.subscribe(setLiveValues), [motion]);
+  const parameters = useMemo(() => ({ ...(document ? graphParameterEnvironment(document) : {}), ...liveValues }), [document, liveValues]);
 
   return useMemo((): GraphSurfaceGpuPlan => {
     const candidates = surfaces.length;

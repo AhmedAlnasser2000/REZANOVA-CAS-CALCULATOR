@@ -14,6 +14,8 @@ import type { GraphWorkspaceSessionStateV7 } from '../graph-workspace-session';
 import { ptxStretchesFromEvidence, type PtxStretch } from './ptx-stretch-layer';
 
 const NO_STRETCHES: PtxStretch[] = [];
+const NO_DOTS: PtxDot[] = [];
+const NO_ASYMPTOTES: PtxAsymptoteLine[] = [];
 
 /** A point of interest drawn as a dot: a root, extremum, intersection or y-intercept of the selected item. */
 export type PtxDot = {
@@ -112,6 +114,8 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
   const [dots, setDots] = useState<PtxDot[]>([]);
   const [asymptotes, setAsymptotes] = useState<PtxAsymptoteLine[]>([]);
   const [stretches, setStretches] = useState<PtxStretch[]>([]);
+  /** The slider values (their revision) the points above were found for. */
+  const [foundFor, setFoundFor] = useState(-1);
   const sessionRef = useRef(session);
   const contextRef = useRef(workspaceContext);
   const sequence = useRef(0);
@@ -162,14 +166,18 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
         host: pointsHost,
       }).then((envelope) => {
         if (!live || envelope.ooe.commitAssessment.commitDecision !== 'committed') return;
+        setFoundFor(snapshot.surface.parameterRevision);
         setDots(selectable && selectedItemId ? ptxDotsFromEvidence(envelope.payload.evidence, selectedItemId, plane) : []);
         setStretches(selectable && plane === 'real' ? ptxStretchesFromEvidence(envelope.payload.evidence, selectedItemId) : []);
         setAsymptotes(ptxAsymptotesFromEvidence(envelope.payload.evidence, showing));
-      }).catch(() => { if (live) { setDots([]); setStretches([]); setAsymptotes([]); } });
+      }).catch(() => { if (live) { setDots([]); setStretches([]); setAsymptotes([]); setFoundFor(snapshot.surface.parameterRevision); } });
     }, 260);
     return () => { live = false; window.clearTimeout(timer); pointsHost.cancelActive('Points of interest input changed.'); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- showingKey carries the presentation modes.
   }, [selectedItemId, session.document.mathematicsRevision, session.surface.parameterRevision,
     session.surface.viewportRevision, showingKey, workspaceContext.workspaceInstanceId]);
-  return { dots: selectedItemId ? dots : [], stretches: selectedItemId ? stretches : NO_STRETCHES, asymptotes };
+  // Points found for other slider values are not shown: after a slider rests they return once found again.
+  const fresh = foundFor === session.surface.parameterRevision;
+  return { dots: selectedItemId && fresh ? dots : NO_DOTS, stretches: selectedItemId && fresh ? stretches : NO_STRETCHES,
+    asymptotes: fresh ? asymptotes : NO_ASYMPTOTES };
 }

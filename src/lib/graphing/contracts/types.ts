@@ -160,8 +160,7 @@ export type GraphStopReason = {
   detailCode?: string;
 };
 
-export type GraphParameterSpecV1 = {
-  version: 1;
+type GraphParameterCommonV1 = {
   parameterId: string;
   symbol: string;
   origin: 'authored-definition' | 'slider-created';
@@ -169,13 +168,22 @@ export type GraphParameterSpecV1 = {
   value: number;
   minimum: number;
   maximum: number;
-  step: number;
   animation?: {
     enabled: boolean;
     direction: 'forward' | 'reverse' | 'alternate';
     periodMs: number;
   };
 };
+
+export type GraphParameterSpecV1 = GraphParameterCommonV1 & { version: 1; step: number };
+
+/**
+ * Version 2 (GRAPH-MOTION1): the step is optional. Without one the slider is continuous: it moves on the
+ * finest decimal grid no coarser than one pixel of its track. A version 1 slider keeps its step.
+ */
+export type GraphParameterSpecV2 = GraphParameterCommonV1 & { version: 2; step?: number };
+
+export type GraphParameterSpec = GraphParameterSpecV1 | GraphParameterSpecV2;
 
 export type GraphItemPresentationV1 = {
   version: 1;
@@ -244,7 +252,7 @@ export type GraphItemSpecV1 =
       version: 1;
       kind: 'parameter';
       itemId: string;
-      parameter: GraphParameterSpecV1;
+      parameter: GraphParameterSpec;
       visible: boolean;
     }
   | {
