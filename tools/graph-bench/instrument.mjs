@@ -14,6 +14,12 @@ export function installGraphBenchInstrumentation() {
     shaderCompiles: 0,
     longTasks: [],
     frames: null,
+    sliderInputs: [],
+    sliderValues: [],
+    probe: false,
+    probeSamples: [],
+    countStrokes: false,
+    canvasStrokes: [],
   };
   window.__graphBench = state;
 
@@ -21,6 +27,12 @@ export function installGraphBenchInstrumentation() {
   CanvasRenderingContext2D.prototype.drawImage = function drawImage(...args) {
     if (this.canvas.isConnected) state.canvasImageDraws.push(performance.now());
     return originalDrawImage.apply(this, args);
+  };
+  // Curves stroked on a large 2D canvas (GeoGebra's drawing surface); counted only when a runner asks for it.
+  const originalStroke = CanvasRenderingContext2D.prototype.stroke;
+  CanvasRenderingContext2D.prototype.stroke = function stroke(...args) {
+    if (state.countStrokes && this.canvas.isConnected && this.canvas.width >= 400) state.canvasStrokes.push(performance.now());
+    return originalStroke.apply(this, args);
   };
   for (const Context of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) {
     if (!Context) continue;
@@ -52,6 +64,12 @@ export function installGraphBenchInstrumentation() {
         if (!target?.closest('.graph-svg-sampled-geometry, .graph-svg-gesture-paths')) continue;
         if (record.attributeName === 'd' || record.type === 'childList') {
           state.svgGeometryWrites.push(now);
+          if (state.probe) {
+            // The first drawn curve's first point: for the line y = a its row shows which value was drawn.
+            const path = document.querySelector('.graph-svg-gesture-paths path[d], .graph-svg-sampled-geometry .graph-svg-paths path[d]');
+            const start = /^M\s*(-?[\d.]+)[ ,]\s*(-?[\d.]+)/.exec(path?.getAttribute('d') ?? '');
+            state.probeSamples.push({ time: now, y: start ? Number(start[2]) : null });
+          }
           break;
         }
       }
@@ -64,6 +82,31 @@ export function installGraphBenchInstrumentation() {
       for (const entry of list.getEntries()) state.longTasks.push({ time: entry.startTime, duration: entry.duration });
     }).observe({ entryTypes: ['longtask'] });
   } catch { /* longtask unsupported (WebKit) */ }
+
+  // Slider marks (GRAPH-E0): when the user's hand moved the slider, and when the page showed a new value.
+  document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.type === 'range') state.sliderInputs.push({ time: event.timeStamp, value: input.valueAsNumber });
+  }, true);
+  window.__graphBenchWatchSlider = (symbol, probe) => {
+    const output = document.querySelector(`output[aria-label="${symbol} value"]`);
+    if (!output) return false;
+    state.probe = probe === true;
+    const read = () => state.sliderValues.push({ time: performance.now(), value: Number(output.textContent) });
+    read();
+    new MutationObserver(read).observe(output, { childList: true, characterData: true, subtree: true });
+    return true;
+  };
+  window.__graphBenchSliderData = (mark) => ({
+    svgGeometryWrites: state.svgGeometryWrites.slice(mark.svgGeometryWrites),
+    complexTileUpdates: state.complexTileUpdates.slice(mark.complexTileUpdates),
+    canvasImageDraws: state.canvasImageDraws.slice(mark.canvasImageDraws),
+    webglDraws: state.webglDraws.slice(mark.webglDraws),
+    canvasStrokes: state.canvasStrokes.filter((time) => time >= mark.time),
+    sliderInputs: state.sliderInputs.filter((entry) => entry.time >= mark.time),
+    sliderValues: state.sliderValues.filter((entry) => entry.time >= mark.time),
+    probeSamples: state.probeSamples.filter((entry) => entry.time >= mark.time),
+  });
 
   window.__graphBenchStartFrames = () => {
     const record = { active: true, frames: [] };
