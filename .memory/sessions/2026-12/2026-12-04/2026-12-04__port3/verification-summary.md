@@ -183,3 +183,12 @@
 - **Timings:** Rust reads and verifies all 1,310 cases in 0.67 s; TypeScript's verifiers, each case in an operation of its own, take 35.9 s (54×); the decisions 0.11 s against 9.1 s.
 - **Suite:** `npm run test:rust-core` green (133 test runs); both WebAssembly builds replay g5a.tsv 1,222, g5b.tsv 89 (with the proofs), g5c.tsv 14,965 and the 301 verdicts (kinds 16–19; unknown kind 20); the product module holds no harness code. `test:file-sizes`, `test:memory-protocol`, clippy (`--color never`) and ESLint on the changed tools: clean.
 - **Unchanged:** every earlier vector file (G1–G4b) and the answers, PORT1's and PORT2's pinned digests.
+
+## G6
+
+- **Records:** `tests/records_tower.rs` replays `tests/vectors/records-tower.tsv` (209 cases of `tools/integration-port/corpus-tower.json`: G4b's 89, 20 families, 100 seeded towers): 203 records byte-identical with TypeScript's referee (123 elementary, 60 not, 19 refused towers, one error), 6 where TypeScript stops and Rust answers (3 at the 3-minute ceiling, 3 at its 2,048-bit integer limit), none where Rust stops and TypeScript answers. Every one of the 189 answers is exported as a proof and replayed equal.
+- **Found and fixed:** the decision refuses a primitive- or hyperexponential-level tower with TypeScript's code, `domain-mismatch` (G4b's unit test updated with it).
+- **Budgets:** Rust's largest case uses 0.013% of the work budget and 0.030% of the allocation budget; unchanged.
+- **Timings:** on the 183 cases both kernels decide, TypeScript 309.7 s, Rust 0.52 s natively (forming, deciding, verifying); the whole corpus with every proof in 1.6 s (plain WebAssembly) and 1.7 s (SIMD).
+- **Suite:** `npm run test:rust-core` green (135 test runs), both digit sizes; both WebAssembly builds replay every vector file (kinds 1–20; unknown kind 21) and keep the rational (175 identical, 3 better) and exponential (108 identical) corpora at parity; the product module holds no harness code. The corpus regenerates byte for byte. `test:memory-protocol`, `test:file-sizes`, clippy (`--color never`) and ESLint on the changed tools: clean.
+- **Unchanged:** every earlier vector file, PORT1's and PORT2's pinned digests.

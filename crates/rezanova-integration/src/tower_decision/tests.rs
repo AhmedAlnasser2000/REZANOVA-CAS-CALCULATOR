@@ -119,8 +119,9 @@ fn a_tower_with_an_integrand_level_is_unsupported() {
         panic!("2/x has no primitive in Q(x)")
     };
     let g = p.tower().generator(&mut c, 2).unwrap();
+    // TypeScript's `UnsupportedTranscendentalTower` is a domain mismatch (found by G6's records).
     assert_eq!(
         integrate_transcendental(&mut c, &p, &g).unwrap_err().code,
-        Code::Unsupported
+        Code::DomainMismatch
     );
 }

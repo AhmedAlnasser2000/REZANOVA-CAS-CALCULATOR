@@ -47,6 +47,12 @@ fn qpoly(p: &Poly<Rational>) -> String {
 
 /// The certified tower of the tags and arguments, each level by its route.
 pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> {
+    by_route(c, tags, args)?.map_err(|level| format!("level {level} not admitted"))
+}
+
+/// The certified tower of the tags and arguments, each level by its route, or the height of the level admission
+/// refuses (PORT3 G6's records).
+pub(super) fn by_route(c: &mut Ctx, tags: &str, args: &str) -> R<Result<CertifiedTower, usize>> {
     let (tags, args) = (items(tags, ','), items(args, ';'));
     if tags.len() != args.len() {
         return Err(String::from("tower shape"));
@@ -65,7 +71,7 @@ pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> 
                     let a = to_qx(c, &k, &a).map_err(err)?;
                     match build_logarithm(c, &k, "t1", &a).map_err(err)? {
                         Ok(field) => FirstLevel::Logarithmic(field.admission),
-                        Err(_) => return Err(String::from("first-level logarithm refused")),
+                        Err(_) => return Ok(Err(h + 1)),
                     }
                 } else {
                     let mut batch = Vec::new();
@@ -75,7 +81,7 @@ pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> 
                     }
                     match build_exponential(c, &k, "t1", &batch).map_err(err)? {
                         Ok(Admitted::Field(f)) => FirstLevel::Exponential(f.admission),
-                        _ => return Err(String::from("first-level exponential refused")),
+                        _ => return Ok(Err(h + 1)),
                     }
                 };
                 CertifiedTower::first_level(c, first).map_err(err)?
@@ -100,12 +106,15 @@ pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> 
                         Admission::Dependent(..) => None,
                     }
                 };
-                admitted.ok_or_else(|| format!("level {} not admitted", h + 1))?
+                match admitted {
+                    Some(next) => next,
+                    None => return Ok(Err(h + 1)),
+                }
             }
         };
         tower = level;
     }
-    Ok(tower)
+    Ok(Ok(tower))
 }
 
 fn term_text(c: &mut Ctx, field: &Level<'_>, t: &LogTerm<Element>) -> R<String> {

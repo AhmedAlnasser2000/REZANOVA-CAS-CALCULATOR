@@ -23,6 +23,7 @@ pub mod g4b;
 pub mod g5a;
 pub mod g5b;
 pub mod g5c;
+pub mod g6;
 
 use alloc::format;
 use alloc::string::{String, ToString};

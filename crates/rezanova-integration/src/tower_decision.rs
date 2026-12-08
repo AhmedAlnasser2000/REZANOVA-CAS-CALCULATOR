@@ -172,7 +172,11 @@ pub(crate) fn require_exp_log(certified: &CertifiedTower) -> Res<()> {
                 Construction::Primitive(_) | Construction::Hyperexponential(_)
             )
         {
-            return fail(Code::Unsupported, "unsupported transcendental tower");
+            // TypeScript's `UnsupportedTranscendentalTower` is a domain mismatch.
+            return fail(
+                Code::DomainMismatch,
+                "unsupported general differential-rule construction in exp/log integration",
+            );
         }
     }
     Ok(())
