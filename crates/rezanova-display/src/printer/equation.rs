@@ -747,8 +747,9 @@ impl Printer<'_> {
         let bt = paren_text(&b, b.prec < ATOM);
         if let Some((p, q)) = &r {
             if p.is_negative() {
-                // TypeScript tests the numerator alone here, so x^(−1/2) prints as 1/x (spec §9).
-                let inner = if *p == big(-1) {
+                // base^(−p/q) reads 1/base^(p/q), and 1/base only for −1 itself (fixed in both engines, user
+                // 2026-12-08: x^(−1/2) was shown as 1/x).
+                let inner = if *p == big(-1) && *q == big(1) {
                     base.clone()
                 } else {
                     let magnitude = if *q == big(1) {

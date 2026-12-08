@@ -182,13 +182,15 @@ A worker that trapped is never reused.
 
 ## 9. Found in TypeScript while porting
 
-Ported as they are (decision 7), each with the wave that owns it. None is a wrong answer.
+Ported as they are (decision 7), each with the wave that owns it, unless the row says it was a wrong answer and was fixed in both engines after asking the user.
 
 | Found | What TypeScript does | Owner |
 | --- | --- | --- |
 | PORT1, root arithmetic (`algebraic/arithmetic.ts`) | Multiplying the real root by a non-real root of the corpus cubic 2⁴⁸x³ + 927390813388800x² + 6671511579721728x − 144215816802121 never settles on one candidate: the work grows linearly (10⁹ units in 26 s) until the work limit stops it. Their sum and difference take milliseconds. The vectors record only the operations TypeScript finishes within 2·10⁷ units, chosen by the referee and written into each vector, so Rust replays exactly them | W1 (housekeeping): find why the candidate pool does not narrow (likely a refinement that stops shrinking a disk) |
 | PORT2a, the verifier (`decision/verify.ts`) | The check that every point of a finite set satisfies the leaf's atoms runs only after the claimed set has been compared with the set re-derived from the leaf, so it can fail only if `decideLeaf` itself is wrong. No outcome, however tampered, reaches it with a matching set; a mutation that skips it is not caught by any test. Not a wrong answer: a second line of defence that tests cannot exercise without breaking the decision | W1 (housekeeping): decide whether to keep it, or to test it with a deliberately broken leaf decision |
 | PORT2b, the answer document (`result.ts`) | `projectEquationOutcome` turns a document over the size bounds into the typed stop `stopped: result-size`, but it never can: the document builder (`buildCanonicalResultDocument`) checks it with the same default bounds first and throws, so an oversized answer becomes the error "Canonical result rejected: Canonical result exceeds the 10000 node limit." (or the depth or byte limit). Not a wrong answer: an error where a typed stop was meant | W1 (housekeeping): check the size before building, or build without the size check, so the typed stop is reached |
+| PORT2b, the printer (`display/printer/equation.ts`, `power`) | **A wrong displayed value, fixed in both engines** (user, 2026-12-08). A negative exponent whose numerator is −1 was shown as 1/base whatever its denominator: x^(−1/2) as 1/x, 2^(−1/2) as 1/2. The document was right; the page was not. One corpus run showed it (L310 over ℝ, tan(√ln(1/x²)) ≤ 1: exp(−t²/2) shown as 1/exp(t²)). Now base^(−p/q) reads 1/base^(p/q), and 1/base only for the exponent −1; TypeScript's printer tests gained three cases | fixed in PORT2b |
+| PORT2b, the printer (`display/printer/equation.ts`, `join`) | A display name given for a symbol (a root binder's `r_{1}`) counts as starting with "other", so no space follows a control word before it: π·r₁ prints `\pir_{1}`, which LaTeX reads as an unknown command `\pir`. No corpus run reaches it (checked on all 2,904 runs). Not a wrong value: the row would fail to render | W1 (housekeeping): give named atoms the starting class of their text |
 
 ## 10. Results
 
