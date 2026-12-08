@@ -1,4 +1,6 @@
-//! The periodic layer (mirrors `core/periodic/`): so far the rectangular parts of complex closed forms, which the
-//! display's zero test uses (W0C-1 PORT2b). The periodic and complex families themselves are PORT3's.
+//! The periodic layer (mirrors `core/periodic/`): the rectangular parts of complex closed forms (W0C-1 PORT2b), and
+//! the periodic and complex families with their rules, inversion and verifiers (W0C-1 PORT3).
 
+pub mod complex_rules;
+pub mod normal_form;
 pub mod rectangular;

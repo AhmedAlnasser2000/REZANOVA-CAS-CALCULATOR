@@ -424,6 +424,8 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 
 **Floats:** certified numerics is exact, on rational intervals. No new float table is needed. The float evaluator with `Math.exp`, `sin` and the like (`numeric/floats`) belongs to the systems solver.
 
+**The leaf modules** (those outside the closed-form cycle) are checked against the TypeScript modules on the same calls: each result as MathJSON and the store's node count afterwards, which pins the order nodes are created in (`core/leaf_cases.rs`, 47 cases). The other eleven files (`composition/families`, `zeros`, `constraints/piecewise`, `generators/closed-form-set`, `inversion`, `solve`, and `periodic/complex`, `complex-zeros`, `decide`, `families`, `inversion`) call one another, so they land together with the routes.
+
 **Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
 
 **The product mode:** an isolated root's interval may differ between the modes. The two are the same root when the intersection of their intervals is certified to hold the zero.

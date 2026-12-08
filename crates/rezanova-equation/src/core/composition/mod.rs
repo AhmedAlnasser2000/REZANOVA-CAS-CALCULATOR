@@ -2,6 +2,8 @@
 //! families of the closed-form routes.
 
 pub mod derivative;
+pub mod injective;
+pub mod limits;
 pub mod range;
 
 #[cfg(test)]
