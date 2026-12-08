@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  aggregateRuns, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizePictures, summarizeValueChanges,
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizePictures, summarizeValueChanges,
 } from './summary.mjs';
 
 describe('graph bench summaries', () => {
@@ -24,6 +24,12 @@ describe('graph bench summaries', () => {
     // A draw exactly at a frame's start belongs to that frame; one before the first frame is not counted.
     assert.deepEqual(pictureTimes([-5, 32, 70], frames), [32, 64]);
     assert.deepEqual(pictureTimes([10], []), []);
+  });
+
+  it('counts a captured frame only when the screen changed', () => {
+    const frames = [{ time: 30, digest: 'b' }, { time: 0, digest: 'a' }, { time: 10, digest: 'a' }, { time: 40, digest: 'b' }, { time: 50, digest: 'a' }];
+    assert.deepEqual(changedFrameTimes(frames), [30, 50]);
+    assert.deepEqual(changedFrameTimes([{ time: 5, digest: 'x' }]), []);
   });
 
   it('reports pictures a second and the longest wait, the ends included', () => {

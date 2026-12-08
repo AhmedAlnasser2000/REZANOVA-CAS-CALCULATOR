@@ -54,6 +54,15 @@ export function summarizePictures(times, start, end) {
   };
 }
 
+/**
+ * The times at which the captured screen changed: a frame counts when its content differs from the frame before
+ * it. The first frame only sets the starting picture.
+ */
+export function changedFrameTimes(frames) {
+  const ordered = [...frames].sort((a, b) => a.time - b.time);
+  return ordered.filter((frame, index) => index > 0 && frame.digest !== ordered[index - 1].digest).map((frame) => frame.time);
+}
+
 /** How often the slider's value changed between `start` and `end`. */
 export function summarizeValueChanges(changes, start, end) {
   const inside = changes.filter((change) => change.time >= start && change.time <= end);

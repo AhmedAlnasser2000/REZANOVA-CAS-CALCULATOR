@@ -18,6 +18,8 @@ export function installGraphBenchInstrumentation() {
     sliderValues: [],
     probe: false,
     probeSamples: [],
+    countStrokes: false,
+    canvasStrokes: [],
   };
   window.__graphBench = state;
 
@@ -25,6 +27,12 @@ export function installGraphBenchInstrumentation() {
   CanvasRenderingContext2D.prototype.drawImage = function drawImage(...args) {
     if (this.canvas.isConnected) state.canvasImageDraws.push(performance.now());
     return originalDrawImage.apply(this, args);
+  };
+  // Curves stroked on a large 2D canvas (GeoGebra's drawing surface); counted only when a runner asks for it.
+  const originalStroke = CanvasRenderingContext2D.prototype.stroke;
+  CanvasRenderingContext2D.prototype.stroke = function stroke(...args) {
+    if (state.countStrokes && this.canvas.isConnected && this.canvas.width >= 400) state.canvasStrokes.push(performance.now());
+    return originalStroke.apply(this, args);
   };
   for (const Context of [globalThis.WebGLRenderingContext, globalThis.WebGL2RenderingContext]) {
     if (!Context) continue;
@@ -94,6 +102,7 @@ export function installGraphBenchInstrumentation() {
     complexTileUpdates: state.complexTileUpdates.slice(mark.complexTileUpdates),
     canvasImageDraws: state.canvasImageDraws.slice(mark.canvasImageDraws),
     webglDraws: state.webglDraws.slice(mark.webglDraws),
+    canvasStrokes: state.canvasStrokes.filter((time) => time >= mark.time),
     sliderInputs: state.sliderInputs.filter((entry) => entry.time >= mark.time),
     sliderValues: state.sliderValues.filter((entry) => entry.time >= mark.time),
     probeSamples: state.probeSamples.filter((entry) => entry.time >= mark.time),
