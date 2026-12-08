@@ -634,3 +634,35 @@ pub fn replay_equation_document(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use rezanova_contract::json::parse;
+
+    use super::*;
+    use crate::core::execution::{Code, Ctx};
+
+    /// A document whose only root binder is cos r₁ − r₁ = 0 between `lo` and `hi`.
+    fn isolated_doc(lo: &str, hi: &str) -> Json {
+        parse(&format!(
+            r#"{{"primary":{{"roots":[{{"kind":"isolated-real-root","symbol":"r_1","expression":{{"mathJson":["Add",["Cos","r_1"],["Multiply",-1,"r_1"]]}},"lo":{{"mathJson":{lo}}},"hi":{{"mathJson":{hi}}}}}]}}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// An isolated binder is read back through its certificate (`certifyIsolated`): the true interval reads as the
+    /// isolated zero, and an interval without a sign change is refused.
+    #[test]
+    fn isolated_binders_are_read_back_through_their_certificate() {
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let doc = isolated_doc(r#"["Rational",1,2]"#, r#"["Rational",3,4]"#);
+        let b = read_root_binders(&mut s, &doc).unwrap();
+        let node = b.isolated["r_1"];
+        assert!(matches!(s.node(node), Node::Isolated { lo_sign: 1, .. }));
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let forged = isolated_doc("0", r#"["Rational",1,2]"#);
+        let e = read_root_binders(&mut s, &forged).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+        assert_eq!(e.reason, "no sign change on the interval");
+    }
+}
