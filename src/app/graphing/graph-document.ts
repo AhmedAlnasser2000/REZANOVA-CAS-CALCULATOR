@@ -15,6 +15,7 @@ import {
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
   type GraphParameterSpecV2,
+  type GraphSliderPlayV1,
   type GraphItemSpecV2,
   type GraphNoteItemV1,
   type GraphRelationIR,
@@ -470,15 +471,17 @@ export function updateGraphParameterItem(input: {
   itemId: string;
   /** `step: null` removes the step: the slider becomes continuous. */
   values: Partial<Pick<Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
-    'value' | 'minimum' | 'maximum' | 'animation'>> & { step?: number | null };
+    'value' | 'minimum' | 'maximum'>> & { step?: number | null; play?: GraphSliderPlayV1 };
 }) {
   const item = input.document.items.find((candidate): candidate is Extract<GraphItemSpecV1, { kind: 'parameter' }> => (
     candidate.itemId === input.itemId && candidate.kind === 'parameter'
   ));
   if (!item) return null;
   const { step: nextStep, ...values } = input.values;
-  // An updated slider is stored in the current shape, where the step is optional.
-  const { step: previousStep, ...kept } = item.parameter;
+  // An updated slider is stored in the current shape: the step is optional, and the old Play fields are gone
+  // (whether a slider is playing is no longer saved).
+  const { step: previousStep, animation: _oldPlayFields, ...kept } = item.parameter;
+  void _oldPlayFields;
   const step = nextStep === undefined ? previousStep : nextStep ?? undefined;
   const parameter: GraphParameterSpecV2 = { ...kept, ...values, version: 2, ...(step === undefined ? {} : { step }) };
   if (!Number.isFinite(parameter.value)

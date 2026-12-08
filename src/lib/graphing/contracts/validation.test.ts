@@ -32,6 +32,12 @@ describe('Graph v1 contract validators', () => {
     expect(validateGraphParameter({ version: 2, ...slider }).ok).toBe(true);
     expect(validateGraphParameter({ version: 2, ...slider, step: 0.5 }).ok).toBe(true);
     expect(validateGraphParameter({ version: 2, ...slider, step: 0 }).ok).toBe(false);
+    // Version 2 may store how the slider plays; a slider saved with the old play fields still opens.
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'indefinitely', speed: 0.25 } }).ok).toBe(true);
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'sideways', speed: 1 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'once', speed: 0 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 1, ...slider, step: 0.1, play: { mode: 'once', speed: 1 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 2, ...slider, animation: { enabled: true, direction: 'forward', periodMs: 4800 } }).ok).toBe(true);
     expect(validateGraphParameter({ version: 1, ...slider }).ok).toBe(false);
     expect(validateGraphParameter({ version: 2, ...slider, value: 3 }).ok).toBe(false);
     expect(validateGraphParameter({ version: 3, ...slider }).ok).toBe(false);

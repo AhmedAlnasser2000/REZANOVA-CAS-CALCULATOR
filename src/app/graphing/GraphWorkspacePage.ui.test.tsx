@@ -519,7 +519,7 @@ describe('GraphWorkspacePage', () => {
     expect(screen.getByRole('slider', { name: 'a slider' })).toHaveValue('2');
   });
 
-  it('advances parameter animation only after sampling becomes ready again', async () => {
+  it('plays a slider from its Play button and pauses it', async () => {
     render(
       <GraphWorkspacePage
         onUpdateSession={vi.fn()}

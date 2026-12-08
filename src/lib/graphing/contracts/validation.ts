@@ -253,7 +253,13 @@ const parameterCommonShape = {
 // Version 1 always has a step; version 2 (GRAPH-MOTION1) may leave it out: a continuous slider.
 const parameterSchema: z.ZodType<GraphParameterSpec> = z.union([
   z.strictObject({ version: z.literal(1), ...parameterCommonShape, step: finiteSchema.positive() }),
-  z.strictObject({ version: z.literal(2), ...parameterCommonShape, step: finiteSchema.positive().optional() }),
+  z.strictObject({
+    version: z.literal(2), ...parameterCommonShape, step: finiteSchema.positive().optional(),
+    play: z.strictObject({
+      mode: z.enum(['back-and-forth', 'repeat', 'once', 'indefinitely']),
+      speed: finiteSchema.positive().max(1000),
+    }).optional(),
+  }),
 ]).refine((value) => value.minimum <= value.maximum, {
   message: 'Parameter minimum must not exceed maximum.',
 }).refine((value) => value.value >= value.minimum && value.value <= value.maximum, {

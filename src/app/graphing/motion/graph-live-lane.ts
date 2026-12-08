@@ -32,6 +32,12 @@ export type GraphLiveLaneHost<Picture> = {
 export type GraphLiveLane = {
   /** The newest value of one symbol. */
   set(symbol: string, value: number): void;
+  /**
+   * Publishes and samples the values set so far in this display frame, without waiting for the lane's own
+   * frame. For a caller that already runs once per frame (the play clock): its values are drawn in the frame
+   * in which it computed them.
+   */
+  flush(): void;
   /** A definite end of the motion: commit the newest values now. */
   rest(): void;
   /** The document now holds the committed values; nothing is held any longer. */
@@ -58,6 +64,8 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
   /** The newest published values not yet sampled. */
   let wanted: GraphLiveValues | null = null;
   let frameDue = false;
+  /** Values were set that have not been published yet. */
+  let dirty = false;
   let running = false;
   let refining = false;
   let blocked = false;
@@ -73,7 +81,7 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
   const finish = () => {
     if (!live) return;
     const values = live;
-    live = null; wanted = null; held = values; generation += 1;
+    live = null; wanted = null; dirty = false; held = values; generation += 1;
     if (refining) host.stopRefinement();
     publish(values);
     host.commit(values);
@@ -92,12 +100,12 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
         if (moving !== null) host.draw(moving);
         if (moving === null) continue;
         // A newer value is already here: no refinement, and no waiting either.
-        if (wanted || frameDue) continue;
+        if (wanted || dirty) continue;
         // The display frame is the lane's unit of time: nothing newer by the next frame means the hand rests.
         await new Promise<void>((resolve) => { host.requestFrame(resolve); });
         if (mine !== generation) continue;
         for (const quality of REFINEMENTS) {
-          if (wanted || frameDue || blocked) break;
+          if (wanted || dirty || blocked) break;
           refining = true;
           const refined = await sample(values, quality);
           refining = false;
@@ -110,12 +118,16 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
     }
   };
 
-  const onFrame = () => {
-    frameDue = false;
-    if (!live) return;
+  const publishNewest = () => {
+    if (!live || !dirty) return;
+    dirty = false;
     publish(live);
     wanted = live;
     void pump();
+  };
+  const onFrame = () => {
+    frameDue = false;
+    publishNewest();
   };
 
   return {
@@ -123,11 +135,13 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
       if (live && live[symbol] === value) return;
       live = { ...(live ?? held ?? {}), [symbol]: value };
       held = null;
+      dirty = true;
       if (refining) host.stopRefinement();
       if (frameDue) return;
       frameDue = true;
       host.requestFrame(onFrame);
     },
+    flush: publishNewest,
     rest: finish,
     release() {
       if (!held) return;
@@ -148,7 +162,7 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
     reset() {
       generation += 1;
       if (refining) host.stopRefinement();
-      live = null; held = null; wanted = null;
+      live = null; held = null; wanted = null; dirty = false;
     },
   };
 }

@@ -168,6 +168,10 @@ type GraphParameterCommonV1 = {
   value: number;
   minimum: number;
   maximum: number;
+  /**
+   * How Play was stored before GRAPH-MOTION1. Still read, so that old documents open, but no longer used:
+   * whether a slider is playing is not saved, and an updated slider is written without this field.
+   */
   animation?: {
     enabled: boolean;
     direction: 'forward' | 'reverse' | 'alternate';
@@ -175,13 +179,20 @@ type GraphParameterCommonV1 = {
   };
 };
 
+/** How a slider plays: its mode, and its speed as a multiple of one sweep of the range in five seconds. */
+export type GraphSliderPlayV1 = {
+  mode: 'back-and-forth' | 'repeat' | 'once' | 'indefinitely';
+  speed: number;
+};
+
 export type GraphParameterSpecV1 = GraphParameterCommonV1 & { version: 1; step: number };
 
 /**
  * Version 2 (GRAPH-MOTION1): the step is optional. Without one the slider is continuous: it moves on the
  * finest decimal grid no coarser than one pixel of its track. A version 1 slider keeps its step.
+ * `play` holds the chosen mode and speed; without it the slider plays back and forth at speed 1.
  */
-export type GraphParameterSpecV2 = GraphParameterCommonV1 & { version: 2; step?: number };
+export type GraphParameterSpecV2 = GraphParameterCommonV1 & { version: 2; step?: number; play?: GraphSliderPlayV1 };
 
 export type GraphParameterSpec = GraphParameterSpecV1 | GraphParameterSpecV2;
 

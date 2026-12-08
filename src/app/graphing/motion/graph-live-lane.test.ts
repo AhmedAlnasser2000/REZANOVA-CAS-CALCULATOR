@@ -207,6 +207,32 @@ describe('graph live lane', () => {
     expect(t.drawn).toEqual([null]);
   });
 
+  it('publishes and samples at once when flushed, and not again on its own frame', async () => {
+    const t = setup();
+    t.lane.set('a', 1);
+    t.lane.flush();
+    await t.settle();
+    expect(t.published).toEqual([{ a: 1 }]);
+    expect(t.open()).toEqual(['settled:1']);
+    // The lane's own frame for that value has nothing left to do.
+    await t.frame();
+    expect(t.published).toEqual([{ a: 1 }]);
+    await t.finish();
+    expect(t.jobs).toHaveLength(1);
+    // A flush with nothing new does nothing.
+    t.lane.flush();
+    expect(t.published).toEqual([{ a: 1 }]);
+  });
+
+  it('refines a flushed value after a frame with nothing newer', async () => {
+    const t = setup();
+    t.lane.set('a', 1); t.lane.flush(); await t.settle();
+    await t.finish();
+    expect(t.open()).toEqual([]);
+    await t.frame();
+    expect(t.open()).toEqual(['polish:1']);
+  });
+
   it('ignores a value that did not change', async () => {
     const t = setup();
     t.lane.set('a', 1); await t.frame();

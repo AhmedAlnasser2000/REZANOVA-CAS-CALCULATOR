@@ -177,6 +177,23 @@ describe('Move 8 Graph document editing', () => {
     });
   });
 
+  it('stores a slider\'s play mode and speed, and drops the old play fields when it is updated', () => {
+    const stored = createGraphParameterItem({ itemId: 'item.p', symbol: 'p' });
+    const old = { ...stored, parameter: {
+      ...stored.parameter, version: 1 as const, step: 0.1,
+      animation: { enabled: true, direction: 'forward' as const, periodMs: 4800 },
+    } };
+    const withOld = replaceGraphDocumentItem(document, old);
+    const chosen = updateGraphParameterItem({ document: withOld, itemId: old.itemId, values: { play: { mode: 'once', speed: 2 } } });
+    const parameter = chosen?.items[0]?.kind === 'parameter' ? chosen.items[0].parameter : null;
+    expect(parameter).toMatchObject({ version: 2, step: 0.1, play: { mode: 'once', speed: 2 } });
+    // Whether a slider is playing is no longer saved.
+    expect(parameter && 'animation' in parameter).toBe(false);
+    // The choice is kept through later updates.
+    const moved = updateGraphParameterItem({ document: chosen!, itemId: old.itemId, values: { value: 1.5 } });
+    expect(moved?.items[0]).toMatchObject({ parameter: { value: 1.5, play: { mode: 'once', speed: 2 } } });
+  });
+
   it('keeps the step of a slider stored in the old shape, and removes a step only when asked', () => {
     const stored = createGraphParameterItem({ itemId: 'item.c', symbol: 'c' });
     const old = { ...stored, parameter: { ...stored.parameter, version: 1 as const, step: 0.1 } };

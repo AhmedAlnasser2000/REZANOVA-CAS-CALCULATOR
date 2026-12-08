@@ -72,6 +72,29 @@ Slider animation, the look of the graph, syntax, lists in the interface, and 3D.
 | **E0** investigation | Why slider animation feels static; what Desmos, GeoGebra, Equation.io and Graphest do; what the look needs; mock-ups for how visibly the ladder's states show. It splits the later parts into "pure UI" and "needs the kernel". |
 | later parts | Named and ordered after E0. Pure UI parts are built before K6; kernel-bound parts at K6. |
 
+#### Candidates recorded for the slider and its parameter (user, 2026-12-09)
+
+Recorded, not ordered and not started. The user decides when to start them after GRAPH-MOTION1 is finished; his present thinking is after the switch to Rust. The aim: the experience stays as simple as Desmos, and power users, engineers and researchers get deeper analysis of a parameter without a crowded interface.
+
+**The slider row.** Compact as in Desmos: the range and the step open on demand (in Desmos, by clicking the track's end labels), and one "Advanced" header with a dropdown arrow holds everything else, closed by default. Candidates for it: the sweep time typed in seconds; steps as a count; a decreasing direction; a hold at each end; Play between two marks inside the range; limits, step and value typed as mathematics (a step of π/6, a limit that depends on another slider), which needs the shared input layer.
+
+**Analysis of a parameter.** The answers are shown on what is already on screen: the track, the graph, and at most one small optional plot.
+
+| Candidate | What the user sees | Machinery | Needs |
+| --- | --- | --- | --- |
+| Critical values on the track | Ticks where the graph changes kind (for `y = x² + ax + 1`, at a = −2 and 2); the knob snaps to them | The discriminant variety and real root classification for polynomial inputs; for others the finders on F = 0, ∂F/∂x = 0 | Exact tier; K5 |
+| Regimes on the track | The track coloured between the ticks; "3 real roots for −2 < a < 2" | The same computation: the count is constant between critical values | Exact tier; K5 |
+| Plot against the parameter | A small second plot of the roots, or of any measured feature, against a | The implicit curve F(x, a) = 0 in the (a, x) plane, drawn by the implicit plotter | K6 |
+| Tolerance band | a = 2 ± 0.05 draws the band that holds every curve in that range | The parameter evaluated as an interval; thick sets | K1–K3 |
+| Solve for the parameter | "Pass through this point", "tangent to this line": every such value in range, each proved | The finders on the one-parameter equation; set inversion by intervals (SIVIA) for two or more parameters | K5 |
+| The family and its envelope | Faint curves for several values, and the curve they all touch | The discriminant of F in a (resultant of F and ∂F/∂a) | Exact tier |
+| Locus of a feature | The path of a vertex, a root or an intersection as a varies | Elimination, or certified following of the feature (paper 12 among the leads of §6) | Exact tier; K5 |
+| Two-parameter map | For two sliders, a pad in (a, b) coloured by regime; dragging in it moves both | The discriminant variety drawn by the implicit plotter; a SIVIA paving otherwise | Exact tier; K6 |
+| Guaranteed fit to data | Every (a, b) consistent with measurements ± error, beside the usual best fit | Bounded-error estimation by set inversion | K5 |
+| Travelling markers | Roots, intersections and turning points that move with the curve during a drag or Play | Certified following of each feature | K5, K6 |
+
+Sources found by search on 2026-12-09 and not yet read in full (they are read before any of this is specified): Lazard and Rouillier, "Solving parametric polynomial systems" (2004/2007); Le and Safey El Din (arXiv 2011.14136); Gaillard and Safey El Din (arXiv 2402.07782); Liang and Jeffrey on complete root classification; Jaulin and Walter, "Set inversion via interval analysis" (1993); Kieffer, Braems, Walter and Jaulin on subpavings; Desrochers and Jaulin, "Thick set inversion" (2017). Known cost: a discriminant variety is exponential in general, so beyond one or two parameters of modest degree the certified numeric route answers, with honest ladder states.
+
 ## 3. Order
 
 Each step needs the steps it names. This is an order of prerequisites, not a schedule.
@@ -143,3 +166,4 @@ Not requested from the shared crate: word-size prime fields, any-precision float
 3. Whether X1 needs the second stopping rule for rebuilding fractions (stop at the largest quotient; Monagan 2004). The paper is still to be read. If needed, it would be its own function in the shared crate (decided 2026-12-04).
 4. The WebAssembly loader (W0C-1).
 5. The kernel roadmap's own open choices (§6 there).
+6. When the slider and parameter candidates of §2.3 start, and which of them (the user decides after GRAPH-MOTION1).

@@ -267,13 +267,16 @@ export default function GraphWorkspacePage({
   // A moving slider is drawn from the live lane; the document receives its value when the motion rests.
   const controllerRef = useRef(controller);
   useLayoutEffect(() => { controllerRef.current = controller; });
-  const commitLiveValues = useCallback((values: GraphLiveValues) => {
+  const commitLiveValues = useCallback((values: GraphLiveValues, maxima: Readonly<Record<string, number>>) => {
     const current = controllerRef.current;
     let changed = false;
     current.session.document.items.forEach((item) => {
       if (item.kind !== 'parameter' || !(item.parameter.symbol in values)) return;
       const value = values[item.parameter.symbol]!;
-      if (value !== item.parameter.value && current.updateParameter(item.itemId, { value })) changed = true;
+      // A slider that played indefinitely rests in the range it has grown to, saved in the same step.
+      const maximum = Math.max(item.parameter.maximum, maxima[item.parameter.symbol] ?? item.parameter.maximum);
+      if (value === item.parameter.value && maximum === item.parameter.maximum) return;
+      if (current.updateParameter(item.itemId, maximum === item.parameter.maximum ? { value } : { value, maximum })) changed = true;
     });
     // Back on the saved value: nothing to save, but a refinement the motion stopped must run again.
     if (!changed) current.flushSampling();
@@ -450,7 +453,6 @@ export default function GraphWorkspacePage({
                     ? (values) => controller.updateParameter(itemId, values)
                     : undefined}
                   runtimeWarning={item ? runtimeWarnings.get(itemId) : undefined}
-                  samplingBusy={controller.status.kind === 'sampling' || controller.status.kind === 'editing'}
                   piecewiseDraft={piecewiseDraftsByItem.get(itemId)}
                   viewport={controller.session.surface.viewport}
                   onUpdateSurfaceBounds={item?.kind === 'relation' && item.relation.kind === 'real-surface'

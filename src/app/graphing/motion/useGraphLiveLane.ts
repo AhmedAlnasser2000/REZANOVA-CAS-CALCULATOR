@@ -14,6 +14,8 @@ import {
 import type { WorkspaceInstanceRuntimeContext } from '../../../types/calculator/workspace-instance-types';
 import { classifiedGraphItems, graphItemFreeSymbols, graphParameterEnvironment } from '../graph-controller-support';
 import { createGraphLiveLane, type GraphLiveLane, type GraphLiveQuality, type GraphLiveValues } from './graph-live-lane';
+import { createGraphPlayClock } from './graph-play-clock';
+import type { SliderPlayTrack } from './slider-play';
 
 /** The sampled picture of the items that depend on the live values, at the view it was sampled for. */
 export type GraphLivePicture = {
@@ -31,7 +33,8 @@ export type GraphLivePicture = {
 
 /** What the lane reads from the page it belongs to, as of the page's latest render. */
 export type GraphMotionPage = {
-  commit: (values: GraphLiveValues) => void;
+  /** Saves the values the motion rests on; `maxima` holds the grown range of a slider that played indefinitely. */
+  commit: (values: GraphLiveValues, maxima: Readonly<Record<string, number>>) => void;
   document: GraphDocumentV4;
   size: { width: number; height: number };
   viewport: GraphViewportV1;
@@ -46,6 +49,21 @@ export type GraphMotion = GraphLiveLane & {
   subscribePicture(listener: (picture: GraphLivePicture | null) => void): () => void;
   /** Items the GPU draws from the live values itself; the lane does not sample them. */
   setGpuDrawnItems(itemIds: ReadonlySet<string>): void;
+  /** Starts a slider playing on this track, or moves a playing slider onto it (from the track's start). */
+  play(symbol: string, track: SliderPlayTrack): void;
+  /** The hand has taken a playing slider: Play waits until `play` is called again. */
+  holdPlay(symbol: string): void;
+  /** Pauses a slider: it lands on its grid and the motion rests there (the document is saved). */
+  pause(symbol: string): void;
+  /** Stops a slider without landing or saving (its item is gone). */
+  dropPlay(symbol: string): void;
+  isPlaying(symbol: string): boolean;
+  playingSymbols(): string[];
+  subscribePlaying(listener: () => void): () => void;
+  /** The page was hidden: the time until the next frame does not move the playing sliders. */
+  skipPlayGap(): void;
+  /** The page is closing: every playing slider lands, and the motion rests where it is. */
+  leave(): void;
 };
 
 /** Relations whose sampled picture is planar curves, regions or points. Complex items and surfaces have their own panes. */
@@ -53,7 +71,9 @@ const LIVE_ROUTES = new Set([
   'explicit-y', 'explicit-x', 'polar-radius', 'parametric-curve', 'implicit-equality', 'inequality', 'chained-inequality',
 ]);
 
-export function createGraphMotion({ requestFrame }: {
+export function createGraphMotion({ now, requestFrame }: {
+  /** Milliseconds, monotonic; the play clock reads it once per display frame. */
+  now: () => number;
   requestFrame: (callback: () => void) => void;
 }): GraphMotion {
   let page: GraphMotionPage | null = null;
@@ -117,8 +137,41 @@ export function createGraphMotion({ requestFrame }: {
       picture = next;
       listeners.forEach((listener) => listener(next));
     },
-    commit: (values) => page?.commit(values),
+    commit: (values) => {
+      const grown = maxima;
+      maxima = {};
+      page?.commit(values, grown);
+    },
     requestFrame,
+  });
+
+  // Play: one clock for the page's sliders. Its values enter the lane like a hand's, and are published in the
+  // frame the clock computed them in.
+  const tracks = new Map<string, SliderPlayTrack>();
+  /** Where sliders that played indefinitely have carried their maximum; saved with the next commit. */
+  let maxima: Record<string, number> = {};
+  /** Lands a slider on its grid; the caller rests the motion. */
+  const land = (symbol: string) => {
+    const track = tracks.get(symbol);
+    if (!track) return;
+    tracks.delete(symbol);
+    const end = track.land();
+    maxima[symbol] = end.maximum;
+    lane.set(symbol, end.value);
+  };
+  const clock = createGraphPlayClock({
+    requestFrame,
+    now,
+    frame(values) {
+      Object.entries(values).forEach(([symbol, value]) => lane.set(symbol, value));
+      lane.flush();
+    },
+    // Play once has reached its end: a definite end of that slider's motion.
+    finished(symbol) {
+      land(symbol);
+      lane.flush();
+      lane.rest();
+    },
   });
 
   return {
@@ -130,7 +183,35 @@ export function createGraphMotion({ requestFrame }: {
       return () => { listeners.delete(listener); };
     },
     setGpuDrawnItems(itemIds) { gpuDrawn = itemIds; },
+    play(symbol, track) {
+      tracks.set(symbol, track);
+      clock.start(symbol, { at: (elapsedMs) => track.at(elapsedMs) });
+    },
+    holdPlay: (symbol) => clock.hold(symbol),
+    pause(symbol) {
+      if (!clock.isPlaying(symbol)) return;
+      clock.stop(symbol);
+      land(symbol);
+      lane.flush();
+      lane.rest();
+    },
+    dropPlay(symbol) {
+      tracks.delete(symbol);
+      clock.stop(symbol);
+    },
+    isPlaying: (symbol) => clock.isPlaying(symbol),
+    playingSymbols: () => clock.playing(),
+    subscribePlaying: (listener) => clock.subscribe(listener),
+    skipPlayGap: () => clock.skipGap(),
+    leave() {
+      clock.playing().forEach((symbol) => { clock.stop(symbol); land(symbol); });
+      lane.flush();
+      lane.rest();
+    },
     reset() {
+      clock.playing().forEach((symbol) => clock.stop(symbol));
+      tracks.clear();
+      maxima = {};
       lane.reset();
       if (picture === null) return;
       picture = null;
@@ -153,16 +234,33 @@ export function useGraphMotion() {
 export function useGraphLiveLane({ cssSize, document, onCommit, viewport, workspaceContext }: {
   cssSize: { width: number; height: number };
   document: GraphDocumentV4;
-  onCommit: (values: GraphLiveValues) => void;
+  onCommit: (values: GraphLiveValues, maxima: Readonly<Record<string, number>>) => void;
   viewport: GraphViewportV1;
   workspaceContext: WorkspaceInstanceRuntimeContext;
 }): GraphMotion {
   // The page that holds a lane is mounted once per workspace instance, so one lane serves one instance.
-  const [motion] = useState(() => createGraphMotion({ requestFrame: (callback) => { requestAnimationFrame(callback); } }));
+  const [motion] = useState(() => createGraphMotion({
+    now: () => performance.now(),
+    requestFrame: (callback) => { requestAnimationFrame(callback); },
+  }));
   useLayoutEffect(() => {
     motion.setPage({ commit: onCommit, document, size: cssSize, viewport, workspace: workspaceContext });
   });
+  // Leaving the page is a definite end: playing sliders land and the live values are saved. This runs before
+  // the page's own closing effects, which store the session.
+  useLayoutEffect(() => () => motion.leave(), [motion]);
   useEffect(() => () => { motion.setPage(null); motion.reset(); }, [motion]);
+  // No frames are drawn while the page is hidden; that time does not move a playing slider.
+  useEffect(() => {
+    const onVisibility = () => { if (!window.document.hidden) motion.skipPlayGap(); };
+    window.document.addEventListener('visibilitychange', onVisibility);
+    return () => window.document.removeEventListener('visibilitychange', onVisibility);
+  }, [motion]);
+  // A slider whose item was deleted stops playing.
+  useLayoutEffect(() => {
+    const sliders = graphParameterEnvironment(document);
+    motion.playingSymbols().filter((symbol) => !(symbol in sliders)).forEach((symbol) => motion.dropPlay(symbol));
+  }, [document, motion]);
   // Once the document holds the committed values, they are no longer held by the lane.
   useLayoutEffect(() => {
     const held = motion.values();

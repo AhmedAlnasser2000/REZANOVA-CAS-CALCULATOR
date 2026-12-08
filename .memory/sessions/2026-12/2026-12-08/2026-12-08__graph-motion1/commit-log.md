@@ -21,3 +21,4 @@
 Authored in the user's name with Claude as co-author. Branch `claude/graph-motion1`, from `main` `4ae39a6f`, in the agent's own worktree. One commit per gate, each after its results are reported and the user approves; one pull request at the end; the user merges.
 
 - M1, the live lane and the dragged slider: one commit.
+- M2, Play: one commit.

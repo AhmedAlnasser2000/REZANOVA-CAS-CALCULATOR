@@ -42,3 +42,21 @@ Not verified: frame timing in WebKitGTK, where the app runs; that Chrome's slowd
 Not run: the full unit, UI and canary suites of the app (the pull request's CI runs them); the Graphing browser specs other than the five motion tests after the moving quality changed.
 
 The user tries each `ui` gate in the app. For M1: open a Graph, type `a = 1` and `y = sin(ax)`, drag the slider (the curve follows without pauses, the readout is the exact value, roots and turning-point markers hide while moving and return at release); undo once (the whole drag is undone); type `0.5` in Step (the slider snaps), clear it (continuous again); focus the slider and press an arrow key (one step, saved when the key is released); type `x^2 + y^2 = a^2` and drag (the circle follows).
+
+## M2 (`ui`): Play
+
+| Check | Result |
+| --- | --- |
+| `npx vitest run src/app/graphing src/lib/graphing/contracts src/lib/graphing/renderers` | 190 tests pass, among them the play functions (12), the play clock (9), the lane (17), the stored play choice and its document update |
+| Planted faults, one at a time, in `slider-play.ts`, `graph-play-clock.ts`, the lane's `flush`, the contract and the document update | 30 planted, each makes a test fail. A first round of 31 found three not caught: the sweep time (a test now pins five seconds), an empty range under repeat (tested now), and a line in the clock that turned out to be redundant and was removed |
+| `e2e/graphing-motion1.spec.ts` | 11 pass: the five of M1 and six of Play (it glides on nearly every frame and a pause saves an exact value in one undo step; play once stops by itself at the maximum; repeat jumps back and the chosen mode and speed are kept; play indefinitely carries the maximum and one undo restores value and range; a typed step leaves only step values; a grabbed knob follows the hand and Play carries on) |
+| Every Graphing browser spec on the final code | 134 pass, 3 fail: the same three that fail on untouched `main` (`graphing-minimum-visible.spec.ts:71`, `graphing-ui1.spec.ts:298`, `graphing-performance.spec.ts:87`) |
+| Short check before the full run | one repeat of the eleven play scenarios at each speed: 59.0 to 59.9 screen changes a second, one-frame waits |
+| The full measurement: 11 play scenarios, 5 repeats, full speed and slowed four times, ours and Equation.io in one run | 220 runs, none failed, no page error; tables in `m2-results.md` |
+| The control and the menu, looked at in a real browser | screenshots of the resting control, the open menu, the playing control and the paused one; the knob moved on 428 of 479 frames watched and a pause landed on a value equal in the readout, the knob and the Value field |
+| `npx tsc --noEmit -p tsconfig.app.json`, `-p e2e/tsconfig.json`; `npx eslint` on the touched folders; `npx stylelint src/styles/app/graphing.css` | clean (the one lint warning in `useGraphWorkspaceController.ts` is on `main` too) |
+| `npm run test:graph-contracts`, `npm run test:memory-protocol`, `git diff --check`, `node tools/validate-file-sizes.mjs`, `npm run test:ci-gate-alignment` | pass, pass, clean, within caps, pass |
+
+Not verified: frame timing in WebKitGTK; the cause of Equation.io's 100 to 133 ms waits on its piecewise scenario; Play with the system's reduced-motion setting on in a real browser (the button is disabled by the same code as before).
+
+The user tries it in the app. For M2: type `a = 1` and `y = sin(ax)`; press Play (the knob glides and turns at both ends; the readout and the Value field follow); press Pause (the value is exact; one Undo returns to 1); open the button beside Play and choose Once and 4× (Play stops by itself at the maximum); choose Indefinitely (the maximum follows; a pause keeps the grown range, one Undo restores it); type `1` in Step and play (only whole values); while it plays, drag the knob and let go (Play carries on from there).

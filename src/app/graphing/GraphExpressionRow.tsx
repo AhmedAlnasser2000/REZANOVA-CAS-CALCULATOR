@@ -9,6 +9,7 @@ import {
   type GraphAppearanceThemeV1,
   type GraphItemPresentationV2,
   type GraphItemSpecV1,
+  type GraphSliderPlayV1,
   type GraphPiecewiseConditionEvidenceV1,
   type GraphViewportV1,
 } from '../../lib/graphing';
@@ -55,10 +56,9 @@ export type GraphExpressionRowProps = {
   };
   onUpdateParameter?: (values: Partial<Pick<
     Extract<GraphItemSpecV1, { kind: 'parameter' }>['parameter'],
-    'value' | 'minimum' | 'maximum' | 'animation'
-  >> & { step?: number | null }) => boolean;
+    'value' | 'minimum' | 'maximum'
+  >> & { step?: number | null; play?: GraphSliderPlayV1 }) => boolean;
   onSettleParameter?: () => void;
-  samplingBusy?: boolean;
   piecewiseDraft?: GraphPiecewiseAuthoringDraftV1;
   onBeginPiecewiseDraft?: () => void;
   onCommitPiecewiseDraft?: () => boolean;
@@ -94,7 +94,6 @@ export function GraphExpressionRow({
   runtimeWarning,
   piecewiseDraft,
   piecewiseEvidence = null,
-  samplingBusy = false,
   appearance,
   viewport,
   onUpdateSurfaceBounds,
@@ -292,7 +291,6 @@ export function GraphExpressionRow({
           item={item}
           onSettle={onSettleParameter}
           onUpdate={onUpdateParameter}
-          samplingBusy={samplingBusy}
         />
       ) : null}
       {item?.kind === 'relation' && item.relation.kind === 'real-surface' && surfaceExpanded && onUpdateSurfaceBounds
