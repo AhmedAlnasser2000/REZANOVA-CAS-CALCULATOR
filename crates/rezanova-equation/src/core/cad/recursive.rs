@@ -1,13 +1,15 @@
-//! Recursive dense polynomials over ℤ for cylindrical algebraic decomposition (port of the parts of
-//! `cad/recursive.ts` that projection and sign evaluation use). A level-n polynomial lives in
+//! Recursive dense polynomials over ℤ for cylindrical algebraic decomposition (port of `cad/recursive.ts`;
+//! the spike ported what projection and sign evaluation use, PORT2a the rest). A level-n polynomial lives in
 //! ℤ[x₁…xₙ₋₁][xₙ]: level 0 is an integer, level n a vector of level-(n − 1) coefficients, ascending in xₙ and
 //! trimmed (zero is empty). Gcds and resultants use the subresultant PRS with exact divisions.
 
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::integer::{iadd, iexact, igcd, imul, ipow};
-use crate::core::algebra::rational::Rational;
+use crate::core::algebra::rational::{Rational, rational};
 use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::parameters::mpoly::{MPoly, exps};
+use crate::core::representation::expression::{ExprId, ExpressionStore};
 
 /// A recursive polynomial.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +91,42 @@ pub fn lc(a: &RPoly) -> RPoly {
 
 fn coeff(a: &RPoly, i: usize, n: usize) -> RPoly {
     a.list().get(i).cloned().unwrap_or_else(|| zero(n - 1))
+}
+
+/// The variable `x_j` at level n (1 ≤ j ≤ n).
+pub fn variable(j: usize, n: usize) -> RPoly {
+    let mut out = RPoly::Int(BigInt::ONE);
+    for i in 1..=n {
+        out = RPoly::List(if i == j { vec![zero(i - 1), out] } else { vec![out] });
+    }
+    out
+}
+
+/// The lowest nonzero coefficient in xₙ (Lazard's trailing coefficient).
+pub fn tc(a: &RPoly) -> RPoly {
+    a.list()
+        .iter()
+        .find(|c| !is_zero(c))
+        .cloned()
+        .unwrap_or(RPoly::Int(BigInt::ZERO))
+}
+
+/// The coefficient of xₙ^i.
+pub fn coefficient(a: &RPoly, i: usize, n: usize) -> RPoly {
+    coeff(a, i, n)
+}
+
+/// Whether `a = b` (same level).
+pub fn equal(a: &RPoly, b: &RPoly) -> bool {
+    a == b
+}
+
+/// A canonical text key (equal polynomials of one level have equal keys).
+pub fn key(a: &RPoly) -> String {
+    match a {
+        RPoly::Int(v) => v.to_string(),
+        RPoly::List(v) => format!("[{}]", v.iter().map(key).collect::<Vec<_>>().join(",")),
+    }
 }
 
 /// `a + b`.
@@ -454,6 +492,80 @@ pub fn derivative_in(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize) -> Res<RPoly>
     Ok(trim(out))
 }
 
+/// `a` divided by the gcd of its integer coefficients, with a positive base leading coefficient.
+pub fn canonical(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<RPoly> {
+    if is_zero(a) {
+        return Ok(a.clone());
+    }
+    let mut g = BigInt::ZERO;
+    for (_, c) in terms(a, n) {
+        g = igcd(ctx, &g, &c)?;
+        if g.is_one() {
+            break;
+        }
+    }
+    let s = if base_leading(a, n).is_negative() { -g } else { g };
+    fn walk(ctx: &mut Ctx, v: &RPoly, k: usize, s: &BigInt) -> Res<RPoly> {
+        if k == 0 {
+            return Ok(RPoly::Int(iexact(ctx, v.int(), s)?));
+        }
+        let mut out = Vec::with_capacity(v.list().len());
+        for c in v.list() {
+            out.push(walk(ctx, c, k - 1, s)?);
+        }
+        Ok(RPoly::List(out))
+    }
+    walk(ctx, a, n, &s)
+}
+
+/// The discriminant in xₙ up to sign: res(a, ∂a/∂xₙ) / lc(a), for deg a ≥ 2.
+pub fn discriminant(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<RPoly> {
+    let d = derivative(ctx, a, n)?;
+    let r = resultant(ctx, a, &d, n)?;
+    divide(ctx, &r, &lc(a), n - 1)
+}
+
+/// Square-free part in xₙ of a primitive polynomial of positive degree (primitive, positive).
+pub fn square_free(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<RPoly> {
+    let d = derivative(ctx, a, n)?;
+    let g = gcd(ctx, a, &d, n)?;
+    let q = divide(ctx, a, &g, n)?;
+    primitive(ctx, &q, n)
+}
+
+/// A square-free basis of pairwise coprime primitive polynomials of positive degree in xₙ whose products give the
+/// square-free parts of the inputs' primitive parts (inputs primitive with positive degree).
+pub fn coprime_basis(ctx: &mut Ctx, inputs: &[RPoly], n: usize) -> Res<Vec<RPoly>> {
+    let mut basis: Vec<RPoly> = Vec::new();
+    for input in inputs {
+        let mut f = square_free(ctx, input, n)?;
+        let mut i = 0;
+        while i < basis.len() && degree(&f) > 0 {
+            ctx.tick(1)?;
+            let g = gcd(ctx, &f, &basis[i], n)?;
+            if degree(&g) == 0 {
+                i += 1;
+                continue;
+            }
+            let q = divide(ctx, &basis[i], &g, n)?;
+            let rest = primitive(ctx, &q, n)?;
+            let pg = primitive(ctx, &g, n)?;
+            let keep = degree(&rest) > 0;
+            basis[i] = pg;
+            if keep {
+                basis.insert(i + 1, rest);
+            }
+            let fq = divide(ctx, &f, &g, n)?;
+            f = primitive(ctx, &fq, n)?;
+            i += if keep { 2 } else { 1 };
+        }
+        if degree(&f) > 0 {
+            basis.push(f);
+        }
+    }
+    Ok(basis)
+}
+
 /// The level of the highest variable `a` depends on (0 for a constant), and `a` at that level.
 pub fn true_level(a: &RPoly, n: usize) -> (usize, RPoly) {
     let mut v = a.clone();
@@ -463,6 +575,23 @@ pub fn true_level(a: &RPoly, n: usize) -> (usize, RPoly) {
         k -= 1;
     }
     (k, v)
+}
+
+/// `a` of level m as a polynomial of level n ≥ m.
+pub fn raise(a: &RPoly, m: usize, n: usize) -> RPoly {
+    let mut v = a.clone();
+    for k in m..n {
+        v = if is_zero(&v) { zero(k + 1) } else { RPoly::List(vec![v]) };
+    }
+    v
+}
+
+/// Every level-m subpolynomial (the coefficients of `a` in the monomials of x_{m+1}…xₙ), m ≤ n.
+pub fn coefficients_below(a: &RPoly, n: usize, m: usize) -> Vec<RPoly> {
+    if n == m {
+        return vec![a.clone()];
+    }
+    a.list().iter().flat_map(|c| coefficients_below(c, n - 1, m)).collect()
 }
 
 /// Degree per variable: `degs[j − 1] = deg_{xⱼ} a` (−1 where absent).
@@ -538,4 +667,67 @@ pub fn substitute(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, q: &Rational) ->
         list.push((exps2, imul(ctx, &c, &powers[e])?));
     }
     from_terms(ctx, &list, n)
+}
+
+/// `a` with its variables renumbered: variable xⱼ of `a` becomes x_{order[j − 1]} of the result (level m; 0 drops a
+/// variable, which must not occur).
+pub fn permute(ctx: &mut Ctx, a: &RPoly, n: usize, order: &[usize], m: usize) -> Res<RPoly> {
+    let mut list = Vec::new();
+    for (e, c) in terms(a, n) {
+        let mut out = vec![0; m];
+        for (i, d) in e.iter().enumerate() {
+            if *d > 0 {
+                demand(order[i] >= 1, Code::InvalidInput, "a dropped variable occurs")?;
+                out[order[i] - 1] = *d;
+            }
+        }
+        list.push((out, c));
+    }
+    from_terms(ctx, &list, m)
+}
+
+/// A sparse rational polynomial as an integer polynomial of level n, scaled by a positive integer (relation signs are
+/// kept): variable `vars[i]` of `a` becomes x_{levels[i]} (levels[i] ≥ 1 for every variable that occurs).
+pub fn from_mpoly(ctx: &mut Ctx, a: &MPoly, levels: &[usize], n: usize) -> Res<RPoly> {
+    let mut den = BigInt::ONE;
+    for c in a.terms.values() {
+        let p = imul(ctx, &den, &c.den)?;
+        let g = igcd(ctx, &den, &c.den)?;
+        den = iexact(ctx, &p, &g)?;
+    }
+    let mut list = Vec::new();
+    for (k, c) in a.terms.iter() {
+        let mut e = vec![0; n];
+        for (i, d) in exps(k).iter().enumerate() {
+            if *d > 0 {
+                demand(levels[i] >= 1, Code::InvalidInput, "a variable without a level")?;
+                e[levels[i] - 1] = *d as usize;
+            }
+        }
+        let q = iexact(ctx, &den, &c.den)?;
+        list.push((e, imul(ctx, &c.num, &q)?));
+    }
+    from_terms(ctx, &list, n)
+}
+
+/// Σ c·x^e as an expression, with xⱼ named `names[j − 1]`.
+pub fn to_expression(store: &mut ExpressionStore, a: &RPoly, n: usize, names: &[String]) -> Res<ExprId> {
+    let mut parts = Vec::new();
+    for (e, c) in terms(a, n) {
+        let r = rational(&mut store.ctx, c, BigInt::ONE)?;
+        let mut factors = vec![store.number(r)?];
+        for (i, d) in e.iter().enumerate() {
+            if *d != 0 {
+                let s = store.symbol(&names[i])?;
+                let di = store.integer(*d as i64)?;
+                factors.push(store.pow(s, di)?);
+            }
+        }
+        parts.push(store.mul(&factors)?);
+    }
+    if parts.is_empty() {
+        store.integer(0)
+    } else {
+        store.add(&parts)
+    }
 }

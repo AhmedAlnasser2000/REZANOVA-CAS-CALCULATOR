@@ -5,4 +5,8 @@ pub mod algebraic;
 pub mod cad;
 pub mod execution;
 pub mod float;
+pub mod insertion;
+pub mod js_sort;
+pub mod parameters;
+pub mod representation;
 pub mod systems;
