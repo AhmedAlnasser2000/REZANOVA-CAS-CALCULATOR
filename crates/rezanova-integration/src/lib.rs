@@ -54,6 +54,8 @@
 //! - L7 [`exp_certificate`] (PORT2 G3b): certificates that an exponential integrand has no elementary antiderivative
 //!   (a nonconstant residue, or a Laurent coefficient's Risch equation without a rational solution), with proof kinds
 //!   3 and 4.
+//! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
+//!   refuses to run once the context forbids producers ([`execution::Ctx::forbid_producers`]), for replay.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -121,13 +123,16 @@ pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;
 pub mod tower_decision;
+pub mod tower_derivative;
 pub mod tower_factor;
 pub mod tower_field;
 pub mod tower_level;
 pub mod tower_poles;
 pub mod tower_rde;
+pub mod tower_rde_check;
 pub mod tower_rde_solve;
 pub mod tower_relations;
+pub mod tower_spde;
 pub mod univariate;
 pub mod verify;
 pub mod zmv;

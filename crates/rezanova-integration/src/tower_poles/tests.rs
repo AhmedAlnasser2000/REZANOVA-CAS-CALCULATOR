@@ -117,11 +117,93 @@ fn constants_level_by_level() {
     let a = t.add(&mut c, 2, &a, &b).unwrap();
     let a = t.add(&mut c, 2, &a, &seven_halves).unwrap();
     let expected = rat(&mut c, 7, 2);
-    assert_eq!(extract_constant(&mut c, &t, 2, &a).unwrap(), expected);
+    assert_eq!(extract_constant(&mut c, &t, 2, &a).unwrap().constant, expected);
     let xx = t.mul(&mut c, 1, &x, &x).unwrap();
     let top = t.add(&mut c, 1, &xx, &t.one(1)).unwrap();
     let f = t.div(&mut c, 1, &top, &x).unwrap();
-    assert_eq!(extract_constant(&mut c, &t, 1, &f).unwrap(), Rational::zero());
+    assert_eq!(extract_constant(&mut c, &t, 1, &f).unwrap().constant, Rational::zero());
     let inv = t.inverse(&mut c, 2, &g).unwrap();
-    assert_eq!(extract_constant(&mut c, &t, 2, &inv).unwrap(), Rational::zero());
+    assert_eq!(
+        extract_constant(&mut c, &t, 2, &inv).unwrap().constant,
+        Rational::zero()
+    );
+}
+
+/// a = 2·(1/x)/t over log x, with its prime t.
+fn pole_case(c: &mut Ctx, t: &Tower) -> (Element, Poly<Element>) {
+    let r = level_ring(t, 2).unwrap();
+    let x = t.generator(c, 1).unwrap();
+    let g = t.generator(c, 2).unwrap();
+    let inv_x = t.inverse(c, 1, &x).unwrap();
+    let inv_x2 = t.embed(c, 1, 2, &inv_x).unwrap();
+    let two = k(c, t, 2, 2, 1);
+    let top = t.mul(c, 2, &two, &inv_x2).unwrap();
+    let a = t.div(c, 2, &top, &g).unwrap();
+    (a, r.make(c, vec![t.zero(1), t.one(1)]).unwrap())
+}
+
+#[test]
+fn the_evidence_checks_without_producers() {
+    let mut c = ctx();
+    let t = log_tower(&mut c);
+    let r = level_ring(&t, 2).unwrap();
+    let (a, prime) = pole_case(&mut c, &t);
+    let g = t.generator(&mut c, 2).unwrap();
+    let resonance = normal_pole_resonance(&mut c, &t, 2, &a, &prime).unwrap();
+    let g2 = t.mul(&mut c, 2, &g, &g).unwrap();
+    let valuation = fraction_valuation(&mut c, &r, 2, &g2, &prime).unwrap();
+    let zero = fraction_valuation(&mut c, &r, 2, &t.zero(2), &prime).unwrap();
+    let roots = tower_integer_roots(&mut c, &t, 2, &[t.zero(2)]).unwrap();
+    let x = t.generator(&mut c, 1).unwrap();
+    let x2 = t.embed(&mut c, 1, 2, &x).unwrap();
+    let three = k(&mut c, &t, 2, 3, 1);
+    let mixed = t.add(&mut c, 2, &g2, &x2).unwrap();
+    let mixed = t.add(&mut c, 2, &mixed, &three).unwrap();
+    let constant = extract_constant(&mut c, &t, 2, &mixed).unwrap();
+    c.forbid_producers();
+    verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &resonance).unwrap();
+    verify_fraction_valuation(&mut c, &r, 2, &g2, &prime, &valuation).unwrap();
+    verify_fraction_valuation(&mut c, &r, 2, &t.zero(2), &prime, &zero).unwrap();
+    verify_tower_roots(&mut c, &t, 2, &[t.zero(2)], &roots).unwrap();
+    verify_constant(&mut c, &t, 2, &mixed, &constant).unwrap();
+    assert!(normal_pole_resonance(&mut c, &t, 2, &a, &prime).is_err());
+}
+
+#[test]
+fn tampered_evidence_is_refused() {
+    let mut c = ctx();
+    let t = log_tower(&mut c);
+    let r = level_ring(&t, 2).unwrap();
+    let (a, prime) = pole_case(&mut c, &t);
+    let e = normal_pole_resonance(&mut c, &t, 2, &a, &prime).unwrap();
+    let one = t.one(1);
+    let bump = |c: &mut Ctx, p: &Poly<Element>| {
+        let lifted = r.make(c, vec![one.clone()]).unwrap();
+        r.add(c, p, &lifted).unwrap()
+    };
+    let mut bad = e.clone();
+    bad.positive = None;
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.residue.quotient = bump(&mut c, &bad.residue.quotient);
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.normal.s = bump(&mut c, &bad.normal.s);
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.valuation.denominator.divisions.pop();
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.roots.signed.as_mut().unwrap().zero = true;
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.roots.comparison.rows[0].support.pop();
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let mut bad = e.clone();
+    bad.derivative.derivative = t.zero(2);
+    assert!(verify_normal_pole_resonance(&mut c, &t, 2, &a, &prime, &bad).is_err());
+    let g = t.generator(&mut c, 2).unwrap();
+    let mut constant = extract_constant(&mut c, &t, 2, &g).unwrap();
+    constant.constant = rat(&mut c, 1, 1);
+    assert!(verify_constant(&mut c, &t, 2, &g, &constant).is_err());
 }

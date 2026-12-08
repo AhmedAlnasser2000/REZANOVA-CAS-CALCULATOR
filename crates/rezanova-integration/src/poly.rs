@@ -280,6 +280,26 @@ pub fn divide<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, a: &Poly<F::E>, b: &Poly
     })
 }
 
+/// Checks a division without dividing (`verifyDivision`): the remainder's degree is below the divisor's, and
+/// a = q·b + r.
+pub fn verify_division<F: Field>(
+    ctx: &mut Ctx,
+    r: &PolyRing<F>,
+    a: &Poly<F::E>,
+    b: &Poly<F::E>,
+    d: &Division<F::E>,
+) -> Res<()> {
+    demand(!b.is_zero(), Code::DivisionByZero, "polynomial divisor")?;
+    demand(
+        d.remainder.degree() < b.degree(),
+        Code::VerificationFailed,
+        "remainder degree",
+    )?;
+    let product = r.mul(ctx, &d.quotient, b)?;
+    let sum = r.add(ctx, &product, &d.remainder)?;
+    demand(sum == *a, Code::VerificationFailed, "division reconstruction")
+}
+
 /// `a / b` when `b` divides `a` (over a field); a nonexact-division failure otherwise.
 pub fn exact_divide<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, a: &Poly<F::E>, b: &Poly<F::E>) -> Res<Poly<F::E>> {
     let d = divide(ctx, r, a, b)?;

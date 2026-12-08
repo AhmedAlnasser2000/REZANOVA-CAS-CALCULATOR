@@ -36,7 +36,7 @@ use crate::rational::Rational;
 use crate::rational_function::Fraction;
 use crate::tower::{Element, Kind, Tower};
 use crate::tower_field::{TowerField, from_level, level_ring, polynomial, value};
-use crate::tower_poles::extract_constant;
+use crate::tower_poles::{ConstantExtraction, extract_constant};
 use crate::tower_rde_solve::{Limited, Parametric, solve_limited, solve_parametric};
 
 /// A level of a tower, one level at a time.
@@ -47,8 +47,8 @@ pub type Level<'a> = Monomial<TowerField<'a>>;
 pub struct TowerResidue {
     /// The residues and log terms.
     pub residue: FirstResidue<Element>,
-    /// The monic resultant's coefficients in Q, when every residue is constant.
-    pub descent: Vec<Rational>,
+    /// The monic resultant's coefficients descended to Q, with their evidence, when every residue is constant.
+    pub descent: Vec<ConstantExtraction>,
 }
 
 /// The residues of a nonzero residual with a square-free normal denominator (`transcendentalResiduesWithin`).
@@ -61,7 +61,7 @@ pub fn tower_residues(ctx: &mut Ctx, field: &Level<'_>, residual: &Fraction<Elem
         for c in residue.monic.coefficients() {
             let q = extract_constant(ctx, base.tower, base.h, c)?;
             demand(
-                base.tower.rational(ctx, base.h, &q)? == *c,
+                base.tower.rational(ctx, base.h, &q.constant)? == *c,
                 Code::VerificationFailed,
                 "inverse constant residue conversion",
             )?;

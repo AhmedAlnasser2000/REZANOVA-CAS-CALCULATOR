@@ -103,3 +103,78 @@ fn the_structure_theorem_and_a_tampered_tower() {
     bad.tower.levels[1].rule = k(&mut c, &t, 2, 2);
     assert!(bad.check(&mut c).is_err());
 }
+
+#[test]
+fn admissions_and_towers_verify_without_producers() {
+    let mut c = ctx();
+    let base = CertifiedTower::rational_functions();
+    let t = base.tower().clone();
+    let x = t.generator(&mut c, 1).unwrap();
+    let inv = t.inverse(&mut c, 1, &x).unwrap();
+    let two_x = t.add(&mut c, 1, &x, &x).unwrap();
+    let one = t.one(1);
+    let mut recursive = Vec::new();
+    for construction in [
+        Construction::Primitive(inv.clone()),
+        Construction::Primitive(two_x),
+        Construction::Hyperexponential(one),
+        Construction::Hyperexponential(inv.clone()),
+    ] {
+        let e = match admit_recursive(&mut c, &base, construction.clone()).unwrap() {
+            Admission::Admitted(_, e) | Admission::Dependent(e, _) => e,
+        };
+        recursive.push((construction, e));
+    }
+    let l = log_x(&mut c);
+    let lt = l.tower().clone();
+    let x2 = lt.embed(&mut c, 1, 2, &x).unwrap();
+    let g = lt.generator(&mut c, 2).unwrap();
+    let square = lt.mul(&mut c, 2, &x2, &x2).unwrap();
+    let mut structured = Vec::new();
+    for construction in [
+        Construction::Logarithm(square),
+        Construction::Exponential(g.clone()),
+        Construction::Exponential(x2.clone()),
+    ] {
+        let e = match admit_structured(&mut c, &l, construction.clone()).unwrap() {
+            Admission::Admitted(_, e) | Admission::Dependent(e, _) => e,
+        };
+        structured.push((construction, e));
+    }
+    let Admission::Admitted(ll, _) = admit_recursive(&mut c, &l, Construction::Logarithm(g.clone())).unwrap() else {
+        panic!("log log x is admitted")
+    };
+    let Admission::Admitted(le, _) = admit_structured(&mut c, &l, Construction::Exponential(x2)).unwrap() else {
+        panic!("e^x is admitted over Q(x)(log x)")
+    };
+    let gi = lt.inverse(&mut c, 2, &g).unwrap();
+    let Admission::Admitted(li, _) = admit_recursive(&mut c, &l, Construction::Primitive(gi)).unwrap() else {
+        panic!("li is admitted")
+    };
+    c.forbid_producers();
+    for (construction, e) in &recursive {
+        verify_recursive_admission(&mut c, &base, construction, e).unwrap();
+    }
+    for (construction, e) in &structured {
+        verify_structured_admission(&mut c, &l, construction, e).unwrap();
+    }
+    for tower in [&l, &ll, &le, &li] {
+        tower.verify(&mut c).unwrap();
+    }
+    assert!(ll.check(&mut c).is_err(), "check re-admits, a producer");
+    // Tampered evidence: a dependent level claimed admitted, a wrong derivative, a dropped system row.
+    let (construction, e) = &recursive[1];
+    let mut bad = (**e).clone();
+    bad.admitted = true;
+    assert!(verify_recursive_admission(&mut c, &base, construction, &bad).is_err());
+    let (construction, e) = &structured[2];
+    let mut bad = (**e).clone();
+    bad.derivative.derivative = lt.zero(2);
+    assert!(verify_structured_admission(&mut c, &l, construction, &bad).is_err());
+    let mut bad = (**e).clone();
+    bad.comparison.rows[0].support.pop();
+    assert!(verify_structured_admission(&mut c, &l, construction, &bad).is_err());
+    let mut bad = le.clone();
+    bad.tower.levels[1].rule = k(&mut c, &lt, 2, 2);
+    assert!(bad.verify(&mut c).is_err());
+}

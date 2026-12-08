@@ -49,7 +49,7 @@ fn rat(c: &mut Ctx, text: &str) -> R<Rational> {
     rational(c, &Node::Atom(text.into()))
 }
 
-fn relation(b: &RadicalRelation) -> String {
+pub(super) fn relation(b: &RadicalRelation) -> String {
     let list = |vs: &[Rational]| vs.iter().map(q).collect::<Vec<_>>().join(",");
     let powers = b.powers.iter().map(ToString::to_string).collect::<Vec<_>>().join(",");
     format!("{}|{}|{}|{powers}", list(&b.coefficients), list(&b.valuations), b.index)
@@ -181,8 +181,8 @@ fn ruled(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
             };
             Ok(alloc::vec![
                 order,
-                show_polynomial(c, &t, e.residue.coefficients())?,
-                show_polynomial(c, &t, e.derivative.coefficients())?,
+                show_polynomial(c, &t, e.residue.remainder.coefficients())?,
+                show_polynomial(c, &t, e.derivative_remainder.remainder.coefficients())?,
                 roots,
                 e.positive.map_or(String::from("-"), |p| p.to_string()),
             ])
@@ -190,7 +190,7 @@ fn ruled(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
         "const" => {
             let e = t.parse(c, h, f[2]).map_err(err)?;
             Ok(alloc::vec![match extract_constant(c, &t, h, &e) {
-                Ok(v) => q(&v),
+                Ok(v) => q(&v.constant),
                 Err(e) => code(e),
             }])
         }
@@ -231,14 +231,15 @@ fn viewed(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
                 Ok(r) => r,
                 Err(e) => return Ok(alloc::vec![code(e)]),
             };
-            let mut factors = Vec::with_capacity(r.factors.len());
-            for f in &r.factors {
-                factors.push(t.text(c, f).map_err(err)?);
+            let top = r.top();
+            let mut factors = Vec::with_capacity(top.factors.len());
+            for f in &top.factors {
+                factors.push(t.text(c, &f.input).map_err(err)?);
             }
             Ok(alloc::vec![
                 joined(factors, ";"),
-                joined(r.basis.iter().map(relation).collect(), ";"),
-                conditions_text(c, &t, &r.conditions)?,
+                joined(top.basis.iter().map(relation).collect(), ";"),
+                conditions_text(c, &t, &top.conditions)?,
             ])
         }
         "mem" => {

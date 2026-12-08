@@ -97,6 +97,7 @@ fn candidate(ctx: &mut Ctx, lifted: &[Vec<BigInt>], subset: &[usize], lc: &BigIn
 /// Factors a primitive, square-free integer polynomial (positive leading coefficient, degree at least one) with its
 /// certificate. Up to 10 modular factors only: above that the lattice recombination is needed.
 pub fn factor_certified(ctx: &mut Ctx, f: &[BigInt]) -> Res<Certified> {
+    ctx.producer("factor_certified")?;
     demand(f.len() >= 2, Code::InvalidInput, "factorization of a constant")?;
     if f.len() == 2 {
         return Ok(Certified {

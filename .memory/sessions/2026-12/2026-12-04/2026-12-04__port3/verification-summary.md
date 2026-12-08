@@ -158,3 +158,11 @@
   - The vectors carry their own inputs, and regenerating them (and G4a's) gives byte-identical files.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Timings:** TypeScript's producer 10.4 s and its full decision with the verifier 21.7 s, against Rust's 67 ms (154× and 322×).
+
+## G5a
+
+- **Unit tests:** every new verifier passes with producers forbidden and refuses tampered evidence: derivatives by dual numbers on a four-level mixed tower; poles, constants and valuations; tower and rational factorizations (a reducible "factor" refused); the Q(x) relations, parametric RDE (with a resonance) and limited integration; relations on a three-level tower; the reductions; the recursive RDE (exact and compact, logarithmic, exponential, two-level), tampered deep inside; admissions and `CertifiedTower::verify` (while `check` refuses in replay mode).
+- **Parity:** `tests/vectors_g5a.rs` replays 1,222 evidence vectors byte for byte on every input of the G3 vectors (45 poles, 44 constants, 51 relations, 33 memberships, 29 resonances, 119 normalizations, 121 denominators, 116 equations, 100 degree bounds, 99 polynomial solutions, 186 homogeneous, 88 parametric and 26 compact parametric families, 60 limited and 25 compact limited integrations, 58 recursive and 22 structured admissions), and each piece passes Rust's verifier with producers forbidden.
+  - The WebAssembly harness replays them as kind 16; its unknown-kind example moved to 17.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Unchanged:** every earlier vector file (G1–G4b), PORT1's and PORT2's pinned digests.

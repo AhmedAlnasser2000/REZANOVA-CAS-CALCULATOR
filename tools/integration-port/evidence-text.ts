@@ -1,0 +1,77 @@
+// PORT3 G5a: TypeScript's evidence in the canonical text the Rust harness prints (`harness/g5a.rs`): positional
+// `[…]` lists of atoms, elements in the flat canonical form (each through its own field), `-` for null. Only evidence in
+// the tower's own terms is printed; Rust's own certificates (factorizations, systems over Q and their eliminations or
+// rank blocks, the Q(x) RDE's, integer roots') differ by owner decisions and are left out on both sides.
+import type { ExecutionContext } from '../../src/lib/symbolic-engine/integration/core/execution';
+import type { DifferentialElement as E } from '../../src/lib/symbolic-engine/integration/core/differential-field';
+import type { Polynomial as P } from '../../src/lib/symbolic-engine/integration/core/polynomial';
+import type { Rational } from '../../src/lib/symbolic-engine/integration/core/rational';
+import { flat } from './tower-cases';
+import { conditionsText, q, relation } from './g3b1-cases';
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- evidence objects are read structurally, field by field */
+type X = any;
+const L = (xs: readonly string[]) => `[${xs.join(' ')}]`;
+const opt = <T>(x: T | null | undefined, f: (y: T) => string) => (x === null || x === undefined ? '-' : f(x));
+const int = (n: bigint | number) => `${n}`;
+const qs = (vs: readonly Rational[]) => vs.map(q).join(',') || '-';
+
+/** The canonical text of one evidence object. */
+export function evidence(ctx: ExecutionContext) {
+  const el = (e: E) => flat(ctx, e.owner, e);
+  const poly = (p: P<E>) => L(p.coefficients.map(el));
+  const div = (d: X) => L([poly(d.quotient), poly(d.remainder)]);
+  const bez = (b: X) => L([poly(b.gcd), poly(b.s), poly(b.t)]);
+  const der = (d: X) => L([el(d.input), el(d.derivative)]);
+  const val = (v: X) => L([opt(v.order, int), poly(v.unit), L(v.divisions.map(div))]);
+  const fval = (f: X) => L([opt(f.order, int), val(f.numerator), val(f.denominator)]);
+  const roots = (r: X) => (r.kind === 'all-integers' ? 'all' : L(r.roots.map(int)));
+  const pole = (r: X) => L([fval(r.valuation), der(r.derivative), bez(r.normal), bez(r.inverse), div(r.residue),
+    div(r.derivativeRemainder), L(r.indicial.coefficients.map(el)), roots(r.roots), opt(r.positive, int)]);
+  const constant = (c: X) => {
+    const divs: string[] = [];
+    for (let e = c; e.division !== null; e = e.parent) divs.push(div(e.division));
+    return L([L(divs), q(c.constant)]);
+  };
+  const conditions = (owner: X, cs: X) => conditionsText(ctx, owner, cs);
+  const descent = (d: X) => L([L(d.factors.map((f: X) => L([poly(f.polynomial), der(f.derivative), bez(f.normal), el(f.logarithmicDerivative)]))),
+    poly(d.denominator), L(d.quotients.map(poly)), L(d.divisions.map(div)), L(d.lower.map(el))]);
+  const relations = (r: X) => {
+    const levels: string[] = [];
+    for (let e = r; e; e = e.route === 'recursive' ? e.parent : null)
+      levels.push(L([L(e.inputs.map(el)), L(e.factors.map((f: X) => der(f.derivative))), L(e.basis.map(relation)),
+        conditions(e.view.owner, e.conditions), e.route === 'rational' ? 'rational' : descent(e.descent)]));
+    return L(levels);
+  };
+  const membership = (m: X) => L([relations(m.relations), opt(m.witness, relation), m.radical ? '1' : '0', m.actual ? '1' : '0']);
+  const resonance = (r: X) => L([r.relations ? relations(r.relations) : 'ratio', opt(r.exponent, q), opt(r.witness, relation), r.actual ? '1' : '0']);
+  const normalization = (n: X) => L([L(n.poles.map((p: X) => L([poly(p.factor), fval(p.valuation), opt(p.resonance, pole)]))),
+    el(n.gauge), der(n.derivative), el(n.coefficient), L(n.forcing.map(el))]);
+  const denominator = (d: X) => L([L(d.poles.map((p: X) => L([poly(p.factor), p.kind === 'normal' ? 'n' : 's', fval(p.coefficient),
+    L(p.forcing.map(fval)), p.derivative ? L([der(p.derivative), bez(p.normal)]) : '-', opt(p.residue, pole), opt(p.special, resonance),
+    int(p.bound)]))), poly(d.denominator)]);
+  const equation = (e: X) => L([poly(e.common), L(e.quotients.map(div)), der(e.derivative), poly(e.A), poly(e.B), L(e.C.map(poly))]);
+  const pair = (p: X) => L([qs(p.coefficients), el(p.value), el(p.derivative.derivative)]);
+  const family = (f: X) => opt(f, (g: X) => L([pair(g.particular), L(g.directions.map(pair))]));
+  const spde = (s: X) => L([bez(s.gcd), div(s.A), div(s.B), L(s.forcing.map(div)), opt(s.inverse, bez), L(s.residues.map(div)),
+    L(s.quotients.map(div)), L(s.derivatives.map(der)), opt(s.derivativeA, der)]);
+  const memo = new Map<object, string>();
+  const once = (o: object, f: () => string) => { const known = memo.get(o); if (known) return known; const t = f(); memo.set(o, t); return t; };
+  const step = (s: X): string => s.kind === 'truncate' ? L(['truncate', int(s.degree)])
+    : s.kind === 'dominant' ? L(['dominant', int(s.degree), L(s.corrections.map(el)), L(s.derivatives.map(der))])
+      : L(['parent', int(s.degree), homogeneous(s.parent), L(s.derivatives.map(der))]);
+  const solution = (p: X) => L([L(p.spde.map(spde)), L(p.coefficients.map(step)), L(p.basis.map((m: X) => L([qs(m.coefficients), el(m.value)])))]);
+  const degree = (d: X): string => L([int(d.baseline), int(d.bound), opt(d.membership, membership), opt(d.limited, limited), opt(d.hyper, resonance)]);
+  const homogeneous = (h: X): string => once(h, () => L([
+    h.route === 'rational' ? 'rational' : L([normalization(h.normalization), denominator(h.denominator), equation(h.equation), solution(h.polynomial)]),
+    h.route === 'rational' ? '-' : degree(h.degree), L(h.basis.map(pair))]));
+  const parametric = (p: X): string => once(p, () => L([homogeneous(p.homogeneous), family(p.family), conditions(p.view.owner, p.conditions)]));
+  const limited = (l: X): string => once(l, () => L([parametric(l.rde), L(l.normalized.map((n: X) => L([constant(n.extraction), pair(n.pair)]))),
+    family(l.family), conditions(l.view.owner, l.conditions)]));
+  const recursiveAdmission = (e: X) => L([opt(e.derivative, der), el(e.rate), opt(e.primitive, limited), opt(e.hyperexponential, membership),
+    e.outcome === 'admitted' ? '1' : '0', conditions(e.owner, e.conditions)]);
+  const structuredAdmission = (e: X) => L([der(e.derivative), el(e.rate), e.linear.kind === 'consistent' ? qs(e.linear.particular) : '-',
+    opt(e.additive, der), opt(e.membership, membership), e.outcome === 'admitted' ? '1' : '0', conditions(e.owner, e.conditions)]);
+  return { pole, constant, relations, membership, resonance, normalization, denominator, equation, degree, solution, homogeneous,
+    parametric, limited, recursiveAdmission, structuredAdmission };
+}

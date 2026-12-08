@@ -311,6 +311,7 @@ impl Tower {
 
     /// D(a) for an element of height h: (D(N)·D − N·D(D)) / D².
     pub fn derive(&self, ctx: &mut Ctx, h: usize, a: &Element) -> Res<Element> {
+        ctx.producer("derive")?;
         let dn = self.derive_poly(ctx, h, &a.num)?;
         if a.den == self.ring(h).one() {
             return Ok(dn);

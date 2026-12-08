@@ -98,24 +98,9 @@ fn resonance(ctx: &mut Ctx, r: &PolyRing<RationalField>, factor: &QPoly, ah: &QP
         Code::VerificationFailed,
         "singular indicial leading term",
     )?;
-    let orders = PolyRing::new(RationalField, "m")?;
-    let nested = PolyRing::new(orders.clone(), r.variable.as_str())?;
-    let mut first = Vec::with_capacity(factor.coefficients().len());
-    for c in factor.coefficients() {
-        first.push(orders.constant(ctx, c.clone())?);
-    }
-    let count = ah.coefficients().len().max(bh.coefficients().len());
-    let zero = Rational::zero();
-    let mut second = Vec::with_capacity(count);
-    for i in 0..count {
-        let b = bh.coefficient(i).cloned().unwrap_or(zero.clone());
-        let a = ah.coefficient(i).cloned().unwrap_or(zero.clone());
-        let minus = a.neg(ctx)?;
-        second.push(orders.make(ctx, alloc::vec![b, minus])?);
-    }
-    let (f, g) = (nested.make(ctx, first)?, nested.make(ctx, second)?);
-    let indicial = resultant(ctx, &nested, &f, &g)?;
+    let indicial = indicial_resultant(ctx, r, factor, ah, bh)?;
     demand(!indicial.is_zero(), Code::VerificationFailed, "zero indicial resultant")?;
+    let orders = PolyRing::new(RationalField, "m")?;
     let integers = positive_integer_roots(ctx, &orders, &indicial)?;
     let mut splits = Vec::with_capacity(integers.roots.len());
     let mut remaining = factor.clone();
@@ -137,8 +122,35 @@ fn resonance(ctx: &mut Ctx, r: &PolyRing<RationalField>, factor: &QPoly, ah: &QP
     })
 }
 
+/// The indicial resultant res_x(p, H_{s−1}(B) − m·H_s(A)) in Q[m] (deterministic arithmetic, no search).
+pub(crate) fn indicial_resultant(
+    ctx: &mut Ctx,
+    r: &PolyRing<RationalField>,
+    factor: &QPoly,
+    ah: &QPoly,
+    bh: &QPoly,
+) -> Res<QPoly> {
+    let orders = PolyRing::new(RationalField, "m")?;
+    let nested = PolyRing::new(orders.clone(), r.variable.as_str())?;
+    let mut first = Vec::with_capacity(factor.coefficients().len());
+    for c in factor.coefficients() {
+        first.push(orders.constant(ctx, c.clone())?);
+    }
+    let count = ah.coefficients().len().max(bh.coefficients().len());
+    let zero = Rational::zero();
+    let mut second = Vec::with_capacity(count);
+    for i in 0..count {
+        let b = bh.coefficient(i).cloned().unwrap_or(zero.clone());
+        let a = ah.coefficient(i).cloned().unwrap_or(zero.clone());
+        let minus = a.neg(ctx)?;
+        second.push(orders.make(ctx, alloc::vec![b, minus])?);
+    }
+    let (f, g) = (nested.make(ctx, first)?, nested.make(ctx, second)?);
+    resultant(ctx, &nested, &f, &g)
+}
+
 /// max(s − 1, m) as an exponent; a resource stop when it cannot be a degree.
-fn exponent(ctx: &mut Ctx, s: usize, m: &BigInt) -> Res<u64> {
+pub(crate) fn resonance_exponent(ctx: &mut Ctx, s: usize, m: &BigInt) -> Res<u64> {
     match m.to_u64() {
         Some(n) if n < u64::MAX / 4 => Ok(n.max(s as u64 - 1)),
         _ => {
@@ -244,7 +256,7 @@ pub(crate) fn bound_denominator(ctx: &mut Ctx, r: &PolyRing<RationalField>, a: &
                 let e = resonance(ctx, r, &component, ah, &hb[s - 1])?;
                 let mut rest = component;
                 for (m, split) in e.integers.roots.iter().zip(&e.splits) {
-                    let power = exponent(ctx, s, m)?;
+                    let power = resonance_exponent(ctx, s, m)?;
                     product = multiply_factor(ctx, r, &product, &split.gcd, power)?;
                     rest = exact_divide(ctx, r, &rest, &split.gcd)?;
                 }
@@ -366,6 +378,7 @@ pub(crate) fn columns(ctx: &mut Ctx, bound: &BigInt) -> Res<usize> {
 
 /// Solves y′ + a·y = b in Q(x) (`solveRationalRde`).
 pub fn solve_rde(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement) -> Res<Rde> {
+    ctx.producer("solve_rde")?;
     let r = &k.ring;
     let cleared = clear(ctx, k, a, b)?;
     let Denominator {

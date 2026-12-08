@@ -72,3 +72,45 @@ fn factors_over_a_tower_field_reconstruct_the_input() {
         .unwrap();
     assert_eq!((constant.unit, constant.factors.len()), (three, 0));
 }
+
+#[test]
+fn factorizations_check_without_producers_and_refuse_tampering() {
+    let mut c = ctx();
+    let t = tower(&mut c);
+    let g = t.generator(&mut c, 2).unwrap();
+    let one = t.one(2);
+    let minus = t.neg(&mut c, 2, &g).unwrap();
+    let three = t
+        .rational(&mut c, 2, &Rational::integer(rezanova_bigint::BigInt::from(3)))
+        .unwrap();
+    let a = vec![minus, one.clone()];
+    let b = vec![g.clone(), one.clone()];
+    let p = times(&mut c, &t, 2, &a, &b);
+    let p = times(&mut c, &t, 2, &p, &a);
+    let p = times(&mut c, &t, 2, &p, core::slice::from_ref(&three));
+    let f = factor_tower_polynomial(&mut c, &t, 2, &p).unwrap().unwrap();
+    let constant = factor_tower_polynomial(&mut c, &t, 2, core::slice::from_ref(&three))
+        .unwrap()
+        .unwrap();
+    c.forbid_producers();
+    verify_tower_factorization(&mut c, &t, 2, &p, &f).unwrap();
+    verify_tower_factorization(&mut c, &t, 2, core::slice::from_ref(&three), &constant).unwrap();
+    // A wrong multiplicity, a swapped factor, a dropped component, a wrong unit.
+    let mut bad = f.clone();
+    bad.factors[0].1 += 1;
+    assert!(verify_tower_factorization(&mut c, &t, 2, &p, &bad).is_err());
+    let mut bad = f.clone();
+    bad.factors[0].0 = vec![one.clone(), one.clone()];
+    assert!(verify_tower_factorization(&mut c, &t, 2, &p, &bad).is_err());
+    let mut bad = f.clone();
+    bad.components.pop();
+    assert!(verify_tower_factorization(&mut c, &t, 2, &p, &bad).is_err());
+    let mut bad = f.clone();
+    bad.unit = one.clone();
+    assert!(verify_tower_factorization(&mut c, &t, 2, &p, &bad).is_err());
+    // A reducible "factor": the product of the two, claimed irreducible with one leaf.
+    let mut bad = f.clone();
+    let product = times(&mut c, &t, 2, &a, &b);
+    bad.factors = vec![(product, 1)];
+    assert!(verify_tower_factorization(&mut c, &t, 2, &p, &bad).is_err());
+}

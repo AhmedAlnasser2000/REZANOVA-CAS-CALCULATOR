@@ -406,6 +406,7 @@ pub fn factor_certified_multivariate(
     ring: &MvRing<RationalField>,
     input: &Mv<Rational>,
 ) -> Res<Factored> {
+    ctx.producer("factor_certified_multivariate")?;
     let (factors, evidence) = irreducible_factors(ctx, ring, input)?;
     let factors = typescript_order(ctx, ring, input, factors)?;
     Ok(Factored { factors, evidence })
@@ -518,16 +519,49 @@ pub fn factor_rational_ordered(
     ring: &PolyRing<RationalField>,
     input: &Poly<Rational>,
 ) -> Res<Option<crate::factor::Factorization>> {
+    Ok(factor_rational_evidence(ctx, ring, input)?.map(|e| e.factorization))
+}
+
+/// One square-free part of a rational factorization: its integral coefficients, multiplicity and certified factors
+/// (PORT3 G5a).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RationalPart {
+    /// The part's primitive integral coefficients.
+    pub integral: Vec<BigInt>,
+    /// Its multiplicity.
+    pub multiplicity: u64,
+    /// Its irreducible factors with their certificate.
+    pub certified: Certified,
+}
+
+/// [`factor_rational_ordered`]'s factorization with its evidence: each square-free part's certificate. The factors
+/// are the parts' leaves made monic, in TypeScript's order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RationalFactorEvidence {
+    /// The factorization.
+    pub factorization: crate::factor::Factorization,
+    /// The parts, in order.
+    pub parts: Vec<RationalPart>,
+}
+
+/// The ordered factorization with its evidence; `None` for zero.
+pub fn factor_rational_evidence(
+    ctx: &mut Ctx,
+    ring: &PolyRing<RationalField>,
+    input: &Poly<Rational>,
+) -> Res<Option<RationalFactorEvidence>> {
+    ctx.producer("factor_rational_evidence")?;
     if input.is_zero() {
         return Ok(None);
     }
     let decomposition = crate::square_free::square_free(ctx, ring, input)?;
     let one = MvRing::new(RationalField, 1);
-    let mut factors = Vec::new();
+    let (mut factors, mut parts) = (Vec::new(), Vec::new());
     for part in &decomposition.factors {
         let cs = crate::factor::integral(ctx, &part.factor)?;
         let p = to_mv(ctx, &one, &cs)?;
-        let found = factor_certified(ctx, &cs)?
+        let certified = factor_certified(ctx, &cs)?;
+        let found = certified
             .factors
             .iter()
             .map(|f| to_mv(ctx, &one, f))
@@ -537,11 +571,88 @@ pub fn factor_rational_ordered(
             let g = ring.make(ctx, values.into_iter().map(Rational::integer).collect())?;
             factors.push((crate::poly::monic(ctx, ring, &g)?, part.multiplicity));
         }
+        parts.push(RationalPart {
+            integral: cs,
+            multiplicity: part.multiplicity,
+            certified,
+        });
     }
-    Ok(Some(crate::factor::Factorization {
-        unit: decomposition.scalar,
-        factors,
+    Ok(Some(RationalFactorEvidence {
+        factorization: crate::factor::Factorization {
+            unit: decomposition.scalar,
+            factors,
+        },
+        parts,
     }))
+}
+
+/// Checks an ordered rational factorization without factoring: each part's certificate, each factor among its
+/// part's leaves (made monic) with the part's multiplicity, the factors distinct, and the unit times their powers is
+/// the input. By unique factorization that is the factorization; the order is the evidence's.
+pub fn verify_rational_factorization(
+    ctx: &mut Ctx,
+    ring: &PolyRing<RationalField>,
+    input: &Poly<Rational>,
+    e: &RationalFactorEvidence,
+) -> Res<()> {
+    let f = &e.factorization;
+    demand(
+        !input.is_zero() && ring.leading(input)? == f.unit,
+        Code::VerificationFailed,
+        "rational factorization unit",
+    )?;
+    let mut next = 0usize;
+    for part in &e.parts {
+        let degree = part.integral.len().saturating_sub(1);
+        if degree >= 1 {
+            crate::univariate::verify_certified(ctx, &part.integral, &part.certified)?;
+        }
+        let mut leaves = Vec::with_capacity(part.certified.factors.len());
+        for leaf in &part.certified.factors {
+            let g = ring.make(ctx, leaf.iter().cloned().map(Rational::integer).collect())?;
+            leaves.push(monic(ctx, ring, &g)?);
+        }
+        let count = part.certified.factors.len();
+        demand(
+            next + count <= f.factors.len(),
+            Code::VerificationFailed,
+            "rational factor coverage",
+        )?;
+        for (g, m) in &f.factors[next..next + count] {
+            demand(
+                *m == part.multiplicity && leaves.contains(g),
+                Code::VerificationFailed,
+                "rational factor correspondence",
+            )?;
+        }
+        next += count;
+    }
+    demand(
+        next == f.factors.len(),
+        Code::VerificationFailed,
+        "extra rational factors",
+    )?;
+    let mut product = ring.make(ctx, vec![f.unit.clone()])?;
+    for (i, (g, m)) in f.factors.iter().enumerate() {
+        demand(
+            *m > 0 && g.degree() > 0 && ring.leading(g)? == Rational::one(),
+            Code::VerificationFailed,
+            "rational monic factor",
+        )?;
+        demand(
+            f.factors[..i].iter().all(|(other, _)| other != g),
+            Code::VerificationFailed,
+            "duplicate rational factor",
+        )?;
+        for _ in 0..*m {
+            product = ring.mul(ctx, &product, g)?;
+        }
+    }
+    demand(
+        product == *input,
+        Code::VerificationFailed,
+        "rational complete reconstruction",
+    )
 }
 
 #[cfg(test)]

@@ -16,6 +16,10 @@
 //!   1, the exponentials' arguments and the logarithms (exp); one coefficient system over Q decides it.
 //!
 //! Every admission carries the conditions of the tower, the argument (nonzero for a logarithm) and the rate.
+//!
+//! Since PORT3 G5a each admission also keeps its argument's derivative and its systems' descents and eliminations,
+//! and [`CertifiedTower::verify`] rebuilds a tower from its evidence without admitting anything again
+//! ([`check`]).
 
 use alloc::boxed::Box;
 use alloc::rc::Rc;
@@ -24,15 +28,16 @@ use alloc::vec::Vec;
 use rezanova_bigint::BigInt;
 
 use crate::admission::{ExponentialAdmission, check_admission};
-use crate::coefficients::{TowerSystem, descend};
+use crate::coefficients::{Descended, TowerSystem, descend_evidence};
 use crate::conditions::{ConditionSource, Conditions, conditions, tower_sources};
 use crate::differential::Monomial;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::RationalField;
-use crate::linear::{LinearSystem, Outcome, solve_linear_system};
+use crate::linear::{LinearSolution, Outcome, solve_linear_system};
 use crate::log_admission::{LogarithmicAdmission, check_logarithm};
 use crate::rational::Rational;
 use crate::tower::{Element, Kind, Level, Tower};
+use crate::tower_derivative::{Derivative, differentiate};
 use crate::tower_rde::native_combination;
 use crate::tower_rde_solve::{
     Homogeneous, Limited, Parametric, solve_compact_limited, solve_compact_parametric, solve_homogeneous,
@@ -111,6 +116,8 @@ pub enum FirstLevel {
 pub struct RecursiveAdmission {
     /// The construction.
     pub construction: Construction,
+    /// The argument's derivative, for a logarithm or an exponential.
+    pub derivative: Option<Derivative>,
     /// η.
     pub rate: Element,
     /// For a primitive: limited integration of η below.
@@ -128,14 +135,18 @@ pub struct RecursiveAdmission {
 pub struct StructuredAdmission {
     /// The construction: a logarithm or an exponential.
     pub construction: Construction,
+    /// The argument's derivative.
+    pub derivative: Derivative,
     /// η.
     pub rate: Element,
-    /// The coefficient system over Q.
-    pub comparison: LinearSystem<Rational>,
+    /// The coefficient system over Q, with its descent.
+    pub comparison: Descended,
+    /// Its elimination.
+    pub linear: LinearSolution<Rational>,
     /// Its particular solution, when it is consistent (dependent).
     pub particular: Option<Vec<Rational>>,
     /// For a dependent logarithm: v with D(v) = η.
-    pub additive: Option<Element>,
+    pub additive: Option<Derivative>,
     /// For a dependent exponential: the least radical index of η.
     pub membership: Option<Membership>,
     /// Whether the level is admitted.
@@ -288,6 +299,53 @@ impl CertifiedTower {
         )
     }
 
+    /// Verifies every level from its evidence, admitting nothing again (`verifyTowerEvidence`): a first level by its
+    /// checker, a recursive or structured level by [`check`], each over the tower rebuilt so far.
+    pub fn verify(&self, ctx: &mut Ctx) -> Res<()> {
+        demand(
+            self.tower.levels.len() == self.proofs.len(),
+            Code::VerificationFailed,
+            "certified tower coverage",
+        )?;
+        let mut rebuilt = CertifiedTower::rational_functions();
+        for proof in &self.proofs {
+            ctx.tick(1)?;
+            rebuilt = match proof {
+                LevelProof::FirstLevel(a) => {
+                    demand(
+                        rebuilt.height() == 1,
+                        Code::VerificationFailed,
+                        "certified first-level view coverage",
+                    )?;
+                    CertifiedTower::first_level(ctx, (**a).clone())?
+                }
+                LevelProof::Recursive(e) => {
+                    verify_recursive_admission(ctx, &rebuilt, &e.construction, e)?;
+                    demand(
+                        e.admitted,
+                        Code::VerificationFailed,
+                        "recursive certified view evidence",
+                    )?;
+                    rebuilt.extended(level(&e.construction, &e.rate), proof.clone())
+                }
+                LevelProof::Structured(e) => {
+                    verify_structured_admission(ctx, &rebuilt, &e.construction, e)?;
+                    demand(
+                        e.admitted,
+                        Code::VerificationFailed,
+                        "structured certified view evidence",
+                    )?;
+                    rebuilt.extended(level(&e.construction, &e.rate), proof.clone())
+                }
+            };
+        }
+        demand(
+            rebuilt == *self,
+            Code::VerificationFailed,
+            "certified tower reconstruction",
+        )
+    }
+
     /// The relations among inputs of the top field (`solveRecursiveLogarithmicRelations`).
     pub fn relations(&self, ctx: &mut Ctx, inputs: &[Element]) -> Res<TowerRelations> {
         tower_relations(ctx, &self.tower, self.height(), inputs)
@@ -329,20 +387,28 @@ impl CertifiedTower {
     }
 }
 
-/// D(a) and η for a construction over the field of height h (`rate`).
-fn rate(ctx: &mut Ctx, tower: &Tower, h: usize, c: &Construction) -> Res<Element> {
-    match c {
-        Construction::Primitive(eta) | Construction::Hyperexponential(eta) => Ok(eta.clone()),
-        Construction::Logarithm(a) => {
-            let d = tower.derive(ctx, h, a)?;
-            tower.div(ctx, h, &d, a)
-        }
-        Construction::Exponential(a) => tower.derive(ctx, h, a),
+/// D(a), for a logarithm or an exponential, and η for a construction over the field of height h (`rate`).
+fn rate(ctx: &mut Ctx, tower: &Tower, h: usize, c: &Construction) -> Res<(Option<Derivative>, Element)> {
+    let derivative = match c {
+        Construction::Logarithm(a) | Construction::Exponential(a) => Some(differentiate(ctx, tower, h, a)?),
+        _ => None,
+    };
+    let eta = eta(ctx, tower, h, c, derivative.as_ref())?;
+    Ok((derivative, eta))
+}
+
+/// η from the construction and its argument's derivative.
+pub(crate) fn eta(ctx: &mut Ctx, tower: &Tower, h: usize, c: &Construction, d: Option<&Derivative>) -> Res<Element> {
+    match (c, d) {
+        (Construction::Primitive(eta) | Construction::Hyperexponential(eta), None) => Ok(eta.clone()),
+        (Construction::Logarithm(a), Some(d)) => tower.div(ctx, h, &d.derivative, a),
+        (Construction::Exponential(_), Some(d)) => Ok(d.derivative.clone()),
+        _ => fail(Code::VerificationFailed, "admission exact native derivation"),
     }
 }
 
 /// The checks every admission makes of its construction (`validate`).
-fn validate(ctx: &mut Ctx, parent: &CertifiedTower, c: &Construction) -> Res<()> {
+pub(crate) fn validate(ctx: &mut Ctx, parent: &CertifiedTower, c: &Construction) -> Res<()> {
     let h = parent.height();
     parent.tower.check(ctx, h, c.argument())?;
     if c.is_logarithm() {
@@ -356,7 +422,7 @@ fn validate(ctx: &mut Ctx, parent: &CertifiedTower, c: &Construction) -> Res<()>
 }
 
 /// The new level of an admitted construction.
-fn level(c: &Construction, eta: &Element) -> Level {
+pub(crate) fn level(c: &Construction, eta: &Element) -> Level {
     Level {
         kind: if c.is_hyper() {
             Kind::Exponential
@@ -371,7 +437,12 @@ fn level(c: &Construction, eta: &Element) -> Level {
 
 /// The conditions of an admission: the tower's, the argument's and the rate's, in the new field (`sources`). The
 /// sources lie in the field below, so the parent tower holds every view they need.
-fn admission_conditions(ctx: &mut Ctx, parent: &CertifiedTower, c: &Construction, eta: &Element) -> Res<Conditions> {
+pub(crate) fn admission_conditions(
+    ctx: &mut Ctx,
+    parent: &CertifiedTower,
+    c: &Construction,
+    eta: &Element,
+) -> Res<Conditions> {
     let h = parent.height();
     let mut sources = tower_sources(ctx, parent.tower(), h)?;
     sources.push(ConditionSource {
@@ -396,7 +467,7 @@ fn multiplicative(m: &Membership) -> Res<Invariant> {
     };
     Ok(Invariant::Multiplicative {
         index: w.index.clone(),
-        factors: m.relations.factors.clone(),
+        factors: m.relations.factor_values(),
         powers: w.powers.clone(),
     })
 }
@@ -410,7 +481,7 @@ pub fn admit_recursive(
 ) -> Res<Admission<RecursiveAdmission>> {
     validate(ctx, parent, &construction)?;
     let (tower, h) = (parent.tower(), parent.height());
-    let eta = rate(ctx, tower, h, &construction)?;
+    let (derivative, eta) = rate(ctx, tower, h, &construction)?;
     let (primitive, hyperexponential, admitted) = if construction.is_hyper() {
         let m = tower_membership(ctx, tower, h, &eta)?;
         let admitted = !m.radical;
@@ -423,6 +494,7 @@ pub fn admit_recursive(
     let conditions = admission_conditions(ctx, parent, &construction, &eta)?;
     let evidence = Rc::new(RecursiveAdmission {
         construction,
+        derivative,
         rate: eta,
         primitive,
         hyperexponential,
@@ -451,7 +523,7 @@ pub fn admit_recursive(
 }
 
 /// The argument of a tagged level (`previousArgument`); fails for a level given by its integrand.
-fn previous_argument(proof: &LevelProof, level: &Level) -> Res<Element> {
+pub(crate) fn previous_argument(proof: &LevelProof, level: &Level) -> Res<Element> {
     match proof {
         LevelProof::FirstLevel(_) | LevelProof::Structured(_) => Ok(level.argument.clone()),
         LevelProof::Recursive(e) => match e.construction {
@@ -462,7 +534,7 @@ fn previous_argument(proof: &LevelProof, level: &Level) -> Res<Element> {
 }
 
 /// The value of a level used by the structure theorem: an exponential's argument, a logarithm's generator.
-fn level_value(ctx: &mut Ctx, parent: &CertifiedTower, i: usize) -> Res<Element> {
+pub(crate) fn level_value(ctx: &mut Ctx, parent: &CertifiedTower, i: usize) -> Res<Element> {
     let (tower, h) = (parent.tower(), parent.height());
     let level = &tower.levels[i];
     let v = if level.kind == Kind::Exponential {
@@ -477,7 +549,12 @@ fn level_value(ctx: &mut Ctx, parent: &CertifiedTower, i: usize) -> Res<Element>
 
 /// The structure theorem's system (`structuredAdmissionSystem`): one row over the field of height h, its columns the
 /// exponential's constant 1 first, then each level's rate (logarithm) or value (exponential).
-fn structured_system(ctx: &mut Ctx, parent: &CertifiedTower, c: &Construction, eta: &Element) -> Res<TowerSystem> {
+pub(crate) fn structured_system(
+    ctx: &mut Ctx,
+    parent: &CertifiedTower,
+    c: &Construction,
+    eta: &Element,
+) -> Res<TowerSystem> {
     let (tower, h) = (parent.tower(), parent.height());
     let exponential = matches!(c, Construction::Exponential(_));
     let mut columns = Vec::new();
@@ -523,11 +600,15 @@ pub fn admit_structured(
     }
     validate(ctx, parent, &construction)?;
     let (tower, h) = (parent.tower(), parent.height());
-    let eta = rate(ctx, tower, h, &construction)?;
+    let (derivative, eta) = rate(ctx, tower, h, &construction)?;
+    let Some(derivative) = derivative else {
+        return fail(Code::InvalidInput, "tagged construction descriptor");
+    };
     let system = structured_system(ctx, parent, &construction, &eta)?;
-    let comparison = descend(ctx, tower, h, &system)?;
-    let particular = match solve_linear_system(ctx, &RationalField, &comparison)?.outcome {
-        Outcome::Consistent { particular, .. } => Some(particular),
+    let comparison = descend_evidence(ctx, tower, h, &system)?;
+    let linear = solve_linear_system(ctx, &RationalField, &comparison.system)?;
+    let particular = match &linear.outcome {
+        Outcome::Consistent { particular, .. } => Some(particular.clone()),
         Outcome::Inconsistent { .. } => None,
     };
     let admitted = particular.is_none();
@@ -538,12 +619,13 @@ pub fn admit_structured(
                 .map(|i| level_value(ctx, parent, i))
                 .collect::<Res<Vec<_>>>()?;
             let v = native_combination(ctx, tower, h, &values, p)?;
+            let d = differentiate(ctx, tower, h, &v)?;
             demand(
-                tower.derive(ctx, h, &v)? == eta,
+                d.derivative == eta,
                 Code::VerificationFailed,
                 "independent additive dependence identity",
             )?;
-            additive = Some(v);
+            additive = Some(d);
         } else {
             let m = tower_membership(ctx, tower, h, &eta)?;
             demand(
@@ -557,8 +639,10 @@ pub fn admit_structured(
     let conditions = admission_conditions(ctx, parent, &construction, &eta)?;
     let evidence = Rc::new(StructuredAdmission {
         construction,
+        derivative,
         rate: eta,
         comparison,
+        linear,
         particular,
         additive,
         membership,
@@ -574,7 +658,7 @@ pub fn admit_structured(
     }
     let invariant = match (&evidence.additive, &evidence.membership) {
         (Some(v), _) => Invariant::Additive {
-            representative: v.clone(),
+            representative: v.input.clone(),
             derivative: evidence.rate.clone(),
         },
         (None, Some(m)) => multiplicative(m)?,
@@ -582,6 +666,10 @@ pub fn admit_structured(
     };
     Ok(Admission::Dependent(evidence, invariant))
 }
+
+pub mod check;
+
+pub use check::{verify_recursive_admission, verify_structured_admission};
 
 #[cfg(test)]
 mod tests;

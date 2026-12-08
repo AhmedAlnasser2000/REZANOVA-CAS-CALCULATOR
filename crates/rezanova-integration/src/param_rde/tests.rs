@@ -51,3 +51,58 @@ fn parametric_families() {
     let none = solve_parametric_rde(c, &k, &zero, &g, &[]).unwrap();
     assert!(none.family.is_none());
 }
+
+#[test]
+fn families_and_their_absence_check_without_producers() {
+    let (c, k) = (&mut ctx(), k());
+    let zero = k.zero();
+    // (a, b, forcing): a family, a resonance at x = 0 (a = −2/x: y = x² solves the homogeneous equation), a double
+    // pole, and no solution (y′ = 1/x).
+    let cases = alloc::vec![
+        (
+            qx(c, &k, &[1], &[1]),
+            zero.clone(),
+            alloc::vec![qx(c, &k, &[0, 1], &[1])]
+        ),
+        (
+            qx(c, &k, &[-2], &[0, 1]),
+            zero.clone(),
+            alloc::vec![qx(c, &k, &[1], &[1])]
+        ),
+        (qx(c, &k, &[1], &[0, 0, 1]), qx(c, &k, &[1], &[0, 1]), alloc::vec![]),
+        (zero.clone(), qx(c, &k, &[1], &[0, 1]), alloc::vec![]),
+        (
+            qx(c, &k, &[3], &[0, 1]),
+            qx(c, &k, &[1, 1], &[1, 0, 1]),
+            alloc::vec![qx(c, &k, &[1], &[1, 1])]
+        ),
+    ];
+    let solved: Vec<ParametricRde> = cases
+        .iter()
+        .map(|(a, b, f)| solve_parametric_rde(c, &k, a, b, f).unwrap())
+        .collect();
+    assert!(solved[3].family.is_none());
+    assert!(solved[1].bound_evidence.resonance.iter().any(Option::is_some));
+    c.forbid_producers();
+    for ((a, b, f), e) in cases.iter().zip(&solved) {
+        verify_parametric_rde(c, &k, a, b, f, e).unwrap();
+    }
+    let (a, b, f) = &cases[3];
+    // A claimed absence over a family, a wrong bound, a dropped split, a dropped resonance.
+    let mut bad = solved[3].clone();
+    bad.family = solved[0].family.clone();
+    assert!(verify_parametric_rde(c, &k, a, b, f, &bad).is_err());
+    let mut bad = solved[3].clone();
+    bad.bound = &bad.bound - &BigInt::ONE;
+    assert!(verify_parametric_rde(c, &k, a, b, f, &bad).is_err());
+    let (a, b, f) = &cases[1];
+    let mut bad = solved[1].clone();
+    for r in bad.bound_evidence.resonance.iter_mut() {
+        *r = None;
+    }
+    assert!(verify_parametric_rde(c, &k, a, b, f, &bad).is_err());
+    let mut bad = solved[1].clone();
+    bad.bound_evidence.splits[0].pop();
+    assert!(verify_parametric_rde(c, &k, a, b, f, &bad).is_err());
+    assert!(solve_parametric_rde(c, &k, a, b, f).is_err());
+}

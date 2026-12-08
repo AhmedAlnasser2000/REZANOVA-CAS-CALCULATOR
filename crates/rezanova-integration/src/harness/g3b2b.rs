@@ -59,7 +59,7 @@ fn family(c: &mut Ctx, t: &Tower, family: &Option<Family>, conditions: &Conditio
     })
 }
 
-fn elements(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
+pub(super) fn elements(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
     let mut out = Vec::new();
     for e in items(text, ';') {
         out.push(t.parse(c, h, e).map_err(err)?);
@@ -68,7 +68,7 @@ fn elements(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Element>> {
 }
 
 /// Polynomials `(…)` joined by `;`.
-fn polynomials(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Poly<Element>>> {
+pub(super) fn polynomials(c: &mut Ctx, t: &Tower, h: usize, text: &str) -> R<Vec<Poly<Element>>> {
     let r = level_ring(t, h).map_err(err)?;
     let mut out = Vec::new();
     if text == "-" {
@@ -134,7 +134,7 @@ fn run(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
             }
             let n: i64 = f[7].parse().map_err(|_| "degree")?;
             Ok(match solve_polynomial(c, &t, h, &a, &b, &cs, n) {
-                Ok(basis) => alloc::vec![members(c, &t, &basis)?],
+                Ok(basis) => alloc::vec![members(c, &t, &basis.basis)?],
                 Err(e) => alloc::vec![code(e)],
             })
         }

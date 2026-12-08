@@ -63,3 +63,33 @@ fn relations_with_logarithmic_derivatives() {
             .is_empty()
     );
 }
+
+#[test]
+fn completeness_checks_without_producers_and_refuses_tampering() {
+    let (c, k) = (&mut ctx(), k());
+    let cases = [
+        alloc::vec![qx(c, &k, &[0, 2], &[-1, 0, 1])],
+        alloc::vec![qx(c, &k, &[1], &[0, 2])],
+        alloc::vec![qx(c, &k, &[1, 1, 1], &[1, 0, 1])],
+        alloc::vec![qx(c, &k, &[1], &[0, 1]), qx(c, &k, &[3], &[0, 0, 1, 1])],
+    ];
+    let solved: Vec<LogRelations> = cases.iter().map(|vs| solve_log_relations(c, &k, vs).unwrap()).collect();
+    c.forbid_producers();
+    for (vs, e) in cases.iter().zip(&solved) {
+        verify_log_relations(c, &k, vs, e).unwrap();
+    }
+    assert!(solve_log_relations(c, &k, &cases[0]).is_err());
+    // A missing relation, a missing factor, a swapped clearing.
+    let mut bad = solved[0].clone();
+    bad.basis.clear();
+    assert!(verify_log_relations(c, &k, &cases[0], &bad).is_err());
+    let mut bad = solved[0].clone();
+    bad.factors.pop();
+    assert!(verify_log_relations(c, &k, &cases[0], &bad).is_err());
+    let mut bad = solved[3].clone();
+    bad.columns.swap(0, 1);
+    assert!(verify_log_relations(c, &k, &cases[3], &bad).is_err());
+    let mut bad = solved[2].clone();
+    bad.factorizations[0].factorization.factors[0].1 += 1;
+    assert!(verify_log_relations(c, &k, &cases[2], &bad).is_err());
+}

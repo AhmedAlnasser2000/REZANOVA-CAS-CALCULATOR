@@ -252,6 +252,7 @@ fn is_inverse(ctx: &mut Ctx, a: &[Vec<BigInt>], inverse: &[Vec<Rational>]) -> Re
 
 /// The exact inverse of a nonsingular square rational matrix by Dixon's p-adic lifting (`invertRationalBlockPadic`).
 pub fn invert_padic(ctx: &mut Ctx, block: &[Vec<Rational>]) -> Res<Vec<Vec<Rational>>> {
+    ctx.producer("invert_padic")?;
     let n = block.len();
     let (mut a, mut scales) = (Vec::with_capacity(n), Vec::with_capacity(n));
     for row in block {
@@ -369,6 +370,7 @@ pub fn invert_padic(ctx: &mut Ctx, block: &[Vec<Rational>]) -> Res<Vec<Vec<Ratio
 
 /// The rank-block solution of a system over Q (`solveCompactRationalLinearSystem`), checked.
 pub fn solve_compact(ctx: &mut Ctx, input: &LinearSystem<Rational>) -> Res<CompactSolution> {
+    ctx.producer("solve_compact")?;
     validate(ctx, input)?;
     let (rows, pivots) = rank_selection(ctx, input)?;
     let (n, r) = (input.columns, pivots.len());

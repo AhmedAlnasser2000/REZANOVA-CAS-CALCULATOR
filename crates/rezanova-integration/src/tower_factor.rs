@@ -8,16 +8,25 @@
 //! primitive part, its irreducible factors with their certificates and TypeScript's order
 //! ([`crate::mv_factor::factor_certified_multivariate`]), and each factor brought back to the field and made monic.
 //! The unit is the input's leading coefficient.
+//!
+//! The evidence (PORT3 G5a) is Rust's own, as G1 decided for factorizations: each square-free component's integral
+//! primitive form with its certificate that the factors are irreducible ([`crate::mv_factor::verify_factored`]). The
+//! verifier ([`verify_tower_factorization`]) checks those certificates, that each factor is its leaf made monic over
+//! the field (irreducible there by Gauss's lemma), that the factors are distinct, and that the unit times their powers
+//! is the input. By unique factorization nothing else is needed: TypeScript's conversion and square-free evidence are
+//! not kept.
 
 use alloc::vec::Vec;
 
-use crate::execution::{Ctx, Res};
+use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::{RationalField, Ring};
 use crate::multivariate::{Mv, MvRing, Term, mv_content};
-use crate::mv_factor::factor_certified_multivariate;
+use crate::mv_factor::{Factored, factor_certified_multivariate, verify_factored};
+use crate::poly::PolyRing;
 use crate::rational::Rational;
 use crate::sparse::{integral, sparse_primitive, sparse_square_free};
 use crate::tower::{Element, Tower};
+use crate::tower_field::TowerField;
 use crate::zmv::{ZPoly, ZRing, zgcd};
 
 /// A factorization over the field of height h: the unit and the monic irreducible factors with their multiplicities,
@@ -28,6 +37,20 @@ pub struct TowerFactorization {
     pub unit: Element,
     /// The factors and multiplicities.
     pub factors: Vec<(Vec<Element>, u64)>,
+    /// The square-free components' certificates, in order; their leaves are the factors.
+    pub components: Vec<FactorComponent>,
+}
+
+/// One square-free component: its integral primitive form in Q[z, t_{h−1}, …, x] and the certificate of its
+/// irreducible factors (the leaves).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FactorComponent {
+    /// The integral primitive polynomial.
+    pub working: Mv<Rational>,
+    /// Its multiplicity.
+    pub multiplicity: u64,
+    /// Its irreducible factors with their certificate.
+    pub factored: Factored,
 }
 
 /// A polynomial over Z as one over Q.
@@ -83,6 +106,7 @@ pub fn factor_tower_polynomial(
     h: usize,
     p: &[Element],
 ) -> Res<Option<TowerFactorization>> {
+    ctx.producer("factor_tower_polynomial")?;
     let Some(unit) = p.iter().rev().find(|c| !c.num.is_zero()).cloned() else {
         return Ok(None);
     };
@@ -91,6 +115,7 @@ pub fn factor_tower_polynomial(
         return Ok(Some(TowerFactorization {
             unit,
             factors: Vec::new(),
+            components: Vec::new(),
         }));
     }
     let arity = h + 1;
@@ -100,24 +125,99 @@ pub fn factor_tower_polynomial(
     let (_, primitive) = mv_content(ctx, &ring, &clear)?;
     let (_, working) = integral(ctx, &ring, &primitive)?;
     let decomposition = sparse_square_free(ctx, &ring, &working)?;
-    let mut factors = Vec::new();
+    let (mut factors, mut components) = (Vec::new(), Vec::new());
     for (component, multiplicity) in &decomposition.components {
         let part = sparse_primitive(ctx, &ring, component)?;
-        for leaf in factor_certified_multivariate(ctx, &ring, &part.working)?.factors {
+        let factored = factor_certified_multivariate(ctx, &ring, &part.working)?;
+        for leaf in &factored.factors {
             ctx.tick(1)?;
-            let leaf = to_z(ctx, arity, &leaf)?;
-            let outer = ZRing::new(arity);
-            let cs = outer.coefficients(ctx, &leaf)?;
-            let lead = cs.last().cloned().unwrap_or_else(|| tower.ring(h).one());
-            let mut monic = Vec::with_capacity(cs.len());
-            for c in cs {
-                monic.push(tower.make(ctx, h, c, lead.clone())?);
-            }
-            factors.push((monic, *multiplicity));
+            factors.push((monic_leaf(ctx, tower, h, leaf)?, *multiplicity));
+        }
+        components.push(FactorComponent {
+            working: part.working,
+            multiplicity: *multiplicity,
+            factored,
+        });
+    }
+    Ok(Some(TowerFactorization {
+        unit,
+        factors,
+        components,
+    }))
+}
+
+/// A leaf of Q[z, t_{h−1}, …, x] as a monic polynomial in z over the field of height h.
+fn monic_leaf(ctx: &mut Ctx, tower: &Tower, h: usize, leaf: &Mv<Rational>) -> Res<Vec<Element>> {
+    let arity = h + 1;
+    let leaf = to_z(ctx, arity, leaf)?;
+    let cs = ZRing::new(arity).coefficients(ctx, &leaf)?;
+    let lead = cs.last().cloned().unwrap_or_else(|| tower.ring(h).one());
+    let mut monic = Vec::with_capacity(cs.len());
+    for c in cs {
+        monic.push(tower.make(ctx, h, c, lead.clone())?);
+    }
+    Ok(monic)
+}
+
+/// Checks a factorization over the field of height h without factoring (see the module documentation).
+pub fn verify_tower_factorization(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    p: &[Element],
+    f: &TowerFactorization,
+) -> Res<()> {
+    let zr = PolyRing::new(TowerField { tower, h }, "z")?;
+    let input = zr.make(ctx, p.to_vec())?;
+    demand(
+        !input.is_zero() && zr.leading(&input)? == f.unit,
+        Code::VerificationFailed,
+        "recursive factorization unit",
+    )?;
+    let ring = MvRing::new(RationalField, h + 1);
+    let mut next = 0usize;
+    for component in &f.components {
+        verify_factored(ctx, &ring, &component.working, &component.factored)?;
+        for leaf in &component.factored.factors {
+            ctx.tick(1)?;
+            let expected = monic_leaf(ctx, tower, h, leaf)?;
+            demand(
+                f.factors
+                    .get(next)
+                    .is_some_and(|(cs, m)| *cs == expected && *m == component.multiplicity),
+                Code::VerificationFailed,
+                "recursive output correspondence",
+            )?;
+            next += 1;
         }
     }
-    let _ = ring.zero();
-    Ok(Some(TowerFactorization { unit, factors }))
+    demand(
+        next == f.factors.len(),
+        Code::VerificationFailed,
+        "extra recursive factors",
+    )?;
+    let mut product = zr.make(ctx, alloc::vec![f.unit.clone()])?;
+    for (i, (cs, m)) in f.factors.iter().enumerate() {
+        let factor = zr.make(ctx, cs.clone())?;
+        demand(
+            *m > 0 && factor.degree() > 0 && zr.leading(&factor)? == tower.one(h),
+            Code::VerificationFailed,
+            "recursive monic factor",
+        )?;
+        demand(
+            f.factors[..i].iter().all(|(other, _)| other != cs),
+            Code::VerificationFailed,
+            "duplicate recursive factor",
+        )?;
+        for _ in 0..*m {
+            product = zr.mul(ctx, &product, &factor)?;
+        }
+    }
+    demand(
+        product == input,
+        Code::VerificationFailed,
+        "recursive complete reconstruction",
+    )
 }
 
 #[cfg(test)]

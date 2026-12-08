@@ -207,5 +207,24 @@ pub fn conditions(ctx: &mut Ctx, tower: &Tower, h: usize, sources: &[ConditionSo
     concatenate(ctx, roots)
 }
 
+/// Checks retained conditions against their sources (`verifyRecursiveConditions`): the conditions are built again
+/// from the sources (no search is involved) and compared node by node.
+pub fn verify_conditions(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    sources: &[ConditionSource],
+    actual: &Conditions,
+) -> Res<()> {
+    let expected = conditions(ctx, tower, h, sources)?;
+    crate::restrictions::verify(ctx, &expected, actual, |a, b| {
+        demand(
+            a.kind == b.kind && a.path == b.path && a.value == b.value,
+            Code::VerificationFailed,
+            "recursive retained restriction",
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests;

@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4 done; G5 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4 done; G5a done, G5b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -457,6 +457,69 @@ The conditions gain least: their paths are TypeScript's nested ones, which the f
 ### G5: verification and Rust proof kinds for tower answers (backend)
 
 The independent verifier (exact differentiation in the tower for antiderivatives, certificate checks for the four obstructions), new proof kinds in Rust's format, and replay with producers disabled.
+
+**The plan (owner decisions, 2026-12-08):**
+- **The scope** (TypeScript, about 1,270 code lines of verifiers in 37 files):
+  - the layers' verifiers:
+    - admission evidence: recursive, structured and the certified tower;
+    - the recursive RDE: normalization, denominator bound, equation, degree bound, polynomial solutions, the homogeneous reduction, the parametric family, limited integration and the compact wrappers;
+    - their helpers: poles and valuations, integer roots, constant extraction, coefficient systems, recursive factorization, conditions, descent, relations, membership and the hyperexponential resonance;
+  - the decision's verifiers: `verifyTranscendentalDecision`'s pieces (the residue prefix, the polynomial and Laurent families, the bridge, the primitive, the conditions), with the compact elementary evidence (`recursive-exp-log-primitive-derivative-v2`) and the non-elementary evidence (`compact-obstruction-v2`).
+- **The proof design is TypeScript's** (the owner's choice over a leaner design of Rust's own, and over recomputing the bounds during replay):
+  - A saved proof holds the intermediate results that TypeScript's verifiers check: bounds, factorizations, linear systems, each level's admission evidence.
+  - Rust ports those verifiers. They check identities only: the subresultant chain for residues, Bezout identities for normality, the rank block's inverse and inconsistency witness for linear systems, certificates for factorizations.
+  - Where an owner decision gave Rust its own certificate (G1's factorization certificates), Rust keeps it and checks it with its own verifier.
+- **The evidence is kept while solving** (the owner's choice over a separate certifier that runs the steps again):
+  - The recursive RDE machine, admission and the decision keep what the verifiers read as they run, as TypeScript does.
+  - Nothing is computed twice, and the answers and the G3 and G4 vectors stay as they are.
+- **Proof kinds** (`RZNI`, version 1, after PORT2's kinds 1–4):
+  - **A tower antiderivative:** the tower and its admission evidence, the integrand, the answer with its conditions, and the derivative certificate.
+  - **A tower non-elementarity proof:** its chain level by level, naming one of the four obstructions.
+  - **G2b's one-level logarithm,** as PORT2's exponential kinds are: an antiderivative; a nonconstant residue (a chain certificate); a polynomial coefficient (a limited-integration certificate).
+  - **G4a's hyperexponential decision:** y·e^r with its derivative, or PORT2's RDE certificate when y′ + r′·y = b has no solution in Q(x).
+- **Replay:**
+  - It takes the problem as data, since no front end builds towers: the tower's construction and the integrand.
+  - It decodes within bounds, requires the proof's tower to be the supplied one, and checks the admission evidence and the claim; a decoded proof must re-encode to its own bytes.
+  - No producer runs: in replay mode every producer entry refuses, and the tests show it.
+- **Three parts:**
+  - **G5a** (committed once verified, then straight on): the layers' evidence and verifiers, with their own vectors.
+  - **G5b** (committed once verified, then straight on): the decision's verifier, the compact elementary and non-elementary evidence, and the logarithm's and hyperexponential decision's certificates, with their own vectors.
+  - **G5c** (reported before its commit): the proof kinds, the canonical encoding, replay with producers disabled, both WebAssembly builds, and timings.
+- **Parity:**
+  - The vectors carry TypeScript's evidence as canonical text, and Rust's must be byte-identical (Rust's own certificates excepted, as above).
+  - Each verifier's verdict on that evidence, and on tampered copies with one piece changed at a time, must match TypeScript's.
+  - The inputs are G3's and G4's corpora, every TypeScript case under the owner's 3-minute ceiling.
+
+**G5a decisions (owner, 2026-12-08):**
+- **Systems over Q keep Rust's clearing.** TypeScript builds its linear systems over Q from unreduced fractions of its nested elements, cleared by the product of the denominators. Rust's flat towers hold reduced elements and clear by the least common denominator (since G3a), so the rows differ, and with them the rank blocks and inconsistency witnesses; the solutions are the same. Rust keeps the same kinds of evidence on its own clearing, checks them by the ported verifier logic, and compares them with TypeScript by their solutions. The literature is checked only where a certificate method needs it.
+- **The tampered-copy comparison moves to G5c.** Comparing verdicts on tampered evidence needs Rust to read TypeScript's evidence back into Rust's types, which G5c's proof decoder does. So G5a compares the evidence and both verifiers' verdicts on it, with Rust's own tamper tests, and G5c runs the tampered-copy comparison through the decoder, so no reader is written twice.
+
+**G5a (2026-12-08): the layers' evidence and verifiers.**
+- **Replay mode:** `Ctx::forbid_producers` makes every producer refuse at its entry: the tower's derivation, factoring, linear and rank-block solving, integer-root search, the relations, descent, membership and resonance, the Q(x) RDE, parametric RDE and limited integration, and the tower RDE's entry points. The switch costs nothing, so PORT1's and PORT2's metering and pinned digests are unchanged.
+- **The bottom layer:**
+  - **Derivatives** (`tower_derivative`): each kept with its element and checked by dual numbers, Horner's rule over every level's view, never by the derivation.
+  - **Divisions and Bezout identities** are checked by reconstruction.
+  - **Valuations** keep every division; **pole resonances** their derivative, normality and inverse Bezout identities, residue divisions and signed integer roots (with PORT3 G2a's root certificates); **constant extraction** each level's division.
+  - **Coefficient systems** keep each row's clearing and support.
+  - **Conditions** are rebuilt from their sources.
+  - **Factorizations over towers** keep G1's certificate of each square-free component. Reconstruction, irreducible leaves (Gauss's lemma) and distinct factors prove the factorization by unique factorization, so TypeScript's conversion and square-free evidence are not needed.
+- **The Q(x) layer** (PORT3 G2a, which kept no completeness evidence):
+  - the logarithmic relations keep each denominator's certified factorization, the clearing, the system's elimination and the projection's;
+  - the parametric RDE keeps the universal denominator in PORT2's certificate style, with the resonance branch (the indicial resultant is recomputed; its roots carry G2a's certificate), the degree equation and the elimination;
+  - limited integration keeps each Hermite split with Bezout cofactors showing the residual's denominator is square-free.
+- **Relations** (`tower_relations`) keep every level's evidence, top level first: each descent's factorizations, normal factors with their derivatives and normality, clearing, divisions, comparison and elimination; each level's factors, basis, independence and conditions. Their verifiers walk the levels in a loop.
+- **The recursive RDE:**
+  - The reductions keep their factorizations, the gauge's and U's derivatives, each normal prime's derivative and Bezout identity, and the clearing divisions.
+  - SPDE and the coefficient equations move to `tower_spde`, with TypeScript's step evidence and its replay.
+  - The homogeneous family keeps its route (G2a's parametric RDE, or the reductions with the polynomial solutions) and its independence's descent and elimination; the parametric family its slice's solution (exact or rank block); limited integration its constant extractions and projection.
+  - `tower_rde_check` verifies an answer and every answer it relies on as separate items of an explicit work list, each answer with its inputs once, so nothing recurses with the tower's height.
+- **Admission** keeps the argument's derivative and the structure theorem's descent and elimination. `CertifiedTower::verify` rebuilds a tower from its evidence without admitting anything again; `check`, which re-admits, refuses in replay mode.
+- **Rust's own tests:** every verifier passes with producers forbidden on logarithmic, exponential and two- and three-level towers, and refuses tampered evidence, including deep inside the RDE (a degree bound, a basis, the coefficient steps).
+
+**G5a parity:**
+- **The inputs:** every input of the G3 vectors: g3b1's poles, constants, relations, memberships and resonances; g3b2a's reductions; g3b2b's degree bounds, polynomial solutions, homogeneous, parametric and limited answers and their compact variants; g3c's admissions.
+- **The format:** `tools/integration-port/evidence-text.ts` prints TypeScript's evidence as positional lists in tower terms, leaving out Rust's own certificates on both sides: factorizations, systems over Q, the Q(x) RDE's, and the integer roots'.
+- **The result:** `tools/integration-port/vectors-g5a.ts` writes 1,222 vectors (`tests/vectors/g5a.tsv`). Rust's evidence equals TypeScript's byte for byte on all of them, and every piece passes Rust's verifier with producers forbidden, natively and in both WebAssembly builds (vector kind 16; the unknown-kind example moved to 17). Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 
 ### G6: the canonical records and the parity report (backend)
 

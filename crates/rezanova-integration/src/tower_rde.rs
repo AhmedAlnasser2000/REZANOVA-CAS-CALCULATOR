@@ -13,6 +13,10 @@
 //!   these are), gives A·P′ + B·P = Σ c_j·C_j with A = common·U, B = n_0·U − common·U′, C_j = n_j·U².
 //! - **The family maps:** combinations of constant vectors, of elements and of polynomials, the constraint that a
 //!   combination of polynomials vanishes, and the paired identity y′ + a·y = initial + Σ c_j·f_j.
+//!
+//! Since PORT3 G5a each result keeps TypeScript's evidence (the factorizations, each normal prime's derivative and
+//! Bezout identity, the clearing divisions and the derivatives of the gauge and of U), and a verifier per result checks
+//! it without factoring, differentiating or solving.
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -22,13 +26,18 @@ use rezanova_bigint::BigInt;
 use crate::coefficients::TowerSystem;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
-use crate::poly::{Poly, PolyRing, divide, extended_gcd};
+use crate::poly::{Bezout, Division, Poly, PolyRing, divide, extended_gcd};
 use crate::rational::Rational;
 use crate::tower::{Element, Kind, Tower};
-use crate::tower_factor::factor_tower_polynomial;
+use crate::tower_derivative::{Derivative, differentiate};
+use crate::tower_factor::{TowerFactorization, factor_tower_polynomial};
 use crate::tower_field::{TowerField, fraction, level_ring, polynomial, value};
 use crate::tower_poles::{FractionValuation, PoleResonance, fraction_valuation, normal_pole_resonance};
 use crate::tower_relations::{Resonance, hyperexponential_resonance};
+
+pub mod check;
+
+pub use check::{verify_denominator_bound, verify_normalization, verify_polynomial_equation, verify_rde_pair};
 
 /// The polynomial ring of a level: polynomials in t over the field below.
 pub type LevelRing<'a> = PolyRing<TowerField<'a>>;
@@ -47,10 +56,14 @@ pub struct NormalizationPole {
 /// The weakly normalized equation (`RecursiveWeakNormalization`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeakNormalization {
+    /// The factorization of a's denominator over the level below.
+    pub factorization: TowerFactorization,
     /// The primes of a's denominator, in TypeScript's factor order.
     pub poles: Vec<NormalizationPole>,
     /// g = Π p^n over the positive resonances.
     pub gauge: Element,
+    /// D(g).
+    pub derivative: Derivative,
     /// a − g′/g.
     pub coefficient: Element,
     /// g·f_j.
@@ -77,6 +90,8 @@ pub struct DenominatorPole {
     pub coefficient: FractionValuation,
     /// The f_j's valuations.
     pub forcing: Vec<FractionValuation>,
+    /// For a normal prime: D(p) and gcd(p, Dp) = 1.
+    pub normal: Option<(Derivative, Bezout<Element>)>,
     /// The resonance of a simple normal pole of a.
     pub residue: Option<PoleResonance>,
     /// The resonance of the special pole when a has no pole there.
@@ -88,6 +103,8 @@ pub struct DenominatorPole {
 /// The universal denominator (`RecursiveDenominatorBound`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DenominatorBound {
+    /// The factorizations of the denominators of a and the f_j over the level below.
+    pub factorizations: Vec<TowerFactorization>,
     /// Every prime, in order.
     pub poles: Vec<DenominatorPole>,
     /// U = Π p^bound.
@@ -99,6 +116,10 @@ pub struct DenominatorBound {
 pub struct PolynomialEquation {
     /// The product of the denominators of a and the f_j.
     pub common: Poly<Element>,
+    /// That product divided by each denominator (exact).
+    pub quotients: Vec<Division<Element>>,
+    /// D(U).
+    pub derivative: Derivative,
     /// A.
     pub a: Poly<Element>,
     /// B.
@@ -118,7 +139,7 @@ pub struct RdePair {
     pub derivative: Element,
 }
 
-fn checked_level(tower: &Tower, h: usize) -> Res<()> {
+pub(crate) fn checked_level(tower: &Tower, h: usize) -> Res<()> {
     demand(
         h >= 2 && h <= tower.height(),
         Code::DomainMismatch,
@@ -127,33 +148,38 @@ fn checked_level(tower: &Tower, h: usize) -> Res<()> {
 }
 
 /// t, as a polynomial over the level below.
-fn generator(ctx: &mut Ctx, r: &LevelRing<'_>) -> Res<Poly<Element>> {
+pub(crate) fn generator(ctx: &mut Ctx, r: &LevelRing<'_>) -> Res<Poly<Element>> {
     let below = r.base;
     r.make(ctx, vec![below.zero(), below.one()])
 }
 
 /// The monic prime factors of a denominator over the level below, in TypeScript's order.
-fn prime_factors(ctx: &mut Ctx, r: &LevelRing<'_>, d: &Poly<Element>) -> Res<Vec<Poly<Element>>> {
+fn prime_factors(ctx: &mut Ctx, r: &LevelRing<'_>, d: &Poly<Element>) -> Res<(Vec<Poly<Element>>, TowerFactorization)> {
     let tower = r.base.tower;
     let Some(f) = factor_tower_polynomial(ctx, tower, r.base.h, d.coefficients())? else {
         return fail(Code::VerificationFailed, "nonzero RDE denominator factorization");
     };
+    Ok((factors_of(ctx, r, &f)?, f))
+}
+
+/// A factorization's monic primes as polynomials over the level below.
+pub(crate) fn factors_of(ctx: &mut Ctx, r: &LevelRing<'_>, f: &TowerFactorization) -> Res<Vec<Poly<Element>>> {
     let mut out = Vec::with_capacity(f.factors.len());
-    for (cs, _) in f.factors {
-        out.push(r.make(ctx, cs)?);
+    for (cs, _) in &f.factors {
+        out.push(r.make(ctx, cs.clone())?);
     }
     Ok(out)
 }
 
 /// p^e for a prime of positive degree (`actualPolynomialPower`).
-fn prime_power(ctx: &mut Ctx, r: &LevelRing<'_>, p: &Poly<Element>, e: u64) -> Res<Poly<Element>> {
+pub(crate) fn prime_power(ctx: &mut Ctx, r: &LevelRing<'_>, p: &Poly<Element>, e: u64) -> Res<Poly<Element>> {
     demand(p.degree() > 0, Code::InvalidInput, "normal polynomial power")?;
     ctx.allocate((p.degree() as u64).saturating_mul(e))?;
     r.power(ctx, p, e)
 }
 
 /// The exponent of a positive resonance, as a power.
-fn exponent(ctx: &mut Ctx, n: &BigInt) -> Res<u64> {
+pub(crate) fn exponent(ctx: &mut Ctx, n: &BigInt) -> Res<u64> {
     match n.to_u64() {
         Some(e) => Ok(e),
         None => {
@@ -178,7 +204,8 @@ pub fn normalize_rde(
     let t = generator(ctx, &r)?;
     let (_, d) = fraction(ctx, &r, h, a)?;
     let mut poles = Vec::new();
-    for factor in prime_factors(ctx, &r, &d)? {
+    let (primes, factorization) = prime_factors(ctx, &r, &d)?;
+    for factor in primes {
         if hyper && factor == t {
             continue;
         }
@@ -195,32 +222,39 @@ pub fn normalize_rde(
             resonance,
         });
     }
-    let mut g = r.one();
-    for p in &poles {
-        if let Some(n) = p.resonance.as_ref().and_then(|e| e.positive.as_ref()) {
-            let e = exponent(ctx, n)?;
-            let power = prime_power(ctx, &r, &p.factor, e)?;
-            g = r.mul(ctx, &g, &power)?;
-        }
-    }
-    let gauge = value(ctx, &r, h, &g)?;
-    let dg = tower.derive(ctx, h, &gauge)?;
-    let log = tower.div(ctx, h, &dg, &gauge)?;
+    let gauge = gauge(ctx, &r, h, &poles)?;
+    let derivative = differentiate(ctx, tower, h, &gauge)?;
+    let log = tower.div(ctx, h, &derivative.derivative, &gauge)?;
     let coefficient = tower.sub(ctx, h, a, &log)?;
     let mut scaled = Vec::with_capacity(forcing.len());
     for f in forcing {
         scaled.push(tower.mul(ctx, h, &gauge, f)?);
     }
     Ok(WeakNormalization {
+        factorization,
         poles,
         gauge,
+        derivative,
         coefficient,
         forcing: scaled,
     })
 }
 
+/// g = Π p^n over the positive resonances (`gauge`).
+pub(crate) fn gauge(ctx: &mut Ctx, r: &LevelRing<'_>, h: usize, poles: &[NormalizationPole]) -> Res<Element> {
+    let mut g = r.one();
+    for p in poles {
+        if let Some(n) = p.resonance.as_ref().and_then(|e| e.positive.as_ref()) {
+            let e = exponent(ctx, n)?;
+            let power = prime_power(ctx, r, &p.factor, e)?;
+            g = r.mul(ctx, &g, &power)?;
+        }
+    }
+    value(ctx, r, h, &g)
+}
+
 /// −(n(0)/d(0)) for a's units at t when a has order 0 there (`specialAlpha`), in the field of height h − 1.
-fn special_alpha(ctx: &mut Ctx, tower: &Tower, h: usize, v: &FractionValuation) -> Res<Element> {
+pub(crate) fn special_alpha(ctx: &mut Ctx, tower: &Tower, h: usize, v: &FractionValuation) -> Res<Element> {
     demand(
         v.order == Some(0),
         Code::VerificationFailed,
@@ -235,7 +269,7 @@ fn special_alpha(ctx: &mut Ctx, tower: &Tower, h: usize, v: &FractionValuation) 
 }
 
 /// The bound on a solution's pole order at one prime (`poleBound`).
-fn pole_bound(ctx: &mut Ctx, e: &DenominatorPole) -> Res<u64> {
+pub(crate) fn pole_bound(ctx: &mut Ctx, e: &DenominatorPole) -> Res<u64> {
     let minimum = e.forcing.iter().filter_map(|f| f.order).min();
     let mut bound: i64 = 0;
     if let Some(minimum) = minimum {
@@ -278,14 +312,17 @@ pub fn bound_denominator(
     let hyper = tower.levels[h - 2].kind == Kind::Exponential;
     let t = generator(ctx, &r)?;
     let mut primes: Vec<Poly<Element>> = Vec::new();
+    let mut factorizations = Vec::with_capacity(forcing.len() + 1);
     for v in core::iter::once(a).chain(forcing) {
         let (_, d) = fraction(ctx, &r, h, v)?;
-        for p in prime_factors(ctx, &r, &d)? {
+        let (found, f) = prime_factors(ctx, &r, &d)?;
+        for p in found {
             if !primes.contains(&p) {
                 ctx.allocate(1)?;
                 primes.push(p);
             }
         }
+        factorizations.push(f);
     }
     // Special homogeneous poles may occur even when no input has a denominator.
     if hyper && !primes.contains(&t) {
@@ -301,17 +338,20 @@ pub fn bound_denominator(
         }
         let special = hyper && factor == t;
         let kind = if special { PoleKind::Special } else { PoleKind::Normal };
-        if !special {
+        let normal = if special {
+            None
+        } else {
             let pv = value(ctx, &r, h, &factor)?;
-            let dpv = tower.derive(ctx, h, &pv)?;
-            let dp = polynomial(ctx, &r, h, &dpv)?;
+            let derivative = differentiate(ctx, tower, h, &pv)?;
+            let dp = polynomial(ctx, &r, h, &derivative.derivative)?;
             let normal = extended_gcd(ctx, &r, &factor, &dp)?;
             demand(
                 normal.gcd == r.one(),
                 Code::VerificationFailed,
                 "complete normal factor classification",
             )?;
-        }
+            Some((derivative, normal))
+        };
         let residue = if !special && coefficient.order == Some(-1) {
             Some(normal_pole_resonance(ctx, tower, h, a, &factor)?)
         } else {
@@ -328,6 +368,7 @@ pub fn bound_denominator(
             kind,
             coefficient,
             forcing: fs,
+            normal,
             residue,
             special: resonance,
             bound: 0,
@@ -343,7 +384,11 @@ pub fn bound_denominator(
             denominator = r.mul(ctx, &denominator, &power)?;
         }
     }
-    Ok(DenominatorBound { poles, denominator })
+    Ok(DenominatorBound {
+        factorizations,
+        poles,
+        denominator,
+    })
 }
 
 /// The polynomial equation for P = U·y (`recursivePolynomialEquation`).
@@ -365,7 +410,7 @@ pub fn polynomial_equation(
     for (_, d) in &fractions {
         common = r.mul(ctx, &common, d)?;
     }
-    let mut ns = Vec::with_capacity(fractions.len());
+    let (mut ns, mut quotients) = (Vec::with_capacity(fractions.len()), Vec::with_capacity(fractions.len()));
     for (n, d) in &fractions {
         let q = divide(ctx, &r, &common, d)?;
         demand(
@@ -374,10 +419,11 @@ pub fn polynomial_equation(
             "exact equation clearing quotient",
         )?;
         ns.push(r.mul(ctx, n, &q.quotient)?);
+        quotients.push(q);
     }
     let uv = value(ctx, &r, h, u)?;
-    let duv = tower.derive(ctx, h, &uv)?;
-    let du = polynomial(ctx, &r, h, &duv)?;
+    let derivative = differentiate(ctx, tower, h, &uv)?;
+    let du = polynomial(ctx, &r, h, &derivative.derivative)?;
     let u2 = r.mul(ctx, u, u)?;
     let big_a = r.mul(ctx, &common, u)?;
     let left = r.mul(ctx, &ns[0], u)?;
@@ -390,6 +436,8 @@ pub fn polynomial_equation(
     ctx.allocate(forcing.len() as u64 + 6)?;
     Ok(PolynomialEquation {
         common,
+        quotients,
+        derivative,
         a: big_a,
         b: big_b,
         c,

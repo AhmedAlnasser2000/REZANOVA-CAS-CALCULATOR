@@ -53,3 +53,33 @@ fn constants_that_make_a_rational_integral() {
     assert_eq!(d.len(), 1);
     check_limited(c, &k, &f, &[w, w2], &l).unwrap();
 }
+
+#[test]
+fn limited_families_and_their_absence_check_without_producers() {
+    let (c, k) = (&mut ctx(), k());
+    let w = qx(c, &k, &[1], &[0, 1]);
+    let w2 = qx(c, &k, &[2], &[0, 1]);
+    let cases = alloc::vec![
+        (qx(c, &k, &[1, 1], &[0, 0, 1]), alloc::vec![w.clone()]),
+        (qx(c, &k, &[1], &[1, 1]), alloc::vec![w.clone()]),
+        (qx(c, &k, &[3], &[0, 1]), alloc::vec![w.clone(), w2.clone()]),
+        (qx(c, &k, &[1, 0, 2], &[1, 0, 1]), alloc::vec![]),
+    ];
+    let solved: Vec<Limited> = cases.iter().map(|(f, g)| solve_limited(c, &k, f, g).unwrap()).collect();
+    assert!(solved[1].family.is_none());
+    c.forbid_producers();
+    for ((f, g), e) in cases.iter().zip(&solved) {
+        verify_limited(c, &k, f, g, e).unwrap();
+    }
+    let (f, g) = &cases[1];
+    let mut bad = solved[1].clone();
+    bad.family = solved[0].family.clone();
+    assert!(verify_limited(c, &k, f, g, &bad).is_err());
+    let mut bad = solved[1].clone();
+    bad.reductions[0].1 = k.zero();
+    assert!(verify_limited(c, &k, f, g, &bad).is_err());
+    let mut bad = solved[1].clone();
+    bad.denominator = k.ring.one();
+    assert!(verify_limited(c, &k, f, g, &bad).is_err());
+    assert!(solve_limited(c, &k, f, g).is_err());
+}

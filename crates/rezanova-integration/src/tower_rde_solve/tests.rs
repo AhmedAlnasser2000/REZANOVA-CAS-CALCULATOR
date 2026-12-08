@@ -118,9 +118,9 @@ fn degree_bounds_and_polynomial_solutions() {
     assert_eq!(d.baseline, 3);
     // Every member solves its equation within the bound.
     let basis = solve_polynomial(&mut c, &t, 2, &one, &zero, core::slice::from_ref(&t2), d.bound as i64).unwrap();
-    assert!(!basis.is_empty());
+    assert!(!basis.basis.is_empty());
     let p2 = value(&mut c, &r, 2, &t2).unwrap();
-    for m in basis.iter() {
+    for m in basis.basis.iter() {
         let dp = t.derive(&mut c, 2, &m.value).unwrap();
         let cp = t.rational(&mut c, 2, &m.coefficients[0]).unwrap();
         let expected = t.mul(&mut c, 2, &cp, &p2).unwrap();

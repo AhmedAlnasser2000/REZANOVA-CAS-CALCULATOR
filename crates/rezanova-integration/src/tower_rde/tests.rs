@@ -162,3 +162,41 @@ fn family_maps_and_the_paired_identity() {
     let expected = t.add(&mut c, 2, &g, &g).unwrap();
     assert_eq!(v, expected);
 }
+
+#[test]
+fn the_reductions_check_without_producers() {
+    let mut c = ctx();
+    let t = tower(&mut c, Kind::Logarithmic);
+    let r = level_ring(&t, 2).unwrap();
+    let a = resonant(&mut c, &t);
+    let g = t.generator(&mut c, 2).unwrap();
+    let g3 = t.mul(&mut c, 2, &g, &g).unwrap();
+    let g3 = t.mul(&mut c, 2, &g3, &g).unwrap();
+    let f = t.inverse(&mut c, 2, &g3).unwrap();
+    let forcing = vec![f];
+    let n = normalize_rde(&mut c, &t, 2, &a, &forcing).unwrap();
+    let b = bound_denominator(&mut c, &t, 2, &a, &forcing).unwrap();
+    let eq = polynomial_equation(&mut c, &t, 2, &a, &forcing, &b.denominator).unwrap();
+    let e = tower(&mut c, Kind::Exponential);
+    let one = e.one(2);
+    let special = bound_denominator(&mut c, &e, 2, &one, core::slice::from_ref(&one)).unwrap();
+    c.forbid_producers();
+    verify_normalization(&mut c, &t, 2, &a, &forcing, &n).unwrap();
+    verify_denominator_bound(&mut c, &t, 2, &a, &forcing, &b).unwrap();
+    verify_polynomial_equation(&mut c, &t, 2, &a, &forcing, &b.denominator, &eq).unwrap();
+    verify_denominator_bound(&mut c, &e, 2, &one, core::slice::from_ref(&one), &special).unwrap();
+    assert!(normalize_rde(&mut c, &t, 2, &a, &forcing).is_err());
+    // A lower bound, a dropped resonance, a wrong gauge derivative, a wrong quotient.
+    let mut bad = b.clone();
+    bad.poles[0].bound = 1;
+    assert!(verify_denominator_bound(&mut c, &t, 2, &a, &forcing, &bad).is_err());
+    let mut bad = special.clone();
+    bad.poles[0].special = None;
+    assert!(verify_denominator_bound(&mut c, &e, 2, &one, core::slice::from_ref(&one), &bad).is_err());
+    let mut bad = n.clone();
+    bad.derivative.derivative = t.one(2);
+    assert!(verify_normalization(&mut c, &t, 2, &a, &forcing, &bad).is_err());
+    let mut bad = eq.clone();
+    bad.quotients[0].quotient = r.one();
+    assert!(verify_polynomial_equation(&mut c, &t, 2, &a, &forcing, &b.denominator, &bad).is_err());
+}

@@ -146,6 +146,7 @@ fn lift(ctx: &mut Ctx, f: &[BigInt], p: u64, root: u64, modulus: &BigInt) -> Res
 
 /// The positive integer roots of a nonzero polynomial over Q (TypeScript's `positiveIntegerRoots`), ascending.
 pub fn positive_integer_roots(ctx: &mut Ctx, r: &PolyRing<RationalField>, input: &Poly<Rational>) -> Res<IntegerRoots> {
+    ctx.producer("positive_integer_roots")?;
     demand(!input.is_zero(), Code::InvalidInput, "zero integer-root polynomial")?;
     let decomposition = square_free(ctx, r, input)?;
     let f = integral_part(ctx, r, &decomposition)?;

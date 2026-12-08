@@ -23,6 +23,11 @@
 //! recursion grows with the tower's height. Within one call, homogeneous, parametric and limited problems already
 //! solved are reused (`recursiveProcedureKey`). The compact variants solve the same systems by the rank-block solver
 //! ([`crate::compact`]), whose nullspace and particular solution are the reduced-echelon ones.
+//!
+//! Since PORT3 G5a every answer keeps TypeScript's evidence: the homogeneous family its route (PORT3 G2a's parametric
+//! RDE over Q(x), or the reductions with the polynomial solutions of [`crate::tower_spde`]) and its independence's
+//! descent and elimination; the parametric family its slice's solution; limited integration its constant extractions
+//! and projection. [`crate::tower_rde_check`] verifies them without producers.
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -33,23 +38,28 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::coefficients::{TowerSystem, descend};
-use crate::compact::{CompactOutcome, solve_compact};
+use crate::coefficients::{Descended, TowerSystem, descend_evidence};
+use crate::compact::{CompactOutcome, CompactSolution, solve_compact};
 use crate::conditions::{ConditionSource, Conditions, conditions, tower_sources};
 use crate::execution::{Code, Ctx, Res, demand, fail};
-use crate::field::{Field, RationalField, Ring};
-use crate::linear::{LinearSystem, Outcome, solve_linear_system};
-use crate::param_rde::solve_parametric_rde;
-use crate::poly::{Poly, divide, extended_gcd};
+use crate::field::{RationalField, Ring};
+use crate::linear::{LinearSolution, LinearSystem, Outcome, solve_linear_system};
+use crate::param_rde::{ParametricRde, solve_parametric_rde};
+use crate::poly::Poly;
 use crate::rational::Rational;
 use crate::tower::{Element, Kind, Tower};
 use crate::tower_field::{level_ring, polynomial, value};
-use crate::tower_poles::extract_constant;
+use crate::tower_poles::{ConstantExtraction, extract_constant};
+use crate::tower_rde::LevelRing;
 use crate::tower_rde::{
-    LevelRing, RdePair, bound_denominator, check_rde_pair, homogeneous_constraints, native_combination, normalize_rde,
-    polynomial_combination, polynomial_equation, rational_vector_combination,
+    DenominatorBound, PolynomialEquation, RdePair, WeakNormalization, bound_denominator, check_rde_pair,
+    native_combination, normalize_rde, polynomial_equation, rational_vector_combination,
 };
 use crate::tower_relations::{Membership, Resonance, from_qx, hyperexponential_resonance, qx, to_qx, tower_membership};
+use crate::tower_spde::{
+    CoefficientStep, PolynomialSolution, SpdeState, SpdeStep, apply_corrections, coefficient_at,
+    correction_derivatives, finish, initial, max_degree, monomial, remap, scalar_equation, spde_step,
+};
 
 /// A member of the polynomial solutions: the constants and P (`RecursivePolynomialSolution.basis`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -75,15 +85,51 @@ pub struct DegreeBound {
     pub hyper: Option<Resonance>,
 }
 
+/// The reductions of a homogeneous problem above Q(x) and its polynomial solutions (`RecursiveHomogeneousReduction`'s
+/// recursive route).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reduction {
+    /// The weak normalization.
+    pub normalization: WeakNormalization,
+    /// The universal denominator U.
+    pub denominator: DenominatorBound,
+    /// The polynomial equation for P = U·y.
+    pub equation: PolynomialEquation,
+    /// Its polynomial solutions.
+    pub polynomial: Rc<PolynomialSolution>,
+}
+
+/// How a homogeneous family was found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HomogeneousRoute {
+    /// Over Q(x): PORT3 G2a's parametric RDE with b = 0.
+    Rational(Box<ParametricRde>),
+    /// Above: the reductions.
+    Recursive(Box<Reduction>),
+}
+
 /// The homogeneous family (`RecursiveHomogeneousRde`): a basis of the (c, y) with y′ + a·y = Σ c_j·f_j.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Homogeneous {
+    /// How it was found.
+    pub route: HomogeneousRoute,
     /// The degree bound, above Q(x).
     pub degree: Option<DegreeBound>,
     /// The basis.
     pub basis: Vec<RdePair>,
-    /// The system over Q whose nullspace must be empty.
-    pub independence: LinearSystem<Rational>,
+    /// The system over Q, with its descent, whose nullspace must be empty.
+    pub independence: Descended,
+    /// Its elimination.
+    pub independent: LinearSolution<Rational>,
+}
+
+/// A solution over Q with its evidence: Gauss–Jordan's elimination or the rank-block solver's.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum QSolution {
+    /// The reduced echelon form's elimination.
+    Exact(LinearSolution<Rational>),
+    /// The rank block's (`compact`).
+    Compact(CompactSolution),
 }
 
 /// A particular member and the directions.
@@ -100,6 +146,10 @@ pub struct Family {
 pub struct Parametric {
     /// The homogeneous family of [b, f_1, …].
     pub homogeneous: Rc<Homogeneous>,
+    /// For the compact variant, the independence by the rank-block solver.
+    pub independent: Option<CompactSolution>,
+    /// The slice where b's constant is 1.
+    pub slice: QSolution,
     /// The family; `None` when there is no solution in the field.
     pub family: Option<Family>,
     /// The conditions of the tower, the request and the family.
@@ -112,6 +162,10 @@ pub struct Parametric {
 pub struct Limited {
     /// The parametric family with a = 0.
     pub rde: Rc<Parametric>,
+    /// Each member of that family made constant-free, with its constant's extraction.
+    pub normalized: Vec<(ConstantExtraction, RdePair)>,
+    /// The projection of the directions to their constants.
+    pub projection: Option<QSolution>,
     /// The constant-free members, the directions at the pivots of their constants.
     pub family: Option<Family>,
     /// The conditions of the tower, the request and the family.
@@ -120,243 +174,6 @@ pub struct Limited {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Linear algebra over Q.
-
-/// The reduced-echelon nullspace of a homogeneous system (it must be consistent).
-fn kernel(ctx: &mut Ctx, system: &LinearSystem<Rational>, what: &str) -> Res<(Vec<usize>, Vec<Vec<Rational>>)> {
-    let s = solve_linear_system(ctx, &RationalField, system)?;
-    match s.outcome {
-        Outcome::Consistent { nullspace, .. } => Ok((s.pivots, nullspace)),
-        Outcome::Inconsistent { .. } => fail(Code::VerificationFailed, what),
-    }
-}
-
-/// The constant solutions of Σ λ_i·polynomials[i] = 0 over the level below (`constrain`).
-fn constrain(ctx: &mut Ctx, r: &LevelRing<'_>, polynomials: &[Poly<Element>]) -> Res<Vec<Vec<Rational>>> {
-    let system = homogeneous_constraints(r, polynomials);
-    let descended = descend(ctx, r.base.tower, r.base.h, &system)?;
-    Ok(kernel(ctx, &descended, "homogeneous polynomial constraints")?.1)
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// The polynomial solutions (`recursive-rde-polynomial.ts`).
-
-/// SPDE's state: A·P′ + B·P = Σ c_j·C_j with P = scale·Q + Σ correction, the constants mapped to the original ones.
-#[derive(Clone, Debug)]
-struct SpdeState {
-    a: Poly<Element>,
-    b: Poly<Element>,
-    c: Vec<Poly<Element>>,
-    n: i64,
-    map: Vec<Vec<Rational>>,
-    correction: Vec<Element>,
-    scale: Element,
-}
-
-fn initial(tower: &Tower, h: usize, a: Poly<Element>, b: Poly<Element>, c: Vec<Poly<Element>>, n: i64) -> SpdeState {
-    let k = c.len();
-    let map = (0..k)
-        .map(|i| {
-            (0..k)
-                .map(|j| if i == j { Rational::one() } else { Rational::zero() })
-                .collect()
-        })
-        .collect();
-    SpdeState {
-        a,
-        b,
-        c,
-        n,
-        map,
-        correction: vec![tower.zero(h); k],
-        scale: tower.one(h),
-    }
-}
-
-fn max_degree(c: &[Poly<Element>]) -> isize {
-    c.iter().map(Poly::degree).max().unwrap_or(-1)
-}
-
-/// The state restricted to the combinations `vectors` of its equations (`remap`).
-fn remap(
-    ctx: &mut Ctx,
-    r: &LevelRing<'_>,
-    h: usize,
-    s: SpdeState,
-    vectors: &[Vec<Rational>],
-    original: usize,
-) -> Res<SpdeState> {
-    let tower = r.base.tower;
-    let (mut map, mut correction, mut c) = (Vec::new(), Vec::new(), Vec::new());
-    for v in vectors {
-        map.push(rational_vector_combination(ctx, &s.map, v, original)?);
-        correction.push(native_combination(ctx, tower, h, &s.correction, v)?);
-        c.push(polynomial_combination(ctx, r, &s.c, v)?);
-    }
-    Ok(SpdeState {
-        map,
-        correction,
-        c,
-        ..s
-    })
-}
-
-/// One SPDE step (`produceSpde`, `replaySpde`).
-fn spde_step(ctx: &mut Ctx, r: &LevelRing<'_>, h: usize, s: SpdeState, original: usize) -> Res<SpdeState> {
-    let tower = r.base.tower;
-    let g = extended_gcd(ctx, r, &s.a, &s.b)?.gcd;
-    let da = divide(ctx, r, &s.a, &g)?;
-    let db = divide(ctx, r, &s.b, &g)?;
-    demand(
-        da.remainder.is_zero() && db.remainder.is_zero(),
-        Code::VerificationFailed,
-        "SPDE exact content extraction",
-    )?;
-    let mut forcing = Vec::with_capacity(s.c.len());
-    for c in &s.c {
-        forcing.push(divide(ctx, r, c, &g)?);
-    }
-    let remainders: Vec<Poly<Element>> = forcing.iter().map(|d| d.remainder.clone()).collect();
-    let quotients: Vec<Poly<Element>> = forcing.into_iter().map(|d| d.quotient).collect();
-    let vectors = constrain(ctx, r, &remainders)?;
-    let next = remap(ctx, r, h, s, &vectors, original)?;
-    let mut c = Vec::with_capacity(vectors.len());
-    for (v, full) in vectors.iter().zip(&next.c) {
-        let q = polynomial_combination(ctx, r, &quotients, v)?;
-        demand(
-            r.mul(ctx, &q, &g)? == *full,
-            Code::VerificationFailed,
-            "SPDE divisible forcing reconstruction",
-        )?;
-        c.push(q);
-    }
-    let (a, b) = (da.quotient, db.quotient);
-    let degree = a.degree();
-    if degree == 0 {
-        return Ok(SpdeState { a, b, c, ..next });
-    }
-    let inverse = extended_gcd(ctx, r, &a, &b)?;
-    demand(
-        inverse.gcd == r.one(),
-        Code::VerificationFailed,
-        "SPDE invertible coefficient residue",
-    )?;
-    let av = value(ctx, r, h, &a)?;
-    let dav = tower.derive(ctx, h, &av)?;
-    let da = polynomial(ctx, r, h, &dav)?;
-    let (mut new_c, mut corrections) = (Vec::with_capacity(c.len()), Vec::with_capacity(c.len()));
-    for (ci, correction) in c.iter().zip(&next.correction) {
-        let tc = r.mul(ctx, &inverse.t, ci)?;
-        let residue = divide(ctx, r, &tc, &a)?.remainder;
-        let rv = value(ctx, r, h, &residue)?;
-        let br = r.mul(ctx, &b, &residue)?;
-        let rest = r.sub(ctx, ci, &br)?;
-        let q = divide(ctx, r, &rest, &a)?;
-        demand(
-            q.remainder.is_zero(),
-            Code::VerificationFailed,
-            "SPDE exact residue correction",
-        )?;
-        let drv = tower.derive(ctx, h, &rv)?;
-        let dr = polynomial(ctx, r, h, &drv)?;
-        new_c.push(r.sub(ctx, &q.quotient, &dr)?);
-        let scaled = tower.mul(ctx, h, &next.scale, &rv)?;
-        corrections.push(tower.add(ctx, h, correction, &scaled)?);
-    }
-    let b = r.add(ctx, &b, &da)?;
-    let scale = tower.mul(ctx, h, &next.scale, &av)?;
-    Ok(SpdeState {
-        a,
-        b,
-        c: new_c,
-        correction: corrections,
-        scale,
-        n: next.n - degree as i64,
-        map: next.map,
-    })
-}
-
-/// A = 1, dividing B and the C_j by A's constant (`scalarEquation`).
-fn scalar_equation(ctx: &mut Ctx, r: &LevelRing<'_>, s: SpdeState) -> Res<SpdeState> {
-    demand(
-        s.a.degree() == 0,
-        Code::VerificationFailed,
-        "polynomial terminal differential coefficient",
-    )?;
-    let lead = r.leading(&s.a)?;
-    let inverse = r.base.inverse(ctx, &lead)?;
-    let b = r.scale(ctx, &s.b, &inverse)?;
-    let mut c = Vec::with_capacity(s.c.len());
-    for ci in &s.c {
-        c.push(r.scale(ctx, ci, &inverse)?);
-    }
-    Ok(SpdeState { a: r.one(), b, c, ..s })
-}
-
-/// coefficient·t^degree as an element of height h (`monomial`).
-fn monomial(ctx: &mut Ctx, r: &LevelRing<'_>, h: usize, coefficient: &Element, degree: u64) -> Res<Element> {
-    let tower = r.base.tower;
-    if tower.is_zero(coefficient) {
-        return Ok(tower.zero(h));
-    }
-    ctx.allocate(degree.saturating_add(1))?;
-    let mut cs = vec![tower.zero(h - 1); degree as usize + 1];
-    cs[degree as usize] = coefficient.clone();
-    let p = r.make(ctx, cs)?;
-    value(ctx, r, h, &p)
-}
-
-/// Subtracts the corrections' images from the C_j (`removeCorrections`).
-fn remove_corrections(
-    ctx: &mut Ctx,
-    r: &LevelRing<'_>,
-    h: usize,
-    s: SpdeState,
-    corrections: &[Element],
-) -> Res<SpdeState> {
-    let tower = r.base.tower;
-    demand(
-        corrections.len() == s.c.len(),
-        Code::VerificationFailed,
-        "polynomial correction coverage",
-    )?;
-    let b = value(ctx, r, h, &s.b)?;
-    let (mut c, mut correction) = (Vec::with_capacity(s.c.len()), Vec::with_capacity(s.c.len()));
-    for ((ci, total), x) in s.c.iter().zip(&s.correction).zip(corrections) {
-        let dx = tower.derive(ctx, h, x)?;
-        let bx = tower.mul(ctx, h, &b, x)?;
-        let image = tower.add(ctx, h, &dx, &bx)?;
-        let p = polynomial(ctx, r, h, &image)?;
-        c.push(r.sub(ctx, ci, &p)?);
-        let scaled = tower.mul(ctx, h, &s.scale, x)?;
-        correction.push(tower.add(ctx, h, total, &scaled)?);
-    }
-    Ok(SpdeState { c, correction, ..s })
-}
-
-/// The coefficient of t^k (zero beyond the degree).
-fn coefficient_at(r: &LevelRing<'_>, p: &Poly<Element>, k: i64) -> Element {
-    usize::try_from(k)
-        .ok()
-        .and_then(|k| p.coefficient(k).cloned())
-        .unwrap_or_else(|| r.base.zero())
-}
-
-/// The basis once no degree is left (`finish`).
-fn finish(ctx: &mut Ctx, r: &LevelRing<'_>, h: usize, s: SpdeState, original: usize) -> Res<Vec<BasisMember>> {
-    let vectors = constrain(ctx, r, &s.c)?;
-    let next = remap(ctx, r, h, s, &vectors, original)?;
-    demand(
-        next.c.iter().all(Poly::is_zero),
-        Code::VerificationFailed,
-        "complete polynomial terminal zero equation",
-    )?;
-    Ok(next
-        .map
-        .into_iter()
-        .zip(next.correction)
-        .map(|(coefficients, value)| BasisMember { coefficients, value })
-        .collect())
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // The machine.
@@ -402,7 +219,7 @@ enum Answer {
     Parametric(Rc<Parametric>),
     Limited(Rc<Limited>),
     Degree(Rc<DegreeBound>),
-    Polynomial(Rc<Vec<BasisMember>>),
+    Polynomial(Rc<PolynomialSolution>),
 }
 
 /// What a problem is reused by (`recursiveProcedureKey`): the procedure, the height and the inputs.
@@ -433,22 +250,33 @@ impl Request {
     }
 }
 
-/// The reductions of a homogeneous problem above Q(x): the gauge, U and the polynomial equation.
+/// The reductions of a homogeneous problem above Q(x) waiting for the degree bound and the polynomial solutions.
 #[derive(Clone, Debug)]
 struct Reduced {
-    gauge: Element,
-    denominator: Poly<Element>,
-    a: Poly<Element>,
-    b: Poly<Element>,
-    c: Vec<Poly<Element>>,
+    normalization: WeakNormalization,
+    denominator: DenominatorBound,
+    equation: PolynomialEquation,
+}
+
+/// The polynomial solutions' evidence so far.
+#[derive(Clone, Debug, Default)]
+struct Progress {
+    spde: Vec<SpdeStep>,
+    coefficients: Vec<CoefficientStep>,
 }
 
 /// The degree bound's leading data (`data`).
 #[derive(Clone, Debug)]
-struct DegreeData {
-    baseline: u64,
-    alpha: Element,
-    beta: Element,
+pub(crate) struct DegreeData {
+    pub(crate) baseline: u64,
+    pub(crate) alpha: Element,
+    pub(crate) beta: Element,
+    /// deg B > deg A.
+    pub(crate) dominant: bool,
+    /// The level is exponential.
+    pub(crate) hyp: bool,
+    pub(crate) da: isize,
+    pub(crate) db: isize,
 }
 
 /// Where a suspended procedure stopped.
@@ -463,7 +291,7 @@ enum Stage {
     /// A degree bound waiting for limited integration one level down.
     DegreeLimited(Box<DegreeData>, Option<Membership>),
     /// Polynomial solutions waiting for the level below's family for the coefficient of t^k.
-    PolynomialParent(Box<SpdeState>, i64, usize),
+    PolynomialParent(Box<(SpdeState, Progress)>, i64, usize),
 }
 
 /// A suspended procedure.
@@ -550,15 +378,15 @@ fn pair(ctx: &mut Ctx, tower: &Tower, h: usize, coefficients: Vec<Rational>, val
     })
 }
 
-/// The system over Q saying that a combination of the basis has zero constants and zero value
+/// The system over the field of height h saying that a combination of the basis has zero constants and zero value
 /// (`independenceSystem`).
-fn independence(
+pub(crate) fn independence_system(
     ctx: &mut Ctx,
     tower: &Tower,
     h: usize,
     forcing: usize,
     basis: &[RdePair],
-) -> Res<LinearSystem<Rational>> {
+) -> Res<TowerSystem> {
     let mut matrix = Vec::with_capacity(forcing + 1);
     for i in 0..=forcing {
         let mut row = Vec::with_capacity(basis.len());
@@ -571,12 +399,11 @@ fn independence(
         }
         matrix.push(row);
     }
-    let system = TowerSystem {
+    Ok(TowerSystem {
         columns: basis.len(),
         matrix,
         rhs: vec![tower.zero(h); forcing + 1],
-    };
-    descend(ctx, tower, h, &system)
+    })
 }
 
 fn homogeneous(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Option<Answer>) -> Res<Step> {
@@ -596,56 +423,66 @@ fn homogeneous(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Option<Answer>
             }
             let zero = q.zero();
             let rational = solve_parametric_rde(ctx, &q, &qa, &zero, &qf)?;
-            let Some((_, directions)) = rational.family else {
+            let Some((_, directions)) = &rational.family else {
                 return fail(Code::VerificationFailed, "homogeneous base equation consistency");
             };
             let mut basis = Vec::with_capacity(directions.len());
             for d in directions {
                 let v = from_qx(ctx, tower, &d.value)?;
-                basis.push(pair(ctx, tower, 1, d.coefficients, v)?);
+                basis.push(pair(ctx, tower, 1, d.coefficients.clone(), v)?);
             }
-            finish_homogeneous(ctx, tower, h, a, forcing, None, basis)
+            let route = HomogeneousRoute::Rational(Box::new(rational));
+            finish_homogeneous(ctx, tower, h, (a, forcing), route, None, basis)
         }
         (Stage::Start, _) => {
             let norm = normalize_rde(ctx, tower, h, a, forcing)?;
             let den = bound_denominator(ctx, tower, h, &norm.coefficient, &norm.forcing)?;
             let eq = polynomial_equation(ctx, tower, h, &norm.coefficient, &norm.forcing, &den.denominator)?;
-            let reduced = Reduced {
-                gauge: norm.gauge,
-                denominator: den.denominator,
+            let child = Request::Degree {
+                h,
                 a: eq.a.clone(),
                 b: eq.b.clone(),
                 c: eq.c.clone(),
             };
-            let child = Request::Degree {
-                h,
-                a: eq.a,
-                b: eq.b,
-                c: eq.c,
+            let reduced = Reduced {
+                normalization: norm,
+                denominator: den,
+                equation: eq,
             };
             wait(request, key, Stage::HomogeneousDegree(Box::new(reduced)), child)
         }
         (Stage::HomogeneousDegree(reduced), Some(Answer::Degree(bound))) => {
             let child = Request::Polynomial {
                 h,
-                a: reduced.a.clone(),
-                b: reduced.b.clone(),
-                c: reduced.c.clone(),
+                a: reduced.equation.a.clone(),
+                b: reduced.equation.b.clone(),
+                c: reduced.equation.c.clone(),
                 n: bound.bound as i64,
             };
             wait(request, key, Stage::HomogeneousPolynomial(reduced, bound), child)
         }
         (Stage::HomogeneousPolynomial(reduced, bound), Some(Answer::Polynomial(solutions))) => {
             let r = level_ring(tower, h)?;
-            let u = value(ctx, &r, h, &reduced.denominator)?;
-            let divisor = tower.mul(ctx, h, &reduced.gauge, &u)?;
-            let mut basis = Vec::with_capacity(solutions.len());
-            for p in solutions.iter() {
+            let u = value(ctx, &r, h, &reduced.denominator.denominator)?;
+            let divisor = tower.mul(ctx, h, &reduced.normalization.gauge, &u)?;
+            let mut basis = Vec::with_capacity(solutions.basis.len());
+            for p in solutions.basis.iter() {
                 let v = tower.div(ctx, h, &p.value, &divisor)?;
                 basis.push(pair(ctx, tower, h, p.coefficients.clone(), v)?);
             }
             let degree = Some((*bound).clone());
-            finish_homogeneous(ctx, tower, h, a, forcing, degree, basis)
+            let Reduced {
+                normalization,
+                denominator,
+                equation,
+            } = *reduced;
+            let route = HomogeneousRoute::Recursive(Box::new(Reduction {
+                normalization,
+                denominator,
+                equation,
+                polynomial: solutions,
+            }));
+            finish_homogeneous(ctx, tower, h, (a, forcing), route, degree, basis)
         }
         _ => fail(Code::VerificationFailed, "homogeneous frame stage"),
     }
@@ -655,8 +492,8 @@ fn finish_homogeneous(
     ctx: &mut Ctx,
     tower: &Tower,
     h: usize,
-    a: &Element,
-    forcing: &[Element],
+    (a, forcing): (&Element, &[Element]),
+    route: HomogeneousRoute,
     degree: Option<DegreeBound>,
     basis: Vec<RdePair>,
 ) -> Res<Step> {
@@ -664,17 +501,20 @@ fn finish_homogeneous(
     for p in &basis {
         check_rde_pair(ctx, tower, h, a, &zero, forcing, p)?;
     }
-    let system = independence(ctx, tower, h, forcing.len(), &basis)?;
-    let (_, nullspace) = kernel(ctx, &system, "paired solution independence")?;
+    let system = independence_system(ctx, tower, h, forcing.len(), &basis)?;
+    let independence = descend_evidence(ctx, tower, h, &system)?;
+    let independent = solve_linear_system(ctx, &RationalField, &independence.system)?;
     demand(
-        nullspace.is_empty(),
+        matches!(&independent.outcome, Outcome::Consistent { nullspace, .. } if nullspace.is_empty()),
         Code::VerificationFailed,
         "paired solution independence",
     )?;
     Ok(Step::Done(Answer::Homogeneous(Rc::new(Homogeneous {
+        route,
         degree,
         basis,
-        independence: system,
+        independence,
+        independent,
     }))))
 }
 
@@ -690,17 +530,30 @@ fn affine_pair(
     vector: &[Rational],
     forcing: usize,
 ) -> Res<RdePair> {
+    let pair = combine_pair(ctx, tower, h, basis, vector, forcing)?;
+    demand(
+        tower.derive(ctx, h, &pair.value)? == pair.derivative,
+        Code::VerificationFailed,
+        "affine pair derivative",
+    )?;
+    Ok(pair)
+}
+
+/// The combination of the basis by a vector: constants (b's dropped), value and derivative.
+pub(crate) fn combine_pair(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    basis: &[RdePair],
+    vector: &[Rational],
+    forcing: usize,
+) -> Res<RdePair> {
     let coefficients: Vec<Vec<Rational>> = basis.iter().map(|p| p.coefficients.clone()).collect();
     let values: Vec<Element> = basis.iter().map(|p| p.value.clone()).collect();
     let derivatives: Vec<Element> = basis.iter().map(|p| p.derivative.clone()).collect();
     let cs = rational_vector_combination(ctx, &coefficients, vector, forcing + 1)?;
     let value = native_combination(ctx, tower, h, &values, vector)?;
     let derivative = native_combination(ctx, tower, h, &derivatives, vector)?;
-    demand(
-        tower.derive(ctx, h, &value)? == derivative,
-        Code::VerificationFailed,
-        "affine pair derivative",
-    )?;
     Ok(RdePair {
         coefficients: cs[1..].to_vec(),
         value,
@@ -709,7 +562,7 @@ fn affine_pair(
 }
 
 /// The slice where the constant of b is 1 (`recursiveRdeSliceSystem`).
-fn slice_system(basis: &[RdePair]) -> LinearSystem<Rational> {
+pub(crate) fn slice_system(basis: &[RdePair]) -> LinearSystem<Rational> {
     LinearSystem {
         columns: basis.len(),
         matrix: vec![basis.iter().map(|p| p.coefficients[0].clone()).collect()],
@@ -718,23 +571,106 @@ fn slice_system(basis: &[RdePair]) -> LinearSystem<Rational> {
 }
 
 /// A particular solution and a nullspace basis.
-type Solution = (Vec<Rational>, Vec<Vec<Rational>>);
+pub(crate) type Solution = (Vec<Rational>, Vec<Vec<Rational>>);
 
 /// The solutions of a system over Q, by the reduced echelon form or the rank-block solver: the particular solution
 /// and the nullspace, or `None` when inconsistent, with the pivots.
-fn solve_q(ctx: &mut Ctx, system: &LinearSystem<Rational>, compact: bool) -> Res<(Option<Solution>, Vec<usize>)> {
+pub(crate) fn solve_q(
+    ctx: &mut Ctx,
+    system: &LinearSystem<Rational>,
+    compact: bool,
+) -> Res<(Option<Solution>, Vec<usize>, QSolution)> {
     if compact {
         let s = solve_compact(ctx, system)?;
-        return Ok(match s.outcome {
-            CompactOutcome::Consistent(p) => (Some((p, s.nullspace)), s.pivots),
-            CompactOutcome::Inconsistent(_) => (None, s.pivots),
-        });
+        let (found, pivots) = read_compact(&s);
+        return Ok((found, pivots, QSolution::Compact(s)));
     }
     let s = solve_linear_system(ctx, &RationalField, system)?;
-    Ok(match s.outcome {
-        Outcome::Consistent { particular, nullspace } => (Some((particular, nullspace)), s.pivots),
-        Outcome::Inconsistent { .. } => (None, s.pivots),
-    })
+    let (found, pivots) = read_exact(&s);
+    Ok((found, pivots, QSolution::Exact(s)))
+}
+
+/// A rank-block solution's answer and pivots.
+pub(crate) fn read_compact(s: &CompactSolution) -> (Option<Solution>, Vec<usize>) {
+    match &s.outcome {
+        CompactOutcome::Consistent(p) => (Some((p.clone(), s.nullspace.clone())), s.pivots.clone()),
+        CompactOutcome::Inconsistent(_) => (None, s.pivots.clone()),
+    }
+}
+
+/// An elimination's answer and pivots.
+pub(crate) fn read_exact(s: &LinearSolution<Rational>) -> (Option<Solution>, Vec<usize>) {
+    match &s.outcome {
+        Outcome::Consistent { particular, nullspace } => {
+            (Some((particular.clone(), nullspace.clone())), s.pivots.clone())
+        }
+        Outcome::Inconsistent { .. } => (None, s.pivots.clone()),
+    }
+}
+
+fn source(h: usize, path: &str, value: &Element) -> ConditionSource {
+    ConditionSource {
+        path: path.into(),
+        height: h,
+        value: value.clone(),
+        nonzero: false,
+    }
+}
+
+/// The condition sources of a parametric family (`recursiveRdeConditionSources`).
+pub(crate) fn parametric_sources(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    (a, b, forcing): (&Element, &Element, &[Element]),
+    family: Option<&Family>,
+) -> Res<Vec<ConditionSource>> {
+    let mut sources = tower_sources(ctx, tower, h)?;
+    sources.push(source(h, "request.a", a));
+    sources.push(source(h, "request.b", b));
+    for (i, f) in forcing.iter().enumerate() {
+        sources.push(source(h, &format!("request.forcing.{i}"), f));
+    }
+    if let Some(family) = family {
+        sources.push(source(h, "family.particular", &family.particular.value));
+        for (i, d) in family.directions.iter().enumerate() {
+            sources.push(source(h, &format!("family.direction.{i}"), &d.value));
+        }
+    }
+    Ok(sources)
+}
+
+/// The condition sources of limited integration (`recursiveLimitedConditionSources`).
+pub(crate) fn limited_sources(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    (f, generators): (&Element, &[Element]),
+    family: Option<&Family>,
+) -> Res<Vec<ConditionSource>> {
+    let mut sources = tower_sources(ctx, tower, h)?;
+    sources.push(source(h, "input", f));
+    for (i, g) in generators.iter().enumerate() {
+        sources.push(source(h, &format!("generator.{i}"), g));
+    }
+    if let Some(family) = family {
+        sources.push(source(h, "primitive.particular", &family.particular.value));
+        for (i, d) in family.directions.iter().enumerate() {
+            sources.push(source(h, &format!("primitive.direction.{i}"), &d.value));
+        }
+    }
+    Ok(sources)
+}
+
+/// The projection of the directions to their constants (`recursiveLimitedProjectionSystem`).
+pub(crate) fn projection_system(generators: usize, directions: &[RdePair]) -> LinearSystem<Rational> {
+    LinearSystem {
+        columns: directions.len(),
+        matrix: (0..generators)
+            .map(|i| directions.iter().map(|d| d.coefficients[i].clone()).collect())
+            .collect(),
+        rhs: vec![Rational::zero(); generators],
+    }
 }
 
 /// The parametric family from the homogeneous family of [b, f_1, …] (`completeCompactRecursiveParametricRde` for the
@@ -747,15 +683,18 @@ fn parametric_from(
     homogeneous: Rc<Homogeneous>,
     compact: bool,
 ) -> Res<Parametric> {
-    if compact {
-        let (independent, _) = solve_q(ctx, &homogeneous.independence, true)?;
+    let independent = if compact {
+        let s = solve_compact(ctx, &homogeneous.independence.system)?;
         demand(
-            independent.is_some_and(|(_, n)| n.is_empty()),
+            read_compact(&s).0.is_some_and(|(_, n)| n.is_empty()),
             Code::VerificationFailed,
             "compact paired differential/coefficient independence",
         )?;
-    }
-    let (slice, _) = solve_q(ctx, &slice_system(&homogeneous.basis), compact)?;
+        Some(s)
+    } else {
+        None
+    };
+    let (slice, _, slice_evidence) = solve_q(ctx, &slice_system(&homogeneous.basis), compact)?;
     let family = match slice {
         None => None,
         Some((particular, nullspace)) => {
@@ -774,27 +713,12 @@ fn parametric_from(
             })
         }
     };
-    let mut sources = tower_sources(ctx, tower, h)?;
-    let request = |path: &str, value: &Element| ConditionSource {
-        path: path.into(),
-        height: h,
-        value: value.clone(),
-        nonzero: false,
-    };
-    sources.push(request("request.a", a));
-    sources.push(request("request.b", b));
-    for (i, f) in forcing.iter().enumerate() {
-        sources.push(request(&format!("request.forcing.{i}"), f));
-    }
-    if let Some(family) = &family {
-        sources.push(request("family.particular", &family.particular.value));
-        for (i, d) in family.directions.iter().enumerate() {
-            sources.push(request(&format!("family.direction.{i}"), &d.value));
-        }
-    }
+    let sources = parametric_sources(ctx, tower, h, (a, b, forcing), family.as_ref())?;
     let conditions = conditions(ctx, tower, h, &sources)?;
     Ok(Parametric {
         homogeneous,
+        independent,
+        slice: slice_evidence,
         family,
         conditions,
     })
@@ -832,6 +756,9 @@ fn limited_from(
     rde: Rc<Parametric>,
     compact: bool,
 ) -> Res<Limited> {
+    let mut extractions = Vec::new();
+    let mut normalized_pairs: Vec<(ConstantExtraction, RdePair)> = Vec::new();
+    let mut projection_evidence = None;
     let family = match &rde.family {
         None => None,
         Some(family) => {
@@ -839,24 +766,19 @@ fn limited_from(
             let mut normalized = Vec::with_capacity(family.directions.len() + 1);
             for p in core::iter::once(&family.particular).chain(&family.directions) {
                 let constant = extract_constant(ctx, tower, h, &p.value)?;
-                let c = tower.rational(ctx, h, &constant)?;
+                let c = tower.rational(ctx, h, &constant.constant)?;
                 let value = tower.sub(ctx, h, &p.value, &c)?;
                 normalized.push(RdePair {
                     coefficients: p.coefficients.clone(),
                     value,
                     derivative: p.derivative.clone(),
                 });
+                extractions.push(constant);
             }
             // The directions at the pivots of their constants (`recursiveLimitedProjectionSystem`).
-            let n = generators.len();
-            let projection = LinearSystem {
-                columns: family.directions.len(),
-                matrix: (0..n)
-                    .map(|i| family.directions.iter().map(|d| d.coefficients[i].clone()).collect())
-                    .collect(),
-                rhs: vec![Rational::zero(); n],
-            };
-            let (solution, pivots) = solve_q(ctx, &projection, compact)?;
+            let projection = projection_system(generators.len(), &family.directions);
+            let (solution, pivots, evidence) = solve_q(ctx, &projection, compact)?;
+            projection_evidence = Some(evidence);
             let Some((_, nullspace)) = solution else {
                 return fail(Code::VerificationFailed, "homogeneous coefficient projection");
             };
@@ -870,32 +792,17 @@ fn limited_from(
                 )?;
             }
             let directions = pivots.iter().map(|&i| normalized[i + 1].clone()).collect();
-            Some(Family {
-                particular: normalized[0].clone(),
-                directions,
-            })
+            let particular = normalized[0].clone();
+            normalized_pairs = core::mem::take(&mut extractions).into_iter().zip(normalized).collect();
+            Some(Family { particular, directions })
         }
     };
-    let mut sources = tower_sources(ctx, tower, h)?;
-    let source = |path: &str, value: &Element| ConditionSource {
-        path: path.into(),
-        height: h,
-        value: value.clone(),
-        nonzero: false,
-    };
-    sources.push(source("input", f));
-    for (i, g) in generators.iter().enumerate() {
-        sources.push(source(&format!("generator.{i}"), g));
-    }
-    if let Some(family) = &family {
-        sources.push(source("primitive.particular", &family.particular.value));
-        for (i, d) in family.directions.iter().enumerate() {
-            sources.push(source(&format!("primitive.direction.{i}"), &d.value));
-        }
-    }
+    let sources = limited_sources(ctx, tower, h, (f, generators), family.as_ref())?;
     let conditions = conditions(ctx, tower, h, &sources)?;
     Ok(Limited {
         rde,
+        normalized: normalized_pairs,
+        projection: projection_evidence,
         family,
         conditions,
     })
@@ -959,35 +866,9 @@ fn degree(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Option<Answer>) -> 
     let level = &tower.levels[h - 2];
     match (stage, input) {
         (Stage::Start, _) => {
-            let r = level_ring(tower, h)?;
-            let (da, db, dc) = (a.degree(), b.degree(), max_degree(c));
-            demand(
-                da >= 0,
-                Code::InvalidInput,
-                "nonzero polynomial differential coefficient",
-            )?;
-            let dominant = db > da;
-            let hyp = level.kind == Kind::Exponential;
-            let baseline = if dominant {
-                dc - db
-            } else if hyp {
-                dc - da
-            } else {
-                dc - da + 1
-            }
-            .max(0) as u64;
-            let lead = r.leading(a)?;
+            let data = degree_data(ctx, tower, h, (a, b, c))?;
+            let (dominant, hyp, da, db) = (data.dominant, data.hyp, data.da, data.db);
             let below = h - 1;
-            let top = if db == da { r.leading(b)? } else { tower.zero(below) };
-            let ratio = tower.div(ctx, below, &top, &lead)?;
-            let alpha = tower.neg(ctx, below, &ratio)?;
-            let a1 = coefficient_at(&r, a, da as i64 - 1);
-            let b1 = coefficient_at(&r, b, da as i64 - 1);
-            let product = tower.mul(ctx, below, &a1, &alpha)?;
-            let sum = tower.add(ctx, below, &product, &b1)?;
-            let ratio = tower.div(ctx, below, &sum, &lead)?;
-            let beta = tower.neg(ctx, below, &ratio)?;
-            let data = DegreeData { baseline, alpha, beta };
             let limited_request = |data: &DegreeData| Request::Limited {
                 h: below,
                 f: data.beta.clone(),
@@ -1026,17 +907,66 @@ fn degree(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Option<Answer>) -> 
     }
 }
 
-fn done_degree(
-    data: &DegreeData,
-    membership: Option<Membership>,
-    limited: Option<Rc<Limited>>,
-    hyper: Option<Resonance>,
-) -> Res<Step> {
-    let mut extra = match &limited {
+/// The degree bound's leading data (`data`): the forcing's bound, α = −lc(B)/lc(A) when deg B = deg A, and β the next
+/// coefficient's cancellation.
+pub(crate) fn degree_data(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    (a, b, c): (&Poly<Element>, &Poly<Element>, &[Poly<Element>]),
+) -> Res<DegreeData> {
+    demand(
+        h >= 2 && h <= tower.height(),
+        Code::DomainMismatch,
+        "recursive infinity level",
+    )?;
+    let level = &tower.levels[h - 2];
+    let r = level_ring(tower, h)?;
+    let (da, db, dc) = (a.degree(), b.degree(), max_degree(c));
+    demand(
+        da >= 0,
+        Code::InvalidInput,
+        "nonzero polynomial differential coefficient",
+    )?;
+    let dominant = db > da;
+    let hyp = level.kind == Kind::Exponential;
+    let baseline = if dominant {
+        dc - db
+    } else if hyp {
+        dc - da
+    } else {
+        dc - da + 1
+    }
+    .max(0) as u64;
+    let lead = r.leading(a)?;
+    let below = h - 1;
+    let top = if db == da { r.leading(b)? } else { tower.zero(below) };
+    let ratio = tower.div(ctx, below, &top, &lead)?;
+    let alpha = tower.neg(ctx, below, &ratio)?;
+    let a1 = coefficient_at(&r, a, da as i64 - 1);
+    let b1 = coefficient_at(&r, b, da as i64 - 1);
+    let product = tower.mul(ctx, below, &a1, &alpha)?;
+    let sum = tower.add(ctx, below, &product, &b1)?;
+    let ratio = tower.div(ctx, below, &sum, &lead)?;
+    let beta = tower.neg(ctx, below, &ratio)?;
+    Ok(DegreeData {
+        baseline,
+        alpha,
+        beta,
+        dominant,
+        hyp,
+        da,
+        db,
+    })
+}
+
+/// The bound from the baseline, the limited family's constant and the resonance (`upper`).
+pub(crate) fn bound_of(data: &DegreeData, limited: Option<&Limited>, hyper: Option<&Resonance>) -> Res<u64> {
+    let mut extra = match limited {
         Some(l) => limited_degree(l)?,
         None => None,
     };
-    if let Some(r) = &hyper
+    if let Some(r) = hyper
         && r.actual
         && let Some(x) = &r.exponent
         && x.is_integer()
@@ -1044,7 +974,16 @@ fn done_degree(
     {
         extra = Some(x.numerator().to_u64().unwrap_or(u64::MAX));
     }
-    let bound = extra.map_or(data.baseline, |e| e.max(data.baseline));
+    Ok(extra.map_or(data.baseline, |e| e.max(data.baseline)))
+}
+
+fn done_degree(
+    data: &DegreeData,
+    membership: Option<Membership>,
+    limited: Option<Rc<Limited>>,
+    hyper: Option<Resonance>,
+) -> Res<Step> {
+    let bound = bound_of(data, limited.as_deref(), hyper.as_ref())?;
     Ok(Step::Done(Answer::Degree(Rc::new(DegreeBound {
         baseline: data.baseline,
         bound,
@@ -1064,7 +1003,8 @@ fn coefficient_steps(
     h: usize,
     mut s: SpdeState,
     original: usize,
-) -> Res<Result<Vec<BasisMember>, (SpdeState, i64, Request)>> {
+    progress: &mut Progress,
+) -> Res<Result<SpdeState, (SpdeState, i64, Request)>> {
     let r = level_ring(tower, h)?;
     let hyp = tower.levels[h - 2].kind == Kind::Exponential;
     while s.n >= 0 {
@@ -1080,8 +1020,11 @@ fn coefficient_steps(
                     s.c.iter()
                         .map(|c| r.make(ctx, vec![coefficient_at(&r, c, dc as i64)]))
                         .collect::<Res<_>>()?;
-                let vectors = constrain(ctx, &r, &top)?;
+                let (constraint, vectors) = crate::tower_spde::constrain(ctx, &r, &top)?;
                 s = remap(ctx, &r, h, s, &vectors, original)?;
+                progress
+                    .coefficients
+                    .push(CoefficientStep::Truncate { degree: dc, constraint });
                 demand(
                     max_degree(&s.c) < dc,
                     Code::VerificationFailed,
@@ -1096,7 +1039,13 @@ fn coefficient_steps(
                     let q = tower.div(ctx, h - 1, &top, &lead)?;
                     corrections.push(monomial(ctx, &r, h, &q, (dc - db) as u64)?);
                 }
-                s = remove_corrections(ctx, &r, h, s, &corrections)?;
+                let derivatives = correction_derivatives(ctx, tower, h, &corrections)?;
+                s = apply_corrections(ctx, &r, h, s, &corrections, &derivatives)?;
+                progress.coefficients.push(CoefficientStep::Dominant {
+                    degree: dc - db,
+                    corrections,
+                    derivatives,
+                });
                 demand(
                     max_degree(&s.c) < dc,
                     Code::VerificationFailed,
@@ -1132,7 +1081,25 @@ fn coefficient_steps(
             )));
         }
     }
-    Ok(Ok(finish(ctx, &r, h, s, original)?))
+    Ok(Ok(s))
+}
+
+/// The polynomial solutions once no degree is left: the terminal constraint and the basis, checked within the bound.
+fn solved(
+    ctx: &mut Ctx,
+    r: &LevelRing<'_>,
+    h: usize,
+    (s, original, n): (SpdeState, usize, i64),
+    progress: Progress,
+) -> Res<Step> {
+    let (basis, terminal) = finish(ctx, r, h, s, original)?;
+    let basis = checked_basis(ctx, r, h, n, basis)?;
+    Ok(Step::Done(Answer::Polynomial(Rc::new(PolynomialSolution {
+        spde: progress.spde,
+        coefficients: progress.coefficients,
+        terminal,
+        basis,
+    }))))
 }
 
 fn polynomial_solutions(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Option<Answer>) -> Res<Step> {
@@ -1142,55 +1109,70 @@ fn polynomial_solutions(ctx: &mut Ctx, tower: &Tower, frame: Frame, input: Optio
     };
     let h = *h;
     let r = level_ring(tower, h)?;
-    let state = match (stage, input) {
+    let (state, original, mut progress) = match (stage, input) {
         (Stage::Start, _) => {
             let original = c.len();
+            let mut progress = Progress::default();
             let mut s = initial(tower, h, a.clone(), b.clone(), c.clone(), *n);
             while s.n >= 0 && s.a.degree() > 0 {
                 ctx.tick(1)?;
-                s = spde_step(ctx, &r, h, s, original)?;
+                let (next, step) = spde_step(ctx, &r, h, s, original)?;
+                progress.spde.push(step);
+                s = next;
             }
             if s.n >= 0 {
                 s = scalar_equation(ctx, &r, s)?;
             }
-            (s, original)
+            (s, original, progress)
         }
-        (Stage::PolynomialParent(s, k, original), Some(Answer::Homogeneous(lower))) => {
+        (Stage::PolynomialParent(boxed, k, original), Some(Answer::Homogeneous(lower))) => {
             // The level below's family gives the coefficients of t^k.
+            let (s, mut progress) = *boxed;
             let vectors: Vec<Vec<Rational>> = lower.basis.iter().map(|p| p.coefficients.clone()).collect();
-            let next = remap(ctx, &r, h, *s, &vectors, original)?;
+            let next = remap(ctx, &r, h, s, &vectors, original)?;
             let mut corrections = Vec::with_capacity(lower.basis.len());
             for p in &lower.basis {
                 corrections.push(monomial(ctx, &r, h, &p.value, k as u64)?);
             }
-            let mut next = remove_corrections(ctx, &r, h, next, &corrections)?;
+            let derivatives = correction_derivatives(ctx, tower, h, &corrections)?;
+            let mut next = apply_corrections(ctx, &r, h, next, &corrections, &derivatives)?;
             demand(
                 (max_degree(&next.c) as i64) < k,
                 Code::VerificationFailed,
                 "strict parent coefficient reduction",
             )?;
             next.n = k - 1;
-            (next, original)
+            progress.coefficients.push(CoefficientStep::Parent {
+                degree: k,
+                parent: lower,
+                derivatives,
+            });
+            (next, original, progress)
         }
         _ => return fail(Code::VerificationFailed, "polynomial frame stage"),
     };
-    let (state, original) = state;
     if state.n < 0 {
-        let basis = finish(ctx, &r, h, state, original)?;
-        return Ok(Step::Done(Answer::Polynomial(Rc::new(checked_basis(
-            ctx, &r, h, *n, basis,
-        )?))));
+        return solved(ctx, &r, h, (state, original, *n), progress);
     }
-    match coefficient_steps(ctx, tower, h, state, original)? {
-        Ok(basis) => Ok(Step::Done(Answer::Polynomial(Rc::new(checked_basis(
-            ctx, &r, h, *n, basis,
-        )?)))),
-        Err((s, k, child)) => wait(request, key, Stage::PolynomialParent(Box::new(s), k, original), child),
+    match coefficient_steps(ctx, tower, h, state, original, &mut progress)? {
+        Ok(s) => solved(ctx, &r, h, (s, original, *n), progress),
+        Err((s, k, child)) => wait(
+            request,
+            key,
+            Stage::PolynomialParent(Box::new((s, progress)), k, original),
+            child,
+        ),
     }
 }
 
 /// Each member is a polynomial within the proved degree bound.
-fn checked_basis(ctx: &mut Ctx, r: &LevelRing<'_>, h: usize, n: i64, basis: Vec<BasisMember>) -> Res<Vec<BasisMember>> {
+pub(crate) fn checked_basis(
+    ctx: &mut Ctx,
+    r: &LevelRing<'_>,
+    h: usize,
+    n: i64,
+    basis: Vec<BasisMember>,
+) -> Res<Vec<BasisMember>> {
     for m in &basis {
         let p = polynomial(ctx, r, h, &m.value)?;
         demand(
@@ -1291,7 +1273,7 @@ pub fn solve_polynomial(
     b: &Poly<Element>,
     c: &[Poly<Element>],
     n: i64,
-) -> Res<Rc<Vec<BasisMember>>> {
+) -> Res<Rc<PolynomialSolution>> {
     let child = Request::Polynomial {
         h,
         a: a.clone(),

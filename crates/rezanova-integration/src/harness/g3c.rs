@@ -15,7 +15,7 @@ use crate::execution::{Ctx, Res};
 use crate::tower::Element;
 use crate::tower_admission::{Admission, CertifiedTower, Construction, Invariant, admit_recursive, admit_structured};
 
-fn construction(kind: &str, argument: Element) -> R<Construction> {
+pub(super) fn construction(kind: &str, argument: Element) -> R<Construction> {
     Ok(match kind {
         "logarithm" | "log" => Construction::Logarithm(argument),
         "exponential" | "exp" => Construction::Exponential(argument),
@@ -26,7 +26,7 @@ fn construction(kind: &str, argument: Element) -> R<Construction> {
 }
 
 /// The certified tower of the tags and arguments, level by level by admission.
-fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> {
+pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> {
     let (tags, args) = (items(tags, ','), items(args, ';'));
     if tags.len() != args.len() {
         return Err(String::from("tower shape"));

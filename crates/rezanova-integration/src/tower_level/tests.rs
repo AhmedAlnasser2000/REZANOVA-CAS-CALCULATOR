@@ -56,7 +56,8 @@ fn residues_and_log_terms_at_a_level() {
     let residual = to_level(&mut c, &field, &r).unwrap();
     let e = tower_residues(&mut c, &field, &residual).unwrap();
     assert_eq!(e.residue.nonconstant, None);
-    assert_eq!(e.descent, vec![Rational::integer(BigInt::from(-1)), Rational::one()]);
+    let constants: Vec<Rational> = e.descent.iter().map(|d| d.constant.clone()).collect();
+    assert_eq!(constants, vec![Rational::integer(BigInt::from(-1)), Rational::one()]);
     assert_eq!(e.residue.terms.len(), 1);
     let p = FirstPrimitive {
         field_part: field.zero(),

@@ -231,7 +231,7 @@ fn run(c: &mut Ctx, op: &str, f: &[&str]) -> R<Vec<String>> {
             Ok(match tower_residues(c, &field, &residual) {
                 Ok(r) => alloc::vec![
                     r.residue.nonconstant.map_or(String::from("-"), |i| i.to_string()),
-                    joined(r.descent.iter().map(q).collect(), ","),
+                    joined(r.descent.iter().map(|d| q(&d.constant)).collect(), ","),
                     terms_text(c, &field, &r.residue.terms)?,
                 ],
                 Err(e) => alloc::vec![code(e)],
