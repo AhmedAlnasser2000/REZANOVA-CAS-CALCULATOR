@@ -17,7 +17,7 @@ use crate::log_decision::{LogCandidate, check_log_candidate, log_candidate};
 use crate::primitive::FormalDomain;
 
 /// The argument a, as an element of Q(x).
-fn argument(c: &mut Ctx, o: &FormalDomain, text: &str) -> R<QxElement> {
+pub(super) fn argument(c: &mut Ctx, o: &FormalDomain, text: &str) -> R<QxElement> {
     super::fraction(c, o, text)
 }
 

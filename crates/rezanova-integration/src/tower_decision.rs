@@ -33,10 +33,13 @@ use crate::restrictions::{concatenate, prefix};
 use crate::tower::{Element, Kind};
 use crate::tower_admission::{CertifiedTower, Construction, LevelProof};
 use crate::tower_conditions::{Mode, TowerConditions, classify, embed_classified, transcendental_conditions};
+use crate::tower_decision_check::{
+    LevelEvidence, PrimitiveDerivative, certify_primitive, certify_residue_chain, level_derivative,
+};
 use crate::tower_field::{from_level, level_field, to_level};
 use crate::tower_level::{
-    LaurentReduction, Level, PolynomialReduction, TowerResidue, embed_parent, embed_rational_level,
-    primitive_derivative, reduce_laurent, reduce_polynomial, tower_residues,
+    LaurentReduction, Level, PolynomialReduction, TowerResidue, embed_parent, embed_rational_level, reduce_laurent,
+    reduce_polynomial, tower_residues,
 };
 use crate::tower_relations::{qx, to_qx};
 
@@ -139,6 +142,8 @@ pub struct LevelDecision {
     pub obstruction: Option<Obstruction>,
     /// The conditions.
     pub conditions: TowerConditions,
+    /// The evidence its verifier reads (PORT3 G5b).
+    pub evidence: LevelEvidence,
 }
 
 /// The decision: one entry per level reached, top first (TypeScript's `parent` chain).
@@ -159,7 +164,7 @@ impl TranscendentalDecision {
 }
 
 /// The decision requires every level to be a logarithm or an exponential (`requireExpLogTower`).
-fn require_exp_log(certified: &CertifiedTower) -> Res<()> {
+pub(crate) fn require_exp_log(certified: &CertifiedTower) -> Res<()> {
     for proof in certified.proofs() {
         if let LevelProof::Recursive(e) = proof
             && matches!(
@@ -183,6 +188,7 @@ struct Down {
     remainder: Remainder,
     polynomial: Option<PolynomialReduction>,
     laurent: Option<LaurentReduction>,
+    evidence: LevelEvidence,
 }
 
 /// One level on the way down: either it stops (a decision) or it hands an element to the level below.
@@ -191,7 +197,7 @@ enum Step {
     Continue(Box<(Down, Element)>),
 }
 
-fn stage(certified: &CertifiedTower, h: usize) -> Stage {
+pub(crate) fn stage(certified: &CertifiedTower, h: usize) -> Stage {
     if h == 1 {
         Stage::Rational
     } else if certified.tower().levels[h - 2].kind == Kind::Logarithmic {
@@ -202,7 +208,7 @@ fn stage(certified: &CertifiedTower, h: usize) -> Stage {
 }
 
 /// The conditions of a level (`transcendentalDecisionConditions`).
-fn level_conditions(
+pub(crate) fn level_conditions(
     ctx: &mut Ctx,
     certified: &CertifiedTower,
     field: &Level<'_>,
@@ -256,15 +262,20 @@ fn level_conditions(
     concatenate(ctx, parts)
 }
 
-/// An elementary level's check: its antiderivative's derivative is its input.
-fn check_primitive(ctx: &mut Ctx, field: &Level<'_>, p: &FirstPrimitive<Element>, input: &Element) -> Res<()> {
-    let d = primitive_derivative(ctx, field, p)?;
-    let target = to_level(ctx, field, input)?;
+/// An elementary level's check: its antiderivative's derivative is its input, with the derivative's evidence.
+fn check_primitive(
+    ctx: &mut Ctx,
+    field: &Level<'_>,
+    p: &FirstPrimitive<Element>,
+    input: &Element,
+) -> Res<PrimitiveDerivative> {
+    let d = certify_primitive(ctx, field, p)?;
     demand(
-        d == target,
+        d.derivative == *input,
         Code::VerificationFailed,
         "transcendental antiderivative derivative",
-    )
+    )?;
+    Ok(d)
 }
 
 /// The decision at Q(x): PORT1's rational antiderivative, carried into level 1.
@@ -275,7 +286,7 @@ fn rational_level(ctx: &mut Ctx, certified: &CertifiedTower, input: &Element) ->
     let q = to_qx(ctx, &qx()?, input)?;
     let candidate = rational_candidate(ctx, &o, &q)?;
     let primitive = embed_rational_level(ctx, &o, &field, &candidate)?;
-    check_primitive(ctx, &field, &primitive, input)?;
+    let derivative = check_primitive(ctx, &field, &primitive, input)?;
     let mut d = LevelDecision {
         height: 1,
         stage: Stage::Rational,
@@ -291,6 +302,10 @@ fn rational_level(ctx: &mut Ctx, certified: &CertifiedTower, input: &Element) ->
         primitive: Some(primitive),
         obstruction: None,
         conditions: crate::restrictions::empty(),
+        evidence: LevelEvidence {
+            primitive: Some(derivative),
+            ..LevelEvidence::default()
+        },
     };
     d.conditions = level_conditions(ctx, certified, &field, &d, None)?;
     Ok(d)
@@ -303,6 +318,10 @@ fn down(ctx: &mut Ctx, certified: &CertifiedTower, h: usize, input: &Element) ->
     let stage = stage(certified, h);
     let f = to_level(ctx, &field, input)?;
     let hermite = first_hermite(ctx, &field, &f)?;
+    let mut evidence = LevelEvidence {
+        hermite: Some(level_derivative(ctx, &field, &hermite.field_part)?),
+        ..LevelEvidence::default()
+    };
     let residue = if field.is_zero(&hermite.residual) {
         None
     } else {
@@ -324,17 +343,26 @@ fn down(ctx: &mut Ctx, certified: &CertifiedTower, h: usize, input: &Element) ->
             primitive: None,
             obstruction: Some(Obstruction { kind, index, level: h }),
             conditions: crate::restrictions::empty(),
+            evidence: parts.evidence,
         };
         d.conditions = level_conditions(ctx, certified, &field, &d, None)?;
         Ok(Step::Stop(Box::new(d)))
     };
-    if let Some(index) = residue.as_ref().and_then(|r| r.residue.nonconstant) {
+    if let Some((index, r)) = residue.as_ref().and_then(|r| r.residue.nonconstant.map(|i| (i, r))) {
+        evidence.chain = Some(certify_residue_chain(
+            ctx,
+            &field,
+            &hermite.residual,
+            &r.residue.monic,
+            index,
+        )?);
         let parts = Stopped {
             hermite,
             residue,
             remainder: None,
             polynomial: None,
             laurent: None,
+            evidence,
         };
         return stop(ctx, ObstructionKind::NormalResidue, Some(index), parts);
     }
@@ -343,7 +371,9 @@ fn down(ctx: &mut Ctx, certified: &CertifiedTower, h: usize, input: &Element) ->
         field_part: field.zero(),
         terms,
     };
-    let dl = primitive_derivative(ctx, &field, &logarithms)?;
+    let ld = certify_primitive(ctx, &field, &logarithms)?;
+    let dl = to_level(ctx, &field, &ld.derivative)?;
+    evidence.logarithms = Some(ld);
     let sum = field.add(ctx, &hermite.laurent, &hermite.residual)?;
     let value = field.sub(ctx, &sum, &dl)?;
     let value = from_level(ctx, &field, &value)?;
@@ -372,6 +402,7 @@ fn down(ctx: &mut Ctx, certified: &CertifiedTower, h: usize, input: &Element) ->
             remainder: Some(remainder),
             polynomial,
             laurent,
+            evidence,
         };
         return stop(ctx, kind, Some(index), parts);
     }
@@ -388,6 +419,7 @@ fn down(ctx: &mut Ctx, certified: &CertifiedTower, h: usize, input: &Element) ->
             remainder,
             polynomial,
             laurent,
+            evidence,
         },
         below,
     ))))
@@ -400,6 +432,7 @@ struct Stopped {
     remainder: Option<Remainder>,
     polynomial: Option<PolynomialReduction>,
     laurent: Option<LaurentReduction>,
+    evidence: LevelEvidence,
 }
 
 /// One level on the way up, given the decision one level down.
@@ -422,6 +455,7 @@ fn up(ctx: &mut Ctx, certified: &CertifiedTower, d: Down, below: &LevelDecision)
         primitive: None,
         obstruction: None,
         conditions: crate::restrictions::empty(),
+        evidence: d.evidence,
     };
     match (&below.kind, &below.primitive) {
         (DecisionKind::Elementary, Some(p)) => {
@@ -450,7 +484,7 @@ fn up(ctx: &mut Ctx, certified: &CertifiedTower, d: Down, below: &LevelDecision)
                 field_part: part,
                 terms,
             };
-            check_primitive(ctx, &field, &primitive, &out.input)?;
+            out.evidence.primitive = Some(check_primitive(ctx, &field, &primitive, &out.input)?);
             out.kind = DecisionKind::Elementary;
             out.embedding = Some(embedding);
             out.primitive = Some(primitive);

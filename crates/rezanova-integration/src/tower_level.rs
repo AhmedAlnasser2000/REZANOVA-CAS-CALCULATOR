@@ -35,6 +35,7 @@ use crate::primitive::FormalDomain;
 use crate::rational::Rational;
 use crate::rational_function::Fraction;
 use crate::tower::{Element, Kind, Tower};
+use crate::tower_derivative::{Derivative, differentiate};
 use crate::tower_field::{TowerField, from_level, level_ring, polynomial, value};
 use crate::tower_poles::{ConstantExtraction, extract_constant};
 use crate::tower_rde_solve::{Limited, Parametric, solve_limited, solve_parametric};
@@ -164,6 +165,8 @@ pub struct PolynomialStep {
     pub limited: Rc<Limited>,
     /// v·t^m − c/(m+1)·t^(m+1), when it has a solution.
     pub correction: Option<Element>,
+    /// Its derivative (PORT3 G5b).
+    pub derivative: Option<Derivative>,
 }
 
 /// The polynomial reduction (`TranscendentalPolynomialReduction`).
@@ -180,7 +183,7 @@ pub struct PolynomialReduction {
 }
 
 /// The value one level down of an element of degree ≤ 0 in the generator (`transcendentalParentValue`).
-fn parent_value(ctx: &mut Ctx, tower: &Tower, h: usize, value: &Element) -> Res<Element> {
+pub(crate) fn parent_value(ctx: &mut Ctx, tower: &Tower, h: usize, value: &Element) -> Res<Element> {
     let r = level_ring(tower, h)?;
     let p = polynomial(ctx, &r, h, value)?;
     demand(
@@ -198,7 +201,7 @@ fn parent_value(ctx: &mut Ctx, tower: &Tower, h: usize, value: &Element) -> Res<
 }
 
 /// v·t^m − c/(m+1)·t^(m+1) from the limited family (`correction`).
-fn correction(ctx: &mut Ctx, tower: &Tower, h: usize, degree: u64, limited: &Limited) -> Res<Element> {
+pub(crate) fn correction(ctx: &mut Ctx, tower: &Tower, h: usize, degree: u64, limited: &Limited) -> Res<Element> {
     let Some(family) = &limited.family else {
         return fail(Code::VerificationFailed, "admitted logarithm unique coefficient choice");
     };
@@ -254,12 +257,13 @@ pub fn reduce_polynomial(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element
                 leading,
                 limited,
                 correction: None,
+                derivative: None,
             });
             break;
         }
         let part = correction(ctx, tower, h, m as u64, &limited)?;
-        let derivative = tower.derive(ctx, h, &part)?;
-        let next = tower.sub(ctx, h, &current, &derivative)?;
+        let evidence = differentiate(ctx, tower, h, &part)?;
+        let next = tower.sub(ctx, h, &current, &evidence.derivative)?;
         demand(
             polynomial(ctx, &r, h, &next)?.degree() < m,
             Code::VerificationFailed,
@@ -271,6 +275,7 @@ pub fn reduce_polynomial(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element
             leading,
             limited,
             correction: Some(part),
+            derivative: Some(evidence),
         });
         current = next;
     }
@@ -298,6 +303,8 @@ pub struct LaurentStep {
     pub rde: Rc<Parametric>,
     /// y·θ^k, when it has a solution.
     pub correction: Option<Element>,
+    /// Its derivative (PORT3 G5b).
+    pub derivative: Option<Derivative>,
 }
 
 /// The Laurent reduction (`TranscendentalLaurentReduction`).
@@ -334,14 +341,14 @@ pub fn monomial(ctx: &mut Ctx, tower: &Tower, h: usize, power: i64, value: &Elem
     }
 }
 
-/// The Laurent reduction of an element with a monic power of θ as denominator, at an exponential level h ≥ 2
-/// (`reduceTranscendentalLaurent`).
-pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -> Res<LaurentReduction> {
-    demand(
-        h >= 2 && h <= tower.height() && tower.levels[h - 2].kind == Kind::Exponential,
-        Code::DomainMismatch,
-        "exponential Laurent level",
-    )?;
+/// The powers k ≠ 0 of a Laurent polynomial in θ with their coefficients, and its coefficient of θ^0
+/// (`extractTranscendentalLaurent`).
+pub(crate) fn laurent_support(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    input: &Element,
+) -> Res<(Vec<i64>, Vec<Element>, Element)> {
     let (n, d) = tower.view(ctx, h, input)?;
     let degree = d.len().saturating_sub(1);
     demand(
@@ -363,6 +370,18 @@ pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -
             coefficients.push(c.clone());
         }
     }
+    Ok((powers, coefficients, remainder))
+}
+
+/// The Laurent reduction of an element with a monic power of θ as denominator, at an exponential level h ≥ 2
+/// (`reduceTranscendentalLaurent`).
+pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -> Res<LaurentReduction> {
+    demand(
+        h >= 2 && h <= tower.height() && tower.levels[h - 2].kind == Kind::Exponential,
+        Code::DomainMismatch,
+        "exponential Laurent level",
+    )?;
+    let (powers, coefficients, remainder) = laurent_support(ctx, tower, h, input)?;
     let rate = tower.levels[h - 2].rule.clone();
     let (mut steps, mut field_part, mut failure) = (Vec::new(), tower.zero(h), None);
     for (i, (&power, coefficient)) in powers.iter().zip(&coefficients).enumerate() {
@@ -376,6 +395,7 @@ pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -
                 coefficient: coefficient.clone(),
                 rde,
                 correction: None,
+                derivative: None,
             });
             break;
         };
@@ -385,8 +405,9 @@ pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -
             "admission excludes homogeneous Laurent freedom",
         )?;
         let part = monomial(ctx, tower, h, power, &family.particular.value)?;
+        let evidence = differentiate(ctx, tower, h, &part)?;
         demand(
-            tower.derive(ctx, h, &part)? == monomial(ctx, tower, h, power, coefficient)?,
+            evidence.derivative == monomial(ctx, tower, h, power, coefficient)?,
             Code::VerificationFailed,
             "independent Laurent derivative target",
         )?;
@@ -396,6 +417,7 @@ pub fn reduce_laurent(ctx: &mut Ctx, tower: &Tower, h: usize, input: &Element) -
             coefficient: coefficient.clone(),
             rde,
             correction: Some(part),
+            derivative: Some(evidence),
         });
     }
     Ok(LaurentReduction {

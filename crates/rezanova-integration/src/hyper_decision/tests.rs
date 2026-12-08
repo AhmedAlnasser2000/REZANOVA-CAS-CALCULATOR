@@ -51,3 +51,33 @@ fn liouville_over_q_of_x() {
         HyperResult::Unsupported
     );
 }
+
+#[test]
+fn decisions_verify_without_producers() {
+    let mut c = ctx();
+    let k = Qx::new(crate::poly::PolyRing::new(crate::field::RationalField, "x").unwrap());
+    // x·e^x (elementary), e^x/x (Ei), e^(x²) (erf-like).
+    let cases = alloc::vec![
+        (q(&mut c, &k, &[0, 1], &[1]), q(&mut c, &k, &[0, 1], &[1])),
+        (q(&mut c, &k, &[1], &[0, 1]), q(&mut c, &k, &[0, 1], &[1])),
+        (q(&mut c, &k, &[1], &[1]), q(&mut c, &k, &[0, 0, 1], &[1])),
+    ];
+    let decided: alloc::vec::Vec<HyperDecision> = cases
+        .iter()
+        .map(|(b, r)| match integrate_hyperexponential(&mut c, &k, b, r).unwrap() {
+            HyperResult::Decided(d) => *d,
+            HyperResult::Unsupported => panic!("nonconstant exponent"),
+        })
+        .collect();
+    assert!(decided.iter().any(|d| d.primitive.is_none()) && decided.iter().any(|d| d.primitive.is_some()));
+    c.forbid_producers();
+    for ((b, r), d) in cases.iter().zip(&decided) {
+        verify_hyperexponential(&mut c, &k, b, r, d).unwrap();
+    }
+    let mut bad = decided[1].clone();
+    bad.certificate.as_mut().unwrap().witness.clear();
+    assert!(verify_hyperexponential(&mut c, &k, &cases[1].0, &cases[1].1, &bad).is_err());
+    let mut bad = decided[0].clone();
+    bad.certificate = decided[1].certificate.clone();
+    assert!(verify_hyperexponential(&mut c, &k, &cases[0].0, &cases[0].1, &bad).is_err());
+}

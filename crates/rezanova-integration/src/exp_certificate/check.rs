@@ -14,7 +14,7 @@ use crate::exp_verify::check_log_term;
 use crate::field::{RationalField, Ring};
 use crate::first_hermite::special_power;
 use crate::first_primitive::conditions;
-use crate::first_residue::{Elimination, elimination_ring, residue_inputs};
+use crate::first_residue::{elimination_ring, residue_inputs};
 use crate::poly::{Poly, PolyRing, divide};
 use crate::rational::Rational;
 use crate::rde::{columns, degree_bound, hasse, multiply_factor, rde_matrix};
@@ -23,8 +23,8 @@ use super::{ChainStep, LaurentCertificate, NonElementaryProof, Obstruction, RdeC
 
 const FAIL: Code = Code::VerificationFailed;
 
-/// `a^n` in Q(x)[z].
-fn power(ctx: &mut Ctx, d: &PolyRing<Qx>, a: &Poly<QxElement>, n: isize) -> Res<Poly<QxElement>> {
+/// `a^n` in K[z].
+fn power<F: crate::field::Field>(ctx: &mut Ctx, d: &PolyRing<F>, a: &Poly<F::E>, n: isize) -> Res<Poly<F::E>> {
     let mut out = d.one();
     for _ in 0..n.max(0) {
         out = d.mul(ctx, &out, a)?;
@@ -48,13 +48,13 @@ fn hermite_shaped(field: &FirstField, f: &FirstElement) -> bool {
 
 /// The resultant of `a` and `b` over Q(x)[z], from Brown's chain: every pseudo-division identity, Brown's divisors
 /// and principal coefficients, and the degree transitions (TypeScript's `verifySubresultants`, for the resultant).
-fn chain_resultant(
+pub(crate) fn chain_resultant<F: crate::field::Field>(
     ctx: &mut Ctx,
-    r: &PolyRing<PolyRing<Qx>>,
-    a: &Elimination,
-    b: &Elimination,
-    steps: &[ChainStep],
-) -> Res<Poly<QxElement>> {
+    r: &PolyRing<PolyRing<F>>,
+    a: &Poly<Poly<F::E>>,
+    b: &Poly<Poly<F::E>>,
+    steps: &[ChainStep<F::E>],
+) -> Res<Poly<F::E>> {
     let d = &r.base;
     let (da, db) = (a.degree(), b.degree());
     let swapped = da < db;
@@ -169,7 +169,7 @@ fn check_residue(ctx: &mut Ctx, e: &ExponentialInput, c: &ResidueCertificate) ->
 
 /// No solution of y′ + a·y = b in Q(x): the cleared equation, the denominator bound from the certified square-free
 /// decomposition and valuation splits, the polynomial equation, the degree bound and the inconsistency witness.
-fn check_no_solution(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement, c: &RdeCertificate) -> Res<()> {
+pub(crate) fn check_no_solution(ctx: &mut Ctx, k: &Qx, a: &QxElement, b: &QxElement, c: &RdeCertificate) -> Res<()> {
     let r: &PolyRing<RationalField> = &k.ring;
     let t = &c.cleared;
     let ba = r.mul(ctx, &t.b, a.denominator())?;

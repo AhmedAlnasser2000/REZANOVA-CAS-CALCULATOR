@@ -15,7 +15,8 @@
 //! Every outcome carries TypeScript's conditions ([`crate::first_primitive::first_conditions`]).
 //! [`check_log_candidate`] checks a candidate by its identities: Hermite's, the polynomial reduction's, the
 //! remainder's, the conditions, and an elementary answer by exact differentiation. The certificates of the two
-//! obstructions are G5's.
+//! obstructions (PORT3 G5b) are a nonconstant residue's Brown chain ([`ResidueChain`]) and the failing coefficient's
+//! limited integration with its evidence (PORT3 G5a); [`verify_log_candidate`] checks every outcome without producers.
 
 use alloc::vec::Vec;
 
@@ -87,6 +88,42 @@ pub struct LogCandidate {
     pub primitive: Option<FirstPrimitive>,
     /// The conditions.
     pub conditions: Vec<FirstCondition>,
+    /// A nonconstant residue's certificate (PORT3 G5b).
+    pub chain: Option<ResidueChain>,
+}
+
+/// A nonconstant residue's certificate over Q(x): the residual's normality, the residue resultant's Brown chain and
+/// its leading coefficient (as PORT2's `ResidueCertificate`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResidueChain {
+    /// s and u with s·D + u·D′ = 1.
+    pub normal: (crate::poly::Poly<QxElement>, crate::poly::Poly<QxElement>),
+    /// The Brown chain of D and A − z·D′ over Q(x)[z].
+    pub chain: Vec<crate::exp_certificate::ChainStep>,
+    /// The resultant's leading coefficient.
+    pub scalar: QxElement,
+}
+
+/// The certificate of a nonconstant residue of `residual`.
+fn residue_chain(ctx: &mut Ctx, field: &crate::admission::FirstField, residual: &FirstElement) -> Res<ResidueChain> {
+    let d = residual.denominator();
+    let dn = field.total_derivative(ctx, d)?;
+    let normal = crate::poly::extended_gcd(ctx, field.ring(), d, &dn)?;
+    demand(
+        normal.gcd == field.ring().one(),
+        Code::VerificationFailed,
+        "residual normality",
+    )?;
+    let pair = crate::first_residue::residue_inputs(ctx, field, residual, &dn)?;
+    let (chain, resultant) = crate::exp_certificate::residue_chain(ctx, field, &pair)?;
+    let scalar = crate::first_residue::elimination_ring(field)?
+        .base
+        .leading(&resultant)?;
+    Ok(ResidueChain {
+        normal: (normal.s, normal.t),
+        chain,
+        scalar,
+    })
 }
 
 /// The residues' log terms in order (`logarithmicResidueTerms`).
@@ -135,8 +172,10 @@ pub fn log_candidate(
         embedding: None,
         primitive: None,
         conditions: Vec::new(),
+        chain: None,
     };
     if candidate.residue.as_ref().is_some_and(|r| r.nonconstant.is_some()) {
+        candidate.chain = Some(residue_chain(ctx, field, &candidate.hermite.residual)?);
         candidate.conditions = first_conditions(ctx, field, construction, input, None)?;
         return Ok(candidate);
     }
@@ -221,6 +260,59 @@ pub fn check_log_candidate(ctx: &mut Ctx, log: &LogarithmicField, input: &FirstE
         Code::VerificationFailed,
         "retained logarithmic condition",
     )
+}
+
+/// Checks a candidate and its certificates without producers: [`check_log_candidate`]'s identities, every polynomial
+/// step's limited integration by its evidence, and a nonconstant residue by its chain (the resultant's normalization
+/// and the first coefficient with a nonzero derivative).
+pub fn verify_log_candidate(ctx: &mut Ctx, log: &LogarithmicField, input: &FirstElement, c: &LogCandidate) -> Res<()> {
+    const FAIL: Code = Code::VerificationFailed;
+    check_log_candidate(ctx, log, input, c)?;
+    let field = &log.field;
+    let k = field.base();
+    if let Some(r) = &c.remainder {
+        let generators = [field.log_derivative()?.clone()];
+        for step in &r.reduction.steps {
+            crate::limited::verify_limited(ctx, k, &step.leading, &generators, &step.limited)?;
+        }
+    }
+    let nonconstant = c.residue.as_ref().and_then(|r| r.nonconstant.map(|i| (i, r)));
+    let Some((witness, residue)) = nonconstant else {
+        return demand(c.chain.is_none(), FAIL, "extraneous residue certificate");
+    };
+    let Some(chain) = &c.chain else {
+        return crate::execution::fail(FAIL, "nonconstant residue certificate");
+    };
+    let residual = &c.hermite.residual;
+    let (a, d) = (residual.numerator(), residual.denominator());
+    demand(!a.is_zero() && a.degree() < d.degree(), FAIL, "proper nonzero residual")?;
+    let r = field.ring();
+    let dn = field.total_derivative(ctx, d)?;
+    let sd = r.mul(ctx, &chain.normal.0, d)?;
+    let ud = r.mul(ctx, &chain.normal.1, &dn)?;
+    demand(r.add(ctx, &sd, &ud)? == r.one(), FAIL, "residual normality")?;
+    let pair = crate::first_residue::residue_inputs(ctx, field, residual, &dn)?;
+    let elimination = crate::first_residue::elimination_ring(field)?;
+    let resultant = crate::exp_certificate::check::chain_resultant(ctx, &elimination, &pair.0, &pair.1, &chain.chain)?;
+    let kz = &elimination.base;
+    demand(resultant.degree() == d.degree(), FAIL, "residue resultant degree")?;
+    let monic = &residue.monic;
+    let normalized = !k.is_zero(&chain.scalar) && kz.leading(monic)? == k.one();
+    demand(
+        normalized && kz.scale(ctx, monic, &chain.scalar)? == resultant,
+        FAIL,
+        "normalized residue resultant",
+    )?;
+    demand(
+        witness < monic.coefficients().len(),
+        FAIL,
+        "nonconstant residue witness",
+    )?;
+    for (i, coefficient) in monic.coefficients().iter().enumerate().take(witness + 1) {
+        let constant = k.is_zero(&k.derive(ctx, coefficient)?);
+        demand(constant == (i < witness), FAIL, "nonconstant residue witness")?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

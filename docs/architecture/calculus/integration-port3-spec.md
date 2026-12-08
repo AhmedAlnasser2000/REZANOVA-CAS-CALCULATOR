@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4 done; G5a done, G5b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4 done; G5a and G5b done, G5c next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -520,6 +520,20 @@ The independent verifier (exact differentiation in the tower for antiderivatives
 - **The inputs:** every input of the G3 vectors: g3b1's poles, constants, relations, memberships and resonances; g3b2a's reductions; g3b2b's degree bounds, polynomial solutions, homogeneous, parametric and limited answers and their compact variants; g3c's admissions.
 - **The format:** `tools/integration-port/evidence-text.ts` prints TypeScript's evidence as positional lists in tower terms, leaving out Rust's own certificates on both sides: factorizations, systems over Q, the Q(x) RDE's, and the integer roots'.
 - **The result:** `tools/integration-port/vectors-g5a.ts` writes 1,222 vectors (`tests/vectors/g5a.tsv`). Rust's evidence equals TypeScript's byte for byte on all of them, and every piece passes Rust's verifier with producers forbidden, natively and in both WebAssembly builds (vector kind 16; the unknown-kind example moved to 17). Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+
+**G5b decision (owner, 2026-12-08):** tower and logarithmic answers do not keep TypeScript's Lazard–Rioboo–Trager selection record (the residue partitions and their analyses), as PORT2 decided for exponentials. An answer is checked by exact differentiation; a nonconstant residue by its subresultant-chain certificate; constant residues by their descent to Q.
+
+**G5b (2026-12-08): the decision's verifier, the compact evidence and the logarithm's and hyperexponential decision's certificates.**
+- **The decision's evidence** (`tower_decision_check`): each level keeps its Hermite field part's derivative, a nonconstant residue's Brown chain (generalized from PORT2 over the base field) with the residual's normality and the monic resultant's coefficient derivatives up to the witness, its residue logarithms' derivative, each polynomial or Laurent correction's derivative, and an elementary level's antiderivative derivative. A log term's derivative is PORT2's certificate (inverse, logarithmic derivative, trace) with its argument's coefficient derivatives, checked by dual numbers. By the owner's decision, the selection record of the log terms is not kept; by the same rule, neither is Hermite's internal step record (its identity and shape are checked).
+- **The verifier** walks the levels from the top in a loop: Hermite's identity, the residues (the chain, or the descent of constant ones), the remainder's identity, the polynomial or Laurent reduction step by step (each subsidiary family by G5a's verifier, exact or compact), the obstruction's place, an elementary level's assembly and derivative, and the conditions, rebuilt from the pieces.
+- **Compact evidence:** an elementary answer's compact proof holds the antiderivative, its conditions and its derivative (`recursive-exp-log-primitive-derivative-v2`); a non-elementary one keeps the decision's levels with each subsidiary family solved again by the rank-block solver from its retained homogeneous family (`compact-obstruction-v2`).
+- **The one-level logarithm** (G2b): a nonconstant residue's Brown chain over Q(x), and each polynomial step's limited integration checked by its G5a evidence (`verify_log_candidate`).
+- **The hyperexponential decision** (G4a): no antiderivative carries PORT2's Risch-equation certificate; `verify_hyperexponential` checks the admission by PORT2's checker, the integrand, an antiderivative by differentiation, or the certificate.
+
+**G5b parity:**
+- **The decisions:** `tools/integration-port/vectors-g5b.ts` writes the evidence of g4b.tsv's 89 decisions (`tests/vectors/g5b.tsv`), every level from the top, with the residue chains, the derivative certificates and every subsidiary family's G5a evidence. Rust's evidence equals TypeScript's byte for byte on all of them, and each decision and its compact proof pass Rust's verifiers with producers forbidden.
+- **The certificates:** on every logarithmic decision of g2b.tsv (275) and decided hyperexponential one of g4a.tsv (26), Rust's verifiers accept Rust's certificates with producers forbidden. Their answers are already byte-identical with TypeScript's by G2b's and G4a's vectors.
+- **WebAssembly:** both builds replay them, as vector kinds 17 (the decisions) and 18 (the verdicts); the unknown-kind example moved to 19. Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 
 ### G6: the canonical records and the parity report (backend)
 

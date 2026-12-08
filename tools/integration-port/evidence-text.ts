@@ -72,6 +72,36 @@ export function evidence(ctx: ExecutionContext) {
     e.outcome === 'admitted' ? '1' : '0', conditions(e.owner, e.conditions)]);
   const structuredAdmission = (e: X) => L([der(e.derivative), el(e.rate), e.linear.kind === 'consistent' ? qs(e.linear.particular) : '-',
     opt(e.additive, der), opt(e.membership, membership), e.outcome === 'admitted' ? '1' : '0', conditions(e.owner, e.conditions)]);
+  // PORT3 G5b: the transcendental decision, level by level from the top (TypeScript's parent chain). Hermite's internal
+  // steps and the residues' selection record are how they were computed, which the checks do not need (owner, as
+  // PORT2): Hermite prints its parts and the field part's derivative, a residue its coefficients, descent and terms,
+  // and a nonconstant one its chain up to the witness.
+  const term = (t: X) => L([qs(t.modulus.coefficients), qs(t.weight.coefficients), L(t.argument.coefficients.map(el)), el(t.norm)]);
+  const primitive = (p: X) => L([el(p.fieldPart), L(p.terms.map(term))]);
+  const primitiveDerivative = (d: X) => L([der(d.field), L(d.terms.map((t: X) => L([L(t.coefficients.map(der)),
+    L(t.logarithmicDerivative.coefficients.map(el)), el(t.trace.trace)]))), el(d.derivative)]);
+  const nested = (p: X) => L(p.coefficients.map(poly));
+  const residue = (r: X) => {
+    const e = r.evidence, logs: X[] = [];
+    for (const group of e.groups) for (const c of group.components) logs.push(c.term);
+    const chain = e.nonconstant === null ? '-' : L([L(e.coefficients.slice(0, e.nonconstant + 1).map(der)), el(e.scalar),
+      L(e.prs.steps.map((s: X) => L([nested(s.pseudo.quotient), nested(s.next), opt(s.negativePrincipal, poly)])))]);
+    return L([L(e.monic.coefficients.map(el)), opt(e.nonconstant, int), L(r.descent.map(constant)), L(logs.map(term)), chain]);
+  };
+  const reduction = (r: X, laurent: boolean) => laurent
+    ? L([L(r.powers.map(int)), L(r.steps.map((s: X) => L([int(s.power), el(s.coefficient), parametric(s.rde), opt(s.correction, el), opt(s.derivative, der)]))),
+      el(r.fieldPart), el(r.remainder), opt(r.failure, int)])
+    : L([L(r.steps.map((s: X) => L([int(s.degree), el(s.leading), limited(s.limited), opt(s.correction, el), opt(s.derivative, der)]))),
+      el(r.fieldPart), opt(r.remainder, el), opt(r.failure, int)]);
+  const decision = (r: X) => {
+    const levels: string[] = [];
+    for (let x = r; x; x = x.parent) levels.push(L([x.stage, x.kind, el(x.input),
+      x.hermite ? L([el(x.hermite.fieldPart), der(x.hermite.derivative), el(x.hermite.laurent), el(x.hermite.residual)]) : '-',
+      opt(x.residue, residue), x.remainder ? L([primitive(x.remainder.logarithms), primitiveDerivative(x.remainder.derivative), el(x.remainder.value)]) : '-',
+      opt(x.polynomial, (p: X) => reduction(p, false)), opt(x.laurent, (p: X) => reduction(p, true)), opt(x.embedding, primitive),
+      opt(x.primitive, primitive), opt(x.derivative, primitiveDerivative), x.obstruction ? `${x.obstruction.kind}@${x.obstruction.index ?? '-'}@${x.obstruction.level}` : '-']));
+    return L(levels);
+  };
   return { pole, constant, relations, membership, resonance, normalization, denominator, equation, degree, solution, homogeneous,
-    parametric, limited, recursiveAdmission, structuredAdmission };
+    parametric, limited, recursiveAdmission, structuredAdmission, decision };
 }

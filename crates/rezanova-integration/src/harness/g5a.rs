@@ -42,70 +42,70 @@ use crate::tower_relations::{
 use crate::tower_spde::{CoefficientStep, PolynomialSolution, SpdeStep};
 
 /// The canonical text of evidence over one tower.
-struct Text<'a> {
-    c: &'a mut Ctx,
-    t: &'a Tower,
+pub(super) struct Text<'a> {
+    pub(super) c: &'a mut Ctx,
+    pub(super) t: &'a Tower,
 }
 
-fn l(xs: Vec<String>) -> String {
+pub(super) fn l(xs: Vec<String>) -> String {
     format!("[{}]", xs.join(" "))
 }
 
-fn qs(vs: &[Rational]) -> String {
+pub(super) fn qs(vs: &[Rational]) -> String {
     let s = vs.iter().map(q).collect::<Vec<_>>().join(",");
     if s.is_empty() { String::from("-") } else { s }
 }
 
-fn opt<T>(x: Option<&T>, f: impl FnOnce(&T) -> R<String>) -> R<String> {
+pub(super) fn opt<T>(x: Option<&T>, f: impl FnOnce(&T) -> R<String>) -> R<String> {
     x.map_or_else(|| Ok(String::from("-")), f)
 }
 
-fn flag(b: bool) -> String {
+pub(super) fn flag(b: bool) -> String {
     String::from(if b { "1" } else { "0" })
 }
 
 impl Text<'_> {
-    fn el(&mut self, e: &Element) -> R<String> {
+    pub(super) fn el(&mut self, e: &Element) -> R<String> {
         self.t.text(self.c, e).map_err(err)
     }
-    fn els(&mut self, es: &[Element]) -> R<String> {
+    pub(super) fn els(&mut self, es: &[Element]) -> R<String> {
         let mut out = Vec::with_capacity(es.len());
         for e in es {
             out.push(self.el(e)?);
         }
         Ok(l(out))
     }
-    fn poly(&mut self, p: &Poly<Element>) -> R<String> {
+    pub(super) fn poly(&mut self, p: &Poly<Element>) -> R<String> {
         self.els(p.coefficients())
     }
-    fn div(&mut self, d: &Division<Element>) -> R<String> {
+    pub(super) fn div(&mut self, d: &Division<Element>) -> R<String> {
         Ok(l(alloc::vec![self.poly(&d.quotient)?, self.poly(&d.remainder)?]))
     }
-    fn divs(&mut self, ds: &[Division<Element>]) -> R<String> {
+    pub(super) fn divs(&mut self, ds: &[Division<Element>]) -> R<String> {
         let mut out = Vec::with_capacity(ds.len());
         for d in ds {
             out.push(self.div(d)?);
         }
         Ok(l(out))
     }
-    fn bez(&mut self, b: &Bezout<Element>) -> R<String> {
+    pub(super) fn bez(&mut self, b: &Bezout<Element>) -> R<String> {
         Ok(l(alloc::vec![self.poly(&b.gcd)?, self.poly(&b.s)?, self.poly(&b.t)?]))
     }
-    fn der(&mut self, d: &Derivative) -> R<String> {
+    pub(super) fn der(&mut self, d: &Derivative) -> R<String> {
         Ok(l(alloc::vec![self.el(&d.input)?, self.el(&d.derivative)?]))
     }
-    fn ders(&mut self, ds: &[Derivative]) -> R<String> {
+    pub(super) fn ders(&mut self, ds: &[Derivative]) -> R<String> {
         let mut out = Vec::with_capacity(ds.len());
         for d in ds {
             out.push(self.der(d)?);
         }
         Ok(l(out))
     }
-    fn val(&mut self, v: &Valuation) -> R<String> {
+    pub(super) fn val(&mut self, v: &Valuation) -> R<String> {
         let order = v.order.map_or(String::from("-"), |o| o.to_string());
         Ok(l(alloc::vec![order, self.poly(&v.unit)?, self.divs(&v.divisions)?]))
     }
-    fn fval(&mut self, f: &FractionValuation) -> R<String> {
+    pub(super) fn fval(&mut self, f: &FractionValuation) -> R<String> {
         let order = f.order.map_or(String::from("-"), |o| o.to_string());
         Ok(l(alloc::vec![
             order,
@@ -113,13 +113,13 @@ impl Text<'_> {
             self.val(&f.denominator)?
         ]))
     }
-    fn roots(r: &TowerRoots) -> String {
+    pub(super) fn roots(r: &TowerRoots) -> String {
         match &r.roots {
             None => String::from("all"),
             Some(rs) => l(rs.iter().map(ToString::to_string).collect()),
         }
     }
-    fn pole(&mut self, r: &PoleResonance) -> R<String> {
+    pub(super) fn pole(&mut self, r: &PoleResonance) -> R<String> {
         Ok(l(alloc::vec![
             self.fval(&r.valuation)?,
             self.der(&r.derivative)?,
@@ -132,13 +132,13 @@ impl Text<'_> {
             r.positive.as_ref().map_or(String::from("-"), ToString::to_string),
         ]))
     }
-    fn constant(&mut self, e: &ConstantExtraction) -> R<String> {
+    pub(super) fn constant(&mut self, e: &ConstantExtraction) -> R<String> {
         Ok(l(alloc::vec![self.divs(&e.divisions)?, q(&e.constant)]))
     }
-    fn conditions(&mut self, cs: &crate::conditions::Conditions) -> R<String> {
+    pub(super) fn conditions(&mut self, cs: &crate::conditions::Conditions) -> R<String> {
         conditions_text(self.c, self.t, cs)
     }
-    fn descent(&mut self, d: &Descent) -> R<String> {
+    pub(super) fn descent(&mut self, d: &Descent) -> R<String> {
         let mut factors = Vec::with_capacity(d.factors.len());
         for f in &d.factors {
             factors.push(l(alloc::vec![
@@ -160,7 +160,7 @@ impl Text<'_> {
             self.els(&d.lower)?,
         ]))
     }
-    fn relations(&mut self, r: &TowerRelations) -> R<String> {
+    pub(super) fn relations(&mut self, r: &TowerRelations) -> R<String> {
         let mut levels = Vec::with_capacity(r.levels.len());
         for level in &r.levels {
             let route = match &level.route {
@@ -177,7 +177,7 @@ impl Text<'_> {
         }
         Ok(l(levels))
     }
-    fn membership(&mut self, m: &Membership) -> R<String> {
+    pub(super) fn membership(&mut self, m: &Membership) -> R<String> {
         Ok(l(alloc::vec![
             self.relations(&m.relations)?,
             m.witness.as_ref().map_or(String::from("-"), relation),
@@ -185,7 +185,7 @@ impl Text<'_> {
             flag(m.actual),
         ]))
     }
-    fn resonance(&mut self, r: &Resonance) -> R<String> {
+    pub(super) fn resonance(&mut self, r: &Resonance) -> R<String> {
         let relations = match &r.relations {
             None => String::from("ratio"),
             Some(rel) => self.relations(rel)?,
@@ -197,7 +197,7 @@ impl Text<'_> {
             flag(r.actual),
         ]))
     }
-    fn normalization(&mut self, n: &WeakNormalization) -> R<String> {
+    pub(super) fn normalization(&mut self, n: &WeakNormalization) -> R<String> {
         let mut poles = Vec::with_capacity(n.poles.len());
         for p in &n.poles {
             let resonance = opt(p.resonance.as_ref(), |r| self.pole(r))?;
@@ -215,7 +215,7 @@ impl Text<'_> {
             self.els(&n.forcing)?,
         ]))
     }
-    fn denominator(&mut self, d: &DenominatorBound) -> R<String> {
+    pub(super) fn denominator(&mut self, d: &DenominatorBound) -> R<String> {
         let mut poles = Vec::with_capacity(d.poles.len());
         for p in &d.poles {
             let mut forcing = Vec::with_capacity(p.forcing.len());
@@ -239,7 +239,7 @@ impl Text<'_> {
         }
         Ok(l(alloc::vec![l(poles), self.poly(&d.denominator)?]))
     }
-    fn equation(&mut self, e: &PolynomialEquation) -> R<String> {
+    pub(super) fn equation(&mut self, e: &PolynomialEquation) -> R<String> {
         let mut c = Vec::with_capacity(e.c.len());
         for p in &e.c {
             c.push(self.poly(p)?);
@@ -253,26 +253,26 @@ impl Text<'_> {
             l(c),
         ]))
     }
-    fn pair(&mut self, p: &RdePair) -> R<String> {
+    pub(super) fn pair(&mut self, p: &RdePair) -> R<String> {
         Ok(l(alloc::vec![
             qs(&p.coefficients),
             self.el(&p.value)?,
             self.el(&p.derivative)?
         ]))
     }
-    fn pairs(&mut self, ps: &[RdePair]) -> R<String> {
+    pub(super) fn pairs(&mut self, ps: &[RdePair]) -> R<String> {
         let mut out = Vec::with_capacity(ps.len());
         for p in ps {
             out.push(self.pair(p)?);
         }
         Ok(l(out))
     }
-    fn family(&mut self, f: Option<&Family>) -> R<String> {
+    pub(super) fn family(&mut self, f: Option<&Family>) -> R<String> {
         opt(f, |g| {
             Ok(l(alloc::vec![self.pair(&g.particular)?, self.pairs(&g.directions)?]))
         })
     }
-    fn spde(&mut self, s: &SpdeStep) -> R<String> {
+    pub(super) fn spde(&mut self, s: &SpdeStep) -> R<String> {
         let mut forcing = Vec::with_capacity(s.forcing.len());
         for d in &s.forcing {
             forcing.push(self.div(d)?);
@@ -289,7 +289,7 @@ impl Text<'_> {
             opt(s.derivative_a.as_ref(), |d| self.der(d))?,
         ]))
     }
-    fn step(&mut self, s: &CoefficientStep) -> R<String> {
+    pub(super) fn step(&mut self, s: &CoefficientStep) -> R<String> {
         Ok(match s {
             CoefficientStep::Truncate { degree, .. } => l(alloc::vec![String::from("truncate"), degree.to_string()]),
             CoefficientStep::Dominant {
@@ -314,7 +314,7 @@ impl Text<'_> {
             ]),
         })
     }
-    fn solution(&mut self, p: &PolynomialSolution) -> R<String> {
+    pub(super) fn solution(&mut self, p: &PolynomialSolution) -> R<String> {
         let mut spde = Vec::with_capacity(p.spde.len());
         for s in &p.spde {
             spde.push(self.spde(s)?);
@@ -329,7 +329,7 @@ impl Text<'_> {
         }
         Ok(l(alloc::vec![l(spde), l(steps), l(basis)]))
     }
-    fn degree(&mut self, d: &DegreeBound) -> R<String> {
+    pub(super) fn degree(&mut self, d: &DegreeBound) -> R<String> {
         Ok(l(alloc::vec![
             d.baseline.to_string(),
             d.bound.to_string(),
@@ -338,7 +338,7 @@ impl Text<'_> {
             opt(d.hyper.as_ref(), |r| self.resonance(r))?,
         ]))
     }
-    fn homogeneous(&mut self, h: &Homogeneous) -> R<String> {
+    pub(super) fn homogeneous(&mut self, h: &Homogeneous) -> R<String> {
         let route = match &h.route {
             HomogeneousRoute::Rational(_) => String::from("rational"),
             HomogeneousRoute::Recursive(red) => l(alloc::vec![
@@ -351,14 +351,14 @@ impl Text<'_> {
         let degree = opt(h.degree.as_ref(), |d| self.degree(d))?;
         Ok(l(alloc::vec![route, degree, self.pairs(&h.basis)?]))
     }
-    fn parametric(&mut self, p: &Parametric) -> R<String> {
+    pub(super) fn parametric(&mut self, p: &Parametric) -> R<String> {
         Ok(l(alloc::vec![
             self.homogeneous(&p.homogeneous)?,
             self.family(p.family.as_ref())?,
             self.conditions(&p.conditions)?,
         ]))
     }
-    fn limited(&mut self, x: &Limited) -> R<String> {
+    pub(super) fn limited(&mut self, x: &Limited) -> R<String> {
         let mut normalized = Vec::with_capacity(x.normalized.len());
         for (e, p) in &x.normalized {
             normalized.push(l(alloc::vec![self.constant(e)?, self.pair(p)?]));
@@ -370,7 +370,7 @@ impl Text<'_> {
             self.conditions(&x.conditions)?,
         ]))
     }
-    fn recursive_admission(&mut self, e: &RecursiveAdmission) -> R<String> {
+    pub(super) fn recursive_admission(&mut self, e: &RecursiveAdmission) -> R<String> {
         Ok(l(alloc::vec![
             opt(e.derivative.as_ref(), |d| self.der(d))?,
             self.el(&e.rate)?,
@@ -380,7 +380,7 @@ impl Text<'_> {
             self.conditions(&e.conditions)?,
         ]))
     }
-    fn structured_admission(&mut self, e: &StructuredAdmission) -> R<String> {
+    pub(super) fn structured_admission(&mut self, e: &StructuredAdmission) -> R<String> {
         Ok(l(alloc::vec![
             self.der(&e.derivative)?,
             self.el(&e.rate)?,
@@ -394,7 +394,7 @@ impl Text<'_> {
 }
 
 /// Checks evidence with every producer forbidden: the verifier must accept it.
-fn checked(check: impl FnOnce(&mut Ctx) -> crate::execution::Res<()>) -> R<()> {
+pub(super) fn checked(check: impl FnOnce(&mut Ctx) -> crate::execution::Res<()>) -> R<()> {
     let mut v = ctx();
     v.forbid_producers();
     check(&mut v).map_err(|e| format!("verifier refused: {}", err(e)))

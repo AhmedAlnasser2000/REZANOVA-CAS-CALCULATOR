@@ -119,3 +119,46 @@ fn the_checker_rejects_tampered_candidates() {
     let other = f(&s).add(c, &s.t, &f(&s).one()).unwrap();
     assert!(check_log_candidate(c, &s.log, &other, &good).is_err());
 }
+
+#[test]
+fn every_outcome_verifies_without_producers() {
+    let s = setup();
+    let c = &mut ctx();
+    // log x; 1/log x (a nonconstant residue); log(x)/x; log(x)²; log(x)/(x + 1) (a polynomial coefficient).
+    let inverse = f(&s).inverse(c, &s.t).unwrap();
+    let over_x = f(&s).mul(c, &s.t, &embed(&s, qx(&s.k, &[1], &[0, 1]))).unwrap();
+    let square = f(&s).mul(c, &s.t, &s.t).unwrap();
+    let dilog = f(&s).mul(c, &s.t, &embed(&s, qx(&s.k, &[1], &[1, 1]))).unwrap();
+    let cases = alloc::vec![s.t.clone(), inverse, over_x, square, dilog];
+    let decided: Vec<LogCandidate> = cases
+        .iter()
+        .map(|i| log_candidate(c, &s.o, &s.log, i).unwrap())
+        .collect();
+    assert!(decided.iter().any(|d| d.kind == LogKind::NonconstantResidue));
+    assert!(decided.iter().any(|d| d.kind == LogKind::PolynomialCoefficient));
+    c.forbid_producers();
+    for (i, d) in cases.iter().zip(&decided) {
+        verify_log_candidate(c, &s.log, i, d).unwrap();
+    }
+    let at = decided
+        .iter()
+        .position(|d| d.kind == LogKind::NonconstantResidue)
+        .unwrap();
+    let mut bad = decided[at].clone();
+    bad.chain.as_mut().unwrap().scalar = s.k.one();
+    if bad.chain != decided[at].chain {
+        assert!(verify_log_candidate(c, &s.log, &cases[at], &bad).is_err());
+    }
+    let mut bad = decided[at].clone();
+    bad.chain = None;
+    assert!(verify_log_candidate(c, &s.log, &cases[at], &bad).is_err());
+    // The dilogarithm's failing coefficient: its limited integration claimed solvable is refused.
+    let at = decided
+        .iter()
+        .position(|d| d.kind == LogKind::PolynomialCoefficient)
+        .unwrap();
+    let mut bad = decided[at].clone();
+    let step = &mut bad.remainder.as_mut().unwrap().reduction.steps[0];
+    step.limited.denominator = s.k.ring.one();
+    assert!(verify_log_candidate(c, &s.log, &cases[at], &bad).is_err());
+}

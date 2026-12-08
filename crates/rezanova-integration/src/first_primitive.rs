@@ -151,6 +151,54 @@ pub fn certify_log_term<F: RationalBase>(
     })
 }
 
+/// Checks a log term and its certificate with the argument's derivative `ds` given, coefficient by coefficient in z
+/// (PORT3 G5b: the caller checks `ds`, so that replay never differentiates): the monic square-free modulus, the weight
+/// z mod q, the reduced argument, the norm (a nonzero resultant), S·S⁻¹ = 1 and h·S = w·D(S) modulo q, and h's trace
+/// by Newton's sums.
+pub fn check_log_term_with<F: RationalBase>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    t: &LogTerm<F::E>,
+    c: &LogTermCertificate<F::E>,
+    ds: &Poly<Fraction<F::E>>,
+) -> Res<()> {
+    let fail = Code::VerificationFailed;
+    let qz = PolyRing::new(crate::field::RationalField, "z")?;
+    let residue = qz.x(ctx)?;
+    let fz = residue_ring(field)?;
+    let n = t.modulus.degree();
+    let monic = n > 0 && qz.leading(&t.modulus)? == Rational::one();
+    demand(monic, fail, "log modulus must be monic and nonconstant")?;
+    Quotient::new(ctx, qz.clone(), t.modulus.clone())?;
+    let weight = crate::poly::divide(ctx, &qz, &residue, &t.modulus)?.remainder;
+    demand(t.weight == weight, fail, "log weight must be the residue")?;
+    demand(t.argument.degree() < n, fail, "unreduced log argument")?;
+    let lifted = lift(ctx, field, &fz, &t.modulus)?;
+    let norm = crate::subresultant::resultant(ctx, &fz, &lifted, &t.argument)?;
+    demand(!field.is_zero(&t.norm) && norm == t.norm, fail, "log norm")?;
+    let algebra = Quotient {
+        ring: fz.clone(),
+        modulus: lifted,
+    };
+    let certified = c.inverse.degree() < n && c.log_derivative.degree() < n;
+    demand(certified, fail, "unreduced derivative certificate")?;
+    demand(
+        algebra.mul(ctx, &t.argument, &c.inverse)? == fz.one(),
+        fail,
+        "log argument inverse identity",
+    )?;
+    let w = lift(ctx, field, &fz, &t.weight)?;
+    let ds = algebra.make(ctx, ds)?;
+    let left = algebra.mul(ctx, &c.log_derivative, &t.argument)?;
+    let right = algebra.mul(ctx, &w, &ds)?;
+    demand(left == right, fail, "weighted logarithmic derivative identity")?;
+    demand(
+        algebra.trace_by_newton_sums(ctx, &c.log_derivative)? == c.trace,
+        fail,
+        "trace Newton identity",
+    )
+}
+
 /// The derivative of a log term: its certificate's trace.
 pub fn log_derivative<F: RationalBase>(
     ctx: &mut Ctx,

@@ -123,6 +123,7 @@ pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;
 pub mod tower_decision;
+pub mod tower_decision_check;
 pub mod tower_derivative;
 pub mod tower_factor;
 pub mod tower_field;

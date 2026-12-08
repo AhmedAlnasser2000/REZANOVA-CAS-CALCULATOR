@@ -166,3 +166,11 @@
   - The WebAssembly harness replays them as kind 16; its unknown-kind example moved to 17.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Unchanged:** every earlier vector file (G1–G4b), PORT1's and PORT2's pinned digests.
+
+## G5b
+
+- **Unit tests:** the decision verifier on every outcome (rational, logarithmic and exponential elementary answers, a normal residue, an exponential component, a parent decision, elementary through a parent), with the compact elementary and non-elementary proofs, all with producers forbidden; tampered answers' derivatives, obstructions, residue scalars and witness derivatives, Laurent corrections, dropped levels and inputs refused. The logarithm's verifier on all outcomes (a missing chain and a dilogarithm's coefficient claimed solvable refused); the hyperexponential verifier (a cleared witness and a misplaced certificate refused).
+- **Parity:** `tests/vectors_g5b.rs` replays the evidence of g4b.tsv's 89 decisions byte for byte and checks each decision and its compact proof with producers forbidden; it checks the certificates of 301 logarithmic and hyperexponential decisions (g2b.tsv's 275, g4a.tsv's 26 decided) the same way.
+  - The WebAssembly harness replays them as kinds 17 and 18; its unknown-kind example moved to 19.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Unchanged:** every earlier vector file (G1–G5a), PORT1's and PORT2's pinned digests.

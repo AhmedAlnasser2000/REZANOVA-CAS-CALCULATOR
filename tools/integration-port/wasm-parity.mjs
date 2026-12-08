@@ -66,7 +66,7 @@ if (product) {
   const doc = JSON.parse(decoder.decode(solve('{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}').out));
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = readFileSync(wasmPath).toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 16'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 18'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || doc.outcome !== 'antiderivative' || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; outcome ${doc.outcome}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -134,12 +134,22 @@ if (leading(solve(chain(added, added.length - 1)).out) !== `${additions + 1}/2`)
 
 // The G1 and G2 vectors, replayed inside the module.
 const replayed = [];
-for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv'], [6, 'factor-g1.tsv'], [7, 'g2a.tsv'], [8, 'g2b.tsv'], [9, 'g3a.tsv'], [10, 'g3b1.tsv'], [11, 'g3b2a.tsv'], [12, 'g3b2b.tsv'], [13, 'g3c.tsv'], [14, 'g4a.tsv'], [15, 'g4b.tsv'], [16, 'g5a.tsv']]) {
+for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv'], [6, 'factor-g1.tsv'], [7, 'g2a.tsv'], [8, 'g2b.tsv'], [9, 'g3a.tsv'], [10, 'g3b1.tsv'], [11, 'g3b2a.tsv'], [12, 'g3b2b.tsv'], [13, 'g3c.tsv'], [14, 'g4a.tsv'], [15, 'g4b.tsv'], [16, 'g5a.tsv'], [17, 'g5b.tsv']]) {
   const text = readFileSync(path.join(vectors, file), 'utf8');
   const { status, out } = call(encoder.encode(text), kind);
   const lines = text.trimEnd().split('\n').length;
   if (status !== 0 || decoder.decode(out) !== String(lines)) fail(`${file}: status ${status}: ${decoder.decode(out)}`);
   else replayed.push(`${file} ${lines}`);
+}
+
+// PORT3 G5b's certificate verdicts: every logarithmic decision of g2b.tsv and decided hyperexponential one of g4a.tsv.
+{
+  const g2b = readFileSync(path.join(vectors, 'g2b.tsv'), 'utf8'), g4a = readFileSync(path.join(vectors, 'g4a.tsv'), 'utf8');
+  const decided = (text, op) => text.split('\n').filter(l => l.startsWith(`${op}\t`)).filter(l => !/=>\t(error:|refused:|unsupported)/.test(l)).length;
+  const want = decided(g2b, 'logdecide') + decided(g4a, 'hypd');
+  const { status, out } = call(encoder.encode(g2b + g4a), 18);
+  if (status !== 0 || decoder.decode(out) !== String(want)) fail(`G5b verdicts: status ${status}: ${decoder.decode(out)}, expected ${want}`);
+  else replayed.push(`G5b verdicts ${want}`);
 }
 
 // Typed outcomes for bad input, and the module still solves afterwards.

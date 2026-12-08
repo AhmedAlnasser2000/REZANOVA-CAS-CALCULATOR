@@ -1315,5 +1315,38 @@ pub fn solve_compact_limited(
     limited_from(ctx, tower, h, (f, generators), rde, true)
 }
 
+/// The compact parametric family from a retained homogeneous family (`completeCompactRecursiveParametricRde`): only
+/// the rank-block evidence is built.
+pub(crate) fn compact_parametric_from(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    request: (&Element, &Element, &[Element]),
+    homogeneous: Rc<Homogeneous>,
+) -> Res<Parametric> {
+    parametric_from(ctx, tower, h, request, homogeneous, true)
+}
+
+/// Compact limited integration from a retained homogeneous family of [f, generators…] with a = 0
+/// (`completeCompactRecursiveLimitedIntegration`).
+pub(crate) fn compact_limited_from(
+    ctx: &mut Ctx,
+    tower: &Tower,
+    h: usize,
+    (f, generators): (&Element, &[Element]),
+    homogeneous: Rc<Homogeneous>,
+) -> Res<Limited> {
+    let zero = tower.zero(h);
+    let rde = Rc::new(parametric_from(
+        ctx,
+        tower,
+        h,
+        (&zero, f, generators),
+        homogeneous,
+        true,
+    )?);
+    limited_from(ctx, tower, h, (f, generators), rde, true)
+}
+
 #[cfg(test)]
 mod tests;

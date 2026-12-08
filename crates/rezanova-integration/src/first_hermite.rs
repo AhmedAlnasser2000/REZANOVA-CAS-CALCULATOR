@@ -126,7 +126,41 @@ pub fn check_first_hermite<F: Differential + Clone>(
         "proper normal residual",
     )?;
     let dg = field.derive(ctx, &h.field_part)?;
-    let sum = field.add(ctx, &dg, &h.laurent)?;
+    hermite_identity(ctx, field, input, h, &dg)
+}
+
+/// Hermite's shape and identity with the field part's derivative given (PORT3 G5b: checked by the caller, so that
+/// replay never differentiates).
+pub fn check_first_hermite_with<F: Differential + Clone>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    input: &Fraction<F::E>,
+    h: &FirstHermite<F::E>,
+    dg: &Fraction<F::E>,
+) -> Res<()> {
+    let (k, den) = (field.base(), h.laurent.denominator());
+    let laurent = if field.is_exponential() {
+        special_power(den, |c| k.is_zero(c)) as isize == den.degree()
+    } else {
+        den.degree() == 0
+    };
+    demand(laurent, Code::VerificationFailed, "Hermite Laurent denominator")?;
+    demand(
+        h.residual.numerator().degree() < h.residual.denominator().degree(),
+        Code::VerificationFailed,
+        "proper normal residual",
+    )?;
+    hermite_identity(ctx, field, input, h, dg)
+}
+
+fn hermite_identity<F: Differential + Clone>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    input: &Fraction<F::E>,
+    h: &FirstHermite<F::E>,
+    dg: &Fraction<F::E>,
+) -> Res<()> {
+    let sum = field.add(ctx, dg, &h.laurent)?;
     let sum = field.add(ctx, &sum, &h.residual)?;
     demand(sum == *input, Code::VerificationFailed, "Hermite identity")
 }

@@ -6,7 +6,10 @@
 //! y′ + r′·y = b has a solution y in Q(x) (PORT2's [`crate::rde::solve_rde`]); the admission rules out a homogeneous
 //! one, so y is unique and the antiderivative is y·e^r. Otherwise the integral is not elementary, over C(x) too (the
 //! admission and the RDE's bounds hold there, and its inconsistency witness stays contradictory).
-
+//!
+//! Since PORT3 G5b a decision without an antiderivative keeps PORT2's certificate that the Risch equation has no
+//! solution in Q(x), and [`verify_hyperexponential`] checks a decision without producers: the admission by PORT2's
+//! checker, the integrand, an antiderivative by exact differentiation, or the certificate.
 use alloc::boxed::Box;
 
 use crate::admission::{Admitted, AdmittedField, FirstElement, Qx, QxElement, build_exponential, scalar_value};
@@ -43,6 +46,8 @@ pub struct HyperDecision {
     pub primitive: Option<(QxElement, FirstElement)>,
     /// The conditions.
     pub conditions: HyperConditions,
+    /// When there is no antiderivative, PORT2's certificate that y′ + r′·y = b has no solution in Q(x).
+    pub certificate: Option<crate::exp_certificate::RdeCertificate>,
 }
 
 /// The decision, or `Unsupported` for a constant exponent (`HyperexponentialResult`).
@@ -88,6 +93,10 @@ pub fn integrate_hyperexponential(ctx: &mut Ctx, k: &Qx, b: &QxElement, r: &QxEl
         exponent_denominator: r.denominator().clone(),
         primitive_coefficient_denominator: None,
     };
+    let certificate = match &rde.particular {
+        None => Some(crate::exp_certificate::rde_certificate(ctx, k, &rde)?),
+        Some(_) => None,
+    };
     let primitive = match &rde.particular {
         None => None,
         Some(y) => {
@@ -115,7 +124,59 @@ pub fn integrate_hyperexponential(ctx: &mut Ctx, k: &Qx, b: &QxElement, r: &QxEl
         rde,
         primitive,
         conditions,
+        certificate,
     })))
+}
+
+/// Checks a decision of ∫ b·e^r without producers: the admission of e^r (PORT2's checker), the integrand b·e^r, an
+/// antiderivative y·e^r by exact differentiation, or the certificate that y′ + r′·y = b has no solution in Q(x); and
+/// the conditions.
+pub fn verify_hyperexponential(ctx: &mut Ctx, k: &Qx, b: &QxElement, r: &QxElement, d: &HyperDecision) -> Res<()> {
+    const FAIL: Code = Code::VerificationFailed;
+    demand(scalar_value(r).is_none(), FAIL, "nonconstant rational exponent")?;
+    let admitted = &d.field;
+    crate::admission::check_admission(ctx, k, &admitted.field, &admitted.admission)?;
+    demand(
+        admitted.admission.arguments.len() == 1
+            && admitted.admission.arguments[0] == *r
+            && admitted.aliases.first() == Some(&d.alias),
+        FAIL,
+        "hyperexponential original exponent",
+    )?;
+    let field = &admitted.field;
+    let eb = field.embed(ctx, b.clone())?;
+    demand(
+        field.mul(ctx, &eb, &d.alias)? == d.integrand,
+        FAIL,
+        "hyperexponential integrand",
+    )?;
+    let mut expected = HyperConditions {
+        coefficient_denominator: b.denominator().clone(),
+        exponent_denominator: r.denominator().clone(),
+        primitive_coefficient_denominator: None,
+    };
+    match (&d.primitive, &d.certificate) {
+        (Some((y, value)), None) => {
+            let ey = field.embed(ctx, y.clone())?;
+            demand(
+                field.mul(ctx, &ey, &d.alias)? == *value,
+                FAIL,
+                "hyperexponential primitive",
+            )?;
+            demand(
+                field.derive(ctx, value)? == d.integrand,
+                FAIL,
+                "hyperexponential final derivative",
+            )?;
+            expected.primitive_coefficient_denominator = Some(y.denominator().clone());
+        }
+        (None, Some(c)) => {
+            let dr = k.derive(ctx, r)?;
+            crate::exp_certificate::check::check_no_solution(ctx, k, &dr, b, c)?;
+        }
+        _ => return fail(FAIL, "hyperexponential outcome coverage"),
+    }
+    demand(d.conditions == expected, FAIL, "hyperexponential conditions")
 }
 
 #[cfg(test)]
