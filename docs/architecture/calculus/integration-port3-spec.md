@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2 and G3 done; G4 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4a done; G4b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -404,6 +404,40 @@ Each half has its own parity vectors and timings.
 ### G4: the transcendental decision assembly (backend)
 
 The decision over a tower, level by level, with its conditions and restrictions (restriction classification moved here from G2, 2026-12-05), and the hyperexponential decision's remaining branches.
+
+**The plan (owner decisions, 2026-12-08):**
+- **The scope** (TypeScript): the decision (`transcendental-decision`), which at each level runs Hermite reduction in t, the residues (a nonconstant residue is non-elementary), the logarithmic part, and the polynomial reduction through limited integration (`transcendental-polynomial`, logarithmic level) or the Laurent reduction through the RDE (`transcendental-laurent`, exponential level), then decides the remainder one level down and embeds its antiderivative (`transcendental-bridge`); the residues and log terms (`transcendental-residue`, `transcendental-primitive`); the conditions (`transcendental-conditions`, `restriction-classification`); and the hyperexponential decision (`hyperexponential-decision`, ∫ b·e^r over Q(x) through the rational RDE), which PORT1's and PORT2's paths never ran, so it was never ported.
+- **One implementation for Q(x) and towers:** PORT2/G2b's `first_residue` and `first_primitive` are generalized over the base field, as TypeScript's first-level modules are (`first_hermite` already is). A level is `Monomial<TowerField>`, a one-level view over the flat field below, with `TowerField` a differential field. PORT1's and PORT2's pinned record digests guard the Q(x) path.
+- **Two halves:**
+  - **G4a** (committed once verified, then straight on): the level pieces, with their own vectors.
+  - **G4b** (reported): the decision across levels, an explicit loop down the tower and back up (no native recursion grows with height), with its own checks.
+- **Producer here, verifier in G5:** G4 ports the producer with cheap checks of its own (the antiderivative's derivative equals the input; each piece's identity, as G3 did). TypeScript's full independent verifier (`verifyTranscendentalDecision`) and the compact elementary and non-elementary evidence (`transcendental-elementary-evidence`, `transcendental-negative-evidence`) go to G5 with the proof kinds.
+- **Inputs:** captured from PORT3's kernel tests by reverted hooks, plus generated integrands with known answers; the vectors carry their own inputs; every TypeScript case runs under the owner's 3-minute ceiling.
+
+**G4a (2026-12-08): the decision's pieces at one level.**
+- **One implementation for Q(x) and towers** (the owner's choice): PORT2/G2b's `first_residue` and `first_primitive` take the base field as a parameter, through a small `RationalBase` trait (a constant's rational value, a rational's embedding, the variable names) implemented for Q(x) and for `TowerField`. Q(x)'s implementation makes exactly the calls the code made before, and PORT1's and PORT2's pinned record digests are unchanged. A level of height h is `Monomial<TowerField>` over the flat field of height h − 1 (`tower_field::level_field`; level 1 is Q(x) over Q with x′ = 1), and flat elements convert to and from that view without renormalizing.
+- **`tower_level`:** the residues at a level, with each constant coefficient of the monic resultant descended to Q (`transcendental-residue.ts`); a primitive's derivative; the bridge carrying an antiderivative up a level, or PORT1's over Q(x) into level 1 (`transcendental-bridge.ts`); the polynomial reduction at a logarithmic level through G3b2b's limited integration (`transcendental-polynomial.ts`); and the Laurent reduction at an exponential level through G3b2b's RDE (`transcendental-laurent.ts`).
+- **`tower_conditions`:** the decision's conditions with TypeScript's four categories read from each path through a finite prefix state (`restriction-classification.ts`), and their sources (`transcendental-conditions.ts`), which depend on each level's admission route: a first-level exponential adds its batch's aliases, and a first-level or recursive logarithm adds its argument's numerator and denominator.
+- **`hyper_decision`:** the hyperexponential decision over Q(x) (`hyperexponential-decision.ts`): e^r admitted by PORT2's admission, y′ + r′·y = b by PORT2's rational RDE, and y·e^r or non-elementary.
+
+**G4a parity:**
+- **The inputs:** captured from PORT3's 46 kernel test files by reverted hooks, in one run with G4b's decisions (14 residue computations, 35 polynomial and 40 Laurent reductions, 100 condition sets, 45 bridges, 33 hyperexponential decisions; heights 1 to 8), and 18 generated cases (hyperexponential integrals such as ∫ x·e^x and e^x/x, and pieces over first-level towers). The tests build their towers almost entirely by recursive (478 levels) and structured (112) admission, with one first-level logarithm; the vectors record each level's route, and both TypeScript and Rust rebuild every tower by it.
+- **The vectors** (`tools/integration-port/vectors-g4.ts`, `tests/vectors/g4a.tsv`): 213 (14 residues, 26 polynomial and 31 Laurent reductions, 78 condition sets, 31 bridges, 33 hyperexponential decisions), carrying their own inputs. Regenerating them gives a byte-identical file, and no TypeScript case reached the 3-minute ceiling. One captured hyperexponential call over another field (a test of a mismatched owner) carries no inputs and is left out.
+- **The result:** Rust reproduces all 213 byte for byte, natively and in both WebAssembly builds (vector kind 14): every condition category, residues constant and not, reductions that succeed and fail, and elementary, non-elementary and unsupported hyperexponential integrals.
+
+**G4a timings** (release builds, best of 3; the kernel call only, TypeScript's tower certificate checked before the clock starts):
+
+| Operations | TypeScript | Rust | Gain |
+| --- | ---: | ---: | ---: |
+| 14 residue computations | 530 ms | 4.6 ms | 115× |
+| 26 polynomial reductions | 372 ms | 8.9 ms | 42× |
+| 31 Laurent reductions | 98 ms | 3.0 ms | 33× |
+| 78 condition sets | 27 ms | 12 ms | 2.3× |
+| 31 bridges | 283 ms | 1.3 ms | 219× |
+| 26 hyperexponential decisions | 192 ms | 2.7 ms | 71× |
+| All 206 decided | 1.50 s | 32 ms | 46× |
+
+The conditions gain least: their paths are TypeScript's nested ones, which the flat tower rebuilds level by level (as in G3b1).
 
 ### G5: verification and Rust proof kinds for tower answers (backend)
 

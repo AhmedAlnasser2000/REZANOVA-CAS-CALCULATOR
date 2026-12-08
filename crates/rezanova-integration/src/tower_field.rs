@@ -11,11 +11,13 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
+use crate::differential::{Differential, Monomial, RationalBase};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::{Field, IntegralDomain, Ring};
-use crate::poly::{Poly, PolyRing};
+use crate::poly::{Poly, PolyRing, gcd};
 use crate::rational::Rational;
-use crate::tower::{Element, Tower};
+use crate::rational_function::Fraction;
+use crate::tower::{Element, Kind, Tower};
 
 /// The field of height h of a tower.
 #[derive(Clone, Copy, Debug)]
@@ -64,6 +66,90 @@ impl Field for TowerField<'_> {
     fn inverse(&self, ctx: &mut Ctx, a: &Element) -> Res<Element> {
         self.tower.inverse(ctx, self.h, a)
     }
+}
+
+/// The field of height h with the tower's derivation (zero on Q).
+impl Differential for TowerField<'_> {
+    fn derive(&self, ctx: &mut Ctx, a: &Element) -> Res<Element> {
+        if self.h == 0 {
+            ctx.tick(1)?;
+            return Ok(self.tower.zero(0));
+        }
+        self.tower.derive(ctx, self.h, a)
+    }
+
+    /// The monic GCD by the flat tower's (G3a's TypeScript-compatible clearing and `zgcd`); Euclid over Q.
+    fn poly_gcd(
+        &self,
+        ctx: &mut Ctx,
+        ring: &PolyRing<Self>,
+        a: &Poly<Element>,
+        b: &Poly<Element>,
+    ) -> Res<Poly<Element>> {
+        if self.h == 0 {
+            return gcd(ctx, ring, a, b);
+        }
+        let g = self.tower.poly_gcd(ctx, self.h, a.coefficients(), b.coefficients())?;
+        ring.make(ctx, g)
+    }
+}
+
+/// The field of height h as the base of the first-level algorithms: its constants are the elements without variables.
+impl RationalBase for TowerField<'_> {
+    fn scalar(&self, ctx: &mut Ctx, a: &Element) -> Res<Option<Rational>> {
+        let constant = |p: &crate::zmv::ZPoly| p.terms().iter().all(|t| t.powers.iter().all(|&e| e == 0));
+        if !constant(&a.num) || !constant(&a.den) {
+            return Ok(None);
+        }
+        if a.num.is_zero() {
+            return Ok(Some(Rational::zero()));
+        }
+        Ok(Some(Rational::new(ctx, &a.num.leading(), &a.den.leading())?))
+    }
+    fn of_rational(&self, ctx: &mut Ctx, q: &Rational) -> Res<Element> {
+        self.tower.rational(ctx, self.h, q)
+    }
+    fn variables(&self) -> Vec<alloc::string::String> {
+        (0..self.h)
+            .map(|i| if i == 0 { "x".into() } else { alloc::format!("t{i}") })
+            .collect()
+    }
+}
+
+/// The field of height h ≥ 1 one level at a time (TypeScript's `TranscendentalDomain`'s field over its base): fractions
+/// of polynomials in its generator over the field of height h − 1, the generator differentiating by the level's rule
+/// (x′ = 1 for h = 1, Q(x) over Q).
+pub fn level_field(tower: &Tower, h: usize) -> Res<Monomial<TowerField<'_>>> {
+    demand(h >= 1 && h <= tower.height(), Code::DomainMismatch, "tower level field")?;
+    let base = TowerField { tower, h: h - 1 };
+    if h == 1 {
+        return Monomial::logarithmic(base, "x", tower.one(0));
+    }
+    let level = &tower.levels[h - 2];
+    let variable = alloc::format!("t{}", h - 1);
+    match level.kind {
+        Kind::Exponential => Monomial::exponential(base, &variable, level.rule.clone()),
+        Kind::Logarithmic => Monomial::logarithmic(base, &variable, level.rule.clone()),
+    }
+}
+
+/// An element of height h in its one-level view (already canonical: coprime, the denominator monic).
+pub fn to_level(ctx: &mut Ctx, field: &Monomial<TowerField<'_>>, a: &Element) -> Res<Fraction<Element>> {
+    let tower = field.base().tower;
+    let (n, d) = tower.view(ctx, field.base().h + 1, a)?;
+    let ring = field.ring();
+    Ok(Fraction::from_canonical(ring.make(ctx, n)?, ring.make(ctx, d)?))
+}
+
+/// The element of height h a one-level fraction is.
+pub fn from_level(ctx: &mut Ctx, field: &Monomial<TowerField<'_>>, f: &Fraction<Element>) -> Res<Element> {
+    let tower = field.base().tower;
+    tower.from_view(
+        ctx,
+        field.base().h + 1,
+        f.numerator().coefficients(),
+        f.denominator().coefficients(),
+    )
 }
 
 /// Polynomials in t_{h−1} over the field of height h − 1 (`owner.fractions.ring` for the field of height h ≥ 1).

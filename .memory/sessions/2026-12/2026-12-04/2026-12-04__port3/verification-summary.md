@@ -139,3 +139,13 @@
   - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file; G3b2a's and G3b2b's files still regenerate byte for byte with the extended runner.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Timings:** 29× faster than TypeScript (522 ms against 18 ms) on both routes.
+
+## G4a
+
+- **Unit tests:** 154 in the crate's library. G4a adds 7: a tower level as a differential field (views, derivation and arithmetic agree with the flat tower's; level 1 is Q(x) over Q); the residues of 1/(x·log x) (constant) and 1/log x (nonconstant) with the log term's derivative; the polynomial reductions of log(x)/x, log x and log(x)/(x(x+1)) (failure); the Laurent reductions of x·e^x + e^(−x) + 3 and e^x/x (failure); the bridge commuting with derivation; the conditions' four categories by path; and the hyperexponential decision (∫ x·e^x, e^x/x, ∫ 2x·e^(x²), a constant exponent).
+- **The generalization:** `first_residue` and `first_primitive` take the base field as a parameter; every crate test, PORT1's and PORT2's pinned record digests included, passes unchanged.
+- **Parity:** `tests/vectors_g4a.rs` replays 213 vectors byte for byte (14 residues, 26 polynomial and 31 Laurent reductions, 78 condition sets, 31 bridges, 33 hyperexponential decisions), from every such call in PORT3's 46 kernel test files and 18 generated cases; each tower is rebuilt by its levels' admission routes.
+  - The WebAssembly harness replays them as kind 14; its unknown-kind example moved to 15.
+  - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it. One captured call over a mismatched owner carries no inputs and is left out.
+- **Timings:** 46× faster than TypeScript over the 206 decided calls (1.50 s against 32 ms); conditions gain least (2.3×).

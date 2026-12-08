@@ -103,7 +103,7 @@ pub struct Resonance {
 }
 
 /// Q(x) as PORT2's one-level field.
-pub(crate) fn qx() -> Res<FractionField<RationalField>> {
+pub fn qx() -> Res<FractionField<RationalField>> {
     Ok(FractionField::new(PolyRing::new(RationalField, "x")?))
 }
 
@@ -118,7 +118,7 @@ fn qx_poly(p: &crate::zmv::ZPoly) -> Vec<Rational> {
 }
 
 /// An element of height 1 as an element of PORT2's Q(x).
-pub(crate) fn to_qx(
+pub fn to_qx(
     ctx: &mut Ctx,
     k: &FractionField<RationalField>,
     a: &Element,
@@ -153,7 +153,7 @@ fn from_q_poly(ctx: &mut Ctx, tower: &Tower, p: &Poly<Rational>) -> Res<Element>
 }
 
 /// An element of PORT2's Q(x) as an element of height 1.
-pub(crate) fn from_qx(ctx: &mut Ctx, tower: &Tower, a: &crate::rational_function::Fraction<Rational>) -> Res<Element> {
+pub fn from_qx(ctx: &mut Ctx, tower: &Tower, a: &crate::rational_function::Fraction<Rational>) -> Res<Element> {
     let n = from_q_poly(ctx, tower, a.numerator())?;
     let d = from_q_poly(ctx, tower, a.denominator())?;
     tower.div(ctx, 1, &n, &d)

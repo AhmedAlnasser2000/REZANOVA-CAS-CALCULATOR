@@ -144,14 +144,14 @@ pub fn some<C: Restriction>(ctx: &mut Ctx, root: &Restrictions<C>, mut predicate
 }
 
 /// A new sequence with every entry mapped under a path state (`mapRestrictions`): `advance` moves the state through a
-/// prefix, `map` maps an entry in its state, and shared subtrees are mapped once per state `key`.
+/// prefix, `map` maps an entry in its state (and may fail), and shared subtrees are mapped once per state `key`.
 pub fn map<A, B, S: Clone>(
     ctx: &mut Ctx,
     root: &Restrictions<A>,
     initial: S,
     key: impl Fn(&S) -> String,
     advance: impl Fn(&S, &str) -> S,
-    map: impl Fn(&A, &S) -> B,
+    map: impl Fn(&mut Ctx, &A, &S) -> Res<B>,
 ) -> Res<Restrictions<B>> {
     enum Work<A, S> {
         Enter(Restrictions<A>, S),
@@ -173,7 +173,7 @@ pub fn map<A, B, S: Clone>(
                 }
                 match &*node {
                     Node::Empty => results.push(empty()),
-                    Node::Entry(c) => results.push(entry(map(c, &state))),
+                    Node::Entry(c) => results.push(entry(map(ctx, c, &state)?)),
                     Node::Prefix(p, child) => {
                         let inner = advance(&state, p);
                         pending.push(Work::Leave(node.clone(), state));

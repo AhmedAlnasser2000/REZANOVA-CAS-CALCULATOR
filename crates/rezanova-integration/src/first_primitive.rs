@@ -1,9 +1,10 @@
-//! L4 (PORT2 G2b/G3a, shared with logarithms in PORT3 G2b): a first-level answer's parts shared by the decision and
-//! the verifier: the field part with its log terms, each log term's derivative certificate (port of the per-term
-//! evidence of `core/first-level-rational-primitive.ts`), and the conditions (port of
+//! L4 (PORT2 G2b/G3a, shared with logarithms in PORT3 G2b; the log terms generalized over the base in PORT3 G4a): a
+//! first-level answer's parts shared by the decision and the verifier: the field part with its log terms and each log
+//! term's derivative certificate (port of the per-term evidence of `core/first-level-rational-primitive.ts`), over
+//! Q(x) or a tower level ([`crate::differential::RationalBase`]), and, over Q(x), the conditions (port of
 //! `core/first-level-rational-conditions.ts`).
 //!
-//! The derivative of Σ_{q(c)=0} w(c)·log S(c) is the trace, in Q(x)(t)[z]/(q), of h = w·D(S)·S⁻¹, where D(S) is
+//! The derivative of Σ_{q(c)=0} w(c)·log S(c) is the trace, in K(t)[z]/(q), of h = w·D(S)·S⁻¹, where D(S) is
 //! S's total derivative coefficient by coefficient in z.
 //!
 //! The conditions are TypeScript's, in its paths and order: the construction's (an exponential's argument
@@ -18,7 +19,7 @@ use alloc::vec::Vec;
 use crate::admission::ExponentialAdmission;
 use crate::admission::{FirstElement, FirstField, QxElement};
 use crate::decision::Candidate;
-use crate::differential::Differential;
+use crate::differential::{Differential, Monomial, RationalBase};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::ExponentialInput;
 use crate::field::Ring;
@@ -29,6 +30,7 @@ use crate::poly::{Poly, PolyRing};
 use crate::primitive::FormalDomain;
 use crate::quotient::{Quotient, UnitAnalysis};
 use crate::rational::Rational;
+use crate::rational_function::Fraction;
 
 /// A condition's category (`FirstLevelCondition['category']`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,26 +68,26 @@ pub struct FirstCondition {
     pub value: FirstElement,
 }
 
-/// A field part and log terms.
+/// A field part and log terms, over a base whose elements are `E` (Q(x) by default).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FirstPrimitive {
-    /// The part in Q(x)(t).
-    pub field_part: FirstElement,
+pub struct FirstPrimitive<E = QxElement> {
+    /// The part in K(t).
+    pub field_part: Fraction<E>,
     /// The log terms.
-    pub terms: Vec<LogTerm>,
+    pub terms: Vec<LogTerm<E>>,
 }
 
-/// A polynomial over Q as a polynomial over Q(x)(t).
-pub fn lift(
+/// A polynomial over Q as a polynomial over K(t).
+pub fn lift<F: RationalBase>(
     ctx: &mut Ctx,
-    field: &FirstField,
-    fz: &PolyRing<FirstField>,
+    field: &Monomial<F>,
+    fz: &PolyRing<Monomial<F>>,
     p: &Poly<Rational>,
-) -> Res<Poly<FirstElement>> {
+) -> Res<Poly<Fraction<F::E>>> {
     ctx.allocate(p.coefficients().len() as u64)?;
     let mut out = Vec::with_capacity(p.coefficients().len());
     for c in p.coefficients() {
-        let e = field.base().from_coefficient(ctx, c.clone())?;
+        let e = field.base().of_rational(ctx, c)?;
         out.push(field.embed(ctx, e)?);
     }
     fz.make(ctx, out)
@@ -94,27 +96,27 @@ pub fn lift(
 /// The derivative certificate of one log term Σ_{q(c)=0} w(c)·log S(c) (`differentiateFirstLevelPrimitive`'s per-term
 /// evidence): S⁻¹ mod q, h = w·D(S)·S⁻¹ mod q, and the trace of h in Q(x)(t)[z]/(q), which is the term's derivative.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LogTermCertificate {
+pub struct LogTermCertificate<E = QxElement> {
     /// S⁻¹ modulo q, reduced.
-    pub inverse: Poly<FirstElement>,
+    pub inverse: Poly<Fraction<E>>,
     /// h = w·D(S)·S⁻¹ modulo q, reduced.
-    pub log_derivative: Poly<FirstElement>,
+    pub log_derivative: Poly<Fraction<E>>,
     /// The trace of h.
-    pub trace: FirstElement,
+    pub trace: Fraction<E>,
 }
 
-/// Q(x)(t)[z], the log terms' ring (the residue variable's name does not affect any value).
-pub fn residue_ring(field: &FirstField) -> Res<PolyRing<FirstField>> {
+/// K(t)[z], the log terms' ring (the residue variable's name does not affect any value).
+pub fn residue_ring<F: RationalBase>(field: &Monomial<F>) -> Res<PolyRing<Monomial<F>>> {
     PolyRing::new(field.clone(), "z")
 }
 
 /// D(S), coefficient by coefficient in z.
-pub fn argument_derivative(
+pub fn argument_derivative<F: RationalBase>(
     ctx: &mut Ctx,
-    field: &FirstField,
-    fz: &PolyRing<FirstField>,
-    s: &Poly<FirstElement>,
-) -> Res<Poly<FirstElement>> {
+    field: &Monomial<F>,
+    fz: &PolyRing<Monomial<F>>,
+    s: &Poly<Fraction<F::E>>,
+) -> Res<Poly<Fraction<F::E>>> {
     ctx.allocate(s.coefficients().len() as u64 + 3)?;
     let mut derivatives = Vec::with_capacity(s.coefficients().len());
     for c in s.coefficients() {
@@ -124,7 +126,11 @@ pub fn argument_derivative(
 }
 
 /// Computes a log term's derivative certificate (the inverse comes from a unit analysis: a producer step).
-pub fn certify_log_term(ctx: &mut Ctx, field: &FirstField, term: &LogTerm) -> Res<LogTermCertificate> {
+pub fn certify_log_term<F: RationalBase>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    term: &LogTerm<F::E>,
+) -> Res<LogTermCertificate<F::E>> {
     let fz = residue_ring(field)?;
     let modulus = lift(ctx, field, &fz, &term.modulus)?;
     let algebra = Quotient::new(ctx, fz.clone(), modulus)?;
@@ -146,7 +152,11 @@ pub fn certify_log_term(ctx: &mut Ctx, field: &FirstField, term: &LogTerm) -> Re
 }
 
 /// The derivative of a log term: its certificate's trace.
-pub fn log_derivative(ctx: &mut Ctx, field: &FirstField, term: &LogTerm) -> Res<FirstElement> {
+pub fn log_derivative<F: RationalBase>(
+    ctx: &mut Ctx,
+    field: &Monomial<F>,
+    term: &LogTerm<F::E>,
+) -> Res<Fraction<F::E>> {
     Ok(certify_log_term(ctx, field, term)?.trace)
 }
 

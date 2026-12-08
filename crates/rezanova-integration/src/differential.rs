@@ -45,6 +45,30 @@ pub trait Differential: Field {
     }
 }
 
+/// A differential field whose constants are Q, as the base of the first-level algorithms (TypeScript's
+/// `ArithmeticRationalDomain`): Q(x), or one level of a tower ([`crate::tower_field::TowerField`]).
+pub trait RationalBase: Differential + Clone {
+    /// The rational an element is, when it is a constant of Q (`descendConstantPolynomial`'s per-coefficient step).
+    fn scalar(&self, ctx: &mut Ctx, a: &Self::E) -> Res<Option<Rational>>;
+    /// q as an element.
+    fn of_rational(&self, ctx: &mut Ctx, q: &Rational) -> Res<Self::E>;
+    /// The names of the field's variables, so that a new one can differ from them.
+    fn variables(&self) -> Vec<alloc::string::String>;
+}
+
+/// Q(x): its constants are the rational functions without x.
+impl RationalBase for FractionField<RationalField> {
+    fn scalar(&self, _ctx: &mut Ctx, a: &Self::E) -> Res<Option<Rational>> {
+        Ok(crate::admission::scalar_value(a))
+    }
+    fn of_rational(&self, ctx: &mut Ctx, q: &Rational) -> Res<Self::E> {
+        self.from_coefficient(ctx, q.clone())
+    }
+    fn variables(&self) -> Vec<alloc::string::String> {
+        alloc::vec![self.ring.variable.clone()]
+    }
+}
+
 /// Q(x) with d/dx.
 impl Differential for FractionField<RationalField> {
     fn derive(&self, ctx: &mut Ctx, a: &Self::E) -> Res<Self::E> {

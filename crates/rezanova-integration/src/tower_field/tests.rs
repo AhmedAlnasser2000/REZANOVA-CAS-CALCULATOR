@@ -1,4 +1,5 @@
 use super::*;
+use crate::differential::RationalBase;
 use crate::execution::Limits;
 use crate::poly::{divide, extended_gcd};
 use crate::tower::{Kind, Level};
@@ -84,4 +85,36 @@ fn fractions_values_and_euclid_over_a_level() {
     let inv = t.inverse(&mut c, 2, &g).unwrap();
     let dinv = t.derive(&mut c, 2, &inv).unwrap();
     assert!(polynomial(&mut c, &r, 2, &dinv).is_err());
+}
+
+#[test]
+fn levels_as_differential_fields() {
+    let mut c = ctx();
+    let t = log_tower(&mut c);
+    let field = level_field(&t, 2).unwrap();
+    let g = t.generator(&mut c, 2).unwrap();
+    let x = t.generator(&mut c, 1).unwrap();
+    let x2 = t.embed(&mut c, 1, 2, &x).unwrap();
+    let top = t.add(&mut c, 2, &g, &x2).unwrap();
+    let bottom = t.mul(&mut c, 2, &g, &g).unwrap();
+    let bottom = t.add(&mut c, 2, &bottom, &t.one(2)).unwrap();
+    let a = t.div(&mut c, 2, &top, &bottom).unwrap();
+    // The view round-trips, and the one-level derivation is the tower's.
+    let f = to_level(&mut c, &field, &a).unwrap();
+    assert_eq!(from_level(&mut c, &field, &f).unwrap(), a);
+    let df = field.derive(&mut c, &f).unwrap();
+    let da = t.derive(&mut c, 2, &a).unwrap();
+    assert_eq!(from_level(&mut c, &field, &df).unwrap(), da);
+    // Field arithmetic agrees with the flat tower's.
+    let ff = field.mul(&mut c, &f, &f).unwrap();
+    let aa = t.mul(&mut c, 2, &a, &a).unwrap();
+    assert_eq!(from_level(&mut c, &field, &ff).unwrap(), aa);
+    // Level 1 is Q(x) over Q, with x′ = 1; constants descend to Q.
+    let q = level_field(&t, 1).unwrap();
+    let xv = to_level(&mut c, &q, &x).unwrap();
+    assert_eq!(q.derive(&mut c, &xv).unwrap(), q.one());
+    let half = Rational::new(&mut c, &BigInt::from(1), &BigInt::from(2)).unwrap();
+    let h = TowerField { tower: &t, h: 1 }.of_rational(&mut c, &half).unwrap();
+    assert_eq!(TowerField { tower: &t, h: 1 }.scalar(&mut c, &h).unwrap(), Some(half));
+    assert_eq!(TowerField { tower: &t, h: 1 }.scalar(&mut c, &x).unwrap(), None);
 }

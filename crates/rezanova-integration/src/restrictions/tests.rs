@@ -96,9 +96,11 @@ fn billions_of_occurrences_are_checked_without_expansion() {
         0usize,
         |s| format!("{s}"),
         |s, _| s + 1,
-        |e, s| Denominator {
-            path: e.path.clone(),
-            value: e.value + *s as i64,
+        |_, e, s| {
+            Ok(Denominator {
+                path: e.path.clone(),
+                value: e.value + *s as i64,
+            })
         },
     )
     .unwrap();
