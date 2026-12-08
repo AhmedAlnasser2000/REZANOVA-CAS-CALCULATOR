@@ -175,3 +175,20 @@ pub(super) fn same_by_meaning(
     }
     Ok(true)
 }
+
+/// The response's document, from a vector's expected or output text.
+fn document_of(text: &str) -> Option<Json> {
+    let v = rezanova_contract::json::parse(text).ok()?;
+    v.get("response").and_then(|r| r.get("document")).cloned()
+}
+
+/// Whether a response's document is the work-limit stop ("No answer (stopped).").
+pub(super) fn stopped(text: &str) -> bool {
+    document_of(text).is_some_and(|d| d.get("error").and_then(Json::as_str) == Some("No answer (stopped)."))
+}
+
+/// Whether a response's document is an answer: a success, which the service gives only after independent
+/// verification.
+pub(super) fn answered(text: &str) -> bool {
+    document_of(text).is_some_and(|d| d.get("outcomeKind").and_then(Json::as_str) == Some("success"))
+}

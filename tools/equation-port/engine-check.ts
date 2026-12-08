@@ -5,6 +5,9 @@
 // the product module in both builds: each document passes TypeScript's schema-7 validator, a preview arrives during
 // the call (before its answer) exactly where the referee gave one, and the response equals the referee's by meaning
 // (tools/equation-port/response-meaning.ts); a run outside the share answers "Not solved by the Rust engine yet.".
+// PORT3 (spec §13): the share adds the closed-form and constants routes, and the slow responses (responses-slow.tsv)
+// are checked too. Where TypeScript stopped on its work limit and Rust answered, the answer is "better" (it must be a
+// success the validator approves).
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { validateCanonicalResultDocument } from '../../src/lib/result-contract/current';
@@ -12,7 +15,7 @@ import { EQUATION_CALLABLE, EQUATION_EXPORT_PREFIX, EQUATION_MEMORY_MAXIMUM_BYTE
 import { EngineHost } from '../../src/lib/wasm-engine/host';
 import { PAGE_BYTES, chooseBuild, importedMemoryMinimum } from '../../src/lib/wasm-engine/module';
 import { harnessFile, wasmFile } from '../wasm-builds.mjs';
-import { meaningDiffers, responseVectors } from './response-meaning';
+import { better, meaningDiffers, responseVectors } from './response-meaning';
 
 const maximumPages = EQUATION_MEMORY_MAXIMUM_BYTES / PAGE_BYTES;
 const load = (file: string, maximum = maximumPages) => {
@@ -23,19 +26,20 @@ const load = (file: string, maximum = maximumPages) => {
 };
 
 assert.equal(chooseBuild(), 'simd', 'Node 24 runs the SIMD build');
-const vectors = responseVectors(readFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', 'utf8'));
+const vectors = ['responses', 'responses-slow'].flatMap(file => responseVectors(readFileSync(`crates/rezanova-equation/tests/vectors/${file}.tsv`, 'utf8')));
+const SHARE = ['polynomial', 'input-refused', 'complex-constraint', 'closed-form', 'constants'];
 /** One corpus run on each route outside the share (routes.tsv), in corpus order. */
 const outside = new Map<string, unknown>();
 for (const line of readFileSync('crates/rezanova-equation/tests/vectors/routes.tsv', 'utf8').split('\n').filter(Boolean)) {
   const [, , input, expected] = line.split('\t');
   const route = JSON.parse(expected) as string;
-  if (!['polynomial', 'input-refused', 'complex-constraint'].includes(route) && !outside.has(route)) outside.set(route, (JSON.parse(input) as { request: unknown }).request);
+  if (!SHARE.includes(route) && !outside.has(route)) outside.set(route, (JSON.parse(input) as { request: unknown }).request);
 }
 for (const build of ['plain', 'simd'] as const) {
   const host = load(wasmFile('rezanova_equation_wasm', build));
   assert.match(host.build, /^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u);
   const started = Date.now();
-  let previews = 0;
+  let previews = 0, betterRuns = 0;
   for (const v of vectors) {
     const heard: string[] = [];
     const outcome = host.call('solve', JSON.stringify(v.request), text => heard.push(text));
@@ -45,6 +49,7 @@ for (const build of ['plain', 'simd'] as const) {
     const response = JSON.parse(outcome.text) as { document: unknown };
     const checked = validateCanonicalResultDocument(response.document);
     assert.ok(checked.ok, `${v.name}: the schema-7 validator refuses the Rust document (${checked.ok ? '' : checked.failure.message})`);
+    if (better(v, outcome.text)) betterRuns++;
     const why = meaningDiffers(v, outcome.text, heard);
     assert.equal(why, undefined, `${v.name}: ${why}`);
     previews += heard.length;
@@ -61,7 +66,7 @@ for (const build of ['plain', 'simd'] as const) {
   // Only the callable names: not the loader's own functions, nor a harness export the workspace does not list.
   assert.throws(() => host.call('alloc', 'x'), /does not offer alloc/u);
   assert.throws(() => host.call('vectors', 'x'), /does not offer vectors/u);
-  console.log(`${build}: ${host.build}; ${vectors.length} responses by meaning with the schema-7 validator's approval and ${previews} previews where the referee gave them; ${outside.size} routes outside the share are not ported yet (${[...outside.keys()].join(', ')}); other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
+  console.log(`${build}: ${host.build}; ${vectors.length - betterRuns} responses by meaning and ${betterRuns} better than TypeScript (it stopped), with the schema-7 validator's approval, and ${previews} previews where the referee gave them; ${outside.size} routes outside the share are not ported yet (${[...outside.keys()].join(', ')}); other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
 }
 
 // The memory stop: a maximum 16 pages above the module's minimum.

@@ -436,5 +436,7 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 
 **Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
 
-**The product mode:** an isolated root's interval may differ between the modes. The two are the same root when the intersection of their intervals is certified to hold the zero.
+**The product mode:** the plan allowed an isolated root's interval to differ between the modes, compared through a certified intersection. It cannot differ: an isolated zero is narrowed by its own bisection (`numeric/isolated`), which never consults the refinement mode, so both modes write the same binder and no such comparison is needed. A binder read back is re-certified (`certifyIsolated`), as in TypeScript.
+
+**The harness's tally** gains "better": TypeScript stopped on its work limit and Rust answered in both modes. The service answers only after independent verification, and the engine checks also require the schema-7 validator's approval (`tools/equation-port/response-meaning.ts`).
 

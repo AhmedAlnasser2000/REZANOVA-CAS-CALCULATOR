@@ -426,6 +426,8 @@ pub enum Outcome {
     /// A route vector where Rust needs the CAD check first (not ported yet) and TypeScript took CAD, a system, a
     /// parametric problem or formulas.
     NeedsCadCheck,
+    /// A response vector where TypeScript stopped on its work limit and Rust answered, verified (W0C-1 PORT3).
+    Better,
 }
 
 /// One line's vector (`name`, `operation`, input, expected) run in a fresh context: the output text, the expected
@@ -475,6 +477,22 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
         "respond" => {
             let table = referee_values(&input)?;
             let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
+            if with_referee.0 != with_referee.1
+                && respond::stopped(&with_referee.1)
+                && respond::answered(&with_referee.0)
+            {
+                // TypeScript stopped on its work limit and Rust answered, verified: better, in both modes.
+                let (product, _) =
+                    respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
+                return if respond::answered(&product.to_text()) {
+                    Ok(Outcome::Better)
+                } else {
+                    Err(format!(
+                        "{name}: TypeScript stopped and Rust answered with the referee's floats, but not in the \
+                         product mode"
+                    ))
+                };
+            }
             if with_referee.0 != with_referee.1 {
                 return Err(format!(
                     "with the referee's floats: {}",
@@ -599,6 +617,8 @@ pub struct Tally {
     pub v8_not_correctly_rounded: usize,
     /// Route vectors where Rust needs the CAD check first.
     pub needs_cad_check: usize,
+    /// Response vectors where TypeScript stopped and Rust answered.
+    pub better: usize,
 }
 
 impl Tally {
@@ -608,10 +628,15 @@ impl Tally {
             "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
             self.exact, self.meaning, self.v8_not_correctly_rounded
         );
-        if self.needs_cad_check == 0 {
+        let text = if self.needs_cad_check == 0 {
             text
         } else {
             format!("{text}, {} routes needing the CAD check", self.needs_cad_check)
+        };
+        if self.better == 0 {
+            text
+        } else {
+            format!("{text}, {} better than TypeScript (it stopped)", self.better)
         }
     }
 
@@ -622,6 +647,7 @@ impl Tally {
             Outcome::Meaning => self.meaning += 1,
             Outcome::V8NotCorrectlyRounded => self.v8_not_correctly_rounded += 1,
             Outcome::NeedsCadCheck => self.needs_cad_check += 1,
+            Outcome::Better => self.better += 1,
         }
     }
 }

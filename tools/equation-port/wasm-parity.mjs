@@ -5,7 +5,8 @@
 // W0C-1 PORT1: checks Equation's WebAssembly module (rezanova-equation-wasm) in Node with built-ins only (the rust-core
 // CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
 // - Harness module (built with the test-only `harness` feature): every parity vector in
-//   crates/rezanova-equation/tests/vectors/base.tsv, polynomial.tsv (PORT2a), responses.tsv and routes.tsv (PORT2b)
+//   crates/rezanova-equation/tests/vectors/base.tsv, polynomial.tsv (PORT2a), responses.tsv and routes.tsv (PORT2b),
+//   responses-slow.tsv (PORT3)
 //   replays with the same tally as natively
 //   (<file>-tally.txt), and the vectors' total work and allocation and the digest of every output with its usage equal
 //   the native ones (<file>-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
@@ -101,10 +102,11 @@ if (product) {
   process.exit(0);
 }
 
-// The base layers' vectors (PORT1), the polynomial decision's (PORT2a), the responses and the routes (PORT2b): the same
+// The base layers' vectors (PORT1), the polynomial decision's (PORT2a), the responses and the routes (PORT2b), and the
+// slow responses (PORT3; both harness builds are release builds, so they replay them too): the same
 // tally, and the same work, allocation and outputs' digest, as natively (routes have no outputs file: no work is
 // counted, the route is the output).
-for (const file of ['base', 'polynomial', 'responses', 'routes']) {
+for (const file of ['base', 'polynomial', 'responses', 'responses-slow', 'routes']) {
   const text = readFileSync(path.join(vectors, `${file}.tsv`), 'utf8');
   const started = Date.now();
   const { call } = instance(65_536);

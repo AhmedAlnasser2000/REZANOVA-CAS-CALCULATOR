@@ -2,8 +2,8 @@
 // Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1) in order, inside crates/ so its pinned toolchain
 // applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
-// rezanova-integration's differential vectors from the TypeScript Integration kernel), the
-// WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
+// rezanova-integration's differential vectors from the TypeScript Integration kernel), Equation's slow responses
+// optimised for both digit sizes (W0C-1 PORT3), the WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
 // build's parity with TypeScript and native) and Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
 // crash typed), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
@@ -24,6 +24,9 @@ const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
+// Equation's release-only lane (W0C-1 PORT3, spec §13): the 13 runs over a second in TypeScript
+// (tests/vectors/responses-slow.tsv), ignored unoptimized and run here.
+const EQUATION_SLOW = ['--test', 'vectors', '--', '--include-ignored', 'slow_response'];
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],
   ['policy', node, ['tools/rust-core-policy.mjs'], root],
@@ -37,6 +40,8 @@ const steps = [
   ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
+  ['Equation slow responses, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-equation', ...EQUATION_SLOW], crates],
+  ['Equation slow responses, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-equation', '--features', 'rezanova-bigint/limb32', ...EQUATION_SLOW], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
   ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'plain')], root],

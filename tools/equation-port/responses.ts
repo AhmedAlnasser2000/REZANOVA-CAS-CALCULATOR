@@ -1,5 +1,5 @@
-// W0C-1 PORT2b: the Equation response's vectors (docs/architecture/equation/w0c1-port-spec.md §12). The frozen
-// TypeScript engine (the referee) answers every corpus run in PORT2b's share with executeEquation, preview included;
+// W0C-1 PORT2b and PORT3: the Equation response's vectors (docs/architecture/equation/w0c1-port-spec.md §12, §13). The
+// frozen TypeScript engine (the referee) answers every corpus run in the share with executeEquation, preview included;
 // Rust must reproduce each response byte for byte (crates/rezanova-equation/tests/vectors.rs natively,
 // tools/equation-port/wasm-parity.mjs in WebAssembly).
 //   vite-node tools/equation-port/responses.ts
@@ -8,6 +8,8 @@
 //   `rows/…` for the request checks), `respond`, input JSON ({ route, request, v8 }) and expected JSON ({ response, preview }): the response
 //   without `usage` and `elapsedMs` (they are the engine's own), and the preview handed over before verification, or
 //   null. `v8` holds V8's own Math.sin, cos and log2 values used by the run's guesses, as in PORT1 and PORT2a.
+// - crates/rezanova-equation/tests/vectors/responses-slow.tsv: the same for the runs in SLOW, which take over a second
+//   in TypeScript (spec §13); Rust replays them in its release-only lane.
 // - crates/rezanova-equation/tests/vectors/routes.tsv: every corpus run that reaches the solver, `route`, its request
 //   and decide.ts's route (spec §12): Rust's router must name the same one, or say it needs the CAD check.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -49,8 +51,16 @@ function routeOf(request: EquationRequest): string {
   return hasTranscendentalConstants(problem) ? 'constants' : 'polynomial';
 }
 
-/** The routes Rust answers in PORT2b (spec §4): the polynomial decision, rows refused while reading, the ℂ refusal. */
-const SHARE = new Set(['polynomial', 'input-refused', 'complex-constraint']);
+/** The routes Rust answers (spec §4): the polynomial decision, rows refused while reading and the ℂ refusal (PORT2b);
+ *  the closed-form and constants routes (PORT3). */
+const SHARE = new Set(['polynomial', 'input-refused', 'complex-constraint', 'closed-form', 'constants']);
+
+/** The runs over a second in TypeScript, measured once (2026-12-08) and fixed here, so re-recording never moves a run
+ *  between the files. */
+const SLOW = new Set([
+  'L430/complex', 'L1472/real', 'L430/real', 'E7/complex', 'L1008/real', 'L1122/real', 'L1467/real', 'L927/complex',
+  'L474/real', 'L76/real', 'L966/complex', 'L1313/real', 'L473/real',
+]);
 
 const request = (latex: readonly string[], targets: string[], over: Partial<EquationRequest> = {}): EquationRequest =>
   ({ ...equationRows(latex), targets, domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6, ...over });
@@ -127,7 +137,7 @@ function respond(name: string, route: string, req: unknown): string {
 }
 
 const all = (JSON.parse(readFileSync('tools/equation-parity/corpus.json', 'utf8')) as { cases: Case[] }).cases;
-const responses: string[] = [], routes: string[] = [];
+const responses: string[] = [], slow: string[] = [], routes: string[] = [];
 const counts = new Map<string, number>();
 for (const c of all) {
   for (const domain of ['real', 'complex'] as const) {
@@ -143,25 +153,27 @@ for (const c of all) {
     routes.push(line.join('\t'));
     if (!SHARE.has(route)) continue;
     if (route === 'polynomial' && req.rows.some(r => r.kind === 'relation' && r.logic)) throw new Error(`${name}: logic rows on the polynomial route`);
-    responses.push(respond(name, route, req));
+    (SLOW.has(name) ? slow : responses).push(respond(name, route, req));
   }
 }
+for (const name of SLOW) if (!slow.some(line => line.startsWith(`${name}\t`))) throw new Error(`${name}: not a run in the share`);
 for (const [name, req] of requestChecks()) {
   // A valid request must take a route in the share: Rust answers the others "Not solved by the Rust engine yet."
   if (validEquationRequest(req)) {
     const route = routeOf(req);
-    if (!SHARE.has(route)) throw new Error(`${name}: the ${route} route is not in PORT2b's share`);
+    if (!SHARE.has(route)) throw new Error(`${name}: the ${route} route is not in the share`);
   }
   responses.push(respond(name, 'request', req));
 }
 
 writeFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', `${responses.join('\n')}\n`);
+writeFileSync('crates/rezanova-equation/tests/vectors/responses-slow.tsv', `${slow.join('\n')}\n`);
 writeFileSync('crates/rezanova-equation/tests/vectors/routes.tsv', `${routes.join('\n')}\n`);
 const kinds = new Map<string, number>();
-for (const line of responses) {
+for (const line of [...responses, ...slow]) {
   const { response, preview } = JSON.parse(line.split('\t')[3]) as { response: { document: { outcomeKind?: string } }; preview: unknown };
   const k = `${response.document.outcomeKind ?? '?'}${preview ? ' (preview)' : ''}`;
   kinds.set(k, (kinds.get(k) ?? 0) + 1);
 }
-console.log(`responses: ${responses.length} (${[...kinds].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);
+console.log(`responses: ${responses.length} + ${slow.length} slow (${[...kinds].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);
 console.log(`routes: ${routes.length} (${[...counts].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);

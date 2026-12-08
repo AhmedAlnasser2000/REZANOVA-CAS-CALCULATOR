@@ -222,6 +222,32 @@ impl Projector {
         Ok(symbol)
     }
 
+    /// An isolated real zero (certified numerics) as a binder: its expression in the binder's own symbol.
+    fn isolated(&mut self, store: &mut ExpressionStore, id: ExprId) -> Res<String> {
+        let key = format!("n:{}", store.digest(id));
+        if let Some(known) = self.by_key.get(&key) {
+            return Ok(known.clone());
+        }
+        let Node::Isolated { lo, hi, .. } = store.node(id).clone() else {
+            return Err(EqError {
+                code: Code::InvalidInput,
+                reason: "not an isolated zero",
+            });
+        };
+        let symbol = self.fresh();
+        let own = store.isolated_in(id, &symbol)?;
+        let expression = math(self.expr(store, own)?);
+        self.binders.push(Json::object(vec![
+            ("kind", Json::str("isolated-real-root")),
+            ("symbol", Json::str(symbol.clone())),
+            ("expression", expression),
+            ("lo", math(rational_json(&lo))),
+            ("hi", math(rational_json(&hi))),
+        ]));
+        self.by_key.insert(key, symbol.clone());
+        Ok(symbol)
+    }
+
     /// An expression as restricted standard MathJSON (post-order over the shared graph).
     pub fn expr(&mut self, store: &mut ExpressionStore, id: ExprId) -> Res<Json> {
         let mut out: BTreeMap<ExprId, Json> = BTreeMap::new();
@@ -233,7 +259,7 @@ impl Projector {
                 Node::Constant(Constant::Pi) => Json::str("Pi"),
                 Node::Constant(Constant::I) => Json::str("ImaginaryUnit"),
                 Node::Algebraic { root, .. } => Json::str(self.algebraic(store, &root, None)?),
-                Node::Isolated { .. } => return Err(not_ported("isolated real roots in a document")),
+                Node::Isolated { .. } => Json::str(self.isolated(store, n)?),
                 Node::IsolatedPoint { .. } => return Err(not_ported("isolated points in a document")),
                 Node::Add(args) if args.len() == 1 => get(&out, &args[0]),
                 Node::Add(args) => call("Add", args.iter().map(|a| get(&out, a))),

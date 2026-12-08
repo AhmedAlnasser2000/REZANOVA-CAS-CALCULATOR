@@ -3,12 +3,14 @@
 //! (minimal) polynomial between its rational bounds; a complex binder must carry the canonical isolation disk of one
 //! root. Reading builds nodes in the store, as TypeScript's does, in the same order.
 //!
-//! Not ported yet (PORT3, PORT4): the isolated binders (their certificates, `certifyIsolated` and `certifyPoint`), and
-//! `sameSet`, which the replay reaches only when two sets' keys differ.
+//! An isolated real root is read back through its certificate (`certifyIsolated`, W0C-1 PORT3). Not ported yet
+//! (PORT4): isolated points (`certifyPoint`), and `sameSet`, which the replay reaches only when two sets' keys differ.
 
 use std::collections::BTreeMap;
 
 use rezanova_contract::json::Json;
+
+use crate::core::numeric::isolated::certify_isolated;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
@@ -140,8 +142,17 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
         let kind = field(b, "kind").as_str().unwrap_or("");
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
         match kind {
-            "isolated-real-point" | "isolated-real-root" => {
-                return not_ported("isolated binders (their certificates)");
+            "isolated-real-point" => {
+                return not_ported("isolated points (their certificates)");
+            }
+            "isolated-real-root" => {
+                let f = out.read(store, field(b, "expression"))?;
+                let lo = rational_of(store, field(b, "lo"))?;
+                let hi = rational_of(store, field(b, "hi"))?;
+                let sign = certify_isolated(store, f, &symbol, &lo, &hi)?;
+                let node = store.isolated(f, &symbol, lo, hi, sign)?;
+                out.isolated.insert(symbol, node);
+                continue;
             }
             "indexed-real-root" => {
                 let own = out.read(store, field(b, "polynomial"))?;
