@@ -9,7 +9,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   const m = event.data;
   try {
     if (m.type === 'load') {
-      host = new EngineHost(m.module, m.initialPages, m.maximumPages, m.prefix);
+      host = new EngineHost(m.module, m.initialPages, m.maximumPages, m.prefix, m.callable);
       post({ type: 'ready', build: host.build });
       return;
     }

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { validateCanonicalResultDocument } from '../../src/lib/result-contract/current';
-import { EQUATION_EXPORT_PREFIX, EQUATION_MEMORY_MAXIMUM_BYTES } from '../../src/lib/wasm-engine/equation';
+import { EQUATION_CALLABLE, EQUATION_EXPORT_PREFIX, EQUATION_MEMORY_MAXIMUM_BYTES } from '../../src/lib/wasm-engine/equation';
 import { EngineHost } from '../../src/lib/wasm-engine/host';
 import { PAGE_BYTES, chooseBuild, importedMemoryMinimum } from '../../src/lib/wasm-engine/module';
 import { harnessFile, wasmFile } from '../wasm-builds.mjs';
@@ -14,7 +14,7 @@ const load = (file: string, maximum = maximumPages) => {
   const bytes = new Uint8Array(readFileSync(file));
   const min = importedMemoryMinimum(bytes);
   assert.ok(min !== undefined && min > 0 && min < maximum, `the module needs ${min} pages`);
-  return new EngineHost(new WebAssembly.Module(bytes), min, maximum, EQUATION_EXPORT_PREFIX);
+  return new EngineHost(new WebAssembly.Module(bytes), min, maximum, EQUATION_EXPORT_PREFIX, [...EQUATION_CALLABLE, 'test']);
 };
 
 assert.equal(chooseBuild(), 'simd', 'Node 24 runs the SIMD build');
@@ -32,7 +32,10 @@ for (const build of ['plain', 'simd'] as const) {
   const checked = validateCanonicalResultDocument(response.document);
   assert.ok(checked.ok, 'the schema-7 validator accepts the Rust document');
   assert.equal((response.document as { error: string }).error, 'Not solved by the Rust engine yet.');
-  console.log(`${build}: ${host.build}; the response's document passes the schema-7 validator`);
+  // Only the callable names: not the loader's own functions, nor a harness export the workspace does not list.
+  assert.throws(() => host.call('alloc', 'x'), /does not offer alloc/u);
+  assert.throws(() => host.call('vectors', 'x'), /does not offer vectors/u);
+  console.log(`${build}: ${host.build}; the response's document passes the schema-7 validator; other names are refused`);
 }
 
 // The memory stop: a maximum 16 pages above the module's minimum.
@@ -44,6 +47,7 @@ assert.ok(small.dead);
 assert.throws(() => small.call('solve', '{}'), /trapped before/u);
 // A crash, with what a report needs.
 const crashing = load(harness);
+assert.throws(() => crashing.call('vectors', ''), /does not offer vectors/u);
 const crash = crashing.call('test', 'panic');
 assert.equal(crash.kind, 'crash');
 if (crash.kind === 'crash') assert.equal(crash.build, crashing.build);

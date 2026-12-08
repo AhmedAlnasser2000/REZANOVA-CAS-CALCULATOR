@@ -8,3 +8,5 @@ import { PAGE_BYTES } from './module';
 export const EQUATION_MEMORY_MAXIMUM_BYTES = 16_384 * PAGE_BYTES;
 /** The Rust module's export prefix (`crates/rezanova-equation-wasm`). */
 export const EQUATION_EXPORT_PREFIX = 'req';
+/** What Equation's page may run: `req_solve`. The tests and the test page add `test` (harness builds only). */
+export const EQUATION_CALLABLE: readonly string[] = ['solve'];

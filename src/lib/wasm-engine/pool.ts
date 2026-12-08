@@ -9,7 +9,7 @@ import { PAGE_BYTES } from './module';
 import type { EngineOutcome } from './host';
 
 export type WorkerRequest =
-  | { readonly type: 'load'; readonly module: WebAssembly.Module; readonly initialPages: number; readonly maximumPages: number; readonly prefix: string }
+  | { readonly type: 'load'; readonly module: WebAssembly.Module; readonly initialPages: number; readonly maximumPages: number; readonly prefix: string; readonly callable: readonly string[] }
   | { readonly type: 'call'; readonly name: string; readonly input?: string };
 export type WorkerReply =
   | { readonly type: 'ready'; readonly build: string }
@@ -35,6 +35,8 @@ export interface EnginePoolOptions {
   readonly maximumBytes: number;
   /** The module's export prefix (`req` for Equation). */
   readonly prefix: string;
+  /** The names (without the prefix) the workspace's pages may run, as `solve`; any other is refused. */
+  readonly callable: readonly string[];
 }
 
 interface Ready { readonly worker: WorkerLike; readonly build: string }
@@ -52,7 +54,7 @@ export class EnginePool {
   warm(): void { this.#spare ??= this.#start(); }
 
   #start(): Promise<Ready> {
-    const { engine, createWorker, maximumBytes, prefix } = this.#options;
+    const { engine, createWorker, maximumBytes, prefix, callable } = this.#options;
     const ready = (async () => {
       const { module, initialPages } = await engine();
       const worker = createWorker();
@@ -63,15 +65,16 @@ export class EnginePool {
           else { worker.terminate(); reject(new Error(reply.type === 'failed' ? reply.message : 'the engine worker did not load')); }
         };
         worker.onerror = () => { worker.terminate(); reject(new Error('the engine worker failed to start')); };
-        worker.postMessage({ type: 'load', module, initialPages, maximumPages: maximumBytes / PAGE_BYTES, prefix });
+        worker.postMessage({ type: 'load', module, initialPages, maximumPages: maximumBytes / PAGE_BYTES, prefix, callable: [...callable] });
       });
     })();
     ready.catch(() => { if (this.#spare === ready) this.#spare = undefined; });
     return ready;
   }
 
-  /** Runs `<prefix>_<name>(input)` on the ready worker; `signal` is Stop. */
+  /** Runs `<prefix>_<name>(input)` on the ready worker; `signal` is Stop. A name the workspace does not list is refused. */
   async run(name: string, input?: string, signal?: AbortSignal): Promise<PoolOutcome> {
+    if (!this.#options.callable.includes(name)) throw new Error(`the engine does not offer ${name}`);
     let ready: Ready;
     try {
       ready = await (this.#spare ?? this.#start());
