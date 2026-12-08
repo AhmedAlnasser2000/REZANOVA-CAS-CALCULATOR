@@ -18,7 +18,7 @@
 //! (`kind` 7), PORT3 G2b's logarithmic decision (`kind` 8), PORT3 G3a's tower arithmetic (`kind` 9), PORT3 G3b1's
 //! recursive building blocks (`kind` 10), PORT3 G3b2a's RDE reductions (`kind` 11), PORT3 G3b2b's recursive RDE and
 //! limited integration (`kind` 12), PORT3 G3c's tower admission (`kind` 13), PORT3 G4a's decision pieces (`kind`
-//! 14), PORT3 G4b's transcendental decision (`kind` 15), PORT3 G5a's evidence (`kind` 16), PORT3 G5b's decision evidence (`kind` 17) or its certificate verdicts on g2b.tsv and g4a.tsv concatenated (`kind` 18), passed in, through the kernel's shared harness module; the output is
+//! 14), PORT3 G4b's transcendental decision (`kind` 15), PORT3 G5a's evidence (`kind` 16), PORT3 G5b's decision evidence (`kind` 17) or its certificate verdicts on g2b.tsv and g4a.tsv concatenated (`kind` 18), PORT3 G5c's tampered-copy comparison (`kind` 19), passed in, through the kernel's shared harness module; the output is
 //! the number of vectors checked, or the first mismatch. Without the feature nothing refers to the harness, so the
 //! product module carries none of it.
 //!
@@ -41,7 +41,7 @@ pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
 /// Status (harness): the vector kind is not 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws), 5 (PORT2 G2), 6
-/// (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a), 10 (PORT3 G3b1), 11 (PORT3 G3b2a), 12 (PORT3 G3b2b), 13 (PORT3 G3c), 14 (PORT3 G4a), 15 (PORT3 G4b), 16 (PORT3 G5a), 17 or 18 (PORT3 G5b).
+/// (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a), 10 (PORT3 G3b1), 11 (PORT3 G3b2a), 12 (PORT3 G3b2b), 13 (PORT3 G3c), 14 (PORT3 G4a), 15 (PORT3 G4b), 16 (PORT3 G5a), 17 or 18 (PORT3 G5b), 19 (PORT3 G5c).
 pub const UNKNOWN_KIND: u32 = 3;
 
 /// Solves a problem document's bytes: the status and the output (the result document).
@@ -67,6 +67,7 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::g4b::replay_g4b;
     use rezanova_integration::harness::g5a::replay_g5a;
     use rezanova_integration::harness::g5b::{replay_g5b, verdicts_g5b};
+    use rezanova_integration::harness::g5c::compare_g5c;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -90,7 +91,11 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
         16 => replay_g5a(text),
         17 => replay_g5b(text),
         18 => verdicts_g5b(text, text),
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 18".to_vec()),
+        19 => compare_g5c(text).and_then(|t| match t.mismatches.first() {
+            None => Ok(t.compared),
+            Some(m) => Err(m.clone()),
+        }),
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 19".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -133,7 +138,7 @@ pub unsafe extern "C" fn rint_solve(ptr: *const u8, len: usize) -> u32 {
 
 /// Replays the vector text in `ptr[..len]` of `kind` 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws), 5 (PORT2
 /// G2), 6 (PORT3 G1), 7 (PORT3 G2a), 8 (PORT3 G2b), 9 (PORT3 G3a), 10 (PORT3 G3b1), 11 (PORT3 G3b2a), 12
-/// (PORT3 G3b2b), 13 (PORT3 G3c), 14 (PORT3 G4a), 15 (PORT3 G4b), 16 (PORT3 G5a), 17 or 18 (PORT3 G5b) (harness builds only).
+/// (PORT3 G3b2b), 13 (PORT3 G3c), 14 (PORT3 G4a), 15 (PORT3 G4b), 16 (PORT3 G5a), 17 or 18 (PORT3 G5b), 19 (PORT3 G5c) (harness builds only).
 ///
 /// # Safety
 /// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
@@ -210,6 +215,6 @@ mod tests {
         );
         let tampered = g2.replacen("=>\t", "=>\t9", 1);
         assert_eq!(vectors_bytes(2, tampered.as_bytes()).0, MISMATCH);
-        assert_eq!(vectors_bytes(19, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(20, b"").0, UNKNOWN_KIND);
     }
 }

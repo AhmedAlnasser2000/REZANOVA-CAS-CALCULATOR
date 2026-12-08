@@ -307,8 +307,19 @@ impl CertifiedTower {
             Code::VerificationFailed,
             "certified tower coverage",
         )?;
+        let rebuilt = CertifiedTower::from_proofs(ctx, self.proofs.clone())?;
+        demand(
+            rebuilt == *self,
+            Code::VerificationFailed,
+            "certified tower reconstruction",
+        )
+    }
+
+    /// The certified tower its level proofs build, bottom first, each admission verified on the tower below it and
+    /// none run again (PORT3 G5c: how a proof's tower is read back).
+    pub fn from_proofs(ctx: &mut Ctx, proofs: Vec<LevelProof>) -> Res<CertifiedTower> {
         let mut rebuilt = CertifiedTower::rational_functions();
-        for proof in &self.proofs {
+        for proof in &proofs {
             ctx.tick(1)?;
             rebuilt = match proof {
                 LevelProof::FirstLevel(a) => {
@@ -339,11 +350,7 @@ impl CertifiedTower {
                 }
             };
         }
-        demand(
-            rebuilt == *self,
-            Code::VerificationFailed,
-            "certified tower reconstruction",
-        )
+        Ok(rebuilt)
     }
 
     /// The relations among inputs of the top field (`solveRecursiveLogarithmicRelations`).

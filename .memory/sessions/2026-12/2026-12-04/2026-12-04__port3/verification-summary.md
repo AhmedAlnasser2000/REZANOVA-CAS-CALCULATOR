@@ -174,3 +174,12 @@
   - The WebAssembly harness replays them as kinds 17 and 18; its unknown-kind example moved to 19.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
 - **Unchanged:** every earlier vector file (G1–G5a), PORT1's and PORT2's pinned digests.
+
+## G5c
+
+- **Round trips:** every G5a and G5b evidence case (1,222 + 89) is written as a proof tree, encoded, decoded and read back; the evidence read equals the evidence written, and the copy read is what the verifiers check (producers forbidden). The vectors now print the trees, with TypeScript's `*` and condition structure: all byte-identical.
+- **Proofs:** 89 tower proofs (66 of kind 5, 23 of kind 6) and 301 logarithmic and hyperexponential proofs (kinds 7–10) export and replay equal, against their problems stated apart, in fresh contexts that refuse producers. `proof/tower/tests.rs`: every byte of a tower proof changed three ways, truncations, extra bytes, another kind's header, another integrand, tower, logarithm or exponential: refused without a panic; replay leaves the context refusing producers; a hyperexponential alias that is not its power of t is refused (the new check).
+- **Tampered copies:** `tests/vectors_g5c.rs` compares 14,965 tampers over all 1,310 evidence cases (`tools/integration-port/tamper-g5c.ts`, at most 16 per case, seeded): TypeScript refuses all of them and Rust refuses exactly the same ones; no verdict differs. Every Rust refusal is a verifier's.
+- **Timings:** Rust reads and verifies all 1,310 cases in 0.67 s; TypeScript's verifiers, each case in an operation of its own, take 35.9 s (54×); the decisions 0.11 s against 9.1 s.
+- **Suite:** `npm run test:rust-core` green (133 test runs); both WebAssembly builds replay g5a.tsv 1,222, g5b.tsv 89 (with the proofs), g5c.tsv 14,965 and the 301 verdicts (kinds 16–19; unknown kind 20); the product module holds no harness code. `test:file-sizes`, `test:memory-protocol`, clippy (`--color never`) and ESLint on the changed tools: clean.
+- **Unchanged:** every earlier vector file (G1–G4b) and the answers, PORT1's and PORT2's pinned digests.

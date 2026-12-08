@@ -16,8 +16,16 @@
 //! separately supplied input. It never reruns a producer: no Hermite, no LRT, no inverse computation. Old
 //! TypeScript artifacts are not read; their problems are solved again (PORT-DESIGN1 §5).
 
+pub mod decode;
+pub mod decode_answers;
+pub mod decode_rde;
+pub mod encode;
+pub mod encode_answers;
+pub mod encode_rde;
 pub mod exp;
 pub mod negative;
+pub mod tower;
+pub mod tree;
 pub mod wire;
 
 use alloc::vec::Vec;

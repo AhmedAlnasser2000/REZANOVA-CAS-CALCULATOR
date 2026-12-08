@@ -18,7 +18,7 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
 use crate::poly::Poly;
 use crate::rational::Rational;
-use crate::rde::{Rde, solve_rde};
+use crate::rde::solve_rde;
 
 /// The values that must not vanish where the answer holds (`HyperexponentialConditions`).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,8 +40,6 @@ pub struct HyperDecision {
     pub alias: FirstElement,
     /// b·e^r.
     pub integrand: FirstElement,
-    /// y′ + r′·y = b.
-    pub rde: Rde,
     /// y and y·e^r, when there is an antiderivative.
     pub primitive: Option<(QxElement, FirstElement)>,
     /// The conditions.
@@ -121,7 +119,6 @@ pub fn integrate_hyperexponential(ctx: &mut Ctx, k: &Qx, b: &QxElement, r: &QxEl
         field: admitted,
         alias,
         integrand,
-        rde,
         primitive,
         conditions,
         certificate,
@@ -144,6 +141,16 @@ pub fn verify_hyperexponential(ctx: &mut Ctx, k: &Qx, b: &QxElement, r: &QxEleme
         "hyperexponential original exponent",
     )?;
     let field = &admitted.field;
+    // Each alias is t to its admitted exponent (G5c: a proof read from bytes supplies the aliases).
+    demand(
+        admitted.aliases.len() == admitted.admission.exponents.len(),
+        FAIL,
+        "hyperexponential alias coverage",
+    )?;
+    let t = field.generator(ctx)?;
+    for (alias, n) in admitted.aliases.iter().zip(&admitted.admission.exponents) {
+        demand(field.power(ctx, &t, n)? == *alias, FAIL, "hyperexponential alias power")?;
+    }
     let eb = field.embed(ctx, b.clone())?;
     demand(
         field.mul(ctx, &eb, &d.alias)? == d.integrand,
