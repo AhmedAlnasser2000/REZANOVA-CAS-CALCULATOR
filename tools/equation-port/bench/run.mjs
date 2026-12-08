@@ -15,6 +15,7 @@ import { crates, harnessEnv, harnessFile, root } from '../../wasm-builds.mjs';
 
 const SETS = [
   { label: 'the base pipeline (PORT1)', file: 'crates/rezanova-equation/tests/vectors/base.tsv', op: 'poly', unit: 'polynomials' },
+  { label: 'whole polynomial decisions, decide and verify (PORT2a)', file: 'crates/rezanova-equation/tests/vectors/polynomial.tsv', op: 'decide', unit: 'runs' },
 ];
 const out = path.join(root, '.task_tmp/equation-port/bench');
 mkdirSync(out, { recursive: true });

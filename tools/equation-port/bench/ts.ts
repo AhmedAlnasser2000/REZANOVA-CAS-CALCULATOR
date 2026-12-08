@@ -2,12 +2,14 @@
 // through the frozen TypeScript engine, best of 3 timed passes after a warm-up pass. Writes `name<TAB>ms` lines.
 //   vite-node tools/equation-port/bench/ts.ts <vectors.tsv> <op> <out.tsv>
 import { readFileSync, writeFileSync } from 'node:fs';
+import { decide, type Domain } from '../decisions';
 import { polynomialVector, type Op } from '../pipeline';
 
 const [file, op, out] = process.argv.slice(2);
 type Runner = (input: Record<string, unknown>) => unknown;
 const RUNNERS: Record<string, Runner> = {
   poly: input => polynomialVector((input.p as string[]).map(BigInt), input.ops as Op[]),
+  decide: input => decide({ name: '', rows: input.rows as unknown[], targets: input.targets as string[], domain: input.domain as Domain }),
 };
 const run = RUNNERS[op];
 if (!run) throw new Error(`no TypeScript runner for ${op}`);

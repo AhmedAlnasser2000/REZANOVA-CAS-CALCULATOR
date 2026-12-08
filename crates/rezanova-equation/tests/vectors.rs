@@ -46,3 +46,53 @@ fn outputs_and_work_counts_are_the_same_everywhere() {
     }
     assert_eq!(got, include_str!("vectors/base-outputs.txt").trim());
 }
+
+/// W0C-1 PORT2a: every corpus run that reaches the polynomial decision (`tests/vectors/polynomial.tsv`, written by
+/// `tools/equation-port/outcomes.ts`), decided and verified with the app's default limits: byte for byte in the referee
+/// mode (V8's floats, then this crate's), and by meaning in the product mode. The counts are pinned in
+/// `vectors/polynomial-tally.txt`.
+#[test]
+fn polynomial_decisions_match_the_referee() {
+    let text = include_str!("vectors/polynomial.tsv");
+    let mut failures = Vec::new();
+    let mut by_meaning = Vec::new();
+    let mut tally = Tally::default();
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        match check_line(line) {
+            Ok(Outcome::Exact) => tally.exact += 1,
+            Ok(Outcome::Meaning) => {
+                tally.meaning += 1;
+                by_meaning.push(line.split('\t').next().unwrap_or("?").to_string());
+            }
+            Ok(Outcome::V8NotCorrectlyRounded) => tally.v8_not_correctly_rounded += 1,
+            Err(e) => failures.push(e),
+        }
+    }
+    if let Ok(path) = std::env::var("REZANOVA_DECISION_REPORT") {
+        let report = format!(
+            "{}\nby meaning: {}\n{}",
+            tally.text(),
+            by_meaning.join(", "),
+            failures.join("\n")
+        );
+        std::fs::write(path, report).expect("the report is writable");
+    }
+    assert!(
+        failures.is_empty(),
+        "{} decisions differ:\n{}",
+        failures.len(),
+        failures.iter().take(6).cloned().collect::<Vec<_>>().join("\n")
+    );
+    assert_eq!(tally.text(), include_str!("vectors/polynomial-tally.txt").trim());
+}
+
+/// The decisions' outputs, work and allocation, the same everywhere (as `outputs_and_work_counts_are_the_same_everywhere`).
+#[test]
+fn polynomial_outputs_are_the_same_everywhere() {
+    let text = include_str!("vectors/polynomial.tsv");
+    let got = rezanova_equation::harness::outputs(text).expect("outputs").text();
+    if let Ok(path) = std::env::var("REZANOVA_DECISION_OUTPUTS_REPORT") {
+        std::fs::write(path, &got).expect("the report is writable");
+    }
+    assert_eq!(got, include_str!("vectors/polynomial-outputs.txt").trim());
+}
