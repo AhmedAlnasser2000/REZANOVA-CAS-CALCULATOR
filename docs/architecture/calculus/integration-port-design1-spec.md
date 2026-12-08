@@ -13,7 +13,7 @@ This is the design that every port slice follows (PORT1–PORT4 in the roadmap's
 - **Parity.** Answers must be identical to the TypeScript referee's on the corpus (§5). Rust's proofs and artifacts get their own formats, checked by Rust's own independent verifier. Old saved problems are re-solved, not replayed.
 - **Limits.** The Rust kernel keeps work and allocation budgets only, with no integer-size or degree caps (§6).
 - **Slices.** The roadmap's PORT rows follow the measured dependencies (§2).
-- **The WebAssembly loader is open.** It waits for W0C-1, when the owner settles with the Equation agent whether one loader serves every workspace or each workspace has its own. Nothing in this design depends on the answer (§7).
+- **The WebAssembly loader is open.** It waits for W0C-1, when the owner settles with the Equation agent whether one loader serves every workspace or each workspace has its own. Nothing in this design depends on the answer (§7). **Settled 2026-12-07 (user, W0C-1):** one loader for every workspace, with no maths in it, built in Equation's PORT1 ([W0C-1 specification](../equation/w0c1-port-spec.md) §7).
 
 **Out of scope:**
 - code, which starts with PORT1;

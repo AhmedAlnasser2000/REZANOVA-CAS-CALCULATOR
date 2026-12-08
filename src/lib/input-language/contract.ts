@@ -213,6 +213,31 @@ const document = shape({
 });
 
 /** Decodes a bound problem, or throws naming the first place it is not contract version 2. */
+/** A bound name's kind as the contract writes it (`{k:'var'}`, `{k:'constant', id}`, ...): for stored problems. */
+export function isSymKind(v: unknown): v is SymKind {
+  try { symKind(v, '$'); return true; } catch (e) { if (e instanceof ContractViolation) return false; throw e; }
+}
+
+/** A bound name's origin as the contract writes it (`{k:'declared', row}`, `{k:'default', rule}`, ...). */
+export function isOrigin(v: unknown): v is Symbol['origin'] {
+  try { origin(v, '$'); return true; } catch (e) { if (e instanceof ContractViolation) return false; throw e; }
+}
+
+const KEYWORDS = new Set(['var', 'param', 'constant', 'let', 'function', 'sequence', 'index']);
+const optionalText = (v: unknown) => v === undefined || v === null || typeof v === 'string';
+
+/** A page row as the binder takes it: `{math}`, or a declaration's keyword with its fields. */
+export function validRowInput(v: unknown): v is RowInput {
+  if (!isObject(v)) return false;
+  const keys = Object.keys(v);
+  if ('math' in v) return keys.length === 1 && typeof v.math === 'string';
+  return typeof v.keyword === 'string' && KEYWORDS.has(v.keyword) && typeof v.main === 'string' && optionalText(v.where) && optionalText(v.meaning)
+    && keys.every(k => ['keyword', 'main', 'where', 'meaning'].includes(k));
+}
+
+/** A binder module's build identity (`ri_build`, W0B-2 CONTRACT1): the input crate's version and its sources' hash. */
+export const BUILD_IDENTITY = /^rezanova-input \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/;
+
 export function decodeBoundProblem(text: string): BoundProblem {
   let doc: unknown;
   try { doc = JSON.parse(text); } catch (e) { return fail('bound problem', `not JSON: ${String(e)}`); }

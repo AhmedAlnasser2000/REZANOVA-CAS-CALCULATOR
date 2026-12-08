@@ -1,7 +1,9 @@
 import { describe as group, expect, it } from 'vitest';
 import type { CanonicalEquationDocument } from '../../../../types/calculator/canonical-result-current';
 import { autoTargets, checkRows, parseRow, pickOrder, equationRows } from '../../../new-equation/testing/latex-rows';
-import { DEFAULT_EQUATION_LIMITS, type EquationPreview, type EquationRequest } from '../../../new-equation/types';
+import type { BoundProblem } from '../../../input-language/contract';
+import { problemRecord } from '../../../new-equation/problem-record';
+import { DEFAULT_EQUATION_LIMITS, validEquationRequest, type EquationPreview, type EquationRequest } from '../../../new-equation/types';
 import { verificationSummary } from '../../../new-equation/verification';
 import { validateCanonicalResultDocument } from '../../../result-contract/current';
 import { executeEquation } from './service';
@@ -205,5 +207,43 @@ group('tidier answers', () => {
     expect(shown(solve(['I=I_s(e^{qV/(kT)}-1)', 'q>0', 'k>0', 'I_s>0', 'T>0'], ['V']))).toBe(
       'Assuming q > 0 and k > 0 and I_s > 0 and T > 0\nIf I > -I_s:\n  V = kTln((I + I_s)/I_s)/q\nOtherwise:\n  No solution');
     expect(shown(solve(['y=ae^{x}', 'a<0'], ['x']))).toBe('Assuming a < 0\nIf y < 0:\n  x = ln(y/a)\nOtherwise:\n  No solution');
+  });
+});
+
+group('the stored problem (W0B-2 CONTRACT1)', () => {
+  // The record of the request's own rows (the solver copies it, so a hand-made reading of them is enough here).
+  const stored = (r: EquationRequest, limits = r.limits): EquationRequest => ({
+    ...r, problem: problemRecord({ symbols: [], readings: [] } as unknown as BoundProblem, r.input, null, limits, 'rezanova-input 0.1.0 fnv1a64:0123456789abcdef'),
+  });
+  const kept = (r: EquationRequest) => {
+    const response = executeEquation(r);
+    const primary = response.document.primary;
+    return primary?.kind === 'equation-outcome' ? primary : undefined;
+  };
+
+  it('copies the record into the answer unchanged: an answer, an empty set, an incomplete one and a stop', () => {
+    const cases: [EquationRequest, RegExp][] = [
+      [stored(request(['x^2=4'], ['x'])), /solved/],
+      [stored(request(['x^2=-1'], ['x'])), /empty/],
+      [stored(request(['e^x+\\sin x=0'], ['x'])), /incomplete|undecided/],
+      [stored(request(['x^5-x-1=0'], ['x'], { limits: { work: 2_000, allocation: DEFAULT_EQUATION_LIMITS.allocation } })), /stopped/],
+    ];
+    for (const [r, kind] of cases) {
+      const primary = kept(r);
+      expect(primary?.outcome.kind).toMatch(kind);
+      expect(primary?.problem).toEqual(r.problem);
+    }
+  });
+
+  it('refuses a record that does not store the request rows', () => {
+    const r = stored(request(['x^2=4'], ['x']));
+    const other = { ...r, problem: { ...r.problem!, rows: [{ math: 'x^2=9' }] } };
+    expect(executeEquation(other).document.outcomeKind).toBe('error');
+    expect(validEquationRequest(r)).toBe(true);
+    expect(validEquationRequest(other)).toBe(false);
+  });
+
+  it('stores nothing without a record (requests made before W0B-2, and the tests above)', () => {
+    expect(kept(request(['x^2=4'], ['x']))?.problem).toBeUndefined();
   });
 });

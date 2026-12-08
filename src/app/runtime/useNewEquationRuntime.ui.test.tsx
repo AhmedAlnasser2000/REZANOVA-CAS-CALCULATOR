@@ -133,3 +133,24 @@ it('shows the preview while checking, then the verified answer; withdraws a fail
     expect(view()).toMatchObject({ response: ending === 'verified' ? verified : { document: { error: 'Verification rejected the answer.' } }, preview: undefined, withdrawn: ending === 'failed' });
   }
 });
+
+it('sends the problem as read: the rows, Solve for as chosen, the limits and the binder (W0B-2 CONTRACT1)', async () => {
+  vi.mocked(runEquationJob).mockImplementation(async request => executeEquation(request));
+  const h = hook();
+  act(() => h.result.current.equation.open());
+  const id = h.result.current.workspaces.activeInstanceId;
+  const rows: RowInput[] = [{ keyword: 'param', main: 'a>0' }, { math: 'x^2=a' }];
+  const limits = { work: 10_000_000_000, allocation: 500_000_000_000 };
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows, limits }));
+  await act(async () => { await h.result.current.equation.run(id); });
+  const automatic = vi.mocked(runEquationJob).mock.calls[0][0].problem!;
+  expect(automatic).toMatchObject({ rows, solveFor: null, limits, binder: { contract: 'rezanova-input/bound-problem', version: 2, build: expect.stringMatching(/^rezanova-input \d/) } });
+  expect(automatic.symbols.find(s => s.key === 'a')).toMatchObject({ kind: { k: 'param' }, origin: { k: 'declared', row: 0 } });
+  // The answer's document stores it unchanged.
+  const stored = h.result.current.equation.views[id].response?.document.primary;
+  expect(stored?.kind === 'equation-outcome' && stored.problem).toEqual(automatic);
+  // Solve for chosen by hand is stored as chosen.
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows, limits, targets: ['a'] }));
+  await act(async () => { await h.result.current.equation.run(id); });
+  expect(vi.mocked(runEquationJob).mock.calls[1][0].problem?.solveFor).toEqual(['a']);
+});

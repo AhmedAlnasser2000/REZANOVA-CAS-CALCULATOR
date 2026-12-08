@@ -1,5 +1,5 @@
 import type { SerializableMathJson } from '../../../types/calculator';
-import type { CanonicalEquationCondition, CanonicalEquationEndpoint, CanonicalEquationRelation, CanonicalEquationInterval, CanonicalEquationOutcome, CanonicalEquationRegionCell, CanonicalEquationRootBinder, CanonicalEquationSet } from '../../../types/calculator/canonical-result-equation';
+import type { CanonicalEquationCondition, CanonicalEquationEndpoint, CanonicalEquationProblem, CanonicalEquationRelation, CanonicalEquationInterval, CanonicalEquationOutcome, CanonicalEquationRegionCell, CanonicalEquationRootBinder, CanonicalEquationSet } from '../../../types/calculator/canonical-result-equation';
 import type { CanonicalEquationDocument } from '../../../types/calculator/canonical-result-current';
 import type { CanonicalMathValue } from '../../../types/calculator/canonical-result-common';
 import { equationMathLatex } from '../../result-contract/equation-math-latex';
@@ -243,6 +243,26 @@ function document(problem: RelationProblem, p: Projector, outcome: CanonicalEqua
 
 function finish(d: CanonicalEquationDocument): EquationResult {
   return { kind: d.outcomeKind, canonicalResult: requireCanonicalAnswer(d, 'equation-outcome') };
+}
+
+/** The warning an answer carries when its problem was too large to store with it (W0B-2 CONTRACT1). */
+export const PROBLEM_NOT_STORED = 'The problem was too large to store with its answer.';
+
+/**
+ * The answer with the problem it answered stored in it (W0B-2 CONTRACT1, spec §3), unchanged and validated. When the
+ * problem would take the document over its size limits, the answer is kept without it and says so; the answer is
+ * never lost for the record's sake.
+ */
+export function withStoredProblem(
+  document: CanonicalEquationDocument,
+  problem: CanonicalEquationProblem | undefined,
+  limits: CanonicalResultValidationLimits = {},
+): CanonicalEquationDocument {
+  if (!problem) return document;
+  const checked = validateCanonicalAnswer({ ...document, primary: { ...document.primary, problem } }, 'equation-outcome', limits);
+  if (checked.ok) return checked.validated.value;
+  if (!SIZE.has(checked.failure.reason)) throw new Error(`The stored problem is invalid: ${checked.failure.message} at ${checked.failure.path ?? '$'}`);
+  return requireCanonicalAnswer({ ...document, warnings: [...document.warnings, PROBLEM_NOT_STORED] }, 'equation-outcome');
 }
 
 /** Conditions on the problem's own expressions (no algebraic numbers), in the Equation grammar, for display. */

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
   CANARY_COMMAND,
+  EQUATION_ENGINE_COMMAND,
   CHECKOUT_ACTION_REF,
   CODEX_AGENT_WORKFLOW_COMMAND,
   GUARDED_INTEGRATION_HEAVY_COMMAND,
@@ -60,6 +61,7 @@ function fixture(overrides = {}) {
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
+      `      - run: ${EQUATION_ENGINE_COMMAND}`,
       '  integration-heavy:',
       `        ${INTEGRATION_HEAVY_SHARDS}`,
       `      - run: ${GUARDED_INTEGRATION_HEAVY_COMMAND}`,
@@ -186,6 +188,16 @@ describe('CI gate alignment validation', () => {
     assert.throws(
       () => validateCiGateAlignment(input),
       /CI e2e-linux job must run independently from ci-linux/u,
+    );
+  });
+
+  it('rejects CI without the equation engine check in the e2e job', () => {
+    const input = fixture();
+    input.ciWorkflow = input.ciWorkflow.replace(`      - run: ${EQUATION_ENGINE_COMMAND}\n`, '');
+
+    assert.throws(
+      () => validateCiGateAlignment(input),
+      /CI e2e-linux job must include npm run test:equation-engine/u,
     );
   });
 

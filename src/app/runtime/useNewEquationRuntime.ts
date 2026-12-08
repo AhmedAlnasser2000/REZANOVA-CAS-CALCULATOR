@@ -6,6 +6,7 @@ import { problemReader, type ProblemReading } from '../../lib/new-equation/probl
 import { checkRows, isBlankLatex, isEmptyDeclaration } from '../../lib/new-equation/rows';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
+import { problemRecord } from '../../lib/new-equation/problem-record';
 import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
@@ -160,6 +161,8 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     revisions.current.set(id, revision);
     const request: EquationRequest = {
       rows: [...reading.lowered.rows], input: draft.rows.map(r => ({ ...r })), targets, domain: draft.domain, limits: { ...draft.limits }, digits: settingsRef.current.approxDigits,
+      // The problem as read, stored in the answer (W0B-2 CONTRACT1): Solve for as chosen, null when automatic.
+      problem: problemRecord(reading.problem, draft.rows, draft.targets, draft.limits, reading.build),
     };
     let previewed = false;
     const settle = (response: EquationResponse) => setViews(v => {

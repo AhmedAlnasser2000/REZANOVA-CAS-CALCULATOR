@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+//
+// W0C-1 PORT1: checks Equation's WebAssembly module (rezanova-equation-wasm) in Node with built-ins only (the rust-core
+// CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
+// - Harness module (built with the test-only `harness` feature): every parity vector in
+//   crates/rezanova-equation/tests/vectors/base.tsv replays with the same tally as natively (base-tally.txt), and the
+//   vectors' total work and allocation and the digest of every output with its usage equal the native ones
+//   (base-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
+//   (`req_out_of_memory` = 1), and a deliberate panic traps as a crash (flag 0).
+// - With --product: the module the app will load exports exactly the product functions, imports only its memory,
+//   holds none of the harness's text, answers a request with the PORT1 response and reports its build identity.
+//
+// Usage: node tools/equation-port/wasm-parity.mjs [--product] <rezanova_equation_wasm.wasm>
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const args = process.argv.slice(2);
+const product = args.includes('--product');
+const file = args.find(a => !a.startsWith('--'));
+if (!file) throw new Error('usage: wasm-parity.mjs [--product] <module.wasm>');
+const bytes = readFileSync(file);
+const vectors = path.join(root, 'crates/rezanova-equation/tests/vectors');
+
+/** The pages the module's imported memory needs at least (its declared minimum). */
+function memoryMinimum(b) {
+  let i = 8;
+  const leb = () => { let v = 0, shift = 0, x; do { x = b[i++]; v += (x & 0x7f) * 2 ** shift; shift += 7; } while (x & 0x80); return v; };
+  const skipName = () => { const n = leb(); i += n; };
+  while (i < b.length) {
+    const id = b[i++], size = leb(), end = i + size;
+    if (id !== 2) { i = end; continue; }
+    for (let count = leb(); count > 0; count--) {
+      skipName(); skipName();
+      const kind = b[i++];
+      if (kind === 0) leb();
+      else if (kind === 1) { i++; const f = leb(); leb(); if (f & 1) leb(); }
+      else if (kind === 2) { const f = leb(), min = leb(); if (f & 1) leb(); return min; }
+      else { i += 2; }
+    }
+  }
+  throw new Error('the module imports no memory');
+}
+
+const module = new WebAssembly.Module(bytes);
+const minimum = memoryMinimum(bytes);
+function instance(maximumPages) {
+  const memory = new WebAssembly.Memory({ initial: minimum, maximum: maximumPages });
+  const x = new WebAssembly.Instance(module, { env: { memory } }).exports;
+  const call = (name, input) => {
+    let status;
+    if (input === undefined) status = x[name]();
+    else {
+      const data = new TextEncoder().encode(input), ptr = x.req_alloc(data.length);
+      new Uint8Array(memory.buffer, ptr, data.length).set(data);
+      status = x[name](ptr, data.length);
+      x.req_free(ptr, data.length);
+    }
+    return { status, text: new TextDecoder().decode(new Uint8Array(memory.buffer, x.req_out_ptr(), x.req_out_len())) };
+  };
+  return { x, call };
+}
+const fail = message => { console.error(`FAIL ${message}`); process.exit(1); };
+const PRODUCT = ['memory?', 'req_alloc', 'req_build', 'req_free', 'req_out_len', 'req_out_of_memory', 'req_out_ptr', 'req_solve', 'req_version'];
+
+const imports = WebAssembly.Module.imports(module).map(i => `${i.module}.${i.name}:${i.kind}`);
+if (imports.join() !== 'env.memory:memory') fail(`imports ${imports.join()}`);
+
+if (product) {
+  const exports = WebAssembly.Module.exports(module).map(e => e.name).filter(n => n !== 'memory' && !n.startsWith('__')).sort();
+  const expected = PRODUCT.filter(n => n !== 'memory?');
+  if (exports.join() !== expected.join()) fail(`exports ${exports.join()} (expected ${expected.join()})`);
+  for (const text of ['deliberate crash', 'differs', 'by meaning']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
+  const { call } = instance(16_384);
+  const build = call('req_build');
+  if (!/^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u.test(build.text)) fail(`build identity ${build.text}`);
+  const request = '{"rows":[{"kind":"relation","json":["Equal","x",1]}],"targets":["x"],"domain":"real","limits":{"work":20000000000,"allocation":1000000000000},"digits":6}';
+  const answer = call('req_solve', request);
+  const expectedText = `{"request":${request},"domainConditions":[],"assumptionsComplete":true,"document":{"outcomeKind":"error","title":"Equation could not be solved","error":"Not solved by the Rust engine yet.","warnings":[],"version":7},"rowNotes":[{"kind":"empty"}],"usage":{"work":0,"allocation":0}}`;
+  if (answer.status !== 0 || answer.text !== expectedText) fail(`req_solve gave ${answer.status} ${answer.text}`);
+  if (call('req_solve', '[1]').status !== 2) fail('a non-object request is not refused');
+  console.log(`product module: exports ${expected.length} functions and its memory import, no harness text, ${build.text}`);
+  process.exit(0);
+}
+
+const text = readFileSync(path.join(vectors, 'base.tsv'), 'utf8');
+const started = Date.now();
+const { call } = instance(65_536);
+const replay = call('req_vectors', text);
+const tally = readFileSync(path.join(vectors, 'base-tally.txt'), 'utf8').trim();
+if (replay.status !== 0) fail(`vectors: ${replay.text.slice(0, 2000)}`);
+if (replay.text !== tally) fail(`tally ${replay.text} (native ${tally})`);
+const outputs = call('req_outputs', text);
+const nativeOutputs = readFileSync(path.join(vectors, 'base-outputs.txt'), 'utf8').trim();
+if (outputs.status !== 0 || outputs.text !== nativeOutputs) fail(`work, allocation and outputs ${outputs.text} (native ${nativeOutputs})`);
+console.log(`vectors: ${replay.text}; work, allocation and the outputs' digest ${outputs.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
+
+// The typed memory stop: a small maximum, then allocation until it fails.
+{
+  const small = instance(minimum + 64);
+  try { small.call('req_test', 'memory'); fail('allocating forever returned'); } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    if (small.x.req_out_of_memory() !== 1) fail('the out-of-memory flag is not set after the memory trap');
+  }
+}
+// A crash: a panic traps with the flag clear.
+{
+  const crash = instance(minimum + 64);
+  try { crash.call('req_test', 'panic'); fail('the deliberate panic returned'); } catch (e) {
+    if (!(e instanceof WebAssembly.RuntimeError)) throw e;
+    if (crash.x.req_out_of_memory() !== 0) fail('a crash reads as the memory stop');
+  }
+}
+console.log('memory stop and crash: typed as expected');

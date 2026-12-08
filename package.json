@@ -60,6 +60,7 @@
     "test:printer-contract": "vitest run src/lib/display/printer/*.test.ts src/lib/equation/presentation/printer-adapter.test.ts",
     "test:printer-migration": "node --test tools/printer-migration-ratchet.test.mjs && node tools/printer-migration-ratchet.mjs",
     "test:rust-core": "node tools/run-rust-core.mjs",
+    "test:equation-engine": "node tools/equation-port/build-engine.mjs && vite-node tools/equation-port/engine-check.ts && playwright test --config tools/equation-port/browser/playwright.config.ts --trace off",
     "report:printer-migration": "node tools/printer-migration-ratchet.mjs",
     "update:printer-migration": "node tools/printer-migration-ratchet.mjs --write-baseline",
     "test:result-intent": "node --test tools/result-intent-ratchet.test.mjs && node tools/result-intent-ratchet.mjs && vitest run src/lib/display/result/result-intent-coverage.test.ts",

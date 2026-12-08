@@ -166,6 +166,37 @@ export type CanonicalEquationOutcome =
   /** A typed resource stop; `result-size` means the answer exists but exceeds the result bounds. */
   | { kind: 'stopped'; stop: 'work' | 'allocation' | 'cancelled' | 'result-size' };
 
+/** A page row of a stored problem, as the binder takes it: a maths row, or a declaration with its fields. */
+export type CanonicalEquationProblemRow =
+  | { math: string }
+  | { keyword: string; main: string; where?: string | null; meaning?: string | null };
+
+/** A bound name of a stored problem: its kind and origin exactly as the bound-problem contract (version 2) writes them. */
+export interface CanonicalEquationProblemSymbol {
+  key: string;
+  display: string;
+  kind: { k: string; id?: string; arity?: number; domain?: string | null };
+  origin: { k: string; row?: number; rule?: string };
+  target: boolean;
+}
+
+/**
+ * The problem an Equation answer answered (W0B-2 CONTRACT1, docs/architecture/equation/w0b2-contract1-spec.md §3):
+ * the rows as written, Solve for as chosen (`null`: automatic), the limits, and what the binder made of the rows (each
+ * name's kind and origin, and the binding notes). Reading `rows` again with the binder named in `binder` gives the same
+ * `symbols` and `notes`. Real/Complex and the resolved targets are the answer's own `domain` and `targets`.
+ */
+export interface CanonicalEquationProblem {
+  contract: 'rezanova-equation/problem';
+  version: 1;
+  binder: { contract: 'rezanova-input/bound-problem'; version: 2; build: string };
+  rows: CanonicalEquationProblemRow[];
+  solveFor: string[] | null;
+  limits: { work: number; allocation: number };
+  symbols: CanonicalEquationProblemSymbol[];
+  notes: { rule: string; row: number; text: string }[];
+}
+
 export interface CanonicalEquationPrimary {
   kind: 'equation-outcome';
   domain: 'real' | 'complex';
@@ -183,4 +214,6 @@ export interface CanonicalEquationPrimary {
    * the producer before projection; non-answers have nothing to verify. `rules` lists the transform rules used.
    */
   provenance: { verification: 'independent' | 'not-applicable'; rules: string[] };
+  /** The problem it answered, for exact rebuilding (W0B-2 CONTRACT1); absent when it was too large to store. */
+  problem?: CanonicalEquationProblem;
 }
