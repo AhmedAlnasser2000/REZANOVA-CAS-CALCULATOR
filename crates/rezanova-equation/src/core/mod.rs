@@ -3,6 +3,7 @@
 pub mod algebra;
 pub mod algebraic;
 pub mod cad;
+pub mod decide;
 pub mod decision;
 pub mod execution;
 pub mod float;

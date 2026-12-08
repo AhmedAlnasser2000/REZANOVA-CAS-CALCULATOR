@@ -1,0 +1,624 @@
+//! The Equation read model (port of `src/lib/symbolic-engine/equation/result-read.ts`): a document read back into core
+//! values in a given store. Root binders are matched exactly: a real binder must isolate exactly one real root of its
+//! (minimal) polynomial between its rational bounds; a complex binder must carry the canonical isolation disk of one
+//! root. Reading builds nodes in the store, as TypeScript's does, in the same order.
+//!
+//! Not ported yet (PORT3, PORT4): the isolated binders (their certificates, `certifyIsolated` and `certifyPoint`), and
+//! `sameSet`, which the replay reaches only when two sets' keys differ.
+
+use std::collections::BTreeMap;
+
+use rezanova_contract::json::Json;
+
+use crate::core::algebra::rational::Rational;
+use crate::core::algebraic::root_of::{RootOf, compare_real};
+use crate::core::decision::rational_form::{CPoly, Recognition, rational_form};
+use crate::core::execution::{Code, EqError, Res, Stop};
+use crate::core::representation::evaluate::{ExactValue, as_root};
+use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
+use crate::core::representation::mathjson::read_expression;
+use crate::core::representation::relation::{
+    Condition, ConditionKind, Op, ProblemInput, Relation, RelationProblem, canonical_relation, relation_key,
+    relation_problem,
+};
+use crate::core::representation::root_identity::minimal_polynomial;
+use crate::core::representation::solution_set::{
+    Candidate, Case, Endpoint, EquationOutcome, Interval, PeriodicSet, PointValue, RegionCell, RootValue, SolutionSet,
+    normalize_set, set_key,
+};
+
+fn fail<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+fn not_ported<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::NotPorted,
+        reason,
+    })
+}
+
+fn field<'a>(v: &'a Json, key: &str) -> &'a Json {
+    const NULL: Json = Json::Null;
+    v.get(key).unwrap_or(&NULL)
+}
+
+fn items(v: &Json) -> &[Json] {
+    v.as_array().unwrap_or(&[])
+}
+
+fn names(v: &Json) -> Vec<String> {
+    items(v).iter().filter_map(|s| s.as_str().map(str::to_string)).collect()
+}
+
+fn rational_of(store: &mut ExpressionStore, v: &Json) -> Res<Rational> {
+    let Ok(id) = read_expression(store, field(v, "mathJson"))? else {
+        return fail("a bound is not readable");
+    };
+    match store.node(id) {
+        Node::Number(q) => Ok(q.clone()),
+        _ => fail("a bound is not rational"),
+    }
+}
+
+/// An indexed real root binder: its polynomial in its own symbol, its index and bounds.
+#[derive(Clone, Debug)]
+pub struct IndexedBinder {
+    own: ExprId,
+    symbol: String,
+    index: usize,
+    bounds: Option<(Rational, Rational)>,
+}
+
+/// Root binders of a document, decoded in a store, and a reader of math leaves that inlines them.
+#[derive(Clone, Debug, Default)]
+pub struct RootBinders {
+    /// Algebraic numbers, by symbol.
+    pub algebraic: BTreeMap<String, PointValue>,
+    /// Indexed real roots, by symbol.
+    pub indexed: BTreeMap<String, IndexedBinder>,
+    /// Isolated values (certified numerics), by symbol.
+    pub isolated: BTreeMap<String, ExprId>,
+}
+
+impl RootBinders {
+    /// A math leaf as a core expression, with algebraic binders inlined (indexed roots are refused inside expressions).
+    pub fn read(&self, store: &mut ExpressionStore, v: &Json) -> Res<ExprId> {
+        let Ok(id) = read_expression(store, field(v, "mathJson"))? else {
+            return fail("a math value is not readable by the core");
+        };
+        let free = store.free_symbols(&[id])?;
+        if free.iter().any(|s| self.indexed.contains_key(s)) {
+            return fail("an indexed root occurs inside an expression");
+        }
+        let mut env = BTreeMap::new();
+        for s in &free {
+            if let Some(PointValue::Algebraic { root, .. }) = self.algebraic.get(s) {
+                let node = store.algebraic(root)?;
+                env.insert(s.clone(), node);
+            }
+        }
+        for s in &free {
+            if let Some(&node) = self.isolated.get(s) {
+                env.insert(s.clone(), node);
+            }
+        }
+        if env.is_empty() {
+            Ok(id)
+        } else {
+            store.substitute(id, &env)
+        }
+    }
+
+    /// An indexed root as a root in `variable`.
+    pub fn indexed_value(&self, store: &mut ExpressionStore, b: &IndexedBinder, variable: &str) -> Res<PointValue> {
+        let x = store.symbol(variable)?;
+        let poly = store.substitute(b.own, &BTreeMap::from([(b.symbol.clone(), x)]))?;
+        let (lo, hi) = match &b.bounds {
+            Some((lo, hi)) => (Some(lo.clone()), Some(hi.clone())),
+            None => (None, None),
+        };
+        Ok(PointValue::Root(Box::new(RootValue {
+            poly,
+            variable: variable.to_string(),
+            index: b.index,
+            lo,
+            hi,
+        })))
+    }
+}
+
+/// `readRootBinders`.
+pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBinders> {
+    let p = field(doc, "primary");
+    let mut out = RootBinders::default();
+    for b in items(field(p, "roots")) {
+        let kind = field(b, "kind").as_str().unwrap_or("");
+        let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
+        match kind {
+            "isolated-real-point" | "isolated-real-root" => {
+                return not_ported("isolated binders (their certificates)");
+            }
+            "indexed-real-root" => {
+                let own = out.read(store, field(b, "polynomial"))?;
+                let bounds = if b.has("lo") && b.has("hi") {
+                    let lo = rational_of(store, field(b, "lo"))?;
+                    let hi = rational_of(store, field(b, "hi"))?;
+                    Some((lo, hi))
+                } else {
+                    None
+                };
+                let index = field(b, "index").as_safe_integer().unwrap_or(0) as usize;
+                out.indexed.insert(
+                    symbol.clone(),
+                    IndexedBinder {
+                        own,
+                        symbol,
+                        index,
+                        bounds,
+                    },
+                );
+                continue;
+            }
+            _ => {}
+        }
+        let polynomial = out.read(store, field(b, "polynomial"))?;
+        let Recognition::Form(f) = rational_form(store, polynomial, &symbol)? else {
+            return fail("a binder polynomial is not a polynomial");
+        };
+        let (CPoly::Q(num), CPoly::Q(den)) = (&f.num, &f.den) else {
+            return fail("a binder polynomial is not a polynomial");
+        };
+        if den.len() != 1 {
+            return fail("a binder polynomial is not a polynomial");
+        }
+        let mut coefficients = Vec::with_capacity(num.len());
+        for c in num {
+            if !c.den.is_one() {
+                return fail("a binder polynomial has a non-integer coefficient");
+            }
+            coefficients.push(c.num.clone());
+        }
+        let minimal = minimal_polynomial(&mut store.ctx, &coefficients)?;
+        let roots = store.roots.roots(&mut store.ctx, &minimal)?;
+        let mut matches: Vec<RootOf> = Vec::new();
+        if kind == "real-algebraic" {
+            let lo = rational_of(store, field(b, "lo"))?;
+            let RootOf::Real(lo) = as_root(&mut store.ctx, &ExactValue::Rational(lo))? else {
+                return fail("a bound is not rational");
+            };
+            let hi = rational_of(store, field(b, "hi"))?;
+            let RootOf::Real(hi) = as_root(&mut store.ctx, &ExactValue::Rational(hi))? else {
+                return fail("a bound is not rational");
+            };
+            for r in &roots {
+                if let RootOf::Real(x) = r
+                    && compare_real(&mut store.ctx, &lo, x)? == std::cmp::Ordering::Less
+                    && compare_real(&mut store.ctx, x, &hi)? == std::cmp::Ordering::Less
+                {
+                    matches.push(r.clone());
+                }
+            }
+        } else {
+            let re = rational_of(store, field(b, "re"))?;
+            let im = rational_of(store, field(b, "im"))?;
+            let radius = rational_of(store, field(b, "radius"))?;
+            let same = |a: &Rational, c: &Rational| a.num == c.num && a.den == c.den;
+            for r in &roots {
+                let c = store.roots.canonical(&mut store.ctx, r)?.root;
+                if let RootOf::Complex(c) = &c
+                    && same(&c.re, &re)
+                    && same(&c.im, &im)
+                    && same(&c.radius, &radius)
+                {
+                    matches.push(r.clone());
+                }
+            }
+        }
+        if matches.len() != 1 {
+            return fail("a root binder does not isolate exactly one root");
+        }
+        let root = Box::new(matches.remove(0));
+        let form = if b.has("form") {
+            Some(out.read(store, field(b, "form"))?)
+        } else {
+            None
+        };
+        out.algebraic.insert(symbol, PointValue::Algebraic { root, form });
+    }
+    Ok(out)
+}
+
+/// The outcome a document reads back to (`ReadEquationOutcome`): the core outcome without its proof.
+#[derive(Clone, Debug)]
+pub enum ReadOutcome {
+    /// Solved, with the set.
+    Solved(SolutionSet),
+    /// Empty.
+    Empty,
+    /// Undecided, with the reason.
+    Undecided(String),
+    /// Unsupported, with the reason.
+    Unsupported(String),
+    /// An incomplete implementation, with the reason (its owner first, when named).
+    IncompleteImplementation(String),
+    /// A resource stop.
+    Resource(Stop),
+}
+
+impl ReadOutcome {
+    fn kind(&self) -> &'static str {
+        match self {
+            ReadOutcome::Solved(_) => "solved",
+            ReadOutcome::Empty => "empty",
+            ReadOutcome::Undecided(_) => "undecided",
+            ReadOutcome::Unsupported(_) => "unsupported",
+            ReadOutcome::IncompleteImplementation(_) => "incomplete-implementation",
+            ReadOutcome::Resource(_) => "resource",
+        }
+    }
+
+    fn reason(&self) -> Option<&str> {
+        match self {
+            ReadOutcome::Undecided(r) | ReadOutcome::Unsupported(r) | ReadOutcome::IncompleteImplementation(r) => {
+                Some(r)
+            }
+            _ => None,
+        }
+    }
+}
+
+fn outcome_reason(o: &EquationOutcome) -> Option<&str> {
+    match o {
+        EquationOutcome::Undecided(r)
+        | EquationOutcome::Unsupported(r)
+        | EquationOutcome::IncompleteImplementation(r) => Some(r),
+        _ => None,
+    }
+}
+
+struct Reader {
+    binders: RootBinders,
+    targets: Vec<String>,
+    domain: crate::core::representation::relation::Domain,
+}
+
+impl Reader {
+    /// A value; an indexed root is a root in `variable` (the single target by default, or a cell's variable).
+    fn value(&self, store: &mut ExpressionStore, v: &Json, variable: Option<&str>) -> Res<PointValue> {
+        let variable = variable.or(if self.targets.len() == 1 {
+            Some(self.targets[0].as_str())
+        } else {
+            None
+        });
+        if let Some(s) = field(v, "mathJson").as_str() {
+            if let Some(a) = self.binders.algebraic.get(s) {
+                return Ok(a.clone());
+            }
+            if let Some(b) = self.binders.indexed.get(s) {
+                let Some(x) = variable else {
+                    return fail("an indexed root outside a cell needs a single target");
+                };
+                return self.binders.indexed_value(store, b, x);
+            }
+        }
+        let id = self.binders.read(store, v)?;
+        Ok(match store.node(id) {
+            Node::Number(q) => PointValue::Rational(q.clone()),
+            _ => PointValue::Expression(id),
+        })
+    }
+
+    fn condition(&self, store: &mut ExpressionStore, c: &Json) -> Res<Condition> {
+        let kind = match field(c, "kind").as_str() {
+            Some("nonzero") => ConditionKind::Nonzero,
+            Some("positive") => ConditionKind::Positive,
+            Some("nonnegative") => ConditionKind::Nonnegative,
+            Some("equal") => ConditionKind::Equal,
+            Some("not-equal") => ConditionKind::NotEqual,
+            Some("in-domain") => ConditionKind::InDomain,
+            _ => return fail("an unknown condition"),
+        };
+        let expr = self.binders.read(store, field(c, "expr"))?;
+        Ok(if matches!(kind, ConditionKind::Equal | ConditionKind::NotEqual) {
+            let other = self.binders.read(store, field(c, "other"))?;
+            Condition::binary(kind, expr, other)
+        } else {
+            Condition::unary(kind, expr)
+        })
+    }
+
+    fn conditions(&self, store: &mut ExpressionStore, cs: &Json) -> Res<Vec<Condition>> {
+        items(cs).iter().map(|c| self.condition(store, c)).collect()
+    }
+
+    fn endpoint(&self, store: &mut ExpressionStore, e: &Json, variable: Option<&str>) -> Res<Endpoint> {
+        if field(e, "kind").as_str() == Some("infinity") {
+            let sign = field(e, "sign").as_safe_integer().unwrap_or(1) as i8;
+            return Ok(Endpoint::Infinity(sign));
+        }
+        Ok(Endpoint::Value(self.value(store, field(e, "value"), variable)?))
+    }
+
+    fn interval(&self, store: &mut ExpressionStore, i: &Json) -> Res<Interval> {
+        let lo = self.endpoint(store, field(i, "lo"), None)?;
+        let hi = self.endpoint(store, field(i, "hi"), None)?;
+        Ok(Interval {
+            lo,
+            hi,
+            lo_closed: field(i, "loClosed").as_bool().unwrap_or(false),
+            hi_closed: field(i, "hiClosed").as_bool().unwrap_or(false),
+        })
+    }
+
+    fn intervals(&self, store: &mut ExpressionStore, is: &Json) -> Res<Vec<Interval>> {
+        items(is).iter().map(|i| self.interval(store, i)).collect()
+    }
+
+    fn cell(&self, store: &mut ExpressionStore, c: &Json, depth: usize) -> Res<RegionCell> {
+        let x = self.targets.get(depth - 1).cloned();
+        let lo = self.endpoint(store, field(c, "lo"), x.as_deref())?;
+        let hi = self.endpoint(store, field(c, "hi"), x.as_deref())?;
+        let children = match c.get("children") {
+            Some(k) => Some(
+                items(k)
+                    .iter()
+                    .map(|k| self.cell(store, k, depth + 1))
+                    .collect::<Res<Vec<_>>>()?,
+            ),
+            None => None,
+        };
+        Ok(RegionCell {
+            lo,
+            hi,
+            lo_closed: field(c, "loClosed").as_bool().unwrap_or(false),
+            hi_closed: field(c, "hiClosed").as_bool().unwrap_or(false),
+            children,
+        })
+    }
+
+    fn point(&self, store: &mut ExpressionStore, pt: &Json) -> Res<Vec<PointValue>> {
+        items(pt).iter().map(|v| self.value(store, v, None)).collect()
+    }
+
+    fn points(&self, store: &mut ExpressionStore, ps: &Json) -> Res<Vec<Vec<PointValue>>> {
+        items(ps).iter().map(|p| self.point(store, p)).collect()
+    }
+
+    fn reads(&self, store: &mut ExpressionStore, vs: &Json) -> Res<Vec<ExprId>> {
+        items(vs).iter().map(|v| self.binders.read(store, v)).collect()
+    }
+
+    fn set(&self, store: &mut ExpressionStore, s: &Json) -> Res<SolutionSet> {
+        let variables = names(field(s, "variables"));
+        Ok(match field(s, "kind").as_str().unwrap_or("") {
+            "finite" => SolutionSet::Finite {
+                variables,
+                points: self.points(store, field(s, "points"))?,
+            },
+            "cofinite" => SolutionSet::Cofinite {
+                variables,
+                except: self.points(store, field(s, "except"))?,
+            },
+            "intervals" => SolutionSet::Intervals {
+                variables,
+                intervals: self.intervals(store, field(s, "intervals"))?,
+            },
+            "union" => SolutionSet::Union(
+                items(field(s, "sets"))
+                    .iter()
+                    .map(|x| self.set(store, x))
+                    .collect::<Res<_>>()?,
+            ),
+            "case-tree" => {
+                let mut cases = Vec::new();
+                for c in items(field(s, "cases")) {
+                    let conditions = self.conditions(store, field(c, "conditions"))?;
+                    let set = self.set(store, field(c, "set"))?;
+                    cases.push(Case { conditions, set });
+                }
+                SolutionSet::CaseTree(cases)
+            }
+            "periodic-set" => {
+                let period = self.value(store, field(s, "period"), None)?;
+                let components = self.intervals(store, field(s, "components"))?;
+                let range = self.interval(store, field(s, "range"))?;
+                SolutionSet::PeriodicSet(Box::new(PeriodicSet {
+                    variables,
+                    period,
+                    components,
+                    range,
+                }))
+            }
+            "interval-family" => {
+                let int = |key: &str| -> Res<Option<rezanova_bigint::BigInt>> {
+                    match s.get(key) {
+                        None => Ok(None),
+                        Some(v) => match v.as_str().and_then(|t| t.parse().ok()) {
+                            Some(n) => Ok(Some(n)),
+                            None => fail("an interval family bound is not an integer"),
+                        },
+                    }
+                };
+                let (from, to) = (int("from")?, int("to")?);
+                let lo = self.binders.read(store, field(s, "lo"))?;
+                let hi = self.binders.read(store, field(s, "hi"))?;
+                SolutionSet::IntervalFamily {
+                    variables,
+                    parameter: field(s, "parameter").as_str().unwrap_or("").to_string(),
+                    from,
+                    to,
+                    lo,
+                    hi,
+                    lo_closed: field(s, "loClosed").as_bool().unwrap_or(false),
+                    hi_closed: field(s, "hiClosed").as_bool().unwrap_or(false),
+                }
+            }
+            "root-set" => SolutionSet::RootSet {
+                variables,
+                poly: self.binders.read(store, field(s, "polynomial"))?,
+            },
+            "periodic" => {
+                let values = self.reads(store, field(s, "values"))?;
+                let constraints = self.conditions(store, field(s, "constraints"))?;
+                SolutionSet::Periodic {
+                    variables,
+                    values,
+                    integer_parameters: names(field(s, "integerParameters")),
+                    constraints,
+                }
+            }
+            "parametric" => {
+                let values = self.reads(store, field(s, "values"))?;
+                let constraints = self.conditions(store, field(s, "constraints"))?;
+                SolutionSet::Parametric {
+                    variables,
+                    values,
+                    free_parameters: names(field(s, "freeParameters")),
+                    constraints,
+                }
+            }
+            "reduced-form" => {
+                let mut relations = Vec::new();
+                for r in items(field(s, "relations")) {
+                    let Some(op) = field(r, "op").as_str().and_then(Op::from_name) else {
+                        return fail("an unknown relation");
+                    };
+                    let lhs = self.binders.read(store, field(r, "lhs"))?;
+                    let rhs = self.binders.read(store, field(r, "rhs"))?;
+                    relations.push(Relation { op, lhs, rhs });
+                }
+                let conditions = self.conditions(store, field(s, "conditions"))?;
+                let mut input = ProblemInput::new(self.domain, relations, names(field(s, "targets")));
+                input.conditions = conditions;
+                SolutionSet::ReducedForm(Box::new(relation_problem(store, input)?))
+            }
+            "unconfirmed" => {
+                let mut candidates = Vec::new();
+                for c in items(field(s, "candidates")) {
+                    let point = self.point(store, field(c, "point"))?;
+                    candidates.push(Candidate {
+                        point,
+                        derivations: names(field(c, "derivations")),
+                    });
+                }
+                SolutionSet::Unconfirmed { variables, candidates }
+            }
+            "cylindrical" => SolutionSet::Cylindrical {
+                variables,
+                cells: items(field(s, "cells"))
+                    .iter()
+                    .map(|c| self.cell(store, c, 1))
+                    .collect::<Res<_>>()?,
+            },
+            "truth" => SolutionSet::Truth(field(s, "value").as_bool().unwrap_or(false)),
+            _ => return fail("an unknown set kind"),
+        })
+    }
+}
+
+/// `readEquationOutcome`: the document's outcome as core values (the document is Rust's own, so its shape is not
+/// checked again; TypeScript's validator checks it at the boundary).
+pub fn read_equation_outcome(store: &mut ExpressionStore, doc: &Json) -> Res<ReadOutcome> {
+    let p = field(doc, "primary");
+    let binders = read_root_binders(store, doc)?;
+    let domain = match field(p, "domain").as_str() {
+        Some("complex") => crate::core::representation::relation::Domain::Complex,
+        _ => crate::core::representation::relation::Domain::Real,
+    };
+    let reader = Reader {
+        binders,
+        targets: names(field(p, "targets")),
+        domain,
+    };
+    let o = field(p, "outcome");
+    let reason = || field(o, "reason").as_str().unwrap_or("").to_string();
+    Ok(match field(o, "kind").as_str().unwrap_or("") {
+        "solved" => ReadOutcome::Solved(reader.set(store, field(o, "set"))?),
+        "empty" => ReadOutcome::Empty,
+        "undecided" => ReadOutcome::Undecided(reason()),
+        "unsupported" => ReadOutcome::Unsupported(reason()),
+        "incomplete" => {
+            let owner = field(o, "owner").as_str().unwrap_or("");
+            ReadOutcome::IncompleteImplementation(if owner == "unassigned" {
+                reason()
+            } else {
+                format!("{owner}: {}", reason())
+            })
+        }
+        "stopped" => match field(o, "stop").as_str() {
+            Some("work") => ReadOutcome::Resource(Stop::Work),
+            Some("allocation") => ReadOutcome::Resource(Stop::Allocation),
+            Some("result-size") => return fail("a result-size stop has no core outcome"),
+            _ => return fail("an unknown stop"),
+        },
+        _ => return fail("an unknown outcome"),
+    })
+}
+
+/// `readAssumptions`: the document's assumptions, read in `store` (canonical relations).
+pub fn read_assumptions(store: &mut ExpressionStore, doc: &Json) -> Res<Vec<Relation>> {
+    let binders = read_root_binders(store, doc)?;
+    let mut out = Vec::new();
+    for r in items(field(field(doc, "primary"), "assumptions")) {
+        let Some(op) = field(r, "op").as_str().and_then(Op::from_name) else {
+            return fail("an unknown relation");
+        };
+        let lhs = binders.read(store, field(r, "lhs"))?;
+        let rhs = binders.read(store, field(r, "rhs"))?;
+        out.push(canonical_relation(store, &Relation { op, lhs, rhs }));
+    }
+    Ok(out)
+}
+
+/// The document must read back to the same outcome: the same kind and reason, or the same set by value; and to the
+/// same assumptions (`replayEquationDocument`).
+pub fn replay_equation_document(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+    doc: &Json,
+    assumptions: &[Relation],
+) -> Res<()> {
+    let back = read_equation_outcome(store, doc)?;
+    let keys = |store: &mut ExpressionStore, rs: &[Relation]| -> String {
+        let mut ks: Vec<String> = rs
+            .iter()
+            .map(|r| relation_key(store, &canonical_relation(store, r)))
+            .collect();
+        ks.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+        ks.join("\u{0}")
+    };
+    let read = read_assumptions(store, doc)?;
+    if keys(store, &read) != keys(store, assumptions) {
+        return fail("the document reads back to different assumptions");
+    }
+    if back.kind() != outcome.kind() {
+        return fail("the document reads back to a different outcome");
+    }
+    match (&back, outcome) {
+        (ReadOutcome::Solved(a), EquationOutcome::Solved { set: b, .. }) => {
+            let a = normalize_set(store, a, problem.domain)?;
+            let b = normalize_set(store, b, problem.domain)?;
+            if set_key(store, &a)? != set_key(store, &b)? {
+                return not_ported("sameSet (two sets with different keys)");
+            }
+        }
+        _ => {
+            if let (Some(x), Some(y)) = (back.reason(), outcome_reason(outcome))
+                && x != y
+            {
+                return fail("the document reads back to a different reason");
+            }
+            if let (ReadOutcome::Resource(x), EquationOutcome::Resource(y)) = (&back, outcome)
+                && x != y
+            {
+                return fail("the document reads back to a different stop");
+            }
+        }
+    }
+    Ok(())
+}
