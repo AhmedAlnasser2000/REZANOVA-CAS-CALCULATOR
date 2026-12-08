@@ -46,7 +46,7 @@ fn qpoly(p: &Poly<Rational>) -> String {
 }
 
 /// The certified tower of the tags and arguments, each level by its route.
-fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> {
+pub(super) fn rebuilt(c: &mut Ctx, tags: &str, args: &str) -> R<CertifiedTower> {
     let (tags, args) = (items(tags, ','), items(args, ';'));
     if tags.len() != args.len() {
         return Err(String::from("tower shape"));
@@ -125,7 +125,7 @@ fn term_text(c: &mut Ctx, field: &Level<'_>, t: &LogTerm<Element>) -> R<String> 
     ))
 }
 
-fn terms_text(c: &mut Ctx, field: &Level<'_>, terms: &[LogTerm<Element>]) -> R<String> {
+pub(super) fn terms_text(c: &mut Ctx, field: &Level<'_>, terms: &[LogTerm<Element>]) -> R<String> {
     let mut out = Vec::with_capacity(terms.len());
     for t in terms {
         out.push(term_text(c, field, t)?);

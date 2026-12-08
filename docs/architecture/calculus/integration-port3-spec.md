@@ -1,6 +1,6 @@
 # PORT3: the third Rust slice of Integration (the transcendental decision)
 
-Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4a done; G4b next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
+Date: 2026-12-04. Owner: Claude (Opus 5.5). Status: **G0, G1, G2, G3 and G4 done; G5 next** (owner decisions of 2026-12-04 and 2026-12-05). One pull request, one commit per gate.
 
 PORT3 is the third port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md) and [PORT2](integration-port2-spec.md). The crate layout, the parity standard, metering, the boundary and the contract are settled there and are not repeated here.
 
@@ -438,6 +438,21 @@ The decision over a tower, level by level, with its conditions and restrictions 
 | All 206 decided | 1.50 s | 32 ms | 46× |
 
 The conditions gain least: their paths are TypeScript's nested ones, which the flat tower rebuilds level by level (as in G3b1).
+
+**G4b (2026-12-08): the decision across levels.** A new module, `tower_decision`, the producer of `transcendental-decision.ts` (rule `recursive-exp-log-liouville-v1`), over a certified tower of logarithms and exponentials (a level given by its integrand is unsupported, as TypeScript's `requireExpLogTower`):
+- **Down**, at each level h ≥ 2: Hermite reduction in t (PORT2's `first_hermite`, generic over the level), the residues (a nonconstant residue is the normal-residue obstruction), the log terms and what remains, then the polynomial reduction (logarithmic level; the logarithmic-coefficient obstruction) or the Laurent reduction (exponential level; the exponential-component obstruction), leaving an element one level down.
+- **At the bottom**, Q(x): PORT1's rational candidate, always elementary, carried into level 1.
+- **Up**: a level whose remainder below is not elementary is not elementary either (the parent-decision obstruction); otherwise its antiderivative is its field parts, its log terms and the remainder's antiderivative carried up.
+- **No recursion with height:** the levels are a list, top first, built by an explicit loop down and back up; TypeScript nests them through `parent`.
+- **Conditions** at every level, in TypeScript's order: its own, then its parent's under `parent.`, its polynomial steps' under `polynomial.i.` and its Laurent steps' under `laurent.i.` (subsidiary conditions classified as coefficient denominators).
+- **Its own check:** every elementary level's antiderivative differentiates back to its input. TypeScript's full verifier is G5's.
+
+**G4b parity:**
+- **The inputs:** every decision PORT3's 46 kernel test files make (97 captured with G4a's, heights 1 to 8), and 18 generated integrals over first-level, structured and mixed towers: log(x)/x, log x, 1/(x·log x), 1/log x (li), x·e^x, e^x/x (Ei), log(e^x + 1), e^(x²) (erf) and 2x·e^(x²), 1/log x under e^x (a parent obstruction), 1/(x·log x·log log x) and log log x.
+- **The vectors** (`tests/vectors/g4b.tsv`): 89, each with the kind, the stage, the obstruction, every level's outcome down the parent chain, the antiderivative and the conditions. They carry their own inputs and regenerate byte for byte; no TypeScript case reached the 3-minute ceiling.
+- **The result:** Rust reproduces all 89 byte for byte, natively and in both WebAssembly builds (vector kind 15): 66 elementary (7 rational, 25 logarithmic, 34 exponential) and 23 not, with all four obstructions at both kinds of level.
+
+**G4b timings** (release builds, best of 3; TypeScript's tower certificate checked before the clock starts): TypeScript's producer takes 10.4 s on the 89 decisions and its full decision with the verifier 21.7 s; Rust's decision, with its own checks, takes 67 ms (154× and 322×).
 
 ### G5: verification and Rust proof kinds for tower answers (backend)
 

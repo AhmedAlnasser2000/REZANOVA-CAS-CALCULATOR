@@ -22,6 +22,7 @@ import { embedTranscendentalPrimitiveWithin } from '../../src/lib/symbolic-engin
 import { transcendentalLogTermWithin, transcendentalPrimitiveWithin, type TranscendentalLogTerm, type TranscendentalPrimitive } from '../../src/lib/symbolic-engine/integration/core/transcendental-primitive';
 import { integrateHyperexponential } from '../../src/lib/symbolic-engine/integration/core/hyperexponential-decision';
 import { restrictionEntries } from '../../src/lib/symbolic-engine/integration/core/ordered-restrictions';
+import { integrateTranscendentalWithin, type TranscendentalDecision } from '../../src/lib/symbolic-engine/integration/core/transcendental-decision';
 import { INTEGRATION_BOUNDS as bounds } from '../../src/lib/calculus/new-integration/exponential-lowering';
 import { chain, flat } from './tower-cases';
 import { code, limits, list, parse, parseQ, q } from './g3b1-cases';
@@ -30,7 +31,7 @@ import { code, limits, list, parse, parseQ, q } from './g3b1-cases';
 export interface G4Level { tag: 'flog' | 'fexp' | 'slog' | 'sexp' | 'rlog' | 'rexp' | 'prim' | 'hyp'; arg: string; args?: string[] }
 export interface G4Primitive { field: string; terms: { modulus: string[]; weight: string[]; argument: string[] }[] }
 export interface G4Case {
-  op: 'tres' | 'tpoly' | 'tlaur' | 'tcond' | 'tembed' | 'hypd'; flat?: boolean;
+  op: 'tres' | 'tpoly' | 'tlaur' | 'tcond' | 'tembed' | 'hypd' | 'tdec'; flat?: boolean;
   h?: number; levels?: G4Level[]; e?: string; primitive?: G4Primitive; b?: string; r?: string;
 }
 const MANY = 5000;
@@ -128,6 +129,19 @@ export function runCase(k: G4Case): string {
       }
       const e = parse(ctx, F, k.e!, k.flat);
       inputs.push(flat(ctx, F, e));
+      if (k.op === 'tdec') {
+        // The decision (G4b): kind, stage, obstruction, the parent chain, the antiderivative and the conditions.
+        const r = integrateTranscendentalWithin(ctx, view, e, bounds), chainText: string[] = [];
+        for (let x: TranscendentalDecision | null = r; x; x = x.parent) chainText.push(`${x.kind}:${x.obstruction?.kind ?? '-'}`);
+        const o = r.obstruction, out: string[] = [];
+        for (const c of restrictionEntries(ctx, r.conditions)) {
+          if (out.length >= MANY) { out.length = 0; out.push('many'); break; }
+          out.push(`${c.category},${c.path},${flat(ctx, F, c.value)}`);
+        }
+        return [r.kind, r.stage, o ? `${o.kind}@${o.index ?? '-'}@${o.level}` : '-', chainText.join(','),
+          r.primitive ? flat(ctx, F, r.primitive.fieldPart) : '-', r.primitive ? r.primitive.terms.map(t => termText(ctx, F, t)).join('&') || '-' : '-',
+          out[0] === 'many' ? 'many' : list(out)];
+      }
       if (k.op === 'tres') {
         const r = transcendentalResiduesWithin(ctx, d, e), terms: string[] = [];
         for (const g of r.evidence.groups) for (const c of g.components) terms.push(termText(ctx, F, c.term));

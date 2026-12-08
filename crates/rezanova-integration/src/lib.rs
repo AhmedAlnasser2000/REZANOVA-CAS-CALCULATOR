@@ -120,6 +120,7 @@ pub mod subresultant;
 pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;
+pub mod tower_decision;
 pub mod tower_factor;
 pub mod tower_field;
 pub mod tower_level;

@@ -66,7 +66,7 @@ if (product) {
   const doc = JSON.parse(decoder.decode(solve('{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}').out));
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = readFileSync(wasmPath).toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 14'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 15'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || doc.outcome !== 'antiderivative' || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; outcome ${doc.outcome}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -134,7 +134,7 @@ if (leading(solve(chain(added, added.length - 1)).out) !== `${additions + 1}/2`)
 
 // The G1 and G2 vectors, replayed inside the module.
 const replayed = [];
-for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv'], [6, 'factor-g1.tsv'], [7, 'g2a.tsv'], [8, 'g2b.tsv'], [9, 'g3a.tsv'], [10, 'g3b1.tsv'], [11, 'g3b2a.tsv'], [12, 'g3b2b.tsv'], [13, 'g3c.tsv'], [14, 'g4a.tsv']]) {
+for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4, 'exp-laws.tsv'], [5, 'exp-g2.tsv'], [6, 'factor-g1.tsv'], [7, 'g2a.tsv'], [8, 'g2b.tsv'], [9, 'g3a.tsv'], [10, 'g3b1.tsv'], [11, 'g3b2a.tsv'], [12, 'g3b2b.tsv'], [13, 'g3c.tsv'], [14, 'g4a.tsv'], [15, 'g4b.tsv']]) {
   const text = readFileSync(path.join(vectors, file), 'utf8');
   const { status, out } = call(encoder.encode(text), kind);
   const lines = text.trimEnd().split('\n').length;

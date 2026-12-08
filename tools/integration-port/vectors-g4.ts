@@ -1,7 +1,8 @@
-// PORT3 G4 differential vectors: runs the frozen TypeScript kernel's transcendental decision pieces and writes the
-// results in the flat canonical form, which crates/rezanova-integration/tests/vectors_g4a.rs reproduces in Rust byte for
-// byte. From the repository root (the third argument lists the operations):
+// PORT3 G4 differential vectors: runs the frozen TypeScript kernel's transcendental decision and its pieces, and writes
+// the results in the flat canonical form, which crates/rezanova-integration/tests/vectors_g4a.rs and vectors_g4b.rs
+// reproduce in Rust byte for byte. From the repository root (the third argument lists the operations):
 //   node_modules/.bin/vite-node tools/integration-port/vectors-g4.ts crates/rezanova-integration/tests/vectors/g4a.tsv crates/rezanova-integration/tests/vectors/g4a.tsv tres,tpoly,tlaur,tcond,tembed,hypd
+//   node_modules/.bin/vite-node tools/integration-port/vectors-g4.ts crates/rezanova-integration/tests/vectors/g4b.tsv crates/rezanova-integration/tests/vectors/g4b.tsv tdec
 // The vectors carry their own inputs (owner's choice, 2026-12-07): given a .tsv, the exporter re-runs TypeScript on the
 // flat inputs of its lines. The inputs were first built from a .jsonl capture of these procedures' calls in PORT3's 46
 // kernel test files (temporary hooks, TypeScript's nested text; kept outside git), plus generated cases (`generated`).
@@ -19,7 +20,10 @@
 //   => the conditions in order (`category,path,value`), or `many` beyond 5000;
 // - tembed (the bridge): height, tags, arguments, the antiderivative one level down (field part and terms) => the field
 //   part and the log terms at this level;
-// - hypd (the hyperexponential decision): b, r in Q(x) => the kind, y, and the alias's exponent.
+// - hypd (the hyperexponential decision): b, r in Q(x) => the kind, y, and the alias's exponent;
+// - tdec (the decision, G4b's `g4b.tsv`): height, tags, arguments, f => elementary or not, the stage, the obstruction
+//   (`kind@index@level`), each level's kind and obstruction down the parent chain, the antiderivative's field part and
+//   log terms, and the conditions (`many` beyond 5000).
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -46,6 +50,15 @@ function generated(): G4Case[] {
   // Over Q(x)(e^x) built as a batch [x, 2x] (the alias t^2): the Laurent part of θ + 1/θ and its conditions.
   out.push({ op: 'tlaur', h: 2, levels: fexp, e: `{1|0|1}/{0|1}` }, { op: 'tcond', h: 2, levels: fexp, e: `{1|0|1}/{0|1}` });
   out.push({ op: 'tlaur', h: 2, levels: fexp, e: `{0|0|${x}}/{1}` }, { op: 'tcond', h: 2, levels: fexp, e: g2 });
+  // Decisions (G4b) over first-level, structured and mixed towers, elementary or not.
+  const L: G4Level[] = [{ tag: 'flog', arg: x }], E: G4Level[] = [{ tag: 'fexp', arg: x, args: [x] }];
+  const E2: G4Level[] = [{ tag: 'sexp', arg: '{0|0|1}/{1}' }], LE: G4Level[] = [...L, { tag: 'sexp', arg: `{${x}}/{1}` }];
+  const LL: G4Level[] = [...L, { tag: 'slog', arg: t }];
+  for (const e of [`{0|${overX}}/{1}`, t, `{${overX}}/{0|1}`, '{1}/{0|1}', g2, `{1}/{${x}|1}`]) out.push({ op: 'tdec', h: 2, levels: L, e });
+  for (const e of [`{0|${x}}/{1}`, `{0|${overX}}/{1}`, '{0|1}/{1|1}', '{1|0|1}/{0|1}', g2]) out.push({ op: 'tdec', h: 2, levels: E, e });
+  for (const e of [t, '{0|{0|2}/{1}}/{1}']) out.push({ op: 'tdec', h: 2, levels: E2, e });
+  for (const e of [`{{1}/{0|1}}/{1}`, `{0|{${t}}/{1}}/{1}`, t]) out.push({ op: 'tdec', h: 3, levels: LE, e });
+  for (const e of [`{{${overX}}/{0|1}}/{0|1}`, t]) out.push({ op: 'tdec', h: 3, levels: LL, e });
   return out;
 }
 

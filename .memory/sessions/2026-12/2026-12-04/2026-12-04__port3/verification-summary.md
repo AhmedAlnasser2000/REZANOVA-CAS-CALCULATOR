@@ -149,3 +149,12 @@
   - The vectors carry their own inputs, and regenerating them from those inputs gives a byte-identical file.
   - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it. One captured call over a mismatched owner carries no inputs and is left out.
 - **Timings:** 46× faster than TypeScript over the 206 decided calls (1.50 s against 32 ms); conditions gain least (2.3×).
+
+## G4b
+
+- **Unit tests:** 157 in the crate's library. G4b adds 3 (`tower_decision`): log(x)/x, log x and 1/(x·log x) elementary and 1/log x not (normal residue); x·e^x elementary, e^x/x not (exponential component), e^(x²) not, and 1/log x under e^x not because its remainder below is not (parent decision); a tower with a level given by its integrand refused as unsupported.
+- **Parity:** `tests/vectors_g4b.rs` replays 89 decisions byte for byte (kind, stage, obstruction, every level's outcome, the antiderivative and the conditions), from every decision in PORT3's 46 kernel test files and 18 generated integrals; 66 elementary and 23 not, all four obstructions at both kinds of level, heights 1 to 8.
+  - The WebAssembly harness replays them as kind 15; its unknown-kind example moved to 16.
+  - The vectors carry their own inputs, and regenerating them (and G4a's) gives byte-identical files.
+  - Every TypeScript case ran in its own process under the owner's 3-minute ceiling; none reached it.
+- **Timings:** TypeScript's producer 10.4 s and its full decision with the verifier 21.7 s, against Rust's 67 ms (154× and 322×).
