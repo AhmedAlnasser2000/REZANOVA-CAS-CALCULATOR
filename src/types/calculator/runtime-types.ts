@@ -9,7 +9,7 @@ import type {
   ScientificNotationStyle,
 } from './mode-types';
 import type { HistoryReplaySnapshotV1 } from './history-replay-types';
-import type { CanonicalResultDocument } from './canonical-result-v4-types';
+import type { CanonicalResultDocument } from './canonical-result-current';
 import {
   DEFAULT_LANGUAGE_CODE,
   type LanguageCode,
@@ -24,7 +24,6 @@ export * from './execution-types';
 export * from './runtime-profile-types';
 export * from './runtime-policy-types';
 export * from './abs-types';
-export * from './display-types';
 export * from './math-payload-types';
 export * from './solver-types';
 export type {
@@ -220,7 +219,6 @@ export type HistoryEntry = {
   runtimeElapsedMs?: number;
   replaySnapshot?: HistoryReplaySnapshotV1;
   resultDocument: CanonicalResultDocument;
-  resultStorageMode?: 'canonical-only-fallback';
   timestamp: string;
 };
 
@@ -259,6 +257,8 @@ export type Settings = {
   scientificNotationStyle: ScientificNotationStyle;
   detailedFactsEnabled: boolean;
   graphGpuRendering: 'auto' | 'off';
+  /** Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b); errors never. */
+  equationHiddenRules: string[];
   notebook: NotebookPreferences;
 };
 
@@ -317,6 +317,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scientificNotationStyle: 'times10',
   detailedFactsEnabled: false,
   graphGpuRendering: 'auto',
+  equationHiddenRules: [],
   notebook: DEFAULT_NOTEBOOK_PREFERENCES,
 };
 

@@ -1,23 +1,34 @@
 import type { OutputStyle } from '../../types/calculator';
 import type { CanonicalResultDocument } from '../../types/calculator/canonical-result-current';
+import type { CanonicalEquationProblem } from '../../types/calculator/canonical-result-equation';
+import { checkEquationProblem } from '../result-contract/current/equation-problem-schema';
+import { storesRows } from './problem-record';
+import { validRowInput, type RowInput } from '../input-language/contract';
+import type { EquationRow } from './bridge';
 
 /** New Equation (EQUATION-ADOPTION1): the request, response and draft shapes shared by the page and the worker. */
 export interface EquationLimits { work: number; allocation: number }
 export const DEFAULT_EQUATION_LIMITS: Readonly<EquationLimits> = Object.freeze({ work: 20_000_000_000, allocation: 1_000_000_000_000 });
 /** All rows together, UTF-8. */
 export const MAX_EQUATION_SOURCE_BYTES = 64 * 1024;
+/** The solver rows as JSON (`let` rows written out can make them larger than the source). */
+export const MAX_EQUATION_ROWS_JSON = 1024 * 1024;
 export type EquationDomain = 'real' | 'complex';
 export const PRESENTATION_STYLES: readonly OutputStyle[] = ['exact', 'decimal', 'both'];
 
 export interface EquationRequest {
-  /** One relation per row (LaTeX from the editor); empty rows are ignored. */
-  rows: string[];
+  /** The solver's rows, from the page's bound problem (W0B-1 WIRING1): each names the page row it came from. */
+  rows: EquationRow[];
+  /** The page's rows the request was built from (for the outdated check). */
+  input: RowInput[];
   /** The unknowns, resolved by the page (automatic pick or the user's chips). */
   targets: string[];
   domain: EquationDomain;
   limits: EquationLimits;
   /** Decimal places for the Decimal and Both presentations. */
   digits: number;
+  /** The problem as the page read it, stored in the answer's document (W0B-2 CONTRACT1). The page always sends it. */
+  problem?: CanonicalEquationProblem;
 }
 
 export interface EquationPresentationRow { role: 'assumption' | 'solution' | 'case' | 'definition' | 'message'; depth: number; latex: string; text: string }
@@ -33,7 +44,7 @@ export interface EquationResponse {
   request: EquationRequest;
   /** The typed Equation outcome, or an ordinary controlled error when the input could not be read or the run failed. */
   document: CanonicalResultDocument;
-  /** Per row: what the row became, or why it could not be read (same length as `request.rows`). */
+  /** Per solver row: what it became, or why it is refused (same length as `request.rows`). */
   rowNotes: EquationRowNote[];
   /** Presentations per answer style (current documents only). */
   presentations?: Partial<Record<OutputStyle, EquationPresentationSnapshot>>;
@@ -66,7 +77,8 @@ export type EquationRowNote =
   | { kind: 'error'; message: string };
 
 export interface EquationDraft {
-  rows: string[];
+  /** The page's rows, in the binder's own row shape (math rows and declaration rows). */
+  rows: RowInput[];
   /** Null: picked automatically from the rows. */
   targets: string[] | null;
   domain: EquationDomain;
@@ -81,15 +93,49 @@ export function validEquationLimits(v: unknown): v is EquationLimits {
 }
 
 const SYMBOL = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-export function sourceBytes(rows: readonly string[]): number {
-  return rows.reduce((n, r) => n + new TextEncoder().encode(r).length, 0);
+const SIGNS = new Set(['eq', 'ne', 'order']);
+const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** A page row as the binder takes it (the input-language contract's check). */
+export { validRowInput };
+
+/** A row's text, every field together. */
+export const rowText = (row: RowInput): string => ('math' in row ? row.math : [row.main, row.where ?? '', row.meaning ?? ''].join('\u0000'));
+
+export function sourceBytes(rows: readonly RowInput[]): number {
+  const encoder = new TextEncoder();
+  return rows.reduce((n, r) => n + encoder.encode(rowText(r)).length, 0);
+}
+
+function validEquationRow(v: unknown, inputRows: number): boolean {
+  if (!isRecord(v) || v.kind !== 'relation' || !('json' in v)) return false;
+  const names = (x: unknown) => Array.isArray(x) && x.every(t => typeof t === 'string' && SYMBOL.test(t));
+  return names(v.symbols) && Array.isArray(v.signs) && v.signs.length > 0 && v.signs.every(t => SIGNS.has(t as string))
+    && typeof v.source === 'number' && Number.isSafeInteger(v.source) && v.source >= 0 && v.source < inputRows
+    && (v.declared === undefined || v.declared === true) && (v.logic === undefined || v.logic === true) && (v.bound === undefined || names(v.bound))
+    && Object.keys(v).every(k => ['kind', 'json', 'symbols', 'signs', 'source', 'declared', 'logic', 'bound'].includes(k));
+}
+
+/** A stored problem the result contract accepts (W0B-2 CONTRACT1). */
+function validStoredProblem(v: unknown): v is CanonicalEquationProblem {
+  try {
+    checkEquationProblem(v, () => { throw new Error('invalid'); });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function validEquationRequest(v: unknown): v is EquationRequest {
-  if (!v || typeof v !== 'object') return false;
-  const r = v as Record<string, unknown>;
-  return Object.keys(r).length === 5 && Array.isArray(r.rows) && r.rows.every(x => typeof x === 'string') && r.rows.length > 0
-    && r.rows.reduce<number>((n, x) => n + (x as string).length, 0) <= MAX_EQUATION_SOURCE_BYTES && sourceBytes(r.rows as string[]) <= MAX_EQUATION_SOURCE_BYTES
+  if (!isRecord(v)) return false;
+  const r = v;
+  const keys = Object.keys(r);
+  if (keys.length !== (r.problem === undefined ? 6 : 7) || !Array.isArray(r.input) || r.input.length === 0 || !r.input.every(validRowInput)) return false;
+  // A stored problem is well formed and stores exactly the request's rows.
+  if (r.problem !== undefined && (!validStoredProblem(r.problem) || !storesRows(r.problem, r.input as RowInput[]))) return false;
+  if (sourceBytes(r.input as RowInput[]) > MAX_EQUATION_SOURCE_BYTES) return false;
+  return Array.isArray(r.rows) && r.rows.length > 0 && r.rows.every(x => validEquationRow(x, (r.input as unknown[]).length))
+    && JSON.stringify(r.rows).length <= MAX_EQUATION_ROWS_JSON
     && Array.isArray(r.targets) && r.targets.every(t => typeof t === 'string' && SYMBOL.test(t)) && new Set(r.targets).size === r.targets.length
     && (r.domain === 'real' || r.domain === 'complex') && validEquationLimits(r.limits)
     && typeof r.digits === 'number' && Number.isSafeInteger(r.digits) && r.digits >= 1 && r.digits <= 50;

@@ -56,6 +56,8 @@ struct Settings {
     scientific_notation_style: String,
     detailed_facts_enabled: bool,
     graph_gpu_rendering: String,
+    /// Warning and hint rules of the Equation input language the user hid (W0B-1 WIRING1 part 1b).
+    equation_hidden_rules: Vec<String>,
 }
 
 impl Default for Settings {
@@ -79,6 +81,7 @@ impl Default for Settings {
             scientific_notation_style: "times10".into(),
             detailed_facts_enabled: false,
             graph_gpu_rendering: "auto".into(),
+            equation_hidden_rules: Vec::new(),
         }
     }
 }
@@ -104,6 +107,7 @@ struct SettingsPatch {
     scientific_notation_style: Option<String>,
     detailed_facts_enabled: Option<bool>,
     graph_gpu_rendering: Option<String>,
+    equation_hidden_rules: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -198,14 +202,35 @@ fn history_result_document_version(entry: &serde_json::Value) -> Option<u64> {
         .and_then(serde_json::Value::as_u64)
 }
 
+/// The current result format (schema 7). Rows of an older format (V1–V6) were retired with CANONICAL-RESULT-RETIREMENT1:
+/// the app removes them on load, with its notice, and appends accept schema 7 only. Rows of a newer format are kept
+/// unread.
+const CURRENT_RESULT_VERSION: u64 = 7;
+
 fn is_future_history_value(entry: &serde_json::Value) -> bool {
-    history_result_document_version(entry).is_some_and(|version| version > 3 && version != 7)
+    history_result_document_version(entry).is_some_and(|version| version > CURRENT_RESULT_VERSION)
+}
+
+fn is_current_history_value(entry: &serde_json::Value) -> bool {
+    history_result_document_version(entry) == Some(CURRENT_RESULT_VERSION)
+}
+
+/// The History count the app starts with: rows with a valid envelope in the current result format.
+fn current_history_count(history: &[serde_json::Value]) -> usize {
+    history
+        .iter()
+        .filter(|entry| {
+            validate_history_envelope(entry, false).is_ok() && is_current_history_value(entry)
+        })
+        .count()
 }
 
 fn validate_current_history_append(entry: &serde_json::Value) -> Result<(), String> {
     validate_history_envelope(entry, true)?;
-    if !matches!(history_result_document_version(entry), Some(1..=3 | 7)) {
-        return Err("History append requires a supported canonical result document (schema 7 for migrated producers).".into());
+    if !is_current_history_value(entry) {
+        return Err(
+            "History append requires a current canonical result document (schema 7).".into(),
+        );
     }
     let object = entry
         .as_object()
@@ -221,6 +246,7 @@ fn validate_current_history_append(entry: &serde_json::Value) -> Result<(), Stri
         "solutionKind",
         "variableSubstitutions",
         "resultDocumentOmissionReason",
+        "resultStorageMode",
     ] {
         if object.contains_key(field) {
             return Err(format!(
@@ -263,6 +289,23 @@ fn sanitize_language_code(language_code: String) -> String {
     }
 }
 
+/// Hidden rule ids as the app stores them: rule ids (lowercase letters, digits and hyphens), each once, at most 200.
+/// The web side keeps only the rules a user may hide; this side only keeps the list well formed.
+fn sanitize_hidden_rules(ids: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        let well_formed = !id.is_empty()
+            && id.len() <= 64
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+        if well_formed && !out.contains(&id) && out.len() < 200 {
+            out.push(id);
+        }
+    }
+    out
+}
+
 fn sanitize_settings(settings: &mut Settings) {
     if settings.language_code != "en" {
         settings.language_code = "en".into();
@@ -273,6 +316,8 @@ fn sanitize_settings(settings: &mut Settings) {
     if settings.graph_gpu_rendering != "off" {
         settings.graph_gpu_rendering = "auto".into();
     }
+    settings.equation_hidden_rules =
+        sanitize_hidden_rules(std::mem::take(&mut settings.equation_hidden_rules));
     settings.calculator_memory_autosave_interval_seconds =
         settings.calculator_memory_autosave_interval_seconds.max(20);
     settings.approx_digits = settings.approx_digits.clamp(0, 20);
@@ -417,17 +462,29 @@ mod tests {
     fn isolates_the_desktop_cache_home_from_shared_user_caches() {
         use std::ffi::OsString;
         assert_eq!(
-            isolated_cache_home(Some(OsString::from("/home/u/.cache")), Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            isolated_cache_home(
+                Some(OsString::from("/home/u/.cache")),
+                Some(OsString::from("/home/u"))
+            ),
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         assert_eq!(
             isolated_cache_home(None, Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         // A relative XDG_CACHE_HOME is invalid per the XDG spec and ignored.
         assert_eq!(
-            isolated_cache_home(Some(OsString::from("relative")), Some(OsString::from("/home/u"))),
-            Some(PathBuf::from("/home/u/.cache/com.ahmed.calcwizdesktop/runtime"))
+            isolated_cache_home(
+                Some(OsString::from("relative")),
+                Some(OsString::from("/home/u"))
+            ),
+            Some(PathBuf::from(
+                "/home/u/.cache/com.ahmed.calcwizdesktop/runtime"
+            ))
         );
         assert_eq!(isolated_cache_home(None, None), None);
     }
@@ -443,10 +500,44 @@ mod tests {
         sanitize_settings(&mut settings);
         assert_eq!(settings.graph_gpu_rendering, "auto");
 
-        let legacy: Settings = serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
         assert_eq!(legacy.graph_gpu_rendering, "auto");
-        let patch: SettingsPatch = serde_json::from_str(r#"{"graphGpuRendering":"off"}"#).expect("patch");
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"graphGpuRendering":"off"}"#).expect("patch");
         assert_eq!(patch.graph_gpu_rendering.as_deref(), Some("off"));
+    }
+
+    #[test]
+    fn keeps_hidden_equation_rules_well_formed() {
+        let legacy: Settings =
+            serde_json::from_str(r#"{"languageCode":"en"}"#).expect("legacy settings");
+        assert!(legacy.equation_hidden_rules.is_empty());
+        let mut settings = Settings {
+            equation_hidden_rules: vec![
+                "unused".into(),
+                "case-only".into(),
+                "unused".into(),
+                "Bad Id".into(),
+                String::new(),
+            ],
+            ..Settings::default()
+        };
+        sanitize_settings(&mut settings);
+        assert_eq!(settings.equation_hidden_rules, ["unused", "case-only"]);
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"equationHiddenRules":["look-alike"]}"#).expect("patch");
+        assert_eq!(
+            patch.equation_hidden_rules.as_deref(),
+            Some(&["look-alike".to_string()][..])
+        );
+        let round: Settings =
+            serde_json::from_str(&serde_json::to_string(&settings).expect("write")).expect("read");
+        assert_eq!(round.equation_hidden_rules, ["unused", "case-only"]);
+        assert_eq!(
+            sanitize_hidden_rules((0..300).map(|i| format!("r{i}")).collect()).len(),
+            200
+        );
     }
 
     #[test]
@@ -479,9 +570,13 @@ mod tests {
             "complexExactForm",
             "autoSwitchToEquation",
         ] {
-            assert!(written.get(removed).is_none(), "{removed} should not be written back");
+            assert!(
+                written.get(removed).is_none(),
+                "{removed} should not be written back"
+            );
         }
-        let patch: SettingsPatch = serde_json::from_str(r#"{"angleUnit":"rad","approxDigits":7}"#).expect("older patch");
+        let patch: SettingsPatch =
+            serde_json::from_str(r#"{"angleUnit":"rad","approxDigits":7}"#).expect("older patch");
         assert_eq!(patch.approx_digits, Some(7));
     }
 
@@ -495,7 +590,8 @@ mod tests {
             "id": "history.kept",
             "mode": "equation",
             "inputLatex": "x=1",
-            "resultDocument": {"version": 3, "outcomeKind": "success", "title": "Result", "warnings": []},
+            "resultDocument": {"version": 7, "outcomeKind": "success", "title": "Result",
+                "primary": {"kind": "math", "value": {"canonicalLatex": "1", "mathJson": 1}}, "warnings": []},
             "timestamp": "2026-07-15T00:00:00.000Z"
         });
         let older = serde_json::json!({
@@ -505,7 +601,8 @@ mod tests {
             "variableMemory": [{"name": "a", "valueLatex": "2", "numericValue": 2.0}],
             "calculatorMemory": {"version": 1, "currentMode": "calculus"}
         });
-        fs::write(storage_dir.join("calculator-state.json"), older.to_string()).expect("older state file");
+        fs::write(storage_dir.join("calculator-state.json"), older.to_string())
+            .expect("older state file");
 
         let state = AppState::load(storage_dir.clone()).expect("older state should load");
         let snapshot = state.state.lock().unwrap().clone();
@@ -515,7 +612,8 @@ mod tests {
 
         state.save_snapshot(&snapshot).expect("state should save");
         let written: serde_json::Value = serde_json::from_str(
-            &fs::read_to_string(storage_dir.join("calculator-state.json")).expect("saved state file"),
+            &fs::read_to_string(storage_dir.join("calculator-state.json"))
+                .expect("saved state file"),
         )
         .expect("saved state json");
         assert!(written.get("currentMode").is_none());
@@ -543,19 +641,19 @@ mod tests {
             "runtimeElapsedMs": 17,
             "replaySnapshot": {"version": 1, "futureReplayField": {"kept": true}},
             "resultDocument": {
-                "version": 1,
+                "version": 7,
                 "outcomeKind": "success",
                 "title": "Solved system",
-                "primaryMath": {"canonicalLatex": "(x,y)=(1,2)"},
+                "primary": {"kind": "math", "value": {"canonicalLatex": "(x,y)=(1,2)", "mathJson": ["Latex", "(x,y)=(1,2)"]}},
                 "details": [{
                     "title": "Verification",
-                    "lines": [[{"kind": "math", "math": {"canonicalLatex": "x+y=3"}}]]
+                    "lines": [[{"kind": "math", "math": {"canonicalLatex": "x+y=3", "mathJson": ["Equal", ["Add", "x", "y"], 3]}}]]
                 }],
                 "systemReadback": {
-                    "variables": [{"canonicalLatex": "x"}, {"canonicalLatex": "y"}],
+                    "variables": [{"canonicalLatex": "x", "mathJson": "x"}, {"canonicalLatex": "y", "mathJson": "y"}],
                     "rows": [{"values": [
-                        {"canonicalLatex": "1"},
-                        {"canonicalLatex": "2"}
+                        {"canonicalLatex": "1", "mathJson": 1},
+                        {"canonicalLatex": "2", "mathJson": 2}
                     ]}],
                     "source": "linear-system"
                 },
@@ -632,10 +730,10 @@ mod tests {
                 "mode": "calculate",
                 "inputLatex": format!("{index}+1"),
                 "resultDocument": {
-                    "version": 1,
+                    "version": 7,
                     "outcomeKind": "success",
                     "title": "Result",
-                    "primaryMath": {"canonicalLatex": format!("{}", index + 1)},
+                    "primary": {"kind": "math", "value": {"canonicalLatex": format!("{}", index + 1), "mathJson": index + 1}},
                     "warnings": []
                 },
                 "futureExtension": {"index": index},
@@ -650,25 +748,43 @@ mod tests {
     }
 
     #[test]
-    fn appends_and_counts_current_v1_v2_v3_history_rows() {
-        let storage_dir = unique_test_storage_dir("history-current-versions");
+    fn appends_only_current_schema_seven_rows_and_counts_them() {
+        // CANONICAL-RESULT-RETIREMENT1: rows of the retired V1–V6 formats are refused, and so is a newer format the app
+        // does not write; the start-up count reads schema 7 only.
+        let storage_dir = unique_test_storage_dir("history-current-version");
         let state = AppState::load(storage_dir.clone()).expect("state should initialize");
-        for version in 1..=3 {
-            let entry = serde_json::json!({
-                "id": format!("history.current.v{version}"),
+        let row = |version: u64| {
+            serde_json::json!({
+                "id": format!("history.v{version}"),
                 "mode": "calculate",
                 "inputLatex": "1+1",
                 "resultDocument": {
                     "version": version,
                     "outcomeKind": "success",
                     "title": "Result",
+                    "primary": {"kind": "math", "value": {"canonicalLatex": "2", "mathJson": 2}},
                     "warnings": []
                 },
                 "timestamp": "2026-07-15T00:00:00.000Z"
-            });
-            append_history_value(entry, &state).expect("current history version should append");
+            })
+        };
+        for version in (1..=6).chain([8]) {
+            let error = append_history_value(row(version), &state)
+                .expect_err("only the current result format may be appended");
+            assert!(error.contains("schema 7"), "{error}");
         }
-        assert_eq!(load_history_values(&state).unwrap().len(), 3);
+        append_history_value(row(7), &state).expect("the current result format should append");
+        let mut retired_field = row(7);
+        retired_field["resultStorageMode"] = serde_json::json!("canonical-only-fallback");
+        assert!(append_history_value(retired_field, &state).is_err());
+
+        let history = load_history_values(&state).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(current_history_count(&history), 1);
+        assert_eq!(
+            current_history_count(&[row(1), row(3), row(6), row(7), row(8)]),
+            1
+        );
         fs::remove_dir_all(storage_dir).expect("temporary state should be removed");
     }
 
@@ -695,25 +811,25 @@ mod tests {
     fn preserves_future_history_rows_through_retention_clear_and_restart() {
         let storage_dir = unique_test_storage_dir("history-future-preservation");
         let future = serde_json::json!({
-            "id": "history.future.v4",
+            "id": "history.future.v8",
             "mode": "calculate",
             "inputLatex": "future()",
             "resultDocument": {
-                "version": 4,
+                "version": 8,
                 "title": "Future result",
                 "payload": ["kept", "verbatim"]
             },
             "timestamp": "2026-07-13T00:00:00.000Z"
         });
         let current = serde_json::json!({
-            "id": "history.current.v1",
+            "id": "history.current",
             "mode": "calculate",
             "inputLatex": "2+2",
             "resultDocument": {
-                "version": 1,
+                "version": 7,
                 "outcomeKind": "success",
                 "title": "Calculate",
-                "primaryMath": {"canonicalLatex": "4"},
+                "primary": {"kind": "math", "value": {"canonicalLatex": "4", "mathJson": 4}},
                 "warnings": []
             },
             "timestamp": "2026-07-13T00:00:01.000Z"
@@ -743,14 +859,7 @@ fn boot_app(state: State<'_, AppState>) -> Result<AppBootstrap, String> {
 
     Ok(AppBootstrap {
         settings: snapshot.settings,
-        history_count: snapshot
-            .history
-            .iter()
-            .filter(|entry| {
-                validate_history_envelope(entry, false).is_ok()
-                    && matches!(history_result_document_version(entry), Some(1..=3))
-            })
-            .count(),
+        history_count: current_history_count(&snapshot.history),
         version: env!("CARGO_PKG_VERSION").to_string(),
     })
 }
@@ -776,6 +885,9 @@ fn save_settings(patch: SettingsPatch, state: State<'_, AppState>) -> Result<Set
     }
     if let Some(calculator_memory_enabled) = patch.calculator_memory_enabled {
         snapshot.settings.calculator_memory_enabled = calculator_memory_enabled;
+    }
+    if let Some(equation_hidden_rules) = patch.equation_hidden_rules {
+        snapshot.settings.equation_hidden_rules = sanitize_hidden_rules(equation_hidden_rules);
     }
     if let Some(graph_gpu_rendering) = patch.graph_gpu_rendering {
         snapshot.settings.graph_gpu_rendering = if graph_gpu_rendering == "off" {
@@ -912,7 +1024,9 @@ fn isolated_cache_home(
 
 #[cfg(target_os = "linux")]
 fn isolate_linux_runtime_caches() {
-    let Some(cache_home) = isolated_cache_home(std::env::var_os("XDG_CACHE_HOME"), std::env::var_os("HOME")) else {
+    let Some(cache_home) =
+        isolated_cache_home(std::env::var_os("XDG_CACHE_HOME"), std::env::var_os("HOME"))
+    else {
         return;
     };
     if fs::create_dir_all(&cache_home).is_ok() {

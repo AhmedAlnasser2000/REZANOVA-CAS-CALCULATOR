@@ -5,16 +5,22 @@
 use std::str::FromStr;
 
 use rezanova_bigint::BigInt;
-use rezanova_equation::execution::{Ctx, EqError};
-use rezanova_equation::factor::factor_z;
-use rezanova_equation::groebner::{Order, Poly, Term, basis_json, groebner, normalize};
-use rezanova_equation::poly::{self, ZZ};
-use rezanova_equation::rational::{Rational, rational};
-use rezanova_equation::real_roots::{RealRoot, real_roots};
-use rezanova_equation::recursive::{RPoly, derivative_in, from_terms, resultant};
-use rezanova_equation::sign::{Value, sign_at_point};
+use rezanova_equation::core::algebra::domain::ZZ;
+use rezanova_equation::core::algebra::factor::factor_z;
+use rezanova_equation::core::algebra::polynomial::{self as poly};
+use rezanova_equation::core::algebra::rational::{Rational, rational};
+use rezanova_equation::core::algebraic::root_of::{RealRoot, real_roots_z};
+use rezanova_equation::core::cad::recursive::{RPoly, derivative_in, from_terms, resultant};
+use rezanova_equation::core::cad::sign::{Value, sign_at_point};
+use rezanova_equation::core::execution::{Ctx, EqError, Refinement};
+use rezanova_equation::core::systems::groebner::{Order, Poly, Term, basis_json, groebner, normalize};
 
 use crate::json::Json;
+
+/// The distinct real roots of an integer polynomial, ascending, without their multiplicities.
+fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> rezanova_equation::core::execution::Res<Vec<RealRoot>> {
+    Ok(real_roots_z(ctx, p)?.into_iter().map(|(r, _)| r).collect())
+}
 
 /// A prepared case.
 #[derive(Clone, Debug)]
@@ -174,7 +180,13 @@ fn value(r: &RealRoot) -> Value {
 impl Prepared {
     /// Runs the kernel with a fresh metered context and returns its canonical output.
     pub fn run(&self) -> Result<String, SpikeError> {
+        self.run_with(Refinement::default())
+    }
+
+    /// [`Prepared::run`] with a chosen interval refinement (W0A-6 SIGNREFINE1: bisection is the baseline).
+    pub fn run_with(&self, refinement: Refinement) -> Result<String, SpikeError> {
         let mut ctx = Ctx::unbounded();
+        ctx.set_refinement(refinement);
         let ctx = &mut ctx;
         match self {
             Prepared::Factor { coefficients } => {

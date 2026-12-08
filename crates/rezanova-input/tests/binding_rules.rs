@@ -66,8 +66,8 @@ symbols
 rows
   0 math (((^ (\sin x) 2) - (* 5 (\sin x)) + (^ (\ln b) 2)) = (^ (\arcsin y) 3))
 readings
-  r0:30..39 inverse-function "\\sin^{-1} · inverse sine · default"
-    switch "1/sin, a reciprocal" r0:30..42="\\frac{1}{\\sin(y)}"
+  r0:30..39 inverse-function "\\(\\sin^{-1}\\) · inverse sine · default"
+    switch "\\(1/\\sin\\), a reciprocal" r0:30..42="\\frac{1}{\\sin(y)}"
 diagnostics
 "##,
     );
@@ -82,8 +82,8 @@ symbols
 rows
   0 math ((\arcsin x) = (\arcsin y))
 readings
-  r0:0..9 inverse-function "\\sin^{-1} · inverse sine · default"
-    switch "1/sin, a reciprocal" r0:0..12="\\frac{1}{\\sin(x)}"
+  r0:0..9 inverse-function "\\(\\sin^{-1}\\) · inverse sine · default"
+    switch "\\(1/\\sin\\), a reciprocal" r0:0..12="\\frac{1}{\\sin(x)}"
 diagnostics
 "##,
     );
@@ -99,8 +99,8 @@ rows
 readings
 diagnostics
   error r0:0..8 two-readings "A function without brackets before several letters reads two ways."
-    fix "\\sin(x)·…" r0:5..5="(" r0:6..6=")"
-    fix "\\sin(x y)" r0:5..5="(" r0:8..8=")"
+    fix "\\(\\sin(x)\\)·…" r0:5..5="(" r0:6..6=")"
+    fix "\\(\\sin(x y)\\)" r0:5..5="(" r0:8..8=")"
 "##,
     );
     case(
@@ -113,7 +113,7 @@ rows
   0 math ((\sin x) = 1)
 readings
 diagnostics
-  error r0:5..6 no-such-slot "\\sin has no subscript here."
+  error r0:5..6 no-such-slot "\\(\\sin\\) has no subscript here."
 "##,
     );
     case(
@@ -180,7 +180,7 @@ rows
 readings
 diagnostics
   error r1:0..1 missing-argument "This function is written without its arguments."
-    fix "add the argument: g(x)" r1:1..1="(x)"
+    fix "add the argument: \\(g(x)\\)" r1:1..1="(x)"
 "##,
     );
     case(
@@ -205,9 +205,9 @@ symbols
 rows
   0 math (((d^2 y) + y) = 0)
 readings
-  r0:0..3 derivative "y · a function of x · default"
-    switch "a function of t: adds `function y(t)`" +function "y(t)"
-    switch "y^{\\prime\\prime} is a name: adds `var y^{\\prime\\prime}`" +var "y^{\\prime\\prime}"
+  r0:0..3 derivative "\\(y\\) · a function of \\(x\\) · default"
+    switch "a function of \\(t\\): adds the row function \\(y(t)\\)" +function "y(t)"
+    switch "\\(y^{\\prime\\prime}\\) is a name: adds the row var \\(y^{\\prime\\prime}\\)" +var "y^{\\prime\\prime}"
 diagnostics
 "##,
     );
@@ -237,8 +237,8 @@ rows
 readings
 diagnostics
   error r0:4..14 bare-naturals "A bare ℕ is ambiguous: ℕ₀ (from 0) or ℕ≥1 (from 1)."
-    fix "write \\mathbb{N}_{0}" r0:4..14="\\mathbb{N}_{0}"
-    fix "write \\mathbb{N}_{\\ge 1}" r0:4..14="\\mathbb{N}_{\\ge 1}"
+    fix "write \\(\\mathbb{N}_{0}\\)" r0:4..14="\\mathbb{N}_{0}"
+    fix "write \\(\\mathbb{N}_{\\ge 1}\\)" r0:4..14="\\mathbb{N}_{\\ge 1}"
 "##,
     );
 }
@@ -259,9 +259,9 @@ rows
   2 math (p = 1)
 readings
 diagnostics
-  warning r0:3..4 unused "q is declared but not used."
-    fix "remove q" r0:1..4=""
-  warning r1:0..1 unused "c is declared but not used."
+  warning r0:3..4 unused "\\(q\\) is declared but not used."
+    fix "remove \\(q\\)" r0:1..4=""
+  warning r1:0..1 unused "\\(c\\) is declared but not used."
     fix "remove this row" -row1
 "##,
     );
@@ -276,8 +276,8 @@ rows
   1 math ((e + \pi) = 0)
 readings
 diagnostics
-  warning r0:0..1 shadowing "e hides Euler's number e in every row."
-  warning r0:3..6 shadowing "\\pi hides π in every row."
+  warning r0:0..1 shadowing "\\(e\\) hides Euler's number \\(e\\) in every row."
+  warning r0:3..6 shadowing "\\(\\pi\\) hides \\(\\pi\\) in every row."
 "##,
     );
     case(
@@ -292,11 +292,11 @@ rows
   1 math ((* a bc) = 1)
 readings
 diagnostics
-  error r1:0..3 ambiguous-split "abc splits into declared names in two ways."
-    fix "read as a·bc" r1:1..1="\\cdot "
-    fix "read as ab·c" r1:2..2="\\cdot "
-  warning r0:0..2 unused "ab is declared but not used."
-    fix "remove ab" r0:0..4=""
+  error r1:0..3 ambiguous-split "\\(abc\\) splits into declared names in two ways."
+    fix "read as \\(a·bc\\)" r1:1..1="\\cdot "
+    fix "read as \\(ab·c\\)" r1:2..2="\\cdot "
+  warning r0:0..2 unused "\\(ab\\) is declared but not used."
+    fix "remove \\(ab\\)" r0:0..4=""
 "##,
     );
     case(
@@ -312,9 +312,9 @@ rows
   1 math (v_{max} = (* m a x))
 readings
 diagnostics
-  error r1:3..6 ambiguous-subscript "v_max could be a label or a product of declared names."
-    fix "a label: v_{max}" r1:3..6="\\mathrm{max}"
-    fix "split into m·a·x" r1:3..6="m\\cdot a\\cdot x"
+  error r1:3..6 ambiguous-subscript "\\(v_max\\) could be a label or a product of declared names."
+    fix "a label: \\(v_{max}\\)" r1:3..6="\\mathrm{max}"
+    fix "split into \\(m·a·x\\)" r1:3..6="m\\cdot a\\cdot x"
 "##,
     );
     case(
@@ -330,8 +330,6 @@ rows
   1 math ((* mass g) = (* k_{\mathrm{B}} T))
 readings
 diagnostics
-  hint r1:5..7 formatting-only "Formatting only, ignored when reading: \\,."
-    fix "remove them" r1:5..7=" "
 "##,
     );
 }
@@ -354,7 +352,7 @@ readings
 diagnostics
   error r0:0..13 leibniz-ambiguous "d is used elsewhere in this problem, so this could be a derivative or a product."
     fix "a derivative: write an upright d" r0:6..7="\\mathrm{d}" r0:10..11="\\mathrm{d}"
-    fix "a product: d·y over d·x" r0:7..7="\\cdot " r0:11..11="\\cdot "
+    fix "a product: \\(d\\cdot y\\) over \\(d\\cdot x\\)" r0:7..7="\\cdot " r0:11..11="\\cdot "
 "##,
     );
     case(
@@ -366,8 +364,8 @@ symbols
 rows
   0 math ((diff [x^1] y) = 1)
 readings
-  r0:0..13 leibniz "dy/dx · a derivative · default"
-    switch "(d·y)/(d·x), a product" r0:7..7="\\cdot " r0:11..11="\\cdot "
+  r0:0..13 leibniz "\\(dy/dx\\) · a derivative · default"
+    switch "\\((d\\cdot y)/(d\\cdot x)\\), a product" r0:7..7="\\cdot " r0:11..11="\\cdot "
 diagnostics
 "##,
     );
@@ -408,10 +406,10 @@ rows
   0 math (((* y (dx x)) - (* x (dx y)) + 1) = 0)
 readings
   r0:2..4 differential-form "d⟨x⟩ · a differential form · default"
-    switch "d is a coefficient: adds `param d`" +param "d"
+    switch "d is a coefficient: adds the row param \\(d\\)" +param "d"
 diagnostics
   error r0:10..11 differential-form-shape "In a differential form every term ends with a differential d⟨x⟩."
-    fix "d is a coefficient: adds `param d`" +param "d"
+    fix "d is a coefficient: adds the row param \\(d\\)" +param "d"
 "##,
     );
     case(
@@ -424,7 +422,7 @@ rows
   0 math (((* y (dx x)) - (* x (dx y))) = 0)
 readings
   r0:2..4 differential-form "d⟨x⟩ · a differential form · default"
-    switch "d is a coefficient: adds `param d`" +param "d"
+    switch "d is a coefficient: adds the row param \\(d\\)" +param "d"
 diagnostics
 "##,
     );
@@ -441,17 +439,17 @@ symbols
 rows
   0 math (((* a (^ x 4)) + (* b (^ x 3)) + (* c (^ x 2)) + (* d x) + \mathrm{e}) = 0)
 readings
-  r0:0..3 adjacent-letters "a·x (product)"
-    switch "make ax one name: adds `var ax`" +var "ax"
-  r0:6..9 adjacent-letters "b·x (product)"
-    switch "make bx one name: adds `var bx`" +var "bx"
-  r0:12..15 adjacent-letters "c·x (product)"
-    switch "make cx one name: adds `var cx`" +var "cx"
-  r0:18..21 adjacent-letters "d·x (product)"
-    switch "make dx one name: adds `var dx`" +var "dx"
-  r0:22..23 default-meaning "e · Euler's number · default"
+  r0:0..3 adjacent-letters "\\(a·x\\) (product)"
+    switch "make \\(ax\\) one name: adds the row var \\(ax\\)" +var "ax"
+  r0:6..9 adjacent-letters "\\(b·x\\) (product)"
+    switch "make \\(bx\\) one name: adds the row var \\(bx\\)" +var "bx"
+  r0:12..15 adjacent-letters "\\(c·x\\) (product)"
+    switch "make \\(cx\\) one name: adds the row var \\(cx\\)" +var "cx"
+  r0:18..21 adjacent-letters "\\(d·x\\) (product)"
+    switch "make \\(dx\\) one name: adds the row var \\(dx\\)" +var "dx"
+  r0:22..23 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:22..23="\\htmlData{sym=elementary-charge}{e}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:22..23="\\htmlData{sym=name}{e}"
 diagnostics
 "##,
@@ -483,9 +481,9 @@ rows
   1 math (invalid = 1)
 readings
 diagnostics
-  error r1:0..2 prime-on-variable "x is declared as a variable; primes and dots mean derivatives of functions."
-    fix "x^{\\prime} is a name: adds `var x^{\\prime}`" +var "x^{\\prime}"
-    fix "make x a function of t: adds `function x(t)`" +function "x(t)" -row0
+  error r1:0..2 prime-on-variable "\\(x\\) is declared as a variable; primes and dots mean derivatives of functions."
+    fix "\\(x^{\\prime}\\) is a name: adds the row var \\(x^{\\prime}\\)" +var "x^{\\prime}"
+    fix "make \\(x\\) a function of \\(t\\): adds the row function \\(x(t)\\)" +function "x(t)" -row0
 "##,
     );
     case(
@@ -510,7 +508,7 @@ symbols
 rows
   0 math ((d^2 x) = (- x))
 readings
-  r0:0..8 derivative "x · a function of t · default"
+  r0:0..8 derivative "\\(x\\) · a function of \\(t\\) · default"
 diagnostics
 "##,
     );
@@ -531,7 +529,7 @@ rows
   1 math (\partial \Omega = 0)
   2 math ((nabla^2 u) = 0)
 readings
-  r1:0..14 boundary "\\partial \\Omega · a boundary (one name)"
+  r1:0..14 boundary "\\(\\partial \\Omega\\) · a boundary (one name)"
 diagnostics
 "##,
     );
@@ -543,7 +541,7 @@ symbols
 rows
   0 math ((diff [x^1] (paren ((^ x 2) + 1))) = (* 2 x))
 readings
-  r0:0..8 derivative "(…)′ · a derivative in x · default"
+  r0:0..8 derivative "(…)′ · a derivative in \\(x\\) · default"
 diagnostics
 "##,
     );
@@ -575,8 +573,8 @@ rows
 readings
 diagnostics
   error r0:0..4 slash-juxtaposition "A slash fraction followed by more items reads two ways."
-    fix "(1/2)·…" r0:0..0="(" r0:3..3=")"
-    fix "1/(2x)" r0:2..2="(" r0:4..4=")"
+    fix "\\((1/2)\\)·…" r0:0..0="(" r0:3..3=")"
+    fix "\\(1/(2x)\\)" r0:2..2="(" r0:4..4=")"
 "##,
     );
     case(
@@ -599,8 +597,8 @@ rows
 readings
 diagnostics
   error r0:3..4 double-script "A power tower reads two ways."
-    fix "2^(3^2)" r0:1..5="^{3^{2}}"
-    fix "(2^3)^2" r0:0..0="\\left(" r0:3..3="\\right)"
+    fix "\\(2^{(3^{2})}\\)" r0:1..5="^{3^{2}}"
+    fix "\\((2^{3})^{2}\\)" r0:0..0="\\left(" r0:3..3="\\right)"
 "##,
     );
     case(
@@ -632,7 +630,7 @@ rows
   2 math ((entry F (n + 1)) = (entry F n))
 readings
 diagnostics
-  error r1:0..6 initial-value-domain "F starts at 0, so it has no term at -1."
+  error r1:0..6 initial-value-domain "\\(F\\) starts at 0, so it has no term at -1."
     fix "change the index set to ℤ" r0:0..21="F(n\\in \\mathbb{Z})"
     fix "remove this row" -row1
 "##,
@@ -661,12 +659,12 @@ rows
   0 math ((entry a (n + 1)) = (* 2 (entry a n)))
   1 math (a = 1)
 readings
-  r0:0..7 sequence "a · a sequence in n · inferred"
-    switch "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+  r0:0..7 sequence "\\(a\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 diagnostics
-  error r1:0..1 sequence-conflict "a is a sequence, and is used here without an index."
-    fix "go to a with its index" jump r0:0..7
-  hint r0:0..7 no-initial-values "a has no initial values, so the answer will contain free constants."
+  error r1:0..1 sequence-conflict "\\(a\\) is a sequence, and is used here without an index."
+    fix "go to \\(a\\) with its index" jump r0:0..7
+  hint r0:0..7 no-initial-values "\\(a\\) has no initial values, so the answer will contain free constants."
 "##,
     );
     case(
@@ -679,8 +677,8 @@ rows
   1 math (invalid = 2)
 readings
 diagnostics
-  error r1:0..7 subscript-operation "a would be a sequence, but n is declared as something else."
-    fix "declare sequence a(n): adds `sequence a(n)`" +sequence "a(n)"
+  error r1:0..7 subscript-operation "\\(a\\) would be a sequence, but \\(n\\) is declared as something else."
+    fix "declare sequence \\(a(n)\\): adds the row sequence \\(a(n)\\)" +sequence "a(n)"
 "##,
     );
     case(
@@ -693,8 +691,8 @@ rows
   0 math ((entry F (n + 1)) = (* 2 (entry F n)))
   1 math ((entry F 0) = 1)
 readings
-  r0:0..7 sequence "F · a sequence in n · inferred"
-    switch "declare sequence F(n): adds `sequence F(n)`" +sequence "F(n)"
+  r0:0..7 sequence "\\(F\\) · a sequence in \\(n\\) · inferred"
+    switch "declare sequence \\(F(n)\\): adds the row sequence \\(F(n)\\)" +sequence "F(n)"
 diagnostics
 "##,
     );
@@ -713,9 +711,9 @@ symbols
 rows
   0 math ((* H_{n} (paren x)) = 1)
 readings
-  r0:0..6 weak-builtin "H_{n}·(…) (product; not Hermite H)"
+  r0:0..6 weak-builtin "\\(H_{n}·(…)\\) (product; not Hermite H)"
     switch "read as Hermite H" r0:0..3="\\htmlData{sym=hermite-h}{H_n}"
-    switch "read H_{n} as a function: adds `function H_{n}(x)`" +function "H_{n}(x)"
+    switch "read \\(H_{n}\\) as a function: adds the row function \\(H_{n}(x)\\)" +function "H_{n}(x)"
 diagnostics
 "##,
     );
@@ -727,8 +725,8 @@ symbols
 rows
   0 math (H_{n} = 1)
 readings
-  r0:0..3 indexed-name "H_n · one name"
-    switch "make H a sequence: adds `sequence H(n)`" +sequence "H(n)"
+  r0:0..3 indexed-name "\\(H_n\\) · one name"
+    switch "make \\(H\\) a sequence: adds the row sequence \\(H(n)\\)" +sequence "H(n)"
     switch "read as the harmonic number" r0:0..3="\\htmlData{sym=harmonic}{H_n}"
 diagnostics
 "##,
@@ -742,12 +740,12 @@ symbols
 rows
   0 math ((* K (paren k)) = 1)
 readings
-  r0:0..4 weak-builtin "K·(…) (product; not complete elliptic integral K)"
+  r0:0..4 weak-builtin "\\(K·(…)\\) (product; not complete elliptic integral K)"
     switch "read as complete elliptic integral K" r0:0..1="\\htmlData{sym=elliptic-k}{K}"
-    switch "read K as a function: adds `function K(k)`" +function "K(k)"
+    switch "read \\(K\\) as a function: adds the row function \\(K(k)\\)" +function "K(k)"
 diagnostics
-  warning r0:2..3 case-only "K and k differ only in case."
-    fix "go to K" jump r0:0..1
+  warning r0:2..3 case-only "\\(K\\) and \\(k\\) differ only in case."
+    fix "go to \\(K\\)" jump r0:0..1
 "##,
     );
     case(
@@ -759,9 +757,9 @@ symbols
 rows
   0 math ((* K_{\nu} (paren x)) = 1)
 readings
-  r0:0..8 weak-builtin "K_{\\nu}·(…) (product; not modified Bessel K)"
+  r0:0..8 weak-builtin "\\(K_{\\nu}·(…)\\) (product; not modified Bessel K)"
     switch "read as modified Bessel K" r0:0..5="\\htmlData{sym=bessel-k}{K_\\nu}"
-    switch "read K_{\\nu} as a function: adds `function K_{\\nu}(x)`" +function "K_{\\nu}(x)"
+    switch "read \\(K_{\\nu}\\) as a function: adds the row function \\(K_{\\nu}(x)\\)" +function "K_{\\nu}(x)"
 diagnostics
 "##,
     );
@@ -781,15 +779,15 @@ symbols
 rows
   0 math (((sqrt \pi) + (^ x \mathrm{e})) = ((sqrt \pi) + (frac 1 \pi)))
 readings
-  r0:5..8 default-meaning "\\pi · pi · default"
+  r0:5..8 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:5..8="{\\htmlData{sym=name}{\\pi}}"
-  r0:11..12 default-meaning "e · Euler's number · default"
+  r0:11..12 default-meaning "\\(e\\) · Euler's number · default"
     switch "the elementary charge (this occurrence)" r0:11..12="{\\htmlData{sym=elementary-charge}{e}}"
-    switch "the elementary charge (every e in the problem)" +constant "e" meaning "elementary-charge"
+    switch "the elementary charge (every \\(e\\) in the problem)" +constant "e" meaning "elementary-charge"
     switch "a plain name (this occurrence)" r0:11..12="{\\htmlData{sym=name}{e}}"
-  r0:19..22 default-meaning "\\pi · pi · default"
+  r0:19..22 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:19..22="\\htmlData{sym=name}{\\pi}"
-  r0:30..33 default-meaning "\\pi · pi · default"
+  r0:30..33 default-meaning "\\(\\pi\\) · pi · default"
     switch "a plain name (this occurrence)" r0:30..33="{\\htmlData{sym=name}{\\pi}}"
 diagnostics
 "##,

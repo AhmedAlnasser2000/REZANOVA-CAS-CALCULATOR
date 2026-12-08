@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome, TableResponse } from '../../types/calculator';
 import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../result-contract';
+  canonicalDocumentFixture,
+  fixtureMath,
+  mathValue,
+  sendAction,
+} from '../../test-utils/canonical-result-current-fixture';
 import baseline from '../__golden__/print-hygiene-baseline.json';
 import { buildPrintHygieneBaseline } from '../__golden__/print-hygiene-baseline';
 import { parsePrintHygieneUpdateArgs } from '../__golden__/print-hygiene-update-policy';
@@ -15,51 +17,43 @@ import {
 } from './print-hygiene';
 
 describe('print hygiene fragment collection', () => {
-  it('collects stable typed paths across every mathematical ResultProducerDraft surface', () => {
+  it('collects stable typed paths across every mathematical surface of a current document', () => {
+    const f = fixtureMath;
     const outcome: CanonicalRuntimeOutcome = {
       kind: 'success',
-      actions: [{ kind: 'send', target: 'equation', math: canonicalMathValue('x=1') }],
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      actions: [sendAction('equation', f('x=1'))],
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'success',
         title: 'Coverage',
-        primaryMath: canonicalMathValue('(x+1)', ['Add', 'x', 1]),
-        answerRows: { rows: [{ latex: 'x=1' }] },
-        branchReadback: { targetLatex: 'x', relationLatex: '=', branchesLatex: ['1', '-1'] },
-        systemReadback: { variablesLatex: ['x', 'y'], rows: [{ valuesLatex: ['1', '2'] }] },
+        primary: { kind: 'math', value: mathValue('(x+1)', ['Add', 'x', 1]) },
+        answerRows: { rows: [{ math: f('x=1') }] },
+        branchReadback: { target: f('x'), relation: '=', branches: [f('1'), f('-1')] },
+        systemReadback: { variables: [f('x'), f('y')], rows: [{ values: [f('1'), f('2')] }] },
         periodicFamily: {
-          carrierLatex: '\\sin(x)',
-          parameterLatex: 'n',
-          parameterConstraintLatex: ['n\\in\\mathbb{Z}'],
-          branchesLatex: ['x=2\\pi n'],
-          representatives: [{ label: 'principal', exactLatex: '0' }],
-          suggestedIntervals: [{ label: 'cycle', start: '0', end: '2\\pi' }],
-          piecewiseBranches: [{ conditionLatex: 'n>0', resultLatex: '2\\pi n' }],
-          principalRangeLatex: '[-\\pi,\\pi]',
-          reducedCarrierLatex: '\\sin(x)=0',
+          carrier: f('\\sin(x)'),
+          parameter: f('n'),
+          parameterConstraints: [f('n\\in\\mathbb{Z}')],
+          branches: [f('x=2\\pi n')],
+          representatives: [{ label: 'principal', exact: f('0') }],
+          suggestedIntervals: [{ label: 'cycle', start: f('0'), end: f('2\\pi') }],
+          piecewiseBranches: [{ condition: f('n>0'), result: f('2\\pi n') }],
+          principalRange: f('[-\\pi,\\pi]'),
+          reducedCarrier: f('\\sin(x)=0'),
         },
-        supplements: ['x\\ne0'],
-        detailSections: [
-          { title: 'Math', lines: ['x^2'], lineKind: 'math' },
-          {
-            title: 'Mixed',
-            lines: ['Root: x=1'],
-            lineParts: [[{ kind: 'text', text: 'Root: ' }, { kind: 'math', latex: 'x=1' }]],
-          },
-          { title: 'Prose', lines: ['NaN is a token name in this explanation.'], lineKind: 'text' },
+        supplements: [{ role: 'general', presentationLatex: 'x\\ne0', math: f('x\\ne0') }],
+        details: [
+          { title: 'Math', lines: [[{ kind: 'math', math: f('x^2') }]] },
+          { title: 'Mixed', lines: [[{ kind: 'text', text: 'Root: ' }, { kind: 'math', math: f('x=1') }]] },
+          { title: 'Prose', lines: [[{ kind: 'text', text: 'NaN is a token name in this explanation.' }]] },
         ],
-        solveSummaryParts: [[
-          { kind: 'text', text: 'Reduced carrier: ' },
-          { kind: 'math', latex: 'x^2=1' },
-        ]],
-        transformSummaryLatex: 'x\\mapsto x+1',
+        summaries: {
+          solve: [[{ kind: 'text', text: 'Reduced carrier: ' }, { kind: 'math', math: f('x^2=1') }]],
+          transform: { math: f('x\\mapsto x+1') },
+        },
         warnings: [],
         metadata: {
-          resolvedInput: canonicalMathValue('x^2=1'),
-          variableSubstitutions: [{
-            name: 'a',
-            value: canonicalMathValue('\\frac{1}{2}'),
-            numericValue: 0.5,
-          }],
+          resolvedInput: f('x^2=1'),
+          variableSubstitutions: [{ name: 'a', value: f('\\frac{1}{2}'), numericValue: 0.5 }],
         },
       }),
     };

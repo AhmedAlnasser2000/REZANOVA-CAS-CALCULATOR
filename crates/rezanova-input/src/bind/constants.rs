@@ -22,6 +22,7 @@ use super::rules::{Edit, Field, Fix, Location, Rule, declare as declare_fix};
 use super::symbols::{Origin, SymKind, SymbolId};
 use super::{Binder, RowInput};
 use crate::decl::Name;
+use crate::text::{math, mention};
 use crate::tree::{Base, Node, NodeKind, Src};
 
 /// The token writing a meaning on one glyph: Euler's number and the imaginary unit are their upright letters
@@ -80,12 +81,18 @@ impl Binder {
         let m = match meanings::by_id(written) {
             Some(m) if meanings::accepts_constant(m) => m,
             Some(m) if m.kind == MeaningKind::Name => {
-                let message =
-                    format!("A plain name is declared with var or param, not constant: {latex} is not a constant.");
+                let message = format!(
+                    "A plain name is declared with var or param, not constant: {} is not a constant.",
+                    math(&latex)
+                );
                 let fixes = ["var", "param"]
                     .iter()
                     .map(|kw| Fix {
-                        title: format!("make {latex} a plain name: `{kw} {latex}`"),
+                        title: format!(
+                            "make {} a plain name: the row becomes {kw} {}",
+                            math(&latex),
+                            math(&latex)
+                        ),
                         remove_rows: vec![row],
                         add_rows: vec![RowInput::Decl {
                             keyword: (*kw).into(),
@@ -108,7 +115,7 @@ impl Binder {
                 return Vec::new();
             }
             None => {
-                let message = format!("{written} is not a constant the input language knows.");
+                let message = format!("{} is not a constant the input language knows.", mention(written));
                 let fixes = meanings::closest(written)
                     .into_iter()
                     .map(|c| Fix {
@@ -136,7 +143,7 @@ impl Binder {
             && let Some(&(_, at)) = self.decl_at.iter().find(|(id, _)| *id == other)
         {
             if self.table.get(other).kind == SymKind::Constant(m.id) {
-                let message = format!("{latex} is already {} (row {}).", m.name, at.row + 1);
+                let message = format!("{} is already {} (row {}).", math(&latex), m.name, at.row + 1);
                 let fix = Fix {
                     title: format!("remove this row (row {} declares it)", at.row + 1),
                     remove_rows: vec![row],
@@ -144,7 +151,7 @@ impl Binder {
                 };
                 self.diag_at(Rule::DuplicateConstant, here, message, vec![fix]);
             } else {
-                let message = format!("{latex} is declared in rows {} and {}.", at.row + 1, row + 1);
+                let message = format!("{} is declared in rows {} and {}.", math(&latex), at.row + 1, row + 1);
                 let fix = super::rules::jump("go to the first declaration", at);
                 self.diag_at(Rule::Redeclared, here, message, vec![fix]);
             }
@@ -153,10 +160,11 @@ impl Binder {
         match default_of(&parts) {
             Some(d) if d.id != m.id => {
                 let message = format!(
-                    "{latex} is {} in every row, not {}; write {} for {} where you need it.",
+                    "{} is {} in every row, not {}; write {} for {} where you need it.",
+                    math(&latex),
                     m.name,
                     d.name,
-                    meaning_token(d.id, &latex),
+                    math(&meaning_token(d.id, &latex)),
                     d.name
                 );
                 self.diag_at(Rule::ConstantShadows, here, message, Vec::new());
@@ -164,7 +172,7 @@ impl Binder {
             Some(_) => {}
             None => {
                 if let Some(what) = super::decls::shadows(&parts) {
-                    let message = format!("{latex} hides {what} in every row.");
+                    let message = format!("{} hides {what} in every row.", math(&latex));
                     self.diag_at(Rule::Shadowing, here, message, Vec::new());
                 }
             }
@@ -172,9 +180,10 @@ impl Binder {
         if !meanings::conventional(m, &latex) {
             let usual: Vec<String> = m.symbols.iter().map(|s| plain_latex(s)).collect();
             let message = format!(
-                "{latex} is an unusual symbol for {} (usually {}).",
+                "{} is an unusual symbol for {} (usually {}).",
+                math(&latex),
                 m.name,
-                usual.join(", ")
+                usual.iter().map(|u| math(u)).collect::<Vec<_>>().join(", ")
             );
             self.diag_at(Rule::UnusualSymbol, here, message, Vec::new());
         }
@@ -206,7 +215,7 @@ impl Binder {
             Origin::Declared { row } => row,
             _ => return,
         };
-        let text = format!("{} · {} · row {}", self.source(glyph), m.name, row + 1);
+        let text = format!("{} · {} · row {}", math(self.source(glyph)), m.name, row + 1);
         let switches = self.meaning_switches(glyph, id, false);
         self.reading(Rule::DeclaredMeaning, glyph, text, switches);
     }
@@ -257,8 +266,9 @@ impl Binder {
                     continue;
                 }
                 let message = format!(
-                    "{} is already {first} (row {}): one constant under two names.",
+                    "{} is already {} (row {}): one constant under two names.",
                     m.name,
+                    math(&first),
                     first_at.row + 1
                 );
                 let mut edits: Vec<Edit> = self
@@ -274,7 +284,12 @@ impl Binder {
                     .collect();
                 edits.sort_by_key(|e| (e.at.row, e.at.start));
                 let fix = Fix {
-                    title: format!("write {first} for {written} and remove row {}", at.row + 1),
+                    title: format!(
+                        "write {} for {} and remove row {}",
+                        math(&first),
+                        math(&written),
+                        at.row + 1
+                    ),
                     edits,
                     remove_rows: vec![at.row],
                     ..Fix::default()
@@ -295,9 +310,11 @@ impl Binder {
                 let at = self.occurrences[ks[0]].at;
                 let all_plain = ks.iter().all(|&k| !self.occurrences[k].token);
                 let message = format!(
-                    "{} is both {first} (row {}) and {glyph} here: one constant under two names.",
+                    "{} is both {} (row {}) and {} here: one constant under two names.",
                     m.name,
-                    first_at.row + 1
+                    math(&first),
+                    first_at.row + 1,
+                    math(&glyph)
                 );
                 let edits: Vec<Edit> = ks
                     .iter()
@@ -308,16 +325,24 @@ impl Binder {
                     .collect();
                 let mut fixes = vec![Fix {
                     title: if ks.len() > 1 {
-                        format!("write {first} for every {glyph} ({})", ks.len())
+                        format!("write {} for every {} ({})", math(&first), math(&glyph), ks.len())
                     } else {
-                        format!("write {first}")
+                        format!("write {}", math(&first))
                     },
                     edits,
                     ..Fix::default()
                 }];
                 if all_plain {
-                    fixes.push(declare_fix(&format!("make {glyph} a plain name"), "var", &glyph));
-                    fixes.push(declare_fix(&format!("make {glyph} a parameter"), "param", &glyph));
+                    fixes.push(declare_fix(
+                        &format!("make {} a plain name", math(&glyph)),
+                        "var",
+                        &glyph,
+                    ));
+                    fixes.push(declare_fix(
+                        &format!("make {} a parameter", math(&glyph)),
+                        "param",
+                        &glyph,
+                    ));
                 }
                 found.push((at, message, fixes));
             }
@@ -343,9 +368,9 @@ impl Binder {
                 SymKind::Param => "the parameter declared".into(),
                 _ => continue,
             };
-            let message = format!("e here means {what} (row {}), not Euler's number.", row + 1);
+            let message = format!("{} here means {what} (row {}), not Euler's number.", math("e"), row + 1);
             let mut fixes = vec![Fix {
-                title: "make this e Euler's number".into(),
+                title: format!("make this {} Euler's number", math("e")),
                 edits: vec![Edit {
                     at,
                     text: "\\mathrm{e}".into(),
@@ -393,7 +418,11 @@ impl Binder {
                 }),
         );
         Some(Fix {
-            title: format!("rename the constant to {new}, so e^{{…}} is Euler's number"),
+            title: format!(
+                "rename the constant to {}, so {} is Euler's number",
+                math(&new),
+                math("e^{…}")
+            ),
             edits,
             ..Fix::default()
         })

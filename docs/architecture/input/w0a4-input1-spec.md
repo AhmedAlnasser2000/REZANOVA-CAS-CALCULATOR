@@ -125,7 +125,7 @@ For every tree the reader produces, reading the printed LaTeX gives the same tre
 - A plain `\pm` keeps its mathematical meaning; only the token is an uncertainty.
 - The uncertainty token is an additive operator, so `150 km ±ᵤ 1 km` and `(150 ±ᵤ 1) km` read as written. The bare `150 ±ᵤ 1 km` also reads, as 150 ±ᵤ (1 km), so the binder can give its one-click fix.
 - MathLive 0.108.3 keeps `\htmlData{…}{…}` intact. Whether its editing respects the markers is W0A-5's check.
-- **Not reserved here:** asymmetric bounds written with scripts (12.3^{+0.2}_{-0.1}) read as ordinary scripts until the uncertainty wave gives them a marker; siunitx paste (`\qty{12.3(1)}{m}`) is an editor conversion (W0B-1).
+- **Not reserved here:** asymmetric bounds written with scripts (12.3^{+0.2}_{-0.1}) read as ordinary scripts until the uncertainty wave gives them a marker; siunitx paste (`\qty{12.3(1)}{m}`) is an editor conversion ([W0B-1](../equation/w0b1-wiring1-spec.md) part 1b).
 
 ## 6. Declaration rows
 
@@ -256,7 +256,7 @@ Measured before the bound, on 1 MiB:
 - **group 5:** the typed refusals of `matrix` and of the delay equation in Phase 2's Equation: W0C-1 (the workspace's capability check);
 - **group 7:** smart mode off, an undeclared "Heat" never becoming text, and mass snapping to one token after `param mass > 0`: W0A-5 MATHLIVE1 (the editor prototype) and W0B-1 WIRING1 (Playwright on the real page);
 - **group 8, the display:** Euler's e upright and the charge italic, the markers, the meaning menu's k_B rewrite and the footnote: W0B-1 WIRING1;
-- **group 8, the answers:** V = (kT/e)·ln(I/I₀ + 1) with its two cases, x = ±√(k_B·T/k), m = E/c² with the c = 0 cases, x = e², 100 and 8 for the four logarithms, sin 30° + cos(π/3) = 1, the degree equations and their answers in degrees, and 30°15′ = 121π/720 as a value: W0C-1 and later (the Equation engine on the new reading);
+- **group 8, the answers:** V = (kT/e)·ln(I/I₀ + 1) with its two cases, x = ±√(k_B·T/k), m = E/c² with the c = 0 cases, x = e², 100 and 8 for the four logarithms, sin 30° + cos(π/3) = 1, the degree equations and their answers in degrees, and 30°15′ = 121π/720 as a value: W0C-1 and later (the Equation engine on the new reading). They are parity cases of W0C-1's PORT4 ([port specification](../equation/w0c1-port-spec.md) §1, user decision 2026-12-07); what TypeScript doesn't answer right, and the answers in degrees, go to a later wave;
 - **every case, end to end in the app:** W0B-1 sends the page's rows through the contract, and W0B-2 CONTRACT1 stores the bound problem in History.
 
 The reading of every case above is checked here (§11–§13); seam 1 (§15) checks the new reading against today's on the corpus.
@@ -493,7 +493,7 @@ Both parts are built: **4c-1**, the contract, `rezanova-input-wasm` and its Node
 | `decimal-comma` | error: x = 1,5 | 1.5; two items |
 | `unknown-command` | error (4a's, environments too) | remove it |
 | `text-in-math` | error: `\text{if }` outside a subscript | remove it; ∧ or ∨ for "and" and "or" |
-| `formatting-only` | hint: `\,`, `\quad`, `\displaystyle`, `\big`, `\limits`, `~` | remove them |
+| `formatting-only` | hint: `\displaystyle`, `\big`, `\limits`. *Changed 2026-12-06 (user, W0B-1 1c): spacing commands (`\,`, `\quad`, `~`) are no longer reported, because the page's editor writes `\quad` for a typed space; reading still ignores them* | remove them |
 | `case-only` | warning: x and X | jump to the other |
 | `look-alike` | warning: φ and ϕ, v and ν, ε and ϵ, θ and ϑ | merge into either (not where both are declared) |
 | `index-i` | hint: Σ over i beside the imaginary unit | rename the index |
@@ -559,6 +559,12 @@ Both parts are built: **4c-1**, the contract, `rezanova-input-wasm` and its Node
 ## 14. Part 4c-1: the contract and the WebAssembly boundary
 
 > **Version 2 (W0A-8 CONSTANT1, 2026-12-03):** declaration rows gain `meaning` (`constant` rows), a location's `field` may be `"meaning"`, and a third document, `rezanova-input/meanings` (`ri_meanings()`), lists the meaning registry for the page. Version 1 below is kept as the record of 4c-1; see the [W0A-8 specification](w0a8-constant1-spec.md).
+>
+> **Still version 2 (W0B-1 WIRING1 part 1b, 2026-12-06):**
+> - A fourth document, `rezanova-input/rules` (`ri_rules()`), lists every rule with its level (`error`, `warning`, `hint`, or `reading` for the rules that give readings) and a plain-words title. The page's Settings and Problems panel use it.
+> - Every message, reading text and fix title marks its maths as `\(…\)` (`crates/rezanova-input/src/text.rs`). The schema is unchanged.
+>
+> See the [W0B-1 specification](../equation/w0b1-wiring1-spec.md) §5 and §9.
 
 **Decisions** (user, 2026-12-03): 4c ships in two pull requests (4c-1 here, 4c-2 the comparison), and seam 1 is run as §1 says. **Contract version 1 is approved with this pull request** (spec §11: "a contract extension, approved when built").
 
@@ -689,7 +695,7 @@ It is listed with the policy's boundary crates, and built and checked with both 
 - ° and `@name` are not read at all.
 
 **Taken while building 4c-2** (for the user to confirm):
-- **"Explained" reads both sides again** after the rule's switch or fix. Two kinds of rule close a row this way: a switch to today's meaning (a plain log to log₁₀), and a rule naming what today misreads (spacing read as an operand).
+- **"Explained" reads both sides again** after the rule's switch or fix. Two kinds of rule close a row this way: a switch to today's meaning (a plain log to log₁₀), and a rule naming what today misreads (spacing read as an operand). *Since W0B-1 1c (2026-12-06) spacing is no longer reported, so the comparison blanks spacing itself and names it "reading skips spacing".*
 - **A row only the new reader reads is named by the rule behind its reading** (language spec §6, §8 and §15, and §11 here), not by the chips on the row. Those chips (π and i on the ω₁ rows) are not why today fails.
 - **A row today reads into something the engine lacks** (Re, Im, conj) is named by the registry rule (language spec §8).
 - **An ASCII `<=` stays a `dangling-operator` error** (4a: it is not LaTeX, and MathLive writes ≤), and `\ln_{3}` stays `no-such-slot`.

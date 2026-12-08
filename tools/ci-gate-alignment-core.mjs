@@ -8,8 +8,6 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:ci-gate-alignment',
   'npm run test:seam-impact-selector',
   'npm run test:printer-migration',
-  'npm run test:detail-segment-migration',
-  'npm run test:display-contract-inversion',
   'npm run test:mathjson-coverage',
   'npm run test:clipboard-contract',
   'npm run test:app-identity',
@@ -17,6 +15,7 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:ooe-boundaries',
   'npm run test:compartments-boundaries',
   'npm run test:file-sizes',
+  'npm run test:colour-literals',
   'npm run test:mathfield-placeholders',
   'npm run test:canary-registry',
   'npm run test:runtime-probes',
@@ -25,6 +24,9 @@ export const STATIC_GATE_COMMANDS = [
 ];
 
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
+// The Rust equation engine's loader against the real module, in Node and Chromium (W0C-1 PORT1): it needs the
+// e2e job's browser and wasm32 toolchain.
+export const EQUATION_ENGINE_COMMAND = 'npm run test:equation-engine';
 export const PACKAGE_COMMAND = 'npm run tauri:build';
 export const SEAM_IMPACT_COMMAND = 'npm run seam:impact -- --github-event --run';
 export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
@@ -80,6 +82,10 @@ function assertCiCanaryJob(ciWorkflow) {
   const canaryIndex = ciWorkflow.indexOf(`run: ${CANARY_COMMAND}`);
   if (jobIndex < 0 || canaryIndex < jobIndex) {
     throw new Error(`CI e2e-linux job must include ${CANARY_COMMAND}`);
+  }
+  const engineIndex = ciWorkflow.indexOf(`run: ${EQUATION_ENGINE_COMMAND}`);
+  if (engineIndex < jobIndex || jobIndex < 0) {
+    throw new Error(`CI e2e-linux job must include ${EQUATION_ENGINE_COMMAND}`);
   }
   if (/\be2e-linux:\s*[\s\S]*?\bneeds:\s*ci-linux\b/u.test(ciWorkflow)) {
     throw new Error('CI e2e-linux job must run independently from ci-linux');

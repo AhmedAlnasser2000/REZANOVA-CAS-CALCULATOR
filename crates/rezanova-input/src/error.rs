@@ -4,6 +4,8 @@
 use alloc::format;
 use alloc::string::String;
 
+use crate::text::{command, delimiter, math};
+
 /// What went wrong while reading a row.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ErrorKind {
@@ -120,38 +122,61 @@ impl ErrorKind {
     pub fn message(&self) -> String {
         match self {
             ErrorKind::Empty => "The row is empty.".into(),
-            ErrorKind::UnknownCommand(name) => format!("\\{name} is not part of the input language."),
+            ErrorKind::UnknownCommand(name) => {
+                format!("{} is not part of the input language.", command(&format!("\\{name}")))
+            }
             ErrorKind::UnsupportedEnvironment(name) => format!("The {name} environment is not read in equations."),
-            ErrorKind::UnsupportedChar(c) => format!("The character {c:?} is not read in equations."),
-            ErrorKind::Unclosed(open) => format!("{open} is never closed."),
-            ErrorKind::UnexpectedClose(close) => format!("{close} closes nothing."),
-            ErrorKind::Mismatched { open, close } => format!("{open} cannot be closed by {close}."),
-            ErrorKind::BadDelimiter(what) => format!("{what} is not a delimiter."),
+            ErrorKind::UnsupportedChar(c) => format!("The character “{c}” is not read in equations."),
+            ErrorKind::Unclosed(open) => sentence(&format!("{} is never closed", delimiter(open))),
+            ErrorKind::UnexpectedClose(close) => sentence(&format!("{} closes nothing", delimiter(close))),
+            ErrorKind::Mismatched { open, close } => {
+                sentence(&format!("{} cannot be closed by {}", delimiter(open), delimiter(close)))
+            }
+            ErrorKind::BadDelimiter(what) => sentence(&format!("{what} is not a delimiter")),
             ErrorKind::ExpectedOperand { found } => format!("A term is missing: found {found}."),
-            ErrorKind::Unexpected(what) => format!("{what} cannot appear here."),
-            ErrorKind::MissingArgument(cmd) => format!("{cmd} is missing an argument."),
+            ErrorKind::Unexpected(what) => sentence(&format!("{what} cannot appear here")),
+            ErrorKind::MissingArgument(cmd) => format!("{} is missing an argument.", command(cmd)),
             ErrorKind::EmptySlot(slot) => format!("The {slot} is empty."),
             ErrorKind::DoubleScript(c) => format!("Two {} on one base; group them with braces.", script_name(*c)),
             ErrorKind::ScriptWithoutBase(c) => format!("A {} needs something before it.", script_name(*c)),
             ErrorKind::PreScriptsWithoutSymbol => "Scripts written before a symbol need that symbol after them.".into(),
-            ErrorKind::BadStyleContent(cmd) => format!("{cmd} holds letters or one Greek letter only."),
+            ErrorKind::BadStyleContent(cmd) => format!("{} holds letters or one Greek letter only.", command(cmd)),
             ErrorKind::BadMarker(reason) => format!("Malformed token marker: {reason}."),
             ErrorKind::BadInline => "@ needs a name right after it.".into(),
             ErrorKind::TooManyPrimes => "A number takes at most two primes (′ arcminutes, ″ arcseconds).".into(),
             ErrorKind::ExpectedColon => "A quantifier needs : after its variable.".into(),
             ErrorKind::TooDeep => format!("Terms are nested more than {} levels deep.", crate::MAX_DEPTH),
-            ErrorKind::UnknownKeyword(word) => format!("{word} is not a declaration keyword."),
+            ErrorKind::UnknownKeyword(word) if word.chars().all(char::is_alphanumeric) => {
+                format!("{word} is not a declaration keyword.")
+            }
+            ErrorKind::UnknownKeyword(word) => format!("{} is not a declaration keyword.", math(word)),
+            ErrorKind::BadName(found) if found.trim().is_empty() => {
+                "A declared name is a letter with optional primes and subscript; found nothing.".into()
+            }
             ErrorKind::BadName(found) => {
-                format!("A declared name is a letter with optional primes and subscript; found {found}.")
+                format!(
+                    "A declared name is a letter with optional primes and subscript; found {}.",
+                    math(found)
+                )
             }
             ErrorKind::BadGuard(reason) => format!("Malformed guard: {reason}."),
             ErrorKind::BadDomain(reason) => format!("Malformed set: {reason}."),
             ErrorKind::BareNaturals => "A bare ℕ is ambiguous: write ℕ₀ (from 0) or ℕ≥1 (from 1).".into(),
             ErrorKind::NotARelation => "A where clause holds relations only.".into(),
             ErrorKind::BadAnnotation(reason) => format!("Malformed annotation: {reason}."),
-            ErrorKind::BadSignature(reason) => format!("Malformed signature: {reason}."),
+            // A full sentence (PAGE-FIX): the reason says what to write, without "Malformed signature".
+            ErrorKind::BadSignature(reason) => sentence(reason),
             ErrorKind::BadConstant(reason) => format!("Malformed constant row: {reason}."),
         }
+    }
+}
+
+/// A reason as a sentence: its first letter capitalised and a full stop.
+fn sentence(reason: &str) -> String {
+    let mut chars = reason.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}.", first.to_uppercase(), chars.as_str()),
+        None => String::new(),
     }
 }
 

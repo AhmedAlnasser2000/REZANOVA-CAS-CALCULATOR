@@ -15,6 +15,7 @@ use super::symbols::{Origin, SymKind, Symbol, SymbolId};
 use super::walk::{SubKind, atom, comma_items, is_paren, run_letter, sub_kind};
 use crate::decl::{Decl, ScalarDomain};
 use crate::print::print;
+use crate::text::math;
 use crate::tree::{Atom, Base, Delim, LoneOp, Node, NodeKind, Op, PostOp, PreOp, Src, Style};
 
 impl Binder {
@@ -52,7 +53,10 @@ impl Binder {
             }
             NodeKind::Text(t) => return self.text_in_math(src, t),
             NodeKind::Placeholder => return self.empty_slot(src),
-            NodeKind::Unit(u) => ExprKind::Unit(u.id.clone()),
+            NodeKind::Unit(u) => {
+                self.units_not_yet(src, false);
+                ExprKind::Unit(u.id.clone())
+            }
             NodeKind::LoneOp(_) | NodeKind::Bound(..) => {
                 let message = "A lone sign or relation means nothing here.".into();
                 self.diag(Rule::LoneScript, src, message, Vec::new());
@@ -110,6 +114,9 @@ impl Binder {
                 let rest = rest
                     .iter()
                     .map(|(op, x)| {
+                        if matches!(op, Op::Unc(_)) {
+                            self.uncertainty_not_yet(x.src);
+                        }
                         let e = if matches!(op, Op::In | Op::NotIn) {
                             self.bind_set(x)
                         } else {
@@ -221,8 +228,8 @@ impl Binder {
                 at: b.loc(Src::new(at, at)),
                 text: text.into(),
             };
-            let left = format!("({})", self.source(run.src.cover(items[0].src)));
-            let right = format!("{}/({})", self.source(lhs.src), self.source(rhs.src));
+            let left = math(&format!("({})", self.source(run.src.cover(items[0].src))));
+            let right = math(&format!("{}/({})", self.source(lhs.src), self.source(rhs.src)));
             let fixes = vec![
                 Fix {
                     title: format!("{left}·…"),
@@ -252,12 +259,15 @@ impl Binder {
                 let before = self.source(Src::new(src.start, sup.src.start));
                 let glyph = String::from(&before[..before.rfind('^').unwrap_or(before.len())]);
                 let fix = Fix {
-                    title: format!("\\overline{{{glyph}}}, the conjugate"),
+                    title: format!("{}, the conjugate", math(&format!("\\overline{{{glyph}}}"))),
                     edits: vec![self.edit(src, &format!("\\overline{{{glyph}}}"))],
                     ..Fix::default()
                 };
-                let message =
-                    format!("{glyph}^{{*}} has no agreed meaning; write the conjugate as \\overline{{{glyph}}}.");
+                let message = format!(
+                    "{} has no agreed meaning; write the conjugate as {}.",
+                    math(&format!("{glyph}^{{*}}")),
+                    math(&format!("\\overline{{{glyph}}}"))
+                );
                 self.diag(Rule::LoneScript, sup.src, message, vec![fix]);
                 Expr::new(ExprKind::Invalid, src)
             }
@@ -283,7 +293,7 @@ impl Binder {
             Some(Split::Ambiguous(a, b)) => {
                 let src = items[i].src.cover(items[j - 1].src);
                 let fixes = [&a, &b].iter().map(|segs| self.split_fix(items, i, segs)).collect();
-                let message = format!("{} splits into declared names in two ways.", self.source(src));
+                let message = format!("{} splits into declared names in two ways.", math(self.source(src)));
                 self.diag(Rule::AmbiguousSplit, src, message, fixes);
                 a
             }
@@ -384,10 +394,10 @@ impl Binder {
             .collect();
         let shown: Vec<String> = letters.iter().filter_map(atom).map(|a| self.symbol_text(a)).collect();
         let joined = print(&Node::new(NodeKind::Juxt(bare)));
-        let text = format!("{} (product)", shown.join("·"));
+        let text = format!("{} (product)", math(&shown.join("·")));
         let title = match atom(&letters[0]).map(|a| &a.base) {
-            Some(Base::Greek(g)) if g == "Delta" => format!("treat {joined} as one variable"),
-            _ => format!("make {joined} one name"),
+            Some(Base::Greek(g)) if g == "Delta" => format!("treat {} as one variable", math(&joined)),
+            _ => format!("make {} one name", math(&joined)),
         };
         let switch = declare(&title, "var", &joined);
         self.reading(Rule::AdjacentLetters, src, text, vec![switch]);
@@ -420,7 +430,7 @@ impl Binder {
             })
             .collect();
         Fix {
-            title: format!("read as {}", shown.join("·")),
+            title: format!("read as {}", math(&shown.join("·"))),
             edits,
             ..Fix::default()
         }
@@ -432,7 +442,7 @@ impl Binder {
     /// taken as arguments.
     pub(crate) fn name(&mut self, item: &Node, a: &Atom, plain: bool, next: Option<&Node>) -> (Expr, bool) {
         let Some(parts) = atom_parts(a) else {
-            let message = format!("{} cannot be a name here.", self.source(item.src));
+            let message = format!("{} cannot be a name here.", math(self.source(item.src)));
             self.diag(Rule::NotAName, item.src, message, Vec::new());
             return (Expr::new(ExprKind::Invalid, item.src), false);
         };
@@ -566,7 +576,7 @@ impl Binder {
             return match base {
                 Some(id) => (self.prime_on_variable(item, a, id, src), took),
                 None => {
-                    let message = format!("Primes cannot go on {}.", self.source(item.src));
+                    let message = format!("Primes cannot go on {}.", math(self.source(item.src)));
                     self.diag(Rule::NotAName, src, message, Vec::new());
                     (Expr::new(ExprKind::Invalid, src), took)
                 }
@@ -585,7 +595,12 @@ impl Binder {
         if before_brackets {
             self.before_brackets(item, a, next);
         } else if matches!(a.base, Base::Word(_)) && a.style == Style::Upright {
-            self.reading(Rule::UprightWord, item.src, format!("{display} · one name"), Vec::new());
+            self.reading(
+                Rule::UprightWord,
+                item.src,
+                format!("{} · one name", math(&display)),
+                Vec::new(),
+            );
         }
         let id = match self.table.lookup(&k) {
             Some(id) => id,
@@ -620,7 +635,10 @@ impl Binder {
         }
         let args = format!("({})", vars.join(","));
         vec![Fix {
-            title: format!("add the argument: {}{args}", self.table.get(id).display),
+            title: format!(
+                "add the argument: {}",
+                math(&format!("{}{args}", self.table.get(id).display))
+            ),
             edits: vec![self.insert(at, &args)],
             ..Fix::default()
         }]
@@ -665,9 +683,9 @@ impl Binder {
                     .vars
                     .first()
                     .map_or(String::from("n"), |v| self.table.get(*v).display.clone());
-                let text = format!("{display} · a sequence in {var} · inferred");
+                let text = format!("{} · a sequence in {} · inferred", math(&display), math(&var));
                 let switch = declare(
-                    &format!("declare sequence {display}({var})"),
+                    &format!("declare sequence {}", math(&format!("{display}({var})"))),
                     "sequence",
                     &format!("{display}({var})"),
                 );
@@ -687,9 +705,9 @@ impl Binder {
             _ => self.evidence.first.get(&id).copied(),
         };
         let fixes = place
-            .map(|at| vec![jump(&format!("go to {display} with its index"), at)])
+            .map(|at| vec![jump(&format!("go to {} with its index", math(&display)), at)])
             .unwrap_or_default();
-        let message = format!("{display} is a sequence, and is used here without an index.");
+        let message = format!("{} is a sequence, and is used here without an index.", math(&display));
         self.diag(Rule::SequenceConflict, src, message, fixes);
     }
 
@@ -697,7 +715,7 @@ impl Binder {
     fn matrix_comma(&mut self, sub: &Node, items: &[Node]) {
         let parts: Vec<&str> = items.iter().map(|n| self.source(n.src)).collect();
         let fix = Fix {
-            title: format!("write {}", parts.join(",")),
+            title: format!("write {}", math(&parts.join(","))),
             edits: vec![Edit {
                 at: self.loc(sub.src),
                 text: parts.join(","),
@@ -736,17 +754,24 @@ impl Binder {
             .unwrap_or_else(|| String::from("n"));
         let (message, fixes) = if declared {
             (
-                format!("{display} is declared, so its subscript cannot hold an operation or a sum's index."),
+                format!(
+                    "{} is declared, so its subscript cannot hold an operation or a sum's index.",
+                    math(&display)
+                ),
                 Vec::new(),
             )
         } else {
             let fix = declare(
-                &format!("declare sequence {display}({index})"),
+                &format!("declare sequence {}", math(&format!("{display}({index})"))),
                 "sequence",
                 &format!("{display}({index})"),
             );
             (
-                format!("{display} would be a sequence, but {index} is declared as something else."),
+                format!(
+                    "{} would be a sequence, but {} is declared as something else.",
+                    math(&display),
+                    math(&index)
+                ),
                 vec![fix],
             )
         };
@@ -789,7 +814,7 @@ impl Binder {
                     Vec::new()
                 } else {
                     vec![declare(
-                        &format!("make {base} a sequence"),
+                        &format!("make {} a sequence", math(&base)),
                         "sequence",
                         &format!("{base}({index})"),
                     )]
@@ -809,7 +834,7 @@ impl Binder {
                 self.reading(
                     Rule::IndexedName,
                     item.src,
-                    format!("{base}_{index} · one name"),
+                    format!("{} · one name", math(&format!("{base}_{index}"))),
                     switches,
                 );
                 true
@@ -825,22 +850,22 @@ impl Binder {
                     text: letters.join("\\cdot "),
                 };
                 let label_fix = Fix {
-                    title: format!("a label: {base}_{{{}}}", letters.concat()),
+                    title: format!("a label: {}", math(&format!("{base}_{{{}}}", letters.concat()))),
                     edits: vec![label],
                     ..Fix::default()
                 };
                 let product_fix = Fix {
-                    title: format!("split into {}", letters.join("·")),
+                    title: format!("split into {}", math(&letters.join("·"))),
                     edits: vec![product],
                     ..Fix::default()
                 };
                 if declared.is_empty() {
-                    let text = format!("{base}_{} · one name", letters.concat());
+                    let text = format!("{} · one name", math(&format!("{base}_{}", letters.concat())));
                     self.reading(Rule::SubscriptLabel, item.src, text, vec![product_fix]);
                 } else {
                     let message = format!(
-                        "{base}_{} could be a label or a product of declared names.",
-                        letters.concat()
+                        "{} could be a label or a product of declared names.",
+                        math(&format!("{base}_{}", letters.concat()))
                     );
                     self.diag(Rule::AmbiguousSubscript, sub.src, message, vec![label_fix, product_fix]);
                 }
@@ -958,7 +983,8 @@ impl Binder {
                         ..Fix::default()
                     };
                     let message = format!(
-                        "{display} starts at {min}, so it has no term at {}.",
+                        "{} starts at {min}, so it has no term at {}.",
+                        math(&display),
                         value.unwrap_or(0)
                     );
                     self.diagnostics.push(Diagnostic {
@@ -971,7 +997,10 @@ impl Binder {
                 }
             }
             if uses.iter().all(|(v, _)| v.is_none()) {
-                let message = format!("{display} has no initial values, so the answer will contain free constants.");
+                let message = format!(
+                    "{} has no initial values, so the answer will contain free constants.",
+                    math(&display)
+                );
                 self.diagnostics.push(Diagnostic {
                     rule: Rule::NoInitialValues,
                     level: Rule::NoInitialValues.level(),

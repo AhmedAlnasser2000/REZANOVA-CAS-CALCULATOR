@@ -2,6 +2,8 @@
 
 Date: 2026-12-04. Status: **proposed roadmap; nothing built.** It sets out the build order and the advanced technique behind each part of Graphing's numeric kernel in Rust. Open choices are listed in §6.
 
+**Amended on 2026-12-04 by GRAPH-ROADMAP1** (user decisions of that day). The order of all Graphing work, across the kernel, the exact tier and the experience track, is now in the [Graphing roadmap](graphing-roadmap.md); the states a result may claim and the finishing rule are in the [outcome ladder](graphing-outcome-ladder.md); the reading behind the changes is in the [research record](graphing-exact-tier-research.md). This document remains the technique reference for the kernel parts K1 to K7. Amended here: the ladder (§1), the elementary functions' target (§3.4), complex certification (§3.6), the finders (§3.7), budgets (§3.8), the build table (§5) and determinism (§7).
+
 Corrected the same day after a full re-read of `AGENTS.md`, `.memory/PROTOCOL.md` and `docs/workflow/commit-first-gates.md`: the first version had skipped them (the session dossier records the fault). The corrections: the build order (§5), parity on the outcome ladder (§1), own rationals for the oracle, no ported heuristics, determinism and depth bounds (§7), how each part is run (§1), and the dependencies on other sessions' work (§5).
 
 Sources:
@@ -13,7 +15,7 @@ Sources:
 ## 1. Decisions
 
 1. **The crates.**
-   - `rezanova-graph` is a pure library: `no_std`, `#![forbid(unsafe_code)]`, no outside crates. It depends only on `rezanova-bigint`, `rezanova-input` and pure-data contracts.
+   - `rezanova-graph` is a pure library: `#![forbid(unsafe_code)]`, no outside crates, and the standard library linked for five float operations only (square root, floor, ceiling, truncation, round-to-even; user decision, 2026-12-05, [K1 specification](k1-core-spec.md) G1). It depends only on `rezanova-bigint`, `rezanova-input` and pure-data contracts.
    - `rezanova-graph-wasm` is the thin boundary with raw exports, following `rezanova-input-wasm` and `rezanova-integration-wasm`. It joins the policy's list of crates allowed `unsafe`.
    - Both are built natively and as plain and SIMD WebAssembly, on the pinned toolchain.
 2. **Only advanced methods** (standing rule: `AGENTS.md`'s no-heuristics rule, 2026-11-16, and the research-grade direction, 2026-12-02; restated 2026-12-04). Each layer uses the most rigorous technique available (§3). Anything cheaper appears only as a proved fallback for edge ranges, or as the parity referee.
@@ -22,7 +24,7 @@ Sources:
    - **Today:** TypeScript keeps compiling Compute Engine's MathJSON into the evaluation tape and hands it to Rust as a versioned data contract (`rezanova-graph/tape`, version 1).
    - **Why not straight from the bound problem:** the input infrastructure is still being built (W0A/W0B, the input language spec §16), so Rust takes Graphing's input from `rezanova-input` only in K7.
 5. **Typed refusal.** A tape the kernel cannot yet evaluate exactly is refused with a reason, and that curve stays on the TypeScript path. There is no interim approximation.
-6. **Parity: the same mathematics, never worse on the outcome ladder** (the Native core rule in `AGENTS.md`).
+6. **Parity: the same mathematics, never worse on the outcome ladder** (the Native core rule in `AGENTS.md`). The ladder is Graphing's own: the [outcome ladder](graphing-outcome-ladder.md) (user decision, 2026-12-04).
    - For every cell or sample, the kernel's decision (excluded, contains a root, undecided) is never worse than TypeScript's.
    - Every enclosure contains the true value, checked against an exact oracle (§4); its width is reported against TypeScript's.
    - For the basic operations it is never wider, because each endpoint is the tightest binary64 value. Identical output is not the bar, because the kernel's rounding is tighter by design.
@@ -80,7 +82,10 @@ WebAssembly offers only round-to-nearest. The kernel recovers the **exact** roun
 
 ### 3.4 Elementary functions: correctly rounded in both directions
 
-- **The target:** each function returns the correctly rounded **round-down and round-up** values, so its enclosure is the tightest possible, with no assumed ulps. Covered: `exp`, `ln`, `log`, `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, the inverse trigonometric functions, `sinh`, `cosh`, `tanh`, the inverse hyperbolic functions, and `pow` with real exponents.
+- **The target (user decision, 2026-12-04):** each one-variable function returns the correctly rounded **round-down and round-up** values, so its enclosure is the tightest possible, with no assumed ulps. Covered: `exp`, `ln`, `log`, `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, the inverse trigonometric functions, `sinh`, `cosh`, `tanh` and the inverse hyperbolic functions.
+  - **Why this is reachable:** the hardest-to-round cases are known over the full range for every one-variable binary64 function (CORE-MATH's worst-case page, read 2026-12-04; research record §6), so the accurate phase needs a bounded precision. The bounds rest on CORE-MATH's published searches, which we cannot re-run.
+  - **Two-variable functions** (`pow` with a real exponent, `atan2`): no such bound is known, so they return **proved enclosures** with a written error bound, not correct rounding.
+  - **Beyond 16 digits:** the any-precision functions (X3b in the Graphing roadmap) are a second production rung, not only a test oracle.
 - **Algorithms:** CORE-MATH's published design.
   - A fast phase with a rigorous error bound, then an accurate phase in double-word or triple-word arithmetic when the fast result cannot be rounded safely.
   - Argument reduction: Cody–Waite for moderate arguments, Payne–Hanek for huge ones.
@@ -98,21 +103,23 @@ WebAssembly offers only round-to-nearest. The kernel recovers the **exact** roun
 
 - **Representation:** complex intervals as rectangles, with exact directed rounding.
 - **Products:** polyarc-bounded complex interval arithmetic (Geréb and Sándor, 2024) is the candidate for tighter bounds.
-- **Certification:** meromorphic functions are certified by the argument principle, as today.
+- **Certification (amended 2026-12-04):** first a proved pole-free disc (the `com` decoration on the disc); then root counts by Pellet-type tests and certified discs (Yap, Sagraloff and Sharma; research record B, 16, G6). Poles are found as zeros of the reciprocal. The argument principle is not the proof: it "may fail when roots lie on the box boundary" (B).
 - **Deadline:** this must exist before W0C-2 retires Equation's TypeScript engine, which Graphing's complex features currently borrow.
 
 ### 3.7 Finders and certification
 
 - **Real roots and intersections:**
   - built on the complete isolator (subdivision with exclusion tests);
-  - certified by the interval Krawczyk test or interval Newton, with multiple roots handled as in the research handoff §7;
+  - certified by the interval Krawczyk test or interval Newton;
+  - a multiple root or a cluster is reported as a proved count ("exactly k roots in this disc"), or exactly when the input is in an exact class and the exact tier decides it; roots are never merged, or called real, by a tolerance;
+  - every result carries a state of the [outcome ladder](graphing-outcome-ladder.md);
   - this folds in the PIECEWISE2 false-intersection fix.
 - **Clusters and complex roots:** clusters of roots by soft zero tests (Yap, Sagraloff and Sharma); complex roots certified rather than seeded.
-- **Undecided cases:** where no certified method exists, such as singular points of non-polynomial implicit curves, the kernel says "undecided" instead of guessing (research handoff §7).
+- **Undecided cases:** where no certified method exists, such as singular points of non-polynomial implicit curves, the kernel says "undecided at this resolution", with the box it could not decide, instead of guessing (research handoff §7; research record §2).
 
 ### 3.8 Budgets
 
-Work is bounded by counted work (cells, subdivisions, Newton steps), never by wall-clock time. Timing figures are benchmarks only.
+**Amended 2026-12-04 (user decision): Graphing has no work counts and no Stop.** Work on a view ends when every pixel and point is in a final state of the [outcome ladder](graphing-outcome-ladder.md): an undecided pixel is refined to 1/16 of a device pixel and then marked undecided. Work on a view the user has left gives way to the new view. Memory is the one remaining limit and has its own state. Timing figures are benchmarks only.
 
 ## 4. Evidence that every part must bring
 
@@ -131,17 +138,19 @@ Work is bounded by counted work (cells, subdivisions, Newton steps), never by wa
 
 | Part | Contents | Needs | Exit evidence |
 | --- | --- | --- | --- |
-| **K1** core | crate pair and policy entries; tape contract v1 with exact literals and `MAX_DEPTH`-bounded decoding; Graphing's own rationals on `rezanova-bigint` (the exact oracle); exact directed-rounding arithmetic (§3.1); decorations; the batch evaluator for the arithmetic operators (+, −, ×, ÷, √, integer powers, abs, min, max, floor, ceil, sign, mod); the WebAssembly boundary (plain and SIMD, identical results); the parity harness; Graphing's own benchmark of the interval workload | `rezanova-bigint` | §4 for those operators; refusal of the others; outcome ladder never worse |
-| **K2** functions | double-word and triple-word arithmetic; correctly rounded round-down and round-up elementary functions (§3.4) with argument reduction; the oracle extended with rational series | K1 | error analyses, hard cases, oracle comparison |
+| **K1** core | crate pair and policy entries; tape contract v1 with exact literals and `MAX_DEPTH`-bounded decoding; Graphing's own rationals on `rezanova-bigint` (the exact oracle); exact directed-rounding arithmetic (§3.1); decorations; the batch evaluator for the arithmetic operators (+, −, ×, ÷, √, integer powers, abs, min, max, floor, ceil, sign, mod), written once for any interval type; lists designed into the tape; per-cell tape shortening where a `min`, `max`, `abs` or condition is decided on the cell; the WebAssembly boundary (plain and SIMD, identical results); the parity harness; Graphing's own benchmark of the interval workload | `rezanova-bigint`, with the rounded conversion to a double from W0A-9 BIGINT4 (Graphing roadmap §5) | §4 for those operators; refusal of the others; outcome ladder never worse |
+| **K2** functions | double-word and triple-word arithmetic; correctly rounded round-down and round-up one-variable functions, and proved enclosures for `pow` and `atan2` (§3.4), with argument reduction; the oracle extended with rational series | K1 | error analyses, hard cases, oracle comparison |
 | **K3** forms | dual intervals, mean-value and affine forms (§3.5) | K1, K2 | tighter widths on the corpus, containment kept |
-| **K4** complex | complex rectangles with exact rounding, polyarc products, argument-principle certification (§3.6) | K1–K3 | containment and certification tests; ready before W0C-2 |
-| **K5** finders | complete isolator, Krawczyk and Newton certification, multiple roots and clusters, certified complex roots; PIECEWISE2 fixed (§3.7) | K1–K4 | complete root lists on the dataset, undecided cases reported |
-| **K6** samplers | samplers and deterministic, size-normalised work-count budgets in Rust; Graphing's workers call the kernel; TypeScript kernel paths leave production and stay as test referee | K1–K5; the app-side WebAssembly loader decision (W0C-1, shared or per workspace; Integration's PORT-DESIGN1 parks it there) | Graphing's visible output unchanged or better, Playwright evidence |
+| **K4** complex | complex rectangles with exact rounding, polyarc products, pole-free discs and certified root counts (§3.6) | K1–K3, X3a | containment and certification tests; ready before W0C-2 |
+| **K5** finders | complete isolator, Krawczyk and Newton certification, proved counts for multiple roots and clusters, certified complex roots, ladder states; PIECEWISE2 fixed (§3.7) | K1–K4, X2, X3a | complete root lists on the dataset, undecided cases reported |
+| **K6** samplers | samplers in Rust under the finishing rule (§3.8), with the memory ceiling as a ladder state; Graphing's workers call the kernel; TypeScript kernel paths leave production and stay as test referee | K1–K5; the app-side WebAssembly loader decision (W0C-1, shared or per workspace; Integration's PORT-DESIGN1 parks it there) | Graphing's visible output unchanged or better, Playwright evidence |
 | **K7** input | compile straight from `rezanova-input`'s bound problem: Graphing's default profile, lists, points, ranges (input spec §16), with `MAX_DEPTH` tree walks | the input infrastructure (W0A/W0B, contract v2), built by the input sessions; coordinated, not planned here | the tape compiler retired from the input path |
 
 **SPIKE1.** Its Graphing workload is a row in the Equation roadmap, and its harness (`crates/rezanova-spike`) belongs to the Equation and bigint session; the spike is paused for that session's own CAD checkpoint. K1 does not run code in that crate: Graphing measures the same workload with its own benchmark (never in CI, on `package.json`'s Node version), and the SPIKE1 row is updated in coordination with that session.
 
-Alongside, not blocked by the kernel: smooth slider animation and visual quality, which are UI and stay in TypeScript.
+X2 and X3a are parts of the exact tier; the order across the kernel, the exact tier and the experience track is in the [Graphing roadmap](graphing-roadmap.md) §3. K6 comes directly after K5 (user decision, 2026-12-04).
+
+Alongside: smooth slider animation and visual quality, which are UI and stay in TypeScript. They are the experience track of the Graphing roadmap (§2.3).
 
 ## 6. Open choices
 
@@ -152,9 +161,9 @@ Alongside, not blocked by the kernel: smooth slider animation and visual quality
 
 ## 7. Constraints carried over
 
-- **Rules:** `no_std`; `unsafe` forbidden outside the boundary crate; no outside crates; the pinned toolchain; the code-line file-size caps; every new kernel line is Rust (Rust first, to avoid double work); `npm run test:rust-core` covers both crates.
+- **Rules:** no standard library beyond the five float operations of the K1 specification (G1), enforced by a check; `unsafe` forbidden outside the boundary crate; no outside crates; the pinned toolchain; the code-line file-size caps; every new kernel line is Rust (Rust first, to avoid double work); `npm run test:rust-core` covers both crates.
 - **No shared math:** the kernel never imports another workspace's math (`rezanova-equation`, `rezanova-integration`). It shares only `rezanova-bigint` and, from K7, `rezanova-input`.
-- **Determinism:** work budgets count size-normalised work, so WebAssembly and native stop at the same point. No randomly seeded hash maps where order can affect a result.
+- **Determinism (amended 2026-12-04):** there are no work budgets. Native and both WebAssembly builds give the same ladder state for every pixel and point; only "out of memory" depends on the machine. No randomly seeded hash maps where order can affect a result.
 - **Depth:** anything that walks a user's tree keeps its stack use per level small and tests against `MAX_DEPTH`, never a literal (`AGENTS.md`, Native core).
 - **Timing:** figures are benchmarks, never caps; timing never runs in CI.
 - **Arb and FLINT:** they are not used. They would need the user's explicit permission.
@@ -168,7 +177,8 @@ Alongside, not blocked by the kernel: smooth slider animation and visual quality
 - On the robustness of double-word addition algorithms (2024). https://arxiv.org/abs/2404.05948
 - Correctly rounded evaluation of a function: why, how, and at what cost? ACM Computing Surveys (2025). https://dl.acm.org/doi/10.1145/3747840
 - Melquiond, Zimmermann. The CORE-MATH sinh is correctly rounded. https://core-math.gitlabpages.inria.fr/sinh.pdf
-- CORE-MATH. https://core-math.gitlabpages.inria.fr/
+- CORE-MATH. https://core-math.gitlabpages.inria.fr/ and its worst-case page, https://core-math.gitlabpages.inria.fr/worst.html (read 2026-12-04)
+- Zimmermann, lecture slides on correct rounding. https://members.loria.fr/PZimmermann/talks/module4.pdf
 - Park, Kim, Nagarakatte. RLibm-MultiRound, PLDI 2025. https://arxiv.org/abs/2504.07409
 - A performance enhancement of the Payne–Hanek range reduction algorithm (2026). https://arxiv.org/abs/2609.35015
 - Geréb, Sándor. Polyarc bounded complex interval arithmetic (2024). https://arxiv.org/abs/2402.06430

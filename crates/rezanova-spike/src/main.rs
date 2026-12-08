@@ -1,11 +1,13 @@
 //! `spike-native`: checks every selected spike case against TypeScript's output, then times it with the shared
 //! protocol and prints one JSON result line per case. Usage:
-//! `spike-native [--cases FILE] [--expected FILE] [--case ID]… [--check-only]`, or `spike-native --op-bench` for the
-//! big-integer digit-size breakdown (one JSON line per operation and size).
+//! `spike-native [--cases FILE] [--expected FILE] [--case ID]… [--check-only] [--bisection]`, or
+//! `spike-native --op-bench` for the big-integer digit-size breakdown (one JSON line per operation and size).
+//! `--bisection` narrows isolating intervals by bisection, TypeScript's method (W0A-6 SIGNREFINE1's baseline).
 
 use std::process::ExitCode;
 use std::time::Instant;
 
+use rezanova_equation::core::execution::Refinement;
 use rezanova_spike::json::{self, Json};
 use rezanova_spike::kernels::{case_id, prepare};
 use rezanova_spike::protocol::{summarize, tier};
@@ -74,7 +76,7 @@ fn run() -> Result<(), String> {
         "../benchmarks/spike1/cases.json".to_string(),
         "../benchmarks/spike1/expected.json".to_string(),
     );
-    let (mut only, mut check_only) = (Vec::new(), false);
+    let (mut only, mut check_only, mut refinement) = (Vec::new(), false, Refinement::default());
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -83,6 +85,12 @@ fn run() -> Result<(), String> {
             "--case" => only.push(args.get(i + 1).ok_or("--case needs an id")?.clone()),
             "--check-only" => {
                 check_only = true;
+                i += 1;
+                continue;
+            }
+            // W0A-6 SIGNREFINE1's baseline: TypeScript's bisection instead of quadratic interval refinement.
+            "--bisection" => {
+                refinement = Refinement::Bisection;
                 i += 1;
                 continue;
             }
@@ -108,7 +116,7 @@ fn run() -> Result<(), String> {
         let prepared = prepare(c).map_err(|e| format!("{id}: {e:?}"))?;
         reset_peak();
         let t0 = Instant::now();
-        let got = prepared.run().map_err(|e| format!("{id}: {e:?}"))?;
+        let got = prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
         let first = ms(t0);
         let heap = peak_bytes();
         if got != want {
@@ -120,13 +128,13 @@ fn run() -> Result<(), String> {
         }
         let (warm, timed) = tier(first);
         for _ in 0..warm {
-            prepared.run().map_err(|e| format!("{id}: {e:?}"))?;
+            prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
         }
         let mut times = Vec::with_capacity(timed);
         let mut last = String::new();
         for _ in 0..timed {
             let t = Instant::now();
-            last = prepared.run().map_err(|e| format!("{id}: {e:?}"))?;
+            last = prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
             times.push(ms(t));
         }
         if last != want {

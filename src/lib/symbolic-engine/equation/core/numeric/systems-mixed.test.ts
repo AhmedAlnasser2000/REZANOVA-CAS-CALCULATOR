@@ -1,4 +1,5 @@
 import { describe as group, expect, it } from 'vitest';
+import { equationRows } from '../../../../new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../../../../new-equation/types';
 import { lowerEquation } from '../../service/input';
 import { rational, rAdd, rCompare, rSubtract, type Rational } from '../algebra/rational';
@@ -13,7 +14,7 @@ import { valueExpression, type EquationOutcome, type Point } from '../representa
 function solve(rows: readonly string[], targets: readonly string[]) {
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
   const store = new ExpressionStore(ctx);
-  const { problem } = lowerEquation(store, { rows: [...rows], targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows(rows), targets: [...targets], domain: 'real', limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   return { ctx, store, problem, outcome: decideEquation(problem) };
 }
 const decimal = (ctx: ExecutionContext, s: string): Rational => {

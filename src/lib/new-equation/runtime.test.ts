@@ -3,7 +3,10 @@ import { equationFailure, runEquationJob } from './runtime';
 import { DEFAULT_EQUATION_LIMITS as limits, type EquationPreview, type EquationRequest } from './types';
 import { clearOoeJobRegistry, listActiveOoeJobs, requestOoeJobCancellation } from '../ooe/job-launch/active-job-registry';
 
-const request: EquationRequest = { rows: ['x^2=1'], targets: ['x'], domain: 'real', limits, digits: 6 };
+const request: EquationRequest = {
+  rows: [{ kind: 'relation', json: ['Equal', ['Power', 'x', { num: '2' }], { num: '1' }], symbols: ['x'], signs: ['eq'], source: 0 }],
+  input: [{ math: 'x^2=1' }], targets: ['x'], domain: 'real', limits, digits: 6,
+};
 const workspace = { workspaceInstanceId: 'test.new-equation.1', workspaceInstanceLabel: 'New Equation', compartmentId: 'equation' };
 class FakeWorker {
   onmessage: Worker['onmessage'] = null; onerror: Worker['onerror'] = null; onmessageerror: Worker['onmessageerror'] = null;

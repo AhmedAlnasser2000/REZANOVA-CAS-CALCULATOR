@@ -5,7 +5,6 @@
 export type CanonicalMathJsonProducerOwner = 'calculus' | 'graphing';
 
 export const CANONICAL_MATH_LEAF_PATHS = [
-  'primaryMath',
   'primary.rationalPrimitive[*]',
   'primary.equationOutcome[*]',
   'primary.exponentialPrimitive[*]',
@@ -42,7 +41,6 @@ export const CANONICAL_MATH_LEAF_PATHS = [
   'periodicFamily.piecewiseBranches[*].result',
   'periodicFamily.principalRange',
   'periodicFamily.reducedCarrier',
-  'supplements[*]',
   'supplements[*].math',
   'details[*].lines[*][*].math',
   'details[*].lines[*][*].operation.factor',
@@ -56,9 +54,7 @@ export const CANONICAL_MATH_LEAF_PATHS = [
   'metadata.resolvedInput',
   'metadata.variableSubstitutions[*].value',
   'table.rows[*].x',
-  'table.rows[*].primary',
   'table.rows[*].primary.value',
-  'table.rows[*].secondary',
   'table.rows[*].secondary.value',
 ] as const;
 

@@ -11,7 +11,7 @@ const all = (JSON.parse(readFileSync(casesFile, 'utf8')) as { cases: Case[] }).c
 const from = Number(fromArg), to = Math.min(Number(toArg), all.length);
 const domains: Domain[] = ['real', 'complex'];
 async function runNew(latex: string, domain: Domain, forced?: string[]) {
-  const { parseRow, autoTargets } = await import('../../src/lib/new-equation/parse');
+  const { parseRow, autoTargets, equationRows } = await import('../../src/lib/new-equation/testing/latex-rows');
   const { DEFAULT_EQUATION_LIMITS } = await import('../../src/lib/new-equation/types');
   const { decideEquation, verifyEquationOutcome } = await import('../../src/lib/symbolic-engine/equation/core/decide');
   const { ExecutionContext } = await import('../../src/lib/symbolic-engine/equation/core/execution');
@@ -24,7 +24,7 @@ async function runNew(latex: string, domain: Domain, forced?: string[]) {
   const targets = forced ?? autoTargets([row]);
   const ctx = new ExecutionContext({ ...DEFAULT_EQUATION_LIMITS });
   const store = new ExpressionStore(ctx);
-  const { problem } = lowerEquation(store, { rows: [latex], targets, domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
+  const { problem } = lowerEquation(store, { ...equationRows([latex]), targets, domain, limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
   const outcome = decideEquation(problem);
   const result: Record<string, unknown> = { kind: outcome.kind, targets };
   if (outcome.kind !== 'solved' && outcome.kind !== 'empty') { result.reason = ('reason' in outcome ? String(outcome.reason) : JSON.stringify((outcome as { stop?: unknown }).stop)).slice(0, 160); return result; }

@@ -15,3 +15,5 @@ limb32 = ["rezanova-bigint/limb32"]
 
 [dependencies]
 rezanova-bigint = { path = "../rezanova-bigint" }
+rezanova-contract = { path = "../rezanova-contract" }
+rezanova-display = { path = "../rezanova-display" }

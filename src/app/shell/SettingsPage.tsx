@@ -13,6 +13,7 @@ import {
   Monitor,
   Pi,
   Shield,
+  Sigma,
   SlidersHorizontal,
   Sparkles,
   type LucideIcon,
@@ -30,6 +31,7 @@ import type {
   Settings,
   SettingsPatch,
 } from '../../types/calculator';
+import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
 
@@ -46,6 +48,7 @@ type SettingsCategoryId =
   | 'math'
   | 'runtime'
   | 'notebook'
+  | 'equation'
   | 'graphing'
   | 'privacy'
   | 'language';
@@ -335,6 +338,13 @@ export function SettingsPage({
       id: 'notebook',
       label: 'Notebook',
       value: settings.notebook.newDocuments.defaultViewMode === 'print' ? 'Print layout' : 'Draft view',
+    },
+    {
+      description: 'Warnings and hints',
+      icon: Sigma,
+      id: 'equation',
+      label: 'Equation',
+      value: settings.equationHiddenRules.length > 0 ? `${settings.equationHiddenRules.length} hidden` : 'All shown',
     },
     {
       description: 'Rendering and graphics',
@@ -689,6 +699,13 @@ export function SettingsPage({
         return renderRuntime();
       case 'notebook':
         return renderNotebook();
+      case 'equation':
+        return (
+          <EquationSettingsPanel
+            hiddenRules={settings.equationHiddenRules}
+            onHiddenRulesChange={(equationHiddenRules) => onPatch({ equationHiddenRules })}
+          />
+        );
       case 'graphing':
         return (
           <GraphingSettingsPanel

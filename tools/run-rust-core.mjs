@@ -4,8 +4,9 @@
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
 // rezanova-integration's differential vectors from the TypeScript Integration kernel), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
-// language module's check, and Integration's module (PORT1 G5: the product module's exports, then a test-only harness
-// build's parity with TypeScript and native), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
+// language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
+// build's parity with TypeScript and native) and Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
+// crash typed), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
 // never runs here.
 import { spawnSync } from 'node:child_process';
 import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './wasm-builds.mjs';
@@ -13,10 +14,13 @@ import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './was
 const node = process.execPath;
 const simd = buildEnv('simd');
 const harness = harnessEnv('plain'), harnessSimd = harnessEnv('simd');
-const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '--lib'];
+const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '--lib'];
 // Integration's test-only harness module (PORT1 G5), built into its own target directory.
 const HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-integration-wasm', '--lib', '--features', 'harness'];
 const PARITY = 'tools/integration-port/wasm-parity.mjs';
+// Equation's test-only harness module (W0C-1 PORT1), built into the same harness directory.
+const EQUATION_HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-equation-wasm', '--lib', '--features', 'harness'];
+const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
@@ -30,7 +34,7 @@ const steps = [
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
-  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-equation', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
@@ -40,6 +44,9 @@ const steps = [
   ['Integration module, product exports', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'plain')], root],
   ['Integration harness build', 'cargo', HARNESS_BUILD, crates, harness],
   ['Integration module parity', node, [PARITY, harnessFile('rezanova_integration_wasm', 'plain')], root],
+  ['Equation module, product exports', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'plain')], root],
+  ['Equation harness build', 'cargo', EQUATION_HARNESS_BUILD, crates, harness],
+  ['Equation module parity', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'plain')], root],
   ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
   ['WebAssembly vs BigInt (SIMD)', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'simd')], root],
   ['spike WebAssembly parity (SIMD)', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'simd')], root],
@@ -47,6 +54,9 @@ const steps = [
   ['Integration module, product exports (SIMD)', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'simd')], root],
   ['Integration harness build (SIMD)', 'cargo', HARNESS_BUILD, crates, harnessSimd],
   ['Integration module parity (SIMD)', node, [PARITY, harnessFile('rezanova_integration_wasm', 'simd')], root],
+  ['Equation module, product exports (SIMD)', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'simd')], root],
+  ['Equation harness build (SIMD)', 'cargo', EQUATION_HARNESS_BUILD, crates, harnessSimd],
+  ['Equation module parity (SIMD)', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'simd')], root],
 ];
 
 for (const [name, command, args, cwd, env = process.env] of steps) {

@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import type { EngineOutcome } from './host';
+import { EnginePool, crashMessage, type WorkerLike, type WorkerReply, type WorkerRequest } from './pool';
+import { PAGE_BYTES } from './module';
+
+/** A fake worker: loads at once, and answers a call with `reply(name, input)` (or never, for `hang`). */
+class FakeWorker implements WorkerLike {
+  onmessage: ((event: { data: WorkerReply }) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  terminated = false;
+  loaded?: Extract<WorkerRequest, { type: 'load' }>;
+  readonly reply: (name: string, input?: string) => EngineOutcome | 'hang';
+  constructor(reply: (name: string, input?: string) => EngineOutcome | 'hang') { this.reply = reply; }
+  postMessage(m: WorkerRequest): void {
+    queueMicrotask(() => {
+      if (this.terminated) return;
+      if (m.type === 'load') { this.loaded = m; this.onmessage?.({ data: { type: 'ready', build: 'fake build' } }); return; }
+      const outcome = this.reply(m.name, m.input);
+      if (outcome !== 'hang') this.onmessage?.({ data: { type: 'done', outcome } });
+    });
+  }
+  terminate(): void { this.terminated = true; }
+}
+
+function pool(reply: (name: string, input?: string) => EngineOutcome | 'hang') {
+  const workers: FakeWorker[] = [];
+  const p = new EnginePool({
+    engine: async () => ({ module: {} as WebAssembly.Module, initialPages: 18, build: 'plain' }),
+    createWorker: () => { const w = new FakeWorker(reply); workers.push(w); return w; },
+    maximumBytes: 64 * PAGE_BYTES,
+    prefix: 'req',
+    callable: ['solve', 'spin', 'memory', 'crash'],
+  });
+  return { p, workers };
+}
+const answer = (text: string): EngineOutcome => ({ kind: 'answer', status: 0, text });
+
+describe('the engine pool (W0C-1 PORT1)', () => {
+  it("loads a worker with the module's pages and the workspace's maximum, and keeps the next one ready", async () => {
+    const { p, workers } = pool((_, input) => answer(`echo ${input}`));
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('echo x'));
+    expect(workers[0].loaded).toMatchObject({ initialPages: 18, maximumPages: 64, prefix: 'req', callable: ['solve', 'spin', 'memory', 'crash'] });
+    expect(workers[0].terminated).toBe(true);
+    expect(workers).toHaveLength(2);
+    expect(workers[1].terminated).toBe(false);
+    await expect(p.run('solve', 'y')).resolves.toEqual(answer('echo y'));
+    expect(workers).toHaveLength(3);
+    await p.dispose();
+    expect(workers[2].terminated).toBe(true);
+  });
+
+  it('Stop terminates the busy worker at once and the ready one takes the next run', async () => {
+    const { p, workers } = pool(name => (name === 'spin' ? 'hang' : answer('done')));
+    p.warm();
+    const stop = new AbortController();
+    const running = p.run('spin', 'forever', stop.signal);
+    await new Promise(r => setTimeout(r, 5));
+    expect(workers).toHaveLength(2);
+    stop.abort();
+    await expect(running).resolves.toEqual({ kind: 'stopped' });
+    expect(workers[0].terminated).toBe(true);
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('done'));
+    expect(workers[1].terminated).toBe(true);
+    const already = new AbortController();
+    already.abort();
+    await expect(p.run('solve', 'x', already.signal)).resolves.toEqual({ kind: 'stopped' });
+  });
+
+  it('a memory stop or a crash discards the worker; a load failure is a crash', async () => {
+    const { p, workers } = pool(name => (name === 'memory' ? { kind: 'memory' } : { kind: 'crash', message: 'unreachable', build: 'b' }));
+    await expect(p.run('memory')).resolves.toEqual({ kind: 'memory' });
+    expect(workers[0].terminated).toBe(true);
+    const crashed = await p.run('crash');
+    expect(crashed).toEqual({ kind: 'crash', message: 'unreachable', build: 'b' });
+    expect(crashMessage(crashed as { message: string; build: string })).toBe('Internal error, please report: unreachable (b).');
+    const broken = new EnginePool({ engine: async () => { throw new Error('no module'); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: PAGE_BYTES, prefix: 'req', callable: ['solve'] });
+    await expect(broken.run('solve', 'x')).resolves.toEqual({ kind: 'crash', message: 'no module', build: 'not loaded' });
+    expect(() => new EnginePool({ engine: async () => { throw new Error(); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: 1000, prefix: 'req', callable: ['solve'] })).toThrow('whole 64 KiB pages');
+  });
+
+  it('hands each preview to the run before its answer, and none after the run settles (PORT2b)', async () => {
+    /** A worker that posts `previews`, then the answer (or nothing, for `hang`). */
+    class PreviewWorker extends FakeWorker {
+      readonly previews: readonly string[];
+      readonly then: EngineOutcome | 'hang';
+      constructor(previews: readonly string[], then: EngineOutcome | 'hang') { super(() => then); this.previews = previews; this.then = then; }
+      override postMessage(m: WorkerRequest): void {
+        if (m.type === 'load') { super.postMessage(m); return; }
+        queueMicrotask(() => {
+          for (const text of this.previews) this.onmessage?.({ data: { type: 'preview', text } });
+          if (this.then !== 'hang') this.onmessage?.({ data: { type: 'done', outcome: this.then } });
+        });
+      }
+    }
+    const make = (previews: readonly string[], then: EngineOutcome | 'hang') => {
+      const workers: PreviewWorker[] = [];
+      const p = new EnginePool({
+        engine: async () => ({ module: {} as WebAssembly.Module, initialPages: 18, build: 'plain' }),
+        createWorker: () => { const w = new PreviewWorker(previews, then); workers.push(w); return w; },
+        maximumBytes: 64 * PAGE_BYTES, prefix: 'req', callable: ['solve'],
+      });
+      return { p, workers };
+    };
+    const heard: string[] = [];
+    const { p } = make(['the preview'], answer('the answer'));
+    const outcome = p.run('solve', 'x', undefined, text => heard.push(`preview: ${text}`)).then(o => { heard.push('answer'); return o; });
+    await expect(outcome).resolves.toEqual(answer('the answer'));
+    expect(heard).toEqual(['preview: the preview', 'answer']);
+    // Without a listener a preview is dropped; the answer still arrives.
+    await expect(make(['ignored'], answer('fine')).p.run('solve', 'x')).resolves.toEqual(answer('fine'));
+    // Stopped first: the worker is gone, and a preview it had queued is never heard.
+    const late: string[] = [];
+    const stopped = make([], 'hang');
+    const stop = new AbortController();
+    const running = stopped.p.run('solve', 'x', stop.signal, text => late.push(text));
+    await new Promise(r => setTimeout(r, 5));
+    stop.abort();
+    await expect(running).resolves.toEqual({ kind: 'stopped' });
+    stopped.workers[0].onmessage?.({ data: { type: 'preview', text: 'too late' } });
+    expect(late).toEqual([]);
+  });
+
+  it('refuses a name the workspace does not list, before any worker hears of it', async () => {
+    const calls: string[] = [];
+    const { p, workers } = pool(name => { calls.push(name); return answer('ran'); });
+    await expect(p.run('vectors', 'x')).rejects.toThrow('the engine does not offer vectors');
+    await expect(p.run('alloc', '8')).rejects.toThrow('the engine does not offer alloc');
+    expect(workers).toHaveLength(0);
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('ran'));
+    expect(calls).toEqual(['solve']);
+    await p.dispose();
+  });
+});

@@ -151,7 +151,8 @@ describe('seam impact selector', () => {
   it('classifies seam paths and emits stable additive evidence', () => {
     const plan = buildExplicitPathPlan([
       'src/lib/ooe/runtime-control/runtime-coordinator.ts',
-      'src/types/calculator/display-types.ts',
+      'src/lib/display/print-hygiene.ts',
+      'src/types/calculator/runtime-types.ts',
     ]);
 
     assert.equal(plan.summary.seamImpact, true);
@@ -166,10 +167,8 @@ describe('seam impact selector', () => {
       'display-contracts',
       'result-contracts',
       'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
       'app-state-contracts',
       'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
       'clipboard-contracts',
     ]);
     assert.equal(
@@ -218,7 +217,7 @@ describe('seam impact selector', () => {
   it('selects canonical result contracts for the neutral document district', () => {
     const plan = buildExplicitPathPlan([
       'src/lib/result-contract/runtime-outcome.ts',
-      'src/types/calculator/canonical-result-types.ts',
+      'src/types/calculator/canonical-result-current.ts',
     ]);
 
     assert.deepEqual(plan.triggeredSeams.map((entry) => entry.id), [
@@ -231,10 +230,8 @@ describe('seam impact selector', () => {
       'display-contracts',
       'result-contracts',
       'mathjson-coverage-ratchet',
-      'display-contract-inversion-ratchet',
       'app-state-contracts',
       'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
       'clipboard-contracts',
     ]);
   });
@@ -253,7 +250,6 @@ describe('seam impact selector', () => {
       'workspace-runtime-contracts',
       'feature-probes',
       'result-contracts',
-      'display-contract-inversion-ratchet',
     ]);
   });
 

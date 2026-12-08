@@ -2,12 +2,12 @@ import type { CanonicalResultDocument } from '../../../types/calculator/canonica
 import type { CanonicalEquationPrimary } from '../../../types/calculator/canonical-result-equation';
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import { equationMathLatex } from '../equation-math-latex';
-type EquationDocument = CanonicalResultDocument & { primary: CanonicalEquationPrimary };
-const m = (mathJson: SerializableMathJson) => ({ mathJson, canonicalLatex: equationMathLatex(mathJson) });
+export type EquationDocument = CanonicalResultDocument & { primary: CanonicalEquationPrimary };
+export const m = (mathJson: SerializableMathJson) => ({ mathJson, canonicalLatex: equationMathLatex(mathJson) });
 const half: SerializableMathJson = ['Rational', 1, 2];
-type Outcome = EquationDocument['primary']['outcome'];
+export type Outcome = EquationDocument['primary']['outcome'];
 
-function doc(outcome: Outcome, extra: Partial<EquationDocument['primary']> = {}): EquationDocument {
+export function doc(outcome: Outcome, extra: Partial<EquationDocument['primary']> = {}): EquationDocument {
   const answer = outcome.kind === 'solved' || outcome.kind === 'empty';
   return {
     version: 7,
@@ -22,10 +22,10 @@ function doc(outcome: Outcome, extra: Partial<EquationDocument['primary']> = {})
     },
   };
 }
-const sqrt2 = { kind: 'real-algebraic' as const, symbol: 'r_1', polynomial: m(['Add', ['Power', 'r_1', 2], -2]), lo: m(1), hi: m(['Rational', 3, 2]), form: m(['Sqrt', 2]) };
-const iRoot = { kind: 'complex-algebraic' as const, symbol: 'r_2', polynomial: m(['Add', ['Power', 'r_2', 2], 1]), re: m(0), im: m(1), radius: m(['Rational', 1, 4]) };
+export const sqrt2 = { kind: 'real-algebraic' as const, symbol: 'r_1', polynomial: m(['Add', ['Power', 'r_1', 2], -2]), lo: m(1), hi: m(['Rational', 3, 2]), form: m(['Sqrt', 2]) };
+export const iRoot = { kind: 'complex-algebraic' as const, symbol: 'r_2', polynomial: m(['Add', ['Power', 'r_2', 2], 1]), re: m(0), im: m(1), radius: m(['Rational', 1, 4]) };
 const anyRoot = { kind: 'indexed-real-root' as const, symbol: 'r_3', polynomial: m(['Add', ['Power', 'r_3', 5], ['Multiply', 'a', 'r_3'], 1]), index: 1 };
-const interval = (lo: SerializableMathJson | null, hi: SerializableMathJson | null, loClosed = true, hiClosed = true) => ({
+export const interval = (lo: SerializableMathJson | null, hi: SerializableMathJson | null, loClosed = true, hiClosed = true) => ({
   lo: lo === null ? { kind: 'infinity' as const, sign: -1 as const } : { kind: 'value' as const, value: m(lo) },
   hi: hi === null ? { kind: 'infinity' as const, sign: 1 as const } : { kind: 'value' as const, value: m(hi) },
   loClosed: lo === null ? false : loClosed, hiClosed: hi === null ? false : hiClosed,

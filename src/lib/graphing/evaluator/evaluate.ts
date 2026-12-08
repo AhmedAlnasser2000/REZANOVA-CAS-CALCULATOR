@@ -4,6 +4,7 @@ import type {
   GraphEvaluationResult,
   GraphExpressionEvaluator,
 } from './types';
+import { flooredRemainder, roundHalfEven } from './remainder';
 
 const nonFinite = (
   reason: Extract<GraphEvaluationResult, { status: 'non-finite' }>['reason'],
@@ -64,7 +65,7 @@ function applyGraphOperator(
       for (let index = 0; index < arity; index += 1) result = Math.min(result, stack[start + index]);
       return result;
     }
-    case 'Mod': return first % second;
+    case 'Mod': return flooredRemainder(first, second);
     case 'Multiply': {
       let result = 1;
       for (let index = 0; index < arity; index += 1) result *= stack[start + index];
@@ -74,7 +75,7 @@ function applyGraphOperator(
     case 'Power': return Math.pow(first, second);
     case 'Rational': return first / second;
     case 'Root': return oddIntegerRoot(first, second);
-    case 'Round': return Math.round(first);
+    case 'Round': return roundHalfEven(first);
     case 'Sec': return 1 / Math.cos(first);
     case 'Sign': return Math.sign(first);
     case 'Sin': return Math.sin(first);

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import coverageBaseline from '../../../tools/mathjson-coverage-baseline.json';
-import type { CanonicalResultDocumentV1, CanonicalResultDocumentV5, CanonicalResultDocumentV6 } from '../../types/calculator';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../__golden__/golden-cases';
 import {
   buildMathJsonCoverageReport,
@@ -22,18 +21,18 @@ import type { CanonicalResultDocument as CurrentDocument } from '../../types/cal
 import { buildCanonicalResultDocument } from './current';
 import { exactIntegrationMathLatex } from './current/integration-schema';
 import type { SerializableMathJson } from '../../types/calculator';
-import { standardV2MathValue } from '../../test-utils/canonical-result-v2-fixture';
+import { fixtureMath, mathValue } from '../../test-utils/canonical-result-current-fixture';
+import { equationFixtures } from './current/equation-fixtures.test-support';
 
 /** Graphing's analysis case is the coverage's only evidence since old Calculus left (OLD-CODE-REMOVAL). */
 const GOLDEN_CASE_COUNT = 1;
-const math = (canonicalLatex: string) => ({ canonicalLatex });
+const math = fixtureMath;
 
-function completeDocument(): CanonicalResultDocumentV1 {
-  return {
-    version: 1,
+function completeDocument(): CurrentDocument {
+  return buildCanonicalResultDocument({
     outcomeKind: 'success',
     title: 'Complete',
-    primaryMath: math('p'),
+    primary: { kind: 'math', value: math('p') },
     answerRows: { rows: [{ math: math('a') }] },
     branchReadback: { target: math('t'), relation: '=', branches: [math('b')] },
     systemReadback: { variables: [math('x')], rows: [{ values: [math('1')] }] },
@@ -49,7 +48,7 @@ function completeDocument(): CanonicalResultDocumentV1 {
       principalRange: math('[-1,1]'),
       reducedCarrier: math('sin(x)'),
     },
-    supplements: [math('s')],
+    supplements: [{ role: 'general', presentationLatex: 's', math: math('s') }],
     details: [{ title: 'D', lines: [[{ kind: 'math', math: math('d') }]] }],
     summaries: {
       solve: [[{ kind: 'math', math: math('q') }]],
@@ -59,13 +58,13 @@ function completeDocument(): CanonicalResultDocumentV1 {
       resolvedInput: math('r'),
       variableSubstitutions: [{ name: 'k', value: math('2'), numericValue: 2 }],
     },
-    table: { headers: ['x', 'f(x)'], rows: [{ x: math('0'), primary: math('1'), secondary: math('2') }] },
+    table: { headers: ['x', 'f(x)', 'g(x)'], rows: [{ x: math('0'), primary: { kind: 'value', value: math('1') }, secondary: { kind: 'value', value: math('2') } }] },
     warnings: [],
-  };
+  });
 }
 
 function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanonicalMathLeaves>[0]> {
-  const value = standardV2MathValue('1', 1);
+  const value = mathValue('1', 1);
   const special = { kind: 'piecewise' as const,
     branches: [{ value: { kind: 'named-function' as const, name: 'erfi' as const,
       arguments: [{ kind: 'standard-math' as const, value }] }, condition: value }],
@@ -77,7 +76,6 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
       summaries: { solve: [[{ kind: 'special-function', expression: special }]] },
     }),
     {
-      sourceVersion: 2,
       semantics: {
         primary: {
           kind: 'period-phase',
@@ -118,7 +116,6 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
       },
     },
     {
-      sourceVersion: 2,
       semantics: {
         primary: {
           kind: 'linear-map-profile',
@@ -133,7 +130,6 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
       },
     },
     {
-      sourceVersion: 2,
       semantics: {
         primary: {
           kind: 'linear-independence',
@@ -150,13 +146,11 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
       },
     },
     {
-      sourceVersion: 2,
       semantics: {
         primary: { kind: 'math', value },
       },
     },
     {
-      sourceVersion: 3,
       semantics: {
         primary: {
           kind: 'angle-quantity',
@@ -167,7 +161,6 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
       },
     },
     {
-      sourceVersion: 4,
       semantics: {
         primary: {
           kind: 'special-function-expression',
@@ -189,27 +182,17 @@ function completeVersionedSemanticInputs(): Array<Parameters<typeof collectCanon
   ];
 }
 
-function formalPrimitiveDocument(): CanonicalResultDocumentV5 {
-  const value = {canonicalLatex: '1', mathJson: 1};
-  return {version: 5, outcomeKind: 'success', title: 'Formal primitive', warnings: [], primary: {
-    kind: 'rational-antiderivative', semantics: 'formal-local-complex', variable: 'x', integrationConstant: 'C', rationalPart: value,
-    terms: [{rootVariable: 'a', modulus: {canonicalLatex: 'a', mathJson: 'a'}, weight: value, argument: value, norm: value}],
-    conditions: {sourceExclusions: [value], inputDenominator: value, rationalDenominator: value, logNorms: [value]},
-  }};
-}
-
-function equationOutcomeDocument(): CanonicalResultDocumentV6 {
-  return {version: 6, outcomeKind: 'success', title: 'Equation', warnings: [], primary: {
-    kind: 'equation-outcome', domain: 'real', targets: ['x'], parameters: [], roots: [],
-    outcome: {kind: 'solved', set: {kind: 'finite', variables: ['x'], points: [[{canonicalLatex: '1', mathJson: 1}]]}},
-    provenance: {verification: 'independent', rules: []},
-  }};
-}
-
 function currentIntegrationDocuments(): CurrentDocument[] {
   const value = (mathJson: SerializableMathJson) => ({ mathJson, canonicalLatex: exactIntegrationMathLatex(mathJson) });
   const envelope = { outcomeKind: 'success' as const, title: 'Current integration', warnings: [] };
+  const norm = value(['Add', ['Power', 'x', 2], 1]);
   return [
+    buildCanonicalResultDocument({ ...envelope, primary: {
+      kind: 'rational-antiderivative', semantics: 'formal-local-complex', variable: 'x', integrationConstant: 'C',
+      rationalPart: value(0), terms: [{ rootVariable: 'a', modulus: value(['Add', ['Rational', 1, 4], ['Power', 'a', 2]]), weight: value('a'),
+        argument: value(['Add', 'x', ['Multiply', 2, 'a']]), norm }],
+      restrictions: [{ kind: 'nonzero', value: norm, origins: [{ category: 'log-norm', path: 'log.0' }] }],
+    } }),
     buildCanonicalResultDocument({ ...envelope, primary: {
       kind: 'exponential-antiderivative', semantics: 'formal-local-complex', variable: 'x', integrationConstant: 'C',
       construction: { kind: 'rational-exponential', generator: 't', argument: value(['Add', 'x', 1]) },
@@ -229,7 +212,7 @@ function currentIntegrationDocuments(): CurrentDocument[] {
 
 describe('MathJSON coverage registry', () => {
   it('enumerates every canonical math leaf path exactly once', () => {
-    const paths = [completeDocument(), formalPrimitiveDocument(), equationOutcomeDocument(), ...currentIntegrationDocuments(), ...completeVersionedSemanticInputs()].flatMap((document) =>
+    const paths = [completeDocument(), equationFixtures.finite, ...currentIntegrationDocuments(), ...completeVersionedSemanticInputs()].flatMap((document) =>
       collectCanonicalMathLeaves(document).map((entry) => entry.leafPath));
     expect([...new Set(paths)].sort()).toEqual([...CANONICAL_MATH_LEAF_PATHS].sort());
   });

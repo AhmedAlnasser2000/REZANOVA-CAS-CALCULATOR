@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, type HistoryEntry } from '../src/types/calculator';
+import type { CanonicalMathValue } from '../src/types/calculator/canonical-result-common';
 import { openPageFromTabMenu } from './helpers';
 
 const APP_STATE_KEY = 'rezanova-cas:app-state:v1';
@@ -31,6 +32,12 @@ async function expectReplayRefused(page: Page, workspaceLabel: string) {
   await expect(page.getByTestId('history-page')).toBeVisible();
 }
 
+/** A math value in the current result format; its MathJSON stands in for the LaTeX (the contract checks shape only). */
+const m = (canonicalLatex: string): CanonicalMathValue => ({
+  canonicalLatex,
+  mathJson: /^-?\d+$/.test(canonicalLatex) ? Number(canonicalLatex) : ['Latex', canonicalLatex],
+});
+
 const RICH_HISTORY_ENTRY: HistoryEntry & {
   futureHistoryExtension: { version: number; payload: string[] };
 } = {
@@ -53,31 +60,34 @@ const RICH_HISTORY_ENTRY: HistoryEntry & {
     detailedFactsEnabled: true,
   },
   resultDocument: {
-    version: 1,
+    version: 7,
     outcomeKind: 'success',
     title: 'Solved system',
-    primaryMath: { canonicalLatex: '(x,y)=(1,2)' },
+    primary: { kind: 'math', value: m('(x,y)=(1,2)') },
     systemReadback: {
-      variables: [{ canonicalLatex: 'x' }, { canonicalLatex: 'y' }],
+      variables: [m('x'), m('y')],
       rows: [{
-        values: [{ canonicalLatex: '1' }, { canonicalLatex: '2' }],
+        values: [m('1'), m('2')],
         approxText: '(1.0, 2.0)',
       }],
       source: 'linear-system',
     },
     details: [{
       title: 'Verification',
-      lines: [[{ kind: 'math', math: { canonicalLatex: 'x+y=3' } }]],
+      lines: [[{ kind: 'math', math: m('x+y=3') }]],
     }],
-    supplements: [{ canonicalLatex: 'x=1' }, { canonicalLatex: 'y=2' }],
+    supplements: [
+      { role: 'general', presentationLatex: 'x=1', math: m('x=1') },
+      { role: 'general', presentationLatex: 'y=2', math: m('y=2') },
+    ],
     approximations: { primary: '(1.0, 2.0)' },
     metadata: {
-      resolvedInput: { canonicalLatex: 'x+y=3, x-y=-1' },
+      resolvedInput: m('x+y=3, x-y=-1'),
       answerDomain: 'complex',
       solutionKind: 'exact-symbolic',
       variableSubstitutions: [{
         name: 'a',
-        value: { canonicalLatex: '2' },
+        value: m('2'),
         numericValue: 2,
       }],
     },
@@ -212,10 +222,10 @@ test('renders stored canonical History math with current root and power preferen
     mode: 'calculate',
     inputLatex: String.raw`(\sqrt{x})^{1/3}`,
     resultDocument: {
-      version: 1,
+      version: 7,
       outcomeKind: 'success',
       title: 'Simplify',
-      primaryMath: { canonicalLatex: String.raw`(\sqrt{x})^{1/3}` },
+      primary: { kind: 'math', value: { canonicalLatex: String.raw`(\sqrt{x})^{1/3}`, mathJson: ['Power', ['Sqrt', 'x'], ['Rational', 1, 3]] } },
       warnings: [],
     },
     timestamp: '2026-07-12T00:00:00.000Z',
@@ -241,13 +251,13 @@ test('renders stored canonical History math with current root and power preferen
   }
 });
 
-test('loads and renders a current V2 History result; replay into retired Calculate is refused', async ({ page }) => {
+test('loads and renders a typed current History result; replay into retired Calculate is refused', async ({ page }) => {
   const entry: HistoryEntry = {
-    id: 'history.v2-visible.1',
+    id: 'history.typed-visible.1',
     mode: 'calculate',
     inputLatex: 'x=2',
     resultDocument: {
-      version: 2,
+      version: 7,
       outcomeKind: 'success',
       title: 'Typed History Result',
       primary: {
@@ -288,13 +298,13 @@ test('loads and renders a current V2 History result; replay into retired Calcula
   await expectReplayRefused(page, 'Calculate');
 });
 
-test('loads and renders a current V3 gradian angle quantity; replay into retired Vector is refused', async ({ page }) => {
+test('loads and renders a current gradian angle quantity; replay into retired Vector is refused', async ({ page }) => {
   const entry: HistoryEntry = {
-    id: 'history.v3-angle-visible.1',
+    id: 'history.angle-visible.1',
     mode: 'vector',
     inputLatex: 'angle(u,v)',
     resultDocument: {
-      version: 3,
+      version: 7,
       outcomeKind: 'success',
       title: 'Angle',
       primary: {
@@ -327,7 +337,7 @@ test('loads and renders a current V3 gradian angle quantity; replay into retired
   await expectReplayRefused(page, 'Vector');
 });
 
-test('removes old and malformed rows while preserving future result versions verbatim', async ({ page }) => {
+test('removes old, retired-format and malformed rows while preserving future result versions verbatim', async ({ page }) => {
   const legacyEntry = {
     id: 'history.legacy-only.1',
     mode: 'calculate',
@@ -335,42 +345,56 @@ test('removes old and malformed rows while preserving future result versions ver
     resultLatex: '5',
     timestamp: '2026-07-12T00:00:00.000Z',
   };
-  const malformedV1 = {
-    id: 'history.malformed-v1.1',
+  const malformed = {
+    id: 'history.malformed.1',
     mode: 'calculate',
     inputLatex: '3+3',
-    resultDocument: { version: 1, title: 'Missing canonical fields' },
+    resultDocument: { version: 7, title: 'Missing canonical fields' },
     timestamp: '2026-07-12T00:00:01.000Z',
   };
-  const futureV5 = {
-    id: 'history.future-v5.1',
+  // Well-formed rows of the retired V1 and V6 formats (CANONICAL-RESULT-RETIREMENT1).
+  const retiredV1 = {
+    id: 'history.retired-v1.1',
+    mode: 'calculate',
+    inputLatex: '4+4',
+    resultDocument: { version: 1, outcomeKind: 'success', title: 'V1', primaryMath: { canonicalLatex: '8', mathJson: 8 }, warnings: [] },
+    timestamp: '2026-07-12T00:00:01.500Z',
+  };
+  const retiredV6 = {
+    ...retiredV1,
+    id: 'history.retired-v6.1',
+    resultDocument: { version: 6, outcomeKind: 'success', title: 'V6', primary: { kind: 'math', value: m('8') }, warnings: [] },
+  };
+  const futureV8 = {
+    id: 'history.future-v8.1',
     mode: 'calculate',
     inputLatex: 'future()',
     resultDocument: {
-      version: 5,
+      version: 8,
       title: 'Future result',
       payload: ['kept', 'verbatim'],
     },
     timestamp: '2026-07-12T00:00:02.000Z',
   };
-  await page.addInitScript(({ key, legacy, malformed, future, settings }) => {
+  await page.addInitScript(({ key, legacy, malformed, retired, future, settings }) => {
     window.localStorage.setItem(key, JSON.stringify({
       version: 1,
       currentMode: 'calculate',
       settings,
-      history: [legacy, malformed, future],
+      history: [legacy, malformed, ...retired, future],
       variableMemory: [],
     }));
   }, {
     key: APP_STATE_KEY,
     legacy: legacyEntry,
-    malformed: malformedV1,
-    future: futureV5,
+    malformed,
+    retired: [retiredV1, retiredV6] as unknown[],
+    future: futureV8,
     settings: { ...DEFAULT_SETTINGS, historyPageNotationMode: 'rendered' } as unknown,
   });
 
   await page.goto('/');
-  await expect(page.getByTestId('app-notice')).toContainText('2 incompatible History records were removed.');
+  await expect(page.getByTestId('app-notice')).toContainText('4 incompatible History records were removed.');
   await openHistoryPage(page);
   await expect(historyRows(page)).toHaveCount(0);
 
@@ -378,7 +402,7 @@ test('removes old and malformed rows while preserving future result versions ver
     const state = JSON.parse(window.localStorage.getItem(key) ?? '{}') as { history?: unknown[] };
     return state.history ?? [];
   }, APP_STATE_KEY);
-  expect(persisted).toEqual([futureV5]);
+  expect(persisted).toEqual([futureV8]);
 
   await page.reload();
   await expect(page.getByTestId('new-equation-page')).toBeVisible();
@@ -386,5 +410,5 @@ test('removes old and malformed rows while preserving future result versions ver
     const state = JSON.parse(window.localStorage.getItem(key) ?? '{}') as { history?: unknown[] };
     return state.history ?? [];
   }, APP_STATE_KEY);
-  expect(afterReload).toEqual([futureV5]);
+  expect(afterReload).toEqual([futureV8]);
 });

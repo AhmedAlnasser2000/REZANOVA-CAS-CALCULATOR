@@ -1,0 +1,1 @@
+1039 exact, 1 by meaning, 0 float values where V8 is not correctly rounded

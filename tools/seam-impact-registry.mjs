@@ -65,11 +65,6 @@ export const SEAM_COMMANDS = [
     argv: ['npm', 'run', 'test:mathjson-coverage'],
   },
   {
-    id: 'display-contract-inversion-ratchet',
-    label: 'Display producer and consumer inversion ratchet',
-    argv: ['npm', 'run', 'test:display-contract-inversion'],
-  },
-  {
     id: 'app-state-contracts',
     label: 'App-state and shared schema contracts',
     argv: ['npm', 'run', 'test:app-state-contracts'],
@@ -78,11 +73,6 @@ export const SEAM_COMMANDS = [
     id: 'printer-migration-ratchet',
     label: 'Printer result-path migration ratchet',
     argv: ['npm', 'run', 'test:printer-migration'],
-  },
-  {
-    id: 'detail-segment-migration-ratchet',
-    label: 'Typed detail-segment migration ratchet',
-    argv: ['npm', 'run', 'test:detail-segment-migration'],
   },
   {
     id: 'clipboard-contracts',
@@ -105,6 +95,7 @@ export const BASELINE_EVIDENCE = [
   { id: 'ui-tests', command: 'npm run test:ui' },
   { id: 'app-identity', command: 'npm run test:app-identity' },
   { id: 'file-sizes', command: 'npm run test:file-sizes' },
+  { id: 'colour-literals', command: 'npm run test:colour-literals' },
 ];
 
 const exact = (...paths) => paths.map((path) => ({ kind: 'exact', value: path }));
@@ -332,13 +323,11 @@ export const SEAM_REGISTRY = [
     label: 'Display outcome and rendering contracts',
     matchers: [
       ...prefix('src/lib/display/', 'src/app/shell/display-panel/'),
-      ...exact('src/app/shell/DisplayPanel.tsx', 'src/types/calculator/display-types.ts'),
+      ...exact('src/app/shell/DisplayPanel.tsx'),
     ],
     additionalCommandIds: [
       'display-contracts',
-      'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
     ],
     baselineEvidenceIds: [
       'workspace-canaries',
@@ -353,7 +342,13 @@ export const SEAM_REGISTRY = [
     matchers: [
       ...prefix('src/lib/result-contract/'),
       ...exact(
-        'src/types/calculator/canonical-result-types.ts',
+        'src/types/calculator/canonical-result-common.ts',
+        'src/types/calculator/canonical-result-current.ts',
+        'src/types/calculator/canonical-result-equation.ts',
+        'src/types/calculator/canonical-result-integration.ts',
+        'src/types/calculator/canonical-result-runtime.ts',
+        'src/types/calculator/canonical-result-special.ts',
+        'src/types/calculator/canonical-runtime-outcome-types.ts',
         'tools/mathjson-coverage-ratchet.ts',
         'tools/mathjson-coverage-baseline.json',
       ),
@@ -364,7 +359,6 @@ export const SEAM_REGISTRY = [
       'result-contracts',
       'mathjson-coverage-ratchet',
       'display-contracts',
-      'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
     ],
     baselineEvidenceIds: [
@@ -390,7 +384,6 @@ export const SEAM_REGISTRY = [
       'workspace-runtime-contracts',
       'feature-probes',
       'result-contracts',
-      'display-contract-inversion-ratchet',
     ],
     baselineEvidenceIds: [
       'workspace-canaries',
@@ -425,9 +418,7 @@ export const SEAM_REGISTRY = [
       'result-contracts',
       'mathjson-coverage-ratchet',
       'app-state-contracts',
-      'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
       'clipboard-contracts',
     ],
     baselineEvidenceIds: [
@@ -466,9 +457,7 @@ export const SEAM_REGISTRY = [
       'display-contracts',
       'result-contracts',
       'app-state-contracts',
-      'display-contract-inversion-ratchet',
       'printer-migration-ratchet',
-      'detail-segment-migration-ratchet',
     ],
     baselineEvidenceIds: [
       'workspace-canaries',

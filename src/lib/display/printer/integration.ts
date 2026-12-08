@@ -1,6 +1,6 @@
 import type { SerializableMathJson } from '../../../types/calculator';
 import { exactSymbolLatex } from '../../result-contract/exact-arithmetic-latex';
-import { CANONICAL_RESULT_MAX_BYTES, CANONICAL_RESULT_MAX_DEPTH, CANONICAL_RESULT_MAX_NODES } from '../../result-contract/validation';
+import { CANONICAL_RESULT_MAX_BYTES, CANONICAL_RESULT_MAX_DEPTH, CANONICAL_RESULT_MAX_NODES } from '../../result-contract/limits';
 import { defineCanonicalPrinterAdapter } from './adapter';
 import { validateSerializableMathJson, type MathJsonValidationLimits } from './math-json';
 

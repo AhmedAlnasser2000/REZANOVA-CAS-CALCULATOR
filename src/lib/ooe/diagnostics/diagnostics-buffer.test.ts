@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../../result-contract';
-import {
   clearOoeDiagnostics,
   getLatestOoeDiagnostics,
   listOoeDiagnostics,
@@ -13,9 +9,11 @@ import {
 } from './diagnostics-buffer';
 import type { OoeCommitAssessment, OoeJobIdentity } from '../bridge-schema/ooe-bridge';
 import {
-  canonicalRuntimeResultV2Fixture,
-  standardV2MathValue,
-} from '../../../test-utils/canonical-result-v2-fixture';
+  canonicalDocumentFixture,
+  canonicalRuntimeResultFixture,
+  fixtureMath,
+  mathValue,
+} from '../../../test-utils/canonical-result-current-fixture';
 
 const job: OoeJobIdentity = {
   jobId: 'job.expression.evaluate.abc',
@@ -140,17 +138,13 @@ describe('OOE diagnostics buffer', () => {
   });
 
   it('summarizes display outcomes without storing full math payloads', () => {
-    const canonicalResult = buildCanonicalResultDocumentFromProducer({
+    const canonicalResult = canonicalDocumentFixture({
       outcomeKind: 'success',
       title: 'Equation',
-      primaryMath: canonicalMathValue('x=1'),
-      supplements: ['x\\ne0'],
+      primary: { kind: 'math', value: fixtureMath('x=1') },
+      supplements: [{ role: 'general', presentationLatex: 'x\\ne0', math: fixtureMath('x\\ne0') }],
       warnings: ['domain warning'],
-      detailSections: [{
-        title: 'Solve Target',
-        lineParts: [[{ kind: 'text', text: 'Selected target: x' }]],
-        lines: ['Selected target: x'],
-      }],
+      details: [{ title: 'Solve Target', lines: [[{ kind: 'text', text: 'Selected target: x' }]] }],
       metadata: { solveBadges: ['Candidate Checked'] },
     });
     expect(summarizeCanonicalRuntimeOutcome({
@@ -184,18 +178,14 @@ describe('OOE diagnostics buffer', () => {
   });
 
   it('projects Equation provenance through the diagnostics-owned canonical seam', () => {
-    const canonicalResult = buildCanonicalResultDocumentFromProducer({
+    const canonicalResult = canonicalDocumentFixture({
       outcomeKind: 'success',
       title: 'Equation',
-      primaryMath: canonicalMathValue('x=1'),
+      primary: { kind: 'math', value: fixtureMath('x=1') },
       warnings: [],
-      detailSections: [{
+      details: [{
         title: 'Isolation steps',
-        lineParts: [[
-          { kind: 'text', text: 'Generated equation: ' },
-          { kind: 'math', latex: 'x=1' },
-        ]],
-        lines: ['Generated equation: x=1'],
+        lines: [[{ kind: 'text', text: 'Generated equation: ' }, { kind: 'math', math: fixtureMath('x=1') }]],
       }],
       metadata: {
         answerDomain: 'real',
@@ -217,10 +207,10 @@ describe('OOE diagnostics buffer', () => {
   });
 
   it('detects unsafe readback markers in summaries', () => {
-    const canonicalResult = buildCanonicalResultDocumentFromProducer({
+    const canonicalResult = canonicalDocumentFixture({
       outcomeKind: 'success',
       title: 'Equation',
-      primaryMath: canonicalMathValue('\\mathtip{\\blacksquare}'),
+      primary: { kind: 'math', value: fixtureMath('\\mathtip{\\blacksquare}') },
       warnings: [],
     });
     expect(summarizeCanonicalRuntimeOutcome({
@@ -232,15 +222,15 @@ describe('OOE diagnostics buffer', () => {
     }).unsafeReadbackMarkers).toEqual(['\\blacksquare', '\\mathtip']);
   });
 
-  it('summarizes V2 adapter presentation without exposing typed payloads', () => {
-    expect(summarizeCanonicalRuntimeOutcome(canonicalRuntimeResultV2Fixture({
+  it('summarizes typed adapter presentation without exposing typed payloads', () => {
+    expect(summarizeCanonicalRuntimeOutcome(canonicalRuntimeResultFixture({
       outcomeKind: 'success',
       title: 'Typed result',
-      primary: { kind: 'math', value: standardV2MathValue('2', 2) },
+      primary: { kind: 'math', value: mathValue('2', 2) },
       supplements: [{
         role: 'condition',
         presentationLatex: 'x>0',
-        math: standardV2MathValue('x>0', ['Greater', 'x', 0]),
+        math: mathValue('x>0', ['Greater', 'x', 0]),
       }],
       warnings: ['typed warning'],
     }))).toMatchObject({

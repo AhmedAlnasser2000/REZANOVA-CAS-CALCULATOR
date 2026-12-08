@@ -1,15 +1,22 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { answerOutdated, resolvedTargets, useNewEquationRuntime } from './useNewEquationRuntime';
 import { blankEquationDraft, readEquationDraft } from './new-equation-drafts';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import type { EquationPreview, EquationResponse } from '../../lib/new-equation/types';
 import { executeEquation } from '../../lib/symbolic-engine/equation/service/service';
-import { parseRow } from '../../lib/new-equation/parse';
+import type { RowInput } from '../../lib/input-language/contract';
+import { problemReader } from '../../lib/new-equation/problem-reader';
+import { equationRows } from '../../lib/new-equation/testing/latex-rows';
+import { localBinding } from '../../lib/new-equation/testing/local-binding';
 
 vi.mock('../../lib/new-equation/runtime', async importOriginal => ({ ...await importOriginal<object>(), runEquationJob: vi.fn() }));
 beforeEach(() => { localStorage.clear(); vi.mocked(runEquationJob).mockReset(); });
+// Rows bind on the test thread (jsdom has no workers); the app binds in its worker.
+beforeAll(() => problemReader.useLocal(localBinding()));
+afterAll(() => problemReader.useLocal(undefined));
+const math = (...rows: string[]): RowInput[] => rows.map(m => ({ math: m }));
 const settings = { outputStyle: 'both' as const, approxDigits: 8 };
 function hook() {
   return renderHook(() => { const workspaces = useWorkspaceInstancesRuntime(); const equation = useNewEquationRuntime(workspaces, settings); return { workspaces, equation }; });
@@ -21,18 +28,18 @@ it('starts from the settings style, keeps tabs independent and restores drafts w
   const first = h.result.current.workspaces.activeInstanceId;
   expect(h.result.current.workspaces.activeInstance?.workspaceKind).toBe('new-equation');
   expect(h.result.current.equation.draftOf(first).style).toBe('both');
-  const draft = { ...blankEquationDraft('both'), rows: ['x^2=a', 'a>0'], targets: ['x'], domain: 'real' as const, style: 'exact' as const };
+  const draft = { ...blankEquationDraft('both'), rows: math('x^2=a', 'a>0'), targets: ['x'], domain: 'real' as const, style: 'exact' as const };
   act(() => h.result.current.equation.change(first, draft));
   act(() => h.result.current.equation.open());
   expect(h.result.current.workspaces.activeInstanceId).not.toBe(first);
-  expect(readEquationDraft(h.result.current.workspaces.activeInstance?.surfaceState).rows).toEqual(['', '']);
+  expect(readEquationDraft(h.result.current.workspaces.activeInstance?.surfaceState).rows).toEqual(math('', ''));
   h.unmount();
   const restored = hook();
   const tabs = restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-equation');
   expect(tabs).toHaveLength(2);
   expect(restored.result.current.workspaces.activeInstanceId).toBe(tabs[0].id);
   expect(readEquationDraft(tabs[0].surfaceState)).toEqual(draft);
-  expect(readEquationDraft(tabs[1].surfaceState).rows).toEqual(['', '']);
+  expect(readEquationDraft(tabs[1].surfaceState).rows).toEqual(math('', ''));
   expect(restored.result.current.equation.views).toEqual({});
   expect(runEquationJob).not.toHaveBeenCalled();
 });
@@ -40,13 +47,13 @@ it('starts from the settings style, keeps tabs independent and restores drafts w
 it('opens a further blank tab after the boot tab restored the saved drafts', () => {
   const h = hook();
   const boot = h.result.current.workspaces.activeInstanceId;
-  act(() => h.result.current.equation.change(boot, { ...blankEquationDraft('both'), rows: ['x=1', ''] }));
+  act(() => h.result.current.equation.change(boot, { ...blankEquationDraft('both'), rows: math('x=1', '') }));
   h.unmount();
   const restored = hook();
   act(() => restored.result.current.equation.open());
   const tabs = restored.result.current.workspaces.workspaceInstances.filter(v => v.workspaceKind === 'new-equation');
   expect(tabs).toHaveLength(2);
-  expect(readEquationDraft(tabs[0].surfaceState).rows).toEqual(['x=1', '']);
+  expect(readEquationDraft(tabs[0].surfaceState).rows).toEqual(math('x=1', ''));
   expect(restored.result.current.workspaces.activeInstanceId).toBe(tabs[1].id);
 });
 
@@ -55,10 +62,10 @@ it('sends the resolved unknowns and the settings digits; refuses inequalities ov
   const h = hook();
   act(() => h.result.current.equation.open());
   const id = h.result.current.workspaces.activeInstanceId;
-  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: ['x^2+y^2=5', 'xy=2', 'x\\ne-1'] }));
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: math('x^2+y^2=5', 'xy=2', 'x\\ne-1') }));
   await act(async () => { await h.result.current.equation.run(id); });
   expect(vi.mocked(runEquationJob).mock.calls[0][0]).toMatchObject({ targets: ['x', 'y'], digits: 8, domain: 'real' });
-  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: ['x>1'], domain: 'complex' }));
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: math('x>1'), domain: 'complex' }));
   await act(async () => { await h.result.current.equation.run(id); });
   expect(runEquationJob).toHaveBeenCalledTimes(1);
   expect(h.result.current.equation.views[id].notice).toBe('Inequalities need real numbers.');
@@ -70,17 +77,17 @@ it('keeps the previous answer after an edit (outdated), aborts a running job on 
   const h = hook();
   act(() => h.result.current.equation.open());
   const id = h.result.current.workspaces.activeInstanceId;
-  const draft = { ...blankEquationDraft(), rows: ['x^2=4', ''] };
+  const draft = { ...blankEquationDraft(), rows: math('x^2=4', '') };
   act(() => h.result.current.equation.change(id, draft));
   await act(async () => { void h.result.current.equation.run(id); });
-  const answer = equationFailure({ rows: draft.rows, targets: ['x'], domain: 'real', limits: draft.limits, digits: 8 }, 'Fixture');
+  const answer = equationFailure({ ...equationRows(['x^2=4', '']), targets: ['x'], domain: 'real', limits: draft.limits, digits: 8 }, 'Fixture');
   await act(async () => pending[0].resolve(answer));
   expect(h.result.current.equation.views[id].response).toBe(answer);
   expect(answerOutdated(draft, answer, ['x'])).toBe(false);
   expect(answerOutdated({ ...draft, style: 'decimal' }, answer, ['x'])).toBe(false);
-  expect(answerOutdated({ ...draft, rows: ['x^2=4', '', ''] }, answer, ['x'])).toBe(false);
+  expect(answerOutdated({ ...draft, rows: math('x^2=4', '', '') }, answer, ['x'])).toBe(false);
   expect(answerOutdated(draft, answer, ['y'])).toBe(true);
-  const edited = { ...draft, rows: ['x^2=9', ''] };
+  const edited = { ...draft, rows: math('x^2=9', '') };
   expect(answerOutdated(edited, answer, ['x'])).toBe(true);
   await act(async () => { void h.result.current.equation.run(id); });
   act(() => h.result.current.equation.change(id, edited));
@@ -92,13 +99,17 @@ it('keeps the previous answer after an edit (outdated), aborts a running job on 
 });
 
 it('resolves unknowns automatically or from the chips', () => {
-  const rows = [parseRow('ax+b=0')];
-  expect(resolvedTargets({ ...blankEquationDraft(), rows: ['ax+b=0'] }, rows)).toEqual(['x']);
-  expect(resolvedTargets({ ...blankEquationDraft(), rows: ['ax+b=0'], targets: ['a'] }, rows)).toEqual(['a']);
+  const reading = localBinding().read(math('ax+b=0'));
+  const lowered = reading.kind === 'ok' ? reading.lowered : undefined;
+  expect(resolvedTargets({ ...blankEquationDraft(), rows: math('ax+b=0') }, lowered)).toEqual(['x']);
+  expect(resolvedTargets({ ...blankEquationDraft(), rows: math('ax+b=0'), targets: ['a'] }, lowered)).toEqual(['a']);
+  // A declared unknown is the automatic pick; declared parameters never are.
+  const declared = localBinding().read([{ keyword: 'var', main: 'b' }, { keyword: 'param', main: 'x' }, { math: 'ax+b=0' }]);
+  expect(resolvedTargets({ ...blankEquationDraft() }, declared.kind === 'ok' ? declared.lowered : undefined)).toEqual(['b']);
 });
 
 it('shows the preview while checking, then the verified answer; withdraws a failed one; keeps a stopped one unchecked', async () => {
-  const request = { rows: ['x^2=4'], targets: ['x'], domain: 'real' as const, limits: blankEquationDraft().limits, digits: 8 };
+  const request = { ...equationRows(['x^2=4']), targets: ['x'], domain: 'real' as const, limits: blankEquationDraft().limits, digits: 8 };
   const verified = executeEquation(request);
   const snapshot = verified.presentations!.exact!;
   const preview: EquationPreview = { request, presentations: { exact: snapshot, decimal: snapshot, both: snapshot }, rowNotes: verified.rowNotes, assumptionsComplete: true };
@@ -107,7 +118,7 @@ it('shows the preview while checking, then the verified answer; withdraws a fail
   const h = hook();
   act(() => h.result.current.equation.open());
   const id = h.result.current.workspaces.activeInstanceId;
-  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: ['x^2=4'] }));
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows: math('x^2=4') }));
   const view = () => h.result.current.equation.views[id];
   for (const ending of ['verified', 'failed', 'stopped'] as const) {
     await act(async () => { void h.result.current.equation.run(id); });
@@ -121,4 +132,25 @@ it('shows the preview while checking, then the verified answer; withdraws a fail
     await act(async () => deliver(ending === 'verified' ? verified : equationFailure(request, 'Verification rejected the answer.')));
     expect(view()).toMatchObject({ response: ending === 'verified' ? verified : { document: { error: 'Verification rejected the answer.' } }, preview: undefined, withdrawn: ending === 'failed' });
   }
+});
+
+it('sends the problem as read: the rows, Solve for as chosen, the limits and the binder (W0B-2 CONTRACT1)', async () => {
+  vi.mocked(runEquationJob).mockImplementation(async request => executeEquation(request));
+  const h = hook();
+  act(() => h.result.current.equation.open());
+  const id = h.result.current.workspaces.activeInstanceId;
+  const rows: RowInput[] = [{ keyword: 'param', main: 'a>0' }, { math: 'x^2=a' }];
+  const limits = { work: 10_000_000_000, allocation: 500_000_000_000 };
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows, limits }));
+  await act(async () => { await h.result.current.equation.run(id); });
+  const automatic = vi.mocked(runEquationJob).mock.calls[0][0].problem!;
+  expect(automatic).toMatchObject({ rows, solveFor: null, limits, binder: { contract: 'rezanova-input/bound-problem', version: 2, build: expect.stringMatching(/^rezanova-input \d/) } });
+  expect(automatic.symbols.find(s => s.key === 'a')).toMatchObject({ kind: { k: 'param' }, origin: { k: 'declared', row: 0 } });
+  // The answer's document stores it unchanged.
+  const stored = h.result.current.equation.views[id].response?.document.primary;
+  expect(stored?.kind === 'equation-outcome' && stored.problem).toEqual(automatic);
+  // Solve for chosen by hand is stored as chosen.
+  act(() => h.result.current.equation.change(id, { ...blankEquationDraft(), rows, limits, targets: ['a'] }));
+  await act(async () => { await h.result.current.equation.run(id); });
+  expect(vi.mocked(runEquationJob).mock.calls[1][0].problem?.solveFor).toEqual(['a']);
 });

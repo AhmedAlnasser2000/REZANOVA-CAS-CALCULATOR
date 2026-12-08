@@ -1,0 +1,36 @@
+# Editor pain log
+
+Started 2026-12-05 under the MathLive freeze (AGENTS.md; user decision). Each time the editor gets in the way during Wave 0, add one line. When Wave 0 is complete, this log becomes part of the native editor's acceptance cases in E0 (Equation Phase 2 roadmap, row E).
+
+**Record the cause honestly.** Some pains come from MathLive, others from our own code around it. Only the first kind is a reason for the new editor; the second kind must be fixed where it lives, or it follows us into the new editor.
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Log
+
+| Date | Pain | Cause | Where | What the native editor must do |
+|---|---|---|---|---|
+| 2026-12-05 | The first keys after a click or Shift+Enter landed in the row above | **MathLive:** focus moves into its keyboard sink only after a `setTimeout` (about 70 ms) | worked around in `src/lib/mathlive-ext/adapter.ts` (`focusKeyboardSinkNow`), used by `MathEditor` | Take the keyboard synchronously on press; no timer |
+| 2026-12-05 | Marks and tooltips need each symbol's box; boxes come from MathLive's rendered page after every edit, caret move, resize and font load, and a private cache must be cleared first | **MathLive:** no layout model we can read; positions only through `getElementInfo` | `adapter.ts` (`forgetCachedBounds`), the overlay prototype, the page's symbol tooltip | Own the layout: every box known in Rust, no read-back |
+| 2026-12-05 | Two trees: the binder's lossless tree and MathLive's atoms, joined only by offsets in the LaTeX text; `MathEditor` reported a normalised copy, so the page stores the raw text | **MathLive:** its own document model | `rawValue` on the Equation page | One tree: the editor edits `rezanova-input`'s tree |
+| 2026-12-05 | Meanings inside tokens and names snapped to one token need keys caught before MathLive sees them, and the field rewritten after shortcuts | **MathLive:** no hook for atom kinds | `src/lib/mathlive-ext/meanings.ts`, `snap.ts` | Atom kinds native to the tree |
+| 2026-12-05 | The keyboard and menu icons sit over a narrow constant-name field | **MathLive:** its toggles belong to every field | the constant row's name field (live testing); hidden in PAGE-FIX with MathLive's documented `::part` selectors | A symbol-only field profile with no toolbar |
+| 2026-12-05 | No room inside a formula for an inline hint ("k: Boltzmann") or a unit chip | **MathLive:** layout is closed | — | Inline hints and chips as boxes in the layout |
+| 2026-12-05 | Colour inside the maths only through `applyStyle`, which writes styles into the content | **MathLive** | — | Colour from the binder's roles, never stored in the content |
+| 2026-09-29 | A placeholder is parsed as LaTeX, so plain words lose their spaces | **MathLive** | AGENTS.md (placeholder rule) | Placeholders as text |
+| 2026-12-05 | Rows jump on every edit | **Ours:** a 120 ms debounce, and an invisible "Reading…" line that still takes space in every row | `useBoundProblem.ts`, `NewEquationPage.tsx`, `new-equation.css` | **Fixed in PAGE-FIX** (no indicator, notes kept); the editor's incremental binding removes the debounce |
+| 2026-12-05 | A subscripted name (Iₛ) prints upright in answers and italic in input | **Ours:** the answer printer's name rule | `src/lib/display/printer/` | One renderer for fields and answers |
+| 2026-12-05 | The constant picker shows `\pi` and `\hbar` as raw text | **Ours** | `src/app/new-equation/MeaningSlot.tsx` | **Fixed in PAGE-FIX** (`MathStatic`) |
+| 2026-12-05 | An error on a constant's name puts the red border on its meaning box | **Ours:** the row's error flag is passed to the meaning slot | `src/app/new-equation/EquationRow.tsx` | **Fixed in PAGE-FIX** (by field); by range in the native editor |
+| 2026-12-06 | Warnings and hints show only in the Problems panel, not on the symbols they name | **MathLive:** marks need positions read back from its rendered page (the overlay's adapter), frozen | W0B-1 1b (user decision: panel only) | Marks drawn from the binder's ranges in the editor's own layout |
+| 2026-12-06 | "Row n" in the Problems panel can only put the caret at the end of the field, not at the problem's range; fixes and reading switches are listed, not applied | **MathLive:** setting a range needs its offset mapping and undo stack, frozen | W0B-1 1b | Caret and selection set from the tree's range; fixes as tree edits in the editor's undo |
+| 2026-12-06 | At phone width the keyboard and menu icons take about a third of a declaration row's field, so `I_s, T > 0` is cut off | **MathLive:** its toggles belong to every field, and hiding them for all rows would remove the keyboard on phones | W0B-1 1c (the key drops its arrow to give the field room) | Toolbar actions outside the field, shown on focus |
+| 2026-12-06 | The space a user types is stored as `\quad`, so the binder saw a formatting command the user never wrote | **Ours, through MathLive:** `MathEditor` inserts `\quad` for Space to keep a visible gap | W0B-1 1c: the binder stops reporting spacing | A space that is layout, not content |

@@ -4,7 +4,7 @@ import type {
   SolutionKind,
 } from '../../types/calculator';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentation,
   type CanonicalResultPresentationDetailPart,
   type CanonicalResultSemantics,
@@ -248,7 +248,7 @@ export function canonicalOutcomeToSurfaceResultSummary(
         : [],
     };
   }
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (!resolution.ok) {
     throw new Error(`Surface result canonical resolution failed: ${resolution.failure.message}`);
   }

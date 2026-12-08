@@ -99,10 +99,57 @@ group('copy, authority and fallback', () => {
   });
 });
 
+// TIDY1 step 4 (docs/architecture/equation/tidy1-spec.md): two complementary cases read "If … / Otherwise".
+group('Otherwise', () => {
+  const sq = eq(pow('x', 2), 'a');
+  const present = (doc: unknown) => presentEquation(doc, { outputStyle: 'exact', approxDigits: 6 }, context()).plainText;
+  type Cases = { conditions: { kind: string; expr: unknown }[] }[];
+  // A copy of the document whose case conditions a test may change.
+  const editable = () => {
+    const doc = JSON.parse(JSON.stringify(documentOf(sq))) as { primary: { outcome: { set: { cases: Cases } } } };
+    return { doc, cases: doc.primary.outcome.set.cases };
+  };
+
+  it('reads two complementary cases as If / Otherwise, the one with solutions first', () => {
+    expect(text(sq, 'exact')).toBe('If a ≥ 0:\n  x = √a\n  x = -√a\nOtherwise:\n  No solution');
+  });
+
+  it('keeps every case when the two conditions are not complements', () => {
+    const { doc, cases } = editable();
+    expect(cases).toHaveLength(2);
+    // a ≥ 0 against a > 0 (instead of a < 0): not a complement, so no "Otherwise".
+    const c = cases.find(k => k.conditions[0].kind === 'positive') as Cases[number];
+    const other = cases.find(k => k !== c) as Cases[number];
+    c.conditions[0] = { ...c.conditions[0], expr: other.conditions[0].expr };
+    const shown = present(doc);
+    expect(shown).not.toContain('Otherwise');
+    expect(shown.match(/If /g)).toHaveLength(2);
+  });
+
+  it('keeps every case when a case has more than one condition (a ≥ 0 and a ≠ 0 against a < 0 misses a = 0)', () => {
+    const { doc, cases } = editable();
+    const c = cases.find(k => k.conditions[0].kind === 'nonnegative') as Cases[number];
+    c.conditions.push({ kind: 'nonzero', expr: c.conditions[0].expr });
+    const shown = present(doc);
+    expect(shown).not.toContain('Otherwise');
+    expect(shown.match(/If /g)).toHaveLength(2);
+  });
+
+  it('keeps every case when the answer has root definitions (they print after the last case)', () => {
+    const shown = text(eq(['Divide', add(pow('x', 3), 'x', 1), add('x', mul(-1, 'm'))]), 'exact');
+    expect(shown).toContain('the real root of');
+    expect(shown).not.toContain('Otherwise');
+  });
+
+  it('keeps every case when there are more than two', () => {
+    expect(text(eq(['Sin', 'x'], add(1, mul(-1, 'a'))), 'exact')).not.toContain('Otherwise');
+  });
+});
+
 group('no layout decision reads rendered text', () => {
   // Rendering is output only: decisions come from MathJSON structure or engine facts, never from printed strings.
   const RENDERED = /\.(text|latex)\.(startsWith|endsWith|slice|includes|match|localeCompare|indexOf|charAt)\(|\.(text|latex)\s*[!=]==|\/[^/\n]*\/[a-z]*\.test\((latex|text|pl|pt|[a-z]*\.(latex|text))\)/;
-  it.each(['src/lib/symbolic-engine/equation/presentation/layout.ts', 'src/lib/display/printer/equation-v6.ts'])('%s', file => {
+  it.each(['src/lib/symbolic-engine/equation/presentation/layout.ts', 'src/lib/display/printer/equation.ts'])('%s', file => {
     const offending = readFileSync(file, 'utf8').split('\n').filter(line => RENDERED.test(line));
     expect(offending).toEqual([]);
   });

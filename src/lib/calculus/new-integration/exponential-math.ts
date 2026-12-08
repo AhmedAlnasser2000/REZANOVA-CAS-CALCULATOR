@@ -1,6 +1,6 @@
 import type { SerializableMathJson as Tree } from '../../../types/calculator';
 import { exactIntegrationMathLatex } from '../../result-contract/current/integration-schema';
-import { requireProvenCanonicalMathValueV2 } from '../../result-contract/proven-answer-mathjson';
+import { requireProvenCanonicalMathValue } from '../../result-contract/proven-answer-mathjson';
 import { demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import type { DifferentialField, DifferentialElement as E } from '../../symbolic-engine/integration/core/differential-field';
 import type { Polynomial, PolynomialRing } from '../../symbolic-engine/integration/core/polynomial';
@@ -17,7 +17,7 @@ export function freshName(base: string, used: Set<string>): string {
 }
 export function integrationMath(ctx: ExecutionContext, tree: Tree) {
   const serialized = JSON.stringify(tree); ctx.allocate(serialized.length * 4); ctx.tick(serialized.length);
-  return requireProvenCanonicalMathValueV2({mathJson: tree, canonicalLatex: exactIntegrationMathLatex(tree),
+  return requireProvenCanonicalMathValue({mathJson: tree, canonicalLatex: exactIntegrationMathLatex(tree),
     owner: 'calculus', routeId: 'calculus.integrals', source: 'New Integration checked native projection'});
 }
 export function powersTree(ctx: ExecutionContext, coefficients: readonly Tree[], variable: string): Tree {

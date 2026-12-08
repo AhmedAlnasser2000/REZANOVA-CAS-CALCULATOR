@@ -1,31 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome } from '../../types/calculator';
-import { canonicalMathValue } from './producer';
-import { buildCanonicalResultDocumentFromProducer } from './producer';
 import {
   CANONICAL_RUNTIME_OUTCOME_MAX_ACTIONS,
   createCanonicalRuntimeResult,
   requireCanonicalRuntimeOutcome,
-  retitleCanonicalRuntimeOutcome,
   validateCanonicalRuntimeOutcome,
 } from './runtime-outcome';
-import { buildCanonicalResultDocumentV2 } from './producer-v2';
-import { standardV2MathValue } from '../../test-utils/canonical-result-v2-fixture';
+import { canonicalDocumentFixture, mathValue, sendAction } from '../../test-utils/canonical-result-current-fixture';
 
 function successOutcome(): CanonicalRuntimeOutcome {
   return {
     kind: 'success',
-    canonicalResult: buildCanonicalResultDocumentFromProducer({
+    canonicalResult: canonicalDocumentFixture({
       outcomeKind: 'success',
       title: 'Calculate',
-      primaryMath: canonicalMathValue('4', 4),
+      primary: { kind: 'math', value: mathValue('4', 4) },
       warnings: [],
     }),
-    actions: [{
-      kind: 'send',
-      target: 'equation',
-      math: canonicalMathValue('x=4', ['Equal', 'x', 4]),
-    }],
+    actions: [sendAction('equation', mathValue('x=4', ['Equal', 'x', 4]))],
     runtimeAdvisories: {
       stopReason: { kind: 'planner-hard-stop', source: 'planner' },
     },
@@ -62,42 +54,34 @@ describe('canonical runtime outcome contract', () => {
     });
   });
 
-  it('accepts live V2 runtime results and preserves their version through retitling', () => {
-    const one = standardV2MathValue('1', 1);
-    const document = buildCanonicalResultDocumentV2({
+  it('creates checked current results and refuses actions of a retired version', () => {
+    const one = mathValue('1', 1);
+    const document = canonicalDocumentFixture({
       outcomeKind: 'success',
       title: 'Typed result',
       primary: { kind: 'math', value: one },
       warnings: [],
     });
-    const outcome = createCanonicalRuntimeResult(document, {
-      actions: [{ version: 2, kind: 'send', target: 'equation', math: one }],
-    });
-
+    const outcome = createCanonicalRuntimeResult(document, { actions: [sendAction('equation', one)] });
     expect(requireCanonicalRuntimeOutcome(structuredClone(outcome))).toEqual(outcome);
-    expect(retitleCanonicalRuntimeOutcome(outcome, 'Retitled')).toMatchObject({
-      kind: 'success',
-      canonicalResult: { version: 2, title: 'Retitled' },
-      actions: [{ version: 2, math: { canonicalLatex: '1', mathJson: 1 } }],
-    });
+    for (const version of [undefined, 1, 2, 6, 8]) {
+      expect(validateCanonicalRuntimeOutcome({
+        kind: 'success',
+        canonicalResult: document,
+        actions: [{ ...(version === undefined ? {} : { version }), kind: 'send', target: 'equation', math: one }],
+      })).toMatchObject({
+        ok: false,
+        failure: { reason: 'action-version-mismatch', path: '$.actions[0].version' },
+      });
+    }
   });
 
-  it('rejects action/document version mismatches through the live validator', () => {
-    const one = standardV2MathValue('1', 1);
-    const document = buildCanonicalResultDocumentV2({
-      outcomeKind: 'success',
-      title: 'Typed result',
-      primary: { kind: 'math', value: one },
-      warnings: [],
-    });
-    expect(validateCanonicalRuntimeOutcome({
-      kind: 'success',
-      canonicalResult: document,
-      actions: [{ kind: 'send', target: 'equation', math: one }],
-    })).toMatchObject({
-      ok: false,
-      failure: { reason: 'action-version-mismatch', path: '$.actions[0].version' },
-    });
+  it('refuses a result document of a retired or future version', () => {
+    const document = canonicalDocumentFixture({ outcomeKind: 'success', title: 'Typed result', primary: { kind: 'math', value: mathValue('1', 1) }, warnings: [] });
+    for (const version of [1, 2, 6, 8]) {
+      expect(validateCanonicalRuntimeOutcome({ kind: 'success', canonicalResult: { ...document, version } }))
+        .toMatchObject({ ok: false, failure: { reason: 'invalid-document' } });
+    }
   });
 
   it('rejects document-kind mismatch and free-standing action LaTeX', () => {
@@ -110,7 +94,7 @@ describe('canonical runtime outcome contract', () => {
     });
     expect(validateCanonicalRuntimeOutcome({
       ...successOutcome(),
-      actions: [{ kind: 'send', target: 'equation', latex: 'x=4' }],
+      actions: [{ version: 7, kind: 'send', target: 'equation', latex: 'x=4' }],
     })).toMatchObject({
       ok: false,
       failure: { reason: 'invalid-action', path: '$.actions[0]' },
@@ -121,6 +105,7 @@ describe('canonical runtime outcome contract', () => {
     expect(validateCanonicalRuntimeOutcome({
       ...successOutcome(),
       actions: [{
+        version: 7,
         kind: 'send',
         target: 'equation',
         math: { canonicalLatex: 'x=4', mathJson: () => 4 },
@@ -136,6 +121,7 @@ describe('canonical runtime outcome contract', () => {
     expect(validateCanonicalRuntimeOutcome({
       ...successOutcome(),
       actions: Array.from({ length: CANONICAL_RUNTIME_OUTCOME_MAX_ACTIONS + 1 }, () => ({
+        version: 7,
         kind: 'send',
         target: 'equation',
         math: { canonicalLatex: 'x=4' },

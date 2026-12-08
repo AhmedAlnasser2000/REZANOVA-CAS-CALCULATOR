@@ -183,6 +183,11 @@ pub fn ext_gcd_with(tier: GcdTier, a: &BigInt, b: &BigInt) -> (BigInt, BigInt, B
     a.ext_gcd_with(tier, b)
 }
 
+/// `a.ext_gcd_until(b, bound)` by `tier`; every tier returns the same result (W0A-9 BIGINT4).
+pub fn ext_gcd_until_with(tier: GcdTier, a: &BigInt, b: &BigInt, bound: &BigInt) -> Option<crate::EuclidStop> {
+    a.ext_gcd_until_with(tier, b, bound)
+}
+
 /// The decimal digits of `|a|` by `tier` (`"0"` for zero).
 pub fn to_decimal_with(tier: ConvTier, a: &BigInt) -> alloc::string::String {
     crate::radix::decimal_with(tier, a.parts().1.slice())

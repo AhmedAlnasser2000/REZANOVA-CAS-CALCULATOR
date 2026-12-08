@@ -1,6 +1,7 @@
 import type { CanonicalMathValue } from '../../../types/calculator/canonical-result-common';
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import { EQUATION_MATH_SYMBOL, equationMathLatex, isEquationMath } from '../equation-math-latex';
+import { checkEquationProblem } from './equation-problem-schema';
 
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keys = (v: Record<string, unknown>, required: string[], optional: string[] = []) =>
@@ -64,7 +65,7 @@ function rationalValue(v: unknown): [bigint, bigint] | undefined {
 
 export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: () => void): void {
   const bad = (message: string, path: string): never => { throw new InvalidEquationPrimary(message, path); };
-  if (!record(p) || !keys(p, ['kind', 'domain', 'targets', 'parameters', 'roots', 'outcome', 'provenance'], ['assumptions']) || p.kind !== 'equation-outcome'
+  if (!record(p) || !keys(p, ['kind', 'domain', 'targets', 'parameters', 'roots', 'outcome', 'provenance'], ['assumptions', 'problem']) || p.kind !== 'equation-outcome'
     || (p.domain !== 'real' && p.domain !== 'complex')) return bad('Invalid Equation primary.', '$.primary');
   if (!names(p.targets) || !names(p.parameters) || p.parameters.some(n => (p.targets as string[]).includes(n))) return bad('Targets and parameters must be distinct symbols.', '$.primary.targets');
   // No targets only for a decided statement (every name quantified): its answer is a truth value, or a non-answer.
@@ -296,4 +297,6 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
   const v = p.provenance;
   if (!record(v) || !keys(v, ['verification', 'rules']) || !Array.isArray(v.rules) || !v.rules.every(text)
     || v.verification !== (answer ? 'independent' : 'not-applicable') || (!answer && v.rules.length)) bad('Invalid provenance.', '$.primary.provenance');
+  // The problem it answered (W0B-2 CONTRACT1).
+  if (p.problem !== undefined) checkEquationProblem(p.problem, bad);
 }

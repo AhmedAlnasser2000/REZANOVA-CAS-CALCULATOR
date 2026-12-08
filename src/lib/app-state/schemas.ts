@@ -15,7 +15,8 @@ import {
   NOTEBOOK_RETAINED_VERSION_OPTIONS,
   NOTEBOOK_RETENTION_DAYS_OPTIONS,
 } from '../notebook/preferences';
-import { validateCanonicalResultDocumentVersioned } from '../result-contract/validation-router';
+import { sanitizeHiddenRules } from '../input-language/rules';
+import { validateCanonicalResultDocument } from '../result-contract/current';
 export const variableSubstitutionSnapshotSchema = z.object({
   name: z.string(),
   valueLatex: z.string(),
@@ -168,6 +169,8 @@ export const settingsSchema = z.object({
   scientificNotationStyle: scientificNotationStyleSchema.default('times10'),
   detailedFactsEnabled: z.boolean().default(false),
   graphGpuRendering: z.enum(['auto', 'off']).default('auto'),
+  // Only the warning and hint rules a user may hide, each once (W0B-1 WIRING1 part 1b); anything else is dropped.
+  equationHiddenRules: z.preprocess((value) => (Array.isArray(value) ? sanitizeHiddenRules(value) : []), z.array(z.string())),
   notebook: notebookPreferencesSchema,
 });
 
@@ -199,20 +202,13 @@ export const historyEntrySchema = z.object({
     scientificNotationStyle: scientificNotationStyleSchema,
     detailedFactsEnabled: z.boolean(),
   }).optional(),
+  // Only the current result format (schema 7) is read; V1–V6 rows were retired (CANONICAL-RESULT-RETIREMENT1).
   resultDocument: z.custom<CanonicalResultDocument>((value) => {
-    const validation = validateCanonicalResultDocumentVersioned(value);
+    const validation = validateCanonicalResultDocument(value);
     return validation.ok && validation.validated.value.outcomeKind === 'success';
-  }, 'Expected a valid supported success canonical result'),
-  resultStorageMode: z.literal('canonical-only-fallback').optional(),
+  }, 'Expected a valid current success canonical result'),
   timestamp: z.string(),
 }).passthrough().superRefine((entry, context) => {
-  if (entry.resultDocument.version !== 1 && entry.resultStorageMode) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['resultStorageMode'],
-      message: 'Canonical-only History fallback is limited to V1 documents.',
-    });
-  }
   for (const field of [
     'resolvedInputLatex',
     'resultLatex',
@@ -224,6 +220,7 @@ export const historyEntrySchema = z.object({
     'solutionKind',
     'variableSubstitutions',
     'resultDocumentOmissionReason',
+    'resultStorageMode',
   ] as const) {
     if (Object.prototype.hasOwnProperty.call(entry, field)) {
       context.addIssue({
@@ -238,7 +235,7 @@ export const historyEntrySchema = z.object({
 export function hasValidHistoryResultDocument(entry: unknown) {
   if (entry === null || typeof entry !== 'object') return false;
   const document = (entry as Record<string, unknown>).resultDocument;
-  const validation = validateCanonicalResultDocumentVersioned(document);
+  const validation = validateCanonicalResultDocument(document);
   return validation.ok && validation.validated.value.outcomeKind === 'success';
 }
 

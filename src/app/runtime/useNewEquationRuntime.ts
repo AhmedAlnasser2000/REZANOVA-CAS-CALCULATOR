@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OutputStyle } from '../../types/calculator';
-import { autoTargets, checkRows, isBlankRow, type ParsedRow } from '../../lib/new-equation/parse';
-import { rowReader } from '../../lib/new-equation/row-reader';
+import type { RowInput } from '../../lib/input-language/contract';
+import { automaticTargets, type LoweredProblem } from '../../lib/new-equation/bridge';
+import { problemReader, type ProblemReading } from '../../lib/new-equation/problem-reader';
+import { checkRows, isBlankLatex, isEmptyDeclaration } from '../../lib/new-equation/rows';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
+import { problemRecord } from '../../lib/new-equation/problem-record';
 import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';
 import { workspaceInstanceRuntimeContext } from './workspace-instances';
@@ -20,16 +23,39 @@ export type EquationViewState = {
 };
 export interface EquationSettings { readonly outputStyle: OutputStyle; readonly approxDigits: number }
 
-/** The unknowns a draft solves for: the user's chips, or the automatic pick from its read rows. */
-export function resolvedTargets(draft: EquationDraft, rows: readonly ParsedRow[]): string[] {
-  return draft.targets ?? autoTargets(rows);
+/** The unknowns a draft solves for: the user's chips, or the automatic pick from its bound rows. */
+export function resolvedTargets(draft: EquationDraft, lowered: LoweredProblem | undefined): string[] {
+  return draft.targets ?? (lowered ? automaticTargets(lowered) : []);
 }
+
+const filled = (rows: readonly RowInput[]) => rows.filter(r => !('math' in r) || !isBlankLatex(r.math));
 
 /** Whether an answer was computed for different rows, unknowns or numbers than the draft (solving for `targets`) now holds. */
 export function answerOutdated(draft: EquationDraft, response: { request: EquationRequest } | undefined, targets: readonly string[]): boolean {
   if (!response) return false;
-  const r = response.request, rows = (v: readonly string[]) => v.filter(x => !isBlankRow(x));
-  return JSON.stringify(rows(r.rows)) !== JSON.stringify(rows(draft.rows)) || JSON.stringify(r.targets) !== JSON.stringify(targets) || r.domain !== draft.domain;
+  const r = response.request;
+  return JSON.stringify(filled(r.input)) !== JSON.stringify(filled(draft.rows)) || JSON.stringify(r.targets) !== JSON.stringify(targets) || r.domain !== draft.domain;
+}
+
+/** What an empty Solve-for list asks for (PAGE-FIX: removing the last chip leaves the list empty, never Automatic). */
+export const CHOOSE_UNKNOWN = 'Choose an unknown to solve for.';
+/** An empty declaration row, named beside Solve rather than under the row (PAGE-FIX). */
+export const emptyRowNotice = (index: number) => `Row ${index + 1} is empty.`;
+
+/** What blocks Solve in a reading, as one notice; undefined when the rows can be solved. */
+export function blockedNotice(reading: ProblemReading, targets: readonly string[], domain: EquationDraft['domain'], rows: readonly RowInput[] = []): string | undefined {
+  if (reading.kind === 'failed') return reading.message;
+  if (reading.problem.blocked || reading.lowered.refusals.length > 0) {
+    const empty = rows.findIndex(isEmptyDeclaration);
+    return empty >= 0 ? emptyRowNotice(empty) : 'Fix the marked rows first.';
+  }
+  const check = checkRows(reading.lowered.rows, targets, domain);
+  if (check.ready) return undefined;
+  if (check.orderOverComplex) return 'Inequalities need real numbers.';
+  if (check.needsTarget) return CHOOSE_UNKNOWN;
+  if (check.missingTargets.length) return `${check.missingTargets.join(', ')} ${check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.`;
+  if (!reading.lowered.rows.some(r => !r.declared)) return 'Enter an equation or inequality.';
+  return 'Fix the marked rows first.';
 }
 
 /**
@@ -112,27 +138,32 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
     const abort = new AbortController();
     jobs.current.set(id, abort);
     const release = () => {
-      rowReader.release(`${id}:solve`);
+      problemReader.release(`${id}:solve`);
       if (jobs.current.get(id) === abort) { jobs.current.delete(id); setView(id, { running: false }); }
     };
-    // Rows typed just before Solve may still be read in the row reader's worker; an edit or Stop abandons the wait.
+    // Rows typed just before Solve may still be read in the reader's worker; an edit or Stop abandons the wait.
     setView(id, { running: true, notice: undefined });
-    let parsed: ParsedRow[];
+    let reading: ProblemReading;
     try {
-      parsed = await rowReader.read(`${id}:solve`, draft.rows, abort.signal);
+      reading = await problemReader.read(`${id}:solve`, draft.rows, abort.signal);
     } catch {
       release();
       return;
     }
-    const targets = resolvedTargets(draft, parsed), check = checkRows(parsed, targets, draft.domain);
-    if (!check.ready) {
+    const targets = resolvedTargets(draft, reading.kind === 'ok' ? reading.lowered : undefined);
+    const blocked = blockedNotice(reading, targets, draft.domain, draft.rows);
+    if (blocked || reading.kind !== 'ok') {
       release();
-      setView(id, { notice: check.orderOverComplex ? 'Inequalities need real numbers.' : check.missingTargets.length ? `${check.missingTargets.join(', ')} ${check.missingTargets.length > 1 ? 'do' : 'does'} not appear in an equation row.` : 'Fix the marked rows first.' });
+      setView(id, { notice: blocked });
       return;
     }
     const revision = (revisions.current.get(id) ?? 0) + 1;
     revisions.current.set(id, revision);
-    const request: EquationRequest = { rows: [...draft.rows], targets, domain: draft.domain, limits: { ...draft.limits }, digits: settingsRef.current.approxDigits };
+    const request: EquationRequest = {
+      rows: [...reading.lowered.rows], input: draft.rows.map(r => ({ ...r })), targets, domain: draft.domain, limits: { ...draft.limits }, digits: settingsRef.current.approxDigits,
+      // The problem as read, stored in the answer (W0B-2 CONTRACT1): Solve for as chosen, null when automatic.
+      problem: problemRecord(reading.problem, draft.rows, draft.targets, draft.limits, reading.build),
+    };
     let previewed = false;
     const settle = (response: EquationResponse) => setViews(v => {
       const now = v[id] ?? {}, primary = response.document.primary;

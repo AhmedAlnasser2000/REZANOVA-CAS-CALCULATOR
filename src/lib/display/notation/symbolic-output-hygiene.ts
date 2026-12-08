@@ -1,6 +1,6 @@
 import type { CanonicalRuntimeOutcome } from '../../../types/calculator';
 import {
-  resolveCanonicalResultForConsumer,
+  readCanonicalRuntimeResult,
   type CanonicalResultPresentation,
 } from '../../result-contract/consumer';
 
@@ -48,7 +48,7 @@ export function collectUnsafeSymbolicOutputFragments(
 ) {
   if (!outcome || outcome.kind === 'prompt') return [];
 
-  const resolution = resolveCanonicalResultForConsumer(outcome);
+  const resolution = readCanonicalRuntimeResult(outcome);
   if (!resolution.ok) return [INTERNAL_SYMBOLIC_ERROR_LATEX];
   const presentation = resolution.presentation;
   const fragments = [

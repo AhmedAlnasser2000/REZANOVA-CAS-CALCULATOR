@@ -22,7 +22,7 @@ async function solve(page: Page) {
 test('New Equation: answers, systems, assumptions, families, roots and styles', async ({ page }, testInfo) => {
   await installClipboardCapture(page);
   const workspace = await open(page);
-  await expect(workspace.getByText('Enter to solve · Shift+Enter for a new row')).toBeVisible();
+  await expect(workspace.getByText(/^Enter to solve · Shift\+Enter for a new row/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('empty.png'), fullPage: true });
 
   await row(page, 1, 'x^2-5x+6=0');
@@ -117,7 +117,8 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await row(page, 2, '');
   // ∨ in a row: its tooltip on hover, and the Logic keyboard page.
   await row(page, 1, 'x^2+y^2<1\\lor x>2');
-  const bounds = await page.getByTestId('new-equation-row-1').evaluate(el => {
+  // The ∨ atom's box, once the field has drawn the row (polled: the row is read and the page settles first).
+  const lorBox = () => page.getByTestId('new-equation-row-1').evaluate(el => {
     const f = el as unknown as { getElementInfo(o: number): { latex?: string; bounds?: DOMRect } | undefined; lastOffset: number };
     for (let o = 0; o <= f.lastOffset; o++) {
       const info = f.getElementInfo(o);
@@ -125,7 +126,8 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
     }
     return undefined;
   });
-  expect(bounds).toBeDefined();
+  await expect.poll(lorBox).toBeDefined();
+  const bounds = await lorBox();
   await page.mouse.move((bounds as { x: number }).x, (bounds as { y: number }).y);
   await expect(workspace.getByTestId('new-equation-symbol-tip')).toContainText('or (∨)');
   await page.screenshot({ path: testInfo.outputPath('symbol-tooltip.png'), fullPage: true });
@@ -138,7 +140,7 @@ test('New Equation: answers, systems, assumptions, families, roots and styles', 
   await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('a ∈ (-2, 2)');
   await page.screenshot({ path: testInfo.outputPath('forall.png'), fullPage: true });
-  await row(page, 1, '\\forall x,\\exists y: y>x^2');
+  await row(page, 1, '\\forall x:\\exists y: y>x^2');
   await solve(page);
   await expect(answer(page)).toContainText('True');
   await page.screenshot({ path: testInfo.outputPath('statement.png'), fullPage: true });
@@ -220,4 +222,316 @@ test('New Equation: plain non-answers, ℂ refusals, keys, Stop, tabs, drafts an
     return [...el.querySelectorAll('*')].filter(c => c.getBoundingClientRect().right > box.right + 1 && !c.closest('.ne-rows-out, .ne-math')).length + Math.max(0, el.scrollWidth - el.clientWidth);
   });
   expect(overflow).toBe(0);
+});
+
+// W0B-1 WIRING1 part 1a: the rows are read by the input binder; declaration rows reach the solver.
+test('New Equation: declaration rows, constants, slots, units, typed brackets and log₁₀', async ({ page }, testInfo) => {
+  await installClipboardCapture(page);
+  const workspace = await open(page);
+  const solveButton = workspace.getByRole('button', { name: 'Solve', exact: true });
+
+  // A keyword and a space at the start of an empty row make it a declaration row.
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('param');
+  await page.keyboard.press('Space');
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
+
+  // The diode equation with its two constants: the constants stay as names in the answer, assumed positive.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Diode (constants)' }).click();
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 meaning' })).toHaveValue('the elementary charge');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('V = kTln(');
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('Assuming q > 0 and k > 0');
+  // TIDY1: the condition is read for I, and its complement is "Otherwise".
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('If I > -I_s:');
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('Otherwise:\n  No solution');
+  await expect(workspace.getByText('Otherwise', { exact: false }).first()).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('diode-constants.png'), fullPage: true });
+
+  // A unit stops Solve until the units wave; nothing is solved with it dropped.
+  await workspace.getByRole('button', { name: '+ unit' }).first().click();
+  await page.keyboard.type('K');
+  // Under its row (and in the Problems panel, W0B-1 1b).
+  await expect(workspace.getByRole('region', { name: 'Rows' }).getByText(/Units are read from the units wave/)).toBeVisible();
+  await expect(solveButton).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath('unit-blocked.png'), fullPage: true });
+
+  // Square brackets typed in the editor read (MathLive writes them as \lbrack and \rbrack).
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await row(page, 1, '');
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('x+[1+2]=4');
+  expect(await getMathFieldLatex(page, 'new-equation-row-1')).toContain('\\lbrack');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toBe('x = 1');
+
+  // Equation's keypad has log₁₀ in place of a plain log (which is the natural logarithm).
+  const layouts = await page.evaluate(() => JSON.stringify((window as unknown as { mathVirtualKeyboard: { layouts: unknown } }).mathVirtualKeyboard.layouts));
+  expect(layouts).toContain('log₁₀');
+  expect(layouts).not.toContain('"\\\\log\\\\left(#@\\\\right)"');
+});
+
+// MathLive moves the focus into a field only after a timer; until the app took the focus at once (W0B-1 WIRING1), keys
+// typed in that moment were dropped, or typed into the row before (Shift+Enter, then the first key ended the row above).
+test('New Equation: keys typed at once land in the field they were meant for', async ({ page }) => {
+  const workspace = await open(page);
+  const latex = (id: string) => getMathFieldLatex(page, id);
+
+  // A click, then typing with no pause.
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('x+y=4');
+  expect(await latex('new-equation-row-1')).toBe('x+y=4');
+
+  // Shift+Enter, then typing with no pause: the new row gets every key, the row above none.
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('x-y=2');
+  await expect(workspace.locator('.ne-row')).toHaveCount(3);
+  expect(await latex('new-equation-row-1')).toBe('x+y=4');
+  expect(await latex('new-equation-row-2')).toBe('x-y=2');
+
+  // A declaration typed straight through: the keyword, the names, then `where ` opening its own field.
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type('param a,b where a<b', { delay: 30 });
+  await expect(workspace.getByRole('combobox', { name: 'Row 3 kind' })).toHaveValue('param');
+  expect(await latex('new-equation-row-3')).toBe('a,b');
+  expect(await latex('new-equation-where-3')).toBe('a<b');
+
+  // A click inside text puts the caret there, and the key typed at once goes in at that place.
+  const plus = await page.getByTestId('new-equation-row-1').evaluate(el => {
+    const leaf = [...(el.shadowRoot?.querySelectorAll('span') ?? [])].find(s => s.textContent === '+' && s.children.length === 0);
+    const r = leaf?.getBoundingClientRect();
+    return r ? { x: r.x + 1, y: r.y + r.height / 2 } : null;
+  });
+  expect(plus).not.toBeNull();
+  await page.mouse.click(plus!.x, plus!.y);
+  await page.keyboard.type('a');
+  expect(await latex('new-equation-row-1')).toBe('xa+y=4');
+});
+
+test('New Equation: drafts saved before the binder load as math rows', async ({ page }) => {
+  await installClipboardCapture(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem('rezanova.new-equation.drafts.v2')) return;
+    localStorage.setItem('rezanova.new-equation.drafts.v1', JSON.stringify([{ title: 'Old draft', draft: { rows: ['x^2=9'], targets: null, domain: 'real', style: 'exact', limits: { work: 20000000000, allocation: 1000000000000 } } }]));
+  });
+  const workspace = await open(page);
+  expect(await getMathFieldLatex(page, 'new-equation-row-1')).toBe('x^2=9');
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('math');
+  await solve(page);
+  await workspace.getByRole('button', { name: 'Copy text', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__calcwizClipboardText)).toContain('x = 3');
+});
+
+// PAGE-FIX (the user's live testing): rows never jump while the binder reads; an empty Solve-for list asks for an
+// unknown; the constant-name field has no keyboard or menu icons.
+test('New Equation: rows keep their place while the rows are read, and Solve for can be empty', async ({ page }, testInfo) => {
+  const workspace = await open(page);
+  // Row 2 carries an error note: it must stay put while the rows below are added and changed.
+  await row(page, 1, 'x^2=4');
+  await workspace.getByRole('button', { name: '+ Add row' }).click();
+  await row(page, 2, 'x+');
+  await expect(workspace.locator('.ne-row-note')).toHaveCount(1);
+  await page.waitForTimeout(600);
+
+  // Each existing row's top, frame by frame for 1.2 s after an action: it may move once (a real change), never back.
+  const moves = async (action: () => Promise<void>): Promise<number[]> => {
+    // The recorder starts in the page before the action is sent, and reports how often each existing row moved.
+    const recording = page.evaluate(() => new Promise<number[]>(resolve => {
+      const tops = () => [...document.querySelectorAll('.ne-rows > li')].map(li => Math.round(li.getBoundingClientRect().top));
+      const first = tops(), seen = first.map(t => [t]), t0 = performance.now();
+      const frame = () => {
+        tops().slice(0, first.length).forEach((t, i) => { if (seen[i][seen[i].length - 1] !== t) seen[i].push(t); });
+        if (performance.now() - t0 < 1200) requestAnimationFrame(frame); else resolve(seen.map(v => v.length - 1));
+      };
+      requestAnimationFrame(frame);
+    }));
+    await action();
+    return recording;
+  };
+
+  for (const [name, action] of [
+    ['+ Add row', async () => { await workspace.getByRole('button', { name: '+ Add row' }).click(); }],
+    ['+ Declaration', async () => { await workspace.getByText('+ Declaration ▾').click(); await workspace.getByRole('menuitem', { name: 'param' }).click(); }],
+    ['a kind change', async () => { await workspace.getByRole('combobox', { name: 'Row 3 kind' }).selectOption('var'); }],
+  ] as const) {
+    const changes = await moves(action);
+    expect(changes.every(n => n <= 1), `${name}: row moves ${JSON.stringify(changes)}`).toBe(true);
+  }
+  // No "Reading…" line, and no note under the empty declaration rows; the line beside Solve names one.
+  await expect(workspace.getByText('Reading…')).toHaveCount(0);
+  await expect(workspace.getByText('The row is empty.')).toHaveCount(0);
+  await expect(workspace.getByTestId('new-equation-empty-row')).toHaveText(/^Row \d is empty\.$/);
+  await page.screenshot({ path: testInfo.outputPath('rows-steady.png'), fullPage: true });
+
+  // Removing the last chip leaves Solve for empty: a request for an unknown, no row errors, Solve off.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Quadratic' }).click();
+  await workspace.getByRole('button', { name: 'Stop solving for x' }).click();
+  await expect(workspace.getByTestId('new-equation-choose-unknown')).toHaveText('Choose an unknown to solve for.');
+  await expect(workspace.getByText(/not appear in the other rows/)).toHaveCount(0);
+  await expect(workspace.getByRole('button', { name: 'Solve', exact: true })).toBeDisabled();
+
+  // The constant-name field has no keyboard or menu icons.
+  await workspace.getByText('Example ▾').click();
+  await workspace.getByRole('menuitem', { name: 'Diode (constants)' }).click();
+  await expect(workspace.getByRole('combobox', { name: 'Row 1 meaning' })).toHaveValue('the elementary charge');
+  const toggles = await page.getByTestId('new-equation-row-1').evaluate(field => ['virtual-keyboard-toggle', 'menu-toggle']
+    .map(part => field.shadowRoot?.querySelector(`[part="${part}"]`))
+    .map(el => (el ? getComputedStyle(el).display : 'none')));
+  expect(toggles).toEqual(['none', 'none']);
+});
+
+// W0B-1 WIRING1 part 1b (user decisions 2026-12-06): the Names and Problems panels beside the rows from 1000 px and
+// after the answer below that; warnings only in the panel, so rows never move as they come and go; hiding a rule
+// with Undo, and its switch in Settings → Equation; Ctrl+Shift+M and Tab reach the panel.
+test('New Equation: the Names and Problems panels, hiding a rule, and the layout', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const workspace = await open(page);
+  const side = workspace.getByRole('complementary', { name: 'Names and problems' });
+  const problems = workspace.getByTestId('new-equation-problems');
+  const rows = workspace.getByRole('region', { name: 'Rows' });
+  await row(page, 1, 'x^2=4');
+  await workspace.getByText('+ Declaration ▾').click();
+  await workspace.getByRole('menuitem', { name: 'param' }).click();
+  // A blank draft has two rows, so the declaration is row 3.
+  await row(page, 3, 'k');
+  await expect(problems).toContainText('declared but not used');
+  await expect(rows).not.toContainText('declared but not used');
+
+  // Beside the rows: to their right, starting level with them.
+  const [rowsBox, sideBox] = [await rows.boundingBox(), await side.boundingBox()];
+  expect(sideBox!.x).toBeGreaterThanOrEqual(rowsBox!.x + rowsBox!.width);
+  expect(sideBox!.y).toBeLessThan(rowsBox!.y + rowsBox!.height);
+  await page.screenshot({ path: testInfo.outputPath('panel-wide.png'), fullPage: true });
+
+  // Using k clears the warning, and declaring a second unused name brings one back: no row moves either time.
+  const moves = async (action: () => Promise<void>): Promise<number[]> => {
+    const recording = page.evaluate(() => new Promise<number[]>(resolve => {
+      const tops = () => [...document.querySelectorAll('.ne-rows > li')].map(li => Math.round(li.getBoundingClientRect().top));
+      const first = tops(), seen = first.map(t => [t]), t0 = performance.now();
+      const frame = () => {
+        tops().slice(0, first.length).forEach((t, i) => { if (seen[i][seen[i].length - 1] !== t) seen[i].push(t); });
+        if (performance.now() - t0 < 1200) requestAnimationFrame(frame); else resolve(seen.map(v => v.length - 1));
+      };
+      requestAnimationFrame(frame);
+    }));
+    await action();
+    return recording;
+  };
+  const used = await moves(() => row(page, 1, 'x^2=k'));
+  await expect(problems).not.toContainText('declared but not used');
+  expect(used, `rows moved ${JSON.stringify(used)}`).toEqual([0, 0, 0]);
+  const unused = await moves(() => row(page, 3, 'k,m'));
+  await expect(problems).toContainText('declared but not used');
+  expect(unused, `rows moved ${JSON.stringify(unused)}`).toEqual([0, 0, 0]);
+
+  // Hide the rule, Undo, hide it again: Settings → Equation shows its switch off.
+  await problems.getByRole('button', { name: 'Hide this rule' }).click();
+  await expect(problems).not.toContainText('declared but not used');
+  await expect(problems.getByRole('status')).toContainText('“A declaration used nowhere” is hidden.');
+  await problems.getByRole('button', { name: 'Undo' }).click();
+  await expect(problems).toContainText('declared but not used');
+  await problems.getByRole('button', { name: 'Hide this rule' }).click();
+  await expect(problems.getByRole('button', { name: '1 hidden' })).toBeVisible();
+
+  // Keyboard: Ctrl+Shift+M from a row reaches the panel's heading; Tab goes on into the panel.
+  await page.getByTestId('new-equation-row-1').focus();
+  await page.keyboard.press('Control+Shift+M');
+  await expect(problems.getByRole('heading', { name: 'Problems' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(problems.getByRole('button', { name: '1 hidden' })).toBeFocused();
+
+  await page.getByTestId('workspace-tab-add-menu').click();
+  await page.getByRole('menuitem', { name: 'Open Settings Page' }).click();
+  await page.getByTestId('settings-category-equation').click();
+  const unusedSwitch = page.getByTestId('equation-rule-unused');
+  await expect(unusedSwitch).not.toBeChecked();
+  // The switch's box takes no pointer; its label does.
+  await unusedSwitch.locator('xpath=..').click();
+  await expect(unusedSwitch).toBeChecked();
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  await expect(problems).toContainText('declared but not used');
+
+  // Below 1000 px the panel follows the answer.
+  await solve(page);
+  await page.setViewportSize({ width: 800, height: 900 });
+  const [answerBox, narrowSide] = [await answer(page).boundingBox(), await side.boundingBox()];
+  expect(narrowSide!.y).toBeGreaterThanOrEqual(answerBox!.y + answerBox!.height);
+  await page.screenshot({ path: testInfo.outputPath('panel-narrow.png'), fullPage: true });
+});
+
+// W0B-1 1c (user decisions 2026-12-06): typed spaces raise no hint; every page fills the window; the focus ring is
+// blue and a tab's ring is not cut; the Instrument look (LCD fields, a declaration's key beside its field at phone
+// width); high contrast reaches the Equation page.
+test('New Equation: the look, spaces, full-window pages, focus and high contrast', async ({ page }, testInfo) => {
+  const workspace = await open(page);
+  const problems = page.getByTestId('new-equation-problems');
+
+  // Space types \quad in the page's editor; the binder no longer reports spacing.
+  await page.getByTestId('new-equation-row-1').click();
+  await page.keyboard.type('x');
+  await page.keyboard.press('Space');
+  await page.keyboard.type('+');
+  await page.keyboard.press('Space');
+  await page.keyboard.type('1=3');
+  await expect.poll(() => getMathFieldLatex(page, 'new-equation-row-1')).toContain('\\quad');
+  await expect(page.getByTestId('new-equation-problem-counts')).toHaveText('no errors, no warnings, no hints');
+  await expect(problems).not.toContainText('quad');
+
+  // The rows are LCD fields: the theme's sage gradient on the field itself.
+  const fieldPaint = await page.getByTestId('new-equation-row-1').evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(fieldPaint).toContain('linear-gradient');
+  // The MathLive package's colour variables reach the field (its mle-field class): the caret takes the LCD's ink.
+  const caret = await page.getByTestId('new-equation-row-1').evaluate(el => getComputedStyle(el).getPropertyValue('--caret-color').trim());
+  expect(caret).toBe('#15251b');
+
+  // Keyboard focus on a tab: the ring is #6ea8ff and drawn inside the tab, so nothing clips it.
+  await page.locator('.workspace-tab-main').first().focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  const ring = await page.evaluate(() => { const s = getComputedStyle(document.activeElement as Element); return { color: s.outlineColor, offset: s.outlineOffset }; });
+  expect(ring).toEqual({ color: 'rgb(110, 168, 255)', offset: '-3px' });
+
+  // Settings, Guide and History fill the window alike.
+  for (const viewport of [{ width: 1280, height: 860 }, { width: 1920, height: 1080 }]) {
+    await page.setViewportSize(viewport);
+    const boxes: Record<string, { width: number; height: number }> = {};
+    for (const [item, id] of [['Open Settings Page', 'settings-page'], ['Open Guide Page', 'guide-page'], ['Open History Page', 'history-page']] as const) {
+      await page.getByTestId('workspace-tab-add-menu').click();
+      await page.getByRole('menuitem', { name: item }).click();
+      await expect(page.getByTestId(id)).toBeVisible();
+      const box = await page.locator('.app-page').first().boundingBox();
+      boxes[id] = { width: Math.round(box!.width), height: Math.round(box!.height) };
+    }
+    expect(boxes['settings-page']).toEqual(boxes['history-page']);
+    expect(boxes['guide-page']).toEqual(boxes['history-page']);
+    expect(boxes['settings-page'].width).toBeGreaterThan(viewport.width - 80);
+  }
+  await page.screenshot({ path: testInfo.outputPath('full-window.png') });
+
+  // High contrast (Settings → Display) lifts the Equation page's ink too.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const ink = () => workspace.evaluate(el => getComputedStyle(el).color);
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  const plainInk = await ink();
+  await page.getByRole('tab', { name: /^Settings/ }).first().click();
+  await page.getByTestId('settings-category-display').click();
+  await page.getByRole('switch', { name: /high contrast/i }).locator('xpath=..').click();
+  await page.getByRole('tab', { name: /^Equation/ }).click();
+  await expect.poll(ink).toBe('rgb(255, 255, 255)');
+  expect(plainInk).not.toBe('rgb(255, 255, 255)');
+
+  // Phone width: a declaration's field stays beside its key.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('combobox', { name: 'Row 1 kind' }).selectOption('param');
+  const key = await page.getByRole('combobox', { name: 'Row 1 kind' }).boundingBox();
+  const field = await page.getByTestId('new-equation-row-1').boundingBox();
+  expect(key!.x + key!.width).toBeLessThanOrEqual(field!.x);
+  expect(Math.abs(key!.y - field!.y)).toBeLessThan(field!.height);
+  await expect(page.getByRole('combobox', { name: 'Row 1 kind' })).toHaveValue('param');
+  await page.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
 });

@@ -122,7 +122,8 @@ export function ActiveSurfaceHost({
 
   if (surfaceDescriptor.pageKind === 'new-equation' && activeInstance && newEquationRuntime) {
     return <section className={pageSurfaceClassName} data-surface-kind="new-equation" data-testid="active-surface-page" style={pageSurfaceStyle}>
-      <PageSurfaceSuspense label="New Equation"><NewEquationPage key={activeInstance.id} instance={activeInstance} runtime={newEquationRuntime} /></PageSurfaceSuspense>
+      <PageSurfaceSuspense label="New Equation"><NewEquationPage key={activeInstance.id} instance={activeInstance} runtime={newEquationRuntime}
+        hiddenRules={settings.equationHiddenRules} onHiddenRulesChange={(equationHiddenRules) => onPatchSettings({ equationHiddenRules })} /></PageSurfaceSuspense>
     </section>;
   }
 

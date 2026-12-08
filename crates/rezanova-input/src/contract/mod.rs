@@ -27,6 +27,8 @@ pub const ROWS: &str = "rezanova-input/rows";
 pub const BOUND_PROBLEM: &str = "rezanova-input/bound-problem";
 /// The name of the meanings document.
 pub const MEANINGS: &str = "rezanova-input/meanings";
+/// The rules document's name (W0B-1 WIRING1 part 1b).
+pub const RULES: &str = "rezanova-input/rules";
 /// The contracts' version.
 pub const VERSION: u32 = 2;
 
@@ -142,6 +144,36 @@ pub fn meanings_json() -> String {
             json::string(&mut out, s);
         }
         out.push_str(&format!("],\"constant\":{}}}", accepts_constant(m)));
+    }
+    out.push_str("]}");
+    out
+}
+
+/// The binder's rules as a document, for the page's Settings and Problems panel (W0B-1 WIRING1 part 1b): every
+/// rule's id, the level of its diagnostics (readings say "reading") and a plain-words title.
+///
+/// `{"contract", "version", "rules": [{"id", "level": "error" | "warning" | "hint" | "reading", "title"}]}`
+pub fn rules_json() -> String {
+    use crate::bind::rules::{Level, Rule};
+    let mut out = format!("{{\"contract\":\"{RULES}\",\"version\":{VERSION},\"rules\":[");
+    for (k, r) in Rule::ALL.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        let level = if r.is_reading() {
+            "reading"
+        } else {
+            match r.level() {
+                Level::Error => "error",
+                Level::Warning => "warning",
+                Level::Hint => "hint",
+            }
+        };
+        out.push_str("{\"id\":");
+        json::string(&mut out, r.id());
+        out.push_str(&format!(",\"level\":\"{level}\",\"title\":"));
+        json::string(&mut out, r.title());
+        out.push('}');
     }
     out.push_str("]}");
     out

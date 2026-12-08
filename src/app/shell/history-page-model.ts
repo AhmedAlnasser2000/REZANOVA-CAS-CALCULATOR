@@ -83,6 +83,7 @@ function entrySearchText(
     result.title,
     result.primaryLatex,
     result.approxText,
+    result.notice,
     result.answerDomain,
     result.solutionKind,
     ...result.supplementLatex,
@@ -152,7 +153,7 @@ export function buildHistoryLedgerRows({
       result,
       resultPreviewText: result.primaryLatex
         ? historyPreviewText(result.primaryLatex, notationMode, displayPrefs)
-        : result.approxText,
+        : result.approxText ?? result.notice,
       searchText: entrySearchText(entry, modeLabels[entry.mode], result),
       timestamp: entry.timestamp,
     };

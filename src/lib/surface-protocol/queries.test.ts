@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CanonicalRuntimeOutcome } from '../../types/calculator';
-import {
-  buildCanonicalResultDocumentFromProducer,
-  canonicalMathValue,
-} from '../result-contract';
+import { canonicalDocumentFixture, fixtureMath } from '../../test-utils/canonical-result-current-fixture';
 import { SURFACE_PROTOCOL_VERSION } from './dto';
 import {
   querySurfaceCurrentResult,
@@ -20,15 +17,11 @@ describe('Surface Protocol snapshot queries', () => {
       history: { entries: ['hidden history'] },
       variables: { x: 2 },
       nonSerializable: () => 'hidden',
-      canonicalResult: buildCanonicalResultDocumentFromProducer({
+      canonicalResult: canonicalDocumentFixture({
         outcomeKind: 'success',
         title: 'Equation Result',
-        primaryMath: canonicalMathValue('x=2'),
-        detailSections: [{
-          title: 'Internal details',
-          lines: ['solver object should stay hidden'],
-          lineKind: 'text',
-        }],
+        primary: { kind: 'math', value: fixtureMath('x=2') },
+        details: [{ title: 'Internal details', lines: [[{ kind: 'text', text: 'solver object should stay hidden' }]] }],
         warnings: [],
       }),
     } as unknown as CanonicalRuntimeOutcome;

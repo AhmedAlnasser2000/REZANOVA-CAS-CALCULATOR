@@ -69,6 +69,10 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
+      - name: Install the Rust core's pinned toolchain (the input module's wasm32 target)
+        working-directory: crates
+        run: rustup toolchain install
+
       - name: Install Linux system dependencies
         run: |
           sudo apt-get update
@@ -104,12 +108,6 @@ jobs:
       - name: Validate printer migration ratchet
         run: npm run test:printer-migration
 
-      - name: Validate detail segment migration ratchet
-        run: npm run test:detail-segment-migration
-
-      - name: Validate Display contract inversion ratchet
-        run: npm run test:display-contract-inversion
-
       - name: Validate MathJSON coverage ratchet
         run: npm run test:mathjson-coverage
 
@@ -142,6 +140,9 @@ jobs:
 
       - name: Validate source file sizes
         run: npm run test:file-sizes
+
+      - name: Validate colour literals (theme tokens)
+        run: npm run test:colour-literals
 
       - name: Validate math-field placeholders
         run: npm run test:mathfield-placeholders
@@ -190,6 +191,10 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Install the Rust core's pinned toolchain (the input module's wasm32 target)
+        working-directory: crates
+        run: rustup toolchain install
+
       - name: Build frontend for preview server
         run: npm run build
 
@@ -198,6 +203,9 @@ jobs:
 
       - name: Run focused browser smoke
         run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts --project=chromium
+
+      - name: Check the Rust equation engine's loader (W0C-1 PORT1)
+        run: npm run test:equation-engine
 
   integration-heavy:
     name: integration-heavy (${{ matrix.shard }}/4)

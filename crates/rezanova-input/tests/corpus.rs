@@ -94,19 +94,18 @@ fn every_readable_corpus_row_binds() {
 /// `\text{Conditions: …}` and `\text{Exclusions: …}` output rows (text in a math row), 8 name an unknown operator (the
 /// app's output forms `\operatorname{cis}`, `PrincipalRoot`, `Cardano`, …), `\ln_{3}` has a subscript ln has no slot
 /// for, and `t = \sin` has no argument. Nothing is left pending: part 4b-2b deleted `read-in-4b-2`.
-const EXPECTED_BINDING: (usize, usize, usize) = (1486, 1226, 24);
+const EXPECTED_BINDING: (usize, usize, usize) = (1486, 1239, 24);
 
 /// The rows each binder rule occurs in (a row counts once per rule; reviewed). Words typed as letters (`abs(z)`,
 /// `mass`, `Start`) are products with the chip "make … one name": there is no dictionary (spec §6). The app's output
-/// rows `x<-2\;\cup\;x>2` read x < (−2 ∪ x) > 2, a chain pointing both ways (fix: ∨ for ∪); their `\;` and other
-/// spacing is formatting only; `K+k=8` and `A=\frac{b}{a}` use names that differ only in case; `\int x\,dx+x=3` binds
+/// rows `x<-2\;\cup\;x>2` read x < (−2 ∪ x) > 2, a chain pointing both ways (fix: ∨ for ∪). Spacing such as their
+/// `\;` is not reported (user decision 2026-12-06), and the corpus has no display commands; `K+k=8` and `A=\frac{b}{a}` use names that differ only in case; `\int x\,dx+x=3` binds
 /// x and uses it outside.
 const EXPECTED_RULES: &[(&str, usize)] = &[
     ("adjacent-letters", 75),
     ("bound-and-free", 1),
     ("case-only", 8),
     ("default-meaning", 134),
-    ("formatting-only", 32),
     ("indexed-name", 2),
     ("leibniz", 3),
     ("letter-before-brackets", 16),

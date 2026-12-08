@@ -82,7 +82,7 @@ test('the meaning menu writes a constant row for the whole problem, and Undo rem
 test('j beside i: one constant under two names, and `var i` clears it', async ({ page }) => {
   await open(page, 'Electrical: j is the imaginary unit');
   await expect(problems(page).filter({ hasText: 'one constant under two names' })).toHaveCount(1);
-  await page.getByRole('button', { name: 'make i a plain name: adds `var i`' }).click();
+  await page.getByRole('button', { name: 'make i a plain name: adds the row var i' }).click();
   await expect(problems(page).filter({ hasText: 'one constant under two names' })).toHaveCount(0);
   expect((await page.evaluate(() => window.prototype.rows())).map(r => `${r.kind} ${r.main}`)).toContain('var i');
 });

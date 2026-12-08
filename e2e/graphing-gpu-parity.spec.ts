@@ -34,6 +34,8 @@ const PROGRAMS: GraphGpuProgram[] = [
   // A fixed modulus: with a modulus near 0, mod jumps many times inside one
   // pixel and no driver can agree pixel-for-pixel (Node parity covers it).
   realProgram(['Add', ['Mod', ['Multiply', 3, 'x'], 1.7], ['Root', 'x', 3], ['Sqrt', ['Add', 'y', 1]]], ['x', 'y']),
+  // round compiles to the driver's roundEven (halves to even), mod to a floored remainder.
+  realProgram(['Add', ['Round', ['Multiply', 2, 'x']], ['Mod', 'y', -0.7]], ['x', 'y']),
   realProgram(['Add', ['Multiply', 'a', 'x'], ['Arcsin', ['Divide', 'y', 2]]], ['x', 'y', 'a']),
   complexProgram(['Add', ['Log', ['Add', 'z', -1]], ['Divide', 1, 'z']]),
   complexProgram(['Divide', ['Power', 'z', 3], ['Add', ['Power', 'z', 2], 1]]),

@@ -4,7 +4,7 @@
 // What a switch or fix does to the prototype's rows (W0A-5 part 5b): the binder's own fixes, applied at UTF-16
 // positions, read back by the binder (WebAssembly in the test process).
 import { expect, test } from '@playwright/test';
-import type { Fix } from '../../../tools/input-parity/contract';
+import type { Fix } from '../../../src/lib/input-language/contract';
 import { applyFix, reach, rowInputs, type Row } from '../model';
 import { bindRows } from './bind';
 
@@ -44,7 +44,7 @@ test("the binder's own fixes apply and clear their problems", async () => {
   const rows: Row[] = [{ kind: 'param', main: 'mass' }, { kind: 'math', main: String.raw`mas\cdot a=F` }];
   const before = await bindRows(rowInputs(rows));
   const unused = before.diagnostics.find(d => d.rule === 'unused')!;
-  const make = unused.fixes.find(f => f.title.startsWith('make it mass'))!;
+  const make = unused.fixes.find(f => f.title.startsWith('make it \\(mass\\)'))!;
   const after = await bindRows(rowInputs(applyFix(rows, make)));
   expect(after.diagnostics.filter(d => d.rule === 'unused')).toEqual([]);
   // A plain log's switch to log base 10 leaves no default reading.

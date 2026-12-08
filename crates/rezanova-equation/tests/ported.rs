@@ -5,16 +5,23 @@
 use std::cmp::Ordering;
 
 use rezanova_bigint::BigInt;
-use rezanova_equation::execution::{Code, Ctx, EqError, Stop};
-use rezanova_equation::factor::{factor_q, factor_z};
-use rezanova_equation::finite_field::{fp_factor_square_free, fp_mul};
-use rezanova_equation::groebner::{Order, Term, groebner, normalize};
-use rezanova_equation::modular::word_prime;
-use rezanova_equation::poly::{self, ZZ};
-use rezanova_equation::rational::{Rational, rational};
-use rezanova_equation::real_roots::{compare_real, isolate_real_roots, real_roots, refine_real, sturm_real_root_count};
-use rezanova_equation::recursive::{self as r, RPoly};
-use rezanova_equation::sign::{Value, sign_at_point};
+use rezanova_equation::core::algebra::domain::ZZ;
+use rezanova_equation::core::algebra::factor::{factor_q, factor_z};
+use rezanova_equation::core::algebra::finite_field::{fp_factor_square_free, fp_mul};
+use rezanova_equation::core::algebra::modular::word_prime;
+use rezanova_equation::core::algebra::polynomial::{self as poly};
+use rezanova_equation::core::algebra::rational::{Rational, rational};
+use rezanova_equation::core::algebraic::real_roots::{isolate_real_roots, sturm_real_root_count};
+use rezanova_equation::core::algebraic::root_of::{RealRoot, compare_real, real_roots_z, refine_real};
+use rezanova_equation::core::cad::recursive::{self as r, RPoly};
+use rezanova_equation::core::cad::sign::{Value, sign_at_point};
+use rezanova_equation::core::execution::{Code, Ctx, EqError, Stop};
+use rezanova_equation::core::systems::groebner::{Order, Term, groebner, normalize};
+
+/// The distinct real roots of an integer polynomial, ascending, without their multiplicities.
+fn real_roots(ctx: &mut Ctx, p: &[BigInt]) -> rezanova_equation::core::execution::Res<Vec<RealRoot>> {
+    Ok(real_roots_z(ctx, p)?.into_iter().map(|(r, _)| r).collect())
+}
 
 fn z(c: &[i64]) -> Vec<BigInt> {
     c.iter().map(|&v| BigInt::from(v)).collect()
@@ -94,7 +101,7 @@ fn splits_a_product_modulo_p() {
 
 // ---------- factorization ----------
 
-fn shape(f: &rezanova_equation::factor::Factorization) -> Vec<String> {
+fn shape(f: &rezanova_equation::core::algebra::factor::Factorization) -> Vec<String> {
     let mut s: Vec<String> = f
         .factors
         .iter()

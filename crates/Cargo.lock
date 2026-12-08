@@ -14,10 +14,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-contract"
+version = "0.1.0"
+
+[[package]]
+name = "rezanova-display"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+ "rezanova-contract",
+]
+
+[[package]]
 name = "rezanova-equation"
 version = "0.1.0"
 dependencies = [
  "rezanova-bigint",
+ "rezanova-contract",
+ "rezanova-display",
+]
+
+[[package]]
+name = "rezanova-equation-wasm"
+version = "0.1.0"
+dependencies = [
+ "rezanova-contract",
+ "rezanova-equation",
 ]
 
 [[package]]

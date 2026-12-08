@@ -12,7 +12,6 @@ import type {
 import { HistoryPage } from './HistoryPage';
 import { historyEntryFixture } from '../../test-utils/history-result-document';
 import '../../styles/app/shell.css';
-import '../../styles/app/side-surfaces.css';
 
 const modeLabels: Record<ModeId, string> = {
   calculate: 'Calculate',

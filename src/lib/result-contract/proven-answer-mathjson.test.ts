@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   canonicalMathValueFromProof,
   declareProducerOwnedAnswerMathJson,
-  proveAnswerMathJson,
   proveStandardAnswerMathJson,
 } from './proven-answer-mathjson';
 
@@ -39,7 +38,7 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('returns the validated producer tree with structural and printer evidence', () => {
-    const result = proveAnswerMathJson({
+    const result = proveStandardAnswerMathJson({
       canonicalLatex: 'x+1',
       candidate: candidate(['Add', 'x', 1]),
     });
@@ -62,7 +61,7 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('accepts equivalent compatibility formatting without replacing the producer tree', () => {
-    const result = proveAnswerMathJson({
+    const result = proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\frac{ 1 }{ 2 }`,
       candidate: candidate(['Divide', 1, 2]),
     });
@@ -78,7 +77,7 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('accepts independently simplified producer and presentation forms', () => {
-    const result = proveAnswerMathJson({
+    const result = proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\frac{1}{2}\sqrt{x^2-4}-\frac{x}{2}`,
       candidate: candidate([
         'Add',
@@ -96,7 +95,7 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('accepts non-formal radical forms with identical canonical boxed trees', () => {
-    const result = proveAnswerMathJson({
+    const result = proveStandardAnswerMathJson({
       canonicalLatex: String.raw`-\frac{1}{2}-\frac{1}{10}\sqrt{275+50\sqrt{13}}`,
       candidate: candidate([
         'Add',
@@ -137,7 +136,7 @@ describe('producer-proven answer MathJSON', () => {
     ];
     const canonicalLatex = String.raw`\frac{1}{2}(-\sqrt{1-4(-(5^{1/2}/2)-1/2)}-1)`;
 
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex,
       candidate: candidate(root),
     })).toMatchObject({
@@ -148,7 +147,7 @@ describe('producer-proven answer MathJSON', () => {
       },
     });
 
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\frac{1}{2}(-\sqrt{1-4(-(5^{1/2}/2)-1/2)}-2)`,
       candidate: candidate(root),
     })).toMatchObject({
@@ -158,12 +157,17 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('keeps ordinary Calculus function and differential trees on exact comparison', () => {
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
+      canonicalLatex: String.raw`y\left(1\right)\approx2.71828`,
+      candidate: candidate(['Approx', ['Apply', 'y', 1], 2.71828]),
+    })).toMatchObject({ ok: true });
+    // A bare custom head is not standard MathJSON.
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`y\left(1\right)\approx2.71828`,
       candidate: candidate(['Approx', ['y', 1], 2.71828]),
-    })).toMatchObject({ ok: true });
+    })).toMatchObject({ ok: false, failure: { reason: 'custom-operator' } });
 
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\frac{dy}{dx}=-\frac{x}{y}`,
       candidate: candidate([
         'Equal',
@@ -373,37 +377,42 @@ describe('producer-proven answer MathJSON', () => {
     })).toMatchObject({ ok: false, failure: { reason: 'semantic-mismatch' } });
   });
 
-  it('normalizes exact Complex nodes without weakening signed-imaginary proof', () => {
-    expect(proveAnswerMathJson({
+  it('compares exact complex values without weakening signed-imaginary proof, and refuses Complex nodes', () => {
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: 'z=-i',
-      candidate: candidate(['Equal', 'z', ['Complex', 0, -1]]),
+      candidate: candidate(['Equal', 'z', ['Negate', 'ImaginaryUnit']]),
     })).toMatchObject({ ok: true });
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: 'z=-i',
-      candidate: candidate(['Equal', 'z', ['Complex', 0, 1]]),
+      candidate: candidate(['Equal', 'z', 'ImaginaryUnit']),
     })).toMatchObject({ ok: false, failure: { reason: 'semantic-mismatch' } });
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: 'z=1+i',
-      candidate: candidate(['Equal', 'z', ['Complex', 1, 1]]),
+      candidate: candidate(['Equal', 'z', ['Add', 1, 'ImaginaryUnit']]),
     })).toMatchObject({ ok: true });
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`z=\frac{1}{2}-\frac{3}{2}i`,
       candidate: candidate([
         'Equal',
         'z',
-        ['Complex', ['Rational', 1, 2], ['Rational', -3, 2]],
+        ['Add', ['Rational', 1, 2], ['Multiply', ['Rational', -3, 2], 'ImaginaryUnit']],
       ]),
     })).toMatchObject({ ok: true });
+    // Complex is not a standard MathJSON operator in an answer.
+    expect(proveStandardAnswerMathJson({
+      canonicalLatex: 'z=-i',
+      candidate: candidate(['Equal', 'z', ['Complex', 0, -1]]),
+    })).toMatchObject({ ok: false, failure: { reason: 'custom-operator' } });
   });
 
-  it('normalizes exact Complex nodes inside Matrix trees', () => {
-    expect(proveAnswerMathJson({
+  it('compares exact complex values inside Matrix trees', () => {
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\begin{bmatrix}-i&1+i\\\frac{1}{2}-\frac{3}{2}i&0\end{bmatrix}`,
       candidate: candidate([
         'Matrix',
         ['List',
-          ['List', ['Complex', 0, -1], ['Complex', 1, 1]],
-          ['List', ['Complex', ['Rational', 1, 2], ['Rational', -3, 2]], 0]],
+          ['List', ['Negate', 'ImaginaryUnit'], ['Add', 1, 'ImaginaryUnit']],
+          ['List', ['Add', ['Rational', 1, 2], ['Multiply', ['Rational', -3, 2], 'ImaginaryUnit']], 0]],
         "'[]'",
       ]),
     })).toMatchObject({ ok: true });
@@ -474,7 +483,7 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('rejects mismatched answers and mismatched ownership', () => {
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: 'x+2',
       candidate: candidate(['Add', 'x', 1]),
     })).toMatchObject({ ok: false, failure: { reason: 'semantic-mismatch' } });
@@ -485,7 +494,7 @@ describe('producer-proven answer MathJSON', () => {
       routeId: 'calculus.integrals',
       source: 'wrong-owner',
     });
-    expect(proveAnswerMathJson({ canonicalLatex: '1', candidate: wrongOwner }))
+    expect(proveStandardAnswerMathJson({ canonicalLatex: '1', candidate: wrongOwner }))
       .toMatchObject({ ok: false, failure: { reason: 'invalid-provenance' } });
   });
 
@@ -498,11 +507,11 @@ describe('producer-proven answer MathJSON', () => {
   });
 
   it('rejects private operators even when Compute Engine can box them', () => {
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\mathrm{CalcwizSecret}(1)`,
       candidate: candidate(['CalcwizSecret', 1]),
     })).toMatchObject({ ok: false, failure: { reason: 'private-operator' } });
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\mathrm{RezanovaNode}(1)`,
       candidate: candidate({ fn: ['RezanovaNode', 1] }),
     })).toMatchObject({ ok: false, failure: { reason: 'private-operator' } });
@@ -510,7 +519,7 @@ describe('producer-proven answer MathJSON', () => {
 
   it('fails closed when formal comparison cannot align a boxed candidate', () => {
     const inlineMatrixLatex = String.raw`\begin{bmatrix}1&1\\2&2\end{bmatrix}`;
-    expect(proveAnswerMathJson({
+    expect(proveStandardAnswerMathJson({
       canonicalLatex: String.raw`\det(${inlineMatrixLatex})=0`,
       candidate: candidate([
         'Equal',
@@ -523,9 +532,9 @@ describe('producer-proven answer MathJSON', () => {
   it('preserves existing validation limits and rejects malformed values', () => {
     const cyclic: unknown[] = ['Add', 1];
     cyclic.push(cyclic);
-    expect(proveAnswerMathJson({ canonicalLatex: '2', candidate: candidate(cyclic) }))
+    expect(proveStandardAnswerMathJson({ canonicalLatex: '2', candidate: candidate(cyclic) }))
       .toMatchObject({ ok: false, failure: { reason: 'invalid-math-json' } });
-    expect(proveAnswerMathJson({ canonicalLatex: 'x', candidate: candidate({ boxed: true }) }))
+    expect(proveStandardAnswerMathJson({ canonicalLatex: 'x', candidate: candidate({ boxed: true }) }))
       .toMatchObject({ ok: false, failure: { reason: 'invalid-math-json' } });
   });
 });

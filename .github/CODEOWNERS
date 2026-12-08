@@ -7,7 +7,6 @@ tools/codex-agent-workflow* @AhmedAlnasser2000
 tools/validate-codex-agent-workflow* @AhmedAlnasser2000
 src/lib/result-contract/** @AhmedAlnasser2000
 tools/mathjson-coverage* @AhmedAlnasser2000
-tools/display-contract-inversion* @AhmedAlnasser2000
 tools/printer-migration* @AhmedAlnasser2000
 CLAUDE.md @AhmedAlnasser2000
 GEMINI.md @AhmedAlnasser2000

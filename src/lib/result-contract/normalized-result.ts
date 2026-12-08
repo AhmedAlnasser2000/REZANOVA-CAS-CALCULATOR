@@ -1,37 +1,24 @@
-import type { CanonicalResultDocument as CurrentDocument } from '../../types/calculator/canonical-result-current';
+import type { CanonicalResultDocument, CanonicalResultPrimary } from '../../types/calculator/canonical-result-current';
 import type {
-  CanonicalMathValueV1,
-  CanonicalMathValueV2,
-  CanonicalResultDetailPartV1,
-  CanonicalResultDetailPartV2,
-  CanonicalResultDocument,
-  CanonicalResultDocumentV1,
-  CanonicalResultDocumentV2,
-  CanonicalResultDocumentV3,
-  CanonicalResultDocumentV4,
-  CanonicalResultPeriodicFamilyV1,
-  CanonicalResultPrimaryV4,
-  CanonicalResultPrimaryV3,
-  CanonicalResultRequestV2,
-  CanonicalResultRowOperationV2,
-  CanonicalResultSemanticMetadataV1,
-} from '../../types/calculator';
-import { renderCanonicalSpecialFunctionExpressionV4 } from './special-function-expression-v4';
+  CanonicalMathValue,
+  CanonicalResultDetailPart,
+  CanonicalResultPeriodicFamily,
+  CanonicalResultRequest,
+  CanonicalResultRowOperation,
+  CanonicalResultSemanticMetadata,
+} from '../../types/calculator/canonical-result-common';
+import type { CanonicalSpecialFunctionExpression } from '../../types/calculator/canonical-result-special';
+import { renderCanonicalSpecialFunctionExpression } from './special-function-expression';
 
-type RelaxV2Math<Value> =
-  Value extends CanonicalMathValueV2
-    ? CanonicalMathValueV1
-    : Value extends readonly (infer Entry)[]
-      ? RelaxV2Math<Entry>[]
-      : Value extends object
-        ? { [Key in keyof Value]: RelaxV2Math<Value[Key]> }
-        : Value;
-
-export type CanonicalResultPrimarySemantics = RelaxV2Math<
-  CanonicalResultPrimaryV3 | CanonicalResultPrimaryV4
->;
-export type CanonicalResultRequestSemantics = RelaxV2Math<CanonicalResultRequestV2>;
-export type CanonicalResultRowOperationSemantics = RelaxV2Math<CanonicalResultRowOperationV2>;
+/**
+ * The generic read model of a current (schema 7) result document: its presentation as LaTeX strings and its
+ * semantics as typed values. Answer kinds with their own workspace read model (Equation outcomes, Integration's
+ * typed antiderivatives and restrictions) are not read here; see `canUseOrdinaryReadModel`.
+ */
+const ORDINARY_KINDS = ['math', 'period-phase', 'linear-map-profile', 'linear-independence', 'angle-quantity', 'special-function-expression'] as const;
+export type CanonicalResultPrimarySemantics = Extract<CanonicalResultPrimary, { kind: (typeof ORDINARY_KINDS)[number] }>;
+export type CanonicalResultRequestSemantics = CanonicalResultRequest;
+export type CanonicalResultRowOperationSemantics = CanonicalResultRowOperation;
 
 export type CanonicalResultPresentationDetailPart =
   | { kind: 'text'; text: string }
@@ -102,33 +89,33 @@ export type CanonicalResultSemantics = {
   request?: CanonicalResultRequestSemantics;
   answerRows?: {
     label?: string;
-    rows: Array<{ math: CanonicalMathValueV1; label?: string }>;
+    rows: Array<{ math: CanonicalMathValue; label?: string }>;
   };
   branchReadback?: {
-    target: CanonicalMathValueV1;
+    target: CanonicalMathValue;
     relation: '=' | '\\in' | '\\approx';
-    branches: CanonicalMathValueV1[];
+    branches: CanonicalMathValue[];
     countLabel?: 'roots' | 'candidateRoots';
     label?: string;
     source?: string;
   };
   systemReadback?: {
-    variables: CanonicalMathValueV1[];
-    rows: Array<{ values: CanonicalMathValueV1[]; approxText?: string }>;
+    variables: CanonicalMathValue[];
+    rows: Array<{ values: CanonicalMathValue[]; approxText?: string }>;
     label?: string;
     source?: string;
   };
-  periodicFamily?: RelaxV2Math<CanonicalResultPeriodicFamilyV1>;
+  periodicFamily?: CanonicalResultPeriodicFamily;
   supplements?: Array<{
     role?: 'general' | 'exclusion' | 'condition' | 'parameter-constraint';
-    math: CanonicalMathValueV1;
+    math: CanonicalMathValue;
   }>;
   details?: Array<{
     title: string;
     lines: Array<Array<
       | { kind: 'text'; text: string }
-      | { kind: 'math'; math: CanonicalMathValueV1 }
-      | { kind: 'special-function'; expression: import('../../types/calculator/canonical-result-special').CanonicalSpecialFunctionExpression }
+      | { kind: 'math'; math: CanonicalMathValue }
+      | { kind: 'special-function'; expression: CanonicalSpecialFunctionExpression }
       | {
           kind: 'row-operation';
           operation: CanonicalResultRowOperationSemantics;
@@ -138,60 +125,55 @@ export type CanonicalResultSemantics = {
   summaries?: {
     solve?: Array<Array<
       | { kind: 'text'; text: string }
-      | { kind: 'math'; math: CanonicalMathValueV1 }
-      | { kind: 'special-function'; expression: import('../../types/calculator/canonical-result-special').CanonicalSpecialFunctionExpression }
+      | { kind: 'math'; math: CanonicalMathValue }
+      | { kind: 'special-function'; expression: CanonicalSpecialFunctionExpression }
       | {
           kind: 'row-operation';
           operation: CanonicalResultRowOperationSemantics;
         }
     >>;
-    transform?: { text?: string; math?: CanonicalMathValueV1 };
+    transform?: { text?: string; math?: CanonicalMathValue };
   };
-  metadata?: CanonicalResultSemanticMetadataV1;
+  metadata?: CanonicalResultSemanticMetadata;
   table?: {
     headers: string[];
     rows: Array<{
-      x: CanonicalMathValueV1;
+      x: CanonicalMathValue;
       primary:
-        | { kind: 'legacy'; value: CanonicalMathValueV1 }
-        | { kind: 'value'; value: CanonicalMathValueV1 }
+        | { kind: 'value'; value: CanonicalMathValue }
         | { kind: 'undefined'; reason: 'outside-real-domain' | 'pole' };
       secondary?:
-        | { kind: 'legacy'; value: CanonicalMathValueV1 }
-        | { kind: 'value'; value: CanonicalMathValueV1 }
+        | { kind: 'value'; value: CanonicalMathValue }
         | { kind: 'undefined'; reason: 'outside-real-domain' | 'pole' };
     }>;
   };
 };
 
 export type NormalizedCanonicalResult = {
-  sourceVersion: 1 | 2 | 3 | 4 | 7;
   rawDocument: CanonicalResultDocument;
   presentation: CanonicalResultPresentation;
   semantics: CanonicalResultSemantics;
 };
 
-function presentationPart(
-  part: CanonicalResultDetailPartV1 | CanonicalResultDetailPartV2 | import('../../types/calculator/canonical-result-common').CanonicalResultDetailPart,
-): CanonicalResultPresentationDetailPart {
+function presentationPart(part: CanonicalResultDetailPart): CanonicalResultPresentationDetailPart {
   if (part.kind === 'text') return { kind: 'text', text: part.text };
   if (part.kind === 'math') return { kind: 'math', latex: part.math.canonicalLatex };
-  if (part.kind === 'special-function') return { kind: 'math', latex: renderCanonicalSpecialFunctionExpressionV4(part.expression) };
+  if (part.kind === 'special-function') return { kind: 'math', latex: renderCanonicalSpecialFunctionExpression(part.expression) };
   return { kind: 'math', latex: part.presentationLatex };
 }
 
-function semanticPart(part: CanonicalResultDetailPartV1 | CanonicalResultDetailPartV2 | import('../../types/calculator/canonical-result-common').CanonicalResultDetailPart) {
+function semanticPart(part: CanonicalResultDetailPart) {
   if (part.kind === 'text') return { kind: 'text' as const, text: part.text };
   if (part.kind === 'math') return { kind: 'math' as const, math: part.math };
   if (part.kind === 'special-function') return part;
   return {
     kind: 'row-operation' as const,
-    operation: part.operation as CanonicalResultRowOperationSemantics,
+    operation: part.operation,
   };
 }
 
 function presentationPeriodicFamily(
-  family: CanonicalResultPeriodicFamilyV1 | undefined,
+  family: CanonicalResultPeriodicFamily | undefined,
 ): CanonicalResultPresentation['periodicFamily'] {
   if (!family) return undefined;
   return {
@@ -280,9 +262,7 @@ function commonPresentation(
       : {}),
     ...(document.periodicFamily
       ? {
-          periodicFamily: presentationPeriodicFamily(
-            document.periodicFamily as CanonicalResultPeriodicFamilyV1,
-          ),
+          periodicFamily: presentationPeriodicFamily(document.periodicFamily),
         }
       : {}),
     ...(document.approximations ? { approximations: { ...document.approximations } } : {}),
@@ -332,7 +312,7 @@ function commonSemantics(document: CanonicalResultDocument): Omit<
     ...(document.systemReadback ? { systemReadback: document.systemReadback } : {}),
     ...(document.periodicFamily
       ? {
-          periodicFamily: document.periodicFamily as CanonicalResultSemantics['periodicFamily'],
+          periodicFamily: document.periodicFamily,
         }
       : {}),
     ...(document.details
@@ -356,86 +336,19 @@ function commonSemantics(document: CanonicalResultDocument): Omit<
         }
       : {}),
     ...(document.metadata
-      ? { metadata: document.metadata as CanonicalResultSemanticMetadataV1 }
+      ? { metadata: document.metadata }
       : {}),
   };
 }
 
-function normalizeV1(document: CanonicalResultDocumentV1): NormalizedCanonicalResult {
-  return {
-    sourceVersion: 1,
-    rawDocument: document,
-    presentation: {
-      ...commonPresentation(document),
-      ...(document.primaryMath
-        ? { primaryLatex: document.primaryMath.canonicalLatex }
-        : {}),
-      ...(document.metadata?.resolvedInput
-        ? { requestLatex: document.metadata.resolvedInput.canonicalLatex }
-        : {}),
-      ...(document.answerRows
-        ? {
-            answerRows: {
-              ...(document.answerRows.label ? { label: document.answerRows.label } : {}),
-              rows: document.answerRows.rows.map((row) => ({
-                latex: row.math.canonicalLatex,
-                ...(row.label ? { label: row.label } : {}),
-              })),
-            },
-          }
-        : {}),
-      ...(document.supplements
-        ? { supplements: document.supplements.map((value) => value.canonicalLatex) }
-        : {}),
-      ...(document.table
-        ? {
-            table: {
-              headers: [...document.table.headers],
-              rows: document.table.rows.map((row) => ({
-                x: row.x.canonicalLatex,
-                primary: row.primary.canonicalLatex,
-                ...(row.secondary ? { secondary: row.secondary.canonicalLatex } : {}),
-              })),
-            },
-          }
-        : {}),
-    },
-    semantics: {
-      ...commonSemantics(document),
-      ...(document.primaryMath
-        ? { primary: { kind: 'math', value: document.primaryMath } }
-        : {}),
-      ...(document.supplements
-        ? { supplements: document.supplements.map((math) => ({ math })) }
-        : {}),
-      ...(document.table
-        ? {
-            table: {
-              headers: [...document.table.headers],
-              rows: document.table.rows.map((row) => ({
-                x: row.x,
-                primary: { kind: 'legacy' as const, value: row.primary },
-                ...(row.secondary
-                  ? { secondary: { kind: 'legacy' as const, value: row.secondary } }
-                  : {}),
-              })),
-            },
-          }
-        : {}),
-    },
-  };
-}
-
-function modernRequestLatex(request: CanonicalResultDocumentV2['request']) {
+function requestLatex(request: CanonicalResultDocument['request']) {
   if (!request) return undefined;
   return request.kind === 'math' ? request.value.canonicalLatex : request.presentationLatex;
 }
 
-type CurrentOrdinaryDocument = Omit<CurrentDocument, 'primary'> & { primary?: CanonicalResultDocumentV2['primary'] | CanonicalResultDocumentV3['primary'] | CanonicalResultDocumentV4['primary'] };
+type OrdinaryDocument = Omit<CanonicalResultDocument, 'primary'> & { primary?: CanonicalResultPrimarySemantics };
 
-function normalizeModern(
-  document: CanonicalResultDocumentV2 | CanonicalResultDocumentV3 | CanonicalResultDocumentV4 | CurrentOrdinaryDocument,
-): NormalizedCanonicalResult {
+function normalizeOrdinary(document: OrdinaryDocument): NormalizedCanonicalResult {
   const compoundPresentation = document.primary
     && document.primary.kind !== 'math'
     && document.primary.kind !== 'special-function-expression'
@@ -453,7 +366,6 @@ function normalizeModern(
       : undefined
   );
   return {
-    sourceVersion: document.version,
     rawDocument: document,
     presentation: {
       ...commonPresentation(document),
@@ -462,12 +374,12 @@ function normalizeModern(
             primaryLatex: document.primary.kind === 'math'
               ? document.primary.value.canonicalLatex
               : document.primary.kind === 'special-function-expression'
-                ? renderCanonicalSpecialFunctionExpressionV4(document.primary.expression)
+                ? renderCanonicalSpecialFunctionExpression(document.primary.expression)
                 : document.primary.presentation.primaryLatex,
           }
         : {}),
       ...(document.request
-        ? { requestLatex: modernRequestLatex(document.request) }
+        ? { requestLatex: requestLatex(document.request) }
         : document.metadata?.resolvedInput
           ? { requestLatex: document.metadata.resolvedInput.canonicalLatex }
           : {}),
@@ -499,10 +411,10 @@ function normalizeModern(
     semantics: {
       ...commonSemantics(document),
       ...(document.primary
-        ? { primary: document.primary as CanonicalResultPrimarySemantics }
+        ? { primary: document.primary }
         : {}),
       ...(document.request
-        ? { request: document.request as CanonicalResultRequestSemantics }
+        ? { request: document.request }
         : {}),
       ...(document.supplements
         ? {
@@ -539,17 +451,11 @@ function normalizeModern(
 export function normalizeCanonicalResultDocument(
   document: CanonicalResultDocument,
 ): NormalizedCanonicalResult {
-  if (document.version === 5) throw new Error('V5 requires the rational-antiderivative read model.');
-  if (document.version === 6) throw new Error('V6 requires the Equation outcome read model.');
-  if (document.version === 7) {
-    if (!canUseOrdinaryReadModel(document)) throw new Error('This answer requires its typed workspace read model.');
-    return normalizeModern(document);
-  }
-  return document.version === 1 ? normalizeV1(document) : normalizeModern(document);
+  if (!canUseOrdinaryReadModel(document)) throw new Error('This answer requires its typed workspace read model.');
+  return normalizeOrdinary(document);
 }
 
-export function canUseOrdinaryReadModel(document: CurrentDocument): document is CurrentOrdinaryDocument {
-  return document.integrationRestrictions === undefined && (!document.primary || [
-    'math', 'period-phase', 'linear-map-profile', 'linear-independence', 'angle-quantity', 'special-function-expression',
-  ].includes(document.primary.kind));
+export function canUseOrdinaryReadModel(document: CanonicalResultDocument): document is OrdinaryDocument {
+  return document.integrationRestrictions === undefined
+    && (!document.primary || (ORDINARY_KINDS as readonly string[]).includes(document.primary.kind));
 }

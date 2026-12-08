@@ -5,12 +5,14 @@ import { pieces, sortedDistinct } from '../decision/real-set';
 import { zerosOf } from '../decision/univariate';
 import type { ExactValue } from '../representation/evaluate';
 import type { ExprId, ExpressionStore } from '../representation/expression';
-import { conditionKey, type Condition, type ProblemDomain, type Relation, type RelationProblem } from '../representation/relation';
+import { conditionKey, conditionNegation, type Condition, type ProblemDomain, type Relation, type RelationProblem } from '../representation/relation';
 import {
   compareValues, finiteSet, normalizeSet, setKey, valueExpression, valueKey, type Case, type EquationOutcome, type SolutionSet,
 } from '../representation/solution-set';
 import { conditionHolds } from './verify';
 import { conditionsSatisfiable } from '../cad/feasible';
+import { simplifyCases } from './solve';
+import { tidyConditions } from './tidy';
 
 /**
  * Assumptions: relations on the parameters only, entered beside a problem (a > 0 beside x² = a).
@@ -39,16 +41,7 @@ export function assumptionCondition(store: ExpressionStore, r: Relation): Condit
   }
 }
 
-function negation(store: ExpressionStore, c: Condition): Condition | undefined {
-  switch (c.kind) {
-    case 'positive': return { kind: 'nonnegative', expr: store.neg(c.expr) };
-    case 'nonnegative': return { kind: 'positive', expr: store.neg(c.expr) };
-    case 'nonzero': return { kind: 'equal', expr: c.expr, other: store.integer(0) };
-    case 'equal': return { kind: 'not-equal', expr: c.expr, other: c.other };
-    case 'not-equal': return { kind: 'equal', expr: c.expr, other: c.other };
-    case 'in-domain': return undefined;
-  }
-}
+const negation = conditionNegation;
 
 /** Sample values of one parameter at which every condition's sign pattern occurs; undefined when not decidable here. */
 export function parameterSamples(store: ExpressionStore, conditions: readonly Condition[], p: string, domain: ProblemDomain): ExprId[] | undefined {
@@ -188,12 +181,15 @@ export function assumeOutcome(problem: RelationProblem, assumptions: readonly Re
   const given = assumptions.map(r => assumptionCondition(store, r));
   const cases: Case[] = [];
   let complete = true;
+  const decide = (cs: readonly Condition[]) => satisfiable(store, cs, problem.domain);
   for (const c of outcome.set.cases) {
     const r = prune(store, c.conditions, given, problem.domain);
     if (!r) continue;
     complete &&= r.complete;
-    cases.push({ conditions: r.kept, set: c.set });
+    // TIDY1 step 2: factors whose sign the assumptions fix are dropped, each rewrite certified equivalent.
+    cases.push({ conditions: tidyConditions(store, r.kept, given, decide), set: c.set });
   }
+  cases.splice(0, cases.length, ...simplifyCases(store, cases));
   const proof = outcome.proof;
   if (cases.every(c => isEmpty(c.set))) return { outcome: { kind: 'empty', proof }, complete };
   if (cases.length === 1 && cases[0].conditions.length === 0) return { outcome: { kind: 'solved', set: normalizeSet(store, cases[0].set, problem.domain), proof }, complete };
@@ -228,12 +224,25 @@ export function verifyAssumedOutcome(problem: RelationProblem, assumptions: read
   if (assumed.kind !== 'solved' && assumed.kind !== 'empty') return fail('assumptions turned an answer into a non-answer');
   const fullCases = casesOf(full, problem.targets), kept = casesOf(assumed, problem.targets);
   const norm = (s: SolutionSet) => setKey(store, normalizeSet(store, s, domain));
+  const given = assumptions.map(r => assumptionCondition(store, r));
+  const free = (c: Condition) => store.freeSymbols(exprOf(store, c));
+  // A kept condition C′ not in the full case must be proven equivalent to one of its conditions C, checked here and
+  // not by the tidier (TIDY1 §4): with K the assumptions and the kept case's other conditions on the parameters of C
+  // and C′, both K ∧ C ∧ ¬C′ and K ∧ C′ ∧ ¬C are unsatisfiable.
+  const equivalent = (c: Condition, d: Condition, others: readonly Condition[]) => {
+    const params = new Set([...free(c), ...free(d)]);
+    const facts = [...given, ...others].filter(x => { const f = free(x); return f.length > 0 && f.every(p => params.has(p)); });
+    const notC = negation(store, c), notD = negation(store, d);
+    return !!notC && !!notD && satisfiable(store, [...facts, c, notD], domain) === false && satisfiable(store, [...facts, d, notC], domain) === false;
+  };
   for (const k of kept) {
-    const keys = new Set(k.conditions.map(c => conditionKey(store, c)));
-    const source = fullCases.some(f => norm(f.set) === norm(k.set) && f.conditions.filter(c => keys.has(conditionKey(store, c))).length === keys.size);
+    const source = fullCases.some(f => {
+      if (norm(f.set) !== norm(k.set)) return false;
+      const keys = new Set(f.conditions.map(c => conditionKey(store, c)));
+      return k.conditions.every((d, i) => keys.has(conditionKey(store, d)) || f.conditions.some(c => equivalent(c, d, k.conditions.filter((_, j) => j !== i))));
+    });
     if (!source && !(isEmpty(k.set) && k.conditions.length === 0)) fail('a kept case is not a case of the full outcome');
   }
-  const given = assumptions.map(r => assumptionCondition(store, r));
   const allConditions = [...given, ...fullCases.flatMap(c => c.conditions)];
   const grid: Map<string, ExprId>[] = [new Map()];
   const fixed = [-2n, -1n, 0n, 1n, 2n].map(n => store.integer(n)).concat(store.fraction(1, 2));

@@ -244,6 +244,10 @@ fn typed_errors() {
         (r"var x \in \mathbb{R}_{>0}", (Part::Main, "bad-domain")),
         (r"var x \in [0, 1]", (Part::Main, "bad-domain")),
         (r"var x (t)", (Part::Main, "bad-name")),
+        // PAGE-FIX: an equation in a function row, and a variable that is not a name, are signature errors.
+        ("function f(x+1)=2", (Part::Main, "bad-signature")),
+        ("function f(x+1)", (Part::Main, "bad-signature")),
+        ("sequence a_n", (Part::Main, "bad-signature")),
         (r"var x+", (Part::Main, "expected-operand")),
     ] {
         assert_eq!(error(text), want, "{text}");
@@ -296,4 +300,41 @@ fn constant_rows() {
     assert_eq!((e.part, e.error.kind.class()), (Part::Meaning, "unexpected"));
     let e = parse_decl_fields("constant", "e", Some("e>0"), Some("pi")).unwrap_err();
     assert_eq!(e.part, Part::Where);
+}
+
+/// PAGE-FIX (live testing): `function` and `sequence` rows explain what to write, in plain sentences.
+#[test]
+fn plain_signature_messages() {
+    let message = |text: &str| {
+        parse_decl_text(text)
+            .err()
+            .unwrap_or_else(|| panic!("{text} should fail"))
+            .error
+            .kind
+            .message()
+    };
+    assert_eq!(
+        message("sequence a_n"),
+        "A sequence is declared with its index in parentheses, \\(a(n)\\); in Math rows \\(a_n\\) reads as \\(a(n)\\)."
+    );
+    assert_eq!(
+        message("function f"),
+        "A function is declared with its variables in parentheses, \\(f(t)\\)."
+    );
+    assert_eq!(
+        message("function f(x+1)=2"),
+        "A function row declares the name and its variables, \\(f(t)\\); write its equation in a Math row."
+    );
+    assert_eq!(
+        message("function f(x+1)"),
+        "A function's variables are names, as in \\(f(t)\\)."
+    );
+    assert_eq!(
+        message("sequence a(n+1)"),
+        "A sequence's index is a name, as in \\(a(n)\\)."
+    );
+    assert_eq!(message("let x"), "A let row is name = value.");
+    for text in ["sequence a_n", "function f", "function f(x+1)=2", "let x"] {
+        assert!(!message(text).contains("Malformed"), "{text}");
+    }
 }

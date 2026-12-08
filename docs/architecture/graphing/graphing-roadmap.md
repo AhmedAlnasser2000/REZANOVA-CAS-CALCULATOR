@@ -1,0 +1,145 @@
+# Graphing Roadmap
+
+Date: 2026-12-04. Status: **decided by the user on 2026-12-04; nothing is built.** This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+
+Companion documents:
+
+- [Outcome ladder and finishing rule](graphing-outcome-ladder.md): the contract for what a result may claim and when a picture is finished.
+- [Kernel roadmap](graph-kernel-roadmap.md): the technique behind each kernel part (K1 to K7). This roadmap sets the order; that document keeps the kernel's technical detail.
+- [Research record](graphing-exact-tier-research.md): the papers behind this roadmap, what each is used for, and the corrections made along the way.
+- [Research handoff](graphing-research-handoff.md): the state of today's TypeScript engine and the first survey (2026-12-02).
+
+## 1. Decisions
+
+All by the user. Earlier Graphing decisions (2026-12-02) are in `AGENTS.md` (Native core) and `.memory/decisions.md`.
+
+| Date | Decision |
+| --- | --- |
+| 2026-12-04 | **The grapher never stops by hand.** No Stop button and no work limit. It stops only when nothing is left to graph. A faster machine finishes sooner. Work on a view the user has left gives way to the new view. Memory remains a limit (see the ladder). |
+| 2026-12-04 | Kernel parts K1 to K5 are built and checked in tests only. **The app switches to the Rust kernel at K6, directly after K5.** The exact parts X4 to X7 are added to the running app afterwards. |
+| 2026-12-04 | **Graphing gets its own exact (algebraic) infrastructure in Rust.** No mathematics is shared with another workspace; only `rezanova-bigint` and, later, `rezanova-input`. |
+| 2026-12-04 | Graphing gets its own outcome ladder, not Equation's. |
+| 2026-12-04 | **K2:** every one-variable function is correctly rounded downward and upward. The two-variable functions (`pow` with a real exponent, `atan2`) return proved enclosures. |
+| 2026-12-04 | **Any precision, in two steps:** for polynomial work before the switch (X3a); for the elementary functions after it (X3b). |
+| 2026-12-04 | **Finishing:** an undecided pixel is refined to 1/16 of a device pixel, then marked undecided. Zooming restarts the work. |
+| 2026-12-04 | **Coordinates** are independent of pixel size: exact where the input is in an exact class, otherwise every shown digit proved, more on request. |
+| 2026-12-04 | **Sliders:** the curve is drawn at once each frame; proved labels catch up when the movement pauses. **Still pictures:** the curve is drawn at once and then confirmed; a label appears only once proved. No estimate is ever part of a finished picture. |
+| 2026-12-04 | **X5:** the three published routes for the special lines of a curve sit behind one interface and are compared on our own curves. |
+| 2026-12-04 | **X7:** rational parametric curves get their own exact method. Points reached only by non-real parameter values are not drawn. |
+| 2026-12-04 | **Experience track:** an investigation gate runs beside K1. Parts that are pure UI are built before the switch; parts that depend on the kernel wait for it. |
+| 2026-12-04 | **`rezanova-bigint`:** the Equation session extends it in two gates; the Graphing session reviews the interface (§5). |
+
+## 2. The three tracks
+
+### 2.1 Kernel (K)
+
+Graphing's numeric kernel in Rust: crates `rezanova-graph` and `rezanova-graph-wasm`. Techniques are in the [kernel roadmap](graph-kernel-roadmap.md) §3.
+
+| Part | Contents | What this roadmap adds to the kernel roadmap |
+| --- | --- | --- |
+| **K1** core | crates; tape contract with exact literals; Graphing's own rationals; exact directed rounding; decorations; the batch evaluator; the WebAssembly boundary | The evaluator is written once for any interval type, so one tape runs on double intervals and on any-precision intervals. Lists are designed into the tape. Tapes are shortened per cell where a `min`, `max`, `abs` or piecewise condition is decided on that cell. |
+| **K2** functions | double-word and triple-word arithmetic; elementary functions | Correct rounding for one-variable functions; proved enclosures for `pow` and `atan2`. |
+| **K3** forms | dual intervals, mean-value and affine forms | — |
+| **K4** complex | complex rectangles; certification | A proved pole-free disc first; then root counts by Pellet-type tests and certified discs. Poles are found as zeros of the reciprocal. The argument principle is not the proof. |
+| **K5** finders | the complete isolator; Krawczyk and Newton certification | Results carry ladder states, including "exactly k roots here". The exact tier is called when the input is in an exact class. Roots are never merged by a tolerance. |
+| **K6** app switch | samplers in Rust; Graphing's workers call the kernel | The finishing rule replaces work counts. The memory ceiling is a ladder state. |
+| **K7** input | compile from `rezanova-input`; lists, points, ranges | — |
+
+### 2.2 Exact tier (X)
+
+Graphing's own Rust code on `rezanova-bigint`. Each part names what the user gains.
+
+| Part | What it gives the user | Built from (research record) | Needs |
+| --- | --- | --- | --- |
+| **X1** base | Nothing visible. Polynomials in one and two variables over the integers: exact gcd, resultants and subresultants, square-free splitting, by computing modulo word-size primes and recombining | 6 §5; 11 §2 | big integers, with the early-stopping gcd (§5) |
+| **X2** one variable | Every real root of a polynomial, proved, with its multiplicity and digits on request. So: exact roots, extrema, inflections and intersections of polynomial and rational `y = f(x)` | 1, 2, 3 | X1 |
+| **X3a** any precision, polynomials | Intervals at any precision for polynomial work. Certified complex roots of a polynomial whose coefficients are known only approximately: all roots (Aberth-type iteration with certified discs) and roots in a box (subdivision with Pellet tests) | 6 App. A; B; 16; G5, G6 | X1, K1 |
+| **X4** two curves | Every real intersection of two polynomial curves, tangencies included | 4, 6 | X1, X2, X3a |
+| **X5** one curve | Every special point of a polynomial curve (crossing, cusp, isolated point, turning point, vertical asymptote) and the number of branches there. Three routes for the special lines, compared: paper 6's, paper 11's, CurveTopology's | 6, 11, G1, G8 | X4 |
+| **X7** parametric | Exact cusps, self-crossings, turning points and poles of rational parametric curves, and of polar curves rational in sin θ and cos θ | G3 | X4 |
+| **X3b** any precision, functions | Any-precision enclosures of the elementary functions: deep zoom on sin, exp and log curves, and proved digits beyond 16 | G12, G11 | X3a, K2 |
+| **X6a** exp, log, arctan | Complete roots, with multiplicity, of one-variable functions built from exp, log, arctan and algebra | C, D | X2, X3b |
+| **X6b** x, sin x, cos x | Complete roots of polynomials in x, sin x and cos x, including infinitely many roots as periodic families | 13 | X6a; factoring of two-variable polynomials |
+
+Corrections to three earlier inferences of ours are carried into the parts (research record §6): turning points in both directions are events for the drawing (X5); a proved label under a slider also changes at a zero of a leading coefficient and at the viewport edge; an implicit equation of a parametric curve is not used as its graph (X7).
+
+### 2.3 Experience (E)
+
+Slider animation, the look of the graph, syntax, lists in the interface, and 3D. It is UI work in TypeScript and follows the theme token contract.
+
+| Part | Contents |
+| --- | --- |
+| **E0** investigation | Why slider animation feels static; what Desmos, GeoGebra, Equation.io and Graphest do; what the look needs; mock-ups for how visibly the ladder's states show. It splits the later parts into "pure UI" and "needs the kernel". |
+| later parts | Named and ordered after E0. Pure UI parts are built before K6; kernel-bound parts at K6. |
+
+## 3. Order
+
+Each step needs the steps it names. This is an order of prerequisites, not a schedule.
+
+| Step | Built | Needs |
+| --- | --- | --- |
+| 0 | This records gate (GRAPH-ROADMAP1) | — |
+| 1 | K1, X1 and E0. Worked in this order (user decision, 2026-12-04): E0, then K1's code, then X1. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
+| 2 | K2; X2 | step 1 |
+| 3 | K3; X3a | step 2; big-integer gate 2 if the measurement asks for it |
+| 4 | K4 | K1–K3, X3a |
+| 5 | K5 | K1–K4, X2, X3a |
+| 6 | **K6: the app switches to Rust**, with the experience parts that need the kernel | K1–K5; the WebAssembly loader decision (W0C-1) |
+| 7 | X4 → X5 → X7 → X3b → X6a → X6b | each the one before |
+| when ready | K7 | the shared input layer (W0A/W0B, contract v2) |
+
+## 4. Evidence
+
+- Each kernel part brings the evidence of the kernel roadmap §4.
+- Each exact part is checked against an exact referee. Plain numerics are never the referee: a double-precision method gave 21 wrong answers with no warning in one of the papers read (research record §2).
+- At K5 and K6, a corpus of everyday graphs (the examples gallery and typical inputs) is run and the share of pixels and labels in each ladder state is reported. The user sets the bar.
+- Each part is its own milestone and pull request, with a results report before commit, as the kernel roadmap §1.8 describes.
+
+## 5. What other sessions provide
+
+| Need | Provider | State |
+| --- | --- | --- |
+| **Big-integer gate 1, W0A-9 BIGINT4:** `shr_round`, `to_f64_scaled` with `to_f64_round`, `ext_gcd_until` | Equation session builds; Graphing reviews the interface | decided 2026-12-04 (`.memory/decisions.md`, "The `rezanova-bigint` extension for Graphing"); built and merged on 2026-12-04, with Graphing's review requests folded in |
+| **Big-integer gate 2:** an opaque fixed-capacity magnitude type and an exact rounded product | Equation session, only if Graphing's measurement asks for it | Graphing measures before X3a; the user sets the bar |
+| The WebAssembly loader (shared or per workspace) | W0C-1, Equation session | open |
+| The shared input layer | the input sessions | W0B-1, after the strip-and-theme pause |
+| The theme foundation (semantic tokens) that the experience track's look work reads | G2 THEME1, Equation session | after BIGINT4 there |
+| Graphing's own complex code before W0C-2 retires Equation's TypeScript engine | K4 | step 4 |
+
+Not requested from the shared crate: word-size prime fields, any-precision floats and intervals, polynomial types. Those are Graphing's own code.
+
+## 6. What is not built, and why
+
+| Not built | Why |
+| --- | --- |
+| A Sturm solver as the root method | Expected cost Õ(d²τ) against Õ(d² + dτ) for the Descartes method; "rarely used" in practice (3 p. 22). Sturm–Habicht sequences keep their narrow uses inside the curve methods. |
+| Lattice-based factoring (paper 14) | Its own algorithm falls back to Zassenhaus at ten or fewer modular factors; the curve methods need only square-free splitting and gcds. |
+| The tropical method (paper 10) | Smooth curves only; "none of the hypotheses … is certified" (p. 23). |
+| The argument principle as the proof for complex roots | It "may fail when roots lie on the box boundary" (B). |
+| Merging roots by a tolerance | A threshold test has no stated guarantee (16 p. 2). Certified discs give a proved count instead. |
+| Work-count budgets and a Stop button | The user's rule of 2026-12-04. |
+| An "estimated" result in a finished picture | The user's rule of 2026-12-04 (ladder §4). |
+| Arb, FLINT, MPFR | Own code only. Arb and FLINT would need the user's explicit permission. |
+| A truncated product in the shared crate | Its result would differ between 32-bit and 64-bit digits. |
+
+**Leads, to test once the base exists:**
+
+| Lead | Possible use |
+| --- | --- |
+| The rational univariate representation, in its 2016 form (G8) | Already one of X5's three routes; also the solver inside the parametric method. |
+| Massri's projection (E) | Sparse curves of high degree. Theory only today; "nobody implemented it" is not a reason to leave it out. |
+| Paper 10's coefficient test | A proof that a curve has the shape of its tropical limit. |
+| Paper 7 | Curves that are themselves a resultant or discriminant. |
+| Paper 9 | Grouping close singular points into natural clusters. |
+| Paper 12 | Certified tracking of smooth arcs. |
+| Paper 15 | The Bernstein sign test for polynomial cells. |
+| Paper 17 | Roots of polynomials of very high degree. |
+| A gcd-based variant of paper 13 | Would avoid factoring two-variable polynomials in X6b. Unproved; our own idea. |
+
+## 7. Open
+
+1. How visibly the ladder's states show (E0, with mock-ups).
+2. The bar for the everyday corpus (§4) and for the big-integer gate 2 measurement.
+3. Whether X1 needs the second stopping rule for rebuilding fractions (stop at the largest quotient; Monagan 2004). The paper is still to be read. If needed, it would be its own function in the shared crate (decided 2026-12-04).
+4. The WebAssembly loader (W0C-1).
+5. The kernel roadmap's own open choices (§6 there).
