@@ -7,7 +7,12 @@
 //!   again with this crate's correctly rounded floats, and must equal it byte for byte, or by meaning (the complex
 //!   disks aside, everything equal) when one of V8's values was not the correctly rounded one (spec §1, §9);
 //! - a float vector must equal V8's value, or be proven the nearer one to the exact value;
+//! - a decision vector (PORT2a, [`decide`]) runs with the app's default limits: in the referee mode as a polynomial
+//!   vector does, and once more in the product mode (quadratic refinement), where it must equal the expected outcome
+//!   by meaning: the same everywhere, with every root the same algebraic number;
 //! - every other vector must equal the expected text byte for byte.
+
+mod decide;
 
 use rezanova_bigint::BigInt;
 use rezanova_contract::json::{Json, parse};
@@ -421,9 +426,20 @@ pub fn run_line(line: &str) -> Result<(String, String, (u64, u64)), String> {
         return Err(format!("a malformed line: {line}"));
     };
     let input = parse(input).map_err(|e| format!("{name}: input JSON {}", e.message))?;
+    if op == "decide" {
+        let (out, ctx) = decide::decision(decide::context(Refinement::Bisection), &input);
+        let got = out.map_err(|e| format!("{name}: {e}"))?.to_text();
+        return Ok((got, expected.to_string(), ctx.usage()));
+    }
     let mut ctx = referee_ctx();
     let got = run(&mut ctx, op, &input).map_err(|e| format!("{name}: {e}"))?.to_text();
     Ok((got, expected.to_string(), ctx.usage()))
+}
+
+/// A decision vector in the product mode (quadratic refinement, this crate's own floats): the output text.
+fn run_product(name: &str, input: &Json) -> Result<String, String> {
+    let (out, _) = decide::decision(decide::context(Refinement::Quadratic), input);
+    Ok(out.map_err(|e| format!("{name}: {e}"))?.to_text())
 }
 
 /// One line's vector checked: how it matched, or why it does not.
@@ -436,7 +452,7 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
     let differs = |expected: &str, got: &str| format!("{name} differs\n  expected {expected}\n  got      {got}");
     let input = parse(fields.get(2).copied().unwrap_or("")).map_err(|e| format!("{name}: input JSON {}", e.message))?;
     match op {
-        "poly" => {
+        "poly" | "decide" => {
             let table = referee_values(&input)?;
             let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
             if with_referee.0 != with_referee.1 {
@@ -446,6 +462,19 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
                 ));
             }
             let (got, expected, _) = run_line(line)?;
+            if op == "decide" {
+                let product = run_product(name, &input)?;
+                let (pe, pg) = (
+                    parse(&expected).map_err(|e| e.message)?,
+                    parse(&product).map_err(|e| e.message)?,
+                );
+                if !decide::same_by_meaning(&pe, &pg)? {
+                    return Err(format!(
+                        "in the product mode, not by meaning: {}",
+                        differs(&expected, &product)
+                    ));
+                }
+            }
             if got == expected {
                 return Ok(Outcome::Exact);
             }

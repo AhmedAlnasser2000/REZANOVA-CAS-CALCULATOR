@@ -29,6 +29,7 @@ function pool(reply: (name: string, input?: string) => EngineOutcome | 'hang') {
     createWorker: () => { const w = new FakeWorker(reply); workers.push(w); return w; },
     maximumBytes: 64 * PAGE_BYTES,
     prefix: 'req',
+    callable: ['solve', 'spin', 'memory', 'crash'],
   });
   return { p, workers };
 }
@@ -38,7 +39,7 @@ describe('the engine pool (W0C-1 PORT1)', () => {
   it("loads a worker with the module's pages and the workspace's maximum, and keeps the next one ready", async () => {
     const { p, workers } = pool((_, input) => answer(`echo ${input}`));
     await expect(p.run('solve', 'x')).resolves.toEqual(answer('echo x'));
-    expect(workers[0].loaded).toMatchObject({ initialPages: 18, maximumPages: 64, prefix: 'req' });
+    expect(workers[0].loaded).toMatchObject({ initialPages: 18, maximumPages: 64, prefix: 'req', callable: ['solve', 'spin', 'memory', 'crash'] });
     expect(workers[0].terminated).toBe(true);
     expect(workers).toHaveLength(2);
     expect(workers[1].terminated).toBe(false);
@@ -72,8 +73,19 @@ describe('the engine pool (W0C-1 PORT1)', () => {
     const crashed = await p.run('crash');
     expect(crashed).toEqual({ kind: 'crash', message: 'unreachable', build: 'b' });
     expect(crashMessage(crashed as { message: string; build: string })).toBe('Internal error, please report: unreachable (b).');
-    const broken = new EnginePool({ engine: async () => { throw new Error('no module'); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: PAGE_BYTES, prefix: 'req' });
+    const broken = new EnginePool({ engine: async () => { throw new Error('no module'); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: PAGE_BYTES, prefix: 'req', callable: ['solve'] });
     await expect(broken.run('solve', 'x')).resolves.toEqual({ kind: 'crash', message: 'no module', build: 'not loaded' });
-    expect(() => new EnginePool({ engine: async () => { throw new Error(); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: 1000, prefix: 'req' })).toThrow('whole 64 KiB pages');
+    expect(() => new EnginePool({ engine: async () => { throw new Error(); }, createWorker: () => new FakeWorker(() => 'hang'), maximumBytes: 1000, prefix: 'req', callable: ['solve'] })).toThrow('whole 64 KiB pages');
+  });
+
+  it('refuses a name the workspace does not list, before any worker hears of it', async () => {
+    const calls: string[] = [];
+    const { p, workers } = pool(name => { calls.push(name); return answer('ran'); });
+    await expect(p.run('vectors', 'x')).rejects.toThrow('the engine does not offer vectors');
+    await expect(p.run('alloc', '8')).rejects.toThrow('the engine does not offer alloc');
+    expect(workers).toHaveLength(0);
+    await expect(p.run('solve', 'x')).resolves.toEqual(answer('ran'));
+    expect(calls).toEqual(['solve']);
+    await p.dispose();
   });
 });

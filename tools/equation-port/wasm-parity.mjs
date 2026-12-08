@@ -5,9 +5,9 @@
 // W0C-1 PORT1: checks Equation's WebAssembly module (rezanova-equation-wasm) in Node with built-ins only (the rust-core
 // CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
 // - Harness module (built with the test-only `harness` feature): every parity vector in
-//   crates/rezanova-equation/tests/vectors/base.tsv replays with the same tally as natively (base-tally.txt), and the
-//   vectors' total work and allocation and the digest of every output with its usage equal the native ones
-//   (base-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
+//   crates/rezanova-equation/tests/vectors/base.tsv and polynomial.tsv (PORT2a) replays with the same tally as natively
+//   (<file>-tally.txt), and the vectors' total work and allocation and the digest of every output with its usage equal
+//   the native ones (<file>-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
 //   (`req_out_of_memory` = 1), and a deliberate panic traps as a crash (flag 0).
 // - With --product: the module the app will load exports exactly the product functions, imports only its memory,
 //   holds none of the harness's text, answers a request with the PORT1 response and reports its build identity.
@@ -86,17 +86,21 @@ if (product) {
   process.exit(0);
 }
 
-const text = readFileSync(path.join(vectors, 'base.tsv'), 'utf8');
-const started = Date.now();
-const { call } = instance(65_536);
-const replay = call('req_vectors', text);
-const tally = readFileSync(path.join(vectors, 'base-tally.txt'), 'utf8').trim();
-if (replay.status !== 0) fail(`vectors: ${replay.text.slice(0, 2000)}`);
-if (replay.text !== tally) fail(`tally ${replay.text} (native ${tally})`);
-const outputs = call('req_outputs', text);
-const nativeOutputs = readFileSync(path.join(vectors, 'base-outputs.txt'), 'utf8').trim();
-if (outputs.status !== 0 || outputs.text !== nativeOutputs) fail(`work, allocation and outputs ${outputs.text} (native ${nativeOutputs})`);
-console.log(`vectors: ${replay.text}; work, allocation and the outputs' digest ${outputs.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
+// The base layers' vectors (PORT1) and the polynomial decision's (PORT2a): the same tally, and the same work,
+// allocation and outputs' digest, as natively.
+for (const file of ['base', 'polynomial']) {
+  const text = readFileSync(path.join(vectors, `${file}.tsv`), 'utf8');
+  const started = Date.now();
+  const { call } = instance(65_536);
+  const replay = call('req_vectors', text);
+  const tally = readFileSync(path.join(vectors, `${file}-tally.txt`), 'utf8').trim();
+  if (replay.status !== 0) fail(`${file} vectors: ${replay.text.slice(0, 2000)}`);
+  if (replay.text !== tally) fail(`${file} tally ${replay.text} (native ${tally})`);
+  const outputs = call('req_outputs', text);
+  const nativeOutputs = readFileSync(path.join(vectors, `${file}-outputs.txt`), 'utf8').trim();
+  if (outputs.status !== 0 || outputs.text !== nativeOutputs) fail(`${file}: work, allocation and outputs ${outputs.text} (native ${nativeOutputs})`);
+  console.log(`${file} vectors: ${replay.text}; work, allocation and the outputs' digest ${outputs.text}, as native (${Math.round((Date.now() - started) / 1000)} s)`);
+}
 
 // The typed memory stop: a small maximum, then allocation until it fails.
 {

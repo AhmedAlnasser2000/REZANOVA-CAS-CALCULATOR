@@ -1,6 +1,6 @@
 # W0C-1: porting Equation's solver to Rust
 
-Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 in progress.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
+Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a built (2026-12-08, in review).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
 
 This specification covers the whole port (§1–§7) and each part as it is built (§8 on). Equation's TypeScript solver (`src/lib/symbolic-engine/equation/`) is ported to `crates/rezanova-equation` in four parts. Each part matches TypeScript byte for byte on its share of the corpus. The page keeps the TypeScript solver until W0C-2, which switches the page and deletes the TypeScript engine.
 
@@ -87,7 +87,8 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 | Part | Contents | Its share of the corpus, byte for byte |
 | --- | --- | --- |
 | **PORT1** | **The engine host:** the boundary, the loader, Stop, the memory maximum, crashes, work counting. **The base:** execution, algebra, algebraic numbers (2,283 TypeScript lines) | every univariate polynomial in the corpus through the base layers, plus seeded vectors at the integer tiers' crossovers; no end-to-end answers yet |
-| **PORT2** | representation; the one-unknown polynomial decision and its verifier; the router's shell; reading the rows; the answer, its replay and the display | every run the router sends to the polynomial slice: the whole response. Every other run answers "not ported yet" and is not compared |
+| **PORT2a** | representation; the one-unknown polynomial decision and its verifier (§11) | the 532 runs the router sends to the polynomial slice: the decided and verified outcome, written in full |
+| **PORT2b** | reading the rows with their notes; the router's shell; the answer, its replay and the display; the LaTeX printer in a new crate, `rezanova-display`; the preview | 1,002 runs, as whole responses: the 532 polynomial runs, 247 runs whose rows are refused while reading, and 223 runs the router refuses (an absolute value or radical of the target over ℂ). Every other run answers "not ported yet" and is not compared |
 | **PORT3** | certified numerics; the closed-form cycle (exp, log, Lambert W, trig, radicals, absolute values, the complex families); constants | adds every run on those routes |
 | **PORT4** | the routing cycle: CAD, systems, parameters, formulas, the real restriction, the full router | all 3,080 runs, and INPUT1's group-8 cases |
 
@@ -136,6 +137,7 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 - **Compiled once:** each module is compiled once and kept.
 - **A spare worker:** one worker is kept ready, with the module instantiated. Stop terminates the busy worker and the spare takes over; a new spare starts at once.
 - **The memory maximum,** set per workspace in its loader configuration. Equation's is 1 GiB, a quarter of wasm32's 4 GiB and below every desktop browser's ceiling.
+- **Only listed names:** each workspace's configuration lists the exports its pages may call (Equation: `solve`; the tests add `test`). The pool refuses any other name, and the worker builds its call table once from the instance's own exports, so no export is looked up by a name that came in a message (PORT2a, after CodeQL's two alerts on PORT1).
 - **Typed outcomes:**
   - an answer;
   - the memory stop;
@@ -185,6 +187,7 @@ Ported as they are (decision 7), each with the wave that owns it. None is a wron
 | Found | What TypeScript does | Owner |
 | --- | --- | --- |
 | PORT1, root arithmetic (`algebraic/arithmetic.ts`) | Multiplying the real root by a non-real root of the corpus cubic 2⁴⁸x³ + 927390813388800x² + 6671511579721728x − 144215816802121 never settles on one candidate: the work grows linearly (10⁹ units in 26 s) until the work limit stops it. Their sum and difference take milliseconds. The vectors record only the operations TypeScript finishes within 2·10⁷ units, chosen by the referee and written into each vector, so Rust replays exactly them | W1 (housekeeping): find why the candidate pool does not narrow (likely a refinement that stops shrinking a disk) |
+| PORT2a, the verifier (`decision/verify.ts`) | The check that every point of a finite set satisfies the leaf's atoms runs only after the claimed set has been compared with the set re-derived from the leaf, so it can fail only if `decideLeaf` itself is wrong. No outcome, however tampered, reaches it with a matching set; a mutation that skips it is not caught by any test. Not a wrong answer: a second line of defence that tests cannot exercise without breaking the decision | W1 (housekeeping): decide whether to keep it, or to test it with a deliberately broken leaf decision |
 
 ## 10. Results
 
@@ -217,3 +220,88 @@ Each part adds its results here.
 | The out-of-memory flag never set | `test:equation-engine` (the memory stop reads as a crash) |
 | The ready worker not replaced after a run | the pool test (Stop) |
 | One more work unit per charge with 32-bit digits | the vectors' outputs test (work and the digest differ) |
+
+**Speed against TypeScript** (`npm run bench:equation-port`; added in PORT2a):
+- The 250 polynomial vectors each run the whole base pipeline in both engines: factoring, real and complex roots, narrowing to 2⁻⁶⁴, decimals and root arithmetic. Both narrow by bisection. Each figure is the best of 3 after a warm-up pass, in Node 24.
+- **Totals** (2026-12-08):
+  - TypeScript 58.6 s;
+  - Rust native 2.7 s;
+  - WebAssembly 3.6 s (SIMD 3.7 s).
+- **The totals mislead:** one degree-40 polynomial (corpus-170) takes 55.7 s of TypeScript's total and 2.5 s in WebAssembly. Without it, the totals are 2.9 s against 1.1 s.
+- **Per polynomial, TypeScript ÷ WebAssembly:**
+  - the median is 2.0×, and the top tenth is from 4.1×;
+  - 3 of 250 are slower in Rust, the lowest at 0.95×. All are tiny cases (2–4 ms) and are not profiled yet.
+  - A first run on 2026-12-07 gave TypeScript 76.1 s against WebAssembly 4.8 s, with the same ratios; the totals vary with the machine's load.
+- **No gain from SIMD:** these operations are not dominated by the large multiplications SIMD speeds up.
+- **Rust's product mode** narrows roots by quadratic refinement (SIGNREFINE1), which is faster still. It is not timed here.
+
+### PORT2a (2026-12-08)
+
+- **The ports:** every file §11 lists, one Rust module per TypeScript file under `crates/rezanova-equation/src/core/` (`representation/`, `decision/`, `parameters/mpoly.rs`, and `cad/recursive.rs` completed).
+  - Three modules longer than the file-size cap are directories, their parts in child files: `expression/` (the function folds), `enclosure/` (the elementary bounds) and `solution_set/` (intervals and periodic sets). The caps are not raised.
+  - **JavaScript's order kept:** an insertion-ordered map stands for `Map`, and `js_sort` calls a comparator in V8's order (TimSort's run and binary insertion), checked against Node's own call sequences, because comparing two values can build expression nodes.
+  - **Unit tests:** each module, and the decision with the TypeScript suite's own cases and answers (`decision.test.ts`, `verify.test.ts`): the baseline corpus, rational equations, identities, complex root sets, inequalities and conjunctions, algebraic coefficients, routing, the verifier's tampering cases and a typed work stop.
+- **The vectors** (`polynomial.tsv`): the 532 runs, written by the referee in 13 s. The referee checks that each of its own outcomes verifies.
+  - **The tally,** pinned in `polynomial-tally.txt`:
+    - 531 byte for byte;
+    - 1 by meaning: L1257/complex, (z² + 1)³ = 1 + i. One of V8's 41 sine, cosine and log₂ values for its complex guesses is not correctly rounded, so with our own floats its disks differ in the last bits.
+  - **The product mode:** all 532 equal by meaning. In fact they are equal byte for byte: an answer shows each root through the catalog's own isolating region, which does not depend on how a root was narrowed. Only the work differs.
+  - **Replayed** natively with 64-bit and 32-bit digits, and in the plain and SIMD WebAssembly harness builds. No run stops on a limit.
+  - **The same outputs everywhere:** work and allocation (44,005,939 and 29,228,473) and the digest, pinned in `polynomial-outputs.txt`, are equal in all four.
+- **Mutation checks,** 6 of 6 caught:
+
+| Mutation | Caught by |
+| --- | --- |
+| An interval end's closedness flipped in the sign decomposition | the vectors (37 runs differ) |
+| A proof record not logged (`to-polynomial`) | the vectors (163 runs differ) |
+| The SHA-256 digest changed by one round constant | the digest's standard vectors |
+| The verifier skipping each point's radical-form check | the decision's tampering test (a forged form) |
+| Quadratic refinement in the referee mode of the decision vectors | the outputs test (the work differs; the answers do not, as above) |
+| The pool passing a name outside the allowed list | the pool test |
+
+The verifier's other per-point check (each point satisfies the leaf) cannot be reached by a test, as §9 records.
+
+**Speed against TypeScript** (`npm run bench:equation-port`, 2026-12-08): whole decisions, decide and verify, of the 532 runs, both engines bisecting, best of 3 after a warm-up pass.
+- **Totals:** TypeScript 1,315 ms; Rust native 551 ms; WebAssembly 941 ms (SIMD 948 ms).
+- **Per run, TypeScript ÷ WebAssembly:** median 2.4×, top tenth from 2.9×.
+- **23 runs are slower in Rust** (the lowest 0.64×, x² + 2x + 5 = 0 over ℂ), all over ℂ. Complex root isolation calls the float guesses, and Rust computes each one itself, correctly rounded on big integers (decision 1), where TypeScript calls V8's `Math.sin` and `Math.cos`. Native Rust is still faster on most of them.
+- The base pipeline's figures were measured again: TypeScript 57.4 s, native 2.7 s, WebAssembly 3.6 s, the same ratios as before.
+
+## 11. PORT2a
+
+PORT2 is split in two (user, 2026-12-08): PORT2a ports the maths of the polynomial route, and PORT2b ports the response.
+
+**What PORT2a ports** (28 TypeScript files, 4,958 code lines, measured on `main` at `fe0f4034`):
+- `representation/`: 17 files, 3,580 lines.
+  - the expression store and its SHA-256 digest;
+  - relations, MathJSON reading and writing;
+  - transforms and proof logs, solution sets;
+  - exact evaluation, enclosures, real order, angles, the unit circle, kernel identity, log zero, defined folds, root identity.
+- `decision/`: 9 files, 913 lines.
+- `parameters/mpoly.ts` and the rest of `cad/recursive.ts`.
+
+**Its share: the 532 polynomial runs.** In TypeScript they give:
+- 306 finite sets, 132 interval sets, 43 cofinite sets, 41 empty sets and 10 refusals;
+- every one verifies, and none stops on a limit;
+- they take 1.9 s in all (median 1.5 ms, longest 35 ms).
+
+**The vectors** (`crates/rezanova-equation/tests/vectors/polynomial.tsv`, written by `tools/equation-port/outcomes.ts`). There is one line per run:
+- **the name:** the case and the domain;
+- **the input:** the bridge's rows as MathJSON, the targets, the domain, and V8's float values;
+- **the expected outcome:** what `decidePolynomialProblem` gives, after `verifyOutcome` accepts it. It is written in full:
+  - the kind, the reason and the set, recursively;
+  - rationals as `n/d`, roots as in PORT1's vectors, and closed forms and expressions as MathJSON;
+  - the proof log: its root, every record, and every state as a written relation problem.
+
+Rust reads the rows as `lowerEquation` does for these runs (`readRelations`, then `relationProblem`). PORT2b adds the full reading with the rows' notes.
+
+**The checks:**
+- **Referee mode (bisection):**
+  - byte for byte with V8's floats;
+  - with this crate's own floats, byte for byte or by meaning, as in PORT1.
+- **Product mode (quadratic refinement):** by meaning. The outcome is equal except for its roots' intervals, and each Rust root is the same algebraic number as TypeScript's (the root catalog's identity).
+- **Limits:** the app's default limits on both sides. A run Rust stops where TypeScript answered is a failure.
+- **Where:**
+  - natively with 64-bit and 32-bit digits, and in both WebAssembly harness builds;
+  - the tally and the digest of every output with its work and allocation (`polynomial-outputs.txt`) are equal everywhere.
+- **The product module does not change:** it still answers "Not solved by the Rust engine yet." until PORT2b.
