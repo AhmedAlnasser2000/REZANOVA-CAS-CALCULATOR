@@ -29,8 +29,6 @@ import {
   type GraphTraceTarget,
 } from './graph-hit-testing';
 import { graphParameterEnvironment } from './graph-controller-support';
-import { WHEEL_SETTLE_MS } from './graph-gesture-timing';
-import type { GraphGestureLane } from './useGraphGestureSampling';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphRealFieldGpu } from './useGraphRealFieldGpu';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
@@ -50,7 +48,6 @@ type Props = {
   /** Document for GPU visual evaluation of implicit/inequality relations. */
   document?: GraphDocumentV4 | null;
   /** Latest-only preview lane that refreshes formula curves during gestures. */
-  gestureLane?: GraphGestureLane | null;
   gpuRendering?: 'auto' | 'off';
   grid?: GraphGridPolicyV1;
   pending: boolean;
@@ -80,7 +77,6 @@ type TraceLock = {
 };
 const CLICK_DISTANCE = 24;
 const RETAIN_DISTANCE = 30;
-const GESTURE_LANE_INTERVAL_MS = 100;
 
 function asSpatialScene(scene: GraphSpatialSceneRuntimeV2 | SampledSceneRuntimeV2 | null) {
   return scene && 'planarScene' in scene ? scene
@@ -183,7 +179,7 @@ function surfaceTargetAtScreen(
 
 export function GraphSvgViewport({
   grid = { kind: 'cartesian', major: true, minor: true, axisNumbers: true, angleLabels: false, unitCircle: false },
-  document = null, gestureLane = null, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending,
+  document = null, gpuRendering = 'auto', itemRoutes, onSizeChange, onTraceItemChange, onViewportChange, pending,
   presentation = { version: 1, contentRevision: 0, items: [] }, ptxAsymptotes = NO_LINES, ptxDots = NO_DOTS, ptxStretches = NO_STRETCHES, ptxMirror = null, scene, viewport, sceneViewport = viewport,
 }: Props) {
   const mirrorRef = useRef<HTMLDivElement | null>(null);
@@ -231,8 +227,7 @@ export function GraphSvgViewport({
     viewport: GraphViewportV1;
     pointerType: string;
   } | null>(null);
-  const wheelRef = useRef<{ scale: number; x: number; y: number; viewport: GraphViewportV1 } | null>(null);
-  const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelRef = useRef<{ scale: number; x: number; y: number; viewport: GraphViewportV1; step: number } | null>(null);
   const [size, setSize] = useState<Size>({ width: 960, height: 600 });
   const getGpuSlot = useCallback(() => rendererRef.current?.getGpuSlot() ?? null, []);
   const surfaceRanges = useMemo(() => new Map((spatialScene?.surfaceMeshes ?? []).map((mesh) => {
@@ -247,8 +242,6 @@ export function GraphSvgViewport({
     document, enabled: gpuRendering === 'auto', getSlot: getGpuSlot, presentation, readLiveValues: motion?.values, surfaceRanges,
   });
   const gpuDrawRef = useRef(gpuDraw);
-  const gestureLaneRef = useRef(gestureLane);
-  const gestureRequestAtRef = useRef(0);
 
   const renderView = useCallback((liveViewport: GraphViewportV1) => {
     liveViewportRef.current = liveViewport;
@@ -267,11 +260,6 @@ export function GraphSvgViewport({
     // GPU fields follow the live viewport every frame (visual evaluation only).
     const interacting = hostRef.current?.dataset.interacting === 'true';
     gpuDrawRef.current(liveViewport, interacting);
-    const now = performance.now();
-    if (interacting && gestureLaneRef.current && now - gestureRequestAtRef.current >= GESTURE_LANE_INTERVAL_MS) {
-      gestureRequestAtRef.current = now;
-      gestureLaneRef.current.request(liveViewport);
-    }
   }, []);
 
   const requestView = useCallback((next: GraphViewportV1) => {
@@ -305,7 +293,6 @@ export function GraphSvgViewport({
 
   useLayoutEffect(() => {
     const renderer = rendererRef.current; if (!renderer) return;
-    if (hostRef.current?.dataset.interacting !== 'true') gestureLaneRef.current?.clear();
     renderer.setScene(spatialScene && sceneViewport ? { version: 3, scene: spatialScene, sourceViewport: sceneViewport,
       policy: { quality: 'settled', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         maximumVertices: renderer.capabilities.maximumVertices, maximumLabels: 250, pixelRatioCap: 2 } } : null);
@@ -324,7 +311,7 @@ export function GraphSvgViewport({
   useLayoutEffect(() => {
     if (!motion) return undefined;
     const offValues = motion.subscribe(() => {
-      if (hostRef.current) hostRef.current.dataset.live = motion.isLive() ? 'true' : 'false';
+      if (hostRef.current) hostRef.current.dataset.live = motion.isSymbolLive() ? 'true' : 'false';
       // The view has not moved: of everything drawn per view, only the GPU fields depend on the values.
       gpuDrawRef.current(liveViewportRef.current, hostRef.current?.dataset.interacting === 'true');
     });
@@ -336,11 +323,6 @@ export function GraphSvgViewport({
     motion?.setGpuDrawnItems(gpuSuppressed);
   }, [gpuSuppressed, motion]);
 
-  useLayoutEffect(() => {
-    gestureLaneRef.current = gestureLane;
-    rendererRef.current?.setGestureScene(gestureLane?.getScene() ?? null);
-    return gestureLane?.subscribe((next) => rendererRef.current?.setGestureScene(next));
-  }, [gestureLane]);
 
   useLayoutEffect(() => {
     asymptotesRef.current = { lines: ptxAsymptotes, presentation };
@@ -509,27 +491,34 @@ export function GraphSvgViewport({
       const pointer = clientToScreen(event.clientX, event.clientY);
       const x = Math.max(0, Math.min(sizeRef.current.width, pointer.x));
       const y = Math.max(0, Math.min(sizeRef.current.height, pointer.y));
-      const state = wheelRef.current ?? { scale: 1, x, y, viewport: viewportRef.current };
-      state.scale = Math.max(0.25, Math.min(4, state.scale * Math.exp(-event.deltaY * 0.0015))); wheelRef.current = state;
-      requestView(zoomViewport(state.viewport, state.scale, state.x, state.y, sizeRef.current));
-      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
-      wheelTimerRef.current = setTimeout(() => {
-        const settled = liveViewportRef.current; wheelRef.current = null; delete host.dataset.interacting;
-        gestureLaneRef.current?.freeze();
+      const state = wheelRef.current ?? { scale: 1, x, y, viewport: viewportRef.current, step: 0 };
+      // One gesture may zoom as far as the wheel is turned (it was held to four times before GRAPH-MOTION1).
+      state.scale *= Math.exp(-event.deltaY * 0.0015); state.step += 1; wheelRef.current = state;
+      const next = zoomViewport(state.viewport, state.scale, state.x, state.y, sizeRef.current);
+      requestView(next);
+      // The wheel has no release. The zoom ends when its newest view has had its turn: a display frame with no
+      // newer step, and that view's finished picture drawn. No timer.
+      const end = (settled: GraphViewportV1) => {
+        wheelRef.current = null; delete host.dataset.interacting;
         viewportRef.current = settled; onViewportChange(settled);
-      }, WHEEL_SETTLE_MS);
+      };
+      if (motion) { motion.moveView(next, end); return; }
+      // A viewport with no page around it has no lane: the zoom ends after a display frame with no newer step.
+      const step = state.step;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (wheelRef.current === state && state.step === step) end(liveViewportRef.current);
+      }));
     };
     host.addEventListener('wheel', wheel, { passive: false }); host.addEventListener('dragstart', prevent); host.addEventListener('selectstart', prevent);
     return () => { host.removeEventListener('wheel', wheel); host.removeEventListener('dragstart', prevent); host.removeEventListener('selectstart', prevent); };
-  }, [clearTrace, clientToScreen, onViewportChange, requestView]);
+  }, [clearTrace, clientToScreen, motion, onViewportChange, requestView]);
 
   // Reset the refs as well: StrictMode remounts reuse them, and a cancelled
   // but still-set frame id would make every later requestView a no-op.
   useEffect(() => () => {
     if (viewFrameRef.current !== null) cancelAnimationFrame(viewFrameRef.current);
     if (traceFrameRef.current !== null) cancelAnimationFrame(traceFrameRef.current);
-    if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
-    viewFrameRef.current = null; traceFrameRef.current = null; wheelTimerRef.current = null;
+    viewFrameRef.current = null; traceFrameRef.current = null;
   }, []);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -561,7 +550,10 @@ export function GraphSvgViewport({
       drag.screenDy = screen.y - drag.startScreenY;
       if (Math.hypot(drag.clientDx, drag.clientDy) > 4) {
         hideTrace(); event.currentTarget.dataset.interacting = 'true';
-        requestView(panViewport(drag.viewport, drag.screenDx, drag.screenDy, sizeRef.current));
+        const next = panViewport(drag.viewport, drag.screenDx, drag.screenDy, sizeRef.current);
+        requestView(next);
+        // The moving view is sampled like a moving slider: its newest state, on every display frame.
+        motion?.moveView(next);
       }
       return;
     }
@@ -592,7 +584,8 @@ export function GraphSvgViewport({
     const drag = dragRef.current; if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null; delete event.currentTarget.dataset.interacting;
     if (Math.hypot(drag.clientDx, drag.clientDy) > 4) {
-      gestureLaneRef.current?.freeze();
+      // The release is the pan's definite end: the view is saved.
+      motion?.endView();
       const settled = liveViewportRef.current; viewportRef.current = settled; onViewportChange(settled); return;
     }
     const screen = clientToScreen(event.clientX, event.clientY);

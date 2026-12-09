@@ -105,6 +105,8 @@ export function useGraphWorkspaceController({
   const historyRef = useRef<GraphHistory>({ undo: [], redo: [], typingItemId: null });
   /** A slider is moving: the live lane has the sampling worker, and may stop a run of ours. */
   const liveMotionRef = useRef(false);
+  /** The view revision whose first picture the live lane has already drawn; see `setViewport`. */
+  const firstPictureDrawnRef = useRef<number | null>(null);
   const setLiveMotion = useCallback((live: boolean) => { liveMotionRef.current = live; }, []);
   const scheduledRevisionsRef = useRef({
     mathematics: initialSession.document.mathematicsRevision,
@@ -433,9 +435,14 @@ export function useGraphWorkspaceController({
     publishHistoryAvailability();
   }, [applyAutoView, commitSession, publishHistoryAvailability]);
 
-  const setViewport = useCallback((viewport: GraphViewportV1) => {
+  /**
+   * Saves the view. `firstPictureDrawn`: the live lane has already drawn this very view at the first picture's
+   * quality (a wheel zoom that has just ended), so only the polish is still to come.
+   */
+  const setViewport = useCallback((viewport: GraphViewportV1, firstPictureDrawn = false) => {
     if (!isFiniteGraphViewport(viewport)) return;
     const current = sessionRef.current;
+    firstPictureDrawnRef.current = firstPictureDrawn ? current.surface.viewportRevision + 1 : null;
     activeInputRevisionRef.current = null;
     commitSession({
       ...current,
@@ -668,7 +675,11 @@ export function useGraphWorkspaceController({
   useEffect(() => {
     activeInputRevisionRef.current = null;
     const snapshot = sessionRef.current;
-    const typed = scheduledRevisionsRef.current.mathematics !== samplingMathematicsRevision;
+    const previous = scheduledRevisionsRef.current;
+    const typed = previous.mathematics !== samplingMathematicsRevision;
+    // Only the view changed, and the lane has drawn that view already: its first picture is not sampled twice.
+    const firstPictureDrawn = !typed && previous.parameter === samplingParameterRevision
+      && firstPictureDrawnRef.current === samplingViewportRevision;
     scheduledRevisionsRef.current = {
       mathematics: samplingMathematicsRevision,
       parameter: samplingParameterRevision,
@@ -679,7 +690,7 @@ export function useGraphWorkspaceController({
     const halfTyped = typed && snapshot.document.items.some((item) => (
       item.kind === 'invalid-relation-draft' && !visibleDraftErrorsRef.current.has(item.itemId)));
     if (halfTyped) return;
-    void launchSample(GRAPH_FIRST_PICTURE, snapshot);
+    if (!firstPictureDrawn) void launchSample(GRAPH_FIRST_PICTURE, snapshot);
     void launchSample('polish', snapshot);
   }, [
     launchSample,

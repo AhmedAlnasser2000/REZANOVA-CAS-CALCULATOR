@@ -7,7 +7,7 @@
 //   node tools/graph-bench/run.mjs --target geogebra --suite sliders --url http://127.0.0.1:8888/graphing.html
 //
 // Options: --gpu hardware|swiftshader, --cases id,id, --out <dir>, --chrome <path>,
-//          --repeat <n>, --suite gestures|sliders|static|all (default gestures),
+//          --repeat <n>, --suite gestures|sliders|static|view|all (default gestures),
 //          --headed (a visible window), --cpu-throttle <n> (the processor
 //          slowed n times), --capture (also count what reaches the screen),
 //          --capture-check (measure the capture itself on a page that
@@ -360,6 +360,71 @@ async function runSliderCase(page, entry, iteration) {
     status: status?.trim() ?? null, screenshots: [`${prefix}-before.png`, `${prefix}-after.png`] };
 }
 
+const VIEW_MS = 3000;
+
+/**
+ * Moves the view steadily for three seconds, by a drag (pan) or by the wheel (zoom in, then out), and
+ * measures what the screen showed meanwhile and how long it went on changing afterwards. For our own page
+ * it also counts how often the sampled curves were drawn anew while the view moved.
+ */
+async function runViewCase(page, entry, iteration) {
+  const ours = target === 'calcwiz';
+  if (!ours && target !== 'equation-io') throw new Error(`${target} has no view cases`);
+  if (!capture) throw new Error('view cases are measured from the screen: run them with --capture');
+  const surface = ours ? await prepareCalcwiz(page, entry) : await prepareEquationIo(page, entry);
+  await page.waitForTimeout(1500);
+  const box = await surface.boundingBox();
+  if (!box) throw new Error(`${entry.id}: the graph has no bounds`);
+  const prefix = path.join(outDir, `${target}-${gpu}-x${cpuThrottle}-${entry.id}-${iteration}`);
+  await page.addStyleTag({ content: `${MOVING_CONTROLS[target]} { opacity: 0 !important; }` });
+  await page.waitForTimeout(300);
+  const stopCapture = await startScreenCapture(page);
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(centre.x, centre.y);
+  await page.waitForTimeout(300);
+  const mark = await page.evaluate(() => window.__graphBenchMark());
+  await page.evaluate(() => window.__graphBenchStartFrames());
+  const start = await page.evaluate(() => performance.now());
+  const startWall = await wallClock(page);
+  const began = Date.now();
+  if (entry.gesture === 'view-pan') {
+    // One pointer move about every 16 ms of real time, a third of the graph's width in all.
+    await page.mouse.down();
+    for (let elapsed = 0; elapsed < VIEW_MS; elapsed = Date.now() - began) {
+      const share = elapsed / VIEW_MS;
+      await page.mouse.move(centre.x + box.width / 3 * share, centre.y + box.height / 6 * share);
+      await wait(Math.max(0, 16 - ((Date.now() - began) - elapsed)));
+    }
+    await page.mouse.up();
+  } else {
+    // One small wheel step about every 16 ms: in for the first half (about four times), then out again.
+    for (let elapsed = 0; elapsed < VIEW_MS; elapsed = Date.now() - began) {
+      await page.mouse.wheel(0, elapsed < VIEW_MS / 2 ? -10 : 10);
+      await wait(Math.max(0, 16 - ((Date.now() - began) - elapsed)));
+    }
+  }
+  const end = await page.evaluate(() => performance.now());
+  const endWall = await wallClock(page);
+  const frames = await page.evaluate(() => window.__graphBenchStopFrames());
+  await page.waitForTimeout(1500);
+  const screenChanges = changedFrameTimes(await stopCapture());
+  const screen = summarizePictures(screenChanges, startWall, endWall);
+  const waits = summarizeMotionWaits(screenChanges, startWall, endWall);
+  const channels = await page.evaluate(({ mark, inputEnd }) => window.__graphBenchSince(mark, inputEnd), { mark, inputEnd: end });
+  // Our page only: the frames in which sampled geometry was written anew while the view moved.
+  const data = ours ? await page.evaluate((mark) => window.__graphBenchSliderData(mark), mark) : null;
+  const resampled = data ? summarizePictures(pictureTimes(data.svgGeometryWrites, frames), start, end) : null;
+  await page.screenshot({ path: `${prefix}-after.png` });
+  return { case: entry.id, iteration, gesture: entry.gesture, cpuThrottle, durationMs: Math.round(end - start),
+    screenPicturesPerSecond: screen.picturesPerSecond, screenLongestGapMs: screen.longestGapMs,
+    screenFirstResponseMs: waits.firstResponseMs, screenLongestGapMovingMs: waits.longestGapMovingMs,
+    screenSettleMs: summarizeAfterInput(screenChanges, endWall).lastMs ?? 0,
+    ...(resampled ? { resampledPerSecond: resampled.picturesPerSecond, resampleLongestGapMs: resampled.longestGapMs } : {}),
+    ...summarizeFrames(frames), longTaskCount: channels.longTaskCount, longestTaskMs: channels.longestTaskMs,
+    status: ours ? (await page.locator('.graph-status').first().textContent().catch(() => null))?.trim() ?? null : null,
+    screenshots: [`${prefix}-after.png`] };
+}
+
 /** Replaces Equation.io's rows by typing into its editor in one step, as a paste would. */
 async function enterEquationIoRows(page, rows) {
   await page.locator('#equations').click();
@@ -468,7 +533,8 @@ try {
         await session.send('Emulation.setCPUThrottlingRate', { rate: cpuThrottle });
       }
       try {
-        const run = entry.gesture.startsWith('slider-') ? runSliderCase : entry.gesture === 'static' ? runStaticCase : runCase;
+        const run = entry.gesture.startsWith('slider-') ? runSliderCase : entry.gesture === 'static' ? runStaticCase
+          : entry.gesture.startsWith('view-') ? runViewCase : runCase;
         const result = await run(page, entry, iteration);
         renderer ??= await page.evaluate(() => {
           const gl = document.createElement('canvas').getContext('webgl2');
@@ -492,7 +558,16 @@ const label = suite === 'gestures' && cpuThrottle === 1 ? `${target}-${gpu}` : `
 const reportPath = path.join(outDir, `${label}-report.json`);
 await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
 const heading = `${target}, ${renderer ?? 'renderer unknown'}, ${headed ? 'visible window' : 'headless'}, processor slowed ${cpuThrottle}x, ${repeat} repeat(s)`;
-if (results.some((result) => result.case?.startsWith('static-'))) {
+if (results.some((result) => result.case?.startsWith('view-'))) {
+  const table = markdownTable(aggregateRuns(results), [
+    { key: 'screenPicturesPerSecond', title: 'On screen/s' }, { key: 'screenLongestGapMovingMs', title: 'Longest wait while moving (ms)' },
+    { key: 'screenSettleMs', title: 'Last screen change after the end (ms)' },
+    ...(target === 'calcwiz' ? [{ key: 'resampledPerSecond', title: 'Curves drawn anew/s' }, { key: 'resampleLongestGapMs', title: 'Longest wait for a new curve (ms)' },
+      { key: 'longestTaskMs', title: 'Longest task (ms)' }] : []),
+  ]);
+  await fs.writeFile(path.join(outDir, `${label}-summary.md`), `${heading}\n\n${table}\n`);
+  process.stdout.write(`${heading}\n\n${table}\n`);
+} else if (results.some((result) => result.case?.startsWith('static-'))) {
   const table = markdownTable(aggregateRuns(results), [
     ...(capture ? [{ key: 'screenFirstMs', title: 'First change on screen (ms)' }, { key: 'screenFinishedMs', title: 'Last change on screen (ms)' }] : []),
     ...(target === 'calcwiz' ? [{ key: 'firstPictureMs', title: 'First picture (ms)' }, { key: 'finishedMs', title: 'Finished picture (ms)' },

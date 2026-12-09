@@ -80,3 +80,28 @@ The user tries it in the app. For M2: type `a = 1` and `y = sin(ax)`; press Play
 Not verified: the note in a real browser on a real search that runs out of time (it is tested with a search made to report it); typing key by key, timed; frame timing in WebKitGTK; why typing into Equation.io's editor failed in five runs; the single long waits in one repeat of ours and two of Equation.io's drag runs.
 
 The user tries it in the app. For M3: type `y = x^2`, then change it to `y = x^3`: the curve changes at once and is sharp at once (no half-second before the final picture). Type `y = x^2 +` and pause: the old curve stays for a moment, then the message appears and the curve goes; finish it with `3`: the curve is back at once. Drag a slider and let go: the final picture and the markers are there without the earlier pause. Select a curve: its roots and turning points appear sooner than before.
+
+## M4 (`ui`): pan and zoom on the lane
+
+By the user's rule of 2026-12-09 only the tests of what this gate touches were run; the complete sets run in the pull request's CI.
+
+| Check | Result |
+| --- | --- |
+| `npx vitest run src/app/graphing` | 133 tests pass, among them the lane (20, with the `still` signal) and the moving view (9, new) |
+| `npx vitest run -c vitest.ui.config.ts src/app/graphing` | 51 pass: the viewport's wheel tests rewritten (a zoom ends after a frame with no newer step; one gesture goes as far as the wheel is turned; on a page it ends through the lane), and two new page tests (a wheel zoom's view is not sampled twice; a pan's final view is sampled in full) |
+| Planted faults, one at a time, in the lane, the motion's view, the viewport's wheel, the controller's first-picture rule, the page's hint and the harness cases | 27 planted, each makes a test fail. Two got through at first (a view left held after its end; a pan ended by the wheel's rule) and led to two more tests |
+| `npm run test:graph-bench-unit` | 16 tests pass |
+| Browser specs that pan, zoom, type or use rows (`graphing-motion1`, `-perf1`, `-gpu-real-fields`, `-gpu-complex`, `-gpu-loci`, `-fix2`, `-sampler-correctness`, `-consistency`, `-minimum-visible`, `-piecewise`, `-piecewise2`) | 69 pass, 1 fails: `graphing-minimum-visible.spec.ts:71`, which fails on `main` too |
+| `e2e/graphing-performance.spec.ts:87` | fails, as on `main`, for typing feedback (92 to 99 ms); with this gate it also reports a 95th-percentile frame time of 33.4 ms (budget 24 ms) and in two of three runs one task of 51 to 58 ms (budget 50 ms). Cause and the user's decision are in `m4-results.md` |
+| The same zoom by notches on the real graphics card | at most one late frame in 110 when slowed four times, none at full speed; none on the M3 commit |
+| What the long tasks were | a profile and a timeline trace: the re-render of every expression row on each saved change, a second sampling and drawing of the view the lane had just drawn, and the GPU fields' full-resolution redraw at each rest |
+| Today's pan and zoom before the change | one repeat of the 22 cases in both tools: the "before" column of `m4-results.md` |
+| The full measurement: 22 cases, 5 repeats, full speed and slowed four times, ours and Equation.io in one run | 440 runs, none failed; tables in `m4-results.md` |
+| `npx tsc --noEmit -p tsconfig.app.json`; `npx eslint` on `src/app/graphing` and `tools/graph-bench` | clean (the one lint warning in `useGraphWorkspaceController.ts` is on `main` too) |
+| `npm run test:memory-protocol`, `git diff --check`, `node tools/validate-file-sizes.mjs`, `npm run test:ci-gate-alignment` | pass, clean, within caps, pass |
+
+Not run, by that rule: the old engine's unit suites, the engine-behaviour browser specs (`graphing-engine1`, `-ptx*`, `-complex-loci`, `-gpu-parity`, `-equal-axes`, `-gpu-surfaces`, `-gpu-diagnostics`), `graphing-ui1` and `canonical-current-graph`.
+
+Not verified: zooming by notches on a real weak graphics card (only software graphics and the real card were measured); the complex pane's zoom end in a test of its own (it is covered by its browser spec and by the measurement); frame timing in WebKitGTK.
+
+The user tries it in the app. For M4: drag the graph of `y = sin(10x)`: the curve stays right while it moves and fills in at the edges at once. Scroll the wheel: the picture is sharp and the markers are there as soon as you stop, with no pause. Keep scrolling in one long motion: it zooms as far as you turn. Do the same in the complex pane with `f(z) = z^2`.

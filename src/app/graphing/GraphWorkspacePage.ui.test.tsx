@@ -854,4 +854,48 @@ describe('GraphWorkspacePage', () => {
     setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x+2');
     await waitFor(() => expect(screen.queryByText(/Marker search stopped at its time limit/u)).toBeNull());
   });
+
+  it('does not sample a wheel zoom\'s view twice: the lane draws its first picture, the saved pipeline its polish (GRAPH-MOTION1)', async () => {
+    render(
+      <GraphWorkspacePage
+        onUpdateSession={vi.fn()}
+        session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')}
+        workspaceContext={workspaceContext}
+      />,
+    );
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.at(-1)?.[0].quality).toBe('polish'));
+    runGraphSampleWithOoe.mockClear();
+    const kinds = () => runGraphSampleWithOoe.mock.calls.map(([request]) => `${request.requestId.includes('.live.') ? 'lane' : 'saved'}:${request.quality}`);
+    const host = screen.getByTestId('graph-viewport');
+    fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
+    fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
+    // The zoom ends by itself; then the saved pipeline polishes the view the lane has drawn.
+    await waitFor(() => expect(kinds()).toContain('saved:polish'));
+    expect(kinds()).toEqual(['lane:settled', 'saved:polish']);
+    expect(host).not.toHaveAttribute('data-interacting');
+  });
+
+  it('samples a pan\'s final view from its first picture when the lane has not drawn that view (GRAPH-MOTION1)', async () => {
+    render(
+      <GraphWorkspacePage
+        onUpdateSession={vi.fn()}
+        session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')}
+        workspaceContext={workspaceContext}
+      />,
+    );
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.at(-1)?.[0].quality).toBe('polish'));
+    runGraphSampleWithOoe.mockClear();
+    const host = screen.getByTestId('graph-viewport');
+    // jsdom has no pointer capture.
+    Object.assign(host, { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn(), hasPointerCapture: () => true });
+    // Pressed, moved and released within one frame: the lane has drawn nothing for the final view.
+    fireEvent.pointerDown(host, { button: 0, clientX: 100, clientY: 100, pointerId: 7 });
+    fireEvent.pointerMove(host, { clientX: 180, clientY: 130, pointerId: 7 });
+    fireEvent.pointerUp(host, { clientX: 180, clientY: 130, pointerId: 7 });
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.map(([request]) => request.quality)).toContain('polish'));
+    const saved = runGraphSampleWithOoe.mock.calls.map(([request]) => request).filter((request) => request.requestId.includes('.sample.'));
+    expect(saved.map((request) => request.quality)).toEqual(['settled', 'polish']);
+  });
 });

@@ -23,3 +23,4 @@ Authored in the user's name with Claude as co-author. Branch `claude/graph-motio
 - M1, the live lane and the dragged slider: one commit.
 - M2, Play: one commit.
 - M3, the finished picture and typing: one commit.
+- M4, pan and zoom on the lane: one commit.

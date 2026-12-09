@@ -90,7 +90,26 @@ Planned with the user on 2026-12-08 after GRAPH-E0 stage 2 ("we will just redefi
 
 **A correction to M1 and M2's records.** They said "unit and UI tests". Graphing's jsdom UI tests (`*.ui.test.tsx`) run under `vitest.ui.config.ts`, which was not run in those gates. Run now on the M2 commit: 45 of 45 pass. They are part of every gate's checks from here on.
 
-## M4 and M5
+## M4 (`ui`): pan and zoom on the lane — complete
+
+**Built.**
+
+- A moving view is an input of the live lane (`useGraphLiveLane.ts`: `moveView`, `endView`): it is sampled like a moving slider, the newest view on every display frame, at the settled quality, for every sampled row. The separate pan lane (`useGraphGestureSampling.ts`), its 100 ms resample and its quick-quality pictures are gone.
+- A pan ends at the release. A wheel zoom, which has no release, ends when the wheel is still: its newest view drawn and one display frame with no newer step (the lane's new `still` signal). The 180 ms pause is gone in the real and the complex pane (`graph-gesture-timing.ts` is deleted), and one wheel gesture is no longer held to four times.
+- Those who follow the sliders (the slider rows, the GPU fields' uniforms, the complex pane) hear nothing of a step of the view; markers stay visible and move with the view.
+- The view a wheel zoom ended on is not sampled twice: the saved pipeline is told that its first picture is on screen and draws only the polish.
+- `GraphExpressionRowHost.tsx`: an expression row renders again only when its own data changes. Before, every row rendered again on every saved change.
+- `tools/graph-bench`: the suite `view` (a pan case and a zoom case per scenario) with screen figures for both tools and, for ours, how often the curves are drawn anew.
+
+**Result** (tables in `m4-results.md`). While the view moves, the sampled curves are drawn anew 59 times a second (9.6 when panning and about 9 when zooming before). A wheel zoom changes the screen 59.4 times a second on the sampled curves (35 to 38 before; Equation.io about 29.7 in the same run) and comes to rest 28 to 45 ms after its last step (211 ms before).
+
+**Against the bar.** At or above Equation.io on the wheel zoom's screen changes on every scenario at full speed and on ten of eleven when slowed; about one screen change a second below it on the pan, because a drag starts to pan after four pixels; later after the end, because ours draws a polish. Details and the slowed nested-log and complex cases are in `m4-results.md`.
+
+**Decided by the user for this gate** (in `.memory/decisions.md`): a wheel zoom ends when its picture is drawn, with no pause; the limit of four times per gesture is removed; the wheel's end per notch is kept with its measured cost on weak graphics (the performance spec's 95th-percentile frame time is 33 ms against 17 ms before, on software graphics with the processor slowed four times); per gate only the tests of what the gate touches are run.
+
+**Left as it is.** `e2e/graphing-performance.spec.ts` now also reports frame pacing over its budget, beside the typing feedback it reports on `main`; its budgets are not changed. 3D orbit and pan are not part of this gate.
+
+## M5
 
 Not started.
 

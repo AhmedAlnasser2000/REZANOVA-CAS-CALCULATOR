@@ -3,13 +3,14 @@ import { createGraphLiveLane, type GraphLiveQuality, type GraphLiveValues } from
 
 type Job = { values: GraphLiveValues; quality: GraphLiveQuality; resolve: (picture: string | null) => void; open: boolean };
 
-function setup() {
+function setup(options: { restWhenStill?: boolean } = {}) {
   const jobs: Job[] = [];
   const frames: Array<() => void> = [];
   const drawn: Array<string | null> = [];
   const commits: GraphLiveValues[] = [];
   const published: Array<GraphLiveValues | null> = [];
   let stops = 0;
+  let stills = 0;
   const lane = createGraphLiveLane<string>({
     sample: (values, quality) => new Promise((resolve) => {
       const job: Job = { values, quality, open: true, resolve: (picture) => { job.open = false; resolve(picture); } };
@@ -19,6 +20,7 @@ function setup() {
     stopRefinement: () => { stops += 1; jobs.filter((job) => job.open && job.quality !== 'settled').forEach((job) => job.resolve(null)); },
     draw: (picture) => { drawn.push(picture); },
     commit: (values) => { commits.push(values); },
+    still: () => { stills += 1; if (options.restWhenStill) lane.rest(); },
     requestFrame: (callback) => { frames.push(callback); },
   });
   lane.subscribe((values) => published.push(values));
@@ -26,6 +28,7 @@ function setup() {
   return {
     lane, jobs, drawn, commits, published, settle,
     stops: () => stops,
+    stills: () => stills,
     frame: async () => { frames.splice(0).forEach((callback) => callback()); await settle(); },
     pendingFrames: () => frames.length,
     /** Finishes the open job with a picture named after its quality and value of `a`. */
@@ -231,6 +234,55 @@ describe('graph live lane', () => {
     expect(t.open()).toEqual([]);
     await t.frame();
     expect(t.open()).toEqual(['polish:1']);
+  });
+
+  it('says when the hand is still: the newest value drawn and a frame with nothing newer, before any refinement', async () => {
+    const t = setup();
+    t.lane.set('a', 1); await t.frame();
+    await t.finish();
+    expect(t.stills()).toBe(0);
+    await t.frame();
+    expect(t.stills()).toBe(1);
+    // Nobody rested the motion there: it is refined as usual.
+    expect(t.open()).toEqual(['polish:1']);
+    await t.finish();
+    expect(t.drawn).toEqual(['settled:1', 'polish:1']);
+    expect(t.stills()).toBe(1);
+  });
+
+  it('does not refine when the motion is rested at that moment (a wheel zoom ends there)', async () => {
+    const t = setup({ restWhenStill: true });
+    t.lane.set('a', 1); await t.frame();
+    await t.finish();
+    await t.frame();
+    expect(t.commits).toEqual([{ a: 1 }]);
+    expect(t.lane.isLive()).toBe(false);
+    expect(t.open()).toEqual([]);
+    expect(t.drawn).toEqual(['settled:1']);
+  });
+
+  it('does not say so while newer values keep arriving', async () => {
+    const t = setup();
+    for (const value of [1, 2, 3]) {
+      t.lane.set('a', value); await t.frame();
+      await t.finish();
+    }
+    expect(t.stills()).toBe(0);
+    // A value that arrives in the waiting frame: still moving.
+    t.lane.set('a', 4);
+    await t.frame();
+    expect(t.stills()).toBe(0);
+    expect(t.open()).toEqual(['settled:4']);
+  });
+
+  it('also says so when the picture could not be sampled, after its frame', async () => {
+    const t = setup();
+    t.lane.set('a', 1); await t.frame();
+    await t.finish(null);
+    expect(t.stills()).toBe(0);
+    await t.frame();
+    expect(t.open()).toEqual([]);
+    expect(t.stills()).toBe(1);
   });
 
   it('ignores a value that did not change', async () => {

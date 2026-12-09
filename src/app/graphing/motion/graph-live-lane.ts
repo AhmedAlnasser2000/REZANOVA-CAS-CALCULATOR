@@ -26,6 +26,12 @@ export type GraphLiveLaneHost<Picture> = {
   draw(picture: Picture | null): void;
   /** The motion rests on these values: save them. */
   commit(values: GraphLiveValues): void;
+  /**
+   * The newest values are drawn (or could not be) and a whole display frame has passed with nothing newer:
+   * the hand is still. A motion with no release of its own, a wheel zoom, rests here; the lane then does not
+   * refine (what follows the rest draws the finished picture). Called before any refinement.
+   */
+  still?(): void;
   requestFrame(callback: () => void): void;
 };
 
@@ -98,13 +104,16 @@ export function createGraphLiveLane<Picture>(host: GraphLiveLaneHost<Picture>): 
         const moving = await sample(values, MOVING);
         if (mine !== generation) continue;
         if (moving !== null) host.draw(moving);
-        if (moving === null) continue;
         // A newer value is already here: no refinement, and no waiting either.
         if (wanted || dirty) continue;
         // The display frame is the lane's unit of time: nothing newer by the next frame means the hand rests.
         await new Promise<void>((resolve) => { host.requestFrame(resolve); });
         if (mine !== generation) continue;
-        for (const quality of REFINEMENTS) {
+        if (!wanted && !dirty && !blocked) host.still?.();
+        // The host rested the motion there: nothing more for these values.
+        if (mine !== generation) continue;
+        // A picture that could not be sampled is not refined.
+        for (const quality of moving === null ? [] : REFINEMENTS) {
           if (wanted || dirty || blocked) break;
           refining = true;
           const refined = await sample(values, quality);
