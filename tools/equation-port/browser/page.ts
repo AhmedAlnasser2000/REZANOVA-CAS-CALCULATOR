@@ -1,8 +1,9 @@
 // The engine loader in a real browser (W0C-1 PORT1, spec §7): the shared pool with real workers, Equation's product
 // module (plain or SIMD, as the platform allows) and the test-only harness module. `window.engineCheck()` returns
 // what tools/equation-port/browser/tests/engine.spec.ts asserts. PORT2b (spec §12): every response vector runs through
-// the pool, a fresh worker each, with its preview posted before the answer; a route outside the share is not ported.
+// the pool, a fresh worker each, with its preview posted before the answer; a refusal has no preview.
 // PORT3 (spec §13): the ordinary file holds the closed-form and constants runs too (the slow ones run nowhere until their gate).
+// PORT4 (spec §14): every route, INPUT1's group 8 and the certified square systems.
 import plain from '../../../crates/target/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';
 import simd from '../../../crates/target/simd/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';
 import harness from '../../../crates/target/harness/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';
@@ -21,7 +22,7 @@ const createWorker = () => {
 };
 const solveRequest = (targets: string[]) => JSON.stringify({ rows: [{ kind: 'relation', json: ['Equal', ['Power', 'x', 2], 4], symbols: ['x'], signs: ['eq'], source: 0 }], input: [{ math: 'x^2=4' }], targets, domain: 'real', limits: { work: 20_000_000_000, allocation: 1_000_000_000_000 }, digits: 6 });
 const request = solveRequest(['x']);
-/** x as a parameter with no target: the parametric route, not ported yet. */
+/** x as a parameter with no target: the parametric route, which refuses it as TypeScript does ("several target variables"). */
 const parametric = solveRequest([]);
 
 /** Every response vector through the product pool: what differs (the first few), previews, and the preview order. */
@@ -51,8 +52,8 @@ async function engineCheck() {
   const answer = await product.run('solve', request, undefined, () => order.push('preview'));
   order.push('answer');
   const outcomeKind = answer.kind === 'answer' ? (JSON.parse(answer.text) as { document: { outcomeKind: string } }).document.outcomeKind : answer.kind;
-  let notPortedPreviews = 0;
-  const other = await product.run('solve', parametric, undefined, () => notPortedPreviews++);
+  let refusalPreviews = 0;
+  const other = await product.run('solve', parametric, undefined, () => refusalPreviews++);
   const error = other.kind === 'answer' ? (JSON.parse(other.text) as { document: { error: string } }).document.error : other.kind;
   const started = performance.now();
   const all = await responses(product);
@@ -80,7 +81,7 @@ async function engineCheck() {
   const afterStopMs = performance.now() - t0;
   await pool.dispose();
   return {
-    build, outcomeKind, order, error, notPortedPreviews, responses: all, responsesMs, memory, crashKind: crash.kind, crashBuild: crash.kind === 'crash' ? crash.build : '', stopped,
+    build, outcomeKind, order, error, refusalPreviews, responses: all, responsesMs, memory, crashKind: crash.kind, crashBuild: crash.kind === 'crash' ? crash.build : '', stopped,
     nextKind: next.kind, afterStopMs, workersForStop: created - before,
   };
 }

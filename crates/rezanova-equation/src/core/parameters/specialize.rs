@@ -20,6 +20,7 @@ use crate::core::representation::solution_set::compare_endpoints;
 use crate::core::representation::solution_set::{
     Endpoint, EquationOutcome, Interval, PeriodicSet, Point, PointValue, SolutionSet, finite_set, normalize_set,
 };
+use crate::core::systems::solve::decide_system;
 
 use super::constants::{decide_constant_problem, has_transcendental_constants};
 use super::mpoly::{MPoly, fraction_of, multiply, positive_lead};
@@ -165,10 +166,7 @@ pub fn decide_at(
     }
     // As the main route: transcendental constants (sin 1 = c at A = 0 in sin(A·z + B) = c) go to their own slice.
     let o = if sp.targets.len() > 1 {
-        return Err(EqError {
-            code: Code::NotPorted,
-            reason: "system",
-        });
+        decide_system(store, &sp)?
     } else if target_in_kernel(store, &sp)? {
         decide_generator_problem(store, &sp)?
     } else if has_transcendental_constants(store, &sp)? {

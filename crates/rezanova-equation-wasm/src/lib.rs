@@ -28,8 +28,8 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use rezanova_contract::json::{Json, parse};
+pub use rezanova_equation::service::service::INVALID_REQUEST;
 use rezanova_equation::service::service::execute_equation;
-pub use rezanova_equation::service::service::{INVALID_REQUEST, NOT_PORTED};
 
 /// The boundary's version.
 pub const VERSION: u32 = 1;
@@ -313,12 +313,12 @@ mod tests {
     }
 
     #[test]
-    fn a_route_not_ported_yet_and_an_invalid_request_have_no_preview() {
+    fn a_refusal_and_an_invalid_request_have_no_preview() {
+        // No unknown chosen: x is a parameter, and the systems gate refuses (as TypeScript does).
         let parametric = REQUEST.replace(r#""targets":["x"]"#, r#""targets":[]"#);
         let (status, out, previews) = solve(&parametric);
         assert_eq!(status, OK);
-        assert!(out.contains(NOT_PORTED), "{out}");
-        assert!(out.ends_with(r#""usage":{"work":0,"allocation":0}}"#), "{out}");
+        assert!(out.contains(r#""reason":"several target variables""#), "{out}");
         assert!(previews.is_empty());
         let (status, out, previews) = solve(r#"{"rows":[],"targets":"x"}"#);
         assert_eq!(status, OK);

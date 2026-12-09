@@ -323,6 +323,44 @@ pub(crate) fn forms(s: &mut ExpressionStore, outcome: &EquationOutcome) -> Strin
     format!("[{}]", each.join(","))
 }
 
+/// The suites' LaTeX rows as the page's reader builds them (`suite_rows.tsv`, printed by TypeScript).
+const SUITE_ROWS: &str = include_str!("suite_rows.tsv");
+
+/// A suite's request read through the Rust row reading (`lowerEquation`), in a store on the request's limits (or on
+/// `work` instead of its work limit): the store, the problem and the assumptions. `key` is `rows ; … | targets |
+/// domain`, with `auto` for the targets the reader chooses.
+pub(crate) fn lowered_with(
+    key: &str,
+    work: Option<u64>,
+) -> (
+    ExpressionStore,
+    RelationProblem,
+    Vec<crate::core::representation::relation::Relation>,
+) {
+    use crate::new_equation::types::read_request;
+    use crate::service::input::lower_equation;
+    let line = SUITE_ROWS
+        .lines()
+        .find(|l| l.split('\t').next() == Some(key))
+        .unwrap_or_else(|| panic!("no suite row {key}"));
+    let json = parse(line.split('\t').nth(1).expect("a request")).expect("JSON");
+    let request = read_request(&json).unwrap_or_else(|| panic!("{key}: an invalid request"));
+    let mut s = ExpressionStore::new(Ctx::new(work.unwrap_or(request.work), request.allocation));
+    let lowered = lower_equation(&mut s, &request).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+    (s, lowered.problem, lowered.assumptions)
+}
+
+/// [`lowered_with`] on the request's own limits.
+pub(crate) fn lowered(
+    key: &str,
+) -> (
+    ExpressionStore,
+    RelationProblem,
+    Vec<crate::core::representation::relation::Relation>,
+) {
+    lowered_with(key, None)
+}
+
 /// TypeScript's `seeded` (test-support.ts): a deterministic mulberry32 generator for seeded law tests.
 pub(crate) struct Seeded {
     state: u32,

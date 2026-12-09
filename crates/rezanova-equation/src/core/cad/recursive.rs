@@ -21,7 +21,7 @@ pub enum RPoly {
 }
 
 impl RPoly {
-    fn list(&self) -> &[RPoly] {
+    pub(crate) fn list(&self) -> &[RPoly] {
         match self {
             RPoly::List(v) => v,
             RPoly::Int(_) => &[],

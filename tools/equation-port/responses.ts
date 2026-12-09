@@ -1,5 +1,6 @@
-// W0C-1 PORT2b and PORT3: the Equation response's vectors (docs/architecture/equation/w0c1-port-spec.md §12, §13). The
-// frozen TypeScript engine (the referee) answers every corpus run in the share with executeEquation, preview included;
+// W0C-1 PORT2b–PORT4: the Equation response's vectors (docs/architecture/equation/w0c1-port-spec.md §12–§14). The
+// frozen TypeScript engine (the referee) answers every corpus run with executeEquation, preview included (since PORT4
+// every route is Rust's);
 // Rust must reproduce each response byte for byte (crates/rezanova-equation/tests/vectors.rs natively,
 // tools/equation-port/wasm-parity.mjs in WebAssembly).
 //   vite-node tools/equation-port/responses.ts
@@ -9,12 +10,18 @@
 //   without `usage` and `elapsedMs` (they are the engine's own), and the preview handed over before verification, or
 //   null. `v8` holds V8's own Math.sin, cos and log2 values used by the run's guesses, as in PORT1 and PORT2a.
 // - crates/rezanova-equation/tests/vectors/responses-slow.tsv: the same for the runs in SLOW, which take over a second
-//   in TypeScript (spec §13). They run nowhere until their gate (user, 2026-12-09): the referee keeps their recorded
-//   lines instead of answering them again, and fails if a line is missing or its request has changed.
+//   in TypeScript (spec §13, §14). They run nowhere until their gate (user, 2026-12-09): a run is answered once, when it
+//   joins the list, and after that the referee keeps its recorded line, failing if its request or route has changed.
+// - In responses.tsv too (PORT4): INPUT1's group 8 (`input1/…`), read as the page reads them (the binder, the bridge,
+//   the problem record), and the certified square systems of TypeScript's numeric suites (`seeded/…`), the only runs
+//   whose answers carry certified system points.
 // - crates/rezanova-equation/tests/vectors/routes.tsv: every corpus run that reaches the solver, `route`, its request
-//   and decide.ts's route (spec §12): Rust's router must name the same one, or say it needs the CAD check.
+//   and decide.ts's route (spec §12): Rust's router must name the same one.
 import { readFileSync, writeFileSync } from 'node:fs';
-import type { BoundProblem } from '../../src/lib/input-language/contract';
+import type { BoundProblem, RowInput } from '../../src/lib/input-language/contract';
+import { nodeBinder } from '../../src/lib/input-language/binder-node';
+import { lowerProblem } from '../../src/lib/new-equation/bridge';
+import { automaticTargets } from '../../src/lib/new-equation/bridge/lower';
 import { problemRecord } from '../../src/lib/new-equation/problem-record';
 import { autoTargets, equationRows, parseRow } from '../../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS, validEquationRequest, type EquationPreview, type EquationRequest } from '../../src/lib/new-equation/types';
@@ -52,15 +59,18 @@ function routeOf(request: EquationRequest): string {
   return hasTranscendentalConstants(problem) ? 'constants' : 'polynomial';
 }
 
-/** The routes Rust answers (spec §4): the polynomial decision, rows refused while reading and the ℂ refusal (PORT2b);
- *  the closed-form and constants routes (PORT3). */
-const SHARE = new Set(['polynomial', 'input-refused', 'complex-constraint', 'closed-form', 'constants']);
-
-/** The runs over a second in TypeScript, measured once (2026-12-08) and fixed here, so re-recording never moves a run
- *  between the files. */
+/** The runs over a second in TypeScript, measured once and fixed here, so re-recording never moves a run between the
+ *  files: PORT3's (2026-12-08), then PORT4's (2026-12-09: 36 parametric, 17 CAD). */
 const SLOW = new Set([
   'L430/complex', 'L1472/real', 'L430/real', 'E7/complex', 'L1008/real', 'L1122/real', 'L1467/real', 'L927/complex',
   'L474/real', 'L76/real', 'L966/complex', 'L1313/real', 'L473/real',
+  'L60/real', 'L685/real', 'L1533/real', 'L1454/real', 'L1479/real', 'L1533/complex', 'L805/real', 'L663/real',
+  'L851/real', 'L623/real', 'L1180/complex', 'L646/complex', 'L1475/real', 'L683/real', 'L1353/complex', 'L587/complex',
+  'L904/real', 'L1176/real', 'L1476/real', 'L602/complex', 'L1478/real', 'L587/real', 'L762/real', 'L762/complex',
+  'L605/complex', 'L1432/complex', 'L651/complex', 'L605/real', 'L877/real', 'L663/complex', 'L602/real', 'L877/complex',
+  'L805/complex', 'L771/real', 'L771/complex', 'L669/complex', 'L851/complex', 'L651/real', 'L669/real', 'L646/real',
+  'L589/complex', 'L57/complex', 'L589/real', 'L1477/complex', 'L859/complex', 'L62/real', 'L318/real', 'L62/complex',
+  'L857/complex', 'L1156/complex', 'L1309/real', 'L904/complex', 'L1309/complex',
 ]);
 
 const request = (latex: readonly string[], targets: string[], over: Partial<EquationRequest> = {}): EquationRequest =>
@@ -140,10 +150,11 @@ function respond(name: string, route: string, req: unknown): string {
 const all = (JSON.parse(readFileSync('tools/equation-parity/corpus.json', 'utf8')) as { cases: Case[] }).cases;
 const SLOW_FILE = 'crates/rezanova-equation/tests/vectors/responses-slow.tsv';
 const recorded = new Map(readFileSync(SLOW_FILE, 'utf8').split('\n').filter(Boolean).map(line => [line.split('\t')[0], line]));
-/** A slow run's recorded line, kept as it is: its request and route must still be the ones recorded. */
+/** A slow run's recorded line, kept as it is: its request and route must still be the ones recorded. A run not
+ *  recorded yet (it joined the list) is answered once. */
 function keep(name: string, route: string, req: EquationRequest): string {
   const line = recorded.get(name);
-  if (line === undefined) throw new Error(`${name}: no recorded line in ${SLOW_FILE} (slow runs are not answered again until their gate)`);
+  if (line === undefined) return respond(name, route, req);
   const input = JSON.parse(line.split('\t')[2]) as { route: string; request: unknown };
   if (input.route !== route || JSON.stringify(input.request) !== JSON.stringify(req)) throw new Error(`${name}: its request or route changed since it was recorded`);
   return line;
@@ -162,20 +173,69 @@ for (const c of all) {
     const line = [name, 'route', JSON.stringify({ request: req }), JSON.stringify(route)];
     for (const t of line) if (/[\t\n]/u.test(t)) throw new Error(`a tab or newline in ${name}`);
     routes.push(line.join('\t'));
-    if (!SHARE.has(route)) continue;
     if (route === 'polynomial' && req.rows.some(r => r.kind === 'relation' && r.logic)) throw new Error(`${name}: logic rows on the polynomial route`);
     if (SLOW.has(name)) slow.push(keep(name, route, req));
     else responses.push(respond(name, route, req));
   }
 }
-for (const name of SLOW) if (!slow.some(line => line.startsWith(`${name}\t`))) throw new Error(`${name}: not a run in the share`);
-for (const [name, req] of requestChecks()) {
-  // A valid request must take a route in the share: Rust answers the others "Not solved by the Rust engine yet."
-  if (validEquationRequest(req)) {
-    const route = routeOf(req);
-    if (!SHARE.has(route)) throw new Error(`${name}: the ${route} route is not in the share`);
+for (const name of SLOW) if (!slow.some(line => line.startsWith(`${name}\t`))) throw new Error(`${name}: not a corpus run`);
+for (const [name, req] of requestChecks()) responses.push(respond(name, 'request', req));
+
+// INPUT1's group 8 (PORT4, spec §14): each problem as the page reads it. Solve for is INPUT1's where its answers name
+// one; automatic otherwise. A problem the binder blocks makes no request.
+const GROUP8: [string[], string[] | null][] = [
+  [['F r^2=k e^2'], null],
+  [['!param I_0, k, T > 0', 'I=I_0(e^{\\htmlData{sym=elementary-charge}{e}V/(kT)}-1)'], ['V']],
+  [['I=I_0(e^{\\htmlData{sym=elementary-charge}{e}V/(kT)}-1)'], ['V']],
+  [['\\frac{1}{2}kx^2=\\frac{1}{2}\\htmlData{sym=boltzmann}{k}T'], ['x']],
+  [['E=mc^2'], ['m']],
+  [['\\log x=2'], null],
+  [['\\log_{10} x=2'], null],
+  [['\\lg x=2'], null],
+  [['\\operatorname{lb} x=3'], null],
+  [['\\sin 30^{\\circ}+\\cos(\\pi/3)=1'], null],
+  [['\\sin((x+5)^{\\circ})=\\frac{1}{2}'], null],
+  [['(2x+10)^{\\circ}+(3x-20)^{\\circ}=180^{\\circ}'], null],
+  [['\\sin(x+5^{\\circ})=\\frac{1}{2}'], null],
+  [['\\sin\\theta=\\frac{1}{2}', '0^{\\circ}\\le\\theta<360^{\\circ}'], null],
+  [['\\sin\\theta=\\frac{1}{3}', '0^{\\circ}\\le\\theta\\le 90^{\\circ}'], null],
+  [['x^2^{\\circ}=1'], null],
+  [['1/2^{\\circ}=y'], null],
+  [['(\\arcsin x)^{\\circ}=1'], null],
+  [['30^{\\circ}15\'=a', '-30^{\\circ}15\'=b'], null],
+];
+const binder = await nodeBinder();
+let blocked = 0;
+GROUP8.forEach(([spec, chosen], i) => {
+  // `!keyword rest`: a declaration row (keyword and main), as the page's declaration field gives it.
+  const rows: RowInput[] = spec.map(t => (t.startsWith('!') ? { keyword: t.slice(1, t.indexOf(' ')), main: t.slice(t.indexOf(' ') + 1), where: null, meaning: null } : { math: t }));
+  const bound = binder.bind(rows);
+  const lowered = lowerProblem(bound);
+  if (bound.blocked || lowered.refusals.length) { blocked++; return; }
+  const targets = chosen ?? automaticTargets(lowered);
+  for (const domain of ['real', 'complex'] as const) {
+    const limits = { ...DEFAULT_EQUATION_LIMITS };
+    const req: EquationRequest = { rows: [...lowered.rows], input: rows, targets, domain, limits, digits: 6, problem: problemRecord(bound, rows, chosen, limits, binder.build) };
+    responses.push(respond(`input1/${i + 1}/${domain}`, validEquationRequest(req) ? routeOf(req) : 'request', req));
   }
-  responses.push(respond(name, 'request', req));
+});
+if (blocked !== 1) throw new Error(`${blocked} group-8 problems blocked (x²° = 1 alone is)`);
+
+// The certified square systems of TypeScript's numeric suites (PORT4): the only answers with certified system points.
+const SEEDED: [string, string[], string[]][] = [
+  ['exp-sin-box', ['e^x+\\sin y=1', 'e^y-\\sin x=1', '-5\\le x\\le1', '-5\\le y\\le1'], ['x', 'y']],
+  ['contraction', ['\\sin(x+y)=x', '\\cos(x-y)=y'], ['x', 'y']],
+  ['three-unknowns', ['x^2+y^2+z^2=3', 'e^x-yz=1', '\\sin y+xz=\\frac{1}{2}'], ['x', 'y', 'z']],
+  ['box-face', ['x^2+y^2+z^2=3', 'e^x-yz=1', '\\sin y+xz=0'], ['x', 'y', 'z']],
+  ['unbounded', ['e^x+\\sin y=1', 'e^y+\\sin x=1'], ['x', 'y']],
+  ['tangent', ['e^x+\\sin y=1', 'e^y+\\sin x=1', '-1\\le x\\le1', '-1\\le y\\le1'], ['x', 'y']],
+  ['sin-exp', ['y=\\sin x', 'x+e^y=2'], ['x', 'y']],
+  ['third-target', ['x+e^y=2', 'y=\\sin x', 'z=x+y'], ['x', 'y', 'z']],
+  ['circle-exp', ['x^2+y^2=4', 'e^x=y'], ['x', 'y']],
+];
+for (const [name, latex, targets] of SEEDED) {
+  const req = request(latex, targets);
+  responses.push(respond(`seeded/${name}`, routeOf(req), req));
 }
 
 writeFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', `${responses.join('\n')}\n`);

@@ -138,7 +138,9 @@ function nameComplex(store: ExpressionStore, set: SolutionSet, basis: readonly B
   }
   if (set.kind === 'cofinite') return normalizeSet(store, { kind: 'cofinite', variables: [x], except: points }, 'complex');
   if (rootSets.length === 0) return normalizeSet(store, finiteSet([x], points), 'complex');
-  return unionSet([...(points.length ? [finiteSet([x], points)] : []), ...rootSets]);
+  // A lone root set is the set itself: a one-member union is not a set the document accepts (W0C-1 PORT4).
+  const parts = [...(points.length ? [finiteSet([x], points)] : []), ...rootSets];
+  return parts.length === 1 ? parts[0] : unionSet(parts);
 }
 
 function complexForm(store: ExpressionStore, B: BPoly, p: string, j: number): PointValue {

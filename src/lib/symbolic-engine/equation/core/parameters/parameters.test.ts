@@ -11,6 +11,7 @@ import type { Case, EquationOutcome, SolutionSet } from '../representation/solut
 import type { ProofLog } from '../representation/transform';
 import { decodeOutcome, encodeOutcome } from '../representation/wire';
 import { caseAt } from './verify';
+import { projectEquationOutcome } from '../../result';
 
 function setup(json: unknown, domain: ProblemDomain = 'real', target = 'x', store = new ExpressionStore(context())) {
   const r = readRelations(store, json);
@@ -156,6 +157,15 @@ group('over ℂ', () => {
     const s = run(['Equal', add(pow('x', 2), 'a'), 0], 'complex');
     expect(solved(s.outcome).set.kind).toBe('finite');
     expect(s.at({ a: 0 })).toBe('{0}');
+  });
+
+  it('(x⁴ + x + 1)/(x − m) = 0: a lone root set is the set itself, never a one-member union (W0C-1 PORT4)', () => {
+    const r = run(['Equal', ['Divide', add(pow('x', 4), 'x', 1), add('x', mul(-1, 'm'))], 0], 'complex');
+    const sets = r.cases.length ? r.cases.map(c => c.set) : [solved(r.outcome).set];
+    expect(sets.some(set => set.kind === 'root-set')).toBe(true);
+    expect(sets.filter(set => set.kind === 'union' && set.sets.length < 2)).toEqual([]);
+    // The document accepts it (the one-member union was refused as "Invalid union set").
+    expect(projectEquationOutcome(r.problem, r.outcome).canonicalResult.outcomeKind).toBe('success');
   });
 });
 

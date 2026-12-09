@@ -17,20 +17,24 @@ export const Q = new PolynomialRing(QQ, 'x');
 export const bits = (x: number) => { const v = new DataView(new ArrayBuffer(8)); v.setFloat64(0, x); return v.getBigUint64(0).toString(16).padStart(16, '0'); };
 
 /**
- * Runs `f` recording V8's own Math.sin, Math.cos and Math.log2 values (by argument). The Rust harness replays a
- * polynomial vector once with exactly these values (byte for byte: the port is faithful) and once with its own
- * correctly rounded ones (byte for byte, or by meaning where V8 is not correctly rounded; spec §1, §9). `2 ** y`
- * cannot be intercepted; V8 rounds it correctly on every vector here.
+ * Runs `f` recording V8's own float values by argument: Math.sin, Math.cos and Math.log2 (the base layers' guesses),
+ * and Math.exp, log, tan, asin, acos, atan and pow (the systems solver's Newton guesses, W0C-1 PORT4). The Rust
+ * harness replays a vector once with exactly these values (byte for byte: the port is faithful) and once with its own
+ * correctly rounded ones (byte for byte, or by meaning where V8 is not correctly rounded; spec §1, §9). An entry is
+ * [function, x bits, value bits], or for pow [function, x bits, y bits, value bits]. `2 ** y` cannot be intercepted;
+ * V8 rounds it correctly on every vector here.
  */
-export function recordingFloats<T>(f: () => T): { value: T; v8: [string, string, string][] } {
-  const table = new Map<string, [string, string, string]>();
-  const original = { sin: Math.sin, cos: Math.cos, log2: Math.log2 };
-  for (const name of ['sin', 'cos', 'log2'] as const) {
+const UNARY = ['sin', 'cos', 'log2', 'exp', 'log', 'tan', 'asin', 'acos', 'atan'] as const;
+export function recordingFloats<T>(f: () => T): { value: T; v8: string[][] } {
+  const table = new Map<string, string[]>();
+  const original = Object.fromEntries([...UNARY, 'pow'].map(name => [name, Math[name as 'pow']])) as Record<string, (...a: number[]) => number>;
+  for (const name of UNARY) {
     Math[name] = (x: number) => { const y = original[name](x); table.set(`${name}:${bits(x)}`, [name, bits(x), bits(y)]); return y; };
   }
+  Math.pow = (x: number, y: number) => { const r = original.pow(x, y); table.set(`pow:${bits(x)}:${bits(y)}`, ['pow', bits(x), bits(y), bits(r)]); return r; };
   try {
     const value = f();
-    return { value, v8: [...table.keys()].sort().map(k => table.get(k) as [string, string, string]) };
+    return { value, v8: [...table.keys()].sort().map(k => table.get(k) as string[]) };
   } finally {
     Object.assign(Math, original);
   }
