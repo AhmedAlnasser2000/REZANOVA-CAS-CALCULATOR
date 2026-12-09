@@ -5,9 +5,10 @@
 // rezanova-integration's differential vectors from the TypeScript Integration kernel), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
-// build's parity with TypeScript and native) and Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
-// crash typed), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
-// never runs here.
+// build's parity with TypeScript and native), Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
+// crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3: the product module's exports, then a test-only harness
+// build whose rounding replay returns the digest pinned natively), for both WebAssembly builds (plain and SIMD,
+// W0A-3 part 2c). Timing never runs here.
 import { spawnSync } from 'node:child_process';
 import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './wasm-builds.mjs';
 
@@ -21,6 +22,9 @@ const PARITY = 'tools/integration-port/wasm-parity.mjs';
 // Equation's test-only harness module (W0C-1 PORT1), built into the same harness directory.
 const EQUATION_HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-equation-wasm', '--lib', '--features', 'harness'];
 const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
+// Graphing's test-only harness module (GRAPH-KERNEL1 K1 G3): the rounding replay, built into the same harness directory.
+const GRAPH_HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-graph-wasm', '--lib', '--features', 'harness'];
+const GRAPH_PARITY = 'tools/graph-kernel-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
@@ -54,6 +58,9 @@ const steps = [
   ['Equation module, product exports', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'plain')], root],
   ['Equation harness build', 'cargo', EQUATION_HARNESS_BUILD, crates, harness],
   ['Equation module parity', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'plain')], root],
+  ['Graphing module, product exports', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'plain')], root],
+  ['Graphing harness build', 'cargo', GRAPH_HARNESS_BUILD, crates, harness],
+  ['Graphing rounding replay', node, [GRAPH_PARITY, harnessFile('rezanova_graph_wasm', 'plain')], root],
   ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
   ['WebAssembly vs BigInt (SIMD)', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'simd')], root],
   ['spike WebAssembly parity (SIMD)', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'simd')], root],
@@ -64,6 +71,9 @@ const steps = [
   ['Equation module, product exports (SIMD)', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'simd')], root],
   ['Equation harness build (SIMD)', 'cargo', EQUATION_HARNESS_BUILD, crates, harnessSimd],
   ['Equation module parity (SIMD)', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'simd')], root],
+  ['Graphing module, product exports (SIMD)', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'simd')], root],
+  ['Graphing harness build (SIMD)', 'cargo', GRAPH_HARNESS_BUILD, crates, harnessSimd],
+  ['Graphing rounding replay (SIMD)', node, [GRAPH_PARITY, harnessFile('rezanova_graph_wasm', 'simd')], root],
 ];
 
 for (const [name, command, args, cwd, env = process.env] of steps) {

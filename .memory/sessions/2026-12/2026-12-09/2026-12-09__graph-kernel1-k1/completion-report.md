@@ -54,3 +54,25 @@ Decided while building, for the user to confirm: decimal text is refused when it
 Removed after the planted-fault run: two shortcuts (a sum that cancels to zero, a product with a zero factor) whose results the general path gives anyway; the proof is in the code's comments.
 
 Not extended: `rezanova-bigint`. G2 uses only what it already offers.
+
+## K1b
+
+### G3: exact directed rounding (`backend`)
+
+Built, in `crates/rezanova-graph/src/kernel/round/` (five files):
+
+- `format.rs`: a binary format as a parameter (precision, exponent range, values as sign, significand and exponent, operations rounded to nearest), its implementation for doubles, the neighbours of a value, and the rule that turns "the nearest value and the side the exact result lies on" into the two bounds.
+- `arith.rs`: sum and difference (Fast2Sum on operands ordered by magnitude), product, quotient and square root (an exact comparison of whole numbers).
+- `whole.rs`: floor, ceiling, truncation, rounding to even, the kernel's own exact remainder, and the floored `mod`.
+- `power.rs`: whole powers for any 64-bit exponent.
+- In `crates/rezanova-graph-wasm`: a fixed replay of every operation (`replay.rs`), exported only by a build with the test-only `harness` feature; `tools/graph-kernel-parity.mjs` compares both WebAssembly builds with the natively pinned digest and checks the product module; six new steps in `tools/run-rust-core.mjs`.
+
+Decided with the user in two planning rounds and after one measurement (2026-12-10; `.memory/decisions.md`): the tightest bound everywhere; whole numbers only for × ÷ √; Fast2Sum for + −; whole powers without a limit on the work; 0⁰ = 1; the kernel's own remainder; every zero bound +0; every input of small formats tried.
+
+Changed from the specification's first version, with the reasons in the specification: no TwoSum, no Dekker product, no bounds of Rump and Zimmermann at the edges; whole powers are enclosed, not formed exactly; `%` is not used.
+
+Corrected: what the five platform operations and `%` compile to natively; what Rump's two papers give.
+
+Not extended: `rezanova-bigint`.
+
+Confirmed by the user with the gate's report (2026-12-10): the kernel's own remainder stays, after one of the reasons given for it proved wrong. Open: a cube of a full double is slow until G7 or K2.

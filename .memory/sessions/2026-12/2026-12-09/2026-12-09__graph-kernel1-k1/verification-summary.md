@@ -52,3 +52,24 @@
 | clippy on both crates: 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, all with `-D warnings`; `cargo fmt --all --check` | pass |
 | The policy (float rule), the module rule, their 19 tests | pass |
 | Identical bits natively and in WebAssembly | not checked in G2: the WebAssembly digit size is tested natively (32-bit digits), as for the other crates; a comparison inside a WebAssembly module starts with G3 |
+
+## G3 (`backend`): exact directed rounding
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 35 tests pass on each: 21 of G2, 7 on doubles, 4 on the small formats (every pair of the 4-bit and of the 5-bit format), 1 boundary, 2 for the replay's digest; 7 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 39 pass on each: every pair of the 6-bit format (3,936,256 pairs, six operations each) and the powers of the 5-bit and 6-bit formats in 1.3 s; 1,500,000 generated pairs and 75,000 rounds of powers on doubles in 10.5 s (13.0 s with 32-bit digits) |
+| The small formats' expected bounds | found from the definition by a search over the format's values, in whole numbers; they share no code with the rounding code |
+| On doubles | both bounds equal the exact rational rounded once down and once up by G2's `to_f64`; the square root by squaring both bounds exactly |
+| The kinds of result reached by the generated operands | counted, and the test fails if one is missing: exact, inexact, next to zero, subnormal, overflow, for the products and the quotients; exact, inexact, overflow for the sums |
+| Six huge powers (exponents up to 2^62) | equal bounds computed apart with Python's 120-digit decimal arithmetic, each result at least 10^-4 of the gap from both bounds |
+| The first enclosure's size | the same results from one bit, on the small formats and on doubles |
+| The platform | subnormals are on, ties go to even, the square root of 2 has the correctly rounded bits, the four whole-number operations are exact on fixed cases and against the rationals on generated ones |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g3-mutations.py`) | 48 planted, each caught by the short tests. The first run caught 45; one of the three left showed a gap in the tests (closed), and two were not faults (documented in the script) |
+| Identical bits | the replay of 200,000 rounds gives `6011a73f6869dad0` natively with 64-bit and 32-bit digits and in the plain and SIMD WebAssembly modules (`tools/graph-kernel-parity.mjs`) |
+| The product module | 344 bytes (353 with SIMD), no imports, exports `rg_version` only |
+| clippy on both crates with `-D warnings`: 64-bit digits, 32-bit digits, the `harness` feature, `wasm32`, `wasm32` with the feature, `wasm32` with SIMD; `cargo fmt --all --check` | pass |
+| The policy (float rule), the module rule, their 19 tests | pass |
+| Native machine code of the five float operations and of `%` | read on Rust 1.100.1, Linux x86-64: `sqrtsd` for the root; the others jump to `floor`, `ceil`, `trunc`, `rint` and `fmod` defined inside the binary |
+| Speed of the finished code | measured once (`g3-results.md`); not tuned |
+| The complete `npm run test:rust-core` | not run locally (it holds the other sessions' suites); the steps that touch Graphing were run one by one, and the pull request's CI runs all of it |

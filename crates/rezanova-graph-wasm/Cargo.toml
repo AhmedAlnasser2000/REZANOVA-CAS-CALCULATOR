@@ -15,6 +15,8 @@ crate-type = ["cdylib", "rlib"]
 [features]
 # Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
 limb32 = ["rezanova-graph/limb32"]
+# Test builds only: exports the rounding replay (`rg_round_digest`). The product module is built without it.
+harness = []
 
 [dependencies]
 rezanova-graph = { path = "../rezanova-graph" }

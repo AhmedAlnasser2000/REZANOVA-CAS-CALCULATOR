@@ -1,8 +1,8 @@
 # The float-method rule of Graphing's kernel (K1 specification G1). The list is checked by the policy tool
 # (tools/rust-core-policy-core.mjs), which holds it; do not edit it here alone.
 #
-# Allowed from the standard library: sqrt, floor, ceil, trunc, round_ties_even (one instruction each, correctly rounded
-# or exact). Forbidden: every other float method of the standard library, and the core library's min, max and
+# Allowed from the standard library: sqrt, floor, ceil, trunc, round_ties_even (one instruction each in WebAssembly,
+# correctly rounded or exact; K1 specification G3 says what they are natively). Forbidden: every other float method of the standard library, and the core library's min, max and
 # algebraic_* methods, whose results the documentation leaves open.
 disallowed-methods = [
     { path = "f64::abs_sub", reason = "not one correctly rounded instruction on every target (K1 specification G1)" },

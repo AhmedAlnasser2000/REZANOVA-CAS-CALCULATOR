@@ -5,6 +5,8 @@
 //! (no outside crates, no clock).
 #![allow(dead_code)]
 
+pub mod small;
+
 use rezanova_bigint::BigInt;
 use rezanova_graph::base::Rational;
 
