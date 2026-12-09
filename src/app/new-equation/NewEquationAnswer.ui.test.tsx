@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { NewEquationAnswer } from './NewEquationAnswer';
-import { executeEquation } from '../../lib/symbolic-engine/equation/service/service';
+import { executeEquationWithRust as executeEquation } from '../../lib/new-equation/engine-node';
 import { DEFAULT_EQUATION_LIMITS, type EquationPreview } from '../../lib/new-equation/types';
 import { equationFailure } from '../../lib/new-equation/runtime';
 import { writeTextClipboard } from '../../lib/clipboard/system-clipboard';

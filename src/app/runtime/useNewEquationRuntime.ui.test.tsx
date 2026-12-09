@@ -5,7 +5,7 @@ import { answerOutdated, resolvedTargets, useNewEquationRuntime } from './useNew
 import { blankEquationDraft, readEquationDraft } from './new-equation-drafts';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
 import type { EquationPreview, EquationResponse } from '../../lib/new-equation/types';
-import { executeEquation } from '../../lib/symbolic-engine/equation/service/service';
+import { executeEquationWithRust as executeEquation } from '../../lib/new-equation/engine-node';
 import type { RowInput } from '../../lib/input-language/contract';
 import { problemReader } from '../../lib/new-equation/problem-reader';
 import { equationRows } from '../../lib/new-equation/testing/latex-rows';
