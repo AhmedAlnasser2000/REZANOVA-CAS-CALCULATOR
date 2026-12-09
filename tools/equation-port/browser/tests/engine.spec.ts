@@ -10,11 +10,11 @@ test('the shared loader runs the engine in real workers: build choice, answers w
   expect(r.order).toEqual(['preview', 'answer']);
   expect(r.error).toBe('No answer (incomplete).');
   expect(r.refusalPreviews).toBe(0);
-  // Every response vector in the ordinary file (PORT2b's 1,040, PORT3's 686 and PORT4's 1,195; the 66 slow ones run
-  // nowhere until their gate):
+  // Every response vector in the ordinary file (PORT2b's 1,040, PORT3's 686, PORT4's 1,195 and PARITY1's 2,764 read as
+  // the page reads them; the 66 slow ones run nowhere until their gate):
   // the referee's response by meaning, with the schema-7 validator's approval, and a preview before the answer exactly
   // where the referee gave one.
-  expect(r.responses).toEqual({ count: 2921, differ: [], differing: 0, previews: 1753, outOfOrder: 0 });
+  expect(r.responses).toEqual({ count: 5685, differ: [], differing: 0, previews: 3465, outOfOrder: 0 });
   console.log(`${(r.responses as { count: number }).count} responses through fresh workers in ${Math.round(r.responsesMs as number)} ms`);
   expect(r.memory).toBe('memory');
   expect(r.crashKind).toBe('crash');

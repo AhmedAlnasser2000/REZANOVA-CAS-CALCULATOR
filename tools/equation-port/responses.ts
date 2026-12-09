@@ -15,6 +15,9 @@
 // - In responses.tsv too (PORT4): INPUT1's group 8 (`input1/…`), read as the page reads them (the binder, the bridge,
 //   the problem record), and the certified square systems of TypeScript's numeric suites (`seeded/…`), the only runs
 //   whose answers carry certified system points.
+// - In responses.tsv too (W0C-2 PARITY1): every corpus row read as the page reads it (`page/…`: the binder, the bridge,
+//   the problem record), over ℝ and ℂ, so both engines are compared on the problems the page actually sends. A row the
+//   binder blocks or the bridge refuses makes no request; the parked slow runs are left out (user, 2026-12-09).
 // - crates/rezanova-equation/tests/vectors/routes.tsv: every corpus run that reaches the solver, `route`, its request
 //   and decide.ts's route (spec §12): Rust's router must name the same one.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -237,6 +240,26 @@ for (const [name, latex, targets] of SEEDED) {
   const req = request(latex, targets);
   responses.push(respond(`seeded/${name}`, routeOf(req), req));
 }
+
+// Every corpus row as the page reads it (W0C-2 PARITY1, w0c2-parity1-spec.md §3): Solve for is the corpus's where it
+// names one, automatic otherwise; the parked slow runs (SLOW) are left out.
+let pageRequests = 0, pageBlocked = 0;
+for (const c of all) {
+  const rows: RowInput[] = [{ math: c.latex }];
+  const bound = binder.bind(rows);
+  const lowered = lowerProblem(bound);
+  if (bound.blocked || lowered.refusals.length) { pageBlocked++; continue; }
+  const targets = c.targets ?? automaticTargets(lowered);
+  for (const domain of ['real', 'complex'] as const) {
+    if (c.domains && !c.domains.includes(domain)) continue;
+    if (SLOW.has(`${c.id}/${domain}`)) continue;
+    const limits = { ...DEFAULT_EQUATION_LIMITS };
+    const req: EquationRequest = { rows: [...lowered.rows], input: rows, targets, domain, limits, digits: 6, problem: problemRecord(bound, rows, c.targets ?? null, limits, binder.build) };
+    responses.push(respond(`page/${c.id}/${domain}`, validEquationRequest(req) ? routeOf(req) : 'request', req));
+    pageRequests++;
+  }
+}
+console.log(`page reading: ${pageRequests} requests, ${pageBlocked} rows blocked or refused by the binder or the bridge`);
 
 writeFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', `${responses.join('\n')}\n`);
 writeFileSync(SLOW_FILE, `${slow.join('\n')}\n`);

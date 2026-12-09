@@ -57,7 +57,7 @@ The pattern is Integration's switch-over (#90; `src/lib/calculus/new-integration
 - **The build:** `tools/build-equation-wasm.mjs` builds `rezanova-equation-wasm` (plain and SIMD) and copies both into `src/lib/new-equation/generated/`, which is git-ignored. It runs before `dev`, `build`, `test:unit`, `test:ui` and `test:golden`.
 - **The engine files** in `src/lib/new-equation/`:
   - **`engine-pool.ts`** is the app's pool on the shared loader (`EnginePool`, `compileEngine`, `engine.worker.ts`), with Equation's configuration (`src/lib/wasm-engine/equation.ts`). It is warmed when the workspace opens.
-  - **`engine.ts`** turns Rust's answer into the page's `EquationResponse`. The page measures `elapsedMs`. A memory stop becomes "Execution limit reached", and a crash "Internal error, please report: … (build)".
+  - **`engine.ts`** turns Rust's answer into the page's `EquationResponse`. The page measures `elapsedMs`. When the engine's memory (its 1 GiB maximum) runs out, the answer is the stop "Stopped: the engine ran out of memory." (titled "Stopped", as Equation's work and memory limits are). A crash becomes "Internal error, please report: … (build)", and a request the module refuses becomes an error with the module's reason.
   - **`engine-node.ts`** runs the same module in Node for tests, goldens and tools.
 - **`runtime.ts`** keeps the OOE job. The run goes through the pool, and Stop aborts it. A preview is shown only while its revision is current. The schema-7 validator approves every document, and there is no TypeScript fallback.
 - **The page shows Rust's own time and work units.** The user's limits (work and allocation) apply to Rust's meter.
@@ -73,4 +73,27 @@ The pattern is Integration's switch-over (#90; `src/lib/calculus/new-integration
 
 ## 6. Results
 
-Filled in as the gate is built.
+### The parity report (all 3,080 runs)
+
+The corpus has 1,540 rows, each run over ℝ and ℂ: 3,080 runs. Every run is accounted for below. "Byte for byte" means Rust's response (document, display rows, notes and preview) equals TypeScript's in the referee mode, natively with both digit sizes and in both WebAssembly builds, and by meaning in the product mode.
+
+| Runs | How they were read | Result |
+| --- | --- | --- |
+| 2,904 reach the solver | the old test reader (W0C-1) | **byte for byte,** 2,838 in the ordinary file and the 66 parked ones checked once (W0C-1 spec §10). One run, L1257 over ℂ, is equal by meaning (a V8 float guess, W0C-1 spec §9) |
+| 176 (88 rows) | the old test reader cannot read them (`x=`, `~=`, `x=\sqrt[3]`, …) | no request in either engine |
+| 2,764 | **the page's reading** (binder, bridge, problem record): 1,415 rows the binder reads, over ℝ and ℂ, the 66 parked runs left out; 125 rows are blocked or refused by the binder or the bridge and make no request | **byte for byte,** with one run equal by meaning: `page/L1257/complex`, the same problem as L1257 over ℂ |
+
+**Outcomes,** the same in both engines (byte-identical responses):
+
+| Outcome | Old reader, ordinary (2,838) | Parked (66) | Page reading (2,764) |
+| --- | ---: | ---: | ---: |
+| solved | 1,603 | 51 | 1,602 |
+| empty | 109 | 0 | 110 |
+| incomplete | 634 | 4 | 630 |
+| unsupported | 244 | 0 | 243 |
+| stopped (work limit) | 1 | 11 | 1 |
+| refused while reading the rows ("Check the rows") | 247 | 0 | 178 |
+
+No run is worse on the ladder in Rust, and no run is better: wherever TypeScript stopped, Rust stops with the same document. In the product mode, 4 parked CAD runs give a typed refusal where TypeScript stopped, counted equal (W0C-1 spec §14).
+
+**The vectors** (`responses.tsv`): 5,685 lines, 5,683 byte for byte and 2 by meaning, pinned in `responses-tally.txt`. Work, allocation and the outputs' digest are pinned in `responses-outputs.txt` (33,676,610,845, 2,520,064,620, `5f796a71df28dfdf`). PORT1–PORT4's lines are unchanged.
