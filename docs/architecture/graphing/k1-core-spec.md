@@ -1,6 +1,6 @@
 # GRAPH-KERNEL1 K1: the kernel's core
 
-Date: 2026-12-04, amended 2026-12-05. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; nothing is built.** One pull request, one commit per gate. Route CRITICAL: code starts only on the user's explicit go, and after the experience investigation E0 (§1).
+Date: 2026-12-04, amended 2026-12-05 and 2026-12-09. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; the code was started on 2026-12-09 on the user's go** (route CRITICAL), after a planning round whose decisions are in §1. Built so far: G1 and G2. Three pull requests, one commit per gate. It follows GRAPH-MOTION1 directly: on 2026-12-09 the user put K1's code before the remaining stages of the experience investigation E0 (§1).
 
 K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md) (§2.1, step 1). The techniques are in the [kernel roadmap](graph-kernel-roadmap.md) §3.1–§3.3; the states a result may claim are in the [outcome ladder](graphing-outcome-ladder.md). This document settles what K1 builds, in which gates, and what each gate must show.
 
@@ -9,14 +9,14 @@ K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md
 Of 2026-12-04:
 
 - **One library crate.** `rezanova-graph` holds three modules, `base`, `kernel` and `exact`; `rezanova-graph-wasm` is the boundary. A check fails the build when a module imports in a direction that is not allowed (§5). Splitting into several crates would be its own later milestone, once the exact tier's parts show what the modules really share.
-- **Delivery:** one pull request with one commit per gate (G1–G7).
+- **Delivery:** one pull request with one commit per gate (G1–G7). Replaced on 2026-12-09 by three pull requests (below).
 - **Wire format:** the tape is a versioned JSON document; boxes and results are arrays of bytes. The compiled tape is never stored in a graph document, so the format can change later without touching saved graphs.
 - **Lists are defined and evaluated in K1,** in a core scope: literals, ranges, every K1 operator applied element by element, length and indexing. Slices, filters and comprehensions come later; they need conditions and bound variables.
 - **Rounding:** exact directed rounding by error-free transformations, with proved fallbacks at the edges of the range (kernel roadmap §3.1).
 - **Literals are exact:** the tape carries a number as its decimal text. The constants π, e and φ are proved enclosures.
 - **Parity corpus:** the expressions in Graphing's existing tests and in the examples gallery that use only K1's operators, plus generated expressions with fixed seeds checked against the exact referee.
 - **Benchmark:** Graphing's own, not inside the Equation session's spike harness.
-- **Sequence:** E0 first, then K1's code, then X1. The batch interface of G6 is completed in this document after E0 reports what a frame needs from the kernel.
+- **Sequence:** E0 first, then K1's code, then X1. The batch interface of G6 was to be completed after E0 reported what a frame needs from the kernel. It is completed below (2026-12-09) from GRAPH-MOTION1, which built the moving frame on today's engine after E0's stages 1 and 2 ([motion rules](graphing-motion-rules.md)). On 2026-12-09 the user put K1's code before E0's remaining stages.
 
 Of 2026-12-05, after the user asked for the grounding findings to be checked:
 
@@ -24,6 +24,14 @@ Of 2026-12-05, after the user asked for the grounding findings to be checked:
 - **`mod` is the floored remainder,** x − y·⌊x/y⌋, with the sign of the divisor. This is the rule of Desmos (checked by the user), Graphest, libfive, Wolfram, MATLAB, Maxima and TI-Nspire. Today's engine used the truncated remainder, which none of them calls `mod`.
 - **`round` takes halves to the even integer** (the IEEE 754 default; Wolfram's and Maxima's rule).
 - **Today's TypeScript engine is changed to both rules first,** in its own gate (GRAPH-MODROUND1), so the app shows them before the switch and K1's parity tests compare the same mathematics.
+
+Of 2026-12-09, in the planning round before the code:
+
+- **Three pull requests,** one commit per gate as before: K1a holds G1 and G2 (and, first, the colour fix left over from GRAPH-MOTION1, so that `main`'s colour check does not stay red for all of K1); K1b holds G3 to G5; K1c holds G6, G7 and the close.
+- **The list length limit is 10,000 for now** (Desmos's limit, as its community documents it), an exported constant. The final value is the user's after G7 reports the cost per list element.
+- **Decorations are grounded on the free papers of the standard's authors and on the published test cases** for IEEE 1788 compliance (Benet, Ferranti and Revol, arXiv 2307.06953), which become an outside check of K1's operators, registered as a research mirror once their licence is checked. Paid sources are the user's to buy or not; a paper behind a bot check is supplied by the user.
+- **The frame interface refuses in both cases** (G6): a shortened tape called with other parameter values, and a full tape store. Both were the agent's proposal on 2026-12-09 and are now the user's decision.
+- **K1's own sources are read in full before the gate that uses each** (G3: Rump and Zimmermann 2007; Rump, Ogita, Morikura and Oishi 2016; Boldo, Jeannerod, Melquiond and Muller 2023; Park, Lim and Nagarakatte 2026. G4: Revol 2017; arXiv 2307.06953, 2205.11837 and 2308.10693. G5: Keeter 2020, the Fidget talk of 2024, and Keeter's 2025 note on pseudo-intervals, which are not proofs and are not used). A live search on 2026-12-09 found nothing newer that replaces the methods of this specification; the search is repeated when each gate starts.
 
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
@@ -54,11 +62,14 @@ Each gate is verified and recorded in the dossier before the next starts. All ar
 - `crates/rezanova-graph`: `#![forbid(unsafe_code)]`, `#![warn(missing_docs)]`; depends only on `rezanova-bigint`.
 - **The standard library is linked for float operations only.** The crate keeps the core prelude (`#![no_std]` with `alloc`, plus `extern crate std;`), so the float methods are available and nothing else of the standard library is in scope by default.
 - **The float-method check.** Allowed on doubles: `sqrt`, `floor`, `ceil`, `trunc`, `round_ties_even`. Forbidden: every other float method of the standard library (the elementary functions, `powf`, `powi`, `mul_add`, `round`, and the rest), because they are not correctly rounded on every target or are not one instruction in WebAssembly; and every `std::` path. The method list is enforced by clippy's `disallowed_methods` in the crate's own `clippy.toml` (checked on the pinned toolchain: it flags `x.sin()` and `f64::sin(x)` and passes `x.sqrt()`); the `std::` paths by the policy tool.
+  - **As built (G1, 2026-12-09).** The list was derived on the pinned toolchain, not written from memory: the documentation of Rust 1.100.1 names 81 methods of `f64`; each was compiled with and without the standard library, and 37 exist only with it. Five are the allowed ones; the other 32 and the four unstable ones (`erf`, `erfc`, `gamma`, `ln_gamma`) are forbidden, for `f64` and `f32`.
+  - **Added to the specification's list:** the core library's `min` and `max` ("if the inputs compare equal (such as for the case of `+0.0` and `-0.0`), either input may be returned non-deterministically", Rust 1.100.1 documentation) and its `algebraic_add`, `_sub`, `_mul`, `_div` and `_rem` ("allows optimizations based on algebraic rules"). Either would let native and WebAssembly results differ. The kernel writes its own minimum and maximum with the zeros ordered.
+  - **The lists live in one place,** `tools/graph-kernel-rules-core.mjs`. The policy fails when a crate's `clippy.toml` differs from them, when the kernel's sources hold a `std::` path or link the standard library other than once and plainly, and **when the pinned toolchain is not the one the lists were derived for**: raising the toolchain means deriving the lists again from the new version's float methods. The boundary crate carries the same method list; it may use the standard library otherwise.
 - `crates/rezanova-graph-wasm`: raw exports only; joins `UNSAFE_ALLOWED` in `tools/rust-core-policy-core.mjs` and the list in `AGENTS.md`.
 - `tools/run-rust-core.mjs`: tests on both digit sizes, clippy for native and both WebAssembly targets, the WebAssembly builds.
-- The module check (§5), run by `npm run test:rust-core`.
+- The module check (§5), run by `npm run test:rust-core` (`tools/graph-kernel-modules.mjs`). It follows `crate::`, the crate's own name and `super::` chains, in `use` lines and in inline paths, through grouped imports and inline modules; an import of everything from the crate's root, and a fourth top-level module, are errors too.
 
-**Evidence:** `npm run test:rust-core` passes with the empty crates; the module check fails on a planted forbidden import and passes without it; the float-method check fails on a planted `sin` call, a planted `mul_add` call and a planted `std::` path, and passes without them.
+**Evidence:** `npm run test:rust-core` passes with the empty crates; the module check fails on a planted forbidden import and passes without it; the float-method check fails on a planted `sin` call, a planted `mul_add` call and a planted `std::` path, and passes without them. As run on 2026-12-09: thirteen planted violations in the real crates, each caught by its check (`sin` as a method and as a path, on the native and the WebAssembly target, and in the boundary crate; `mul_add`; `powi`; `round`; `max`; `algebraic_add`; `f32::sin`; a `std::` path inline and in a `use`; `kernel` importing `exact`), the five allowed operations passing, and the clean tree passing.
 
 ### G2: exact rationals (`base`)
 
@@ -70,6 +81,14 @@ Each gate is verified and recorded in the dossier before the next starts. All ar
 **Evidence:** field laws on generated values; decimal text round trips; conversion to a double checked by decoding the result's bits and comparing exactly (down ≤ value ≤ up, and up is the next double after down unless the value is exact); both digit sizes.
 
 The rationals are the exact referee for G3 to G5, and X1's base later.
+
+**As built (G2, 2026-12-09), `crates/rezanova-graph/src/base/rational/`:**
+
+- Nothing rounds and nothing panics: a zero denominator, a division by zero and zero to a negative power give `None`.
+- The sum and the product cancel by the greatest common divisors of their operands' parts (Knuth, vol. 2, §4.5.1), so no intermediate value is larger than it must be. Each is tested against its plain definition.
+- Beyond the list above, because G3's referee needs them: truncation, rounding with halves to the even whole number, whole powers (negative ones too), the reciprocal, and exact decimal text written back (`None` when the expansion does not end).
+- **Decimal text** is `[+|-] digits [. digits] [e|E [+|-] digits]`; anything else is refused with the byte index. **A value whose leading digit stands beyond 10^±100,000 is refused** (`MAX_DECIMAL_EXPONENT`, an exported constant): a limit on the document, the agent's choice, the user's to change. Zero is read whatever its exponent.
+- **Evidence as run:** 21 tests natively on both digit sizes. Generated sets with fixed seeds: 1,500 cases per property in the ordinary run, 150,000 optimized (`npm run test:rust-core`). Two checks do not depend on our own code: the rationals rounded to nearest equal the platform's own sum, product and quotient of two doubles, and equal the platform's reading of decimal text. 44 planted faults, each caught.
 
 ### G3: exact directed rounding in binary64 (`kernel`)
 
@@ -98,7 +117,7 @@ For each operation, the bound returned is the tightest double below (or above) t
 ### G4: intervals and decorations (`kernel`)
 
 - **Intervals** are closed, may be unbounded, and may be empty.
-- **Decorations** follow IEEE 1788: `com`, `dac`, `def`, `trv`, `ill`, carried through every operation.
+- **Decorations** follow IEEE 1788: `com`, `dac`, `def`, `trv`, `ill`, carried through every operation. The published compliance test cases for K1's operators are an outside check (§1, 2026-12-09).
 - **Two flags of our own**, because today's engine tracks them and the standard has no counterpart: "continuous wherever defined" and "differentiable wherever defined". (Today's `continuous` and `smooth` hold on the part of the input where the function is defined, which `dac` does not express for a partly defined input.)
 - **Mapping from today's flags:** `defined` = 2 corresponds to `def` or better; 1 to `trv` on a non-empty result; 0 to the empty result.
 - **Operator notes:**
@@ -130,7 +149,7 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 - an operator applied to lists works element by element; with unequal lengths the result has the shorter length, as in Desmos;
 - a range's ends and step must be exact numbers (literals or parameters); its elements are the exact values a + k·step, each enclosed once, not sums of rounded steps;
 - an index must be an exact whole number; out of range gives the empty result;
-- a list longer than an exported limit is refused with a typed reason (§8).
+- a list longer than an exported limit is refused with a typed reason. The limit is 10,000 for now (§1, 2026-12-09; §8).
 
 **Per-cell shortening:** after an evaluation on a cell, an instruction decided on the whole cell is replaced: an absolute value of a one-signed argument, a minimum or maximum with a clear winner, a floor, ceiling, round or sign that is constant. The shortened tape is valid on that cell and every cell inside it.
 
@@ -144,9 +163,18 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 - Raw exports in the style of `rezanova-input-wasm`: allocate and free a buffer; load a tape (JSON) and get a handle or a refusal; evaluate a batch (bytes in, bytes out); locate the last output; the contract version and the exported limits.
 - One call evaluates a tape on a whole batch of boxes.
-- **The batch interface is completed here after E0:** what a frame of a moving slider sends and receives, and how shortened tapes are addressed.
 
-**Evidence:** native, plain WebAssembly and SIMD WebAssembly return identical bytes on the corpus; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests.
+**The frame interface** (completed 2026-12-09 from the live lane of GRAPH-MOTION1; what a frame of a moving slider or a moving view sends and receives):
+
+- **What a frame sends:** the handle of a loaded tape; the values of its parameters for this frame, as exact doubles (a moving slider changes these and nothing else: the tape is not loaded again); and a batch of boxes, which the caller derives from the view. A moving view changes only the boxes.
+- **What it receives:** for each box, in the batch's order, the enclosure and its decoration, and for a box on which shortening applies the handle of the shortened tape.
+- **One call does one batch and nothing more.** The kernel holds no clock, no time limit and no state between calls beyond the loaded tapes. The caller chooses the batch's size, so the caller decides how much work one call is. This is the property that lets a moving picture be answered inside a display frame: the user's decision of 2026-12-08 kept today's sampling worker, whose answer arrives after the frame of its value has begun painting, and required that the kernel be able to answer inside the frame. G7 reports the cost per box, from which a caller sizes a batch that fits a frame.
+- **Newest-only, stopping older work, and the order "first picture, then polish"** are the caller's (the [motion rules](graphing-motion-rules.md), §2 to §4). The kernel is not told that a frame is moving.
+- **Where it runs is the caller's choice too.** The same module can be instantiated on the page's thread and in a worker; both instances return identical bytes for the same call. Which pictures are computed where is decided at K6, with measurements.
+- **Shortened tapes are addressed by handle.** A shortened tape is valid for the cell it was made on, every cell inside it, **and the parameter values it was made for**: a decision such as "this absolute value's argument is positive on the whole cell" depends on the slider's value. A call with other parameter values on a shortened handle is refused with a typed reason; the caller goes back to the full tape. Handles are released by the caller; an exported constant bounds how many tapes one instance holds, and reaching it is a typed refusal, not a silent eviction.
+- **A lead, not specified:** shortening once for a range of a parameter's values (the slider's range, or a window around its value), by evaluating that parameter as a box during the shortening pass, so that frames of a moving slider reuse one shortened tape. To be measured at G7 before it is designed.
+
+**Evidence:** native, plain WebAssembly and SIMD WebAssembly return identical bytes on the corpus; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests. For the frame interface: a sequence of calls that changes only the parameter values returns, call by call, the bytes of a fresh instance given the same call; the same for a sequence that changes only the boxes; a shortened handle called with other parameter values is refused and the instance stays usable; two instances of one module return identical bytes for an interleaved sequence of calls.
 
 ### G7: parity, benchmark and the results report
 
@@ -199,8 +227,8 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 8. Open
 
-1. **The batch interface** (G6): after E0.
-2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. Desmos's limit is to be confirmed in E0's comparison; the value is the user's.
+1. **The batch interface** (G6): completed on 2026-12-09 (the frame interface above). Still open within it: whether one shortening can serve a range of a parameter's values, to be measured at G7.
+2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. 10,000 for now (the user, 2026-12-09; Desmos's limit by its community wiki, not by an official page). The final value is the user's after G7 reports the cost per list element.
 3. **The bar for parity on generated expressions:** containment is absolute; whether any width comparison applies to them is decided with the report.
 
 ## Attribution

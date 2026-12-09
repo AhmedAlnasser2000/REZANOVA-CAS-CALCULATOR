@@ -8,6 +8,8 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - `rezanova-display/`: what the app shows, with no maths: the Equation LaTeX and plain-text printer and the canonical LaTeX of Equation math, byte for byte as `src/lib/display/` (W0C-1 PORT2b). Its printer cases come from `tools/equation-port/printer-cases.ts`.
 - `rezanova-equation/`: Equation's exact core in Rust: faithful ports of the TypeScript engine ([W0C-1 specification](../docs/architecture/equation/w0c1-port-spec.md)).
 - `rezanova-equation-wasm/`: Equation's WebAssembly boundary: a request in, the response out, as JSON (test builds add the vector replay).
+- `rezanova-graph/`: Graphing's numeric kernel, its own code on `rezanova-bigint` ([K1 specification](../docs/architecture/graphing/k1-core-spec.md)). It links the standard library for five float operations only; `tools/graph-kernel-rules-core.mjs` holds that rule and the rule for its three modules.
+- `rezanova-graph-wasm/`: Graphing's WebAssembly boundary: raw exports, one batch per call (not loaded by the app before K6).
 - `rezanova-input/`: the shared math input language: the reader, the binder and the bound-problem contract ([INPUT1 specification](../docs/architecture/input/w0a4-input1-spec.md)).
 - `rezanova-input-wasm/`: the input language's WebAssembly boundary: rows in, the bound problem out, as versioned JSON.
 - `rezanova-integration/`: Integration's kernel in Rust, ported slice by slice from the frozen TypeScript kernel, which stays the parity referee ([PORT-DESIGN1](../docs/architecture/calculus/integration-port-design1-spec.md), [PORT1](../docs/architecture/calculus/integration-port1-spec.md)). Its differential vectors come from `tools/integration-port/vectors.ts` (G1) and `vectors-g2.ts` (G2, on `corpus.json`), and its parity records from `records.ts` (G5).
@@ -21,10 +23,10 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - Files stay within 1,300 code lines (1,500 for tests); comments and blank lines do not count.
 
 **Every check:** `npm run test:rust-core` from the repository root. It runs:
-- the policy check;
+- the policy check, with the float rule of Graphing's kernel, and the module rule of Graphing's kernel;
 - `cargo fmt`;
 - clippy for 64-bit digits, 32-bit digits and wasm32;
-- the native tests for both digit sizes;
+- the native tests for both digit sizes, and the large generated sets of Graphing's kernel, optimized;
 - the WebAssembly builds, plain and SIMD;
 - the BigInt comparison, the spike's parity and the input language's module check (`tools/input-wasm-check.mjs`).
 

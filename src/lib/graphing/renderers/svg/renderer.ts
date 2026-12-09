@@ -8,6 +8,7 @@ import type {
   GraphSurfaceMeshRuntimeV1,
   GraphRendererViewFrameV1,
   GraphScenePathRuntimeV2,
+  GraphScenePointBatchRuntimeV2,
   GraphSceneRegionRuntimeV2,
   GraphViewportV1,
   InteractiveGraphRenderer,
@@ -130,7 +131,9 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   private gpuSlot: HTMLDivElement | null = null;
   private suppressedItems: ReadonlySet<string> = new Set();
   private gesturePaths: SVGGElement | null = null;
-  private gestureFrame: { sourceViewport: GraphViewportV1; projectionSize: Size; itemIds: Set<string> } | null = null;
+  private gestureRegions: SVGGElement | null = null;
+  private gesturePoints: SVGGElement | null = null;
+  private gestureFrame: { sourceViewport: GraphViewportV1; projectionSize: Size; itemIds: Set<string>; replacesPoints: boolean } | null = null;
   private gridLines: SVGGElement | null = null;
   private gridCircles: SVGGElement | null = null;
   private labels: SVGGElement | null = null;
@@ -170,9 +173,12 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     const points = svgElement('g'); points.classList.add('graph-svg-points'); points.dataset.testid = 'graph-scene-points';
     const gesturePaths = svgElement('g'); gesturePaths.classList.add('graph-svg-gesture-paths');
     gesturePaths.dataset.testid = 'graph-scene-gesture-paths';
-    geometry.append(surfaces, regions, paths, points); svg.append(grid, labels); geometrySvg.append(geometry, gesturePaths);
+    const gestureRegions = svgElement('g'); gestureRegions.classList.add('graph-svg-regions', 'graph-svg-gesture-regions');
+    const gesturePoints = svgElement('g'); gesturePoints.classList.add('graph-svg-points', 'graph-svg-gesture-points');
+    geometry.append(surfaces, regions, paths, points); svg.append(grid, labels);
+    geometrySvg.append(geometry, gestureRegions, gesturePaths, gesturePoints);
     target.replaceChildren(svg, gpuSlot, geometrySvg);
-    Object.assign(this, { svg, geometrySvg, gpuSlot, gesturePaths, gridLines, gridCircles, labels, geometry, surfaces, regions, paths, points });
+    Object.assign(this, { svg, geometrySvg, gpuSlot, gesturePaths, gestureRegions, gesturePoints, gridLines, gridCircles, labels, geometry, surfaces, regions, paths, points });
     this.resize(this.size.width, this.size.height, 1);
   }
 
@@ -329,17 +335,38 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
    * sampled at the live viewport during a gesture. While present they replace
    * the stretched committed paths of the same items; the next committed scene
    * clears them. Visual only; trace keeps reading the committed scene.
+   *
+   * A live-value frame (a moving slider) also carries the regions and points of its items and names every
+   * item it stands for, so an item whose curve has left the view shows nothing rather than its saved picture.
    */
-  setGestureScene(frame: { paths: GraphScenePathRuntimeV2[]; sourceViewport: GraphViewportV1 } | null) {
-    if (!this.gesturePaths) return;
+  setGestureScene(frame: {
+    paths: GraphScenePathRuntimeV2[];
+    sourceViewport: GraphViewportV1;
+    regions?: GraphSceneRegionRuntimeV2[];
+    pointBatches?: GraphScenePointBatchRuntimeV2[];
+    itemIds?: readonly string[];
+  } | null) {
+    if (!this.gesturePaths || !this.gestureRegions || !this.gesturePoints) return;
     if (!frame) {
       this.gestureFrame = null;
-      this.gesturePaths.replaceChildren();
+      this.gesturePaths.replaceChildren(); this.gestureRegions.replaceChildren(); this.gesturePoints.replaceChildren();
       this.applyPresentation();
       return;
     }
     this.gestureFrame = { sourceViewport: frame.sourceViewport, projectionSize: { ...this.size },
-      itemIds: new Set(frame.paths.map((path) => path.itemId)) };
+      itemIds: new Set([...frame.paths.map((path) => path.itemId), ...(frame.itemIds ?? [])]),
+      replacesPoints: frame.pointBatches !== undefined };
+    syncKeyed<SVGPathElement>(this.gestureRegions, (frame.regions ?? []).map((region) => ({ id: region.regionId, update: (node) => {
+      node.dataset.regionId = region.regionId; node.dataset.itemId = region.itemId;
+      node.setAttribute('d', regionData(region, frame.sourceViewport, this.size));
+    } })), 'path');
+    syncKeyed<SVGCircleElement>(this.gesturePoints, (frame.pointBatches ?? []).flatMap((batch) => Array.from(
+      { length: batch.coordinates.length / 2 }, (_, index) => ({ id: `${batch.pointBatchId}:${index}`, update: (node: SVGCircleElement) => {
+        const point = project(batch.coordinates[index * 2]!, batch.coordinates[index * 2 + 1]!, frame.sourceViewport, this.size);
+        node.dataset.itemId = batch.itemId; setBranch(node, graphSceneBranchKey(batch.itemId, batch.pointBatchId));
+        node.setAttribute('cx', String(point.x)); node.setAttribute('cy', String(point.y)); node.setAttribute('r', '5');
+        node.dataset.marker = batch.marker ?? 'filled';
+      } }))), 'circle');
     syncKeyed<SVGPathElement>(this.gesturePaths, frame.paths.map((path) => ({ id: path.pathId, update: (node) => {
       node.dataset.pathId = path.pathId; node.dataset.itemId = path.itemId;
       setBranch(node, graphSceneBranchKey(path.itemId, path.pathId));
@@ -359,8 +386,11 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     };
     // Surfaces drawn as a GPU heat map hide their SVG bands and contours.
     this.surfaces?.querySelectorAll<SVGPathElement>('[data-item-id]').forEach((node) => suppressed(node, false));
-    this.regions?.querySelectorAll<SVGPathElement>('[data-item-id]').forEach((node) => {
-      suppressed(node);
+    [
+      ...(this.regions?.querySelectorAll<SVGPathElement>('[data-item-id]') ?? []),
+      ...(this.gestureRegions?.querySelectorAll<SVGPathElement>('[data-item-id]') ?? []),
+    ].forEach((node) => {
+      suppressed(node, node.parentNode === this.regions);
       const style = this.itemPresentation(node.dataset.itemId ?? '', node.dataset.branchId);
       setAttribute(node, 'fill', resolveGraphPresentationColor(style, this.colorVisionMode));
       setAttribute(node, 'fill-opacity', String(style.regionOpacity));
@@ -389,14 +419,19 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
       else node.removeAttribute('stroke-dasharray');
       node.dataset.halo = this.theme === 'luminous' && style.halo === 'soft' ? 'soft' : 'none';
     });
-    this.points?.querySelectorAll<SVGCircleElement>('[data-item-id]').forEach((node) => {
+    [
+      ...(this.points?.querySelectorAll<SVGCircleElement>('[data-item-id]') ?? []),
+      ...(this.gesturePoints?.querySelectorAll<SVGCircleElement>('[data-item-id]') ?? []),
+    ].forEach((node) => {
       const style = this.itemPresentation(node.dataset.itemId ?? '', node.dataset.branchId);
       const color = resolveGraphPresentationColor(style, this.colorVisionMode);
       setAttribute(node, 'fill', node.dataset.marker === 'open' ? '#071517' : color);
       setAttribute(node, 'stroke', color); setAttribute(node, 'stroke-width', '2');
       // Open circles keep the curve's colour over the stylesheet's light outline.
       node.style.stroke = node.dataset.marker === 'open' ? color : '';
-      node.style.display = style.markers === 'none' ? 'none' : '';
+      const replaced = node.parentNode === this.points && this.gestureFrame?.replacesPoints === true
+        && this.gestureFrame.itemIds.has(node.dataset.itemId ?? '');
+      node.style.display = style.markers === 'none' || replaced ? 'none' : '';
     });
   }
 
@@ -421,7 +456,8 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
     const sy = (source.yMax - source.yMin) / (live.yMax - live.yMin) * this.size.height / projection.height;
     const tx = (source.xMin - live.xMin) / (live.xMax - live.xMin) * this.size.width;
     const ty = (live.yMax - source.yMax) / (live.yMax - live.yMin) * this.size.height;
-    this.gesturePaths.setAttribute('transform', `matrix(${sx} 0 0 ${sy} ${tx} ${ty})`);
+    const transform = `matrix(${sx} 0 0 ${sy} ${tx} ${ty})`;
+    [this.gesturePaths, this.gestureRegions, this.gesturePoints].forEach((group) => group?.setAttribute('transform', transform));
   }
 
   hitTest(clientX: number, clientY: number): GraphHitResult | null { void clientX; void clientY; return null; }
@@ -429,7 +465,7 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
   clear() { this.setScene(null); }
   dispose() {
     this.svg?.remove(); this.geometrySvg?.remove(); this.gpuSlot?.remove();
-    this.geometrySvg = null; this.gpuSlot = null; this.gesturePaths = null; this.gestureFrame = null;
+    this.geometrySvg = null; this.gpuSlot = null; this.gesturePaths = this.gestureRegions = this.gesturePoints = null; this.gestureFrame = null;
     this.svg = this.gridLines = this.gridCircles = this.labels = this.geometry = this.surfaces = this.regions = this.paths = this.points = null;
     this.view = null; this.scene = null;
     this.presentation.clear();

@@ -6,35 +6,43 @@ const sample = (quality: GraphQueuedSample<string>['quality'], mathematics: numb
 });
 
 describe('graph sample queue', () => {
-  it('runs the newest input preview before its settled pass instead of letting the settled pass replace it', () => {
-    const inFlight = sample('settled', 1);
-    const first = enqueueGraphSample([], inFlight, sample('preview', 2));
-    const second = enqueueGraphSample(first.queue, inFlight, sample('settled', 2));
-    expect(second.queue.map((entry) => entry.snapshot)).toEqual(['preview@2.1.1', 'settled@2.1.1']);
+  it('runs the newest input\'s first picture before its polish instead of letting the polish replace it', () => {
+    const inFlight = sample('polish', 1);
+    const first = enqueueGraphSample([], inFlight, sample('settled', 2));
+    const second = enqueueGraphSample(first.queue, inFlight, sample('polish', 2));
+    expect(second.queue.map((entry) => entry.snapshot)).toEqual(['settled@2.1.1', 'polish@2.1.1']);
     expect(first.supersede && second.supersede).toBe(true);
+    // Asked for in the other order, the first picture still runs first.
+    const reversed = enqueueGraphSample(enqueueGraphSample([], inFlight, sample('polish', 2)).queue, inFlight, sample('settled', 2));
+    expect(reversed.queue.map((entry) => entry.quality)).toEqual(['settled', 'polish']);
   });
 
   it('drops waiting work for older inputs and duplicates of the same quality', () => {
-    const inFlight = sample('preview', 1);
-    let { queue } = enqueueGraphSample([], inFlight, sample('settled', 2));
-    ({ queue } = enqueueGraphSample(queue, inFlight, sample('preview', 3)));
-    ({ queue } = enqueueGraphSample(queue, inFlight, sample('preview', 3)));
-    expect(queue.map((entry) => entry.snapshot)).toEqual(['preview@3.1.1']);
+    const inFlight = sample('settled', 1);
+    let { queue } = enqueueGraphSample([], inFlight, sample('polish', 2));
+    ({ queue } = enqueueGraphSample(queue, inFlight, sample('settled', 3)));
+    ({ queue } = enqueueGraphSample(queue, inFlight, sample('settled', 3)));
+    expect(queue.map((entry) => entry.snapshot)).toEqual(['settled@3.1.1']);
   });
 
   it('drops a request the run in flight already covers at the same or a better quality', () => {
-    expect(enqueueGraphSample([], sample('settled', 4), sample('settled', 4)).queue).toEqual([]);
-    expect(enqueueGraphSample([], sample('settled', 4), sample('preview', 4)).queue).toEqual([]);
-    expect(enqueueGraphSample([], sample('preview', 4), sample('settled', 4)).queue.map((entry) => entry.quality)).toEqual(['settled']);
+    expect(enqueueGraphSample([], sample('polish', 4), sample('polish', 4)).queue).toEqual([]);
+    expect(enqueueGraphSample([], sample('polish', 4), sample('settled', 4)).queue).toEqual([]);
+    expect(enqueueGraphSample([], sample('settled', 4), sample('polish', 4)).queue.map((entry) => entry.quality)).toEqual(['polish']);
     // A resize is a new input even at the same revisions.
-    expect(enqueueGraphSample([], sample('settled', 4), sample('settled', 4, 1, 1, 900)).queue).toHaveLength(1);
+    expect(enqueueGraphSample([], sample('polish', 4), sample('polish', 4, 1, 1, 900)).queue).toHaveLength(1);
   });
 
-  it('stops stale refinement and stale-document previews, but lets view and slider previews finish', () => {
-    expect(enqueueGraphSample([], sample('polish', 1), sample('preview', 1, 2)).supersede).toBe(true);
-    expect(enqueueGraphSample([], sample('preview', 1), sample('preview', 2)).supersede).toBe(true);
-    expect(enqueueGraphSample([], sample('preview', 1), sample('preview', 1, 2)).supersede).toBe(false);
-    expect(enqueueGraphSample([], sample('preview', 1), sample('preview', 1, 1, 2)).supersede).toBe(false);
-    expect(enqueueGraphSample([], sample('settled', 1), sample('settled', 1)).supersede).toBe(false);
+  it('stops a stale polish and a first picture of an older document, but lets first pictures of older views and values finish', () => {
+    expect(enqueueGraphSample([], sample('polish', 1), sample('settled', 1, 2)).supersede).toBe(true);
+    expect(enqueueGraphSample([], sample('polish', 1), sample('settled', 1, 1, 2)).supersede).toBe(true);
+    expect(enqueueGraphSample([], sample('settled', 1), sample('settled', 2)).supersede).toBe(true);
+    expect(enqueueGraphSample([], sample('settled', 1), sample('settled', 1, 2)).supersede).toBe(false);
+    expect(enqueueGraphSample([], sample('settled', 1), sample('settled', 1, 1, 2)).supersede).toBe(false);
+    // The same input is never stopped by its own later passes.
+    expect(enqueueGraphSample([], sample('settled', 1), sample('polish', 1)).supersede).toBe(false);
+    expect(enqueueGraphSample([], sample('polish', 1), sample('polish', 1)).supersede).toBe(false);
+    // The quick preview, where something still asks for it, counts as a first picture too.
+    expect(enqueueGraphSample([], sample('preview', 1), sample('settled', 1, 2)).supersede).toBe(false);
   });
 });

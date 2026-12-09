@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1) in order, inside crates/ so its pinned toolchain
-// applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
+// Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1, GRAPH-KERNEL1 K1) in order, inside crates/ so its pinned toolchain
+// applies: policy (with the float rule of Graphing's kernel), the module rule of Graphing's kernel, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
 // rezanova-integration's differential vectors from the TypeScript Integration kernel), the
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
@@ -14,7 +14,7 @@ import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './was
 const node = process.execPath;
 const simd = buildEnv('simd');
 const harness = harnessEnv('plain'), harnessSimd = harnessEnv('simd');
-const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '--lib'];
+const WASM_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-bigint-check', '-p', 'rezanova-spike', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph-wasm', '--lib'];
 // Integration's test-only harness module (PORT1 G5), built into its own target directory.
 const HARNESS_BUILD = ['build', '--release', '--target', 'wasm32-unknown-unknown', '-p', 'rezanova-integration-wasm', '--lib', '--features', 'harness'];
 const PARITY = 'tools/integration-port/wasm-parity.mjs';
@@ -24,6 +24,8 @@ const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
+// Graphing's kernel (GRAPH-KERNEL1 K1): its ordinary tests take a small fixed set of generated cases; the large sets are
+// marked ignored and run optimized in their own two steps below.
 // Equation's slow responses (W0C-1 PORT3, tests/vectors/responses-slow.tsv) run in no lane until their gate (spec §13).
 // Equation's parity vectors run optimised, with overflow checks and debug assertions (the `vectors` profile, W0C-1 PORT4,
 // spec §14); the unoptimised lanes run the unit tests. The unit tests too heavy unoptimised (ignored there, such as the
@@ -33,6 +35,8 @@ const VECTORS_ONLY = ['--', '--ignored', '--skip', 'slow_'];
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],
   ['policy', node, ['tools/rust-core-policy.mjs'], root],
+  ['Graphing kernel rules tests', node, ['--test', 'tools/graph-kernel-rules.test.mjs'], root],
+  ['Graphing kernel modules', node, ['tools/graph-kernel-modules.mjs'], root],
   ['toolchain', 'rustc', ['--version'], crates],
   ['format', 'cargo', ['fmt', '--all', '--check'], crates],
   ['clippy (64-bit digits)', 'cargo', ['clippy', '--workspace', '--all-targets', '--', '-D', 'warnings'], crates],
@@ -40,11 +44,13 @@ const steps = [
   ['clippy (wasm32)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates],
   ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
-  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['Equation vectors, optimized (64-bit digits)', 'cargo', [...EQUATION_VECTORS, ...VECTORS_ONLY], crates],
   ['Equation vectors, optimized (32-bit digits)', 'cargo', [...EQUATION_VECTORS, '--features', 'rezanova-bigint/limb32', ...VECTORS_ONLY], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
+  ["Graphing's kernel, large generated sets, optimized (64-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--', '--include-ignored'], crates],
+  ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
   ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'plain')], root],

@@ -6,6 +6,7 @@ import {
   graphPresentationFrameItems,
   type GraphItemSpecV1,
   type GraphNoteItemV1,
+  type GraphViewportV1,
 } from '../../lib/graphing';
 import {
   createGraphWorkspaceSessionState,
@@ -20,12 +21,13 @@ import { useLightDismiss } from '../../components/useLightDismiss';
 import { useGraphWorkspaceController } from './useGraphWorkspaceController';
 import { GraphAnalyzeIntegration } from './GraphAnalyzeIntegration';
 import { GraphComplexViewport } from './GraphComplexViewport';
-import { GraphExpressionRow } from './GraphExpressionRow';
-import { complexValuesOn } from './graph-document';
+import { GraphExpressionRowHost } from './GraphExpressionRowHost';
 import { GraphPiecewiseEditor } from './GraphPiecewiseEditor';
 import { GraphExamplesGallery } from './GraphExamplesGallery';
 import { graphDocumentIsEmpty, graphSessionWithExample, type GraphExample } from './graph-examples';
-import { useGraphGestureSampling } from './useGraphGestureSampling';
+import { graphParameterEnvironment } from './graph-controller-support';
+import type { GraphLiveValues } from './motion/graph-live-lane';
+import { GraphMotionContext, useGraphLiveLane } from './motion/useGraphLiveLane';
 import { useGraphEqualAxes } from './useGraphEqualAxes';
 import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
@@ -261,13 +263,68 @@ export default function GraphWorkspacePage({
   const hasPolarRelation = controller.session.document.items.some((item) => (
     item.kind === 'relation' && item.visible && item.relation.kind === 'polar-radius'
   ));
-  const gestureLane = useGraphGestureSampling({ cssSize: viewportSize, document: controller.session.document, workspaceContext });
+  // A moving slider is drawn from the live lane; the document receives its value when the motion rests.
+  const controllerRef = useRef(controller);
+  useLayoutEffect(() => { controllerRef.current = controller; });
+  const commitLiveValues = useCallback((values: GraphLiveValues, maxima: Readonly<Record<string, number>>) => {
+    const current = controllerRef.current;
+    let changed = false;
+    current.session.document.items.forEach((item) => {
+      if (item.kind !== 'parameter' || !(item.parameter.symbol in values)) return;
+      const value = values[item.parameter.symbol]!;
+      // A slider that played indefinitely rests in the range it has grown to, saved in the same step.
+      const maximum = Math.max(item.parameter.maximum, maxima[item.parameter.symbol] ?? item.parameter.maximum);
+      if (value === item.parameter.value && maximum === item.parameter.maximum) return;
+      if (current.updateParameter(item.itemId, maximum === item.parameter.maximum ? { value } : { value, maximum })) changed = true;
+    });
+    // Back on the saved value: nothing to save, but a refinement the motion stopped must run again.
+    if (!changed) current.flushSampling();
+  }, []);
+  const motion = useGraphLiveLane({ cssSize: viewportSize, document: controller.session.document, onCommit: commitLiveValues,
+    viewport: controller.session.surface.viewport, workspaceContext });
+  useLayoutEffect(() => motion.subscribeMotion(() => controllerRef.current.setLiveMotion(motion.isLive())), [motion]);
+  // After the motion rests its last live picture stays until the saved picture can take its place: at once
+  // when the live picture shows other values or another document; when it shows another view (the renderer
+  // moves it to the saved view meanwhile), as soon as any saved picture of the saved view exists; otherwise
+  // once the saved picture is at least as fine (a rested curve never turns coarse and fine again).
+  const savedResult = controller.sampleResult;
+  const savedSession = controller.session;
+  useLayoutEffect(() => {
+    const picture = motion.getPicture();
+    if (!picture || motion.isLive()) return;
+    const saved = graphParameterEnvironment(savedSession.document);
+    const sameMathematics = picture.mathematicsRevision === savedSession.document.mathematicsRevision
+      && Object.entries(picture.values).every(([symbol, value]) => saved[symbol] === value);
+    const view = savedSession.surface.viewport;
+    const sameView = picture.sourceViewport.xMin === view.xMin && picture.sourceViewport.xMax === view.xMax
+      && picture.sourceViewport.yMin === view.yMin && picture.sourceViewport.yMax === view.yMax;
+    const savedIsCurrent = savedResult !== null
+      && savedResult.revisions.mathematics === savedSession.document.mathematicsRevision
+      && savedResult.revisions.parameter === savedSession.surface.parameterRevision
+      && savedResult.revisions.viewport === savedSession.surface.viewportRevision;
+    const rank = { preview: 0, settled: 1, polish: 2 } as const;
+    if (!sameMathematics || (savedIsCurrent && (!sameView || rank[savedResult.quality] >= rank[picture.quality]))) motion.clearPicture();
+  }, [motion, savedResult, savedSession]);
   const complexPlaneItems = useGraphComplexPlaneItems(controller.session.document, scene, controller.session.surface.appearance.colorVisionMode);
-  const { dots: ptxDots, asymptotes: ptxAsymptotes, stretches: ptxStretches } = usePtxPointsOfInterest({ session: controller.session, workspaceContext });
+  const { dots: ptxDots, asymptotes: ptxAsymptotes, stretches: ptxStretches, stoppedAtLimit: markerSearchStopped }
+    = usePtxPointsOfInterest({ session: controller.session, workspaceContext });
   const [complexTraced, setComplexTraced] = useState<PtxTracedPoint>(null);
   const activeComplexTile = scene?.complexTiles.find((tile) => tile.itemId === controller.session.surface.selectedItemId)
     ?? scene?.complexTiles[0] ?? null;
 
+  const promoteRow = useCallback((itemId: string) => { promotedItemIdRef.current = itemId; }, []);
+  // Saving the real pane's view. When the live lane has just drawn that very view (a wheel zoom that ended),
+  // the saved pipeline is told, so that the same picture is not sampled and drawn a second time.
+  const saveRealView = useCallback((viewport: GraphViewportV1) => {
+    const current = controllerRef.current;
+    const picture = motion.getPicture();
+    const saved = graphParameterEnvironment(current.session.document);
+    const drawn = picture !== null && picture.mathematicsRevision === current.session.document.mathematicsRevision
+      && picture.sourceViewport.xMin === viewport.xMin && picture.sourceViewport.xMax === viewport.xMax
+      && picture.sourceViewport.yMin === viewport.yMin && picture.sourceViewport.yMax === viewport.yMax
+      && Object.entries(picture.values).every(([symbol, value]) => saved[symbol] === value);
+    current.setViewport(viewport, drawn);
+  }, [motion]);
   const focusNextRow = useCallback((itemId: string) => {
     requestAnimationFrame(() => {
       const rows = [...document.querySelectorAll<HTMLElement>('[data-graph-item-id]')];
@@ -300,6 +357,7 @@ export default function GraphWorkspacePage({
   }, [controller.session.authoring?.piecewiseDrafts.length]);
 
   return (
+    <GraphMotionContext.Provider value={motion}>
     <article className="app-page app-page--graphing graph-page" data-size-class={sizeClass} data-graph-theme={controller.session.surface.appearance.theme}
       data-testid="graph-page">
       <header className="app-page-shell-header graph-page-header">
@@ -352,68 +410,20 @@ export default function GraphWorkspacePage({
               }
               const { item, itemId } = entry;
               return (
-                <GraphExpressionRow
+                <GraphExpressionRowHost
                   appearance={controller.session.surface.appearance}
-                  errorVisible={item
-                    ? controller.visibleDraftErrors.has(item.itemId)
-                    : false}
+                  controllerRef={controllerRef}
+                  errorVisible={item ? controller.visibleDraftErrors.has(item.itemId) : false}
                   item={item}
                   itemId={itemId}
                   key={itemId}
-                  onBlur={() => {
-                    if (item) controller.blurItem(itemId);
-                    controller.flushSampling();
-                  }}
-                  onChange={(latex) => {
-                    if (!item && latex.trim()) promotedItemIdRef.current = itemId;
-                    controller.editItem(itemId, latex);
-                  }}
-                  onDelete={item ? () => controller.removeItem(itemId) : undefined}
-                  onBeginPiecewiseDraft={item?.kind === 'piecewise'
-                    ? () => { controller.beginPiecewiseDraft(itemId); }
-                    : undefined}
-                  onCancelPiecewiseDraft={item?.kind === 'piecewise'
-                    ? () => controller.removePiecewiseDraft(itemId)
-                    : undefined}
-                  onChangePiecewiseDraft={item?.kind === 'piecewise'
-                    ? (branchId, field, value) => { controller.updatePiecewiseDraft({ itemId, branchId, field, value }); }
-                    : undefined}
-                  onCommitPiecewiseDraft={item?.kind === 'piecewise'
-                    ? () => controller.commitPiecewiseDraft(itemId)
-                    : undefined}
-                  onMutatePiecewiseDraft={item?.kind === 'piecewise'
-                    ? (edit) => controller.mutatePiecewiseDraft({ itemId, ...edit })
-                    : undefined}
-                  onUpdateBranchPresentation={item?.kind === 'piecewise'
-                    ? (branchKey, presentation) => { controller.updateBranchPresentation(itemId, branchKey, presentation); }
-                    : undefined}
-                  piecewiseEvidence={item?.kind === 'piecewise' ? piecewiseEvidenceByItem.get(itemId) ?? null : null}
-                  onSettleParameter={item?.kind === 'parameter'
-                    ? () => {
-                        controller.endTypingTransaction();
-                        controller.flushSampling();
-                      }
-                    : undefined}
-                  onSubmit={() => {
-                    controller.endTypingTransaction();
-                    controller.flushSampling();
-                    focusNextRow(itemId);
-                  }}
-                  onToggle={item ? () => controller.toggleItem(itemId) : undefined}
-                  onToggleComplexValues={item?.kind === 'relation' && item.relation.kind === 'explicit-y'
-                    ? () => controller.setComplexValues(itemId, !complexValuesOn(item)) : undefined}
-                  onUpdatePresentation={item && 'presentation' in item
-                    ? (presentation) => { controller.updatePresentation(itemId, presentation); }
-                    : undefined}
-                  onUpdateParameter={item?.kind === 'parameter'
-                    ? (values) => controller.updateParameter(itemId, values)
-                    : undefined}
-                  runtimeWarning={item ? runtimeWarnings.get(itemId) : undefined}
-                  samplingBusy={controller.status.kind === 'sampling' || controller.status.kind === 'editing'}
+                  onFocusNextRow={focusNextRow}
+                  onPromote={promoteRow}
                   piecewiseDraft={piecewiseDraftsByItem.get(itemId)}
-                  viewport={controller.session.surface.viewport}
-                  onUpdateSurfaceBounds={item?.kind === 'relation' && item.relation.kind === 'real-surface'
-                    ? (bounds) => controller.updateSurfaceBounds(itemId, bounds) : undefined}
+                  piecewiseEvidence={item?.kind === 'piecewise' ? piecewiseEvidenceByItem.get(itemId) ?? null : null}
+                  runtimeWarning={item ? runtimeWarnings.get(itemId) : undefined}
+                  surfaceViewport={item?.kind === 'relation' && item.relation.kind === 'real-surface'
+                    ? controller.session.surface.viewport : undefined}
                 />
               );
             })}
@@ -489,13 +499,13 @@ export default function GraphWorkspacePage({
         <section className={`graph-viewport-panel is-${controller.session.surface.viewPolicy.mode}${panelClassName}`} aria-label="Graph viewport"
           ref={panelRef} style={panelStyle}>
           {controller.session.surface.viewPolicy.mode !== 'complex' ? <GraphViewportHost
-            document={controller.session.document} gestureLane={gestureLane} gpuRendering={gpuRendering}
+            document={controller.session.document} gpuRendering={gpuRendering}
             grid={controller.session.surface.grid}
             onPaneViewChange={(values) => controller.updatePaneView('real', values)}
             onSelectItem={controller.selectItem}
             onSizeChange={handleRealPaneSize} ptxAsymptotes={ptxAsymptotes} ptxDots={ptxDots} ptxStretches={ptxStretches}
             ptxMirror={controller.session.surface.viewPolicy.mode === 'both' ? complexTraced : null}
-            onViewportChange={controller.setViewport}
+            onViewportChange={saveRealView}
             itemRoutes={itemRoutes}
             paneView={controller.session.surface.panes.real}
             // A piecewise item hidden while its branches are being fixed is already out of the scene; other curves stay traceable.
@@ -546,11 +556,15 @@ export default function GraphWorkspacePage({
           <span className="graph-status-dot" aria-hidden="true" />
           {controller.status.label}
         </span>
+        {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
+          Marker search stopped at its time limit: some points may be missing
+        </span> : null}
         <span>{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span>{controller.session.surface.panes.real.dimension === '3d'
           ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset'
           : 'Click to trace · move to sweep · scroll to zoom · drag to pan'}</span>
       </footer>
     </article>
+    </GraphMotionContext.Provider>
   );
 }

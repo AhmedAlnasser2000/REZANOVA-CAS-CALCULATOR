@@ -6,6 +6,7 @@ import {
   type GraphAnalysisResultV1,
 } from '../../lib/graphing';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
+import { graphAnalysisStoppedAtItsLimit } from './graph-analysis-limit';
 import { classifiedGraphItems, graphParameterEnvironment } from './graph-controller-support';
 import type { GraphWorkspaceSessionStateV7 } from './graph-workspace-session';
 
@@ -35,7 +36,9 @@ export function useGraphAnalysis(input: {
 
   useEffect(() => {
     if (!session.surface.analyzeOpen) return undefined;
-    const timer = window.setTimeout(() => {
+    // The analysis starts at the change itself (it waited 240 ms before GRAPH-MOTION1); a newer change stops it.
+    let current = true;
+    const start = () => {
       const snapshot = sessionRef.current;
       const activeWorkspaceContext = workspaceContextRef.current;
       const selectedId = snapshot.surface.selectedItemId;
@@ -71,18 +74,24 @@ export function useGraphAnalysis(input: {
         workspaceInstance: activeWorkspaceContext,
         isWorkspaceInstanceOpen: () => true,
       }).then((envelope) => {
-        if (request.requestId !== `${activeWorkspaceContext.workspaceInstanceId}.analysis.${requestSequence.current}`) return;
+        if (!current || request.requestId !== `${activeWorkspaceContext.workspaceInstanceId}.analysis.${requestSequence.current}`) return;
         if (envelope.ooe.commitAssessment.commitDecision !== 'committed') return;
         setResult(envelope.payload); setState('ready');
-        setMessage(envelope.payload.evidence.length
+        const found = envelope.payload.evidence.length
           ? `${envelope.payload.evidence.length} finding(s) with explicit evidence.`
-          : 'No supported features were found in this scope.');
+          : 'No supported features were found in this scope.';
+        // The analysis has a time limit; when it stops there, more may exist than it found.
+        setMessage(graphAnalysisStoppedAtItsLimit(envelope.payload)
+          ? `${found} The search stopped at its time limit, so there may be more.` : found);
       }).catch((error: unknown) => {
+        if (!current) return;
         setResult(null); setState('error');
         setMessage(error instanceof Error ? error.message : 'Graph analysis failed.');
       });
-    }, 240);
-    return () => { window.clearTimeout(timer); graphAnalysisApplicationHost.cancelActive('Graph analysis input changed.'); };
+    };
+    // Not inside the effect's own run: the request sets state.
+    queueMicrotask(() => { if (current) start(); });
+    return () => { current = false; graphAnalysisApplicationHost.cancelActive('Graph analysis input changed.'); };
   }, [session.document.mathematicsRevision, session.surface.analyzeOpen,
     session.surface.parameterRevision, session.surface.selectedItemId,
     workspaceContext.workspaceInstanceId]);

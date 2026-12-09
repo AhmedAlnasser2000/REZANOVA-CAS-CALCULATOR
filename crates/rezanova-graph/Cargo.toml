@@ -1,0 +1,17 @@
+[package]
+name = "rezanova-graph"
+version = "0.1.0"
+description = "Graphing's numeric kernel (GRAPH-KERNEL1): exact rationals, intervals with exact directed rounding and decorations, the tape and its evaluator. Its own code on rezanova-bigint; no mathematics shared with another workspace."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-bigint/limb32"]
+
+[dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }

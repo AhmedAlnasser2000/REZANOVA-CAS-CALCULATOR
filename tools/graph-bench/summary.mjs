@@ -63,6 +63,31 @@ export function changedFrameTimes(frames) {
   return ordered.filter((frame, index) => index > 0 && frame.digest !== ordered[index - 1].digest).map((frame) => frame.time);
 }
 
+/**
+ * The waits of a motion, apart from its edges: how long the first new picture took after the first move, and
+ * the longest time between two pictures until the last move's picture. `summarizePictures` also counts the
+ * time before the first move and after the last, which belongs to the driver, not to the tool.
+ */
+export function summarizeMotionWaits(times, firstMove, lastMove) {
+  const sorted = times.filter((time) => time >= firstMove).sort((a, b) => a - b);
+  if (sorted.length === 0) return { firstResponseMs: null, longestGapMovingMs: null };
+  // The picture of the last move is the first one at or after it; later pictures are refinements at rest.
+  const lastIndex = sorted.findIndex((time) => time >= lastMove);
+  const moving = lastIndex === -1 ? sorted : sorted.slice(0, lastIndex + 1);
+  const gaps = moving.slice(1).map((time, index) => time - moving[index]);
+  return { firstResponseMs: round(sorted[0] - firstMove), longestGapMovingMs: gaps.length > 0 ? round(Math.max(...gaps)) : null };
+}
+
+/**
+ * What the screen did after one input (a typed change, a released slider): how long until it first changed,
+ * and how long until it last changed. Both are null when it did not change at all.
+ */
+export function summarizeAfterInput(times, input) {
+  const after = times.filter((time) => time >= input).sort((a, b) => a - b);
+  if (after.length === 0) return { firstMs: null, lastMs: null };
+  return { firstMs: round(after[0] - input), lastMs: round(after.at(-1) - input) };
+}
+
 /** How often the slider's value changed between `start` and `end`. */
 export function summarizeValueChanges(changes, start, end) {
   const inside = changes.filter((change) => change.time >= start && change.time <= end);
