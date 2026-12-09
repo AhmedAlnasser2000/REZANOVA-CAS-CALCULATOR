@@ -154,3 +154,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - History stores the problem beside the document, under its own storage limits;
     - when the full record does not fit, keep only the rows and rebuild the binding record with the binder (exact only while the binder's build is the same);
     - keep today's rule and mark such History entries "cannot reopen".
+- 2026-12-09 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Equation's slow runs' gate (W0C-1 PORT3, spec §13), to be discussed with the user after PORT3:
+  - **13 runs** take over 1 s in TypeScript (`responses-slow.tsv`); they run in no lane until the gate.
+  - **The gate is not only about speed** (user): a run may be slow from a poor optimisation, from missing machinery that would handle the problem more efficiently, or from broken logic.
+  - **L430 over ℂ** (sin 4x + sin 6x = 1) stops on the work limit in both engines after 29.5 s in TypeScript, 20.9 s native and 56.1 s in WebAssembly: the one run slower in WebAssembly than in TypeScript (spec §10).

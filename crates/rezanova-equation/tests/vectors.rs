@@ -141,10 +141,11 @@ fn responses_match_the_referee() {
 }
 
 /// W0C-1 PORT3: the runs over a second in TypeScript (`tests/vectors/responses-slow.tsv`, a fixed list in the
-/// referee), checked as `responses_match_the_referee` checks the rest. Debug builds skip it; the release-only lane
-/// (`tools/run-rust-core.mjs`) runs it optimised. The counts are pinned in `vectors/responses-slow-tally.txt`.
+/// referee), checked as `responses_match_the_referee` checks the rest. They run in no lane until their gate (user,
+/// 2026-12-09; spec §13): this test is kept for that gate, and passed when last run (2026-12-08, release, 64-bit and
+/// 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`.
 #[test]
-#[ignore = "release-only: run with --release --include-ignored"]
+#[ignore = "not run until the slow runs' gate (spec §13)"]
 fn slow_responses_match_the_referee() {
     let (tally, by_meaning, failures) = check_file(include_str!("vectors/responses-slow.tsv"));
     if let Ok(path) = std::env::var("REZANOVA_SLOW_RESPONSE_REPORT") {
@@ -165,9 +166,9 @@ fn slow_responses_match_the_referee() {
     assert_eq!(tally.text(), include_str!("vectors/responses-slow-tally.txt").trim());
 }
 
-/// The slow responses' outputs, work and allocation, the same everywhere (release-only, as above).
+/// The slow responses' outputs, work and allocation, the same everywhere (not run until their gate, as above).
 #[test]
-#[ignore = "release-only: run with --release --include-ignored"]
+#[ignore = "not run until the slow runs' gate (spec §13)"]
 fn slow_response_outputs_are_the_same_everywhere() {
     let got = rezanova_equation::harness::outputs(include_str!("vectors/responses-slow.tsv"))
         .expect("outputs")

@@ -20,7 +20,7 @@ Date: 2026-12-08. Specification: `docs/architecture/equation/w0c1-port-spec.md` 
 
 ## What was asked
 
-Port the closed-form and constants routes with the certified numerics they use, the third of W0C-1's four parts. The user decided (2026-12-08): one pull request on a new branch `claude/w0c1-port3` from `main`; the runs over 1 s in TypeScript go to Equation's own release-only lane; the real restriction stays in PORT4. Where TypeScript stopped on its work limit, a verified Rust answer is "better" and a Rust stop equal (2026-12-07); wrong answers found in TypeScript are brought to the user first.
+Port the closed-form and constants routes with the certified numerics they use, the third of W0C-1's four parts. The user decided (2026-12-08): one pull request on a new branch `claude/w0c1-port3` from `main`; the runs over 1 s in TypeScript go to a file of their own; the real restriction stays in PORT4. On 2026-12-09 the user decided those 13 slow runs run in no lane until their gate, to be discussed after PORT3 (a slow run may come from a poor optimisation, missing machinery or broken logic), with their times recorded once. Where TypeScript stopped on its work limit, a verified Rust answer is "better" and a Rust stop equal (2026-12-07); wrong answers found in TypeScript are brought to the user first.
 
 ## What was built
 
@@ -28,7 +28,7 @@ Port the closed-form and constants routes with the certified numerics they use, 
 2. **The leaf modules** of `composition/`, `constraints/`, `generators/` and `periodic/`, checked against TypeScript on the same calls with node counts (`core/leaf_cases.rs`, 47 cases).
 3. **The closed-form cycle** (eleven files that call one another), the verifiers, the rest of `parameters/constants` and `parameters/specialize`; the router answers the closed-form and constants routes.
 4. **Isolated roots** in the document and read back through `certifyIsolated`.
-5. **The vectors:** the referee's share gains the two routes (686 ordinary runs, 13 slow); the harness gains the "better" tally; Equation's release-only lane in `tools/run-rust-core.mjs` (64-bit and 32-bit digits); both WebAssembly harness builds replay the slow file; the Node and Chromium engine checks; a PORT3 benchmark set.
+5. **The vectors:** the referee's share gains the two routes (686 ordinary runs, 13 slow); the harness gains the "better" tally; the slow file was checked once in release (64-bit and 32-bit digits, both WebAssembly harness builds) and now runs in no lane, the referee keeping its recorded lines; the Node and Chromium engine checks; a PORT3 benchmark set.
 6. **TypeScript's own suites** for these modules, ported with their cases and expected answers (103 tests, about 220 decided problems), and `core/test_support.rs` (TypeScript's `describe`).
 7. **Records:** spec §9, §10 and §13, the roadmap row, current state, the journal and this dossier.
 
@@ -37,7 +37,8 @@ Port the closed-form and constants routes with the certified numerics they use, 
 - All 699 PORT3 runs match TypeScript byte for byte, the 16 isolated-root answers included; with PORT2b's, 1,739 response vectors: 1,738 byte for byte, 1 by meaning (L1257/complex). All equal by meaning in the product mode.
 - The same work and digests natively with 64-bit and 32-bit digits and in both WebAssembly builds; PORT1's, PORT2a's and PORT2b's vectors unchanged.
 - No run stops where TypeScript answered; the 5 TypeScript stops stop in Rust too ("better": 0).
-- Every Rust document passes the schema-7 validator in Node (both builds, 1,739) and Chromium (1,726).
+- Every Rust document passes the schema-7 validator in Node (both builds; 1,739 on 2026-12-08, the ordinary 1,726 since) and Chromium (1,726).
+- Speed (best of 3): PORT3's 686 ordinary runs take TypeScript 16.9 s, native 5.1 s, WebAssembly 7.9 s (median 2.88× faster in WebAssembly); the 13 slow runs TypeScript 44.6 s, native 25.8 s, WebAssembly 65.0 s, L430 over ℂ alone 56.1 s in WebAssembly against 29.5 s in TypeScript (spec §10).
 - 8 of 8 mutation checks caught.
 
 ## Fixed while porting (Rust only)
@@ -52,4 +53,4 @@ Port the closed-form and constants routes with the certified numerics they use, 
 
 ## What is next
 
-PORT4 on a new branch from `main` after this merges: CAD, systems, parameters, formulas, the real restriction and the router.
+The slow runs' gate, discussed with the user after PORT3 (open questions, 2026-12-09). PORT4 on a new branch from `main` after this merges: CAD, systems, parameters, formulas, the real restriction and the router.

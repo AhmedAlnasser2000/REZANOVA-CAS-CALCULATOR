@@ -5,8 +5,8 @@
 // the product module in both builds: each document passes TypeScript's schema-7 validator, a preview arrives during
 // the call (before its answer) exactly where the referee gave one, and the response equals the referee's by meaning
 // (tools/equation-port/response-meaning.ts); a run outside the share answers "Not solved by the Rust engine yet.".
-// PORT3 (spec §13): the share adds the closed-form and constants routes, and the slow responses (responses-slow.tsv)
-// are checked too. Where TypeScript stopped on its work limit and Rust answered, the answer is "better" (it must be a
+// PORT3 (spec §13): the share adds the closed-form and constants routes (the slow responses, responses-slow.tsv, run
+// nowhere until their gate). Where TypeScript stopped on its work limit and Rust answered, the answer is "better" (it must be a
 // success the validator approves).
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
@@ -26,7 +26,7 @@ const load = (file: string, maximum = maximumPages) => {
 };
 
 assert.equal(chooseBuild(), 'simd', 'Node 24 runs the SIMD build');
-const vectors = ['responses', 'responses-slow'].flatMap(file => responseVectors(readFileSync(`crates/rezanova-equation/tests/vectors/${file}.tsv`, 'utf8')));
+const vectors = responseVectors(readFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', 'utf8'));
 const SHARE = ['polynomial', 'input-refused', 'complex-constraint', 'closed-form', 'constants'];
 /** One corpus run on each route outside the share (routes.tsv), in corpus order. */
 const outside = new Map<string, unknown>();

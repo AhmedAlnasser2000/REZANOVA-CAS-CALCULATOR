@@ -28,6 +28,7 @@ Branch `claude/w0c1-port3`, made new from `main` at `5a0bfb56` (after PORT2b, #8
 6. `c81bde04` Chromium checks the ordinary file's 1,726 responses (its pinned counts).
 7. `4cde7d45` spec §9, the closed-form verifier's sampling guard.
 8. `9737b7ca` the evidence's interval sample pinned; the leaf check logged (§9).
-9. 5/5: the records (spec §10, roadmap, current state, journal, this dossier) and the benchmark.
+9. `8da06519` the records (current state, roadmap, journal, this dossier).
+10. 5/5: the slow runs in no lane (user, 2026-12-09), the benchmark's figures (spec §10), and the records.
 
-Commits 5–8 were pushed separately while the mutation checks ran, so the working tree never held a mutated file at a commit. One pull request.
+Commits 5–9 were pushed separately while the mutation checks ran in a separate worktree, so no commit holds a mutated file. One pull request.

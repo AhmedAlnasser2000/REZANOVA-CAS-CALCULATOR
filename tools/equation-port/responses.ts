@@ -9,7 +9,8 @@
 //   without `usage` and `elapsedMs` (they are the engine's own), and the preview handed over before verification, or
 //   null. `v8` holds V8's own Math.sin, cos and log2 values used by the run's guesses, as in PORT1 and PORT2a.
 // - crates/rezanova-equation/tests/vectors/responses-slow.tsv: the same for the runs in SLOW, which take over a second
-//   in TypeScript (spec §13); Rust replays them in its release-only lane.
+//   in TypeScript (spec §13). They run nowhere until their gate (user, 2026-12-09): the referee keeps their recorded
+//   lines instead of answering them again, and fails if a line is missing or its request has changed.
 // - crates/rezanova-equation/tests/vectors/routes.tsv: every corpus run that reaches the solver, `route`, its request
 //   and decide.ts's route (spec §12): Rust's router must name the same one, or say it needs the CAD check.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -137,6 +138,16 @@ function respond(name: string, route: string, req: unknown): string {
 }
 
 const all = (JSON.parse(readFileSync('tools/equation-parity/corpus.json', 'utf8')) as { cases: Case[] }).cases;
+const SLOW_FILE = 'crates/rezanova-equation/tests/vectors/responses-slow.tsv';
+const recorded = new Map(readFileSync(SLOW_FILE, 'utf8').split('\n').filter(Boolean).map(line => [line.split('\t')[0], line]));
+/** A slow run's recorded line, kept as it is: its request and route must still be the ones recorded. */
+function keep(name: string, route: string, req: EquationRequest): string {
+  const line = recorded.get(name);
+  if (line === undefined) throw new Error(`${name}: no recorded line in ${SLOW_FILE} (slow runs are not answered again until their gate)`);
+  const input = JSON.parse(line.split('\t')[2]) as { route: string; request: unknown };
+  if (input.route !== route || JSON.stringify(input.request) !== JSON.stringify(req)) throw new Error(`${name}: its request or route changed since it was recorded`);
+  return line;
+}
 const responses: string[] = [], slow: string[] = [], routes: string[] = [];
 const counts = new Map<string, number>();
 for (const c of all) {
@@ -153,7 +164,8 @@ for (const c of all) {
     routes.push(line.join('\t'));
     if (!SHARE.has(route)) continue;
     if (route === 'polynomial' && req.rows.some(r => r.kind === 'relation' && r.logic)) throw new Error(`${name}: logic rows on the polynomial route`);
-    (SLOW.has(name) ? slow : responses).push(respond(name, route, req));
+    if (SLOW.has(name)) slow.push(keep(name, route, req));
+    else responses.push(respond(name, route, req));
   }
 }
 for (const name of SLOW) if (!slow.some(line => line.startsWith(`${name}\t`))) throw new Error(`${name}: not a run in the share`);
@@ -167,7 +179,7 @@ for (const [name, req] of requestChecks()) {
 }
 
 writeFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', `${responses.join('\n')}\n`);
-writeFileSync('crates/rezanova-equation/tests/vectors/responses-slow.tsv', `${slow.join('\n')}\n`);
+writeFileSync(SLOW_FILE, `${slow.join('\n')}\n`);
 writeFileSync('crates/rezanova-equation/tests/vectors/routes.tsv', `${routes.join('\n')}\n`);
 const kinds = new Map<string, number>();
 for (const line of [...responses, ...slow]) {
@@ -175,5 +187,5 @@ for (const line of [...responses, ...slow]) {
   const k = `${response.document.outcomeKind ?? '?'}${preview ? ' (preview)' : ''}`;
   kinds.set(k, (kinds.get(k) ?? 0) + 1);
 }
-console.log(`responses: ${responses.length} + ${slow.length} slow (${[...kinds].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);
+console.log(`responses: ${responses.length} + ${slow.length} slow, kept as recorded (${[...kinds].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);
 console.log(`routes: ${routes.length} (${[...counts].sort().map(([k, n]) => `${n} ${k}`).join(', ')})`);

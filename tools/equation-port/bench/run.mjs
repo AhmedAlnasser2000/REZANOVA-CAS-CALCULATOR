@@ -17,14 +17,14 @@ const SETS = [
   { label: 'the base pipeline (PORT1)', file: 'crates/rezanova-equation/tests/vectors/base.tsv', op: 'poly', unit: 'polynomials' },
   { label: 'whole polynomial decisions, decide and verify (PORT2a)', file: 'crates/rezanova-equation/tests/vectors/polynomial.tsv', op: 'decide', unit: 'runs' },
   { label: 'whole responses with their previews (PORT2b): the share and the request checks', file: 'crates/rezanova-equation/tests/vectors/responses.tsv', op: 'respond', unit: 'requests' },
-  // PORT3: only the closed-form and constants runs, the slow ones included (written to a file of their own below).
-  { label: 'whole responses on the closed-form and constants routes (PORT3), the slow ones included', file: '.task_tmp/equation-port/bench/port3.tsv', op: 'respond', unit: 'requests' },
+  // PORT3: only the closed-form and constants runs (written to a file of their own below). The 13 slow runs
+  // (responses-slow.tsv) are not timed again until their gate; their times are recorded in spec §10.
+  { label: 'whole responses on the closed-form and constants routes (PORT3)', file: '.task_tmp/equation-port/bench/port3.tsv', op: 'respond', unit: 'requests' },
 ];
 const out = path.join(root, '.task_tmp/equation-port/bench');
 mkdirSync(out, { recursive: true });
 const PORT3 = new Set(['closed-form', 'constants']);
-const port3 = ['responses', 'responses-slow']
-  .flatMap(f => readFileSync(path.join(root, `crates/rezanova-equation/tests/vectors/${f}.tsv`), 'utf8').split('\n').filter(Boolean))
+const port3 = readFileSync(path.join(root, 'crates/rezanova-equation/tests/vectors/responses.tsv'), 'utf8').split('\n').filter(Boolean)
   .filter(line => PORT3.has(JSON.parse(line.split('\t')[2]).route));
 writeFileSync(path.join(out, 'port3.tsv'), `${port3.join('\n')}\n`);
 

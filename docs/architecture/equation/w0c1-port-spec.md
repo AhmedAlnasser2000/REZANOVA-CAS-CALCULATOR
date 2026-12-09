@@ -310,6 +310,63 @@ The verifier's other per-point check (each point satisfies the leaf) cannot be r
 - **79 are slower in Rust.** 70 are refusals and invalid requests that take under 6 ms either way, where reading and copying the JSON across the boundary is most of the call (the lowest is 0.30×, a request refused in 0.02 ms). The other 9 are polynomial runs at 0.77–0.98×, 7 of them over ℂ (L896, L898, P6, L583, L153, L201, L900); they are not profiled yet.
 - The earlier sets, measured again: the base pipeline TypeScript 69.5 s, WebAssembly 3.7 s (the machine was slower this time; the ratios are as before); whole decisions TypeScript 1,424 ms, WebAssembly 926 ms.
 
+### PORT3 (2026-12-08)
+
+- **The ports:** every file §13 lists except the Krawczyk test (moved to PORT4). The closed-form and constants routes are answered with their verifiers in TypeScript's order; isolated real roots go into the document and are read back through their certificate (`certifyIsolated`).
+- **The vectors** (`responses.tsv` and `responses-slow.tsv`, written by the referee): the 699 runs of PORT3's share join PORT2b's 1,040 responses.
+  - **The tally,** pinned in `responses-tally.txt` and `responses-slow-tally.txt`:
+    - ordinary file: 1,726 responses, 1,725 byte for byte and 1 by meaning (L1257/complex, PORT2b's);
+    - slow file: 13 responses, all byte for byte.
+  - **Every PORT3 run matches TypeScript byte for byte,** the 16 answers with isolated roots included. The 5 runs TypeScript stopped on its work limit stop in Rust with the same document, so the "better" tally is 0.
+  - **The product mode:** all 1,739 equal by meaning. Isolated binders are equal byte for byte in both modes (§13).
+  - **Replayed** natively with 64-bit and 32-bit digits and in the plain and SIMD WebAssembly harness builds; the slow file once, in release, on 2026-12-08. No run stops where TypeScript answered.
+  - **The same outputs everywhere:** work and allocation (ordinary 15,352,840,563 and 400,671,524; slow 80,105,836,134 and 1,633,982,919) and the digests, pinned in `responses-outputs.txt` and `responses-slow-outputs.txt`, are equal in all four. PORT1's, PORT2a's and PORT2b's vectors and digests are unchanged.
+  - **From 2026-12-09 the slow file runs nowhere until its gate** (§13). The referee keeps its recorded lines; every other check above runs on the ordinary file.
+- **The routes:** unchanged (2,261 name TypeScript's route; 643 need the CAD check first).
+- **The engine checks** (`npm run test:equation-engine`):
+  - Node, the plain and SIMD product modules: all 1,739 responses on 2026-12-08 (1,090 previews), and the ordinary file's 1,726 since (1,081 previews). Each document is approved by the schema-7 validator, a preview arrives exactly where the referee gave one, and the response is equal by meaning; one run on each of the five routes outside the share answers "Not solved by the Rust engine yet.".
+  - Chromium, through the pool and real workers: the ordinary file's 1,726 in about 28 s, 1,081 previews, each before its answer.
+- **TypeScript's own suites,** ported with their cases and expected answers: 103 tests, about 220 decided problems among them (generators, periodic, complex, composition, constraints, depth and constants, their verifiers, and the two substrate suites). Not ported: wire round trips, cancellation, and the parametric cases (§13).
+- **Fixed while porting (Rust only), each a stop or crash where TypeScript answers:** `iroot` builds no 2^k for a huge k; `ipow` charges 0, 1 and −1 as one word; a depth-25 resource case reads its rows before the tiny budget (§13).
+- **Mutation checks,** 8 of 8 caught. The verifier's leaf-level sample check first survived: it cannot fail once the set comparison passes (§9). The mutation was moved to the evidence step's interval sample, which a new case pins.
+
+| Mutation | Caught by |
+| --- | --- |
+| An isolated zero certified without a sign change (`numeric/isolated`; it replaces the planned Krawczyk mutation, moved to PORT4) | the isolated-zero cases and the read-back case |
+| A complex lattice's period with its sign flipped | the complex suite (three groups) |
+| Lambert W on the principal branch where W₋₁ is due | the generators suite (Lambert W) and the leaf cases |
+| A range end's closedness flipped (`composition/range`) | the range cases (strict kernel bounds) |
+| The radical chain dropping its squared-side condition | the leaf cases |
+| The closed-form verifier skipping its evidence's interval sample | the new case (eˣ > 2 claimed on (−∞, ln 2)) |
+| The constants route ignoring e | the constants suite (three cases) |
+| An isolated binder read back without its certificate | the new read-back case |
+
+**Speed against TypeScript** (`npm run bench:equation-port`, 2026-12-08): whole responses with their previews on PORT3's 699 runs, both engines bisecting, best of 3 after a warm-up pass, in Node 24. The 13 slow runs were timed this once; the benchmark leaves them out from now on (§13).
+- **The 686 ordinary runs:** TypeScript 16.9 s; Rust native 5.1 s (3.3×); WebAssembly 7.9 s (2.1×; SIMD 8.2 s).
+  - Per run, TypeScript ÷ WebAssembly: median 2.88×, top tenth from 3.95×.
+  - **6 are slower in WebAssembly** (the lowest 0.65×): T2 over ℝ, L1192 over ℝ, and L1335 and L1336 over ℝ and ℂ, each 26–112 ms in TypeScript. Natively only L1192 over ℝ is slower (0.81×). Not profiled yet.
+- **The 13 slow runs, recorded:** TypeScript 44.6 s; native 25.8 s; WebAssembly 65.0 s (SIMD 65.2 s). Per run, TypeScript ÷ WebAssembly: median 1.73×. The list was fixed on the first measurement, and on this pass 9 of the 13 took under 1 s in TypeScript.
+
+| Run | TypeScript | Native | WebAssembly | SIMD |
+| --- | --- | --- | --- | --- |
+| L430 over ℂ, sin 4x + sin 6x = 1 | 29.52 s | 20.91 s | 56.10 s | 56.45 s |
+| L1472 over ℝ | 4.81 s | 1.72 s | 3.42 s | 3.50 s |
+| L430 over ℝ | 1.76 s | 1.08 s | 1.75 s | 1.70 s |
+| E7 over ℂ | 1.15 s | 0.56 s | 0.93 s | 0.98 s |
+| L1467 over ℝ | 1.06 s | 0.11 s | 0.18 s | 0.18 s |
+| L76 over ℝ | 0.98 s | 0.14 s | 0.23 s | 0.23 s |
+| L474 over ℝ | 0.87 s | 0.18 s | 0.41 s | 0.32 s |
+| L1008 over ℝ | 0.85 s | 0.18 s | 0.41 s | 0.33 s |
+| L1122 over ℝ | 0.82 s | 0.11 s | 0.17 s | 0.19 s |
+| L1313 over ℝ | 0.77 s | 0.11 s | 0.17 s | 0.18 s |
+| L473 over ℝ | 0.76 s | 0.23 s | 0.51 s | 0.37 s |
+| L966 over ℂ | 0.65 s | 0.23 s | 0.38 s | 0.39 s |
+| L927 over ℂ | 0.61 s | 0.23 s | 0.37 s | 0.38 s |
+
+- **L430 over ℂ is the one slow run slower in WebAssembly:** 1.9× TypeScript's time, and 2.7× native's, where the other runs take 1.5–2.3× native's. Both engines stop on the work limit with the same document. It goes to the slow runs' gate with the others.
+- **All 699 together:** TypeScript 61.5 s, native 30.9 s, WebAssembly 72.9 s; L430 over ℂ alone is 56.1 s of WebAssembly's total.
+- **The earlier sets, measured again:** the base pipeline TypeScript 52.1 s, WebAssembly 3.5 s (15.0×); whole decisions TypeScript 1,177 ms, WebAssembly 884 ms; the response file's 1,726 requests (PORT2b's and PORT3's ordinary runs) TypeScript 22.4 s, native 7.2 s, WebAssembly 11.7 s, median 2.61×. 75 are slower in WebAssembly: 55 take under 6 ms either way (mostly refusals and request checks), 10 are polynomial runs over ℂ as in PORT2b, and 10 are closed-form runs at 0.65× or above, the 6 above among them.
+
 ## 11. PORT2a
 
 PORT2 is split in two (user, 2026-12-08): PORT2a ports the maths of the polynomial route, and PORT2b ports the response.
@@ -400,7 +457,7 @@ PORT3 ports the closed-form routes and the constants route, with the certified n
 
 **Decided (user, 2026-12-08):**
 - **One pull request,** on its own branch from `main` after PORT2b (#87) merged.
-- **A release-only lane** for the runs that take over 1 s in TypeScript: 13 runs, a fixed list in the referee, written to `responses-slow.tsv` and checked optimised, natively with both digit sizes and in both WebAssembly harness builds.
+- **The runs that take over 1 s in TypeScript go to a file of their own:** 13 runs, a fixed list in the referee, written to `responses-slow.tsv`. The plan checked them in a release-only lane; that lane was replaced the next day (below).
 - **The real restriction stays in PORT4:** it calls the router on an inner problem.
 
 **The share,** measured on the frozen TypeScript engine (2026-12-08): 699 runs.
@@ -435,6 +492,11 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 - `ipow` of 0, 1 or −1 is one word whatever the exponent. Charging the size bound e·bits(base) stopped `2ˣ + 3ˣ = 6` and run L76 on a huge exponent that TypeScript squares in constant size. They are charged as e = 1, so the work counts of every earlier vector stay as pinned.
 
 **Checked ahead of the vectors** (debug build, before commit 4): of the 699 runs, 683 match TypeScript byte for byte (674 of the 686 ordinary ones and 9 of the 13 slow ones). The other 16 are the isolated roots, answered "not ported yet" until the document projects them.
+
+**The slow runs run nowhere until their gate** (user, 2026-12-09: never run the slow cases until a gate fixes them, and reuse their recorded measurements, as for Integration's).
+- **Checked and timed once,** on 2026-12-08: all 13 byte for byte, in release natively with both digit sizes and in both WebAssembly harness builds, their tally and outputs pinned in `responses-slow-tally.txt` and `responses-slow-outputs.txt`; their times are in §10.
+- **From 2026-12-09, no lane runs them.** The referee keeps their recorded lines instead of answering them again, and fails if a line is missing or its request or route changed. The two Rust tests stay, ignored, for the gate. The WebAssembly parity, the engine checks and the benchmark leave the file out.
+- **The gate is to be discussed after PORT3** (user): it is not only about speed. A run may be slow from a poor optimisation, from missing machinery that would handle the problem more efficiently, or from broken logic.
 
 **Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
 
