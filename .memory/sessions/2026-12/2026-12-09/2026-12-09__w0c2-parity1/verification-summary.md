@@ -34,6 +34,7 @@
   - Playwright's Equation specs on `npm run build`: 8 of 8;
   - a WebKitGTK 2.52 smoke of the Equation page: the SIMD module loads, the decided answer then the checked one (x = ln 2 ≈ 0.693147, verified exactly).
 - **Repository checks:** memory protocol, file sizes, CI gate alignment, seam selector, Graphing's ratchet.
+- **CI's seam-impact step** (after the pull request opened): with no module built, as at that step, `test:app-runtime-contracts` failed (`useNewEquationRuntime.ui.test.tsx`) and `test:display-contracts` failed (`print-hygiene.test.ts`, missing the Equation module, then Integration's). Both scripts now build the modules first and pass from a clean state; the other selected commands and every CI step before the golden step pass without the module.
 
 ## Mutation checks (6 of 6 caught)
 
