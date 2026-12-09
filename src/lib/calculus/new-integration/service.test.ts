@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { executeIntegration } from './service';
-import { DEFAULT_INTEGRATION_LIMITS as limits } from './types';
+import { TYPESCRIPT_INTEGRATION_LIMITS as limits } from './types';
 import { ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import { lowerIntegral } from './lowering';
 const run = (body: string) => executeIntegration({request: {source: `\\int ${body}\\,dx`, limits}});

@@ -1,10 +1,12 @@
-fnv1a64 dc7336aa64eb2806
+fnv1a64 455e4e3db92621ad
 problems 178
 identical 175
 better 3
 negations 4096
 additions 1024
-exp-fnv1a64 43acf93c009f839b
+exp-fnv1a64 36e3b78485256dc7
 exp-problems 108
 exp-identical 108
 exp-better 0
+page-identical 331
+page-better 3

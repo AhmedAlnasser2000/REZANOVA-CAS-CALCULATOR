@@ -8,11 +8,11 @@ import { lowerExponentialIntegral, INTEGRATION_BOUNDS } from './exponential-lowe
 import { constructExecutionInput } from './execution-input';
 import { rationalDecisionResultWithin } from './result';
 import { exponentialResultRecord, problemRecord, projectResultRecord, resultRecord, type ResultRecord } from './rust-records';
-import { DEFAULT_INTEGRATION_LIMITS } from './types';
+import { TYPESCRIPT_INTEGRATION_LIMITS } from './types';
 
 /** Today's pipeline (as service.ts runs it), rational or exponential: the schema-7 document and the record. */
 function referee(source: string) {
-  const ctx = new ExecutionContext(DEFAULT_INTEGRATION_LIMITS);
+  const ctx = new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS);
   return ctx.operation(() => {
     const lowered = lowerExponentialIntegral(ctx, source);
     const normalization = normalizeExponentialExpression(ctx, lowered.base, lowered.input, INTEGRATION_BOUNDS);
@@ -40,7 +40,7 @@ describe('PORT1 G5 records', () => {
     ]) {
       const {record, document} = referee(source);
       const text = JSON.stringify(record);
-      const projected = projectResultRecord(new ExecutionContext(DEFAULT_INTEGRATION_LIMITS), JSON.parse(text) as ResultRecord);
+      const projected = projectResultRecord(new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS), JSON.parse(text) as ResultRecord);
       expect(JSON.stringify(projected), source).toBe(JSON.stringify(document));
     }
   });
@@ -51,7 +51,7 @@ describe('PORT1 G5 records', () => {
     expect(JSON.stringify(record)).toMatch(/^\{"contract":"rezanova-integration\/result","version":1,"outcome":"antiderivative","answer":\{"variable":"x"/u);
   });
   it('refuses records that are not version 1 antiderivatives', () => {
-    const ctx = new ExecutionContext(DEFAULT_INTEGRATION_LIMITS);
+    const ctx = new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS);
     expect(() => projectResultRecord(ctx, {contract: 'rezanova-integration/result', version: 1, outcome: 'unsupported'})).toThrow('invalid-input');
     const {record} = referee('\\int x\\,dx');
     expect(() => projectResultRecord(ctx, {...record, version: 2} as unknown as ResultRecord)).toThrow('invalid-input');
@@ -67,7 +67,7 @@ describe('PORT2 G5 records', () => {
     ]) {
       const {record, document} = referee(source);
       expect(record.outcome, source).toBe(outcome);
-      const projected = projectResultRecord(new ExecutionContext(DEFAULT_INTEGRATION_LIMITS), JSON.parse(JSON.stringify(record)) as ResultRecord);
+      const projected = projectResultRecord(new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS), JSON.parse(JSON.stringify(record)) as ResultRecord);
       expect(JSON.stringify(projected), source).toBe(JSON.stringify(document));
     }
   });

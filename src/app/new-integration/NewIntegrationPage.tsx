@@ -60,9 +60,9 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
       <p>Executes one indefinite integral of a rational expression in the variable and one exponential family. The differential selects the variable.</p>
     </section>
     <details className="ni-panel"><summary>Advanced execution limits</summary><p>Work and cumulative allocation count execution activity; they do not measure free RAM. Limits must be finite integers.</p>
-      <div className="ni-limits">{(['work', 'allocation', 'integerBits', 'degree'] as const).map(key => <label key={key}>{({work: 'Work', allocation: 'Cumulative allocation', integerBits: 'Integer bits', degree: 'Polynomial degree'} satisfies Record<keyof IntegrationLimits, string>)[key]}
-        <input type="number" aria-label={key} min={key === 'integerBits' ? 1 : 0} step="1" value={draft.limits[key]}
-          onChange={e => {const n = Number(e.target.value); if (Number.isSafeInteger(n) && n >= (key === 'integerBits' ? 1 : 0)) runtime.change(instance.id, {...draft, limits: {...draft.limits, [key]: n}});}} /></label>)}</div>
+      <div className="ni-limits">{(['work', 'allocation'] as const).map(key => <label key={key}>{({work: 'Work', allocation: 'Cumulative allocation'} satisfies Record<keyof IntegrationLimits, string>)[key]}
+        <input type="number" aria-label={key} min={0} step="1" value={draft.limits[key]}
+          onChange={e => {const n = Number(e.target.value); if (Number.isSafeInteger(n) && n >= 0) runtime.change(instance.id, {...draft, limits: {...draft.limits, [key]: n}});}} /></label>)}</div>
     </details>
     <div className="ni-actions"><button onClick={() => beginImport('open')}>Open saved problem</button><button onClick={() => beginImport('verify')}>Verify against current problem</button>
       <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>

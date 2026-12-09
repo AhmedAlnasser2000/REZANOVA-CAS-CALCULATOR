@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 # The input binder's WebAssembly module, built by `npm run build:input-wasm` (W0B-1).
 src/lib/input-language/generated/
+src/lib/calculus/new-integration/generated/
 dist
 dist-ssr
 test-results/

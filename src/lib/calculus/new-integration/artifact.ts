@@ -15,7 +15,7 @@ import {decodeCompactExponentialElementaryWithin, encodeCompactExponentialElemen
 import type { IntegrationSourceProof } from './normalization-result';
 import { lowerExponentialIntegral, INTEGRATION_BOUNDS } from './exponential-lowering';
 import { produceCorrespondence, replayCorrespondence } from './correspondence';
-import { MAX_INTEGRATION_ARTIFACT_BYTES, boundedSource, validIntegrationLimits, type IntegrationRequest } from './types';
+import { MAX_INTEGRATION_ARTIFACT_BYTES, boundedSource, validTypeScriptLimits, type IntegrationRequest } from './types';
 import type { constructExecutionInput } from './execution-input';
 import { UnsupportedIntegral } from './lowering';
 
@@ -30,7 +30,7 @@ export function readEnvelope(ctx: ExecutionContext, text: string) {
   const raw = record(ctx, data, ['kind', 'version', 'request', 'normalization', 'decision', 'correspondence']);
   demand(raw.kind === 'new-integration' && raw.version === 2, 'invalid-input', 'invalid artifact envelope');
   const request = record(ctx, raw.request, ['source', 'limits']);
-  demand(boundedSource(request.source) && validIntegrationLimits(request.limits), 'invalid-input', 'invalid saved request');
+  demand(boundedSource(request.source) && validTypeScriptLimits(request.limits), 'invalid-input', 'invalid saved request');
   return {raw, request: request as unknown as IntegrationRequest};
 }
 export function replaySaved(ctx: ExecutionContext, saved: ReturnType<typeof readEnvelope>, base: IntegrationSourceProof['owner']) {

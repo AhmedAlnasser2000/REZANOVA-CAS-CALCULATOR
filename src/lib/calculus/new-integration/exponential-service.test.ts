@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 import {executeIntegration} from './service';
-import {DEFAULT_INTEGRATION_LIMITS as limits} from './types';
+import {TYPESCRIPT_INTEGRATION_LIMITS as limits} from './types';
 const run = (body: string, variable = 'x') => executeIntegration({request: {source: `\\int ${body}\\,d${variable}`, limits}});
 describe('exponential integration worker pipeline', () => {
   it.each(['e^x', 'e^{-x}', '\\exp(x)', '\\frac{1}{1+e^x}', '\\frac{1}{(1+e^x)^2}', '\\frac{e^x}{1+e^{2x}}', '2xe^{x^2}', '\\frac{-e^{1/x}}{x^2}', 'e^{x+1}', '(e^{x/2})^2'])('decides and replays %s', body => {

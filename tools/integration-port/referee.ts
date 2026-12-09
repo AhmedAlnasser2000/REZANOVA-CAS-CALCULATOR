@@ -1,5 +1,5 @@
 // PORT1/PORT2 G5 parity records, shared by records.ts (corpus.json) and records-exp.ts (corpus-exponential.json): runs
-// the frozen TypeScript Integration kernel (the referee) per case under the app's limits (DEFAULT_INTEGRATION_LIMITS),
+// the frozen TypeScript Integration kernel (the referee) per case under the app's limits (TYPESCRIPT_INTEGRATION_LIMITS),
 // in New Integration's own order (lower, normalize, produce, check, project), and writes the problem document Rust
 // receives and the result record Rust must reproduce. crates/rezanova-integration/tests/records.rs and
 // tools/integration-port/wasm-parity.mjs compare them natively and in both WebAssembly builds.
@@ -19,14 +19,14 @@ import { UnsupportedIntegral } from '../../src/lib/calculus/new-integration/lowe
 import { rationalDecisionResultWithin } from '../../src/lib/calculus/new-integration/result';
 import { exponentialDecisionResultWithin } from '../../src/lib/calculus/new-integration/exponential-result';
 import { exponentialResultRecord, failureRecord, problemRecord, projectResultRecord, resultRecord, unsupportedRecord, type ResultRecord } from '../../src/lib/calculus/new-integration/rust-records';
-import { DEFAULT_INTEGRATION_LIMITS } from '../../src/lib/calculus/new-integration/types';
+import { TYPESCRIPT_INTEGRATION_LIMITS } from '../../src/lib/calculus/new-integration/types';
 
 const field = (s: string) => { if (/[\t\n]/u.test(s)) throw new Error(`a tab or newline in ${JSON.stringify(s)}`); return s; };
 interface Measurement { name: string; outcome: string; stop?: string; ms: number; work: number; allocation: number }
 
 /** One corpus case through the referee: undefined when the lowering rejects it. */
 function refereeCase(source: string) {
-  const ctx = new ExecutionContext(DEFAULT_INTEGRATION_LIMITS);
+  const ctx = new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS);
   // One kernel operation per case, as service.ts runs it.
   const run = ctx.operation(() => {
     let lowered;
@@ -69,7 +69,7 @@ export function writeRecords(corpus: string, out: string, measurementsOut?: stri
     if (!run) { skipped.push(c.name); continue; }
     const {problem, record, ms, usage} = run;
     if ('document' in run) {
-      const projected = projectResultRecord(new ExecutionContext(DEFAULT_INTEGRATION_LIMITS), JSON.parse(JSON.stringify(record)) as ResultRecord);
+      const projected = projectResultRecord(new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS), JSON.parse(JSON.stringify(record)) as ResultRecord);
       if (JSON.stringify(projected) !== JSON.stringify(run.document)) throw new Error(`${c.name}: the record does not project back into today's document`);
       roundTrips++;
     }
@@ -78,7 +78,7 @@ export function writeRecords(corpus: string, out: string, measurementsOut?: stri
       ...('stop' in run && run.stop ? {stop: run.stop} : {}), ms, work: usage.work, allocation: usage.allocation});
   }
   writeFileSync(out, `${lines.join('\n')}\n`);
-  if (measurementsOut) writeFileSync(measurementsOut, `${JSON.stringify({limits: DEFAULT_INTEGRATION_LIMITS, cases: measurements}, null, 1)}\n`);
+  if (measurementsOut) writeFileSync(measurementsOut, `${JSON.stringify({limits: TYPESCRIPT_INTEGRATION_LIMITS, cases: measurements}, null, 1)}\n`);
   const count = (o: string) => measurements.filter(m => m.outcome === o).length;
   const answers = count('antiderivative') + count('exponential-antiderivative');
   console.log(`${lines.length} records written to ${out}: ${answers} antiderivatives (${count('exponential-antiderivative')} exponential), ` +

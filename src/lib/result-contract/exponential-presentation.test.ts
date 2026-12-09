@@ -1,7 +1,7 @@
 import {expect, it} from 'vitest';
 import type {SerializableMathJson} from '../../types/calculator';
 import {executeIntegration} from '../calculus/new-integration/service';
-import {DEFAULT_INTEGRATION_LIMITS as limits} from '../calculus/new-integration/types';
+import {TYPESCRIPT_INTEGRATION_LIMITS as limits} from '../calculus/new-integration/types';
 import {readIntegrationPresentation} from './integration-presentation';
 import {exactIntegrationMathLatex} from './current/integration-schema';
 const run = (body: string) => executeIntegration({request: {source: `\\int ${body}\\,dx`, limits}});
