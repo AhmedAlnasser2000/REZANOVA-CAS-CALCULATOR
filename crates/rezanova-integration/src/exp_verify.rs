@@ -11,13 +11,13 @@
 
 use alloc::vec::Vec;
 
-use crate::admission::{ExpElement, QxElement};
+use crate::admission::{FirstElement, QxElement};
 use crate::differential::Differential;
 use crate::execution::{Code, Ctx, Res, fail};
 use crate::execution_input::ExponentialInput;
 use crate::exp_decision::{ExpCandidate, ExpKind};
-use crate::exp_primitive::{ExpCondition, ExpPrimitive, ExpTermCertificate, certify_log_term};
 use crate::field::Ring;
+use crate::first_primitive::{FirstCondition, FirstPrimitive, LogTermCertificate, certify_log_term};
 
 pub mod check;
 
@@ -27,9 +27,9 @@ pub use check::{check_exponential, check_log_term};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExpCertificate {
     /// One per log term, in term order.
-    pub terms: Vec<ExpTermCertificate>,
+    pub terms: Vec<LogTermCertificate>,
     /// D(field part) + Σ traces.
-    pub derivative: ExpElement,
+    pub derivative: FirstElement,
 }
 
 /// A verified exponential antiderivative: what binds it to its integrand, the answer, and its certificate.
@@ -40,11 +40,11 @@ pub struct ExponentialProof {
     /// The admission's original arguments, each a multiple of g.
     pub arguments: Vec<QxElement>,
     /// The integrand f.
-    pub input: ExpElement,
+    pub input: FirstElement,
     /// The antiderivative.
-    pub primitive: ExpPrimitive,
+    pub primitive: FirstPrimitive,
     /// Its conditions.
-    pub conditions: Vec<ExpCondition>,
+    pub conditions: Vec<FirstCondition>,
     /// Its derivative certificate.
     pub certificate: ExpCertificate,
 }

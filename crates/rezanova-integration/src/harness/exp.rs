@@ -8,7 +8,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::{R, ctx, err, fraction, input, px, q, show};
-use crate::admission::{Admitted, ExpElement, ExpField, ExponentialAdmission, Qx, QxElement, build_exponential};
+use crate::admission::{Admitted, ExponentialAdmission, FirstElement, FirstField, Qx, QxElement, build_exponential};
 use crate::differential::Differential;
 use crate::execution::Ctx;
 use crate::execution_input::{ExecutionInput, construct_execution_input};
@@ -19,7 +19,7 @@ use crate::normalize::{ExpFraction, normalize_exponential};
 use crate::poly::Poly;
 use crate::primitive::FormalDomain;
 
-fn joined(items: Vec<String>, sep: &str) -> String {
+pub(crate) fn joined(items: Vec<String>, sep: &str) -> String {
     if items.is_empty() {
         String::from("-")
     } else {
@@ -36,7 +36,7 @@ pub fn pqx(p: &Poly<QxElement>) -> String {
 }
 
 /// An element of Q(x)(t): `{num}/{den}`.
-pub fn qxt(e: &ExpElement) -> String {
+pub fn qxt(e: &FirstElement) -> String {
     format!("{}/{}", pqx(e.numerator()), pqx(e.denominator()))
 }
 
@@ -172,7 +172,7 @@ pub fn run_exp_g1(c: &mut Ctx, variable: &str, nodes: &str, root: &str, supplied
 }
 
 /// An element of Q(x)(t) from `{num}/{den}`.
-fn element(c: &mut Ctx, o: &FormalDomain, field: &ExpField, text: &str) -> R<ExpElement> {
+pub(crate) fn element(c: &mut Ctx, o: &FormalDomain, field: &FirstField, text: &str) -> R<FirstElement> {
     let (n, d) = text
         .split_once("}/{")
         .ok_or_else(|| format!("not an element of Q(x)(t): {text}"))?;
@@ -276,7 +276,7 @@ pub fn replay_exp_laws(text: &str) -> R<usize> {
 }
 
 /// A polynomial in z over Q(x)(t): `(e0,e1,…)`.
-pub fn pfz(p: &Poly<ExpElement>) -> String {
+pub fn pfz(p: &Poly<FirstElement>) -> String {
     format!("({})", p.coefficients().iter().map(qxt).collect::<Vec<_>>().join(","))
 }
 
@@ -291,7 +291,7 @@ pub fn sfq(d: &crate::square_free::SquareFree<crate::rational::Rational>) -> Str
 }
 
 /// The log terms as `modulus#weight#argument#norm`, `;`-separated.
-fn logs(terms: &[crate::exp_residue::ExpLogTerm]) -> String {
+pub(crate) fn logs(terms: &[crate::first_residue::LogTerm]) -> String {
     let terms: Vec<String> = terms
         .iter()
         .map(|t| [px(&t.modulus), px(&t.weight), pfz(&t.argument), qxt(&t.norm)].join("#"))

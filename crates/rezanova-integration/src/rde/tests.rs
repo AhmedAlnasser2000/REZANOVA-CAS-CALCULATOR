@@ -59,13 +59,15 @@ fn solutions_satisfy_their_equation_and_are_the_known_ones() {
 }
 
 #[test]
-fn the_resonance_branch_is_refused_and_budgets_stop() {
+fn simple_poles_resonate_and_budgets_stop() {
     let (c, k) = (&mut ctx(), k());
-    // a = 1/x has a simple pole: never k·g′ for a rational g.
+    // a = 1/x has a simple pole (never k·g′ for a rational g, so PORT2 refused it): y′ + y/x = 1 has y = x/2 + c/x,
+    // the pole from the indicial root m = 1 (PORT3 G2a).
     let a = qx(c, &k, &[1], &[0, 1]);
     let b = qx(c, &k, &[1], &[1]);
-    let e = solve_rde(c, &k, &a, &b).unwrap_err();
-    assert_eq!(e.code, Code::VerificationFailed);
+    let rde = solve_rde(c, &k, &a, &b).unwrap();
+    assert_eq!(rde.particular, Some(qx(c, &k, &[0, 1], &[2])));
+    assert_eq!(rde.homogeneous, [qx(c, &k, &[1], &[0, 1])]);
     // Every budget stop is typed.
     let a = qx(&mut ctx(), &k, &[2], &[1]);
     let b = qx(&mut ctx(), &k, &[0, 0, 0, 0, 1], &[1]);
@@ -77,4 +79,29 @@ fn the_resonance_branch_is_refused_and_budgets_stop() {
         let e = solve_rde(&mut small, &k, &a, &b).unwrap_err();
         assert_eq!(e.code, Code::Resource(Stop::Work));
     }
+}
+
+/// y′ + (3/x)·y = 3/x: the solutions are 1 + c·x⁻³. The pole of order 3 comes from the resonance: the indicial
+/// resultant res_x(x, 3 − m) = 3 − m has the positive integer root 3.
+#[test]
+fn resonance_finds_poles_at_simple_poles_of_a() {
+    let (c, k) = (&mut ctx(), k());
+    let a = qx(c, &k, &[3], &[0, 1]);
+    let b = qx(c, &k, &[3], &[0, 1]);
+    let rde = solve_rde(c, &k, &a, &b).unwrap();
+    let r = &rde.resonance[0].as_ref().unwrap();
+    assert_eq!(r.integers.roots, [BigInt::from(3)]);
+    assert_eq!(
+        rde.denominator,
+        k.ring.make(c, vec![int(0), int(0), int(0), int(1)]).unwrap()
+    );
+    assert_eq!(rde.particular, Some(qx(c, &k, &[1], &[1])));
+    assert_eq!(rde.homogeneous, [qx(c, &k, &[1], &[0, 0, 0, 1])]);
+    check_rde_solution(c, &k, &a, &b, rde.particular.as_ref().unwrap()).unwrap();
+    // y′ − (2/x)·y = 0 has y = c·x²: the indicial root −2 is not positive, so no pole is allowed.
+    let a = qx(c, &k, &[-2], &[0, 1]);
+    let zero = qx(c, &k, &[], &[1]);
+    let rde = solve_rde(c, &k, &a, &zero).unwrap();
+    assert!(rde.resonance[0].as_ref().unwrap().integers.roots.is_empty());
+    assert_eq!(rde.homogeneous, [qx(c, &k, &[0, 0, 1], &[1])]);
 }

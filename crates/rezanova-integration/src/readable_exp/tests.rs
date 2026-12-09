@@ -19,8 +19,8 @@ struct Run {
     o: FormalDomain,
     normalization: ExpNormalization,
     e: ExponentialInput,
-    primitive: ExpPrimitive,
-    conditions: Vec<ExpCondition>,
+    primitive: FirstPrimitive,
+    conditions: Vec<FirstCondition>,
     readable: ExpReadable,
 }
 

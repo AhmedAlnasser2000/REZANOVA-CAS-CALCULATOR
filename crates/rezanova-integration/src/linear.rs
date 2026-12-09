@@ -143,6 +143,7 @@ pub fn solve_linear_system<F: Field>(
     field: &F,
     system: &LinearSystem<F::E>,
 ) -> Res<LinearSolution<F::E>> {
+    ctx.producer("solve_linear_system")?;
     let mut a = augmented::<F>(ctx, system)?;
     let (rows, columns) = (a.len(), system.columns);
     let (mut operations, mut pivots) = (Vec::new(), Vec::new());

@@ -10,12 +10,12 @@ use rezanova_integration::execution::{Code, Ctx, Limits, Res, Stop};
 use rezanova_integration::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
 use rezanova_integration::exp_certificate::{certify_nonelementary, check_nonelementary};
 use rezanova_integration::exp_decision::exp_candidate;
-use rezanova_integration::exp_hermite::exp_hermite;
-use rezanova_integration::exp_residue::exp_residues;
 use rezanova_integration::exp_verify::{certify_exponential, check_exponential};
 use rezanova_integration::factor::factor_rational;
 use rezanova_integration::field::{Field, RationalField, Ring};
 use rezanova_integration::finite::{PrimeField, berlekamp};
+use rezanova_integration::first_hermite::first_hermite;
+use rezanova_integration::first_residue::first_residues;
 use rezanova_integration::hermite::hermite_reduce;
 use rezanova_integration::linear::{LinearSystem, solve_linear_system};
 use rezanova_integration::lrt::lrt_reduce;
@@ -249,9 +249,9 @@ fn the_exponential_field_and_normalization_stop_cleanly() {
     else {
         panic!("not exponential")
     };
-    sweep("exponential hermite", |c| exp_hermite(c, &e.field, &e.input));
-    let h = exp_hermite(&mut unlimited(), &e.field, &e.input).unwrap();
-    sweep("exponential residues", |c| exp_residues(c, &e.field, &h.residual));
+    sweep("exponential hermite", |c| first_hermite(c, &e.field, &e.input));
+    let h = first_hermite(&mut unlimited(), &e.field, &e.input).unwrap();
+    sweep("exponential residues", |c| first_residues(c, &e.field, &h.residual));
     // G2b: its candidate (elementary: an arctangent's log terms), the candidate of e^{x²} (the Laurent obstruction),
     // and a rational Risch equation.
     sweep("exponential candidate", |c| exp_candidate(c, &o, &e));
