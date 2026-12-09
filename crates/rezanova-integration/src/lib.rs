@@ -14,6 +14,28 @@
 //! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
 //! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
 //! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L2 [`fq_poly`] (PORT4 G3): TypeScript's Bezout over a field, powers modulo a polynomial, and Rabin's
+//!   irreducibility evidence with its whole Frobenius chain;
+//! - L3 [`fq`] (PORT4 G3): finite fields F_q, word-size F_p and towers of extensions admitted on Rabin's evidence, as
+//!   flat coordinate buffers in TypeScript's element-index order;
+//! - L4 [`fq_factor`] (PORT4 G3): factorization over F_q in TypeScript's order, Berlekamp's kernel split by
+//!   deterministic root finding, each factor with Rabin's evidence;
+//! - L5 [`fq_lattice`] (PORT4 G3): lattices over F_q[x] (common denominators, Hermite forms, bases, coordinates,
+//!   preimages) and the local row Hermite form over F_q[u]_(u);
+//! - L6 [`fq_hess`] (PORT4 G3): Riemann–Roch spaces by Hess's reduction, TypeScript's steps, checked by a
+//!   certificate (unimodular transformation, recomputed weights, an invertible leading matrix);
+//! - L6 [`reduced_curve`] (PORT4 G3): a curve reduced modulo a prime: its algebra, its two chart orders with their
+//!   tables and discriminants, and their ideals (products, inverses, powers);
+//! - L7 [`reduced_normality`] (PORT4 G3): maximality of a chart order by Trager's corollary (one radical and one
+//!   idealizer for the repeated primes of the discriminant, no factoring);
+//! - L11 [`reduced_class`] (PORT4 G3): divisor classes against an anchor, their sums, equality and principality,
+//!   and divisor orders by TypeScript's baby-step giant-step search;
+//! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
+//! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
+//! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
+//!   global functions, and the genus;
+//! - L8 [`reduced_place`] (PORT4 G3): the places over a prime, by TypeScript's cyclic-element search, with their
+//!   ideals, ramification and residue degrees;
 //! - L1 [`modular`] (PORT3 G1a): the integers modulo m, for p-adic lifting, and rational reconstruction;
 //! - L1 [`quadratic`]: real quadratic fields Q(√d) and the exact real-field operations of the readability algebra;
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
@@ -106,6 +128,11 @@ pub mod finite;
 pub mod first_hermite;
 pub mod first_primitive;
 pub mod first_residue;
+pub mod fq;
+pub mod fq_factor;
+pub mod fq_hess;
+pub mod fq_lattice;
+pub mod fq_poly;
 pub mod harness;
 pub mod hermite;
 pub mod hyper_decision;
@@ -145,6 +172,13 @@ pub mod rde;
 pub mod readable;
 pub mod readable_exp;
 pub mod realform;
+pub mod reduced_class;
+pub mod reduced_curve;
+pub mod reduced_divisor;
+pub mod reduced_model;
+pub mod reduced_normality;
+pub mod reduced_place;
+pub mod reduced_rr;
 pub mod restrictions;
 pub mod series;
 pub mod sparse;

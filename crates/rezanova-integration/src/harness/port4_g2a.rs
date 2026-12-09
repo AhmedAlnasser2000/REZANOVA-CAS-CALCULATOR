@@ -295,7 +295,12 @@ fn replay_number_field(v: &Value, kind: &str, tally: &mut Tally) -> R<()> {
 }
 
 /// Compares Rust's outcome with TypeScript's and counts it.
-pub(crate) fn compare<T>(got: Res<T>, out: &Value, tally: &mut Tally, same: impl Fn(&T, &Value) -> R<bool>) -> R<()> {
+pub(crate) fn compare<T>(
+    got: Res<T>,
+    out: &Value,
+    tally: &mut Tally,
+    mut same: impl FnMut(&T, &Value) -> R<bool>,
+) -> R<()> {
     let err = out.get("err").and_then(Value::as_array);
     let expected = err.map(|e| {
         let text = |i: usize| e.get(i).and_then(Value::as_str).unwrap_or("");

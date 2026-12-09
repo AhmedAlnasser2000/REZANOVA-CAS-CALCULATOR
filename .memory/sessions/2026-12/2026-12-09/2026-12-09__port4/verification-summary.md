@@ -39,3 +39,21 @@
 - **Rust:** 27 more unit tests (Kronecker products against schoolbook over Q, a monic and a non-monic field, byte-boundary values; resultants against Sylvester determinants; norms over Q(√2) and Q(x)(√x); Trager's factorization, levels over algebraic fields, tampering; matrices with a singularity certificate; derivatives; TypeScript's Hermite cases; subresultant specialization); format; clippy with 64-bit and 32-bit digits and for wasm32; the two Integration crates' tests at both digit sizes (32 test binaries, 280 tests each); `npm run test:file-sizes`; `npm run test:memory-protocol`.
 - **Measured:** the stress GCDs with Kronecker products natively (spec, G2b result); scratch tools in `.task_tmp/port4-g2/bench/`.
 
+
+## G3
+
+- **Parity:**
+  - G0's capture: 1,520 of 1,520 distinct calls identical (`port4-g3.jsonl`).
+  - TypeScript's recorded solves: 2,395 of 2,395 distinct calls identical (`port4-g3r.jsonl`). TypeScript solved G0's 47 saved problems once each, in its own process with the 180 s ceiling; 8 of them reach G3.
+  - Both checked natively (`tests/vectors_port4_g3.rs` and `tests/vectors_port4_g3r.rs`, counts pinned in `records-digest.txt`) and inside the plain and SIMD WebAssembly harness modules (kinds 24 and 25, about 80 ms and 2.8 s), with every earlier vector file unchanged.
+- **The ceiling incident:** the first recording run killed only `vite-node`'s launcher, and two problems ran past 180 s. The runner now kills the process group, and both problems re-ran alone within the ceiling (129 s and 175 s).
+- **Rust:**
+  - 27 new unit tests;
+  - format;
+  - clippy with 64-bit and 32-bit digits and for wasm32;
+  - the two Integration crates' tests at both digit sizes (34 test binaries, 308 tests each);
+  - `npm run test:file-sizes` and `npm run test:memory-protocol`.
+- **Measured:**
+  - root finding against TypeScript's field-element loop, both in Rust (spec, G3 result): 12× on F_101 and about 1,050× on F_10007;
+  - the recorded calls replay in 2.0 s natively, spread across kinds;
+  - scratch tools in `.task_tmp/port4-g3/bench/`.
