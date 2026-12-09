@@ -1,1 +1,1 @@
-13 exact, 0 by meaning, 0 float values where V8 is not correctly rounded
+62 exact, 0 by meaning, 0 float values where V8 is not correctly rounded, 4 refused in the product mode where TypeScript stopped (equal)
