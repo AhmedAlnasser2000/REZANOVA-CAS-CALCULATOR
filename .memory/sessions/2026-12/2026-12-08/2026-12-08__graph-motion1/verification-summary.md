@@ -105,3 +105,17 @@ Not run, by that rule: the old engine's unit suites, the engine-behaviour browse
 Not verified: zooming by notches on a real weak graphics card (only software graphics and the real card were measured); the complex pane's zoom end in a test of its own (it is covered by its browser spec and by the measurement); frame timing in WebKitGTK.
 
 The user tries it in the app. For M4: drag the graph of `y = sin(10x)`: the curve stays right while it moves and fills in at the edges at once. Scroll the wheel: the picture is sharp and the markers are there as soon as you stop, with no pause. Keep scrolling in one long motion: it zooms as far as you turn. Do the same in the complex pane with `f(z) = z^2`.
+
+## M5 (`backend`): the close
+
+| Check | Result |
+| --- | --- |
+| Every Graphing browser spec, once, on the final code (`e2e/graphing*`, `e2e/canonical-current-graph.spec.ts`; the pull request's CI runs only the history and guide specs) | 134 pass, 3 fail: the three that fail on `main` (`graphing-minimum-visible.spec.ts:71`, `graphing-ui1.spec.ts:298`, `graphing-performance.spec.ts:87`; the last also reports frame pacing since M4, see `m4-results.md`) |
+| One browser test added at the close, for a rule of M2 that had none: a slider playing when its page is left lands, is saved, and is not playing on return | passes; `e2e/graphing-motion1.spec.ts` now has 12 tests |
+| The documents against the code | the waits listed as removed in `graphing-motion-rules.md` are absent from the source (`PREVIEW_DELAY_MS`, `SETTLED_DELAY_MS`, `POLISH_DELAY_MS`, `VIEWPORT_SETTLED_DELAY_MS`, `GESTURE_LANE_INTERVAL_MS`, `WHEEL_SETTLE_MS`, the 240 and 260 ms starts, Play's 80 ms tick); the waits listed as kept are present with the stated values |
+| `npx tsc --noEmit -p e2e/tsconfig.json`; `npx eslint e2e/graphing-motion1.spec.ts` | clean |
+| `npm run test:memory-protocol`, `git diff --check`, `node tools/validate-file-sizes.mjs`, `npm run test:ci-gate-alignment` | pass, clean, within caps, pass |
+
+Not run locally: the complete unit, UI and canary suites; the pull request's CI runs them.
+
+Not verified: K1's frame interface is a specification; nothing of it is built or measured.

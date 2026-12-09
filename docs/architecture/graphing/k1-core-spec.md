@@ -1,6 +1,6 @@
 # GRAPH-KERNEL1 K1: the kernel's core
 
-Date: 2026-12-04, amended 2026-12-05. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; nothing is built.** One pull request, one commit per gate. Route CRITICAL: code starts only on the user's explicit go, and after the experience investigation E0 (§1).
+Date: 2026-12-04, amended 2026-12-05 and 2026-12-09. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; nothing is built.** The amendment of 2026-12-09 completes G6's frame interface from GRAPH-MOTION1 and awaits the user's review with that milestone's pull request. One pull request, one commit per gate. Route CRITICAL: code starts only on the user's explicit go. It follows GRAPH-MOTION1 directly: on 2026-12-09 the user put K1's code before the remaining stages of the experience investigation E0 (§1).
 
 K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md) (§2.1, step 1). The techniques are in the [kernel roadmap](graph-kernel-roadmap.md) §3.1–§3.3; the states a result may claim are in the [outcome ladder](graphing-outcome-ladder.md). This document settles what K1 builds, in which gates, and what each gate must show.
 
@@ -16,7 +16,7 @@ Of 2026-12-04:
 - **Literals are exact:** the tape carries a number as its decimal text. The constants π, e and φ are proved enclosures.
 - **Parity corpus:** the expressions in Graphing's existing tests and in the examples gallery that use only K1's operators, plus generated expressions with fixed seeds checked against the exact referee.
 - **Benchmark:** Graphing's own, not inside the Equation session's spike harness.
-- **Sequence:** E0 first, then K1's code, then X1. The batch interface of G6 is completed in this document after E0 reports what a frame needs from the kernel.
+- **Sequence:** E0 first, then K1's code, then X1. The batch interface of G6 was to be completed after E0 reported what a frame needs from the kernel. It is completed below (2026-12-09) from GRAPH-MOTION1, which built the moving frame on today's engine after E0's stages 1 and 2 ([motion rules](graphing-motion-rules.md)). On 2026-12-09 the user put K1's code before E0's remaining stages.
 
 Of 2026-12-05, after the user asked for the grounding findings to be checked:
 
@@ -144,9 +144,18 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 - Raw exports in the style of `rezanova-input-wasm`: allocate and free a buffer; load a tape (JSON) and get a handle or a refusal; evaluate a batch (bytes in, bytes out); locate the last output; the contract version and the exported limits.
 - One call evaluates a tape on a whole batch of boxes.
-- **The batch interface is completed here after E0:** what a frame of a moving slider sends and receives, and how shortened tapes are addressed.
 
-**Evidence:** native, plain WebAssembly and SIMD WebAssembly return identical bytes on the corpus; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests.
+**The frame interface** (completed 2026-12-09 from the live lane of GRAPH-MOTION1; what a frame of a moving slider or a moving view sends and receives):
+
+- **What a frame sends:** the handle of a loaded tape; the values of its parameters for this frame, as exact doubles (a moving slider changes these and nothing else: the tape is not loaded again); and a batch of boxes, which the caller derives from the view. A moving view changes only the boxes.
+- **What it receives:** for each box, in the batch's order, the enclosure and its decoration, and for a box on which shortening applies the handle of the shortened tape.
+- **One call does one batch and nothing more.** The kernel holds no clock, no time limit and no state between calls beyond the loaded tapes. The caller chooses the batch's size, so the caller decides how much work one call is. This is the property that lets a moving picture be answered inside a display frame: the user's decision of 2026-12-08 kept today's sampling worker, whose answer arrives after the frame of its value has begun painting, and required that the kernel be able to answer inside the frame. G7 reports the cost per box, from which a caller sizes a batch that fits a frame.
+- **Newest-only, stopping older work, and the order "first picture, then polish"** are the caller's (the [motion rules](graphing-motion-rules.md), §2 to §4). The kernel is not told that a frame is moving.
+- **Where it runs is the caller's choice too.** The same module can be instantiated on the page's thread and in a worker; both instances return identical bytes for the same call. Which pictures are computed where is decided at K6, with measurements.
+- **Shortened tapes are addressed by handle.** A shortened tape is valid for the cell it was made on, every cell inside it, **and the parameter values it was made for**: a decision such as "this absolute value's argument is positive on the whole cell" depends on the slider's value. A call with other parameter values on a shortened handle is refused with a typed reason; the caller goes back to the full tape. Handles are released by the caller; an exported constant bounds how many tapes one instance holds, and reaching it is a typed refusal, not a silent eviction.
+- **A lead, not specified:** shortening once for a range of a parameter's values (the slider's range, or a window around its value), by evaluating that parameter as a box during the shortening pass, so that frames of a moving slider reuse one shortened tape. To be measured at G7 before it is designed.
+
+**Evidence:** native, plain WebAssembly and SIMD WebAssembly return identical bytes on the corpus; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests. For the frame interface: a sequence of calls that changes only the parameter values returns, call by call, the bytes of a fresh instance given the same call; the same for a sequence that changes only the boxes; a shortened handle called with other parameter values is refused and the instance stays usable; two instances of one module return identical bytes for an interleaved sequence of calls.
 
 ### G7: parity, benchmark and the results report
 
@@ -199,7 +208,7 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 8. Open
 
-1. **The batch interface** (G6): after E0.
+1. **The batch interface** (G6): completed on 2026-12-09 (the frame interface above). Still open within it: whether one shortening can serve a range of a parameter's values, to be measured at G7.
 2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. Desmos's limit is to be confirmed in E0's comparison; the value is the user's.
 3. **The bar for parity on generated expressions:** containment is absolute; whether any width comparison applies to them is decided with the report.
 

@@ -321,4 +321,27 @@ test.describe('GRAPH-MOTION1 Play', () => {
     await page.getByRole('button', { name: 'Undo graph edit' }).click();
     await expect(readout(page)).toHaveText('1.00');
   });
+
+  test('a slider that is playing when its page is left lands and is saved, and is not playing on return', async ({ page }) => {
+    await openGraph(page);
+    await enterExpression(page, 'a=1');
+    await enterExpression(page, 'y=\\sin(ax)');
+    await play(page).click();
+    await expect(pause(page)).toBeVisible();
+    await page.waitForTimeout(700);
+    // Another Graph tab takes the page's place.
+    await page.getByTestId('workspace-tab-add-menu').click();
+    await page.getByRole('menuitem', { name: 'New Graph' }).click();
+    await expect(page.getByTestId('graph-parameter-a')).toHaveCount(0);
+    // Back on the first tab: not playing, and resting on an exact value other than the one it started from.
+    await page.locator('[data-testid="workspace-tab"][data-workspace-kind="graphing"]').first().getByRole('tab').click();
+    await expect(play(page)).toBeVisible();
+    const shown = (await readout(page).textContent())!;
+    expect(shown).toMatch(/^-?\d+\.\d{2}$/);
+    expect(Number(shown)).not.toBe(1);
+    await expect(field(page, 'value')).toHaveValue(String(Number(shown)));
+    // It stays where it is.
+    const seen = await watchKnob(page, 300);
+    expect(new Set(seen).size).toBe(1);
+  });
 });

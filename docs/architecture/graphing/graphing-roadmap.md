@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04. Status: **decided by the user on 2026-12-04; nothing is built.** This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-09. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). Nothing of the kernel or the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
@@ -8,6 +8,7 @@ Companion documents:
 - [Kernel roadmap](graph-kernel-roadmap.md): the technique behind each kernel part (K1 to K7). This roadmap sets the order; that document keeps the kernel's technical detail.
 - [Research record](graphing-exact-tier-research.md): the papers behind this roadmap, what each is used for, and the corrections made along the way.
 - [Research handoff](graphing-research-handoff.md): the state of today's TypeScript engine and the first survey (2026-12-02).
+- [Motion rules](graphing-motion-rules.md): how a moving value or view reaches the picture and when a picture is finished (GRAPH-MOTION1, 2026-12-09).
 
 ## 1. Decisions
 
@@ -28,6 +29,11 @@ All by the user. Earlier Graphing decisions (2026-12-02) are in `AGENTS.md` (Nat
 | 2026-12-04 | **X7:** rational parametric curves get their own exact method. Points reached only by non-real parameter values are not drawn. |
 | 2026-12-04 | **Experience track:** an investigation gate runs beside K1. Parts that are pure UI are built before the switch; parts that depend on the kernel wait for it. |
 | 2026-12-04 | **`rezanova-bigint`:** the Equation session extends it in two gates; the Graphing session reviews the interface (§5). |
+| 2026-12-08 | **The grapher's drawing waits are redefined (GRAPH-MOTION1):** nothing waits on a timer before it is drawn. A live lane carries moving sliders and the moving view; sliders are continuous; Play runs on a frame clock; the finished picture comes when its work is done. The bar is Equation.io measured in the same run. Rules: [motion rules](graphing-motion-rules.md). |
+| 2026-12-08 | **Graphing's complex arithmetic is rebuilt once, in Rust at K4,** from the literature; nothing is ported, and the old module borrowed from Equation's engine folder is left untouched until the app switches (§5). |
+| 2026-12-08 | **The sampling worker stays** until the switch; a sampled curve is shown one frame later than a GPU-drawn graph. The kernel must be able to answer a moving picture inside the frame (K1, G6). |
+| 2026-12-09 | **Waits and limits are different things.** Only the waits went in GRAPH-MOTION1; the TypeScript engine's work limits stay until K6 retires them (§2.1). |
+| 2026-12-09 | **K1's code comes first after GRAPH-MOTION1;** E0's remaining stages (the look, the state mock-ups, the report) follow it. E0's stage 3, the experiments, is dropped: GRAPH-MOTION1 answered its questions. |
 
 ## 2. The three tracks
 
@@ -72,7 +78,10 @@ Slider animation, the look of the graph, syntax, lists in the interface, and 3D.
 | Part | Contents |
 | --- | --- |
 | **E0** investigation | Why slider animation feels static; what Desmos, GeoGebra, Equation.io and Graphest do; what the look needs; mock-ups for how visibly the ladder's states show. It splits the later parts into "pure UI" and "needs the kernel". |
-| later parts | Named and ordered after E0. Pure UI parts are built before K6; kernel-bound parts at K6. |
+| **GRAPH-MOTION1** the waits redefined | Built (2026-12-09), pure UI. The live lane for sliders, Play and the view; continuous sliders with an optional step; Play on a frame clock with four modes and five speeds; the finished picture, the markers and the analysis without fixed waits; pan and zoom on the lane. Rules and results: [motion rules](graphing-motion-rules.md). |
+| E0, the rest | The look of the graph, the mock-ups for how visibly the ladder's states show, and the report. After K1's code (user, 2026-12-09). Stage 3, the experiments, is dropped. |
+| later parts, kernel-bound (at K6) | The moving picture of a sampled curve inside the frame (K1's frame interface makes it possible; K6 decides which pictures are computed where). Markers that travel with the curve while a slider moves (K5). Heavy and implicit curves at the full rate (K1 to K3, K5). |
+| later parts, pure UI | Named and ordered after E0's rest. The candidates below are recorded, not ordered. |
 
 #### Candidates recorded for the slider and its parameter (user, 2026-12-09)
 
@@ -104,7 +113,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | Step | Built | Needs |
 | --- | --- | --- |
 | 0 | This records gate (GRAPH-ROADMAP1) | — |
-| 1 | K1, X1 and E0. Worked in this order (user decision, 2026-12-04): E0, then K1's code, then X1. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
+| 1 | K1, X1 and E0. Order (user decisions, 2026-12-04 and 2026-12-09): E0's stages 1 and 2 and GRAPH-MOTION1 (built), then K1's code, then X1; E0's rest (the look, the mock-ups, the report) after K1's code. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
 | 2 | K2; X2 | step 1 |
 | 3 | K3; X3a | step 2; big-integer gate 2 if the measurement asks for it |
 | 4 | K4 | K1–K3, X3a |
@@ -130,6 +139,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | The shared input layer | the input sessions | W0B-1, after the strip-and-theme pause |
 | The theme foundation (semantic tokens) that the experience track's look work reads | G2 THEME1, Equation session | after BIGINT4 there |
 | Graphing's own complex code before W0C-2 retires Equation's TypeScript engine | K4 | step 4 |
+| **A safeguard for the meantime:** W0C-2 does not delete `src/lib/symbolic-engine/equation/numeric/complex-sampling/` or `src/lib/numeric/complex.ts` while the app's Graphing still runs on them (five Graphing files import the first). Graphing does not move, improve or copy them (user, 2026-12-08). | Equation session; told by a note from the Graphing session | to be confirmed by the Equation session when W0C-2 is planned |
 
 Not requested from the shared crate: word-size prime fields, any-precision floats and intervals, polynomial types. Those are Graphing's own code.
 

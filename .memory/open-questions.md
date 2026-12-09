@@ -154,3 +154,11 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - History stores the problem beside the document, under its own storage limits;
     - when the full record does not fit, keep only the rows and rebuild the binding record with the binder (exact only while the binder's build is the same);
     - keep today's rule and mark such History entries "cannot reopen".
+- 2026-12-09: [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] Left open by GRAPH-MOTION1 (Graphing session), each reported to the user:
+  - **The app shell renders the whole app again on every job start and end** (`src/app/runtime/useWorkspaceTabsRuntime.ts`), which a moving slider causes on every display frame. Graphing no longer follows those renders, but the shell does them. Shell code; whose change it is and whether to make it is the user's to decide.
+  - **A Graph tab's menu offers "Stop jobs in this tab"** (`COMPUTING_PAGE_TAB_ACTION_POLICY`), against Graphing's rule of no Stop button. Shell code; the user's to decide.
+  - **`e2e/graphing-performance.spec.ts:87`** fails on `main` for typing feedback (about 96 ms against 50 ms) and, since GRAPH-MOTION1 M4, also reports a 95th-percentile frame time of 33 ms against 24 ms on software graphics with the processor slowed four times: a wheel zoom now ends at every notch (kept by the user). Its budgets are untouched. Graphing's browser specs do not run in the pull request's CI.
+  - **Two more Graphing browser tests fail on `main`:** `graphing-minimum-visible.spec.ts:71` (MathLive's selection colour is reported as `#5598ff61` where the test expects `rgba(85, 152, 255, .38)`) and `graphing-ui1.spec.ts:298` (New Equation's Example picker). Not Graphing's code.
+  - **MathLive's work on losing focus** costs the first frame of a slider drag on a slowed machine. MathLive is frozen.
+  - **Frame timing in WebKitGTK** is not measured; every GRAPH-MOTION1 figure is from Chrome.
+  - **Whether one shortened tape can serve a range of a slider's values** (K1, G6): to be measured at G7.

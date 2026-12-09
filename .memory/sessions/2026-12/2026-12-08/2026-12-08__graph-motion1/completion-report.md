@@ -109,10 +109,20 @@ Planned with the user on 2026-12-08 after GRAPH-E0 stage 2 ("we will just redefi
 
 **Left as it is.** `e2e/graphing-performance.spec.ts` now also reports frame pacing over its budget, beside the typing feedback it reports on `main`; its budgets are not changed. 3D orbit and pan are not part of this gate.
 
-## M5
+## M5 (`backend`): the close — complete
 
-Not started.
+**Written.**
+
+- `docs/architecture/graphing/graphing-motion-rules.md` (new): the rules a moving value or view follows to the picture, what ends each motion, the saved pipeline, the waits removed and kept, the limits that are not waits, the measurements in one table, and the known gaps.
+- `docs/architecture/graphing/k1-core-spec.md`: G6's frame interface, which the specification had left open until a frame's needs were known. Slider values are inputs of each evaluation; one call evaluates one batch whose size the caller chooses, with no clock inside the kernel (the property that lets a moving picture be answered inside a frame); the same module serves the page's thread and a worker with identical bytes; newest-only and the order of passes are the caller's; a shortened tape is valid for its cell and the parameter values it was made for. Open item 1 of §8 is closed; one lead (a shortening that serves a range of a parameter's values) is left to be measured at G7. **This amendment awaits the user's review with the pull request.**
+- `docs/architecture/graphing/graphing-roadmap.md`: the status; the decisions of 2026-12-08 and 2026-12-09; the experience part (GRAPH-MOTION1 built; which later parts wait for the kernel); the order (K1's code next, E0's rest after it, stage 3 dropped); the safeguard that W0C-2 does not delete the old complex module while Graphing runs on it; the candidates for the slider row and for parameter analysis (recorded in M2); the limits K6 retires (recorded in M3).
+- `manual-checklist.md` in this dossier: what the user tries in the app, gate by gate.
+- `.memory/open-questions.md`: what the milestone leaves open outside Graphing's code or for later.
+
+**The milestone as a whole.** Four `ui` gates and this close, five commits on `claude/graph-motion1`, one pull request. Before: a dragged sampled curve changed on screen once a second or less, Play moved 3 to 4 steps a second, the finished picture came about half a second after every change, and a moving view's curves were drawn anew about 9 times a second. After: about 59 screen changes a second for a dragged or playing slider on every scenario, the finished picture 37 to 58 ms after a typed change, and a moving view's curves drawn anew 59 times a second, measured beside Equation.io in the same runs. What remains slower than Equation.io is the old engine's own work (implicit curves, heavy curves, the complex colouring) and one frame of the sampling worker's round trip; those are the kernel's.
+
+**Decided by the user for the close** (in `.memory/decisions.md`): K1's code comes first after the merge; E0's stage 3 is dropped; this pull request's conflicts with `main` are resolved by the agent locally.
 
 ## Durable memory updated
 
-`.memory/decisions.md`, `.memory/journal/2026-12/2026-12-08.md` and `2026-12-09.md`, `.memory/current-state.md` (the Graphing line), `docs/architecture/graphing/graphing-roadmap.md` (the recorded candidates), this dossier.
+`.memory/decisions.md`, `.memory/journal/2026-12/2026-12-08.md` and `2026-12-09.md`, `.memory/current-state.md` (the Graphing line), `.memory/open-questions.md`, the three documents under `docs/architecture/graphing/` named above, this dossier.

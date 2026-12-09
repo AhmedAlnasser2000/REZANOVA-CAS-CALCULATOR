@@ -24,3 +24,4 @@ Authored in the user's name with Claude as co-author. Branch `claude/graph-motio
 - M2, Play: one commit.
 - M3, the finished picture and typing: one commit.
 - M4, pan and zoom on the lane: one commit.
+- M5, the close: one commit. Then `main` is merged into the branch (the user's instruction for this pull request: the agent resolves the conflicts locally), the branch is pushed and the pull request opened. The user merges.
