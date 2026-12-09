@@ -1,6 +1,13 @@
 import type { CanonicalResultDocument } from '../../../types/calculator/canonical-result-current';
-export interface IntegrationLimits { work: number; allocation: number; integerBits: number; degree: number }
-export const DEFAULT_INTEGRATION_LIMITS: Readonly<IntegrationLimits> = Object.freeze({work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256});
+/** The page's limits: Rust's two budgets, counted by Rust's meter (Integration PORT4 G1). Rust has no integer-size or
+ * degree cap (owner, 2026-12-03). */
+export interface IntegrationLimits { work: number; allocation: number }
+/** Rust's default budgets (`crates/rezanova-integration`'s `DEFAULT_LIMITS`): they stop at the TypeScript defaults'
+ * wall-clock times, measured in PORT1 G5. */
+export const DEFAULT_INTEGRATION_LIMITS: Readonly<IntegrationLimits> = Object.freeze({work: 38_600_000_000, allocation: 11_600_000_000});
+/** The TypeScript referee's limits (its kernel also caps integer sizes and degrees); the page no longer uses them. */
+export interface TypeScriptIntegrationLimits extends IntegrationLimits { integerBits: number; degree: number }
+export const TYPESCRIPT_INTEGRATION_LIMITS: Readonly<TypeScriptIntegrationLimits> = Object.freeze({work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256});
 export const MAX_INTEGRATION_SOURCE_BYTES = 64 * 1024;
 export const MAX_INTEGRATION_ARTIFACT_BYTES = 16 * 1024 * 1024;
 export interface IntegrationRequest { source: string; limits: IntegrationLimits }
@@ -29,12 +36,6 @@ export interface IntegrationPreview {
   elapsedMs: number;
   usage: {work: number; allocation: number};
 }
-export type IntegrationWorkerRequest = {phase: 'solve'; id: string; job: IntegrationJob} | {phase: 'export'; id: string};
-export type IntegrationWorkerMessage =
-  | {phase: 'candidate'; id: string; preview: IntegrationPreview}
-  | {phase: 'verified'; id: string; response: IntegrationResponse; exportPending: boolean}
-  | {phase: 'export'; id: string; artifact?: string; exportUnavailable?: string; elapsedMs: number; usage: {work: number; allocation: number}}
-  | {phase: 'failure'; id: string; response: IntegrationResponse};
 export interface IntegrationJobCallbacks {
   candidate?: (preview: IntegrationPreview) => void;
   verified?: (response: IntegrationResponse) => void;
@@ -42,6 +43,12 @@ export interface IntegrationJobCallbacks {
 }
 export interface IntegrationDraft {source: string; limits: IntegrationLimits}
 export function validIntegrationLimits(v: unknown): v is IntegrationLimits {
+  if (!v || typeof v !== 'object') return false;
+  const r = v as Record<string, unknown>;
+  return Object.keys(r).length === 2 && ['work', 'allocation'].every(k => typeof r[k] === 'number' && Number.isSafeInteger(r[k]) && (r[k] as number) >= 0);
+}
+/** The TypeScript referee's four limits (its service and its version 2 saved files). */
+export function validTypeScriptLimits(v: unknown): v is TypeScriptIntegrationLimits {
   if (!v || typeof v !== 'object') return false;
   const r = v as Record<string, unknown>;
   return Object.keys(r).length === 4 && ['work', 'allocation', 'integerBits', 'degree'].every(k => typeof r[k] === 'number' && Number.isSafeInteger(r[k]) && (r[k] as number) >= (k === 'integerBits' ? 1 : 0));

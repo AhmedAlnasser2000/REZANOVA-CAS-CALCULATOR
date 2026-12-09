@@ -6,26 +6,22 @@ import { buildOoeRuntimeShellEvidence } from '../../ooe/runtime-control/runtime-
 import { validateCanonicalResultDocument } from '../../result-contract/current';
 import { integrationError } from './error';
 import { boundedSource, validIntegrationLimits, validIntegrationPreview, validIntegrationObservation, MAX_INTEGRATION_ARTIFACT_BYTES,
-  type IntegrationJob, type IntegrationResponse, type IntegrationJobCallbacks, type IntegrationWorkerMessage } from './types';
+  type IntegrationJob, type IntegrationResponse, type IntegrationJobCallbacks } from './types';
+import { engineRequest, enginePreview, engineResponse, type IntegrationEngine } from './engine';
+import { appIntegrationEngine } from './engine-pool';
 export const INTEGRATION_HOST = 'new-integration-worker-runtime';
+export type { IntegrationEngine } from './engine';
 export const INTEGRATION_CAPABILITY = 'calculus.new-integration';
 export const integrationDefinition = {planId: `plan.${INTEGRATION_CAPABILITY}`, capabilityId: INTEGRATION_CAPABILITY, hostId: INTEGRATION_HOST,
   nodeId: `node.${INTEGRATION_CAPABILITY}`, phaseId: INTEGRATION_CAPABILITY};
 export const integrationRevision = (instanceId: string, revision: number) => buildOoeInputRevisionId(INTEGRATION_CAPABILITY, {instanceId, revision});
-export type IntegrationWorkerFactory = () => Worker;
-const workerFactory: IntegrationWorkerFactory = () => {
-  if (typeof Worker === 'undefined') throw new Error('Worker execution is unavailable.');
-  return new Worker(new URL('./integration.worker.ts', import.meta.url), {type: 'module'});
-};
-type ExportMessage = Extract<IntegrationWorkerMessage, {phase: 'export'}>;
-/** One isolated worker, two ordered Integration-owned OOE jobs. The first commits
- * verified mathematics; the second can only attach a saved file to that result. */
+/** One isolated engine run (W0C-1's shared loader, Integration PORT4 G1), one Integration-owned OOE job. The saved
+ * file arrives with the checked answer: Rust writes it with the proof. */
 export async function runIntegrationJob(suppliedJob: IntegrationJob, workspace: WorkspaceInstanceRuntimeContext, revision: number,
-  currentRevision: () => number, isOpen: () => boolean, signal: AbortSignal, createWorker: IntegrationWorkerFactory = workerFactory,
+  currentRevision: () => number, isOpen: () => boolean, signal: AbortSignal, engine: IntegrationEngine = appIntegrationEngine,
   callbacks: IntegrationJobCallbacks = {}): Promise<IntegrationResponse | null> {
   const job: IntegrationJob = {...suppliedJob, request: {...suppliedJob.request, limits: {...suppliedJob.request.limits}}};
-  const id = `${workspace.workspaceInstanceId}:${revision}`;
-  let worker: Worker | undefined, cancelled = false, exportPending = false;
+  let cancelled = false;
   const current = () => !signal.aborted && isOpen() && revision === currentRevision();
   const metadata = ({status, jobContext, controlTraceEvents}: Parameters<NonNullable<Parameters<typeof runOoeRuntimeJob>[0]['buildMetadata']>>[0]) => ({
     ...integrationDefinition, status, ...jobContext, traceEvents: [...controlTraceEvents],
@@ -34,16 +30,18 @@ export async function runIntegrationJob(suppliedJob: IntegrationJob, workspace: 
   });
   const options = {workspaceInstance: workspace, activeInputRevisionId: () => integrationRevision(workspace.workspaceInstanceId, currentRevision()),
     isWorkspaceInstanceOpen: () => isOpen(), commitPolicy: 'commitLatestOnly' as const};
-  function exchange<T extends IntegrationResponse | ExportMessage>(stage: 'solve' | 'export', registryId: string, shouldCancel: () => boolean): Promise<T> {
+  const failure = (message: string): IntegrationResponse => ({document: integrationError(message), request: job.request,
+    elapsedMs: 0, usage: {work: 0, allocation: 0}, checks: []});
+  function exchange(registryId: string, shouldCancel: () => boolean): Promise<IntegrationResponse> {
     return new Promise((resolve, reject) => {
       let settled = false, unsubscribe = () => {}, previewed = false;
-      const finish = (result?: T, error?: Error) => {
+      const run = new AbortController(), started = performance.now();
+      const finish = (result?: IntegrationResponse, error?: Error) => {
         if (settled) return; settled = true; unsubscribe(); signal.removeEventListener('abort', stop);
-        if (worker) {worker.onmessage = null; worker.onerror = null; worker.onmessageerror = null;}
-        if (error) reject(error); else resolve(result!);
+        if (error) {run.abort(); reject(error);} else resolve(result!);
       };
       const stop = () => {
-        if (settled) return; cancelled = true; worker?.terminate();
+        if (settled) return; cancelled = true; run.abort();
         finish(undefined, new DOMException('Integration stopped', 'AbortError'));
         requestOoeJobCancellation(registryId, {requestedBy: 'user', reason: 'New Integration stopped.'});
       };
@@ -53,71 +51,47 @@ export async function runIntegrationJob(suppliedJob: IntegrationJob, workspace: 
       try {
         if (!boundedSource(job.request.source) || !validIntegrationLimits(job.request.limits)) throw new Error('Invalid request or source exceeds 64 KiB.');
         if (job.artifact !== undefined && (job.artifact.length > MAX_INTEGRATION_ARTIFACT_BYTES || new TextEncoder().encode(job.artifact).length > MAX_INTEGRATION_ARTIFACT_BYTES)) throw new Error('Artifact exceeds 16 MiB.');
-        worker ??= createWorker();
-        worker.onmessage = (event: MessageEvent<IntegrationWorkerMessage>) => {
-          if (signal.aborted || shouldCancel()) {stop(); return;}
+        const input = engineRequest(job);
+        // The page's own parse failed (as the TypeScript lowering's did): its message, before any engine run.
+        if (typeof input !== 'string') {finish({...failure(input.parseError), failedStage: 'solve'}); return;}
+        const onPreview = (text: string) => {
+          if (settled || signal.aborted || shouldCancel()) return;
           try {
-            const message = event.data;
-            if (!message || message.id !== id) throw new Error('Invalid integration request binding.');
-            if (stage === 'solve') {
-              if (message.phase === 'candidate') {
-                if (previewed || job.artifact !== undefined || !validIntegrationPreview(message.preview, job.request)) throw new Error('Invalid integration candidate.');
-                previewed = true; if (current()) callbacks.candidate?.(message.preview); return;
-              }
-              if (message.phase !== 'verified' && message.phase !== 'failure') throw new Error('Invalid integration worker phase.');
-              const response = message.response, validation = validateCanonicalResultDocument(response.document);
-              if (!validation.ok) throw new Error(validation.failure.message);
-              if (!validIntegrationObservation(response) || response.artifact !== undefined
-                || !Array.isArray(response.checks) || response.checks.length > 100_000 || response.checks.some(s => typeof s !== 'string' || !boundedSource(s))
-                || (response.timings && Object.entries(response.timings).some(([k,v]) => !['construction','candidate','verification','projection','export'].includes(k) || !Number.isFinite(v) || v! < 0))) throw new Error('Invalid integration observations.');
-              if (validation.validated.value.primary && !['rational-antiderivative', 'exponential-antiderivative', 'non-elementary'].includes(validation.validated.value.primary.kind)) throw new Error('Unsupported Integration answer kind.');
-              if (!response.request || !boundedSource(response.request.source) || !validIntegrationLimits(response.request.limits)
-                || (job.action !== 'open' && response.request.source !== job.request.source)
-                || JSON.stringify(response.request.limits) !== JSON.stringify(job.request.limits)) throw new Error('Invalid integration response request.');
-              if ((message.phase === 'verified') !== (validation.validated.value.outcomeKind !== 'error')) throw new Error('Invalid integration checked outcome.');
-              exportPending = message.phase === 'verified' && message.exportPending === true;
-              finish({...response, document: validation.validated.value} as T);
-            } else {
-              if (message.phase !== 'export' || !validIntegrationObservation(message) || (message.artifact === undefined && message.exportUnavailable === undefined)
-                || (message.artifact !== undefined && message.exportUnavailable !== undefined)
-                || (message.artifact !== undefined && (typeof message.artifact !== 'string'
-                || message.artifact.length > MAX_INTEGRATION_ARTIFACT_BYTES || new TextEncoder().encode(message.artifact).length > MAX_INTEGRATION_ARTIFACT_BYTES))
-                || (message.exportUnavailable !== undefined && typeof message.exportUnavailable !== 'string')) throw new Error('Invalid integration export response.');
-              finish(message as T);
-            }
-          } catch (error) {finish(undefined, error instanceof Error ? error : new Error('Invalid integration worker response.'));}
+            if (previewed || job.artifact !== undefined) throw new Error('Invalid integration candidate.');
+            const preview = enginePreview(text, job.request, performance.now() - started);
+            if (preview === undefined) return;
+            if (!validIntegrationPreview(preview, job.request)) throw new Error('Invalid integration candidate.');
+            previewed = true; if (current()) callbacks.candidate?.(preview);
+          } catch (error) {finish(undefined, error instanceof Error ? error : new Error('Invalid integration candidate.'));}
         };
-        worker.onerror = () => finish(undefined, new Error('The integration worker failed.'));
-        worker.onmessageerror = () => finish(undefined, new Error('Invalid integration worker response.'));
-        worker.postMessage(stage === 'solve' ? {phase: 'solve', id, job} : {phase: 'export', id});
+        engine(input, run.signal, onPreview).then(outcome => {
+          if (settled) return;
+          if (signal.aborted || shouldCancel()) {stop(); return;}
+          const response = engineResponse(outcome, job, performance.now() - started);
+          if (response === 'stopped') {stop(); return;}
+          const validation = validateCanonicalResultDocument(response.document);
+          if (!validation.ok) throw new Error(validation.failure.message);
+          if (!validIntegrationObservation(response)
+            || !Array.isArray(response.checks) || response.checks.length > 100_000 || response.checks.some(s => typeof s !== 'string' || !boundedSource(s))
+            || (response.artifact !== undefined && (typeof response.artifact !== 'string' || response.artifact.length > MAX_INTEGRATION_ARTIFACT_BYTES
+              || new TextEncoder().encode(response.artifact).length > MAX_INTEGRATION_ARTIFACT_BYTES))) throw new Error('Invalid integration observations.');
+          if (validation.validated.value.primary && !['rational-antiderivative', 'exponential-antiderivative', 'non-elementary'].includes(validation.validated.value.primary.kind)) throw new Error('Unsupported Integration answer kind.');
+          if (!response.request || !boundedSource(response.request.source) || !validIntegrationLimits(response.request.limits)
+            || (job.action !== 'open' && response.request.source !== job.request.source)
+            || JSON.stringify(response.request.limits) !== JSON.stringify(job.request.limits)) throw new Error('Invalid integration response request.');
+          if ((response.artifact !== undefined) !== (validation.validated.value.outcomeKind !== 'error')) throw new Error('Invalid integration checked outcome.');
+          finish({...response, document: validation.validated.value});
+        }).catch(error => finish(undefined, error instanceof Error ? error : new Error('Invalid integration engine response.')));
       } catch (error) {
-        if (stage === 'export') finish(undefined, error instanceof Error ? error : new Error('Export unavailable.'));
-        else finish({document: integrationError(error instanceof Error ? error.message : String(error)), request: job.request,
-          elapsedMs: 0, usage: {work: 0, allocation: 0}, checks: []} as unknown as T);
+        finish(failure(error instanceof Error ? error.message : String(error)));
       }
     });
   }
-  try {
-    const checked = await runOoeRuntimeJob({definition: integrationDefinition, routeLabel: 'New Integration',
-      routeSnapshot: {instanceId: workspace.workspaceInstanceId, revision}, options,
-      run: context => exchange<IntegrationResponse>('solve', context.registryId, context.shouldCancel), buildMetadata: metadata});
-    if (checked.ooe.commitAssessment.legality !== 'commitAllowed' || !current()) return null;
-    const response = checked.payload;
-    if (response.document.outcomeKind === 'error') return response;
-    callbacks.verified?.(response);
-    if (!exportPending) return response;
-    callbacks.exporting?.();
-    try {
-      const exported = await runOoeRuntimeJob({definition: integrationDefinition, routeLabel: 'New Integration saved file',
-        routeSnapshot: {instanceId: workspace.workspaceInstanceId, revision}, options,
-        run: context => exchange<ExportMessage>('export', context.registryId, context.shouldCancel), buildMetadata: metadata});
-      if (exported.ooe.commitAssessment.legality !== 'commitAllowed' || !current()) return null;
-      const file = exported.payload;
-      return {...response, artifact: file.artifact, exportUnavailable: file.exportUnavailable, usage: file.usage,
-        timings: {...response.timings, export: file.elapsedMs}};
-    } catch (error) {
-      if (!current()) return null;
-      return {...response, exportUnavailable: error instanceof Error ? error.message : 'Saved file preparation failed.'};
-    }
-  } finally {worker?.terminate();}
+  const checked = await runOoeRuntimeJob({definition: integrationDefinition, routeLabel: 'New Integration',
+    routeSnapshot: {instanceId: workspace.workspaceInstanceId, revision}, options,
+    run: context => exchange(context.registryId, context.shouldCancel), buildMetadata: metadata});
+  if (checked.ooe.commitAssessment.legality !== 'commitAllowed' || !current()) return null;
+  const response = checked.payload;
+  if (response.document.outcomeKind !== 'error') callbacks.verified?.(response);
+  return response;
 }

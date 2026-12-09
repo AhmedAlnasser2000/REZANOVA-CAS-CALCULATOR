@@ -20,4 +20,6 @@ limb32 = ["rezanova-integration/limb32"]
 harness = []
 
 [dependencies]
+rezanova-bigint = { path = "../rezanova-bigint" }
+rezanova-contract = { path = "../rezanova-contract" }
 rezanova-integration = { path = "../rezanova-integration" }

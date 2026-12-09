@@ -1,8 +1,32 @@
 import { test, expect } from '@playwright/test';
 import { installClipboardCapture, openWorkspaceFromMenu, setMathFieldLatex, getMathFieldLatex } from './helpers';
+import type { Page } from '@playwright/test';
+
+/** Holds the engine worker's checked answers while `window.holdIntegrationAnswers` is set (Integration PORT4 G1: Rust
+ * answers in milliseconds, so a run is kept running on purpose to exercise Stop). */
+async function installAnswerHold(page: Page) {
+  await page.addInitScript(() => {
+    const flags = window as unknown as {holdIntegrationAnswers: boolean};
+    flags.holdIntegrationAnswers = false;
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      private callback: Worker['onmessage'] = null;
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        const engine = String(url).includes('engine.worker');
+        super.addEventListener('message', event => {
+          if (engine && event.data.type === 'done' && flags.holdIntegrationAnswers) return;
+          this.callback?.call(this, event);
+        });
+      }
+      override get onmessage() {return this.callback;}
+      override set onmessage(value: Worker['onmessage']) {this.callback = value;}
+    };
+  });
+}
 
 test('New Integration: exact answers, editable expressions, isolated tabs and saved derivations', async ({page}, testInfo) => {
-  await installClipboardCapture(page);
+  await installClipboardCapture(page); await installAnswerHold(page);
   await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
   const workspace = page.getByTestId('new-integration-page'); await expect(workspace).toBeVisible();
   await page.screenshot({path: testInfo.outputPath('empty-editor.png'), fullPage: true});
@@ -32,10 +56,12 @@ test('New Integration: exact answers, editable expressions, isolated tabs and sa
   const saved = await download; const path = testInfo.outputPath('derivation.json'); await saved.saveAs(path);
   // Changed draft must not change the producing request exported with the result.
   await edit('\\int \\frac{1}{x^5-x-1}\\,dx');
+  await page.evaluate(() => {(window as unknown as {holdIntegrationAnswers: boolean}).holdIntegrationAnswers = true;});
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Stop', exact: true})).toBeEnabled();
   await workspace.getByRole('button', {name: 'Stop', exact: true}).click();
   await expect(workspace.getByRole('button', {name: 'Stop', exact: true})).toBeDisabled();
+  await page.evaluate(() => {(window as unknown as {holdIntegrationAnswers: boolean}).holdIntegrationAnswers = false;});
   await workspace.getByRole('button', {name: 'New tab', exact: true}).click();
   expect(await getMathFieldLatex(page, 'new-integration-editor')).toBe('');
   await edit('\\int \\frac{0}{x-1}\\,dx');
@@ -90,7 +116,9 @@ test('New Integration: background completion, limits, close cancellation and qui
   await expect(workspace.getByRole('heading', {name: 'Execution limit reached'})).toBeVisible();
   await tabs.nth(1).getByRole('tab').click();
   await workspace.getByText('Advanced execution limits', {exact: true}).click();
-  await expect(workspace.getByLabel('work', {exact: true})).toHaveValue('20000000000');
+  // Rust's default work budget (Integration PORT4 G1); the panel has Work and Cumulative allocation only.
+  await expect(workspace.getByLabel('work', {exact: true})).toHaveValue('38600000000');
+  await expect(workspace.getByLabel('degree', {exact: true})).toHaveCount(0);
   await setMathFieldLatex(page, '\\int \\frac{1}{x^5-x-1}\\,dx', 'new-integration-editor');
   await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
   await tabs.nth(1).getByRole('button', {name: /Close/}).click();

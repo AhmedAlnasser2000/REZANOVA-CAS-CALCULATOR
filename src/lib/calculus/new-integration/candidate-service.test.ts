@@ -1,17 +1,19 @@
 import {describe,it,expect,vi,afterEach} from 'vitest';
 import {startIntegration} from './service';
-import {DEFAULT_INTEGRATION_LIMITS as limits,validIntegrationPreview,type IntegrationPreview} from './types';
+import {TYPESCRIPT_INTEGRATION_LIMITS as limits,validIntegrationPreview,type IntegrationPreview} from './types';
 import * as rational from '../../symbolic-engine/integration/core/rational-elementary-evidence';
 import * as exponential from '../../symbolic-engine/integration/core/first-level-elementary-evidence';
 import {AlgebraError} from '../../symbolic-engine/integration/core/execution';
 import {readIntegrationPresentation} from '../../result-contract/integration-presentation';
 afterEach(()=>vi.restoreAllMocks());
+// The TypeScript referee's service runs with its four limits; its preview's shape is checked with the page's two
+// (Integration PORT4 G1: the page answers with Rust).
 const job=(body:string)=>({request:{source:`\\int ${body}\\,dx`,limits}});
 describe('Integration candidate/check/export boundaries',()=>{
   it.each(['x','\\frac{1}{x^2+1}','e^x','\\frac{e^x}{x}'])('publishes actual %s before checking and before export',body=>{
     const check=body.includes('e^')?vi.spyOn(exponential,'checkCompactExponentialCandidateWithin'):vi.spyOn(rational,'checkCompactRationalCandidateWithin');
     let preview:IntegrationPreview|undefined;
-    const pending=startIntegration(job(body),p=>{expect(check).not.toHaveBeenCalled();expect(validIntegrationPreview(p,job(body).request)).toBe(true);preview=p;});
+    const pending=startIntegration(job(body),p=>{expect(check).not.toHaveBeenCalled();const pageLimits={work:p.request.limits.work,allocation:p.request.limits.allocation};expect(validIntegrationPreview({...p,request:{...p.request,limits:pageLimits}},{source:job(body).request.source,limits:pageLimits})).toBe(true);preview=p;});
     expect(preview).toBeDefined();expect(check).toHaveBeenCalledOnce();expect(pending.response.document.outcomeKind).toBe('success');
     expect(pending.response.artifact).toBeUndefined();expect(pending.exportArtifact).toBeTypeOf('function');
     const shown=readIntegrationPresentation(pending.response.document)!;

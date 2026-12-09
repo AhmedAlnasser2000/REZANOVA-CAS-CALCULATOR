@@ -12,7 +12,7 @@ import { produceCorrespondence } from './correspondence';
 import { readEnvelope, replaySaved, exportSaved, type ExecutionDecision } from './artifact';
 import { rationalDecisionResultWithin, projectRationalCandidateWithin } from './result';
 import { exponentialDecisionResultWithin, projectExponentialCandidateWithin } from './exponential-result';
-import { validIntegrationLimits, type IntegrationJob, type IntegrationResponse, type IntegrationPreview } from './types';
+import { validTypeScriptLimits, type IntegrationJob, type IntegrationResponse, type IntegrationPreview } from './types';
 
 export interface PendingIntegration {
   response: IntegrationResponse;
@@ -32,8 +32,10 @@ function failure(job: IntegrationJob, error: unknown, started: number, ctx: Exec
 export function startIntegration(job: IntegrationJob, onCandidate?: (preview: IntegrationPreview) => void): PendingIntegration {
   const started = performance.now(); let ctx: ExecutionContext | undefined, stage: 'solve' | 'verify' = 'solve';
   try {
-    demand(validIntegrationLimits(job.request.limits), 'invalid-input', 'invalid execution limits');
-    ctx = new ExecutionContext(job.request.limits); const context = ctx;
+    // The TypeScript referee (Integration PORT4 G1: the page answers with Rust) runs with its kernel's four limits.
+    const limits: unknown = job.request.limits;
+    demand(validTypeScriptLimits(limits), 'invalid-input', 'invalid execution limits');
+    ctx = new ExecutionContext(limits); const context = ctx;
     return context.operation(() => {
       const constructionStarted = performance.now(), saved = job.artifact === undefined ? undefined : readEnvelope(context, job.artifact);
       const sourceText = job.action === 'open' && saved ? saved.request.source : job.request.source;

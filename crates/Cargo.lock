@@ -68,6 +68,8 @@ dependencies = [
 name = "rezanova-integration-wasm"
 version = "0.1.0"
 dependencies = [
+ "rezanova-bigint",
+ "rezanova-contract",
  "rezanova-integration",
 ]
 

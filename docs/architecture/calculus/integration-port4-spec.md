@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 done (the scope measured, the gates decided, the tests' cases captured); G1, the switch-over, next** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 done; G1 (the switch-over) built and verified, reported before its pull request** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -70,7 +70,32 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
 
 ### G1: the switch-over (ui)
 
-Planned at its start: Integration's module on the shared loader, New Integration's page calling Rust for rational and exponential answers, schema-7 documents byte-identical with today's, Playwright on the real app.
+New Integration's page answers with Rust through W0C-1's shared loader, and no TypeScript kernel module stays on the page.
+
+- **Owner decisions (2026-12-09):**
+  - **Rust does the whole job** after the parse: it reads the parsed integral (the lowering), solves and checks, and builds the page's answer document (the projection), byte for byte with today's, as Equation's module does. The page keeps the Compute Engine parse of the typed source (the input step) and its own presentation of documents (UI).
+  - **The early answer stays:** Rust hands the unchecked answer over through the loader's preview channel, then the checked answer replaces it.
+  - **"Verification details"** shows the time, Rust's own work and memory counts and Rust's list of checks; the user's limits apply to Rust's meter.
+  - **Failures:** Rust only. A limit shows as a stop, a crash as "Internal error, please report"; TypeScript never runs on the page and stays in the repo as the referee.
+  - **Saved files** carry Rust's own proof. Files from before the switch (TypeScript's version 2) are refused with a plain message, never opened, checked or carried forward.
+  - **The limits panel** keeps Work and Cumulative allocation; Integer bits and Polynomial degree are removed (Rust has no such caps, owner 2026-12-03). Older drafts with four limits are discarded on load.
+- **Rust (`rezanova-integration`, a `page` module):**
+  - **Reading:** the parsed tree's checks (size, depth, one explicit integral, the variable) and the lowering of rational arithmetic, integer powers and exponentials of rational arguments, with TypeScript's messages, into the problem record that PORT1–2's solver takes.
+  - **Documents:** the answer, non-elementary and error documents, ported from TypeScript's record projection (`projectResultRecord`) with its tree builders and LaTeX printers, on the shared `rezanova-contract` JSON and schema-7 builder. The early answer is the candidate's primary part, handed over before the check.
+  - **Saved files:** version 3, with the request and Rust's proof; opening or checking one reads the source again, replays the proof (proof kinds 1 and 2 and the non-elementary proof) and rebuilds the document; version 2 is refused.
+- **The module (`rezanova-integration-wasm`):** the loader's convention: imported memory (the loader sets a 1 GiB maximum, as Equation's), `rint_build` (a hash of the sources), `rint_out_of_memory`, the `rint_preview` import, and `rint_solve` taking the page's request. The record-level entry moves to the harness build.
+- **The page:** a loader configuration (`rint`, `solve`, 1 GiB); a build step copying the plain and SIMD modules into the app; the job runner calling the loader's pool instead of New Integration's TypeScript worker; the saved file arriving with the answer; drafts under a new key; the limits panel; Golden and probe callers on Rust.
+- **Evidence:**
+  - **Byte for byte:** every source of PORT1's and PORT2's corpora (289) and the lowering's edge cases, answered once each by TypeScript's page service (its own process, 3-minute ceiling), against Rust's documents and early answers, natively and in both WebAssembly builds; TypeScript's schema-7 validator checks every Rust document.
+  - **Isolation:** a test that the page's imports reach no TypeScript kernel file.
+  - **Playwright on the real app:** a rational, an exponential and a non-elementary answer with the early answer first; a stop on the limits; saving and reopening a file; an older file refused; an older draft discarded.
+- **Literature:** G1 moves no mathematics, so it has no literature step (the research applies from G2).
+- **Result (2026-12-09):**
+  - **Built:** the `page` module of `rezanova-integration-wasm` (`read`, `math`, `document`, `saved`, and the harness's `vectors`); the kernel's answer hook (the early answer, written before the check, the bytes unchanged) and `verify_problem` (replay against the saved problem, TypeScript's correspondence check for another way of writing the integral, the page problem's restrictions); the failure reason after `usage` in result records (outside every compared part; the full-result digests re-pinned, the counts unchanged); the module on the loader's convention (`build.rs` with the source hash and imported memory, the watched allocator, `rint_build`, `rint_out_of_memory`, the `rint_preview` import; `rint_record` and vector kind 21 in the harness build). On the page: `src/lib/wasm-engine/integration.ts`, `engine.ts`, `engine-pool.ts`, `engine-node.ts` (tests, goldens, tools), `preview.ts`, the rewritten runtime, the limits, drafts version 2, `tools/build-integration-wasm.mjs`; TypeScript's old worker deleted; the referee keeps its four limits (`TYPESCRIPT_INTEGRATION_LIMITS`).
+  - **Byte for byte:** TypeScript's page service answered 334 typed integrals once each (`tools/integration-port/page-cases.ts`, none reached the ceiling): Rust's documents and early answers are identical on 331, natively and in both WebAssembly builds; on the other 3 TypeScript stopped at its integer-size cap while checking and Rust answers. The one case where the Compute Engine's parse overflows its call stack fails on the page as before, with the same document.
+  - **Saved files:** solve, open (replay, no solving), check against an equal integral written otherwise (accepted) or another integral (refused: "saved integrand differs from current problem"), a tampered proof and an older file refused.
+  - **Speed** (the same 333 cases; TypeScript cold in a fresh process, as the old page ran each job; Rust on a fresh instance, as the loader's pool runs it, best of three): 387 s against 5.8 s (2.8 s of it the Compute Engine parse), 79× on the 298 answers, median 57× per case; the slowest TypeScript case, 35.4 s, takes Rust 0.10 s. The SIMD build is as fast as the plain one here.
+  - **The page:** no TypeScript kernel file in its imports (a test follows them); Playwright on the built app: 11 New Integration specs (answers, the early answer then the check, Stop, limits, saved files, the older file refused, background tabs), 17 s against 3.2 minutes before.
 
 ### G2–G15
 

@@ -1,7 +1,7 @@
 // PORT3 G6: the canonical answer records of tower integrals (PORT-DESIGN1 §5; owner decisions 2026-12-09: tower
 // problems stay in the tests). The frozen TypeScript kernel is the referee: for every case of corpus-tower.json it
 // forms the integrand, decides it (integrateTranscendental) and verifies the decision (verifyTranscendentalDecision), in
-// one operation under the app's own limits (DEFAULT_INTEGRATION_LIMITS), and writes the record Rust must reproduce
+// one operation under the app's own limits (TYPESCRIPT_INTEGRATION_LIMITS), and writes the record Rust must reproduce
 // byte for byte (crates/rezanova-integration/tests/records_tower.rs, natively and in both WebAssembly builds).
 //   node_modules/.bin/vite-node tools/integration-port/records-tower.ts crates/rezanova-integration/tests/vectors/records-tower.tsv [measurements.jsonl]
 // A record (`rezanova-integration/tower-result`, version 1) is the verdict (`elementary`, `non-elementary`, `refused`
@@ -22,7 +22,7 @@ import { composeDifferentialDerivative } from '../../src/lib/symbolic-engine/int
 import { restrictionEntries } from '../../src/lib/symbolic-engine/integration/core/ordered-restrictions';
 import { integrateTranscendentalWithin, verifyTranscendentalDecisionWithin, type TranscendentalDecision } from '../../src/lib/symbolic-engine/integration/core/transcendental-decision';
 import { INTEGRATION_BOUNDS as bounds } from '../../src/lib/calculus/new-integration/exponential-lowering';
-import { DEFAULT_INTEGRATION_LIMITS } from '../../src/lib/calculus/new-integration/types';
+import { TYPESCRIPT_INTEGRATION_LIMITS } from '../../src/lib/calculus/new-integration/types';
 import { flat } from './tower-cases';
 import { parse, q } from './g3b1-cases';
 import { certifiedByRoute, type G4Level } from './g4-cases';
@@ -83,7 +83,7 @@ function runCase(k: TowerCase): [string, Measurement] {
     const record = { ...CONTRACT, outcome: 'refused', level: Number(m[1]) };
     return [[...head, JSON.stringify(record)].join('\t'), { name: k.name, outcome: 'refused', ms: 0, work: 0, allocation: 0 }];
   }
-  const ctx = new ExecutionContext(DEFAULT_INTEGRATION_LIMITS), view = views[k.h - 1];
+  const ctx = new ExecutionContext(TYPESCRIPT_INTEGRATION_LIMITS), view = views[k.h - 1];
   const started = performance.now();
   let record: object, code: string | undefined, reason: string | undefined;
   try {

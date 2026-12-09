@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { executeIntegration } from '../calculus/new-integration/service';
-import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
+import { TYPESCRIPT_INTEGRATION_LIMITS, type IntegrationLimits } from '../calculus/new-integration/types';
 import { readIntegrationPresentation } from './integration-presentation';
-const run = (source: string) => executeIntegration({request: {source, limits: {...DEFAULT_INTEGRATION_LIMITS, integerBits: source.includes('y^5') ? 8192 : DEFAULT_INTEGRATION_LIMITS.integerBits}}});
+const run = (source: string) => executeIntegration({request: {source, limits: {...TYPESCRIPT_INTEGRATION_LIMITS, integerBits: source.includes('y^5') ? 8192 : TYPESCRIPT_INTEGRATION_LIMITS.integerBits} as IntegrationLimits}});
 describe('New Integration presentation preserves verified authority', () => {
   it('expands all binding data, deduplicates conditions and preserves the original document/artifact', () => {
     const response = run(String.raw`\int \frac{1}{x^2+1}\,dx`), before = JSON.stringify(response);
