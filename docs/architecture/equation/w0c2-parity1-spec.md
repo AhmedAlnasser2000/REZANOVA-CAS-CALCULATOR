@@ -69,7 +69,19 @@ The pattern is Integration's switch-over (#90; `src/lib/calculus/new-integration
 - **Kept:** `numeric/complex-sampling/` (§2).
 - **Tools that only run TypeScript retire.** Their results stay as records: the PORT1–PORT4 vectors, W0C-1 spec §10, the seam-1 report and SPIKE1's `expected.json`.
 - **The tools that check Rust stay:** `engine-check.ts`, `wasm-parity.mjs`, `response-meaning.ts`, the Chromium check and `build-engine.mjs`.
-- §6 lists each retired tool as it is removed.
+- **Retired with it** (each ran or compared against the TypeScript engine):
+  - `tools/equation-port/`: the referee (`referee.ts`) and its recorders (`pipeline.ts`, `decisions.ts`, `outcomes.ts`, `responses.ts`, `printer-cases.ts`, `corpus-polynomials.ts`), the polynomial harvest (`harvest.mjs`, `harvest-runner.ts`, `polynomials.txt`), and the benchmark (`bench/`, `npm run bench:equation-port`, and the native side `crates/rezanova-equation/examples/bench.rs`). W0C-1 spec §10 keeps the benchmark's figures.
+  - `tools/equation-parity/run.mjs`, `runner.ts` and `report.mjs` (the corpus runner behind the capability ledger). W1's benchmark harness with ladder grading replaces them; `corpus.json` and `mine-corpus.mjs` stay.
+  - `tools/equation-slow-case-probe.mjs` and its runner.
+  - Seam 1 (`tools/input-parity/compare.ts`, `npm run report:input-seam1` and `update:input-seam1`, and its test `src/lib/new-equation/bridge/seam1.test.ts`): it compared the Compute Engine reading with the binder's through the TypeScript readers. Its last report stays (`docs/architecture/input/seam1-report.md`, `tools/input-parity/report.json`).
+  - SPIKE1's TypeScript side (`tools/spike1/build.mjs`, `expected.mjs`, `node-child.mjs`, `run-node.mjs`, `run-chromium.mjs`, `op-bench.mjs`, `report.mjs`, `serve.mjs` and the bench page): its measurements are in `benchmarks/spike1/`.
+- **What takes their place:**
+  - **The page's reading stays pinned:** `src/lib/new-equation/bridge/page-reading.test.ts` reads every corpus row through the binder and the bridge and requires exactly the `page/…` requests both engines answered alike (§3). The input module's build identity is left out. `AGENTS.md`'s seam-1 rule points to it.
+  - **The stored problem's proof** (`src/lib/new-equation/problem-record.test.ts`, W0B-2) places the record as the engine does. Rust's `stored/…` response vectors cover the size limit and malformed records.
+  - **The tools that check Rust stay:** `engine-check.ts`, `wasm-parity.mjs`, `response-meaning.ts`, the Chromium check and `build-engine.mjs`. So does SPIKE1's WebAssembly parity (`tools/spike1/wasm-parity.mjs`, on its recorded `expected.json`).
+- **Two W0C-1 §9 rows close:**
+  - **History reading TypeScript-written documents** (L1257's complex binder): no Equation document written by TypeScript is stored anywhere. Drafts keep only rows and limits, and History holds no Equation answers.
+  - **A request whose rows are not an array:** the page checks every request before it runs, and Rust answers any such request with "Invalid request".
 
 ## 6. Results
 

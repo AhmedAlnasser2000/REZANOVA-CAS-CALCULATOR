@@ -30,4 +30,4 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - the WebAssembly builds, plain and SIMD;
 - the BigInt comparison, the spike's parity and the input language's module check (`tools/input-wasm-check.mjs`).
 
-**After changing `rezanova-input`:** also `npm run report:input-seam1`, the comparison with today's Compute Engine reading (W0A-4 INPUT1 spec §15), until W0B-1 retires that reading.
+**After changing `rezanova-input`:** the unit tests include `src/lib/new-equation/bridge/page-reading.test.ts`, which requires the corpus to read into the requests both Equation engines answered alike (W0C-2 PARITY1; it replaced the seam-1 comparison with the Compute Engine reading).
