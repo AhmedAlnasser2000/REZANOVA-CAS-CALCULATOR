@@ -52,8 +52,18 @@ function withoutRegions(v: unknown): unknown {
   return out;
 }
 
-/** Why a product-mode response and preview differ from the referee's by meaning, or undefined when they do not. */
+/**
+ * Whether TypeScript stopped on its work limit and Rust answered (PORT3, spec §13): "better", which the native and
+ * WebAssembly harnesses also tally. The service answers only after independent verification.
+ */
+export function better(v: ResponseVector, responseText: string): boolean {
+  const theirs = v.response.document as { error?: string }, ours = (JSON.parse(responseText) as { document?: { outcomeKind?: string } }).document;
+  return theirs.error === 'No answer (stopped).' && ours?.outcomeKind === 'success';
+}
+
+/** Why a product-mode response and preview differ from the referee's by meaning, or undefined when they do not (or are better). */
 export function meaningDiffers(v: ResponseVector, responseText: string, previews: readonly string[]): string | undefined {
+  if (better(v, responseText)) return undefined;
   const { usage, ...response } = JSON.parse(responseText) as Record<string, unknown>;
   if (typeof usage !== 'object' || usage === null) return 'no usage';
   if (Object.keys(response).join() !== Object.keys(v.response).join()) return `keys ${Object.keys(response).join()}`;

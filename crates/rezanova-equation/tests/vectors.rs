@@ -140,6 +140,45 @@ fn responses_match_the_referee() {
     assert_eq!(tally.text(), include_str!("vectors/responses-tally.txt").trim());
 }
 
+/// W0C-1 PORT3: the runs over a second in TypeScript (`tests/vectors/responses-slow.tsv`, a fixed list in the
+/// referee), checked as `responses_match_the_referee` checks the rest. They run in no lane until their gate (user,
+/// 2026-12-09; spec §13): this test is kept for that gate, and passed when last run (2026-12-08, release, 64-bit and
+/// 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`.
+#[test]
+#[ignore = "not run until the slow runs' gate (spec §13)"]
+fn slow_responses_match_the_referee() {
+    let (tally, by_meaning, failures) = check_file(include_str!("vectors/responses-slow.tsv"));
+    if let Ok(path) = std::env::var("REZANOVA_SLOW_RESPONSE_REPORT") {
+        let report = format!(
+            "{}\nby meaning: {}\n{}",
+            tally.text(),
+            by_meaning.join(", "),
+            failures.join("\n")
+        );
+        std::fs::write(path, report).expect("the report is writable");
+    }
+    assert!(
+        failures.is_empty(),
+        "{} slow responses differ:\n{}",
+        failures.len(),
+        failures.iter().take(4).cloned().collect::<Vec<_>>().join("\n")
+    );
+    assert_eq!(tally.text(), include_str!("vectors/responses-slow-tally.txt").trim());
+}
+
+/// The slow responses' outputs, work and allocation, the same everywhere (not run until their gate, as above).
+#[test]
+#[ignore = "not run until the slow runs' gate (spec §13)"]
+fn slow_response_outputs_are_the_same_everywhere() {
+    let got = rezanova_equation::harness::outputs(include_str!("vectors/responses-slow.tsv"))
+        .expect("outputs")
+        .text();
+    if let Ok(path) = std::env::var("REZANOVA_SLOW_RESPONSE_OUTPUTS_REPORT") {
+        std::fs::write(path, &got).expect("the report is writable");
+    }
+    assert_eq!(got, include_str!("vectors/responses-slow-outputs.txt").trim());
+}
+
 /// The responses' outputs, work and allocation, the same everywhere (as `outputs_and_work_counts_are_the_same_everywhere`).
 #[test]
 fn response_outputs_are_the_same_everywhere() {

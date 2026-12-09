@@ -3,12 +3,14 @@
 //! (minimal) polynomial between its rational bounds; a complex binder must carry the canonical isolation disk of one
 //! root. Reading builds nodes in the store, as TypeScript's does, in the same order.
 //!
-//! Not ported yet (PORT3, PORT4): the isolated binders (their certificates, `certifyIsolated` and `certifyPoint`), and
-//! `sameSet`, which the replay reaches only when two sets' keys differ.
+//! An isolated real root is read back through its certificate (`certifyIsolated`, W0C-1 PORT3). Not ported yet
+//! (PORT4): isolated points (`certifyPoint`), and `sameSet`, which the replay reaches only when two sets' keys differ.
 
 use std::collections::BTreeMap;
 
 use rezanova_contract::json::Json;
+
+use crate::core::numeric::isolated::certify_isolated;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
@@ -140,8 +142,17 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
         let kind = field(b, "kind").as_str().unwrap_or("");
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
         match kind {
-            "isolated-real-point" | "isolated-real-root" => {
-                return not_ported("isolated binders (their certificates)");
+            "isolated-real-point" => {
+                return not_ported("isolated points (their certificates)");
+            }
+            "isolated-real-root" => {
+                let f = out.read(store, field(b, "expression"))?;
+                let lo = rational_of(store, field(b, "lo"))?;
+                let hi = rational_of(store, field(b, "hi"))?;
+                let sign = certify_isolated(store, f, &symbol, &lo, &hi)?;
+                let node = store.isolated(f, &symbol, lo, hi, sign)?;
+                out.isolated.insert(symbol, node);
+                continue;
             }
             "indexed-real-root" => {
                 let own = out.read(store, field(b, "polynomial"))?;
@@ -622,4 +633,36 @@ pub fn replay_equation_document(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use rezanova_contract::json::parse;
+
+    use super::*;
+    use crate::core::execution::{Code, Ctx};
+
+    /// A document whose only root binder is cos r₁ − r₁ = 0 between `lo` and `hi`.
+    fn isolated_doc(lo: &str, hi: &str) -> Json {
+        parse(&format!(
+            r#"{{"primary":{{"roots":[{{"kind":"isolated-real-root","symbol":"r_1","expression":{{"mathJson":["Add",["Cos","r_1"],["Multiply",-1,"r_1"]]}},"lo":{{"mathJson":{lo}}},"hi":{{"mathJson":{hi}}}}}]}}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// An isolated binder is read back through its certificate (`certifyIsolated`): the true interval reads as the
+    /// isolated zero, and an interval without a sign change is refused.
+    #[test]
+    fn isolated_binders_are_read_back_through_their_certificate() {
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let doc = isolated_doc(r#"["Rational",1,2]"#, r#"["Rational",3,4]"#);
+        let b = read_root_binders(&mut s, &doc).unwrap();
+        let node = b.isolated["r_1"];
+        assert!(matches!(s.node(node), Node::Isolated { lo_sign: 1, .. }));
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let forged = isolated_doc("0", r#"["Rational",1,2]"#);
+        let e = read_root_binders(&mut s, &forged).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+        assert_eq!(e.reason, "no sign change on the interval");
+    }
 }

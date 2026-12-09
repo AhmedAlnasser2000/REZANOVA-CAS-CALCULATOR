@@ -10,9 +10,10 @@ test('the shared loader runs the engine in real workers: build choice, answers w
   expect(r.order).toEqual(['preview', 'answer']);
   expect(r.error).toBe('Not solved by the Rust engine yet.');
   expect(r.notPortedPreviews).toBe(0);
-  // Every response vector: the referee's response by meaning, with the schema-7 validator's approval, and a preview
-  // before the answer exactly where the referee gave one.
-  expect(r.responses).toEqual({ count: 1040, differ: [], differing: 0, previews: 532, outOfOrder: 0 });
+  // Every response vector in the ordinary file (PORT2b's 1,040 and PORT3's 686; the 13 slow ones run nowhere until their gate):
+  // the referee's response by meaning, with the schema-7 validator's approval, and a preview before the answer exactly
+  // where the referee gave one.
+  expect(r.responses).toEqual({ count: 1726, differ: [], differing: 0, previews: 1081, outOfOrder: 0 });
   console.log(`${(r.responses as { count: number }).count} responses through fresh workers in ${Math.round(r.responsesMs as number)} ms`);
   expect(r.memory).toBe('memory');
   expect(r.crashKind).toBe('crash');

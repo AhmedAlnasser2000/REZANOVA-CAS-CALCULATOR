@@ -108,7 +108,13 @@ pub fn pieces(store: &mut ExpressionStore, critical: &[ExactValue]) -> Res<Vec<P
 
 /// Merge true pieces into disjoint, non-touching intervals; each comes with whether it is a single critical point.
 pub fn assemble(critical: &[ExactValue], truth: &[bool]) -> Vec<(Interval, bool)> {
-    let end = |k: usize| Endpoint::Value(PointValue::from(critical[k].clone()));
+    let values: Vec<PointValue> = critical.iter().cloned().map(PointValue::from).collect();
+    assemble_values(&values, truth)
+}
+
+/// [`assemble`] over any critical values (TypeScript's generic `assemble`): closed forms as well as exact numbers.
+pub fn assemble_values(critical: &[PointValue], truth: &[bool]) -> Vec<(Interval, bool)> {
+    let end = |k: usize| Endpoint::Value(critical[k].clone());
     let mut intervals = Vec::new();
     // Piece 2i is the open piece before critical[i] (2i−1 is the point critical[i−1]).
     let mut p = 0;

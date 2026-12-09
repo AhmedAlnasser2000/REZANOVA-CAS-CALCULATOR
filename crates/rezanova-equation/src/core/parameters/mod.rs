@@ -5,3 +5,7 @@
 pub mod assume;
 pub mod constants;
 pub mod mpoly;
+pub mod specialize;
+
+#[cfg(test)]
+mod constants_tests;

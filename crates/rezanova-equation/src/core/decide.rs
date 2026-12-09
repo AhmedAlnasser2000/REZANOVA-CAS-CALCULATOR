@@ -1,13 +1,19 @@
-//! The router (port of `core/decide.ts`, its shell, W0C-1 PORT2b): route a problem to the slice that owns it, in
-//! TypeScript's order and with its own checks. PORT2b answers two routes: the complex refusal of an absolute value or
-//! radical of the target, and the polynomial slice (PORT2a). Every other route is the typed "not ported yet"
-//! ([`Code::NotPorted`], its reason naming the route), and so is the CAD check that the CAD route needs.
+//! The router (port of `core/decide.ts`, W0C-1 PORT2b and PORT3): route a problem to the slice that owns it, in
+//! TypeScript's order and with its own checks. It answers the complex refusal of an absolute value or radical of the
+//! target, the polynomial slice (PORT2a), and the closed-form and constants routes (PORT3). Every other route is the
+//! typed "not ported yet" ([`Code::NotPorted`], its reason naming the route), and so is the CAD check that the CAD
+//! route needs.
 
 use crate::core::cad::solve::routes_to_cad;
 use crate::core::decision::solve::decide_polynomial_problem;
 use crate::core::decision::verify::verify_outcome as verify_polynomial_outcome;
 use crate::core::execution::{Code, EqError, Res};
-use crate::core::parameters::constants::{has_transcendental_constants, problem_roots};
+use crate::core::generators::solve::decide_generator_problem;
+use crate::core::generators::verify::verify_generator_outcome;
+use crate::core::parameters::constants::{
+    decide_constant_problem, has_transcendental_constants, problem_roots, verify_constant_outcome,
+};
+use crate::core::periodic::complex_verify::verify_complex_outcome;
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Domain, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, assert_outcome, resource_outcome};
@@ -160,6 +166,8 @@ pub fn decide_equation(store: &mut ExpressionStore, problem: &RelationProblem) -
     let routed = match route_of(store, problem) {
         Ok(Route::ComplexConstraint) => Ok(EquationOutcome::Unsupported(COMPLEX_CONSTRAINT.to_string())),
         Ok(Route::Polynomial) => decide_polynomial_problem(store, problem),
+        Ok(Route::ClosedForm) => decide_generator_problem(store, problem),
+        Ok(Route::Constants) => decide_constant_problem(store, problem),
         Ok(other) => Err(not_ported(other)),
         Err(e) => Err(e),
     };
@@ -199,10 +207,13 @@ pub fn verify_equation_outcome(
     }
     let closed = closed_form(store, problem)?;
     if !closed && has_transcendental_constants(store, problem)? {
-        return verify_elsewhere(outcome, Route::Constants);
+        return verify_constant_outcome(store, problem, outcome);
     }
     if !closed {
         return verify_polynomial_outcome(store, problem, outcome);
     }
-    verify_elsewhere(outcome, Route::ClosedForm)
+    if problem.domain == Domain::Complex {
+        return verify_complex_outcome(store, problem, outcome);
+    }
+    verify_generator_outcome(store, problem, outcome)
 }

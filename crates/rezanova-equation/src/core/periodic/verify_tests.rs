@@ -1,0 +1,203 @@
+//! Tests of the periodic answers' verifier: the TypeScript suite's tampering and resource cases
+//! (`periodic/verify.test.ts`). TypeScript's wire round trip has no Rust counterpart (Rust replays through the
+//! document, which the response vectors check), and the Rust context has no cancellation hook.
+
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::execution::{Code, Ctx, Stop};
+use crate::core::representation::expression::{ExprId, ExpressionStore};
+use crate::core::representation::relation::{Domain, RelationProblem};
+use crate::core::representation::solution_set::{Endpoint, EquationOutcome, Interval, PointValue, SolutionSet};
+use crate::core::representation::transform::ProofLog;
+use crate::core::test_support::{problem_in, store};
+
+const T1: &str = r#"["Equal",["Sin","x"],["Rational",1,2]]"#;
+
+fn setup(json: &str, mut s: ExpressionStore) -> (ExpressionStore, RelationProblem, EquationOutcome) {
+    let problem = problem_in(&mut s, json, Domain::Real, &["x"]);
+    let outcome = decide_equation(&mut s, &problem).unwrap();
+    (s, problem, outcome)
+}
+
+fn solved(o: &EquationOutcome) -> (SolutionSet, Box<ProofLog>) {
+    let EquationOutcome::Solved { set, proof } = o else {
+        panic!("{}", o.kind());
+    };
+    (set.clone(), proof.clone())
+}
+
+fn rejects(s: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome, reason: &str) {
+    let e = verify_equation_outcome(s, problem, outcome).expect_err("the verifier accepts a tampered outcome");
+    assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+    assert!(e.reason.contains(reason), "{} does not name {reason}", e.reason);
+}
+
+fn ev(id: ExprId) -> Endpoint {
+    Endpoint::Value(PointValue::Expression(id))
+}
+
+fn pt(id: ExprId) -> Interval {
+    Interval {
+        lo: ev(id),
+        hi: ev(id),
+        lo_closed: true,
+        hi_closed: true,
+    }
+}
+
+fn with(set: SolutionSet, proof: &ProofLog) -> EquationOutcome {
+    EquationOutcome::Solved {
+        set,
+        proof: Box::new(proof.clone()),
+    }
+}
+
+/// A wrong residue and a wrong period are rejected by exact members.
+#[test]
+fn rejects_a_wrong_residue_and_a_wrong_period() {
+    let (mut s, problem, outcome) = setup(T1, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::PeriodicSet(p) = set else {
+        panic!("periodic-set");
+    };
+    let pi = s.pi().unwrap();
+    let qp = |s: &mut ExpressionStore, n: i64, d: i64| {
+        let q = rational(&mut s.ctx, n.into(), d.into()).unwrap();
+        let q = s.number(q).unwrap();
+        s.mul(&[q, pi]).unwrap()
+    };
+    let (a, b) = (qp(&mut s, 1, 6), qp(&mut s, 2, 3));
+    let mut residues = (*p).clone();
+    residues.components = vec![pt(a), pt(b)];
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(Box::new(residues)), &proof),
+        "periodic member does not satisfy a relation exactly",
+    );
+    let mut period = (*p).clone();
+    period.period = PointValue::Expression(pi);
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(Box::new(period)), &proof),
+        "periodic member does not satisfy a relation exactly",
+    );
+    rejects(&mut s, &problem, &EquationOutcome::Empty { proof }, "claimed empty");
+}
+
+/// A moved component end, a wrong range and a dropped enumerated point are rejected.
+#[test]
+fn rejects_a_moved_end_a_wrong_range_and_a_dropped_point() {
+    let (mut s, problem, outcome) = setup(r#"["Greater",["Sin","x"],["Rational",1,2]]"#, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::PeriodicSet(p) = set else {
+        panic!("periodic-set");
+    };
+    let mut moved = (*p).clone();
+    moved.components[0].hi = ev(s.pi().unwrap());
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(Box::new(moved)), &proof),
+        "differs",
+    );
+
+    let (mut s, problem, outcome) = setup(r#"["And",["Equal",["Sin","x"],0],["Greater","x",0]]"#, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::PeriodicSet(p) = set else {
+        panic!("periodic-set");
+    };
+    let mut from_zero = (*p).clone();
+    from_zero.range.lo = Endpoint::Value(PointValue::Rational(Rational::integer(0.into())));
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(Box::new(from_zero)), &proof),
+        "does not satisfy a relation exactly",
+    );
+
+    let (mut s, problem, outcome) = setup(
+        r#"["And",["Equal",["Sin","x"],0],["LessEqual",0,"x"],["LessEqual","x",100]]"#,
+        store(),
+    );
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::Finite { variables, points } = set else {
+        panic!("finite");
+    };
+    rejects(
+        &mut s,
+        &problem,
+        &with(
+            SolutionSet::Finite {
+                variables,
+                points: points[1..].to_vec(),
+            },
+            &proof,
+        ),
+        "differs",
+    );
+}
+
+/// An interval pattern claimed on the whole line for a non-periodic sign is rejected.
+#[test]
+fn rejects_a_pattern_claimed_on_the_whole_line() {
+    let (mut s, problem, outcome) = setup(r#"["Greater",["Multiply","x",["Sin","x"]],0]"#, store());
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::Union(sets) = set else {
+        panic!("union");
+    };
+    let right = sets
+        .iter()
+        .find_map(|p| match p {
+            SolutionSet::PeriodicSet(p)
+                if matches!(p.range.hi, Endpoint::Infinity(_)) && !matches!(p.range.lo, Endpoint::Infinity(_)) =>
+            {
+                Some(p.clone())
+            }
+            _ => None,
+        })
+        .expect("a right tail");
+    let mut whole = (*right).clone();
+    whole.range = Interval {
+        lo: Endpoint::Infinity(-1),
+        hi: Endpoint::Infinity(1),
+        lo_closed: false,
+        hi_closed: false,
+    };
+    rejects(
+        &mut s,
+        &problem,
+        &with(SolutionSet::PeriodicSet(Box::new(whole)), &proof),
+        "periodic interval sample does not satisfy",
+    );
+}
+
+/// A proof without its trig-domain step is rejected.
+#[test]
+fn rejects_a_proof_without_its_trig_domain_step() {
+    let (mut s, problem, outcome) = setup(r#"["GreaterEqual",["Tan","x"],1]"#, store());
+    let (set, proof) = solved(&outcome);
+    let k = proof
+        .records
+        .iter()
+        .position(|r| r.rule == "trig-domain")
+        .expect("a trig-domain step");
+    let mut dropped = (*proof).clone();
+    dropped.records.remove(k);
+    rejects(&mut s, &problem, &with(set, &dropped), "discontinuity");
+}
+
+/// A typed work stop, never a partial answer (Rust's tiny budget is in its own units).
+#[test]
+fn reports_typed_work_stops_never_partial_answers() {
+    let t5 = r#"["Equal",["Sin",["Multiply",2,"x"]],["Cos","x"]]"#;
+    let (_, _, outcome) = setup(t5, ExpressionStore::new(Ctx::new(1_000, 1_000_000_000)));
+    assert!(
+        matches!(outcome, EquationOutcome::Resource(Stop::Work)),
+        "{}",
+        outcome.kind()
+    );
+    let (_, _, outcome) = setup(t5, store());
+    assert_eq!(outcome.kind(), "solved");
+}
