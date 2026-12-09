@@ -1,9 +1,18 @@
-//! Certified numerics (mirrors `core/numeric/`, W0C-1 PORT3): isolated real zeros with their certificates, and the
-//! exclusion cover of answers that carry them. The Krawczyk test and the interval boxes of certified system points
-//! (`krawczyk.ts`, `interval.ts`, `systems.ts`, `cover-box.ts`) serve the systems solver and come with PORT4.
+//! Certified numerics (mirrors `core/numeric/`): isolated real zeros with their certificates and the exclusion cover
+//! of answers that carry them (W0C-1 PORT3); certified solutions of square systems, the Krawczyk test, interval
+//! boxes, HC4 contraction, exact zero tests by identity and the cover of certified system answers (PORT4).
 
+pub mod contract;
 pub mod cover;
+pub mod cover_box;
+pub mod floats;
+pub mod identity;
+pub mod interval;
 pub mod isolated;
+pub mod krawczyk;
+pub mod systems;
 
+#[cfg(test)]
+mod contract_tests;
 #[cfg(test)]
 mod tests;

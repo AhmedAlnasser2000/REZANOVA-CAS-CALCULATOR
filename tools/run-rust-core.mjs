@@ -24,7 +24,11 @@ const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
-// Equation's 13 slow responses (W0C-1 PORT3, tests/vectors/responses-slow.tsv) run in no lane until their gate (spec §13).
+// Equation's slow responses (W0C-1 PORT3, tests/vectors/responses-slow.tsv) run in no lane until their gate (spec §13).
+// Equation's parity vectors run optimised, with overflow checks and debug assertions (the `vectors` profile, W0C-1 PORT4,
+// spec §14); the unoptimised lanes run the unit tests.
+const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--test', 'vectors'];
+const VECTORS_ONLY = ['--', '--ignored', '--skip', 'slow_'];
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],
   ['policy', node, ['tools/rust-core-policy.mjs'], root],
@@ -36,6 +40,8 @@ const steps = [
   ['clippy (wasm32 SIMD)', 'cargo', ['clippy', '--workspace', '--target', 'wasm32-unknown-unknown', '--', '-D', 'warnings'], crates, simd],
   ['tests (64-bit digits)', 'cargo', ['test', '--workspace'], crates],
   ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
+  ['Equation vectors, optimized (64-bit digits)', 'cargo', [...EQUATION_VECTORS, ...VECTORS_ONLY], crates],
+  ['Equation vectors, optimized (32-bit digits)', 'cargo', [...EQUATION_VECTORS, '--features', 'rezanova-bigint/limb32', ...VECTORS_ONLY], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],

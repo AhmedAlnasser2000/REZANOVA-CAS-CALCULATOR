@@ -345,13 +345,20 @@ fn function_of(name: &str) -> Option<Function> {
         "cos" => Some(Function::Cos),
         "log2" => Some(Function::Log2),
         "exp2" => Some(Function::Exp2),
+        "exp" => Some(Function::Exp),
+        "log" => Some(Function::Log),
+        "tan" => Some(Function::Tan),
+        "asin" => Some(Function::Asin),
+        "acos" => Some(Function::Acos),
+        "atan" => Some(Function::Atan),
+        "pow" => Some(Function::Pow),
         _ => None,
     }
 }
 
-/// The referee's float values recorded in a vector (`v8`: `[function, x bits, y bits]`).
-/// V8's recorded float values, by function and argument bits.
-type Table = std::collections::BTreeMap<(Function, u64), f64>;
+/// V8's float values recorded in a vector (`v8`: `[function, x bits, value bits]`, or for `pow`
+/// `[function, x bits, y bits, value bits]`), by function and argument bits.
+type Table = std::collections::BTreeMap<float::Call, f64>;
 
 fn referee_values(input: &Json) -> Result<Table, String> {
     let mut table = std::collections::BTreeMap::new();
@@ -363,21 +370,32 @@ fn referee_values(input: &Json) -> Result<Table, String> {
             .and_then(function_of)
             .ok_or("a v8 function")?;
         let x = bits_of(e.get(1).ok_or("a v8 argument")?)?;
-        let y = bits_of(e.get(2).ok_or("a v8 value")?)?;
-        table.insert((f, x.to_bits()), y);
+        let (second, value) = if e.len() == 4 {
+            (bits_of(&e[2])?.to_bits(), &e[3])
+        } else {
+            (0, e.get(2).ok_or("a v8 value")?)
+        };
+        table.insert((f, x.to_bits(), second), bits_of(value)?);
     }
     Ok(table)
 }
 
 /// Whether one of the referee's recorded values is not the correctly rounded one.
-fn referee_rounding_differs(table: &std::collections::BTreeMap<(Function, u64), f64>) -> bool {
-    table.iter().any(|(&(f, x), &y)| {
+fn referee_rounding_differs(table: &Table) -> bool {
+    table.iter().any(|(&(f, x, second), &y)| {
         let x = f64::from_bits(x);
         let ours = match f {
             Function::Sin => float::sin(x),
             Function::Cos => float::cos(x),
             Function::Log2 => float::log2(x),
             Function::Exp2 => float::exp2(x),
+            Function::Exp => float::exp(x),
+            Function::Log => float::log(x),
+            Function::Tan => float::tan(x),
+            Function::Asin => float::asin(x),
+            Function::Acos => float::acos(x),
+            Function::Atan => float::atan(x),
+            Function::Pow => float::pow(x, f64::from_bits(second)),
         };
         ours.to_bits() != y.to_bits()
     })
