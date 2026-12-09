@@ -1,6 +1,6 @@
 # GRAPH-KERNEL1 K1: the kernel's core
 
-Date: 2026-12-04, amended 2026-12-05 and 2026-12-09. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; the code was started on 2026-12-09 on the user's go** (route CRITICAL), after a planning round whose decisions are in §1. Built so far: G1. Three pull requests, one commit per gate. It follows GRAPH-MOTION1 directly: on 2026-12-09 the user put K1's code before the remaining stages of the experience investigation E0 (§1).
+Date: 2026-12-04, amended 2026-12-05 and 2026-12-09. Owner: Claude (Fable 5.2). Status: **specification, approved by the user on 2026-12-05 with the amendments of §1; the code was started on 2026-12-09 on the user's go** (route CRITICAL), after a planning round whose decisions are in §1. Built so far: G1 and G2. Three pull requests, one commit per gate. It follows GRAPH-MOTION1 directly: on 2026-12-09 the user put K1's code before the remaining stages of the experience investigation E0 (§1).
 
 K1 is the first part of the kernel in the [Graphing roadmap](graphing-roadmap.md) (§2.1, step 1). The techniques are in the [kernel roadmap](graph-kernel-roadmap.md) §3.1–§3.3; the states a result may claim are in the [outcome ladder](graphing-outcome-ladder.md). This document settles what K1 builds, in which gates, and what each gate must show.
 
@@ -81,6 +81,14 @@ Each gate is verified and recorded in the dossier before the next starts. All ar
 **Evidence:** field laws on generated values; decimal text round trips; conversion to a double checked by decoding the result's bits and comparing exactly (down ≤ value ≤ up, and up is the next double after down unless the value is exact); both digit sizes.
 
 The rationals are the exact referee for G3 to G5, and X1's base later.
+
+**As built (G2, 2026-12-09), `crates/rezanova-graph/src/base/rational/`:**
+
+- Nothing rounds and nothing panics: a zero denominator, a division by zero and zero to a negative power give `None`.
+- The sum and the product cancel by the greatest common divisors of their operands' parts (Knuth, vol. 2, §4.5.1), so no intermediate value is larger than it must be. Each is tested against its plain definition.
+- Beyond the list above, because G3's referee needs them: truncation, rounding with halves to the even whole number, whole powers (negative ones too), the reciprocal, and exact decimal text written back (`None` when the expansion does not end).
+- **Decimal text** is `[+|-] digits [. digits] [e|E [+|-] digits]`; anything else is refused with the byte index. **A value whose leading digit stands beyond 10^±100,000 is refused** (`MAX_DECIMAL_EXPONENT`, an exported constant): a limit on the document, the agent's choice, the user's to change. Zero is read whatever its exponent.
+- **Evidence as run:** 21 tests natively on both digit sizes. Generated sets with fixed seeds: 1,500 cases per property in the ordinary run, 150,000 optimized (`npm run test:rust-core`). Two checks do not depend on our own code: the rationals rounded to nearest equal the platform's own sum, product and quotient of two doubles, and equal the platform's reading of decimal text. 44 planted faults, each caught.
 
 ### G3: exact directed rounding in binary64 (`kernel`)
 

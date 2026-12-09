@@ -24,6 +24,8 @@ const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 
 // The fast tiers' integration tests (W0A-3 BIGINT2): their large sizes are ignored unoptimized and run here.
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
+// Graphing's kernel (GRAPH-KERNEL1 K1): its ordinary tests take a small fixed set of generated cases; the large sets are
+// marked ignored and run optimized in their own two steps below.
 // Equation's 13 slow responses (W0C-1 PORT3, tests/vectors/responses-slow.tsv) run in no lane until their gate (spec §13).
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],
@@ -40,6 +42,8 @@ const steps = [
   ['tests (32-bit digits)', 'cargo', ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-contract', '-p', 'rezanova-display', '-p', 'rezanova-equation', '-p', 'rezanova-equation-wasm', '-p', 'rezanova-graph', '-p', 'rezanova-graph-wasm', '-p', 'rezanova-input', '-p', 'rezanova-input-wasm', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '-p', 'rezanova-spike', '--features', 'rezanova-bigint/limb32'], crates],
   ['fast tiers, optimized (64-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--', '--include-ignored'], crates],
   ['fast tiers, optimized (32-bit digits)', 'cargo', ['test', '--release', '-p', 'rezanova-bigint', ...FAST_TESTS, '--features', 'limb32', '--', '--include-ignored'], crates],
+  ["Graphing's kernel, large generated sets, optimized (64-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--', '--include-ignored'], crates],
+  ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
   ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'plain')], root],

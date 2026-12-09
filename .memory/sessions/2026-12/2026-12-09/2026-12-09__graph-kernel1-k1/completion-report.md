@@ -39,3 +39,18 @@ Found while building, beyond the specification's text:
 - The lists are tied to the pinned toolchain. A pull request that raises it fails the policy until the lists are derived again. This reaches other sessions.
 
 Not built in G1: anything that computes.
+
+### G2: exact rationals (`backend`)
+
+Built, in `crates/rezanova-graph/src/base/rational/` (575 lines with comments; tests 971 lines):
+
+- `Rational`: a reduced fraction of two big integers with a positive denominator; zero is 0/1.
+- Sum, difference, product, quotient, negation, reciprocal, absolute value, whole powers; order and sign; floor, ceiling, truncation, rounding with halves to even. Nothing rounds, nothing panics: impossible operations give `None`.
+- Decimal text read exactly (`0.1` is one tenth) and written back exactly, or not at all when the expansion does not end.
+- A double read exactly; a rational written to a double with one rounding, downward, upward, toward zero or to nearest, by a quotient of at least 55 bits and a sticky bit through the big integers' `to_f64_scaled`.
+
+Decided while building, for the user to confirm: decimal text is refused when its leading digit stands beyond 10^±100,000.
+
+Removed after the planted-fault run: two shortcuts (a sum that cancels to zero, a product with a zero factor) whose results the general path gives anyway; the proof is in the code's comments.
+
+Not extended: `rezanova-bigint`. G2 uses only what it already offers.

@@ -26,7 +26,7 @@ Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap
 - the policy check, with the float rule of Graphing's kernel, and the module rule of Graphing's kernel;
 - `cargo fmt`;
 - clippy for 64-bit digits, 32-bit digits and wasm32;
-- the native tests for both digit sizes;
+- the native tests for both digit sizes, and the large generated sets of Graphing's kernel, optimized;
 - the WebAssembly builds, plain and SIMD;
 - the BigInt comparison, the spike's parity and the input language's module check (`tools/input-wasm-check.mjs`).
 

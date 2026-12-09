@@ -28,9 +28,6 @@ extern crate alloc;
 // For the five float operations named above, and nothing else: see the crate documentation.
 extern crate std;
 
-// The exact rationals of G2 are the first user of the big integers; until then the dependency is only named.
-use rezanova_bigint as _;
-
 pub mod base;
 pub mod exact;
 pub mod kernel;
