@@ -2,7 +2,8 @@
 // Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1) in order, inside crates/ so its pinned toolchain
 // applies: policy, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
 // both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
-// rezanova-integration's differential vectors from the TypeScript Integration kernel), the WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
+// rezanova-integration's differential vectors from the TypeScript Integration kernel), the
+// WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
 // build's parity with TypeScript and native) and Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
 // crash typed), for both WebAssembly builds (plain and SIMD, W0A-3 part 2c). Timing
