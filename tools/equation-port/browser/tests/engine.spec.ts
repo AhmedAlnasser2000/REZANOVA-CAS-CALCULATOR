@@ -14,7 +14,7 @@ test('the shared loader runs the engine in real workers: build choice, answers w
   // the page reads them; the 66 slow ones run nowhere until their gate):
   // the referee's response by meaning, with the schema-7 validator's approval, and a preview before the answer exactly
   // where the referee gave one.
-  expect(r.responses).toEqual({ count: 5685, differ: [], differing: 0, previews: 3465, outOfOrder: 0 });
+  expect(r.responses).toEqual({ count: 5695, differ: [], differing: 0, previews: 3472, outOfOrder: 0 });
   console.log(`${(r.responses as { count: number }).count} responses through fresh workers in ${Math.round(r.responsesMs as number)} ms`);
   expect(r.memory).toBe('memory');
   expect(r.crashKind).toBe('crash');

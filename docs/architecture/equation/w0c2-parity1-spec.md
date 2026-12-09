@@ -1,6 +1,6 @@
 # W0C-2 PARITY1: the Equation page on Rust, the TypeScript engine retired
 
-Date: 2026-12-09. Status: **approved by the user (2026-12-09); in progress.** It is the last gate of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0C-1 ([port specification](w0c1-port-spec.md)), whose four parts are merged (#84, #86, #87, #89, #93).
+Date: 2026-12-09. Status: **approved by the user (2026-12-09); built (2026-12-09), in review.** It is the last gate of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0C-1 ([port specification](w0c1-port-spec.md)), whose four parts are merged (#84, #86, #87, #89, #93).
 
 ## Attribution
 
@@ -108,4 +108,38 @@ The corpus has 1,540 rows, each run over ℝ and ℂ: 3,080 runs. Every run is a
 
 No run is worse on the ladder in Rust, and no run is better: wherever TypeScript stopped, Rust stops with the same document. In the product mode, 4 parked CAD runs give a typed refusal where TypeScript stopped, counted equal (W0C-1 spec §14).
 
-**The vectors** (`responses.tsv`): 5,685 lines, 5,683 byte for byte and 2 by meaning, pinned in `responses-tally.txt`. Work, allocation and the outputs' digest are pinned in `responses-outputs.txt` (33,676,610,845, 2,520,064,620, `5f796a71df28dfdf`). PORT1–PORT4's lines are unchanged.
+**The vectors** (`responses.tsv`, after the slow runs' re-key below): 5,695 lines, 5,693 byte for byte and 2 by meaning, pinned in `responses-tally.txt`. Work, allocation and the outputs' digest are pinned in `responses-outputs.txt` (93,253,224,282, 2,608,760,081, `c4b89548fc61f78e`). They are the same natively with 64-bit and 32-bit digits and in the plain and SIMD WebAssembly builds. PORT1–PORT4's lines are unchanged, and PORT1's and PORT2a's digests too.
+
+### The page on Rust
+
+- **The engine checks** (`npm run test:equation-engine`):
+  - Node, the plain and SIMD product modules: every ordinary response by meaning, 0 better, each document approved by the schema-7 validator, and every preview exactly where the referee gave one (3,465 before the re-key).
+  - Chromium, through the pool and real workers: 5,685 responses in 139 s.
+- **The page itself:**
+  - Playwright's Equation specs on the built app pass (8 tests).
+  - A WebKitGTK 2.52 smoke, the desktop app's engine: the page loads the SIMD module, shows the decided answer as "Not checked yet", then the checked answer (x = ln 2 ≈ 0.693147, verified exactly, "76 ms · 38422 work units").
+- **The golden corpus** (`npm run test:golden`, which now builds the input, Integration and Equation modules): 16 of 16. Its two Integration cases had failed on `main` since #90.
+- **The bundle:**
+  - The TypeScript engine leaves the app (it ran in its own worker). The two Equation modules (4.99 MB plain, 4.89 MB SIMD) are fetched by the engine worker, never by the page itself.
+  - Eager JavaScript is 2,378.09 kB against `main`'s 2,377.03 kB, built the same way. The bundle budget check (`npm run test:bundle-size`, not a CI step) fails on both, above its 2,148 kB: the excess predates this gate.
+
+### The slow runs, re-keyed
+
+By the slow-runs plan, on the recorded WebAssembly times (W0C-1 spec §10):
+- **10 return to the ordinary file,** as their recorded lines: E7 over ℂ, L76, L1122, L1313 and L1467 over ℝ, L927 and L966 over ℂ, and group A (L473, L474 and L1008 over ℝ, still stopped on the work limit in both engines).
+- **56 stay parked** (`responses-slow.tsv`): L430 over ℂ and ℝ, L1472, and PORT4's 53 (user: no run; keyed on TypeScript's times, all over 1 s).
+- **The slow file's tally** is reduced by the 10 (all byte for byte): 52 exact and 4 refused where TypeScript stopped. Its outputs pin stays the 66 runs' of 2026-12-09: re-pinning it would mean running the parked runs, so the gate that next runs them re-pins it.
+- **The ordinary lanes take about a minute longer:** group A runs to the work limit, about 60 billion work units in all.
+
+### Mutation checks
+
+6 of 6 caught. The first try at the first one survived: removing the Stop handler's own abort is redundant, since the run is aborted again when it finishes with the stop. The mutation was moved to the real fault, an engine run that never receives Stop.
+
+| Mutation | Caught by |
+| --- | --- |
+| Stop never reaches the engine run (`runtime.ts` passes a fresh signal) | `runtime.test.ts`: the engine run is aborted on Stop |
+| A stale preview shown (no revision check) | `runtime.test.ts`: a stale preview is dropped |
+| The schema-7 check skipped | `runtime.test.ts`: a document the validator rejects is refused |
+| A memory stop shown as a crash | `runtime.test.ts`: the memory stop is typed |
+| The page importing a TypeScript engine file | `page-isolation.test.ts` |
+| A `page/…` request changed | `page-reading.test.ts` |
