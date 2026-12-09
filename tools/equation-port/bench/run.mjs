@@ -16,17 +16,23 @@ import { crates, harnessEnv, harnessFile, root } from '../../wasm-builds.mjs';
 const SETS = [
   { label: 'the base pipeline (PORT1)', file: 'crates/rezanova-equation/tests/vectors/base.tsv', op: 'poly', unit: 'polynomials' },
   { label: 'whole polynomial decisions, decide and verify (PORT2a)', file: 'crates/rezanova-equation/tests/vectors/polynomial.tsv', op: 'decide', unit: 'runs' },
-  { label: 'whole responses with their previews (PORT2b): the share and the request checks', file: 'crates/rezanova-equation/tests/vectors/responses.tsv', op: 'respond', unit: 'requests' },
-  // PORT3: only the closed-form and constants runs (written to a file of their own below). The 13 slow runs
-  // (responses-slow.tsv) are not timed again until their gate; their times are recorded in spec §10.
+  // Whole responses, by part (each written to a file of its own below): PORT2b's routes and the request checks,
+  // PORT3's closed-form and constants routes, and PORT4's (the other routes, INPUT1's group 8 and the certified square
+  // systems). The slow runs (responses-slow.tsv) are not timed again until their gate; their times are in spec §10.
+  { label: 'whole responses with their previews (PORT2b): its routes and the request checks', file: '.task_tmp/equation-port/bench/port2b.tsv', op: 'respond', unit: 'requests' },
   { label: 'whole responses on the closed-form and constants routes (PORT3)', file: '.task_tmp/equation-port/bench/port3.tsv', op: 'respond', unit: 'requests' },
+  { label: 'whole responses on CAD, parameters, systems, formulas and the real restriction (PORT4)', file: '.task_tmp/equation-port/bench/port4.tsv', op: 'respond', unit: 'requests' },
 ];
 const out = path.join(root, '.task_tmp/equation-port/bench');
 mkdirSync(out, { recursive: true });
-const PORT3 = new Set(['closed-form', 'constants']);
-const port3 = readFileSync(path.join(root, 'crates/rezanova-equation/tests/vectors/responses.tsv'), 'utf8').split('\n').filter(Boolean)
-  .filter(line => PORT3.has(JSON.parse(line.split('\t')[2]).route));
-writeFileSync(path.join(out, 'port3.tsv'), `${port3.join('\n')}\n`);
+const PARTS = { port2b: new Set(['polynomial', 'input-refused', 'complex-constraint', 'request']), port3: new Set(['closed-form', 'constants']) };
+const lines = readFileSync(path.join(root, 'crates/rezanova-equation/tests/vectors/responses.tsv'), 'utf8').split('\n').filter(Boolean);
+const partOf = line => {
+  const name = line.split('\t')[0], route = JSON.parse(line.split('\t')[2]).route;
+  if (name.startsWith('input1/') || name.startsWith('seeded/')) return 'port4';
+  return Object.keys(PARTS).find(k => PARTS[k].has(route)) ?? 'port4';
+};
+for (const part of ['port2b', 'port3', 'port4']) writeFileSync(path.join(out, `${part}.tsv`), `${lines.filter(l => partOf(l) === part).join('\n')}\n`);
 
 const run = (command, args, options = {}) => {
   const r = spawnSync(command, args, { cwd: root, stdio: ['ignore', 'inherit', 'inherit'], ...options });

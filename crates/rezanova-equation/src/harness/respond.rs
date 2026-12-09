@@ -178,6 +178,18 @@ pub(super) fn stopped(text: &str) -> bool {
     document_of(text).is_some_and(|d| d.get("error").and_then(Json::as_str) == Some("No answer (stopped)."))
 }
 
+/// Whether a response's document is a typed refusal: an incomplete, undecided or unsupported outcome.
+pub(super) fn refused(text: &str) -> bool {
+    document_of(text).is_some_and(|d| {
+        let kind = d
+            .get("primary")
+            .and_then(|p| p.get("outcome"))
+            .and_then(|o| o.get("kind"))
+            .and_then(Json::as_str);
+        matches!(kind, Some("incomplete" | "undecided" | "unsupported"))
+    })
+}
+
 /// Whether a response's document is an answer: a success, which the service gives only after independent
 /// verification.
 pub(super) fn answered(text: &str) -> bool {

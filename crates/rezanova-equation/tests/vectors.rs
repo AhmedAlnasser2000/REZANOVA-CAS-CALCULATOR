@@ -118,8 +118,8 @@ fn check_file(text: &str) -> (Tally, Vec<String>, Vec<String>) {
     (tally, by_meaning, failures)
 }
 
-/// W0C-1 PORT2b: every corpus run in the share (the polynomial route, rows refused while reading, the ℂ refusal) and
-/// the request checks, answered as whole responses (`tests/vectors/responses.tsv`, written by
+/// W0C-1 PORT2b–PORT4: every corpus run (every route since PORT4), the request checks, INPUT1's group 8 and the
+/// certified square systems, answered as whole responses (`tests/vectors/responses.tsv`, written by
 /// `tools/equation-port/responses.ts`): the document, the row notes, the three presentations, the domain conditions
 /// and the preview, byte for byte in the referee mode and by meaning in the product mode. The counts are pinned in
 /// `vectors/responses-tally.txt`.
@@ -145,10 +145,10 @@ fn responses_match_the_referee() {
     assert_eq!(tally.text(), include_str!("vectors/responses-tally.txt").trim());
 }
 
-/// W0C-1 PORT3: the runs over a second in TypeScript (`tests/vectors/responses-slow.tsv`, a fixed list in the
-/// referee), checked as `responses_match_the_referee` checks the rest. They run in no lane until their gate (user,
-/// 2026-12-09; spec §13): this test is kept for that gate, and passed when last run (2026-12-08, release, 64-bit and
-/// 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`.
+/// W0C-1 PORT3 and PORT4: the runs over a second in TypeScript (`tests/vectors/responses-slow.tsv`, a fixed list in
+/// the referee), checked as `responses_match_the_referee` checks the rest. They run in no lane until their gate (user,
+/// 2026-12-09; spec §13, §14): this test is kept for that gate, and passed when last run (2026-12-09, the `vectors`
+/// profile, 64-bit and 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`.
 #[test]
 #[ignore = "not run until the slow runs' gate (spec §13)"]
 fn slow_responses_match_the_referee() {

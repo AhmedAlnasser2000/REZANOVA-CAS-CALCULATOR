@@ -1,8 +1,9 @@
 // The engine loader in a real browser (W0C-1 PORT1, spec §7): the shared pool with real workers, Equation's product
 // module (plain or SIMD, as the platform allows) and the test-only harness module. `window.engineCheck()` returns
 // what tools/equation-port/browser/tests/engine.spec.ts asserts. PORT2b (spec §12): every response vector runs through
-// the pool, a fresh worker each, with its preview posted before the answer; a route outside the share is not ported.
+// the pool, a fresh worker each, with its preview posted before the answer; a refusal has no preview.
 // PORT3 (spec §13): the ordinary file holds the closed-form and constants runs too (the slow ones run nowhere until their gate).
+// PORT4 (spec §14): every route, INPUT1's group 8 and the certified square systems.
 import plain from '../../../crates/target/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';
 import simd from '../../../crates/target/simd/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';
 import harness from '../../../crates/target/harness/wasm32-unknown-unknown/release/rezanova_equation_wasm.wasm?url';

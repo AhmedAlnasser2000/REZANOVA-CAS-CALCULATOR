@@ -443,6 +443,9 @@ pub enum Outcome {
     V8NotCorrectlyRounded,
     /// A response vector where TypeScript stopped on its work limit and Rust answered, verified (W0C-1 PORT3).
     Better,
+    /// A response vector where TypeScript stopped on its work limit, the referee mode matches byte for byte, and the
+    /// product mode, faster, reaches a typed refusal instead: equal to the stop (W0C-1 PORT4, user 2026-12-09).
+    RefusedWhereStopped,
 }
 
 /// One line's vector (`name`, `operation`, input, expected) run in a fresh context: the output text, the expected
@@ -516,15 +519,26 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             }
             let expected = parse(&with_referee.1).map_err(|e| e.message)?;
             let (product, _) = respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
-            if !respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)? {
+            // TypeScript stopped on its work limit and the product mode, faster, reached a typed refusal: equal to the
+            // stop (user, 2026-12-09); the referee mode must still match byte for byte.
+            let refused_where_stopped = if respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)?
+            {
+                false
+            } else if respond::stopped(&with_referee.1) && respond::refused(&product.to_text()) {
+                true
+            } else {
                 return Err(format!(
                     "in the product mode, not by meaning: {}",
                     differs(&with_referee.1, &product.to_text())
                 ));
-            }
+            };
             let (got, _, _) = run_line(line)?;
             if got == with_referee.1 {
-                Ok(Outcome::Exact)
+                Ok(if refused_where_stopped {
+                    Outcome::RefusedWhereStopped
+                } else {
+                    Outcome::Exact
+                })
             } else if referee_rounding_differs(&table)
                 && respond::same_by_meaning(
                     &expected,
@@ -630,6 +644,8 @@ pub struct Tally {
     pub v8_not_correctly_rounded: usize,
     /// Response vectors where TypeScript stopped and Rust answered.
     pub better: usize,
+    /// Response vectors where TypeScript stopped and the product mode refused.
+    pub refused_where_stopped: usize,
 }
 
 impl Tally {
@@ -639,10 +655,18 @@ impl Tally {
             "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
             self.exact, self.meaning, self.v8_not_correctly_rounded
         );
-        if self.better == 0 {
+        let text = if self.better == 0 {
             text
         } else {
             format!("{text}, {} better than TypeScript (it stopped)", self.better)
+        };
+        if self.refused_where_stopped == 0 {
+            text
+        } else {
+            format!(
+                "{text}, {} refused in the product mode where TypeScript stopped (equal)",
+                self.refused_where_stopped
+            )
         }
     }
 
@@ -653,6 +677,7 @@ impl Tally {
             Outcome::Meaning => self.meaning += 1,
             Outcome::V8NotCorrectlyRounded => self.v8_not_correctly_rounded += 1,
             Outcome::Better => self.better += 1,
+            Outcome::RefusedWhereStopped => self.refused_where_stopped += 1,
         }
     }
 }

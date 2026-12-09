@@ -6,7 +6,8 @@
 // CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
 // - Harness module (built with the test-only `harness` feature): every parity vector in
 //   crates/rezanova-equation/tests/vectors/base.tsv, polynomial.tsv (PORT2a), responses.tsv and routes.tsv (PORT2b)
-//   (not responses-slow.tsv: PORT3's slow runs run nowhere until their gate, spec §13)
+//   (not responses-slow.tsv: the slow runs run nowhere until their gate, spec §13; `--slow` checks that file alone, for
+//   the one-time check when runs join it and for the gate)
 //   replays with the same tally as natively
 //   (<file>-tally.txt), and the vectors' total work and allocation and the digest of every output with its usage equal
 //   the native ones (<file>-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop
@@ -15,7 +16,7 @@
 //   the preview listener (`env.req_preview`, PORT2b), holds none of the harness's text, answers a request (its preview
 //   first), answers a refusal (no unknown chosen) as TypeScript does, without a preview, and reports its build identity.
 //
-// Usage: node tools/equation-port/wasm-parity.mjs [--product] <rezanova_equation_wasm.wasm>
+// Usage: node tools/equation-port/wasm-parity.mjs [--product | --slow] <rezanova_equation_wasm.wasm>
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,8 +24,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
 const product = args.includes('--product');
+const slowOnly = args.includes('--slow');
 const file = args.find(a => !a.startsWith('--'));
-if (!file) throw new Error('usage: wasm-parity.mjs [--product] <module.wasm>');
+if (!file) throw new Error('usage: wasm-parity.mjs [--product | --slow] <module.wasm>');
 const bytes = readFileSync(file);
 const vectors = path.join(root, 'crates/rezanova-equation/tests/vectors');
 
@@ -106,7 +108,7 @@ if (product) {
 // The base layers' vectors (PORT1), the polynomial decision's (PORT2a), the responses and the routes (PORT2b): the same
 // tally, and the same work, allocation and outputs' digest, as natively (routes have no outputs file: no work is
 // counted, the route is the output).
-for (const file of ['base', 'polynomial', 'responses', 'routes']) {
+for (const file of slowOnly ? ['responses-slow'] : ['base', 'polynomial', 'responses', 'routes']) {
   const text = readFileSync(path.join(vectors, `${file}.tsv`), 'utf8');
   const started = Date.now();
   const { call } = instance(65_536);

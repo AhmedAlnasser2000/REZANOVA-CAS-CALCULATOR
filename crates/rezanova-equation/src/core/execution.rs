@@ -34,6 +34,17 @@ pub enum Code {
     VerificationFailed,
 }
 
+/// The error of a stop.
+fn stopped(stop: Stop) -> EqError {
+    EqError {
+        code: Code::Resource(stop),
+        reason: match stop {
+            Stop::Work => "stopped: work",
+            Stop::Allocation => "stopped: allocation",
+        },
+    }
+}
+
 /// A typed failure with its reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EqError {
@@ -83,6 +94,8 @@ pub struct Ctx {
     allocation_budget: u64,
     work: u64,
     allocation: u64,
+    /// The stop raised, kept: every later charge raises it again, as TypeScript's context does (`#stopped`).
+    stopped: Option<Stop>,
     /// The narrowest refinement reached for each real algebraic number (by its identity), as TypeScript keeps
     /// per context.
     pub(crate) refined: BTreeMap<u64, Refined>,
@@ -101,6 +114,7 @@ impl Ctx {
             allocation_budget: allocation,
             work: 0,
             allocation: 0,
+            stopped: None,
             refined: BTreeMap::new(),
             refinement: Refinement::default(),
             refinement_steps: 0,
@@ -119,14 +133,27 @@ impl Ctx {
         (self.work, self.allocation)
     }
 
-    /// Charges `units` of work.
+    /// The stop raised so far, if any.
+    pub fn stopped(&self) -> Option<Stop> {
+        self.stopped
+    }
+
+    /// Raises `stop` and keeps it.
+    #[cold]
+    fn stop<T>(&mut self, stop: Stop) -> Res<T> {
+        self.stopped = Some(stop);
+        Err(stopped(stop))
+    }
+
+    /// Charges `units` of work. A context that has stopped stays stopped: every later charge raises the same stop
+    /// (TypeScript's `checkCancelled`), so nothing after a stop runs on the budget left over.
     #[inline]
     pub fn tick(&mut self, units: u64) -> Res<()> {
+        if let Some(stop) = self.stopped {
+            return Err(stopped(stop));
+        }
         if units > self.work_budget - self.work {
-            return Err(EqError {
-                code: Code::Resource(Stop::Work),
-                reason: "stopped: work",
-            });
+            return self.stop(Stop::Work);
         }
         self.work += units;
         Ok(())
@@ -137,10 +164,7 @@ impl Ctx {
     pub fn allocate(&mut self, units: u64) -> Res<()> {
         self.tick(1)?;
         if units > self.allocation_budget - self.allocation {
-            return Err(EqError {
-                code: Code::Resource(Stop::Allocation),
-                reason: "stopped: allocation",
-            });
+            return self.stop(Stop::Allocation);
         }
         self.allocation += units;
         Ok(())
