@@ -11,13 +11,13 @@
 
 use alloc::vec::Vec;
 
-use crate::admission::ExpField;
-use crate::differential::Exponential;
+use crate::admission::FirstField;
+use crate::differential::Monomial;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input, generator_name};
-use crate::exp_primitive::{Category, ExpCondition, ExpPrimitive, ExpTermCertificate, residue_ring};
-use crate::exp_residue::ExpLogTerm;
 use crate::exp_verify::{ExpCertificate, ExponentialProof, check_exponential};
+use crate::first_primitive::{Category, FirstCondition, FirstPrimitive, LogTermCertificate, residue_ring};
+use crate::first_residue::LogTerm;
 use crate::normalize::{NormalizationInput, normalize_exponential};
 use crate::primitive::FormalDomain;
 
@@ -38,7 +38,7 @@ fn category_code(c: Category) -> u64 {
 }
 
 /// Writes conditions: a count, then each one's category code, path and value.
-pub(super) fn write_conditions(w: &mut Writer, conditions: &[ExpCondition]) {
+pub(super) fn write_conditions(w: &mut Writer, conditions: &[FirstCondition]) {
     w.varint(conditions.len() as u64);
     for c in conditions {
         w.varint(category_code(c.category));
@@ -48,7 +48,7 @@ pub(super) fn write_conditions(w: &mut Writer, conditions: &[ExpCondition]) {
 }
 
 /// Reads conditions written by [`write_conditions`].
-pub(super) fn read_conditions(ctx: &mut Ctx, r: &mut Reader, field: &ExpField) -> Res<Vec<ExpCondition>> {
+pub(super) fn read_conditions(ctx: &mut Ctx, r: &mut Reader, field: &FirstField) -> Res<Vec<FirstCondition>> {
     let c = r.count(ctx)?;
     let mut conditions = Vec::with_capacity(c);
     for _ in 0..c {
@@ -58,7 +58,7 @@ pub(super) fn read_conditions(ctx: &mut Ctx, r: &mut Reader, field: &ExpField) -
         };
         let path = r.text(ctx)?;
         let value = r.exp(ctx, field)?;
-        conditions.push(ExpCondition { category, path, value });
+        conditions.push(FirstCondition { category, path, value });
     }
     Ok(conditions)
 }
@@ -121,7 +121,7 @@ pub fn decode_exponential(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bounds:
     let k = &o.fractions;
     let argument = r.fraction(ctx, k)?;
     let rate = k.derivative(ctx, &argument)?;
-    let field: ExpField = Exponential::new(k.clone(), &generator_name(o.variable()), rate)?;
+    let field: FirstField = Monomial::exponential(k.clone(), &generator_name(o.variable()), rate)?;
     let fz = residue_ring(&field)?;
     let m = r.count(ctx)?;
     let mut arguments = Vec::with_capacity(m);
@@ -137,7 +137,7 @@ pub fn decode_exponential(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bounds:
         let weight = r.poly(ctx, &o.z)?;
         let argument = r.exp_poly(ctx, &field, &fz)?;
         let norm = r.exp(ctx, &field)?;
-        terms.push(ExpLogTerm {
+        terms.push(LogTerm {
             modulus,
             weight,
             argument,
@@ -150,7 +150,7 @@ pub fn decode_exponential(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bounds:
         let inverse = r.exp_poly(ctx, &field, &fz)?;
         let log_derivative = r.exp_poly(ctx, &field, &fz)?;
         let trace = r.exp(ctx, &field)?;
-        certified.push(ExpTermCertificate {
+        certified.push(LogTermCertificate {
             inverse,
             log_derivative,
             trace,
@@ -162,7 +162,7 @@ pub fn decode_exponential(ctx: &mut Ctx, o: &FormalDomain, bytes: &[u8], bounds:
         argument,
         arguments,
         input,
-        primitive: ExpPrimitive { field_part, terms },
+        primitive: FirstPrimitive { field_part, terms },
         conditions,
         certificate: ExpCertificate {
             terms: certified,

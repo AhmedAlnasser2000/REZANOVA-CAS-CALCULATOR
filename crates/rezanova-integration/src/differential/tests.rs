@@ -31,15 +31,15 @@ fn field(
     c: &mut Ctx,
     k: &FractionField<RationalField>,
     a: &Fraction<Rational>,
-) -> Exponential<FractionField<RationalField>> {
+) -> Monomial<FractionField<RationalField>> {
     let rate = k.derive(c, a).unwrap();
-    Exponential::new(k.clone(), "t", rate).unwrap()
+    Monomial::exponential(k.clone(), "t", rate).unwrap()
 }
 
 /// (c₀ + c₁ t) / (d₀ + d₁ t) in Q(x)(t).
 fn element(
     c: &mut Ctx,
-    f: &Exponential<FractionField<RationalField>>,
+    f: &Monomial<FractionField<RationalField>>,
     cs: [Fraction<Rational>; 4],
 ) -> Fraction<Fraction<Rational>> {
     let [c0, c1, d0, d1] = cs;

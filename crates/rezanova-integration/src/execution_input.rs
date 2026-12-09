@@ -10,7 +10,7 @@ use alloc::format;
 use alloc::string::String;
 
 use crate::admission::{
-    Admitted, AdmittedField, ExpElement, ExpField, ExponentialAdmission, Qx, QxElement, build_exponential,
+    Admitted, AdmittedField, ExponentialAdmission, FirstElement, FirstField, Qx, QxElement, build_exponential,
 };
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{IntegralDomain, Ring};
@@ -20,11 +20,11 @@ use crate::normalize::classify::{Classification, PowerTerm};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExponentialInput {
     /// Q(x)(t).
-    pub field: ExpField,
+    pub field: FirstField,
     /// Its admission.
     pub admission: ExponentialAdmission,
     /// The integrand.
-    pub input: ExpElement,
+    pub input: FirstElement,
 }
 
 /// The decision's input.
@@ -45,7 +45,7 @@ pub fn generator_name(variable: &str) -> String {
     name
 }
 
-fn side(ctx: &mut Ctx, field: &ExpField, alias: &ExpElement, terms: &[PowerTerm]) -> Res<ExpElement> {
+fn side(ctx: &mut Ctx, field: &FirstField, alias: &FirstElement, terms: &[PowerTerm]) -> Res<FirstElement> {
     let mut sum = field.zero();
     for term in terms {
         ctx.tick(1)?;

@@ -395,37 +395,57 @@ pub(crate) fn finish(mut out: String, ctx: &Ctx) -> String {
     out
 }
 
+/// A failure's result document. The reason follows the usage, outside every compared part (PORT4 G1: the page's
+/// error documents carry it, as TypeScript's messages do).
 pub(crate) fn failure(e: &Error, ctx: &Ctx) -> String {
-    if e.code == Code::Unsupported {
-        return finish(header("unsupported"), ctx);
-    }
-    let mut out = header("error");
-    out.push_str(&format!(",\"error\":{{\"code\":\"{}\"}}", e.code.name()));
-    finish(out, ctx)
+    let mut out = if e.code == Code::Unsupported {
+        header("unsupported")
+    } else {
+        let mut out = header("error");
+        out.push_str(&format!(",\"error\":{{\"code\":\"{}\"}}", e.code.name()));
+        out
+    };
+    let mut out = finish(core::mem::take(&mut out), ctx);
+    out.pop();
+    out.push_str(",\"reason\":");
+    write_str(&mut out, &e.reason);
+    out.push('}');
+    out
 }
+
+/// What the solver hands over before it checks its answer (PORT4 G1, the page's early answer): the context so far,
+/// the outcome, and the compared answer exactly as the result document will carry it.
+pub type AnswerHook<'a> = &'a mut dyn FnMut(&Ctx, &str, &str);
 
 /// Solves a problem document and returns its result document.
 pub fn solve_json(text: &str) -> String {
     let mut setup = Ctx::new(DEFAULT_LIMITS);
-    let problem = match parse_problem(&mut setup, text) {
-        Ok(p) => p,
-        Err(e) => return failure(&e, &Ctx::new(DEFAULT_LIMITS)),
-    };
+    match parse_problem(&mut setup, text) {
+        Ok(problem) => solve_problem(&problem, &mut |_, _, _| {}),
+        Err(e) => failure(&e, &Ctx::new(DEFAULT_LIMITS)),
+    }
+}
+
+/// Solves a parsed problem and returns its result document; `hook` hears the answer before it is checked.
+pub fn solve_problem(problem: &Problem, hook: AnswerHook) -> String {
     let ctx = &mut Ctx::new(problem.limits);
     let o = &problem.domain;
     let exponential = problem.input.nodes.iter().any(|n| matches!(n, Node::Exponential(_)));
     let solved = (|| -> Res<String> {
         if exponential {
-            return exp::solve_exponential(ctx, o, &problem.input);
+            return exp::solve_exponential(ctx, o, &problem.input, hook);
         }
         let (normalization, candidate) = integrate_rational(ctx, o, &problem.input)?;
+        let mut answer = String::new();
+        write_answer(&mut answer, &o.x.variable, &normalization, &candidate);
+        hook(ctx, "antiderivative", &answer);
         let certificate = certify_rational(ctx, o, &normalization.integrand, &candidate)?;
         let readable = readable_rational(ctx, o, &normalization, &candidate)?;
         let proof = RationalProof { candidate, certificate };
         let bytes = encode_rational(ctx, &proof)?;
         let mut out = header("antiderivative");
         out.push_str(",\"answer\":");
-        write_answer(&mut out, &o.x.variable, &normalization, &proof.candidate);
+        out.push_str(&answer);
         out.push_str(",\"readable\":");
         w_readable(&mut out, &readable);
         out.push_str(",\"proof\":\"");
@@ -434,6 +454,99 @@ pub fn solve_json(text: &str) -> String {
         Ok(out)
     })();
     match solved {
+        Ok(out) => finish(out, ctx),
+        Err(e) => failure(&e, ctx),
+    }
+}
+
+/// `current − saved` as one problem: the saved nodes follow the current ones, then their difference.
+fn difference(current: &NormalizationInput, saved: &NormalizationInput) -> NormalizationInput {
+    let offset = current.nodes.len();
+    let mut nodes = current.nodes.clone();
+    nodes.extend(saved.nodes.iter().map(|n| match n {
+        Node::Add(l, r) => Node::Add(l + offset, r + offset),
+        Node::Subtract(l, r) => Node::Subtract(l + offset, r + offset),
+        Node::Multiply(l, r) => Node::Multiply(l + offset, r + offset),
+        Node::Divide(l, r) => Node::Divide(l + offset, r + offset),
+        Node::Negate(c) => Node::Negate(c + offset),
+        Node::Power(c, k) => Node::Power(c + offset, k.clone()),
+        atom => atom.clone(),
+    }));
+    nodes.push(Node::Subtract(current.root, saved.root + offset));
+    NormalizationInput {
+        root: nodes.len() - 1,
+        nodes,
+        supplied: Vec::new(),
+    }
+}
+
+/// Checks a saved proof without solving (PORT4 G1, the page's saved files) and returns the result document the solve
+/// returns, without its `readable` part. The proof is replayed against the `saved` problem (no producer runs); when the
+/// page's `current` problem is another one, its integrand must equal the saved one (their difference normalizes to
+/// zero, as TypeScript's correspondence showed), and the document carries the current problem's restrictions with the
+/// saved answer. `outcome` is the saved outcome; a proof of another integrand is a `verification-failed` error.
+pub fn verify_problem(
+    current: &Problem,
+    saved: &Problem,
+    outcome: &str,
+    bytes: &[u8],
+    bounds: crate::proof::wire::Bounds,
+) -> String {
+    let ctx = &mut Ctx::new(current.limits);
+    let o = &current.domain;
+    let exponential = current.input.nodes.iter().any(|n| matches!(n, Node::Exponential(_)));
+    let checked = (|| -> Res<String> {
+        demand(
+            current.domain.variable() == saved.domain.variable(),
+            Code::DomainMismatch,
+            "source differential binding",
+        )?;
+        if !core::ptr::eq(current, saved) {
+            let zero = match crate::normalize::normalize_exponential(
+                ctx,
+                &o.fractions,
+                &difference(&current.input, &saved.input),
+            )?
+            .classification
+            {
+                crate::normalize::classify::Classification::Rational(v) => v.numerator().is_zero(),
+                _ => false,
+            };
+            demand(
+                zero,
+                Code::VerificationFailed,
+                "saved integrand differs from current problem",
+            )?;
+        }
+        let answer = match outcome {
+            "antiderivative" if !exponential => {
+                let (_, proof) = crate::proof::replay_rational(ctx, o, &saved.input, bytes, bounds)?;
+                let normalization = crate::normalize::normalize(ctx, &o.fractions, &current.input)?;
+                let mut answer = String::new();
+                write_answer(&mut answer, &o.x.variable, &normalization, &proof.candidate);
+                answer
+            }
+            "antiderivative" | "exponential-antiderivative" | "non-elementary"
+                if exponential || outcome == "antiderivative" =>
+            {
+                exp::verify_exponential(ctx, o, &current.input, &saved.input, outcome, bytes, bounds)?
+            }
+            _ => {
+                return Err(Error {
+                    code: Code::VerificationFailed,
+                    reason: "the proof belongs to another integrand".into(),
+                });
+            }
+        };
+        let mut out = header(outcome);
+        out.push_str(",\"answer\":");
+        out.push_str(&answer);
+        out.push_str(",\"proof\":\"");
+        out.push_str(&base64(bytes));
+        out.push('"');
+        Ok(out)
+    })();
+    match checked {
         Ok(out) => finish(out, ctx),
         Err(e) => failure(&e, ctx),
     }

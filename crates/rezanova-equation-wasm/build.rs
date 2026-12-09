@@ -3,13 +3,16 @@
 
 //! The engine module's build identity (W0C-1 PORT1, spec §6): the FNV-1a 64 hash of the sources it is built from (as
 //! the input binder's, `rezanova-input-wasm/fingerprint.rs`), passed as `REQ_SOURCE_FNV`; and, for WebAssembly, the
-//! module imports its memory so the loader sets the maximum (spec §7).
+//! module imports its memory so the loader sets the maximum (spec §7), and the preview listener `req_preview`
+//! (PORT2b, spec §6).
 
 const SOURCES: &[&str] = &[
     "rezanova-bigint/Cargo.toml",
     "rezanova-bigint/src",
     "rezanova-contract/Cargo.toml",
     "rezanova-contract/src",
+    "rezanova-display/Cargo.toml",
+    "rezanova-display/src",
     "rezanova-equation/Cargo.toml",
     "rezanova-equation/src",
     "rezanova-equation-wasm/Cargo.toml",

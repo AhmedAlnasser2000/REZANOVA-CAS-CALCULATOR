@@ -253,7 +253,9 @@ class Printer {
   power(base: Json, exponent: Json, depth: number): Out {
     const b = this.print(base, depth + 1), r = rationalOf(exponent);
     const bt = b.prec < ATOM ? `(${b.text})` : b.text;
-    if (r && r[0] < 0n) return this.product(['Divide', 1, r[0] === -1n ? base : ['Power', base, r[1] === 1n ? { num: (-r[0]).toString() } : ['Rational', { num: (-r[0]).toString() }, { num: r[1].toString() }]]], depth);
+    // A negative exponent moves under a fraction bar: base^(−p/q) reads 1/base^(p/q), and 1/base only for −1 itself
+    // (W0C-1 PORT2b, user 2026-12-08: x^(−1/2) was shown as 1/x).
+    if (r && r[0] < 0n) return this.product(['Divide', 1, r[0] === -1n && r[1] === 1n ? base : ['Power', base, r[1] === 1n ? { num: (-r[0]).toString() } : ['Rational', { num: (-r[0]).toString() }, { num: r[1].toString() }]]], depth);
     if (r && r[0] === 1n && r[1] > 1n) {
       if (r[1] === 2n) return atom(`\\sqrt{${b.latex}}`, `√${bt}`);
       const t = r[1] === 3n ? `∛${bt}` : r[1] === 4n ? `∜${bt}` : `${bt}^(1/${r[1]})`;

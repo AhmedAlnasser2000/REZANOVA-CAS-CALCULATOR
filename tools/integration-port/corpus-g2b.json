@@ -1,0 +1,182 @@
+{
+ "source": "every input PORT3's 46 kernel test files pass to buildLogarithm over Q(x) and to the logarithmic decision (PORT3 G2b, captured by reverted hooks)",
+ "cases": [
+  {
+   "kind": "logadmit",
+   "argument": "[0 1]/[1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[0 2]/[1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[0 0 1]/[1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[1]/[0 1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[-1 1]/[1 1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[0 -3]/[1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[2]/[1]"
+  },
+  {
+   "kind": "logadmit",
+   "argument": "[]/[1]"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[1]/[1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[1]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[0 1]}/{[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[0 1]}/{[]/[1]|[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[0 1]}/{[2]/[1]|[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[18]/[0 1]|[-22]/[0 1]|[6]/[0 1]}/{[-6]/[1]|[11]/[1]|[-6]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[1 0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[1]}/{[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[1]/[1 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[1]/[1 1]|[1]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[2]/[1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[]/[1]|[1]/[1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[0 1]}/{[]/[1]|[]/[1]|[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1 1]/[0 1]}/{[0 1]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 0 1]/[1]",
+   "input": "{[]/[1]|[2]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[1]/[0 1]",
+   "input": "{[]/[1]|[-1]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[-1 1]/[1 1]",
+   "input": "{[]/[1]|[2]/[-1 0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 -3]/[1]",
+   "input": "{[]/[1]|[1]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1/2]/[1]}/{[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[1]}/{[0 1]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1]/[0 1]|[]/[1]|[1]/[1 1]}/{[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[1 2 1]/[0 1 0 1]|[]/[1]|[1]/[1 0 1]}/{[2]/[1]|[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[2]/[0 1]}/{[-1]/[1]|[]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[-5 -3 3 1]/[0 1]|[2 4 2]/[0 1]|[1 1]/[0 1]}/{[1 3 3 1]/[1]|[3 6 3]/[1]|[3 3]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[-6 -2 5 1]/[0 1]|[4 6 2]/[0 1]|[1 1]/[0 1]}/{[8 12 6 1]/[1]|[12 12 3]/[1]|[6 3]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[3 9 7 1]/[0 1]|[6 8 2]/[0 1]|[1 1]/[0 1]}/{[27 27 9 1]/[1]|[27 18 3]/[1]|[9 3]/[1]|[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[]/[1]|[9007199254740993]/[0 1]}/{[1]/[1]}"
+  },
+  {
+   "kind": "logdecide",
+   "argument": "[0 1]/[1]",
+   "input": "{[2 3]/[1]}/{[1]/[1]}"
+  }
+ ]
+}

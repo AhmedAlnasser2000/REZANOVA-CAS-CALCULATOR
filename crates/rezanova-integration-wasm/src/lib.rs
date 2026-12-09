@@ -1,45 +1,122 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! `rezanova-integration-wasm`: Integration's WebAssembly boundary (PORT1 G5; `integration-port1-spec.md`). Raw
-//! exports in W0A-1's thin-interface style and INPUT1's shape (`rezanova-input-wasm`), over
-//! [`rezanova_integration::contract`]:
+//! `rezanova-integration-wasm`: Integration's WebAssembly boundary (PORT1 G5; PORT4 G1, `integration-port4-spec.md`),
+//! on the shared loader's convention (W0C-1, `src/lib/wasm-engine/`). Raw exports:
 //!
 //! - `rint_alloc(len) → ptr` and `rint_free(ptr, len)` for the input buffer;
-//! - `rint_solve(ptr, len) → status` solves a problem document (`rezanova-integration/problem`, version 1, UTF-8
-//!   JSON) and keeps the result document (`rezanova-integration/result`, version 1) as the output: an
-//!   antiderivative (rational, or exponential since PORT2) or a non-elementarity proof, with its readable form and
-//!   proof, `unsupported`, or a typed error;
-//! - `rint_out_ptr()` and `rint_out_len()` locate the last output; `rint_version()` gives the contracts' version.
+//! - `rint_solve(ptr, len) → status` answers New Integration's page ([`page`]): the request (the parsed integral, its
+//!   limits, and for a saved file its text) in, the response (the schema-7 document, the usage, the checks and the
+//!   saved file) out, as UTF-8 JSON. The early answer (the unchecked answer's primary part) is handed over first,
+//!   through the imported `env.rint_preview(ptr, len)`, valid only during that call;
+//! - `rint_out_ptr()` and `rint_out_len()` locate the last output; `rint_version()` gives the contracts' version;
+//! - `rint_build() → status` keeps the module's build identity ([`BUILD`]) as the output;
+//! - `rint_out_of_memory()` is 1 once an allocation has failed: after a trap, the loader reads it to tell the memory
+//!   stop from a crash.
 //!
-//! Test builds only (cargo feature `harness`): `rint_vectors(kind, ptr, len) → status` replays the G1 (`kind` 1) or
-//! G2 (`kind` 2) differential vectors, PORT2 G1's exponential vectors (`kind` 3) and field laws (`kind` 4), or PORT2 G2's decision vectors (`kind` 5), passed in, through the kernel's shared harness module; the output is the
-//! number of vectors checked, or the first mismatch. Without the feature nothing refers to the harness, so the
-//! product module carries none of it.
+//! The module imports its memory (`build.rs`), so the loader sets its maximum.
+//!
+//! Test builds only (cargo feature `harness`): `rint_record(ptr, len) → status` solves a problem document
+//! (`rezanova-integration/problem`, version 1) into its result document (`rezanova-integration/result`, version 1),
+//! the record-level parity of PORT1–2; `rint_vectors(kind, ptr, len) → status` replays the G1 (`kind` 1) or G2 (`kind`
+//! 2) differential vectors, PORT2 G1's exponential vectors (`kind` 3) and field laws (`kind` 4), PORT2 G2's decision
+//! vectors (`kind` 5), PORT3 G1's factorization vectors (`kind` 6), PORT3 G2a's Q(x) building blocks (`kind` 7), PORT3
+//! G2b's logarithmic decision (`kind` 8), PORT3 G3a's tower arithmetic (`kind` 9), PORT3 G3b1's recursive building
+//! blocks (`kind` 10), PORT3 G3b2a's RDE reductions (`kind` 11), PORT3 G3b2b's recursive RDE and limited integration
+//! (`kind` 12), PORT3 G3c's tower admission (`kind` 13), PORT3 G4a's decision pieces (`kind` 14), PORT3 G4b's
+//! transcendental decision (`kind` 15), PORT3 G5a's evidence (`kind` 16), PORT3 G5b's decision evidence (`kind` 17)
+//! or its certificate verdicts on g2b.tsv and g4a.tsv concatenated (`kind` 18), PORT3 G5c's tampered copies (`kind`
+//! 19), PORT3 G6's tower records (`kind` 20) or PORT4 G1's page vectors (`kind` 21); the output is the number of
+//! vectors checked (for `kind` 21, the identical and better counts), or the first mismatch. Without the feature
+//! nothing refers to the harness, so the product module carries none of it.
 //!
 //! Status: 0 ok, 1 input not UTF-8, 2 a vector mismatch (harness only), 3 an unknown vector kind (harness only).
 //! Every walk of the integrand is a loop over flat arrays, so no input depth overflows the stack, and a failed
 //! problem leaves the module usable.
 
+pub mod page;
+
+use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use rezanova_integration::contract::{VERSION, solve_json};
+
+/// The module's build identity: the kernel crate's version and the FNV-1a 64 hash of the sources it is built from.
+pub const BUILD: &str = concat!(
+    "rezanova-integration ",
+    env!("CARGO_PKG_VERSION"),
+    " fnv1a64:",
+    env!("RINT_SOURCE_FNV")
+);
+
+static OUT_OF_MEMORY: AtomicBool = AtomicBool::new(false);
+
+/// The system allocator, recording a failed allocation before the module aborts (the loader's convention).
+struct Watched;
+
+// SAFETY: every method forwards to the system allocator with the caller's own arguments and only records whether
+// it returned null.
+unsafe impl GlobalAlloc for Watched {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        // SAFETY: forwarded unchanged.
+        let p = unsafe { System.alloc(layout) };
+        if p.is_null() {
+            OUT_OF_MEMORY.store(true, Ordering::Relaxed);
+        }
+        p
+    }
+
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        // SAFETY: forwarded unchanged.
+        let p = unsafe { System.alloc_zeroed(layout) };
+        if p.is_null() {
+            OUT_OF_MEMORY.store(true, Ordering::Relaxed);
+        }
+        p
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: forwarded unchanged.
+        unsafe { System.dealloc(ptr, layout) }
+    }
+
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        // SAFETY: forwarded unchanged.
+        let p = unsafe { System.realloc(ptr, layout, new_size) };
+        if p.is_null() {
+            OUT_OF_MEMORY.store(true, Ordering::Relaxed);
+        }
+        p
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: Watched = Watched;
 
 thread_local! {
     static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Status: the output is a result document (or, in the harness, the number of vectors checked).
+/// Status: the output is the response (or, in the harness, the result document or the number of vectors checked).
 pub const OK: u32 = 0;
 /// Status: the input is not UTF-8.
 pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
-/// Status (harness): the vector kind is not 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws) or 5 (PORT2 G2).
+/// Status (harness): the vector kind is not 1 to 21.
 pub const UNKNOWN_KIND: u32 = 3;
 
-/// Solves a problem document's bytes: the status and the output (the result document).
-pub fn solve_bytes(input: &[u8]) -> (u32, Vec<u8>) {
+/// Answers a page request's bytes: the status and the output (the response). The early answer goes to `on_preview`.
+pub fn solve_bytes(input: &[u8], on_preview: &mut dyn FnMut(&[u8])) -> (u32, Vec<u8>) {
+    match std::str::from_utf8(input) {
+        Err(_) => (NOT_UTF8, b"the input is not UTF-8".to_vec()),
+        Ok(text) => (OK, page::respond(text, &mut |p| on_preview(p.as_bytes())).into_bytes()),
+    }
+}
+
+/// Solves a problem document's bytes into its result document (exported as `rint_record` in harness builds only).
+pub fn record_bytes(input: &[u8]) -> (u32, Vec<u8>) {
     match std::str::from_utf8(input) {
         Err(_) => (NOT_UTF8, b"the input is not UTF-8".to_vec()),
         Ok(text) => (OK, solve_json(text).into_bytes()),
@@ -49,6 +126,20 @@ pub fn solve_bytes(input: &[u8]) -> (u32, Vec<u8>) {
 /// Replays differential vectors: the status and the output (exported as `rint_vectors` in harness builds only).
 pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::exp::{replay_exp_g1, replay_exp_g2, replay_exp_laws};
+    use rezanova_integration::harness::factor::replay_factor_g1;
+    use rezanova_integration::harness::g2a::replay_g2a;
+    use rezanova_integration::harness::g2b::replay_g2b;
+    use rezanova_integration::harness::g3a::replay_g3a;
+    use rezanova_integration::harness::g3b1::replay_g3b1;
+    use rezanova_integration::harness::g3b2a::replay_g3b2a;
+    use rezanova_integration::harness::g3b2b::replay_g3b2b;
+    use rezanova_integration::harness::g3c::replay_g3c;
+    use rezanova_integration::harness::g4a::replay_g4a;
+    use rezanova_integration::harness::g4b::replay_g4b;
+    use rezanova_integration::harness::g5a::replay_g5a;
+    use rezanova_integration::harness::g5b::{replay_g5b, verdicts_g5b};
+    use rezanova_integration::harness::g5c::compare_g5c;
+    use rezanova_integration::harness::g6::records_tower;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -59,12 +150,69 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
         3 => replay_exp_g1(text),
         4 => replay_exp_laws(text),
         5 => replay_exp_g2(text),
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 5".to_vec()),
+        6 => replay_factor_g1(text),
+        7 => replay_g2a(text),
+        8 => replay_g2b(text),
+        9 => replay_g3a(text),
+        10 => replay_g3b1(text),
+        11 => replay_g3b2a(text),
+        12 => replay_g3b2b(text),
+        13 => replay_g3c(text),
+        14 => replay_g4a(text),
+        15 => replay_g4b(text),
+        16 => replay_g5a(text),
+        17 => replay_g5b(text),
+        18 => verdicts_g5b(text, text),
+        19 => compare_g5c(text).and_then(|t| match t.mismatches.first() {
+            None => Ok(t.compared),
+            Some(m) => Err(m.clone()),
+        }),
+        20 => records_tower(text, &|| 0).map(|stats| stats.len()),
+        21 => return page_vectors(text),
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 21".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
         Err(e) => (MISMATCH, e.into_bytes()),
     }
+}
+
+/// PORT4 G1's page vectors: `identical better`, or the first difference.
+#[cfg(any(test, feature = "harness"))]
+fn page_vectors(text: &str) -> (u32, Vec<u8>) {
+    match page::vectors::replay(text) {
+        Ok(summary) => (OK, summary.into_bytes()),
+        Err(e) => (MISMATCH, e.into_bytes()),
+    }
+}
+
+#[cfg(not(any(test, feature = "harness")))]
+fn page_vectors(_: &str) -> (u32, Vec<u8>) {
+    (UNKNOWN_KIND, Vec::new())
+}
+
+#[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    /// The loader's preview listener: `ptr[..len]` is the early answer's UTF-8 JSON, valid only during the call.
+    #[link_name = "rint_preview"]
+    fn preview_import(ptr: *const u8, len: usize);
+}
+
+/// Hands the early answer to the loader (in WebAssembly; natively there is no listener).
+fn send_preview(bytes: &[u8]) {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: the import reads `ptr[..len]` during the call only, and the bytes outlive it.
+    unsafe {
+        preview_import(bytes.as_ptr(), bytes.len());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = bytes;
+}
+
+fn keep(status: u32, out: Vec<u8>) -> u32 {
+    OUT.with(|o| *o.borrow_mut() = out);
+    status
 }
 
 /// A buffer of `len` bytes for the input; free it with `rint_free`.
@@ -87,32 +235,44 @@ pub unsafe extern "C" fn rint_free(ptr: *mut u8, len: usize) {
     drop(unsafe { Vec::from_raw_parts(ptr, 0, len.max(1)) });
 }
 
-/// Solves the problem document in `ptr[..len]`; the output is its result document.
+fn input<'a>(ptr: *const u8, len: usize) -> &'a [u8] {
+    if len == 0 {
+        return &[];
+    }
+    // SAFETY: the caller passes `ptr[..len]` from `rint_alloc`, filled with the input (the exports' contract).
+    unsafe { std::slice::from_raw_parts(ptr, len) }
+}
+
+/// Answers the page request in `ptr[..len]`; the output is the response.
 ///
 /// # Safety
 /// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rint_solve(ptr: *const u8, len: usize) -> u32 {
-    // SAFETY: the caller guarantees `len` readable bytes at `ptr`.
-    let input = unsafe { std::slice::from_raw_parts(ptr, len) };
-    let (status, out) = solve_bytes(input);
-    OUT.with(|o| *o.borrow_mut() = out);
-    status
+    let (status, out) = solve_bytes(input(ptr, len), &mut send_preview);
+    keep(status, out)
 }
 
-/// Replays the vector text in `ptr[..len]` of `kind` 1 (G1), 2 (G2), 3 (PORT2 G1), 4 (PORT2 G1's laws) or 5 (PORT2
-/// G2) (harness builds only).
+/// Solves the problem document in `ptr[..len]`; the output is its result document (harness builds only).
+///
+/// # Safety
+/// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
+#[cfg(feature = "harness")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rint_record(ptr: *const u8, len: usize) -> u32 {
+    let (status, out) = record_bytes(input(ptr, len));
+    keep(status, out)
+}
+
+/// Replays the vector text in `ptr[..len]` of `kind` 1 to 21 (see the module's documentation; harness builds only).
 ///
 /// # Safety
 /// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
 #[cfg(feature = "harness")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rint_vectors(kind: u32, ptr: *const u8, len: usize) -> u32 {
-    // SAFETY: the caller guarantees `len` readable bytes at `ptr`.
-    let input = unsafe { std::slice::from_raw_parts(ptr, len) };
-    let (status, out) = vectors_bytes(kind, input);
-    OUT.with(|o| *o.borrow_mut() = out);
-    status
+    let (status, out) = vectors_bytes(kind, input(ptr, len));
+    keep(status, out)
 }
 
 /// Where the last output starts.
@@ -133,39 +293,184 @@ pub extern "C" fn rint_version() -> u32 {
     VERSION
 }
 
+/// Keeps the build identity as the output.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_build() -> u32 {
+    keep(OK, BUILD.as_bytes().to_vec())
+}
+
+/// 1 once an allocation has failed.
+#[unsafe(no_mangle)]
+pub extern "C" fn rint_out_of_memory() -> u32 {
+    u32::from(OUT_OF_MEMORY.load(Ordering::Relaxed))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rezanova_contract::json::{Json, parse};
+
+    /// The page's parse of `\int \frac{1}{x^2+1}\,dx`, and of the same integral written as `\frac{1}{1+x^2}`.
+    const TREE: &str = r#"{"fn":["Integrate",{"fn":["Divide",{"num":"1"},{"fn":["Add",{"fn":["Power",{"sym":"x"},{"num":"2"}]},{"num":"1"}]}]},{"sym":"x"}]}"#;
+    const SAME: &str = r#"{"fn":["Integrate",{"fn":["Divide",{"num":"1"},{"fn":["Add",{"num":"1"},{"fn":["Power",{"sym":"x"},{"num":"2"}]}]}]},{"sym":"x"}]}"#;
+
+    fn request(action: &str, source: &str, tree: &str, file: Option<&str>) -> String {
+        let saved_tree = if action == "verify" {
+            Some(Json::str(TREE))
+        } else {
+            None
+        };
+        let mut pairs = vec![
+            ("action", Json::str(action)),
+            ("source", Json::str(source)),
+            ("limits", page::saved::limits_json((38_600_000_000, 11_600_000_000))),
+            ("tree", Json::str(tree)),
+        ];
+        if let Some(f) = file {
+            pairs.push(("file", Json::str(f)));
+        }
+        if let Some(t) = saved_tree {
+            pairs.push(("savedTree", t));
+        }
+        Json::object(pairs).to_text()
+    }
+
+    fn answer(text: &str) -> (Json, Vec<String>) {
+        let mut previews = Vec::new();
+        let (status, out) = solve_bytes(text.as_bytes(), &mut |p| {
+            previews.push(String::from_utf8(p.to_vec()).unwrap())
+        });
+        assert_eq!(status, OK);
+        (parse(&String::from_utf8(out).unwrap()).unwrap(), previews)
+    }
 
     #[test]
     fn solves_through_the_interface() {
         let input = br#"{"contract":"rezanova-integration/problem","version":1,"variable":"x","nodes":[{"q":{"n":["1"],"d":["1","0","1"]}}],"root":0,"supplied":[]}"#;
-        let (status, out) = solve_bytes(input);
+        let (status, out) = record_bytes(input);
         assert_eq!(status, OK);
         let text = String::from_utf8(out).unwrap();
         assert!(text.starts_with(
             r#"{"contract":"rezanova-integration/result","version":1,"outcome":"antiderivative","answer":"#
         ));
-
-        let (status, out) = solve_bytes(br#"{"contract":"rezanova-integration/problem","version":2}"#);
-        assert_eq!(status, OK);
+        let (_, out) = record_bytes(br#"{"contract":"rezanova-integration/problem","version":2}"#);
         assert!(
             String::from_utf8(out)
                 .unwrap()
                 .contains(r#""outcome":"error","error":{"code":"invalid-input"}"#)
         );
-        assert_eq!(solve_bytes(&[0xff, 0xfe]).0, NOT_UTF8);
+        assert_eq!(record_bytes(&[0xff, 0xfe]).0, NOT_UTF8);
+        assert_eq!(solve_bytes(&[0xff, 0xfe], &mut |_| {}).0, NOT_UTF8);
+
+        // The page: the early answer first, then the checked document with Rust's usage, checks and saved file.
+        let (response, previews) = answer(&request("solve", r"\int \frac{1}{x^2+1}\,dx", TREE, None));
+        let document = response.get("document").unwrap();
+        assert_eq!(document.get("outcomeKind").and_then(Json::as_str), Some("success"));
+        let [preview] = &previews[..] else {
+            panic!("one early answer")
+        };
+        assert_eq!(parse(preview).unwrap().get("primary"), document.get("primary"));
+        assert!(
+            response
+                .get("usage")
+                .and_then(|u| u.get("work"))
+                .and_then(Json::as_f64)
+                .unwrap()
+                > 0.0
+        );
+        assert_eq!(
+            response.get("checks").and_then(Json::as_array).map(<[Json]>::len),
+            Some(6)
+        );
 
         // The raw exports, natively: a buffer in, the status, the output read back.
-        let p = rint_alloc(input.len());
-        // SAFETY: `p` has room for `input.len()` bytes; it is freed once, with the same length.
+        let text = request("solve", r"\int \frac{1}{x^2+1}\,dx", TREE, None);
+        let p = rint_alloc(text.len());
+        // SAFETY: `p` has room for `text.len()` bytes; it is freed once, with the same length.
         unsafe {
-            std::ptr::copy_nonoverlapping(input.as_ptr(), p, input.len());
-            assert_eq!(rint_solve(p, input.len()), OK);
-            rint_free(p, input.len());
+            std::ptr::copy_nonoverlapping(text.as_ptr(), p, text.len());
+            assert_eq!(rint_solve(p, text.len()), OK);
+            rint_free(p, text.len());
         }
         assert!(rint_out_len() > 0 && !rint_out_ptr().is_null());
         assert_eq!(rint_version(), 1);
+        assert_eq!(rint_build(), OK);
+        assert!(
+            OUT.with(|o| String::from_utf8(o.borrow().clone()).unwrap())
+                .starts_with("rezanova-integration 0.1.0 fnv1a64:")
+        );
+        assert_eq!(rint_out_of_memory(), 0);
+    }
+
+    #[test]
+    fn a_saved_file_opens_and_checks_without_solving() {
+        let source = r"\int \frac{1}{x^2+1}\,dx";
+        let (solved, _) = answer(&request("solve", source, TREE, None));
+        let file = solved.get("artifact").and_then(Json::as_str).unwrap().to_string();
+        assert!(file.starts_with(r#"{"kind":"new-integration","version":3,"request":{"source":"#));
+        let checked = |r: &Json| {
+            (
+                r.get("document").unwrap().clone(),
+                r.get("checks").unwrap().as_array().unwrap()[2]
+                    .as_str()
+                    .unwrap()
+                    .to_string(),
+            )
+        };
+
+        // Opening replays the proof against the file's own source: the same document, no early answer.
+        let (opened, previews) = answer(&request("open", source, TREE, Some(&file)));
+        assert!(previews.is_empty());
+        assert_eq!(
+            checked(&opened),
+            (
+                solved.get("document").unwrap().clone(),
+                "Saved Rust proof replayed against this integral".to_string()
+            )
+        );
+
+        // Checking binds the proof to the page's integral: the same integral written otherwise passes, another fails.
+        let (verified, _) = answer(&request("verify", r"\int \frac{1}{1+x^2}\,dx", SAME, Some(&file)));
+        assert_eq!(
+            verified
+                .get("document")
+                .unwrap()
+                .get("outcomeKind")
+                .and_then(Json::as_str),
+            Some("success")
+        );
+        let other = TREE.replace(r#"{"num":"1"}]}]}"#, r#"{"num":"2"}]}]}"#);
+        let (refused, _) = answer(&request("verify", r"\int \frac{1}{x^2+2}\,dx", &other, Some(&file)));
+        let document = refused.get("document").unwrap();
+        assert_eq!(
+            document.get("title").and_then(Json::as_str),
+            Some("Verification failed")
+        );
+        assert_eq!(
+            document.get("error").and_then(Json::as_str),
+            Some("verification-failed: saved integrand differs from current problem")
+        );
+        assert_eq!(refused.get("failedStage").and_then(Json::as_str), Some("verify"));
+
+        // A tampered proof and an older file are refused.
+        let saved = parse(&file).unwrap();
+        let proof = saved.get("proof").and_then(Json::as_str).unwrap();
+        let flipped = format!("{}{}", if proof.starts_with('A') { "B" } else { "A" }, &proof[1..]);
+        let (tampered, _) = answer(&request("open", source, TREE, Some(&file.replace(proof, &flipped))));
+        assert_ne!(
+            tampered
+                .get("document")
+                .unwrap()
+                .get("outcomeKind")
+                .and_then(Json::as_str),
+            Some("success")
+        );
+        let older = r#"{"kind":"new-integration","version":2,"request":{"source":"x","limits":{}},"normalization":{},"decision":{},"correspondence":null}"#;
+        let (refused, _) = answer(&request("open", source, TREE, Some(older)));
+        assert_eq!(
+            refused.get("document").unwrap().get("error").and_then(Json::as_str),
+            Some(page::saved::OLDER_FILE)
+        );
     }
 
     #[test]
@@ -178,6 +483,6 @@ mod tests {
         );
         let tampered = g2.replacen("=>\t", "=>\t9", 1);
         assert_eq!(vectors_bytes(2, tampered.as_bytes()).0, MISMATCH);
-        assert_eq!(vectors_bytes(7, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(22, b"").0, UNKNOWN_KIND);
     }
 }

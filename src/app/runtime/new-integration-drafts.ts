@@ -1,5 +1,8 @@
 import { DEFAULT_INTEGRATION_LIMITS, validIntegrationLimits, type IntegrationDraft } from '../../lib/calculus/new-integration/types';
-export const INTEGRATION_DRAFT_KEY = 'rezanova.new-integration.drafts.v1';
+/** Version 2 since the switch to Rust (Integration PORT4 G1): drafts carry Rust's two limits. Version 1 drafts (with
+ * TypeScript's four) are discarded, never carried forward (owner, 2026-12-09). */
+export const INTEGRATION_DRAFT_KEY = 'rezanova.new-integration.drafts.v2';
+const OLDER_DRAFT_KEYS = ['rezanova.new-integration.drafts.v1'];
 export type FormulaView = 'compact' | 'full';
 export function readFormulaView(v: unknown): FormulaView {return v && typeof v === 'object' && 'formulaView' in v && v.formulaView === 'full' ? 'full' : 'compact';}
 export type SavedIntegrationDraft = {title: string; draft: IntegrationDraft; formulaView?: FormulaView};
@@ -10,8 +13,9 @@ export function readIntegrationDraft(v: unknown): IntegrationDraft {
   }
   return {source: '', limits: {...DEFAULT_INTEGRATION_LIMITS}};
 }
-export function loadIntegrationDrafts(storage: Pick<Storage, 'getItem'>): SavedIntegrationDraft[] {
+export function loadIntegrationDrafts(storage: Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'removeItem'>>): SavedIntegrationDraft[] {
   try {
+    for (const key of OLDER_DRAFT_KEYS) storage.removeItem?.(key);
     const text = storage.getItem(INTEGRATION_DRAFT_KEY); if (!text || text.length > 4 * 1024 * 1024) return [];
     const raw: unknown = JSON.parse(text);
     if (!Array.isArray(raw) || raw.length > 64) return [];

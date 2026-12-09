@@ -32,6 +32,10 @@ pub enum Code {
     Resource(Stop),
     /// A self-check failed (never expected; it means a bug).
     VerificationFailed,
+    /// Work a later part of W0C-1 ports (`docs/architecture/equation/w0c1-port-spec.md` §12): the reason names the
+    /// route or check. The service answers such a run with "Not solved by the Rust engine yet."; nothing in the core
+    /// catches it.
+    NotPorted,
 }
 
 /// A typed failure with its reason.
@@ -89,6 +93,8 @@ pub struct Ctx {
     refinement: Refinement,
     refinement_steps: u64,
     next_root_id: u64,
+    /// π enclosures by precision step (TypeScript's per-context `PI_CACHE`).
+    pub(crate) pi_cache: BTreeMap<u64, (Rational, Rational)>,
 }
 
 impl Ctx {
@@ -103,6 +109,7 @@ impl Ctx {
             refinement: Refinement::default(),
             refinement_steps: 0,
             next_root_id: 0,
+            pi_cache: BTreeMap::new(),
         }
     }
 
@@ -148,6 +155,13 @@ impl Ctx {
     pub fn charge(&mut self, c: Cost) -> Res<()> {
         self.tick(c.work.max(1))?;
         self.allocate(c.words)
+    }
+
+    /// Charges an operation of `work` units producing `limbs` new limbs, as TypeScript's `ctx.charge(work, limbs)`:
+    /// at least one unit of work.
+    pub fn charge_units(&mut self, work: u64, limbs: u64) -> Res<()> {
+        self.tick(work.max(1))?;
+        self.allocate(limbs)
     }
 
     /// Chooses how isolating intervals are narrowed (tests and measurements; the default is quadratic).

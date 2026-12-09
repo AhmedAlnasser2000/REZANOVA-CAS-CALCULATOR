@@ -8,5 +8,10 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod binder_text;
 pub mod document;
+pub mod equation_problem_schema;
+pub mod input_language;
 pub mod json;
+pub mod limits;
+pub mod structured_value;

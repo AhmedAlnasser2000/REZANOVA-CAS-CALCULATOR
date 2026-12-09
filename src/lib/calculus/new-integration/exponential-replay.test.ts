@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from 'vitest';
 import {executeIntegration} from './service';
-import {DEFAULT_INTEGRATION_LIMITS as limits} from './types';
+import {TYPESCRIPT_INTEGRATION_LIMITS as limits} from './types';
 import * as normalization from '../../symbolic-engine/integration/core/exponential-normalization';
 import * as rational from '../../symbolic-engine/integration/core/rational-decision';
 import * as exponential from '../../symbolic-engine/integration/core/exponential-rational-decision';

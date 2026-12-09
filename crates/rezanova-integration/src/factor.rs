@@ -58,7 +58,7 @@ pub fn factor_rational(
 }
 
 /// The primitive integer polynomial (positive leading coefficient) with the same roots as `p`.
-fn integral(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
+pub(crate) fn integral(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
     let mut denominator = BigInt::ONE;
     for c in p.coefficients() {
         let g = igcd(ctx, &denominator, c.denominator())?;
@@ -74,7 +74,7 @@ fn integral(ctx: &mut Ctx, p: &Poly<Rational>) -> Res<Vec<BigInt>> {
 }
 
 /// Divides out the integer content and makes the leading coefficient positive.
-fn primitive(ctx: &mut Ctx, cs: Vec<BigInt>) -> Res<Vec<BigInt>> {
+pub(crate) fn primitive(ctx: &mut Ctx, cs: Vec<BigInt>) -> Res<Vec<BigInt>> {
     let mut content = BigInt::ZERO;
     for c in &cs {
         content = igcd(ctx, &content, c)?;
@@ -94,13 +94,13 @@ fn to_monic(ctx: &mut Ctx, ring: &PolyRing<RationalField>, cs: &[BigInt]) -> Res
 }
 
 /// `a mod m` in `0..m`.
-fn residue(ctx: &mut Ctx, a: &BigInt, m: &BigInt) -> Res<BigInt> {
+pub(crate) fn residue(ctx: &mut Ctx, a: &BigInt, m: &BigInt) -> Res<BigInt> {
     let r = irem(ctx, a, m)?;
     if r.is_negative() { iadd(ctx, &r, m) } else { Ok(r) }
 }
 
 /// `a · b mod m`, coefficients in `0..m`, trimmed.
-fn mul_mod(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Vec<BigInt>> {
+pub(crate) fn mul_mod(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Vec<BigInt>> {
     if a.is_empty() || b.is_empty() {
         return Ok(Vec::new());
     }
@@ -119,7 +119,7 @@ fn mul_mod(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Vec<Big
     Ok(out)
 }
 
-fn product_mod(ctx: &mut Ctx, factors: &[&Vec<BigInt>], m: &BigInt) -> Res<Vec<BigInt>> {
+pub(crate) fn product_mod(ctx: &mut Ctx, factors: &[&Vec<BigInt>], m: &BigInt) -> Res<Vec<BigInt>> {
     let mut out = vec![BigInt::ONE];
     for f in factors {
         out = mul_mod(ctx, &out, f, m)?;
@@ -127,13 +127,13 @@ fn product_mod(ctx: &mut Ctx, factors: &[&Vec<BigInt>], m: &BigInt) -> Res<Vec<B
     Ok(out)
 }
 
-fn to_finite(ctx: &mut Ctx, r: &PolyRing<PrimeField>, cs: &[BigInt]) -> Res<Poly<u64>> {
+pub(crate) fn to_finite(ctx: &mut Ctx, r: &PolyRing<PrimeField>, cs: &[BigInt]) -> Res<Poly<u64>> {
     let v = cs.iter().map(|c| r.base.reduce(ctx, c)).collect::<Res<Vec<u64>>>()?;
     r.make(ctx, v)
 }
 
 /// The smallest prime that does not divide the leading coefficient and keeps `f` square-free.
-fn select_prime(ctx: &mut Ctx, f: &[BigInt]) -> Res<PolyRing<PrimeField>> {
+pub(crate) fn select_prime(ctx: &mut Ctx, f: &[BigInt]) -> Res<PolyRing<PrimeField>> {
     let mut p = 2u64;
     loop {
         ctx.tick(1)?;
@@ -155,7 +155,7 @@ fn select_prime(ctx: &mut Ctx, f: &[BigInt]) -> Res<PolyRing<PrimeField>> {
 }
 
 /// Lifts the monic factorization of `f / lc(f)` modulo p to modulo p^k > `threshold`.
-fn hensel(
+pub(crate) fn hensel(
     ctx: &mut Ctx,
     r: &PolyRing<PrimeField>,
     f: &[BigInt],
@@ -216,7 +216,7 @@ fn hensel(
 }
 
 /// `f / g` over Z when `g` divides `f` exactly, by integral leading-coefficient division.
-fn divide_integral(ctx: &mut Ctx, f: &[BigInt], g: &[BigInt]) -> Res<Option<Vec<BigInt>>> {
+pub(crate) fn divide_integral(ctx: &mut Ctx, f: &[BigInt], g: &[BigInt]) -> Res<Option<Vec<BigInt>>> {
     let (n, m) = (f.len(), g.len());
     if m > n {
         return Ok(None);
@@ -304,7 +304,7 @@ fn factor_primitive(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>> {
 }
 
 /// Advances `subset` (strictly increasing indices below `n`) to the next in lexicographic order.
-fn next_subset(subset: &mut [usize], n: usize) -> bool {
+pub(crate) fn next_subset(subset: &mut [usize], n: usize) -> bool {
     let k = subset.len();
     for i in (0..k).rev() {
         if subset[i] < n - k + i {

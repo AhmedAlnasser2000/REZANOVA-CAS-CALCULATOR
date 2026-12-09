@@ -2,13 +2,14 @@ import {mkdir} from 'node:fs/promises';
 import {expect, test} from '@playwright/test';
 import {DEFAULT_SETTINGS} from '../src/types/calculator';
 import {DEFAULT_INTEGRATION_LIMITS} from '../src/lib/calculus/new-integration/types';
+import {INTEGRATION_DRAFT_KEY} from '../src/app/runtime/new-integration-drafts';
 import {DEFAULT_EQUATION_LIMITS} from '../src/lib/new-equation/types';
 import {getMathFieldLatex, openWorkspaceFromMenu} from './helpers';
 
 test('focused migration cleans incompatible results and preserves independent workspace drafts', async ({page}) => {
   const directory = '.task_tmp/canonical-result-consolidation/persistence-browser';
   await mkdir(directory, {recursive: true});
-  await page.addInitScript(({settings, integrationLimits, equationLimits}) => {
+  await page.addInitScript(({settings, integrationLimits, integrationDraftKey, equationLimits}) => {
     if (sessionStorage.getItem('current-persistence-seeded')) return;
     localStorage.clear();
     sessionStorage.setItem('current-persistence-seeded', 'yes');
@@ -23,14 +24,15 @@ test('focused migration cleans incompatible results and preserves independent wo
         version: 1, savedAt: '2026-10-06T00:00:00Z', settings: savedSettings, history: [legacy, current, invalid],
         variableMemory: [], ansLatex: '99', displayOutcome: {kind: 'success', canonicalResult: invalid.resultDocument}, session: {},
       }}));
-    localStorage.setItem('rezanova.new-integration.drafts.v1', JSON.stringify([{title: 'Preserved integral', formulaView: 'full',
+    // Today's drafts (Integration PORT4 G1: version 2, Rust's two limits); older drafts are discarded by design.
+    localStorage.setItem(integrationDraftKey, JSON.stringify([{title: 'Preserved integral', formulaView: 'full',
       draft: {source: '\\int \\frac{1}{x^2+1}\\,dx', limits: integrationLimits}}]));
     localStorage.setItem('rezanova.new-equation.drafts.v1', JSON.stringify([{title: 'Preserved equation',
       draft: {rows: ['x^2=2'], targets: null, domain: 'real', style: 'exact', limits: equationLimits}}]));
     localStorage.setItem('unrelated-document', 'untouched');
     // The one-time History wipe of EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B already ran in this profile.
     localStorage.setItem('rezanova.history-wipe.equation-retirement.v1', 'done');
-  }, {settings: DEFAULT_SETTINGS, integrationLimits: DEFAULT_INTEGRATION_LIMITS, equationLimits: DEFAULT_EQUATION_LIMITS});
+  }, {settings: DEFAULT_SETTINGS, integrationLimits: DEFAULT_INTEGRATION_LIMITS, integrationDraftKey: INTEGRATION_DRAFT_KEY, equationLimits: DEFAULT_EQUATION_LIMITS});
   await page.goto('/');
   // One retired row from History, and the retired and the invalid row from calculator memory.
   await expect(page.getByTestId('app-notice')).toContainText('3 incompatible History records were removed.');

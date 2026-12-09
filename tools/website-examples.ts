@@ -12,7 +12,7 @@ import { autoTargets, equationRows, parseRow } from '../src/lib/new-equation/tes
 import { DEFAULT_EQUATION_LIMITS } from '../src/lib/new-equation/types';
 import { verificationSummary } from '../src/lib/new-equation/verification';
 import { executeIntegration } from '../src/lib/calculus/new-integration/service';
-import { DEFAULT_INTEGRATION_LIMITS } from '../src/lib/calculus/new-integration/types';
+import { TYPESCRIPT_INTEGRATION_LIMITS } from '../src/lib/calculus/new-integration/types';
 import { readIntegrationPresentation } from '../src/lib/result-contract/integration-presentation';
 import type { CanonicalEquationDocument } from '../src/types/calculator/canonical-result-current';
 
@@ -64,7 +64,7 @@ const equation = EQUATIONS.map((example) => {
 
 const integration = INTEGRALS.map((example) => {
   const source = `\\int ${example.integrand}\\,dx`;
-  const response = executeIntegration({ request: { source, limits: { ...DEFAULT_INTEGRATION_LIMITS } } });
+  const response = executeIntegration({ request: { source, limits: { ...TYPESCRIPT_INTEGRATION_LIMITS } } });
   if (response.document.outcomeKind !== 'success') fail(`${example.id}: ${response.document.title}`);
   const presentation = readIntegrationPresentation(response.document);
   if (!presentation) fail(`${example.id}: no presentation`);

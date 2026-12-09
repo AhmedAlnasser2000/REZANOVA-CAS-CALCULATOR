@@ -12,26 +12,27 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{base64, header, w_answer_tail, w_fraction, w_groups, w_list, w_poly, w_readable, write_str};
-use crate::admission::{ExpElement, QxElement};
+use super::{AnswerHook, base64, header, w_answer_tail, w_fraction, w_groups, w_list, w_poly, w_readable, write_str};
+use crate::admission::{FirstElement, QxElement};
 use crate::decision::rational_candidate;
 use crate::execution::{Ctx, Res};
 use crate::execution_input::{ExecutionInput, ExponentialInput, construct_execution_input};
 use crate::exp_certificate::{Obstruction, certify_nonelementary};
 use crate::exp_decision::{ExpCandidate, ExpKind, exp_candidate};
-use crate::exp_primitive::ExpCondition;
 use crate::exp_verify::certify_exponential;
+use crate::first_primitive::{FirstCondition, FirstPrimitive};
 use crate::multivariate::Mv;
 use crate::normalize::{ExpNormalization, Normalization, NormalizationInput, QFraction, normalize_exponential};
 use crate::primitive::FormalDomain;
-use crate::proof::exp::encode_exponential;
-use crate::proof::negative::encode_nonelementary;
-use crate::proof::{RationalProof, encode_rational};
+use crate::proof::exp::{encode_exponential, replay_exponential};
+use crate::proof::negative::{encode_nonelementary, replay_nonelementary};
+use crate::proof::wire::Bounds;
+use crate::proof::{RationalProof, encode_rational, replay_rational};
 use crate::readable::readable_rational;
 use crate::readable_exp::{ExpReadableCondition, readable_conditions, readable_exponential};
 use crate::verify::certify_rational;
 
-fn w_element(out: &mut String, e: &ExpElement) {
+fn w_element(out: &mut String, e: &FirstElement) {
     out.push_str("{\"n\":");
     w_list(out, e.numerator().coefficients(), w_fraction);
     out.push_str(",\"d\":");
@@ -67,7 +68,7 @@ fn w_basis_restrictions(out: &mut String, n: &ExpNormalization) {
     });
 }
 
-fn w_conditions(out: &mut String, conditions: &[ExpCondition]) {
+fn w_conditions(out: &mut String, conditions: &[FirstCondition]) {
     out.push_str(",\"conditions\":");
     w_list(out, conditions, |out, c| {
         out.push_str("{\"category\":");
@@ -82,15 +83,45 @@ fn w_conditions(out: &mut String, conditions: &[ExpCondition]) {
 
 /// The compared exponential answer or non-elementary result.
 fn write_exponential(out: &mut String, variable: &str, n: &ExpNormalization, e: &ExponentialInput, c: &ExpCandidate) {
+    let primitive = c.primitive.as_ref().filter(|_| c.kind == ExpKind::Elementary);
+    let obstruction = if c.kind == ExpKind::Laurent {
+        "laurent"
+    } else {
+        "nonconstant-residue"
+    };
+    write_parts(
+        out,
+        variable,
+        n,
+        &e.admission.argument,
+        &e.input,
+        primitive,
+        obstruction,
+        &c.conditions,
+    );
+}
+
+/// The compared answer from its parts: a candidate's, or a replayed proof's (PORT4 G1, saved files).
+#[allow(clippy::too_many_arguments)]
+fn write_parts(
+    out: &mut String,
+    variable: &str,
+    n: &ExpNormalization,
+    argument: &QxElement,
+    input: &FirstElement,
+    primitive: Option<&FirstPrimitive>,
+    obstruction: &str,
+    conditions: &[FirstCondition],
+) {
     out.push_str("{\"variable\":");
     write_str(out, variable);
     out.push_str(",\"argument\":");
-    w_fraction(out, &e.admission.argument);
+    w_fraction(out, argument);
     out.push_str(",\"integrand\":");
-    w_element(out, &e.input);
+    w_element(out, input);
     w_basis_restrictions(out, n);
-    match &c.primitive {
-        Some(p) if c.kind == ExpKind::Elementary => {
+    match primitive {
+        Some(p) => {
             out.push_str(",\"fieldPart\":");
             w_element(out, &p.field_part);
             out.push_str(",\"terms\":");
@@ -106,18 +137,71 @@ fn write_exponential(out: &mut String, variable: &str, n: &ExpNormalization, e: 
                 out.push('}');
             });
         }
-        _ => {
+        None => {
             out.push_str(",\"obstruction\":");
-            let name = if c.kind == ExpKind::Laurent {
-                "laurent"
-            } else {
-                "nonconstant-residue"
-            };
-            write_str(out, name);
+            write_str(out, obstruction);
         }
     }
-    w_conditions(out, &c.conditions);
+    w_conditions(out, conditions);
     out.push('}');
+}
+
+/// The compared answer of a saved proof over exponentials (PORT4 G1): replays it against the saved problem's input
+/// (no producer runs) and writes the answer the solve writes, with the restrictions of `current` (the problem on the
+/// page, whose integrand the caller has shown equal to the saved one). `outcome` is the saved outcome.
+pub fn verify_exponential(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    current: &NormalizationInput,
+    input: &NormalizationInput,
+    outcome: &str,
+    bytes: &[u8],
+    bounds: Bounds,
+) -> Res<String> {
+    let n = normalize_exponential(ctx, &o.fractions, current)?;
+    let mut out = String::new();
+    match outcome {
+        "antiderivative" => {
+            let (normalization, proof) = replay_rational(ctx, o, input, bytes, bounds)?;
+            out.push_str("{\"variable\":");
+            write_str(&mut out, &o.x.variable);
+            out.push_str(",\"integrand\":");
+            w_fraction(&mut out, &normalization.integrand);
+            w_basis_restrictions(&mut out, &n);
+            w_answer_tail(&mut out, &proof.candidate);
+        }
+        "exponential-antiderivative" => {
+            let (_, p) = replay_exponential(ctx, o, input, bytes, bounds)?;
+            write_parts(
+                &mut out,
+                &o.x.variable,
+                &n,
+                &p.argument,
+                &p.input,
+                Some(&p.primitive),
+                "",
+                &p.conditions,
+            );
+        }
+        _ => {
+            let (_, p) = replay_nonelementary(ctx, o, input, bytes, bounds)?;
+            let obstruction = match p.obstruction {
+                Obstruction::Laurent(_) => "laurent",
+                Obstruction::Residue(_) => "nonconstant-residue",
+            };
+            write_parts(
+                &mut out,
+                &o.x.variable,
+                &n,
+                &p.argument,
+                &p.input,
+                None,
+                obstruction,
+                &p.conditions,
+            );
+        }
+    }
+    Ok(out)
 }
 
 /// Rust-only: the readable conditions.
@@ -142,8 +226,21 @@ fn w_readable_conditions(out: &mut String, conditions: &[ExpReadableCondition]) 
 
 /// The answer with its readable form and proof, when the exponentials cancel: PORT1's rational decision on the
 /// surviving rational integrand.
-fn solve_cancelled(ctx: &mut Ctx, o: &FormalDomain, n: &ExpNormalization, v: &QFraction) -> Res<String> {
+fn solve_cancelled(
+    ctx: &mut Ctx,
+    o: &FormalDomain,
+    n: &ExpNormalization,
+    v: &QFraction,
+    hook: AnswerHook,
+) -> Res<String> {
     let candidate = rational_candidate(ctx, o, v)?;
+    let mut answer = String::from("{\"variable\":");
+    write_str(&mut answer, &o.x.variable);
+    answer.push_str(",\"integrand\":");
+    w_fraction(&mut answer, v);
+    w_basis_restrictions(&mut answer, n);
+    w_answer_tail(&mut answer, &candidate);
+    hook(ctx, "antiderivative", &answer);
     let certificate = certify_rational(ctx, o, v, &candidate)?;
     // The readable form's conditions come from the answer; the restrictions over the basis stay in the answer.
     let normalization = Normalization {
@@ -155,12 +252,8 @@ fn solve_cancelled(ctx: &mut Ctx, o: &FormalDomain, n: &ExpNormalization, v: &QF
     let proof = RationalProof { candidate, certificate };
     let bytes = encode_rational(ctx, &proof)?;
     let mut out = header("antiderivative");
-    out.push_str(",\"answer\":{\"variable\":");
-    write_str(&mut out, &o.x.variable);
-    out.push_str(",\"integrand\":");
-    w_fraction(&mut out, v);
-    w_basis_restrictions(&mut out, n);
-    w_answer_tail(&mut out, &proof.candidate);
+    out.push_str(",\"answer\":");
+    out.push_str(&answer);
     out.push_str(",\"readable\":");
     w_readable(&mut out, &readable);
     out.push_str(",\"proof\":\"");
@@ -170,15 +263,25 @@ fn solve_cancelled(ctx: &mut Ctx, o: &FormalDomain, n: &ExpNormalization, v: &QF
 }
 
 /// Solves a problem with exponential atoms (without the usage, which the caller appends).
-pub fn solve_exponential(ctx: &mut Ctx, o: &FormalDomain, input: &NormalizationInput) -> Res<String> {
+pub fn solve_exponential(ctx: &mut Ctx, o: &FormalDomain, input: &NormalizationInput, hook: AnswerHook) -> Res<String> {
     let n = normalize_exponential(ctx, &o.fractions, input)?;
     let e = match construct_execution_input(ctx, &o.fractions, &o.x.variable, &n.classification)? {
-        ExecutionInput::Rational(v) => return solve_cancelled(ctx, o, &n, &v),
+        ExecutionInput::Rational(v) => return solve_cancelled(ctx, o, &n, &v, hook),
         ExecutionInput::Exponential(e) => e,
     };
     let candidate = exp_candidate(ctx, o, &e)?;
     let mut answer = String::new();
     write_exponential(&mut answer, &o.x.variable, &n, &e, &candidate);
+    let elementary = matches!((&candidate.primitive, candidate.kind), (Some(_), ExpKind::Elementary));
+    hook(
+        ctx,
+        if elementary {
+            "exponential-antiderivative"
+        } else {
+            "non-elementary"
+        },
+        &answer,
+    );
     let (outcome, readable, bytes) = match (&candidate.primitive, candidate.kind) {
         (Some(p), ExpKind::Elementary) => {
             let proof = certify_exponential(ctx, &e, &candidate)?;

@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import {test, expect} from '@playwright/test';
 import {installClipboardCapture, openWorkspaceFromMenu, setMathFieldLatex, getMathFieldLatex} from './helpers';
 
@@ -81,31 +82,19 @@ test('New Integration exponential artifact correspondence, cancellation, saved t
   await expect(tabs).toHaveCount(2);
 });
 
-test('New Integration preserves verified output when only derivation export is unavailable', async ({page}, info) => {
-  // The actual worker still computes/verifies its answer; simulate the distinct size-only transport outcome.
-  await page.addInitScript(() => {
-    const NativeWorker = window.Worker;
-    window.Worker = class extends NativeWorker {
-      constructor(url: string | URL, options?: WorkerOptions) {
-        super(url, options);
-        if (String(url).includes('integration.worker')) this.addEventListener('message', event => {
-          if (event.data.phase === 'export') {
-            delete event.data.artifact;
-            event.data.exportUnavailable = 'Derivation export exceeds 16 MiB. The verified answer remains available.';
-          }
-        });
-      }
-    };
-  });
+test('New Integration refuses a file saved before the switch to Rust', async ({page}, info) => {
+  // Integration PORT4 G1 (owner, 2026-12-09): TypeScript's version 2 files are never opened, checked or carried forward.
+  const older = info.outputPath('typescript-derivation.json');
+  writeFileSync(older, JSON.stringify({kind: 'new-integration', version: 2, request: {source: String.raw`\int e^x\,dx`,
+    limits: {work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256}}, normalization: {}, decision: {}, correspondence: null}));
   await page.goto('/'); await openWorkspaceFromMenu(page, 'New Integration');
   const workspace = page.getByTestId('new-integration-page');
-  await setMathFieldLatex(page, String.raw`\int e^x\,dx`, 'new-integration-editor');
-  await workspace.getByRole('button', {name: 'Integrate', exact: true}).click();
-  await expect(workspace.getByRole('heading', {name: 'Verified antiderivative'})).toBeVisible();
-  await expect(workspace.getByText('Derivation export exceeds 16 MiB. The verified answer remains available.')).toBeVisible();
-  await expect(workspace.getByRole('button', {name: 'Export derivation'})).toBeDisabled();
-  await expect(workspace.getByRole('button', {name: 'Copy LaTeX'})).toBeEnabled();
-  await page.screenshot({path: info.outputPath('export-unavailable-verified-answer.png'), fullPage: true});
+  const tabs = page.locator('[data-testid="workspace-tab"][data-workspace-kind="new-integration"]');
+  await workspace.getByRole('button', {name: 'Open saved problem'}).click();
+  await page.getByTestId('integration-artifact-file').setInputFiles(older);
+  await expect(workspace.getByText(/from an older version of New Integration and can't be opened/)).toBeVisible();
+  await expect(tabs).toHaveCount(1);
+  await page.screenshot({path: info.outputPath('older-file-refused.png'), fullPage: true});
 });
 
 test('New Integration exports and replays a verified negative decision into a fresh saved tab', async ({page}, info) => {
