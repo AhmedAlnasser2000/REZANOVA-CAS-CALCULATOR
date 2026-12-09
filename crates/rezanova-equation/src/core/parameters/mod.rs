@@ -3,9 +3,12 @@
 //! The parameters gate itself is PORT4's, the constants slice PORT3's.
 
 pub mod assume;
+pub mod bivariate;
 pub mod constants;
 pub mod mpoly;
+pub mod shift;
 pub mod specialize;
+pub mod tidy;
 
 #[cfg(test)]
 mod constants_tests;
