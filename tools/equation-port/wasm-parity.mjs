@@ -6,6 +6,7 @@
 // CI job installs no npm packages); docs/architecture/equation/w0c1-port-spec.md §5–§6.
 // - Harness module (built with the test-only `harness` feature): every parity vector in
 //   crates/rezanova-equation/tests/vectors/base.tsv, polynomial.tsv (PORT2a), responses.tsv and routes.tsv (PORT2b)
+//   (not responses-slow.tsv: PORT3's slow runs run nowhere until their gate, spec §13)
 //   replays with the same tally as natively
 //   (<file>-tally.txt), and the vectors' total work and allocation and the digest of every output with its usage equal
 //   the native ones (<file>-outputs.txt), so 32-bit WebAssembly gives the same answers and counts work as 64-bit native does; a module given a small memory maximum traps out of memory as the typed memory stop

@@ -63,6 +63,17 @@ pub fn igcd(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
 
 /// `base^e`.
 pub fn ipow(ctx: &mut Ctx, base: &BigInt, e: u64) -> Res<BigInt> {
+    // 0, 1 and −1 stay one word whatever the exponent (TypeScript's loop squares them in constant size); the size bound
+    // e·bits(base) would stop on a huge exponent that TypeScript answers. Charged as e = 1, the same for e ≤ 64.
+    if base.bit_len() <= 1 {
+        ctx.charge(cost::pow(base, e.min(1)))?;
+        // b⁰ = 1 and (−1)^even = 1; otherwise b itself.
+        return Ok(if e == 0 || (base.is_negative() && e.is_multiple_of(2)) {
+            BigInt::ONE
+        } else {
+            base.clone()
+        });
+    }
     ctx.charge(cost::pow(base, e))?;
     Ok(base.pow(e))
 }
@@ -125,6 +136,14 @@ pub fn iroot(ctx: &mut Ctx, n: &BigInt, k: u64) -> Res<BigInt> {
     demand(!n.is_negative(), Code::InvalidInput, "root of a negative integer")?;
     demand(k >= 1, Code::InvalidInput, "root index")?;
     ctx.charge(cost::nth_root(n, k))?;
+    // As TypeScript, without verifying: n itself for k = 1 or n < 2, and 1 when 2 ≤ n < 2^bits ≤ 2^k (verifying would
+    // build 2^k, which for a huge k does not fit in memory).
+    if k == 1 || *n < BigInt::from(2) {
+        return Ok(n.clone());
+    }
+    if k >= bit_length(n) {
+        return Ok(BigInt::ONE);
+    }
     let x = n.nth_root(k).ok_or(crate::core::execution::EqError {
         code: Code::InvalidInput,
         reason: "integer k-th root",
