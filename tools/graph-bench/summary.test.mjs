@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizeMotionWaits,
-  summarizePictures, summarizeValueChanges,
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeAfterInput, summarizeFrames,
+  summarizeMotionWaits, summarizePictures, summarizeValueChanges,
 } from './summary.mjs';
 
 describe('graph bench summaries', () => {
+  it('times the first and the last screen change after one input, ignoring what came before it', () => {
+    assert.deepEqual(summarizeAfterInput([900, 1040, 1010, 1500], 1000), { firstMs: 10, lastMs: 500 });
+    // A change at the very moment of the input counts; one just before it does not.
+    assert.deepEqual(summarizeAfterInput([999.9, 1000], 1000), { firstMs: 0, lastMs: 0 });
+    assert.deepEqual(summarizeAfterInput([100, 200], 1000), { firstMs: null, lastMs: null });
+    assert.deepEqual(summarizeAfterInput([], 1000), { firstMs: null, lastMs: null });
+  });
+
   it('takes quantiles by interpolation and ignores non-numbers', () => {
     assert.equal(quantile([4, 1, 3, 2], 0.5), 2.5);
     assert.equal(quantile([10, 20, 30], 0.5), 20);

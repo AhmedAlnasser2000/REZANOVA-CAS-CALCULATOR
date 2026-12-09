@@ -164,6 +164,22 @@ describe('Graph analysis authority', () => {
     }));
   });
 
+  it('reports an item whose own search was cut off by its share of the time limit', async () => {
+    // The clock stands still while the request is set up and jumps past the limit once the item's search runs.
+    let calls = 0;
+    const result = await runGraphAnalysisRequest(
+      request([item('only', ['Sin', ['Multiply', 40, 'x']])], ['root', 'extremum']),
+      undefined,
+      { now: () => (calls++ < 3 ? 0 : 10_000) },
+    );
+    expect(result.status).toBe('partial');
+    expect(result.stopReasons).toContainEqual({ code: 'analysis-inconclusive', detailCode: 'time-budget-exceeded', path: 'only' });
+    // An untroubled search of the same item reports no such thing.
+    const whole = await runGraphAnalysisRequest(request([item('only', ['Sin', ['Multiply', 40, 'x']])], ['root', 'extremum']), undefined, { now: () => 0 });
+    expect(whole.stopReasons).toEqual([]);
+    expect(whole.status).toBe('complete');
+  });
+
   it('fails closed on malformed requests and cooperatively cancels', async () => {
     const valid = request([item('line', 'x')], ['root']);
     expect(validateGraphAnalysisRequest(valid).ok).toBe(true);

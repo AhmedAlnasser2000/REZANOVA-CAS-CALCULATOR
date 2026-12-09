@@ -1147,6 +1147,9 @@
 .graph-status.is-warning .graph-status-dot { background: #f2b76f; }
 .graph-status.is-error .graph-status-dot { background: #f06b73; }
 
+/* A marker search or an analysis that stopped at its time limit says so, instead of looking complete. */
+.graph-search-note { color: #f2b76f; }
+
 .graph-page-loading,
 .graph-page-load-failure {
   width: 100%;

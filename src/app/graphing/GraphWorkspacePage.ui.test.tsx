@@ -674,7 +674,8 @@ describe('GraphWorkspacePage', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
     expect(await screen.findByRole('complementary', { name: 'Analyze graph' })).toBeVisible();
-    await waitFor(() => expect(runGraphAnalyzeWithOoe).toHaveBeenCalledTimes(1));
+    // One analysis for the panel (the marker search of the now selected item runs beside it, through the same call).
+    await waitFor(() => expect(runGraphAnalyzeWithOoe.mock.calls.filter(([request]) => request.requestId.includes('.analysis.'))).toHaveLength(1));
     expect(screen.getByText('exact proved')).toBeVisible();
     expect(screen.getByText('sampled estimate')).toBeVisible();
 
@@ -769,5 +770,88 @@ describe('GraphWorkspacePage', () => {
     runGraphSampleWithOoe.mockImplementation(runGraphSampleWithOoeDefault);
     setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x+2');
     await waitFor(() => expect(screen.getByTestId('graph-scene-paths').querySelector('path')).not.toBeNull());
+  });
+
+  it('draws a saved change with no wait: the finer quality first, then the polish (GRAPH-MOTION1)', async () => {
+    render(
+      <GraphWorkspacePage
+        onUpdateSession={vi.fn()}
+        session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')}
+        workspaceContext={workspaceContext}
+      />,
+    );
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.at(-1)?.[0].quality).toBe('polish'));
+    runGraphSampleWithOoe.mockClear();
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    // Asked for by the time the edit has been applied: no timer stands before the drawing.
+    expect(runGraphSampleWithOoe).toHaveBeenCalledTimes(1);
+    expect(runGraphSampleWithOoe.mock.calls[0]?.[0].quality).toBe('settled');
+    await waitFor(() => expect(runGraphSampleWithOoe.mock.calls.map((call) => call[0].quality)).toEqual(['settled', 'polish']));
+  });
+
+  it('does not hold another row back behind a row whose error already shows (GRAPH-MOTION1)', async () => {
+    render(
+      <GraphWorkspacePage
+        onUpdateSession={vi.fn()}
+        session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')}
+        workspaceContext={workspaceContext}
+      />,
+    );
+    const settled = () => waitFor(() => expect(runGraphSampleWithOoe.mock.calls.at(-1)?.[0].quality).toBe('polish'));
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    await waitFor(() => expect(screen.getByTestId('graph-scene-paths').querySelector('path')).not.toBeNull());
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.2'), 'x+1');
+    await waitFor(() => expect(screen.getByTestId('graph-scene-paths').querySelectorAll('path')).toHaveLength(2));
+    await settled();
+    runGraphSampleWithOoe.mockClear();
+    // A row that has just become unfinished: nothing is drawn anew until its message is due.
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), '\\frac{1}{');
+    expect(runGraphSampleWithOoe).not.toHaveBeenCalled();
+    expect(await screen.findByText('Keep typing to finish the expression.')).toBeInTheDocument();
+    await settled();
+    runGraphSampleWithOoe.mockClear();
+    // Its message shows now; an edit of the other row is drawn at once, not after another grace.
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.2'), 'x+2');
+    expect(runGraphSampleWithOoe).toHaveBeenCalledTimes(1);
+    expect(runGraphSampleWithOoe.mock.calls[0]?.[0].quality).toBe('settled');
+  });
+
+  it('starts the marker search at the change, and says so when it stopped at its time limit (GRAPH-MOTION1)', async () => {
+    render(
+      <GraphWorkspacePage
+        onUpdateSession={vi.fn()}
+        session={createGraphWorkspaceSessionState('graphing.2', 'Untitled Graph')}
+        workspaceContext={workspaceContext}
+      />,
+    );
+    const markerSearches = () => runGraphAnalyzeWithOoe.mock.calls.filter(([request]) => request.requestId.includes('.ptx-points.'));
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x');
+    // Opening Analyze selects the row; the marker search is for the selected row.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+    await waitFor(() => expect(markerSearches()).toHaveLength(1));
+    expect(screen.queryByText(/Marker search stopped at its time limit/u)).toBeNull();
+
+    const complete = runGraphAnalyzeWithOoe.getMockImplementation()!;
+    // The same answer, but stopped at the time limit.
+    const stopped = async (request: GraphAnalysisRequestV1) => {
+      const envelope = await complete(request);
+      return { ...envelope, payload: { ...envelope.payload, status: 'partial' as const,
+        stopReasons: [{ code: 'analysis-inconclusive' as const, detailCode: 'time-budget-exceeded', path: request.items[0]!.itemId }] } };
+    };
+    runGraphAnalyzeWithOoe.mockImplementation(stopped as unknown as typeof complete);
+    runGraphAnalyzeWithOoe.mockClear();
+    const began = performance.now();
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x+1');
+    await waitFor(() => expect(markerSearches()).toHaveLength(1), { interval: 5 });
+    // It used to wait 260 ms before it started.
+    expect(performance.now() - began).toBeLessThan(150);
+    expect(await screen.findByText(/Marker search stopped at its time limit/u)).toBeInTheDocument();
+    // The Analyze panel says the same of its own search.
+    expect(await screen.findByText(/The search stopped at its time limit, so there may be more\./u)).toBeInTheDocument();
+
+    runGraphAnalyzeWithOoe.mockImplementation(complete);
+    setMathFieldValue(screen.getByTestId('graph-expression-editor-graphing.2.item.1'), 'x+2');
+    await waitFor(() => expect(screen.queryByText(/Marker search stopped at its time limit/u)).toBeNull());
   });
 });

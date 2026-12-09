@@ -1,10 +1,12 @@
 // The Graph controller samples one request at a time (GRAPHING-PERF1). What
-// arrives meanwhile waits here: the newest input's preview runs before its
-// settled and polish passes, a request the run in flight already covers is
-// dropped, and a settled or polish pass for an older input is stopped so it
-// cannot hold back the new preview; so is a preview of an older document. A
-// preview for an older view or parameter value always finishes, so a
-// continuous pan or slider drag keeps drawing.
+// arrives meanwhile waits here. Since GRAPH-MOTION1 nothing waits on a timer:
+// a saved change asks at once for its first picture (the settled quality: the
+// quicker preview draws fast-oscillating curves wrongly) and for its polish.
+// The newest input's first picture runs before its polish, a request the run
+// in flight already covers is dropped, and a polish for an older input is
+// stopped so it cannot hold back the new first picture; so is a first picture
+// of an older document. A first picture for an older view or parameter value
+// always finishes, so a run of view or value changes keeps drawing.
 
 export type GraphSampleQuality = 'preview' | 'settled' | 'polish';
 export type GraphQueuedSample<Snapshot> = {
@@ -17,6 +19,9 @@ export type GraphQueuedSample<Snapshot> = {
 };
 
 const RANK: Record<GraphSampleQuality, number> = { preview: 0, settled: 1, polish: 2 };
+
+/** The quality of the first picture of a saved change. Anything finer is a refinement of it. */
+export const GRAPH_FIRST_PICTURE: GraphSampleQuality = 'settled';
 
 export function graphSampleInputKeys(
   revisions: { mathematics: number; viewport: number; parameter: number },
@@ -33,7 +38,8 @@ export function enqueueGraphSample<Snapshot>(
   inFlight: GraphQueuedSample<Snapshot>,
   next: GraphQueuedSample<Snapshot>,
 ): { queue: GraphQueuedSample<Snapshot>[]; supersede: boolean } {
-  const supersede = inFlight.key !== next.key && (inFlight.quality !== 'preview' || inFlight.mathematicsKey !== next.mathematicsKey);
+  const refinement = RANK[inFlight.quality] > RANK[GRAPH_FIRST_PICTURE];
+  const supersede = inFlight.key !== next.key && (refinement || inFlight.mathematicsKey !== next.mathematicsKey);
   // Already being drawn at the same or a better quality.
   if (inFlight.key === next.key && RANK[inFlight.quality] >= RANK[next.quality]) return { queue: [...queue], supersede: false };
   const waiting = queue.filter((entry) => entry.key === next.key && entry.quality !== next.quality);

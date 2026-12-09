@@ -306,7 +306,8 @@ export default function GraphWorkspacePage({
   const gestureLane = useGraphGestureSampling({ cssSize: viewportSize, document: controller.session.document,
     readLiveValues: motion.values, workspaceContext });
   const complexPlaneItems = useGraphComplexPlaneItems(controller.session.document, scene, controller.session.surface.appearance.colorVisionMode);
-  const { dots: ptxDots, asymptotes: ptxAsymptotes, stretches: ptxStretches } = usePtxPointsOfInterest({ session: controller.session, workspaceContext });
+  const { dots: ptxDots, asymptotes: ptxAsymptotes, stretches: ptxStretches, stoppedAtLimit: markerSearchStopped }
+    = usePtxPointsOfInterest({ session: controller.session, workspaceContext });
   const [complexTraced, setComplexTraced] = useState<PtxTracedPoint>(null);
   const activeComplexTile = scene?.complexTiles.find((tile) => tile.itemId === controller.session.surface.selectedItemId)
     ?? scene?.complexTiles[0] ?? null;
@@ -589,6 +590,9 @@ export default function GraphWorkspacePage({
           <span className="graph-status-dot" aria-hidden="true" />
           {controller.status.label}
         </span>
+        {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
+          Marker search stopped at its time limit: some points may be missing
+        </span> : null}
         <span>{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
         <span>{controller.session.surface.panes.real.dimension === '3d'
           ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset'

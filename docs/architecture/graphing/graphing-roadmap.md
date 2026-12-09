@@ -45,6 +45,8 @@ Graphing's numeric kernel in Rust: crates `rezanova-graph` and `rezanova-graph-w
 | **K6** app switch | samplers in Rust; Graphing's workers call the kernel | The finishing rule replaces work counts. The memory ceiling is a ladder state. |
 | **K7** input | compile from `rezanova-input`; lists, points, ranges | — |
 
+**Limits of the TypeScript engine that K6 retires** (recorded 2026-12-09; the user's rule is no work limit, and until the kernel's finishing rule and memory state exist a limit is the only thing that ends a hard search): sampling stops an item after 250 ms (preview), 1,000 ms (settled) or 1,500 ms (polish), after 160,000 samples or 100,000 vertices (`sampling/adaptive-policy.ts`); the marker search stops after 300 ms plus 150 ms per item, at most 1.5 s (`ptx/usePtxPointsOfInterest.ts`); the analysis panel after 600 ms (`useGraphAnalysis.ts`). Since GRAPH-MOTION1 M3 the page says so when the marker search or the analysis stops at its limit. K6's checklist names each of these as removed.
+
 ### 2.2 Exact tier (X)
 
 Graphing's own Rust code on `rezanova-bigint`. Each part names what the user gains.

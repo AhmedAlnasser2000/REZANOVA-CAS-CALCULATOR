@@ -19,7 +19,7 @@
 // drawn, the longest wait for one, and, for the line y = a, how long each
 // value took to appear.
 //
-// The static suite (Calcwiz only) enters each scenario as a still graph and
+// The static suite enters each scenario as a still graph (Calcwiz, and Equation.io under --capture) and
 // reports the time to its first picture and to its finished one.
 //
 // --capture is the yardstick shared by every tool: the browser's own screen
@@ -33,7 +33,7 @@ import { chromium } from '@playwright/test';
 import { selectGraphBenchCases } from './cases.mjs';
 import { installGraphBenchInstrumentation } from './instrument.mjs';
 import {
-  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeFrames, summarizeMotionWaits, summarizePictures,
+  aggregateRuns, changedFrameTimes, levelFromPixel, markdownTable, pictureTimes, probeDelays, quantile, summarizeAfterInput, summarizeFrames, summarizeMotionWaits, summarizePictures,
   summarizeValueChanges,
 } from './summary.mjs';
 
@@ -146,7 +146,7 @@ async function runCase(page, entry, iteration) {
 
 // What moves on the page besides the graph while a slider moves: made transparent (still clickable) under --capture.
 const MOVING_CONTROLS = {
-  calcwiz: '.graph-expression-rail, .graph-toolbar, .graph-status',
+  calcwiz: '.graph-expression-rail, .graph-toolbar, .graph-status, .graph-search-note',
   'equation-io': '#panel',
   geogebra: '.toolbar',
 };
@@ -243,7 +243,10 @@ async function startScreenCapture(page) {
     void session.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
   });
   await session.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 720, maxHeight: 470, everyNthFrame: 1 });
-  return async () => { await session.send('Page.stopScreencast').catch(() => {}); return frames; };
+  const stop = async () => { await session.send('Page.stopScreencast').catch(() => {}); return frames; };
+  // The frames so far, for a caller that waits for the screen to come to rest.
+  stop.frames = frames;
+  return stop;
 }
 
 /** The page's performance clock as milliseconds since the epoch, the capture's clock. */
@@ -311,6 +314,8 @@ async function runSliderCase(page, entry, iteration) {
   await page.waitForTimeout(1500);
   const screenChanges = stopCapture ? changedFrameTimes(await stopCapture()) : null;
   const screen = screenChanges ? summarizePictures(screenChanges, startWall, endWall) : null;
+  // How long the screen went on changing after the hand let go (or Play was paused): 0 when it was already at rest.
+  const afterEnd = screenChanges ? summarizeAfterInput(screenChanges, endWall).lastMs ?? 0 : undefined;
   const channels = await page.evaluate(({ mark, inputEnd }) => window.__graphBenchSince(mark, inputEnd), { mark, inputEnd: end });
   const data = await page.evaluate((mark) => window.__graphBenchSliderData(mark), mark);
   await page.screenshot({ path: `${prefix}-after.png` });
@@ -346,6 +351,7 @@ async function runSliderCase(page, entry, iteration) {
     strokePictures: drawn.strokes.filter((time) => time <= end).length,
     ...(screen ? { screenPicturesPerSecond: screen.picturesPerSecond, screenLongestGapMs: screen.longestGapMs } : {}),
     ...(waits ? { screenFirstResponseMs: waits.firstResponseMs, screenLongestGapMovingMs: waits.longestGapMovingMs } : {}),
+    ...(afterEnd === undefined ? {} : { screenSettleMs: afterEnd }),
     ...sampling,
     ...probe, ...summarizeFrames(frames), shaderCompiles: channels.shaderCompiles, longTaskCount: channels.longTaskCount,
     longestTaskMs: channels.longestTaskMs,
@@ -354,36 +360,67 @@ async function runSliderCase(page, entry, iteration) {
     status: status?.trim() ?? null, screenshots: [`${prefix}-before.png`, `${prefix}-after.png`] };
 }
 
-/** Enters a scenario as a still graph and times its first and its finished picture (Calcwiz). */
+/** Replaces Equation.io's rows by typing into its editor in one step, as a paste would. */
+async function enterEquationIoRows(page, rows) {
+  await page.locator('#equations').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.insertText(rows.join('\n'));
+}
+
+/**
+ * Enters a scenario as a still graph and times its first and its finished picture. Under --capture the times
+ * are read from the screen (the first and the last change after the typed row), which is the same measure
+ * for every tool; our own page's marks are reported beside them.
+ */
 async function runStaticCase(page, entry, iteration) {
-  if (target !== 'calcwiz') throw new Error(`${target} has no static cases`);
+  const ours = target === 'calcwiz';
+  if (!ours && (target !== 'equation-io' || !capture)) throw new Error(`${target} has static cases only as equation-io under --capture`);
   // Everything but the graph itself first (the slider rows), so the clock covers the graph alone.
-  // (The complex pane only exists once its function is entered, so the wait is for the real viewport.)
-  await prepareCalcwiz(page, { ...entry, pane: 'real' }, entry.calcwizRows.slice(0, -1));
+  // (Our complex pane only exists once its function is entered, so the wait is for the real viewport.)
+  const rows = ours ? entry.calcwizRows : entry.equationIoRows;
+  if (ours) await prepareCalcwiz(page, { ...entry, pane: 'real' }, rows.slice(0, -1));
+  else await prepareEquationIo(page, { ...entry, equationIoRows: ['y = 99'] });
   await page.waitForTimeout(1500);
   const prefix = path.join(outDir, `${target}-${gpu}-x${cpuThrottle}-${entry.id}-${iteration}`);
-  const mark = await page.evaluate(() => window.__graphBenchMark());
-  await enterCalcwizRow(page, entry.calcwizRows.at(-1));
-  // Finished: the status reads Ready and no new picture has come for 1.2 s (30 s at most).
-  const drawnSoFar = () => page.evaluate((mark) => {
+  let stopCapture = null;
+  if (capture) {
+    // Carets and status texts are not the graph: made transparent, still usable.
+    await page.addStyleTag({ content: `${MOVING_CONTROLS[target]} { opacity: 0 !important; }` });
+    await page.waitForTimeout(300);
+    stopCapture = await startScreenCapture(page);
+    await page.waitForTimeout(300);
+  }
+  const mark = ours ? await page.evaluate(() => window.__graphBenchMark()) : null;
+  const inputWall = capture ? await wallClock(page) : 0;
+  if (ours) await enterCalcwizRow(page, rows.at(-1));
+  else await enterEquationIoRows(page, rows);
+  const drawnSoFar = () => (ours ? page.evaluate((mark) => {
     const since = window.__graphBenchSince(mark, mark.time);
     return since.svgGeometry.count + since.webgl.count + since.complexTiles.count + since.canvasImage.count;
-  }, mark);
-  let previous = -1; let quietSince = Date.now(); const began = Date.now();
+  }, mark) : 0);
+  const screenChangesSoFar = () => (stopCapture ? changedFrameTimes(stopCapture.frames).filter((time) => time >= inputWall).length : 0);
+  // Finished: nothing new has come for 1.2 s (30 s at most), on the screen and in our page's own counts, and
+  // our status reads Ready.
+  let previous = ''; let quietSince = Date.now(); const began = Date.now();
   while (Date.now() - began < 30_000) {
-    const [count, status] = [await drawnSoFar(), (await page.locator('.graph-status').first().textContent().catch(() => ''))?.trim()];
-    if (count !== previous || status !== 'Ready') { previous = count; quietSince = Date.now(); }
-    if (count > 0 && Date.now() - quietSince >= 1200) break;
+    const status = ours ? (await page.locator('.graph-status').first().textContent().catch(() => ''))?.trim() : 'Ready';
+    const seen = `${await drawnSoFar()}:${screenChangesSoFar()}`;
+    if (seen !== previous || status !== 'Ready') { previous = seen; quietSince = Date.now(); }
+    if (seen !== '0:0' && Date.now() - quietSince >= 1200) break;
     await wait(100);
   }
-  const channels = await page.evaluate((mark) => window.__graphBenchSince(mark, mark.time), mark);
+  const screen = stopCapture ? summarizeAfterInput(changedFrameTimes(await stopCapture()), inputWall) : null;
+  const channels = ours ? await page.evaluate((mark) => window.__graphBenchSince(mark, mark.time), mark) : null;
   await page.screenshot({ path: `${prefix}-after.png` });
-  const drawn = [channels.svgGeometry, channels.webgl, channels.complexTiles, channels.canvasImage].filter((channel) => channel.count > 0);
-  if (drawn.length === 0) throw new Error(`${entry.id}: nothing was drawn`);
+  const drawn = channels ? [channels.svgGeometry, channels.webgl, channels.complexTiles, channels.canvasImage].filter((channel) => channel.count > 0) : [];
+  if (ours && drawn.length === 0) throw new Error(`${entry.id}: nothing was drawn`);
+  if (screen && screen.firstMs === null) throw new Error(`${entry.id}: the screen did not change`);
   return { case: entry.id, iteration, gesture: entry.gesture, cpuThrottle,
-    firstPictureMs: Math.min(...drawn.map((channel) => channel.firstMs)), finishedMs: Math.max(...drawn.map((channel) => channel.lastAfterInputMs)),
-    longTaskCount: channels.longTaskCount, longestTaskMs: channels.longestTaskMs, shaderCompiles: channels.shaderCompiles,
-    status: (await page.locator('.graph-status').first().textContent().catch(() => null))?.trim() ?? null, screenshots: [`${prefix}-after.png`] };
+    ...(ours ? { firstPictureMs: Math.min(...drawn.map((channel) => channel.firstMs)), finishedMs: Math.max(...drawn.map((channel) => channel.lastAfterInputMs)),
+      longTaskCount: channels.longTaskCount, longestTaskMs: channels.longestTaskMs, shaderCompiles: channels.shaderCompiles } : {}),
+    ...(screen ? { screenFirstMs: screen.firstMs, screenFinishedMs: screen.lastMs } : {}),
+    status: ours ? (await page.locator('.graph-status').first().textContent().catch(() => null))?.trim() ?? null : null,
+    screenshots: [`${prefix}-after.png`] };
 }
 
 await fs.mkdir(outDir, { recursive: true });
@@ -457,8 +494,9 @@ await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
 const heading = `${target}, ${renderer ?? 'renderer unknown'}, ${headed ? 'visible window' : 'headless'}, processor slowed ${cpuThrottle}x, ${repeat} repeat(s)`;
 if (results.some((result) => result.case?.startsWith('static-'))) {
   const table = markdownTable(aggregateRuns(results), [
-    { key: 'firstPictureMs', title: 'First picture (ms)' }, { key: 'finishedMs', title: 'Finished picture (ms)' },
-    { key: 'longestTaskMs', title: 'Longest task (ms)' },
+    ...(capture ? [{ key: 'screenFirstMs', title: 'First change on screen (ms)' }, { key: 'screenFinishedMs', title: 'Last change on screen (ms)' }] : []),
+    ...(target === 'calcwiz' ? [{ key: 'firstPictureMs', title: 'First picture (ms)' }, { key: 'finishedMs', title: 'Finished picture (ms)' },
+      { key: 'longestTaskMs', title: 'Longest task (ms)' }] : []),
   ]);
   await fs.writeFile(path.join(outDir, `${label}-summary.md`), `${heading}\n\n${table}\n`);
   process.stdout.write(`${heading}\n\n${table}\n`);
@@ -471,6 +509,7 @@ if (results.some((result) => result.case?.startsWith('static-'))) {
       { key: 'screenFirstResponseMs', title: 'First move to picture (ms)' }, { key: 'screenLongestGapMovingMs', title: 'Longest wait while moving (ms)' }] : []), { key: 'probeMedianDelayMs', title: 'Value to picture, median (ms)' },
     { key: 'probeShownShare', title: 'Values shown' }, { key: 'longestTaskMs', title: 'Longest task (ms)' },
     { key: 'settleMs', title: 'Last picture after the end (ms)' },
+    ...(capture ? [{ key: 'screenSettleMs', title: 'Last screen change after the end (ms)' }] : []),
     ...(target === 'calcwiz' ? [{ key: 'samplingRoundTripMs', title: 'Sampling job, request to result (ms)' },
       { key: 'samplingComputeMs', title: 'Sampling job, worker time (ms)' }] : []),
   ]);

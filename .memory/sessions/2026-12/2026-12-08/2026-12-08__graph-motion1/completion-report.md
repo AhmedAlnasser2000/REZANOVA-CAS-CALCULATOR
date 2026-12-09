@@ -70,9 +70,29 @@ Planned with the user on 2026-12-08 after GRAPH-E0 stage 2 ("we will just redefi
 
 **Left for later gates.** The finished picture after a pause still waits on its timers (M3).
 
-## M3 to M5
+## M3 (`ui`): the finished picture, and typing — complete
 
-Not started. Two answers for M3 are already recorded (the settled quality first; the bar is Equation.io in the same run).
+**Built.**
+
+- `useGraphWorkspaceController.ts`: a saved change (typing, a released slider, a paused Play, a pan's end) is drawn at once, with no timer. The 80, 150, 350 and 120 ms waits are gone. The first picture is the settled quality and the polish follows as soon as it is done.
+- `graph-sample-queue.ts`: the first picture is the settled quality; the first picture of an older view or slider value always finishes, a polish for an older input and a first picture of an older document are stopped.
+- The error message of a half-typed row keeps its 200 ms grace (a message wait), now in its own effect: the row keeps its last curve until the message is due, and a row whose message already shows no longer holds the other rows, a slider release or a pan back.
+- `useGraphAnalysis.ts` and `ptx/usePtxPointsOfInterest.ts`: the analysis and the marker search start at the change; they waited 240 and 260 ms.
+- When the marker search or the analysis stops at its time limit, the page says so: a note in the status line ("Marker search stopped at its time limit: some points may be missing") and a sentence in the Analyze panel. For this `analysis/analyze.ts` now reports an item whose own search was cut off by its share of the limit; before, that case was not reported at all.
+- The status label "Drawing preview…" is "Drawing…".
+- `tools/graph-bench`: the still-graph suite measures both tools from the screen (first and last change after the typed row; Equation.io's row is typed into its editor); the slider suite reports the last screen change after the release.
+
+**Result** (tables in `m3-results.md`). After a typed change the finished picture of a sampled curve is in the page in 37 to 58 ms (about 545 ms before), and after a slider release in 19 to 27 ms (about 510 ms before). Beside Equation.io in the same run: our first picture is on screen earlier on all eleven still graphs at both speeds; the finished picture of the sampled curves is within 10 ms of Equation.io's on six of seven at full speed and 30 to 65 ms later when slowed, because ours draws twice; the three implicit scenarios (197 to 375 ms) and the complex colouring (about 2.2 s) finish later by their own sampling work.
+
+**Decided by the user for this gate** (in `.memory/decisions.md`): the settled quality first; the bar is Equation.io in the same run; markers and analysis start at the change; a half-typed row keeps its last curve; only the waits go, the old engine's limits stay until K6; the note when a search stops at its limit.
+
+**Not done here, and why.** The work limits of the TypeScript engine are untouched: without the Rust kernel's finishing rule and memory state a limit is the only thing that ends a hard search. They are listed in the Graphing roadmap for K6 to retire. Typing key by key was not timed, only tested.
+
+**A correction to M1 and M2's records.** They said "unit and UI tests". Graphing's jsdom UI tests (`*.ui.test.tsx`) run under `vitest.ui.config.ts`, which was not run in those gates. Run now on the M2 commit: 45 of 45 pass. They are part of every gate's checks from here on.
+
+## M4 and M5
+
+Not started.
 
 ## Durable memory updated
 

@@ -60,3 +60,23 @@ The user tries each `ui` gate in the app. For M1: open a Graph, type `a = 1` and
 Not verified: frame timing in WebKitGTK; the cause of Equation.io's 100 to 133 ms waits on its piecewise scenario; Play with the system's reduced-motion setting on in a real browser (the button is disabled by the same code as before).
 
 The user tries it in the app. For M2: type `a = 1` and `y = sin(ax)`; press Play (the knob glides and turns at both ends; the readout and the Value field follow); press Pause (the value is exact; one Undo returns to 1); open the button beside Play and choose Once and 4× (Play stops by itself at the maximum); choose Indefinitely (the maximum follows; a pause keeps the grown range, one Undo restores it); type `1` in Step and play (only whole values); while it plays, drag the knob and let go (Play carries on from there).
+
+## M3 (`ui`): the finished picture, and typing
+
+| Check | Result |
+| --- | --- |
+| `npx vitest run src/app/graphing src/lib/graphing` | 519 tests pass, among them the sample queue (4, rewritten), the analysis cut-off report and the limit helper |
+| `npx vitest run -c vitest.ui.config.ts src/app/graphing` (the jsdom UI tests) | 48 pass: three new ones (a change is drawn with no wait, the settled quality first and then the polish; a row whose error shows does not hold another row back; the marker search starts at the change and the note appears and goes) and one updated (it counted the two searches as one because the marker search used to start 260 ms later) |
+| The same UI tests on the M2 commit | 45 of 45 pass. They had not been run in M1 and M2; those records' "UI tests" was not verified at the time |
+| Planted faults, one at a time, in the queue, the controller's two effects, the marker search, the analysis panel, `analyze.ts`, the limit helper and the harness summary | 23 planted, each makes a test fail. One more was equivalent (a condition in the queue that cannot differ). One fault got through at first: the test now edits an existing second row |
+| `npm run test:graph-bench-unit` | 15 tests pass |
+| Every Graphing browser spec on the final code | 134 pass, 3 fail: the same three that fail on untouched `main` |
+| Short runs before the full run | still graphs and four drag scenarios, one repeat at each speed, both tools: no error; they showed the finished picture at 33 to 69 ms in the page |
+| What changes on screen after a typed row | a record of the page's changes: the first picture, then the polish and the view's redraw three frames later; for the circle the sampler's first pass at 165 ms and the GPU layer at 160 ms |
+| The full measurement: 11 still graphs and 11 drag scenarios, 5 repeats, full speed and slowed four times, ours and Equation.io in one run | 440 runs; none of ours failed; 5 of Equation.io's 110 still-graph runs failed in the harness (the typed row did not take); tables in `m3-results.md` |
+| `npx tsc --noEmit -p tsconfig.app.json`, `-p e2e/tsconfig.json`; `npx eslint` on the touched folders; `npx stylelint src/styles/app/graphing.css` | clean (the one lint warning in `useGraphWorkspaceController.ts` is on `main` too) |
+| `npm run test:graph-contracts`, `npm run test:memory-protocol`, `git diff --check`, `node tools/validate-file-sizes.mjs`, `npm run test:ci-gate-alignment` | pass, pass, clean, within caps, pass |
+
+Not verified: the note in a real browser on a real search that runs out of time (it is tested with a search made to report it); typing key by key, timed; frame timing in WebKitGTK; why typing into Equation.io's editor failed in five runs; the single long waits in one repeat of ours and two of Equation.io's drag runs.
+
+The user tries it in the app. For M3: type `y = x^2`, then change it to `y = x^3`: the curve changes at once and is sharp at once (no half-second before the final picture). Type `y = x^2 +` and pause: the old curve stays for a moment, then the message appears and the curve goes; finish it with `3`: the curve is back at once. Drag a slider and let go: the final picture and the markers are there without the earlier pause. Select a curve: its roots and turning points appear sooner than before.

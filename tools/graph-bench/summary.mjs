@@ -78,6 +78,16 @@ export function summarizeMotionWaits(times, firstMove, lastMove) {
   return { firstResponseMs: round(sorted[0] - firstMove), longestGapMovingMs: gaps.length > 0 ? round(Math.max(...gaps)) : null };
 }
 
+/**
+ * What the screen did after one input (a typed change, a released slider): how long until it first changed,
+ * and how long until it last changed. Both are null when it did not change at all.
+ */
+export function summarizeAfterInput(times, input) {
+  const after = times.filter((time) => time >= input).sort((a, b) => a - b);
+  if (after.length === 0) return { firstMs: null, lastMs: null };
+  return { firstMs: round(after[0] - input), lastMs: round(after.at(-1) - input) };
+}
+
 /** How often the slider's value changed between `start` and `end`. */
 export function summarizeValueChanges(changes, start, end) {
   const inside = changes.filter((change) => change.time >= start && change.time <= end);
