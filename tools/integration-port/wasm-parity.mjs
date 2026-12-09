@@ -16,7 +16,7 @@
 //   building blocks, G2b's logarithmic decision and G3a's tower arithmetic;
 // - malformed input and bytes that are not UTF-8 give typed outcomes, and the module goes on;
 // - PORT4 G1: the page vectors (page.tsv, TypeScript's page answers) replay inside the module (`kind` 21) with the
-//   counts the native test pins.
+//   counts the native test pins, and so do PORT4 G2a's number-field vectors (port4-g2a.jsonl, `kind` 22).
 // The module imports its memory (the shared loader's convention, PORT4 G1); this gives it one with the loader's
 // maximum for Integration, 1 GiB, and a preview listener.
 // With --product, it checks the product module instead (built without `harness`, the module the app loads): it
@@ -101,7 +101,7 @@ if (product) {
   const answered = response.document?.outcomeKind === 'success' && previews.length === 1;
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = wasmBytes.toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 21', 'the early answer is not the document'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 22', 'the early answer is not the document'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || JSON.stringify(imports) !== JSON.stringify(PRODUCT_IMPORTS) || !answered || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; imports ${imports.join(', ')}; answered ${answered}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -195,6 +195,17 @@ for (const [kind, file] of [[1, 'g1.tsv'], [2, 'g2.tsv'], [3, 'exp-g1.tsv'], [4,
   const want = `${pinned['page-identical']} ${pinned['page-better']}`;
   if (status !== 0 || decoder.decode(out) !== want) fail(`page.tsv: status ${status}: ${decoder.decode(out).slice(0, 600)}, expected ${want}`);
   else replayed.push(`page.tsv ${want.replace(' ', ' identical, ')} better`);
+}
+
+// PORT4 G2a's number-field vectors (TypeScript's captured answers), replayed inside the module with the native test's
+// counts: identical, better, both stop, deferred to G2b.
+{
+  const started = performance.now();
+  const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, 'port4-g2a.jsonl'), 'utf8')), 22);
+  const ms = performance.now() - started;
+  const want = ['identical', 'better', 'both-stop', 'deferred'].map(k => pinned[`port4-g2a-${k}`]).join(' ');
+  if (status !== 0 || decoder.decode(out) !== want) fail(`port4-g2a.jsonl: status ${status}: ${decoder.decode(out).slice(0, 600)}, expected ${want}`);
+  else replayed.push(`port4-g2a.jsonl ${want} (identical, better, both stop, deferred) in ${ms.toFixed(0)} ms`);
 }
 
 // Typed outcomes for bad input, and the module still solves afterwards.

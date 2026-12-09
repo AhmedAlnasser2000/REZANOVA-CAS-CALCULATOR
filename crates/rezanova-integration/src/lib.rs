@@ -54,6 +54,11 @@
 //! - L7 [`exp_certificate`] (PORT2 G3b): certificates that an exponential integrand has no elementary antiderivative
 //!   (a nonconstant residue, or a Laurent coefficient's Risch equation without a rational solution), with proof kinds
 //!   3 and 4.
+//! - L5 [`algebraic`] (PORT4 G2a): algebraic extensions of Q and Q(x) and towers of them, one height seen as a field;
+//! - L6 [`nf_prime`] (PORT4 G2a): a tower of number fields modulo a word-size prime as one simple extension
+//!   (Ansari–Monagan's primitive element), with deterministic primes and tensor coordinates over Q;
+//! - L6 [`nf_gcd`] (PORT4 G2a, over `nf_prime`): the monic GCD over a number field by modular images, MQRR and exact division, with
+//!   one prime's degree evidence;
 //! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
 //!   refuses to run once the context forbids producers ([`execution::Ctx::forbid_producers`]), for replay.
 
@@ -64,6 +69,7 @@
 extern crate alloc;
 
 pub mod admission;
+pub mod algebraic;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
@@ -100,6 +106,8 @@ pub mod lrt;
 pub mod modular;
 pub mod multivariate;
 pub mod mv_factor;
+pub mod nf_gcd;
+pub mod nf_prime;
 pub mod normalize;
 pub mod param_rde;
 pub mod poly;

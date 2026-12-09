@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 done; G1 (the switch-over) built and verified, reported before its pull request** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2a committed; G2b planned** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -97,7 +97,36 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - **Speed** (the same 333 cases; TypeScript cold in a fresh process, as the old page ran each job; Rust on a fresh instance, as the loader's pool runs it, best of three): 387 s against 5.8 s (2.8 s of it the Compute Engine parse), 79× on the 298 answers, median 57× per case; the slowest TypeScript case, 35.4 s, takes Rust 0.10 s. The SIMD build is as fast as the plain one here.
   - **The page:** no TypeScript kernel file in its imports (a test follows them); Playwright on the built app: 11 New Integration specs (answers, the early answer then the check, Stop, limits, saved files, the older file refused, background tabs), 17 s against 3.2 minutes before.
 
-### G2–G15
+### G2: algebraic numbers, number-field arithmetic (backend)
+
+- **Scope:** G0's 20 files (1,994 code lines); 9,280 captured calls, plus the hand-made edge cases read from the test sources. Captured sizes: fields mostly of degree 1–4 (at most 7), towers of 1–2 levels (one 8-level construction-height tower), polynomials mostly of degree ≤ 8 (at most 40).
+- **Literature (read in full, notes in `.task_tmp/port4-g2/literature-notes.md`):** Ansari–Monagan (CASC 2023, 2024, 2025, and the thesis's §3.5 and ch. 8), Monagan–van Hoeij (multiple extensions), Kluesner–Monagan (zero divisors by Hensel lifting), Belabas–van Hoeij–Klüners–Steel (factoring over global fields), Bostan–Flajolet–Salvy–Schost (special resultants), van der Hoeven–Lecerf (accelerated towers), Labahn–Neiger–Zhou (polynomial Hermite form).
+- **Decisions (owner, 2026-12-09):**
+  - **The tower modulo a prime:** one simple extension per prime, from a primitive element (Ansari–Monagan), instead of TypeScript's ring per level.
+  - **Resultant proofs:** the monic Euclidean remainder sequence (URES), rebuilt from prime images and checked exactly by its division identities; the resultant follows by formula; Chinese remaindering is never the authority.
+  - **Factoring:** Trager's route kept (TypeScript's factors and order), every step on the new machinery; direct p-adic factoring over the field stays on file for G13.
+  - **Delivery:** G2a (fields, prime images, GCD) and G2b (resultants, norms, factorization, matrices, the polynomial Hermite form, derivatives), each committed once verified.
+- **Method (Rust only; answers identical to TypeScript's):**
+  - **Primes and images:** deterministic primes below 2³¹, largest first, so that a product fits a 64-bit word (native in WebAssembly, where a 128-bit remainder is a library call); a deterministic primitive element per (tower, prime), accepted when its change-of-basis matrix is invertible modulo p, kept with its inverse; a single extension needs none. A zero divisor or a bad prime skips the prime as a typed failure.
+  - **GCD:** Brown's dense modular method with the lowest degree kept, MQRR, and each reconstruction checked against the next prime's image before the exact division; TypeScript's certificate kind kept (exact division plus one prime's degree evidence), whose Rust evidence records the prime and the primitive-element trial, so that a verifier rebuilds the same ring.
+  - **Resultants:** images grouped by degree sequence before combining; the remainder sequence reconstructed and checked exactly, cheapest identity first; the non-normal formula res(A, B) = (−1)^(deg A·deg B) lc(B)^(deg A − deg R) res(B, R), ending in c^(deg) for a constant remainder; a non-constant last remainder proves the resultant zero and gives the GCD. Resultants with polynomial coefficients (Trager's norms) by exact evaluation at points within the proven degree bound, each with its own proof, then interpolation, as TypeScript's two-variable resultant does.
+  - **Factoring:** TypeScript's shift order (0, 1, 2, …); a shift is accepted on one good prime's square-free norm image and rejected only after the exact proof; factors recovered by GCDs with the found factors divided out, the last taken as the remaining quotient; degrees and the product checked exactly.
+  - **Hermite form over E[x]:** TypeScript's elimination order, ported exactly (owner, G2b below): the reduced form is unique, but TypeScript's answer also carries the transformation, whose zero rows are the kernel basis later gates use, and it depends on the elimination path.
+  - **Everything deterministic,** so a problem always gives the same saved proof and the same work count; Rust's stops compared with TypeScript's on every captured case.
+
+- **G2a result (2026-12-09):**
+  - **Rust:** `algebraic` (towers over Q and Q(x) of any height; a level is admitted with the base's irreducibility certificate, PORT1's over Q and PORT3's over Q(x), or as a linear level at any height; levels of degree two or more over an algebraic level wait for Trager's factorization in G2b), `nf_prime` (primes, tensor coordinates, the one-extension ring), `nf_gcd` (the GCD with its certificate and verifier, and the rational modular GCD), MQRR in `modular`; 17 unit tests.
+  - **Parity:** the 1,384 distinct captured calls of G2a's functions (`tests/vectors/port4-g2a.jsonl`, written from the capture by `tools/integration-port/vectors-port4-g2a.mjs`, no TypeScript run): 1,188 identical (answers and failures), 2 better (TypeScript stopped on its bit or degree cap, which Rust does not keep), 3 where both stop on the work or allocation budget, none worse; 184 deferred to G2b (their towers need Trager's factorization); 7 not replayed by kind (one foreign value TypeScript's owner registry refuses, one certificate in TypeScript's evidence format, five bases both kernels' number-field routines decline). The same counts inside the WebAssembly harness module (kind 22, 199 ms), pinned in `records-digest.txt`.
+  - **Measured (WebAssembly, best of five):** a GCD of degree 12 with 200-bit coefficients over a degree-16 field in 291 ms, degree 30 with 400-bit coefficients over a degree-4 field in 157 ms, degree 20 with 1,500-bit coefficients over Q(√3) in 64 ms. Natively, on the degree-16 case, the two exact divisions take 94 of the 119 ms of producing and the two exact products 95 of the 97 ms of checking: exact arithmetic over the field dominates, the work modulo primes is about a fifth. A floating-point reduction for the word products measured the same as the native remainder, and 62-bit primes were not built: at these sizes they could save only part of that fifth.
+  - **Moves to G2b, where it pays:** fast exact arithmetic over number fields (polynomials with cleared denominators multiplied in one large-integer product by Kronecker substitution), and with it cofactor reconstruction, so that the GCD's producer checks its quotients by one fast product instead of two divisions; G2b's norms and resultants need the same arithmetic.
+
+- **G2b decisions (owner, 2026-12-09):**
+  - **Exact arithmetic:** Kronecker substitution for polynomials over number fields (denominators cleared, one big-integer product with the existing fast multiplication, reduction by the minimal polynomial), simple extensions first; with it the GCD's quotients are rebuilt from prime images and checked by one product.
+  - **Norms:** over Q-based and Q(x)-based fields alike, evaluation at enough points, each point's resultant proven by the remainder sequence, then interpolation within the proven degree bound.
+  - **Hermite form:** TypeScript's elimination order ported exactly (the transformation's kernel rows depend on it).
+  - **Small matrices:** Gauss–Jordan over the field, the inverse checked exactly.
+
+### G3–G15
 
 As in G0's table; each planned at its start.
 

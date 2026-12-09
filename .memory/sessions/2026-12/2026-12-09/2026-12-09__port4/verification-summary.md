@@ -27,3 +27,9 @@
 - **The page:** `npx tsc -b`, ESLint on the changed files, the runtime, drafts, page-isolation, goldens (16, now on Rust), runtime-probe and UI tests; the regular unit lane (2,373 tests; one TypeScript-referee test fixed to check its preview with the page's two limits); the UI lane (47 files, 286 tests); `npm run build`; Playwright on the built app: the 11 New Integration specs and the persistence spec pass.
 - **Records:** `npm run test:memory-protocol` and `npm run test:file-sizes` pass.
 
+## G2a
+
+- **Parity:** 1,384 distinct captured calls (`port4-g2a.jsonl`): 1,188 identical, 2 better, 3 both stop, none worse, 184 deferred to G2b, 7 not replayed by kind; natively (`tests/vectors_port4_g2a.rs`, counts pinned in `records-digest.txt`) and inside the plain WebAssembly harness module (`tools/integration-port/wasm-parity.mjs`, kind 22, 199 ms, every other vector file unchanged).
+- **Rust:** 17 new unit tests (fields, the one-extension ring against exact arithmetic on Q(√2)(√3), zero divisors and bad primes, the GCD over Q, a quadratic field, a two-level tower and with large coefficients, coprime and trivial inputs, tampered certificates); format; clippy with 64-bit and 32-bit digits and for wasm32; the two Integration crates' tests at both digit sizes (31 test binaries, 259 tests each; the WebAssembly crate's kind test now finds 23 unknown and 22 the G2a vectors); `npm run test:file-sizes`.
+- **Measured:** three stress GCDs in the WebAssembly harness module and natively (spec, G2a result); scratch tools in `.task_tmp/port4-g2/bench/`.
+
