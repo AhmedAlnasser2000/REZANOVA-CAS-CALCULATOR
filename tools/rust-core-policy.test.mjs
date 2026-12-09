@@ -67,6 +67,17 @@ test('rejects an unpinned toolchain and a library without forbid(unsafe_code)', 
   assert.ok(errors.some((e) => e.includes('forbid(unsafe_code)')));
 });
 
+test('reports the float rule of Graphing\'s kernel, and lets its boundary crate use unsafe', () => {
+  const graph = {
+    ...GOOD,
+    'crates/rezanova-graph-wasm/Cargo.toml': '[package]\nname = "rezanova-graph-wasm"\n\n[dependencies]\n',
+    'crates/rezanova-graph-wasm/src/lib.rs': '//! raw exports\n',
+  };
+  const { errors } = checkRustCorePolicy({ rootDir: fixture(graph) });
+  assert.ok(errors.some((e) => e.includes('crates/rezanova-graph-wasm/clippy.toml is missing')));
+  assert.ok(!errors.some((e) => e.includes('forbid(unsafe_code)')));
+});
+
 test('reads dependency tables, including target-specific ones', () => {
   const lines = dependencyLines('[package]\nname = "x"\n[dependencies]\na = { path = "../a" }\n# note\n\n[target.wasm32-unknown-unknown.dependencies]\nb = "1"\n[features]\nf = []\n');
   assert.deepEqual(lines, ['a = { path = "../a" }', 'b = "1"']);

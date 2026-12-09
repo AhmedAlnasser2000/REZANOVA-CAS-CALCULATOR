@@ -1,0 +1,27 @@
+# Commit log — GRAPH-KERNEL1 K1
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-fable-5-2
+- primary_agent_family: fable-5.2
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-fable-5-2
+- recorded_by_agent_family: fable-5.2
+- verified_by_agent: claude
+- verified_by_agent_model: claude-fable-5-2
+- verified_by_agent_family: fable-5.2
+- committed_by_agent: claude
+- committed_by_agent_model: claude-fable-5-2
+- committed_by_agent_family: fable-5.2
+- attribution_basis: live
+
+## Commits
+
+Authored in the user's name with Claude as co-author, in the agent's own worktree. Three pull requests; one commit per gate, each after its results are reported and the user approves; the user merges.
+
+### K1a, branch `claude/graph-k1a`, from `main` `26a9fc5b`
+
+- The colour fix of GRAPH-MOTION1: one commit (approved with K1's plan).
+- G1, crates and wiring: one commit.
+- G2, exact rationals: one commit.

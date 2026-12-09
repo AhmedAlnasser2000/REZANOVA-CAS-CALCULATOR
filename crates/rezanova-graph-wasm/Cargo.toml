@@ -1,0 +1,20 @@
+[package]
+name = "rezanova-graph-wasm"
+version = "0.1.0"
+description = "Graphing's WebAssembly boundary (GRAPH-KERNEL1 K1): raw exports over rezanova-graph. One call does one batch; the kernel holds no clock."
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
+limb32 = ["rezanova-graph/limb32"]
+
+[dependencies]
+rezanova-graph = { path = "../rezanova-graph" }
