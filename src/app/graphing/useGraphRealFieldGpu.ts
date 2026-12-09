@@ -70,8 +70,10 @@ function cssColorToRgb(color: string): [number, number, number] {
  * that trace, Analyze, export, and "uncertain region" evidence read. Items the
  * GPU cannot draw faithfully stay on the SVG renderer with a stated reason.
  */
-export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation, scope = 'real', surfaceRanges }: {
+export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation, readLiveValues, scope = 'real', surfaceRanges }: {
   document: GraphDocumentV4 | null;
+  /** Values of sliders that are moving right now (the live lane); they replace the saved ones in the uniforms. */
+  readLiveValues?: () => Readonly<Record<string, number>> | null;
   enabled: boolean;
   getSlot: () => HTMLElement | null;
   presentation: GraphRendererPresentationFrame;
@@ -235,7 +237,9 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
       if (!program || !style || drawFailures.has(program.key)) continue;
       const range = candidate.surface ? surfaceRanges.get(candidate.itemId) : undefined;
       if (candidate.surface && !range) continue;
-      const uniforms = { viewport: live, parameters: program.parameterNames.map((name) => parameters[name] ?? 0) };
+      // A moving slider's value is drawn at once, before the document holds it.
+      const moving = readLiveValues?.() ?? null;
+      const uniforms = { viewport: live, parameters: program.parameterNames.map((name) => moving?.[name] ?? parameters[name] ?? 0) };
       const target = `field:${candidate.itemId}`;
       if (!layer.draw(program, gpu.graphGpuRealFieldValueShading(program.clauseCount), uniforms, size, { target })) {
         failures.set(program.key, layer.lastError ?? 'unknown');
@@ -270,7 +274,7 @@ export function useGraphRealFieldGpu({ document, enabled, getSlot, presentation,
     }
     layer.endFrame();
     if (failures.size > 0) setDrawFailures((current) => new Map([...current, ...failures]));
-  }, [active, candidates, drawFailures, getSlot, gpu, layer, parameters, preciseMode, styles, surfaceRanges]);
+  }, [active, candidates, drawFailures, getSlot, gpu, layer, parameters, preciseMode, readLiveValues, styles, surfaceRanges]);
 
   return { draw, status, suppressed };
 }

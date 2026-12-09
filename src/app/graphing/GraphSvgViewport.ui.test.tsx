@@ -3,6 +3,8 @@ import { StrictMode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { GraphViewportV1, SampledSceneRuntimeV2 } from '../../lib/graphing';
 import { GraphSvgViewport } from './GraphSvgViewport';
+import { createGraphWorkspaceSessionState } from './graph-workspace-session';
+import { createGraphMotion, GraphMotionContext } from './motion/useGraphLiveLane';
 
 const viewport: GraphViewportV1 = {
   coordinateSystem: 'cartesian',
@@ -171,34 +173,83 @@ describe('GraphSvgViewport', () => {
     fireEvent.pointerUp(host, { clientX: 160, clientY: 130, pointerId: 3 });
   });
 
-  it('coalesces a realistic wheel burst into one settled viewport commit', () => {
+  it('ends a wheel zoom after a display frame with no newer step, with no timer (GRAPH-MOTION1)', () => {
     vi.useFakeTimers();
+    try {
+      const onViewportChange = vi.fn();
+      render(
+        <GraphSvgViewport
+          itemRoutes={{}}
+          onSizeChange={vi.fn()}
+          onViewportChange={onViewportChange}
+          pending={false}
+          scene={null}
+          viewport={viewport}
+        />,
+      );
+      const host = screen.getByTestId('graph-viewport');
+      // Steps that follow each other within a frame are one zoom.
+      act(() => {
+        for (let index = 0; index < 12; index += 1) {
+          fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
+          vi.advanceTimersByTime(8);
+        }
+      });
+      expect(onViewportChange).not.toHaveBeenCalled();
+      expect(host).toHaveAttribute('data-interacting', 'true');
+      // Two display frames later, with no newer step, it has ended: the 180 ms pause is gone.
+      act(() => vi.advanceTimersByTime(40));
+      expect(onViewportChange).toHaveBeenCalledTimes(1);
+      expect(host).not.toHaveAttribute('data-interacting');
+      // One gesture is no longer held to four times: twelve steps of -24 zoom in by e^(12 * 24 * 0.0015).
+      const zoomed = onViewportChange.mock.calls[0]![0] as typeof viewport;
+      expect((viewport.xMax - viewport.xMin) / (zoomed.xMax - zoomed.xMin)).toBeCloseTo(Math.exp(12 * 24 * 0.0015), 6);
+      // A long turn of the wheel goes as far as it is turned.
+      act(() => {
+        for (let index = 0; index < 60; index += 1) {
+          fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -40 });
+          vi.advanceTimersByTime(8);
+        }
+        vi.advanceTimersByTime(40);
+      });
+      expect(onViewportChange).toHaveBeenCalledTimes(2);
+      const far = onViewportChange.mock.calls[1]![0] as typeof viewport;
+      expect((zoomed.xMax - zoomed.xMin) / (far.xMax - far.xMin)).toBeGreaterThan(30);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends a wheel zoom on a page when its newest view has had its turn in the live lane (GRAPH-MOTION1)', async () => {
     const onViewportChange = vi.fn();
+    const motion = createGraphMotion({ now: () => performance.now(), requestFrame: (callback) => { requestAnimationFrame(callback); } });
+    const session = createGraphWorkspaceSessionState('graphing.9', 'Wheel');
+    motion.setPage({ commit: vi.fn(), document: session.document, size: { width: 400, height: 320 }, viewport,
+      workspace: { workspaceInstanceId: 'graphing.9', workspaceInstanceLabel: 'Wheel' } });
     render(
-      <GraphSvgViewport
-        itemRoutes={{}}
-        onSizeChange={vi.fn()}
-        onViewportChange={onViewportChange}
-        pending={false}
-        scene={null}
-        viewport={viewport}
-      />,
+      <GraphMotionContext.Provider value={motion}>
+        <GraphSvgViewport
+          itemRoutes={{}}
+          onSizeChange={vi.fn()}
+          onViewportChange={onViewportChange}
+          pending={false}
+          scene={null}
+          viewport={viewport}
+        />
+      </GraphMotionContext.Provider>,
     );
-
     const host = screen.getByTestId('graph-viewport');
-    act(() => {
-      for (let index = 0; index < 12; index += 1) {
-        fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
-        if (index < 11) vi.advanceTimersByTime(95);
-      }
-      vi.advanceTimersByTime(179);
-    });
+    fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
+    fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 });
+    // The view is moving in the lane; nothing is saved at the step itself.
+    expect(motion.isLive()).toBe(true);
+    expect(motion.isSymbolLive()).toBe(false);
     expect(onViewportChange).not.toHaveBeenCalled();
-
-    act(() => vi.advanceTimersByTime(1));
-    expect(onViewportChange).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onViewportChange).toHaveBeenCalledTimes(1));
+    expect(motion.isLive()).toBe(false);
     expect(host).not.toHaveAttribute('data-interacting');
-    vi.useRealTimers();
+    // Nothing of the view is held for the sliders afterwards.
+    expect(motion.values()).toBeNull();
   });
 
   it('requires click acquisition and hides tracing while geometry is stale', async () => {

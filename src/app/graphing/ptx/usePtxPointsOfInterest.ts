@@ -9,11 +9,14 @@ import {
   type PtxLevel,
 } from '../../../lib/graphing';
 import type { WorkspaceInstanceRuntimeContext } from '../../../types/calculator/workspace-instance-types';
+import { graphAnalysisStoppedAtItsLimit } from '../graph-analysis-limit';
 import { classifiedGraphItems, graphParameterEnvironment } from '../graph-controller-support';
 import type { GraphWorkspaceSessionStateV7 } from '../graph-workspace-session';
 import { ptxStretchesFromEvidence, type PtxStretch } from './ptx-stretch-layer';
 
 const NO_STRETCHES: PtxStretch[] = [];
+const NO_DOTS: PtxDot[] = [];
+const NO_ASYMPTOTES: PtxAsymptoteLine[] = [];
 
 /** A point of interest drawn as a dot: a root, extremum, intersection or y-intercept of the selected item. */
 export type PtxDot = {
@@ -112,6 +115,10 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
   const [dots, setDots] = useState<PtxDot[]>([]);
   const [asymptotes, setAsymptotes] = useState<PtxAsymptoteLine[]>([]);
   const [stretches, setStretches] = useState<PtxStretch[]>([]);
+  /** The slider values (their revision) the points above were found for. */
+  const [foundFor, setFoundFor] = useState(-1);
+  /** The search stopped at its time limit: points may be missing. */
+  const [stoppedAtLimit, setStoppedAtLimit] = useState(false);
   const sessionRef = useRef(session);
   const contextRef = useRef(workspaceContext);
   const sequence = useRef(0);
@@ -124,7 +131,8 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
     .map((item) => `${item.itemId}:${modeOf(item)}`).join('|');
   useEffect(() => {
     let live = true;
-    const timer = window.setTimeout(() => {
+    // The search starts at the change itself (it waited 260 ms before GRAPH-MOTION1); a newer change stops it.
+    const start = () => {
       const snapshot = sessionRef.current;
       const context = contextRef.current;
       // The selected item first, so its points are found even when the view holds many heavy curves.
@@ -136,7 +144,7 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
         return mode === 'always' || (mode === 'auto' && item.itemId === selectedItemId) ? [item.itemId] : [];
       }));
       const selectable = selected && (selected.kind === 'relation' || selected.kind === 'piecewise');
-      if (!selectable && showing.size === 0) { if (live) { setDots([]); setStretches([]); setAsymptotes([]); } return; }
+      if (!selectable && showing.size === 0) { if (live) { setDots([]); setStretches([]); setAsymptotes([]); setStoppedAtLimit(false); } return; }
       const plane = selected?.kind === 'relation' && (selected.relation.kind === 'complex-locus' || selected.relation.kind === 'complex-mapping'
         || selected.relation.kind === 'complex-roots') ? 'complex' : 'real';
       const request = {
@@ -162,14 +170,21 @@ export function usePtxPointsOfInterest({ session, workspaceContext }: {
         host: pointsHost,
       }).then((envelope) => {
         if (!live || envelope.ooe.commitAssessment.commitDecision !== 'committed') return;
+        setFoundFor(snapshot.surface.parameterRevision);
+        setStoppedAtLimit(graphAnalysisStoppedAtItsLimit(envelope.payload));
         setDots(selectable && selectedItemId ? ptxDotsFromEvidence(envelope.payload.evidence, selectedItemId, plane) : []);
         setStretches(selectable && plane === 'real' ? ptxStretchesFromEvidence(envelope.payload.evidence, selectedItemId) : []);
         setAsymptotes(ptxAsymptotesFromEvidence(envelope.payload.evidence, showing));
-      }).catch(() => { if (live) { setDots([]); setStretches([]); setAsymptotes([]); } });
-    }, 260);
-    return () => { live = false; window.clearTimeout(timer); pointsHost.cancelActive('Points of interest input changed.'); };
+      }).catch(() => { if (live) { setDots([]); setStretches([]); setAsymptotes([]); setStoppedAtLimit(false); setFoundFor(snapshot.surface.parameterRevision); } });
+    };
+    // Not inside the effect's own run: the search sets state.
+    queueMicrotask(() => { if (live) start(); });
+    return () => { live = false; pointsHost.cancelActive('Points of interest input changed.'); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- showingKey carries the presentation modes.
   }, [selectedItemId, session.document.mathematicsRevision, session.surface.parameterRevision,
     session.surface.viewportRevision, showingKey, workspaceContext.workspaceInstanceId]);
-  return { dots: selectedItemId ? dots : [], stretches: selectedItemId ? stretches : NO_STRETCHES, asymptotes };
+  // Points found for other slider values are not shown: after a slider rests they return once found again.
+  const fresh = foundFor === session.surface.parameterRevision;
+  return { dots: selectedItemId && fresh ? dots : NO_DOTS, stretches: selectedItemId && fresh ? stretches : NO_STRETCHES,
+    asymptotes: fresh ? asymptotes : NO_ASYMPTOTES, stoppedAtLimit: fresh && stoppedAtLimit };
 }

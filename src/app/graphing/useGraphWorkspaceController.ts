@@ -55,12 +55,9 @@ import { useGraphPiecewiseDrafts } from './useGraphPiecewiseDrafts';
 import { useGraphSessionActions } from './useGraphSessionActions';
 import { useGraphViewAutoSwitch } from './graph-view-auto-switch';
 import { usePiecewiseSuppression } from './usePiecewiseSuppression';
-import { enqueueGraphSample, graphSampleInputKeys, type GraphQueuedSample } from './graph-sample-queue';
+import { enqueueGraphSample, GRAPH_FIRST_PICTURE, graphSampleInputKeys, type GraphQueuedSample } from './graph-sample-queue';
 
-const PREVIEW_DELAY_MS = 80;
-const SETTLED_DELAY_MS = 150;
-const POLISH_DELAY_MS = 350;
-const VIEWPORT_SETTLED_DELAY_MS = 120;
+// How long a half-typed row waits before its error message shows (a message wait; the drawing has no waits).
 const INVALID_GRACE_MS = 200;
 const SESSION_PERSIST_DELAY_MS = 240;
 const MAX_UNDO_STEPS = 80;
@@ -106,6 +103,11 @@ export function useGraphWorkspaceController({
   ) => Promise<void>>(async () => undefined);
   const itemSequenceRef = useRef(firstFreeItem + 1);
   const historyRef = useRef<GraphHistory>({ undo: [], redo: [], typingItemId: null });
+  /** A slider is moving: the live lane has the sampling worker, and may stop a run of ours. */
+  const liveMotionRef = useRef(false);
+  /** The view revision whose first picture the live lane has already drawn; see `setViewport`. */
+  const firstPictureDrawnRef = useRef<number | null>(null);
+  const setLiveMotion = useCallback((live: boolean) => { liveMotionRef.current = live; }, []);
   const scheduledRevisionsRef = useRef({
     mathematics: initialSession.document.mathematicsRevision,
     parameter: initialSession.surface.parameterRevision,
@@ -433,9 +435,14 @@ export function useGraphWorkspaceController({
     publishHistoryAvailability();
   }, [applyAutoView, commitSession, publishHistoryAvailability]);
 
-  const setViewport = useCallback((viewport: GraphViewportV1) => {
+  /**
+   * Saves the view. `firstPictureDrawn`: the live lane has already drawn this very view at the first picture's
+   * quality (a wheel zoom that has just ended), so only the polish is still to come.
+   */
+  const setViewport = useCallback((viewport: GraphViewportV1, firstPictureDrawn = false) => {
     if (!isFiniteGraphViewport(viewport)) return;
     const current = sessionRef.current;
+    firstPictureDrawnRef.current = firstPictureDrawn ? current.surface.viewportRevision + 1 : null;
     activeInputRevisionRef.current = null;
     commitSession({
       ...current,
@@ -538,8 +545,8 @@ export function useGraphWorkspaceController({
     };
     const inputRevisionId = buildGraphSampleInputRevisionId(request);
     activeInputRevisionRef.current = inputRevisionId;
-    const statusTimer = quality === 'preview'
-      ? setTimeout(() => setStatus({ kind: 'sampling', label: 'Drawing preview…' }), 120)
+    const statusTimer = quality === GRAPH_FIRST_PICTURE
+      ? setTimeout(() => setStatus({ kind: 'sampling', label: 'Drawing…' }), 120)
       : undefined;
     try {
       const envelope = await runGraphSampleWithOoe(request, {
@@ -572,8 +579,9 @@ export function useGraphWorkspaceController({
           || latest.document.mathematicsRevision !== request.revisions.mathematics
           || latest.surface.viewportRevision !== request.revisions.viewport
           || latest.surface.parameterRevision !== request.revisions.parameter
-          // Stopped for newer work waiting behind it (a resize changes no revision).
-          || (envelope.payload.status === 'cancelled' && queuedSamplesRef.current.length > 0);
+          // Stopped for newer work waiting behind it (a resize changes no revision), or by a moving
+          // slider's live picture; the motion's rest samples the saved values again.
+          || (envelope.payload.status === 'cancelled' && (queuedSamplesRef.current.length > 0 || liveMotionRef.current));
         if (!superseded) clearStaleScene('Graph sampling was cancelled; nothing is drawn until it runs again. Edit or pan to retry.');
         return;
       }
@@ -649,8 +657,8 @@ export function useGraphWorkspaceController({
       && result.revisions.viewport === snapshot.surface.viewportRevision;
     if (currentPolish) { persistSoon(snapshot, true); return; }
     activeInputRevisionRef.current = null;
-    void launchSample('preview', snapshot);
-    void launchSample('settled', snapshot);
+    void launchSample(GRAPH_FIRST_PICTURE, snapshot);
+    void launchSample('polish', snapshot);
     persistSoon(sessionRef.current, true);
   }, [launchSample, persistSoon]);
 
@@ -658,57 +666,53 @@ export function useGraphWorkspaceController({
   const samplingParameterRevision = session.surface.parameterRevision;
   const samplingViewportRevision = session.surface.viewportRevision;
 
+  // Rows whose error message is showing, for the effects below (they must not run again when a message appears).
+  const visibleDraftErrorsRef = useRef(visibleDraftErrors);
+  useEffect(() => { visibleDraftErrorsRef.current = visibleDraftErrors; }, [visibleDraftErrors]);
+
+  // A saved change is drawn at once: its first picture, then its polish. Nothing waits on a timer, and a newer
+  // change stops what an older one still has running (graph-sample-queue).
   useEffect(() => {
     activeInputRevisionRef.current = null;
     const snapshot = sessionRef.current;
-    const previousRevisions = scheduledRevisionsRef.current;
-    const viewportOnly = previousRevisions.mathematics === samplingMathematicsRevision
-      && previousRevisions.parameter === samplingParameterRevision
-      && previousRevisions.viewport !== samplingViewportRevision;
+    const previous = scheduledRevisionsRef.current;
+    const typed = previous.mathematics !== samplingMathematicsRevision;
+    // Only the view changed, and the lane has drawn that view already: its first picture is not sampled twice.
+    const firstPictureDrawn = !typed && previous.parameter === samplingParameterRevision
+      && firstPictureDrawnRef.current === samplingViewportRevision;
     scheduledRevisionsRef.current = {
       mathematics: samplingMathematicsRevision,
       parameter: samplingParameterRevision,
       viewport: samplingViewportRevision,
     };
-    const invalidIds = snapshot.document.items
-      .filter((item) => item.kind === 'invalid-relation-draft')
-      .map((item) => item.itemId);
-    let previewTimer: ReturnType<typeof setTimeout> | null = null;
-    let settledTimer: ReturnType<typeof setTimeout> | null = null;
-    let polishTimer: ReturnType<typeof setTimeout> | null = null;
-    const invalidTimer = invalidIds.length > 0
-      ? setTimeout(() => {
-          setVisibleDraftErrors(new Set(invalidIds));
-          void launchSample('settled', snapshot);
-        }, INVALID_GRACE_MS)
-      : null;
-
-    if (invalidIds.length === 0) {
-      previewTimer = setTimeout(
-        () => void launchSample('preview', snapshot),
-        viewportOnly ? 0 : PREVIEW_DELAY_MS,
-      );
-      settledTimer = setTimeout(
-        () => void launchSample('settled', snapshot),
-        viewportOnly ? VIEWPORT_SETTLED_DELAY_MS : SETTLED_DELAY_MS,
-      );
-      polishTimer = setTimeout(
-        () => void launchSample('polish', snapshot),
-        (viewportOnly ? VIEWPORT_SETTLED_DELAY_MS : SETTLED_DELAY_MS) + POLISH_DELAY_MS,
-      );
-    }
-    return () => {
-      if (previewTimer) clearTimeout(previewTimer);
-      if (settledTimer) clearTimeout(settledTimer);
-      if (polishTimer) clearTimeout(polishTimer);
-      if (invalidTimer) clearTimeout(invalidTimer);
-    };
+    // A row that has just become unfinished keeps its last curve until its error message is due; the effect
+    // below then draws the graph without it. Every other change is drawn now, also beside rows already in error.
+    const halfTyped = typed && snapshot.document.items.some((item) => (
+      item.kind === 'invalid-relation-draft' && !visibleDraftErrorsRef.current.has(item.itemId)));
+    if (halfTyped) return;
+    if (!firstPictureDrawn) void launchSample(GRAPH_FIRST_PICTURE, snapshot);
+    void launchSample('polish', snapshot);
   }, [
     launchSample,
     samplingMathematicsRevision,
     samplingParameterRevision,
     samplingViewportRevision,
   ]);
+
+  // The error message of an unfinished row waits for a pause in the typing (a message wait, kept for now).
+  useEffect(() => {
+    const invalidIds = sessionRef.current.document.items
+      .filter((item) => item.kind === 'invalid-relation-draft')
+      .map((item) => item.itemId);
+    if (invalidIds.every((itemId) => visibleDraftErrorsRef.current.has(itemId))) return undefined;
+    const timer = setTimeout(() => {
+      const snapshot = sessionRef.current;
+      setVisibleDraftErrors(new Set(invalidIds));
+      void launchSampleRef.current(GRAPH_FIRST_PICTURE, snapshot);
+      void launchSampleRef.current('polish', snapshot);
+    }, INVALID_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [samplingMathematicsRevision]);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -761,6 +765,7 @@ export function useGraphWorkspaceController({
     editItem,
     endTypingTransaction,
     flushSampling,
+    setLiveMotion,
     isScenePending,
     mutatePiecewiseDraft,
     redo,
@@ -808,6 +813,7 @@ export function useGraphWorkspaceController({
     editItem,
     endTypingTransaction,
     flushSampling,
+    setLiveMotion,
     historyAvailability,
     isScenePending,
     mutatePiecewiseDraft,

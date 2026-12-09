@@ -12,11 +12,9 @@ import type { PtxAsymptoteLine, PtxDot } from './ptx/usePtxPointsOfInterest';
 import type { PtxStretch } from './ptx/ptx-stretch-layer';
 import { GraphSvgViewport, type GraphTraceRouteKind } from './GraphSvgViewport';
 import { GraphThreeViewport } from './GraphThreeViewport';
-import type { GraphGestureLane } from './useGraphGestureSampling';
 
 type Props = {
   document?: GraphDocumentV4 | null;
-  gestureLane?: GraphGestureLane | null;
   gpuRendering?: 'auto' | 'off';
   grid: GraphGridPolicyV1;
   itemRoutes: Readonly<Record<string, GraphTraceRouteKind>>;
@@ -41,7 +39,7 @@ type Props = {
 };
 
 export function GraphViewportHost({
-  document, gestureLane, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
+  document, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
   paneView, pending, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
@@ -76,7 +74,6 @@ export function GraphViewportHost({
     /> : null}
     {useSvg ? <GraphSvgViewport
       document={document}
-      gestureLane={gestureLane}
       gpuRendering={gpuRendering}
       grid={grid}
       itemRoutes={itemRoutes}

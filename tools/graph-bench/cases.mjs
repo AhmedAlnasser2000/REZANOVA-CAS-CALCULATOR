@@ -150,11 +150,19 @@ export const GRAPH_BENCH_STATIC_CASES = GRAPH_BENCH_SLIDER_SCENARIOS.map((scenar
   ...scenario, id: `static-${scenario.id}`, scenario: scenario.id, gesture: 'static', slider: 'a',
 }));
 
+// The same scenarios with the view in motion (a = 1): a steady three-second pan by drag, and a steady
+// three-second wheel zoom, in for the first half and out for the second.
+export const GRAPH_BENCH_VIEW_CASES = GRAPH_BENCH_SLIDER_SCENARIOS.flatMap((scenario) => (
+  ['view-pan', 'view-zoom'].map((gesture) => ({
+    ...scenario, id: `view-${scenario.id}-${gesture === 'view-pan' ? 'pan' : 'zoom'}`, scenario: scenario.id, gesture, slider: 'a',
+  }))));
+
 const SUITES = {
   gestures: GRAPH_BENCH_CASES,
   sliders: GRAPH_BENCH_SLIDER_CASES,
   static: GRAPH_BENCH_STATIC_CASES,
-  all: [...GRAPH_BENCH_CASES, ...GRAPH_BENCH_SLIDER_CASES, ...GRAPH_BENCH_STATIC_CASES],
+  view: GRAPH_BENCH_VIEW_CASES,
+  all: [...GRAPH_BENCH_CASES, ...GRAPH_BENCH_SLIDER_CASES, ...GRAPH_BENCH_STATIC_CASES, ...GRAPH_BENCH_VIEW_CASES],
 };
 
 /** The cases of a suite (`gestures` when none is named), or the named cases from any suite. */
