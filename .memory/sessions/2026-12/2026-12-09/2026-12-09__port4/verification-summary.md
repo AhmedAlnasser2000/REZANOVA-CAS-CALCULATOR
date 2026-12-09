@@ -33,3 +33,9 @@
 - **Rust:** 17 new unit tests (fields, the one-extension ring against exact arithmetic on Q(√2)(√3), zero divisors and bad primes, the GCD over Q, a quadratic field, a two-level tower and with large coefficients, coprime and trivial inputs, tampered certificates); format; clippy with 64-bit and 32-bit digits and for wasm32; the two Integration crates' tests at both digit sizes (31 test binaries, 259 tests each; the WebAssembly crate's kind test now finds 23 unknown and 22 the G2a vectors); `npm run test:file-sizes`.
 - **Measured:** three stress GCDs in the WebAssembly harness module and natively (spec, G2a result); scratch tools in `.task_tmp/port4-g2/bench/`.
 
+## G2b
+
+- **Parity:** G2a's vectors replay in full (1,372 identical, 2 better, 3 both stop, none deferred); G2b's 4,131 distinct captured calls (`port4-g2b.jsonl`): 4,101 identical, 10 better, 10 both stop, none worse, 10 counted by kind; natively (`tests/vectors_port4_g2b.rs`, counts pinned in `records-digest.txt`) and inside the plain and SIMD WebAssembly harness modules (kind 23, about 1.65 s; kind 22, about 0.54 s).
+- **Rust:** 27 more unit tests (Kronecker products against schoolbook over Q, a monic and a non-monic field, byte-boundary values; resultants against Sylvester determinants; norms over Q(√2) and Q(x)(√x); Trager's factorization, levels over algebraic fields, tampering; matrices with a singularity certificate; derivatives; TypeScript's Hermite cases; subresultant specialization); format; clippy with 64-bit and 32-bit digits and for wasm32; the two Integration crates' tests at both digit sizes (32 test binaries, 280 tests each); `npm run test:file-sizes`; `npm run test:memory-protocol`.
+- **Measured:** the stress GCDs with Kronecker products natively (spec, G2b result); scratch tools in `.task_tmp/port4-g2/bench/`.
+

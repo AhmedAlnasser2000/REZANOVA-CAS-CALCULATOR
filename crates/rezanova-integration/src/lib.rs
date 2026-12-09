@@ -25,6 +25,11 @@
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
 //! - L3 [`factor`]: complete factorization over Q;
+//! - L3 [`subresultant_specialization`] (PORT4 G2b): subresultant chains evaluated at a point;
+//! - L3 [`poly_module`] (PORT4 G2b): the row Hermite form of polynomial matrices, TypeScript's elimination step for
+//!   step, with its operations as evidence;
+//! - L3 [`alg_matrix`] (PORT4 G2b): small exact matrices, inverted by TypeScript's elimination and checked exactly
+//!   (a kernel vector certifies singularity);
 //! - L3 [`univariate`], [`lattice`] (PORT3 G1b): certified factorization over Q of univariate images (Zassenhaus up
 //!   to 10 modular factors; van Hoeij's knapsack lattice with an integral LLL above);
 //! - L3 [`series`], [`lecerf`], [`line`] (PORT3 G1b): truncated series and Hensel lifting over Q and F_p, Lecerf's
@@ -54,9 +59,19 @@
 //! - L7 [`exp_certificate`] (PORT2 G3b): certificates that an exponential integrand has no elementary antiderivative
 //!   (a nonconstant residue, or a Laurent coefficient's Risch equation without a rational solution), with proof kinds
 //!   3 and 4.
+//! - L4 [`nf_proof`] (PORT4 G2b): the number-field routines' proof records as plain data (remainder sequences,
+//!   proven points, norms, Trager's factorization evidence);
 //! - L5 [`algebraic`] (PORT4 G2a): algebraic extensions of Q and Q(x) and towers of them, one height seen as a field;
 //! - L6 [`nf_prime`] (PORT4 G2a): a tower of number fields modulo a word-size prime as one simple extension
 //!   (Ansari–Monagan's primitive element), with deterministic primes and tensor coordinates over Q;
+//! - L6 [`nf_kron`] (PORT4 G2b): exact products over Q and its simple extensions by Kronecker substitution;
+//! - L6 [`nf_modular`] (PORT4 G2a/G2b): polynomials over one prime's image, Chinese remaindering and MQRR in tensor
+//!   coordinates, shared by the modular number-field routines;
+//! - L6 [`alg_derivative`] (PORT4 G2b): d/dx on towers of algebraic extensions of Q(x), checked by dual numbers;
+//! - L8 [`alg_factor`] (PORT4 G2b): factorization over a tower's field by Trager's norms, in TypeScript's order, and
+//!   levels over algebraic fields;
+//! - L7 [`nf_norm`] (PORT4 G2b): resultants with polynomial coefficients by proven points, and Trager's norms;
+//! - L7 [`nf_resultant`] (PORT4 G2b): resultants over number fields, proven by the monic remainder sequence;
 //! - L6 [`nf_gcd`] (PORT4 G2a, over `nf_prime`): the monic GCD over a number field by modular images, MQRR and exact division, with
 //!   one prime's degree evidence;
 //! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
@@ -69,6 +84,9 @@
 extern crate alloc;
 
 pub mod admission;
+pub mod alg_derivative;
+pub mod alg_factor;
+pub mod alg_matrix;
 pub mod algebraic;
 pub mod coefficients;
 pub mod compact;
@@ -107,10 +125,16 @@ pub mod modular;
 pub mod multivariate;
 pub mod mv_factor;
 pub mod nf_gcd;
+pub mod nf_kron;
+pub mod nf_modular;
+pub mod nf_norm;
 pub mod nf_prime;
+pub mod nf_proof;
+pub mod nf_resultant;
 pub mod normalize;
 pub mod param_rde;
 pub mod poly;
+pub mod poly_module;
 pub mod primitive;
 pub mod proof;
 pub mod quadratic;
@@ -127,6 +151,7 @@ pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
+pub mod subresultant_specialization;
 pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;

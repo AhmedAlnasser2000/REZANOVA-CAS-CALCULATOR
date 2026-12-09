@@ -24,25 +24,18 @@
 //! The answer (the monic GCD and the quotients) is unique, so it is TypeScript's; only the primes and the images
 //! differ (TypeScript counts primes up from 2 and reduces level by level).
 
-use alloc::vec;
 use alloc::vec::Vec;
 
-use rezanova_bigint::BigInt;
-
-use crate::algebraic::{Alg, AlgebraicField};
+use crate::algebraic::Alg;
 use crate::execution::{Code, Ctx, Res, demand, fail};
-use crate::field::{RationalField, Ring};
-use crate::integer::{iadd, imul};
-use crate::modular::maximal_quotient_reconstruction;
-use crate::nf_prime::{PrimeImage, Primes, Trial, Zp, coordinates, from_coordinates};
-use crate::poly::{Poly, PolyRing, divide};
+use crate::field::Ring;
+use crate::nf_kron;
+use crate::nf_modular::{
+    Accumulator, ImagePoly, ImageRing, NumberFieldRing, check_inputs, image_of, native, polynomial_coordinates, rebuild,
+};
+use crate::nf_prime::{PrimeImage, Primes, Trial};
+use crate::poly::{Poly, divide};
 use crate::rational::Rational;
-
-/// MQRR's threshold exponent: a wrong fraction has probability about 2^−16, and the next prime's image catches it.
-const MQRR_BITS: u32 = 16;
-
-/// A polynomial over R = F_p[z]/(M): coefficients from degree 0, each of length D, the leading one nonzero.
-pub type ImagePoly = Vec<Vec<u64>>;
 
 /// One prime's degree evidence (Rust's own): s·ā + t·b̄ = ḡ in R[x], ḡ monic.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -90,153 +83,6 @@ pub struct NumberFieldGcd {
 /// A reconstructed GCD with its tensor coordinates.
 type Candidate = (Poly<Alg<Rational>>, Vec<Vec<Rational>>);
 
-/// Polynomials over a number field.
-pub type NumberFieldRing<'a> = PolyRing<AlgebraicField<'a, RationalField>>;
-
-/// R[x] for one prime's image.
-struct ImageRing<'a> {
-    image: &'a PrimeImage,
-}
-
-impl ImageRing<'_> {
-    fn trim(&self, mut p: ImagePoly) -> ImagePoly {
-        while p.last().is_some_and(|c| self.image.is_zero(c)) {
-            p.pop();
-        }
-        p
-    }
-
-    fn charge(&self, ctx: &mut Ctx, products: usize) -> Res<()> {
-        let d = self.image.degree;
-        ctx.tick((products * d * d) as u64)
-    }
-
-    fn scale(&self, ctx: &mut Ctx, p: &ImagePoly, c: &[u64]) -> Res<ImagePoly> {
-        self.charge(ctx, p.len())?;
-        Ok(self.trim(p.iter().map(|x| self.image.mul(x, c)).collect()))
-    }
-
-    fn add(&self, ctx: &mut Ctx, a: &ImagePoly, b: &ImagePoly) -> Res<ImagePoly> {
-        let n = a.len().max(b.len());
-        ctx.tick(n as u64)?;
-        let zero = self.image.zero();
-        let out = (0..n)
-            .map(|i| self.image.add(a.get(i).unwrap_or(&zero), b.get(i).unwrap_or(&zero)))
-            .collect();
-        Ok(self.trim(out))
-    }
-
-    fn sub(&self, ctx: &mut Ctx, a: &ImagePoly, b: &ImagePoly) -> Res<ImagePoly> {
-        let n = a.len().max(b.len());
-        ctx.tick(n as u64)?;
-        let zero = self.image.zero();
-        let out = (0..n)
-            .map(|i| self.image.sub(a.get(i).unwrap_or(&zero), b.get(i).unwrap_or(&zero)))
-            .collect();
-        Ok(self.trim(out))
-    }
-
-    fn mul(&self, ctx: &mut Ctx, a: &ImagePoly, b: &ImagePoly) -> Res<ImagePoly> {
-        if a.is_empty() || b.is_empty() {
-            return Ok(Vec::new());
-        }
-        self.charge(ctx, a.len() * b.len())?;
-        ctx.allocate((a.len() + b.len()) as u64)?;
-        let mut out = vec![self.image.zero(); a.len() + b.len() - 1];
-        for (i, x) in a.iter().enumerate() {
-            for (j, y) in b.iter().enumerate() {
-                out[i + j] = self.image.add(&out[i + j], &self.image.mul(x, y));
-            }
-        }
-        Ok(self.trim(out))
-    }
-
-    /// Division with remainder by a monic divisor.
-    fn divide_monic(&self, ctx: &mut Ctx, a: &ImagePoly, b: &ImagePoly) -> Res<(ImagePoly, ImagePoly)> {
-        let db = b.len() - 1;
-        let mut r = a.clone();
-        let mut q = vec![self.image.zero(); r.len().saturating_sub(db)];
-        while r.len() > db {
-            let top = r.pop().unwrap_or_default();
-            if self.image.is_zero(&top) {
-                continue;
-            }
-            self.charge(ctx, db)?;
-            let offset = r.len() - db;
-            for (i, y) in b[..db].iter().enumerate() {
-                r[offset + i] = self.image.sub(&r[offset + i], &self.image.mul(&top, y));
-            }
-            q[offset] = top;
-        }
-        Ok((self.trim(q), self.trim(r)))
-    }
-
-    /// The monic polynomial with the same roots; `None` when the leading coefficient is a zero divisor.
-    fn monic(&self, ctx: &mut Ctx, p: &ImagePoly) -> Res<Option<(ImagePoly, Vec<u64>)>> {
-        let Some(lead) = p.last() else {
-            return fail(Code::VerificationFailed, "nonzero modular polynomial");
-        };
-        self.charge(ctx, 1)?;
-        let Some(u) = self.image.inv(lead) else {
-            return Ok(None);
-        };
-        Ok(Some((self.scale(ctx, p, &u)?, u)))
-    }
-
-    /// The monic Euclidean GCD of two nonzero polynomials with its Bézout identity; `None` when a leading coefficient
-    /// is a zero divisor.
-    fn bezout(&self, ctx: &mut Ctx, a: &ImagePoly, b: &ImagePoly) -> Res<Option<(ImagePoly, ImagePoly, ImagePoly)>> {
-        let Some((mut r0, u)) = self.monic(ctx, a)? else {
-            return Ok(None);
-        };
-        let Some((mut r1, v)) = self.monic(ctx, b)? else {
-            return Ok(None);
-        };
-        let (mut s0, mut t0): (ImagePoly, ImagePoly) = (vec![u], Vec::new());
-        let (mut s1, mut t1): (ImagePoly, ImagePoly) = (Vec::new(), vec![v]);
-        while !r1.is_empty() {
-            let (q, mut r) = self.divide_monic(ctx, &r0, &r1)?;
-            let qs = self.mul(ctx, &q, &s1)?;
-            let mut s2 = self.sub(ctx, &s0, &qs)?;
-            let qt = self.mul(ctx, &q, &t1)?;
-            let mut t2 = self.sub(ctx, &t0, &qt)?;
-            if !r.is_empty() {
-                let Some((monic, w)) = self.monic(ctx, &r)? else {
-                    return Ok(None);
-                };
-                r = monic;
-                s2 = self.scale(ctx, &s2, &w)?;
-                t2 = self.scale(ctx, &t2, &w)?;
-            }
-            r0 = core::mem::replace(&mut r1, r);
-            s0 = core::mem::replace(&mut s1, s2);
-            t0 = core::mem::replace(&mut t1, t2);
-        }
-        Ok(Some((r0, s0, t0)))
-    }
-}
-
-/// The tensor coordinates of every coefficient.
-fn polynomial_coordinates(k: &AlgebraicField<'_, RationalField>, p: &Poly<Alg<Rational>>) -> Res<Vec<Vec<Rational>>> {
-    p.coefficients().iter().map(|c| coordinates(k, c)).collect()
-}
-
-/// A polynomial's image; `None` when a denominator vanishes or the degree drops.
-fn image_of(ctx: &mut Ctx, image: &PrimeImage, cs: &[Vec<Rational>]) -> Res<Option<ImagePoly>> {
-    ctx.allocate(cs.len() as u64)?;
-    let mut out = Vec::with_capacity(cs.len());
-    for c in cs {
-        match image.element(ctx, c)? {
-            Some(v) => out.push(v),
-            None => return Ok(None),
-        }
-    }
-    if out.last().is_some_and(|c| image.is_zero(c)) {
-        return Ok(None);
-    }
-    Ok(Some(out))
-}
-
 /// The certificate when the candidate divides both inputs exactly; `None` otherwise.
 fn certificate(
     ctx: &mut Ctx,
@@ -281,74 +127,6 @@ fn certificate(
     }))
 }
 
-/// Fails unless every coefficient belongs to the ring's number field.
-fn check_inputs(r: &NumberFieldRing<'_>, ps: &[&Poly<Alg<Rational>>]) -> Res<()> {
-    for p in ps {
-        for c in p.coefficients() {
-            r.base.check(c)?;
-        }
-        demand(
-            p.leading().is_none_or(|c| !r.base.is_zero(c)),
-            Code::DomainMismatch,
-            "polynomial ring",
-        )?;
-    }
-    Ok(())
-}
-
-/// The Chinese remainder accumulator of a polynomial's tensor coordinates.
-struct Accumulator {
-    modulus: BigInt,
-    residues: Vec<Vec<BigInt>>,
-}
-
-impl Accumulator {
-    fn new() -> Accumulator {
-        Accumulator {
-            modulus: BigInt::ONE,
-            residues: Vec::new(),
-        }
-    }
-
-    /// Adds one prime's coordinates: x ← x + m·((v − x)·m⁻¹ mod p).
-    fn combine(&mut self, ctx: &mut Ctx, f: Zp, values: &[Vec<u64>]) -> Res<()> {
-        let p = BigInt::from(f.prime());
-        let Some(inverse) = f.inv(f.integer(ctx, &self.modulus)?) else {
-            return fail(Code::VerificationFailed, "distinct CRT primes");
-        };
-        if self.residues.is_empty() {
-            self.residues = values.iter().map(|c| vec![BigInt::ZERO; c.len()]).collect();
-        }
-        for (old, new) in self.residues.iter_mut().zip(values) {
-            for (x, &v) in old.iter_mut().zip(new) {
-                ctx.tick(1)?;
-                let xp = f.integer(ctx, x)?;
-                let correction = f.mul(f.sub(v, xp), inverse);
-                let step = imul(ctx, &self.modulus, &BigInt::from(correction))?;
-                *x = iadd(ctx, x, &step)?;
-            }
-        }
-        self.modulus = imul(ctx, &self.modulus, &p)?;
-        Ok(())
-    }
-
-    /// Every coordinate by MQRR; `None` when one fails.
-    fn reconstruct(&self, ctx: &mut Ctx) -> Res<Option<Vec<Vec<Rational>>>> {
-        let mut out = Vec::with_capacity(self.residues.len());
-        for c in &self.residues {
-            let mut qs = Vec::with_capacity(c.len());
-            for x in c {
-                match maximal_quotient_reconstruction(ctx, x, &self.modulus, MQRR_BITS)? {
-                    Some(q) => qs.push(q),
-                    None => return Ok(None),
-                }
-            }
-            out.push(qs);
-        }
-        Ok(Some(out))
-    }
-}
-
 /// The monic GCD of `a` and `b` over the ring's number field with its certificate (TypeScript's
 /// `produceNumberFieldModularGcdWithin`).
 pub fn produce_number_field_gcd(
@@ -377,7 +155,10 @@ pub fn produce_number_field_gcd(
     let (ac, bc) = (polynomial_coordinates(&k, a)?, polynomial_coordinates(&k, b)?);
     let mut degree = a.degree().min(b.degree()) as usize;
     let mut primes = Primes::new();
-    let mut crt = Accumulator::new();
+    // Over Q and simple extensions the quotients are rebuilt from the images too and checked by Kronecker products
+    // (G2b); over towers the confirmed candidate is divided into the inputs exactly.
+    let cofactors = nf_kron::applies(&k);
+    let (mut crt, mut crt_a, mut crt_b) = (Accumulator::new(), Accumulator::new(), Accumulator::new());
     // The last reconstruction, awaiting the next prime's check, with its tensor coordinates.
     let mut candidate: Option<Candidate> = None;
     loop {
@@ -398,7 +179,7 @@ pub fn produce_number_field_gcd(
         }
         if d < degree {
             degree = d;
-            crt = Accumulator::new();
+            (crt, crt_a, crt_b) = (Accumulator::new(), Accumulator::new(), Accumulator::new());
             candidate = None;
         }
         let bound = GcdBound {
@@ -414,20 +195,54 @@ pub fn produce_number_field_gcd(
             };
             return Ok(out);
         }
-        if let Some((c, cs)) = candidate.take()
-            && image_of(ctx, &image, &cs)?.as_ref() == Some(&g)
-            && let Some(out) = certificate(ctx, r, a, b, c, Some(bound))?
-        {
-            return Ok(out);
+        let tensor = |p: &ImagePoly| -> Vec<Vec<u64>> { p.iter().map(|c| image.to_tensor(c)).collect() };
+        crt.combine(ctx, image.field(), &tensor(&g))?;
+        if cofactors {
+            let (qa, ra) = ring.divide_monic(ctx, &aa, &g)?;
+            let (qb, rb) = ring.divide_monic(ctx, &bb, &g)?;
+            demand(
+                ra.is_empty() && rb.is_empty(),
+                Code::VerificationFailed,
+                "modular GCD divides its inputs",
+            )?;
+            crt_a.combine(ctx, image.field(), &tensor(&qa))?;
+            crt_b.combine(ctx, image.field(), &tensor(&qb))?;
         }
-        let tensor: Vec<Vec<u64>> = g.iter().map(|c| image.to_tensor(c)).collect();
-        crt.combine(ctx, image.field(), &tensor)?;
-        if let Some(cs) = crt.reconstruct(ctx)? {
-            let mut coefficients = Vec::with_capacity(cs.len());
-            for c in &cs {
-                coefficients.push(from_coordinates(ctx, &k, c)?);
+        let confirmed = match &candidate {
+            Some((_, cs)) => image_of(ctx, &image, cs)?.as_ref() == Some(&g),
+            None => false,
+        };
+        if confirmed && let Some((c, cs)) = candidate.take() {
+            if !cofactors {
+                if let Some(out) = certificate(ctx, r, a, b, c, Some(bound))? {
+                    return Ok(out);
+                }
+            } else {
+                match (rebuild(ctx, r, &crt_a)?, rebuild(ctx, r, &crt_b)?) {
+                    (Some(qa), Some(qb)) => {
+                        if nf_kron::is_product(ctx, &k, &c, &qa, a)? && nf_kron::is_product(ctx, &k, &c, &qb, b)? {
+                            ctx.allocate(7)?;
+                            return Ok(NumberFieldGcd {
+                                kind: GcdKind::Modular,
+                                input_a: a.clone(),
+                                input_b: b.clone(),
+                                gcd: c,
+                                quotient_a: qa,
+                                quotient_b: qb,
+                                bound: Some(bound),
+                            });
+                        }
+                    }
+                    // The quotients need more primes than the GCD: keep the confirmed candidate.
+                    _ => {
+                        candidate = Some((c, cs));
+                        continue;
+                    }
+                }
             }
-            let c = r.make(ctx, coefficients)?;
+        }
+        if let Some(cs) = crt.reconstruct(ctx)? {
+            let c = native(ctx, r, &cs)?;
             if c.degree() == degree as isize && r.leading(&c)? == k.one() {
                 candidate = Some((c, cs));
             }
@@ -450,10 +265,14 @@ pub fn verify_number_field_gcd(
         "number-field GCD explicit inputs",
     )?;
     check_inputs(r, &[&proof.gcd, &proof.quotient_a, &proof.quotient_b])?;
-    let ga = r.mul(ctx, &proof.gcd, &proof.quotient_a)?;
-    let gb = r.mul(ctx, &proof.gcd, &proof.quotient_b)?;
+    let divides = if nf_kron::applies(&r.base) {
+        nf_kron::is_product(ctx, &r.base, &proof.gcd, &proof.quotient_a, a)?
+            && nf_kron::is_product(ctx, &r.base, &proof.gcd, &proof.quotient_b, b)?
+    } else {
+        r.mul(ctx, &proof.gcd, &proof.quotient_a)? == *a && r.mul(ctx, &proof.gcd, &proof.quotient_b)? == *b
+    };
     demand(
-        ga == *a && gb == *b,
+        divides,
         Code::VerificationFailed,
         "number-field GCD quotient reconstruction",
     )?;

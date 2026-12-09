@@ -20,7 +20,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::algebraic::{Alg, AlgebraicBase, AlgebraicTower, RationalFunctions};
+use crate::alg_factor::{TragerBase, check_level, extend};
+use crate::algebraic::{Alg, AlgebraicTower, RationalFunctions};
 use crate::contract::json::{self, JsonBounds, Value};
 use crate::execution::{Code, Ctx, Error, Limits, Res, fail};
 use crate::field::{IntegralDomain, RationalField};
@@ -60,7 +61,7 @@ impl Tally {
     }
 }
 
-const BOUNDS: JsonBounds = JsonBounds {
+pub(crate) const BOUNDS: JsonBounds = JsonBounds {
     bytes: 16 << 20,
     values: 1 << 20,
     depth: 64,
@@ -76,11 +77,11 @@ pub fn replay_port4_g2a(text: &str) -> R<Tally> {
     Ok(tally)
 }
 
-fn text_of<'a>(v: &'a Value, key: &str) -> R<&'a str> {
+pub(crate) fn text_of<'a>(v: &'a Value, key: &str) -> R<&'a str> {
     v.get(key).and_then(Value::as_str).ok_or_else(|| format!("no {key}"))
 }
 
-fn array_of<'a>(v: &'a Value, key: &str) -> R<&'a [Value]> {
+pub(crate) fn array_of<'a>(v: &'a Value, key: &str) -> R<&'a [Value]> {
     v.get(key).and_then(Value::as_array).ok_or_else(|| format!("no {key}"))
 }
 
@@ -124,7 +125,7 @@ fn declined(v: &Value, kind: &str, tally: &mut Tally) -> R<()> {
     Ok(())
 }
 
-fn rational(c: &mut Ctx, v: &Value) -> Res<Rational> {
+pub(crate) fn rational(c: &mut Ctx, v: &Value) -> Res<Rational> {
     let Some(text) = v.as_str() else {
         return fail(Code::InvalidInput, "rational text");
     };
@@ -138,7 +139,7 @@ fn rational(c: &mut Ctx, v: &Value) -> Res<Rational> {
 }
 
 /// A value of Q(x) from its numerator's and denominator's rational coefficients.
-fn function(c: &mut Ctx, qx: &RationalFunctions, v: &Value) -> Res<Element> {
+pub(crate) fn function(c: &mut Ctx, qx: &RationalFunctions, v: &Value) -> Res<Element> {
     let t = qx.tower();
     let x = t.generator(c, 1)?;
     let mut parts = Vec::with_capacity(2);
@@ -158,10 +159,10 @@ fn function(c: &mut Ctx, qx: &RationalFunctions, v: &Value) -> Res<Element> {
     qx.exact_divide(c, &parts[0], &parts[1])
 }
 
-type Decode<'d, E> = &'d dyn Fn(&mut Ctx, &Value) -> Res<E>;
+pub(crate) type Decode<'d, E> = &'d dyn Fn(&mut Ctx, &Value) -> Res<E>;
 
 /// A value of height h: a base value, or the representative's coefficients one height below.
-fn value<B: AlgebraicBase>(
+pub(crate) fn value<B: TragerBase>(
     c: &mut Ctx,
     tower: &AlgebraicTower<B>,
     h: usize,
@@ -183,7 +184,7 @@ fn value<B: AlgebraicBase>(
 }
 
 /// A polynomial over the field of height h.
-fn polynomial<B: AlgebraicBase>(
+pub(crate) fn polynomial<B: TragerBase>(
     c: &mut Ctx,
     tower: &AlgebraicTower<B>,
     h: usize,
@@ -201,13 +202,13 @@ fn polynomial<B: AlgebraicBase>(
 }
 
 /// The tower under the call; `None` when a level needs G2b.
-fn build<B: AlgebraicBase>(base: B, v: &Value, decode: Decode<'_, B::E>) -> R<Option<AlgebraicTower<B>>> {
+pub(crate) fn build<B: TragerBase>(base: B, v: &Value, decode: Decode<'_, B::E>) -> R<Option<AlgebraicTower<B>>> {
     let c = &mut super::ctx();
     let mut tower = AlgebraicTower::new(base);
     for level in array_of(v, "levels")? {
         let rel = level.get("rel").ok_or("no rel")?;
         let relation = polynomial(c, &tower, tower.height(), rel, decode).map_err(|e| format!("level: {e}"))?;
-        match tower.extend(c, text_of(level, "v")?, relation) {
+        match extend(c, &mut tower, text_of(level, "v")?, relation) {
             Ok(()) => {}
             Err(e) if e.code == Code::Unsupported => return Ok(None),
             Err(e) => return Err(format!("TypeScript's level {} fails in Rust: {e}", tower.height() + 1)),
@@ -216,7 +217,7 @@ fn build<B: AlgebraicBase>(base: B, v: &Value, decode: Decode<'_, B::E>) -> R<Op
     Ok(Some(tower))
 }
 
-fn limits(v: &Value) -> R<Limits> {
+pub(crate) fn limits(v: &Value) -> R<Limits> {
     let l = array_of(v, "limits")?;
     let get = |i: usize| l.get(i).and_then(Value::as_int).and_then(|n| u64::try_from(n).ok());
     match (get(0), get(1)) {
@@ -225,7 +226,7 @@ fn limits(v: &Value) -> R<Limits> {
     }
 }
 
-fn replay<B: AlgebraicBase>(base: B, v: &Value, kind: &str, tally: &mut Tally, decode: Decode<'_, B::E>) -> R<()> {
+fn replay<B: TragerBase>(base: B, v: &Value, kind: &str, tally: &mut Tally, decode: Decode<'_, B::E>) -> R<()> {
     let Some(mut tower) = build(base, v, decode)? else {
         tally.deferred += 1;
         return Ok(());
@@ -236,9 +237,9 @@ fn replay<B: AlgebraicBase>(base: B, v: &Value, kind: &str, tally: &mut Tally, d
         "construct" | "reverify" => {
             let rel = v.get("rel").ok_or("no rel")?;
             let relation = polynomial(&mut super::ctx(), &tower, tower.height(), rel, decode).map_err(|e| e.reason)?;
-            let got = tower.extend(op, text_of(v, "var")?, relation);
+            let got = extend(op, &mut tower, text_of(v, "var")?, relation);
             let got = match got {
-                Ok(()) if kind == "reverify" => tower.verify(op),
+                Ok(()) if kind == "reverify" => tower.verify_with(op, &mut check_level),
                 other => other,
             };
             if got.as_ref().is_err_and(|e| e.code == Code::Unsupported) {
@@ -294,7 +295,7 @@ fn replay_number_field(v: &Value, kind: &str, tally: &mut Tally) -> R<()> {
 }
 
 /// Compares Rust's outcome with TypeScript's and counts it.
-fn compare<T>(got: Res<T>, out: &Value, tally: &mut Tally, same: impl Fn(&T, &Value) -> R<bool>) -> R<()> {
+pub(crate) fn compare<T>(got: Res<T>, out: &Value, tally: &mut Tally, same: impl Fn(&T, &Value) -> R<bool>) -> R<()> {
     let err = out.get("err").and_then(Value::as_array);
     let expected = err.map(|e| {
         let text = |i: usize| e.get(i).and_then(Value::as_str).unwrap_or("");

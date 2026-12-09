@@ -10,7 +10,8 @@ exp-identical 108
 exp-better 0
 page-identical 331
 page-better 3
-port4-g2a-identical 1188
+port4-g2a-identical 1372
 port4-g2a-better 2
 port4-g2a-both-stop 3
-port4-g2a-deferred 184
+port4-g2a-deferred 0
+port4-g2b 4101 10 10 10

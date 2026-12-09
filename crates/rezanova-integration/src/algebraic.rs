@@ -15,6 +15,7 @@
 //! factorization, which PORT4's G2b adds. The construction evidence is Rust's own (G1's decision for factorizations):
 //! the base factorization's certificate and the separability identity, both checked by [`AlgebraicTower::verify`].
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -25,6 +26,7 @@ use rezanova_bigint::BigInt;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, RationalField, Ring};
 use crate::mv_factor::{RationalFactorEvidence, factor_rational_evidence, verify_rational_factorization};
+use crate::nf_proof::AlgebraicFactorization;
 use crate::poly::{Bezout, Poly, PolyRing, divide, extended_gcd, valid_variable};
 use crate::quotient::verify_bezout;
 use crate::rational::Rational;
@@ -197,11 +199,14 @@ pub enum Alg<E> {
 
 /// Why a level's relation is irreducible.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Irreducibility<V> {
+pub enum Irreducibility<E, V> {
     /// A relation of degree one (TypeScript's linear route).
     Linear,
     /// The base field's certificate (level 1).
     Base(V),
+    /// Trager's factorization over the level below: one factor, the monic relation, of multiplicity one (levels two
+    /// and up; produced and checked by `alg_factor`).
+    Trager(Box<AlgebraicFactorization<Alg<E>, V>>),
     /// Unit tests only, until G2b brings Trager's factorization: a relation over an algebraic level that the test
     /// builds irreducible.
     #[cfg(test)]
@@ -220,10 +225,20 @@ pub struct Level<E, V> {
     /// m_h, the monic relation.
     pub modulus: Poly<Alg<E>>,
     /// Why m_h is irreducible.
-    pub irreducible: Irreducibility<V>,
+    pub irreducible: Irreducibility<E, V>,
     /// m_h's Bézout identity with its derivative (GCD one: separable).
     pub separable: Bezout<Alg<E>>,
 }
+
+/// A check of Trager's irreducibility evidence for level h over the tower's field of height h − 1 (supplied by
+/// `alg_factor`, which sits above this module).
+pub type TragerCheck<'a, B> = &'a mut dyn FnMut(
+    &mut Ctx,
+    &AlgebraicTower<B>,
+    usize,
+    &Poly<Alg<<B as Ring>::E>>,
+    &AlgebraicFactorization<Alg<<B as Ring>::E>, <B as AlgebraicBase>::Evidence>,
+) -> Res<()>;
 
 /// A tower of algebraic extensions over a base field.
 #[derive(Clone, Debug)]
@@ -315,7 +330,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
             } else {
                 return fail(
                     Code::Unsupported,
-                    "algebraic factorization over an algebraic parent (PORT4 G2b)",
+                    "algebraic factorization over an algebraic parent (alg_factor::extend)",
                 );
             };
             let derivative = ring.derivative(ctx, &monic)?;
@@ -329,21 +344,62 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                 separable,
             }
         };
-        self.check_level(ctx, self.levels.len() + 1, &level)?;
+        self.check_level(ctx, self.levels.len() + 1, &level, &mut no_trager)?;
+        self.levels.push(level);
+        Ok(())
+    }
+
+    /// Extends the tower by `relation` with irreducibility evidence produced above this module (Trager's, by
+    /// `alg_factor::extend`), checked with `check` along with the rest of the level.
+    pub fn extend_proven(
+        &mut self,
+        ctx: &mut Ctx,
+        variable: &str,
+        relation: Poly<Alg<B::E>>,
+        irreducible: Irreducibility<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        let level = {
+            let ring = self.ring(self.levels.len(), variable)?;
+            let (normalization, monic) = normalize(ctx, &ring, &relation)?;
+            let derivative = ring.derivative(ctx, &monic)?;
+            let separable = extended_gcd(ctx, &ring, &monic, &derivative)?;
+            Level {
+                variable: variable.into(),
+                relation,
+                normalization,
+                modulus: monic,
+                irreducible,
+                separable,
+            }
+        };
+        self.check_level(ctx, self.levels.len() + 1, &level, check)?;
         self.levels.push(level);
         Ok(())
     }
 
     /// Checks every level's construction evidence (TypeScript's `verifyAlgebraicConstructionWithin`), without
-    /// factoring.
+    /// factoring; Trager's evidence is refused here and checked by [`AlgebraicTower::verify_with`].
     pub fn verify(&self, ctx: &mut Ctx) -> Res<()> {
+        self.verify_with(ctx, &mut no_trager)
+    }
+
+    /// [`AlgebraicTower::verify`] with `check` for Trager's evidence.
+    pub fn verify_with(&self, ctx: &mut Ctx, check: TragerCheck<'_, B>) -> Res<()> {
+        // A level's check reads only the fields below it.
         for (i, level) in self.levels.iter().enumerate() {
-            self.check_level(ctx, i + 1, level)?;
+            self.check_level(ctx, i + 1, level, check)?;
         }
         Ok(())
     }
 
-    fn check_level(&self, ctx: &mut Ctx, h: usize, level: &Level<B::E, B::Evidence>) -> Res<()> {
+    fn check_level(
+        &self,
+        ctx: &mut Ctx,
+        h: usize,
+        level: &Level<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
         demand(
             valid_variable(&level.variable),
             Code::InvalidInput,
@@ -380,6 +436,10 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                 let as_base = base.make(ctx, values)?;
                 self.base.verify_irreducible(ctx, &base, &as_base, evidence)?;
             }
+            Irreducibility::Trager(evidence) => {
+                demand(h > 1, Code::VerificationFailed, "Trager irreducibility above the base")?;
+                check(ctx, self, h, &level.modulus, evidence)?;
+            }
             #[cfg(test)]
             Irreducibility::Assumed => demand(h > 1, Code::VerificationFailed, "assumed irreducibility above Q")?,
         }
@@ -412,7 +472,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                 separable,
             }
         };
-        self.check_level(ctx, self.levels.len() + 1, &level)?;
+        self.check_level(ctx, self.levels.len() + 1, &level, &mut no_trager)?;
         self.levels.push(level);
         Ok(())
     }
@@ -420,6 +480,17 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
 
 /// A polynomial over a tower's field.
 pub type AlgPoly<E> = Poly<Alg<E>>;
+
+/// The check used where no Trager evidence may appear.
+fn no_trager<B: AlgebraicBase>(
+    _: &mut Ctx,
+    _: &AlgebraicTower<B>,
+    _: usize,
+    _: &Poly<Alg<B::E>>,
+    _: &AlgebraicFactorization<Alg<B::E>, B::Evidence>,
+) -> Res<()> {
+    fail(Code::Unsupported, "Trager evidence needs alg_factor's check")
+}
 
 /// A relation's leading coefficient and its monic form.
 type Normalized<E> = (Alg<E>, AlgPoly<E>);

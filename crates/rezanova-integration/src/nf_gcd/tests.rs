@@ -1,7 +1,11 @@
 use super::*;
 use crate::algebraic::AlgebraicTower;
 use crate::execution::Limits;
+use crate::field::RationalField;
 use crate::integer::ipow;
+use crate::nf_modular::NumberFieldRing;
+use alloc::vec;
+use rezanova_bigint::BigInt;
 
 fn ctx() -> Ctx {
     Ctx::new(Limits {
