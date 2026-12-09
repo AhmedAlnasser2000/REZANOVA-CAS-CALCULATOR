@@ -24,6 +24,7 @@ Branch `claude/w0c2-parity1`, made new from `main` at `0493bc18` (after W0C-1 PO
 2. `17cca1a3` 2/5: the page's reading, on both engines.
 3. `130a05e2` 3/5: the Equation page answers with Rust.
 4. `6e8a1b3c` 4/5: the TypeScript Equation engine retired.
-5. 5/5: the slow runs re-keyed, the parity report, the mutation checks and the records.
+5. `f2f0fb45` 5/5: the slow runs re-keyed, the parity report and the records.
+6. 5/5 (cont.): the verification summary, after the last lanes and mutation check.
 
 The mutation checks ran in the working tree, one at a time; each mutated file was restored (from a backup copy where the file had uncommitted changes) and checked clean before the next, so no commit holds a mutated file. One pull request.
