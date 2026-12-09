@@ -141,6 +141,23 @@ fn krawczyk_proves_one_solution_near_a_root_and_none_away_from_it() {
     ));
 }
 
+/// x² − 1 on [0, 2] around 1: the Krawczyk image is exactly [0, 2], touching the box, so it proves nothing (TypeScript:
+/// `unknown`). A test that accepted a touching image would call it unique (W0C-1 PORT4's mutation check).
+#[test]
+fn krawczyk_does_not_prove_an_image_that_only_touches_its_box() {
+    let mut s = store();
+    let f = read(&mut s, r#"["Subtract",["Power","x",2],1]"#);
+    let vars = names(&["x"]);
+    let sys = square_system(&mut s, &[f], &vars).unwrap().unwrap();
+    let (lo, hi) = (q(&mut s, 0, 1), q(&mut s, 2, 1));
+    let touching = vec![Iv { lo, hi }];
+    let bits = bits_for(&touching);
+    assert!(matches!(
+        krawczyk(&mut s, &sys, &touching, bits).unwrap(),
+        KrawczykResult::Unknown(_)
+    ));
+}
+
 #[test]
 fn the_square_system_solver_certifies_sin_x_plus_y_equal_x_with_cos_x_minus_y_equal_y() {
     let mut s = store();

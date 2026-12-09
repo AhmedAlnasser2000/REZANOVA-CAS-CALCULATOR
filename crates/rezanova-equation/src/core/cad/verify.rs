@@ -9,7 +9,7 @@
 //!    exactly when the rows hold there.
 //!
 //! The dynamic failure texts of TypeScript ("… at a sample (detail)", "… is never <kind>") keep their static prefix
-//! here (spec §9).
+//! here (spec §14, port notes).
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;

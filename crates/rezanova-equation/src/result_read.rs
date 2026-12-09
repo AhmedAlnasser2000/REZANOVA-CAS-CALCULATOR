@@ -677,4 +677,34 @@ mod tests {
         assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
         assert_eq!(e.reason, "no sign change on the interval");
     }
+
+    /// A document whose only root binder is the certified solution of r₁ − r₂ = 0, r₁² + r₂² − 2 = 0 in the box
+    /// [`lo`, `hi`]² (W0C-1 PORT4).
+    fn point_doc(lo: &str, hi: &str) -> Json {
+        let side = format!(r#"{{"lo":{{"mathJson":{lo}}},"hi":{{"mathJson":{hi}}}}}"#);
+        parse(&format!(
+            r#"{{"primary":{{"roots":[{{"kind":"isolated-real-point","symbols":["r_1","r_2"],"equations":[{{"mathJson":["Add","r_1",["Multiply",-1,"r_2"]]}},{{"mathJson":["Add",["Power","r_1",2],["Power","r_2",2],-2]}}],"box":[{side},{side}]}}]}}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// A certified system point is read back through its certificate (`certifyPoint`): the box around (1, 1) reads as
+    /// the point's two coordinates, and a box holding no solution is refused.
+    #[test]
+    fn certified_points_are_read_back_through_their_certificate() {
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let doc = point_doc(r#"["Rational",9,10]"#, r#"["Rational",11,10]"#);
+        let b = read_root_binders(&mut s, &doc).unwrap();
+        for (symbol, index) in [("r_1", 0), ("r_2", 1)] {
+            assert!(matches!(s.node(b.isolated[symbol]), Node::IsolatedPoint { index: i, .. } if *i == index));
+        }
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let forged = point_doc(r#"["Rational",-1,2]"#, r#"["Rational",-1,4]"#);
+        let e = read_root_binders(&mut s, &forged).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+        assert_eq!(
+            e.reason,
+            "the Krawczyk test does not prove exactly one solution in the box"
+        );
+    }
 }
