@@ -1,5 +1,15 @@
-//! The parts of polynomial systems the speed spike ported (mirrors `core/systems/`; completed in PORT4).
+//! Systems of equations (mirrors `core/systems/`): the speed spike's Gröbner bases, and PORT4's linear, polynomial and
+//! eliminating solvers with their verifiers.
 
+pub mod eliminate;
 pub mod groebner;
+pub mod linear;
+pub mod polynomial;
+pub mod solve;
+pub mod verify;
+pub mod verify_nonlinear;
 pub mod verify_zero_dim;
 pub mod zero_dim;
+
+#[cfg(test)]
+mod tests;

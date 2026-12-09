@@ -32,10 +32,6 @@ pub enum Code {
     Resource(Stop),
     /// A self-check failed (never expected; it means a bug).
     VerificationFailed,
-    /// Work a later part of W0C-1 ports (`docs/architecture/equation/w0c1-port-spec.md` §12): the reason names the
-    /// route or check. The service answers such a run with "Not solved by the Rust engine yet."; nothing in the core
-    /// catches it.
-    NotPorted,
 }
 
 /// A typed failure with its reason.

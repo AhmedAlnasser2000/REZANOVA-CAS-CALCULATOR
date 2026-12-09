@@ -16,6 +16,7 @@ pub mod js_sort;
 mod leaf_cases;
 #[cfg(test)]
 mod leaf_cases4;
+pub mod logic;
 pub mod numeric;
 pub mod parameters;
 pub mod periodic;

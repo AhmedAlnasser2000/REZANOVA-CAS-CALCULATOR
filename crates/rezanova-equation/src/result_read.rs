@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 use rezanova_contract::json::Json;
 
 use crate::core::numeric::isolated::certify_isolated;
+use crate::core::numeric::krawczyk::certify_point;
+use crate::core::parameters::verify::same_set;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
@@ -18,7 +20,7 @@ use crate::core::decision::rational_form::{CPoly, Recognition, rational_form};
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::{ExactValue, as_root};
-use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
+use crate::core::representation::expression::{ExprId, ExpressionStore, Node, PointBound};
 use crate::core::representation::mathjson::read_expression;
 use crate::core::representation::relation::{
     Condition, ConditionKind, Op, ProblemInput, Relation, RelationProblem, canonical_relation, relation_key,
@@ -33,13 +35,6 @@ use crate::core::representation::solution_set::{
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
-        reason,
-    })
-}
-
-fn not_ported<T>(reason: &'static str) -> Res<T> {
-    Err(EqError {
-        code: Code::NotPorted,
         reason,
     })
 }
@@ -143,7 +138,24 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
         match kind {
             "isolated-real-point" => {
-                return not_ported("isolated points (their certificates)");
+                // Certified system solutions: the Krawczyk certificate is re-proven before the coordinates are trusted.
+                let mut system = Vec::new();
+                for e in items(field(b, "equations")) {
+                    system.push(out.read(store, e)?);
+                }
+                let mut bounds = Vec::new();
+                for iv in items(field(b, "box")) {
+                    let lo = rational_of(store, field(iv, "lo"))?;
+                    let hi = rational_of(store, field(iv, "hi"))?;
+                    bounds.push(PointBound { lo, hi });
+                }
+                let symbols = names(field(b, "symbols"));
+                certify_point(store, &system, &symbols, &bounds)?;
+                for (i, s) in symbols.iter().enumerate() {
+                    let node = store.isolated_point(&system, &symbols, &bounds, i)?;
+                    out.isolated.insert(s.clone(), node);
+                }
+                continue;
             }
             "isolated-real-root" => {
                 let f = out.read(store, field(b, "expression"))?;
@@ -615,8 +627,8 @@ pub fn replay_equation_document(
         (ReadOutcome::Solved(a), EquationOutcome::Solved { set: b, .. }) => {
             let a = normalize_set(store, a, problem.domain)?;
             let b = normalize_set(store, b, problem.domain)?;
-            if set_key(store, &a)? != set_key(store, &b)? {
-                return not_ported("sameSet (two sets with different keys)");
+            if set_key(store, &a)? != set_key(store, &b)? && !same_set(store, &a, &b)? {
+                return fail("the document reads back to a different set");
             }
         }
         _ => {

@@ -260,7 +260,7 @@ fn the_router_names_each_route() {
             &["x"],
             "real"
         ),
-        Route::NeedsCadCheck
+        Route::Parametric
     );
     assert_eq!(
         route(
@@ -280,7 +280,7 @@ fn a_polynomial_answer_is_projected_and_replayed() {
     let (mut s, out) = lowered(&[(r#"["Equal",["Power","x",2],2]"#, &["x"], &["eq"])], &["x"], "real");
     let l = out.expect("lowered");
     let outcome = decide_equation(&mut s, &l.problem).expect("decided");
-    let result = project_equation_outcome(&mut s, &l.problem, &outcome, &[]).expect("projected");
+    let result = project_equation_outcome(&mut s, &l.problem, &outcome, None).expect("projected");
     assert_eq!(result.kind, "success");
     let text = result.document.to_text();
     assert!(text.starts_with(r#"{"outcomeKind":"success","title":"Equation","warnings":[],"primary":{"kind":"equation-outcome","domain":"real","targets":["x"],"parameters":[],"roots":[{"kind":"real-algebraic","symbol":"r_1""#), "{text}");
@@ -292,7 +292,7 @@ fn the_complex_refusal_is_an_error_document() {
     let (mut s, out) = lowered(&[(r#"["Equal",["Abs","x"],1]"#, &["x"], &["eq"])], &["x"], "complex");
     let l = out.expect("lowered");
     let outcome = decide_equation(&mut s, &l.problem).expect("decided");
-    let result = project_equation_outcome(&mut s, &l.problem, &outcome, &[]).expect("projected");
+    let result = project_equation_outcome(&mut s, &l.problem, &outcome, None).expect("projected");
     assert_eq!(result.kind, "error");
     assert_eq!(
         result.document.to_text(),
@@ -306,7 +306,7 @@ fn a_document_does_not_replay_against_another_answer() {
     let (mut s, out) = lowered(&[(r#"["Equal",["Power","x",2],2]"#, &["x"], &["eq"])], &["x"], "real");
     let l = out.expect("lowered");
     let outcome = decide_equation(&mut s, &l.problem).expect("decided");
-    let doc = project_equation_outcome(&mut s, &l.problem, &outcome, &[])
+    let doc = project_equation_outcome(&mut s, &l.problem, &outcome, None)
         .expect("projected")
         .document;
     replay_equation_document(&mut s, &l.problem, &outcome, &doc, &[]).expect("its own answer");

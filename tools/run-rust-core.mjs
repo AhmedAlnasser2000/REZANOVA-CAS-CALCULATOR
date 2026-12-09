@@ -26,8 +26,9 @@ const EQUATION_PARITY = 'tools/equation-port/wasm-parity.mjs';
 const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_gcd', '--test', 'fast_radix'];
 // Equation's slow responses (W0C-1 PORT3, tests/vectors/responses-slow.tsv) run in no lane until their gate (spec §13).
 // Equation's parity vectors run optimised, with overflow checks and debug assertions (the `vectors` profile, W0C-1 PORT4,
-// spec §14); the unoptimised lanes run the unit tests.
-const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--test', 'vectors'];
+// spec §14); the unoptimised lanes run the unit tests. The unit tests too heavy unoptimised (ignored there, such as the
+// 13-factor zero product) run here with the vectors (user, 2026-12-09).
+const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--lib', '--test', 'vectors'];
 const VECTORS_ONLY = ['--', '--ignored', '--skip', 'slow_'];
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],

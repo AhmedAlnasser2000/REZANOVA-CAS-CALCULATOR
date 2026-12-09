@@ -197,8 +197,8 @@ fn response_outputs_are_the_same_everywhere() {
     assert_eq!(got, include_str!("vectors/responses-outputs.txt").trim());
 }
 
-/// W0C-1 PORT2b: every corpus run that reaches the solver takes TypeScript's route (`tests/vectors/routes.tsv`), or
-/// needs the CAD check where TypeScript took CAD, a system, a parametric problem or formulas. The counts are pinned in
+/// W0C-1 PORT2b: every corpus run that reaches the solver takes TypeScript's route (`tests/vectors/routes.tsv`); since
+/// PORT4 the CAD check is ported, so every route is TypeScript's exactly. The counts are pinned in
 /// `vectors/routes-tally.txt`.
 #[test]
 #[ignore = "runs optimised, in the vectors lane (tools/run-rust-core.mjs)"]

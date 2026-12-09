@@ -7,7 +7,7 @@
 use rezanova_contract::json::Json;
 
 use crate::core::algebraic::root_of::{RealRoot, RootOf};
-use crate::core::decide::{Route, route_of};
+use crate::core::decide::route_of;
 use crate::core::execution::{Ctx, Refinement};
 use crate::core::float;
 use crate::core::representation::expression::ExpressionStore;
@@ -18,9 +18,6 @@ use crate::service::input::{LowerError, lower_equation};
 use crate::service::service::execute_equation_with;
 
 use super::{Table, eq};
-
-/// The routes TypeScript takes where Rust says the CAD check is needed first (`routesToCad`'s guard passed, spec §12).
-const CAD_CHECKED: [&str; 4] = ["cad", "system", "parametric", "formulas"];
 
 /// A response vector's output, `{ response, preview }`, and the run's usage `(work, allocation)`.
 pub(super) fn respond(input: &Json, refinement: Refinement) -> Result<(Json, (u64, u64)), String> {
@@ -51,12 +48,6 @@ pub(super) fn route(input: &Json) -> Result<Json, String> {
         Err(LowerError::Core(e)) => return Err(eq(e)),
     };
     Ok(Json::str(route_of(&mut store, &lowered.problem).map_err(eq)?.name()))
-}
-
-/// Whether Rust's route is accepted for TypeScript's: the same, or the CAD check before CAD, systems, parametric
-/// problems or formulas.
-pub(super) fn needs_cad_check(expected: &str, got: &str) -> bool {
-    got == format!("\"{}\"", Route::NeedsCadCheck.name()) && CAD_CHECKED.iter().any(|r| expected == format!("\"{r}\""))
 }
 
 /// The region fields of a root binder: they may differ where the roots are the same (quadratic refinement narrows

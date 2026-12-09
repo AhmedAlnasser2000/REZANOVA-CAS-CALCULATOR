@@ -1,7 +1,8 @@
-//! The parts of cylindrical algebraic decomposition ported so far (mirrors `core/cad/`; completed in PORT4): the speed
-//! spike's, PORT2a's recursive polynomials, and PORT2b's first guard of the CAD route.
+//! Cylindrical algebraic decomposition (mirrors `core/cad/`): the speed spike's resultants and signs, PORT2a's recursive
+//! polynomials, and PORT4's projection, lifting, regions, parameter cases, quantifiers and verifier.
 
 pub mod atoms;
+pub mod cases;
 pub mod decompose;
 pub mod feasible;
 pub mod fiber;
@@ -11,6 +12,9 @@ pub mod recursive;
 pub mod region;
 pub mod sign;
 pub mod solve;
+pub mod verify;
 
 #[cfg(test)]
 mod leaf_tests;
+#[cfg(test)]
+mod suite_tests;

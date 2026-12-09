@@ -441,9 +441,6 @@ pub enum Outcome {
     Meaning,
     /// A float vector where V8's value is not correctly rounded and this crate's is proven nearer.
     V8NotCorrectlyRounded,
-    /// A route vector where Rust needs the CAD check first (not ported yet) and TypeScript took CAD, a system, a
-    /// parametric problem or formulas.
-    NeedsCadCheck,
     /// A response vector where TypeScript stopped on its work limit and Rust answered, verified (W0C-1 PORT3).
     Better,
 }
@@ -548,8 +545,6 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             let (got, expected, _) = run_line(line)?;
             if got == expected {
                 Ok(Outcome::Exact)
-            } else if respond::needs_cad_check(&expected, &got) {
-                Ok(Outcome::NeedsCadCheck)
             } else {
                 Err(differs(&expected, &got))
             }
@@ -633,8 +628,6 @@ pub struct Tally {
     pub meaning: usize,
     /// Float vectors where V8 is not correctly rounded.
     pub v8_not_correctly_rounded: usize,
-    /// Route vectors where Rust needs the CAD check first.
-    pub needs_cad_check: usize,
     /// Response vectors where TypeScript stopped and Rust answered.
     pub better: usize,
 }
@@ -646,11 +639,6 @@ impl Tally {
             "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
             self.exact, self.meaning, self.v8_not_correctly_rounded
         );
-        let text = if self.needs_cad_check == 0 {
-            text
-        } else {
-            format!("{text}, {} routes needing the CAD check", self.needs_cad_check)
-        };
         if self.better == 0 {
             text
         } else {
@@ -664,7 +652,6 @@ impl Tally {
             Outcome::Exact => self.exact += 1,
             Outcome::Meaning => self.meaning += 1,
             Outcome::V8NotCorrectlyRounded => self.v8_not_correctly_rounded += 1,
-            Outcome::NeedsCadCheck => self.needs_cad_check += 1,
             Outcome::Better => self.better += 1,
         }
     }

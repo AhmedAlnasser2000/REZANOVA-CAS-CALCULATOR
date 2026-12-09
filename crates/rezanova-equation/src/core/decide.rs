@@ -1,22 +1,31 @@
-//! The router (port of `core/decide.ts`, W0C-1 PORT2b and PORT3): route a problem to the slice that owns it, in
-//! TypeScript's order and with its own checks. It answers the complex refusal of an absolute value or radical of the
-//! target, the polynomial slice (PORT2a), and the closed-form and constants routes (PORT3). Every other route is the
-//! typed "not ported yet" ([`Code::NotPorted`], its reason naming the route), and so is the CAD check that the CAD
-//! route needs.
+//! The router (port of `core/decide.ts`, W0C-1 PORT2b–PORT4): route a problem to the slice that owns it, in
+//! TypeScript's order and with its own checks, and verify an outcome by the verifier of the slice that owns it.
+//! Problems whose target appears inside exp, log, Lambert W or an exponent, inside an absolute value or a radical
+//! (real only), or inside trig and inverse trig go to the closed-form engine; ℝ with the constant i is decided over ℂ
+//! and intersected with ℝ; real polynomial problems in several unknowns with orders or ∨ go to cylindrical
+//! decomposition; other formulas by disjuncts; several unknowns to the systems solver; parameters to the parameters
+//! gate; everything else starts at the polynomial slice, which names the owning gate when it cannot decide.
 
-use crate::core::cad::solve::routes_to_cad;
+use crate::core::cad::solve::{decide_by_cad, routes_to_cad};
+use crate::core::cad::verify::verify_cad_outcome;
 use crate::core::decision::solve::decide_polynomial_problem;
 use crate::core::decision::verify::verify_outcome as verify_polynomial_outcome;
-use crate::core::execution::{Code, EqError, Res};
+use crate::core::execution::Res;
 use crate::core::generators::solve::decide_generator_problem;
 use crate::core::generators::verify::verify_generator_outcome;
+use crate::core::logic::decide::{decide_formulas, verify_formula_outcome};
 use crate::core::parameters::constants::{
     decide_constant_problem, has_transcendental_constants, problem_roots, verify_constant_outcome,
 };
+use crate::core::parameters::solve::decide_parametric_problem;
+use crate::core::parameters::verify::verify_parametric_outcome;
 use crate::core::periodic::complex_verify::verify_complex_outcome;
+use crate::core::real_restriction::{decide_real_restriction, verify_real_restriction};
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::relation::{Domain, RelationProblem};
-use crate::core::representation::solution_set::{EquationOutcome, assert_outcome, resource_outcome};
+use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
+use crate::core::systems::solve::decide_system;
+use crate::core::systems::verify::verify_system_outcome;
 
 /// The route a problem takes, named as `tools/equation-port/responses.ts` names it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,8 +34,6 @@ pub enum Route {
     RealRestriction,
     /// Cylindrical algebraic decomposition.
     Cad,
-    /// Its route depends on the CAD check, which is not ported yet (CAD, systems, parameters or formulas).
-    NeedsCadCheck,
     /// Rows with ∧, ∨, ¬, ∀ or ∃.
     Formulas,
     /// An absolute value or radical of the target over ℂ: refused.
@@ -49,7 +56,6 @@ impl Route {
         match self {
             Route::RealRestriction => "real-restriction",
             Route::Cad => "cad",
-            Route::NeedsCadCheck => "needs the CAD check",
             Route::Formulas => "formulas",
             Route::ComplexConstraint => "complex-constraint",
             Route::System => "system",
@@ -125,11 +131,8 @@ pub fn route_of(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<R
     if problem.domain == Domain::Real && has_imaginary_unit(store, problem)? {
         return Ok(Route::RealRestriction);
     }
-    match routes_to_cad(problem) {
-        Ok(true) => return Ok(Route::Cad),
-        Ok(false) => {}
-        Err(e) if e.code == Code::NotPorted => return Ok(Route::NeedsCadCheck),
-        Err(e) => return Err(e),
+    if routes_to_cad(store, problem)? {
+        return Ok(Route::Cad);
     }
     if !problem.formulas.is_empty() {
         return Ok(Route::Formulas);
@@ -153,33 +156,27 @@ pub fn route_of(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<R
     })
 }
 
-fn not_ported(route: Route) -> EqError {
-    EqError {
-        code: Code::NotPorted,
-        reason: route.name(),
-    }
-}
-
-/// `decideEquation`: a typed stop while routing is the `resource` outcome; a route not ported yet is the typed
-/// error.
+/// `decideEquation`: a typed stop raised while routing (before a slice's own handler) is still the typed `resource`
+/// outcome.
 pub fn decide_equation(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
-    let routed = match route_of(store, problem) {
-        Ok(Route::ComplexConstraint) => Ok(EquationOutcome::Unsupported(COMPLEX_CONSTRAINT.to_string())),
-        Ok(Route::Polynomial) => decide_polynomial_problem(store, problem),
-        Ok(Route::ClosedForm) => decide_generator_problem(store, problem),
-        Ok(Route::Constants) => decide_constant_problem(store, problem),
-        Ok(other) => Err(not_ported(other)),
-        Err(e) => Err(e),
-    };
-    routed.or_else(resource_outcome)
+    route(store, problem).or_else(resource_outcome)
 }
 
-/// Every slice's verifier checks a non-answer's shape and stops there.
-fn verify_elsewhere(outcome: &EquationOutcome, route: Route) -> Res<()> {
-    assert_outcome(outcome)?;
-    match outcome {
-        EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. } => Err(not_ported(route)),
-        _ => Ok(()),
+fn route(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<EquationOutcome> {
+    let mut decide = decide_equation;
+    match route_of(store, problem)? {
+        // Real mode restricts the unknown, not the constants: decided over ℂ, then intersected with ℝ.
+        Route::RealRestriction => decide_real_restriction(store, problem, &mut decide),
+        // Real polynomial problems in several unknowns with orders or ∨ (EQUATION-SEMIALGEBRAIC1).
+        Route::Cad => decide_by_cad(store, problem),
+        // Other rows with ∧, ∨, ¬, ∀ or ∃: by disjuncts.
+        Route::Formulas => decide_formulas(store, problem, &mut decide),
+        Route::ComplexConstraint => Ok(EquationOutcome::Unsupported(COMPLEX_CONSTRAINT.to_string())),
+        Route::System => decide_system(store, problem),
+        Route::Parametric => decide_parametric_problem(store, problem),
+        Route::ClosedForm => decide_generator_problem(store, problem),
+        Route::Constants => decide_constant_problem(store, problem),
+        Route::Polynomial => decide_polynomial_problem(store, problem),
     }
 }
 
@@ -190,20 +187,22 @@ pub fn verify_equation_outcome(
     problem: &RelationProblem,
     outcome: &EquationOutcome,
 ) -> Res<()> {
+    let mut decide = decide_equation;
+    let mut verify = verify_equation_outcome;
     if problem.domain == Domain::Real && has_imaginary_unit(store, problem)? {
-        return Err(not_ported(Route::RealRestriction));
+        return verify_real_restriction(store, problem, outcome, &mut decide, &mut verify);
     }
-    if routes_to_cad(problem)? {
-        return Err(not_ported(Route::Cad));
+    if routes_to_cad(store, problem)? {
+        return verify_cad_outcome(store, problem, outcome);
     }
     if !problem.formulas.is_empty() {
-        return Err(not_ported(Route::Formulas));
+        return verify_formula_outcome(store, problem, outcome, &mut decide, &mut verify);
     }
     if problem.targets.len() > 1 {
-        return verify_elsewhere(outcome, Route::System);
+        return verify_system_outcome(store, problem, outcome);
     }
     if !problem.parameters.is_empty() {
-        return verify_elsewhere(outcome, Route::Parametric);
+        return verify_parametric_outcome(store, problem, outcome);
     }
     let closed = closed_form(store, problem)?;
     if !closed && has_transcendental_constants(store, problem)? {

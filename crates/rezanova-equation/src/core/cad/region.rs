@@ -66,6 +66,8 @@ pub struct Piece {
     pub hi_closed: bool,
     /// The description over it.
     pub desc: Desc,
+    /// A single section: `lo` and `hi` are the same bound (TypeScript's `lo === hi`).
+    pub point: bool,
 }
 
 /// The description of the formula over a cell: all, none, or the cells of the next variable.
@@ -336,6 +338,7 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
                 lo_closed: true,
                 hi_closed: true,
                 desc,
+                point: true,
             });
         } else {
             let desc = describe(store, b, c, fixed, numeric)?;
@@ -346,6 +349,7 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
                 lo_closed: false,
                 hi_closed: false,
                 desc,
+                point: false,
             });
         }
     }
@@ -593,6 +597,7 @@ fn merge(store: &mut ExpressionStore, b: &Builder, stack: &[CadCell], pieces: &[
             hi: pieces[g.to].hi.clone(),
             lo_closed: pieces[g.from].lo_closed,
             hi_closed: pieces[g.to].hi_closed,
+            point: g.from == g.to && pieces[g.from].point,
             desc: g.desc,
         })
         .collect();
@@ -636,7 +641,8 @@ fn endpoint(x: Option<&Bound>, sign: i8) -> Endpoint {
     }
 }
 
-fn cells(pieces: &[Piece]) -> Vec<RegionCell> {
+/// The pieces as region cells (`cells`).
+pub(crate) fn cells(pieces: &[Piece]) -> Vec<RegionCell> {
     pieces
         .iter()
         .map(|p| RegionCell {

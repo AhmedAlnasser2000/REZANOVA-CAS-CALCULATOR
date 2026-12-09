@@ -13,7 +13,7 @@
 //   (`req_out_of_memory` = 1), and a deliberate panic traps as a crash (flag 0).
 // - With --product: the module the app will load exports exactly the product functions, imports only its memory and
 //   the preview listener (`env.req_preview`, PORT2b), holds none of the harness's text, answers a request (its preview
-//   first), answers a route not ported yet with "Not solved by the Rust engine yet." and reports its build identity.
+//   first), answers a refusal (no unknown chosen) as TypeScript does, without a preview, and reports its build identity.
 //
 // Usage: node tools/equation-port/wasm-parity.mjs [--product] <rezanova_equation_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -81,7 +81,7 @@ if (product) {
   const expected = PRODUCT.filter(n => n !== 'memory?');
   if (exports.join() !== expected.join()) fail(`exports ${exports.join()} (expected ${expected.join()})`);
   // Text only the harness has (the engine's own messages say "differs" too, since PORT2b's verifier joined the module).
-  for (const text of ['deliberate crash', "with the referee's floats", 'by meaning', 'needing the CAD check']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
+  for (const text of ['deliberate crash', "with the referee's floats", 'by meaning']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
   const { call } = instance(16_384);
   const build = call('req_build');
   if (!/^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u.test(build.text)) fail(`build identity ${build.text}`);
@@ -93,10 +93,11 @@ if (product) {
   if (answer.previews.length !== 1) fail(`${answer.previews.length} previews`);
   const preview = JSON.parse(answer.previews[0]);
   if (Object.keys(preview).join() !== 'request,presentations,rowNotes,assumptionsComplete' || JSON.stringify(preview.presentations) !== JSON.stringify(response.presentations)) fail(`the preview ${answer.previews[0].slice(0, 400)}`);
-  // A route not ported yet (x is a parameter without a target: the parametric route) answers as PORT1 did.
+  // No unknown chosen (x is a parameter): the systems gate refuses, as TypeScript does, and a refusal has no preview.
   const parametric = call('req_solve', request('[]'));
-  const notPorted = `{"request":${request('[]')},"domainConditions":[],"assumptionsComplete":true,"document":{"outcomeKind":"error","title":"Equation could not be solved","error":"Not solved by the Rust engine yet.","warnings":[],"version":7},"rowNotes":[{"kind":"empty"}],"usage":{"work":0,"allocation":0}}`;
-  if (parametric.status !== 0 || parametric.text !== notPorted || parametric.previews.length) fail(`a route not ported yet gave ${parametric.text.slice(0, 400)}`);
+  const refused = parametric.status === 0 ? JSON.parse(parametric.text) : undefined;
+  const outcome = refused?.document?.primary?.outcome;
+  if (!outcome || outcome.kind !== 'incomplete' || outcome.reason !== 'several target variables' || refused.document.error !== 'No answer (incomplete).' || parametric.previews.length) fail(`a refusal gave ${parametric.text.slice(0, 400)}`);
   if (call('req_solve', '[1]').status !== 2) fail('a non-object request is not refused');
   console.log(`product module: exports ${expected.length} functions, imports its memory and the preview listener, no harness text, answers with its preview first, ${build.text}`);
   process.exit(0);

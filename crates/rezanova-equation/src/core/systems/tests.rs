@@ -1,0 +1,569 @@
+//! TypeScript's `systems/linear.test.ts`, `systems/nonlinear.test.ts` and `systems/verify-zero-dim.test.ts`, ported
+//! with their cases and expected answers (W0C-1 PORT4). Not ported: the wire round trips (`representation/wire` is
+//! test-only in TypeScript) and the cancellation stops (Rust cancels by terminating the worker).
+
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::rational::rational;
+use crate::core::algebraic::root_of::{RootOf, real_decimal};
+use crate::core::decide::{decide_equation, verify_equation_outcome};
+use crate::core::execution::{Code, Ctx, Res, Stop};
+use crate::core::parameters::verify::{Values, case_at};
+use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::relation::{Domain, RelationProblem};
+use crate::core::representation::solution_set::{EquationOutcome, PointValue, SolutionSet};
+use crate::core::test_support::{TEST_BUDGET, describe, describe_set, lowered_with, problem_in, store};
+
+struct Setup {
+    s: ExpressionStore,
+    problem: RelationProblem,
+    outcome: EquationOutcome,
+}
+
+fn setup_with(mut s: ExpressionStore, json: &str, targets: &[&str], domain: Domain) -> Setup {
+    let problem = problem_in(&mut s, json, domain, targets);
+    let outcome = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    Setup { s, problem, outcome }
+}
+
+fn setup(json: &str) -> Setup {
+    setup_with(store(), json, &["x", "y"], Domain::Real)
+}
+
+/// Decide, verify independently and describe (`run`).
+fn run_in(json: &str, targets: &[&str], domain: Domain) -> (Setup, String) {
+    let mut r = setup_with(store(), json, targets, domain);
+    verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).unwrap_or_else(|e| panic!("{json}: {e:?}"));
+    let text = describe(&mut r.s, &r.outcome);
+    (r, text)
+}
+
+fn run(json: &str) -> String {
+    run_in(json, &["x", "y"], Domain::Real).1
+}
+
+fn solved(o: &EquationOutcome) -> (&SolutionSet, &crate::core::representation::transform::ProofLog) {
+    match o {
+        EquationOutcome::Solved { set, proof } => (set, proof),
+        other => panic!("not solved: {other:?}"),
+    }
+}
+
+impl Setup {
+    fn at(&mut self, values: &[(&str, i64)]) -> String {
+        let mut map = Values::new();
+        for (k, n) in values {
+            let q = rational(&mut self.s.ctx, BigInt::from(*n), BigInt::from(1)).unwrap();
+            let v = self.s.number(q).unwrap();
+            map.insert((*k).to_string(), v);
+        }
+        let set = solved(&self.outcome).0.clone();
+        match case_at(&mut self.s, &self.problem, &set, &map).unwrap() {
+            Some(v) => describe_set(&mut self.s, &v),
+            None => "undefined".into(),
+        }
+    }
+
+    fn verify(&mut self, o: &EquationOutcome) -> Res<()> {
+        verify_equation_outcome(&mut self.s, &self.problem, o)
+    }
+
+    fn with_set(&self, set: SolutionSet) -> EquationOutcome {
+        EquationOutcome::Solved {
+            set,
+            proof: Box::new(solved(&self.outcome).1.clone()),
+        }
+    }
+
+    fn text(&mut self) -> String {
+        describe(&mut self.s, &self.outcome)
+    }
+}
+
+/// A verification failure whose reason contains one of `any`.
+fn rejects(r: Res<()>, any: &[&str]) {
+    let e = r.expect_err("the verifier accepted a tampered answer");
+    assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+    assert!(any.iter().any(|a| e.reason.contains(a)), "{}", e.reason);
+}
+
+// ---- linear.test.ts ----
+
+#[test]
+fn linear_a_point_a_line_an_inconsistent_pair_and_rank_2_in_three_unknowns() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Add",["Multiply",2,"x"],"y"],3],["Equal",["Subtract","x","y"],0]]"#),
+        "{(1, 1)}"
+    );
+    assert_eq!(
+        run(r#"["Equal",["Add","x","y"],1]"#),
+        r#"{(["Add",1,["Multiply",-1,"y"]], "y") : y free}"#
+    );
+    assert_eq!(
+        run(r#"["And",["Equal",["Add","x","y"],1],["Equal",["Add","x","y"],2]]"#),
+        "empty"
+    );
+    let (_, t) = run_in(
+        r#"["And",["Equal",["Add","x","y","z"],1],["Equal",["Subtract","x","z"],2]]"#,
+        &["x", "y", "z"],
+        Domain::Real,
+    );
+    assert!(t.ends_with(": z free}"), "{t}");
+}
+
+#[test]
+fn linear_natural_domain_exclusions() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Divide","x","y"],2],["Equal",["Add","x","y"],3]]"#),
+        "{(2, 1)}"
+    );
+    // x/y = 2 alone: the line x = 2y without y = 0.
+    assert_eq!(
+        run(r#"["Equal",["Divide","x","y"],2]"#),
+        r#"{(["Multiply",2,"y"], "y") : y free, nonzero "y"}"#
+    );
+    // x/y = 2, y = 0 is empty (the point violates y ≠ 0).
+    assert_eq!(
+        run(r#"["And",["Equal",["Divide","x","y"],2],["Equal","y",0]]"#),
+        "empty"
+    );
+}
+
+#[test]
+fn linear_over_c() {
+    let (_, t) = run_in(
+        r#"["And",["Equal",["Add","x",["Multiply",3,"y"]],4],["Equal",["Subtract","x","y"],0]]"#,
+        &["x", "y"],
+        Domain::Complex,
+    );
+    assert_eq!(t, "{(1, 1)}");
+    let mut r = setup_with(
+        store(),
+        r#"["And",["Equal",["Add","x",["Multiply","ImaginaryUnit","y"]],1],["Equal","x","y"]]"#,
+        &["x", "y"],
+        Domain::Complex,
+    );
+    assert!(r.text().starts_with("incomplete-implementation"));
+}
+
+const AXY_B: &str = r#"["And",["Equal",["Add",["Multiply","a","x"],"y"],1],["Equal",["Subtract","x","y"],"b"]]"#;
+const AXY_AY: &str =
+    r#"["And",["Equal",["Add",["Multiply","a","x"],"y"],1],["Equal",["Add","x",["Multiply","a","y"]],1]]"#;
+
+fn verified(json: &str) -> Setup {
+    let mut r = setup(json);
+    let o = r.outcome.clone();
+    r.verify(&o).unwrap();
+    r
+}
+
+#[test]
+fn linear_with_parameters_a_point_or_a_line_or_nothing() {
+    let mut r = verified(AXY_B);
+    assert_eq!(r.at(&[("a", 1), ("b", 1)]), "{(1, 0)}");
+    assert_eq!(r.at(&[("a", -1), ("b", -1)]), r#"{(["Add",-1,"y"], "y") : y free}"#);
+    assert_eq!(r.at(&[("a", -1), ("b", 2)]), "{}");
+    let mut s = verified(AXY_AY);
+    assert_eq!(s.at(&[("a", 2)]), "{(1/3, 1/3)}");
+    assert_eq!(s.at(&[("a", 1)]), r#"{(["Add",1,["Multiply",-1,"y"]], "y") : y free}"#);
+    assert_eq!(s.at(&[("a", -1)]), "{}");
+}
+
+#[test]
+fn linear_with_several_parameters() {
+    let mut r = verified(r#"["Equal",["Add",["Multiply","a","x"],["Multiply","a","y"]],"b"]"#);
+    assert_eq!(r.at(&[("a", 0), ("b", 0)]), r#"{("x", "y") : x, y free}"#);
+    assert_eq!(r.at(&[("a", 0), ("b", 1)]), "{}");
+    // ½·(4 − 2y), the line x = 2 − y.
+    assert_eq!(
+        r.at(&[("a", 2), ("b", 4)]),
+        r#"{(["Multiply",["Rational",1,2],["Add",4,["Multiply",-2,"y"]]], "y") : y free}"#
+    );
+}
+
+#[test]
+fn systems_name_the_owners_of_what_they_do_not_decide() {
+    let t = setup(r#"["And",["Equal",["Power","x",2],"a"],["Equal","x","y"]]"#).text();
+    assert!(
+        t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: a nonlinear system with parameters"),
+        "{t}"
+    );
+    // Orders in a system without parameters are decided by cylindrical decomposition (EQUATION-SEMIALGEBRAIC1).
+    assert_eq!(
+        setup(r#"["And",["Less","x","y"],["Equal","x",1]]"#).text(),
+        "x = 1 ∧ y ∈ (1, +inf)"
+    );
+    let t = setup(r#"["And",["Equal",["Exp","x"],"y"],["Equal","y","a"]]"#).text();
+    assert!(
+        t.starts_with("incomplete-implementation: EQUATION-SYSTEMS1: kernels of the targets with parameters"),
+        "{t}"
+    );
+}
+
+#[test]
+fn linear_verifier_rejects_tampering() {
+    let mut p = setup(r#"["And",["Equal",["Add",["Multiply",2,"x"],"y"],3],["Equal",["Subtract","x","y"],0]]"#);
+    let two = rational(&mut p.s.ctx, BigInt::from(2), BigInt::from(1)).unwrap();
+    let minus = rational(&mut p.s.ctx, BigInt::from(-1), BigInt::from(1)).unwrap();
+    let o = p.with_set(SolutionSet::Finite {
+        variables: vec!["x".into(), "y".into()],
+        points: vec![vec![PointValue::Rational(two), PointValue::Rational(minus)]],
+    });
+    rejects(p.verify(&o), &["does not satisfy", "differs"]);
+    let mut l = setup_with(
+        store(),
+        r#"["Equal",["Add","x","y","z"],1]"#,
+        &["x", "y", "z"],
+        Domain::Real,
+    );
+    let SolutionSet::Parametric {
+        variables,
+        values,
+        free_parameters,
+        constraints,
+    } = solved(&l.outcome).0.clone()
+    else {
+        panic!("not parametric")
+    };
+    // Only one free target (z = 0 fixed): every point satisfies, but the nullity is 2.
+    let one = l.s.integer(1).unwrap();
+    let y = l.s.symbol("y").unwrap();
+    let first = l.s.sub(one, y).unwrap();
+    let y2 = l.s.symbol("y").unwrap();
+    let zero = l.s.integer(0).unwrap();
+    let o = l.with_set(SolutionSet::Parametric {
+        variables: variables.clone(),
+        values: vec![first, y2, zero],
+        free_parameters: vec!["y".into()],
+        constraints: constraints.clone(),
+    });
+    rejects(l.verify(&o), &["nullity"]);
+    let y3 = l.s.symbol("y").unwrap();
+    let o = l.with_set(SolutionSet::Parametric {
+        variables,
+        values: vec![y3, values[1], values[2]],
+        free_parameters,
+        constraints,
+    });
+    rejects(l.verify(&o), &["identically"]);
+    let mut q = setup(AXY_B);
+    let SolutionSet::CaseTree(cases) = solved(&q.outcome).0.clone() else {
+        panic!("not a case tree")
+    };
+    let kept = cases
+        .into_iter()
+        .filter(|c| !matches!(&c.set, SolutionSet::Finite { points, .. } if points.is_empty()))
+        .collect();
+    let o = q.with_set(SolutionSet::CaseTree(kept));
+    rejects(q.verify(&o), &["no case covers"]);
+}
+
+#[test]
+fn linear_with_parameters_stops_on_its_work_limit() {
+    // TypeScript's 300 units of work for deciding; Rust's reading of the rows charges more than TypeScript's (work is
+    // not imitated, spec §5), so the budget is the reading's own usage plus those 300.
+    let mut probe = store();
+    problem_in(&mut probe, AXY_AY, Domain::Real, &["x", "y"]);
+    let read = probe.ctx.usage().0;
+    let r = setup_with(
+        ExpressionStore::new(Ctx::new(read + 300, TEST_BUDGET)),
+        AXY_AY,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert!(matches!(r.outcome, EquationOutcome::Resource(Stop::Work)));
+}
+
+// ---- nonlinear.test.ts ----
+
+const KATSURA: &str = r#"["And",["Equal",["Add","x",["Multiply",2,"y"],["Multiply",2,"z"]],1],["Equal",["Add",["Power","x",2],["Multiply",2,["Power","y",2]],["Multiply",2,["Power","z",2]]],"x"],["Equal",["Add",["Multiply",2,"x","y"],["Multiply",2,"y","z"]],"y"]]"#;
+
+/// A coordinate's digits (rational n/d, or a real algebraic number to 9 places).
+fn digits(v: &PointValue) -> String {
+    match v {
+        PointValue::Rational(q) => format!("{}/{}", q.num, q.den),
+        PointValue::Algebraic { root, .. } => match root.as_ref() {
+            RootOf::Real(r) => real_decimal(&mut Ctx::new(TEST_BUDGET, TEST_BUDGET), r, 9).unwrap(),
+            RootOf::Complex(_) => "algebraic".into(),
+        },
+        PointValue::Expression(_) => "expression".into(),
+        PointValue::Root(_) => "root".into(),
+    }
+}
+
+fn points_digits(o: &EquationOutcome) -> Vec<Vec<String>> {
+    match solved(o).0 {
+        SolutionSet::Finite { points, .. } => points.iter().map(|p| p.iter().map(digits).collect()).collect(),
+        other => panic!("{}", other.kind()),
+    }
+}
+
+#[test]
+fn four_rational_points() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#),
+        "{(-2, -1), (-1, -2), (1, 2), (2, 1)}"
+    );
+}
+
+#[test]
+fn plus_minus_root_2_over_2_with_radical_forms() {
+    let (r, _) = run_in(
+        r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],1],["Equal","x","y"]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(
+        points_digits(&r.outcome),
+        [["-0.707106781", "-0.707106781"], ["0.707106781", "0.707106781"]]
+    );
+    let SolutionSet::Finite { points, .. } = solved(&r.outcome).0 else {
+        unreachable!()
+    };
+    assert!(points.iter().all(|p| {
+        p.iter()
+            .all(|v| matches!(v, PointValue::Algebraic { form: Some(_), .. }))
+    }));
+}
+
+#[test]
+fn a_cubic_eliminant_gives_root_coordinates() {
+    let (r, _) = run_in(
+        r#"["And",["Equal",["Add",["Power","x",3],["Multiply",-1,"x"],-1],0],["Equal","y",["Power","x",2]]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(points_digits(&r.outcome), [["1.324717957", "1.754877666"]]);
+}
+
+#[test]
+fn complex_only_solutions() {
+    let json = r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],-1],["Equal","x","y"]]"#;
+    assert_eq!(run(json), "empty");
+    assert_eq!(
+        run_in(json, &["x", "y"], Domain::Complex).1,
+        "{(≈0.000000+0.707107i, ≈0.000000+0.707107i), (≈0.000000-0.707107i, ≈0.000000-0.707107i)}"
+    );
+}
+
+#[test]
+fn katsura_3_has_four_real_solutions() {
+    let (r, _) = run_in(KATSURA, &["x", "y", "z"], Domain::Real);
+    // Reference: SymPy solve and mpmath findroot (independent of this code).
+    assert_eq!(
+        points_digits(&r.outcome),
+        [
+            ["0.226540920", "0.113270460", "0.273459080"],
+            ["1/3", "0/1", "1/3"],
+            ["0.630601937", "0.315300969", "-0.130601937"],
+            ["1/1", "0/1", "0/1"],
+        ]
+    );
+}
+
+#[test]
+fn exclusions_are_exact() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Divide",1,"x"],"y"],["Equal",["Add",["Power","x",2],["Power","y",2]],2]]"#),
+        "{(-1, -1), (1, 1)}"
+    );
+    assert_eq!(
+        run(r#"["And",["Equal",["Multiply","x","y"],1],["Equal","x",0]]"#),
+        "empty"
+    );
+}
+
+const CIRCLE: &str = r#"["Equal",["Add",["Power","x",2],["Power","y",2]],1]"#;
+
+#[test]
+fn the_circle_has_two_branches() {
+    let (r, t) = run_in(CIRCLE, &["x", "y"], Domain::Real);
+    assert!(matches!(solved(&r.outcome).0, SolutionSet::Union(_)));
+    // TypeScript's /: y free, nonnegative .* ∪ .*: y free, nonnegative/.
+    let a = t.find(": y free, nonnegative ").unwrap_or_else(|| panic!("{t}"));
+    let b = a + t[a..].find(" ∪ ").unwrap_or_else(|| panic!("{t}"));
+    assert!(t[b..].contains(": y free, nonnegative"), "{t}");
+    assert!(!run_in(CIRCLE, &["x", "y"], Domain::Complex).1.contains("nonnegative"));
+}
+
+#[test]
+fn x_y_equal_0_splits_and_a_curve_in_three_unknowns() {
+    assert_eq!(
+        run(r#"["Equal",["Multiply","x","y"],0]"#),
+        r#"{("x", "y") : x, y free, equal 0 "y"} ∪ {(0, "y") : y free, not-equal 0 "y"}"#
+    );
+    assert_eq!(
+        run_in(
+            r#"["And",["Equal",["Add",["Power","x",2],["Multiply",-1,"y"]],0],["Equal",["Add","z",["Multiply",-1,"x"]],0]]"#,
+            &["x", "y", "z"],
+            Domain::Real
+        )
+        .1,
+        r#"{("z", ["Power","z",2], "z") : z free}"#
+    );
+}
+
+#[test]
+fn kernels_by_elimination() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Add",["Exp","x"],"y"],3],["Equal","y",1]]"#),
+        r#"{(["Ln",2], 1)}"#
+    );
+    assert_eq!(
+        run(r#"["And",["Equal",["Add",["Ln","x"],"y"],0],["Equal","y",-1]]"#),
+        r#"{(["Exp",1], -1)}"#
+    );
+    assert_eq!(run(r#"["Equal","y",["Exp","x"]]"#), r#"{("x", ["Exp","x"]) : x free}"#);
+}
+
+#[test]
+fn sin_x_equal_y_gives_families_or_the_origin() {
+    assert_eq!(
+        run(r#"["And",["Equal",["Sin","x"],"y"],["Equal",["Multiply",2,"y"],1]]"#),
+        r#"{["Add",["Multiply",2,"Pi","k"],["Multiply",["Rational",1,6],"Pi"]], ["Rational",1,2] : k ∈ ℤ} ∪ {["Add",["Multiply",2,"Pi","k"],["Multiply",["Rational",5,6],"Pi"]], ["Rational",1,2] : k ∈ ℤ}"#
+    );
+    assert_eq!(
+        run(r#"["And",["Equal",["Sin","x"],"y"],["Equal",["Add","x","y"],0]]"#),
+        "{(0, 0)}"
+    );
+}
+
+#[test]
+fn over_c_e_to_the_x_equal_y() {
+    assert_eq!(
+        run_in(
+            r#"["And",["Equal",["Exp","x"],"y"],["Equal","y",2]]"#,
+            &["x", "y"],
+            Domain::Complex
+        )
+        .1,
+        r#"{["Add",["Multiply",2,"Pi","k","ImaginaryUnit"],["Ln",2]], 2 : k ∈ ℤ}"#
+    );
+}
+
+#[test]
+fn certified_numerics_asks_for_range_rows_when_unbounded() {
+    let t = setup(r#"["And",["Equal",["Add",["Exp","x"],["Sin","y"]],1],["Equal",["Add",["Exp","y"],["Sin","x"]],1]]"#)
+        .text();
+    assert!(
+        t.starts_with("incomplete-implementation: EQUATION-CERTIFIED-NUMERICS1: the solutions are not bounded in x and y; add range rows"),
+        "{t}"
+    );
+}
+
+#[test]
+fn nonlinear_verifier_rejects_tampering() {
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
+    let SolutionSet::Finite { variables, points } = solved(&p.outcome).0.clone() else {
+        panic!("not finite")
+    };
+    let finite = |points: Vec<Vec<PointValue>>| SolutionSet::Finite {
+        variables: variables.clone(),
+        points,
+    };
+    let o = p.with_set(finite(points[1..].to_vec()));
+    rejects(p.verify(&o), &["number of points"]);
+    // Right count, but one solution claimed twice and another dropped (no re-derivation runs for finite answers).
+    let mut twice = vec![points[0].clone()];
+    twice.extend(points[..points.len() - 1].iter().cloned());
+    let o = p.with_set(finite(twice));
+    rejects(p.verify(&o), &["claimed twice"]);
+    let mut mixed = vec![vec![points[0][0].clone(), points[1][1].clone()]];
+    mixed.extend(points[1..].iter().cloned());
+    let o = p.with_set(finite(mixed));
+    rejects(p.verify(&o), &["does not satisfy"]);
+    let o = EquationOutcome::Empty {
+        proof: Box::new(solved(&p.outcome).1.clone()),
+    };
+    rejects(p.verify(&o), &["number of points", "different outcome"]);
+    let mut c = setup(CIRCLE);
+    let SolutionSet::Union(sets) = solved(&c.outcome).0.clone() else {
+        panic!("not a union")
+    };
+    let o = c.with_set(sets[0].clone());
+    rejects(c.verify(&o), &["differ"]);
+}
+
+#[test]
+fn katsura_stops_on_its_work_limit() {
+    let r = setup_with(
+        ExpressionStore::new(Ctx::new(20_000, TEST_BUDGET)),
+        KATSURA,
+        &["x", "y", "z"],
+        Domain::Real,
+    );
+    assert!(matches!(r.outcome, EquationOutcome::Resource(Stop::Work)));
+}
+
+// ---- verify-zero-dim.test.ts ----
+
+const DEGREE_7: &str = "x^3y^2+x=4y ; x+y=7-x^2 | x,y";
+
+fn degree_7(domain: &str, work: u64) -> Setup {
+    let (mut s, problem, _) = lowered_with(&format!("{DEGREE_7} | {domain}"), Some(work));
+    let outcome = decide_equation(&mut s, &problem).unwrap();
+    assert!(
+        matches!(
+            outcome,
+            EquationOutcome::Solved {
+                set: SolutionSet::Finite { .. },
+                ..
+            }
+        ),
+        "{outcome:?}"
+    );
+    Setup { s, problem, outcome }
+}
+
+#[test]
+fn the_degree_7_system_verifies_in_one_number_field() {
+    // TypeScript decides in about 0.35M (ℝ) and 4.5M (ℂ) work units and verifies in about 0.2M and 0.45M.
+    for (domain, budget, count) in [("real", 2_000_000, 1), ("complex", 8_000_000, 7)] {
+        let mut r = degree_7(domain, budget);
+        let SolutionSet::Finite { points, .. } = solved(&r.outcome).0 else {
+            unreachable!()
+        };
+        assert_eq!(points.len(), count, "{domain}");
+        let o = r.outcome.clone();
+        r.verify(&o).unwrap_or_else(|e| panic!("{domain}: {e:?}"));
+    }
+}
+
+#[test]
+fn the_number_field_check_rejects_a_mixed_point_a_conjugate_and_a_missing_point() {
+    let mut r = degree_7("complex", 20_000_000);
+    let SolutionSet::Finite { variables, points } = solved(&r.outcome).0.clone() else {
+        unreachable!()
+    };
+    let finite = |points: Vec<Vec<PointValue>>| SolutionSet::Finite {
+        variables: variables.clone(),
+        points,
+    };
+    let mut swapped = vec![vec![points[0][0].clone(), points[1][1].clone()]];
+    swapped.extend(points[1..].iter().cloned());
+    let o = r.with_set(finite(swapped));
+    rejects(r.verify(&o), &["does not satisfy"]);
+    let is_complex = |p: &Vec<PointValue>| matches!(&p[1], PointValue::Algebraic { root, .. } if matches!(root.as_ref(), RootOf::Complex(_)));
+    let complex = points.iter().position(is_complex).expect("a complex point");
+    let partner = points
+        .iter()
+        .enumerate()
+        .position(|(i, p)| i != complex && is_complex(p))
+        .expect("its partner");
+    let mixed: Vec<Vec<PointValue>> = points
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            if i == complex {
+                vec![p[0].clone(), points[partner][1].clone()]
+            } else {
+                p.clone()
+            }
+        })
+        .collect();
+    let o = r.with_set(finite(mixed));
+    rejects(r.verify(&o), &["does not satisfy"]);
+    let o = r.with_set(finite(points[1..].to_vec()));
+    rejects(r.verify(&o), &["number of points"]);
+}

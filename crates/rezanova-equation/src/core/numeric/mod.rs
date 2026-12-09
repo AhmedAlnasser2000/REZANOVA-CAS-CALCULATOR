@@ -15,4 +15,6 @@ pub mod systems;
 #[cfg(test)]
 mod contract_tests;
 #[cfg(test)]
+mod systems_tests;
+#[cfg(test)]
 mod tests;

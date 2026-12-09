@@ -1,0 +1,296 @@
+//! Independent evidence for a system outcome (port of `core/systems/verify.ts`, W0C-1 PORT4):
+//! - the proof is the problem itself;
+//! - every claimed point satisfies every atom exactly (equations vanish, ≠ atoms and natural-domain bases do not);
+//! - a parametric set satisfies every equation identically in its free targets;
+//! - completeness of a linear system: an independent Bareiss solve over ℚ must agree (inconsistent ⇔ no point before
+//!   ≠ atoms; full rank ⇔ the claimed point; rank r ⇔ n − r free targets);
+//! - re-derivation gives the same set, unless the checks above already prove completeness (finite polynomial answers
+//!   by the Hermite count; linear systems by the Bareiss rank, see EQUATION-PROOF-PERFORMANCE1).
+//!
+//! With parameters, each case is specialized at samples and compared with the parameter-free decision (the parameters
+//! gate's verifier).
+
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::linear::{LinearSolution, solve_linear};
+use crate::core::algebra::rational::{Rational, r_negate, rational};
+use crate::core::decide::decide_equation;
+use crate::core::execution::{Code, EqError, Res};
+use crate::core::numeric::cover_box::verify_certified_system;
+use crate::core::parameters::mpoly::{exps, fraction_of, key, to_expression};
+use crate::core::parameters::specialize::{ParamAtom, parametric_atoms};
+use crate::core::parameters::verify::verify_parametric_outcome_with;
+use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
+use crate::core::representation::expression::{ExprId, ExpressionStore};
+use crate::core::representation::relation::{Op, RelationProblem};
+use crate::core::representation::solution_set::{
+    EquationOutcome, Point, PointValue, SolutionSet, assert_outcome, compare_values, finite_set, normalize_set,
+    set_key, value_expression,
+};
+use crate::core::representation::transform::verify_proof_log;
+use crate::core::systems::linear::is_linear;
+use crate::core::systems::solve::{decide_system, targets_in_kernel};
+use crate::core::systems::verify_nonlinear::{
+    holds_at, verify_elimination_samples, verify_infinite_samples, verify_polynomial_certificate,
+};
+
+fn fail<T>(reason: &'static str) -> Res<T> {
+    Err(EqError {
+        code: Code::VerificationFailed,
+        reason,
+    })
+}
+
+fn same_point(store: &mut ExpressionStore, a: &Point, b: &Point) -> Res<bool> {
+    for (j, v) in a.iter().enumerate() {
+        if compare_values(store, v, &b[j])? != Ordering::Equal {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The systems verifier (`verifySystemOutcome`).
+pub fn verify_system_outcome(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+) -> Res<()> {
+    assert_outcome(outcome)?;
+    let proof = match outcome {
+        EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => proof,
+        _ => return Ok(()),
+    };
+    if !problem.parameters.is_empty() {
+        let mut rederive = |s: &mut ExpressionStore, p: &RelationProblem| decide_system(s, p);
+        return verify_parametric_outcome_with(store, problem, outcome, &mut rederive);
+    }
+    let n = problem.targets.len();
+    let domain = problem.domain;
+    if proof.root != problem.hash {
+        return fail("proof does not start from the problem");
+    }
+    let report = verify_proof_log(store, proof, &[])?;
+    if report.leaves.len() != 1 || report.leaves[0] != problem.hash {
+        return fail("a systems proof is the problem itself");
+    }
+    let set = match outcome {
+        EquationOutcome::Solved { set, .. } => Some(set),
+        _ => None,
+    };
+    if targets_in_kernel(store, problem)? {
+        if let Some(set) = set {
+            verify_elimination_samples(store, problem, set)?;
+            // Certified system solutions: certificates, and completeness by an independent cover where it applies.
+            if verify_certified_system(store, problem, set)? {
+                return Ok(());
+            }
+        }
+        return rederive(store, problem, outcome);
+    }
+    let atoms = match parametric_atoms(store, problem)? {
+        Err(_) => return fail("the problem has no polynomial atoms"),
+        Ok((_, atoms)) => atoms,
+    };
+    if !atoms.iter().filter(|a| a.op == Op::Eq).all(|a| is_linear(a, n)) {
+        let s = match set {
+            Some(s) => s.clone(),
+            None => finite_set(&problem.targets, Vec::new())?,
+        };
+        if let SolutionSet::Finite { points, .. } = &s {
+            for (i, p) in points.iter().enumerate() {
+                for q in &points[..i] {
+                    if same_point(store, p, q)? {
+                        return fail("a point is claimed twice");
+                    }
+                }
+            }
+            // Complete without re-derivation: distinct claimed solutions, as many as the Hermite count of the
+            // (certified) basis's solutions, are all of them.
+            if verify_polynomial_certificate(store, problem, &atoms, &s)? {
+                return Ok(());
+            }
+            for p in points {
+                let mut ids = Vec::with_capacity(p.len());
+                for v in p {
+                    ids.push(value_expression(store, v)?);
+                }
+                if !holds_at(store, problem, &ids)? {
+                    return fail("a point does not satisfy the system");
+                }
+            }
+            return Ok(());
+        }
+        let mut decide = |st: &mut ExpressionStore, p: &RelationProblem| {
+            if p.targets.len() > 1 {
+                decide_system(st, p)
+            } else {
+                decide_equation(st, p)
+            }
+        };
+        verify_infinite_samples(store, problem, &s, &mut decide)?;
+        return rederive(store, problem, outcome);
+    }
+    let at = |store: &mut ExpressionStore, atom: &ParamAtom, point: &Point| -> Res<bool> {
+        let e = to_expression(store, &atom.poly)?;
+        let mut env = BTreeMap::new();
+        for (i, t) in problem.targets.iter().enumerate() {
+            env.insert(t.clone(), value_expression(store, &point[i])?);
+        }
+        let id = store.substitute(e, &env)?;
+        let Evaluation::Exact(v) = evaluate_exact(store, id, domain)? else {
+            return fail("an atom is not exactly evaluable at a point");
+        };
+        let zero = matches!(v, ExactValue::Rational(q) if q.num.is_zero());
+        Ok(if atom.op == Op::Eq { zero } else { !zero })
+    };
+    let all_at = |store: &mut ExpressionStore, point: &Point| -> Res<bool> {
+        for a in &atoms {
+            if !at(store, a, point)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    };
+    if let Some(SolutionSet::Finite { points, .. }) = set {
+        for p in points {
+            if !all_at(store, p)? {
+                return fail("a point does not satisfy the system");
+            }
+        }
+    }
+    if let Some(SolutionSet::Parametric {
+        values,
+        free_parameters,
+        ..
+    }) = set
+    {
+        for a in atoms.iter().filter(|a| a.op == Op::Eq) {
+            let e = to_expression(store, &a.poly)?;
+            let env: BTreeMap<String, ExprId> = problem.targets.iter().cloned().zip(values.iter().copied()).collect();
+            let id = store.substitute(e, &env)?;
+            let f = fraction_of(store, id, free_parameters)?;
+            if f.is_none_or(|f| !f.num.terms.is_empty()) {
+                return fail("a parametric set does not satisfy an equation identically");
+            }
+        }
+    }
+    if let Some(s) = set
+        && !matches!(s, SolutionSet::Finite { .. } | SolutionSet::Parametric { .. })
+    {
+        return fail("unexpected set for a system");
+    }
+    let equations: Vec<&ParamAtom> = atoms.iter().filter(|a| a.op == Op::Eq).collect();
+    if equations.iter().all(|a| is_linear(a, n)) {
+        // Independent Bareiss solve of A·x = b.
+        let mut a_rows: Vec<Vec<Rational>> = Vec::with_capacity(equations.len());
+        let mut b: Vec<Rational> = Vec::with_capacity(equations.len());
+        for a in &equations {
+            let width = a.poly.vars.len();
+            let constant = match a.poly.terms.get(&key(&vec![0; width])) {
+                Some(c) => c.clone(),
+                None => rational(&mut store.ctx, BigInt::ZERO, BigInt::ONE)?,
+            };
+            let mut coefficients = Vec::with_capacity(n);
+            for i in 0..n {
+                let e: Vec<i64> = (0..width).map(|j| i64::from(j == i)).collect();
+                coefficients.push(match a.poly.terms.get(&key(&e)) {
+                    Some(c) => c.clone(),
+                    None => rational(&mut store.ctx, BigInt::ZERO, BigInt::ONE)?,
+                });
+            }
+            a_rows.push(coefficients);
+            b.push(r_negate(&mut store.ctx, &constant)?);
+        }
+        let solution = solve_linear(&mut store.ctx, &a_rows, &b, Some(n))?;
+        // Each branch that returns has proven the answer complete; the rest fall through to re-derivation.
+        match solution {
+            LinearSolution::Inconsistent { .. } => {
+                if !matches!(outcome, EquationOutcome::Empty { .. }) {
+                    return fail("an inconsistent system was claimed solvable");
+                }
+                return Ok(());
+            }
+            LinearSolution::Consistent { rank, particular, .. } if rank == n => {
+                let point: Point = particular.into_iter().map(PointValue::Rational).collect();
+                match set {
+                    None => {
+                        if all_at(store, &point)? {
+                            return fail("claimed empty, but the unique point satisfies the system");
+                        }
+                    }
+                    Some(SolutionSet::Finite { points, .. }) if points.len() == 1 => {
+                        if !same_point(store, &points[0], &point)? {
+                            return fail("the claimed point differs from the unique solution");
+                        }
+                    }
+                    _ => return fail("the claimed point differs from the unique solution"),
+                }
+                return Ok(());
+            }
+            LinearSolution::Consistent { rank, .. } => {
+                if let Some(s) = set {
+                    let ok = matches!(s, SolutionSet::Parametric { free_parameters, .. } if free_parameters.len() == n - rank);
+                    if !ok {
+                        return fail("the claimed free targets differ from the nullity");
+                    }
+                }
+            }
+        }
+        // Rank r < n without ≠ atoms: a parametric set inside the solution space, defined everywhere (polynomial
+        // values) and with free targets mapping to themselves, projects onto all n − r of them, so it is the whole
+        // (n − r)-dimensional space.
+        if let Some(SolutionSet::Parametric {
+            values,
+            free_parameters,
+            constraints,
+            ..
+        }) = set
+            && constraints.is_empty()
+            && atoms.iter().all(|a| a.op == Op::Eq)
+        {
+            let mut maps = true;
+            for t in free_parameters {
+                let at = problem.targets.iter().position(|x| x == t).expect("a target");
+                if values[at] != store.symbol(t)? {
+                    maps = false;
+                    break;
+                }
+            }
+            let mut polynomial = maps;
+            if maps {
+                for v in values {
+                    let f = fraction_of(store, *v, free_parameters)?;
+                    if !f.is_some_and(|f| f.den.terms.keys().all(|k| exps(k).iter().all(|e| *e == 0))) {
+                        polynomial = false;
+                        break;
+                    }
+                }
+            }
+            if polynomial {
+                return Ok(());
+            }
+        }
+    }
+    rederive(store, problem, outcome)
+}
+
+fn rederive(store: &mut ExpressionStore, problem: &RelationProblem, outcome: &EquationOutcome) -> Res<()> {
+    let domain = problem.domain;
+    let again = decide_system(store, problem)?;
+    if again.kind() != outcome.kind() {
+        return fail("re-derivation gives a different outcome");
+    }
+    if let (EquationOutcome::Solved { set: a, .. }, EquationOutcome::Solved { set: b, .. }) = (&again, outcome) {
+        let na = normalize_set(store, a, domain)?;
+        let ka = set_key(store, &na)?;
+        let nb = normalize_set(store, b, domain)?;
+        if ka != set_key(store, &nb)? {
+            return fail("the set differs from the re-derived set");
+        }
+    }
+    Ok(())
+}
