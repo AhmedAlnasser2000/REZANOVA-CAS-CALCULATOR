@@ -57,3 +57,14 @@
   - root finding against TypeScript's field-element loop, both in Rust (spec, G3 result): 12× on F_101 and about 1,050× on F_10007;
   - the recorded calls replay in 2.0 s natively, spread across kinds;
   - scratch tools in `.task_tmp/port4-g3/bench/`.
+
+## G4
+
+- **Parity:**
+  - G0's capture and the referee (TypeScript answering once each of the 214 inputs G0 kept only as "rich", its own process, 180 s ceiling): 694 distinct calls, 399 identical, 1 better, 1 both stop, 293 row units outside the evidence scope (`port4-g4.jsonl`).
+  - TypeScript's second recorded solve of G0's 47 saved problems (the owner's one extra run; every boundary of G4–G12 recorded; all 47 within the ceiling, the slowest 160 s): 987 distinct G4 calls, 881 identical, 6 TypeScript verifiers and 100 row units outside the scope not replayed (`port4-g4r.jsonl`).
+  - Both checked natively (`tests/vectors_port4_g4.rs`, `tests/vectors_port4_g4r.rs`, counts pinned in `records-digest.txt`) and inside the plain and SIMD WebAssembly harness modules (kinds 26 and 27), every earlier vector file unchanged.
+- **Rust:** 11 new unit tests; format; clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD); the workspace tests at both digit sizes; the plain and SIMD WebAssembly parity runs (`npm run test:rust-core`); ci-linux's static validators and lint.
+- **Measured:** the inverse producers (owner decision: measure at G4): one-pass Gauss–Jordan fastest on G4's 48 presentations (6 µs at 4×4), on Q(∛2, √2, √3, √5) (21 ms at 24×24) and on the dense 24×24 of a splitting field (49.5 ms against 55 ms for the CRT adjugate, 63 ms for Dixon); the splitting field of x⁴ − x − 1 (degree 24, Rust only): presentations in milliseconds, factoring over the degree-12 field 75 s, almost all in factoring the degree-48 norm over Q (75.4 s; norms 0.14 s, square-free tests 0.8 s, GCDs 6 ms), over the degree-24 field not finished within 30 minutes; scratch tools in `.task_tmp/port4-g4/bench/`.
+- **Outside review:** Gemini's reply checked item by item against the code, the profile and the literature (`.task_tmp/port4-g4/gemini-g4-review-check.md`): its two "critical" checker points already hold; its diagnosis of the slow factorization (the norms) was wrong; the useful leads (known roots in the splitting loop, factoring in a p-adic completion after Belabas 2004 and Belabas–van Hoeij–Klüners–Steel 2009, smaller Trager items) go to the factoring gate planned next.
+

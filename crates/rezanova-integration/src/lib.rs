@@ -89,6 +89,17 @@
 //! - L6 [`nf_kron`] (PORT4 G2b): exact products over Q and its simple extensions by Kronecker substitution;
 //! - L6 [`nf_modular`] (PORT4 G2a/G2b): polynomials over one prime's image, Chinese remaindering and MQRR in tensor
 //!   coordinates, shared by the modular number-field routines;
+//! - L6 [`alg_embed`] (PORT4 G4): embeddings between fields of towers (identity, base, lift, extension by a
+//!   generator's image), TypeScript's chains;
+//! - L9 [`nf_present`] (PORT4 G4): primitive presentations over Q and Q(x): TypeScript's seeds judged by the
+//!   characteristic polynomial from power sums and a certified square-free test, one inverse for the accepted
+//!   seed, the new field admitted by construction;
+//! - L9 [`nf_relative`] (PORT4 G4): number fields over embedded number fields, and minimal polynomials over a subfield
+//!   (the degree guessed by a modular rank, then the relation and one inconsistency certificate);
+//! - L9 [`nf_reduce`] (PORT4 G4): number fields modulo a prime (integral presentation, G3's factoring), the row unit
+//!   and a value's trace and norm;
+//! - L10 [`nf_split`] (PORT4 G4): splitting fields over a number field, TypeScript's route (Trager's factorization,
+//!   the first nonlinear factor, the absolute presentation);
 //! - L6 [`alg_derivative`] (PORT4 G2b): d/dx on towers of algebraic extensions of Q(x), checked by dual numbers;
 //! - L8 [`alg_factor`] (PORT4 G2b): factorization over a tower's field by Trager's norms, in TypeScript's order, and
 //!   levels over algebraic fields;
@@ -107,6 +118,7 @@ extern crate alloc;
 
 pub mod admission;
 pub mod alg_derivative;
+pub mod alg_embed;
 pub mod alg_factor;
 pub mod alg_matrix;
 pub mod algebraic;
@@ -155,9 +167,13 @@ pub mod nf_gcd;
 pub mod nf_kron;
 pub mod nf_modular;
 pub mod nf_norm;
+pub mod nf_present;
 pub mod nf_prime;
 pub mod nf_proof;
+pub mod nf_reduce;
+pub mod nf_relative;
 pub mod nf_resultant;
+pub mod nf_split;
 pub mod normalize;
 pub mod param_rde;
 pub mod poly;

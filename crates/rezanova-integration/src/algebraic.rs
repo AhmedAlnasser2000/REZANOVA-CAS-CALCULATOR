@@ -207,10 +207,27 @@ pub enum Irreducibility<E, V> {
     /// Trager's factorization over the level below: one factor, the monic relation, of multiplicity one (levels two
     /// and up; produced and checked by `alg_factor`).
     Trager(Box<AlgebraicFactorization<Alg<E>, V>>),
+    /// Admitted by construction (PORT4 G4, owner decision 2026-12-10): the relation is the characteristic polynomial
+    /// of a primitive element of a certified field (level one only).
+    Presented(Box<Presented<E, V>>),
     /// Unit tests only, until G2b brings Trager's factorization: a relation over an algebraic level that the test
     /// builds irreducible.
     #[cfg(test)]
     Assumed,
+}
+
+/// A level admitted by construction (PORT4 G4): K is a certified tower over the same base, θ = Σ cᵢ·gᵢ over its
+/// generators (bottom first), and the monic relation χ of degree n = [K : base] satisfies χ(θ) = 0 while the matrix A
+/// whose column i holds θⁱ's coordinates (i < n) has the inverse B (A·B = I). The powers are independent, so θ's
+/// minimal polynomial has degree n and divides χ: it is χ, which is therefore irreducible. Nothing is factored.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Presented<E, V> {
+    /// K's levels over the base (checked with the level, Trager's evidence included).
+    pub source: Vec<Level<E, V>>,
+    /// The combination c, one integer per generator of K, bottom first.
+    pub combination: Vec<BigInt>,
+    /// B, the inverse of A, as rows.
+    pub inverse: Vec<Vec<E>>,
 }
 
 /// One level of a tower: K_h = K_{h−1}[α_h]/(m_h).
@@ -297,6 +314,23 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         Ok(AlgebraicField { tower: self, h })
     }
 
+    /// The levels, bottom first.
+    pub fn levels(&self) -> &[Level<B::E, B::Evidence>] {
+        &self.levels
+    }
+
+    /// A tower over `base` with `levels`, checked with `check` (a tower carried inside evidence).
+    pub fn with_levels(
+        ctx: &mut Ctx,
+        base: B,
+        levels: Vec<Level<B::E, B::Evidence>>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<AlgebraicTower<B>> {
+        let tower = AlgebraicTower { base, levels };
+        tower.verify_with(ctx, check)?;
+        Ok(tower)
+    }
+
     /// The tower's top field.
     pub fn top(&self) -> AlgebraicField<'_, B> {
         AlgebraicField {
@@ -378,6 +412,30 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         Ok(())
     }
 
+    /// Extends the tower of height 0 by `relation`, admitted by construction (see [`Presented`]) and checked with
+    /// `check` along with the rest of the level.
+    pub fn extend_presented(
+        &mut self,
+        ctx: &mut Ctx,
+        variable: &str,
+        relation: Poly<Alg<B::E>>,
+        presented: Presented<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        demand(
+            self.levels.is_empty(),
+            Code::DomainMismatch,
+            "presented level at height one",
+        )?;
+        self.extend_proven(
+            ctx,
+            variable,
+            relation,
+            Irreducibility::Presented(Box::new(presented)),
+            check,
+        )
+    }
+
     /// Checks every level's construction evidence (TypeScript's `verifyAlgebraicConstructionWithin`), without
     /// factoring; Trager's evidence is refused here and checked by [`AlgebraicTower::verify_with`].
     pub fn verify(&self, ctx: &mut Ctx) -> Res<()> {
@@ -440,6 +498,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                 demand(h > 1, Code::VerificationFailed, "Trager irreducibility above the base")?;
                 check(ctx, self, h, &level.modulus, evidence)?;
             }
+            Irreducibility::Presented(evidence) => self.check_presented(ctx, h, &level.modulus, evidence, check)?,
             #[cfg(test)]
             Irreducibility::Assumed => demand(h > 1, Code::VerificationFailed, "assumed irreducibility above Q")?,
         }
@@ -450,6 +509,81 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
             Code::VerificationFailed,
             "algebraic separability",
         )
+    }
+}
+
+impl<B: AlgebraicBase> AlgebraicTower<B> {
+    /// Checks a [`Presented`] level: K certified, θ from the combination, A·B = I, χ(θ) = 0.
+    fn check_presented(
+        &self,
+        ctx: &mut Ctx,
+        h: usize,
+        modulus: &Poly<Alg<B::E>>,
+        p: &Presented<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        demand(h == 1, Code::VerificationFailed, "presented level at height one")?;
+        let source = AlgebraicTower::with_levels(ctx, self.base.clone(), p.source.clone(), check)?;
+        let k = source.top();
+        let n = k.dimension()?;
+        demand(
+            usize::try_from(modulus.degree()).ok() == Some(n) && p.inverse.len() == n,
+            Code::VerificationFailed,
+            "presented relation degree",
+        )?;
+        let generators = k.generators(ctx)?;
+        demand(
+            p.combination.len() == generators.len(),
+            Code::VerificationFailed,
+            "presented combination coverage",
+        )?;
+        let mut theta = k.zero();
+        for (c, g) in p.combination.iter().zip(&generators) {
+            let c = k.of_integer(ctx, c)?;
+            let term = k.mul(ctx, &c, g)?;
+            theta = k.add(ctx, &theta, &term)?;
+        }
+        ctx.allocate((n * n) as u64)?;
+        let mut columns = Vec::with_capacity(n);
+        let (mut power, mut relation) = (k.one(), k.zero());
+        let chi = base_values(modulus)?;
+        for (i, coefficient) in chi.iter().enumerate().take(n + 1) {
+            let c = k.base(ctx, coefficient.clone())?;
+            let term = k.mul(ctx, &c, &power)?;
+            relation = k.add(ctx, &relation, &term)?;
+            if i < n {
+                columns.push(k.coordinates(ctx, &power)?);
+                power = k.mul(ctx, &power, &theta)?;
+            }
+        }
+        demand(
+            k.is_zero(&relation),
+            Code::VerificationFailed,
+            "presented relation at the primitive",
+        )?;
+        let b = &self.base;
+        demand(
+            p.inverse.iter().all(|row| row.len() == n),
+            Code::VerificationFailed,
+            "presented inverse shape",
+        )?;
+        // A[j][i] is entry j of column i; (A·B)[j][c] = Σᵢ A[j][i]·B[i][c].
+        for j in 0..n {
+            for c in 0..n {
+                let mut sum = b.zero();
+                for (column, row) in columns.iter().zip(&p.inverse) {
+                    let term = b.mul(ctx, &column[j], &row[c])?;
+                    sum = b.add(ctx, &sum, &term)?;
+                }
+                let expected = if j == c { b.one() } else { b.zero() };
+                demand(
+                    sum == expected,
+                    Code::VerificationFailed,
+                    "presented power matrix inverse",
+                )?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -619,6 +753,98 @@ impl<'a, B: AlgebraicBase> AlgebraicField<'a, B> {
         let below = self.below();
         let p = self.reps().make(ctx, vec![below.zero(), below.one()])?;
         self.make(ctx, p)
+    }
+
+    /// [K_h : base], the product of the levels' degrees.
+    pub fn dimension(&self) -> Res<usize> {
+        let mut n = 1usize;
+        for h in 1..=self.h {
+            let d = usize::try_from(self.tower.level(h)?.modulus.degree()).unwrap_or(0);
+            let Some(m) = n.checked_mul(d) else {
+                return fail(Code::InvalidInput, "number-field coordinate dimension");
+            };
+            n = m;
+        }
+        Ok(n)
+    }
+
+    /// A base value as an element of this field.
+    pub fn base(&self, ctx: &mut Ctx, v: B::E) -> Res<Alg<B::E>> {
+        if self.h == 0 {
+            return Ok(Alg::Base(v));
+        }
+        let below = self.below().base(ctx, v)?;
+        self.embed(ctx, below)
+    }
+
+    /// The tensor power basis (TypeScript's coordinate basis: αₕⁱ times each basis element below, i outer).
+    pub fn basis(&self, ctx: &mut Ctx) -> Res<Vec<Alg<B::E>>> {
+        if self.h == 0 {
+            return Ok(vec![self.one()]);
+        }
+        let below = self.below().basis(ctx)?;
+        let generator = self.generator(ctx)?;
+        let (mut out, mut power) = (Vec::with_capacity(below.len() * self.degree()?), self.one());
+        for _ in 0..self.degree()? {
+            for b in &below {
+                let e = self.embed(ctx, b.clone())?;
+                out.push(self.mul(ctx, &power, &e)?);
+            }
+            power = self.mul(ctx, &power, &generator)?;
+        }
+        Ok(out)
+    }
+
+    /// The generators α₁, …, α_h as elements of this field, bottom first (TypeScript's coordinate generators).
+    pub fn generators(&self, ctx: &mut Ctx) -> Res<Vec<Alg<B::E>>> {
+        if self.h == 0 {
+            return Ok(Vec::new());
+        }
+        let mut out = Vec::with_capacity(self.h);
+        for g in self.below().generators(ctx)? {
+            out.push(self.embed(ctx, g)?);
+        }
+        out.push(self.generator(ctx)?);
+        Ok(out)
+    }
+
+    /// The tensor power coordinates over the base (TypeScript's `numberFieldCoordinates`/`algebraicCoordinates`
+    /// order: index i·n + j for αₕⁱ times the j-th basis element below); unique, so TypeScript's.
+    pub fn coordinates(&self, ctx: &mut Ctx, a: &Alg<B::E>) -> Res<Vec<B::E>> {
+        match a {
+            Alg::Base(v) if self.h == 0 => Ok(vec![v.clone()]),
+            Alg::Ext(p) if self.h > 0 => {
+                let below = self.below();
+                let zero = below.zero();
+                let d = self.degree()?;
+                let mut out = Vec::with_capacity(d * below.dimension()?);
+                for i in 0..d {
+                    ctx.tick(1)?;
+                    out.extend(below.coordinates(ctx, p.coefficient(i).unwrap_or(&zero))?);
+                }
+                Ok(out)
+            }
+            _ => fail(Code::DomainMismatch, "algebraic element owner"),
+        }
+    }
+
+    /// The element with these tensor coordinates (TypeScript's `native`).
+    pub fn native(&self, ctx: &mut Ctx, values: &[B::E]) -> Res<Alg<B::E>> {
+        demand(
+            values.len() == self.dimension()?,
+            Code::InvalidInput,
+            "number-field complete coordinate coverage",
+        )?;
+        if self.h == 0 {
+            return Ok(Alg::Base(values[0].clone()));
+        }
+        let below = self.below();
+        let n = below.dimension()?;
+        let mut coefficients = Vec::with_capacity(self.degree()?);
+        for chunk in values.chunks(n) {
+            coefficients.push(below.native(ctx, chunk)?);
+        }
+        Ok(Alg::Ext(self.reps().make(ctx, coefficients)?))
     }
 
     /// The value of a rational number.

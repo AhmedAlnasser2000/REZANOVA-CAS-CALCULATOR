@@ -105,6 +105,49 @@ fn kernel<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res<Vec<F::E
     }
 }
 
+/// A⁻¹ by one Gauss–Jordan pass on [A | I] (PORT4 G4), or `None` when A is singular. TypeScript's elimination picks
+/// each pivot as the first nonzero entry of the column among the rows not yet used, from A's entries alone, so its
+/// row operations are the same for every right-hand side: one pass gives the inverse its n column solves give (the
+/// inverse is unique in any case), with n times fewer eliminations.
+pub fn invert_once<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res<Option<Matrix<F::E>>> {
+    let n = matrix.len();
+    ctx.allocate((2 * n * n + 2 * n) as u64)?;
+    shape(matrix, n, "inverse square matrix")?;
+    let mut rows: Vec<Vec<F::E>> = matrix
+        .iter()
+        .enumerate()
+        .map(|(i, row)| {
+            let mut r = row.clone();
+            r.extend((0..n).map(|j| if i == j { f.one() } else { f.zero() }));
+            r
+        })
+        .collect();
+    for j in 0..n {
+        ctx.tick(1)?;
+        let Some(pivot) = (j..n).find(|&i| !f.is_zero(&rows[i][j])) else {
+            return Ok(None);
+        };
+        rows.swap(j, pivot);
+        let scale = f.inverse(ctx, &rows[j][j])?;
+        for x in rows[j][j..].iter_mut() {
+            *x = f.mul(ctx, x, &scale)?;
+        }
+        let pivot_row = rows[j].clone();
+        for (i, row) in rows.iter_mut().enumerate() {
+            if i == j || f.is_zero(&row[j]) {
+                continue;
+            }
+            let factor = row[j].clone();
+            for (x, p) in row[j..].iter_mut().zip(&pivot_row[j..]) {
+                ctx.tick(1)?;
+                let t = f.mul(ctx, &factor, p)?;
+                *x = f.sub(ctx, x, &t)?;
+            }
+        }
+    }
+    Ok(Some(rows.into_iter().map(|mut r| r.split_off(n)).collect()))
+}
+
 /// The inverse of a square matrix, or a kernel vector (TypeScript's `invertExactMatrix`, whose `null` is
 /// [`Inversion::Singular`]); checked before it is returned.
 pub fn invert<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res<Inversion<F::E>> {

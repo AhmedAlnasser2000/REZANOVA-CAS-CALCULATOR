@@ -192,7 +192,90 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - **TypeScript files not ported as such:** `positive-arithmetic-frames` (TypeScript's arithmetic as resumable frames) is replaced by direct arithmetic on flat coordinates; `positive-field-evidence`'s construction check is made by the `Fq` constructors, which admit an extension only with its verified Rabin evidence; `positive-module` (the Hermite form over F_q[x]) runs on G2b's `poly_module` with the finite field as coefficients; TypeScript's ownership predicates (which ring or field created a value) have no counterpart, Rust's types carry it; `algebraic-reduction-errors` is `Code::Rejected` (G2's carry-over).
   - **Unit tests:** 27 (fields, Rabin's evidence, factoring with a literal port of TypeScript's loop compared on more than 100 polynomials over F_2, F_3, F_5, F_7, F_4 and F_9, lattices, the local form, maximality on smooth, cusp and node models, places, the model, principal divisors, Riemann–Roch dimensions, and a point of order 13 on y² = x³ + 3 over F_7), forged evidence refused.
 
-### G4–G15
+### G4: algebraic numbers: presentations, embeddings and splitting (backend)
+
+- **Scope:** G0's 11 files (797 code lines). 915 captured calls over 12 functions:
+  - 485 row-content units;
+  - 57 rational reductions modulo a prime and 13 number-field reductions;
+  - 31 minimal polynomials over a subfield;
+  - 184 coordinate views over Q and Q(x);
+  - 13 presentations over Q;
+  - 20 splittings;
+  - 110 value codecs;
+  - 2 invariants.
+
+  For 324 of these calls the capture kept only the word "rich", not the answer. The functions that take proof objects (presentations over Q(x), relative fields, embeddings, the reduction of algebraic constants, the verifiers) were not captured.
+
+  Captured sizes: number fields of degree at most 6 (heights up to 32, mostly linear levels), towers of degree at most 4 over Q(x), and splitting inputs of degree at most 4 over fields of degree at most 2.
+- **Literature (read in full, notes in `.task_tmp/port4-g4/literature-notes.md`):**
+  - van der Hoeven–Lecerf (generic bivariate resultants; Directed evaluation);
+  - Poteaux–Schost (modular composition modulo triangular sets, primitive representations by traces);
+  - Birmpilis–Labahn–Storjohann 2019 (deterministic integer system solving);
+  - Storjohann 2015 (exact matrix inversion);
+  - Fieker–Sutherland 2022 (splitting fields from Galois groups);
+  - Altman 2025 (deterministic factorization modulo many primes);
+  - from the owner's uploads: Rouillier 1998 (the rational univariate representation), Shoup 1994 (minimal polynomials and parametrizations by projections), Hartgerink 2026 and Koç 1997 (two restatements of Dixon's p-adic solving), Renault–Yokoyama 2006 and 2008 (modular splitting fields).
+
+  Dixon's 1982 paper could not be obtained (a bot check here, and the owner could not get it either); its method is cited through the two restatements, and nothing is claimed from Dixon's own text.
+- **Decisions (owner, 2026-12-10):**
+  - **Parity source:** TypeScript answers each captured G4 input once (its own process, 3-minute ceiling). It also solves G0's 47 saved problems one more time, recording the entry points of every remaining gate (G4–G12) in that single run, so no later gate needs another TypeScript run.
+  - **Primitive elements:** each seed is judged by θ's characteristic polynomial, from power sums by Newton's identities, and a certified square-free test. That test passes exactly when TypeScript's power matrix V is invertible (the Hankel matrix of power sums is W = V·Q·Vᵀ, Q the tower basis's trace form, and det W = disc(χ_θ)), so the accepted seed is the same. Only the accepted seed's matrix is inverted, and the inverse is checked by A·A⁻¹ = I.
+  - **Presentation fields admitted by construction:** the tower's irreducibility evidence, θ's primitivity and χ(θ) = 0 together prove χ irreducible, so nothing is factored over Q or Q(x). The defining polynomial is TypeScript's.
+  - **Minimal polynomials over a subfield:** the degree is found first, then two exact solves: the relation, and one inconsistency certificate at degree d − 1, which alone proves minimality. TypeScript's per-degree elimination list is its evidence format and is not kept. The polynomial is TypeScript's.
+  - **Matrix inverses (bringing G2b's revisit forward from G7):** G4's power matrices are the first above G2b's sizes (up to 24×24 for the splitting fields of quartics, 48 over a quadratic field). G4 measures four producers of the same unique inverse on its own matrices and uses the fastest:
+    - Gauss–Jordan in one pass on [A | I]: pivots depend only on A, so the inverse and the first column's record (the determinant) are TypeScript's;
+    - the trace form V⁻¹ = Q·Vᵀ·W⁻¹, with W⁻¹ from Euler's dual basis in Rouillier's Horner form, reusing G4's power sums;
+    - Dixon's p-adic lifting with rational reconstruction;
+    - the adjugate by Chinese remaindering, with the determinant known in advance (det(V)² = disc(χ_θ)/det Q).
+
+    Every inverse is checked by A·A⁻¹ = I, and the measurements go in G4's report.
+- **Fixed by parity (no decision):**
+  - TypeScript's splitting route stays: Trager's factorization at each step, the first nonlinear factor, the absolute presentation.
+  - The literature's routes that never factor (Galois groups, modular splitting fields, directed evaluation) would give other presentations of the same field. They are route replacements, recorded for a later owner decision.
+- **Rust-only without a decision:**
+  - planned and not used: deriving an adjoined factor's Bézout identity from its parent polynomial's (van der Hoeven–Lecerf, Lemma 4.1) needs that parent identity, and neither kernel has one for the splitting input (the factorization's identities are its norms'); the level computes its own, as in G2;
+  - TypeScript's seeds θ = Σ seedⁱ·gᵢ are Rouillier's family of separating forms, so some seed at most (s − 1)·D(D − 1)/2 is primitive (s generators, degree D; one more over Q(x), whose seeds start at 1); Rust checks this bound, and passing it is an internal error, never a budget stop;
+  - the square-free test is certified by one prime image of χ_θ (square-free modulo p > D, p dividing no denominator, proves disc(χ_θ) ≠ 0); the exact GCD over Q runs only when the image is not square-free, so a rejection is always exact;
+  - inverses are compared, never TypeScript's per-column elimination records (as in G2b);
+  - the value codec (TypeScript's saved-evidence format) goes to G14.
+- **Delivery:** one commit, after the report.
+- **G4 result (2026-12-10):**
+  - **Rust:**
+    - `alg_embed`: TypeScript's embedding chains (identity, base, lift, extension checked against the defining relation), mapping between towers;
+    - `nf_present`: primitive presentations over Q and Q(x), as decided: θ's characteristic polynomial from power sums by Newton's identities, square-freeness certified by one prime image (the exact GCD only when no image is square-free), one inverse for the accepted seed, and the new field admitted by construction (`Presented`, checked without factoring);
+    - `nf_relative`: relative fields, and minimal polynomials over a subfield (degree from a modular rank, then the relation and one inconsistency certificate);
+    - `nf_reduce`: integral presentations, reductions modulo a prime on G3's factoring (`Code::Rejected` for bad primes), the row unit, a value's trace and norm;
+    - `nf_split`: splitting fields by TypeScript's route;
+    - in `algebraic`: tensor bases, coordinates and their inverse, generators, and the `Presented` level; in `alg_matrix`: the one-pass inverse.
+  - **Parity, the capture and the referee** (`port4-g4.jsonl`, written by `tools/integration-port/vectors-port4-g4.mjs`): TypeScript answered the 214 captured inputs whose answers G0 kept only as "rich" once each (`.task_tmp/port4-g4/referee/`, its own process, 180 s ceiling; all answered, the slowest in under 1 s). 694 distinct calls: 399 identical (coordinates over Q and Q(x), 13 presentations with their inverses and embeddings, 20 splitting fields step by step, minimal polynomials over a subfield, reductions and their rejections with TypeScript's reasons, row units, invariants), 1 where TypeScript stopped on a limit and Rust answers, 1 where both stop, and 293 row units asked outside the rational GCD's evidence scope, where TypeScript answers no unit.
+  - **Parity, the recording** (`port4-g4r.jsonl`): TypeScript solved G0's 47 saved problems once more (the owner's one extra run, 2026-12-10), recording every gate boundary of G4–G12 (`.task_tmp/port4-g4/record/`: a gate stack, calls recorded only where a gate is entered from outside, every argument and answer kept whole as an object store, 5.9 MB). All 47 finished within the 180 s ceiling (the slowest 160 s; four at a time, the two slowest alone), so later gates need no TypeScript run. 987 distinct G4 calls: 881 identical (86 presentations over Q(x) with their generator coordinates, 45 splitting fields, 59 minimal polynomials over a subfield, 21 relative fields and 79 relative coordinates, 22 reductions and 94 reduced constants, 230 presentation values and 125 primitive coordinates, coordinates and row units), 6 TypeScript verifier calls and 100 row units outside the evidence scope not replayed. Some conversions receive a presentation G7 builds by moving a parent's presentation to a linear level (`transportLinearConstants`); those vectors carry the presentation they were given.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kinds 26 and 27: `port4-g4.jsonl` in 325 ms and `port4-g4r.jsonl` in 1,340 ms; with SIMD 322 ms and 1,329 ms), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):**
+    - **The inverse (owner decision, 2026-12-10: measure at G4):** four producers of the same inverse, each checked against the others' answer, on G4's own 48 presentations (at most 4×4: the captured fields have degree at most 4) and on a 24×24 power matrix of Q(∛2, √2, √3, √5):
+
+      | Producer | n = 4 (each) | n = 24 |
+      |---|---|---|
+      | Gauss–Jordan, one pass on [A \| I] | **6 µs** | **21 ms** |
+      | Dixon's p-adic lifting | 12 µs | 31 ms |
+      | Chinese-remainder adjugate | 14 µs | 26 ms |
+      | the trace form W⁻¹·Aᵀ·Q | 58 µs | 78 ms |
+      | G2b's column-by-column Gauss–Jordan | 60 µs | 346 ms |
+
+      On the dense 24×24 of a splitting field's presentation (entries up to 37 digits) the order holds: 49.5 ms, against 55 ms for the adjugate and 63 ms for Dixon. The one-pass elimination is fastest at every size measured, so G4 uses it (TypeScript's pivots, so the same inverse and determinant record); it is 10× and 16× faster than G2b's column-by-column port, which every caller of `alg_matrix` can now share.
+    - **The presentation at degree 24:** 81 ms, the inverse included; seeds are judged without a matrix.
+    - **The vectors:** `port4-g4.jsonl` replays in about 0.4 s and `port4-g4r.jsonl` in about 1.3 s.
+    - **A splitting field of degree 24 (Rust only; no captured case comes near it):** x⁴ − x − 1 (Galois group S₄) by TypeScript's route: the presentations take milliseconds (n = 4, 12 and 24 in 0.2 ms, 6 ms and 250 ms), but factoring the quartic over the degree-12 field takes 75 s, and over the degree-24 field it had not finished after about 28 minutes (the run's 30-minute limit). At degree 12 almost all of it is factoring the degree-48 norm over Q (75.4 s, into degrees 24, 12 and 12, PORT3 G1b's factorization); the norms take 0.14 s, their square-free tests 0.8 s, the GCDs 6 ms. Inside that factorization (a second run, 75.8 s in all): modulo 7 the norm splits into 16 factors of degree 3, so the knapsack lattice is used; finding and certifying the factors take 73.2 s (Hensel lifting and one lattice over all coefficients at once), checking the certificate 0.35 s, TypeScript's order and the route the rest.
+  - **Outside review (Gemini, 2026-12-10; checked by Claude against the code, the profile above and the literature, `.task_tmp/port4-g4/gemini-g4-review-check.md`):** its two "critical" checker points already hold (the `Presented` check recomputes θ's powers; the modular square-free test skips primes at denominators); its diagnosis of the slow factorization (the norms) was wrong, as the profile shows; its claim that dense matrices favour Dixon is not borne out; one suggestion is wrong as stated (seed 0 can be primitive when the upper levels are linear). Its useful leads go to G4b, the factoring gate the owner placed right after G4 (2026-12-10): known roots in the splitting loop, factoring in a p-adic completion (Belabas 2004; Belabas, van Hoeij, Klüners and Steel 2009), and smaller items on Trager's route.
+  - **Checks:**
+    - format;
+    - clippy with 64-bit and 32-bit digits and for wasm32;
+    - the two Integration crates' tests at both digit sizes;
+    - the plain and SIMD WebAssembly parity runs;
+    - ci-linux's static validators and lint.
+  - **TypeScript files not ported as such:** `algebraic-normalized-value` (TypeScript's saved-evidence codec) goes to G14; `algebraic-embedding`'s and `relative-number-field`'s private registries (which object created a value) are Rust's types; `algebraic-presentation`'s per-operation plan cache is not needed (coordinates are computed directly); the verifiers are TypeScript's own checks (G14).
+  - **Unit tests:** 11 (the first primitive seed and its relation, an exact rejection, splitting fields of degree 2 and 6, a relative field and its coordinates, a certified minimal polynomial, reductions split, inert and rejected, the integral presentation, a row unit, a trace and norm, a refused embedding, a presentation over Q(x)).
+
+### G5–G15
 
 As in G0's table; each planned at its start.
 
