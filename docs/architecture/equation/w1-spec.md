@@ -1,6 +1,6 @@
 # W1: housekeeping and measurement
 
-Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a built (2026-12-10), in review.** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
+Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a merged (#98, squash `eb3aa59c`, 2026-12-10).** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
 
 ## Attribution
 
