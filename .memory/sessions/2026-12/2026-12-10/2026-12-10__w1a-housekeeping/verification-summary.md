@@ -46,6 +46,17 @@ All on the branch head before the PR, Equation crates only for Rust.
 **Repository checks:**
 - `test:memory-protocol`, `test:file-sizes`, `test:ci-gate-alignment`, and `tools/rust-core-policy.mjs`.
 
+## CI on the PR
+
+- **What failed:** after `main` was merged in (two Graphing PRs had landed), `ci-linux` failed in the seam-impact step on `test:feature-probes`. The W1a change touches the result contract, so that command is selected, and this was the first PR to select it since PARITY1. It ran `useNewEquationRuntime.ui.test.tsx`, which loads the Equation module, but the script built only the input module.
+- **The cause:** the same gap that PARITY1 fixed in `test:app-runtime-contracts` and `test:display-contracts`; this third script was missed.
+- **The fix:** the script also builds the Equation module (it does not need Integration's).
+- **Not in the merge:** the user merged #98 at `eb10f914`, before the fix (`8154d2db`) was pushed. `main`'s `ci-linux` then failed the same way on the merge commit `eb3aa59c`. The fix is ported to `main` on `claude/w1a-closeout`.
+- **Checked:**
+  - reproduced from a clean module state, failing before the fix and passing after;
+  - the whole seam plan CI runs for this PR (`npm run seam:impact -- --base origin/main --head HEAD --run`), passed from clean modules;
+  - the selector's tests and CI gate alignment pass.
+
 ## Mutation checks
 
 Each was run in the working tree, one at a time. The file was restored with `git checkout` and the tree checked clean (`git diff --quiet`) before the next one.
