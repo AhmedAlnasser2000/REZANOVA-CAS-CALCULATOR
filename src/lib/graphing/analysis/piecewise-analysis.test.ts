@@ -18,7 +18,7 @@ async function analyze(items: GraphAnalysisRequestV1['items'], features: GraphAn
     version: 1, requestId: 'a', workspaceInstanceId: 'w', documentId: 'd', revisions: { mathematics: 1, viewport: 1, parameter: 0 },
     items, parameterEnvironment: {}, features,
     numericWindow: { coordinateSystem: 'cartesian', xMin: -5, xMax: 5, yMin: -5, yMax: 5 }, maximumTimeMs: 2_000,
-  });
+  }, undefined, { now: () => 0 });
 }
 
 const validators = (result: Awaited<ReturnType<typeof analyze>>, feature: string) => result.evidence
