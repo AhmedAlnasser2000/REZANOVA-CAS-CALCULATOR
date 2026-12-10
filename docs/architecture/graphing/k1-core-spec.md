@@ -84,11 +84,14 @@ Of 2026-12-10, in G8's three planning rounds (the details are in G8). Between th
 - **The flag "differentiable" keeps the meaning it has had since G4,** now written down (G4): it speaks of the function restricted to the cell. Nothing changes in the code.
 - **Nothing changes in what is typed or in the tape's contract** (version 1): the forms are made by the loader.
 
-Of 2026-12-10, in the first planning round after G8 (two more gates before K1's pull request):
+Of 2026-12-10, in the planning rounds after G8 (two more gates before K1's pull request):
 
 - **Gate numbers follow the order of work from now on.** The benchmark gate, named G7b until now, is **G10**; the new gate before it is **G9**. The user accepts the one trace that stays in committed text (G7b) as an exception, and no numbering out of order after it.
 - **G9, exact on the cell: numbers and lines.** A value that the kernel has decided on a cell stays what it is for the operations after it: a decided minimum, maximum or absolute value is its winning side, as a typed number or as a line `p·x + q`; a step that takes one value is that whole number. G8 found the need (its section, "not exact, on purpose"): the corpus's last two lost decisions and 16 of its wider answers are of the first kind. The method is planned after its reading.
 - **G10 measures in this order:** a short run of the state before the fast paths, then the fast paths, then the one long run on the three engines.
+- **G9 covers lists** (second round): a typed number inside a list and the elements of a range are exact numbers too, element by element, so a formula behaves the same inside a list as outside.
+- **Both plans are reviewed by another model before G9 is built** (second round), in one handoff; each point of the reply is checked before it is used, as for G8.
+- **Lines in two variables (`p·x + q·y + r`) are K3's,** with the forms (third round, after the review): G9 keeps numbers and lines of one value.
 
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
@@ -391,10 +394,10 @@ In the table, "as the form's" means the claim of the form's own value:
 **What is not exact, on purpose:**
 - **variables** (user, §1): a cell that is a single point is still an interval, and its arithmetic is rounded;
 - **π and e** (K2), and the elements of a list of numbers;
-- **a value that a decided minimum or maximum makes equal to a typed number on a cell.** `max(x, 0.1) − 0.1` on a cell left of 0.1 is exactly 0; the kernel returns the few doubles around 0, because the maximum's value there is an enclosure of 0.1. Keeping such a value exact would be arithmetic with fractions per cell, which the plan did not have (its exact parts are computed per call). On the corpus this is what remains of G7a's losses (the evidence below). Recorded as a lead for the user; not decided;
-- **two forms compared with each other** (the two sides of the ring are forms of one root). A lead for K3.
+- **a value that a decided minimum or maximum makes equal to a typed number on a cell.** `max(x, 0.1) − 0.1` on a cell left of 0.1 is exactly 0; the kernel returns the few doubles around 0, because the maximum's value there is an enclosure of 0.1. Keeping such a value exact would be arithmetic with fractions per cell, which the plan did not have (its exact parts are computed per call). On the corpus this is what remained of G7a's losses (the evidence below). **Built as G9;**
+- **two forms compared with each other** (the two sides of the ring are forms of one root). **Built in G9** for two lines of the same value.
 
-**Shortening** (`base/shorten.rs`): an exact part stays as it is, because other instructions read its number. A minimum, a maximum or an absolute value that is decided for a side that is **an exact number or a form keeps that side behind a cap, always** (before G8 a cap stood only where the dropped side claimed less). The instructions after an exact number or a form read through it, to the number or to the form's exact ends; after a minimum they read an enclosure. Without the cap the shortened tape would compute a last digit more tightly than the full one: `0.1 / min(y, 0.1)` above 0.1 would be exactly 1 in the shortened tape and two doubles in the full one. G5's contract holds unchanged: the same enclosure as the full tape, with the same claim on the cell itself. The price: such a shortened tape is not shorter by that instruction (the ring's shortened tape has 10 instructions where the full one has 12).
+**Shortening** (`base/shorten.rs`): an exact part stays as it is, because other instructions read its number. A minimum, a maximum or an absolute value that is decided for a side that is **an exact number or a form keeps that side behind a cap, always** (before G8 a cap stood only where the dropped side claimed less). The instructions after an exact number or a form read through it, to the number or to the form's exact ends; after a minimum they read an enclosure. Without the cap the shortened tape would compute a last digit more tightly than the full one: `0.1 / min(y, 0.1)` above 0.1 would be exactly 1 in the shortened tape and two doubles in the full one. G5's contract holds unchanged: the same enclosure as the full tape, with the same claim on the cell itself. The price: such a shortened tape is not shorter by that instruction (the ring's shortened tape has 10 instructions where the full one has 12). **Replaced in G9:** the full tape now reads a decided value as what it is, so this extra cap is gone and the shortened ring has 9 instructions; the claim caps of G5 stay.
 
 **The boundary** (`rezanova-graph-wasm`): a batch prepares its tape once, at its first box, so the order of refusals is what it was; the limit is the fourteenth export.
 
@@ -414,9 +417,67 @@ In the table, "as the form's" means the claim of the form's own value:
 - **planted faults:** 79 single faults (34 in the exact operations, 19 in the loader's pass, 10 in the evaluator, 5 in the shortening, 3 in the kernel's primitives, 8 in the powers and roots) each make a test fail on an assertion. The first run, of 72, caught 68; the four survivors showed gaps that are closed (no test subtracted two forms with addends, read two sliders, looked at the claim of an exact part whose enclosure cannot tell whether it has a value, or took the root of a number a hair above a square). Seven were added for the three rules that the large sets found, and all 79 were run again on the final code. One fault, the limit removed inside a call, shows only as a test that does not end;
 - **identical bits:** the tape replay and the corpus through the boundary have new digests, pinned natively for both digit sizes and in both WebAssembly builds; **the replays of the rounding and of the intervals are unchanged,** and so are the scripted session's 37 answers (the plan expected the session to change; the ring's forms round to the same doubles).
 
-### G9: exact on the cell
+### G9: exact on the cell (`base`)
 
-Planned (§1, the round of 2026-12-10 after G8); not built. Scope: numbers and lines. Its design follows its reading (lazy exact evaluation and interval filters: Brönnimann, Burnikel and Pion 2001; Pion and Fabri 2011) and a second planning round.
+**As built (G9, 2026-12-10).** Planned with the user in three rounds on 2026-12-10 (§1); the plan was reviewed by another model and each point checked.
+
+**The cause it removes** (found by G8): the evaluator decided what a value is on a cell and then forgot it. `mod(max(6.8, x), y)` where `x < 6.8`: the maximum is the typed 6.8, but it was carried as two doubles, so the remainder could not tell its tooth. `1 / max(y, 0.001 − y)` where `y < 0`: the maximum is the line `0.001 − y`, but the division read the line's rounded enclosure.
+
+**The published method.** Miné (2006), "Symbolic methods to enhance the precision of numerical abstract domains": expressions are simplified on the fly, with what the analysis has learnt, into affine forms over the program's variables, in a product with the interval domain; sums and differences of forms and products and quotients by a constant are exact (its Theorem 2). G9 is the special case with one variable per form and single exact fractions as coefficients, where "what the analysis has learnt" is what the cell's evaluation has decided. Read in full, with Pion and Fabri (2006/2011) on lazy exact evaluation.
+
+**Identity** (`base/cell.rs`, written once for any interval type). On a cell every single value, a list's element too, carries beside its enclosure and its claim what it is there:
+
+| Identity | Meaning |
+| --- | --- |
+| a number `c` | the value equals the fraction `c` at every point of the cell |
+| a line `p·v + q` | the value equals that, for an earlier value `v` and fractions `p`, `q` |
+| a constant | made of numbers alone, so the same at every point, but not kept exactly (an inexact root, a result beyond the length limit) |
+| plain | nothing beyond its enclosure |
+
+**Where an identity comes from:**
+- from the tape: typed numbers, sliders, exact parts and the loader's forms (G8); the typed numbers of a list and the elements of a range (user: lists too);
+- from a decision on the cell, **under the condition that shortening has** (the side that is dropped, or the step itself, is defined on the whole cell):
+  - a minimum or maximum one of whose sides wins on the whole cell is that side, as what that side is; where both win, the first operand, as shortening takes it;
+  - an absolute value of a value with one sign is the value's line or its opposite;
+  - a floor, ceiling, rounding or sign that takes one value is that whole number, also beyond 2^53;
+  - a remainder by an exact number on one tooth is the line less `k·c`;
+  - `0·v` is the number it is.
+
+**What reads an identity:** every operation of G8, by what the operand is on the cell and not only by what the tape says.
+- A line with a number under + − × ÷, and **two lines of the same value under + and −,** give a line; `x − x`, and `|x| + x` left of zero, are the number 0.
+- A number with a number gives G8's exact result (powers, roots, remainder and quotient included).
+- A step, a sign, an absolute value, a remainder, a quotient and a comparison with a number take exact ends. **A minimum or maximum of two lines of the same value is decided from the exact ends of their difference:** `min(x, 2x)` on `[1, 2]` is `x`, though the enclosures `[1, 2]` and `[2, 4]` touch.
+- A product or quotient of two lines of one value is an interval operation, on every path.
+- A fraction that would pass the length limit is not made into an identity: the operation falls back to the enclosures.
+
+**Rules that keep every path to the same bits and claims.** The first three were in the plan after the review; the last four were found by the large generated sets, which the ordinary run had passed.
+
+1. **A line's base is never itself a line,** and a plain value `v` counts as the line `1·v + 0`, so two lines of one value are always recognised (Miné §5.3). A decided maximum with a plain winner `w` is the line `1·w + 0`.
+2. **Ends from the identity, claim from the values:** the decoration and the flag are the weakest of the operands' claims and the operation's own (G4), so an enclosure that has overflowed still lowers what follows it.
+3. **One code for a value made of numbers alone,** whether the loader saw it (an exact part, computed once per call) or a decision made it so on a cell: `prepare` and the walk call the same functions.
+4. **A constant whose enclosure is one number is that number.** `sign(√5/√5)` is 1; a shortened tape writes it as the number 1.
+5. **Every one-valued step that is defined on the whole cell is its number,** from the exact ends, and where they cannot say (a form without a bound) from the enclosure when it is one number. This is exactly the condition under which shortening writes the step as a number.
+6. **A minimum or maximum is decided before anything else,** also among numbers: `max(1/500, min(√(1/500), …))` keeps the 1/500 that wins.
+7. **A value known to be a constant has the constant's claim wherever it is kept** (`dac` at least, and differentiable, where it is defined on the whole cell): the constant rule of G5 with the identity as the evidence, applied in `prepare` and in the walk alike.
+
+**Not promoted, on purpose:** a plain value or a line whose enclosure happens to be one number is not made a number. A variable on a single-point cell therefore stays an interval (user, G8); only what is made of numbers alone, and a step, become numbers.
+
+**Shortening** (`base/shorten.rs`). The claim caps of G5 stay: a kept side carries the dropped side's claim, and a decided number the claim recorded on the cell. An identity passes through a cap. G8's extra rule (a kept exact number or form hidden behind a cap also where nothing has to be capped) is gone; the shortened ring has 9 instructions (12 loaded). **The invariant, checked on 150,000 generated tapes:** on its cell a shortened tape gives the full tape's bits and the full tape's claim; on a cell inside, the same bits and a claim that is never stronger.
+
+**Not in G9:** a variable on a single-point cell (X3a); π and e (K2; `π − π` is 0 all the same, as any value less itself); lines in two variables (K3; user); reductions over lists (none in K1).
+
+**The review by another model** (2026-12-10). Adopted after checking: the claim caps must stay (the handoff had described G8's cap wrongly; the mechanism was G5's and stays); an identity born from a decision needs the same condition as shortening; a plain winner is a line of itself, and two lines of one value add and subtract on the cell; its literature pointer (Miné 2006, read in full). Its remaining points concern G10.
+
+**Evidence (as run in G9):**
+- **the corpus, the true reading: no decision is lost anywhere** (G8: two, at one point; G7a: 78). The kernel is wider although TypeScript encloses the exact result in 23 answers of 7 formulas (G8: 39 of 9): 21 are π, e and φ (K2) and 2 are a variable at a single point (X3a). The 16 answers of G8's lead are gone. Tighter 15,900, the same 5,054;
+- **the corpus, TypeScript's reading:** never wider and no decision worse where TypeScript is right (asserted); tighter 15,988, the same 5,118, wider in the same 6 where TypeScript is wrong; the kernel alone takes 1,628 exclusions, 2,126 "usable in a proof" and 2,616 "usable with the slope" (G8: 1,615, 2,110, 2,262). Of the 354 new slope proofs about 338 come from comparing two lines of one value exactly, measured by switching that rule off;
+- **generated tapes** (300 in the ordinary run, 150,000 optimized, both digit sizes): every enclosure contains the exact referee's and claims no more; every enclosure holds the value at nine points, computed by the test's own point evaluator; **new: the claims of the deciding instructions are checked at those points from the definitions** (a minimum, maximum or absolute value claimed differentiable never has its sides change places; a step claimed continuous takes one value); a shortened tape gives the full tape's bits and claim on its cell, and the same bits with a claim never stronger on cells inside;
+- **named cases through whole tapes** (`tests/exact_cell.rs`): each source of an identity; the review's three counterexamples; the four rules the large sets found; lists (typed numbers, ranges, a list built from values, an indexed element); what must not become exact (a variable at a point, `x/x`, π);
+- **G8's tests** hold unchanged (operations on a form against the definitions, powers and roots, the limit);
+- **planted faults:** 36 single faults (27 in the identities and their operations, 7 in the walk, 2 in the exact helpers) each make a test fail on an assertion. The first run caught 33; the three survivors showed gaps in the new tests, now closed (a number born on the cell less a line; a difference of two lines born on the cell, each with an addend; a list whose element was decided). **One guard has no fault because none can show:** the condition "defined on the whole cell" on an identity born from a decision changes no bit and no claim (a partly defined value is `trv` whatever it is); it is kept because it makes the identity's meaning literal;
+- **identical bits:** the tape replay and the corpus through the boundary have new digests, pinned natively for both digit sizes and in both WebAssembly builds; **the replays of the rounding and of the intervals are unchanged,** and so are the scripted session's 37 answers. The product module has 14 exports and 338,725 bytes (340,506 with SIMD; 318,351 and 318,716 after G8).
+
+**Speed is not measured here** (G10). The walk now keeps an identity per value and clones a fraction where it reads one; the tape replay of the boundary's tests takes about 6.5 s where it took 3.9 s.
 
 ### G10: the benchmark and the results report (named G7b until 2026-12-10)
 
@@ -429,6 +490,9 @@ Planned (§1); not built.
 - **The forms of G8 made fast, with the same bits:** a form whose factor, addend and cell ends are short is computed in fixed-size whole numbers (in 32-bit pieces, which WebAssembly multiplies without a 128-bit product), and falls back to the fractions otherwise. Until then every `a·x + b` goes through big-integer fractions and is slower than before G8 (§7). Möller and Granlund (2011) is read in full before a division by a fixed number is used.
 - **Guards taken from the review of G8's plan** (each checked): the clock's measured step is logged at the start of every browser run, and the page is served cross-origin isolated (the W3C's High Resolution Time: 100 µs otherwise, 5 µs isolated); the module is loaded and instantiated apart from the timed runs; a process is bound to a set of fast cores, not to one.
 - **The final value of the exact-number limit** (§8), with the cost per bit.
+- **Decisions by a cascade** (Brönnimann, Burnikel and Pion 2001; planned 2026-12-10): the double enclosure of a form's end decides when it can; otherwise fixed-size exact arithmetic, comparing `N` with `k·D` in whole numbers without dividing; big integers last. A filter answers only when it is certain, so the answer is the same on every path. In a grapher the case where the first stage must give up is common, not rare: cell edges sit on round numbers and typed formulas jump exactly there. So the second stage is on the common path and has to be fast, and **the benchmark reports how often the first stage gives up, per workload,** on views with round edges and on panned views.
+- **Bounds of a form's end:** fixed-size whole numbers. For doubles a 106-bit product plus the aligned addend, rounded by a shift; for short fractions (numerator and denominator within 64 bits) one division by the call's fixed denominator, whose reciprocal is computed once per call (Möller and Granlund 2011, the 32-bit-word variants in WebAssembly; against it, measured: the multiply-only quotient of Granlund and Montgomery 1994, Theorem 4.2). A float-only route for doubles (Dekker's product, magnitude-ordered error-free sums, the direction from the sign of the rest) only if the short run shows a gain; it has no published proof for directed rounding (Boldo and Melquiond 2008 and Graillat and Muller 2025 prove rounding to nearest), so it would be proved here and tried on every input of the small formats.
+- **More guards for the run** (from the second review, each to be confirmed when the harness is built): the top compiler tier of WebAssembly is shown to be reached in each engine (V8: Liftoff then TurboFan; JavaScriptCore: its interpreter, BBQ, then OMG) by a run with tier-up forced or disabled; a pool of at least four fast cores, so the engine's compiler threads do not take the worker's core; the page asserts that it is cross-origin isolated; the window is visible and no timer sits inside a timed repetition; a repetition is long enough that the clock's step and the method's 1 ms are small shares of it (sized in the short run); the time to pass boxes in and results out is reported apart from the kernel's time.
 - **Report:** a file under `docs/architecture/graphing/`. The Graphing row of the SPIKE1 report belongs to the Equation session's file: its text is given to the user, the file is not edited here.
 
 ## 4. The corpus
@@ -461,7 +525,7 @@ As built in G7a (`tools/graph-kernel/corpus.ts`):
 1. G1–G6 pass their evidence natively, on both digit sizes, and in both WebAssembly builds.
 2. **Tightness:** every bound of a basic operation equals the exact directed rounding.
 3. **Containment:** every enclosure on the corpus and the generated expressions contains the referee's value.
-4. **Parity:** on TypeScript's reading of the corpus, never wider than TypeScript and no decision worse, wherever TypeScript's answer encloses the exact result (G7a: holds, asserted). On the true reading every difference is sorted by the referee and listed; since G8 no decision is lost there on any cell (asserted; two decisions of one formula are lost at a single point, listed in G8).
+4. **Parity:** on TypeScript's reading of the corpus, never wider than TypeScript and no decision worse, wherever TypeScript's answer encloses the exact result (G7a: holds, asserted). On the true reading every difference is sorted by the referee and listed; since G8 no decision is lost there on any cell (asserted), and since G9 none at all.
 5. The benchmark is run and its figures are in the results report, which the user has seen before the commit of G7.
 6. The memory records are complete, and a manual verification checklist is written (`.memory/PROTOCOL.md`).
 

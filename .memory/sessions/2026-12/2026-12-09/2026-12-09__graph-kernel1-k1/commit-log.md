@@ -43,3 +43,4 @@ Merged by the user as #96 (`2d76e098`) on 2026-12-10. Its `ci-linux` had failed 
 - G6, the WebAssembly boundary: one commit, approved by the user on its results (2026-12-10: "Yes you are allowed").
 - G7a, the corpus and parity with today's evaluator, with the constant rule: one commit, approved by the user on its results (2026-12-10: "Yes"), after the correction of the example first given for the rule. Not pushed.
 - G8, exact typed numbers inside operations: one commit, approved by the user on its results in the planning round that followed (2026-12-10: "Commit G8 now"). Not pushed. Order of work: G8 was built after G7a. The gates after it are G9 (exact on the cell) and G10 (the benchmark, named G7b until 2026-12-10); from G9 on the numbers follow the order of work (user).
+- G9, exact on the cell: one commit, approved by the user on its results (2026-12-10: "yes commit G9"). Not pushed. On his instruction G10 is not started after it.

@@ -1131,14 +1131,15 @@ fn the_claim_comes_from_the_form() {
 }
 
 /// A decided minimum, maximum or absolute value whose kept side is a form or an exact number: the shortened tape
-/// gives the full tape's enclosure to the last digit, because the kept side stays behind a cap.
+/// gives the full tape's enclosure to the last digit. (G8 kept that side behind a cap; since G9 the full tape reads a
+/// decided value as what it is, and the two agree without one.)
 #[test]
 fn a_shortened_tape_reads_a_kept_form_as_the_full_tape_does() {
     use rezanova_graph::base::shorten::shorten;
     let same_on = |tape: &Tape, x: (f64, f64)| {
         let full = evaluate(tape, &[cell(x.0, x.1)], &[]).unwrap();
         let short = shorten(tape, &full);
-        // The decided instruction is gone; a cap stands in its place, so the tape is not longer.
+        // The decided instruction is gone, and the tape is not longer.
         let decided = |instruction: &Instruction| {
             matches!(
                 instruction,

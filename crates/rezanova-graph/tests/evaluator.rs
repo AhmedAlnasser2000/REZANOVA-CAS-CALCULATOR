@@ -188,13 +188,58 @@ fn points(x: Double) -> Vec<Rational> {
     [lo, middle, hi].into_iter().flatten().collect()
 }
 
+/// What a claim of the evaluator means at sampled points, written from the definitions (G9): the signs that a
+/// difference takes there. A minimum or maximum that is claimed differentiable has one side that is never the
+/// larger at any of them; an absolute value that is claimed differentiable has an operand of one sign; a step that
+/// is claimed continuous takes one value.
+#[derive(Default, Clone)]
+struct Seen {
+    below: bool,
+    above: bool,
+    first: Option<Rational>,
+    several: bool,
+}
+
 /// Every instruction's enclosure holds the value at every sampled point of the box, and a value that is claimed
-/// defined on the whole box is defined at each of them.
+/// defined on the whole box is defined at each of them. The claims of the instructions that decide something are
+/// checked against what the points show.
 fn holds_the_points(tape: &Tape, x: Double, y: Double, a: f64, values: &[Value<Double>]) {
+    use rezanova_graph::base::tape::Binary;
     let a = Rational::from_f64(a).unwrap();
+    let mut seen = vec![Seen::default(); tape.code().len()];
     for u in points(x) {
         for v in points(y) {
-            for (at, value) in at_a_point(tape, &u, &v, &a).iter().enumerate() {
+            let at_the_point = at_a_point(tape, &u, &v, &a);
+            for (at, instruction) in tape.code().iter().enumerate() {
+                let known = |operand: &usize| match &at_the_point[*operand] {
+                    Ok(Some(value)) => Some(value.clone()),
+                    _ => None,
+                };
+                match instruction {
+                    Instruction::Binary(Binary::Min | Binary::Max, left, right) => {
+                        if let (Some(l), Some(r)) = (known(left), known(right)) {
+                            seen[at].below |= l < r;
+                            seen[at].above |= l > r;
+                        }
+                    }
+                    Instruction::Unary(Unary::Abs, operand) => {
+                        if let Some(value) = known(operand) {
+                            seen[at].below |= value.is_negative();
+                            seen[at].above |= value.is_positive();
+                        }
+                    }
+                    Instruction::Unary(Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sign, _) => {
+                        if let Some(value) = known(&at) {
+                            match &seen[at].first {
+                                None => seen[at].first = Some(value),
+                                Some(first) => seen[at].several |= *first != value,
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            for (at, value) in at_the_point.iter().enumerate() {
                 let got = scalar(&values[at]);
                 match value {
                     Ok(Some(value)) => {
@@ -216,6 +261,22 @@ fn holds_the_points(tape: &Tape, x: Double, y: Double, a: f64, values: &[Value<D
                     Ok(None) => {}
                 }
             }
+        }
+    }
+    for (at, instruction) in tape.code().iter().enumerate() {
+        let got = scalar(&values[at]);
+        match instruction {
+            Instruction::Binary(Binary::Min | Binary::Max, ..) | Instruction::Unary(Unary::Abs, _) => assert!(
+                !(got.is_differentiable() && seen[at].below && seen[at].above),
+                "instruction {at} of {:?} is claimed differentiable on {x:?}, {y:?}, a = {a:?}, but its sides change places",
+                tape.code()
+            ),
+            Instruction::Unary(Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sign, _) => assert!(
+                !(got.decoration() >= Decoration::Dac && seen[at].several),
+                "instruction {at} of {:?} is claimed continuous on {x:?}, {y:?}, a = {a:?}, but takes several values",
+                tape.code()
+            ),
+            _ => {}
         }
     }
 }
@@ -328,10 +389,9 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let value = scalar(outside.result(&ring));
     assert!(value.interval().lo() > 0.0 && value.decoration() == Decoration::Com);
     // There the inner circle's side is decided to lose, and what only it needed is dropped.
-    // x, x², y, y², their sum, its root, the form 1·root − 1 with its two numbers, and the cap that keeps the form
-    // an enclosure for what reads the maximum (G8).
+    // x, x², y, y², their sum, its root, and the form 1·root − 1 with its two numbers.
     let short = shorten(&ring, &outside);
-    assert_eq!(short.code().len(), 10, "{:?}", short.code());
+    assert_eq!(short.code().len(), 9, "{:?}", short.code());
     assert!(
         short
             .code()
@@ -344,7 +404,7 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let across = on((0.9, 1.1), (0.0, 0.1));
     let value = scalar(across.result(&ring)).interval();
     assert!(value.lo() < 0.0 && value.hi() > 0.0);
-    assert_eq!(shorten(&ring, &across).code().len(), 10);
+    assert_eq!(shorten(&ring, &across).code().len(), 9);
     // Where the two sides meet (the radius 0.75) neither is the larger everywhere, and nothing can be dropped.
     let between = on((0.7, 0.8), (0.0, 0.05));
     assert_eq!(shorten(&ring, &between).code().len(), ring.code().len());

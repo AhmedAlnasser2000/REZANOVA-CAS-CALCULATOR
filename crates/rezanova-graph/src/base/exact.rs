@@ -241,6 +241,26 @@ pub fn step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational, f
     ))
 }
 
+/// The one value that a floor, ceiling, rounding or sign of the form `p·x + q` takes on the cell, when it takes one
+/// (K1 specification G9): the step is the same whole number at both exact ends.
+pub fn one_step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational) -> Option<Rational> {
+    let (End::Number(lo), End::Number(hi)) = form_ends(x, p, q)? else {
+        return None;
+    };
+    let (first, last) = (stepped(operation, &lo), stepped(operation, &hi));
+    (first == last).then_some(first)
+}
+
+/// The multiple `k·c` of the tooth on which the form `p·x + q` lies on the whole cell, when it lies on one (K1
+/// specification G9): there the floored remainder by `c` is the form less this multiple.
+pub fn tooth<I: Enclosure>(x: &I, p: &Rational, q: &Rational, c: &Rational) -> Option<Rational> {
+    let (End::Number(lo), End::Number(hi)) = form_ends(x, p, q)? else {
+        return None;
+    };
+    let first = lo.checked_div(c)?.floor();
+    (first == hi.checked_div(c)?.floor()).then(|| c * &Rational::from_integer(first))
+}
+
 /// The absolute value of the form `p·x + q` where the form has one sign on the cell, by its exact ends. `None`
 /// where it changes sign: the caller then takes the absolute value of the form's enclosure.
 pub fn absolute<I: Enclosure>(x: &I, p: &Rational, q: &Rational, formed: &I) -> Option<I> {

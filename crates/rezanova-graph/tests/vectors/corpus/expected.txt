@@ -2,11 +2,11 @@ cases 623: evaluated 521, refused for K2 77, refused for K4 25; answers compared
 exact values at points reproduced by the tapes: typescript reading 3696, true reading 3039
 
 typescript reading
-  width: kernel tighter 15985, same 5121, wider where typescript does not enclose the exact result 6, wider though it does 0
+  width: kernel tighter 15988, same 5118, wider where typescript does not enclose the exact result 6, wider though it does 0
   typescript does not enclose the exact result: 6
-  decision excluded: kernel only 1615, typescript only and not the referee's 6, typescript only and the referee's 0
-  decision usable in a proof: kernel only 2110, typescript only and not the referee's 0, typescript only and the referee's 0
-  decision usable with the slope: kernel only 2262, typescript only and not the referee's 24, typescript only and the referee's 0
+  decision excluded: kernel only 1628, typescript only and not the referee's 6, typescript only and the referee's 0
+  decision usable in a proof: kernel only 2126, typescript only and not the referee's 0, typescript only and the referee's 0
+  decision usable with the slope: kernel only 2616, typescript only and not the referee's 24, typescript only and the referee's 0
   typescript does not enclose the exact result, by case (answers, then the first of them):
     c0246 x6: parameter 0 box 1: kernel [-inf, 0e0] Trv typescript nowhere formula ["Divide",5e-324,["Divide",["Divide",["Floor",2],["Multiply","x",-3.527,2]],["Power",["Div
   typescript decides what the referee does not, by case (answers, then the first of them):
@@ -20,25 +20,19 @@ typescript reading
     c0615 x3: parameter 0 box 2: kernel [0e0, 1.5811388300841898e0] Com typescript [0e0, 1.5811388300841904e0] everywhere c s formula ["Sqrt",["Negate","x"]]
 
 true reading
-  width: kernel tighter 15879, same 5059, wider where typescript does not enclose the exact result 135, wider though it does 39
+  width: kernel tighter 15900, same 5054, wider where typescript does not enclose the exact result 135, wider though it does 23
   typescript does not enclose the exact result: 135
-  decision excluded: kernel only 1634, typescript only and not the referee's 9, typescript only and the referee's 0
-  decision usable in a proof: kernel only 2082, typescript only and not the referee's 2, typescript only and the referee's 1
-  decision usable with the slope: kernel only 2234, typescript only and not the referee's 26, typescript only and the referee's 1
+  decision excluded: kernel only 1635, typescript only and not the referee's 9, typescript only and the referee's 0
+  decision usable in a proof: kernel only 2095, typescript only and not the referee's 2, typescript only and the referee's 0
+  decision usable with the slope: kernel only 2585, typescript only and not the referee's 26, typescript only and the referee's 0
   kernel wider though typescript encloses the exact result, by case (answers, then the first of them):
     c0051 x6: parameter 0 box 14: kernel [4.9159265358979276e-1, 1.8415926535897928e0] Com d typescript [4.915926535897927e-1, 1.8415926535897926e0] everywhere c s formula ["Add","Pi",["Negate","theta"]]
     c0052 x1: parameter 0 box 30: kernel [3.041592653589793e0, 3.041592653589794e0] Com d typescript [3.0415926535897926e0, 3.0415926535897935e0] everywhere c s formula ["Add","Pi",["Negate","x"]]
     c0056 x6: parameter 0 box 14: kernel [-1.8415926535897928e0, -4.9159265358979276e-1] Com d typescript [-1.8415926535897926e0, -4.915926535897927e-1] everywhere c s formula ["Add","theta",["Negate","Pi"]]
-    c0342 x15: parameter 0 box 4: kernel [2.0249999999999993e-1, 2.700000000000002e-1] Com d typescript [2.0249999999999985e-1, 2.7000000000000013e-1] everywhere c formula ["Min",["Divide","x",["Power",["Min",0.3,"x"],-3]],["Max","a",["Add","x",["Round",-4],-5]]
     c0398 x7: parameter 0 box 4: kernel [1.2135254915624209e1, 1.618033988749895e1] Com d typescript [1.213525491562421e1, 1.6180339887498953e1] everywhere c s formula ["Multiply","GoldenRatio","x"]
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
     c0446 x1: parameter 0 box 31: kernel [2.083024160373817e0, 2.083024160373821e0] Dac d typescript [2.083024160373819e0, 2.083024160373822e0] everywhere c s formula ["Multiply",["Min",["Multiply","y","y",["Add",1.7976931348623157e+308,"y","x"]],["Min",["A
     c0453 x1: parameter 0 box 13: kernel [-5.3940109522193765e1, 9.531882367620543e1] Com d typescript [-5.394010952219376e1, 9.531882367620541e1] everywhere c s formula ["Multiply",["Power","ExponentialE",2],"x"]
     c0519 x1: parameter 0 box 30: kernel [1.21e-2, 1.2100000000000005e-2] Com d typescript [1.2099999999999991e-2, 1.2100000000000003e-2] everywhere c s formula ["Power",["Add","y",0.41],2]
-  kernel loses the decision usable in a proof, by case (answers, then the first of them):
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
-  kernel loses the decision usable with the slope, by case (answers, then the first of them):
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
   typescript does not enclose the exact result, by case (answers, then the first of them):
     c0001 x1: parameter 0 box 0: kernel [2.718281828459045e0, 2.7182818284590455e0] Com d typescript [2.718281828459045e0, 2.718281828459045e0] everywhere c s formula "ExponentialE"
     c0002 x1: parameter 0 box 0: kernel [3.141592653589793e0, 3.1415926535897936e0] Com d typescript [3.141592653589793e0, 3.141592653589793e0] everywhere c s formula "Pi"

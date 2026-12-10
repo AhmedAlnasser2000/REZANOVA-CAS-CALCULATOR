@@ -18,10 +18,10 @@
 //!   opposite; a floor, ceiling, rounding or sign that takes one value on the cell becomes that number, with the
 //!   decoration recorded there (again only when `def` or better).
 //!
-//! - **An exact part or a form that is kept stays behind a cap** (G8). The instructions after an exact part or a
-//!   form read the number or the form's exact ends; after a minimum they read an enclosure. Replacing a decided
-//!   minimum by its kept side without a cap would let the shortened tape compute a last digit more tightly than the
-//!   full one.
+//! - **What a kept value is passes through the cap** (G9): a kept exact number or a kept line is read by the
+//!   instructions after it as what it is, exactly as the full tape reads the decided minimum (the evaluator keeps
+//!   what a decided value is on the cell, [`super::cell`]). So the shortened tape computes what the full tape
+//!   computes, to the last digit, and the cap only holds the claim.
 //!
 //! The floored remainder is not shortened: `x − q·y` in two rounded operations can be one place wider than the
 //! remainder's own bounds. Lists are not shortened.
@@ -53,14 +53,10 @@ pub fn shorten<I: Enclosure>(tape: &Tape, evaluation: &Evaluation<I>) -> Tape {
             to.push(push(tape::renumbered(instruction, &to)));
             continue;
         }
-        // An exact part and a form are read through by the instructions after them: those take the exact number, or
-        // the form's exact ends, in place of the enclosure (G8). What read a minimum, a maximum or an absolute value
-        // in the full tape read an enclosure. So where the kept side is an exact part or a form it stays behind a
-        // `Keep`, always: the shortened tape then computes what the full tape computes, to the last digit.
-        let read_through = |a: usize| tape.exact()[a] || matches!(tape.code()[a], Instruction::Affine { .. });
-        // A value kept in place of a minimum or maximum whose other side, `dropped`, is defined on the cell.
-        let keep = |kept: usize, dropped: &I, behind_a_cap: bool| {
-            if dropped.decoration() == Decoration::Com && dropped.is_differentiable() && !behind_a_cap {
+        // A value kept in place of a minimum or maximum whose other side, `dropped`, is defined on the cell. The cap
+        // holds the dropped side's claim; what the kept value is on the cell passes through it (G9).
+        let keep = |kept: usize, dropped: &I| {
+            if dropped.decoration() == Decoration::Com && dropped.is_differentiable() {
                 None
             } else {
                 Some(Instruction::Keep {
@@ -72,11 +68,6 @@ pub fn shorten<I: Enclosure>(tape: &Tape, evaluation: &Evaluation<I>) -> Tape {
         };
         let decided = match instruction {
             Instruction::Unary(Unary::Abs, a) => match scalar(*a) {
-                Some(x) if x.is_not_negative() && read_through(*a) => Some(push(Instruction::Keep {
-                    value: to[*a],
-                    cap: Decoration::Com,
-                    differentiable: true,
-                })),
                 Some(x) if x.is_not_negative() => Some(to[*a]),
                 Some(x) if x.is_not_positive() => Some(push(Instruction::Unary(Unary::Neg, to[*a]))),
                 _ => None,
@@ -89,13 +80,13 @@ pub fn shorten<I: Enclosure>(tape: &Tape, evaluation: &Evaluation<I>) -> Tape {
                         _ => (y.is_never_above(x), x.is_never_above(y)),
                     };
                     let chosen = if x_wins && y.decoration() >= Decoration::Def {
-                        Some((to[*a], y, read_through(*a)))
+                        Some((to[*a], y))
                     } else if y_wins && x.decoration() >= Decoration::Def {
-                        Some((to[*b], x, read_through(*b)))
+                        Some((to[*b], x))
                     } else {
                         None
                     };
-                    chosen.map(|(kept, dropped, capped)| match keep(kept, dropped, capped) {
+                    chosen.map(|(kept, dropped)| match keep(kept, dropped) {
                         Some(capped) => push(capped),
                         None => kept,
                     })
