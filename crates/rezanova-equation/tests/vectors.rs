@@ -148,7 +148,9 @@ fn responses_match_the_referee() {
 /// W0C-1 PORT3 and PORT4: the runs over a second in TypeScript (`tests/vectors/responses-slow.tsv`, a fixed list in
 /// the referee), checked as `responses_match_the_referee` checks the rest. They run in no lane until their gate (user,
 /// 2026-12-09; spec §13, §14): this test is kept for that gate, and passed when last run (2026-12-09, the `vectors`
-/// profile, 64-bit and 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`.
+/// profile, 64-bit and 32-bit digits). The counts are pinned in `vectors/responses-slow-tally.txt`. After W0C-2 PARITY1
+/// the file holds the 56 runs still parked: PORT3's 10 that take under a second in WebAssembly moved to the ordinary
+/// file (the slow runs' plan), and the tally was reduced by them (all 10 were byte for byte).
 #[test]
 #[ignore = "not run until the slow runs' gate (spec §13)"]
 fn slow_responses_match_the_referee() {
@@ -171,7 +173,9 @@ fn slow_responses_match_the_referee() {
     assert_eq!(tally.text(), include_str!("vectors/responses-slow-tally.txt").trim());
 }
 
-/// The slow responses' outputs, work and allocation, the same everywhere (not run until their gate, as above).
+/// The slow responses' outputs, work and allocation, the same everywhere (not run until their gate, as above). The pin
+/// in `vectors/responses-slow-outputs.txt` is the 66 runs' of 2026-12-09: the gate that next runs the 56 still parked
+/// re-pins it (W0C-2 PARITY1; running them to re-pin it now would break the rule that they run nowhere until then).
 #[test]
 #[ignore = "not run until the slow runs' gate (spec §13)"]
 fn slow_response_outputs_are_the_same_everywhere() {

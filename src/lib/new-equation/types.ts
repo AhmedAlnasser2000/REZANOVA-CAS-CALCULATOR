@@ -67,8 +67,6 @@ export interface EquationPreview {
   assumptionsComplete: boolean;
 }
 
-/** Worker messages: at most one preview, then the final response. */
-export type EquationWorkerMessage = { phase: 'preview'; preview: EquationPreview } | { phase: 'final'; response: EquationResponse };
 
 export type EquationRowNote =
   | { kind: 'empty' }

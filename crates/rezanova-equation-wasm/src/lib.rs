@@ -6,9 +6,9 @@
 //!
 //! - `req_alloc(len) → ptr` and `req_free(ptr, len)` for the input buffer;
 //! - `req_solve(ptr, len) → status` reads an `EquationRequest` (UTF-8 JSON) and keeps the response as the output: an
-//!   `EquationResponse` without `elapsedMs`, which the worker measures. The engine answers it (`execute_equation`,
-//!   W0C-1 PORT2b); a route it does not port yet answers the schema-7 error document "Not solved by the Rust engine
-//!   yet.". A decided answer's preview (laid out, not verified yet) is handed over first, through the imported
+//!   `EquationResponse` without `elapsedMs`, which the page measures. The engine answers it (`execute_equation`,
+//!   W0C-1 PORT2b–PORT4; the Equation page's engine since W0C-2 PARITY1). A decided answer's preview (laid out, not
+//!   verified yet) is handed over first, through the imported
 //!   `env.req_preview(ptr, len)` with the preview's UTF-8 JSON, valid only during that call (spec §6);
 //! - `req_out_ptr()` and `req_out_len()` locate the last output; `req_version()` gives the boundary's version;
 //! - `req_build() → status` keeps the module's build identity ([`BUILD`]) as the output;

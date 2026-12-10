@@ -1,6 +1,7 @@
 //! The parity vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
 //! native tests and the WebAssembly harness build. Each line of a vector file is `name`, `operation`, input JSON and
-//! expected JSON, tab-separated (`tools/equation-port/referee.ts`). Every vector runs in a fresh unbounded context in
+//! expected JSON, tab-separated (written by the TypeScript referee, `tools/equation-port/referee.ts` and its recorders,
+//! retired with the TypeScript engine at W0C-2 PARITY1: the vector files are frozen records). Every vector runs in a fresh unbounded context in
 //! the referee mode (bisection), with the same sequence of calls as the referee:
 //! - a polynomial vector runs once with the referee's own float values for its guesses (V8's `Math.sin`, `cos` and
 //!   `log2`, recorded in the vector), and must equal the expected text byte for byte: the port is faithful. It runs

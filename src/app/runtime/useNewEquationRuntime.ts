@@ -5,6 +5,7 @@ import { automaticTargets, type LoweredProblem } from '../../lib/new-equation/br
 import { problemReader, type ProblemReading } from '../../lib/new-equation/problem-reader';
 import { checkRows, isBlankLatex, isEmptyDeclaration } from '../../lib/new-equation/rows';
 import { equationFailure, runEquationJob } from '../../lib/new-equation/runtime';
+import { warmEquationEngine } from '../../lib/new-equation/engine-pool';
 import type { EquationDraft, EquationPreview, EquationRequest, EquationResponse } from '../../lib/new-equation/types';
 import { problemRecord } from '../../lib/new-equation/problem-record';
 import { blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
@@ -59,7 +60,7 @@ export function blockedNotice(reading: ProblemReading, targets: readonly string[
 }
 
 /**
- * New Equation tabs: drafts per tab (restored on return, answers never stored), one worker job per tab, Stop,
+ * New Equation tabs: drafts per tab (restored on return, answers never stored), one Rust engine run per tab, Stop,
  * and cancellation when a tab closes. Nothing recomputes on its own: an edit leaves the previous answer, outdated.
  */
 export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspaceInstancesRuntime>, settings: EquationSettings) {
@@ -73,6 +74,10 @@ export function useNewEquationRuntime(workspaces: ReturnType<typeof useWorkspace
   const jobs = useRef(new Map<string, AbortController>()), revisions = useRef(new Map<string, number>());
   const setView = useCallback((id: string, patch: Partial<EquationViewState>) => setViews(v => ({ ...v, [id]: { ...v[id], ...patch } })), []);
   const find = (id: string) => current.current.workspaceInstances.find(v => v.id === id);
+
+  // The Rust engine loads while an Equation tab is open, so the first Solve does not wait for it (W0C-2 PARITY1).
+  const hasEquationTab = workspaces.workspaceInstances.some(v => v.workspaceKind === 'new-equation');
+  useEffect(() => { if (hasEquationTab) warmEquationEngine(); }, [hasEquationTab]);
 
   // A preview still being verified when its run ends without a verdict stays shown, marked as not checked.
   const leaveUnchecked = useCallback((id: string, reason: UncheckedReason) =>
