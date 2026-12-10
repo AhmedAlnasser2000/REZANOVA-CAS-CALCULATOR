@@ -63,3 +63,30 @@ fn square_freeness_is_exact_on_rejection() {
     assert!(!square_free(c, &RationalField, &[one.clone(), neg(&two), one.clone()]).unwrap());
     assert!(square_free(c, &RationalField, &[neg(&two), Rational::integer(BigInt::from(0)), one]).unwrap());
 }
+
+/// The characteristic polynomial of 1 + √2 over Q is x² − 2x − 1; of √2·√3 in Q(√2)(√3), x⁴ − 12x² + 36.
+#[test]
+fn characteristic_polynomials_by_power_sums() {
+    let c = &mut ctx();
+    let mut t = AlgebraicTower::new(RationalField);
+    let r = t.ring(0, "a").unwrap().make(c, vec![q(-2), q(0), q(1)]).unwrap();
+    t.extend(c, "a", r).unwrap();
+    let k = t.top();
+    let a = k.generator(c).unwrap();
+    let one_plus = k.add(c, &k.one(), &a).unwrap();
+    let chi = characteristic_polynomial(c, &t, 1, &one_plus).unwrap();
+    let ints = |v: &[i64]| {
+        v.iter()
+            .map(|n| Rational::integer(BigInt::from(*n)))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(chi, ints(&[-1, -2, 1]));
+    let tower = sqrt2_sqrt3(c);
+    let top = tower.top();
+    let b = top.generator(c).unwrap();
+    let root_two = tower.field(1).unwrap().generator(c).unwrap();
+    let a = top.embed(c, root_two).unwrap();
+    let product = top.mul(c, &a, &b).unwrap();
+    let chi = characteristic_polynomial(c, &tower, 2, &product).unwrap();
+    assert_eq!(chi, ints(&[36, 0, -12, 0, 1]));
+}

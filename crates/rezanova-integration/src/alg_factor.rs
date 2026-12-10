@@ -6,7 +6,10 @@
 //! square-free; N's factors one height below (recursively, down to the base field's own ordered factorization); and
 //! for each factor F_j the monic GCD of c(x − sα) and F_j, shifted back. Every step runs on the stronger machinery:
 //! norms by proven points ([`crate::nf_norm`]), GCDs over number fields by the modular GCD ([`crate::nf_gcd`]), over
-//! extensions of Q(x) by the extended Euclidean algorithm.
+//! extensions of Q(x) by the extended Euclidean algorithm. The norm's square-freeness is that same GCD of N and N′
+//! (PORT4 G4b1): over number fields one prime's Bézout identity certifies GCD one, where the exact Euclidean identity
+//! over Q took minutes at degree 96. The shift 0 is skipped when c lies over the field below and the top degree d is
+//! at least two: its norm is then c^d, so TypeScript rejects it too.
 //!
 //! The evidence is Rust's own and the checker needs no factoring: each factor is irreducible by Trager's lemma (N
 //! square-free and F_j irreducible make gcd(c(x − sα), F_j) irreducible), the factors are distinct, and the unit
@@ -285,6 +288,14 @@ impl TragerBase for RationalFunctions {
     }
 }
 
+/// Whether every coefficient lies in the field one height below (its element is constant in the top generator).
+pub fn over_the_field_below<E>(p: &P<E>) -> bool {
+    p.coefficients().iter().all(|c| match c {
+        Alg::Base(_) => true,
+        Alg::Ext(q) => q.degree() <= 0,
+    })
+}
+
 /// p(x + shift) (TypeScript's `translatePolynomial`).
 pub fn translate<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F::E>, shift: &F::E) -> Res<Poly<F::E>> {
     let z = r.make(ctx, vec![shift.clone(), r.base.one()])?;
@@ -299,7 +310,7 @@ pub fn translate<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, p: &Poly<F::E>, shift
 }
 
 /// s·α_h for an integer s (negative for the forward shift).
-fn shift_element<B: AlgebraicBase>(ctx: &mut Ctx, k: &AlgebraicField<'_, B>, s: i64) -> Res<Alg<B::E>> {
+pub fn shift_element<B: AlgebraicBase>(ctx: &mut Ctx, k: &AlgebraicField<'_, B>, s: i64) -> Res<Alg<B::E>> {
     let alpha = k.generator(ctx)?;
     let n = k.of_integer(ctx, &BigInt::from(s))?;
     k.mul(ctx, &n, &alpha)
@@ -350,6 +361,7 @@ pub fn factor<B: TragerBase>(
         factors,
         base: None,
         components: Vec::new(),
+        rest: None,
     };
     if input.degree() <= 1 {
         let factors = if input.degree() == 0 {
@@ -377,7 +389,7 @@ pub fn factor<B: TragerBase>(
     let decomposition = square_free(ctx, &r, input)?;
     let (mut factors, mut components) = (Vec::new(), Vec::new());
     for part in &decomposition.factors {
-        let mut s: u64 = 0;
+        let mut s = u64::from(k.degree()? >= 2 && over_the_field_below(&part.factor));
         loop {
             ctx.tick(1)?;
             let back = shift_element(ctx, &k, s as i64)?;
@@ -387,8 +399,8 @@ pub fn factor<B: TragerBase>(
                 B::resultant(c, ring, a, b)
             })?;
             let derivative = below.derivative(ctx, &norm.value)?;
-            let separable = extended_gcd(ctx, &below, &norm.value, &derivative)?;
-            if separable.gcd != below.one() {
+            let (common, separable) = B::gcd(ctx, &below, &norm.value, &derivative)?;
+            if common != below.one() {
                 s += 1;
                 continue;
             }
@@ -469,7 +481,42 @@ pub fn verify_factorization<B: TragerBase>(
             demand(same, Code::VerificationFailed, "base factors")
         }
         FactorRoute::Algebraic => verify_components(ctx, tower, h, f),
+        FactorRoute::Deflated => verify_deflated(ctx, tower, h, f),
     }
+}
+
+/// The deflated route: every listed factor is linear (irreducible) or one of the rest's factors with its
+/// multiplicity, every rest factor is listed, and the rest's evidence checks for its own input (its unit times its
+/// factors' powers). With the listed factors distinct and multiplying to the input, that is the factorization.
+fn verify_deflated<B: TragerBase>(ctx: &mut Ctx, tower: &AlgebraicTower<B>, h: usize, f: &Factorization<B>) -> Res<()> {
+    let listed = |p: &P<B::E>, m: u64, rest: Option<&Factorization<B>>| {
+        p.degree() == 1 || rest.is_some_and(|e| e.factors.iter().any(|(q, n)| q == p && *n == m))
+    };
+    let rest = f.rest.as_deref();
+    for (p, m) in &f.factors {
+        demand(
+            listed(p, *m, rest),
+            Code::VerificationFailed,
+            "deflated factor coverage",
+        )?;
+    }
+    let Some(rest) = rest else {
+        return Ok(());
+    };
+    for pair in &rest.factors {
+        demand(
+            f.factors.contains(pair),
+            Code::VerificationFailed,
+            "deflated rest coverage",
+        )?;
+    }
+    let r = tower.ring(h, "x")?;
+    let mut input = r.constant(ctx, rest.unit.clone())?;
+    for (p, m) in &rest.factors {
+        let power = r.power(ctx, p, *m)?;
+        input = r.mul(ctx, &input, &power)?;
+    }
+    verify_factorization(ctx, tower, h, &input, rest)
 }
 
 fn verify_components<B: TragerBase>(
@@ -489,12 +536,7 @@ fn verify_components<B: TragerBase>(
             B::check_resultant(ctx, ring, a, b, p)
         })?;
         let derivative = below.derivative(ctx, &c.norm.value)?;
-        verify_bezout(ctx, &below, &c.norm.value, &derivative, &c.separable)?;
-        demand(
-            c.separable.gcd == below.one(),
-            Code::VerificationFailed,
-            "square-free norm required",
-        )?;
+        B::check_gcd(ctx, &below, &c.norm.value, &derivative, &below.one(), &c.separable)?;
         verify_factorization(ctx, tower, h - 1, &c.norm.value, &c.parent)?;
         demand(
             c.parent.factors.len() == c.gcds.len() && c.parent.factors.iter().all(|(_, m)| *m == 1),

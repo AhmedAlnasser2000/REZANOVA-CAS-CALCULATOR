@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! New Integration's saved files from the switch to Rust on (Integration PORT4 G1), version 3:
-//! `{"kind":"new-integration","version":3,"request":{"source","limits":{"work","allocation"}},"outcome","proof"}`,
-//! the proof in Rust's own format as base64. Files of earlier versions (TypeScript's) are refused, never opened,
-//! checked or carried forward (owner, 2026-12-09).
+//! New Integration's saved files from the switch to Rust on (Integration PORT4 G1), version 4:
+//! `{"kind":"new-integration","version":4,"request":{"source","limits":{"work","allocation"}},"outcome","proof"}`,
+//! the proof in Rust's own format as base64. Files of earlier versions are refused, never opened, checked or carried
+//! forward: TypeScript's (owner, 2026-12-09) and version 3, whose proofs could hold the one-lattice factorization
+//! evidence that PORT4 G4b1 retired (owner, 2026-12-10; one bump for every proof-format change of PORT4's pull
+//! request).
 
 use rezanova_contract::json::{Json, parse, utf16_len};
 use rezanova_integration::contract::base64;
@@ -15,7 +17,7 @@ pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
 /// The largest source, in UTF-8 bytes and in UTF-16 units: 64 KiB.
 pub const MAX_SOURCE_BYTES: usize = 64 * 1024;
 /// The saved-file version.
-pub const VERSION: i64 = 3;
+pub const VERSION: i64 = 4;
 
 /// The message for a file saved before the switch to Rust.
 pub const OLDER_FILE: &str = "This saved file is from an older version of New Integration and can't be opened. Solve the integral again and save it.";
@@ -173,13 +175,16 @@ mod tests {
     #[test]
     fn a_file_round_trips_and_older_or_broken_files_are_refused() {
         let text = write("\\int x\\,dx", (5, 7), "antiderivative", &base64(&[1, 2, 3, 250]));
-        let saved = read(&text).expect("a version 3 file");
+        let saved = read(&text).expect("a version 4 file");
         assert_eq!(
             (saved.source.as_str(), saved.limits, saved.outcome.as_str(), saved.proof),
             ("\\int x\\,dx", (5, 7), "antiderivative", vec![1, 2, 3, 250])
         );
         let older = r#"{"kind":"new-integration","version":2,"request":{"source":"x","limits":{}},"normalization":{},"decision":{},"correspondence":null}"#;
         assert_eq!(read(older).err().unwrap(), OLDER_FILE);
+        let third = text.replace("\"version\":4", "\"version\":3");
+        assert_ne!(third, text);
+        assert_eq!(read(&third).err().unwrap(), OLDER_FILE);
         assert!(read(&text.replace("\"proof\":\"AQID+g==\"", "\"proof\":\"AQID+g\"")).is_err());
         assert!(read(&text.replace("new-integration", "other")).is_err());
         assert!(read("not json").is_err());

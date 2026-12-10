@@ -17,7 +17,7 @@ use crate::coefficients::Descended;
 use crate::compact::{CompactOutcome, CompactSolution};
 use crate::execution::{Ctx, Res};
 use crate::integer_roots::IntegerRoots;
-use crate::lattice::Reduction;
+use crate::knapsack::Step;
 use crate::limited::Limited as QLimited;
 use crate::linear::{LinearSolution, LinearSystem, Outcome, RowOperation};
 use crate::log_relations::{LogRelations, RadicalRelation};
@@ -298,18 +298,20 @@ pub fn integer_roots(r: &IntegerRoots) -> N {
     });
     list(alloc::vec![square_free(&r.decomposition), ints(&r.roots), lifting])
 }
-fn reduction(r: &Reduction) -> N {
-    let m = |x: &[Vec<BigInt>]| list(x.iter().map(|row| ints(row)).collect());
-    list(alloc::vec![m(&r.reduced), m(&r.forward), m(&r.backward)])
+fn step(s: &Step) -> N {
+    list(alloc::vec![
+        num(s.coefficient as u64),
+        num(s.low),
+        num(s.high),
+        list(s.transform.iter().map(|row| ints(row)).collect()),
+        num(s.kept as u64),
+    ])
 }
 fn certificate(c: &Certificate) -> N {
-    let lattice = c.lattice.as_ref().map_or_else(null, |l| {
-        list(alloc::vec![
-            list(l.digits.iter().map(|&x| num(x)).collect()),
-            reduction(&l.reduction),
-            num(l.kept as u64),
-        ])
-    });
+    let lattice = c
+        .lattice
+        .as_ref()
+        .map_or_else(null, |chain| list(chain.steps.iter().map(step).collect()));
     list(alloc::vec![
         num(c.prime),
         list(

@@ -146,7 +146,8 @@ fn route_name(route: FactorRoute) -> &'static str {
     match route {
         FactorRoute::Linear => "linear",
         FactorRoute::Base => "base",
-        FactorRoute::Algebraic => "algebraic",
+        // TypeScript reaches the deflated route's answer by Trager's norms.
+        FactorRoute::Algebraic | FactorRoute::Deflated => "algebraic",
     }
 }
 

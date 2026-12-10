@@ -220,3 +220,45 @@ fn a_presentation_over_rational_functions_finds_the_primitive_seed() {
     assert_eq!(p.field.level(1).unwrap().modulus.degree(), 4);
     p.field.verify_with(c, &mut crate::alg_factor::check_level).unwrap();
 }
+
+/// x³ − 2 splits with its roots carried: after the first step every step divides the known roots out (the deflated
+/// route), and each step's factors, order and unit are those of Trager's full route over the same field, with
+/// evidence that checks; a factorization missing its rest, or with a wrong linear factor, is refused.
+#[test]
+fn known_roots_are_divided_out_with_typescripts_order() {
+    use crate::alg_factor::{factor, verify_factorization};
+    use crate::nf_proof::FactorRoute;
+    let c = &mut ctx();
+    let t = simple(c, "t", &[0, 1]);
+    let input = poly(c, &t, "z", &[-2, 0, 0, 1]);
+    let s = split(c, &t, "z", &input).unwrap();
+    assert_eq!(s.steps.len(), 3);
+    let mut field = t.clone();
+    for (i, step) in s.steps.iter().enumerate() {
+        let route = step.factorization.route;
+        assert_eq!(route == FactorRoute::Deflated, i > 0);
+        let full = factor(c, &field, 1, &step.input).unwrap().unwrap();
+        assert_eq!(full.factors, step.factorization.factors);
+        assert_eq!(full.unit, step.factorization.unit);
+        verify_factorization(c, &field, 1, &step.input, &step.factorization).unwrap();
+        if i == 1 {
+            // Over Q(∛2): (z − ∛2) times an irreducible quadratic, its Trager evidence as the rest.
+            let mut missing = step.factorization.clone();
+            missing.rest = None;
+            assert!(verify_factorization(c, &field, 1, &step.input, &missing).is_err());
+        }
+        if i == 2 {
+            // Over the degree-six field: three linear factors; changing one breaks the product.
+            let mut wrong = step.factorization.clone();
+            let k = field.top();
+            let one = k.one();
+            let c0 = wrong.factors[0].0.coefficient(0).unwrap().clone();
+            let shifted = k.add(c, &c0, &one).unwrap();
+            wrong.factors[0].0 = field.ring(1, "x").unwrap().make(c, vec![shifted, one]).unwrap();
+            assert!(verify_factorization(c, &field, 1, &step.input, &wrong).is_err());
+        }
+        if let Some(p) = &step.presentation {
+            field = p.field.clone();
+        }
+    }
+}

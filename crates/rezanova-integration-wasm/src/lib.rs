@@ -444,7 +444,7 @@ mod tests {
         let source = r"\int \frac{1}{x^2+1}\,dx";
         let (solved, _) = answer(&request("solve", source, TREE, None));
         let file = solved.get("artifact").and_then(Json::as_str).unwrap().to_string();
-        assert!(file.starts_with(r#"{"kind":"new-integration","version":3,"request":{"source":"#));
+        assert!(file.starts_with(r#"{"kind":"new-integration","version":4,"request":{"source":"#));
         let checked = |r: &Json| {
             (
                 r.get("document").unwrap().clone(),

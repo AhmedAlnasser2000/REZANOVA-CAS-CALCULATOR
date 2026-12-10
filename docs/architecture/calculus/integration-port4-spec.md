@@ -275,6 +275,62 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - **TypeScript files not ported as such:** `algebraic-normalized-value` (TypeScript's saved-evidence codec) goes to G14; `algebraic-embedding`'s and `relative-number-field`'s private registries (which object created a value) are Rust's types; `algebraic-presentation`'s per-operation plan cache is not needed (coordinates are computed directly); the verifiers are TypeScript's own checks (G14).
   - **Unit tests:** 11 (the first primitive seed and its relation, an exact rejection, splitting fields of degree 2 and 6, a relative field and its coordinates, a certified minimal polynomial, reductions split, inert and rejected, the integral presentation, a row unit, a trace and norm, a refused embedding, a presentation over Q(x)).
 
+### G4b: factoring at scale (backend; inserted by the owner, 2026-12-10)
+
+- **Why:** G4's stress test, the splitting field of x⁴ − x − 1 (Galois group S₄, degree 24), took 75 s at degree 12 and had not finished after about 28 minutes at degree 24. Almost all of it was Rust's certified factorization over Q of Trager's norms (73.2 s for the degree-48 norm: 16 modular factors of degree 3 modulo 7, Hensel lifting to 2B², then one exact LLL of rank 64 over all coefficients at once). No captured case comes near these sizes, but G5 onwards factor over number fields too.
+- **Owner decisions (2026-12-10):**
+  - a gate of its own right after G4, before G5, in two commits (G4b1, G4b2), each reported first;
+  - scope: factoring over Q at scale, Trager's smaller items, known roots in the splitting loop, factoring over number fields directly;
+  - the one-lattice evidence retired, not kept beside its replacement; saved files go to version 4 once for this pull request;
+  - no separate Gemini handoff: the G4 reply's leads are the outside input;
+  - Encarnación's block constraints recorded, not built (see the G4b1 result).
+- **Literature (read in full; notes 14–25 in `.task_tmp/port4-g4/literature-notes.md`):**
+  - Belabas–van Hoeij–Klüners–Steel 2009 (the all-coefficients version is "slow and thus not interesting");
+  - Hart–van Hoeij–Novocin 2011 and their complexity draft (FLINT's design: a few logarithmic-derivative columns at a time, early termination);
+  - van Hoeij 2002, the published version (Lemmas 2.6–2.9: any cut digit above the bound is valid; W ⊆ L at every step is all that correctness needs);
+  - Belabas 2004 (Strategy B; the relative algorithm for G4b2);
+  - Encarnación 1997 (block constraints on Trager's norms);
+  - van Hoeij–Novocin 2010 and Novocin's thesis 2008 (gradual sub-lattice reduction, exact and proved);
+  - Klüners' survey; van Hoeij's ISSAC 2013 tutorial;
+  - a live search for newer work found nothing that improves on these for Q or number fields; its two hits (arXiv 1912.11837, 2410.15880) are uncertified and exponential, so they are dropped.
+- **G4b1 result (2026-12-10):**
+  - **Rust:**
+    - `knapsack` (new): van Hoeij's recombination fed gradually. One column per step, holding a window of p-adic digits of one coefficient of the logarithmic derivatives (any window above the coefficient's bound is valid). Each step is reduced (integral LLL) and cut exactly by Gram–Schmidt, keeping every true factor's vector. The recombination is solved when the kept rows' first r columns fall into classes whose products divide f, all but one recovered and the last by division. Hensel lifting starts at about 3.5 bits per modular factor above the smallest bound and doubles only when the windows run out. The evidence is the chain of steps (window, unimodular V, rows kept), which the verifier rebuilds and checks. Zassenhaus below 11 modular factors is unchanged;
+    - `univariate`: the knapsack path delegates to `knapsack`, and the 2B² precision demand stays only for Zassenhaus;
+    - `square_free`: one prime image settles a square-free input over Q before Musser's algorithm. It is used by the ordered factorization over Q and by TypeScript's point choice in the order replay, where exact GCDs over Q of degree 96 had taken minutes;
+    - `alg_factor`: the norm's square-freeness is certified by the modular GCD's witness (one prime's Bézout identity over number fields), not the exact Bézout identity over Q. Shift 0 is skipped when the polynomial lies over the field below, since its norm is then a power and TypeScript rejects that shift too;
+    - `nf_split` and `nf_proof`: known roots, the owner's decision. After the first step, the roots found so far are divided out and only the rest is factored by Trager's route (route `Deflated`, checked by its own verifier arm). TypeScript's factors and order are kept: its shift, then the order of the factors' norms' leaves, the norm of a linear factor being its root's characteristic polynomial (`nf_present::characteristic_polynomial`);
+    - proof format: the certificate's lattice item is the chain of steps; saved files are version 4 (version 3 gets the older-version message).
+  - **Measured (native, release):**
+
+    | Case | Before G4b1 | G4b1 |
+    |---|---|---|
+    | The degree-48 norm's certified factorization over Q (16 modular factors) | 73.2 s | 16 ms |
+    | Its certificate's check | 0.35 s | 2.9 ms |
+    | x⁴ − x − 1 over the degree-12 field (step 2 of its splitting) | 75 s | 0.17 s |
+    | x⁴ − x − 1 over the degree-24 field (step 3), by Trager's route | not finished in 28 min | 2.2 s |
+    | The ordered factorization of the degree-96 norm (TypeScript's order) | 345 s | 0.19 s |
+    | The whole splitting (`split`, four steps, degree 24) | over 30 min | 2.0 s |
+
+    Inside the 345 s, two exact GCDs over Q dominated: Musser's first GCD of the degree-96 norm (160 s) and TypeScript's point choice testing degree 96, 72 and 48 again. The degree-96 norm's certified factorization (32 modular factors) takes 0.18 s with Hensel lifting, and its check 27 ms. With known roots, step 3's remaining second is eight characteristic polynomials of degree 24 (about 124 ms each, from growing rational coordinates); a modular characteristic polynomial could shorten it later.
+  - **Encarnación's block constraints (owner: recorded, not built):** the lattice part of factoring now takes milliseconds, and the constraints could remove at most s − 1 lattice dimensions, so they cannot pay measurably here. They stay a candidate wherever Trager's route meets norms with many modular factors over Q again, for example in G4b2's choice between Trager's route and the direct method.
+  - **Parity:** every vector file replays unchanged, natively and in the WebAssembly harness: G2b's factorizations; G4's capture and recording, including all 65 recorded splitting fields through the known-roots route; PORT3's factorizations and proofs. No pinned proof held the retired lattice evidence. Each step of x⁴ − x − 1's splitting gives Trager's full route's factors, order and unit, and its evidence checks.
+  - **Unit tests:** 6 new:
+    - an irreducible Swinnerton-Dyer polynomial (S₅, at least 16 modular factors) proved irreducible;
+    - two Swinnerton-Dyer factors recombined, with tampering refused (a dropped step, a cut row kept back, a non-unimodular transformation, merged factors);
+    - a window below its bound refused;
+    - the prime-image square-free test over Q;
+    - characteristic polynomials by power sums;
+    - x³ − 2 split with known roots against Trager's full route, with tampering refused.
+  - **Checks:**
+    - format;
+    - clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD);
+    - the workspace tests at both digit sizes;
+    - the plain and SIMD WebAssembly parity runs (in the plain module, `port4-g2b.jsonl` 4,101 identical in 2.1 s, `port4-g4.jsonl` 399 in 0.38 s, `port4-g4r.jsonl` 881 in 1.6 s; every earlier file unchanged);
+    - ci-linux's static validators and lint;
+    - the version-4 change to `runtime.test.ts` is checked in the pull request's CI (no TypeScript test runs after G0).
+- **G4b2 (owner, 2026-12-10: measure first, then decide):** Belabas's own benchmarks (Φₙ(X + Y) for n ≤ 100 over his six fields, Swinnerton-Dyer cases, the degree-24 splitting field) run through Rust's Trager route after G4b1 and are profiled, Rust only; the owner then decides between building G4b2, building only the parts that pay, and closing G4b without it. As planned: Belabas 2004 §3 over G4's presented fields on G4b1's gradual machinery: an unramified prime ideal (G3's F_q gives O_K/p), Hensel lifting in the completion, exact rational bounds through the trace form, reconstruction by a reduced basis of p^a with r_max computed exactly (Lemma 3.8), the relative knapsack with truncation. Trager's route or the direct one is chosen by the crossover measured on our cases. TypeScript's order is replayed through the factors' norms. Floating point is raised with the owner only if the measurements need it.
+
 ### G5–G15
 
 As in G0's table; each planned at its start.

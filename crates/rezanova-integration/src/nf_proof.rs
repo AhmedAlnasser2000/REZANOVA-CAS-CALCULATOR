@@ -96,6 +96,8 @@ pub enum FactorRoute {
     Base,
     /// Trager's norms.
     Algebraic,
+    /// Known roots' linear factors divided out, the rest by `rest` (PORT4 G4b1: the splitting loop's roots so far).
+    Deflated,
 }
 
 /// The factorization of a nonzero polynomial over a tower's field: `input = unit · Π factor^multiplicity`, in
@@ -112,11 +114,14 @@ pub struct AlgebraicFactorization<C, V> {
     pub base: Option<V>,
     /// Trager's components (route `Algebraic`), one per square-free component.
     pub components: Vec<TragerComponent<C, V>>,
+    /// The rest's factorization once the known linear factors are divided out (route `Deflated`; `None` when every
+    /// factor is linear).
+    pub rest: Option<Box<AlgebraicFactorization<C, V>>>,
 }
 
 /// One square-free component c of multiplicity m: the first shift s ≥ 0 with N(c(x − sα)) square-free, the norm,
-/// its Bézout identity with its derivative (GCD one), its factorization one height below, and for each factor F_j
-/// the Bézout identity of c(x − sα) and F_j, whose monic GCD shifted back is a factor over K.
+/// the witness that its GCD with its derivative is one, its factorization one height below, and for each factor F_j
+/// the witness of the GCD of c(x − sα) and F_j, whose monic GCD shifted back is a factor over K.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TragerComponent<C, V> {
     /// c.
@@ -127,8 +132,8 @@ pub struct TragerComponent<C, V> {
     pub shift: u64,
     /// The norm of c(x − sα).
     pub norm: Norm<C>,
-    /// N's Bézout identity with N′.
-    pub separable: Bezout<C>,
+    /// The witness that gcd(N, N′) = 1 (one prime's Bézout identity over number fields, the exact one over Q(x)).
+    pub separable: GcdWitness<C>,
     /// N's factorization one height below.
     pub parent: Box<AlgebraicFactorization<C, V>>,
     /// For each F_j, the monic GCD of c(x − sα) and the lifted F_j with its witness.

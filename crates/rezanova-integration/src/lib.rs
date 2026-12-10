@@ -52,8 +52,9 @@
 //!   step, with its operations as evidence;
 //! - L3 [`alg_matrix`] (PORT4 G2b): small exact matrices, inverted by TypeScript's elimination and checked exactly
 //!   (a kernel vector certifies singularity);
-//! - L3 [`univariate`], [`lattice`] (PORT3 G1b): certified factorization over Q of univariate images (Zassenhaus up
-//!   to 10 modular factors; van Hoeij's knapsack lattice with an integral LLL above);
+//! - L3 [`univariate`], [`lattice`] (PORT3 G1b), [`knapsack`] (PORT4 G4b1): certified factorization over Q of
+//!   univariate images (Zassenhaus up to 10 modular factors; above, van Hoeij's knapsack fed gradually, one window
+//!   of digits per column, with an integral LLL, early termination and a chain of steps as evidence);
 //! - L3 [`series`], [`lecerf`], [`line`] (PORT3 G1b): truncated series and Hensel lifting over Q and F_p, Lecerf's
 //!   bivariate (2010) and multivariate (2007) recombinations, and his line reduction with word-size modular lifting;
 //! - L3 [`mv_factor`] (PORT3 G1): multivariate factorization over Q, certified, in TypeScript's order (its choice of a
@@ -150,6 +151,7 @@ pub mod hermite;
 pub mod hyper_decision;
 pub mod integer;
 pub mod integer_roots;
+pub mod knapsack;
 pub mod lattice;
 pub mod lecerf;
 pub mod limited;

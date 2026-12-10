@@ -162,6 +162,25 @@ fn newton<F: Field>(ctx: &mut Ctx, f: &F, p: &[F::E]) -> Res<Vec<F::E>> {
     Ok(chi)
 }
 
+/// The characteristic polynomial over the base field of an element of the field of height h (low degree first): its
+/// power sums Tr(aᵏ), k = 1, …, n, by the level power sums, then Newton's identities (PORT4 G4b1: the norm of x − a).
+pub fn characteristic_polynomial<B: PresentBase>(
+    ctx: &mut Ctx,
+    tower: &AlgebraicTower<B>,
+    h: usize,
+    a: &Alg<B::E>,
+) -> Res<Vec<B::E>> {
+    let k = tower.field(h)?;
+    let n = k.dimension()?;
+    let sums = (1..=h).map(|l| level_sums(ctx, tower, l)).collect::<Res<Vec<_>>>()?;
+    let (mut power, mut p) = (k.one(), Vec::with_capacity(n));
+    for _ in 0..n {
+        power = k.mul(ctx, &power, a)?;
+        p.push(trace(ctx, tower, h, &sums, &power)?);
+    }
+    newton(ctx, tower.base(), &p)
+}
+
 /// The degree of the monic GCD of a and b over F_p (low degree first, trailing zeros allowed).
 fn gcd_degree(zp: &Zp, a: &[u64], b: &[u64]) -> usize {
     let trim = |v: &mut Vec<u64>| {

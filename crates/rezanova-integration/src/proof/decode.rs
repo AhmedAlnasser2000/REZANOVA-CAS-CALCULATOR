@@ -19,7 +19,8 @@ use crate::factor::Factorization;
 use crate::field::RationalField;
 use crate::finite::PrimeField;
 use crate::integer_roots::{IntegerRoots, RootLifting};
-use crate::lattice::{Matrix, Reduction};
+use crate::knapsack::{Chain, Step};
+use crate::lattice::Matrix;
 use crate::limited::{Limited as QLimited, LimitedPair};
 use crate::linear::{LinearSolution, LinearSystem, Outcome, RowOperation};
 use crate::log_relations::{LogRelations, RadicalRelation};
@@ -35,7 +36,7 @@ use crate::tower_derivative::Derivative;
 use crate::tower_factor::{FactorComponent, TowerFactorization};
 use crate::tower_field::TowerField;
 use crate::tower_poles::{ConstantExtraction, FractionValuation, PoleResonance, SignedRoots, TowerRoots, Valuation};
-use crate::univariate::{Certificate, Certified, Lattice};
+use crate::univariate::{Certificate, Certified};
 use crate::zmv::{ZPoly, ZRing};
 
 use super::tree::Node;
@@ -456,12 +457,15 @@ pub fn integer_roots(ctx: &mut Ctx, n: &N) -> Res<IntegerRoots> {
 fn matrix(n: &N) -> Res<Matrix> {
     each(n, "integer matrix", |r| integers(r, "integer matrix"))
 }
-fn reduction(n: &N) -> Res<Reduction> {
-    let x = items(n, 3, "lattice reduction")?;
-    Ok(Reduction {
-        reduced: matrix(&x[0])?,
-        forward: matrix(&x[1])?,
-        backward: matrix(&x[2])?,
+fn step(n: &N) -> Res<Step> {
+    const WHAT: &str = "lattice step";
+    let x = items(n, 5, WHAT)?;
+    Ok(Step {
+        coefficient: size(&x[0], WHAT)?,
+        low: natural(&x[1], WHAT)?,
+        high: natural(&x[2], WHAT)?,
+        transform: matrix(&x[3])?,
+        kept: size(&x[4], WHAT)?,
     })
 }
 fn certificate(ctx: &mut Ctx, n: &N) -> Res<Certificate> {
@@ -475,11 +479,8 @@ fn certificate(ctx: &mut Ctx, n: &N) -> Res<Certificate> {
         ring.make(ctx, cs)
     })?;
     let lattice = optional(&x[5], |l| {
-        let y = items(l, 3, WHAT)?;
-        Ok(Lattice {
-            digits: naturals(&y[0], WHAT)?,
-            reduction: reduction(&y[1])?,
-            kept: size(&y[2], WHAT)?,
+        Ok(Chain {
+            steps: each(l, WHAT, step)?,
         })
     })?;
     Ok(Certificate {
