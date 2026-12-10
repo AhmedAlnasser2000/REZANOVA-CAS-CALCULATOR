@@ -114,3 +114,17 @@ Decided with the user (2026-12-10): register form; the kernel merges repeated pa
 Changed from the specification's first version, with the reasons in the specification: register form instead of postfix; shortening in `base`; the two conditions that make shortening sound in a proof kernel.
 
 Not built: the corpus from the repository's formulas (moved to G7 by the user, with the TypeScript tape writer).
+
+## K1c
+
+### G6: the WebAssembly boundary (`backend`)
+
+Built, in `crates/rezanova-graph-wasm`:
+
+- `src/store.rs`: the tape store and the batch call, as plain code over bytes: load, release, evaluate; statuses and reasons; shortened tapes on request, each remembered with the parameter values and the cell it was made for; the lowest free handle.
+- `src/lib.rs`: thirteen raw exports that pass bytes to it.
+- Tests: the store natively; a scripted session replayed natively and, by `tools/graph-kernel-parity.mjs`, through the real exports of both WebAssembly builds.
+
+Decided with the user (2026-12-10): shortened tapes only on request; no demonstration page.
+
+Changed from the specification's first version: a shortened tape is refused outside its cell too.

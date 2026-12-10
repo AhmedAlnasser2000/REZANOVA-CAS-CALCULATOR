@@ -6,7 +6,8 @@
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
 // build's parity with TypeScript and native), Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
-// crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3: the product module's exports, then a test-only harness
+// crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3 to G6: the product module's exports and its scripted
+// session answered as natively, then a test-only harness
 // build whose replays of the rounding, the intervals and the tapes return the digests pinned natively), for both WebAssembly builds (plain and SIMD,
 // W0A-3 part 2c). Timing never runs here.
 import { spawnSync } from 'node:child_process';
@@ -65,7 +66,7 @@ const steps = [
   ['Equation module, product exports', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'plain')], root],
   ['Equation harness build', 'cargo', EQUATION_HARNESS_BUILD, crates, harness],
   ['Equation module parity', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'plain')], root],
-  ['Graphing module, product exports', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'plain')], root],
+  ['Graphing module, product exports and session', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'plain')], root],
   ['Graphing harness build', 'cargo', GRAPH_HARNESS_BUILD, crates, harness],
   ['Graphing replays (rounding, intervals, tapes)', node, [GRAPH_PARITY, harnessFile('rezanova_graph_wasm', 'plain')], root],
   ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
@@ -78,7 +79,7 @@ const steps = [
   ['Equation module, product exports (SIMD)', node, [EQUATION_PARITY, '--product', wasmFile('rezanova_equation_wasm', 'simd')], root],
   ['Equation harness build (SIMD)', 'cargo', EQUATION_HARNESS_BUILD, crates, harnessSimd],
   ['Equation module parity (SIMD)', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'simd')], root],
-  ['Graphing module, product exports (SIMD)', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'simd')], root],
+  ['Graphing module, product exports and session (SIMD)', node, [GRAPH_PARITY, '--product', wasmFile('rezanova_graph_wasm', 'simd')], root],
   ['Graphing harness build (SIMD)', 'cargo', GRAPH_HARNESS_BUILD, crates, harnessSimd],
   ['Graphing replays (rounding, intervals, tapes) (SIMD)', node, [GRAPH_PARITY, harnessFile('rezanova_graph_wasm', 'simd')], root],
 ];

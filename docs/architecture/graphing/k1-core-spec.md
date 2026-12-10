@@ -57,6 +57,12 @@ Of 2026-12-10, in G5's two planning rounds after its reading (the details are in
 - **The kernel merges repeated parts when it loads a tape,** so sharing does not depend on who wrote the tape.
 - **A position in a list that is not a whole number has no value** (`L[2.5]` is undefined, as a position past the end is), and the kernel says why. **The message is shown only once the slider is released,** never while it moves (the user's proposal: "the error message will never flicker"). The kernel's part is in G5; showing the message at rest is the app's, at K6.
 
+Of 2026-12-10, in G6's planning round:
+
+- **A call makes shortened tapes only when it asks for them** (one flag of the batch). A first pass over large cells asks; a last pass over pixel-size cells does not, because nothing lies inside those.
+- **No demonstration page:** the first picture drawn by the kernel is the app's own, at K6.
+- **K1b's pull request was opened before G6** (#96), with main merged into the branch first on the user's instruction.
+
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
 ## 2. What K1 carries
@@ -270,7 +276,19 @@ For each operation, the bound returned is the tightest double below (or above) t
 - **Shortened tapes are addressed by handle.** A shortened tape is valid for the cell it was made on, every cell inside it, **and the parameter values it was made for**: a decision such as "this absolute value's argument is positive on the whole cell" depends on the slider's value. A call with other parameter values on a shortened handle is refused with a typed reason; the caller goes back to the full tape. Handles are released by the caller; an exported constant bounds how many tapes one instance holds, and reaching it is a typed refusal, not a silent eviction.
 - **A lead, not specified:** shortening once for a range of a parameter's values (the slider's range, or a window around its value), by evaluating that parameter as a box during the shortening pass, so that frames of a moving slider reuse one shortened tape. To be measured at G7 before it is designed.
 
-**Evidence:** native, plain WebAssembly and SIMD WebAssembly return identical bytes on the corpus; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests. For the frame interface: a sequence of calls that changes only the parameter values returns, call by call, the bytes of a fresh instance given the same call; the same for a sequence that changes only the boxes; a shortened handle called with other parameter values is refused and the instance stays usable; two instances of one module return identical bytes for an interleaved sequence of calls.
+**As built (G6, 2026-12-10):**
+
+- **The exports:** `rg_alloc`, `rg_free`; `rg_load` (a tape's JSON text; the output is its handle or the reason); `rg_release`; `rg_evaluate` (a handle and one batch; the output is the answer or the reason); `rg_out_ptr`, `rg_out_len`; `rg_version`; and the limits `rg_max_tapes`, `rg_max_instructions`, `rg_max_symbols`, `rg_max_list_length`, `rg_max_depth`. The module imports nothing.
+- **Status of a call:** 0 done; 1 the tape's text is not UTF-8; 2 the tape is refused; 3 no tape has this handle; 4 the bytes are not a batch for this tape; 5 the evaluation is refused; 6 the store is full; 7 a shortened tape was called for what it was not made for. Every refusal's output is a small JSON document with the reason (for a tape: which instruction, and for an operator of a later part, which part). A refusal changes nothing in the store.
+- **A batch** (little-endian): flags (bit 0: make shortened tapes), the number of boxes, one double per parameter, then for each box one pair of bounds per box symbol. A batch whose length does not fit exactly, an unknown flag, or a box that is not an interval is refused.
+- **The answer** (little-endian): the number of boxes and the kind (one number per box, or a list per box); then for each box the number of elements, the handle of its shortened tape (0 for none), a note (0 none, 1 a list position that is not whole, 2 a position outside the list), and for each element both bounds, the decoration and the "differentiable" flag. An element with no value has the bounds +∞ and −∞.
+- **Shortened tapes only on request** (user, 2026-12-10), and a handle is given only when the shortened tape is really shorter.
+- **A shortened tape is refused for anything it was not made for:** other parameter values (compared bit by bit, so −0 is not +0), **and a cell that is not inside the cell it was made on.** The second is stricter than the first version of this section, which named only the parameters: without it a caller's mistake would be answered with a wrong enclosure, silently.
+- **The store** holds loaded and shortened tapes together, 16,384 at most for now (an exported constant; the final value after G7's measurements). A load or a batch that does not fit is refused whole; nothing is evicted. Releasing a tape does not release the shortened tapes made from it.
+- **A new handle is the lowest free one,** so an instance that has released what it made answers a call with the same bytes as a fresh instance.
+- **Everything the boundary does is plain code over bytes** (`store.rs`), tested natively; the exports only pass bytes through.
+
+**Evidence** (as run in G6; the corpus is G7's, so the identical-bytes check runs on a scripted session): native, plain WebAssembly and SIMD WebAssembly return identical bytes for a scripted session of 37 calls (loads, batches with and without shortening, lists, every refusal, releases), replayed natively and through the module's real exports against the same pinned lines; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests; a full store refuses and evicts nothing; 24 planted faults in the store each make a test fail. For the frame interface: a sequence of calls that changes only the parameter values returns, call by call, the bytes of a fresh instance given the same call; the same for a sequence that changes only the boxes; a shortened handle called with other parameter values is refused and the instance stays usable; two instances of one module return identical bytes for an interleaved sequence of calls.
 
 ### G7: parity, benchmark and the results report
 

@@ -111,3 +111,15 @@
 | clippy on both crates with `-D warnings` in six configurations; `cargo fmt --all --check`; the policy, the module rule and their 19 tests; every static validator of `ci-linux`; `npm run lint` | pass (lint: no error; one warning in a file this gate does not touch) |
 | The corpus from the repository's formulas | not built: it needs the TypeScript tape writer of G7's harness |
 | The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |
+
+## G6 (`backend`): the WebAssembly boundary
+
+| Check | Result |
+| --- | --- |
+| Native tests of the store (`tests/boundary.rs`) | 7 pass: a frame's answers; shortened tapes on request and only where valid; every refusal with status and reason, the store unchanged after each; the full store; a long-lived instance against a fresh one; two instances interleaved; lists and notes |
+| The scripted session (`tests/session.txt`, 37 calls) | natively: every status and output digest equals the pinned lines |
+| The same session through the real exports | plain and SIMD WebAssembly: equal to the same lines (`tools/graph-kernel-parity.mjs --product`) |
+| The product module | no imports; exactly 13 exports; 260,448 bytes (263,511 with SIMD) |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g6-mutations.py`) | 24 planted, each caught; the first run caught 22 and showed two gaps in the tests, closed |
+| The three digests of G3, G4 and G5 | unchanged, natively and in both WebAssembly builds |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one |

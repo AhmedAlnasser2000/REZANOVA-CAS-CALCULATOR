@@ -33,3 +33,11 @@ Merged by the user as #92 (`42448c3b`).
 - G3, exact directed rounding: one commit, approved by the user on its results (2026-12-10: "you can commit"). Amended once before any push, on the user's decision the same day, to correct where the rounding rule comes from (Kashiwagi 2014); the code is unchanged.
 - G4, intervals and decorations: one commit, approved by the user on its results (2026-12-10: "you can commit G4").
 - G5, the tape, the evaluator, lists and shortening: one commit, approved by the user on its results (2026-12-10: "Yes for all").
+
+Pushed and opened as pull request #96 on the user's word (2026-12-10), after main was merged into the branch on his instruction ("resolve conflicts beforehand"); the two conflicts were in append-only records and both sides are kept.
+
+Merged by the user as #96 (`2d76e098`) on 2026-12-10. Its `ci-linux` had failed in one unit test of today's TypeScript analysis, by timing (a limit of 500 ms on the real clock, on a busy machine); the fix is its own pull request, #97 (a fixed clock in ten test calls).
+
+### K1c, branch `claude/graph-k1c`, started again from `main` at `2d76e098` (the same tree as K1b's tip)
+
+- G6, the WebAssembly boundary: one commit, approved by the user on its results (2026-12-10: "Yes you are allowed").
