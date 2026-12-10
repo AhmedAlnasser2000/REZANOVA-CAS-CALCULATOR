@@ -128,6 +128,33 @@ fn grade_all() -> Vec<Graded> {
             .expect("a case has an id")
             .to_string();
         let stored = requests.get(&id).unwrap_or_else(|| panic!("{id}: no stored request"));
+        // A case over 10 s natively is marked `"lane": "weekly"` and runs in the weekly workflow only; elsewhere its
+        // pinned grade stands (user, 2026-12-10: up to 10 s per case on every pull request, longer cases weekly).
+        if case.get("lane").and_then(Json::as_str) == Some("weekly")
+            && std::env::var("REZANOVA_BENCHMARK_WEEKLY").is_err()
+        {
+            let pinned = GRADES
+                .lines()
+                .find(|l| l.split('\t').next() == Some(id.as_str()))
+                .unwrap_or("");
+            let mut fields = pinned.split('\t').skip(1);
+            let grade = match fields.next() {
+                Some("pass") => "pass",
+                Some("weaker form") => "weaker form",
+                Some("gap") => "gap",
+                Some("fail") => "fail",
+                _ => "review",
+            };
+            let rung = fields.next().and_then(|r| r.parse().ok()).unwrap_or(0);
+            out.push(Graded {
+                id,
+                grade,
+                rung,
+                text: String::from("(weekly lane: not run here)"),
+                ms: 0.0,
+            });
+            continue;
+        }
         if case.get("parked").is_some() {
             out.push(Graded {
                 id,

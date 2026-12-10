@@ -34,7 +34,8 @@ const FAST_TESTS = ['--test', 'fast_mul', '--test', 'fast_div', '--test', 'fast_
 // Equation's parity vectors run optimised, with overflow checks and debug assertions (the `vectors` profile, W0C-1 PORT4,
 // spec §14); the unoptimised lanes run the unit tests. The unit tests too heavy unoptimised (ignored there, such as the
 // 13-factor zero product) run here with the vectors (user, 2026-12-09).
-const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--lib', '--test', 'vectors'];
+// W1b: the Equation benchmark (tests/benchmark.rs) runs with them; its cases over 10 s run weekly instead.
+const EQUATION_VECTORS = ['test', '--profile', 'vectors', '-p', 'rezanova-equation', '--lib', '--test', 'vectors', '--test', 'benchmark'];
 const VECTORS_ONLY = ['--', '--ignored', '--skip', 'slow_'];
 const steps = [
   ['policy tests', node, ['--test', 'tools/rust-core-policy.test.mjs'], root],

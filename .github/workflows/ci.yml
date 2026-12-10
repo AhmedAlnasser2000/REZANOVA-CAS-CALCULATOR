@@ -207,6 +207,9 @@ jobs:
       - name: Check the Rust equation engine's loader (W0C-1 PORT1)
         run: npm run test:equation-engine
 
+      - name: Check the Equation benchmark's files and its grades in both WebAssembly builds (W1b)
+        run: npm run test:equation-benchmark
+
   integration-heavy:
     name: integration-heavy (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
