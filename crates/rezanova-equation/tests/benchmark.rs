@@ -28,6 +28,10 @@ use rezanova_equation::service::service::execute_equation;
 const CASES: &str = include_str!("../../../benchmarks/equation/cases.jsonl");
 const REQUESTS: &str = include_str!("../../../benchmarks/equation/requests.jsonl");
 const GRADES: &str = include_str!("../../../benchmarks/equation/grades.tsv");
+const CROSSCHECK: &str = include_str!("../../../benchmarks/equation/crosscheck.jsonl");
+
+/// The cross-check's verdicts, in the report's column order (`tools/equation-benchmark/crosscheck.py`).
+const VERDICTS: [&str; 5] = ["agree", "partial", "cannot", "disagree", "unread"];
 
 /// One graded case: its grade, the rung its answer reached, the page's exact text and the native time.
 struct Graded {
@@ -210,6 +214,47 @@ fn grades_text(graded: &[Graded]) -> String {
         .collect()
 }
 
+/// The report's cross-check section: each tool with its version and its verdicts on the cases it was given. The
+/// tools never grade (w1-spec.md §4).
+fn crosscheck_section() -> String {
+    let mut tools: BTreeMap<String, (String, BTreeMap<String, usize>)> = BTreeMap::new();
+    for c in CROSSCHECK
+        .lines()
+        .filter(|l| !l.is_empty())
+        .filter_map(|l| parse(l).ok())
+    {
+        let field = |k: &str| c.get(k).and_then(Json::as_str).unwrap_or("").to_string();
+        if field("status") == "not-attempted" {
+            continue;
+        }
+        let entry = tools
+            .entry(field("tool"))
+            .or_insert_with(|| (field("version"), BTreeMap::new()));
+        *entry.1.entry(field("verdict")).or_default() += 1;
+    }
+    let mut s = String::from(
+        "## Cross-check\n\n**Giac, SymPy, Maxima, PARI/GP and QEPCAD B were used only as black boxes, through their \
+         public commands: no internals were inspected, and no code was copied or linked. They never grade; every \
+         disagreement is read by hand.** Their programs and outputs are in `crosscheck.jsonl`, the verdicts in \
+         `crosscheck-verdicts.tsv`; a verdict marked `auto:` there comes from a numeric comparison with the \
+         hand-derived answer, and an unread output is left for review.\n\n| Tool | Version |",
+    );
+    for v in VERDICTS {
+        let _ = write!(s, " {v} |");
+    }
+    s.push_str("\n| --- | --- |");
+    s.push_str(&" --- |".repeat(VERDICTS.len()));
+    s.push('\n');
+    for (tool, (version, counts)) in &tools {
+        let _ = write!(s, "| {tool} | {version} |");
+        for v in VERDICTS {
+            let _ = write!(s, " {} |", counts.get(v).copied().unwrap_or(0));
+        }
+        s.push('\n');
+    }
+    s
+}
+
 fn report(graded: &[Graded]) -> String {
     let waves: BTreeMap<String, String> = CASES
         .lines()
@@ -241,6 +286,8 @@ fn report(graded: &[Graded]) -> String {
     for (wave, t) in &by_wave {
         let _ = writeln!(s, "| {wave} | {} |", line(t));
     }
+    s.push('\n');
+    s.push_str(&crosscheck_section());
     s.push_str("\n| Case | Grade | Rung | Native ms | The page's text |\n| --- | --- | --- | --- | --- |\n");
     for g in graded {
         let text = g.text.replace('\n', " ⏎ ").replace('|', "\\|");
