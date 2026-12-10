@@ -24,7 +24,7 @@ describe('PTX3 analysis of every curve kind', () => {
     const result = await runGraphAnalysisRequest(request([
       relation('circle', { kind: 'parametric-curve', parameterSymbol: 't', x: e(['Cos', 't'], ['t']), y: e(['Sin', 't'], ['t']) } as GraphRelationIR),
       relation('line', { kind: 'explicit-y', rhs: e('x', ['x']), origin: 'bare-expression' } as GraphRelationIR),
-    ]));
+    ]), undefined, { now: () => 0 });
     const of = (feature: string, itemId = 'circle') => result.evidence.filter((entry) => entry.feature === feature && entry.itemIds.includes(itemId));
     expect(of('x-intercept').map(at).sort()).toEqual(['-1,0', '1,0']);
     expect(of('y-intercept').map(at).sort()).toEqual(['0,-1', '0,1']);
@@ -38,7 +38,7 @@ describe('PTX3 analysis of every curve kind', () => {
       relation('circle', { kind: 'implicit-equality', left: e(['Add', ['Power', 'x', 2], ['Power', 'y', 2]], ['x', 'y']), right: e(9, []) } as GraphRelationIR),
       relation('rose', { kind: 'polar-radius', angleSymbol: 'theta', radius: e(['Multiply', 2, ['Cos', ['Multiply', 2, 'theta']]], ['theta']) } as GraphRelationIR),
       relation('band', { kind: 'chained-inequality', operands: [e('x', ['x']), e('y', ['y']), e(2, [])], operators: ['<', '<='] } as GraphRelationIR),
-    ]));
+    ]), undefined, { now: () => 0 });
     const of = (feature: string, itemId: string) => result.evidence.filter((entry) => entry.feature === feature && entry.itemIds.length === 1 && entry.itemIds[0] === itemId);
     expect(of('turning-point', 'circle').map((entry) => entry.detail?.kind).sort()).toEqual(['highest', 'leftmost', 'lowest', 'rightmost']);
     expect(of('origin-crossing', 'rose').map(at)).toEqual(['0,0']);
@@ -57,7 +57,7 @@ describe('PTX3 analysis of every curve kind', () => {
         { branchId: 'a', relation: { kind: 'explicit-x', rhs: e(['Add', ['Power', 'y', 2], -1], ['y']) }, condition: { kind: 'comparison', left: e('y', ['y']), operator: '<', right: e(0, []) } },
         { branchId: 'b', relation: { kind: 'explicit-x', rhs: e(['Add', 'y', -1], ['y']) }, condition: { kind: 'comparison', left: e('y', ['y']), operator: '>=', right: e(0, []) } },
       ] },
-    } as unknown as GraphAnalysisRequestV1['items'][number]]));
+    } as unknown as GraphAnalysisRequestV1['items'][number]]), undefined, { now: () => 0 });
     const features = result.evidence.filter((entry) => entry.itemIds[0] === 'pw').map((entry) => `${entry.feature} ${at(entry)}`).sort();
     expect(features).toEqual(expect.arrayContaining(['x-intercept -1,0', 'y-intercept 0,-1', 'y-intercept 0,1']));
   });
