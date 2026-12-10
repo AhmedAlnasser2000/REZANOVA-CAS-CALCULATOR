@@ -208,6 +208,22 @@ fn benchmark_grades_hold() {
     if let Ok(path) = std::env::var("REZANOVA_BENCHMARK_REPORT") {
         std::fs::write(path, report(&graded)).expect("the report is writable");
     }
+    if let Ok(path) = std::env::var("REZANOVA_BENCHMARK_JSON") {
+        let lines: Vec<String> = graded
+            .iter()
+            .map(|g| {
+                Json::object(vec![
+                    ("id", Json::str(g.id.clone())),
+                    ("grade", Json::str(g.grade)),
+                    ("rung", Json::int(i64::from(g.rung))),
+                    ("ms", Json::str(format!("{:.1}", g.ms))),
+                    ("text", Json::str(g.text.clone())),
+                ])
+                .to_text()
+            })
+            .collect();
+        std::fs::write(path, lines.join("\n") + "\n").expect("the JSON report is writable");
+    }
     if let Ok(path) = std::env::var("REZANOVA_BENCHMARK_GRADES") {
         std::fs::write(path, grades_text(&graded)).expect("the grades are writable");
     }
