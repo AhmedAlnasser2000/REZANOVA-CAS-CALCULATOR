@@ -74,3 +74,14 @@
 - **Parity:** every vector file replays unchanged, natively and in the plain and SIMD WebAssembly harness modules (`npm run test:rust-core`): G2b's factorizations, G4's capture and recording (all 65 recorded splitting fields through the known-roots route), PORT3's factorizations and proofs; no pinned proof held the retired lattice evidence. Each step of x⁴ − x − 1's splitting equals Trager's full route (factors, order, unit) and its evidence checks (scratch `bench/src/bin/splitk.rs`).
 - **Rust:** 6 new unit tests (`knapsack` 3, `square_free` 1, `nf_present` 1, `nf_split` 1); format; clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD); the workspace tests at both digit sizes; ci-linux's static validators and lint.
 - **Measured (native, release):** the degree-48 norm's certified factorization 73.2 s → 16 ms (check 0.35 s → 2.9 ms); x⁴ − x − 1 over the degree-12 field 75 s → 0.17 s, over the degree-24 field unfinished after 28 minutes → 2.2 s; the degree-96 norm's ordered factorization 345 s → 0.19 s; the whole degree-24 splitting over 30 minutes → 2.0 s; scratch tools in `.task_tmp/port4-g4/bench/` (`norm48`, `norm96`, `split24`, `splitk`).
+
+## G4b2 (not built; owner, 2026-12-10)
+
+- **Measured before the decision:** Belabas's §3.11.2 benchmark through Rust's Trager route after G4b1, every factorization verified: Q(√2) 26.7 s, Q(∛3) 314.6 s, Q(ζ₅) stopped at 30 minutes (Belabas 2004: 7.9 s, 20.6 s and 45.0 s by Trager's route). The bottleneck on these high-degree inputs over small fields is not yet located; recorded as an open finding in the spec's G4b section.
+
+## G5a
+
+- **Parity:** G0's capture (25 domain calls and 4 closure tables) and the G5 referee (TypeScript answering 126 cases once each, its own process, 180 s ceiling, the slowest 79 ms): 138 distinct vectors, 137 identical, whole proof objects with their function factors and failures by code and reason, Rust's own verifier accepting each answer; TypeScript's closure table not replayed (`port4-g5.jsonl`). Checked natively (`tests/vectors_port4_g5.rs`, counts pinned in `records-digest.txt`) and inside the plain and SIMD WebAssembly harness modules (kind 28), every earlier vector file unchanged.
+- **Rust:** 21 new unit tests (Cantor 8, balanced 9, domains 4); format; clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD); the workspace tests at both digit sizes; the plain and SIMD WebAssembly parity runs (`npm run test:rust-core`); ci-linux's static validators and lint.
+- **Measured:** the vectors replay in 80 ms (native, release), against 897 ms of TypeScript computation for its 126 cases.
+- **Literature:** 11 sources read in full, every checkable example recomputed (`.task_tmp/port4-g5/literature-notes.md`, `checks/`); Müller–Reitsma's Example 5.3 misprints its x⁶ coefficient (the order 41 needs 407097961). Gemini's review was checked item by item (`.task_tmp/port4-g5/gemini-g5-review-check.md`).

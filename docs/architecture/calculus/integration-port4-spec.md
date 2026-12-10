@@ -329,9 +329,56 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
     - the plain and SIMD WebAssembly parity runs (in the plain module, `port4-g2b.jsonl` 4,101 identical in 2.1 s, `port4-g4.jsonl` 399 in 0.38 s, `port4-g4r.jsonl` 881 in 1.6 s; every earlier file unchanged);
     - ci-linux's static validators and lint;
     - the version-4 change to `runtime.test.ts` is checked in the pull request's CI (no TypeScript test runs after G0).
-- **G4b2 (owner, 2026-12-10: measure first, then decide):** Belabas's own benchmarks (Φₙ(X + Y) for n ≤ 100 over his six fields, Swinnerton-Dyer cases, the degree-24 splitting field) run through Rust's Trager route after G4b1 and are profiled, Rust only; the owner then decides between building G4b2, building only the parts that pay, and closing G4b without it. As planned: Belabas 2004 §3 over G4's presented fields on G4b1's gradual machinery: an unramified prime ideal (G3's F_q gives O_K/p), Hensel lifting in the completion, exact rational bounds through the trace form, reconstruction by a reduced basis of p^a with r_max computed exactly (Lemma 3.8), the relative knapsack with truncation. Trager's route or the direct one is chosen by the crossover measured on our cases. TypeScript's order is replayed through the factors' norms. Floating point is raised with the owner only if the measurements need it.
+- **G4b2: not built (owner, 2026-12-10); recorded for later.** G4b closes with G4b1.
+  - **The first measurement:** Belabas's §3.11.2 benchmark, run through Rust's Trager route after G4b1. It factors Φₙ(X + Y) for every n ≤ 100, with every factorization verified (scratch `bench/src/bin/belabas.rs`):
 
-### G5–G15
+    | Field | Rust's Trager route, all n ≤ 100 | Slowest n | Belabas 2004, 1 GHz Athlon (Trager / direct) |
+    |---|---|---|---|
+    | Q(√2) | 26.7 s | 97: 3.6 s | 7.9 s / 1.8 s |
+    | Q(∛3) | 314.6 s | 97: 56.5 s | 20.6 s / 2.4 s |
+    | Q(ζ₅) | stopped at 30 min | | 45.0 s / 3.4 s |
+
+  - **The open finding:** on high-degree polynomials over small fields (norms of degree 192 to 288), Rust's Trager route has a bottleneck that G4b1's splitting-field profile did not show. It is not yet located among the norm, its square-free test, the factorization over Q, the GCDs over K and the square-free decomposition over K (scratch `bench/src/bin/tragerprof.rs` times each). No captured case comes near these inputs. Any later gate that factors them starts by profiling this.
+  - **What G4b2 would be:** Belabas 2004 §3 over G4's presented fields, on G4b1's gradual machinery:
+    - an unramified prime ideal (G3's F_q gives O_K/p);
+    - Hensel lifting in the completion;
+    - exact rational bounds through the trace form;
+    - reconstruction by a reduced basis of p^a, with r_max computed exactly (Lemma 3.8);
+    - the relative knapsack with truncation;
+    - the choice against Trager's route by a measured crossover, and TypeScript's order replayed through the factors' norms.
+
+    Encarnación's block constraints (recorded at G4b1) belong to the same later decision.
+
+### G5: Cantor, balanced and Pell arithmetic over Q and number fields (backend)
+
+- **Scope:** G0's 8 files (840 code lines): Cantor's arithmetic on ramified models y² = h (deg h = 2g + 1), the balanced divisor arithmetic on split models (deg h = 2g + 2), their registered curve domains over Q and number fields, Mazur's list of rational elliptic orders, and the polynomial Pell solver. 61 captured calls: 6 Cantor domains, 19 balanced domains, 4 closure tables over a polynomial ring, 32 Pell solves. None of G0's 47 saved problems reaches this code; it runs only inside G6, G9 and G11.
+- **Literature (read in full, notes in `.task_tmp/port4-g5/literature-notes.md`, every checkable example recomputed in `checks/`):**
+  - Cantor 1987;
+  - Galbraith–Harrison–Mireles Morales 2008, Mireles Morales's thesis 2008, Sutherland 2019 (balanced divisors);
+  - Lindner–Imbert–Jacobson, ISSAC 2020 poster (NUCOMP's measurements);
+  - Platonov 2014, Daowsud–Schmidt 2018 (corrected 2022), Zannier 2019, Masser–Zannier 2015 with Flynn's appendix, Merkert's thesis 2017 (Pell equations and continued fractions);
+  - Müller–Reitsma 2023 (torsion in genus 3).
+
+  Cantor, Platonov, the ISSAC poster and Müller–Reitsma came from the owner's uploads (the sites refused automated access). Müller–Reitsma's Example 5.3 prints the x⁶ coefficient as 40709761; the point has order 41 only with 407097961, and the Rust tests use the corrected curve.
+- **What the reading confirmed:** TypeScript's routes are the published ones, step for step: Cantor's composition and classical reduction; Galbraith–Harrison–Mireles Morales's balanced normalization (ordinary flips, then flips at infinity), with the inverse's weight as Sutherland corrects it (footnote 4: the printed m₁ is n₁); and the plain continued fraction of √h, whose first constant-norm convergent is the least unit (Platonov Theorem 8.2, Merkert Theorem 6.3).
+- **Decisions (owner, 2026-12-10):**
+  - **Parity source:** G0's 61 captured calls, the hand-made cases of G5's TypeScript tests in Rust's own tests, and TypeScript answering, once each in its own process with the 3-minute ceiling, additions, multiples, inverses and normalizations built from the captured domains, the test curves, the papers' examples and the outside review's curve.
+  - **NUCOMP not adopted:** its only measurement shows no gain below genus 5, G5's curves have genus 1 to 3, and it takes different steps, which would change the function factors G6 and G9 consume. Revisit at genus 5 or more.
+  - **Two commits:** G5a (Cantor and balanced arithmetic, the domains, Mazur's list) and G5b (the Pell solver). Rust returns TypeScript's exact objects, steps included, since later gates consume them. The arithmetic is written once, generic over the coefficient field, for G6's reuse over finite fields.
+- **Not adopted, with sources (recorded):** a multi-modular continued fraction (Merkert Theorem 8.1: a non-Pellian h has bad reduction at every prime); fraction-free returned objects (the answers are TypeScript's unnormalized convergents); certificates of non-Pellianity by reduction modulo two primes (Merkert Remark 8.29), recorded for G9 and G11.
+- **Rust-only, to measure at G5b:** the continued fraction's partial quotients from one division of the fixed 2A by sₙ, and s_{n+1} = s_{n−1} + aₙ(tₙ − tₙ₊₁), with no squaring and no exact division (Merkert Theorem 6.1); the same convergents, so the answers stay TypeScript's.
+- **G5a result (2026-12-10):**
+  - **Rust:**
+    - `cantor`: Mumford pairs and their norm quotients, Cantor's composition with both Bézout identities, the classical reduction, addition, signed multiples by binary digits, and the function factors (Miller's functions in factored form), generic over any field, each with its verifier;
+    - `balanced`: the balanced model and its two places at infinity from a supplied root of the leading coefficient, balanced divisors (u, v, n), the ordinary and infinity flips, normalization, addition, the inverse and signed multiples, with their verifiers and function factors;
+    - `hyper_domain`: the registered Cantor and balanced domains over Q and number fields (the coefficients and the tower checked, the square-free model and its Bézout identity), and Mazur's list.
+  - **Parity** (`port4-g5.jsonl`, written by `tools/integration-port/vectors-port4-g5.mjs`): TypeScript answered 126 referee cases once each (`.task_tmp/port4-g5/referee/`, its own process, 180 s ceiling; all answered, the slowest in 79 ms). 138 distinct vectors: 137 identical: 40 domains (13 Cantor and 27 balanced, over Q, Q(√2) and Q(i)), 12 pairs, 8 Cantor additions and 18 multiples up to order 41 in genus 3, 19 balanced normalizations, 8 additions, 8 inverses and 24 multiples up to order 91 in genus 3; 15 of them are refusals (wrong degree, a repeated factor, a wrong root, a malformed pair or weight). Every proof object is compared whole (compositions with both Bézout identities, each reduction and flip, each doubling and addition step) with its function factors, and every failure by its code and reason; Rust's own verifier also accepts each answer. The one vector not replayed is TypeScript's closure table over a polynomial ring, which Rust's generic arithmetic replaces.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kind 28: 113 ms, with SIMD 119 ms), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):** the 138 vectors replay in 80 ms, Rust also verifying every answer; TypeScript took 897 ms for its 126 cases (computation only).
+  - **Unit tests:** 21 (Cantor 8, balanced 9, domains 4): the TypeScript tests' cases, known elliptic orders 5, 6 and 8, Müller–Reitsma's orders 41 and 91, the outside review's genus-3 curve of order 5, signed families, cancellation, zero and the neutral input, function products, altered evidence refused, malformed requests with TypeScript's reasons, and the Q(√2) domains.
+  - **TypeScript files not ported as such:** `hyperelliptic-cantor`'s closure table over a polynomial ring (Rust's generic arithmetic); the domains' registries and per-operation proof caches (Rust's types).
+
+### G6–G15
 
 As in G0's table; each planned at its start.
 

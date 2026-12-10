@@ -46,6 +46,10 @@
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
+//! - L4 [`cantor`] (PORT4 G5a): Cantor's arithmetic on Mumford pairs over any field (composition, classical
+//!   reduction, binary multiples, every step kept, Miller's functions in factored form);
+//! - L5 [`balanced`] (PORT4 G5a): balanced divisors on split even models (Galbraith–Harrison–Mireles Morales):
+//!   the parts at infinity, weights, ordinary and infinity flips, normalization, sums, inverses and multiples;
 //! - L3 [`factor`]: complete factorization over Q;
 //! - L3 [`subresultant_specialization`] (PORT4 G2b): subresultant chains evaluated at a point;
 //! - L3 [`poly_module`] (PORT4 G2b): the row Hermite form of polynomial matrices, TypeScript's elimination step for
@@ -92,6 +96,8 @@
 //!   coordinates, shared by the modular number-field routines;
 //! - L6 [`alg_embed`] (PORT4 G4): embeddings between fields of towers (identity, base, lift, extension by a
 //!   generator's image), TypeScript's chains;
+//! - L9 [`hyper_domain`] (PORT4 G5a): registered Cantor and balanced domains over number fields (the tower's
+//!   whole evidence, the square-free identity, the root naming ∞⁺), and Mazur's list;
 //! - L9 [`nf_present`] (PORT4 G4): primitive presentations over Q and Q(x): TypeScript's seeds judged by the
 //!   characteristic polynomial from power sums and a certified square-free test, one inverse for the accepted
 //!   seed, the new field admitted by construction;
@@ -123,6 +129,8 @@ pub mod alg_embed;
 pub mod alg_factor;
 pub mod alg_matrix;
 pub mod algebraic;
+pub mod balanced;
+pub mod cantor;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
@@ -149,6 +157,7 @@ pub mod fq_poly;
 pub mod harness;
 pub mod hermite;
 pub mod hyper_decision;
+pub mod hyper_domain;
 pub mod integer;
 pub mod integer_roots;
 pub mod knapsack;
