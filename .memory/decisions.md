@@ -4316,3 +4316,6 @@
   - **The parity corpus stays as regression vectors,** never graded (user).
   - **`unconfirmed` is deleted everywhere,** schema 7's validator included (user).
   - **The olympiad set comes from the user again** (user).
+- 2026-12-10 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **No new machinery for absolute values without discussing it** (user: "wait, what are the advanced super machinery will you use for the absolute value? we didnt discuss that!"): the method was chosen after the root cause was found.
+  - **The nested-absolute-value fix** (user: "Yes" to the two parts proposed): the verifier's sampler takes a one-point interval [c, c] at c, and both `rational_between` functions refuse equal ends. The lazy sign-branching stays as it is; the CAD lift of absolute values (t² = u², t ≥ 0) stays W3's.

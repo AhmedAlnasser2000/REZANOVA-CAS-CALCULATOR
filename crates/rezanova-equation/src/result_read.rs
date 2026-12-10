@@ -705,9 +705,9 @@ mod tests {
             r#"{"primary":{"domain":"real","targets":["x"],"roots":[],"outcome":{"kind":"solved","set":{"kind":"unconfirmed","variables":["x"],"candidates":[{"point":[{"mathJson":2}],"derivations":["a candidate"]}]}}}}"#,
         )
         .unwrap();
-        let e = read_equation_outcome(&mut s, &doc)
-            .err()
-            .expect("an unconfirmed set is read");
+        let Err(e) = read_equation_outcome(&mut s, &doc) else {
+            panic!("an unconfirmed set is read");
+        };
         assert_eq!(e.reason, "an unknown set kind");
     }
 }

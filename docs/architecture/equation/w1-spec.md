@@ -1,6 +1,6 @@
 # W1: housekeeping and measurement
 
-Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a in progress.** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
+Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a built (2026-12-10), in review.** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
 
 ## Attribution
 
@@ -79,4 +79,22 @@ Each case records a reference rung, the strongest known to be achievable. Grades
 
 ## 6. Results
 
-To be written as each part is built.
+### W1a (built 2026-12-10)
+
+**The nested-absolute-value bug was in the verifier, not in the absolute values.**
+- **What the trace showed:** for |x − |x − 1|| = 1 the lazy sign-branching found every piece in about 14,000 work units: the goal x − |x − 1| = −1 gives x = 0; the goal x − |x − 1| = 1 gives x = 1 and the whole interval (1, ∞). The solver's answer, {0} ∪ [1, ∞), was right.
+- **The cause:** the answer is written as two intervals, [0, 0] (a point beside intervals) and [1, ∞). The generator verifier (`crates/rezanova-equation/src/core/generators/verify.rs`) sampled strictly inside every interval, [0, 0] included, and `rational_between(0, 0)` refined both ends until they separated, which they never do, doubling its precision until the work limit. TypeScript's `i.lo !== i.hi` compared objects, so it sampled [c, c] too and divided by zero: the October "internal error".
+- **The fix (user: "Yes" to the two parts proposed, no new machinery):**
+  - the verifier's sampler returns c for a one-point interval [c, c]: it already computes both ends' ids, and ids are interned, so equal values are one id and ordinary intervals cost no extra work (a first version compared every interval's ends exactly and added 21,768 work units over the 5,695 recorded runs; it was replaced);
+  - both `rational_between` functions refuse equal ends at once instead of refining forever.
+- **Not the same bug:** the other runs that stop on the work limit (group A: L473, L474, L1008; and L1192) spend their work in certified root isolation and Lambert W bounds (SLOWRUNS1).
+- **Tests, with answers derived by hand:**
+  - |x − |x − 1|| = 1 → {0} ∪ [1, ∞), shown on the page as x ∈ {0} ∪ [1, ∞); |x − |x − 3|| = 3 → {0} ∪ [3, ∞);
+  - ||x| − 1| = 1 → {−2, 0, 2}; |x + |x|| = 0 → (−∞, 0]; |x| − |x − 1| = 1 → [1, ∞);
+  - |x − |x − 1|| = |x − 1| (nested on both sides) → {0, 2/3, 2};
+  - |x − |x − 1|| ≤ 1 → [0, ∞); |x − |x − 1|| < 1 → (0, 1);
+  - with a parameter, |x − |x − a|| = a with a > 0 (answer {0} ∪ [a, ∞)): a typed refusal at once ("mixed or nested kernels of the target with parameters", the parametric gate's), never a stop. It is a "gap" for W1b's benchmark;
+  - a sample between equal ends is refused; a claimed empty interval is rejected.
+- **Every pin holds:** all 5,695 response vectors byte for byte, and the outputs pin (work, allocation and digest) unchanged with both digit sizes.
+
+**`unconfirmed` deleted:** the Rust variant, its candidate type, kind name, normalization, key, writer, reader and layout; schema 7's validator, the document type and the verification message in TypeScript. Its fixture became a finite answer with the same parameterised indexed root. A document carrying the kind is refused by the validator ("Unknown set kind") and by Rust's reader ("an unknown set kind").
