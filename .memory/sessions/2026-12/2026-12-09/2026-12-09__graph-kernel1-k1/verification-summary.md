@@ -52,3 +52,62 @@
 | clippy on both crates: 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, all with `-D warnings`; `cargo fmt --all --check` | pass |
 | The policy (float rule), the module rule, their 19 tests | pass |
 | Identical bits natively and in WebAssembly | not checked in G2: the WebAssembly digit size is tested natively (32-bit digits), as for the other crates; a comparison inside a WebAssembly module starts with G3 |
+
+## G3 (`backend`): exact directed rounding
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 35 tests pass on each: 21 of G2, 7 on doubles, 4 on the small formats (every pair of the 4-bit and of the 5-bit format), 1 boundary, 2 for the replay's digest; 7 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 39 pass on each: every pair of the 6-bit format (3,936,256 pairs, six operations each) and the powers of the 5-bit and 6-bit formats in 1.3 s; 1,500,000 generated pairs and 75,000 rounds of powers on doubles in 10.5 s (13.0 s with 32-bit digits) |
+| The small formats' expected bounds | found from the definition by a search over the format's values, in whole numbers; they share no code with the rounding code |
+| On doubles | both bounds equal the exact rational rounded once down and once up by G2's `to_f64`; the square root by squaring both bounds exactly |
+| The kinds of result reached by the generated operands | counted, and the test fails if one is missing: exact, inexact, next to zero, subnormal, overflow, for the products and the quotients; exact, inexact, overflow for the sums |
+| Six huge powers (exponents up to 2^62) | equal bounds computed apart with Python's 120-digit decimal arithmetic, each result at least 10^-4 of the gap from both bounds |
+| The first enclosure's size | the same results from one bit, on the small formats and on doubles |
+| The platform | subnormals are on, ties go to even, the square root of 2 has the correctly rounded bits, the four whole-number operations are exact on fixed cases and against the rationals on generated ones |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g3-mutations.py`) | 48 planted, each caught by the short tests. The first run caught 45; one of the three left showed a gap in the tests (closed), and two were not faults (documented in the script) |
+| Identical bits | the replay of 200,000 rounds gives `6011a73f6869dad0` natively with 64-bit and 32-bit digits and in the plain and SIMD WebAssembly modules (`tools/graph-kernel-parity.mjs`) |
+| The product module | 344 bytes (353 with SIMD), no imports, exports `rg_version` only |
+| clippy on both crates with `-D warnings`: 64-bit digits, 32-bit digits, the `harness` feature, `wasm32`, `wasm32` with the feature, `wasm32` with SIMD; `cargo fmt --all --check` | pass |
+| The policy (float rule), the module rule, their 19 tests | pass |
+| Native machine code of the five float operations and of `%` | read on Rust 1.100.1, Linux x86-64: `sqrtsd` for the root; the others jump to `floor`, `ceil`, `trunc`, `rint` and `fmod` defined inside the binary |
+| Speed of the finished code | measured once (`g3-results.md`); not tuned |
+| The complete `npm run test:rust-core` | not run locally (it holds the other sessions' suites); the steps that touch Graphing were run one by one, and the pull request's CI runs all of it |
+
+## G4 (`backend`): intervals and decorations
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 43 tests pass on each: 21 of G2, 11 of G3, 7 of G4 (2 on doubles, 2 on the working group's cases, 3 on small formats), 1 boundary, 3 for the two replays' digests; 10 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 49 pass on each; G4's part: every pair and every interval of the small formats in 29 s (30 s with 32-bit digits), the generated boxes on doubles in 6.6 s (7.9 s) |
+| Every pair of intervals of a format with 19 values (ordinary run) and with 47 values (optimized: 1,498,176 pairs, seven operations each) | every result is the tightest interval, with the decoration and the flag the definitions give |
+| Every interval of formats with 3 bits (ordinary run) and of a 4-bit format with the full exponent range (optimized, about 493,000 intervals) | the same, for the one-input operations and the whole powers |
+| The referee | exact ranges from the definitions in rationals: corners for the monotone operations, the two sides of zero apart for the quotient and the negative powers; squaring for the square root; no sign cases and no rounding until the end |
+| Generated boxes on doubles | 500 rounds in the ordinary run, 50,000 optimized (6.5 s), against the same referee |
+| The remainder by an interval of divisors | contains the exact remainder at 81 points of each box; stays between zero and the divisor; decoration and flag exact, weaker only where a corner quotient is 2^P or more |
+| The working group's cases (ITF1788, Apache-2.0) | 985 of 985 hold, 120 with decorations; counts per operation pinned and counted apart by a text search |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g4-mutations.py`) | 63 planted, each caught by the short tests |
+| Identical bits | interval replay, 60,000 rounds: `eb28b4ed2db3de90` natively (both digit sizes) and in both WebAssembly builds; the rounding replay still gives `6011a73f6869dad0` |
+| The product module | 344 bytes (353 with SIMD), no imports, exports `rg_version` only |
+| clippy on both crates with `-D warnings`: 64-bit digits, 32-bit digits, the `harness` feature, `wasm32`, `wasm32` with the feature, `wasm32` with SIMD; `cargo fmt --all --check` | pass. clippy asked for the four operations of arithmetic and the opposite to be the standard operators, which they now are (`x + y`, `-x`) |
+| The policy (it accepts the Apache-2.0 test file), the module rule, their 19 tests | pass |
+| G3's planted faults on the code as G4 leaves it | 48 planted, each caught |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |
+
+## G5 (`backend`): the tape, the evaluator, lists and shortening
+
+| Check | Result |
+| --- | --- |
+| The reader | every kind of JSON value; 22 texts that are not JSON, each refused at the right byte; nesting bounded by the exported constant; a million open brackets refused at once |
+| The loader | every reason once, limits read from the exported constants; the ring merges from 17 written instructions to 11; a difference is not merged across its order; what the result does not need is dropped |
+| Generated tapes against the exact referee | 300 tapes in the ordinary run, 150,000 optimized: every instruction, four boxes each |
+| Against the meaning at points | the same tapes at nine points of each box, by code that shares nothing with the evaluator |
+| Shortening | same enclosure, decoration and flag on its own cell; same enclosure and a claim never stronger on three cells inside; contains the referee; named cases for every rule |
+| Lists | against the referee; exact element counts; the limit at exactly 10,000 |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g5-mutations.py`) | 47 planted, each caught. The first run caught 40 of 48: six showed gaps in the tests (closed), one was not a fault (documented in the script), one did not compile (corrected) |
+| Identical bits | tape replay, 20,000 rounds: `d1bbe9d1bba1fbaa` natively (both digit sizes) and in both WebAssembly builds; the other two digests unchanged |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 57 tests pass on each (G5 adds 6 for the reader and the loader, 7 for the evaluator, 1 for the tape replay's digest); 11 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 63 pass on each; G5's large set (150,000 tapes, 600,000 evaluations, 413,863 of them giving a shorter tape) in 16 s (17 s with 32-bit digits) |
+| clippy on both crates with `-D warnings` in six configurations; `cargo fmt --all --check`; the policy, the module rule and their 19 tests; every static validator of `ci-linux`; `npm run lint` | pass (lint: no error; one warning in a file this gate does not touch) |
+| The corpus from the repository's formulas | not built: it needs the TypeScript tape writer of G7's harness |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |

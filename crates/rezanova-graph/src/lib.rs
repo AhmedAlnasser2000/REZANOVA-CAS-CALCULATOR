@@ -13,8 +13,9 @@
 //! No mathematics is shared with another workspace: the crate depends on `rezanova-bigint` only.
 //!
 //! **Float operations.** The crate keeps the core prelude. The standard library is linked for five float operations
-//! and nothing else: `sqrt`, `floor`, `ceil`, `trunc` and `round_ties_even`, each a single instruction natively and in
-//! WebAssembly, and each correctly rounded or exact by IEEE 754. Every other float method of the standard library is
+//! and nothing else: `sqrt`, `floor`, `ceil`, `trunc` and `round_ties_even`, each a single instruction in WebAssembly
+//! (natively the square root is one, and the other four are routines the toolchain links into the binary), and each
+//! correctly rounded or exact by IEEE 754; the tests check each on the machine they run on. Every other float method of the standard library is
 //! forbidden by the crate's `clippy.toml` (the elementary functions and `powf` differ between machines; `mul_add` is a
 //! software routine in WebAssembly), and so are `min`, `max` and the `algebraic_*` methods of the core library, whose
 //! results the documentation leaves open (either zero of `+0.0` and `-0.0`; any algebraic rewriting). The policy tool

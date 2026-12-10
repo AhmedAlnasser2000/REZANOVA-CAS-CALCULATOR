@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04, updated 2026-12-09. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks); nothing of the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-10. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, and the tape with its evaluator, lists and shortening); nothing of the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
