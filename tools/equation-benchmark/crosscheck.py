@@ -7,7 +7,10 @@ commands only: no tool's code is copied, linked or inspected, and their answers 
 the referee. The case's own answer is derived by hand, and a disagreement goes on the user's review list. Grades never
 depend on this file, and CI does not run it.
 
-    python3 tools/equation-benchmark/crosscheck.py [--sympy-python PATH]
+    python3 tools/equation-benchmark/crosscheck.py [--sympy-python PATH] [--only ID-PREFIX] [--embed]
+
+--only runs the tools on the cases whose id starts with the prefix and keeps every other line of the file; --embed runs
+no tool and only refreshes the verdicts from crosscheck-verdicts.tsv.
 
 writes benchmarks/equation/crosscheck.jsonl, one line per case and tool:
 {id, tool, version, input, output, seconds, status, verdict, note}. status is ok, timeout, error or not-attempted (the
@@ -255,9 +258,21 @@ def main():
             f = l.rstrip('\n').split('\t')
             if len(f) >= 4 and not l.startswith('#'):
                 verdicts[(f[0], f[1], f[2])] = (f[3], f[4] if len(f) > 4 else '')
+    path_out = os.path.join(BENCH, 'crosscheck.jsonl')
+    old = [json.loads(l) for l in open(path_out, encoding='utf-8')] if os.path.exists(path_out) else []
+    if '--embed' in sys.argv:
+        for o in old:
+            if o.get('hash'):
+                o['verdict'], o['note'] = verdicts.get((o['id'], o['tool'], o['hash']), ('unread', ''))
+        with open(path_out, 'w', encoding='utf-8') as f:
+            for o in old:
+                f.write(json.dumps(o, ensure_ascii=False) + '\n')
+        return
+    only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+    ids = {c['id'] for c in cases}
     tool_versions = versions(sympy_python)
-    out = []
-    for case in cases:
+    out = [o for o in old if only and not o['id'].startswith(only) and o['id'] in ids]
+    for case in (c for c in cases if not only or c['id'].startswith(only)):
         for tool in ('giac', 'sympy', 'maxima', 'pari', 'qepcad'):
             try:
                 prog = program(tool, case, requests.get(case['id']))
@@ -271,8 +286,10 @@ def main():
             out.append({'id': case['id'], 'tool': tool, 'version': tool_versions.get(tool, ''), 'input': prog,
                         'output': text, 'hash': digest, 'seconds': seconds, 'status': status, 'verdict': verdict,
                         'note': note})
-            print(f"{case['id']:18} {tool:7} {status:8} {seconds:7.3f}s  {text[:90]!r}")
-    with open(os.path.join(BENCH, 'crosscheck.jsonl'), 'w', encoding='utf-8') as f:
+            print(f"{case['id']:18} {tool:7} {status:8} {seconds:7.3f}s  {text[:90]!r}", flush=True)
+    order = {c['id']: i for i, c in enumerate(cases)}
+    out.sort(key=lambda o: (order.get(o['id'], 1 << 30), ('giac', 'sympy', 'maxima', 'pari', 'qepcad').index(o['tool'])))
+    with open(path_out, 'w', encoding='utf-8') as f:
         for o in out:
             f.write(json.dumps(o, ensure_ascii=False) + '\n')
 

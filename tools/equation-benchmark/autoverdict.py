@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import sys
 
 from sympy import E, I, LambertW, N, cos, exp, log, pi, real_root, sin, sqrt, tan, atan, asin
@@ -42,9 +43,9 @@ def value(text):
     t = re.sub(r'(\d)√', r'\1*√', t)
     t = re.sub(r'⁵√(\d+)', r'(\1)**(1/5)', t)
     t = re.sub(r'∛\(', 'cbrt(', t)
-    t = re.sub(r'∛(\w+)', r'cbrt(\1)', t)
+    t = re.sub(r'∛(\d+|[A-Za-z])', r'cbrt(\1)', t)
     t = re.sub(r'√\(', 'sqrt(', t)
-    t = re.sub(r'√(\w+)', r'sqrt(\1)', t)
+    t = re.sub(r'√(\d+|[A-Za-z])', r'sqrt(\1)', t)
     t = re.sub(r'\be\^\(', 'exp(', t)
     t = re.sub(r'\be\^(\w+)', r'exp(\1)', t)
     t = re.sub(r'(?<![A-Za-z])i(?![A-Za-z])', '*I', t).replace('(*I', '(I').replace(' *I', ' I')
@@ -83,7 +84,7 @@ def tool_values(tool, output):
     try:
         if tool == 'pari':
             lines = [l for l in o.splitlines() if l.endswith(']~')]
-            return [(value(v),) for v in lines[0][1:-2].split(', ')] if lines else None
+            return [(value(v.replace(' E', 'e')),) for v in lines[0][1:-2].split(', ')] if lines else None
         if tool == 'giac':
             m = re.match(r'^list\[(.*)\]$', o.splitlines()[0])
             if not m or 'x>' in o or 'and' in o:
@@ -112,9 +113,30 @@ def close(a, b):
     return len(a) == len(b) and all(x is not None and y is not None and abs(x - y) <= 1e-6 * max(1, abs(y)) for x, y in zip(a, b))
 
 
+class Slow(Exception):
+    pass
+
+
+def _alarm(*_):
+    raise Slow()
+
+
 def judge(case, tool, output, status):
     if status in ('timeout', 'error') or not output or any(s in output for s in NOT_ANSWERS):
         return 'cannot', 'auto: not an answer'
+    if len(output) > 1500:
+        return None  # too long to compare automatically: left for a person
+    signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(5)
+    try:
+        return _compare(case, tool, output)
+    except Slow:
+        return None
+    finally:
+        signal.alarm(0)
+
+
+def _compare(case, tool, output):
     ref = expected_values(case)
     got = tool_values(tool, output)
     if ref is None or got is None or any(None in p for p in got):
