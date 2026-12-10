@@ -272,13 +272,6 @@ export function checkEquationPrimary(p: unknown, outcomeKind: unknown, counted: 
       case 'truth':
         if (!keys(s, ['kind', 'value']) || typeof s.value !== 'boolean' || targets.length !== 0 || path !== '$.primary.outcome.set') break;
         return;
-      case 'unconfirmed':
-        if (!keys(s, ['kind', 'variables', 'candidates']) || !Array.isArray(s.candidates) || s.candidates.length === 0) break;
-        variables(s.variables, path);
-        return s.candidates.forEach((c, i) => {
-          if (!record(c) || !keys(c, ['point', 'derivations']) || !Array.isArray(c.derivations) || c.derivations.length === 0 || !c.derivations.every(text)) return bad('Invalid candidate.', `${path}.candidates[${i}]`);
-          points([c.point], scope, `${path}.candidates[${i}].point`);
-        });
       default: return bad('Unknown set kind.', path);
     }
     bad(`Invalid ${s.kind} set.`, path);
