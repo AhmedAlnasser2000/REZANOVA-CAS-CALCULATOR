@@ -1,0 +1,83 @@
+# id	tool	output hash	verdict	note (read by a person against the case answer; W1b)
+p1-poly-001	giac	a2816e9b2982	agree	
+p1-poly-001	sympy	c5a7386300c4	agree	
+p1-poly-001	maxima	120a308b6fd0	agree	
+p1-poly-001	pari	d3ac17438edf	agree	numeric roots
+p1-poly-002	giac	0040bda87491	agree	
+p1-poly-002	sympy	ef1fbdad0bea	agree	
+p1-poly-002	maxima	c3bebb269d04	agree	
+p1-poly-002	pari	12938d8ffcda	agree	numeric roots
+p1-poly-003	giac	00910fba94ea	agree	
+p1-poly-003	sympy	6cde442a6742	agree	
+p1-poly-003	maxima	d982d0e6c26f	partial	also lists the two non-real cube roots: to_poly_solve solves over ℂ
+p1-poly-003	pari	789d4c99df96	agree	numeric root; Galois group S3, solvable
+p1-poly-004	giac	a7d1a70765ca	agree	numeric root
+p1-poly-004	sympy	662d019153c9	agree	CRootOf, the real root as a root of the polynomial
+p1-poly-004	maxima	48ed99c6cd64	partial	all five roots over ℂ, numerically; the real one 1.1673040153 is wrong from the 8th digit (1.1673039783)
+p1-poly-004	pari	b19b91769928	agree	numeric root; Galois group S5, not solvable: confirms no radical form
+p1-rat-001	giac	4f53cda18c2b	agree	
+p1-rat-001	sympy	9eebeeda6f61	agree	
+p1-rat-001	maxima	61f2a5db4c8a	agree	
+p1-rad-001	giac	857d5d791fca	agree	
+p1-rad-001	sympy	bcd69d66128e	agree	
+p1-rad-001	maxima	303c0de180b4	agree	
+p1-exp-001	giac	56bc541495ae	agree	
+p1-exp-001	sympy	b707d5712e46	agree	
+p1-exp-001	maxima	f7474adfddda	cannot	unable to solve
+p1-log-001	giac	a6df2cc63790	agree	
+p1-log-001	sympy	5c4be08ff678	cannot	left as a ConditionSet
+p1-log-001	maxima	885be30eb9f3	disagree	adds x = −2, outside the domain: log₂(−2) is not real, and even with complex logarithms the sum is 3 + 2πi/ln 2
+p1-trig-001	giac	31dff028aa6b	partial	only the solutions in one period, without 2πk
+p1-trig-001	sympy	82d5ce0c0b0f	agree	
+p1-trig-001	maxima	420588396614	agree	
+p1-abs-001	giac	4e733d4ef75c	agree	
+p1-abs-001	sympy	0b1b875b1a42	agree	
+p1-ineq-001	giac	cfcd99db9c14	agree	
+p1-ineq-001	sympy	a072a261b546	agree	
+p1-ineq-001	qepcad	0b91f348aa2b	agree	
+p1-sys-001	giac	be3360a108d9	agree	
+p1-sys-001	sympy	d2d5e35fbdcf	agree	
+p1-sys-001	maxima	81307c19a12b	agree	
+p1-param-001	giac	7a17601c02aa	partial	the generic roots only: no case a = 0, no condition a ≤ 1/4
+p1-param-001	sympy	8be0a907ec3c	partial	the generic roots intersected with ℝ: no case a = 0
+p1-param-001	maxima	1702fd5495ce	partial	the generic roots only: no case a = 0, no condition a ≤ 1/4
+p1-lambert-001	giac	e3e9547fbc7c	agree	
+p1-lambert-001	sympy	ce5d673adc2e	cannot	left as a ConditionSet
+p1-lambert-001	maxima	ff2e21deb51c	cannot	unable to solve
+nabs-001	giac	b08d432d2d71	agree	x > 1 with 1 and 0
+nabs-001	sympy	447c0e465f2a	agree	
+nabs-001	maxima	23bb4e7b1d5a	agree	x = c + 1 for c ≥ 0, with 0 and 1
+nabs-002	giac	e4ff855f5a54	cannot	an error ("Unable to sort")
+nabs-002	sympy	9eebeeda6f61	disagree	says no solution; the answer is (0, 1)
+nabs-003	giac	1237c00b2fc6	agree	x > a with a and 0, assuming a > 0
+nabs-003	sympy	c3cace1affbe	agree	
+w2-denest-001	giac	e12324a264d1	agree	denested
+w2-denest-001	sympy	dc70a9245d3b	partial	correct values, left nested: √(5 ± 2√6)
+w2-denest-001	maxima	d32973cb4717	agree	denested
+w2-denest-001	pari	46a298232741	agree	numeric roots; Galois group V4 = E(4), radicals exist
+w5-cubic-001	giac	dadac8ca1176	partial	roots kept as rootof
+w5-cubic-001	sympy	7fe07b232874	partial	correct values written with complex radicals, not a real form
+w5-cubic-001	maxima	dd5b3373ef5b	partial	two roots in complex radicals, one as 2cos(2π/9)
+w5-cubic-001	pari	7270f8654acb	agree	numeric roots; Galois group A3, cyclic
+w3-qe-001	qepcad	c99fd269c5ea	agree	−2 < a < 2
+w4-cplx-001	giac	a0da61226f86	agree	
+w4-cplx-001	sympy	54751bc9c796	agree	
+w4-cplx-001	maxima	970e76dd3fc3	agree	
+w4-cplx-001	pari	a4553224c436	agree	numeric roots
+w4-lambert-001	giac	79c5e416e0e6	partial	the real solution only, numerically
+w4-lambert-001	sympy	1ee56e086c8c	cannot	left as a ConditionSet
+w4-lambert-001	maxima	4bf62b6f88e1	partial	one formula with a formal integer inside the exponent; as written it is the principal solution only
+w5-floor-001	giac	0c4e4d244357	cannot	unable to isolate floor
+w5-floor-001	sympy	1d371e397607	cannot	left as a ConditionSet
+w6-ode-001	giac	adbdabb7953c	agree	
+w6-ode-001	sympy	06f20a262f53	agree	
+w6-ode-001	maxima	6098ef26358b	agree	
+grpA-L1008	giac	df4850f97ee7	partial	numerically 7·10⁻¹⁶, not the exact 0
+grpA-L1008	sympy	5a29a7052f6f	cannot	left as a ConditionSet
+grpA-L1008	maxima	ac9f8ea26727	cannot	unable to solve
+grpA-L474	giac	4d9f5f272563	agree	numeric root
+grpA-L474	sympy	f7896fcf038f	cannot	left as a ConditionSet
+grpA-L474	maxima	4f1fc1b01979	cannot	unable to solve
+parked-L62-real	giac	39b9df97e19b	agree	
+parked-L62-real	sympy	4923a8a6671e	agree	
+parked-L62-real	maxima	c52d4cebdfb7	agree	
