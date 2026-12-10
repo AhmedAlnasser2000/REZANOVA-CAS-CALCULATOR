@@ -4307,3 +4307,12 @@
   - **TypeScript 7.1 waits for its stable release** (user: "we will wait for typescript 7.1 stable version to release so no need to move now").
   - **Graphing's timing test stays Graphing's** (user: "Don't care about graphing"): the fixed-clock patch proposed on #94 is not applied by the Equation session.
   - **Merged branches are deleted by the user;** the session's GitHub access refuses branch deletion, and no other route was tried.
+- 2026-12-10 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **OOE and the schema validators stay in TypeScript** (user: "we will keep both ooe and validators in typescript if they gave us independence"): OOE is host code (workers, Stop, previews, IPC); the validators check every document at the page's edge independently of the Rust code that built it.
+  - **W1 in three parts,** one pull request each, squash-merged (user): W1a housekeeping, W1b the new benchmark and its harness, W1c the olympiad tests and the slow runs' entries (`docs/architecture/equation/w1-spec.md`).
+  - **The old benchmark is dropped** (user: "drop old benchmarks, we will create a new benchmark"): `benchmarks/equation-corpus` (450 OpenStax cases recorded in the old engine's era) leaves in W1b. The new one is built around the roadmap, about 300 cases (user).
+  - **Every reference is derived independently** of the engine (user chose reference rungs for every case; "we have to be careful with our new benchmarks"); the user reviews the whole set at once (user: "Everything at once"); a pass needs an exact canonical match, other forms go on a review list.
+  - **The harness runs natively in Rust with a WebAssembly check** (user); time never grades.
+  - **The parity corpus stays as regression vectors,** never graded (user).
+  - **`unconfirmed` is deleted everywhere,** schema 7's validator included (user).
+  - **The olympiad set comes from the user again** (user).
