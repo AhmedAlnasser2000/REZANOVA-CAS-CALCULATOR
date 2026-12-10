@@ -96,6 +96,13 @@ Each case records a reference rung, the strongest known to be achievable. Grades
 - **Answers schema 7 cannot write yet** (ODE solutions, recurrence closed forms, some complex families) are stored as written mathematics with their derivation and graded on the rung only (a gap while refused), until their wave defines the form.
 - **The review:** the dossier keeps the full table as the record, and a private claude.ai review page filters by family, wave, rung, grade and cross-check disagreement. About 20 finished cases come first, only to settle the format and notation; approval stays with the whole set at once.
 
+**Settled on the sample of 27 cases (user, 2026-12-10):**
+- **A pass compares the page's exact text** (what the user sees), so a change in wording or layout is a review item, approved once.
+- **A correct answer below the reference rung is a weaker form**, pinned: x⁴ − 10x² + 1 and x³ − 3x + 1 answered as roots of the polynomial (rung 3) rather than ±√2 ± √3 and 2cos(2kπ/9).
+- **x² + 1 = 0 over ℂ shown as √(−1) and −√(−1) is a weaker form,** recorded as a display finding for W4.
+- **The points of a parameter answer are written in alphabetical order;** the engine's own order shows as a review item until its presentation sorts them.
+- **The rung is read from the document:** radicals and closed forms 1, "No solution" 2, roots of a polynomial 3, certified numerics 4, refusals and stops 5, anything else 6.
+
 ## 5. W1c: olympiad tests and the slow runs' entries
 
 - **The olympiad set** from the user: an inequality is proved by showing its negation is empty (rung 2). Cases that do not pass yet are tested for "never wrong, never worse". Labels are checked against the official problem lists (the radical inequality recorded on 2026-11-16 as "IMO 2001 P5" is likely IMO 2001 P2).

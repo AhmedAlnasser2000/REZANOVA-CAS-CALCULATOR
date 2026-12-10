@@ -4360,3 +4360,8 @@
   - **The split of about 300** (user: "Use this split"): Phase 1 ~110, nested absolute values ~10, W2 ~30, W3 ~30, W4 ~20, W5 ~25, W6 ~15, parked slow runs and group A ~60.
   - **Answers schema 7 cannot write yet are graded on the rung only** until their wave defines the form (user).
   - **The review:** dossier plus a private review page (user); about 20 cases first to settle the format, approval with the whole set (user: "Yes, early sample").
+- 2026-12-10 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W1b, settled on the sample of 27 cases (`docs/architecture/equation/w1-spec.md` §4; `.memory/sessions/2026-12/2026-12-10/2026-12-10__w1b-benchmark/sample-review.md`):
+  - **A pass compares the page's exact text** (user: "The page's exact text").
+  - **A correct answer below the reference rung is a weaker form** (user: "Weaker form"): roots of a polynomial where radicals or a trigonometric form exist.
+  - **√(−1) and −√(−1) for x² + 1 = 0 over ℂ is a weaker form, with a display finding for W4** (user).
+  - **Points of a parameter answer are expected in alphabetical order** (user: "Alphabetical").
