@@ -211,18 +211,42 @@ fn grades_text(graded: &[Graded]) -> String {
 }
 
 fn report(graded: &[Graded]) -> String {
+    let waves: BTreeMap<String, String> = CASES
+        .lines()
+        .filter(|l| !l.is_empty())
+        .filter_map(|l| parse(l).ok())
+        .map(|c| {
+            let field = |k: &str| c.get(k).and_then(Json::as_str).unwrap_or("").to_string();
+            (field("id"), field("wave"))
+        })
+        .collect();
     let mut tally: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut by_wave: BTreeMap<String, BTreeMap<&str, usize>> = BTreeMap::new();
     for g in graded {
         *tally.entry(g.grade).or_default() += 1;
+        let wave = waves.get(&g.id).cloned().unwrap_or_default();
+        *by_wave.entry(wave).or_default().entry(g.grade).or_default() += 1;
     }
-    let mut s =
-        String::from("| Case | Grade | Rung | Native ms | The page's text |\n| --- | --- | --- | --- | --- |\n");
+    let line = |t: &BTreeMap<&str, usize>| t.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", ");
+    let mut s = String::from(
+        "# Equation benchmark: report\n\nWritten by `crates/rezanova-equation/tests/benchmark.rs` \
+         (REZANOVA_BENCHMARK_REPORT); the cases are in `cases.jsonl`, the pinned grades in `grades.tsv`. Times are \
+         native, on the machine that wrote this file: they are published, never a grade.\n\n",
+    );
+    let _ = writeln!(
+        s,
+        "**All cases:** {}.\n\n| Wave | Grades |\n| --- | --- |",
+        line(&tally)
+    );
+    for (wave, t) in &by_wave {
+        let _ = writeln!(s, "| {wave} | {} |", line(t));
+    }
+    s.push_str("\n| Case | Grade | Rung | Native ms | The page's text |\n| --- | --- | --- | --- | --- |\n");
     for g in graded {
         let text = g.text.replace('\n', " ⏎ ").replace('|', "\\|");
         let _ = writeln!(s, "| {} | {} | {} | {:.1} | {} |", g.id, g.grade, g.rung, g.ms, text);
     }
-    let counts: Vec<String> = tally.iter().map(|(k, v)| format!("{k}: {v}")).collect();
-    format!("{}\n\n{s}", counts.join(", "))
+    s
 }
 
 /// Every case graded, and the grades equal to the pinned ones.
