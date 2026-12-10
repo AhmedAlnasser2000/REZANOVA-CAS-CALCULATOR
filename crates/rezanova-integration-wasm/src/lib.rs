@@ -29,7 +29,8 @@
 //! 19), PORT3 G6's tower records (`kind` 20), PORT4 G1's page vectors (`kind` 21), PORT4 G2a's number-field vectors
 //! (`kind` 22) or G2b's (`kind` 23, its counts and the skipped ones), PORT4 G3's captured finite-field vectors (`kind` 24)
 //! or its recorded reduced-curve vectors (`kind` 25), PORT4 G4's number-field presentation vectors (`kind` 26) or its
-//! recorded ones (`kind` 27), or PORT4 G5's Cantor and balanced divisor vectors (`kind` 28), each with its identical, better, both-stop and deferred counts; the output is the number of vectors checked (for `kind` 21, the identical and better counts; for `kind`
+//! recorded ones (`kind` 27), PORT4 G5's Cantor and balanced divisor vectors (`kind` 28) or G5b's Pell vectors (`kind`
+//! 29), each with its identical, better, both-stop and deferred counts; the output is the number of vectors checked (for `kind` 21, the identical and better counts; for `kind`
 //! 22, the identical, better, both-stop and deferred counts), or the first mismatch. Without the feature
 //! nothing refers to the harness, so the product module carries none of it.
 //!
@@ -107,7 +108,7 @@ pub const OK: u32 = 0;
 pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
-/// Status (harness): the vector kind is not 1 to 28.
+/// Status (harness): the vector kind is not 1 to 29.
 pub const UNKNOWN_KIND: u32 = 3;
 
 /// Answers a page request's bytes: the status and the output (the response). The early answer goes to `on_preview`.
@@ -207,13 +208,13 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
                 Err(e) => (MISMATCH, e.into_bytes()),
             };
         }
-        28 => {
+        28 | 29 => {
             return match replay_port4_g5(text) {
                 Ok(tally) => (OK, tally.summary().into_bytes()),
                 Err(e) => (MISMATCH, e.into_bytes()),
             };
         }
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 28".to_vec()),
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 29".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -308,7 +309,7 @@ pub unsafe extern "C" fn rint_record(ptr: *const u8, len: usize) -> u32 {
     keep(status, out)
 }
 
-/// Replays the vector text in `ptr[..len]` of `kind` 1 to 28 (see the module's documentation; harness builds only).
+/// Replays the vector text in `ptr[..len]` of `kind` 1 to 29 (see the module's documentation; harness builds only).
 ///
 /// # Safety
 /// `ptr[..len]` must be readable bytes (a buffer from `rint_alloc` the caller filled).
@@ -534,6 +535,7 @@ mod tests {
         assert_eq!(vectors_bytes(26, b""), (OK, b"0 0 0".to_vec()));
         assert_eq!(vectors_bytes(27, b""), (OK, b"0 0 0".to_vec()));
         assert_eq!(vectors_bytes(28, b""), (OK, b"0 0 0".to_vec()));
-        assert_eq!(vectors_bytes(29, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(29, b""), (OK, b"0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(30, b"").0, UNKNOWN_KIND);
     }
 }

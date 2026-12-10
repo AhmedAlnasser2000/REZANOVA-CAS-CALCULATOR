@@ -7,6 +7,9 @@
 //! fields are private, so a domain exists only through its constructors (TypeScript's registry); every operation
 //! checks its domain first and its operands' coefficients, then runs the generic arithmetic of [`crate::cantor`] and
 //! [`crate::balanced`]. Characteristic two never arises here (G6's finite-field owners refuse it).
+//!
+//! The bounded Pell entry (G5b, `core/polynomial-pell.ts`) checks the same coefficients and tower, then a monic h of
+//! even degree, and runs [`crate::pell`].
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +22,7 @@ use crate::balanced::{self, BalancedDivisor, BalancedModel, Infinity, Normalizat
 use crate::cantor::{self, CantorPair};
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::{RationalField, Ring};
+use crate::pell::{self, DivisionCheck};
 use crate::poly::{Bezout, Poly, PolyRing, extended_gcd};
 use crate::quotient::verify_bezout;
 use crate::rational::Rational;
@@ -65,6 +69,47 @@ fn source(ctx: &mut Ctx, ring: &NumberRing<'_>, h: &Poly<Number>) -> Res<isize> 
     assert_polynomial(ring, h)?;
     ring.base.tower.verify_with(ctx, &mut check_level)?;
     Ok(h.degree())
+}
+
+/// Half the degree of a bounded Pell request: h monic of even degree 2m > 0 and a bound D ≥ 0 (TypeScript's
+/// `source` in `polynomial-pell.ts`).
+fn pell_half_degree(ctx: &mut Ctx, ring: &NumberRing<'_>, h: &Poly<Number>, maximum_degree: &BigInt) -> Res<usize> {
+    let degree = source(ctx, ring, h)?;
+    demand(
+        !maximum_degree.is_negative() && degree > 0 && degree % 2 == 0 && h.leading() == Some(&ring.base.one()),
+        Code::InvalidInput,
+        "monic even-degree bounded Pell input",
+    )?;
+    Ok((degree / 2) as usize)
+}
+
+/// The least unit p − q√h of degree at most the bound, or a bounded absence (TypeScript's `solvePolynomialPellWithin`).
+pub fn solve_pell(
+    ctx: &mut Ctx,
+    ring: &NumberRing<'_>,
+    h: &Poly<Number>,
+    maximum_degree: &BigInt,
+) -> Res<pell::Decision<Number>> {
+    let m = pell_half_degree(ctx, ring, h, maximum_degree)?;
+    ctx.allocate(17)?;
+    pell::solve(ctx, ring, DivisionCheck::Polynomial, h, maximum_degree, m)
+}
+
+/// Checks a bounded Pell decision without the producer (TypeScript's `verifyPolynomialPellWithin`).
+pub fn verify_pell(
+    ctx: &mut Ctx,
+    ring: &NumberRing<'_>,
+    h: &Poly<Number>,
+    maximum_degree: &BigInt,
+    proof: &pell::Decision<Number>,
+) -> Res<()> {
+    let m = pell_half_degree(ctx, ring, h, maximum_degree)?;
+    demand(
+        proof.maximum_degree == *maximum_degree,
+        Code::VerificationFailed,
+        "Pell exact requested degree bound",
+    )?;
+    pell::verify(ctx, ring, DivisionCheck::Polynomial, h, maximum_degree, proof, m)
 }
 
 fn cantor_genus(ctx: &mut Ctx, ring: &NumberRing<'_>, h: &Poly<Number>) -> Res<usize> {

@@ -50,6 +50,8 @@
 //!   reduction, binary multiples, every step kept, Miller's functions in factored form);
 //! - L5 [`balanced`] (PORT4 G5a): balanced divisors on split even models (Galbraith–Harrison–Mireles Morales):
 //!   the parts at infinity, weights, ordinary and infinity flips, normalization, sums, inverses and multiples;
+//! - L4 [`pell`] (PORT4 G5b): the bounded polynomial Pell equation over any field (the continued fraction of √h,
+//!   every step kept, the first constant norm or the degree cut, and its verifier);
 //! - L3 [`factor`]: complete factorization over Q;
 //! - L3 [`subresultant_specialization`] (PORT4 G2b): subresultant chains evaluated at a point;
 //! - L3 [`poly_module`] (PORT4 G2b): the row Hermite form of polynomial matrices, TypeScript's elimination step for
@@ -97,7 +99,8 @@
 //! - L6 [`alg_embed`] (PORT4 G4): embeddings between fields of towers (identity, base, lift, extension by a
 //!   generator's image), TypeScript's chains;
 //! - L9 [`hyper_domain`] (PORT4 G5a): registered Cantor and balanced domains over number fields (the tower's
-//!   whole evidence, the square-free identity, the root naming ∞⁺), and Mazur's list;
+//!   whole evidence, the square-free identity, the root naming ∞⁺), the Pell entry over number fields (G5b), and
+//!   Mazur's list;
 //! - L9 [`nf_present`] (PORT4 G4): primitive presentations over Q and Q(x): TypeScript's seeds judged by the
 //!   characteristic polynomial from power sums and a certified square-free test, one inverse for the accepted
 //!   seed, the new field admitted by construction;
@@ -187,6 +190,7 @@ pub mod nf_resultant;
 pub mod nf_split;
 pub mod normalize;
 pub mod param_rde;
+pub mod pell;
 pub mod poly;
 pub mod poly_module;
 pub mod primitive;

@@ -20,7 +20,7 @@
 //   port4-g2b.jsonl, `kind` 23), and PORT4 G3's finite-field and reduced-curve vectors (port4-g3.jsonl, `kind` 24;
 //   port4-g3r.jsonl, `kind` 25), PORT4 G4's number-field presentation and splitting vectors (port4-g4.jsonl,
 //   `kind` 26; port4-g4r.jsonl, `kind` 27), and PORT4 G5's Cantor and balanced divisor vectors (port4-g5.jsonl,
-//   `kind` 28).
+//   `kind` 28) and G5b's Pell vectors (port4-g5b.jsonl, `kind` 29).
 // The module imports its memory (the shared loader's convention, PORT4 G1); this gives it one with the loader's
 // maximum for Integration, 1 GiB, and a preview listener.
 // With --product, it checks the product module instead (built without `harness`, the module the app loads): it
@@ -105,7 +105,7 @@ if (product) {
   const answered = response.document?.outcomeKind === 'success' && previews.length === 1;
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = wasmBytes.toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 28', 'the early answer is not the document'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 29', 'the early answer is not the document'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || JSON.stringify(imports) !== JSON.stringify(PRODUCT_IMPORTS) || !answered || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; imports ${imports.join(', ')}; answered ${answered}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -245,9 +245,9 @@ for (const [kind, file, key] of [[26, 'port4-g4.jsonl', 'port4-g4 '], [27, 'port
   else replayed.push(`${file} ${want} (identical, better, both stop) in ${ms.toFixed(0)} ms`);
 }
 
-// PORT4 G5's vectors: Cantor's and the balanced divisor arithmetic (`kind` 28); identical, better, both stop.
-{
-  const [kind, file, key] = [28, 'port4-g5.jsonl', 'port4-g5 '];
+// PORT4 G5's vectors: Cantor's and the balanced divisor arithmetic (`kind` 28) and the bounded Pell solver (`kind` 29);
+// identical, better, both stop.
+for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b ']]) {
   const started = performance.now();
   const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, file), 'utf8')), kind);
   const ms = performance.now() - started;

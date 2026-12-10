@@ -377,6 +377,47 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - **Measured (native, release):** the 138 vectors replay in 80 ms, Rust also verifying every answer; TypeScript took 897 ms for its 126 cases (computation only).
   - **Unit tests:** 21 (Cantor 8, balanced 9, domains 4): the TypeScript tests' cases, known elliptic orders 5, 6 and 8, Müller–Reitsma's orders 41 and 91, the outside review's genus-3 curve of order 5, signed families, cancellation, zero and the neutral input, function products, altered evidence refused, malformed requests with TypeScript's reasons, and the Q(√2) domains.
   - **TypeScript files not ported as such:** `hyperelliptic-cantor`'s closure table over a polynomial ring (Rust's generic arithmetic); the domains' registries and per-operation proof caches (Rust's types).
+- **G5b result (2026-12-10):**
+  - **Rust:** `pell`, the bounded Pell solver over any field: the polynomial part a₀ of √h, the continued fraction with every step kept, the first constant norm or the degree cut, and TypeScript's verifier (its division check worded for number fields, and for G6's finite fields). In `hyper_domain`, the entry over number fields (`solve_pell`, `verify_pell`) with TypeScript's request checks.
+  - **Rust-only: the producer's own check.** TypeScript's producer runs its whole verifier. That includes each step's norm identity pₙ² − h·qₙ² = Nₙ, checked coefficient by coefficient, which dominates on long expansions (15 s of 15.1 s for x⁴ + x + 1 up to degree 40). These identities follow by induction from what is checked at every step (sₙ ≠ 0, tₙ₊₁ = aₙsₙ − tₙ, sₙsₙ₊₁ = h − tₙ₊₁², the convergent recurrences), as in Merkert's thesis, (6.10)–(6.11). The induction was checked line by line, and Gemini's reply gives the same one. So Rust's producer checks the norm identity at the unit only, while the standalone verifier keeps every check. The answers do not change.
+  - **Measured and not adopted:** Merkert's Theorem 6.1 recurrence for sₙ₊₁ gives the same values but no gain (272 ms against 258 ms on x⁴ + x + 1 up to degree 40): the expansion is not where the time goes.
+  - **Parity** (`port4-g5b.jsonl`, written by the same tool): G0's 32 captured Pell calls, and TypeScript answering 72 referee cases once each (its own process, 180 s ceiling; all within it, the slowest 37.8 s, 115 s in all). The referee cases:
+    - Platonov's 26 examples;
+    - the degree-29 curve at bounds from 0 to 2⁶⁰;
+    - the outside review's cases from G5 and G5b;
+    - the Daowsud–Schmidt and Flynn families (units of degree 11);
+    - Masser–Zannier's cases, one over Q(i);
+    - Merkert's Examples 3, 5 and 7;
+    - expansions without a unit over Q, Q(√2) and Q(i);
+    - Müller–Reitsma's order-41 point sent to infinity by x = 1/u, a genus-3 unit of degree 41;
+    - refusals.
+
+    The result, 89 distinct vectors:
+    - 81 identical: every decision compared whole, each step included, and each refusal by its code and reason;
+    - 4 where TypeScript stopped on a limit and Rust answers: its 2,048-bit integer limit on three expansions without a unit up to their bound, and its degree limit on one captured call;
+    - 2 where both stop: captured budgets of one unit;
+    - 2 TypeScript refusals of a ring it did not register, which Rust's types rule out, not replayed.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kind 29: 6.9 s, with SIMD 7.0 s), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):** the 89 vectors replay in 3.6 s. Of that, 3.1 s goes to two expansions TypeScript could not finish within its integer limit (x⁴ − x³ + x and x⁴ + x + 1 up to degree 40: 2.9 s and 0.27 s).
+
+    | Case | TypeScript | Rust |
+    |---|---|---|
+    | x⁶ + x + 1, no unit up to degree 30 | 37.8 s | 26 ms |
+    | Merkert's Example 7, up to degree 30 | 18.2 s | 18 ms |
+    | the degree-41 unit | 13.8 s | 101 ms |
+    | Platonov's degree-35 unit | 6.0 s | 40 ms |
+    | the degree-29 unit | 433 ms | 5.2 ms |
+
+    The standalone verifier keeps TypeScript's cost (14 s for x⁴ + x + 1 up to degree 40), a matter for G14 (Rust's own proof checks).
+  - **Outside review (Gemini, 2026-12-10; checked in `.task_tmp/port4-g5/gemini-g5b-review-check.md`):**
+    - its "critical" 32-bit truncation of the bound does not apply: the bound is a big integer throughout;
+    - its other guardrails already hold;
+    - its induction for the norm identity is correct;
+    - its cases were recomputed and used, and the degree-41 unit comes from its recipe;
+    - its smaller recurrences and a common-denominator representation were not built, since the expansion is not the cost;
+    - Blake's 2026 papers on radical extensions are recorded for G13.
+  - **Unit tests:** 8: Pell 6 (the degree-29 unit and its logarithmic numerator, bounded absence and the request it binds, Platonov's examples, altered evidence, a repeated factor, both division wordings) and domains 2 (a unit over Q(√2) with its constant norm, refusals with TypeScript's reasons).
+  - **TypeScript files not ported as such:** `polynomial-pell`'s closure table (Rust's generic code) and its per-operation proof cache (Rust's types).
 
 ### G6–G15
 

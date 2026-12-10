@@ -17,7 +17,7 @@ fn rust_matches_typescripts_cantor_and_balanced_arithmetic_g5() {
         .expect("pinned counts");
     assert_eq!(tally.summary(), pinned.trim(), "identical, better, both stop");
     assert_eq!(
-        tally.identical + tally.better + tally.both_stop + tally.adapter,
+        tally.identical + tally.better + tally.both_stop + tally.adapter + tally.ownership,
         VECTORS.lines().count()
     );
 }

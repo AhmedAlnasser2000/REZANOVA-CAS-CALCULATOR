@@ -8,6 +8,12 @@
 //! and compared exactly with TypeScript's; a failure must match TypeScript's code and reason. Rust's own verifier must
 //! also accept each answer. Not replayed: TypeScript's closure table over a polynomial ring (`adapter`), which Rust's
 //! generic arithmetic replaces.
+//!
+//! G5b's vectors (`tests/vectors/port4-g5b.jsonl`) replay the bounded Pell solver over Q and number fields the same
+//! way: the whole decision, every step of the continued fraction included. Rust's producer checks its own answer (the
+//! norm identity at the unit only, the others following from the checked steps); the standalone verifier, whose
+//! per-step norm identities take seconds on the longest expansions, runs in the unit tests. Not replayed: TypeScript
+//! refusing a polynomial ring it did not register (`ownership`), which Rust's types rule out.
 
 use alloc::format;
 use alloc::string::{String, ToString};
@@ -23,8 +29,9 @@ use crate::execution::{Code, Ctx, Error, Res, fail};
 use crate::field::RationalField;
 use crate::harness::R;
 use crate::harness::port4_g2a::{BOUNDS, Decode, array_of, build, limits, polynomial, rational, text_of, value};
-use crate::hyper_domain::{BalancedDomain, CantorDomain, Number, NumberRing};
+use crate::hyper_domain::{BalancedDomain, CantorDomain, Number, NumberRing, solve_pell};
 use crate::integer::iparse;
+use crate::pell;
 use crate::poly::{Bezout, Poly};
 use crate::rational::Rational;
 
@@ -39,6 +46,8 @@ pub struct Tally {
     pub both_stop: usize,
     /// TypeScript's closure table over a polynomial ring (not replayed).
     pub adapter: usize,
+    /// TypeScript refusing a ring it did not register (not replayed).
+    pub ownership: usize,
 }
 
 impl Tally {
@@ -64,13 +73,21 @@ fn one(v: &Value, tally: &mut Tally) -> R<()> {
         tally.adapter += 1;
         return Ok(());
     }
+    if kind == "ownership" {
+        tally.ownership += 1;
+        return Ok(());
+    }
     let decode: Decode<'_, Rational> = &rational;
     let tower = build(RationalField, v.get("tower").ok_or("no tower")?, decode)?
         .ok_or_else(|| String::from("a tower Rust cannot build"))?;
     let inputs = Inputs::new(&tower, v)?;
     let operands = Operands::new(&inputs, kind, v)?;
     let op = &mut Ctx::new(limits(v)?);
-    let got = if kind.starts_with("cantor") {
+    let got = if kind == "pell" {
+        operands
+            .e()
+            .and_then(|e| solve_pell(op, &inputs.ring, &inputs.h, &e).map(Answer::Pell))
+    } else if kind.starts_with("cantor") {
         cantor_call(op, &inputs, kind, &operands)
     } else {
         let root = inputs.value(v.get("root").ok_or("no root")?)?;
@@ -331,6 +348,7 @@ enum Answer {
     BalancedAdd(balanced::Addition<Number>, Vec<FunctionFactor<Number>>),
     Inverse(balanced::Inverse<Number>),
     BalancedMultiple(balanced::Multiple<Number>, Vec<FunctionFactor<Number>>),
+    Pell(pell::Decision<Number>),
 }
 
 /// A call's decoded operands: Cantor pairs [u, v] or balanced divisors [u, v, n], and a coefficient.
@@ -497,7 +515,59 @@ impl Inputs<'_> {
                 ("multiple", self.balanced_multiple(m)?),
                 ("functions", self.functions(fs)?),
             ]),
+            Answer::Pell(x) => self.pell(x)?,
         })
+    }
+
+    fn pell(&self, x: &pell::Decision<Number>) -> R<Value> {
+        let or = |p: &Option<Poly<Number>>| -> R<Value> {
+            match p {
+                Some(p) => self.p(p),
+                None => Ok(Value::Null),
+            }
+        };
+        let mut steps = Vec::with_capacity(x.steps.len());
+        for s in &x.steps {
+            steps.push(object([
+                ("offset", self.p(&s.offset)?),
+                ("denominator", self.p(&s.denominator)?),
+                (
+                    "division",
+                    object([
+                        ("q", self.p(&s.division.quotient)?),
+                        ("r", self.p(&s.division.remainder)?),
+                    ]),
+                ),
+                ("nextOffset", self.p(&s.next_offset)?),
+                ("nextDenominator", self.p(&s.next_denominator)?),
+                ("numerator", or(&s.numerator)?),
+                ("convergentDenominator", or(&s.convergent_denominator)?),
+                ("norm", or(&s.norm)?),
+            ]));
+        }
+        let kind = match x.kind {
+            pell::Kind::Unit => "unit",
+            pell::Kind::BoundedEmpty => "bounded-empty",
+        };
+        let norm = match &x.norm {
+            Some(n) => self.number(n, self.tower.height())?,
+            None => Value::Null,
+        };
+        let least = match &x.least_degree {
+            Some(d) => Value::Str(d.to_string_decimal()),
+            None => Value::Null,
+        };
+        Ok(object([
+            ("maximumDegree", Value::Str(x.maximum_degree.to_string_decimal())),
+            ("squareFree", self.bezout(&x.square_free)?),
+            ("polynomialPart", self.p(&x.polynomial_part)?),
+            ("steps", Value::Array(steps)),
+            ("kind", Value::Str(kind.to_string())),
+            ("numerator", or(&x.numerator)?),
+            ("denominator", or(&x.denominator)?),
+            ("norm", norm),
+            ("leastDegree", least),
+        ]))
     }
 }
 
