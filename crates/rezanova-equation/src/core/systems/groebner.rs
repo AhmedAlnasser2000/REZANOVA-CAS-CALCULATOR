@@ -1,6 +1,7 @@
 //! Sparse multivariate polynomials over ℚ and reduced Gröbner bases by Buchberger's algorithm with the
-//! Gebauer–Möller criteria and the normal selection strategy (port of `systems/groebner.ts`; cofactor tracking
-//! arrives with W0C). Terms are kept in decreasing monomial order, leading term first; zero is empty.
+//! Gebauer–Möller criteria and the normal selection strategy (port of `systems/groebner.ts`; cofactor tracking, the
+//! cofactor check and Buchberger's criterion in W0C-1 PORT4, beside the untracked path). Terms are kept in decreasing
+//! monomial order, leading term first; zero is empty.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, VecDeque};
@@ -278,6 +279,222 @@ pub fn groebner(ctx: &mut Ctx, order: Order, inputs: &[Poly]) -> Res<Vec<Poly>> 
     }
     reduced.sort_by(|a, b| compare_monomials(order, lead(b), lead(a)));
     Ok(reduced)
+}
+
+/// A basis element with optional cofactors over the inputs (`Tracked`).
+#[derive(Clone, Debug)]
+pub struct Tracked {
+    /// The element.
+    pub p: Poly,
+    /// Its cofactors, one per input.
+    pub cof: Option<Vec<Poly>>,
+}
+
+/// Full reduction of `f` by `g`; cofactors (when tracked) follow every step.
+fn reduce_tracked(ctx: &mut Ctx, order: Order, f: &Tracked, g: &[Tracked]) -> Res<Tracked> {
+    let mut p: VecDeque<Term> = f.p.iter().cloned().collect();
+    let mut cof = f.cof.clone();
+    let mut r = Vec::new();
+    while let Some(t) = p.front() {
+        ctx.tick(1)?;
+        let Some(h) = g.iter().find(|h| !h.p.is_empty() && divides(lead(&h.p), &t.e)) else {
+            r.extend(p.pop_front());
+            continue;
+        };
+        let m = diff(&t.e, lead(&h.p));
+        let q = r_divide(ctx, &t.c, &h.p[0].c)?;
+        let s = r_negate(ctx, &q)?;
+        p = VecDeque::from(add_multiple(ctx, order, p.into_iter(), &h.p, &m, &s)?);
+        if let (Some(c), Some(hc)) = (&cof, &h.cof) {
+            let mut next = Vec::with_capacity(c.len());
+            for (i, ci) in c.iter().enumerate() {
+                next.push(add_multiple(ctx, order, ci.clone().into_iter(), &hc[i], &m, &s)?);
+            }
+            cof = Some(next);
+        }
+    }
+    Ok(Tracked { p: r, cof })
+}
+
+fn monic_tracked(ctx: &mut Ctx, f: Tracked) -> Res<Tracked> {
+    if f.p.is_empty() {
+        return Ok(f);
+    }
+    let one = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+    let s = r_divide(ctx, &one, &f.p[0].c)?;
+    let p = scale_poly(ctx, &f.p, &s)?;
+    let cof = match f.cof {
+        Some(c) => {
+            let mut out = Vec::with_capacity(c.len());
+            for ci in &c {
+                out.push(scale_poly(ctx, ci, &s)?);
+            }
+            Some(out)
+        }
+        None => None,
+    };
+    Ok(Tracked { p, cof })
+}
+
+fn s_polynomial_tracked(ctx: &mut Ctx, order: Order, f: &Tracked, g: &Tracked) -> Res<Tracked> {
+    let l = lcm(lead(&f.p), lead(&g.p));
+    let (mf, mg) = (diff(&l, lead(&f.p)), diff(&l, lead(&g.p)));
+    let one = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+    let sf = r_divide(ctx, &one, &f.p[0].c)?;
+    let one = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+    let ig = r_divide(ctx, &one, &g.p[0].c)?;
+    let sg = r_negate(ctx, &ig)?;
+    let first = add_multiple(ctx, order, Vec::new().into_iter(), &f.p, &mf, &sf)?;
+    let p = add_multiple(ctx, order, first.into_iter(), &g.p, &mg, &sg)?;
+    let (Some(fc), Some(gc)) = (&f.cof, &g.cof) else {
+        return Ok(Tracked { p, cof: None });
+    };
+    let mut cof = Vec::with_capacity(fc.len());
+    for (i, c) in fc.iter().enumerate() {
+        let first = add_multiple(ctx, order, Vec::new().into_iter(), c, &mf, &sf)?;
+        cof.push(add_multiple(ctx, order, first.into_iter(), &gc[i], &mg, &sg)?);
+    }
+    Ok(Tracked { p, cof: Some(cof) })
+}
+
+/// A reduced Gröbner basis of the inputs with cofactors when `track` is set (`groebner(…, track)`).
+pub fn groebner_tracked(ctx: &mut Ctx, order: Order, inputs: &[Poly], track: bool) -> Res<Vec<Tracked>> {
+    let mut g: Vec<Tracked> = Vec::new();
+    let mut leads: Vec<Poly> = Vec::new();
+    let mut pairs: Vec<Pair> = Vec::new();
+    let push = |g: &mut Vec<Tracked>, leads: &mut Vec<Poly>, pairs: &mut Vec<Pair>, h: Tracked| {
+        insert(leads, pairs, h.p.clone());
+        g.push(h);
+    };
+    for (i, input) in inputs.iter().enumerate() {
+        let cof = if track {
+            let mut unit = Vec::with_capacity(inputs.len());
+            for (j, f) in inputs.iter().enumerate() {
+                unit.push(if j == i {
+                    let width = f.first().map_or(0, |t| t.e.len());
+                    vec![Term {
+                        e: vec![0; width],
+                        c: rational(ctx, BigInt::ONE, BigInt::ONE)?,
+                    }]
+                } else {
+                    Vec::new()
+                });
+            }
+            Some(unit)
+        } else {
+            None
+        };
+        let f = reduce_tracked(ctx, order, &Tracked { p: input.clone(), cof }, &g)?;
+        if !f.p.is_empty() {
+            let m = monic_tracked(ctx, f)?;
+            push(&mut g, &mut leads, &mut pairs, m);
+        }
+    }
+    while !pairs.is_empty() {
+        ctx.tick(1)?;
+        pairs.sort_by(|a, b| compare_monomials(order, &b.2, &a.2));
+        let Some((i, j, _)) = pairs.pop() else { break };
+        let s = s_polynomial_tracked(ctx, order, &g[i], &g[j])?;
+        let h = reduce_tracked(ctx, order, &s, &g)?;
+        if !h.p.is_empty() {
+            let m = monic_tracked(ctx, h)?;
+            push(&mut g, &mut leads, &mut pairs, m);
+        }
+    }
+    // Interreduce to the reduced basis.
+    let minimal: Vec<Tracked> = g
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| {
+            !g.iter()
+                .enumerate()
+                .any(|(j, h)| j != *i && divides(lead(&h.p), lead(&p.p)) && (lead(&h.p) != lead(&p.p) || j < *i))
+        })
+        .map(|(_, p)| p.clone())
+        .collect();
+    let mut reduced = Vec::with_capacity(minimal.len());
+    for (i, p) in minimal.iter().enumerate() {
+        let others: Vec<Tracked> = minimal
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, q)| q.clone())
+            .collect();
+        let r = reduce_tracked(ctx, order, p, &others)?;
+        reduced.push(monic_tracked(ctx, r)?);
+    }
+    reduced.sort_by(|a, b| compare_monomials(order, lead(&b.p), lead(&a.p)));
+    Ok(reduced)
+}
+
+/// Buchberger's criterion: every S-polynomial reduces to zero (an independent check that G is a Gröbner basis)
+/// (`isGroebner`).
+pub fn is_groebner(ctx: &mut Ctx, order: Order, g: &[Poly]) -> Res<bool> {
+    let t: Vec<Tracked> = g
+        .iter()
+        .map(|p| Tracked {
+            p: p.clone(),
+            cof: None,
+        })
+        .collect();
+    for i in 0..t.len() {
+        for j in i + 1..t.len() {
+            ctx.tick(1)?;
+            let (a, b) = (lead(&t[i].p), lead(&t[j].p));
+            if a.iter().zip(b).all(|(v, w)| *v == 0 || *w == 0) {
+                continue;
+            }
+            let s = s_polynomial_tracked(ctx, order, &t[i], &t[j])?;
+            if !reduce_tracked(ctx, order, &s, &t)?.p.is_empty() {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
+/// `a + b`.
+fn add_polys(ctx: &mut Ctx, order: Order, a: Poly, b: &[Term]) -> Res<Poly> {
+    let width = a.first().or(b.first()).map_or(0, |t| t.e.len());
+    let one = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+    add_multiple(ctx, order, a.into_iter(), b, &vec![0; width], &one)
+}
+
+fn multiply_poly(ctx: &mut Ctx, order: Order, a: &[Term], b: &[Term]) -> Res<Poly> {
+    let mut out: Poly = Vec::new();
+    for t in a {
+        out = add_multiple(ctx, order, out.into_iter(), b, &t.e, &t.c)?;
+    }
+    Ok(out)
+}
+
+/// Every basis element must equal its cofactor combination of the inputs (`checkCofactors`).
+pub fn check_cofactors(ctx: &mut Ctx, order: Order, inputs: &[Poly], g: &Tracked) -> Res<()> {
+    let ok = g.cof.as_ref().is_some_and(|c| c.len() == inputs.len());
+    if !ok {
+        return Err(EqError {
+            code: Code::VerificationFailed,
+            reason: "missing cofactors",
+        });
+    }
+    let mut sum: Poly = Vec::new();
+    for (i, c) in g.cof.as_ref().expect("checked").iter().enumerate() {
+        let m = multiply_poly(ctx, order, c, &inputs[i])?;
+        sum = add_polys(ctx, order, sum, &m)?;
+    }
+    for t in &g.p {
+        sum.push(Term {
+            e: t.e.clone(),
+            c: r_negate(ctx, &t.c)?,
+        });
+    }
+    if !normalize(ctx, order, &sum)?.is_empty() {
+        return Err(EqError {
+            code: Code::VerificationFailed,
+            reason: "a basis element is not the combination its cofactors claim",
+        });
+    }
+    Ok(())
 }
 
 /// Canonical JSON of a basis, as TypeScript's spike output: `[[{"e":[…],"c":"n/d"}…]…]`.

@@ -1,6 +1,6 @@
 # Editor pain log
 
-Started 2026-12-05 under the MathLive freeze (AGENTS.md; user decision). Each time the editor gets in the way during Wave 0, add one line. When Wave 0 is complete, this log becomes part of the native editor's acceptance cases in E0 (Equation Phase 2 roadmap, row E).
+Started 2026-12-05 under the MathLive freeze (AGENTS.md; user decision). Each time the editor gets in the way, add one line, until the native editor replaces MathLive. The log becomes part of the native editor's acceptance cases in E0 (Equation Phase 2 roadmap, row E), which comes after W5 and SLOWRUNS1 (user, 2026-12-10).
 
 **Record the cause honestly.** Some pains come from MathLive, others from our own code around it. Only the first kind is a reason for the new editor; the second kind must be fixed where it lives, or it follows us into the new editor.
 

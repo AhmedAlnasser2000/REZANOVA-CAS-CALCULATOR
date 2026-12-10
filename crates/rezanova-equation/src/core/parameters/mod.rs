@@ -3,9 +3,24 @@
 //! The parameters gate itself is PORT4's, the constants slice PORT3's.
 
 pub mod assume;
+pub mod bivariate;
+pub mod cells;
 pub mod constants;
+pub mod exclusions;
+pub mod kernels;
 pub mod mpoly;
+pub mod outer_power;
+pub mod product;
+pub mod shift;
+pub mod solve;
 pub mod specialize;
+pub mod tidy;
+pub mod tree;
+pub mod verify;
 
 #[cfg(test)]
 mod constants_tests;
+#[cfg(test)]
+mod shift_tidy_tests;
+#[cfg(test)]
+mod suite_tests;

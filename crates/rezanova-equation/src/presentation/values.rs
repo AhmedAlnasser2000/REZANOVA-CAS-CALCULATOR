@@ -640,7 +640,6 @@ pub fn order_points(
             Ok(Some(c)) => Ok(c),
             // Ordering is display only: a stop or an undecidable comparison keeps the canonical order.
             Ok(None) => Ok(a.index.cmp(&b.index)),
-            Err(e) if e.code == Code::NotPorted => Err(e),
             Err(_) => Ok(a.index.cmp(&b.index)),
         }
     })?;

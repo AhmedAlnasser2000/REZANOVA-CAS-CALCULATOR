@@ -20,7 +20,7 @@ use rezanova_display::printer::equation::{
 };
 
 use crate::core::algebraic::root_of::{RootOf, compare_real};
-use crate::core::execution::{Code, EqError, Res};
+use crate::core::execution::Res;
 use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::EvaluationDomain;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
@@ -196,13 +196,6 @@ fn operator(name: &str) -> RelationOperator {
     }
 }
 
-fn not_ported<T>(reason: &'static str) -> Res<T> {
-    Err(EqError {
-        code: Code::NotPorted,
-        reason,
-    })
-}
-
 /// A laid-out condition: a relation (it may chain) or plain text.
 #[derive(Clone, Debug)]
 enum Part {
@@ -231,6 +224,8 @@ pub struct Layout<'a> {
     domain: EvaluationDomain,
     targets: Vec<String>,
     taken: BTreeSet<String>,
+    /// Certified system solutions already defined (by their symbols).
+    points_defined: BTreeSet<String>,
     doc: &'a Json,
     core: Option<&'a mut Core>,
     style: OutputStyle,
@@ -279,6 +274,7 @@ impl<'a> Layout<'a> {
             domain,
             targets,
             taken,
+            points_defined: BTreeSet::new(),
             doc,
             core,
             style: if copy { OutputStyle::Exact } else { style },
@@ -406,7 +402,6 @@ impl<'a> Layout<'a> {
                 Node::Number(q) => PointValue::Rational(q.clone()),
                 _ => PointValue::Expression(id),
             })),
-            Err(e) if e.code == Code::NotPorted => Err(e),
             Err(_) => Ok(None),
         }
     }
@@ -756,25 +751,161 @@ impl<'a> Layout<'a> {
         if self.copy {
             return Ok(());
         }
+        let mut points = BTreeSet::new();
         for (i, v) in values.iter().enumerate() {
             if !self.bare_root(v) || self.decimal(v)?.is_none() {
                 continue;
             }
             let symbol = math_json(v).as_str().unwrap_or("").to_string();
-            if field(self.binder.get(&symbol).unwrap_or(&Json::Null), "kind").as_str() == Some("isolated-real-point") {
-                return not_ported("certified system solutions in the display");
+            let b = self.binder.get(&symbol).cloned().unwrap_or(Json::Null);
+            if field(&b, "kind").as_str() != Some("isolated-real-point") {
+                let target = self.targets.get(i).cloned().unwrap_or_default();
+                self.inline_definition(depth + 1, &symbol, &target, true)?;
+                continue;
             }
-            let target = self.targets.get(i).cloned().unwrap_or_default();
-            self.inline_definition(depth + 1, &symbol, &target, true)?;
+            let id = binder_symbols(&b).join(",");
+            if !points.insert(id.clone()) {
+                continue;
+            }
+            // One row for a certified system solution, its symbols named by the targets they stand for here.
+            let symbols = binder_symbols(&b);
+            let mut named = BTreeMap::new();
+            for (k, w) in values.iter().enumerate() {
+                if let Some(s) = math_json(w).as_str()
+                    && symbols.iter().any(|x| x == s)
+                {
+                    named.insert(s.to_string(), self.targets.get(k).cloned().unwrap_or_default());
+                }
+            }
+            let row = self.describe_point(&b, &named)?;
+            self.push(Role::Definition, depth + 1, row);
+            if named.len() == symbols.len() {
+                self.points_defined.insert(id);
+            }
         }
         Ok(())
+    }
+
+    /// "the solution of eˣ + sin y − 1 = 0, … with a ≤ x ≤ b, …": a certified system solution, its symbols renamed
+    /// (`describePoint`).
+    fn describe_point(&mut self, b: &Json, names: &BTreeMap<String, String>) -> Res<P> {
+        fn rename(j: &Json, names: &BTreeMap<String, String>) -> Json {
+            match j {
+                Json::String(s) if names.contains_key(s) => Json::str(names[s].clone()),
+                Json::Array(items) => Json::Array(items.iter().map(|x| rename(x, names)).collect()),
+                other => other.clone(),
+            }
+        }
+        let mut eqs = Vec::new();
+        for e in items(field(b, "equations")) {
+            let p = match self.equation(&rename(math_json(e), names))? {
+                Some(p) => p,
+                None => {
+                    let c = canonical_latex(e);
+                    P::new(format!("{c} = 0"), format!("{c} = 0"))
+                }
+            };
+            eqs.push(p);
+        }
+        let symbols = binder_symbols(b);
+        let mut bounds = Vec::new();
+        for (i, iv) in items(field(b, "box")).iter().enumerate() {
+            let own = symbols.get(i).cloned().unwrap_or_default();
+            let name = names.get(&own).cloned().unwrap_or(own);
+            let v = printed_name(&name);
+            let lo = self.exact(field(iv, "lo"))?;
+            let hi = self.exact(field(iv, "hi"))?;
+            bounds.push(P::new(
+                format!("{} \\le {} \\le {}", lo.latex, v.latex, hi.latex),
+                format!("{} ≤ {} ≤ {}", lo.text, v.text, hi.text),
+            ));
+        }
+        let join = |ps: &[P], latex: bool, sep: &str| -> String {
+            ps.iter()
+                .map(|p| if latex { p.latex.as_str() } else { p.text.as_str() })
+                .collect::<Vec<_>>()
+                .join(sep)
+        };
+        Ok(P::new(
+            format!(
+                "\\text{{the solution of }} {}\\text{{ with }} {}",
+                join(&eqs, true, ",\\ "),
+                join(&bounds, true, ",\\ ")
+            ),
+            format!(
+                "the solution of {} with {}",
+                join(&eqs, false, ", "),
+                join(&bounds, false, ", ")
+            ),
+        ))
+    }
+
+    /// E = 0 read as a relation (`#equation`): E in the core's canonical term order (the same for every binder,
+    /// whatever its symbols), its constant term moved right, and the side with fewer negative terms kept, a positive
+    /// constant on a tie (1 − eʸ + sin x = 0 reads eʸ − sin x = 1); without a constant, negative terms move right. Ring
+    /// identities only.
+    fn equation(&mut self, json: &Json) -> Res<Option<P>> {
+        let Some(core) = self.core.as_deref_mut() else {
+            return Ok(None);
+        };
+        let store = &mut core.store;
+        let Ok(e) = read_expression(store, json)? else {
+            return Ok(None);
+        };
+        let constant = match store.node(e) {
+            Node::Add(args) => args.iter().copied().find(|a| store.number_value(*a).is_some()),
+            _ => None,
+        };
+        let (mut lhs, mut rhs) = match constant {
+            None => (e, store.integer(0)?),
+            Some(c) => (store.sub(e, c)?, store.neg(c)?),
+        };
+        let terms = match store.node(lhs) {
+            Node::Add(args) => args.clone(),
+            _ => vec![lhs],
+        };
+        let is_negative = |store: &ExpressionStore, t: ExprId| match store.node(t) {
+            Node::Mul(args) => store.number_value(args[0]).is_some_and(|q| q.num.is_negative()),
+            _ => false,
+        };
+        let negatives: Vec<ExprId> = terms.iter().copied().filter(|t| is_negative(store, *t)).collect();
+        let positives: Vec<ExprId> = terms.iter().copied().filter(|t| !is_negative(store, *t)).collect();
+        if constant.is_none() && !negatives.is_empty() && !positives.is_empty() {
+            // No constant: the negative terms move right (y − cos(x − y) = 0 reads y = cos(x − y)).
+            lhs = store.add(&positives)?;
+            let n = store.add(&negatives)?;
+            rhs = store.neg(n)?;
+        } else if 2 * negatives.len() > terms.len()
+            || (2 * negatives.len() == terms.len() && store.number_value(rhs).is_some_and(|q| q.num.is_negative()))
+        {
+            lhs = store.neg(lhs)?;
+            rhs = store.neg(rhs)?;
+        }
+        let l = write_expression(store, lhs)?;
+        let g = write_expression(store, rhs)?;
+        let options = EquationPrintOptions::default();
+        Ok(
+            match (print_equation_math(&l, &options), print_equation_math(&g, &options)) {
+                (Some(l), Some(g)) => {
+                    let (l, g) = (P::from(l), P::from(g));
+                    Some(P::new(
+                        format!("{} = {}", l.latex, g.latex),
+                        format!("{} = {}", l.text, g.text),
+                    ))
+                }
+                _ => None,
+            },
+        )
     }
 
     /// "the 2nd smallest real root of x⁷ − 3x + 1 = 0" under a row that shows the root's decimal.
     fn inline_definition(&mut self, depth: usize, symbol: &str, variable: &str, named: bool) -> Res<()> {
         let b = self.binder.get(&symbol.to_string()).cloned().unwrap_or(Json::Null);
         if field(&b, "kind").as_str() == Some("isolated-real-point") {
-            return not_ported("certified system solutions in the display");
+            // One coordinate shown alone (a single target): the whole solution, this coordinate named by the target.
+            let row = self.describe_point(&b, &BTreeMap::from([(symbol.to_string(), variable.to_string())]))?;
+            self.push(Role::Definition, depth, row);
+            return Ok(());
         }
         let what = self.describe(&b, variable)?;
         let name = printed_name(variable);
@@ -966,14 +1097,47 @@ impl<'a> Layout<'a> {
         };
         match run(&mut core.store) {
             Ok(r) => Ok(Some(r)),
-            Err(e) if e.code == Code::NotPorted => Err(e),
             Err(_) => Ok(None),
         }
     }
 
     fn definition(&mut self, b: &Json) -> Res<()> {
         if field(b, "kind").as_str() == Some("isolated-real-point") {
-            return not_ported("certified system solutions in the display");
+            // A certified system solution used inside other values: its symbols with decimals, then the definition.
+            let symbols = binder_symbols(b);
+            if !self.points_defined.insert(symbols.join(",")) {
+                return Ok(());
+            }
+            let names: Vec<P> = symbols.iter().map(|s| printed_name(s)).collect();
+            let mut ds = Vec::new();
+            if !self.copy {
+                for s in &symbols {
+                    ds.push(self.decimal(&value_of(Json::str(s.clone())))?);
+                }
+            }
+            let approx = if !ds.is_empty() && ds.iter().all(Option::is_some) {
+                let t: Vec<P> = ds.iter().flatten().map(Layout::decimal_text).collect();
+                let latex: Vec<&str> = t.iter().map(|x| x.latex.as_str()).collect();
+                let text: Vec<&str> = t.iter().map(|x| x.text.as_str()).collect();
+                P::new(
+                    format!(" \\approx \\left({}\\right)", latex.join(", ")),
+                    format!(" ≈ ({})", text.join(", ")),
+                )
+            } else {
+                P::default()
+            };
+            let what = self.describe_point(b, &BTreeMap::new())?;
+            let latex: Vec<&str> = names.iter().map(|x| x.latex.as_str()).collect();
+            let text: Vec<&str> = names.iter().map(|x| x.text.as_str()).collect();
+            self.push(
+                Role::Definition,
+                1,
+                P::new(
+                    format!("\\left({}\\right){}:\\ {}", latex.join(", "), approx.latex, what.latex),
+                    format!("({}){}: {}", text.join(", "), approx.text, what.text),
+                ),
+            );
+            return Ok(());
         }
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
         let name = printed_name(&symbol);

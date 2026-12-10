@@ -3,11 +3,11 @@
 // Development tool only: the website holds no math code, and this is deliberately not a CI step, so
 // engine changes never break the website build. Rerun it by hand after the engines change.
 // Every example must come out verified; anything else fails the run, so the site never shows an
-// answer the app would not give.
+// answer the app would not give. Equation answers with Rust (W0C-2 PARITY1): run `npm run build:equation-wasm` first.
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { executeEquation } from '../src/lib/symbolic-engine/equation/service/service';
+import { executeEquationWithRust } from '../src/lib/new-equation/engine-node';
 import { autoTargets, equationRows, parseRow } from '../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../src/lib/new-equation/types';
 import { verificationSummary } from '../src/lib/new-equation/verification';
@@ -47,7 +47,7 @@ const round = (ms: number) => Math.max(1, Math.round(ms));
 
 const equation = EQUATIONS.map((example) => {
   const parsed = example.rows.map(parseRow);
-  const response = executeEquation({
+  const response = executeEquationWithRust({
     ...equationRows(example.rows), targets: autoTargets(parsed), domain: example.domain ?? 'real',
     limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6,
   });

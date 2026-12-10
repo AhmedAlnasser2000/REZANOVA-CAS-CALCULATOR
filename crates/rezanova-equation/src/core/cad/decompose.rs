@@ -1,0 +1,520 @@
+//! Cylindrical algebraic decomposition (port of `core/cad/decompose.ts`, W0C-1 PORT4): projection (`projection.rs`),
+//! then lifting from the line upwards. Over each cell of ℝ^(k−1), with sample α, the fibres of the level-k basis at α
+//! (`fiber.rs`) split the cylinder into sections (the roots, exact algebraic samples) and sectors (simple rational
+//! samples between them). Partial CAD (Collins and Hong, J. Symbolic Comput. 12, 1991): a cell whose truth is already
+//! fixed by the atoms of its level and below is not lifted further — the formula is constant on the whole cylinder over
+//! it.
+//!
+//! Every atom is sign-invariant on the cells of its level and above (its primitive part's factors are basis elements,
+//! its content lies below), so its sign is computed once, at the first cell of its level.
+
+use std::cmp::Ordering;
+
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::rational::{Rational, rational};
+use crate::core::algebraic::real_roots::compare_rational;
+use crate::core::algebraic::root_of::{RootOf, bisect_real, compare_real};
+use crate::core::cad::fiber::{fiber_roots, lazard_polynomial, sign_at};
+use crate::core::cad::projection::{Projection, project};
+use crate::core::cad::recursive::{RPoly, content, degree, true_level};
+use crate::core::execution::{Code, Ctx, EqError, Res, demand};
+use crate::core::generators::samples::simplest_between;
+use crate::core::js_sort::js_sort_by;
+use crate::core::representation::evaluate::{ExactValue, as_root};
+use crate::core::representation::expression::ExpressionStore;
+
+/// A relation of an atom, `poly op 0` (the relation's own operator).
+pub use crate::core::representation::relation::Op;
+
+/// `poly op 0`, poly of level ≤ n.
+#[derive(Clone, Debug)]
+pub struct CadAtom {
+    /// The polynomial.
+    pub poly: RPoly,
+    /// The relation.
+    pub op: Op,
+}
+
+/// A quantifier-free formula over the atoms.
+#[derive(Clone, Debug)]
+pub enum CadFormula {
+    /// An atom by index.
+    Atom(usize),
+    /// A conjunction.
+    And(Vec<CadFormula>),
+    /// A disjunction.
+    Or(Vec<CadFormula>),
+}
+
+/// A quantifier binding a level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Quantifier {
+    /// ∀.
+    Forall,
+    /// ∃.
+    Exists,
+}
+
+/// A decision problem over ℝⁿ.
+#[derive(Clone, Debug)]
+pub struct CadProblem {
+    /// The number of variables.
+    pub n: usize,
+    /// The atoms.
+    pub atoms: Vec<CadAtom>,
+    /// The formula (the prenex matrix with quantifiers).
+    pub formula: CadFormula,
+    /// Atoms (op `Eq`) that are conjuncts of the whole formula: equational constraint candidates.
+    pub constraints: Option<Vec<usize>>,
+    /// Quantifier elimination: the last `quantifiers.len()` levels are bound, outermost first; the first
+    /// n − `quantifiers.len()` levels are free.
+    pub quantifiers: Option<Vec<Quantifier>>,
+}
+
+/// A section's defining polynomial (level k) and the index (1-based) of its root among the fibre's distinct real roots.
+#[derive(Clone, Debug)]
+pub struct Section {
+    /// The polynomial.
+    pub poly: RPoly,
+    /// The root's index, from 1.
+    pub index: usize,
+    /// The fibre's number of distinct real roots.
+    pub count: usize,
+    /// The polynomial is the Lazard evaluation of a basis element nullified over the parent cell.
+    pub lazard: bool,
+}
+
+/// A cell of the decomposition.
+#[derive(Clone, Debug)]
+pub struct CadCell {
+    /// The cell's level.
+    pub level: usize,
+    /// Coordinates x₁ … x_level of the sample point.
+    pub sample: Vec<ExactValue>,
+    /// The polynomials whose fibre roots this cell is (empty for a sector, and for the root cell).
+    pub sections: Vec<Section>,
+    /// Fixed truth (a leaf); `None` when the cell is lifted.
+    pub truth: Option<bool>,
+    /// The stack over the cell, ascending in x_{level+1}: sector, section, sector, …, sector.
+    pub children: Option<Vec<CadCell>>,
+}
+
+/// A decomposition; cells of level `free` carry the truth of the quantified formula.
+#[derive(Clone, Debug)]
+pub struct Decomposition {
+    /// The number of variables.
+    pub n: usize,
+    /// The number of free levels.
+    pub free: usize,
+    /// The projection.
+    pub projection: Projection,
+    /// The root cell (level 0).
+    pub root: CadCell,
+}
+
+/// Lifting's failures: an engine error, or the equational constraint vanishing identically over a cell.
+enum Lift {
+    Error(EqError),
+    Nullified,
+}
+
+impl From<EqError> for Lift {
+    fn from(e: EqError) -> Lift {
+        Lift::Error(e)
+    }
+}
+
+fn holds(op: Op, s: i32) -> bool {
+    match op {
+        Op::Eq => s == 0,
+        Op::Ne => s != 0,
+        Op::Lt => s < 0,
+        Op::Le => s <= 0,
+        Op::Gt => s > 0,
+        Op::Ge => s >= 0,
+    }
+}
+
+/// Three-valued truth: `None` while an atom it needs has no known sign.
+pub fn evaluate(f: &CadFormula, atoms: &[CadAtom], signs: &[Option<i32>]) -> Option<bool> {
+    let (args, or) = match f {
+        CadFormula::Atom(i) => return signs[*i].map(|s| holds(atoms[*i].op, s)),
+        CadFormula::And(args) => (args, false),
+        CadFormula::Or(args) => (args, true),
+    };
+    let mut unknown = false;
+    for g in args {
+        match evaluate(g, atoms, signs) {
+            None => unknown = true,
+            Some(v) if v == or => return Some(v),
+            Some(_) => {}
+        }
+    }
+    if unknown { None } else { Some(!or) }
+}
+
+// ---- samples ----
+
+fn lower(v: &ExactValue) -> &Rational {
+    match v {
+        ExactValue::Rational(q) => q,
+        ExactValue::Algebraic(RootOf::Real(r)) => &r.lo,
+        ExactValue::Algebraic(RootOf::Complex(_)) => unreachable!("a real sample"),
+    }
+}
+
+fn upper(v: &ExactValue) -> &Rational {
+    match v {
+        ExactValue::Rational(q) => q,
+        ExactValue::Algebraic(RootOf::Real(r)) => &r.hi,
+        ExactValue::Algebraic(RootOf::Complex(_)) => unreachable!("a real sample"),
+    }
+}
+
+fn refine(ctx: &mut Ctx, v: &ExactValue) -> Res<ExactValue> {
+    Ok(match v {
+        ExactValue::Rational(_) => v.clone(),
+        ExactValue::Algebraic(RootOf::Real(r)) => ExactValue::Algebraic(RootOf::Real(bisect_real(ctx, r)?)),
+        ExactValue::Algebraic(RootOf::Complex(_)) => unreachable!("a real sample"),
+    })
+}
+
+/// ⌊n/d⌋ for d > 0, as TypeScript's `floor` computes it.
+fn floor(num: &BigInt, den: &BigInt) -> BigInt {
+    if !num.is_negative() {
+        num / den
+    } else {
+        -(&(&(&(-num) + den) - &BigInt::ONE) / den)
+    }
+}
+
+/// A simple rational in the open interval between two values (an absent end is infinite) (`sectorSample`).
+pub fn sector_sample(ctx: &mut Ctx, a: Option<&ExactValue>, b: Option<&ExactValue>) -> Res<Rational> {
+    match (a, b) {
+        (None, None) => rational(ctx, BigInt::ZERO, BigInt::ONE),
+        (None, Some(b)) => {
+            let l = lower(b);
+            let v = if l.num.is_positive() {
+                BigInt::ZERO
+            } else {
+                &(-&floor(&-&l.num, &l.den)) - &BigInt::ONE
+            };
+            rational(ctx, v, BigInt::ONE)
+        }
+        (Some(a), None) => {
+            let u = upper(a);
+            let v = if u.num.is_negative() {
+                BigInt::ZERO
+            } else {
+                &floor(&u.num, &u.den) + &BigInt::ONE
+            };
+            rational(ctx, v, BigInt::ONE)
+        }
+        (Some(a), Some(b)) => {
+            let mut x = a.clone();
+            let mut y = b.clone();
+            while compare_rational(ctx, upper(&x), lower(&y))? != Ordering::Less {
+                ctx.tick(1)?;
+                x = refine(ctx, &x)?;
+                y = refine(ctx, &y)?;
+            }
+            simplest_between(ctx, upper(&x), Some(lower(&y)))
+        }
+    }
+}
+
+/// Compares two real exact values (`compareExact`).
+pub fn compare_exact(ctx: &mut Ctx, a: &ExactValue, b: &ExactValue) -> Res<Ordering> {
+    let ra = as_root(ctx, a)?;
+    let rb = as_root(ctx, b)?;
+    match (ra, rb) {
+        (RootOf::Real(x), RootOf::Real(y)) => compare_real(ctx, &x, &y),
+        _ => unreachable!("real values"),
+    }
+}
+
+// ---- lifting ----
+
+struct Lifter<'a> {
+    problem: &'a CadProblem,
+    projection: &'a Projection,
+    levels: &'a [(usize, RPoly)],
+    free: usize,
+    full: bool,
+}
+
+/// The signs of the atoms of exactly this level at a sample (others copied from the parent) (`signsAt`).
+fn signs_at(
+    store: &mut ExpressionStore,
+    l: &Lifter,
+    level: usize,
+    sample: &[ExactValue],
+    parent: &[Option<i32>],
+) -> Res<Vec<Option<i32>>> {
+    let mut out = Vec::with_capacity(parent.len());
+    for (i, s) in parent.iter().enumerate() {
+        out.push(if l.levels[i].0 == level {
+            Some(sign_at(&mut store.ctx, &l.levels[i].1, level, sample)?)
+        } else {
+            *s
+        });
+    }
+    Ok(out)
+}
+
+struct Root {
+    value: ExactValue,
+    sections: Vec<Section>,
+}
+
+fn sector(
+    store: &mut ExpressionStore,
+    l: &Lifter,
+    k: usize,
+    sample: &[ExactValue],
+    signs: &[Option<i32>],
+    constrained: bool,
+    (a, b): (Option<&ExactValue>, Option<&ExactValue>),
+) -> Result<CadCell, Lift> {
+    let mut point = sample.to_vec();
+    point.push(ExactValue::Rational(sector_sample(&mut store.ctx, a, b)?));
+    // Off the sections of an equational constraint the formula is false.
+    if constrained {
+        return Ok(CadCell {
+            level: k,
+            sample: point,
+            sections: Vec::new(),
+            truth: Some(false),
+            children: None,
+        });
+    }
+    let s = signs_at(store, l, k, &point, signs)?;
+    lift_cell(store, l, k, point, Vec::new(), &s)
+}
+
+fn section(
+    store: &mut ExpressionStore,
+    l: &Lifter,
+    k: usize,
+    sample: &[ExactValue],
+    signs: &[Option<i32>],
+    r: &Root,
+) -> Result<CadCell, Lift> {
+    let mut point = sample.to_vec();
+    point.push(r.value.clone());
+    let s = signs_at(store, l, k, &point, signs)?;
+    lift_cell(store, l, k, point, r.sections.clone(), &s)
+}
+
+fn lift_cell(
+    store: &mut ExpressionStore,
+    l: &Lifter,
+    level: usize,
+    sample: Vec<ExactValue>,
+    sections: Vec<Section>,
+    signs: &[Option<i32>],
+) -> Result<CadCell, Lift> {
+    let problem = l.problem;
+    let projection = l.projection;
+    store.ctx.tick(1)?;
+    let truth = if l.full && level < problem.n {
+        None
+    } else {
+        evaluate(&problem.formula, &problem.atoms, signs)
+    };
+    if truth.is_some() {
+        return Ok(CadCell {
+            level,
+            sample,
+            sections,
+            truth,
+            children: None,
+        });
+    }
+    let k = level + 1;
+    demand(
+        k <= problem.n,
+        Code::VerificationFailed,
+        "a formula undecided at full dimension",
+    )?;
+    let constrained = k == problem.n && projection.equational.is_some();
+    let basis: Vec<&RPoly> = projection.basis[k - 1]
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| !constrained || projection.equational.as_ref().is_some_and(|e| e.contains(i)))
+        .map(|(_, f)| f)
+        .collect();
+    // The fibres, merged into one ascending list of roots, each with the polynomials it is a root of.
+    let mut roots: Vec<Root> = Vec::new();
+    for f in basis {
+        let mut poly = f.clone();
+        let mut lazard = false;
+        let mut fibre = fiber_roots(store, f, k, &sample)?;
+        if fibre.is_none() {
+            if constrained {
+                return Err(Lift::Nullified);
+            }
+            poly = lazard_polynomial(store, f, k, &sample)?.0;
+            lazard = true;
+            fibre = fiber_roots(store, &poly, k, &sample)?;
+            demand(
+                fibre.is_some(),
+                Code::VerificationFailed,
+                "a Lazard evaluation vanished identically",
+            )?;
+        }
+        let fibre = fibre.unwrap_or_default();
+        let count = fibre.len();
+        for (i, value) in fibre.into_iter().enumerate() {
+            let s = Section {
+                poly: poly.clone(),
+                index: i + 1,
+                count,
+                lazard,
+            };
+            let mut at = None;
+            for (j, r) in roots.iter().enumerate() {
+                if compare_exact(&mut store.ctx, &r.value, &value)? == Ordering::Equal {
+                    at = Some(j);
+                    break;
+                }
+            }
+            match at {
+                Some(j) => roots[j].sections.push(s),
+                None => roots.push(Root {
+                    value,
+                    sections: vec![s],
+                }),
+            }
+        }
+    }
+    {
+        let ctx = &mut store.ctx;
+        js_sort_by(&mut roots, |a, b| compare_exact(ctx, &a.value, &b.value))?;
+    }
+    store.ctx.allocate(2 * roots.len() as u64 + 1)?;
+    // The stack, in order: sector, section, …, sector (lifted on demand, so a bound level can stop early).
+    let count = 2 * roots.len() + 1;
+    let lift = |store: &mut ExpressionStore, i: usize| -> Result<CadCell, Lift> {
+        if i.is_multiple_of(2) {
+            let a = if i == 0 { None } else { Some(&roots[i / 2 - 1].value) };
+            let b = roots.get(i / 2).map(|r| &r.value);
+            sector(store, l, k, &sample, signs, constrained, (a, b))
+        } else {
+            section(store, l, k, &sample, signs, &roots[i / 2])
+        }
+    };
+    if k > l.free {
+        // A bound level: the cell's truth is ∀ (every cell of the stack) or ∃ (some cell), stopping once it is decided.
+        let quantifiers = problem.quantifiers.as_deref().unwrap_or(&[]);
+        let stop = quantifiers[k - l.free - 1] == Quantifier::Exists;
+        let mut value = !stop;
+        for i in 0..count {
+            if lift(store, i)?.truth == Some(stop) {
+                value = stop;
+                if !l.full {
+                    break;
+                }
+            }
+        }
+        return Ok(CadCell {
+            level,
+            sample: sample.clone(),
+            sections,
+            truth: Some(value),
+            children: None,
+        });
+    }
+    let mut children = Vec::with_capacity(count);
+    for i in 0..count {
+        children.push(lift(store, i)?);
+    }
+    Ok(CadCell {
+        level,
+        sample: sample.clone(),
+        sections,
+        truth: None,
+        children: Some(children),
+    })
+}
+
+/// The constraint to use: the equation of lowest degree in xₙ among the candidates of level n, primitive in xₙ
+/// (`chooseConstraint`).
+fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> {
+    let mut best: Option<&RPoly> = None;
+    for &i in problem.constraints.as_deref().unwrap_or(&[]) {
+        let a = &problem.atoms[i];
+        if a.op != Op::Eq || true_level(&a.poly, problem.n).0 != problem.n {
+            continue;
+        }
+        let c = content(ctx, &a.poly, problem.n)?;
+        if true_level(&c, problem.n - 1).0 > 0 {
+            continue;
+        }
+        if best.is_none_or(|b| degree(&a.poly) < degree(b)) {
+            best = Some(&a.poly);
+        }
+    }
+    Ok(best.cloned())
+}
+
+/// The cylindrical decomposition of ℝⁿ, partial where the truth is fixed early. With quantifiers, the cells of the
+/// free levels carry the quantified formula's truth. `full` lifts every cell to full dimension, without early truth
+/// or an equational constraint (a second derivation) (`decompose`).
+pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
+    let n = problem.n;
+    let bound = problem.quantifiers.as_ref().map_or(0, Vec::len);
+    demand(
+        n >= 1 && bound <= n,
+        Code::InvalidInput,
+        "a decomposition needs a variable",
+    )?;
+    let free = n - bound;
+    let levels: Vec<(usize, RPoly)> = problem.atoms.iter().map(|a| true_level(&a.poly, n)).collect();
+    let inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
+    let attempt = |store: &mut ExpressionStore, constraint: Option<&RPoly>| -> Result<Decomposition, Lift> {
+        let projection = project(&mut store.ctx, &inputs, n, constraint)?;
+        let l = Lifter {
+            problem,
+            projection: &projection,
+            levels: &levels,
+            free,
+            full,
+        };
+        let signs: Vec<Option<i32>> = levels
+            .iter()
+            .map(|(level, p)| match (level, p) {
+                (0, RPoly::Int(v)) => Some(v.signum()),
+                _ => None,
+            })
+            .collect();
+        let root = lift_cell(store, &l, 0, Vec::new(), Vec::new(), &signs)?;
+        Ok(Decomposition {
+            n,
+            free,
+            projection,
+            root,
+        })
+    };
+    let unwrap = |r: Result<Decomposition, Lift>| match r {
+        Ok(d) => Ok(d),
+        Err(Lift::Error(e)) => Err(e),
+        Err(Lift::Nullified) => unreachable!("no equational constraint"),
+    };
+    // The equational-constraint reduction is for quantifier-free problems (a bound level needs every cell's truth).
+    let constraint = if n >= 2 && free == n && !full {
+        choose_constraint(&mut store.ctx, problem)?
+    } else {
+        None
+    };
+    let Some(constraint) = constraint else {
+        return unwrap(attempt(store, None));
+    };
+    match attempt(store, Some(&constraint)) {
+        Ok(d) => Ok(d),
+        Err(Lift::Error(e)) => Err(e),
+        // A curtain: the constraint vanishes identically over a cell, where the reduced projection is not valid.
+        Err(Lift::Nullified) => unwrap(attempt(store, None)),
+    }
+}

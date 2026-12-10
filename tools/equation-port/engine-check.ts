@@ -8,6 +8,8 @@
 // PORT3 (spec §13): the share adds the closed-form and constants routes (the slow responses, responses-slow.tsv, run
 // nowhere until their gate). Where TypeScript stopped on its work limit and Rust answered, the answer is "better" (it must be a
 // success the validator approves).
+// PORT4 (spec §14): every route is Rust's, so every corpus run is a response vector (with INPUT1's group 8 and the
+// certified square systems); nothing answers "not ported yet" any more.
 import { readFileSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 import { validateCanonicalResultDocument } from '../../src/lib/result-contract/current';
@@ -27,14 +29,6 @@ const load = (file: string, maximum = maximumPages) => {
 
 assert.equal(chooseBuild(), 'simd', 'Node 24 runs the SIMD build');
 const vectors = responseVectors(readFileSync('crates/rezanova-equation/tests/vectors/responses.tsv', 'utf8'));
-const SHARE = ['polynomial', 'input-refused', 'complex-constraint', 'closed-form', 'constants'];
-/** One corpus run on each route outside the share (routes.tsv), in corpus order. */
-const outside = new Map<string, unknown>();
-for (const line of readFileSync('crates/rezanova-equation/tests/vectors/routes.tsv', 'utf8').split('\n').filter(Boolean)) {
-  const [, , input, expected] = line.split('\t');
-  const route = JSON.parse(expected) as string;
-  if (!SHARE.includes(route) && !outside.has(route)) outside.set(route, (JSON.parse(input) as { request: unknown }).request);
-}
 for (const build of ['plain', 'simd'] as const) {
   const host = load(wasmFile('rezanova_equation_wasm', build));
   assert.match(host.build, /^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u);
@@ -54,19 +48,10 @@ for (const build of ['plain', 'simd'] as const) {
     assert.equal(why, undefined, `${v.name}: ${why}`);
     previews += heard.length;
   }
-  for (const [route, request] of outside) {
-    const heard: string[] = [];
-    const outcome = host.call('solve', JSON.stringify(request), text => heard.push(text));
-    assert.ok(outcome.kind === 'answer' && outcome.status === 0, route);
-    const response = JSON.parse(outcome.kind === 'answer' ? outcome.text : '{}') as { document: { error?: string } };
-    assert.ok(validateCanonicalResultDocument(response.document).ok, route);
-    assert.equal(response.document.error, 'Not solved by the Rust engine yet.', route);
-    assert.equal(heard.length, 0, `${route}: a preview`);
-  }
   // Only the callable names: not the loader's own functions, nor a harness export the workspace does not list.
   assert.throws(() => host.call('alloc', 'x'), /does not offer alloc/u);
   assert.throws(() => host.call('vectors', 'x'), /does not offer vectors/u);
-  console.log(`${build}: ${host.build}; ${vectors.length - betterRuns} responses by meaning and ${betterRuns} better than TypeScript (it stopped), with the schema-7 validator's approval, and ${previews} previews where the referee gave them; ${outside.size} routes outside the share are not ported yet (${[...outside.keys()].join(', ')}); other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
+  console.log(`${build}: ${host.build}; ${vectors.length - betterRuns} responses by meaning and ${betterRuns} better than TypeScript (it stopped), with the schema-7 validator's approval, and ${previews} previews where the referee gave them; other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
 }
 
 // The memory stop: a maximum 16 pages above the module's minimum.

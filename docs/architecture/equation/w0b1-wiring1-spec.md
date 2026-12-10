@@ -1,6 +1,6 @@
 # W0B-1 WIRING1: the real Equation page
 
-Date: 2026-12-05. Status: **part 1a built (§8); 1b built, reduced (§5, §9; user 2026-12-06); 1c planned.** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
+Date: 2026-12-05. Status: **merged: part 1a (#77, §8); 1b, reduced (#81, §5, §9; user 2026-12-06); 1c (#82, 2026-12-07, §6, §10).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It puts on the live Equation page what Wave 0a built:
 - the Rust input binder ([W0A-4 INPUT1](../input/w0a4-input1-spec.md), with [W0A-8 CONSTANT1](../input/w0a8-constant1-spec.md)'s `constant` row);
 - the MathLive package ([W0A-5 MATHLIVE1](../input/w0a5-mathlive1-spec.md));
 - the Instrument look on theme tokens ([the page's look](equation-page-look.md), the [theme token contract](../app-shell/theme-token-contract.md)).

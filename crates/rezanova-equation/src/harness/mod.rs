@@ -1,6 +1,7 @@
 //! The parity vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
 //! native tests and the WebAssembly harness build. Each line of a vector file is `name`, `operation`, input JSON and
-//! expected JSON, tab-separated (`tools/equation-port/referee.ts`). Every vector runs in a fresh unbounded context in
+//! expected JSON, tab-separated (written by the TypeScript referee, `tools/equation-port/referee.ts` and its recorders,
+//! retired with the TypeScript engine at W0C-2 PARITY1: the vector files are frozen records). Every vector runs in a fresh unbounded context in
 //! the referee mode (bisection), with the same sequence of calls as the referee:
 //! - a polynomial vector runs once with the referee's own float values for its guesses (V8's `Math.sin`, `cos` and
 //!   `log2`, recorded in the vector), and must equal the expected text byte for byte: the port is faithful. It runs
@@ -345,13 +346,20 @@ fn function_of(name: &str) -> Option<Function> {
         "cos" => Some(Function::Cos),
         "log2" => Some(Function::Log2),
         "exp2" => Some(Function::Exp2),
+        "exp" => Some(Function::Exp),
+        "log" => Some(Function::Log),
+        "tan" => Some(Function::Tan),
+        "asin" => Some(Function::Asin),
+        "acos" => Some(Function::Acos),
+        "atan" => Some(Function::Atan),
+        "pow" => Some(Function::Pow),
         _ => None,
     }
 }
 
-/// The referee's float values recorded in a vector (`v8`: `[function, x bits, y bits]`).
-/// V8's recorded float values, by function and argument bits.
-type Table = std::collections::BTreeMap<(Function, u64), f64>;
+/// V8's float values recorded in a vector (`v8`: `[function, x bits, value bits]`, or for `pow`
+/// `[function, x bits, y bits, value bits]`), by function and argument bits.
+type Table = std::collections::BTreeMap<float::Call, f64>;
 
 fn referee_values(input: &Json) -> Result<Table, String> {
     let mut table = std::collections::BTreeMap::new();
@@ -363,21 +371,32 @@ fn referee_values(input: &Json) -> Result<Table, String> {
             .and_then(function_of)
             .ok_or("a v8 function")?;
         let x = bits_of(e.get(1).ok_or("a v8 argument")?)?;
-        let y = bits_of(e.get(2).ok_or("a v8 value")?)?;
-        table.insert((f, x.to_bits()), y);
+        let (second, value) = if e.len() == 4 {
+            (bits_of(&e[2])?.to_bits(), &e[3])
+        } else {
+            (0, e.get(2).ok_or("a v8 value")?)
+        };
+        table.insert((f, x.to_bits(), second), bits_of(value)?);
     }
     Ok(table)
 }
 
 /// Whether one of the referee's recorded values is not the correctly rounded one.
-fn referee_rounding_differs(table: &std::collections::BTreeMap<(Function, u64), f64>) -> bool {
-    table.iter().any(|(&(f, x), &y)| {
+fn referee_rounding_differs(table: &Table) -> bool {
+    table.iter().any(|(&(f, x, second), &y)| {
         let x = f64::from_bits(x);
         let ours = match f {
             Function::Sin => float::sin(x),
             Function::Cos => float::cos(x),
             Function::Log2 => float::log2(x),
             Function::Exp2 => float::exp2(x),
+            Function::Exp => float::exp(x),
+            Function::Log => float::log(x),
+            Function::Tan => float::tan(x),
+            Function::Asin => float::asin(x),
+            Function::Acos => float::acos(x),
+            Function::Atan => float::atan(x),
+            Function::Pow => float::pow(x, f64::from_bits(second)),
         };
         ours.to_bits() != y.to_bits()
     })
@@ -423,11 +442,11 @@ pub enum Outcome {
     Meaning,
     /// A float vector where V8's value is not correctly rounded and this crate's is proven nearer.
     V8NotCorrectlyRounded,
-    /// A route vector where Rust needs the CAD check first (not ported yet) and TypeScript took CAD, a system, a
-    /// parametric problem or formulas.
-    NeedsCadCheck,
     /// A response vector where TypeScript stopped on its work limit and Rust answered, verified (W0C-1 PORT3).
     Better,
+    /// A response vector where TypeScript stopped on its work limit, the referee mode matches byte for byte, and the
+    /// product mode, faster, reaches a typed refusal instead: equal to the stop (W0C-1 PORT4, user 2026-12-09).
+    RefusedWhereStopped,
 }
 
 /// One line's vector (`name`, `operation`, input, expected) run in a fresh context: the output text, the expected
@@ -501,15 +520,26 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             }
             let expected = parse(&with_referee.1).map_err(|e| e.message)?;
             let (product, _) = respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
-            if !respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)? {
+            // TypeScript stopped on its work limit and the product mode, faster, reached a typed refusal: equal to the
+            // stop (user, 2026-12-09); the referee mode must still match byte for byte.
+            let refused_where_stopped = if respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)?
+            {
+                false
+            } else if respond::stopped(&with_referee.1) && respond::refused(&product.to_text()) {
+                true
+            } else {
                 return Err(format!(
                     "in the product mode, not by meaning: {}",
                     differs(&with_referee.1, &product.to_text())
                 ));
-            }
+            };
             let (got, _, _) = run_line(line)?;
             if got == with_referee.1 {
-                Ok(Outcome::Exact)
+                Ok(if refused_where_stopped {
+                    Outcome::RefusedWhereStopped
+                } else {
+                    Outcome::Exact
+                })
             } else if referee_rounding_differs(&table)
                 && respond::same_by_meaning(
                     &expected,
@@ -530,8 +560,6 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             let (got, expected, _) = run_line(line)?;
             if got == expected {
                 Ok(Outcome::Exact)
-            } else if respond::needs_cad_check(&expected, &got) {
-                Ok(Outcome::NeedsCadCheck)
             } else {
                 Err(differs(&expected, &got))
             }
@@ -615,10 +643,10 @@ pub struct Tally {
     pub meaning: usize,
     /// Float vectors where V8 is not correctly rounded.
     pub v8_not_correctly_rounded: usize,
-    /// Route vectors where Rust needs the CAD check first.
-    pub needs_cad_check: usize,
     /// Response vectors where TypeScript stopped and Rust answered.
     pub better: usize,
+    /// Response vectors where TypeScript stopped and the product mode refused.
+    pub refused_where_stopped: usize,
 }
 
 impl Tally {
@@ -628,15 +656,18 @@ impl Tally {
             "{} exact, {} by meaning, {} float values where V8 is not correctly rounded",
             self.exact, self.meaning, self.v8_not_correctly_rounded
         );
-        let text = if self.needs_cad_check == 0 {
-            text
-        } else {
-            format!("{text}, {} routes needing the CAD check", self.needs_cad_check)
-        };
-        if self.better == 0 {
+        let text = if self.better == 0 {
             text
         } else {
             format!("{text}, {} better than TypeScript (it stopped)", self.better)
+        };
+        if self.refused_where_stopped == 0 {
+            text
+        } else {
+            format!(
+                "{text}, {} refused in the product mode where TypeScript stopped (equal)",
+                self.refused_where_stopped
+            )
         }
     }
 
@@ -646,8 +677,8 @@ impl Tally {
             Outcome::Exact => self.exact += 1,
             Outcome::Meaning => self.meaning += 1,
             Outcome::V8NotCorrectlyRounded => self.v8_not_correctly_rounded += 1,
-            Outcome::NeedsCadCheck => self.needs_cad_check += 1,
             Outcome::Better => self.better += 1,
+            Outcome::RefusedWhereStopped => self.refused_where_stopped += 1,
         }
     }
 }

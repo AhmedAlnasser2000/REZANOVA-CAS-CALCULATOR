@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 use rezanova_contract::json::Json;
 
 use crate::core::numeric::isolated::certify_isolated;
+use crate::core::numeric::krawczyk::certify_point;
+use crate::core::parameters::verify::same_set;
 
 use crate::core::algebra::rational::Rational;
 use crate::core::algebraic::root_of::{RootOf, compare_real};
@@ -18,7 +20,7 @@ use crate::core::decision::rational_form::{CPoly, Recognition, rational_form};
 use crate::core::execution::{Code, EqError, Res, Stop};
 use crate::core::insertion::InsertionMap;
 use crate::core::representation::evaluate::{ExactValue, as_root};
-use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
+use crate::core::representation::expression::{ExprId, ExpressionStore, Node, PointBound};
 use crate::core::representation::mathjson::read_expression;
 use crate::core::representation::relation::{
     Condition, ConditionKind, Op, ProblemInput, Relation, RelationProblem, canonical_relation, relation_key,
@@ -33,13 +35,6 @@ use crate::core::representation::solution_set::{
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
         code: Code::VerificationFailed,
-        reason,
-    })
-}
-
-fn not_ported<T>(reason: &'static str) -> Res<T> {
-    Err(EqError {
-        code: Code::NotPorted,
         reason,
     })
 }
@@ -143,7 +138,24 @@ pub fn read_root_binders(store: &mut ExpressionStore, doc: &Json) -> Res<RootBin
         let symbol = field(b, "symbol").as_str().unwrap_or("").to_string();
         match kind {
             "isolated-real-point" => {
-                return not_ported("isolated points (their certificates)");
+                // Certified system solutions: the Krawczyk certificate is re-proven before the coordinates are trusted.
+                let mut system = Vec::new();
+                for e in items(field(b, "equations")) {
+                    system.push(out.read(store, e)?);
+                }
+                let mut bounds = Vec::new();
+                for iv in items(field(b, "box")) {
+                    let lo = rational_of(store, field(iv, "lo"))?;
+                    let hi = rational_of(store, field(iv, "hi"))?;
+                    bounds.push(PointBound { lo, hi });
+                }
+                let symbols = names(field(b, "symbols"));
+                certify_point(store, &system, &symbols, &bounds)?;
+                for (i, s) in symbols.iter().enumerate() {
+                    let node = store.isolated_point(&system, &symbols, &bounds, i)?;
+                    out.isolated.insert(s.clone(), node);
+                }
+                continue;
             }
             "isolated-real-root" => {
                 let f = out.read(store, field(b, "expression"))?;
@@ -615,8 +627,8 @@ pub fn replay_equation_document(
         (ReadOutcome::Solved(a), EquationOutcome::Solved { set: b, .. }) => {
             let a = normalize_set(store, a, problem.domain)?;
             let b = normalize_set(store, b, problem.domain)?;
-            if set_key(store, &a)? != set_key(store, &b)? {
-                return not_ported("sameSet (two sets with different keys)");
+            if set_key(store, &a)? != set_key(store, &b)? && !same_set(store, &a, &b)? {
+                return fail("the document reads back to a different set");
             }
         }
         _ => {
@@ -664,5 +676,35 @@ mod tests {
         let e = read_root_binders(&mut s, &forged).unwrap_err();
         assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
         assert_eq!(e.reason, "no sign change on the interval");
+    }
+
+    /// A document whose only root binder is the certified solution of r₁ − r₂ = 0, r₁² + r₂² − 2 = 0 in the box
+    /// [`lo`, `hi`]² (W0C-1 PORT4).
+    fn point_doc(lo: &str, hi: &str) -> Json {
+        let side = format!(r#"{{"lo":{{"mathJson":{lo}}},"hi":{{"mathJson":{hi}}}}}"#);
+        parse(&format!(
+            r#"{{"primary":{{"roots":[{{"kind":"isolated-real-point","symbols":["r_1","r_2"],"equations":[{{"mathJson":["Add","r_1",["Multiply",-1,"r_2"]]}},{{"mathJson":["Add",["Power","r_1",2],["Power","r_2",2],-2]}}],"box":[{side},{side}]}}]}}}}"#
+        ))
+        .unwrap()
+    }
+
+    /// A certified system point is read back through its certificate (`certifyPoint`): the box around (1, 1) reads as
+    /// the point's two coordinates, and a box holding no solution is refused.
+    #[test]
+    fn certified_points_are_read_back_through_their_certificate() {
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let doc = point_doc(r#"["Rational",9,10]"#, r#"["Rational",11,10]"#);
+        let b = read_root_binders(&mut s, &doc).unwrap();
+        for (symbol, index) in [("r_1", 0), ("r_2", 1)] {
+            assert!(matches!(s.node(b.isolated[symbol]), Node::IsolatedPoint { index: i, .. } if *i == index));
+        }
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let forged = point_doc(r#"["Rational",-1,2]"#, r#"["Rational",-1,4]"#);
+        let e = read_root_binders(&mut s, &forged).unwrap_err();
+        assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+        assert_eq!(
+            e.reason,
+            "the Krawczyk test does not prove exactly one solution in the box"
+        );
     }
 }

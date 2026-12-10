@@ -1,0 +1,355 @@
+//! TypeScript's `cad/algebra.test.ts` and `cad/cad.test.ts`, ported with their cases and expected answers (W0C-1
+//! PORT4). The rows are written as the MathJSON the LaTeX reader gives for them.
+
+use rezanova_bigint::BigInt;
+use rezanova_contract::json::parse;
+
+use crate::core::algebra::domain::ZZ;
+use crate::core::algebra::polynomial as poly;
+use crate::core::algebra::rational::rational;
+use crate::core::algebraic::root_of::{RootOf, real_roots_z};
+use crate::core::cad::atoms::cad_problem;
+use crate::core::cad::decompose::{CadCell, Decomposition, decompose};
+use crate::core::cad::fiber::{fiber_roots, lazard_polynomial, sign_at};
+use crate::core::cad::locate::locate;
+use crate::core::cad::recursive as r;
+use crate::core::cad::recursive::RPoly;
+use crate::core::cad::region::region_set;
+use crate::core::execution::Ctx;
+use crate::core::representation::evaluate::{ExactValue, normalize_value};
+use crate::core::representation::expression::ExpressionStore;
+use crate::core::representation::formula::canonical_formula;
+use crate::core::representation::mathjson::read_formula;
+use crate::core::representation::relation::{Domain, Formula, ProblemInput, relation_problem};
+use crate::core::test_support::{describe_set, store};
+
+/// A level-n polynomial from terms [coefficient, e₁, …, eₙ].
+fn p(ctx: &mut Ctx, n: usize, ts: &[&[i64]]) -> RPoly {
+    let list: Vec<(Vec<usize>, BigInt)> = ts
+        .iter()
+        .map(|t| (t[1..].iter().map(|e| *e as usize).collect(), BigInt::from(t[0])))
+        .collect();
+    r::from_terms(ctx, &list, n).unwrap()
+}
+
+fn q(ctx: &mut Ctx, a: i64, b: i64) -> ExactValue {
+    ExactValue::Rational(rational(ctx, BigInt::from(a), BigInt::from(b)).unwrap())
+}
+
+/// The real roots of an integer polynomial (ascending coefficients) as exact values.
+fn roots(ctx: &mut Ctx, c: &[i64]) -> Vec<ExactValue> {
+    let m = poly::make::<ZZ>(ctx, c.iter().map(|v| BigInt::from(*v)).collect()).unwrap();
+    real_roots_z(ctx, &m)
+        .unwrap()
+        .into_iter()
+        .map(|(root, _)| normalize_value(RootOf::Real(root)))
+        .collect()
+}
+
+fn is_rational(v: &ExactValue, n: i64) -> bool {
+    matches!(v, ExactValue::Rational(x) if x.num == BigInt::from(n) && x.den == BigInt::ONE)
+}
+
+#[test]
+fn multiplies_divides_exactly_and_takes_gcds_and_resultants() {
+    let mut s = store();
+    let ctx = &mut s.ctx;
+    // a = x² + y² − 1, b = y − x (level 2: x = x₁, y = x₂).
+    let a = p(ctx, 2, &[&[1, 2, 0], &[1, 0, 2], &[-1, 0, 0]]);
+    let b = p(ctx, 2, &[&[1, 0, 1], &[-1, 1, 0]]);
+    let ab = r::multiply(ctx, &a, &b, 2).unwrap();
+    assert!(r::equal(&r::divide(ctx, &ab, &b, 2).unwrap(), &a));
+    let bb = r::multiply(ctx, &b, &b, 2).unwrap();
+    assert!(r::equal(&r::gcd(ctx, &ab, &bb, 2).unwrap(), &b));
+    // res_y(a, b) = 2x² − 1.
+    let res = r::resultant(ctx, &a, &b, 2).unwrap();
+    assert!(r::equal(&res, &p(ctx, 1, &[&[2, 2], &[-1, 0]])));
+    // disc_y(a) ∝ x² − 1.
+    let disc = r::discriminant(ctx, &a, 2).unwrap();
+    let d = r::primitive(ctx, &disc, 1).unwrap();
+    assert!(r::equal(&d, &p(ctx, 1, &[&[1, 2], &[-1, 0]])));
+    // A coprime basis of (x² + y² − 1)(y − x)² and y² − x² is {x² + y² − 1, y − x, y + x}.
+    let abb = r::multiply(ctx, &ab, &b, 2).unwrap();
+    let diff = p(ctx, 2, &[&[1, 0, 2], &[-1, 2, 0]]);
+    let mut got: Vec<String> = r::coprime_basis(ctx, &[abb, diff], 2)
+        .unwrap()
+        .iter()
+        .map(r::key)
+        .collect();
+    got.sort();
+    let sum = p(ctx, 2, &[&[1, 0, 1], &[1, 1, 0]]);
+    let mut want: Vec<String> = [a, b, sum].iter().map(r::key).collect();
+    want.sort();
+    assert_eq!(got, want);
+}
+
+#[test]
+fn takes_contents_and_three_variable_resultants() {
+    let mut s = store();
+    let ctx = &mut s.ctx;
+    // (x − 1)·(z² + y) at level 3 has content x − 1 in z.
+    let x1 = p(ctx, 3, &[&[1, 1, 0, 0], &[-1, 0, 0, 0]]);
+    let zy = p(ctx, 3, &[&[1, 0, 0, 2], &[1, 0, 1, 0]]);
+    let f = r::multiply(ctx, &x1, &zy, 3).unwrap();
+    assert!(r::equal(
+        &r::content(ctx, &f, 3).unwrap(),
+        &p(ctx, 2, &[&[1, 1, 0], &[-1, 0, 0]])
+    ));
+    // res_z(x² + y² + z² − 1, z − x − y) = 2x² + 2xy + 2y² − 1.
+    let ball = p(ctx, 3, &[&[1, 2, 0, 0], &[1, 0, 2, 0], &[1, 0, 0, 2], &[-1, 0, 0, 0]]);
+    let plane = p(ctx, 3, &[&[1, 0, 0, 1], &[-1, 1, 0, 0], &[-1, 0, 1, 0]]);
+    let g = r::resultant(ctx, &ball, &plane, 3).unwrap();
+    assert!(r::equal(
+        &g,
+        &p(ctx, 2, &[&[2, 2, 0], &[2, 1, 1], &[2, 0, 2], &[-1, 0, 0]])
+    ));
+}
+
+#[test]
+fn decides_signs_exactly_zero_included() {
+    let mut s = store();
+    let ctx = &mut s.ctx;
+    let r2 = roots(ctx, &[-2, 0, 1])[1].clone(); // √2
+    let f = p(ctx, 2, &[&[1, 2, 0], &[1, 0, 2], &[-4, 0, 0]]); // x² + y² − 4 at (√2, √2) is 0
+    assert_eq!(sign_at(ctx, &f, 2, &[r2.clone(), r2.clone()]).unwrap(), 0);
+    let one = q(ctx, 1, 1);
+    assert_eq!(sign_at(ctx, &f, 2, &[r2.clone(), one]).unwrap(), -1);
+    let three_halves = q(ctx, 3, 2);
+    assert_eq!(sign_at(ctx, &f, 2, &[r2, three_halves]).unwrap(), 1);
+}
+
+#[test]
+fn isolates_the_fibre_of_a_circle_over_rational_and_algebraic_points() {
+    let mut s = store();
+    let circle = p(&mut s.ctx, 2, &[&[1, 2, 0], &[1, 0, 2], &[-1, 0, 0]]);
+    for (x, count) in [(0, 2), (1, 1), (2, 0)] {
+        let at = q(&mut s.ctx, x, 1);
+        assert_eq!(fiber_roots(&mut s, &circle, 2, &[at]).unwrap().unwrap().len(), count);
+    }
+    // Over x = 1/√2 the roots are ±1/√2.
+    let half = roots(&mut s.ctx, &[-1, 0, 2])[1].clone();
+    let fr = fiber_roots(&mut s, &circle, 2, std::slice::from_ref(&half))
+        .unwrap()
+        .unwrap();
+    assert_eq!(fr.len(), 2);
+    assert!(fr.iter().all(|v| matches!(v, ExactValue::Algebraic(_))));
+    // y − x over x = 1/√2: the norm (y² − 1/2) has two roots, one of which is the fibre.
+    let line = p(&mut s.ctx, 2, &[&[1, 0, 1], &[-1, 1, 0]]);
+    assert_eq!(fiber_roots(&mut s, &line, 2, &[half]).unwrap().unwrap().len(), 1);
+}
+
+#[test]
+fn uses_the_coefficient_norm_and_lazard_evaluation() {
+    let mut s = store();
+    let r2 = roots(&mut s.ctx, &[-2, 0, 1])[1].clone();
+    // g = (x + y)(z − 1) over (√2, √2): the conjugate tuple (√2, −√2) nullifies it, so the iterated norm is 0.
+    let g = p(
+        &mut s.ctx,
+        3,
+        &[&[1, 1, 0, 1], &[1, 0, 1, 1], &[-1, 1, 0, 0], &[-1, 0, 1, 0]],
+    );
+    let fr = fiber_roots(&mut s, &g, 3, &[r2.clone(), r2]).unwrap().unwrap();
+    assert!(fr.len() == 1 && is_rational(&fr[0], 1));
+    // Over (0, 0) g vanishes identically; its Lazard evaluation is ∂g/∂y = z − 1.
+    let zero = [q(&mut s.ctx, 0, 1), q(&mut s.ctx, 0, 1)];
+    assert!(fiber_roots(&mut s, &g, 3, &zero).unwrap().is_none());
+    let (l, orders) = lazard_polynomial(&mut s, &g, 3, &zero).unwrap();
+    assert_eq!(orders, vec![0, 1]);
+    let lr = fiber_roots(&mut s, &l, 3, &zero).unwrap().unwrap();
+    assert!(lr.len() == 1 && is_rational(&lr[0], 1));
+}
+
+// ---- cylindrical decomposition (cad.test.ts) ----
+
+fn cad(rows: &[&str], targets: &[&str]) -> (ExpressionStore, Decomposition) {
+    let mut s = store();
+    let mut relations = Vec::new();
+    let mut formulas = Vec::new();
+    for row in rows {
+        let j = parse(row).unwrap_or_else(|e| panic!("{row}: {}", e.message));
+        let f = read_formula(&mut s, &j)
+            .unwrap()
+            .unwrap_or_else(|e| panic!("{row}: {e:?}"));
+        match canonical_formula(&mut s, &f, false).unwrap() {
+            Formula::Rel(r) => relations.push(r),
+            other => formulas.push(other),
+        }
+    }
+    let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+    let mut input = ProblemInput::new(Domain::Real, relations, names.clone());
+    input.formulas = formulas;
+    let problem = relation_problem(&mut s, input).unwrap();
+    let cp = cad_problem(&mut s, &problem, &names).unwrap().expect("polynomial");
+    let d = decompose(&mut s, &cp, false).unwrap();
+    (s, d)
+}
+
+fn truth(s: &mut ExpressionStore, d: &Decomposition, point: &[(i64, i64)]) -> bool {
+    let at: Vec<ExactValue> = point.iter().map(|(n, m)| q(&mut s.ctx, *n, *m)).collect();
+    locate(s, d, &at).unwrap().1
+}
+
+fn leaves(c: &CadCell) -> Vec<&CadCell> {
+    match &c.children {
+        Some(children) => children.iter().flat_map(leaves).collect(),
+        None => vec![c],
+    }
+}
+
+const DISC: &str = r#"["Less",["Add",["Power","x",2],["Power","y",2]],1]"#;
+
+#[test]
+fn the_disc_above_the_diagonal() {
+    let (mut s, d) = cad(&[DISC, r#"["Greater","y","x"]"#], &["x", "y"]);
+    assert!(truth(&mut s, &d, &[(0, 1), (1, 2)]));
+    assert!(!truth(&mut s, &d, &[(1, 2), (0, 1)]));
+    assert!(truth(&mut s, &d, &[(-9, 10), (0, 1)]));
+    assert!(!truth(&mut s, &d, &[(-9, 10), (-1, 2)]));
+    assert!(!truth(&mut s, &d, &[(0, 1), (0, 1)]));
+    assert!(truth(&mut s, &d, &[(1, 2), (7, 10)]));
+    // The level-1 critical points are ±1, ±1/√2 and 0 (Lazard's trailing coefficient −x of y − x).
+    assert_eq!(d.root.children.as_ref().unwrap().len(), 11);
+}
+
+#[test]
+fn an_equational_constraint() {
+    let (mut s, d) = cad(
+        &[
+            r#"["Equal",["Add",["Power","x",2],["Power","y",2]],1]"#,
+            r#"["Greater","x",0]"#,
+            r#"["Greater","y",0]"#,
+        ],
+        &["x", "y"],
+    );
+    assert!(d.projection.equational.is_some());
+    // One open arc: over 0 < x < 1, the upper root.
+    assert_eq!(leaves(&d.root).iter().filter(|c| c.truth == Some(true)).count(), 1);
+    assert!(truth(&mut s, &d, &[(3, 5), (4, 5)]));
+    assert!(!truth(&mut s, &d, &[(3, 5), (-4, 5)]));
+}
+
+#[test]
+fn a_ball_and_a_plane_in_three_variables() {
+    let (mut s, d) = cad(
+        &[
+            r#"["LessEqual",["Add",["Power","x",2],["Power","y",2],["Power","z",2]],1]"#,
+            r#"["Equal","z",["Add","x","y"]]"#,
+        ],
+        &["x", "y", "z"],
+    );
+    assert!(truth(&mut s, &d, &[(0, 1), (0, 1), (0, 1)]));
+    assert!(!truth(&mut s, &d, &[(1, 2), (1, 2), (1, 1)]));
+    assert!(truth(&mut s, &d, &[(1, 2), (0, 1), (1, 2)]));
+}
+
+#[test]
+fn or_across_variables_and_an_empty_region() {
+    let or = format!(r#"["Or",{DISC},["Greater","x",2]]"#);
+    let (mut s, d) = cad(&[&or], &["x", "y"]);
+    assert!(truth(&mut s, &d, &[(3, 1), (5, 1)]));
+    assert!(!truth(&mut s, &d, &[(3, 2), (0, 1)]));
+    let (_, empty) = cad(&[DISC, r#"["Greater",["Add","x","y"],2]"#], &["x", "y"]);
+    assert!(!leaves(&empty.root).iter().any(|c| c.truth == Some(true)));
+}
+
+fn text(rows: &[&str], targets: &[&str]) -> String {
+    let (mut s, d) = cad(rows, targets);
+    let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+    match region_set(&mut s, &d, &names).unwrap() {
+        Some(set) => describe_set(&mut s, &set),
+        None => "empty".to_string(),
+    }
+}
+
+fn sqrt(inner: &str) -> String {
+    format!(r#"["Power",{inner},["Rational",1,2]]"#)
+}
+
+fn neg(e: &str) -> String {
+    format!(r#"["Multiply",-1,{e}]"#)
+}
+
+#[test]
+fn writes_reduce_style_cells_with_closed_form_bounds() {
+    let one_minus_x2 = sqrt(r#"["Add",1,["Multiply",-1,["Power","x",2]]]"#);
+    let m = neg(&one_minus_x2);
+    let closed_disc = r#"["LessEqual",["Add",["Power","x",2],["Power","y",2]],1]"#;
+    assert_eq!(
+        text(&[closed_disc], &["x", "y"]),
+        format!("x ∈ [-1, 1] ∧ y ∈ [{m}, {one_minus_x2}]")
+    );
+    // x = ±1 hold no point of the open disc: they stay boundaries.
+    let or = format!(r#"["Or",{DISC},["Greater","x",2]]"#);
+    assert_eq!(
+        text(&[&or], &["x", "y"]),
+        format!("x ∈ (-1, 1) ∧ y ∈ ({m}, {one_minus_x2}) ∨ x ∈ (2, +inf)")
+    );
+    assert_eq!(
+        text(&[DISC, r#"["Greater","y","x"]"#], &["x", "y"]),
+        format!(
+            r#"x ∈ (-1, ≈-0.707107] ∧ y ∈ ({m}, {one_minus_x2}) ∨ x ∈ (≈-0.707107, ≈0.707107) ∧ y ∈ ("x", {one_minus_x2})"#
+        )
+    );
+    assert_eq!(
+        text(
+            &[
+                r#"["Equal",["Add",["Power","x",2],["Power","y",2]],1]"#,
+                r#"["Greater","x",0]"#,
+                r#"["Greater","y",0]"#
+            ],
+            &["x", "y"]
+        ),
+        format!("x ∈ (0, 1) ∧ y = {one_minus_x2}")
+    );
+    assert_eq!(
+        text(&[r#"["Greater",["Multiply","x","y"],1]"#], &["x", "y"]),
+        r#"x ∈ (-inf, 0) ∧ y ∈ (-inf, ["Power","x",-1]) ∨ x ∈ (0, +inf) ∧ y ∈ (["Power","x",-1], +inf)"#
+    );
+}
+
+#[test]
+fn gives_points_the_whole_space_and_empty_in_their_own_kinds() {
+    assert_eq!(
+        text(
+            &[
+                r#"["Equal",["Add",["Power","x",2],["Power","y",2]],5]"#,
+                r#"["Equal",["Multiply","x","y"],2]"#,
+                r#"["Greater","x",0]"#
+            ],
+            &["x", "y"]
+        ),
+        "{(1, 2), (2, 1)}"
+    );
+    assert_eq!(
+        text(
+            &[r#"["GreaterEqual",["Add",["Power","x",2],["Power","y",2]],0]"#],
+            &["x", "y"]
+        ),
+        "x ∈ (-inf, +inf)"
+    );
+    assert_eq!(text(&[DISC, r#"["Greater",["Add","x","y"],2]"#], &["x", "y"]), "empty");
+}
+
+#[test]
+fn merges_across_lazard_only_critical_points_in_three_variables() {
+    let half = |s: i64| {
+        format!(
+            r#"["Add",["Multiply",["Rational",-1,2],"x"],["Multiply",["Rational",{s},2],{}]]"#,
+            sqrt(r#"["Add",2,["Multiply",-3,["Power","x",2]]]"#)
+        )
+    };
+    assert_eq!(
+        text(
+            &[
+                r#"["LessEqual",["Add",["Power","x",2],["Power","y",2],["Power","z",2]],1]"#,
+                r#"["Equal","z",["Add","x","y"]]"#
+            ],
+            &["x", "y", "z"]
+        ),
+        format!(
+            r#"x ∈ [≈-0.816497, ≈0.816497] ∧ y ∈ [{}, {}] ∧ z = ["Add","y","x"]"#,
+            half(-1),
+            half(1)
+        )
+    );
+}

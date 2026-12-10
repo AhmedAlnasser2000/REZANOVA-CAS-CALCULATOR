@@ -11,19 +11,19 @@ use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Code, Ctx, EqError, Refinement, Stop};
+use crate::core::parameters::assume::assume_outcome;
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::solution_set::EquationOutcome;
+use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
 use crate::new_equation::error::equation_error;
 use crate::new_equation::rows::RowNote;
 use crate::new_equation::types::{EquationRequest, read_request};
 use crate::presentation::{present_all, present_condition_list};
 use crate::result::{
-    ResultError, preview_equation_document, project_conditions, project_equation_outcome, with_stored_problem,
+    EquationAssumed, ResultError, preview_equation_document, project_conditions, project_equation_outcome,
+    with_stored_problem,
 };
 use crate::service::input::{LowerError, domain_conditions, lower_equation};
 
-/// The answer to a run on a route not ported yet (PORT1's response).
-pub const NOT_PORTED: &str = "Not solved by the Rust engine yet.";
 /// TypeScript's message for a request it refuses.
 pub const INVALID_REQUEST: &str =
     "Invalid request: rows exceed 64 KiB, no unknown is chosen, or the limits are invalid.";
@@ -67,7 +67,6 @@ fn code_name(code: Code) -> &'static str {
         Code::NonexactDivision => "nonexact-division",
         Code::Resource(_) => "resource",
         Code::VerificationFailed => "verification-failed",
-        Code::NotPorted => "not-ported",
     }
 }
 
@@ -140,9 +139,6 @@ pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), 
                     None,
                     ctx,
                 ),
-                Failure::Core(EqError {
-                    code: Code::NotPorted, ..
-                }) => failed(request, NOT_PORTED, None, None, None),
                 Failure::Core(e) => failed(
                     request,
                     &format!("{}: {}", code_name(e.code), e.reason),
@@ -164,8 +160,10 @@ fn run(
     let lowered = lower_equation(store, request)?;
     let (problem, assumptions, notes) = (lowered.problem, lowered.assumptions, lowered.notes);
     let full = decide_equation(store, &problem)?;
-    // `assumeOutcome` returns at once without assumptions (with assumptions, reading the rows already stopped).
-    let (outcome, complete) = (full, true);
+    let (outcome, complete) = match assume_outcome(store, &problem, &assumptions, &full) {
+        Ok(assumed) => (assumed.outcome, assumed.complete),
+        Err(e) => (resource_outcome(e)?, true),
+    };
     let digits = request.digits as usize;
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         let preview = preview_equation_document(store, &problem, &outcome, &assumptions)
@@ -189,7 +187,16 @@ fn run(
             Err(other) => return Err(other),
         }
     }
-    let projected = project_equation_outcome(store, &problem, &outcome, &assumptions)?.document;
+    let assumed = EquationAssumed {
+        assumptions: &assumptions,
+        full: if matches!(outcome, EquationOutcome::Resource(_)) {
+            &outcome
+        } else {
+            &full
+        },
+    };
+    let projected =
+        project_equation_outcome(store, &problem, &outcome, (!assumptions.is_empty()).then_some(assumed))?.document;
     // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
