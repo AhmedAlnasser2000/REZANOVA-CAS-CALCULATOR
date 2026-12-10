@@ -56,3 +56,6 @@ playground/sources/editors/**/mirror/**
 !.dev.vars.example
 .env*
 !.env.example
+
+# Python bytecode (tools/equation-benchmark)
+__pycache__/
