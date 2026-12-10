@@ -63,6 +63,17 @@ Of 2026-12-10, in G6's planning round:
 - **No demonstration page:** the first picture drawn by the kernel is the app's own, at K6.
 - **K1b's pull request was opened before G6** (#96), with main merged into the branch first on the user's instruction.
 
+Of 2026-12-10, in G7's planning rounds:
+
+- **Parity is held in two readings of every formula.** TypeScript takes π, e and a typed decimal as the nearest double; the kernel encloses the number itself. On *TypeScript's reading* (each number written as the double TypeScript computes with) both evaluate one function and the bar is strict: the kernel is never wider. On the *true reading* (what the kernel is given from K6 on) every difference is sorted by the exact referee and the losses are listed case by case.
+- **Speed is measured on Node, Chromium and WebKit,** not on Node alone as this specification first said: the desktop app runs WebKit's engine on Linux and macOS and V8 on Windows.
+- **Small whole powers are made fast inside G7, with the same bits,** if the benchmark confirms the slow spot (§7).
+- **G7 is two gates:** G7a (the tape writer, the corpus, parity, generated expressions) and G7b (the benchmark, the small powers, the limits' figures, the results report), each with its own report and commit.
+- **A run's steady state is decided by the method of Barrett et al. (2017), unchanged:** the series of one process is cut into stretches of equal behaviour (PELT, changes of mean and variance, penalty 15·log n; outliers by Tukey's rule in a window of 200), two stretches are equal within max(variance, 1 ms), a run is steady when the last 500 repetitions are one behaviour, and it is classed flat, warm-up, slowdown or never steady. Every run's plot is kept; a label that looks wrong is said in the report, no number is changed.
+- **The machine is not reconfigured for the benchmark.** The processes are bound to the fast cores, the two evaluators' runs alternate, and the governor, the turbo state and the load are recorded. The run's duration is told to the user before the long run starts.
+- **The constant rule** (found by G7a's parity, added in G7a): a value that is defined on the whole cell and whose enclosure is one number is the value of a function that is constant on the cell, so it is continuous and differentiable there (G5).
+- **Exact typed numbers inside operations get a gate of their own inside K1,** planned with the user after G7a and before G7b (§8): the losses on the true reading all come from a typed number that is not a double.
+
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
 ## 2. What K1 carries
@@ -231,6 +242,9 @@ For each operation, the bound returned is the tightest double below (or above) t
 
 - **Numbers are enclosed once:** `0.1` is the two doubles around one tenth, not the double next to it; a parameter is its exact double; π and e are the two doubles around them.
 - **An evaluation keeps the value of every instruction:** the result, and the trace that the shortening reads.
+- **The constant rule** (user, 2026-12-10, added in G7a): a value that is defined on the whole cell (decoration `def` or better) and whose enclosure is one number gets the claim of a constant: `dac`, or its own decoration if that is stronger, and differentiable. *Proof.* The enclosure holds every value that the function takes on the cell; it is one number v; the function has a value at every point of the cell; so it equals v at every point, and a constant is continuous and differentiable on the cell. The rule belongs to the evaluator, which knows that a value is a function on a cell; the interval operations stay as IEEE 1788 describes them, where the floor of the one number 1 is `dac` because the floor jumps there. The decoration is not raised to `com`, which the standard keeps for continuity at each point without the restriction to the cell. On a cell that is a single point the claim says nothing: every function is constant there.
+  - What it changes: `√a·x` with the slider a at 0 (the root is not differentiable at 0 as a function of a, but a does not move on the cell); `floor(√x)` on a cell that starts at 0 (the root is not differentiable at 0, its floor is 0 on the whole cell); `0·floor(x)` across a jump of the floor (`def` becomes `dac`).
+  - What it must not change: `0·√x` on a cell that reaches below zero is one number, 0, but only where the root exists (`trv`): no claim.
 - **Refused at evaluation, with a typed reason:** the wrong number of inputs, a parameter that is not finite, a range with a zero step, a range of more than 10,000 elements. The tape stays usable.
 
 **Lists:**
@@ -290,21 +304,50 @@ For each operation, the bound returned is the tightest double below (or above) t
 
 **Evidence** (as run in G6; the corpus is G7's, so the identical-bytes check runs on a scripted session): native, plain WebAssembly and SIMD WebAssembly return identical bytes for a scripted session of 37 calls (loads, batches with and without shortening, lists, every refusal, releases), replayed natively and through the module's real exports against the same pinned lines; a refused tape leaves the module usable; limits are read from exported constants, never written as literals in tests; a full store refuses and evicts nothing; 24 planted faults in the store each make a test fail. For the frame interface: a sequence of calls that changes only the parameter values returns, call by call, the bytes of a fresh instance given the same call; the same for a sequence that changes only the boxes; a shortened handle called with other parameter values is refused and the instance stays usable; two instances of one module return identical bytes for an interleaved sequence of calls.
 
-### G7: parity, benchmark and the results report
+### G7a: the corpus and parity with today's evaluator
 
-- **Parity harness** (`tools/`, Node): each corpus tape is evaluated by today's TypeScript evaluator and by the kernel on the same boxes.
-- **Generated expressions:** fixed seeds, built from K1's operators, checked against the referee.
-- **Benchmark:** the interval-evaluation workload, run by hand on `package.json`'s Node version, never in CI.
-- **Report:** tighter enclosures, cases TypeScript leaves undecided that the kernel decides, speed, memory. The Graphing row of the SPIKE1 report is updated together with the Equation session.
+**As built (G7a, 2026-12-10).** G7 is two gates (§1). This one replaces the first two lines of the old G7 section.
 
-**Evidence:** on every corpus box the kernel's enclosure contains the true value and, for the basic operations, is never wider than TypeScript's; no decision (excluded, contains zero, undecided) is worse.
+- **The tape writer** (`tools/graph-kernel/tape-writer.ts`, TypeScript, never part of the app) turns the postfix plan that today's evaluator runs into the kernel's tape, in both readings (§1). It keeps TypeScript's own choices: a sum or a product of several operands is taken from the left, and a power is a whole power exactly where TypeScript's evaluator sees one whole number for the exponent (a number, or what negation, absolute value, the steps, the sign, the minimum and the maximum make of numbers). An operator of a later part is written under the name by which the loader refuses it.
+- **The corpus** (§4) is one JSON file in the repository, `crates/rezanova-graph/tests/vectors/corpus/k1-corpus.json`, written by `tools/graph-kernel/corpus.ts` and checked by `npm run test:graph-kernel-corpus` (a static gate of `ci-linux` and of the release workflow): the file must be what the tool writes from today's formulas, evaluator and writer. TypeScript's kernel is frozen, so its answers are recorded in the file.
+- **The comparison is done in Rust** (`crates/rezanova-graph/tests/corpus.rs`), where the exact referee lives. Three evaluations meet on every box: the kernel's binary64 intervals, TypeScript's recorded answer, and the exact rational referee.
+- **The tape is its formula:** at every point box the corpus also records the formula's exact value, computed from the MathJSON itself by `tools/graph-kernel/exact-point.ts`, which shares nothing with the writer (not the plan, not the tape). The referee's result on the written tape at that point must be this number, or nothing where the formula has no value.
+- **The decisions compared** are the three that Graphing's samplers and provers take from an enclosure: a cell is *excluded* (defined nowhere, or defined everywhere and of one sign); an enclosure is *usable in a proof* (defined and continuous on the cell, finite bounds); it is *usable with the slope* (also differentiable).
+- **"TypeScript does not enclose the exact result"** is decided on the exact interval evaluation of the same expression. At a point box that result is the value itself, so TypeScript's answer is wrong there; on a wider box it shows that one of TypeScript's operations returned less than the operation's range.
+
+**Evidence (as run in G7a):**
+- **the corpus:** 623 formulas (47 from the gallery, 33 from the baseline documents, 249 from Graphing's tests, 328 generated, 32 named; some from several sources); 521 are evaluated on 21,112 boxes, 102 are refused with the part that brings them (77 for K2, 25 for K4);
+- **containment** (both readings, every instruction of every tape on every box): the kernel's enclosure contains the exact one and claims no more;
+- **the tape is its formula:** 3,696 exact point values on TypeScript's reading and 3,039 on the true reading are reproduced by the written tapes;
+- **TypeScript's reading, width:** the kernel is tighter in 15,937 answers, the same in 5,169, and wider in 6; in those 6 (one generated formula) TypeScript answers "no value on this cell" where a value exists. Where TypeScript's answer encloses the exact result the kernel is never wider (asserted);
+- **TypeScript's reading, decisions:** the kernel takes every decision that TypeScript takes rightly (asserted), and takes 1,574 exclusions, 2,036 "usable in a proof" and 2,189 "usable with the slope" that TypeScript does not. TypeScript alone decides in 30 answers, wrongly each time: the 6 above (cells excluded that hold values) and 24 claims of smoothness for a square root on a cell that touches 0;
+- **the true reading:** tighter 15,688, same 5,161; TypeScript's answer does not enclose the exact result in 135 answers (most are a typed number alone, which is not TypeScript's double); the kernel is wider although TypeScript encloses the exact result in 128 answers of 30 formulas, nearly all by one last digit; it loses a decision in 7 formulas (1 exclusion, 37 "usable in a proof", 40 "usable with the slope"). **Every one of these losses is in a formula with a typed number that is not a double:** a formula without one has the same tape in both readings, and on TypeScript's reading there is no loss. The formulas are `mod(x, 0.1)` and others with a remainder by a decimal, a step on a typed whole number beyond 2^53, and a minimum or maximum that a typed decimal brings within one last digit of a tie (§8);
+- **the pinned sorting:** every count above and every listed case is in `tests/vectors/corpus/expected.txt`; a change of any bound of any answer shows as a difference of that file;
+- **identical bytes:** the whole corpus through the boundary (both readings of every tape, every box: 3,987 calls) gives one pinned digest natively for both digit sizes and through the real exports of both WebAssembly builds;
+- **the constant rule** (G5): named cases for what it changes and for what it must not, in the kernel and in the referee alike; it changes the pinned tape replay and two answers of the scripted session, pinned again; the replays of the rounding and of the intervals are unchanged;
+- **planted faults:** 31 single faults (9 in the rule, 19 in the tape writer, 3 in the corpus tool) each make a test or the tool fail on an assertion, not only on the pinned file.
+
+**The first numbers given to the user in G7a's rounds were of an earlier corpus** (617 formulas): one edge number of the generator was meant to be a typed whole number that is not a double and was not; with it corrected the true reading's counts are the ones above.
+
+### G7b: the benchmark and the results report
+
+Planned (§1); not built.
+
+- **Benchmark:** the interval-evaluation workload on Node (`package.json`'s version), Chromium and WebKit, in a worker in the browsers, run by hand, never in CI. Today's TypeScript evaluator against the kernel on the same tapes and cells: cell by cell and in one batch, on a round view and a panned one, and a sweep of a slider with and without shortening.
+- **Method:** fresh processes repeated (at least 10), each a long recorded series of repetitions of at least 0.1 s; each run classed by Barrett's method (§1); per engine and formula the class, the first-call time, the time to the steady state and the steady speed, not the steady speed alone; the ratio of the two evaluators with a 95 % interval (Kalibera and Jones 2013). A short sizing run first; the long run's duration is told to the user before it starts.
+- **Also measured:** the cost per cell and per list element, the memory per stored tape (for the final values of the two limits, §8), and how much shortening survives when a slider is given as a range instead of one value.
+- **Small whole powers** by fixed-size whole numbers, the same bits (§1, §7).
+- **Report:** a file under `docs/architecture/graphing/`. The Graphing row of the SPIKE1 report belongs to the Equation session's file: its text is given to the user, the file is not edited here.
 
 ## 4. The corpus
 
-- **From the repository, by script** (built in G7 with the harness's tape writer; user, 2026-12-10)**:** every expression in Graphing's tests and in `src/app/graphing/graph-examples.ts` whose operators are all K1's. Expressions with other operators are kept as refusal cases.
-- **Boxes:** whole viewports and small cells, fixed in the corpus file.
-- **Generated:** expressions over K1's operators with fixed seeds, weighted toward the edges of the range.
-- **Lists:** written for K1, since today's engine has none.
+As built in G7a (`tools/graph-kernel/corpus.ts`):
+
+- **From the repository, by script:** each row of the examples gallery (`src/app/graphing/graph-examples.ts`) through the app's own classifier; the baseline workload documents; and in Graphing's tests every string that has a relation sign, a LaTeX command or a power, is not a sentence, and that the classifier accepts, and every MathJSON literal written as an array. For a relation with two sides the difference is added, as the implicit sampler forms it. A formula with an operator of a later part is kept as a refusal case. A formula that TypeScript compiles and the writer cannot write stops the tool: nothing is set aside quietly.
+- **Generated:** 400 expressions over K1's operators from one seed, with numbers weighted toward the edges of the range (the largest and the smallest doubles, 10^±300, a whole number beyond 2^53 that is not a double) and π and e.
+- **Named:** every operator of K1 at least once, each kind of exponent, and the formulas that the results report explains.
+- **Lists:** five tapes written for K1, since today's engine has none; they have no TypeScript side (containment in G5's tests, identical bytes here).
+- **Boxes, fixed in the file:** the standard view and a panned view with edges that are not round, each whole and as four cells at three depths (at the middle, beside it, inside, at a corner); six point boxes; and for a gallery example its own view in the same way. A formula without a variable has one box. A formula with parameters is evaluated for three values of them (1, 0.3, −2.5).
 
 ## 5. Crate and tooling
 
@@ -319,33 +362,37 @@ For each operation, the bound returned is the tightest double below (or above) t
   An edge between `kernel` and `exact` is added only by the specification of the part that needs it.
 - **The check** is a small tool that reads the `use` paths of the crate's files; it runs in `npm run test:rust-core`.
 - **Rules:** no outside crates; ordered maps only; no wall-clock limits; walks of user data by explicit stacks, tested against exported constants; files within 1,300 code lines (1,500 for tests).
-- **New TypeScript** is limited to the harness, the tape writer for the harness and the benchmark, all in `tools/`. The TypeScript kernel is not changed.
+- **New TypeScript** is limited to the harness, the tape writer for the harness and the benchmark, all in `tools/` (G7a: `tools/graph-kernel/`). The TypeScript kernel is not changed. The `rust-core` CI job installs no npm packages, so the check that runs TypeScript (`npm run test:graph-kernel-corpus`) is a gate of `ci-linux`; everything in Rust and the WebAssembly replays stay in `rust-core`.
 
 ## 6. Exit criteria
 
 1. G1–G6 pass their evidence natively, on both digit sizes, and in both WebAssembly builds.
 2. **Tightness:** every bound of a basic operation equals the exact directed rounding.
 3. **Containment:** every enclosure on the corpus and the generated expressions contains the referee's value.
-4. **Parity:** never wider than TypeScript for the basic operations, and no worse decision, on the corpus.
+4. **Parity:** on TypeScript's reading of the corpus, never wider than TypeScript and no decision worse, wherever TypeScript's answer encloses the exact result (G7a: holds, asserted). On the true reading every difference is sorted by the referee and listed; whether a loss remains there at the end of K1 is the matter of the gate of §8, 4.
 5. The benchmark is run and its figures are in the results report, which the user has seen before the commit of G7.
 6. The memory records are complete, and a manual verification checklist is written (`.memory/PROTOCOL.md`).
 
 ## 7. Risks
 
-- **Speed is unknown until G7.** Exact rounding costs several operations per basic operation (G3's measurement: about 7 to 9 nanoseconds more per product or quotient), and K1's whole powers beyond the short ones go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
+- **Speed is unknown until G7b.** Exact rounding costs several operations per basic operation (G3's measurement: about 7 to 9 nanoseconds more per product or quotient), and K1's whole powers beyond the short ones go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
 - **The edges of the range** are where a wrong bound would hide. G3 has no separate path there: the whole-number comparison is the same for every input, and every input of the small formats is tried, overflow, underflow and subnormals included.
-- **Speed of the intervals, measured once in G4** (not tuned; with the making of the boxes, about 6 to 8 ns): a sum about 22 ns natively and 26 ns in WebAssembly, a product 30 and 35 (49 and 64 when both intervals contain zero), a quotient 31 and 36, a square root 29 and 34, a remainder 47 and 54, a cube of a full double 375 and 553 (two big-integer powers). G7 is the gate for speed.
+- **Speed of the intervals, measured once in G4** (not tuned; with the making of the boxes, about 6 to 8 ns): a sum about 22 ns natively and 26 ns in WebAssembly, a product 30 and 35 (49 and 64 when both intervals contain zero), a quotient 31 and 36, a square root 29 and 34, a remainder 47 and 54, a cube of a full double 375 and 553 (two big-integer powers). G7b is the gate for speed.
 - **A whole power's enclosure has no proved size.** The loop of G3 ends for every input, but how many bits it needs for a result very close to a double is not bounded by a proof, and there is no limit on its work (standing rule). The first enclosure fails only for a result within about 2^-83 of a double.
 - **The list design precedes the input layer's list syntax.** A detail may need a version 2 of the tape contract; the tape is never stored, so that costs code only.
 - **The batch interface may change after E0.** It is the last gate but one for that reason.
 - **Our own JSON reader** is new code in a proof kernel. It accepts only the contract's shape and refuses everything else.
+- **A typed number that is not a double costs decisions near a jump** (G7a's finding on the true reading). `mod(x, 0.1)` on a cell whose edge lies within one last digit of a multiple of 0.1: the kernel's 0.1 is two doubles wide, so it cannot tell on which side of the tooth's edge the cell ends, and answers "the whole tooth, with a jump" where the exact evaluation has one piece. Such a cell is cut once more. The same for a step on a typed whole number beyond 2^53. The gate of §8, 4 is for this.
+- **The corpus's TypeScript side is a recording.** It is checked against today's evaluator on every run of `ci-linux`; when K6 takes TypeScript's kernel out of production, the recording stays as the referee's file and the check goes with the code it runs.
+- **The strings taken from tests are chosen by a filter** (a relation sign, a LaTeX command or a power; not a sentence), then by the app's classifier. A formula the filter misses is missing from the corpus, not wrong in it; the gallery, the baseline documents and the named cases do not pass through the filter.
 - **Linking the standard library** would let a platform function such as `sin` compile, and those differ between machines. The float-method check of G1 is what prevents it, so it is tested with planted violations.
 
 ## 8. Open
 
-1. **The batch interface** (G6): completed on 2026-12-09 (the frame interface above). Still open within it: whether one shortening can serve a range of a parameter's values, to be measured at G7.
-2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. 10,000 for now (the user, 2026-12-09; Desmos's limit by its community wiki, not by an official page). The final value is the user's after G7 reports the cost per list element.
-3. **The bar for parity on generated expressions:** containment is absolute; whether any width comparison applies to them is decided with the report.
+1. **The batch interface** (G6): completed on 2026-12-09 (the frame interface above). Still open within it: whether one shortening can serve a range of a parameter's values, to be measured at G7b.
+2. **The list length limit.** A document limit, like today's limits on items and symbols, not a work limit. 10,000 for now (the user, 2026-12-09; Desmos's limit by its community wiki, not by an official page). The final value is the user's after G7b reports the cost per list element.
+3. **The bar for parity on generated expressions:** settled in G7a. They are part of the corpus and held to the same bar as every other formula, in both readings.
+4. **Exact typed numbers inside operations** (user, 2026-12-10: planned inside K1, after G7a and before G7b). The tape carries every typed number exactly; the operations use its two doubles. Letting the remainder, the steps and a product by a constant use the number itself would remove the losses of the true reading (G7a). Open before its planning round: which operations, where the code lives (the interval interface is in `base`, the exact numbers too), and its cost, which is not bounded for every input (a power of an exact number can be as long as the exponent is large).
 
 ## Attribution
 

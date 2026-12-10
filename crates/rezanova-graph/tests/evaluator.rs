@@ -518,6 +518,73 @@ fn numbers_and_constants_are_enclosed_once() {
     );
 }
 
+/// The constant rule (K1 specification G5, added in G7a): a value that is defined on the whole cell and is one number
+/// there is the value of a function that is constant on the cell, so it is continuous and differentiable on it,
+/// whatever jumps the operations behind it have elsewhere.
+#[test]
+fn a_value_that_is_one_number_on_the_whole_cell_is_a_constant_there() {
+    let claim = |value: &Double| (value.decoration(), value.is_differentiable());
+    let both = |tape: &Tape, x: Double, a: f64| {
+        let y = cell(0.0, 0.0);
+        let got = evaluate(tape, &[x, y], &[a]).unwrap();
+        let exact = evaluate(tape, &[exact_box(x), exact_box(y)], &[a]).unwrap();
+        // The referee has the same rule: on these cases its claim is the kernel's.
+        for (value, truth) in got.values.iter().zip(&exact.values) {
+            let (value, truth) = (scalar(value), scalar(truth));
+            assert_eq!(claim(value), (truth.decoration, truth.differentiable));
+        }
+        got
+    };
+
+    // √a·x with the slider at 0: the root is not differentiable at 0 as a function of a, but a does not move on the
+    // cell, so the root is the number 0 there and the line is smooth.
+    let line = tape(XYA, r#"["symbol",2],["sqrt",0],["symbol",0],["mul",1,2]"#, 3);
+    let got = both(&line, cell(-2.0, 3.0), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Com, true));
+    assert_eq!(claim(scalar(got.result(&line))), (Decoration::Com, true));
+
+    // floor(√x) on a cell that starts at 0: √x is not differentiable at 0, the floor of it is 0 on the whole cell.
+    let stair = tape(XYA, r#"["symbol",0],["sqrt",0],["floor",1]"#, 2);
+    let got = both(&stair, cell(0.0, 0.5), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Com, false));
+    assert_eq!(claim(scalar(got.result(&stair))), (Decoration::Dac, true));
+
+    // 0·floor(x) across a jump of the floor: the floor itself is not continuous there, the product is zero everywhere.
+    let zero_times = tape(XYA, r#"["symbol",0],["floor",0],["number","0"],["mul",2,1]"#, 3);
+    let got = both(&zero_times, cell(0.5, 1.5), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Def, false));
+    assert!(scalar(got.result(&zero_times)).interval().is_point());
+    assert_eq!(claim(scalar(got.result(&zero_times))), (Decoration::Dac, true));
+
+    // Not without a value at every point: 0·√x on a cell that reaches below zero is zero only where the root exists.
+    let zero_times_root = tape(XYA, r#"["symbol",0],["sqrt",0],["number","0"],["mul",2,1]"#, 3);
+    let got = both(&zero_times_root, cell(-1.0, 1.0), 0.0);
+    assert!(scalar(got.result(&zero_times_root)).interval().is_point());
+    assert_eq!(claim(scalar(got.result(&zero_times_root))), (Decoration::Trv, false));
+    // And nothing where there is no value at all.
+    let got = both(&zero_times_root, cell(-2.0, -1.0), 0.0);
+    assert!(scalar(got.result(&zero_times_root)).interval().is_empty());
+    assert_eq!(claim(scalar(got.result(&zero_times_root))), (Decoration::Trv, false));
+
+    // Not for two values: the floor across its jump keeps its claim.
+    let floor = tape(XYA, r#"["symbol",0],["floor",0]"#, 1);
+    let got = both(&floor, cell(0.5, 1.5), 0.0);
+    assert_eq!(claim(scalar(got.result(&floor))), (Decoration::Def, false));
+    // On a cell that ends at the jump the floor is one number, so it is a constant there.
+    let got = both(&floor, cell(1.0, 1.5), 0.0);
+    assert_eq!(claim(scalar(got.result(&floor))), (Decoration::Dac, true));
+
+    // Element by element in a list: 0·[floor(x), x] across a jump of the floor.
+    let in_a_list = tape(
+        XYA,
+        r#"["symbol",0],["floor",0],["list",[1,0]],["number","0"],["mul",3,2]"#,
+        4,
+    );
+    let got = evaluate(&in_a_list, &[cell(0.5, 1.5), cell(0.0, 0.0)], &[0.0]).unwrap();
+    let claims: Vec<_> = list(got.result(&in_a_list)).iter().map(claim).collect();
+    assert_eq!(claims, [(Decoration::Dac, true), (Decoration::Com, true)]);
+}
+
 #[test]
 fn lists_work_element_by_element() {
     let no_boxes: [Double; 0] = [];

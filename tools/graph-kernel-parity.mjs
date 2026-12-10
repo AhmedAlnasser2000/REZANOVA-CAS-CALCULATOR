@@ -12,6 +12,8 @@
 // - With --product: the module the app will load imports nothing, exports exactly the product functions (so it holds
 //   nothing of the replays), and answers the scripted session of crates/rezanova-graph-wasm/tests/session.txt through
 //   its real exports with the statuses and output digests pinned natively (G6): identical bytes on every target.
+//   It also answers the whole corpus of the repository's formulas (G7a: crates/rezanova-graph/tests/vectors/corpus/
+//   k1-corpus.json, both readings of every tape, every box) with the digest pinned natively in corpus-digest.txt.
 //
 // Usage: node tools/graph-kernel-parity.mjs [--product] <rezanova_graph_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -75,6 +77,39 @@ if (product) {
     const got = `${status} ${digest(output())}`;
     if (got !== expected[k]) fail(`call ${k + 1} of the session (${line.slice(0, 40)}…) gives ${got} in this module and ${expected[k]} natively`);
   });
+  // The corpus (G7a), call for call as crates/rezanova-graph-wasm/tests/corpus.rs makes them natively: load, one
+  // batch of all boxes per parameter value, release; each call's status (four bytes) and output go into one digest.
+  const corpus = JSON.parse(readFileSync(path.join(root, 'crates/rezanova-graph/tests/vectors/corpus/k1-corpus.json'), 'utf8'));
+  const [pinnedCalls, pinnedDigest] = readFileSync(path.join(tests, 'corpus-digest.txt'), 'utf8').trim().split(' ');
+  let hash = 0xcbf29ce484222325n, calls = 0;
+  const feed = bytes => { for (const byte of bytes) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n); };
+  const count = status => { feed(new Uint8Array(new Uint32Array([status]).buffer)); feed(output()); calls += 1; return status === 0; };
+  const replay = (tape, symbols, boxes) => {
+    if (!count(withBytes(new TextEncoder().encode(tape), (ptr, len) => x.rg_load(ptr, len)))) return;
+    const handle = new DataView(output().buffer).getUint32(0, true);
+    const names = symbols.filter(symbol => symbol.kind === 'box').map(symbol => symbol.name);
+    const parameterCount = symbols.length - names.length;
+    const cells = names.length === 0 ? boxes.slice(0, 1) : boxes;
+    for (const value of parameterCount > 0 ? corpus.parameters : corpus.parameters.slice(0, 1)) {
+      const view = new DataView(new ArrayBuffer(8 + 8 * (parameterCount + 2 * names.length * cells.length)));
+      view.setUint32(4, cells.length, true);
+      let at = 8;
+      const put = hex => { view.setBigUint64(at, BigInt(`0x${hex}`), true); at += 8; };
+      for (let k = 0; k < parameterCount; k += 1) put(value);
+      for (const cell of cells) {
+        const bounds = cell.split(' ');
+        // x and t take a box's first range, every other variable its second.
+        for (const name of names) { const first = name === 'x' || name === 't' ? 0 : 2; put(bounds[first]); put(bounds[first + 1]); }
+      }
+      count(withBytes(new Uint8Array(view.buffer), (ptr, len) => x.rg_evaluate(handle, ptr, len)));
+    }
+    count(x.rg_release(handle));
+  };
+  for (const list of corpus.lists) replay(list.tape, list.symbols, corpus.boxes);
+  for (const entry of corpus.cases) for (const reading of ['typescript', 'true']) replay(entry[reading], entry.symbols, [...corpus.boxes, ...entry.boxes]);
+  const corpusDigest = `${calls} ${hash.toString(16).padStart(16, '0')}`;
+  if (corpusDigest !== `${pinnedCalls} ${pinnedDigest}`) fail(`the corpus gives ${corpusDigest} in this module and ${pinnedCalls} ${pinnedDigest} natively`);
+  console.log(`Graphing's product module: the corpus (${corpus.cases.length} formulas in two readings, ${calls} calls) answers as natively.`);
   const limits = ['rg_max_tapes', 'rg_max_instructions', 'rg_max_symbols', 'rg_max_list_length', 'rg_max_depth'].map(name => `${name.slice(7)} ${x[name]()}`).join(', ');
   console.log(`Graphing's product module: no imports; exports ${exported.length} functions; the session of ${script.length} calls answers as natively; version ${x.rg_version()}; limits: ${limits}.`);
 } else {

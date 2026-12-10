@@ -84,6 +84,12 @@ pub trait Enclosure: Clone {
     fn is_differentiable(&self) -> bool;
     /// The same enclosure with a claim no stronger than the given decoration and flag.
     fn capped(&self, decoration: Decoration, differentiable: bool) -> Self;
+    /// Whether the enclosure is one number.
+    fn is_one_value(&self) -> bool;
+    /// The same enclosure with the claim of a function that is constant on the input box: defined and continuous on
+    /// it (`dac`, or the enclosure's own decoration if that is stronger) and differentiable. For the caller that has
+    /// shown the function to be defined on the whole box and to take one value there.
+    fn as_constant(&self) -> Self;
 
     /// Whether the enclosure has a value and none of its values is negative.
     fn is_not_negative(&self) -> bool;

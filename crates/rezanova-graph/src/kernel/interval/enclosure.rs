@@ -93,6 +93,13 @@ impl Enclosure for Decorated<f64> {
         )
     }
 
+    fn is_one_value(&self) -> bool {
+        self.interval().is_point()
+    }
+    fn as_constant(&self) -> Self {
+        Decorated::with(self.interval(), Decorated::decoration(*self).max(Decoration::Dac), true)
+    }
+
     fn is_not_negative(&self) -> bool {
         !self.interval().is_empty() && self.interval().lo() >= zero()
     }

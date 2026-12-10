@@ -266,6 +266,17 @@ impl Enclosure for Exact {
         }
     }
 
+    fn is_one_value(&self) -> bool {
+        matches!(&self.range, Some((Ext::Fin(lo), Ext::Fin(hi))) if lo == hi)
+    }
+    fn as_constant(&self) -> Self {
+        Exact {
+            range: self.range.clone(),
+            decoration: self.decoration.max(Decoration::Dac),
+            differentiable: true,
+        }
+    }
+
     fn is_not_negative(&self) -> bool {
         self.range.as_ref().is_some_and(|(lo, _)| *lo >= zero())
     }

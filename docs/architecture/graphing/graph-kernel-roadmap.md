@@ -159,6 +159,7 @@ Alongside: smooth slider animation and visual quality, which are UI and stay in 
 4. **K1's benchmark.** Recommended: Graphing's own benchmark of the workload that SPIKE1 defined (§5), with the SPIKE1 row updated together with the Equation session.
 
 - **Recorded as a lead by K1's G4 (2026-12-10), not decided:** results in two pieces for a division across zero (interval sets, as in Tupper's method and in Graphest). K1's intervals are single intervals, as IEEE 1788's are: `1/x` on a box across zero is the whole line, marked partly defined. With two pieces a box could be ruled out where one interval cannot rule it out. Whether a later part of the kernel needs them is open.
+- **Found by K1's G7a (2026-12-10), planned inside K1 (user):** exact typed numbers inside operations. The tape carries every typed number exactly, but the operations use its two doubles, so `mod(x, 0.1)` on a cell whose edge lies within one last digit of a multiple of 0.1 cannot be decided, and a step on a typed whole number beyond 2^53 neither. Every loss against the exact evaluation on K1's corpus has this one cause ([K1 specification](k1-core-spec.md) G7a and §8).
 
 ## 7. Constraints carried over
 

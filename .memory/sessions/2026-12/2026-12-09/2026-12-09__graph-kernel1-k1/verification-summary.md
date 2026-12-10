@@ -123,3 +123,25 @@
 | Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g6-mutations.py`) | 24 planted, each caught; the first run caught 22 and showed two gaps in the tests, closed |
 | The three digests of G3, G4 and G5 | unchanged, natively and in both WebAssembly builds |
 | The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one |
+
+## G7a (`backend`, tools): the corpus and parity with today's evaluator
+
+| Check | Result |
+| --- | --- |
+| `npm run test:graph-kernel-corpus` (the corpus file is what the tool writes) | passes: 623 formulas, 521 evaluated, 102 refusals, 21,112 recorded answers |
+| `cargo test -p rezanova-graph --test corpus`, 64-bit and 32-bit digits, unoptimized and optimized | 3 pass: the strict bar on TypeScript's reading; the pinned sorting; the constants of the true reading |
+| Containment, every instruction of every tape on every box, both readings | holds (asserted while the corpus runs) |
+| Exact point values from the MathJSON itself against the tapes | 3,696 (TypeScript's reading) and 3,039 (true reading) reproduced |
+| `cargo test -p rezanova-graph --test evaluator`: the constant rule's named cases | pass (9 tests in the file, one of them ignored unoptimized) |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 70 pass, 11 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes | pass |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass |
+| Product module, plain and SIMD: no imports, 13 exports, the session of 37 calls, **the corpus of 3,987 calls** | identical bytes to the native run |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0` and intervals `eb28b4ed2db3de90` unchanged; tapes `2dd3949f41b8e518`, pinned again for the constant rule |
+| The scripted session | 2 of its 37 answers changed with the constant rule (a point box where a root is 0), pinned again |
+| Planted faults (`.task_tmp/graph-k1/mutations/g7a-mutations.py <repository>`) | 31 of 31 caught on an assertion (first run 26; see `g7a-results.md`) |
+| `npx eslint tools/graph-kernel`; a type check of the three new files with the tools' settings | clean |
+| Static gates of `ci-linux`: memory protocol, Codex workflow, CI gate alignment (18 static gates), seam selector, printer migration, MathJSON coverage, clipboard contract, app identity, surface protocol, OOE boundaries, compartments, file sizes, colour literals, the corpus, math-field placeholders, canary registry, runtime probes, desktop Rust tests | pass |
+| `npm run lint`; `git diff --check` | pass; clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); the pull request's CI runs them |
+| In a browser | nothing to look at: the app does not use the kernel before K6 |

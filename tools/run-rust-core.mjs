@@ -6,8 +6,8 @@
 // WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
 // build's parity with TypeScript and native), Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
-// crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3 to G6: the product module's exports and its scripted
-// session answered as natively, then a test-only harness
+// crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3 to G7a: the product module's exports, its scripted
+// session and the corpus of the repository's formulas answered as natively, then a test-only harness
 // build whose replays of the rounding, the intervals and the tapes return the digests pinned natively), for both WebAssembly builds (plain and SIMD,
 // W0A-3 part 2c). Timing never runs here.
 import { spawnSync } from 'node:child_process';

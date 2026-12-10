@@ -16,6 +16,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:compartments-boundaries',
   'npm run test:file-sizes',
   'npm run test:colour-literals',
+  // GRAPH-KERNEL1 K1 G7a: the corpus file is what tools/graph-kernel/corpus.ts writes from today's formulas and evaluator.
+  'npm run test:graph-kernel-corpus',
   'npm run test:mathfield-placeholders',
   'npm run test:canary-registry',
   'npm run test:runtime-probes',

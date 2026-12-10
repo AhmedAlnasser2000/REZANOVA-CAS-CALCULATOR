@@ -8,7 +8,7 @@
 
 use alloc::vec::Vec;
 
-use super::interval::Enclosure;
+use super::interval::{Decoration, Enclosure};
 use super::rational::Rational;
 use super::tape::{Binary, Instruction, MAX_LIST_LENGTH, SymbolKind, Tape, Unary};
 
@@ -117,6 +117,19 @@ fn range<I: Enclosure>(
         .collect())
 }
 
+/// A value that is defined on the whole cell and is one number there belongs to a function that is constant on the
+/// cell: every value it takes lies in the enclosure, and it has a value at every point. A constant is continuous and
+/// differentiable on the cell, whatever steps or corners the operations behind it have elsewhere: `floor(a)·x` for a
+/// slider at a whole number, or `0·floor(x)` across a jump of the floor. The decoration is raised to `dac` (not to
+/// `com`, which IEEE 1788 keeps for continuity at each point without the restriction to the cell).
+fn constant_where_one_value<I: Enclosure>(x: I) -> I {
+    if x.decoration() >= Decoration::Def && x.is_one_value() {
+        x.as_constant()
+    } else {
+        x
+    }
+}
+
 /// Evaluates a tape: `boxes` holds one enclosure per box symbol and `parameters` one value per parameter, each in
 /// the order of the tape's symbols.
 pub fn evaluate<I: Enclosure>(tape: &Tape, boxes: &[I], parameters: &[f64]) -> Result<Evaluation<I>, EvaluationError> {
@@ -202,7 +215,10 @@ pub fn evaluate<I: Enclosure>(tape: &Tape, boxes: &[I], parameters: &[f64]) -> R
                 differentiable,
             } => Value::Scalar(I::number(number).capped(*cap, *differentiable)),
         };
-        values.push(value);
+        values.push(match value {
+            Value::Scalar(x) => Value::Scalar(constant_where_one_value(x)),
+            Value::List(elements) => Value::List(elements.into_iter().map(constant_where_one_value).collect()),
+        });
     }
     Ok(Evaluation { values, notes })
 }

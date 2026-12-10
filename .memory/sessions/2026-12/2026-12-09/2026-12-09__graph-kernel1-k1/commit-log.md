@@ -41,3 +41,4 @@ Merged by the user as #96 (`2d76e098`) on 2026-12-10. Its `ci-linux` had failed 
 ### K1c, branch `claude/graph-k1c`, started again from `main` at `2d76e098` (the same tree as K1b's tip)
 
 - G6, the WebAssembly boundary: one commit, approved by the user on its results (2026-12-10: "Yes you are allowed").
+- G7a, the corpus and parity with today's evaluator, with the constant rule: one commit, approved by the user on its results (2026-12-10: "Yes"), after the correction of the example first given for the rule. Not pushed.
