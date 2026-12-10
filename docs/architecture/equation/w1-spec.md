@@ -1,6 +1,6 @@
 # W1: housekeeping and measurement
 
-Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a merged (#98, squash `eb3aa59c`, 2026-12-10).** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
+Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a merged (#98, squash `eb3aa59c`, 2026-12-10); W1b in progress.** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
 
 ## Attribution
 
@@ -70,6 +70,31 @@ Each case records a reference rung, the strongest known to be achievable. Grades
 - **The harness:** a native test binary in the `vectors` profile grades every non-parked case (pass, weaker form, gap, fail) by an exact canonical match; pinned grades fail on a step down or a wrong answer; a report gives each grade and the native time; a WebAssembly tool replays the benchmark in both builds and requires the same grades.
 - **The review:** the whole set, with answers, rungs and first grades, at once, before the pull request.
 - **CI:** the benchmark test in `rust-core`'s optimized lane.
+
+**Decided before building (user, 2026-12-10):**
+- **A cross-check by other systems, never a referee.** Giac/Xcas, SymPy, Maxima, PARI/GP and QEPCAD B run as separate programs on each case:
+  - each result is recorded as agree, disagree or cannot solve, with the tool's version, answer, conditions and time;
+  - a disagreement goes on the user's review list and is never settled by a vote;
+  - grades never depend on the tools, and CI does not run them;
+  - no tool's code is copied or linked, and their answers are data;
+  - the report names each tool and version and says, in bold, that they were used only as black boxes through their public commands and no internals were inspected.
+- **Mathematica is not used.** It was proposed for answers and timing; the user chose open tools after the licence was read: the free Wolfram Engine is for development, not for output (papers, reports) for commercial or organizational use, and its full terms could not be read from here.
+- **A run that stops on the work limit is a gap** (rung 5, as group A). The pinned floor still fails a case that passed and now stops.
+- **Time:** cases run with the page's limits. Up to 10 s per case runs on every pull request; longer cases run in the weekly workflow (as planned for the olympiad set). Time never grades.
+- **The split of about 300:**
+
+  | Group | Cases |
+  | --- | --- |
+  | Phase 1 families | ~110 |
+  | Nested absolute values | ~10 |
+  | W2 factorization and radicals | ~30 |
+  | W3 real QE and parametric systems | ~30 |
+  | W4 complex | ~20 |
+  | W5 kernels, floors, Galois | ~25 |
+  | W6 ODEs and recurrences | ~15 |
+  | The parked slow runs and group A (entered from their recorded numbers, never run) | ~60 |
+- **Answers schema 7 cannot write yet** (ODE solutions, recurrence closed forms, some complex families) are stored as written mathematics with their derivation and graded on the rung only (a gap while refused), until their wave defines the form.
+- **The review:** the dossier keeps the full table as the record, and a private claude.ai review page filters by family, wave, rung, grade and cross-check disagreement. About 20 finished cases come first, only to settle the format and notation; approval stays with the whole set at once.
 
 ## 5. W1c: olympiad tests and the slow runs' entries
 
