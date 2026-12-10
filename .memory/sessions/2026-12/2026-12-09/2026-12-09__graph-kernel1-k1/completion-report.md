@@ -54,3 +54,63 @@ Decided while building, for the user to confirm: decimal text is refused when it
 Removed after the planted-fault run: two shortcuts (a sum that cancels to zero, a product with a zero factor) whose results the general path gives anyway; the proof is in the code's comments.
 
 Not extended: `rezanova-bigint`. G2 uses only what it already offers.
+
+## K1b
+
+### G3: exact directed rounding (`backend`)
+
+Built, in `crates/rezanova-graph/src/kernel/round/` (five files):
+
+- `format.rs`: a binary format as a parameter (precision, exponent range, values as sign, significand and exponent, operations rounded to nearest), its implementation for doubles, the neighbours of a value, and the rule that turns "the nearest value and the side the exact result lies on" into the two bounds.
+- `arith.rs`: sum and difference (Fast2Sum on operands ordered by magnitude), product, quotient and square root (an exact comparison of whole numbers).
+- `whole.rs`: floor, ceiling, truncation, rounding to even, the kernel's own exact remainder, and the floored `mod`.
+- `power.rs`: whole powers for any 64-bit exponent.
+- In `crates/rezanova-graph-wasm`: a fixed replay of every operation (`replay.rs`), exported only by a build with the test-only `harness` feature; `tools/graph-kernel-parity.mjs` compares both WebAssembly builds with the natively pinned digest and checks the product module; six new steps in `tools/run-rust-core.mjs`.
+
+Decided with the user in two planning rounds and after one measurement (2026-12-10; `.memory/decisions.md`): the tightest bound everywhere; whole numbers only for × ÷ √; Fast2Sum for + −; whole powers without a limit on the work; 0⁰ = 1; the kernel's own remainder; every zero bound +0; every input of small formats tried.
+
+Changed from the specification's first version, with the reasons in the specification: no TwoSum, no Dekker product, no bounds of Rump and Zimmermann at the edges; whole powers are enclosed, not formed exactly; `%` is not used.
+
+Corrected: what the five platform operations and `%` compile to natively; what Rump's two papers give.
+
+Not extended: `rezanova-bigint`.
+
+Confirmed by the user with the gate's report (2026-12-10): the kernel's own remainder stays, after one of the reasons given for it proved wrong. Open: a cube of a full double is slow until G7 or K2.
+
+### G4: intervals and decorations (`backend`)
+
+Built, in `crates/rezanova-graph/src/kernel/interval/` (five files):
+
+- `set.rs`: the interval (closed, maybe unbounded, maybe empty; a zero bound is +0).
+- `decorated.rs`: the standard's five decorations, the decorated interval with the own flag "differentiable", and the rule of propagation.
+- `arith.rs`: opposite, sum, difference, product (by signs), quotient (the standard's, over the divisors that are not zero), square root, whole powers, absolute value, minimum, maximum.
+- `steps.rs`: floor, ceiling, truncation, round, sign, and the floored remainder.
+- Every operation exists on the bare and on the decorated interval under one name, written once for any binary format.
+- Tests: a referee from the definitions in exact rationals (`tests/support/range.rs`); every pair of intervals of small formats; generated boxes on doubles; the working group's 985 cases (`tests/vectors/itf1788/`, Apache-2.0) with a reader for their language.
+- A second replay and pinned digest for the interval operations; the parity tool checks both.
+
+Decided with the user (2026-12-10): five decorations plus one own flag; the working group's cases copied into the repository; the standard not bought.
+
+Changed from the specification's first version, with the reasons in the specification: one own flag, not two; `mod` tighter in three situations; the test cases in the repository, not in a mirror.
+
+Found by the exhaustive test and fixed: the whole part of an overflowed quotient in `mod`.
+
+Not extended: `rezanova-bigint`. Not built: the interval interface in `base` (G5).
+
+### G5: the tape, the evaluator, lists and shortening (`backend`)
+
+Built:
+
+- `base/json.rs`: Graphing's own JSON reader (one loop, explicit stack, bounded nesting).
+- `base/tape.rs`: the tape in register form, its loader with typed refusals, the merging of repeated parts, and the dropping of what the result does not need.
+- `base/interval.rs`: the interval interface, and the decoration type (moved here from the kernel, which re-exports it).
+- `base/evaluate.rs`: the evaluator, for any interval type; values, lists, notes and refusals.
+- `base/shorten.rs`: per-cell shortening, for any interval type.
+- `kernel/interval/enclosure.rs`: the binary64 side of the interface.
+- Tests: the reader and the loader; generated tapes against exact rational intervals (the referee, in the tests) and against a point evaluator that shares nothing with the evaluator; lists; shortening; a third replay and digest.
+
+Decided with the user (2026-12-10): register form; the kernel merges repeated parts; a position that is not whole has no value, with its message shown only when the slider is released (K6).
+
+Changed from the specification's first version, with the reasons in the specification: register form instead of postfix; shortening in `base`; the two conditions that make shortening sound in a proof kernel.
+
+Not built: the corpus from the repository's formulas (moved to G7 by the user, with the TypeScript tape writer).

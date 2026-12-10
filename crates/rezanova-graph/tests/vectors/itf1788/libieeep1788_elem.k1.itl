@@ -1,0 +1,1190 @@
+/*
+
+Unit tests from libieeep1788 for elementary interval functions
+(Original author: Marco Nehmeier)
+converted into portable ITL format by Oliver Heimlich.
+
+Copyright 2013-2015 Marco Nehmeier (nehmeier@informatik.uni-wuerzburg.de)
+Copyright 2015-2017 Oliver Heimlich (oheim@posteo.de)
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+*/
+
+/*
+
+MODIFIED for REZANOVA (GRAPH-KERNEL1 K1, gate G4), 2026-12-10: this file is a part of the original
+`itl/libieeep1788_elem.itl` of ITF1788 (https://github.com/oheim/ITF1788, as last changed on 2018-09-27). The test cases of
+the operations that the kernel's first part has are kept, each unchanged; the test cases of every other operation
+are removed (fma, pow, the exponential, logarithmic, trigonometric and hyperbolic functions, atan2 and
+roundTiesToAway). Nothing else is changed. The licence text is in LICENSE-APACHE-2.0.txt beside this file.
+
+*/
+
+testcase minimal_pos_test {
+    pos [1.0,2.0] = [1.0,2.0];
+    pos [empty] = [empty];
+    pos [entire] = [entire];
+    pos [1.0,infinity] = [1.0,infinity];
+    pos [-infinity,-1.0] = [-infinity,-1.0];
+    pos [0.0,2.0] = [0.0,2.0];
+    pos [-0.0,2.0] = [0.0,2.0];
+    pos [-2.5,-0.0] = [-2.5,0.0];
+    pos [-2.5,0.0] = [-2.5,0.0];
+    pos [-0.0,-0.0] = [0.0,0.0];
+    pos [0.0,0.0] = [0.0,0.0];
+}
+
+testcase minimal_pos_dec_test {
+    pos [nai] = [nai];
+    pos [empty]_trv = [empty]_trv;
+    pos [entire]_dac = [entire]_dac;
+    pos [1.0, 2.0]_com = [1.0, 2.0]_com;
+}
+
+testcase minimal_neg_test {
+    neg [1.0,2.0] = [-2.0,-1.0];
+    neg [empty] = [empty];
+    neg [entire] = [entire];
+    neg [1.0,infinity] = [-infinity,-1.0];
+    neg [-infinity,1.0] = [-1.0,infinity];
+    neg [0.0,2.0] = [-2.0,0.0];
+    neg [-0.0,2.0] = [-2.0,0.0];
+    neg [-2.0,0.0] = [0.0,2.0];
+    neg [-2.0,-0.0] = [0.0,2.0];
+    neg [0.0,-0.0] = [0.0,0.0];
+    neg [-0.0,-0.0] = [0.0,0.0];
+}
+
+testcase minimal_neg_dec_test {
+    neg [nai] = [nai];
+    neg [empty]_trv = [empty]_trv;
+    neg [entire]_dac = [entire]_dac;
+    neg [1.0, 2.0]_com = [-2.0, -1.0]_com;
+}
+
+testcase minimal_add_test {
+    add [empty] [empty] = [empty];
+    add [-1.0,1.0] [empty] = [empty];
+    add [empty] [-1.0,1.0] = [empty];
+    add [empty] [entire] = [empty];
+    add [entire] [empty] = [empty];
+
+    add [entire] [-infinity,1.0] = [entire];
+    add [entire] [-1.0,1.0] = [entire];
+
+    add [entire] [-1.0,infinity] = [entire];
+    add [entire] [entire] = [entire];
+    add [-infinity,1.0] [entire] = [entire];
+    add [-1.0,1.0] [entire] = [entire];
+    add [-1.0,infinity] [entire] = [entire];
+
+    add [-infinity,2.0] [-infinity,4.0] = [-infinity,6.0];
+    add [-infinity,2.0] [3.0,4.0] = [-infinity,6.0];
+    add [-infinity,2.0] [3.0,infinity] = [entire];
+
+    add [1.0,2.0] [-infinity,4.0] = [-infinity,6.0];
+    add [1.0,2.0] [3.0,4.0] = [4.0,6.0];
+    add [1.0,2.0] [3.0,infinity] = [4.0,infinity];
+
+    add [1.0,infinity] [-infinity,4.0] = [entire];
+    add [1.0,infinity] [3.0,4.0] = [4.0,infinity];
+    add [1.0,infinity] [3.0,infinity] = [4.0,infinity];
+
+    add [1.0,0x1.FFFFFFFFFFFFFp1023] [3.0,4.0] = [4.0,infinity];
+    add [-0x1.FFFFFFFFFFFFFp1023,2.0] [-3.0,4.0] = [-infinity,6.0];
+    add [-0x1.FFFFFFFFFFFFFp1023,2.0] [-3.0,0x1.FFFFFFFFFFFFFp1023] = [entire];
+
+    add [1.0,0x1.FFFFFFFFFFFFFp1023] [0.0,0.0] = [1.0,0x1.FFFFFFFFFFFFFp1023];
+    add [1.0,0x1.FFFFFFFFFFFFFp1023] [-0.0,-0.0] = [1.0,0x1.FFFFFFFFFFFFFp1023];
+    add [0.0,0.0] [-3.0,4.0] = [-3.0,4.0];
+    add [-0.0,-0.0] [-3.0,0x1.FFFFFFFFFFFFFp1023] = [-3.0,0x1.FFFFFFFFFFFFFp1023];
+
+    add [0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [0X1.999999999999AP-4,0X1.999999999999AP-4] = [0X1.0CCCCCCCCCCC4P+1,0X1.0CCCCCCCCCCC5P+1];
+    add [0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [-0X1.999999999999AP-4,-0X1.999999999999AP-4] = [0X1.E666666666656P+0,0X1.E666666666657P+0];
+    add [-0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [0X1.999999999999AP-4,0X1.999999999999AP-4] = [-0X1.E666666666657P+0,0X1.0CCCCCCCCCCC5P+1];
+}
+
+testcase minimal_add_dec_test {
+    add [1.0,2.0]_com [5.0,7.0]_com = [6.0,9.0]_com;
+    add [1.0,2.0]_com [5.0,7.0]_def = [6.0,9.0]_def;
+    add [1.0,2.0]_com [5.0,0x1.FFFFFFFFFFFFFp1023]_com = [6.0,infinity]_dac;
+    add [-0x1.FFFFFFFFFFFFFp1023,2.0]_com [-0.1, 5.0]_com = [-infinity,7.0]_dac;
+    add [1.0,2.0]_trv [empty]_trv = [empty]_trv;
+    add [nai] [1.0,2.0]_trv = [nai];
+}
+
+testcase minimal_sub_test {
+    sub [empty] [empty] = [empty];
+    sub [-1.0,1.0] [empty] = [empty];
+    sub [empty] [-1.0,1.0] = [empty];
+    sub [empty] [entire] = [empty];
+    sub [entire] [empty] = [empty];
+
+    sub [entire] [-infinity,1.0] = [entire];
+    sub [entire] [-1.0,1.0] = [entire];
+    sub [entire] [-1.0,infinity] = [entire];
+    sub [entire] [entire] = [entire];
+    sub [-infinity,1.0] [entire] = [entire];
+    sub [-1.0,1.0] [entire] = [entire];
+    sub [-1.0,infinity] [entire] = [entire];
+
+    sub [-infinity,2.0] [-infinity,4.0] = [entire];
+    sub [-infinity,2.0] [3.0,4.0] = [-infinity,-1.0];
+    sub [-infinity,2.0] [3.0,infinity] = [-infinity,-1.0];
+
+    sub [1.0,2.0] [-infinity,4.0] = [-3.0,infinity];
+    sub [1.0,2.0] [3.0,4.0] = [-3.0,-1.0];
+    sub [1.0,2.0] [3.0,infinity] = [-infinity,-1.0];
+
+    sub [1.0,infinity] [-infinity,4.0] = [-3.0,infinity];
+    sub [1.0,infinity] [3.0,4.0] = [-3.0,infinity];
+    sub [1.0,infinity] [3.0,infinity] = [entire];
+
+    sub [1.0,0x1.FFFFFFFFFFFFFp1023] [-3.0,4.0] = [-3.0,infinity];
+    sub [-0x1.FFFFFFFFFFFFFp1023,2.0] [3.0,4.0] = [-infinity,-1.0];
+    sub [-0x1.FFFFFFFFFFFFFp1023,2.0] [-0x1.FFFFFFFFFFFFFp1023,4.0] = [entire];
+
+    sub [1.0,0x1.FFFFFFFFFFFFFp1023] [0.0,0.0] = [1.0,0x1.FFFFFFFFFFFFFp1023];
+    sub [1.0,0x1.FFFFFFFFFFFFFp1023] [-0.0,-0.0] = [1.0,0x1.FFFFFFFFFFFFFp1023];
+    sub [0.0,0.0] [-3.0,4.0] = [-4.0,3.0];
+    sub [-0.0,-0.0] [-3.0,0x1.FFFFFFFFFFFFFp1023] = [-0x1.FFFFFFFFFFFFFp1023,3.0];
+
+    sub [0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [0X1.999999999999AP-4,0X1.999999999999AP-4] = [0X1.E666666666656P+0,0X1.E666666666657P+0];
+    sub [0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [-0X1.999999999999AP-4,-0X1.999999999999AP-4] = [0X1.0CCCCCCCCCCC4P+1,0X1.0CCCCCCCCCCC5P+1];
+    sub [-0X1.FFFFFFFFFFFFP+0,0X1.FFFFFFFFFFFFP+0] [0X1.999999999999AP-4,0X1.999999999999AP-4] = [-0X1.0CCCCCCCCCCC5P+1,0X1.E666666666657P+0];
+}
+
+testcase minimal_sub_dec_test {
+    sub [1.0,2.0]_com [5.0,7.0]_com = [-6.0,-3.0]_com;
+    sub [1.0,2.0]_com [5.0,7.0]_def = [-6.0,-3.0]_def;
+    sub [-1.0,2.0]_com [5.0,0x1.FFFFFFFFFFFFFp1023]_com = [-infinity,-3.0]_dac;
+    sub [-0x1.FFFFFFFFFFFFFp1023,2.0]_com [-1.0, 5.0]_com = [-infinity,3.0]_dac;
+    sub [1.0,2.0]_trv [empty]_trv = [empty]_trv;
+    sub [nai] [1.0,2.0]_trv = [nai];
+}
+
+testcase minimal_mul_test {
+    mul [empty] [empty] = [empty];
+    mul [-1.0,1.0] [empty] = [empty];
+    mul [empty] [-1.0,1.0] = [empty];
+    mul [empty] [entire] = [empty];
+    mul [entire] [empty] = [empty];
+    mul [0.0,0.0] [empty] = [empty];
+    mul [empty] [0.0,0.0] = [empty];
+    mul [-0.0,-0.0] [empty] = [empty];
+    mul [empty] [-0.0,-0.0] = [empty];
+
+    mul [entire] [0.0,0.0] = [0.0,0.0];
+    mul [entire] [-0.0,-0.0] = [0.0,0.0];
+    mul [entire] [-5.0, -1.0] = [entire];
+    mul [entire] [-5.0, 3.0] = [entire];
+    mul [entire] [1.0, 3.0] = [entire];
+    mul [entire] [-infinity, -1.0] = [entire];
+    mul [entire] [-infinity, 3.0] = [entire];
+    mul [entire] [-5.0, infinity] = [entire];
+    mul [entire] [1.0, infinity] = [entire];
+    mul [entire] [entire] = [entire];
+
+    mul [1.0,infinity] [0.0,0.0] = [0.0,0.0];
+    mul [1.0,infinity] [-0.0,-0.0] = [0.0,0.0];
+    mul [1.0,infinity] [-5.0, -1.0] = [-infinity,-1.0];
+    mul [1.0,infinity] [-5.0, 3.0] = [entire];
+    mul [1.0,infinity] [1.0, 3.0] = [1.0,infinity];
+    mul [1.0,infinity] [-infinity, -1.0] = [-infinity,-1.0];
+    mul [1.0,infinity] [-infinity, 3.0] = [entire];
+    mul [1.0,infinity] [-5.0, infinity] = [entire];
+    mul [1.0,infinity] [1.0, infinity] = [1.0,infinity];
+    mul [1.0,infinity] [entire] = [entire];
+
+    mul [-1.0,infinity] [0.0,0.0] = [0.0,0.0];
+    mul [-1.0,infinity] [-0.0,-0.0] = [0.0,0.0];
+    mul [-1.0,infinity] [-5.0, -1.0] = [-infinity,5.0];
+    mul [-1.0,infinity] [-5.0, 3.0] = [entire];
+    mul [-1.0,infinity] [1.0, 3.0] = [-3.0,infinity];
+    mul [-1.0,infinity] [-infinity, -1.0] = [entire];
+    mul [-1.0,infinity] [-infinity, 3.0] = [entire];
+    mul [-1.0,infinity] [-5.0, infinity] = [entire];
+    mul [-1.0,infinity] [1.0, infinity] = [entire];
+    mul [-1.0,infinity] [entire] = [entire];
+
+    mul [-infinity,3.0] [0.0,0.0] = [0.0,0.0];
+    mul [-infinity,3.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [-infinity,3.0] [-5.0, -1.0] = [-15.0,infinity];
+    mul [-infinity,3.0] [-5.0, 3.0] = [entire];
+    mul [-infinity,3.0] [1.0, 3.0] = [-infinity,9.0];
+    mul [-infinity,3.0] [-infinity, -1.0] = [entire];
+    mul [-infinity,3.0] [-infinity, 3.0] = [entire];
+    mul [-infinity,3.0] [-5.0, infinity] = [entire];
+    mul [-infinity,3.0] [1.0, infinity] = [entire];
+    mul [-infinity,3.0] [entire] = [entire];
+
+    mul [-infinity,-3.0] [0.0,0.0] = [0.0,0.0];
+    mul [-infinity,-3.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [-infinity,-3.0] [-5.0, -1.0] = [3.0,infinity];
+    mul [-infinity,-3.0] [-5.0, 3.0] = [entire];
+    mul [-infinity,-3.0] [1.0, 3.0] = [-infinity,-3.0];
+    mul [-infinity,-3.0] [-infinity, -1.0] = [3.0,infinity];
+    mul [-infinity,-3.0] [-infinity, 3.0] = [entire];
+    mul [-infinity,-3.0] [-5.0, infinity] = [entire];
+    mul [-infinity,-3.0] [1.0, infinity] = [-infinity,-3.0];
+    mul [-infinity,-3.0] [entire] = [entire];
+
+    mul [0.0,0.0] [0.0,0.0] = [0.0,0.0];
+    mul [0.0,0.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [0.0,0.0] [-5.0, -1.0] = [0.0,0.0];
+    mul [0.0,0.0] [-5.0, 3.0] = [0.0,0.0];
+    mul [0.0,0.0] [1.0, 3.0] = [0.0,0.0];
+    mul [0.0,0.0] [-infinity, -1.0] = [0.0,0.0];
+    mul [0.0,0.0] [-infinity, 3.0] = [0.0,0.0];
+    mul [0.0,0.0] [-5.0, infinity] = [0.0,0.0];
+    mul [0.0,0.0] [1.0, infinity] = [0.0,0.0];
+    mul [0.0,0.0] [entire] = [0.0,0.0];
+
+    mul [-0.0,-0.0] [0.0,0.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-5.0, -1.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-5.0, 3.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [1.0, 3.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-infinity, -1.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-infinity, 3.0] = [0.0,0.0];
+    mul [-0.0,-0.0] [-5.0, infinity] = [0.0,0.0];
+    mul [-0.0,-0.0] [1.0, infinity] = [0.0,0.0];
+    mul [-0.0,-0.0] [entire] = [0.0,0.0];
+
+    mul [1.0,5.0] [0.0,0.0] = [0.0,0.0];
+    mul [1.0,5.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [1.0,5.0] [-5.0, -1.0] = [-25.0,-1.0];
+    mul [1.0,5.0] [-5.0, 3.0] = [-25.0,15.0];
+    mul [1.0,5.0] [1.0, 3.0] = [1.0,15.0];
+    mul [1.0,5.0] [-infinity, -1.0] = [-infinity,-1.0];
+    mul [1.0,5.0] [-infinity, 3.0] = [-infinity,15.0];
+    mul [1.0,5.0] [-5.0, infinity] = [-25.0,infinity];
+    mul [1.0,5.0] [1.0, infinity] = [1.0,infinity];
+    mul [1.0,5.0] [entire] = [entire];
+
+
+    mul [-1.0,5.0] [0.0,0.0] = [0.0,0.0];
+    mul [-1.0,5.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [-1.0,5.0] [-5.0, -1.0] = [-25.0,5.0];
+
+    //min max
+    mul [-1.0,5.0] [-5.0, 3.0] = [-25.0,15.0];
+    mul [-10.0,2.0] [-5.0, 3.0] = [-30.0,50.0];
+    mul [-1.0,5.0] [-1.0, 10.0] = [-10.0,50.0];
+    mul [-2.0,2.0] [-5.0, 3.0] = [-10.0,10.0];
+    //end min max
+
+    mul [-1.0,5.0] [1.0, 3.0] = [-3.0,15.0];
+    mul [-1.0,5.0] [-infinity, -1.0] = [entire];
+    mul [-1.0,5.0] [-infinity, 3.0] = [entire];
+    mul [-1.0,5.0] [-5.0, infinity] = [entire];
+    mul [-1.0,5.0] [1.0, infinity] = [entire];
+    mul [-1.0,5.0] [entire] = [entire];
+
+    mul [-10.0,-5.0] [0.0,0.0] = [0.0,0.0];
+    mul [-10.0,-5.0] [-0.0,-0.0] = [0.0,0.0];
+    mul [-10.0,-5.0] [-5.0, -1.0] = [5.0,50.0];
+    mul [-10.0,-5.0] [-5.0, 3.0] = [-30.0,50.0];
+    mul [-10.0,-5.0] [1.0, 3.0] = [-30.0,-5.0];
+    mul [-10.0,-5.0] [-infinity, -1.0] = [5.0,infinity];
+    mul [-10.0,-5.0] [-infinity, 3.0] = [-30.0,infinity];
+    mul [-10.0,-5.0] [-5.0, infinity] = [-infinity,50.0];
+    mul [-10.0,-5.0] [1.0, infinity] = [-infinity,-5.0];
+    mul [-10.0,-5.0] [entire] = [entire];
+
+    mul [0X1.999999999999AP-4,0X1.FFFFFFFFFFFFP+0] [-0X1.FFFFFFFFFFFFP+0, infinity] = [-0X1.FFFFFFFFFFFE1P+1,infinity];
+    mul [-0X1.999999999999AP-4,0X1.FFFFFFFFFFFFP+0] [-0X1.FFFFFFFFFFFFP+0,-0X1.999999999999AP-4] = [-0X1.FFFFFFFFFFFE1P+1,0X1.999999999998EP-3];
+    mul [-0X1.999999999999AP-4,0X1.999999999999AP-4] [-0X1.FFFFFFFFFFFFP+0,0X1.999999999999AP-4] = [-0X1.999999999998EP-3,0X1.999999999998EP-3];
+    mul [-0X1.FFFFFFFFFFFFP+0,-0X1.999999999999AP-4] [0X1.999999999999AP-4,0X1.FFFFFFFFFFFFP+0] = [-0X1.FFFFFFFFFFFE1P+1,-0X1.47AE147AE147BP-7];
+}
+
+testcase minimal_mul_dec_test {
+    mul [1.0,2.0]_com [5.0,7.0]_com = [5.0,14.0]_com;
+    mul [1.0,2.0]_com [5.0,7.0]_def = [5.0,14.0]_def;
+    mul [1.0,2.0]_com [5.0,0x1.FFFFFFFFFFFFFp1023]_com = [5.0,infinity]_dac;
+    mul [-0x1.FFFFFFFFFFFFFp1023,2.0]_com [-1.0, 5.0]_com = [-infinity,0x1.FFFFFFFFFFFFFp1023]_dac;
+    mul [1.0,2.0]_trv [empty]_trv = [empty]_trv;
+    mul [nai] [1.0,2.0]_trv = [nai];
+}
+
+testcase minimal_div_test {
+    div [empty] [empty] = [empty];
+    div [-1.0,1.0] [empty] = [empty];
+    div [empty] [-1.0,1.0] = [empty];
+    div [empty] [0.1,1.0] = [empty];
+    div [empty] [-1.0,-0.1] = [empty];
+    div [empty] [entire] = [empty];
+    div [entire] [empty] = [empty];
+    div [0.0,0.0] [empty] = [empty];
+    div [empty] [0.0,0.0] = [empty];
+    div [-0.0,-0.0] [empty] = [empty];
+    div [empty] [-0.0,-0.0] = [empty];
+
+    div [entire] [-5.0, -3.0] = [entire];
+    div [entire] [3.0, 5.0] = [entire];
+    div [entire] [-infinity, -3.0] = [entire];
+    div [entire] [3.0,infinity] = [entire];
+    div [entire] [0.0,0.0] = [empty];
+    div [entire] [-0.0,-0.0] = [empty];
+    div [entire] [-3.0, 0.0] = [entire];
+    div [entire] [-3.0, -0.0] = [entire];
+    div [entire] [-3.0, 3.0] = [entire];
+    div [entire] [0.0, 3.0] = [entire];
+    div [entire] [-infinity, 0.0] = [entire];
+    div [entire] [-0.0, 3.0] = [entire];
+    div [entire] [-infinity, -0.0] = [entire];
+    div [entire] [-infinity, 3.0] = [entire];
+    div [entire] [-3.0, infinity] = [entire];
+    div [entire] [0.0, infinity] = [entire];
+    div [entire] [-0.0, infinity] = [entire];
+    div [entire] [entire] = [entire];
+
+    div [-30.0,-15.0] [-5.0, -3.0] = [3.0,10.0];
+    div [-30.0,-15.0] [3.0, 5.0] = [-10.0,-3.0];
+    div [-30.0,-15.0] [-infinity, -3.0] = [0.0,10.0];
+    div [-30.0,-15.0] [3.0,infinity] = [-10.0,0.0];
+    div [-30.0,-15.0] [0.0,0.0] = [empty];
+    div [-30.0,-15.0] [-3.0, 0.0] = [5.0,infinity];
+    div [-30.0,-15.0] [-0.0,-0.0] = [empty];
+    div [-30.0,-15.0] [-3.0, -0.0] = [5.0,infinity];
+    div [-30.0,-15.0] [-3.0, 3.0] = [entire];
+    div [-30.0,-15.0] [0.0, 3.0] = [-infinity,-5.0];
+    div [-30.0,-15.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-30.0,-15.0] [-0.0, 3.0] = [-infinity,-5.0];
+    div [-30.0,-15.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-30.0,-15.0] [-infinity, 3.0] = [entire];
+    div [-30.0,-15.0] [-3.0, infinity] = [entire];
+    div [-30.0,-15.0] [0.0, infinity] = [-infinity,0.0];
+    div [-30.0,-15.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-30.0,-15.0] [entire] = [entire];
+
+    div [-30.0,15.0] [-5.0, -3.0] = [-5.0,10.0];
+    div [-30.0,15.0] [3.0, 5.0] = [-10.0,5.0];
+    div [-30.0,15.0] [-infinity, -3.0] = [-5.0,10.0];
+    div [-30.0,15.0] [3.0,infinity] = [-10.0,5.0];
+    div [-30.0,15.0] [0.0,0.0] = [empty];
+    div [-30.0,15.0] [-0.0,-0.0] = [empty];
+    div [-30.0,15.0] [-3.0, 0.0] = [entire];
+    div [-30.0,15.0] [-3.0, -0.0] = [entire];
+    div [-30.0,15.0] [-3.0, 3.0] = [entire];
+    div [-30.0,15.0] [0.0, 3.0] = [entire];
+    div [-30.0,15.0] [-infinity, 0.0] = [entire];
+    div [-30.0,15.0] [-0.0, 3.0] = [entire];
+    div [-30.0,15.0] [-infinity, -0.0] = [entire];
+    div [-30.0,15.0] [-infinity, 3.0] = [entire];
+    div [-30.0,15.0] [-3.0, infinity] = [entire];
+    div [-30.0,15.0] [0.0, infinity] = [entire];
+    div [-30.0,15.0] [-0.0, infinity] = [entire];
+    div [-30.0,15.0] [entire] = [entire];
+
+    div [15.0,30.0] [-5.0, -3.0] = [-10.0,-3.0];
+    div [15.0,30.0] [3.0, 5.0] = [3.0,10.0];
+    div [15.0,30.0] [-infinity, -3.0] = [-10.0,0.0];
+    div [15.0,30.0] [3.0,infinity] = [0.0,10.0];
+    div [15.0,30.0] [0.0,0.0] = [empty];
+    div [15.0,30.0] [-3.0, 0.0] = [-infinity,-5.0];
+    div [15.0,30.0] [-0.0,-0.0] = [empty];
+    div [15.0,30.0] [-3.0, -0.0] = [-infinity,-5.0];
+    div [15.0,30.0] [-3.0, 3.0] = [entire];
+    div [15.0,30.0] [0.0, 3.0] = [5.0,infinity];
+    div [15.0,30.0] [-infinity, 0.0] = [-infinity,0.0];
+    div [15.0,30.0] [-0.0, 3.0] = [5.0,infinity];
+    div [15.0,30.0] [-infinity, -0.0] = [-infinity,0.0];
+    div [15.0,30.0] [-infinity, 3.0] = [entire];
+    div [15.0,30.0] [-3.0, infinity] = [entire];
+    div [15.0,30.0] [0.0, infinity] = [0.0,infinity];
+    div [15.0,30.0] [-0.0, infinity] = [0.0,infinity];
+    div [15.0,30.0] [entire] = [entire];
+
+    div [0.0,0.0] [-5.0, -3.0] = [0.0,0.0];
+    div [0.0,0.0] [3.0, 5.0] = [0.0,0.0];
+    div [0.0,0.0] [-infinity, -3.0] = [0.0,0.0];
+    div [0.0,0.0] [3.0,infinity] = [0.0,0.0];
+    div [0.0,0.0] [0.0,0.0] = [empty];
+    div [0.0,0.0] [-3.0, 0.0] = [0.0,0.0];
+    div [0.0,0.0] [-0.0,-0.0] = [empty];
+    div [0.0,0.0] [-3.0, -0.0] = [0.0,0.0];
+    div [0.0,0.0] [-3.0, 3.0] = [0.0,0.0];
+    div [0.0,0.0] [0.0, 3.0] = [0.0,0.0];
+    div [0.0,0.0] [-infinity, 0.0] = [0.0,0.0];
+    div [0.0,0.0] [-0.0, 3.0] = [0.0,0.0];
+    div [0.0,0.0] [-infinity, -0.0] = [0.0,0.0];
+    div [0.0,0.0] [-infinity, 3.0] = [0.0,0.0];
+    div [0.0,0.0] [-3.0, infinity] = [0.0,0.0];
+    div [0.0,0.0] [0.0, infinity] = [0.0,0.0];
+    div [0.0,0.0] [-0.0, infinity] = [0.0,0.0];
+    div [0.0,0.0] [entire] = [0.0,0.0];
+
+    div [-0.0,-0.0] [-5.0, -3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [3.0, 5.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-infinity, -3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [3.0,infinity] = [0.0,0.0];
+    div [-0.0,-0.0] [0.0,0.0] = [empty];
+    div [-0.0,-0.0] [-3.0, 0.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-0.0,-0.0] = [empty];
+    div [-0.0,-0.0] [-3.0, -0.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-3.0, 3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [0.0, 3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-infinity, 0.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-0.0, 3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-infinity, -0.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-infinity, 3.0] = [0.0,0.0];
+    div [-0.0,-0.0] [-3.0, infinity] = [0.0,0.0];
+    div [-0.0,-0.0] [0.0, infinity] = [0.0,0.0];
+    div [-0.0,-0.0] [-0.0, infinity] = [0.0,0.0];
+    div [-0.0,-0.0] [entire] = [0.0,0.0];
+
+    div [-infinity,-15.0] [-5.0, -3.0] = [3.0,infinity];
+    div [-infinity,-15.0] [3.0, 5.0] = [-infinity,-3.0];
+    div [-infinity,-15.0] [-infinity, -3.0] = [0.0,infinity];
+    div [-infinity,-15.0] [3.0,infinity] = [-infinity,0.0];
+    div [-infinity,-15.0] [0.0,0.0] = [empty];
+    div [-infinity,-15.0] [-3.0, 0.0] = [5.0,infinity];
+    div [-infinity,-15.0] [-0.0,-0.0] = [empty];
+    div [-infinity,-15.0] [-3.0, -0.0] = [5.0,infinity];
+    div [-infinity,-15.0] [-3.0, 3.0] = [entire];
+    div [-infinity,-15.0] [0.0, 3.0] = [-infinity,-5.0];
+    div [-infinity,-15.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-infinity,-15.0] [-0.0, 3.0] = [-infinity,-5.0];
+    div [-infinity,-15.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-infinity,-15.0] [-infinity, 3.0] = [entire];
+    div [-infinity,-15.0] [-3.0, infinity] = [entire];
+    div [-infinity,-15.0] [0.0, infinity] = [-infinity,0.0];
+    div [-infinity,-15.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-infinity,-15.0] [entire] = [entire];
+
+    div [-infinity,15.0] [-5.0, -3.0] = [-5.0,infinity];
+    div [-infinity,15.0] [3.0, 5.0] = [-infinity,5.0];
+    div [-infinity,15.0] [-infinity, -3.0] = [-5.0,infinity];
+    div [-infinity,15.0] [3.0,infinity] = [-infinity,5.0];
+    div [-infinity,15.0] [0.0,0.0] = [empty];
+    div [-infinity,15.0] [-3.0, 0.0] = [entire];
+    div [-infinity,15.0] [-0.0,-0.0] = [empty];
+    div [-infinity,15.0] [-3.0, -0.0] = [entire];
+    div [-infinity,15.0] [-3.0, 3.0] = [entire];
+    div [-infinity,15.0] [0.0, 3.0] = [entire];
+    div [-infinity,15.0] [-infinity, 0.0] = [entire];
+    div [-infinity,15.0] [-0.0, 3.0] = [entire];
+    div [-infinity,15.0] [-infinity, -0.0] = [entire];
+    div [-infinity,15.0] [-infinity, 3.0] = [entire];
+    div [-infinity,15.0] [-3.0, infinity] = [entire];
+    div [-infinity,15.0] [0.0, infinity] = [entire];
+    div [-infinity,15.0] [-0.0, infinity] = [entire];
+    div [-infinity,15.0] [entire] = [entire];
+
+    div [-15.0,infinity] [-5.0, -3.0] = [-infinity,5.0];
+    div [-15.0,infinity] [3.0, 5.0] = [-5.0,infinity];
+    div [-15.0,infinity] [-infinity, -3.0] = [-infinity,5.0];
+    div [-15.0,infinity] [3.0,infinity] = [-5.0,infinity];
+    div [-15.0,infinity] [0.0,0.0] = [empty];
+    div [-15.0,infinity] [-3.0, 0.0] = [entire];
+    div [-15.0,infinity] [-0.0,-0.0] = [empty];
+    div [-15.0,infinity] [-3.0, -0.0] = [entire];
+    div [-15.0,infinity] [-3.0, 3.0] = [entire];
+    div [-15.0,infinity] [0.0, 3.0] = [entire];
+    div [-15.0,infinity] [-infinity, 0.0] = [entire];
+    div [-15.0,infinity] [-0.0, 3.0] = [entire];
+    div [-15.0,infinity] [-infinity, -0.0] = [entire];
+    div [-15.0,infinity] [-infinity, 3.0] = [entire];
+    div [-15.0,infinity] [-3.0, infinity] = [entire];
+    div [-15.0,infinity] [0.0, infinity] = [entire];
+    div [-15.0,infinity] [-0.0, infinity] = [entire];
+    div [-15.0,infinity] [entire] = [entire];
+
+    div [15.0,infinity] [-5.0, -3.0] = [-infinity,-3.0];
+    div [15.0,infinity] [3.0, 5.0] = [3.0,infinity];
+    div [15.0,infinity] [-infinity, -3.0] = [-infinity,0.0];
+    div [15.0,infinity] [3.0,infinity] = [0.0,infinity];
+    div [15.0,infinity] [0.0,0.0] = [empty];
+    div [15.0,infinity] [-3.0, 0.0] = [-infinity,-5.0];
+    div [15.0,infinity] [-0.0,-0.0] = [empty];
+    div [15.0,infinity] [-3.0, -0.0] = [-infinity,-5.0];
+    div [15.0,infinity] [-3.0, 3.0] = [entire];
+    div [15.0,infinity] [0.0, 3.0] = [5.0,infinity];
+    div [15.0,infinity] [-infinity, 0.0] = [-infinity,0.0];
+    div [15.0,infinity] [-0.0, 3.0] = [5.0,infinity];
+    div [15.0,infinity] [-infinity, -0.0] = [-infinity,0.0];
+    div [15.0,infinity] [-infinity, 3.0] = [entire];
+    div [15.0,infinity] [-3.0, infinity] = [entire];
+    div [15.0,infinity] [0.0, infinity] = [0.0,infinity];
+    div [15.0,infinity] [-0.0, infinity] = [0.0,infinity];
+    div [15.0,infinity] [entire] = [entire];
+
+    div [-30.0,0.0] [-5.0, -3.0] = [0.0,10.0];
+    div [-30.0,0.0] [3.0, 5.0] = [-10.0,0.0];
+    div [-30.0,0.0] [-infinity, -3.0] = [0.0,10.0];
+    div [-30.0,0.0] [3.0,infinity] = [-10.0,0.0];
+    div [-30.0,0.0] [0.0,0.0] = [empty];
+    div [-30.0,0.0] [-3.0, 0.0] = [0.0,infinity];
+    div [-30.0,0.0] [-0.0,-0.0] = [empty];
+    div [-30.0,0.0] [-3.0, -0.0] = [0.0,infinity];
+    div [-30.0,0.0] [-3.0, 3.0] = [entire];
+    div [-30.0,0.0] [0.0, 3.0] = [-infinity,0.0];
+    div [-30.0,0.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-30.0,0.0] [-0.0, 3.0] = [-infinity,0.0];
+    div [-30.0,0.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-30.0,0.0] [-infinity, 3.0] = [entire];
+    div [-30.0,0.0] [-3.0, infinity] = [entire];
+    div [-30.0,0.0] [0.0, infinity] = [-infinity,0.0];
+    div [-30.0,0.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-30.0,0.0] [entire] = [entire];
+
+    div [-30.0,-0.0] [-5.0, -3.0] = [0.0,10.0];
+    div [-30.0,-0.0] [3.0, 5.0] = [-10.0,0.0];
+    div [-30.0,-0.0] [-infinity, -3.0] = [0.0,10.0];
+    div [-30.0,-0.0] [3.0,infinity] = [-10.0,0.0];
+    div [-30.0,-0.0] [0.0,0.0] = [empty];
+    div [-30.0,-0.0] [-3.0, 0.0] = [0.0,infinity];
+    div [-30.0,-0.0] [-0.0,-0.0] = [empty];
+    div [-30.0,-0.0] [-3.0, -0.0] = [0.0,infinity];
+    div [-30.0,-0.0] [-3.0, 3.0] = [entire];
+    div [-30.0,-0.0] [0.0, 3.0] = [-infinity,0.0];
+    div [-30.0,-0.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-30.0,-0.0] [-0.0, 3.0] = [-infinity,0.0];
+    div [-30.0,-0.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-30.0,-0.0] [-infinity, 3.0] = [entire];
+    div [-30.0,-0.0] [-3.0, infinity] = [entire];
+    div [-30.0,-0.0] [0.0, infinity] = [-infinity,0.0];
+    div [-30.0,-0.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-30.0,-0.0] [entire] = [entire];
+
+    div [0.0,30.0] [-5.0, -3.0] = [-10.0,0.0];
+    div [0.0,30.0] [3.0, 5.0] = [0.0,10.0];
+    div [0.0,30.0] [-infinity, -3.0] = [-10.0,0.0];
+    div [0.0,30.0] [3.0,infinity] = [0.0,10.0];
+    div [0.0,30.0] [0.0,0.0] = [empty];
+    div [0.0,30.0] [-3.0, 0.0] = [-infinity,0.0];
+    div [0.0,30.0] [-0.0,-0.0] = [empty];
+    div [0.0,30.0] [-3.0, -0.0] = [-infinity,0.0];
+    div [0.0,30.0] [-3.0, 3.0] = [entire];
+    div [0.0,30.0] [0.0, 3.0] = [0.0,infinity];
+    div [0.0,30.0] [-infinity, 0.0] = [-infinity,0.0];
+    div [0.0,30.0] [-0.0, 3.0] = [0.0,infinity];
+    div [0.0,30.0] [-infinity, -0.0] = [-infinity,0.0];
+    div [0.0,30.0] [-infinity, 3.0] = [entire];
+    div [0.0,30.0] [-3.0, infinity] = [entire];
+    div [0.0,30.0] [0.0, infinity] = [0.0,infinity];
+    div [0.0,30.0] [-0.0, infinity] = [0.0,infinity];
+    div [0.0,30.0] [entire] = [entire];
+
+    div [-0.0,30.0] [-5.0, -3.0] = [-10.0,0.0];
+    div [-0.0,30.0] [3.0, 5.0] = [0.0,10.0];
+    div [-0.0,30.0] [-infinity, -3.0] = [-10.0,0.0];
+    div [-0.0,30.0] [3.0,infinity] = [0.0,10.0];
+    div [-0.0,30.0] [0.0,0.0] = [empty];
+    div [-0.0,30.0] [-3.0, 0.0] = [-infinity,0.0];
+    div [-0.0,30.0] [-0.0,-0.0] = [empty];
+    div [-0.0,30.0] [-3.0, -0.0] = [-infinity,0.0];
+    div [-0.0,30.0] [-3.0, 3.0] = [entire];
+    div [-0.0,30.0] [0.0, 3.0] = [0.0,infinity];
+    div [-0.0,30.0] [-infinity, 0.0] = [-infinity,0.0];
+    div [-0.0,30.0] [-0.0, 3.0] = [0.0,infinity];
+    div [-0.0,30.0] [-infinity, -0.0] = [-infinity,0.0];
+    div [-0.0,30.0] [-infinity, 3.0] = [entire];
+    div [-0.0,30.0] [-3.0, infinity] = [entire];
+    div [-0.0,30.0] [0.0, infinity] = [0.0,infinity];
+    div [-0.0,30.0] [-0.0, infinity] = [0.0,infinity];
+    div [-0.0,30.0] [entire] = [entire];
+
+    div [-infinity,0.0] [-5.0, -3.0] = [0.0,infinity];
+    div [-infinity,0.0] [3.0, 5.0] = [-infinity,0.0];
+    div [-infinity,0.0] [-infinity, -3.0] = [0.0,infinity];
+    div [-infinity,0.0] [3.0,infinity] = [-infinity,0.0];
+    div [-infinity,0.0] [0.0,0.0] = [empty];
+    div [-infinity,0.0] [-3.0, 0.0] = [0.0,infinity];
+    div [-infinity,0.0] [-0.0,-0.0] = [empty];
+    div [-infinity,0.0] [-3.0, -0.0] = [0.0,infinity];
+    div [-infinity,0.0] [-3.0, 3.0] = [entire];
+    div [-infinity,0.0] [0.0, 3.0] = [-infinity,0.0];
+    div [-infinity,0.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-infinity,0.0] [-0.0, 3.0] = [-infinity,0.0];
+    div [-infinity,0.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-infinity,0.0] [-infinity, 3.0] = [entire];
+    div [-infinity,0.0] [-3.0, infinity] = [entire];
+    div [-infinity,0.0] [0.0, infinity] = [-infinity,0.0];
+    div [-infinity,0.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-infinity,0.0] [entire] = [entire];
+
+    div [-infinity,-0.0] [-5.0, -3.0] = [0.0,infinity];
+    div [-infinity,-0.0] [3.0, 5.0] = [-infinity,0.0];
+    div [-infinity,-0.0] [-infinity, -3.0] = [0.0,infinity];
+    div [-infinity,-0.0] [3.0,infinity] = [-infinity,0.0];
+    div [-infinity,-0.0] [0.0,0.0] = [empty];
+    div [-infinity,-0.0] [-3.0, 0.0] = [0.0,infinity];
+    div [-infinity,-0.0] [-0.0,-0.0] = [empty];
+    div [-infinity,-0.0] [-3.0, -0.0] = [0.0,infinity];
+    div [-infinity,-0.0] [-3.0, 3.0] = [entire];
+    div [-infinity,-0.0] [0.0, 3.0] = [-infinity,0.0];
+    div [-infinity,-0.0] [-infinity, 0.0] = [0.0,infinity];
+    div [-infinity,-0.0] [-0.0, 3.0] = [-infinity,0.0];
+    div [-infinity,-0.0] [-infinity, -0.0] = [0.0,infinity];
+    div [-infinity,-0.0] [-infinity, 3.0] = [entire];
+    div [-infinity,-0.0] [-3.0, infinity] = [entire];
+    div [-infinity,-0.0] [0.0, infinity] = [-infinity,0.0];
+    div [-infinity,-0.0] [-0.0, infinity] = [-infinity,0.0];
+    div [-infinity,-0.0] [entire] = [entire];
+
+    div [0.0,infinity] [-5.0, -3.0] = [-infinity,0.0];
+    div [0.0,infinity] [3.0, 5.0] = [0.0,infinity];
+    div [0.0,infinity] [-infinity, -3.0] = [-infinity,0.0];
+    div [0.0,infinity] [3.0,infinity] = [0.0,infinity];
+    div [0.0,infinity] [0.0,0.0] = [empty];
+    div [0.0,infinity] [-3.0, 0.0] = [-infinity,0.0];
+    div [0.0,infinity] [-0.0,-0.0] = [empty];
+    div [0.0,infinity] [-3.0, -0.0] = [-infinity,0.0];
+    div [0.0,infinity] [-3.0, 3.0] = [entire];
+    div [0.0,infinity] [0.0, 3.0] = [0.0,infinity];
+    div [0.0,infinity] [-infinity, 0.0] = [-infinity,0.0];
+    div [0.0,infinity] [-0.0, 3.0] = [0.0,infinity];
+    div [0.0,infinity] [-infinity, -0.0] = [-infinity,0.0];
+    div [0.0,infinity] [-infinity, 3.0] = [entire];
+    div [0.0,infinity] [-3.0, infinity] = [entire];
+    div [0.0,infinity] [0.0, infinity] = [0.0,infinity];
+    div [0.0,infinity] [-0.0, infinity] = [0.0,infinity];
+    div [0.0,infinity] [entire] = [entire];
+
+    div [-0.0,infinity] [-5.0, -3.0] = [-infinity,0.0];
+    div [-0.0,infinity] [3.0, 5.0] = [0.0,infinity];
+    div [-0.0,infinity] [-infinity, -3.0] = [-infinity,0.0];
+    div [-0.0,infinity] [3.0,infinity] = [0.0,infinity];
+    div [-0.0,infinity] [0.0,0.0] = [empty];
+    div [-0.0,infinity] [-3.0, 0.0] = [-infinity,0.0];
+    div [-0.0,infinity] [-0.0,-0.0] = [empty];
+    div [-0.0,infinity] [-3.0, -0.0] = [-infinity,0.0];
+    div [-0.0,infinity] [-3.0, 3.0] = [entire];
+    div [-0.0,infinity] [0.0, 3.0] = [0.0,infinity];
+    div [-0.0,infinity] [-infinity, 0.0] = [-infinity,0.0];
+    div [-0.0,infinity] [-0.0, 3.0] = [0.0,infinity];
+    div [-0.0,infinity] [-infinity, -0.0] = [-infinity,0.0];
+    div [-0.0,infinity] [-infinity, 3.0] = [entire];
+    div [-0.0,infinity] [-3.0, infinity] = [entire];
+    div [-0.0,infinity] [0.0, infinity] = [0.0,infinity];
+    div [-0.0,infinity] [-0.0, infinity] = [0.0,infinity];
+    div [-0.0,infinity] [entire] = [entire];
+
+    div [-2.0,-1.0] [-10.0, -3.0] = [0X1.9999999999999P-4,0X1.5555555555556P-1];
+    div [-2.0,-1.0] [0.0, 10.0] = [-infinity,-0X1.9999999999999P-4];
+    div [-2.0,-1.0] [-0.0, 10.0] = [-infinity,-0X1.9999999999999P-4];
+    div [-1.0,2.0] [10.0,infinity] = [-0X1.999999999999AP-4,0X1.999999999999AP-3];
+    div [1.0,3.0] [-infinity, -10.0] = [-0X1.3333333333334P-2,0.0];
+    div [-infinity,-1.0] [1.0, 3.0] = [-infinity,-0X1.5555555555555P-2];
+}
+
+testcase minimal_div_dec_test {
+    div [-2.0,-1.0]_com [-10.0, -3.0]_com = [0X1.9999999999999P-4,0X1.5555555555556P-1]_com;
+    div [-200.0,-1.0]_com [0x0.0000000000001p-1022, 10.0]_com = [-infinity,-0X1.9999999999999P-4]_dac;
+    div [-2.0,-1.0]_com [0.0, 10.0]_com = [-infinity,-0X1.9999999999999P-4]_trv;
+    div [1.0,3.0]_def [-infinity, -10.0]_dac = [-0X1.3333333333334P-2,0.0]_def;
+    div [1.0,2.0]_trv [empty]_trv = [empty]_trv;
+    div [nai] [1.0,2.0]_trv = [nai];
+}
+
+testcase minimal_recip_test {
+    recip [-50.0, -10.0] = [-0X1.999999999999AP-4,-0X1.47AE147AE147AP-6];
+    recip [10.0, 50.0] = [0X1.47AE147AE147AP-6,0X1.999999999999AP-4];
+    recip [-infinity, -10.0] = [-0X1.999999999999AP-4,0.0];
+    recip [10.0,infinity] = [0.0,0X1.999999999999AP-4];
+    recip [0.0,0.0] = [empty];
+    recip [-0.0,-0.0] = [empty];
+    recip [-10.0, 0.0] = [-infinity,-0X1.9999999999999P-4];
+    recip [-10.0, -0.0] = [-infinity,-0X1.9999999999999P-4];
+    recip [-10.0, 10.0] = [entire];
+    recip [0.0, 10.0] = [0X1.9999999999999P-4,infinity];
+    recip [-0.0, 10.0] = [0X1.9999999999999P-4,infinity];
+    recip [-infinity, 0.0] = [-infinity,0.0];
+    recip [-infinity, -0.0] = [-infinity,0.0];
+    recip [-infinity, 10.0] = [entire];
+    recip [-10.0, infinity] = [entire];
+    recip [0.0, infinity] = [0.0,infinity];
+    recip [-0.0, infinity] = [0.0,infinity];
+    recip [entire] = [entire];
+}
+
+testcase minimal_recip_dec_test {
+    recip [10.0, 50.0]_com = [0X1.47AE147AE147AP-6,0X1.999999999999AP-4]_com;
+    recip [-infinity, -10.0]_dac = [-0X1.999999999999AP-4,0.0]_dac;
+    recip [-0x1.FFFFFFFFFFFFFp1023, -0x0.0000000000001p-1022]_def = [-infinity,-0X0.4P-1022]_def;
+    recip [0.0,0.0]_com = [empty]_trv;
+    recip [-10.0, 0.0]_com = [-infinity,-0X1.9999999999999P-4]_trv;
+    recip [-10.0, infinity]_dac = [entire]_trv;
+    recip [-0.0, infinity]_dac = [0.0,infinity]_trv;
+    recip [entire]_dac = [entire]_trv;
+}
+
+testcase minimal_sqr_test {
+    sqr [empty] = [empty];
+    sqr [entire] = [0.0,infinity];
+    sqr [-infinity,-0x0.0000000000001p-1022] = [0.0,infinity];
+    sqr [-1.0,1.0] = [0.0,1.0];
+    sqr [0.0,1.0] = [0.0,1.0];
+    sqr [-0.0,1.0] = [0.0,1.0];
+    sqr [-5.0,3.0] = [0.0,25.0];
+    sqr [-5.0,0.0] = [0.0,25.0];
+    sqr [-5.0,-0.0] = [0.0,25.0];
+    sqr [0X1.999999999999AP-4,0X1.999999999999AP-4] = [0X1.47AE147AE147BP-7,0X1.47AE147AE147CP-7];
+    sqr [-0X1.FFFFFFFFFFFFP+0,0X1.999999999999AP-4] = [0.0,0X1.FFFFFFFFFFFE1P+1];
+    sqr [-0X1.FFFFFFFFFFFFP+0,-0X1.FFFFFFFFFFFFP+0] = [0X1.FFFFFFFFFFFEP+1,0X1.FFFFFFFFFFFE1P+1];
+}
+
+testcase minimal_sqr_dec_test {
+    sqr [-0x1.FFFFFFFFFFFFFp1023,-0x0.0000000000001p-1022]_com = [0.0,infinity]_dac;
+    sqr [-1.0,1.0]_def = [0.0,1.0]_def;
+    sqr [-5.0,3.0]_com = [0.0,25.0]_com;
+    sqr [0X1.999999999999AP-4,0X1.999999999999AP-4]_com = [0X1.47AE147AE147BP-7,0X1.47AE147AE147CP-7]_com;
+}
+
+testcase minimal_sqrt_test {
+    sqrt [empty] = [empty];
+    sqrt [entire] = [0.0,infinity];
+    sqrt [-infinity,-0x0.0000000000001p-1022] = [empty];
+    sqrt [-1.0,1.0] = [0.0,1.0];
+    sqrt [0.0,1.0] = [0.0,1.0];
+    sqrt [-0.0,1.0] = [0.0,1.0];
+    sqrt [-5.0,25.0] = [0.0,5.0];
+    sqrt [0.0,25.0] = [0.0,5.0];
+    sqrt [-0.0,25.0] = [0.0,5.0];
+    sqrt [-5.0,infinity] = [0.0,infinity];
+    sqrt [0X1.999999999999AP-4,0X1.999999999999AP-4] = [0X1.43D136248490FP-2,0X1.43D136248491P-2];
+    sqrt [-0X1.FFFFFFFFFFFFP+0,0X1.999999999999AP-4] = [0.0,0X1.43D136248491P-2];
+    sqrt [0X1.999999999999AP-4,0X1.FFFFFFFFFFFFP+0] = [0X1.43D136248490FP-2,0X1.6A09E667F3BC7P+0];
+}
+
+testcase minimal_sqrt_dec_test {
+    sqrt [1.0,4.0]_com = [1.0,2.0]_com;
+    sqrt [-5.0,25.0]_com = [0.0,5.0]_trv;
+    sqrt [0.0,25.0]_def = [0.0,5.0]_def;
+
+    sqrt [-5.0,infinity]_dac = [0.0,infinity]_trv;
+}
+
+testcase minimal_pown_test {
+    pown [empty] 0 = [empty];
+    pown [entire] 0 = [1.0,1.0];
+    pown [0.0,0.0] 0 = [1.0,1.0];
+    pown [-0.0,-0.0] 0 = [1.0,1.0];
+    pown [13.1,13.1] 0 = [1.0,1.0];
+    pown [-7451.145,-7451.145] 0 = [1.0,1.0];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 0 = [1.0,1.0];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 0 = [1.0,1.0];
+    pown [0.0,infinity] 0 = [1.0,1.0];
+    pown [-0.0,infinity] 0 = [1.0,1.0];
+    pown [-infinity,0.0] 0 = [1.0,1.0];
+    pown [-infinity,-0.0] 0 = [1.0,1.0];
+    pown [-324.3,2.5] 0 = [1.0,1.0];
+
+    pown [empty] 2 = [empty];
+    pown [entire] 2 = [0.0,infinity];
+    pown [0.0,0.0] 2 = [0.0,0.0];
+    pown [-0.0,-0.0] 2 = [0.0,0.0];
+    pown [13.1,13.1] 2 = [0X1.573851EB851EBP+7,0X1.573851EB851ECP+7];
+    pown [-7451.145,-7451.145] 2 = [0X1.A794A4E7CFAADP+25,0X1.A794A4E7CFAAEP+25];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 2 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 2 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [0.0,infinity] 2 = [0.0,infinity];
+    pown [-0.0,infinity] 2 = [0.0,infinity];
+    pown [-infinity,0.0] 2 = [0.0,infinity];
+    pown [-infinity,-0.0] 2 = [0.0,infinity];
+    pown [-324.3,2.5] 2 = [0.0,0X1.9AD27D70A3D72P+16];
+    pown [0.01,2.33] 2 = [0X1.A36E2EB1C432CP-14,0X1.5B7318FC50482P+2];
+    pown [-1.9,-0.33] 2 = [0X1.BE0DED288CE7P-4,0X1.CE147AE147AE1P+1];
+
+    pown [empty] 8 = [empty];
+    pown [entire] 8 = [0.0,infinity];
+    pown [0.0,0.0] 8 = [0.0,0.0];
+    pown [-0.0,-0.0] 8 = [0.0,0.0];
+    pown [13.1,13.1] 8 = [0X1.9D8FD495853F5P+29,0X1.9D8FD495853F6P+29];
+    pown [-7451.145,-7451.145] 8 = [0X1.DFB1BB622E70DP+102,0X1.DFB1BB622E70EP+102];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 8 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 8 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [0.0,infinity] 8 = [0.0,infinity];
+    pown [-0.0,infinity] 8 = [0.0,infinity];
+    pown [-infinity,0.0] 8 = [0.0,infinity];
+    pown [-infinity,-0.0] 8 = [0.0,infinity];
+    pown [-324.3,2.5] 8 = [0.0,0X1.A87587109655P+66];
+    pown [0.01,2.33] 8 = [0X1.CD2B297D889BDP-54,0X1.B253D9F33CE4DP+9];
+    pown [-1.9,-0.33] 8 = [0X1.26F1FCDD502A3P-13,0X1.53ABD7BFC4FC6P+7];
+
+
+    pown [empty] 1 = [empty];
+    pown [entire] 1 = [entire];
+    pown [0.0,0.0] 1 = [0.0,0.0];
+    pown [-0.0,-0.0] 1 = [0.0,0.0];
+    pown [13.1,13.1] 1 = [13.1,13.1];
+    pown [-7451.145,-7451.145] 1 = [-7451.145,-7451.145];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 1 = [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 1 = [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023];
+    pown [0.0,infinity] 1 = [0.0,infinity];
+    pown [-0.0,infinity] 1 = [0.0,infinity];
+    pown [-infinity,0.0] 1 = [-infinity,0.0];
+    pown [-infinity,-0.0] 1 = [-infinity,0.0];
+    pown [-324.3,2.5] 1 = [-324.3,2.5];
+    pown [0.01,2.33] 1 = [0.01,2.33];
+    pown [-1.9,-0.33] 1 = [-1.9,-0.33];
+
+    pown [empty] 3 = [empty];
+    pown [entire] 3 = [entire];
+    pown [0.0,0.0] 3 = [0.0,0.0];
+    pown [-0.0,-0.0] 3 = [0.0,0.0];
+    pown [13.1,13.1] 3 = [0X1.1902E978D4FDEP+11,0X1.1902E978D4FDFP+11];
+    pown [-7451.145,-7451.145] 3 = [-0X1.81460637B9A3DP+38,-0X1.81460637B9A3CP+38];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 3 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 3 = [-infinity,-0x1.FFFFFFFFFFFFFp1023];
+    pown [0.0,infinity] 3 = [0.0,infinity];
+    pown [-0.0,infinity] 3 = [0.0,infinity];
+    pown [-infinity,0.0] 3 = [-infinity,0.0];
+    pown [-infinity,-0.0] 3 = [-infinity,0.0];
+    pown [-324.3,2.5] 3 = [-0X1.0436D2F418938P+25,0X1.F4P+3];
+    pown [0.01,2.33] 3 = [0X1.0C6F7A0B5ED8DP-20,0X1.94C75E6362A6P+3];
+    pown [-1.9,-0.33] 3 = [-0X1.B6F9DB22D0E55P+2,-0X1.266559F6EC5B1P-5];
+
+    pown [empty] 7 = [empty];
+    pown [entire] 7 = [entire];
+    pown [0.0,0.0] 7 = [0.0,0.0];
+    pown [-0.0,-0.0] 7 = [0.0,0.0];
+    pown [13.1,13.1] 7 = [0X1.F91D1B185493BP+25,0X1.F91D1B185493CP+25];
+    pown [-7451.145,-7451.145] 7 = [-0X1.07B1DA32F9B59P+90,-0X1.07B1DA32F9B58P+90];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] 7 = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] 7 = [-infinity,-0x1.FFFFFFFFFFFFFp1023];
+    pown [0.0,infinity] 7 = [0.0,infinity];
+    pown [-0.0,infinity] 7 = [0.0,infinity];
+    pown [-infinity,0.0] 7 = [-infinity,0.0];
+    pown [-infinity,-0.0] 7 = [-infinity,0.0];
+    pown [-324.3,2.5] 7 = [-0X1.4F109959E6D7FP+58,0X1.312DP+9];
+    pown [0.01,2.33] 7 = [0X1.6849B86A12B9BP-47,0X1.74D0373C76313P+8];
+    pown [-1.9,-0.33] 7 = [-0X1.658C775099757P+6,-0X1.BEE30301BF47AP-12];
+
+
+    pown [empty] -2 = [empty];
+    pown [entire] -2 = [0.0,infinity];
+    pown [0.0,0.0] -2 = [empty];
+    pown [-0.0,-0.0] -2 = [empty];
+    pown [13.1,13.1] -2 = [0X1.7DE3A077D1568P-8,0X1.7DE3A077D1569P-8];
+    pown [-7451.145,-7451.145] -2 = [0X1.3570290CD6E14P-26,0X1.3570290CD6E15P-26];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] -2 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] -2 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [0.0,infinity] -2 = [0.0,infinity];
+    pown [-0.0,infinity] -2 = [0.0,infinity];
+    pown [-infinity,0.0] -2 = [0.0,infinity];
+    pown [-infinity,-0.0] -2 = [0.0,infinity];
+    pown [-324.3,2.5] -2 = [0X1.3F0C482C977C9P-17,infinity];
+    pown [0.01,2.33] -2 = [0X1.793D85EF38E47P-3,0X1.388P+13];
+    pown [-1.9,-0.33] -2 = [0X1.1BA81104F6C8P-2,0X1.25D8FA1F801E1P+3];
+
+    pown [empty] -8 = [empty];
+    pown [entire] -8 = [0.0,infinity];
+    pown [0.0,0.0] -8 = [empty];
+    pown [-0.0,-0.0] -8 = [empty];
+    pown [13.1,13.1] -8 = [0X1.3CEF39247CA6DP-30,0X1.3CEF39247CA6EP-30];
+    pown [-7451.145,-7451.145] -8 = [0X1.113D9EF0A99ACP-103,0X1.113D9EF0A99ADP-103];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] -8 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] -8 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [0.0,infinity] -8 = [0.0,infinity];
+    pown [-0.0,infinity] -8 = [0.0,infinity];
+    pown [-infinity,0.0] -8 = [0.0,infinity];
+    pown [-infinity,-0.0] -8 = [0.0,infinity];
+    pown [-324.3,2.5] -8 = [0X1.34CC3764D1E0CP-67,infinity];
+    pown [0.01,2.33] -8 = [0X1.2DC80DB11AB7CP-10,0X1.1C37937E08P+53];
+    pown [-1.9,-0.33] -8 = [0X1.81E104E61630DP-8,0X1.BC64F21560E34P+12];
+
+
+    pown [empty] -1 = [empty];
+    pown [entire] -1 = [entire];
+    pown [0.0,0.0] -1 = [empty];
+    pown [-0.0,-0.0] -1 = [empty];
+    pown [13.1,13.1] -1 = [0X1.38ABF82EE6986P-4,0X1.38ABF82EE6987P-4];
+    pown [-7451.145,-7451.145] -1 = [-0X1.197422C9048BFP-13,-0X1.197422C9048BEP-13];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] -1 = [0X0.4P-1022,0X0.4000000000001P-1022];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] -1 = [-0X0.4000000000001P-1022,-0X0.4P-1022];
+    pown [0.0,infinity] -1 = [0.0,infinity];
+    pown [-0.0,infinity] -1 = [0.0,infinity];
+    pown [-infinity,0.0] -1 = [-infinity,0.0];
+    pown [-infinity,-0.0] -1 = [-infinity,0.0];
+    pown [-324.3,2.5] -1 = [entire];
+    pown [0.01,2.33] -1 = [0X1.B77C278DBBE13P-2,0X1.9P+6];
+    pown [-1.9,-0.33] -1 = [-0X1.83E0F83E0F83EP+1,-0X1.0D79435E50D79P-1];
+
+    pown [empty] -3 = [empty];
+    pown [entire] -3 = [entire];
+    pown [0.0,0.0] -3 = [empty];
+    pown [-0.0,-0.0] -3 = [empty];
+    pown [13.1,13.1] -3 = [0X1.D26DF4D8B1831P-12,0X1.D26DF4D8B1832P-12];
+    pown [-7451.145,-7451.145] -3 = [-0X1.54347DED91B19P-39,-0X1.54347DED91B18P-39];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] -3 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] -3 = [-0X0.0000000000001P-1022,-0X0P+0];
+    pown [0.0,infinity] -3 = [0.0,infinity];
+    pown [-0.0,infinity] -3 = [0.0,infinity];
+    pown [-infinity,0.0] -3 = [-infinity,0.0];
+    pown [-infinity,-0.0] -3 = [-infinity,0.0];
+    pown [-324.3,2.5] -3 = [entire];
+    pown [0.01,2.33] -3 = [0X1.43CFBA61AACABP-4,0X1.E848P+19];
+    pown [-1.9,-0.33] -3 = [-0X1.BD393CE9E8E7CP+4,-0X1.2A95F6F7C066CP-3];
+
+    pown [empty] -7 = [empty];
+    pown [entire] -7 = [entire];
+    pown [0.0,0.0] -7 = [empty];
+    pown [-0.0,-0.0] -7 = [empty];
+    pown [13.1,13.1] -7 = [0X1.037D76C912DBCP-26,0X1.037D76C912DBDP-26];
+    pown [-7451.145,-7451.145] -7 = [-0X1.F10F41FB8858FP-91,-0X1.F10F41FB8858EP-91];
+    pown [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023] -7 = [0X0P+0,0X0.0000000000001P-1022];
+    pown [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023] -7 = [-0X0.0000000000001P-1022,-0X0P+0];
+    pown [0.0,infinity] -7 = [0.0,infinity];
+    pown [-0.0,infinity] -7 = [0.0,infinity];
+    pown [-infinity,0.0] -7 = [-infinity,0.0];
+    pown [-infinity,-0.0] -7 = [-infinity,0.0];
+    pown [-324.3,2.5] -7 = [entire];
+    pown [0.01,2.33] -7 = [0X1.5F934D64162A9P-9,0X1.6BCC41E9P+46];
+    pown [-1.9,-0.33] -7 = [-0X1.254CDD3711DDBP+11,-0X1.6E95C4A761E19P-7];
+}
+
+testcase minimal_pown_dec_test {
+    pown [-5.0,10.0]_com 0 = [1.0,1.0]_com;
+    pown [-infinity,15.0]_dac 0 = [1.0,1.0]_dac;
+    pown [-3.0,5.0]_def 2 = [0.0,25.0]_def;
+    pown [-0x1.FFFFFFFFFFFFFp1023,2.0]_com 2 = [0.0,infinity]_dac;
+    pown [-3.0,5.0]_dac 3 = [-27.0,125.0]_dac;
+    pown [-0x1.FFFFFFFFFFFFFp1023,2.0]_com 3 = [-infinity, 8.0]_dac;
+    pown [3.0,5.0]_com -2 = [0X1.47AE147AE147AP-5,0X1.C71C71C71C71DP-4]_com;
+    pown [-5.0,-3.0]_def -2 = [0X1.47AE147AE147AP-5,0X1.C71C71C71C71DP-4]_def;
+    pown [-5.0,3.0]_com -2 = [0X1.47AE147AE147AP-5,infinity]_trv;
+    pown [3.0,5.0]_dac -3 = [0X1.0624DD2F1A9FBP-7 ,0X1.2F684BDA12F69P-5]_dac;
+    pown [-3.0,5.0]_com -3 = [entire]_trv;
+}
+
+testcase minimal_sign_test {
+    sign [empty] = [empty];
+    sign [1.0,2.0] = [1.0,1.0];
+    sign [-1.0,2.0] = [-1.0,1.0];
+    sign [-1.0,0.0] = [-1.0,0.0];
+    sign [0.0,2.0] = [0.0,1.0];
+    sign [-0.0,2.0] = [0.0,1.0];
+    sign [-5.0,-2.0] = [-1.0,-1.0];
+
+    sign [0.0,0.0] = [0.0,0.0];
+    sign [-0.0,-0.0] = [0.0,0.0];
+    sign [-0.0,0.0] = [0.0,0.0];
+    sign [entire] = [-1.0,1.0];
+}
+
+testcase minimal_sign_dec_test {
+    sign [1.0,2.0]_com = [1.0,1.0]_com;
+    sign [-1.0,2.0]_com = [-1.0,1.0]_def;
+    sign [-1.0,0.0]_com = [-1.0,0.0]_def;
+    sign [0.0,2.0]_com = [0.0,1.0]_def;
+    sign [-0.0,2.0]_def = [0.0,1.0]_def;
+    sign [-5.0,-2.0]_trv = [-1.0,-1.0]_trv;
+    sign [0.0,0.0]_dac = [0.0,0.0]_dac;
+}
+
+testcase minimal_ceil_test {
+    ceil [empty] = [empty];
+    ceil [entire] = [entire];
+    ceil [1.1,2.0] = [2.0,2.0];
+    ceil [-1.1,2.0] = [-1.0,2.0];
+    ceil [-1.1,0.0] = [-1.0,0.0];
+    ceil [-1.1,-0.0] = [-1.0,0.0];
+    ceil [-1.1,-0.4] = [-1.0,0.0];
+    ceil [-1.9,2.2] = [-1.0,3.0];
+    ceil [-1.0,2.2] = [-1.0,3.0];
+    ceil [0.0,2.2] = [0.0,3.0];
+    ceil [-0.0,2.2] = [0.0,3.0];
+    ceil [-1.5,infinity] = [-1.0,infinity];
+    ceil [0x1.FFFFFFFFFFFFFp1023,infinity] = [0x1.FFFFFFFFFFFFFp1023,infinity];
+    ceil [-infinity,2.2] = [-infinity,3.0];
+    ceil [-infinity,-0x1.FFFFFFFFFFFFFp1023] = [-infinity,-0x1.FFFFFFFFFFFFFp1023];
+}
+
+testcase minimal_ceil_dec_test {
+    ceil [1.1,2.0]_com = [2.0,2.0]_dac;
+    ceil [-1.1,2.0]_com = [-1.0,2.0]_def;
+    ceil [-1.1,0.0]_dac = [-1.0,0.0]_def;
+    ceil [-1.1,-0.0]_trv = [-1.0,0.0]_trv;
+    ceil [-1.1,-0.4]_dac = [-1.0,0.0]_def;
+    ceil [-1.9,2.2]_com = [-1.0,3.0]_def;
+    ceil [-1.0,2.2]_dac = [-1.0,3.0]_def;
+    ceil [0.0,2.2]_trv = [0.0,3.0]_trv;
+    ceil [-0.0,2.2]_def = [0.0,3.0]_def;
+    ceil [-1.5,infinity]_trv = [-1.0,infinity]_trv;
+    ceil [0x1.FFFFFFFFFFFFFp1023,infinity]_dac = [0x1.FFFFFFFFFFFFFp1023,infinity]_def;
+    ceil [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023]_com = [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023]_dac;
+    ceil [-infinity,2.2]_trv = [-infinity,3.0]_trv;
+    ceil [-infinity,-0x1.FFFFFFFFFFFFFp1023]_dac = [-infinity,-0x1.FFFFFFFFFFFFFp1023]_def;
+}
+
+testcase minimal_floor_test {
+    floor [empty] = [empty];
+    floor [entire] = [entire];
+    floor [1.1,2.0] = [1.0,2.0];
+    floor [-1.1,2.0] = [-2.0,2.0];
+    floor [-1.1,0.0] = [-2.0,0.0];
+    floor [-1.1,-0.0] = [-2.0,0.0];
+    floor [-1.1,-0.4] = [-2.0,-1.0];
+    floor [-1.9,2.2] = [-2.0,2.0];
+    floor [-1.0,2.2] = [-1.0,2.0];
+    floor [0.0,2.2] = [0.0,2.0];
+    floor [-0.0,2.2] = [0.0,2.0];
+    floor [-1.5,infinity] = [-2.0,infinity];
+    floor [-infinity,2.2] = [-infinity,2.0];
+}
+
+testcase minimal_floor_dec_test {
+    floor [1.1,2.0]_com = [1.0,2.0]_def;
+    floor [-1.1,2.0]_def = [-2.0,2.0]_def;
+    floor [-1.1,0.0]_dac = [-2.0,0.0]_def;
+    floor [-1.2,-1.1]_com = [-2.0,-2.0]_com;
+    floor [-1.1,-0.4]_def = [-2.0,-1.0]_def;
+    floor [-1.9,2.2]_com = [-2.0,2.0]_def;
+    floor [-1.0,2.2]_trv = [-1.0,2.0]_trv;
+    floor [0.0,2.2]_trv = [0.0,2.0]_trv;
+    floor [-0.0,2.2]_com = [0.0,2.0]_def;
+    floor [-1.5,infinity]_dac = [-2.0,infinity]_def;
+    floor [-infinity,2.2]_trv = [-infinity,2.0]_trv;
+    floor [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023]_com = [-0x1.FFFFFFFFFFFFFp1023,-0x1.FFFFFFFFFFFFFp1023]_dac;
+}
+
+testcase minimal_trunc_test {
+    trunc [empty] = [empty];
+    trunc [entire] = [entire];
+    trunc [1.1,2.1] = [1.0,2.0];
+    trunc [-1.1,2.0] = [-1.0,2.0];
+    trunc [-1.1,0.0] = [-1.0,0.0];
+    trunc [-1.1,-0.0] = [-1.0,0.0];
+    trunc [-1.1,-0.4] = [-1.0,0.0];
+    trunc [-1.9,2.2] = [-1.0,2.0];
+    trunc [-1.0,2.2] = [-1.0,2.0];
+    trunc [0.0,2.2] = [0.0,2.0];
+    trunc [-0.0,2.2] = [0.0,2.0];
+    trunc [-1.5,infinity] = [-1.0,infinity];
+    trunc [-infinity,2.2] = [-infinity,2.0];
+}
+
+testcase minimal_trunc_dec_test {
+    trunc [1.1,2.1]_com = [1.0,2.0]_def;
+    trunc [1.1,1.9]_com = [1.0,1.0]_com;
+    trunc [-1.1,2.0]_dac = [-1.0,2.0]_def;
+    trunc [-1.1,0.0]_trv = [-1.0,0.0]_trv;
+    trunc [-1.1,-0.0]_def = [-1.0,0.0]_def;
+    trunc [-1.1,-0.4]_com = [-1.0,0.0]_def;
+    trunc [-1.9,2.2]_def = [-1.0,2.0]_def;
+    trunc [-1.0,2.2]_dac = [-1.0,2.0]_def;
+    trunc [-1.5,infinity]_dac = [-1.0,infinity]_def;
+    trunc [-infinity,2.2]_trv = [-infinity,2.0]_trv;
+    trunc [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023]_com = [0x1.FFFFFFFFFFFFFp1023,0x1.FFFFFFFFFFFFFp1023]_dac;
+    trunc [0x1.FFFFFFFFFFFFFp1023,infinity]_dac = [0x1.FFFFFFFFFFFFFp1023,infinity]_def;
+}
+
+testcase minimal_round_ties_to_even_test {
+    roundTiesToEven [empty] = [empty];
+    roundTiesToEven [entire] = [entire];
+    roundTiesToEven [1.1,2.1] = [1.0,2.0];
+    roundTiesToEven [-1.1,2.0] = [-1.0,2.0];
+    roundTiesToEven [-1.1,-0.4] = [-1.0,0.0];
+    roundTiesToEven [-1.1,0.0] = [-1.0,0.0];
+    roundTiesToEven [-1.1,-0.0] = [-1.0,0.0];
+    roundTiesToEven [-1.9,2.2] = [-2.0,2.0];
+    roundTiesToEven [-1.0,2.2] = [-1.0,2.0];
+    roundTiesToEven [1.5,2.1] = [2.0,2.0];
+    roundTiesToEven [-1.5,2.0] = [-2.0,2.0];
+    roundTiesToEven [-1.1,-0.5] = [-1.0,0.0];
+    roundTiesToEven [-1.9,2.5] = [-2.0,2.0];
+    roundTiesToEven [0.0,2.5] = [0.0,2.0];
+    roundTiesToEven [-0.0,2.5] = [0.0,2.0];
+    roundTiesToEven [-1.5,2.5] = [-2.0,2.0];
+    roundTiesToEven [-1.5,infinity] = [-2.0,infinity];
+    roundTiesToEven [-infinity,2.2] = [-infinity,2.0];
+}
+
+testcase minimal_round_ties_to_even_dec_test {
+    roundTiesToEven [1.1,2.1]_com = [1.0,2.0]_def;
+    roundTiesToEven [-1.1,2.0]_trv = [-1.0,2.0]_trv;
+    roundTiesToEven [-1.6,-1.5]_com = [-2.0,-2.0]_dac;
+    roundTiesToEven [-1.6,-1.4]_com = [-2.0,-1.0]_def;
+    roundTiesToEven [-1.5,infinity]_dac = [-2.0,infinity]_def;
+    roundTiesToEven [-infinity,2.2]_trv = [-infinity,2.0]_trv;
+}
+
+testcase minimal_abs_test {
+    abs [empty] = [empty];
+    abs [entire] = [0.0,infinity];
+    abs [1.1,2.1] = [1.1,2.1];
+    abs [-1.1,2.0] = [0.0,2.0];
+    abs [-1.1,0.0] = [0.0,1.1];
+    abs [-1.1,-0.0] = [0.0,1.1];
+    abs [-1.1,-0.4] = [0.4,1.1];
+    abs [-1.9,0.2] = [0.0,1.9];
+    abs [0.0,0.2] = [0.0,0.2];
+    abs [-0.0,0.2] = [0.0,0.2];
+    abs [-1.5,infinity] = [0.0,infinity];
+    abs [-infinity,-2.2] = [2.2,infinity];
+}
+
+testcase minimal_abs_dec_test {
+    abs [-1.1,2.0]_com = [0.0,2.0]_com;
+    abs [-1.1,0.0]_dac = [0.0,1.1]_dac;
+    abs [-1.1,-0.0]_def = [0.0,1.1]_def;
+    abs [-1.1,-0.4]_trv = [0.4,1.1]_trv;
+    abs [-1.9,0.2]_dac = [0.0,1.9]_dac;
+    abs [0.0,0.2]_def = [0.0,0.2]_def;
+    abs [-0.0,0.2]_com = [0.0,0.2]_com;
+    abs [-1.5,infinity]_dac = [0.0,infinity]_dac;
+}
+
+testcase minimal_min_test {
+    min [empty] [1.0,2.0] = [empty];
+    min [1.0,2.0] [empty] = [empty];
+    min [empty] [empty] = [empty];
+    min [entire] [1.0,2.0] = [-infinity,2.0];
+    min [1.0,2.0] [entire] = [-infinity,2.0];
+    min [entire] [entire] = [entire];
+    min [empty] [entire] = [empty];
+    min [1.0,5.0] [2.0,4.0] = [1.0,4.0];
+    min [0.0,5.0] [2.0,4.0] = [0.0,4.0];
+    min [-0.0,5.0] [2.0,4.0] = [0.0,4.0];
+    min [1.0,5.0] [2.0,8.0] = [1.0,5.0];
+    min [1.0,5.0] [entire] = [-infinity,5.0];
+    min [-7.0,-5.0] [2.0,4.0] = [-7.0,-5.0];
+    min [-7.0,0.0] [2.0,4.0] = [-7.0,0.0];
+    min [-7.0,-0.0] [2.0,4.0] = [-7.0,0.0];
+}
+
+testcase minimal_min_dec_test {
+    min [entire]_dac [1.0,2.0]_com = [-infinity,2.0]_dac;
+    min [-7.0,-5.0]_trv [2.0,4.0]_def = [-7.0,-5.0]_trv;
+    min [-7.0,0.0]_dac [2.0,4.0]_def = [-7.0,0.0]_def;
+    min [-7.0,-0.0]_com [2.0,4.0]_com = [-7.0,0.0]_com;
+}
+
+testcase minimal_max_test {
+    max [empty] [1.0,2.0] = [empty];
+    max [1.0,2.0] [empty] = [empty];
+    max [empty] [empty] = [empty];
+    max [entire] [1.0,2.0] = [1.0,infinity];
+    max [1.0,2.0] [entire] = [1.0,infinity];
+    max [entire] [entire] = [entire];
+    max [empty] [entire] = [empty];
+    max [1.0,5.0] [2.0,4.0] = [2.0,5.0];
+    max [1.0,5.0] [2.0,8.0] = [2.0,8.0];
+    max [-1.0,5.0] [entire] = [-1.0,infinity];
+    max [-7.0,-5.0] [2.0,4.0] = [2.0,4.0];
+    max [-7.0,-5.0] [0.0,4.0] = [0.0,4.0];
+    max [-7.0,-5.0] [-0.0,4.0] = [0.0,4.0];
+    max [-7.0,-5.0] [-2.0,0.0] = [-2.0,0.0];
+    max [-7.0,-5.0] [-2.0,-0.0] = [-2.0,0.0];
+}
+
+testcase minimal_max_dec_test {
+    max [entire]_dac [1.0,2.0]_com = [1.0,infinity]_dac;
+    max [-7.0,-5.0]_trv [2.0,4.0]_def = [2.0,4.0]_trv;
+    max [-7.0,5.0]_dac [2.0,4.0]_def = [2.0,5.0]_def;
+    max [3.0,3.5]_com [2.0,4.0]_com = [3.0,4.0]_com;
+}

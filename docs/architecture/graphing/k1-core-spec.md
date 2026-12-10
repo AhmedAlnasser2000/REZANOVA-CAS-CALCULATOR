@@ -20,7 +20,7 @@ Of 2026-12-04:
 
 Of 2026-12-05, after the user asked for the grounding findings to be checked:
 
-- **Float operations come from the platform.** Square root, floor, ceiling, truncation and round-to-even are the standard library's, each a single instruction. The kernel links the standard library for these only, and a check forbids every other float method of it (G1, G3). This replaces the first version of this document, which built them from integer arithmetic. Measured on 20 million inputs, natively and in both WebAssembly builds: identical bits from both routes, and the platform's square root about a hundred times faster than a straightforward integer one.
+- **Float operations come from the platform.** Square root, floor, ceiling, truncation and round-to-even are the standard library's, each a single instruction in WebAssembly (natively only the square root is one; corrected on 2026-12-10, see G3). The kernel links the standard library for these only, and a check forbids every other float method of it (G1, G3). This replaces the first version of this document, which built them from integer arithmetic. Measured on 20 million inputs, natively and in both WebAssembly builds: identical bits from both routes, and the platform's square root about a hundred times faster than a straightforward integer one.
 - **`mod` is the floored remainder,** x − y·⌊x/y⌋, with the sign of the divisor. This is the rule of Desmos (checked by the user), Graphest, libfive, Wolfram, MATLAB, Maxima and TI-Nspire. Today's engine used the truncated remainder, which none of them calls `mod`.
 - **`round` takes halves to the even integer** (the IEEE 754 default; Wolfram's and Maxima's rule).
 - **Today's TypeScript engine is changed to both rules first,** in its own gate (GRAPH-MODROUND1), so the app shows them before the switch and K1's parity tests compare the same mathematics.
@@ -29,9 +29,33 @@ Of 2026-12-09, in the planning round before the code:
 
 - **Three pull requests,** one commit per gate as before: K1a holds G1 and G2 (and, first, the colour fix left over from GRAPH-MOTION1, so that `main`'s colour check does not stay red for all of K1); K1b holds G3 to G5; K1c holds G6, G7 and the close.
 - **The list length limit is 10,000 for now** (Desmos's limit, as its community documents it), an exported constant. The final value is the user's after G7 reports the cost per list element.
-- **Decorations are grounded on the free papers of the standard's authors and on the published test cases** for IEEE 1788 compliance (Benet, Ferranti and Revol, arXiv 2307.06953), which become an outside check of K1's operators, registered as a research mirror once their licence is checked. Paid sources are the user's to buy or not; a paper behind a bot check is supplied by the user.
+- **Decorations are grounded on the free papers of the standard's authors and on the published test cases** for IEEE 1788 compliance (Benet, Ferranti and Revol, arXiv 2307.06953), which become an outside check of K1's operators, registered as a research mirror once their licence is checked (2026-12-10: the licence is Apache 2.0 and the user had the cases copied into the repository instead; see below and G4). Paid sources are the user's to buy or not; a paper behind a bot check is supplied by the user.
 - **The frame interface refuses in both cases** (G6): a shortened tape called with other parameter values, and a full tape store. Both were the agent's proposal on 2026-12-09 and are now the user's decision.
 - **K1's own sources are read in full before the gate that uses each** (G3: Rump and Zimmermann 2007; Rump, Ogita, Morikura and Oishi 2016; Boldo, Jeannerod, Melquiond and Muller 2023; Park, Lim and Nagarakatte 2026. G4: Revol 2017; arXiv 2307.06953, 2205.11837 and 2308.10693. G5: Keeter 2020, the Fidget talk of 2024, and Keeter's 2025 note on pseudo-intervals, which are not proofs and are not used). A live search on 2026-12-09 found nothing newer that replaces the methods of this specification; the search is repeated when each gate starts.
+
+Of 2026-12-10, in G3's two planning rounds and after one measurement (the details are in G3):
+
+- **The tightest bound everywhere,** at overflow, at underflow and on subnormals too. The bounds of Rump and Zimmermann, which are proved but two places wide, are not used as results.
+- **Multiplication, division and square root decide their direction in whole numbers only.** Dekker's product was measured against the whole-number comparison first; the two are equally fast, and the whole-number one needs no conditions on the operands.
+- **Addition and subtraction use Fast2Sum** after ordering the operands by magnitude, which cannot overflow unless the sum does.
+- **Whole powers:** exact where the power is short; otherwise an enclosure made narrower until both bounds are decided, with no limit on the work. The first enclosure's size is a speed setting only.
+- **0⁰ = 1,** and zero to a negative power is not defined. Whole powers are kept apart from powers with a real exponent.
+- **The remainder is the kernel's own,** in whole numbers; the operator `%` is not used.
+- **Every zero bound is +0,** and −0 as an operand is read as zero. G4 may give a zero bound a sign after its reading of the interval standard.
+- **The rounding code is tried on every input of small number formats** (5 and 6 significand bits, exponents from −14 to 15), beside the generated operands on doubles.
+- **Suggestions from another model are leads only.** Each is checked against the literature and against what is built; one that is off, outdated, wrong or misattributed is dropped.
+
+Of 2026-12-10, in G4's two planning rounds after its reading (the details are in G4):
+
+- **Every interval carries the standard's five decorations and one flag of our own, "differentiable".** The second own flag of this document's first version, "continuous wherever defined", is dropped: every place of today's engine that reads its continuity flag reads it only where the function is defined on the whole box, and there it says what the standard's "defined and continuous" says.
+- **The working group's test cases for K1's operators are copied into the repository** (ITF1788, Apache License 2.0), with their copyright header, the licence text and a note of what was removed, so that CI runs them. This replaces "registered as a research mirror" of 2026-12-09. Apache 2.0 is a permissive licence: it applies to that file and does not change the licence of the rest of the repository.
+- **The standard's text is not bought.** G4 is grounded on the definitions quoted by the working group's chair, on the technical editor's overview and on the group's own test cases. IEEE lists IEEE 1788-2015 as inactive since 2026-03-26 (not revised within ten years); IEEE 1788.1-2017, a simplified subset, is active; no newer text exists.
+
+Of 2026-12-10, in G5's two planning rounds after its reading (the details are in G5):
+
+- **The tape is in register form,** not postfix as today's: every instruction's result is a numbered value that later instructions read, so a part of a formula that appears twice is computed once. This is the form of the literature (Keeter 2020; Fidget). It does not change what a user types: the tape is made from the typed formula behind the scenes.
+- **The kernel merges repeated parts when it loads a tape,** so sharing does not depend on who wrote the tape.
+- **A position in a list that is not a whole number has no value** (`L[2.5]` is undefined, as a position past the end is), and the kernel says why. **The message is shown only once the slider is released,** never while it moves (the user's proposal: "the error message will never flicker"). The kernel's part is in G5; showing the message at rest is the app's, at K6.
 
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
@@ -92,72 +116,144 @@ The rationals are the exact referee for G3 to G5, and X1's base later.
 
 ### G3: exact directed rounding in binary64 (`kernel`)
 
-For each operation, the bound returned is the tightest double below (or above) the true result.
+For each operation, the bound returned is the tightest double below (or above) the true result, everywhere: at overflow, at underflow and on subnormals too.
 
-- **Addition and subtraction:** round to nearest, then the exact error from TwoSum decides whether to step down or up.
-- **Multiplication:** the exact error from Dekker's TwoProduct with Veltkamp splitting. No fused multiply-add is used.
-- **Division and square root:** the platform's result is the correctly rounded nearest double (IEEE 754; the WebAssembly specification requires the same of `f64.sqrt`). The sign of the exact remainder, from the error-free product, decides the direction.
-- **Neighbours:** the next double below and above, from the bit pattern.
-- **Edges of the range:** where a splitting would overflow, or an error term falls below the smallest subnormal and is not representable, the proved bounds of Rump and Zimmermann apply, so containment never depends on the fast path.
-- **Integer powers:** a square is a product. For a higher power the exact value is formed with big integers (a double is m·2^e, so its n-th power is mⁿ·2^(en)) and rounded once by `to_f64_scaled`; a negative exponent rounds the exact reciprocal the same way. K2's double-word arithmetic later adds a fast path that must return the same bits.
-- **What the platform gives, and what it does not.** Checked on the pinned toolchain (Rust 1.100.1, `wasm32-unknown-unknown`):
-  - with the standard library linked, `sqrt`, `floor`, `ceil`, `trunc` and `round_ties_even` compile to the single instructions `f64.sqrt`, `f64.floor`, `f64.ceil`, `f64.trunc` and `f64.nearest` (natively the square root is `sqrtsd`), at no cost in size;
-  - without it they do not compile, and the two ways around it (`core::f64::math`, `core::arch::wasm32`) are unstable;
-  - `mul_add` compiles to a call of a software routine in WebAssembly, so it stays forbidden and the products use Dekker's form;
-  - the remainder operator `%` on doubles compiles without the standard library; its result is always a double, and it is used for `mod`.
-- **`mod`** is the floored remainder x − y·⌊x/y⌋. On two doubles it is the exact remainder of `%`, plus one directed addition of y where the signs differ (that sum is not always a double: `mod(−10⁻³⁰⁰, 3)` lies just below 3).
-- **`round`** is `round_ties_even`.
+**As built (G3, 2026-12-10).** This section replaces its first version, which planned TwoSum, Dekker's product with Veltkamp's splitting, and the bounds of Rump and Zimmermann at the edges of the range. The reading and one measurement changed that (the decisions of 2026-12-10 in §1).
+
+- **The rule.** WebAssembly rounds to nearest only. Each operation takes the platform's result `c`, which IEEE 754 makes a double nearest to the exact result, and learns the exact sign of (exact result − `c`). No double lies strictly between an exact result and a double nearest to it. So the two bounds are `c` and `c` when the sign is zero, `c` and the next double above it when the sign is positive, and the next double below it and `c` when the sign is negative. This holds for a normal, a subnormal and a zero `c`, and for an infinite one: an overflowed result lies between the largest double and the infinity.
+  - **Where the rule comes from** (corrected on 2026-12-10, during G4's reading). The rule is Kashiwagi's: "Emulation of directed rounding using round-to-nearest only" (2014, in Japanese; the `-DKV_NOHWROUND` mode of his kv library), §3: add upward is the rounded sum, moved to the next double when TwoSum's error is positive; the same with TwoProduct for the product, and for a quotient or a root by comparing the result times the divisor (or squared) with the operand. RoundingEmulator.jl (2020) is that method in Julia and is the default of IntervalArithmetic.jl. Kashiwagi checked it against hardware directed rounding on 10^10 random operands. G3's own reading had not found this work, and the first version of this section called the rule "the kernel's own combination"; that was wrong, and G3's commit was amended before it left the agent's machine (user, 2026-12-10).
+  - **What is the kernel's own:** the sign for × ÷ √ comes from an exact whole-number comparison, where Kashiwagi uses Dekker's product with the operands scaled at five thresholds (2^-969, 2^996, 2^1023, and scalings by 2^537, 2^105, 2^106); one code for any binary format, tried on every input of small formats; whole powers; the remainder.
+  - **What round to nearest alone gives.** Rump and Zimmermann (2007) and Rump, Ogita, Morikura and Oishi (2016) give the enclosure from the double below `c` to the double above it, two places wide, and say that nothing better follows from `c` alone. The rule uses more than `c`. Related: the corrections of a quotient or a root by its exact remainder (Markstein 1990, and Cornea-Hasegan, Golliver and Markstein 1999, as cited by Boldo, Jeannerod, Melquiond and Muller 2023, pp. 225 and 233; Dutton, Anand, Enenkel and Müller 2024, a preprint that is not reviewed), which use a fused multiply-add and serve round to nearest.
+- **Addition and subtraction.** The sign is the sign of the sum's error, from Fast2Sum (Dekker 1971) after ordering the operands by magnitude: with `s` the rounded sum, `t = small − (s − big)` is the error exactly.
+  - No step of it overflows unless the sum itself does (Boldo, Graillat and Muller 2017, Theorem 5.1; Kashiwagi 2014, §4.1, chose the same remedy). TwoSum does not have that property: for the largest double plus −3·2^970 it returns a wrong error (their counterexample, reproduced here).
+  - The error of a sum of two doubles is always a double, subnormals included (Boldo et al. 2023, §2.8).
+  - An overflowed sum is answered without it.
+- **Multiplication, division and square root: whole numbers only.** A double is m·2^q with a whole m below 2^53. The exact product of two significands has at most 106 bits. It is formed by four 64-bit multiplications (WebAssembly has no instruction for a 128-bit product) and compared with the significand of the platform's result. For a quotient `c` the comparison is |a| against |c|·|b|, and for a root it is a against c². The comparison is exact for every input, so there is no separate path at the edges of the range and no condition to state. No fused multiply-add is used, and no floating-point splitting.
+  - **Why not Dekker's product.** It is exact only under conditions on the operands (Boldo 2009, and Boldo's habilitation 2014, §3.3: |x| and |y| at most 2^995, |xy| at most 2^1021, and xy zero or at least 2^-969 in size). It would need the whole-number comparison beside it anyway.
+  - **Measured on 2026-12-10** (20 million pairs, best of three, nanoseconds per operation with the generation of the operands; native / WebAssembly / WebAssembly SIMD): the product by Dekker 10.48 / 9.73 / 9.83, by whole numbers 10.21 / 9.91 / 9.98; the quotient by Dekker 11.41 / 10.78 / 10.83, by whole numbers 11.69 / 11.72 / 11.73. All results were identical. The two are equally fast, so the one that needs no conditions is the only one (user, 2026-12-10). The measurement covers one machine, one engine (Node) and operands in the middle of the range. A floating-point path may be added only if G7 shows a need, and it must return the same bits.
+- **Neighbours:** the next double below and above, from the significand and the exponent. The next double above zero is the smallest subnormal, and the next below zero is its opposite.
+- **Whole powers** x^n, for any 64-bit n. Write |x| = m·2^e with m odd.
+  - m = 1: the result is a power of two, answered at once. n = 2 is a product.
+  - n > 0 and n·(bitlen(m) − 1) < 53: m^n has fewer than 106 bits and is formed exactly.
+  - Every other case has a result that is not a double: for n > 0, m^n is odd and has more than 53 bits; for n < 0 and m ≥ 3, 1/m^|n| is not a whole number over a power of two. Its two bounds are therefore neighbours. Certain overflow and certain underflow are answered from the exponents alone. Otherwise the result is enclosed between two whole numbers over powers of two: every multiplication keeps a fixed number of leading bits and rounds outward (big integers; for n < 0, one reciprocal at the end). The enclosure is made again with twice the bits until its two ends round to neighbours.
+  - The first enclosure keeps 53 + bitlen(|n|) + 32 bits, which puts each of its ends within about 2^-83 of the result. That number is a speed setting only: the tests show the same results from one bit.
+  - **No limit on the work** (standing rule). The loop ends, because the result is not a double and so has a positive distance to the nearest one. How narrow the enclosure must become is not bounded by a proof (§7).
+  - x^0 = 1 for every x, zero included (user, 2026-12-10); zero to a negative power is not defined. Whole powers are kept apart from powers with a real exponent (K2).
+  - This replaces the first version's "the exact value is formed with big integers": the exact value of 1.5^(10^9) has more than a billion bits.
+- **The remainder is the kernel's own.** x − y·trunc(x/y) is always a double. It is computed in whole numbers by long division on the significands, a few bits at a time (r ← r·2^s mod m_y with s at most 11, so every step fits 64 bits). It is the same code for every format, so every input of the small formats checks it. The operator `%` is not used (user, 2026-12-10).
+- **`mod`** is the floored remainder x − y·⌊x/y⌋: the truncated remainder r when r is zero or has the sign of y, and r + y otherwise, by one rounded addition (that sum is not always a double: `mod(−10⁻³⁰⁰, 1)` lies just below 1). It is not defined for y = 0.
+- **`round`** is `round_ties_even`; `floor`, `ceil` and `trunc` are the platform's.
+- **Zero.** Every zero bound is +0, and −0 as an operand is read as zero (user, 2026-12-10). G4 may give a zero bound a sign after its reading of the interval standard; G3's results do not change by that.
+- **Operands are finite.** An infinity as an operand is G4's to handle before it calls this layer, and NaN never enters the kernel.
+- **Written once for any binary format.** The code takes the format as a parameter: its precision and exponent range, its values as sign, significand and exponent, and its operations rounded to nearest. The kernel uses it with doubles. The tests also use it with formats of 4, 5 and 6 significand bits, where every input can be tried.
+- **What the platform gives, and what it does not.** Checked on the pinned toolchain (Rust 1.100.1; natively on Linux x86-64):
+  - in WebAssembly, `sqrt`, `floor`, `ceil`, `trunc` and `round_ties_even` compile to the single instructions `f64.sqrt`, `f64.floor`, `f64.ceil`, `f64.trunc` and `f64.nearest`, at no cost in size, and the module imports nothing;
+  - natively the square root is the instruction `sqrtsd`. The other four are calls of routines that the Rust toolchain links into the binary itself (`floor`, `ceil`, `trunc`, `rint`: the symbols are defined in the binary, and none is taken from the system's C library). The first version of this document called all five single instructions; corrected on 2026-12-10. Each result is exact by IEEE 754, and the tests check each against the rationals on the machine they run on;
+  - without the standard library they do not compile, and the two ways around it (`core::f64::math`, `core::arch::wasm32`) are unstable;
+  - `mul_add` compiles to a call of a software routine in WebAssembly, so it stays forbidden;
+  - the remainder operator `%` on doubles compiles without the standard library, to a call of the toolchain's own `fmod` routine, natively and in WebAssembly. The kernel does not use it (above).
+- **The reading, as done** (in full unless said; notes with page numbers in the session's research notes): Rump and Zimmermann 2007 (6 pp.); Rump, Ogita, Morikura and Oishi 2016 (12 pp.); Boldo, Jeannerod, Melquiond and Muller, Acta Numerica 2023 (all but the reference list, which was searched); Boldo's habilitation 2014 (§3.3) and Boldo 2009 on Dekker's product; Boldo, Graillat and Muller 2017; Dutton, Anand, Enenkel and Müller 2024; Park, Lim and Nagarakatte 2026 (non-nearest rounding modes only: not needed); Chang, Park, Lim and Nagarakatte 2026, "FLoPS" (confirms Fast2Sum for every precision). Read after G3's commit: Kashiwagi 2014 (19 pp.) and the source of RoundingEmulator.jl. Not obtained: Boldo's "Pitfalls of a full floating-point proof" (IJCAR 2006); its results on Dekker's product are in the two Boldo sources above, and G3 no longer uses that product.
 
 **Evidence:**
-- every operation's two bounds equal the exact directed roundings computed with the rationals, on generated operands that include subnormals, values next to overflow, exact results, ties and signed zeros;
-- the platform's operations (`sqrt`, `floor`, `ceil`, `trunc`, `round_ties_even`, `%`) are checked against the rationals in the same way, so a platform that broke its standard would fail the tests;
-- mutation checks: one wrong direction, one missing edge fallback, one wrong neighbour each make a test fail;
-- native and both WebAssembly builds return identical bits.
+- **every input of small formats:** for formats of 4, 5 and 6 significand bits with exponents from −14 to 15, every pair of values for + − × ÷, the remainder and `mod` (984,064 pairs with 5 bits, 3,936,256 with 6), and every value for √, the whole-number operations, the neighbours and the whole powers, against bounds found from the definition by a search over the format's values;
+- **on doubles,** every operation's two bounds equal the exact result rounded once down and once up by the rationals of G2, on generated operands with fixed seeds that include subnormals, both ends of the range, exact results, ties, both zeros, and products, quotients and sums placed at the thresholds of overflow and underflow; the tests count the kinds of result reached and fail if one is missing;
+- **whole powers** on both sides of the point where the code stops forming the power exactly, for every length of m; powers too large for the rationals (up to 2^63) against bounds computed apart with 120-digit decimal arithmetic; and the same results from a first enclosure of one bit;
+- **the platform's operations** (`sqrt`, `floor`, `ceil`, `trunc`, `round_ties_even`, and rounding of subnormals and ties) are checked against the rationals and against known bits, so a platform that broke its standard would fail the tests;
+- **planted faults:** 48 single faults in the code (a wrong direction, a wrong neighbour, a threshold off by one, a dropped part of a product, a wrong sign, and so on, at least one for every operation) each make a test fail;
+- **identical bits:** a fixed replay of every operation on 200,000 rounds of generated operands gives one pinned digest natively for both digit sizes and in both WebAssembly builds (`tools/graph-kernel-parity.mjs`). The replay is exported only by a test build of the boundary crate; the product module is checked to import nothing and to export only its product functions.
 
 ### G4: intervals and decorations (`kernel`)
 
-- **Intervals** are closed, may be unbounded, and may be empty.
-- **Decorations** follow IEEE 1788: `com`, `dac`, `def`, `trv`, `ill`, carried through every operation. The published compliance test cases for K1's operators are an outside check (§1, 2026-12-09).
-- **Two flags of our own**, because today's engine tracks them and the standard has no counterpart: "continuous wherever defined" and "differentiable wherever defined". (Today's `continuous` and `smooth` hold on the part of the input where the function is defined, which `dac` does not express for a partly defined input.)
-- **Mapping from today's flags:** `defined` = 2 corresponds to `def` or better; 1 to `trv` on a non-empty result; 0 to the empty result.
-- **Operator notes:**
-  - division by an interval containing zero follows the standard: an unbounded result, decorated `trv`;
-  - floor, ceiling, round and sign are exact; they are `dac` only when constant on the input;
-  - round takes halves to the even integer, so `round(2.5)` is 2 and `round(3.5)` is 4;
-  - mod is the floored remainder: for a fixed y its range is [0, y) when y > 0 and (y, 0] when y < 0, and it is undefined at y = 0, as in today's engine. It jumps where x/y crosses a whole number;
-  - both match today's engine after GRAPH-MODROUND1, so parity is on the same mathematics;
-  - absolute value, minimum and maximum are exact, and clear the "differentiable" flag when a kink lies in the input.
+**As built (G4, 2026-12-10).** This section replaces its first version; what changed is said in each point.
 
-**Evidence:** containment against the rationals on generated boxes; each bound of a basic operation is the tightest double; a decoration is never stronger than the truth (checked on inputs built to straddle each discontinuity); mutation checks on one decoration per operator.
+- **Intervals** are closed, may be unbounded, and may be empty (IEEE 1788's set-based flavor: an interval is a closed, connected set of real numbers; an infinity is never a member). An operation gives the tightest interval of doubles that contains the range of the operation over its inputs, taken where the operation is defined: `√[−1, 4]` is `[0, 2]`, and `√[−2, −1]` is empty. Each bound is one exactly rounded operation of G3. An empty input gives an empty result. A zero bound is `+0`.
+- **Decorations** are the standard's five, in its order: `ill` (not an interval), `trv` (nothing is claimed), `def` (defined at every point of the input box), `dac` (defined, and the restriction to the box is continuous), `com` (the box is bounded, the function is defined and continuous at each point of it, and the computed result is bounded). The definitions are the standard's, as quoted by Revol (2017).
+  - **Propagation** is the standard's rule: the result carries the weakest of the inputs' decorations and the operation's own on that box. An empty result is `trv`. A result that became unbounded (an overflow) is at most `dac`.
+  - **`dac` against `com` at a jump.** `floor` on `[1, 1.75]` takes one value, so its restriction to the box is continuous: `dac`. It is not `com`, because `floor` itself is not continuous at the point 1 of the box. On `[1.5, 1.75]` it is `com`; on `[1.5, 2]` it is `def`.
+- **One flag of our own: "differentiable"** (user, 2026-12-10): the box is not empty, the function is defined on all of it, and its restriction to the box is continuously differentiable. It holds only together with `dac` or `com`, and a result has it only when every input has it and the operation has it on that box. The standard has no counterpart. It is today's `smooth`.
+  - **Dropped: "continuous wherever defined"** (the first version's second flag; user, 2026-12-10). Today's engine reads its `continuous` flag only together with `defined = 2`, in every place that reads it; there it equals `dac`. Its meaning on a partly defined box was also not the mathematical one (1/x across 0 was marked not continuous). If a later part needs it, the tape is never stored, so adding it costs code only.
+- **Mapping from today's flags:** `defined` = 2 is `def` or better; 1 is `trv` with a result that is not empty; 0 is the empty result. `continuous` (read with `defined` = 2) is `dac` or better. `smooth` is "differentiable".
+- **Operator notes:**
+  - **multiplication** goes by the signs of the two intervals (nine cases; four products only when both contain zero inside); zero times an infinite bound is zero, because the infinity is never reached;
+  - **division** by an interval containing zero follows the standard: the result is taken over the divisors that are not zero, it is unbounded (or empty for the divisor `[0, 0]`), and it is `trv`. `[1, 2] / [0, 4]` is `[0.25, +∞]`; `[1, 2] / [−1, 1]` is the whole line. It stays one interval; results in two pieces are not part of K1;
+  - **the square root** is `com` on a box from zero upward, and differentiable only where the box stays above zero;
+  - **whole powers:** `x^0` is `[1, 1]` for every box, zero included (the working group's cases say the same: `pown [−5, 10] 0 = [1, 1]`); an even power of a box with zero inside starts at zero; a negative power is taken where the base is not zero and is `trv` when zero is in the base;
+  - **floor, ceiling, truncation, round and sign** are exact; they are `def` across a jump, `dac` on a box of one value that holds a jump point, `com` on a box of one value that holds none. Truncation has no jump at zero. Round takes halves to the even whole number, so `round(2.5)` is 2 and `round(3.5)` is 4, and a box of one value may end at a half;
+  - **mod** is the floored remainder, which the standard does not have, so its rules are ours. It is not defined for a zero divisor: with zero in the divisor's interval the result is `trv` and lies between the divisor's bounds (today's engine returns the whole line there). Otherwise it is defined everywhere and jumps where x/y is a whole number;
+    - where one whole quotient q covers the box, it is x − q·y: `com` (or `dac` when x/y is a whole number at a point of the box) and differentiable. For a divisor of one value the bounds are exact (`mod([5, 5.5], 2)` is `[1, 1.5]`; a single value is exact however far apart the operands are). For an interval of divisors the enclosure may be one place wider than the tightest at each end (two rounded operations); today's engine returns all of `[0, y)` there;
+    - elsewhere it is `def` and its range is all of `[0, y)`; for a dividend that is not negative it is also not above the dividend;
+    - "one whole quotient" is decided from the rounded quotients at two corners of the box, while they are below 2^53 in size. For a divisor of one value nothing is lost by that; for an interval of divisors a box with a larger quotient is reported as jumping, which claims less than may be true, never more;
+  - **absolute value, minimum and maximum** are exact and continuous everywhere, and lose "differentiable" when a kink lies inside the box (zero strictly inside for the absolute value; the two inputs overlapping for the others).
+- **Written once for any binary format,** as G3 is, so every interval of small formats can be tried.
+- **Not in G4:** the interval interface in `base` and the evaluator that uses it (G5); results in two pieces for a division across zero (a lead for the kernel's roadmap: Tupper's and Graphest's interval sets); a tight interval of divisors for `mod` (it needs an exactly rounded a − q·b, which G3 does not have).
+- **The reading, as done** (each in full, notes with page numbers in the session's research notes): Revol, Benet, Ferranti and Zhilin 2022 (12 pp.); Revol 2023 on the accurate mode (10 pp.); Benet, Ferranti and Revol 2023 (23 pp.); Pryce's overview of the standard (16 pp.); Revol 2017 (8 pp.); the decorated cases of the working group's test file for K1's operators. IEEE's pages for the standard's status. The standard's own text is paid and was not read (user, 2026-12-10).
+
+**Evidence:**
+- **every pair of intervals of a small format:** a format with 47 values has 1,224 intervals, the empty one and the unbounded ones included; all 1,498,176 pairs go through sum, difference, product, quotient, minimum, maximum and remainder. Each result must be the tightest interval that contains the exact range, and its decoration and flag must be what the definitions give. The referee is written from the definitions in exact rationals and shares nothing with the interval code (no case analysis by signs, no rounding until the end);
+- **every interval of a 4-bit format** with the full exponent range (about 493,000) through the one-input operations and the powers from −4 to 4;
+- **on doubles:** generated boxes with fixed seeds against the same referee, placed where the operations change behaviour (zero inside and at a bound, infinite bounds, single values, whole numbers and halves, multiples of the divisor, the ends of the range): 500 rounds in the ordinary run and 50,000 optimized;
+- **the remainder by an interval of divisors** is checked to contain the exact remainder at 81 points of each box and to stay between zero and the divisor; its decoration and flag are checked exactly;
+- **the working group's cases:** all 985 cases of ITF1788 for K1's operators hold, 120 of them with decorations (`crates/rezanova-graph/tests/vectors/itf1788/`, Apache License 2.0). The count per operation is pinned, so a case that is skipped fails the test;
+- **propagation:** every pair of input decorations, the overflow that turns `com` into `dac`, and what is not an interval;
+- **planted faults:** 63 single faults in the interval code, at least one for every operation and for every rule of the decorations, each make a test fail;
+- **identical bits:** a second replay, of every interval operation with its decoration and flag on 60,000 rounds, gives one pinned digest natively for both digit sizes and in both WebAssembly builds. G3's digest is unchanged.
 
 ### G5: the tape, the evaluator, lists and shortening (`base`, `kernel`)
 
-**The tape contract, `rezanova-graph/tape` version 1 (JSON):**
-- a flat list of instructions in postfix order, as today;
-- numbers as decimal text; the constants by name;
-- symbols by index, each marked as a box variable (an interval per evaluation) or a parameter (an exact double per evaluation, such as a slider value);
-- value kinds: scalar and list;
-- list instructions: literal, range, index, length;
-- an unknown field or operator is refused, never ignored.
+**As built (G5, 2026-12-10).** This section replaces its first version; what changed is said in each point.
 
-Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit stack, bounded by an exported constant.
+**The tape contract, `rezanova-graph/tape` version 1 (JSON), in register form** (user, 2026-12-10; the first version said "postfix, as today"):
 
-**The evaluator** is written once, generic over an interval type. K1 has two such types: the binary64 intervals of G4, and exact rational intervals. The second is the referee, and it proves the evaluator is ready for the any-precision type of X3a. (Square roots in the referee are rational enclosures with a stated width.)
+```json
+{ "contract": "rezanova-graph/tape", "version": 1,
+  "symbols": [{ "name": "x", "kind": "box" }, { "name": "a", "kind": "parameter" }],
+  "code": [["symbol", 0], ["symbol", 1], ["mul", 0, 1], ["number", "0.1"], ["add", 2, 3]],
+  "result": 4 }
+```
+
+- **Every instruction produces one value,** numbered by its place in `code`, and reads earlier values by their numbers. A value may be read any number of times (Keeter 2020, §2; Fidget's tapes).
+- **Symbols** are a variable of the box (an interval per evaluation) or a parameter (an exact double per evaluation, such as a slider's value).
+- **Instructions:** `symbol`; `number` (decimal text, read exactly); `constant` (`pi`, `e`); `neg`, `sqrt`, `abs`, `floor`, `ceil`, `round`, `sign`; `add`, `sub`, `mul`, `div`, `min`, `max`, `mod`; `pown` (a value and a whole exponent); and for lists `list` (of single values), `numbers` (of exact numbers), `range`, `index`, `length`.
+- **Refused, never ignored:** an unknown member, an instruction of the wrong shape, an operand that is not an earlier value, a list where one number is needed (or the reverse), a list inside a list. An operator of a later part is refused with the part's name (the elementary functions and `pow`: K2; complex operators: K4); any other unknown operator is refused as unknown. Each refusal is a typed reason that names the instruction.
+- **Limits, as exported constants:** 512 instructions and 64 symbols per tape (today's engine's limit of instructions), 10,000 elements per list (§1, 2026-12-09; §8), 16 levels of JSON nesting.
+
+**Graphing's own JSON reader** lives in `base`: standard JSON, read in one loop with an explicit stack, so no input can exhaust the call stack. Numbers are kept as their text; a repeated key is refused; each refusal gives the byte where reading stopped.
+
+**Loading merges repeated parts** (user, 2026-12-10): an instruction that computes the same thing from the same values as an earlier one becomes that earlier one (Keeter's merging of equal nodes, done by the kernel). A sum, a product, a minimum and a maximum are the same in either order of their operands and are merged across it; a difference and a quotient are not. What the result does not need is dropped. A ring, max(√(x²+y²) − 1, 0.5 − √(x²+y²)), written as a tree has 17 instructions and loads as 11, with one square root.
+
+**The evaluator** is written once, generic over an interval type, against the interval interface in `base` (the operations, the decoration and the flag, and four questions that the shortening asks). K1 has two such types: the binary64 decorated intervals of G4, and exact rational intervals. The second is the referee; it lives in the tests, gives the exact range of every operation from the definitions, and proves the evaluator is ready for the any-precision type of X3a. (Square roots in the referee are rational enclosures within one part in 2^300; π and e within 10^-50.)
+
+- **Numbers are enclosed once:** `0.1` is the two doubles around one tenth, not the double next to it; a parameter is its exact double; π and e are the two doubles around them.
+- **An evaluation keeps the value of every instruction:** the result, and the trace that the shortening reads.
+- **Refused at evaluation, with a typed reason:** the wrong number of inputs, a parameter that is not finite, a range with a zero step, a range of more than 10,000 elements. The tape stays usable.
 
 **Lists:**
-- a list is a sequence of scalar values with an exactly known length;
-- an operator applied to lists works element by element; with unequal lengths the result has the shorter length, as in Desmos;
-- a range's ends and step must be exact numbers (literals or parameters); its elements are the exact values a + k·step, each enclosed once, not sums of rounded steps;
-- an index must be an exact whole number; out of range gives the empty result;
-- a list longer than an exported limit is refused with a typed reason. The limit is 10,000 for now (§1, 2026-12-09; §8).
+- a list is a sequence of single values with an exactly known length;
+- an operator applied to lists works element by element; with unequal lengths the result has the shorter length, as in Desmos; a single number goes with every element (2 · [1, 2, 3] is [2, 4, 6]);
+- a range's start, step and end must be exact numbers (numbers or parameters); its elements are the exact values start + k·step, each enclosed once, not sums of rounded steps; a range whose end lies the other way is empty;
+- a position must be an exact number and counts from 1; **a position that is not a whole number, or that is outside the list, has no value** (the empty result), and the evaluation notes which of the two it was (user, 2026-12-10). The note is for the app: the message for a position that is not whole is shown only when the slider is released (K6);
+- lists are not shortened.
 
-**Per-cell shortening:** after an evaluation on a cell, an instruction decided on the whole cell is replaced: an absolute value of a one-signed argument, a minimum or maximum with a clear winner, a floor, ceiling, round or sign that is constant. The shortened tape is valid on that cell and every cell inside it.
+**Per-cell shortening** is written once for any interval type and lives in `base` (the first version placed it in `kernel`; it asks nothing that is particular to doubles). After an evaluation on a cell, an instruction that the evaluation has decided for the whole cell is replaced, and everything that only it needed is dropped: Keeter's method (2020, Algorithms 1 and 2), which records the decided minima and maxima and walks the tape once backwards over what is still needed. The shortened tape is valid on that cell, on every cell inside it, and for the parameter values it was made for (G6).
+
+- **What is replaced:** a minimum or maximum with a side that wins on the whole cell becomes that side; an absolute value of an operand that is one-signed on the cell becomes the operand or its opposite; a floor, ceiling, rounding or sign that takes one value on the cell becomes that number.
+- **What a proof kernel adds to the published method:**
+  - **the dropped side must be defined on the whole cell** (`def` or better). min(x, 10 + √(x − 3)) on [2, 4]: x is the smaller wherever the root exists, but the root is missing on part of the cell, where the minimum has no value either; the tape is kept whole. On [4, 5] it becomes x;
+  - **the claim of what was dropped is kept:** the kept value carries the dropped side's decoration and flag as a cap, and a decided number carries the decoration recorded on the cell, so the shortened tape never claims more than the full one did there. On a cell inside, it may claim less than the full tape would (the full tape can see that the smaller cell no longer touches a jump); it never claims more;
+  - **a step is replaced only where it is defined on the whole cell,** for the same reason.
+- **Not replaced:** the floored remainder (x − q·y in two rounded operations can be one place wider than the remainder's own bounds), and anything in a list.
 
 **Evidence:**
-- every corpus tape and generated tape: the binary64 result contains the rational result on every box;
-- a tape using a refused operator is refused with the right reason, and the module stays usable;
-- lists: against the referee; ranges with fractional steps (such as 0, 0.1, …, 1) have the exact number of elements;
-- shortening: on every sub-cell the shortened tape's result contains the referee's and is never wider than the full tape's.
+- **generated tapes against the exact referee:** 150,000 tapes over K1's operators, each on four boxes with a parameter value (300 tapes in the ordinary run). For every instruction the binary64 enclosure contains the exact one and claims no more;
+- **against the instructions' meaning at points:** the same tapes are also evaluated at nine points of each box by code in the test that shares nothing with the evaluator, not even the choice of operation for an instruction. Every enclosure holds the value at every point, and a value claimed defined on the box is defined at each. (The first planted-fault run showed the need: an operator exchanged in the evaluator deceives both interval evaluations alike.)
+- **every operator once by name,** on values where exchanging any two operators changes a result;
+- **shortening:** on its own cell the shortened tape gives the full tape's enclosure with the same decoration and flag; on three cells inside it, the same enclosure with a claim that is never stronger, and it contains the exact referee's. Named cases for each rule above;
+- **lists:** against the referee; a range from 0 to 1 in steps of 0.1 has exactly 11 elements, each the enclosure of k/10; the limit is met at exactly 10,000 elements and refused at 10,001;
+- **refusals:** every reason of the loader and of the evaluator once, limits read from the exported constants; a million open brackets are refused at once; the tape is usable after a refused evaluation;
+- **planted faults:** 47 single faults in the reader, the loader, the evaluator, the shortening and the kernel's side of the interface each make a test fail;
+- **identical bits:** a third replay (five tapes, with lists and shortening, on 20,000 rounds of cells) gives one pinned digest natively for both digit sizes and in both WebAssembly builds. The digests of G3 and G4 are unchanged.
+
+**Moved to G7 (user, 2026-12-10):** the corpus tapes from the repository's own formulas (§4). Those formulas are LaTeX that only the app's parser reads, so their tapes need the TypeScript tape writer that G7's harness builds. G5's evidence stands on generated and named tapes.
 
 ### G6: the WebAssembly boundary (`rezanova-graph-wasm`)
 
@@ -187,7 +283,7 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 4. The corpus
 
-- **From the repository, by script:** every expression in Graphing's tests and in `src/app/graphing/graph-examples.ts` whose operators are all K1's. Expressions with other operators are kept as refusal cases.
+- **From the repository, by script** (built in G7 with the harness's tape writer; user, 2026-12-10)**:** every expression in Graphing's tests and in `src/app/graphing/graph-examples.ts` whose operators are all K1's. Expressions with other operators are kept as refusal cases.
 - **Boxes:** whole viewports and small cells, fixed in the corpus file.
 - **Generated:** expressions over K1's operators with fixed seeds, weighted toward the edges of the range.
 - **Lists:** written for K1, since today's engine has none.
@@ -198,8 +294,8 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
   | Module | May import |
   | --- | --- |
-  | `base` (rationals, the interval interface, the tape, the JSON reader, the evaluator) | nothing of `kernel` or `exact` |
-  | `kernel` (binary64 rounding, intervals, decorations, shortening) | `base` |
+  | `base` (rationals, the interval interface, the tape, the JSON reader, the evaluator, shortening) | nothing of `kernel` or `exact` |
+  | `kernel` (binary64 rounding, intervals, decorations, the interface's binary64 side) | `base` |
   | `exact` (empty until X1) | `base` |
 
   An edge between `kernel` and `exact` is added only by the specification of the part that needs it.
@@ -218,8 +314,10 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 7. Risks
 
-- **Speed is unknown until G7.** Exact rounding costs several floating-point operations per basic operation, and K1's integer powers above the square go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
-- **The edges of the range** (overflow in splitting, unrepresentable error terms) are where a wrong bound would hide. They carry their own proofs and generated tests.
+- **Speed is unknown until G7.** Exact rounding costs several operations per basic operation (G3's measurement: about 7 to 9 nanoseconds more per product or quotient), and K1's whole powers beyond the short ones go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
+- **The edges of the range** are where a wrong bound would hide. G3 has no separate path there: the whole-number comparison is the same for every input, and every input of the small formats is tried, overflow, underflow and subnormals included.
+- **Speed of the intervals, measured once in G4** (not tuned; with the making of the boxes, about 6 to 8 ns): a sum about 22 ns natively and 26 ns in WebAssembly, a product 30 and 35 (49 and 64 when both intervals contain zero), a quotient 31 and 36, a square root 29 and 34, a remainder 47 and 54, a cube of a full double 375 and 553 (two big-integer powers). G7 is the gate for speed.
+- **A whole power's enclosure has no proved size.** The loop of G3 ends for every input, but how many bits it needs for a result very close to a double is not bounded by a proof, and there is no limit on its work (standing rule). The first enclosure fails only for a result within about 2^-83 of a double.
 - **The list design precedes the input layer's list syntax.** A detail may need a version 2 of the tape contract; the tape is never stored, so that costs code only.
 - **The batch interface may change after E0.** It is the last gate but one for that reason.
 - **Our own JSON reader** is new code in a proof kernel. It accepts only the contract's shape and refuses everything else.
