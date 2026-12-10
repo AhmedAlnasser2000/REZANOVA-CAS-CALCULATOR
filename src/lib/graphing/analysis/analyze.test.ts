@@ -35,7 +35,7 @@ describe('Graph analysis authority', () => {
   it('proves polynomial roots, intercepts, and extrema with producer-owned MathJSON', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('quadratic', ['Add', ['Power', 'x', 2], -4]),
-    ], ['root', 'x-intercept', 'y-intercept', 'extremum']));
+    ], ['root', 'x-intercept', 'y-intercept', 'extremum']), undefined, { now: () => 0 });
     expect(result.status).toBe('complete');
     expect(result.evidence.filter((entry) => entry.feature === 'root').map((entry) => entry.coordinates?.x)).toEqual([
       { kind: 'exact', value: { canonicalLatex: '-2', mathJson: -2 } },
@@ -52,7 +52,7 @@ describe('Graph analysis authority', () => {
     const result = await runGraphAnalysisRequest(request([
       item('pole', ['Divide', 1, ['Add', 'x', -1]]),
       item('hole', ['Divide', ['Add', 'x', -2], ['Add', 'x', -2]]),
-    ], ['hole', 'pole', 'vertical-asymptote', 'domain-boundary', 'horizontal-asymptote']));
+    ], ['hole', 'pole', 'vertical-asymptote', 'domain-boundary', 'horizontal-asymptote']), undefined, { now: () => 0 });
     expect(result.evidence).toEqual(expect.arrayContaining([
       expect.objectContaining({ itemIds: ['pole'], feature: 'domain-boundary', level: 'exact-proved' }),
       // A rational function's pole is an exact root of its denominator (PTX2).
@@ -65,7 +65,7 @@ describe('Graph analysis authority', () => {
   it('proves numeric roots and intersections by interval arithmetic without upgrading them to exact proof', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('sine', ['Sin', 'x']), item('line', 'x'), item('half', ['Multiply', 0.5, 'x']),
-    ], ['root', 'intersection']));
+    ], ['root', 'intersection']), undefined, { now: () => 0 });
     // PTX-ENGINE1: the roots of sin x and its simple crossings with y = x/2 carry interval proofs, never exact;
     // sin x = x at 0 (a triple root, no proof at that size) stays numeric.
     expect(result.evidence.some((entry) => entry.feature === 'root' && entry.level === 'interval-proved')).toBe(true);
@@ -77,7 +77,7 @@ describe('Graph analysis authority', () => {
   it('reports exact real-domain boundaries for logarithms and radicals', async () => {
     const result = await runGraphAnalysisRequest(request([
       item('log', ['Ln', ['Add', 'x', 2]]), item('root', ['Sqrt', ['Add', 'x', -3]]),
-    ], ['domain-boundary']));
+    ], ['domain-boundary']), undefined, { now: () => 0 });
     expect(result.evidence.map((entry) => entry.coordinates?.x)).toEqual([
       { kind: 'exact', value: { canonicalLatex: '-2', mathJson: -2 } },
       { kind: 'exact', value: { canonicalLatex: '3', mathJson: 3 } },
@@ -88,7 +88,7 @@ describe('Graph analysis authority', () => {
     const result = await runGraphAnalysisRequest(request([
       surface('paraboloid', ['Add', ['Power', 'x', 2], ['Power', 'y', 2]]),
       surface('saddle', ['Multiply', 'x', 'y']),
-    ], ['stationary-point', 'local-extremum', 'level-contour']));
+    ], ['stationary-point', 'local-extremum', 'level-contour']), undefined, { now: () => 0 });
     expect(result.evidence).toEqual(expect.arrayContaining([
       expect.objectContaining({ itemIds: ['paraboloid'], feature: 'stationary-point', level: 'numeric-validated' }),
       expect.objectContaining({ itemIds: ['paraboloid'], feature: 'local-extremum', level: 'numeric-validated' }),
