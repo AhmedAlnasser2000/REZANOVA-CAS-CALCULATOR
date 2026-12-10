@@ -51,6 +51,12 @@ Of 2026-12-10, in G4's two planning rounds after its reading (the details are in
 - **The working group's test cases for K1's operators are copied into the repository** (ITF1788, Apache License 2.0), with their copyright header, the licence text and a note of what was removed, so that CI runs them. This replaces "registered as a research mirror" of 2026-12-09. Apache 2.0 is a permissive licence: it applies to that file and does not change the licence of the rest of the repository.
 - **The standard's text is not bought.** G4 is grounded on the definitions quoted by the working group's chair, on the technical editor's overview and on the group's own test cases. IEEE lists IEEE 1788-2015 as inactive since 2026-03-26 (not revised within ten years); IEEE 1788.1-2017, a simplified subset, is active; no newer text exists.
 
+Of 2026-12-10, in G5's two planning rounds after its reading (the details are in G5):
+
+- **The tape is in register form,** not postfix as today's: every instruction's result is a numbered value that later instructions read, so a part of a formula that appears twice is computed once. This is the form of the literature (Keeter 2020; Fidget). It does not change what a user types: the tape is made from the typed formula behind the scenes.
+- **The kernel merges repeated parts when it loads a tape,** so sharing does not depend on who wrote the tape.
+- **A position in a list that is not a whole number has no value** (`L[2.5]` is undefined, as a position past the end is), and the kernel says why. **The message is shown only once the slider is released,** never while it moves (the user's proposal: "the error message will never flicker"). The kernel's part is in G5; showing the message at rest is the app's, at K6.
+
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
 ## 2. What K1 carries
@@ -194,32 +200,60 @@ For each operation, the bound returned is the tightest double below (or above) t
 
 ### G5: the tape, the evaluator, lists and shortening (`base`, `kernel`)
 
-**The tape contract, `rezanova-graph/tape` version 1 (JSON):**
-- a flat list of instructions in postfix order, as today;
-- numbers as decimal text; the constants by name;
-- symbols by index, each marked as a box variable (an interval per evaluation) or a parameter (an exact double per evaluation, such as a slider value);
-- value kinds: scalar and list;
-- list instructions: literal, range, index, length;
-- an unknown field or operator is refused, never ignored.
+**As built (G5, 2026-12-10).** This section replaces its first version; what changed is said in each point.
 
-Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit stack, bounded by an exported constant.
+**The tape contract, `rezanova-graph/tape` version 1 (JSON), in register form** (user, 2026-12-10; the first version said "postfix, as today"):
 
-**The evaluator** is written once, generic over an interval type. K1 has two such types: the binary64 intervals of G4, and exact rational intervals. The second is the referee, and it proves the evaluator is ready for the any-precision type of X3a. (Square roots in the referee are rational enclosures with a stated width.)
+```json
+{ "contract": "rezanova-graph/tape", "version": 1,
+  "symbols": [{ "name": "x", "kind": "box" }, { "name": "a", "kind": "parameter" }],
+  "code": [["symbol", 0], ["symbol", 1], ["mul", 0, 1], ["number", "0.1"], ["add", 2, 3]],
+  "result": 4 }
+```
+
+- **Every instruction produces one value,** numbered by its place in `code`, and reads earlier values by their numbers. A value may be read any number of times (Keeter 2020, §2; Fidget's tapes).
+- **Symbols** are a variable of the box (an interval per evaluation) or a parameter (an exact double per evaluation, such as a slider's value).
+- **Instructions:** `symbol`; `number` (decimal text, read exactly); `constant` (`pi`, `e`); `neg`, `sqrt`, `abs`, `floor`, `ceil`, `round`, `sign`; `add`, `sub`, `mul`, `div`, `min`, `max`, `mod`; `pown` (a value and a whole exponent); and for lists `list` (of single values), `numbers` (of exact numbers), `range`, `index`, `length`.
+- **Refused, never ignored:** an unknown member, an instruction of the wrong shape, an operand that is not an earlier value, a list where one number is needed (or the reverse), a list inside a list. An operator of a later part is refused with the part's name (the elementary functions and `pow`: K2; complex operators: K4); any other unknown operator is refused as unknown. Each refusal is a typed reason that names the instruction.
+- **Limits, as exported constants:** 512 instructions and 64 symbols per tape (today's engine's limit of instructions), 10,000 elements per list (§1, 2026-12-09; §8), 16 levels of JSON nesting.
+
+**Graphing's own JSON reader** lives in `base`: standard JSON, read in one loop with an explicit stack, so no input can exhaust the call stack. Numbers are kept as their text; a repeated key is refused; each refusal gives the byte where reading stopped.
+
+**Loading merges repeated parts** (user, 2026-12-10): an instruction that computes the same thing from the same values as an earlier one becomes that earlier one (Keeter's merging of equal nodes, done by the kernel). A sum, a product, a minimum and a maximum are the same in either order of their operands and are merged across it; a difference and a quotient are not. What the result does not need is dropped. A ring, max(√(x²+y²) − 1, 0.5 − √(x²+y²)), written as a tree has 17 instructions and loads as 11, with one square root.
+
+**The evaluator** is written once, generic over an interval type, against the interval interface in `base` (the operations, the decoration and the flag, and four questions that the shortening asks). K1 has two such types: the binary64 decorated intervals of G4, and exact rational intervals. The second is the referee; it lives in the tests, gives the exact range of every operation from the definitions, and proves the evaluator is ready for the any-precision type of X3a. (Square roots in the referee are rational enclosures within one part in 2^300; π and e within 10^-50.)
+
+- **Numbers are enclosed once:** `0.1` is the two doubles around one tenth, not the double next to it; a parameter is its exact double; π and e are the two doubles around them.
+- **An evaluation keeps the value of every instruction:** the result, and the trace that the shortening reads.
+- **Refused at evaluation, with a typed reason:** the wrong number of inputs, a parameter that is not finite, a range with a zero step, a range of more than 10,000 elements. The tape stays usable.
 
 **Lists:**
-- a list is a sequence of scalar values with an exactly known length;
-- an operator applied to lists works element by element; with unequal lengths the result has the shorter length, as in Desmos;
-- a range's ends and step must be exact numbers (literals or parameters); its elements are the exact values a + k·step, each enclosed once, not sums of rounded steps;
-- an index must be an exact whole number; out of range gives the empty result;
-- a list longer than an exported limit is refused with a typed reason. The limit is 10,000 for now (§1, 2026-12-09; §8).
+- a list is a sequence of single values with an exactly known length;
+- an operator applied to lists works element by element; with unequal lengths the result has the shorter length, as in Desmos; a single number goes with every element (2 · [1, 2, 3] is [2, 4, 6]);
+- a range's start, step and end must be exact numbers (numbers or parameters); its elements are the exact values start + k·step, each enclosed once, not sums of rounded steps; a range whose end lies the other way is empty;
+- a position must be an exact number and counts from 1; **a position that is not a whole number, or that is outside the list, has no value** (the empty result), and the evaluation notes which of the two it was (user, 2026-12-10). The note is for the app: the message for a position that is not whole is shown only when the slider is released (K6);
+- lists are not shortened.
 
-**Per-cell shortening:** after an evaluation on a cell, an instruction decided on the whole cell is replaced: an absolute value of a one-signed argument, a minimum or maximum with a clear winner, a floor, ceiling, round or sign that is constant. The shortened tape is valid on that cell and every cell inside it.
+**Per-cell shortening** is written once for any interval type and lives in `base` (the first version placed it in `kernel`; it asks nothing that is particular to doubles). After an evaluation on a cell, an instruction that the evaluation has decided for the whole cell is replaced, and everything that only it needed is dropped: Keeter's method (2020, Algorithms 1 and 2), which records the decided minima and maxima and walks the tape once backwards over what is still needed. The shortened tape is valid on that cell, on every cell inside it, and for the parameter values it was made for (G6).
+
+- **What is replaced:** a minimum or maximum with a side that wins on the whole cell becomes that side; an absolute value of an operand that is one-signed on the cell becomes the operand or its opposite; a floor, ceiling, rounding or sign that takes one value on the cell becomes that number.
+- **What a proof kernel adds to the published method:**
+  - **the dropped side must be defined on the whole cell** (`def` or better). min(x, 10 + √(x − 3)) on [2, 4]: x is the smaller wherever the root exists, but the root is missing on part of the cell, where the minimum has no value either; the tape is kept whole. On [4, 5] it becomes x;
+  - **the claim of what was dropped is kept:** the kept value carries the dropped side's decoration and flag as a cap, and a decided number carries the decoration recorded on the cell, so the shortened tape never claims more than the full one did there. On a cell inside, it may claim less than the full tape would (the full tape can see that the smaller cell no longer touches a jump); it never claims more;
+  - **a step is replaced only where it is defined on the whole cell,** for the same reason.
+- **Not replaced:** the floored remainder (x − q·y in two rounded operations can be one place wider than the remainder's own bounds), and anything in a list.
 
 **Evidence:**
-- every corpus tape and generated tape: the binary64 result contains the rational result on every box;
-- a tape using a refused operator is refused with the right reason, and the module stays usable;
-- lists: against the referee; ranges with fractional steps (such as 0, 0.1, …, 1) have the exact number of elements;
-- shortening: on every sub-cell the shortened tape's result contains the referee's and is never wider than the full tape's.
+- **generated tapes against the exact referee:** 150,000 tapes over K1's operators, each on four boxes with a parameter value (300 tapes in the ordinary run). For every instruction the binary64 enclosure contains the exact one and claims no more;
+- **against the instructions' meaning at points:** the same tapes are also evaluated at nine points of each box by code in the test that shares nothing with the evaluator, not even the choice of operation for an instruction. Every enclosure holds the value at every point, and a value claimed defined on the box is defined at each. (The first planted-fault run showed the need: an operator exchanged in the evaluator deceives both interval evaluations alike.)
+- **every operator once by name,** on values where exchanging any two operators changes a result;
+- **shortening:** on its own cell the shortened tape gives the full tape's enclosure with the same decoration and flag; on three cells inside it, the same enclosure with a claim that is never stronger, and it contains the exact referee's. Named cases for each rule above;
+- **lists:** against the referee; a range from 0 to 1 in steps of 0.1 has exactly 11 elements, each the enclosure of k/10; the limit is met at exactly 10,000 elements and refused at 10,001;
+- **refusals:** every reason of the loader and of the evaluator once, limits read from the exported constants; a million open brackets are refused at once; the tape is usable after a refused evaluation;
+- **planted faults:** 47 single faults in the reader, the loader, the evaluator, the shortening and the kernel's side of the interface each make a test fail;
+- **identical bits:** a third replay (five tapes, with lists and shortening, on 20,000 rounds of cells) gives one pinned digest natively for both digit sizes and in both WebAssembly builds. The digests of G3 and G4 are unchanged.
+
+**Moved to G7 (user, 2026-12-10):** the corpus tapes from the repository's own formulas (§4). Those formulas are LaTeX that only the app's parser reads, so their tapes need the TypeScript tape writer that G7's harness builds. G5's evidence stands on generated and named tapes.
 
 ### G6: the WebAssembly boundary (`rezanova-graph-wasm`)
 
@@ -249,7 +283,7 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 ## 4. The corpus
 
-- **From the repository, by script:** every expression in Graphing's tests and in `src/app/graphing/graph-examples.ts` whose operators are all K1's. Expressions with other operators are kept as refusal cases.
+- **From the repository, by script** (built in G7 with the harness's tape writer; user, 2026-12-10)**:** every expression in Graphing's tests and in `src/app/graphing/graph-examples.ts` whose operators are all K1's. Expressions with other operators are kept as refusal cases.
 - **Boxes:** whole viewports and small cells, fixed in the corpus file.
 - **Generated:** expressions over K1's operators with fixed seeds, weighted toward the edges of the range.
 - **Lists:** written for K1, since today's engine has none.
@@ -260,8 +294,8 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
   | Module | May import |
   | --- | --- |
-  | `base` (rationals, the interval interface, the tape, the JSON reader, the evaluator) | nothing of `kernel` or `exact` |
-  | `kernel` (binary64 rounding, intervals, decorations, shortening) | `base` |
+  | `base` (rationals, the interval interface, the tape, the JSON reader, the evaluator, shortening) | nothing of `kernel` or `exact` |
+  | `kernel` (binary64 rounding, intervals, decorations, the interface's binary64 side) | `base` |
   | `exact` (empty until X1) | `base` |
 
   An edge between `kernel` and `exact` is added only by the specification of the part that needs it.

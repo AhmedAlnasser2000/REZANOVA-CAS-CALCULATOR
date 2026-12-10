@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The replays give their pinned digests natively (K1 specification G3 and G4), for both digit sizes of the big
+//! The replays give their pinned digests natively (K1 specification G3, G4 and G5), for both digit sizes of the big
 //! integers. `tools/graph-kernel-parity.mjs` asks the same of both WebAssembly builds, so the kernel's bounds and
 //! decorations are the same bits on every target.
 
-use rezanova_graph_wasm::replay::{interval_digest, round_digest};
+use rezanova_graph_wasm::replay::{interval_digest, round_digest, tape_digest};
 
 /// A pinned line: the number of rounds and the digest in hexadecimal.
 fn pinned(line: &str) -> (u32, &str) {
@@ -32,8 +32,14 @@ fn the_interval_replay_gives_the_pinned_digest() {
 }
 
 #[test]
+fn the_tape_replay_gives_the_pinned_digest() {
+    let (count, digest) = pinned(include_str!("tape-digest.txt"));
+    assert_eq!(format!("{:016x}", tape_digest(count)), digest);
+}
+
+#[test]
 fn the_digests_depend_on_every_round() {
-    for digest in [round_digest, interval_digest] {
+    for digest in [round_digest, interval_digest, tape_digest] {
         let digests = [1, 2, 3, 1000, 1001].map(digest);
         for (i, a) in digests.iter().enumerate() {
             assert!(digests[i + 1..].iter().all(|b| a != b));

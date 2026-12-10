@@ -7,8 +7,8 @@
 //! The replay generates operands from a fixed seed, runs every rounding operation on them and folds every bit of
 //! every result into one number. The native test pins that number (`tests/round-digest.txt`), and the check of the
 //! WebAssembly modules compares theirs with it (`tools/graph-kernel-parity.mjs`). A second replay does the same for
-//! the interval operations with their decorations (G4; `tests/interval-digest.txt`), so the first number stays what
-//! G3 pinned. Whether the bounds are *right* is
+//! the interval operations with their decorations (G4; `tests/interval-digest.txt`), and a third for tapes: loading,
+//! evaluation, lists and shortening (G5; `tests/tape-digest.txt`). Each gate's number stays what that gate pinned. Whether the bounds are *right* is
 //! not asked here: the kernel's own tests ask that, against the exact rationals.
 //!
 //! Nothing in the product module refers to this file, so it carries none of it; the export exists only in a build
@@ -16,6 +16,9 @@
 
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
+use rezanova_graph::base::evaluate::{Value, evaluate};
+use rezanova_graph::base::shorten::shorten;
+use rezanova_graph::base::tape::Tape;
 use rezanova_graph::kernel::interval::{Decorated, Decoration, Interval};
 use rezanova_graph::kernel::round::{self, Bounds};
 
@@ -215,6 +218,87 @@ pub fn interval_digest(count: u32) -> u64 {
         replay.decorated(x.modulo(Decorated::new(divisor)));
         // A chain, so that weakened decorations travel.
         replay.decorated(x.abs().sqrt().add(y.floor()).div(y));
+    }
+    replay.digest
+}
+
+/// The tapes of the third replay. Symbols: x and y of the box, and the parameter a.
+const TAPES: [&str; 5] = [
+    // A ring: max(√(x² + y²) − 1, 0.5 − √(x² + y²)).
+    r#"["symbol",0],["pown",0,2],["symbol",1],["pown",2,2],["add",1,3],["sqrt",4],["number","1"],["sub",5,6],
+       ["number","0.5"],["sub",8,5],["max",7,9]"#,
+    // min(|x| − a, ⌊y⌋ + mod(x, 2)) / (x² + 0.1)
+    r#"["symbol",0],["abs",0],["symbol",2],["sub",1,2],["symbol",1],["floor",4],["number","2"],["mod",0,6],
+       ["add",5,7],["min",3,8],["pown",0,2],["number","0.1"],["add",10,11],["div",9,12]"#,
+    // √(x − a) · sign(y) + round(x) / y
+    r#"["symbol",0],["symbol",2],["sub",0,1],["sqrt",2],["symbol",1],["sign",4],["mul",3,5],["round",0],
+       ["div",7,4],["add",6,8]"#,
+    // x · [0, 0.1, …, 1] − a: a list.
+    r#"["number","0"],["number","0.1"],["number","1"],["range",0,1,2],["symbol",0],["mul",3,4],["symbol",2],
+       ["sub",5,6]"#,
+    // [10, 20, 30][a] + π · y: an element by a position that may not be whole or in range.
+    r#"["numbers",["10","20","30"]],["symbol",2],["index",0,1],["constant","pi"],["symbol",1],["mul",3,4],
+       ["add",2,5]"#,
+];
+
+fn load(code: &str, result: usize) -> Tape {
+    let symbols = r#"{"name":"x","kind":"box"},{"name":"y","kind":"box"},{"name":"a","kind":"parameter"}"#;
+    let text = tape_text(symbols, code, result);
+    Tape::load(&text).expect("the replay's tapes are well formed")
+}
+
+fn tape_text(symbols: &str, code: &str, result: usize) -> String {
+    format!(
+        r#"{{"contract":"rezanova-graph/tape","version":1,"symbols":[{symbols}],"code":[{code}],"result":{result}}}"#
+    )
+}
+
+impl Replay {
+    /// A cell as a view of a graph has them: a centre within ±10 and a half-width from nothing to a few units.
+    fn cell(&mut self) -> Decorated<f64> {
+        let centre = self.signed(640) as f64 / 64.0;
+        let half = [0.0, 0.015625, 0.25, 1.0, 4.0][self.below(5) as usize];
+        Decorated::new(Interval::new(centre - half, centre + half).unwrap_or_else(Interval::entire))
+    }
+
+    fn result(&mut self, value: &Value<Decorated<f64>>) {
+        match value {
+            Value::Scalar(x) => self.decorated(*x),
+            Value::List(elements) => {
+                self.fold(elements.len() as u64);
+                for element in elements {
+                    self.decorated(*element);
+                }
+            }
+        }
+    }
+}
+
+/// The digest of `count` rounds of the tape replay: each tape evaluated on a generated cell, shortened there, and
+/// the shortened tape evaluated on the same cell.
+pub fn tape_digest(count: u32) -> u64 {
+    let results = [10, 13, 9, 7, 6];
+    let tapes: Vec<Tape> = TAPES
+        .iter()
+        .zip(results)
+        .map(|(code, result)| load(code, result))
+        .collect();
+    let mut replay = Replay {
+        state: 0x6735_D16E_5700_0001,
+        digest: 0xCBF2_9CE4_8422_2325,
+    };
+    for _ in 0..count {
+        let boxes = [replay.cell(), replay.cell()];
+        let parameter = replay.signed(40) as f64 / 8.0;
+        for tape in &tapes {
+            let evaluation = evaluate(tape, &boxes, &[parameter]).expect("the replay's inputs fit its tapes");
+            replay.result(evaluation.result(tape));
+            replay.fold(evaluation.notes.len() as u64);
+            let short = shorten(tape, &evaluation);
+            replay.fold(short.code().len() as u64);
+            let again = evaluate(&short, &boxes, &[parameter]).expect("a shortened tape takes the same inputs");
+            replay.result(again.result(&short));
+        }
     }
     replay.digest
 }

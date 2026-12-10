@@ -3,27 +3,10 @@
 
 //! Decorations: what is proved about a function on its input box, beside the enclosure of its range.
 
+pub use crate::base::Decoration;
 use crate::kernel::round::Format;
 
 use super::set::Interval;
-
-/// A decoration of IEEE 1788's set-based flavor, in the standard's order: a larger one says more.
-///
-/// For the function `f` that a computation has evaluated on the input box `x`:
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Decoration {
-    /// Not an interval: the result of an invalid construction.
-    Ill,
-    /// Trivial: nothing is claimed. `f` may be undefined on part or on all of `x`.
-    Trv,
-    /// Defined: `x` is not empty and `f` is defined at every point of it.
-    Def,
-    /// Defined and continuous: as [`Decoration::Def`], and the restriction of `f` to `x` is continuous.
-    Dac,
-    /// Common: `x` is bounded, `f` is defined and continuous at each point of `x`, and the computed enclosure is
-    /// bounded (nothing overflowed on the way).
-    Com,
-}
 
 /// An interval with what is proved about the function that produced it.
 ///

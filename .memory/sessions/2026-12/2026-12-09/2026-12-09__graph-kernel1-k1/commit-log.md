@@ -32,3 +32,4 @@ Merged by the user as #92 (`42448c3b`).
 
 - G3, exact directed rounding: one commit, approved by the user on its results (2026-12-10: "you can commit"). Amended once before any push, on the user's decision the same day, to correct where the rounding rule comes from (Kashiwagi 2014); the code is unchanged.
 - G4, intervals and decorations: one commit, approved by the user on its results (2026-12-10: "you can commit G4").
+- G5, the tape, the evaluator, lists and shortening: one commit, approved by the user on its results (2026-12-10: "Yes for all").

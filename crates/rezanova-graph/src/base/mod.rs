@@ -6,11 +6,19 @@
 //! - [`rational`]: Graphing's own exact rationals on `rezanova-bigint` (G2). They are the exact referee of the
 //!   kernel's rounding, intervals and evaluator, and the base of the exact tier later.
 //!
-//! Built by K1's later gates: the interval interface, the tape and its reader, and the evaluator written once for any
-//! interval type (G5).
+//! - [`interval`]: the interval interface, what the evaluator asks of an interval type (G5).
+//! - [`json`] and [`tape`]: Graphing's own JSON reader, and the tape in register form with its loader (G5).
+//! - [`evaluate`] and [`shorten`]: the evaluator and the per-cell shortening, each written once for any interval
+//!   type (G5).
 
+pub mod evaluate;
+pub mod interval;
+pub mod json;
 pub mod rational;
+pub mod shorten;
+pub mod tape;
 
+pub use interval::{Constant, Decoration, Enclosure};
 pub use rational::{DecimalError, Rational};
 /// A rounding direction for a result that is not exact (the big integers' own type).
 pub use rezanova_bigint::Round;

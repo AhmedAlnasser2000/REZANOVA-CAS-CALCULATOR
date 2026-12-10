@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! The interval interface (K1 specification G5): what the evaluator asks of an interval type. The evaluator and the
+//! shortening are written once against it. The kernel implements it with binary64 intervals; the tests implement it
+//! with exact rational intervals, the referee; the exact tier will implement it with any-precision intervals.
+
+use super::rational::Rational;
+
+/// A decoration of IEEE 1788's set-based flavor, in the standard's order: a larger one says more.
+///
+/// For the function `f` that a computation has evaluated on the input box `x`:
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Decoration {
+    /// Not an interval: the result of an invalid construction.
+    Ill,
+    /// Trivial: nothing is claimed. `f` may be undefined on part or on all of `x`.
+    Trv,
+    /// Defined: `x` is not empty and `f` is defined at every point of it.
+    Def,
+    /// Defined and continuous: as [`Decoration::Def`], and the restriction of `f` to `x` is continuous.
+    Dac,
+    /// Common: `x` is bounded, `f` is defined and continuous at each point of `x`, and the computed enclosure is
+    /// bounded (nothing overflowed on the way).
+    Com,
+}
+
+/// A constant that a tape names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Constant {
+    /// The ratio of a circle's circumference to its diameter.
+    Pi,
+    /// The base of the natural logarithm.
+    E,
+}
+
+/// An enclosure of a real quantity over an input box, with what is proved about the function that produced it: its
+/// decoration and the "differentiable" flag (K1 specification G4).
+///
+/// Every operation must return an enclosure of the operation's range over its operands, taken where the operation is
+/// defined, with a decoration and a flag that are never stronger than the truth.
+pub trait Enclosure: Clone {
+    /// An enclosure of one exact number, as tight as the type allows.
+    fn number(value: &Rational) -> Self;
+    /// An enclosure of a named constant.
+    fn constant(constant: Constant) -> Self;
+    /// The result that has no value anywhere.
+    fn nowhere() -> Self;
+
+    /// `−x`.
+    fn neg(&self) -> Self;
+    /// `√x`.
+    fn sqrt(&self) -> Self;
+    /// `|x|`.
+    fn abs(&self) -> Self;
+    /// `⌊x⌋`.
+    fn floor(&self) -> Self;
+    /// `⌈x⌉`.
+    fn ceil(&self) -> Self;
+    /// The nearest whole number, a tie going to the even one.
+    fn round(&self) -> Self;
+    /// The sign: −1, 0 or 1.
+    fn sign(&self) -> Self;
+    /// `x^n` for a whole `n`.
+    fn pown(&self, n: i64) -> Self;
+    /// `x + y`.
+    fn add(&self, other: &Self) -> Self;
+    /// `x − y`.
+    fn sub(&self, other: &Self) -> Self;
+    /// `x · y`.
+    fn mul(&self, other: &Self) -> Self;
+    /// `x / y`.
+    fn div(&self, other: &Self) -> Self;
+    /// The smaller of `x` and `y`.
+    fn min(&self, other: &Self) -> Self;
+    /// The larger of `x` and `y`.
+    fn max(&self, other: &Self) -> Self;
+    /// The floored remainder `x − y·⌊x/y⌋`.
+    fn modulo(&self, other: &Self) -> Self;
+
+    /// The decoration.
+    fn decoration(&self) -> Decoration;
+    /// Whether the function is proved continuously differentiable on the whole input box.
+    fn is_differentiable(&self) -> bool;
+    /// The same enclosure with a claim no stronger than the given decoration and flag.
+    fn capped(&self, decoration: Decoration, differentiable: bool) -> Self;
+
+    /// Whether the enclosure has a value and none of its values is negative.
+    fn is_not_negative(&self) -> bool;
+    /// Whether the enclosure has a value and none of its values is positive.
+    fn is_not_positive(&self) -> bool;
+    /// Whether both enclosures have a value and no value of `self` is above any value of `other`.
+    fn is_never_above(&self, other: &Self) -> bool;
+    /// The one value of an enclosure that is a single number.
+    fn single_value(&self) -> Option<Rational>;
+}

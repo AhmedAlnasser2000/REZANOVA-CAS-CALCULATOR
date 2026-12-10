@@ -96,3 +96,21 @@ Changed from the specification's first version, with the reasons in the specific
 Found by the exhaustive test and fixed: the whole part of an overflowed quotient in `mod`.
 
 Not extended: `rezanova-bigint`. Not built: the interval interface in `base` (G5).
+
+### G5: the tape, the evaluator, lists and shortening (`backend`)
+
+Built:
+
+- `base/json.rs`: Graphing's own JSON reader (one loop, explicit stack, bounded nesting).
+- `base/tape.rs`: the tape in register form, its loader with typed refusals, the merging of repeated parts, and the dropping of what the result does not need.
+- `base/interval.rs`: the interval interface, and the decoration type (moved here from the kernel, which re-exports it).
+- `base/evaluate.rs`: the evaluator, for any interval type; values, lists, notes and refusals.
+- `base/shorten.rs`: per-cell shortening, for any interval type.
+- `kernel/interval/enclosure.rs`: the binary64 side of the interface.
+- Tests: the reader and the loader; generated tapes against exact rational intervals (the referee, in the tests) and against a point evaluator that shares nothing with the evaluator; lists; shortening; a third replay and digest.
+
+Decided with the user (2026-12-10): register form; the kernel merges repeated parts; a position that is not whole has no value, with its message shown only when the slider is released (K6).
+
+Changed from the specification's first version, with the reasons in the specification: register form instead of postfix; shortening in `base`; the two conditions that make shortening sound in a proof kernel.
+
+Not built: the corpus from the repository's formulas (moved to G7 by the user, with the TypeScript tape writer).

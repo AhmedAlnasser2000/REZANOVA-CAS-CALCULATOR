@@ -14,6 +14,7 @@
 
 mod arith;
 mod decorated;
+mod enclosure;
 mod set;
 mod steps;
 

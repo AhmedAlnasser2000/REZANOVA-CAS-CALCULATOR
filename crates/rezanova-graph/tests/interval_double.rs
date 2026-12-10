@@ -13,58 +13,8 @@ use core::f64::consts::TAU;
 use core::ops::{Add, Div, Mul};
 
 use rezanova_graph::kernel::interval::{Decorated, Decoration, Interval};
-use support::{LARGE, Rng, SMALL, check, next_down, next_up};
-
-fn bound(rng: &mut Rng) -> f64 {
-    let sign = if rng.flip() { 1.0 } else { -1.0 };
-    match rng.below(12) {
-        0..=3 => rng.double(),
-        4 | 5 => rng.range(-40, 40) as f64 / 2.0,
-        6 => rng.range(-2000, 2000) as f64 / 64.0,
-        7 => rng.range(-12, 12) as f64,
-        8 => sign * f64::INFINITY,
-        9 => sign * 0.0,
-        10 => sign * f64::MAX,
-        _ => sign * f64::from_bits(rng.below(4)),
-    }
-}
-
-fn finite(rng: &mut Rng) -> f64 {
-    loop {
-        let x = bound(rng);
-        if x.is_finite() {
-            return x;
-        }
-    }
-}
-
-/// `x` moved up by a few doubles.
-fn a_little_above(rng: &mut Rng, x: f64) -> f64 {
-    let mut y = x;
-    for _ in 0..rng.below(4) {
-        if next_up(y).is_finite() {
-            y = next_up(y);
-        }
-    }
-    y
-}
-
-fn interval(rng: &mut Rng) -> Interval<f64> {
-    match rng.below(40) {
-        0 => Interval::empty(),
-        1..=7 => Interval::point(finite(rng)).unwrap(),
-        8..=15 => {
-            let a = finite(rng);
-            Interval::new(a, a_little_above(rng, a)).unwrap()
-        }
-        _ => loop {
-            let (a, b) = (bound(rng), bound(rng));
-            if let Some(interval) = Interval::new(if a <= b { a } else { b }, if a <= b { b } else { a }) {
-                return interval;
-            }
-        },
-    }
-}
+use support::boxes::{a_little_above, interval};
+use support::{LARGE, Rng, SMALL, check, next_down};
 
 /// A box for the remainder: a divisor of one value or a narrow one, and a dividend next to a multiple of it.
 fn around_a_multiple(rng: &mut Rng) -> (Interval<f64>, Interval<f64>) {

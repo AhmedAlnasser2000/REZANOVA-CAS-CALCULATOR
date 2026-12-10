@@ -5,7 +5,9 @@
 //! (no outside crates, no clock).
 #![allow(dead_code)]
 
+pub mod boxes;
 pub mod check;
+pub mod exact_interval;
 pub mod itl;
 pub mod range;
 pub mod small;

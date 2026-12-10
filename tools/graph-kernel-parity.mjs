@@ -3,9 +3,10 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // GRAPH-KERNEL1 K1: checks Graphing's WebAssembly module (rezanova-graph-wasm) in Node with built-ins only (the
-// rust-core CI job installs no npm packages); docs/architecture/graphing/k1-core-spec.md G3 and G4.
-// - Harness module (built with the test-only `harness` feature): the rounding replay (G3) and the interval replay (G4)
-//   return the digests pinned in crates/rezanova-graph-wasm/tests/round-digest.txt and interval-digest.txt, the same
+// rust-core CI job installs no npm packages); docs/architecture/graphing/k1-core-spec.md G3 to G5.
+// - Harness module (built with the test-only `harness` feature): the rounding replay (G3), the interval replay (G4) and
+//   the tape replay (G5) return the digests pinned in crates/rezanova-graph-wasm/tests/ (round-digest.txt,
+//   interval-digest.txt, tape-digest.txt), the same
 //   ones the native test checks for both digit sizes. So the kernel's rounded bounds, its intervals and their
 //   decorations are the same bits natively and in this WebAssembly build.
 // - With --product: the module the app will load imports nothing, exports exactly the product functions and holds
@@ -35,7 +36,7 @@ if (product) {
 } else {
   const exports = new WebAssembly.Instance(module, {}).exports;
   // Each replay with its pinned line: "<rounds> <16 hexadecimal digits>".
-  const replays = [['rounding', 'rg_round_digest', 'round-digest.txt'], ['interval', 'rg_interval_digest', 'interval-digest.txt']];
+  const replays = [['rounding', 'rg_round_digest', 'round-digest.txt'], ['interval', 'rg_interval_digest', 'interval-digest.txt'], ['tape', 'rg_tape_digest', 'tape-digest.txt']];
   for (const [name, entry, pinnedFile] of replays) {
     const [count, pinned, ...rest] = readFileSync(path.join(root, 'crates/rezanova-graph-wasm/tests', pinnedFile), 'utf8').trim().split(/\s+/);
     if (rest.length !== 0 || !/^[1-9]\d*$/.test(count) || !/^[0-9a-f]{16}$/.test(pinned)) fail(`${pinnedFile} is not "<rounds> <16 hexadecimal digits>"`);

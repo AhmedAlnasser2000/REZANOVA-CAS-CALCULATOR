@@ -93,3 +93,21 @@
 | The policy (it accepts the Apache-2.0 test file), the module rule, their 19 tests | pass |
 | G3's planted faults on the code as G4 leaves it | 48 planted, each caught |
 | The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |
+
+## G5 (`backend`): the tape, the evaluator, lists and shortening
+
+| Check | Result |
+| --- | --- |
+| The reader | every kind of JSON value; 22 texts that are not JSON, each refused at the right byte; nesting bounded by the exported constant; a million open brackets refused at once |
+| The loader | every reason once, limits read from the exported constants; the ring merges from 17 written instructions to 11; a difference is not merged across its order; what the result does not need is dropped |
+| Generated tapes against the exact referee | 300 tapes in the ordinary run, 150,000 optimized: every instruction, four boxes each |
+| Against the meaning at points | the same tapes at nine points of each box, by code that shares nothing with the evaluator |
+| Shortening | same enclosure, decoration and flag on its own cell; same enclosure and a claim never stronger on three cells inside; contains the referee; named cases for every rule |
+| Lists | against the referee; exact element counts; the limit at exactly 10,000 |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g5-mutations.py`) | 47 planted, each caught. The first run caught 40 of 48: six showed gaps in the tests (closed), one was not a fault (documented in the script), one did not compile (corrected) |
+| Identical bits | tape replay, 20,000 rounds: `d1bbe9d1bba1fbaa` natively (both digit sizes) and in both WebAssembly builds; the other two digests unchanged |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 57 tests pass on each (G5 adds 6 for the reader and the loader, 7 for the evaluator, 1 for the tape replay's digest); 11 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 63 pass on each; G5's large set (150,000 tapes, 600,000 evaluations, 413,863 of them giving a shorter tape) in 16 s (17 s with 32-bit digits) |
+| clippy on both crates with `-D warnings` in six configurations; `cargo fmt --all --check`; the policy, the module rule and their 19 tests; every static validator of `ci-linux`; `npm run lint` | pass (lint: no error; one warning in a file this gate does not touch) |
+| The corpus from the repository's formulas | not built: it needs the TypeScript tape writer of G7's harness |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |
