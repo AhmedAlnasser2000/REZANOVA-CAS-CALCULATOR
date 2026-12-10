@@ -181,15 +181,6 @@ pub struct Case {
     pub set: SolutionSet,
 }
 
-/// A candidate whose verification could not be decided.
-#[derive(Clone, Debug)]
-pub struct Candidate {
-    /// The point.
-    pub point: Point,
-    /// The derivations that produced it.
-    pub derivations: Vec<String>,
-}
-
 /// A cell of a cylindrical region: an interval of its level's variable, and the cells of the next variable over it.
 #[derive(Clone, Debug)]
 pub struct RegionCell {
@@ -298,13 +289,6 @@ pub enum SolutionSet {
     },
     /// A proven-equivalent relation problem left unsolved.
     ReducedForm(Box<RelationProblem>),
-    /// Candidates whose verification could not be decided.
-    Unconfirmed {
-        /// Variables.
-        variables: Vec<String>,
-        /// Candidates.
-        candidates: Vec<Candidate>,
-    },
     /// A region of ℝⁿ as nested cells.
     Cylindrical {
         /// Variables.
@@ -331,7 +315,6 @@ impl SolutionSet {
             SolutionSet::Periodic { .. } => "periodic",
             SolutionSet::Parametric { .. } => "parametric",
             SolutionSet::ReducedForm(_) => "reduced-form",
-            SolutionSet::Unconfirmed { .. } => "unconfirmed",
             SolutionSet::Cylindrical { .. } => "cylindrical",
             SolutionSet::Truth(_) => "truth",
         }
@@ -691,7 +674,6 @@ pub fn set_variables(set: &SolutionSet) -> Vec<String> {
         | SolutionSet::RootSet { variables, .. }
         | SolutionSet::Periodic { variables, .. }
         | SolutionSet::Parametric { variables, .. }
-        | SolutionSet::Unconfirmed { variables, .. }
         | SolutionSet::Cylindrical { variables, .. } => variables.clone(),
         SolutionSet::PeriodicSet(p) => p.variables.clone(),
     }
@@ -818,36 +800,6 @@ pub fn normalize_set(store: &mut ExpressionStore, set: &SolutionSet, domain: Eva
         }
         SolutionSet::ReducedForm(_) | SolutionSet::Truth(_) => Ok(set.clone()),
         SolutionSet::Cylindrical { variables, cells } => normalize_region(store, variables, cells),
-        SolutionSet::Unconfirmed { variables, candidates } => {
-            let mut merged: InsertionMap<String, (Point, Vec<String>)> = InsertionMap::new();
-            for c in candidates {
-                let mut point = Vec::with_capacity(c.point.len());
-                for v in &c.point {
-                    point.push(normalize_value(store, v, domain)?);
-                }
-                let key = point_key(store, &point)?;
-                let mut entry = merged.get(&key).cloned().unwrap_or((point, Vec::new()));
-                for d in &c.derivations {
-                    if !entry.1.contains(d) {
-                        entry.1.push(d.clone());
-                    }
-                }
-                merged.insert(key, entry);
-            }
-            let mut entries: Vec<(Point, Vec<String>)> = merged.into_entries().into_iter().map(|(_, e)| e).collect();
-            js_sort_by(&mut entries, |a, b| compare_points(store, &a.0, &b.0))?;
-            let candidates = entries
-                .into_iter()
-                .map(|(point, mut derivations)| {
-                    derivations.sort_by(|a, b| js_compare(a, b));
-                    Candidate { point, derivations }
-                })
-                .collect();
-            Ok(SolutionSet::Unconfirmed {
-                variables: check_variables(variables)?,
-                candidates,
-            })
-        }
     }
 }
 
@@ -1145,13 +1097,6 @@ pub fn set_key(store: &mut ExpressionStore, set: &SolutionSet) -> Res<String> {
             conditions_key(store, constraints)
         ),
         SolutionSet::ReducedForm(problem) => format!("reduced{{{}}}", problem.hash),
-        SolutionSet::Unconfirmed { variables, candidates } => {
-            let mut parts = Vec::with_capacity(candidates.len());
-            for c in candidates {
-                parts.push(format!("{}<{}>", point_key(store, &c.point)?, c.derivations.join(",")));
-            }
-            format!("unconfirmed({}){{{}}}", variables.join(","), parts.join("|"))
-        }
         SolutionSet::Cylindrical { variables, cells } => {
             format!("cylindrical({}){{{}}}", variables.join(","), region_key(store, cells)?)
         }

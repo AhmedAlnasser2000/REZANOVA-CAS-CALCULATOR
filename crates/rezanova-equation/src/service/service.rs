@@ -284,4 +284,58 @@ mod tests {
         );
         println!("at the first limit with a preview ({lo} of {full}): {answer}");
     }
+
+    /// A request in x (and the parameter a) from page rows, with a work limit.
+    fn rows_request(rows: &[(&str, &str, &str)], work: u64) -> Json {
+        let rows: Vec<String> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, (json, symbols, sign))| {
+                format!(r#"{{"kind":"relation","json":{json},"symbols":{symbols},"signs":["{sign}"],"source":{i}}}"#)
+            })
+            .collect();
+        let input: Vec<String> = (0..rows.len()).map(|i| format!(r#"{{"math":"row {i}"}}"#)).collect();
+        parse(&format!(
+            r#"{{"rows":[{}],"input":[{}],"targets":["x"],"domain":"real","limits":{{"work":{work},"allocation":1000000000000}},"digits":6}}"#,
+            rows.join(","),
+            input.join(",")
+        ))
+        .expect("request")
+    }
+
+    fn outcome_and_text(r: &Json) -> (String, String) {
+        let document = r.get("document");
+        let kind = document
+            .and_then(|d| d.get("primary"))
+            .and_then(|p| p.get("outcome"))
+            .and_then(|o| o.get("kind"))
+            .and_then(Json::as_str)
+            .unwrap_or("-");
+        let text = r
+            .get("presentations")
+            .and_then(|p| p.get("exact"))
+            .and_then(|e| e.get("plainText"))
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        (kind.to_string(), text.to_string())
+    }
+
+    /// |x − |x − 1|| = 1 (W1a): answered with little work, shown as a point beside an interval; with a parameter,
+    /// a typed refusal at once (W3's parametric gate owns it), never a stop.
+    #[test]
+    fn nested_absolute_values_answer_without_running_to_the_limit() {
+        const NESTED: &str = r#"["Equal",["Abs",["Subtract","x",["Abs",["Subtract","x",1]]]],1]"#;
+        let r = execute_equation(&rows_request(&[(NESTED, r#"["x"]"#, "eq")], 10_000_000), &mut |_| {});
+        assert_eq!(
+            outcome_and_text(&r),
+            ("solved".to_string(), "x ∈ {0} ∪ [1, ∞)".to_string())
+        );
+        const PARAMETER: &str = r#"["Equal",["Abs",["Subtract","x",["Abs",["Subtract","x","a"]]]],"a"]"#;
+        let rows = [
+            (PARAMETER, r#"["a","x"]"#, "eq"),
+            (r#"["Greater","a",0]"#, r#"["a"]"#, "order"),
+        ];
+        let r = execute_equation(&rows_request(&rows, 10_000_000), &mut |_| {});
+        assert_eq!(outcome_and_text(&r).0, "incomplete");
+    }
 }
