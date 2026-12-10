@@ -3,10 +3,11 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // GRAPH-KERNEL1 K1: checks Graphing's WebAssembly module (rezanova-graph-wasm) in Node with built-ins only (the
-// rust-core CI job installs no npm packages); docs/architecture/graphing/k1-core-spec.md G3.
-// - Harness module (built with the test-only `harness` feature): the rounding replay returns the digest pinned in
-//   crates/rezanova-graph-wasm/tests/round-digest.txt, the same one the native test checks for both digit sizes. So
-//   the kernel's rounded bounds are the same bits natively and in this WebAssembly build.
+// rust-core CI job installs no npm packages); docs/architecture/graphing/k1-core-spec.md G3 and G4.
+// - Harness module (built with the test-only `harness` feature): the rounding replay (G3) and the interval replay (G4)
+//   return the digests pinned in crates/rezanova-graph-wasm/tests/round-digest.txt and interval-digest.txt, the same
+//   ones the native test checks for both digit sizes. So the kernel's rounded bounds, its intervals and their
+//   decorations are the same bits natively and in this WebAssembly build.
 // - With --product: the module the app will load imports nothing, exports exactly the product functions and holds
 //   nothing of the replay.
 //
@@ -32,11 +33,15 @@ if (product) {
   if (exported.join() !== PRODUCT.join()) fail(`the product module exports ${exported.join()}, not ${PRODUCT.join()}`);
   console.log(`Graphing's product module: no imports; exports ${exported.join(', ')}.`);
 } else {
-  const [count, pinned, ...rest] = readFileSync(path.join(root, 'crates/rezanova-graph-wasm/tests/round-digest.txt'), 'utf8').trim().split(/\s+/);
-  if (rest.length !== 0 || !/^[1-9]\d*$/.test(count) || !/^[0-9a-f]{16}$/.test(pinned)) fail('round-digest.txt is not "<rounds> <16 hexadecimal digits>"');
-  const { rg_round_digest } = new WebAssembly.Instance(module, {}).exports;
-  if (typeof rg_round_digest !== 'function') fail('the module has no rg_round_digest: build it with --features harness');
-  const digest = BigInt.asUintN(64, rg_round_digest(Number(count))).toString(16).padStart(16, '0');
-  if (digest !== pinned) fail(`the rounding replay of ${count} rounds gives ${digest} in this module and ${pinned} natively`);
-  console.log(`Graphing's rounding replay: ${count} rounds give ${digest}, the digest pinned natively.`);
+  const exports = new WebAssembly.Instance(module, {}).exports;
+  // Each replay with its pinned line: "<rounds> <16 hexadecimal digits>".
+  const replays = [['rounding', 'rg_round_digest', 'round-digest.txt'], ['interval', 'rg_interval_digest', 'interval-digest.txt']];
+  for (const [name, entry, pinnedFile] of replays) {
+    const [count, pinned, ...rest] = readFileSync(path.join(root, 'crates/rezanova-graph-wasm/tests', pinnedFile), 'utf8').trim().split(/\s+/);
+    if (rest.length !== 0 || !/^[1-9]\d*$/.test(count) || !/^[0-9a-f]{16}$/.test(pinned)) fail(`${pinnedFile} is not "<rounds> <16 hexadecimal digits>"`);
+    if (typeof exports[entry] !== 'function') fail(`the module has no ${entry}: build it with --features harness`);
+    const digest = BigInt.asUintN(64, exports[entry](Number(count))).toString(16).padStart(16, '0');
+    if (digest !== pinned) fail(`the ${name} replay of ${count} rounds gives ${digest} in this module and ${pinned} natively`);
+    console.log(`Graphing's ${name} replay: ${count} rounds give ${digest}, the digest pinned natively.`);
+  }
 }

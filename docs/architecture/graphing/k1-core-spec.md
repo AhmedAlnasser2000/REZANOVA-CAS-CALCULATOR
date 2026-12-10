@@ -29,7 +29,7 @@ Of 2026-12-09, in the planning round before the code:
 
 - **Three pull requests,** one commit per gate as before: K1a holds G1 and G2 (and, first, the colour fix left over from GRAPH-MOTION1, so that `main`'s colour check does not stay red for all of K1); K1b holds G3 to G5; K1c holds G6, G7 and the close.
 - **The list length limit is 10,000 for now** (Desmos's limit, as its community documents it), an exported constant. The final value is the user's after G7 reports the cost per list element.
-- **Decorations are grounded on the free papers of the standard's authors and on the published test cases** for IEEE 1788 compliance (Benet, Ferranti and Revol, arXiv 2307.06953), which become an outside check of K1's operators, registered as a research mirror once their licence is checked. Paid sources are the user's to buy or not; a paper behind a bot check is supplied by the user.
+- **Decorations are grounded on the free papers of the standard's authors and on the published test cases** for IEEE 1788 compliance (Benet, Ferranti and Revol, arXiv 2307.06953), which become an outside check of K1's operators, registered as a research mirror once their licence is checked (2026-12-10: the licence is Apache 2.0 and the user had the cases copied into the repository instead; see below and G4). Paid sources are the user's to buy or not; a paper behind a bot check is supplied by the user.
 - **The frame interface refuses in both cases** (G6): a shortened tape called with other parameter values, and a full tape store. Both were the agent's proposal on 2026-12-09 and are now the user's decision.
 - **K1's own sources are read in full before the gate that uses each** (G3: Rump and Zimmermann 2007; Rump, Ogita, Morikura and Oishi 2016; Boldo, Jeannerod, Melquiond and Muller 2023; Park, Lim and Nagarakatte 2026. G4: Revol 2017; arXiv 2307.06953, 2205.11837 and 2308.10693. G5: Keeter 2020, the Fidget talk of 2024, and Keeter's 2025 note on pseudo-intervals, which are not proofs and are not used). A live search on 2026-12-09 found nothing newer that replaces the methods of this specification; the search is repeated when each gate starts.
 
@@ -44,6 +44,12 @@ Of 2026-12-10, in G3's two planning rounds and after one measurement (the detail
 - **Every zero bound is +0,** and −0 as an operand is read as zero. G4 may give a zero bound a sign after its reading of the interval standard.
 - **The rounding code is tried on every input of small number formats** (5 and 6 significand bits, exponents from −14 to 15), beside the generated operands on doubles.
 - **Suggestions from another model are leads only.** Each is checked against the literature and against what is built; one that is off, outdated, wrong or misattributed is dropped.
+
+Of 2026-12-10, in G4's two planning rounds after its reading (the details are in G4):
+
+- **Every interval carries the standard's five decorations and one flag of our own, "differentiable".** The second own flag of this document's first version, "continuous wherever defined", is dropped: every place of today's engine that reads its continuity flag reads it only where the function is defined on the whole box, and there it says what the standard's "defined and continuous" says.
+- **The working group's test cases for K1's operators are copied into the repository** (ITF1788, Apache License 2.0), with their copyright header, the licence text and a note of what was removed, so that CI runs them. This replaces "registered as a research mirror" of 2026-12-09. Apache 2.0 is a permissive licence: it applies to that file and does not change the licence of the rest of the repository.
+- **The standard's text is not bought.** G4 is grounded on the definitions quoted by the working group's chair, on the technical editor's overview and on the group's own test cases. IEEE lists IEEE 1788-2015 as inactive since 2026-03-26 (not revised within ten years); IEEE 1788.1-2017, a simplified subset, is active; no newer text exists.
 
 Settled before K1: `rezanova-bigint` gained `shr_round`, `to_f64_scaled`, `to_f64_round` and `ext_gcd_until` in W0A-9 BIGINT4 (merged 2026-12-04). K1 uses the conversions.
 
@@ -152,19 +158,39 @@ For each operation, the bound returned is the tightest double below (or above) t
 
 ### G4: intervals and decorations (`kernel`)
 
-- **Intervals** are closed, may be unbounded, and may be empty.
-- **Decorations** follow IEEE 1788: `com`, `dac`, `def`, `trv`, `ill`, carried through every operation. The published compliance test cases for K1's operators are an outside check (§1, 2026-12-09).
-- **Two flags of our own**, because today's engine tracks them and the standard has no counterpart: "continuous wherever defined" and "differentiable wherever defined". (Today's `continuous` and `smooth` hold on the part of the input where the function is defined, which `dac` does not express for a partly defined input.)
-- **Mapping from today's flags:** `defined` = 2 corresponds to `def` or better; 1 to `trv` on a non-empty result; 0 to the empty result.
-- **Operator notes:**
-  - division by an interval containing zero follows the standard: an unbounded result, decorated `trv`;
-  - floor, ceiling, round and sign are exact; they are `dac` only when constant on the input;
-  - round takes halves to the even integer, so `round(2.5)` is 2 and `round(3.5)` is 4;
-  - mod is the floored remainder: for a fixed y its range is [0, y) when y > 0 and (y, 0] when y < 0, and it is undefined at y = 0, as in today's engine. It jumps where x/y crosses a whole number;
-  - both match today's engine after GRAPH-MODROUND1, so parity is on the same mathematics;
-  - absolute value, minimum and maximum are exact, and clear the "differentiable" flag when a kink lies in the input.
+**As built (G4, 2026-12-10).** This section replaces its first version; what changed is said in each point.
 
-**Evidence:** containment against the rationals on generated boxes; each bound of a basic operation is the tightest double; a decoration is never stronger than the truth (checked on inputs built to straddle each discontinuity); mutation checks on one decoration per operator.
+- **Intervals** are closed, may be unbounded, and may be empty (IEEE 1788's set-based flavor: an interval is a closed, connected set of real numbers; an infinity is never a member). An operation gives the tightest interval of doubles that contains the range of the operation over its inputs, taken where the operation is defined: `√[−1, 4]` is `[0, 2]`, and `√[−2, −1]` is empty. Each bound is one exactly rounded operation of G3. An empty input gives an empty result. A zero bound is `+0`.
+- **Decorations** are the standard's five, in its order: `ill` (not an interval), `trv` (nothing is claimed), `def` (defined at every point of the input box), `dac` (defined, and the restriction to the box is continuous), `com` (the box is bounded, the function is defined and continuous at each point of it, and the computed result is bounded). The definitions are the standard's, as quoted by Revol (2017).
+  - **Propagation** is the standard's rule: the result carries the weakest of the inputs' decorations and the operation's own on that box. An empty result is `trv`. A result that became unbounded (an overflow) is at most `dac`.
+  - **`dac` against `com` at a jump.** `floor` on `[1, 1.75]` takes one value, so its restriction to the box is continuous: `dac`. It is not `com`, because `floor` itself is not continuous at the point 1 of the box. On `[1.5, 1.75]` it is `com`; on `[1.5, 2]` it is `def`.
+- **One flag of our own: "differentiable"** (user, 2026-12-10): the box is not empty, the function is defined on all of it, and its restriction to the box is continuously differentiable. It holds only together with `dac` or `com`, and a result has it only when every input has it and the operation has it on that box. The standard has no counterpart. It is today's `smooth`.
+  - **Dropped: "continuous wherever defined"** (the first version's second flag; user, 2026-12-10). Today's engine reads its `continuous` flag only together with `defined = 2`, in every place that reads it; there it equals `dac`. Its meaning on a partly defined box was also not the mathematical one (1/x across 0 was marked not continuous). If a later part needs it, the tape is never stored, so adding it costs code only.
+- **Mapping from today's flags:** `defined` = 2 is `def` or better; 1 is `trv` with a result that is not empty; 0 is the empty result. `continuous` (read with `defined` = 2) is `dac` or better. `smooth` is "differentiable".
+- **Operator notes:**
+  - **multiplication** goes by the signs of the two intervals (nine cases; four products only when both contain zero inside); zero times an infinite bound is zero, because the infinity is never reached;
+  - **division** by an interval containing zero follows the standard: the result is taken over the divisors that are not zero, it is unbounded (or empty for the divisor `[0, 0]`), and it is `trv`. `[1, 2] / [0, 4]` is `[0.25, +∞]`; `[1, 2] / [−1, 1]` is the whole line. It stays one interval; results in two pieces are not part of K1;
+  - **the square root** is `com` on a box from zero upward, and differentiable only where the box stays above zero;
+  - **whole powers:** `x^0` is `[1, 1]` for every box, zero included (the working group's cases say the same: `pown [−5, 10] 0 = [1, 1]`); an even power of a box with zero inside starts at zero; a negative power is taken where the base is not zero and is `trv` when zero is in the base;
+  - **floor, ceiling, truncation, round and sign** are exact; they are `def` across a jump, `dac` on a box of one value that holds a jump point, `com` on a box of one value that holds none. Truncation has no jump at zero. Round takes halves to the even whole number, so `round(2.5)` is 2 and `round(3.5)` is 4, and a box of one value may end at a half;
+  - **mod** is the floored remainder, which the standard does not have, so its rules are ours. It is not defined for a zero divisor: with zero in the divisor's interval the result is `trv` and lies between the divisor's bounds (today's engine returns the whole line there). Otherwise it is defined everywhere and jumps where x/y is a whole number;
+    - where one whole quotient q covers the box, it is x − q·y: `com` (or `dac` when x/y is a whole number at a point of the box) and differentiable. For a divisor of one value the bounds are exact (`mod([5, 5.5], 2)` is `[1, 1.5]`; a single value is exact however far apart the operands are). For an interval of divisors the enclosure may be one place wider than the tightest at each end (two rounded operations); today's engine returns all of `[0, y)` there;
+    - elsewhere it is `def` and its range is all of `[0, y)`; for a dividend that is not negative it is also not above the dividend;
+    - "one whole quotient" is decided from the rounded quotients at two corners of the box, while they are below 2^53 in size. For a divisor of one value nothing is lost by that; for an interval of divisors a box with a larger quotient is reported as jumping, which claims less than may be true, never more;
+  - **absolute value, minimum and maximum** are exact and continuous everywhere, and lose "differentiable" when a kink lies inside the box (zero strictly inside for the absolute value; the two inputs overlapping for the others).
+- **Written once for any binary format,** as G3 is, so every interval of small formats can be tried.
+- **Not in G4:** the interval interface in `base` and the evaluator that uses it (G5); results in two pieces for a division across zero (a lead for the kernel's roadmap: Tupper's and Graphest's interval sets); a tight interval of divisors for `mod` (it needs an exactly rounded a − q·b, which G3 does not have).
+- **The reading, as done** (each in full, notes with page numbers in the session's research notes): Revol, Benet, Ferranti and Zhilin 2022 (12 pp.); Revol 2023 on the accurate mode (10 pp.); Benet, Ferranti and Revol 2023 (23 pp.); Pryce's overview of the standard (16 pp.); Revol 2017 (8 pp.); the decorated cases of the working group's test file for K1's operators. IEEE's pages for the standard's status. The standard's own text is paid and was not read (user, 2026-12-10).
+
+**Evidence:**
+- **every pair of intervals of a small format:** a format with 47 values has 1,224 intervals, the empty one and the unbounded ones included; all 1,498,176 pairs go through sum, difference, product, quotient, minimum, maximum and remainder. Each result must be the tightest interval that contains the exact range, and its decoration and flag must be what the definitions give. The referee is written from the definitions in exact rationals and shares nothing with the interval code (no case analysis by signs, no rounding until the end);
+- **every interval of a 4-bit format** with the full exponent range (about 493,000) through the one-input operations and the powers from −4 to 4;
+- **on doubles:** generated boxes with fixed seeds against the same referee, placed where the operations change behaviour (zero inside and at a bound, infinite bounds, single values, whole numbers and halves, multiples of the divisor, the ends of the range): 500 rounds in the ordinary run and 50,000 optimized;
+- **the remainder by an interval of divisors** is checked to contain the exact remainder at 81 points of each box and to stay between zero and the divisor; its decoration and flag are checked exactly;
+- **the working group's cases:** all 985 cases of ITF1788 for K1's operators hold, 120 of them with decorations (`crates/rezanova-graph/tests/vectors/itf1788/`, Apache License 2.0). The count per operation is pinned, so a case that is skipped fails the test;
+- **propagation:** every pair of input decorations, the overflow that turns `com` into `dac`, and what is not an interval;
+- **planted faults:** 63 single faults in the interval code, at least one for every operation and for every rule of the decorations, each make a test fail;
+- **identical bits:** a second replay, of every interval operation with its decoration and flag on 60,000 rounds, gives one pinned digest natively for both digit sizes and in both WebAssembly builds. G3's digest is unchanged.
 
 ### G5: the tape, the evaluator, lists and shortening (`base`, `kernel`)
 
@@ -256,6 +282,7 @@ Graphing's own JSON reader lives in `base`. Reading is a loop with an explicit s
 
 - **Speed is unknown until G7.** Exact rounding costs several operations per basic operation (G3's measurement: about 7 to 9 nanoseconds more per product or quotient), and K1's whole powers beyond the short ones go through big integers until K2. A slow case is recorded and investigated; it does not block K1, because the app does not use the kernel before K6.
 - **The edges of the range** are where a wrong bound would hide. G3 has no separate path there: the whole-number comparison is the same for every input, and every input of the small formats is tried, overflow, underflow and subnormals included.
+- **Speed of the intervals, measured once in G4** (not tuned; with the making of the boxes, about 6 to 8 ns): a sum about 22 ns natively and 26 ns in WebAssembly, a product 30 and 35 (49 and 64 when both intervals contain zero), a quotient 31 and 36, a square root 29 and 34, a remainder 47 and 54, a cube of a full double 375 and 553 (two big-integer powers). G7 is the gate for speed.
 - **A whole power's enclosure has no proved size.** The loop of G3 ends for every input, but how many bits it needs for a result very close to a double is not bounded by a proof, and there is no limit on its work (standing rule). The first enclosure fails only for a result within about 2^-83 of a double.
 - **The list design precedes the input layer's list syntax.** A detail may need a version 2 of the tape contract; the tape is never stored, so that costs code only.
 - **The batch interface may change after E0.** It is the last gate but one for that reason.

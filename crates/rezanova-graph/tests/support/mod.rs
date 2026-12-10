@@ -5,6 +5,9 @@
 //! (no outside crates, no clock).
 #![allow(dead_code)]
 
+pub mod check;
+pub mod itl;
+pub mod range;
 pub mod small;
 
 use rezanova_bigint::BigInt;

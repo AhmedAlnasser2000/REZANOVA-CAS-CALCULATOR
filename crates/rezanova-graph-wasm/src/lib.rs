@@ -11,7 +11,8 @@
 //! holds no clock and no time limit.
 //!
 //! Test builds only (cargo feature `harness`): `rg_round_digest(count) → u64` runs a fixed replay of the kernel's
-//! rounding code and returns the digest of every result bit ([`replay`]; K1 specification G3). The native test pins the
+//! rounding code and returns the digest of every result bit ([`replay`]; K1 specification G3), and
+//! `rg_interval_digest(count) → u64` does the same for the interval operations and their decorations (G4). The native test pins the
 //! digest and `tools/graph-kernel-parity.mjs` compares both WebAssembly builds with it. Nothing in the product module
 //! refers to the replay, so the product module carries none of it.
 //!
@@ -31,6 +32,13 @@ pub extern "C" fn rg_version() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rg_round_digest(count: u32) -> u64 {
     replay::round_digest(count)
+}
+
+/// The digest of `count` rounds of the interval replay (harness builds only).
+#[cfg(feature = "harness")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rg_interval_digest(count: u32) -> u64 {
+    replay::interval_digest(count)
 }
 
 #[cfg(test)]

@@ -158,6 +158,8 @@ Alongside: smooth slider animation and visual quality, which are UI and stay in 
 3. **Exact rational literals in the tape (§3.2).** Recommended.
 4. **K1's benchmark.** Recommended: Graphing's own benchmark of the workload that SPIKE1 defined (§5), with the SPIKE1 row updated together with the Equation session.
 
+- **Recorded as a lead by K1's G4 (2026-12-10), not decided:** results in two pieces for a division across zero (interval sets, as in Tupper's method and in Graphest). K1's intervals are single intervals, as IEEE 1788's are: `1/x` on a box across zero is the whole line, marked partly defined. With two pieces a box could be ruled out where one interval cannot rule it out. Whether a later part of the kernel needs them is open.
+
 ## 7. Constraints carried over
 
 - **Rules:** no standard library beyond the five float operations of the K1 specification (G1), enforced by a check; `unsafe` forbidden outside the boundary crate; no outside crates; the pinned toolchain; the code-line file-size caps; every new kernel line is Rust (Rust first, to avoid double work); `npm run test:rust-core` covers both crates.

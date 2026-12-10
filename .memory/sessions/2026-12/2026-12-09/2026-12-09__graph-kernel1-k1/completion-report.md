@@ -76,3 +76,23 @@ Corrected: what the five platform operations and `%` compile to natively; what R
 Not extended: `rezanova-bigint`.
 
 Confirmed by the user with the gate's report (2026-12-10): the kernel's own remainder stays, after one of the reasons given for it proved wrong. Open: a cube of a full double is slow until G7 or K2.
+
+### G4: intervals and decorations (`backend`)
+
+Built, in `crates/rezanova-graph/src/kernel/interval/` (five files):
+
+- `set.rs`: the interval (closed, maybe unbounded, maybe empty; a zero bound is +0).
+- `decorated.rs`: the standard's five decorations, the decorated interval with the own flag "differentiable", and the rule of propagation.
+- `arith.rs`: opposite, sum, difference, product (by signs), quotient (the standard's, over the divisors that are not zero), square root, whole powers, absolute value, minimum, maximum.
+- `steps.rs`: floor, ceiling, truncation, round, sign, and the floored remainder.
+- Every operation exists on the bare and on the decorated interval under one name, written once for any binary format.
+- Tests: a referee from the definitions in exact rationals (`tests/support/range.rs`); every pair of intervals of small formats; generated boxes on doubles; the working group's 985 cases (`tests/vectors/itf1788/`, Apache-2.0) with a reader for their language.
+- A second replay and pinned digest for the interval operations; the parity tool checks both.
+
+Decided with the user (2026-12-10): five decorations plus one own flag; the working group's cases copied into the repository; the standard not bought.
+
+Changed from the specification's first version, with the reasons in the specification: one own flag, not two; `mod` tighter in three situations; the test cases in the repository, not in a mirror.
+
+Found by the exhaustive test and fixed: the whole part of an overflowed quotient in `mod`.
+
+Not extended: `rezanova-bigint`. Not built: the interval interface in `base` (G5).

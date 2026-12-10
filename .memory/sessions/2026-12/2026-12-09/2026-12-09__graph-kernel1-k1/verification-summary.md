@@ -73,3 +73,23 @@
 | Native machine code of the five float operations and of `%` | read on Rust 1.100.1, Linux x86-64: `sqrtsd` for the root; the others jump to `floor`, `ceil`, `trunc`, `rint` and `fmod` defined inside the binary |
 | Speed of the finished code | measured once (`g3-results.md`); not tuned |
 | The complete `npm run test:rust-core` | not run locally (it holds the other sessions' suites); the steps that touch Graphing were run one by one, and the pull request's CI runs all of it |
+
+## G4 (`backend`): intervals and decorations
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph -p rezanova-graph-wasm`, 64-bit and 32-bit digits | 43 tests pass on each: 21 of G2, 11 of G3, 7 of G4 (2 on doubles, 2 on the working group's cases, 3 on small formats), 1 boundary, 3 for the two replays' digests; 10 large sets ignored there |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, 64-bit and 32-bit digits | 49 pass on each; G4's part: every pair and every interval of the small formats in 29 s (30 s with 32-bit digits), the generated boxes on doubles in 6.6 s (7.9 s) |
+| Every pair of intervals of a format with 19 values (ordinary run) and with 47 values (optimized: 1,498,176 pairs, seven operations each) | every result is the tightest interval, with the decoration and the flag the definitions give |
+| Every interval of formats with 3 bits (ordinary run) and of a 4-bit format with the full exponent range (optimized, about 493,000 intervals) | the same, for the one-input operations and the whole powers |
+| The referee | exact ranges from the definitions in rationals: corners for the monotone operations, the two sides of zero apart for the quotient and the negative powers; squaring for the square root; no sign cases and no rounding until the end |
+| Generated boxes on doubles | 500 rounds in the ordinary run, 50,000 optimized (6.5 s), against the same referee |
+| The remainder by an interval of divisors | contains the exact remainder at 81 points of each box; stays between zero and the divisor; decoration and flag exact, weaker only where a corner quotient is 2^P or more |
+| The working group's cases (ITF1788, Apache-2.0) | 985 of 985 hold, 120 with decorations; counts per operation pinned and counted apart by a text search |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g4-mutations.py`) | 63 planted, each caught by the short tests |
+| Identical bits | interval replay, 60,000 rounds: `eb28b4ed2db3de90` natively (both digit sizes) and in both WebAssembly builds; the rounding replay still gives `6011a73f6869dad0` |
+| The product module | 344 bytes (353 with SIMD), no imports, exports `rg_version` only |
+| clippy on both crates with `-D warnings`: 64-bit digits, 32-bit digits, the `harness` feature, `wasm32`, `wasm32` with the feature, `wasm32` with SIMD; `cargo fmt --all --check` | pass. clippy asked for the four operations of arithmetic and the opposite to be the standard operators, which they now are (`x + y`, `-x`) |
+| The policy (it accepts the Apache-2.0 test file), the module rule, their 19 tests | pass |
+| G3's planted faults on the code as G4 leaves it | 48 planted, each caught |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |

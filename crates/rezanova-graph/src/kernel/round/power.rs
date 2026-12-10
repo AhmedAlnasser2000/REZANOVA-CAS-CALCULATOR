@@ -22,7 +22,7 @@ use core::cmp::Ordering;
 use rezanova_bigint::BigInt;
 
 use super::arith::mul;
-use super::format::{Bounds, Format, Parts, canonical, negate, pred, succ, zero};
+use super::format::{Bounds, Format, Parts, negate, one, pred, succ, zero};
 
 /// The values of the format around the positive number `m · 2^e`, or around a number above it by less than one unit
 /// of `m` when `more` is set: the largest not above it and the smallest not below it. `m` is not zero.
@@ -134,7 +134,7 @@ pub fn pown<F: Format>(x: F, n: i64) -> Option<Bounds<F>> {
 pub fn pown_from<F: Format>(x: F, n: i64, first_precision: u64) -> Option<Bounds<F>> {
     let px = x.parts().expect("the base of a power is finite");
     if n == 0 {
-        return Some(Bounds::exact(F::from_parts(canonical::<F>(false, 1, 0))));
+        return Some(Bounds::exact(one()));
     }
     if px.m == 0 {
         return if n > 0 { Some(Bounds::exact(zero())) } else { None };

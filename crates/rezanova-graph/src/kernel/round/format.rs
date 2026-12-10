@@ -160,6 +160,11 @@ pub fn zero<F: Format>() -> F {
     })
 }
 
+/// `1`.
+pub fn one<F: Format>() -> F {
+    F::from_parts(canonical::<F>(false, 1, 0))
+}
+
 /// The value itself, with `-0` replaced by `+0`: a zero bound is always `+0`.
 pub fn plus_zero<F: Format>(x: F) -> F {
     if x == zero() { zero() } else { x }

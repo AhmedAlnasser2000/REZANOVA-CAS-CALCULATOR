@@ -6,12 +6,17 @@
 //!
 //! The replay generates operands from a fixed seed, runs every rounding operation on them and folds every bit of
 //! every result into one number. The native test pins that number (`tests/round-digest.txt`), and the check of the
-//! WebAssembly modules compares theirs with it (`tools/graph-kernel-parity.mjs`). Whether the bounds are *right* is
+//! WebAssembly modules compares theirs with it (`tools/graph-kernel-parity.mjs`). A second replay does the same for
+//! the interval operations with their decorations (G4; `tests/interval-digest.txt`), so the first number stays what
+//! G3 pinned. Whether the bounds are *right* is
 //! not asked here: the kernel's own tests ask that, against the exact rationals.
 //!
 //! Nothing in the product module refers to this file, so it carries none of it; the export exists only in a build
 //! with the test-only `harness` feature.
 
+use core::ops::{Add, Div, Mul, Neg, Sub};
+
+use rezanova_graph::kernel::interval::{Decorated, Decoration, Interval};
 use rezanova_graph::kernel::round::{self, Bounds};
 
 /// The marker folded in for a result that is not defined.
@@ -141,6 +146,75 @@ pub fn round_digest(count: u32) -> u64 {
             let n = replay.signed(1 << 44);
             replay.optional(round::pown(if i % 16 == 0 { base } else { round::negate(base) }, n));
         }
+    }
+    replay.digest
+}
+
+impl Replay {
+    /// An interval: two bounds in order, one value, a narrow one, one with an infinite bound, or the empty one.
+    fn interval(&mut self) -> Interval<f64> {
+        let a = self.double();
+        let made = match self.below(16) {
+            0 => return Interval::empty(),
+            1..=3 => Interval::point(a),
+            4..=6 => {
+                let b = self.near(a);
+                Interval::new(if a <= b { a } else { b }, if a <= b { b } else { a })
+            }
+            7 => Interval::new(f64::NEG_INFINITY, a),
+            8 => Interval::new(a, f64::INFINITY),
+            _ => {
+                let b = self.double();
+                Interval::new(if a <= b { a } else { b }, if a <= b { b } else { a })
+            }
+        };
+        made.unwrap_or_else(Interval::entire)
+    }
+
+    fn decorated(&mut self, value: Decorated<f64>) {
+        self.value(value.interval().lo());
+        self.value(value.interval().hi());
+        let decoration = match value.decoration() {
+            Decoration::Ill => 0,
+            Decoration::Trv => 1,
+            Decoration::Def => 2,
+            Decoration::Dac => 3,
+            Decoration::Com => 4,
+        };
+        self.fold(decoration * 2 + u64::from(value.is_differentiable()));
+    }
+}
+
+/// The digest of `count` rounds of the interval replay: every interval operation with its decoration and flag.
+pub fn interval_digest(count: u32) -> u64 {
+    let mut replay = Replay {
+        state: 0x6734_D16E_5700_0001,
+        digest: 0xCBF2_9CE4_8422_2325,
+    };
+    for _ in 0..count {
+        let (x, y) = (Decorated::new(replay.interval()), Decorated::new(replay.interval()));
+        for result in [x.add(y), x.sub(y), x.mul(y), x.div(y), x.min(y), x.max(y), x.modulo(y)] {
+            replay.decorated(result);
+        }
+        for result in [
+            x.neg(),
+            x.sqrt(),
+            x.abs(),
+            x.floor(),
+            x.ceil(),
+            x.trunc(),
+            x.round(),
+            x.sign(),
+        ] {
+            replay.decorated(result);
+        }
+        let n = replay.signed(6);
+        replay.decorated(x.pown(n));
+        // A remainder by one value near the dividend's size, where it is exact inside one period.
+        let divisor = Interval::point(replay.signed(9) as f64 + 0.5).unwrap_or_else(Interval::entire);
+        replay.decorated(x.modulo(Decorated::new(divisor)));
+        // A chain, so that weakened decorations travel.
+        replay.decorated(x.abs().sqrt().add(y.floor()).div(y));
     }
     replay.digest
 }

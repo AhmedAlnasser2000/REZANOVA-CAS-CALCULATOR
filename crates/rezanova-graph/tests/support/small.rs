@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! A small binary floating-point format for the tests of the rounding code (K1 specification G3): `P` significand
-//! bits, exponents from −14 to 15, subnormals, signed zeros and infinities. It is small enough to try every input.
+//! bits, exponents from `EMIN` to `EMAX` (−14 to 15 unless said), subnormals, signed zeros and infinities. It is small
+//! enough to try every input; with a narrow exponent range, every pair of intervals too (G4).
 //!
 //! Nothing here uses the code under test. A value is a whole number of units of the last subnormal place, and the
 //! format's values are listed in order by [`Small::value`]. Rounding is done from the definition: the exact result is
@@ -16,19 +17,16 @@ use rezanova_bigint::BigInt;
 use rezanova_graph::base::Rational;
 use rezanova_graph::kernel::round::{Format, Parts};
 
-pub const EMIN: i32 = -14;
-pub const EMAX: i32 = 15;
-
 const INFINITE: u64 = u64::MAX;
 
 /// A value of the format: `units · 2^QMIN` with its sign, or an infinity. `-0` is `neg` with no units.
 #[derive(Clone, Copy, Debug)]
-pub struct Small<const P: u32> {
+pub struct Small<const P: u32, const EMIN: i32 = -14, const EMAX: i32 = 15> {
     pub neg: bool,
     pub units: u64,
 }
 
-impl<const P: u32> Small<P> {
+impl<const P: u32, const EMIN: i32, const EMAX: i32> Small<P, EMIN, EMAX> {
     /// 1 is `2^ONE` units.
     pub const ONE: u32 = (P as i32 - 1 - EMIN) as u32;
     /// How many finite values are not negative.
@@ -201,19 +199,19 @@ impl<const P: u32> Small<P> {
     }
 }
 
-impl<const P: u32> PartialEq for Small<P> {
+impl<const P: u32, const EMIN: i32, const EMAX: i32> PartialEq for Small<P, EMIN, EMAX> {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
     }
 }
 
-impl<const P: u32> PartialOrd for Small<P> {
+impl<const P: u32, const EMIN: i32, const EMAX: i32> PartialOrd for Small<P, EMIN, EMAX> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.key().cmp(&other.key()))
     }
 }
 
-impl<const P: u32> Format for Small<P> {
+impl<const P: u32, const EMIN: i32, const EMAX: i32> Format for Small<P, EMIN, EMAX> {
     const P: u32 = P;
     const EMIN: i32 = EMIN;
     const EMAX: i32 = EMAX;
