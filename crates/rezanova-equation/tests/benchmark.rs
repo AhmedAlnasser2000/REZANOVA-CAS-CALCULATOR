@@ -95,12 +95,10 @@ fn grade(case: &Json, got: u8, text: &str) -> &'static str {
     if got == 5 {
         return if reference == 5 { "pass" } else { "gap" };
     }
-    if case.get("form").and_then(Json::as_str) == Some("pending") {
-        return "review";
-    }
     if strings(case.get("wrong")).iter().any(|w| w == text) {
         return "fail";
     }
+    // A pending form has no expected text: only an answer the user accepted as an alternative can pass.
     let exact = case.get("expected").and_then(Json::as_str) == Some(text)
         || strings(case.get("alternatives")).iter().any(|a| a == text);
     if exact && got == reference {

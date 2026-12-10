@@ -15,7 +15,7 @@ const dir = path.join(root, 'benchmarks/equation');
 const WAVES = new Set(['phase1', 'W2', 'W3', 'W4', 'W5', 'W6']);
 const GROUPS = new Set(['A', 'parked']);
 const FIELDS = new Set(['id', 'rows', 'domain', 'targets', 'family', 'wave', 'rung', 'form', 'expected', 'answer',
-  'alternatives', 'weaker', 'wrong', 'derivation', 'source', 'group', 'parked', 'crosscheck']);
+  'alternatives', 'weaker', 'wrong', 'derivation', 'source', 'group', 'parked', 'crosscheck', 'proposed']);
 
 export function validate(casesText, requestsText, gradesText) {
   const problems = [];
@@ -41,7 +41,11 @@ export function validate(casesText, requestsText, gradesText) {
     if (c.group !== undefined && !GROUPS.has(c.group)) bad('group: A or parked');
     if ((c.group === 'parked') !== (c.parked !== undefined)) bad('a parked case has group "parked" and its recorded vector');
     if (c.parked !== undefined && typeof c.parked?.vector !== 'string') bad('parked: {vector}');
-    if (c.form === 'schema7') {
+    if (c.proposed !== undefined && (typeof c.proposed !== 'string' || !c.proposed)) bad('proposed: a note');
+    if (c.group === 'parked') {
+      if (c.form !== 'pending' || typeof c.answer !== 'string') bad('a parked case carries its written answer until it first runs');
+      if (typeof c.parked?.recorded !== 'string') bad('a parked case carries its recorded answer');
+    } else if (c.form === 'schema7') {
       if (typeof c.expected !== 'string' || !c.expected) bad('a schema-7 case has its expected text');
       if (c.answer !== undefined) bad('a schema-7 case has no written answer');
       if (c.rung === 2 && c.expected !== 'No solution') bad('rung 2 is "No solution"');
