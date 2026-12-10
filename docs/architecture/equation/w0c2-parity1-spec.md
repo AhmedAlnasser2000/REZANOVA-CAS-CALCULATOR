@@ -37,7 +37,7 @@ The bar is the roadmap's: all 3,080 runs give the same mathematics, never worse 
 | Complex support linked to Graphing | **Left as it is.** `src/lib/symbolic-engine/equation/numeric/complex-sampling/` (7 files, which import nothing else from the engine) and Graphing's complex mode stay untouched. The user deals with them later, when rebuilding with the Graphing agent, and will say when. This keeps the 2026-12-08 safeguard ("W0C-2 does not delete the old module while the app still runs on it"). The roadmap's "Graphing's link to the complex-sampling module is dropped" no longer applies to PARITY1. |
 | The page's reading | **Every corpus row goes through the binder and the bridge, on both engines, once,** byte for byte, before TypeScript is deleted (§3). The parked slow runs are left out. The lines become frozen vectors. |
 | PORT4's 53 slow runs | **Not run.** They have no per-run WebAssembly times; they are keyed on TypeScript's times (all over 1 s), so all 53 stay parked until SLOWRUNS1. |
-| The golden step | **It builds the input, Integration and Equation modules first.** `ci-linux` has been red on `main` since #90, because the golden step needs Integration's module and nothing built it. PARITY1 adds the same need for Equation's module. No Integration code changes. |
+| The golden step | **It builds the input, Integration and Equation modules first.** `ci-linux` has been red on every `main` push since #91, because the golden step needs Integration's module (since #90) and nothing builds it before that step (#90's own run passed only because its seam-impact step happened to build it). PARITY1 adds the same need for Equation's module. No Integration code changes. |
 | Delivery | One pull request on `claude/w0c2-parity1`, five commits. The user merges. |
 
 ## 3. The page's reading on both engines
@@ -118,7 +118,7 @@ No run is worse on the ladder in Rust, and no run is better: wherever TypeScript
 - **The page itself:**
   - Playwright's Equation specs on the built app pass (8 tests).
   - A WebKitGTK 2.52 smoke, the desktop app's engine: the page loads the SIMD module, shows the decided answer as "Not checked yet", then the checked answer (x = ln 2 ≈ 0.693147, verified exactly, "76 ms · 38422 work units").
-- **The golden corpus** (`npm run test:golden`, which now builds the input, Integration and Equation modules): 16 of 16. Its two Integration cases had failed on `main` since #90.
+- **The golden corpus** (`npm run test:golden`, which now builds the input, Integration and Equation modules): 16 of 16. Its two Integration cases had failed on every `main` push since #91. With the golden step green, `ci-linux` reaches the unit tests again; the first run here showed a Graphing test (`analyze.test.ts`, a real-clock 500 ms budget made strict by #91) failing under load, reported on the pull request with a proposed one-line patch, not changed here (Graphing's code).
 - **The bundle:**
   - The TypeScript engine leaves the app (it ran in its own worker). The two Equation modules (4.99 MB plain, 4.89 MB SIMD) are fetched by the engine worker, never by the page itself.
   - Eager JavaScript is 2,378.09 kB against `main`'s 2,377.03 kB, built the same way. The bundle budget check (`npm run test:bundle-size`, not a CI step) fails on both, above its 2,148 kB: the excess predates this gate.
