@@ -74,7 +74,8 @@ for (const [build, file] of Object.entries(BUILDS)) {
   let checked = 0;
   for (const { id, request } of requests) {
     const c = cases.get(id)!;
-    if (!request || c.parked !== undefined) continue;
+    // Parked cases never run; weekly-lane cases (over 10 s natively) run only when REZANOVA_BENCHMARK_WEEKLY is set.
+    if (!request || c.parked !== undefined || (c.lane === 'weekly' && !process.env.REZANOVA_BENCHMARK_WEEKLY)) continue;
     const host = new EngineHost(module, pages, EQUATION_MEMORY_MAXIMUM_BYTES / PAGE_BYTES, EQUATION_EXPORT_PREFIX, EQUATION_CALLABLE);
     const response = engineResponse(host.call('solve', JSON.stringify(request)), request, 0);
     if (response === 'stopped') throw new Error(`${build} ${id}: stopped`);
