@@ -98,3 +98,5 @@ Each case records a reference rung, the strongest known to be achievable. Grades
 - **Every pin holds:** all 5,695 response vectors byte for byte, and the outputs pin (work, allocation and digest) unchanged with both digit sizes.
 
 **`unconfirmed` deleted:** the Rust variant, its candidate type, kind name, normalization, key, writer, reader and layout; schema 7's validator, the document type and the verification message in TypeScript. Its fixture became a finite answer with the same parameterised indexed root. A document carrying the kind is refused by the validator ("Unknown set kind") and by Rust's reader ("an unknown set kind").
+
+**Checks:** every gate passed (Rust on 64-bit and 32-bit digits, wasm32 and SIMD; both WebAssembly builds' parity; the engine in real workers; TypeScript's type check, lint, unit, UI and golden suites; the repository checks). Three mutations were caught: the validator accepting `unconfirmed`; Rust's reader accepting it; the fix removed, which the equal-ends guard turns into an immediate refusal rather than a run to the limit. Details: `.memory/sessions/2026-12/2026-12-10/2026-12-10__w1a-housekeeping/verification-summary.md`.
