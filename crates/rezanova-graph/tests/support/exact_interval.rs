@@ -4,10 +4,11 @@
 //! The second interval type of the evaluator (K1 specification G5): intervals with exact rational bounds, the
 //! referee of the kernel's binary64 evaluation. Nothing is rounded: each operation gives the exact range of the
 //! operation over its operands, from the definitions of `support::range`. Two operations cannot be exact in
-//! rationals and are enclosures instead: the square root (bounds within one part in 2^300 of the true ones, exact
-//! for the square of a rational), and the constants π and e (within 10^-50).
+//! rationals and are enclosures instead: the square root (bounds within one part in 2^300 of the true ones, on a
+//! grid that holds every double; exact for the square of a rational), and the constants π and e (within 10^-50).
 
 use rezanova_bigint::BigInt;
+use rezanova_graph::base::exact::End;
 use rezanova_graph::base::{Constant, Decoration, Enclosure, Rational};
 
 use super::range::{self, Ext, Range, Step, Truth};
@@ -77,19 +78,32 @@ impl Exact {
     }
 }
 
-/// `⌊√(n/d)·2^k⌋ / 2^k`-style bounds: the largest and the smallest rational of the chosen fineness around `√value`,
-/// equal when `value` is the square of a rational.
+/// Bounds of `√value`: the root itself for the square of a fraction, and otherwise the two neighbouring multiples
+/// of `2^-k` around it.
+///
+/// `k` is at least 1074, so the grid holds every double; a double that is not below the root is therefore not below
+/// the upper bound either, and the comparison with a correctly rounded binary64 root is exact however close the
+/// value lies to the square of a double. (G8 found the need: a remainder's supremum within 10^-308 of 8.265625,
+/// whose root lies that close below 2.875.) `k` is also large enough for [`ROOT_BITS`] leading bits of the root.
 fn root_bounds(value: &Rational) -> (Rational, Rational) {
     if value.is_zero() {
         return (Rational::zero(), Rational::zero());
     }
-    // √(n/d) = √(n·d) / d, and √(n·d·4^k) is taken as a whole number.
-    let product = value.numerator() * value.denominator();
-    let k = ROOT_BITS.saturating_sub(product.bit_len() / 2);
-    let scaled = product.shl(2 * k);
+    let (n, d) = (value.numerator(), value.denominator());
+    // The square of a fraction: its root, exactly (a fraction in lowest terms is a square when both parts are).
+    let (root_n, root_d) = (n.isqrt().expect("not negative"), d.isqrt().expect("positive"));
+    if &(&root_n * &root_n) == n && &(&root_d * &root_d) == d {
+        let root = Rational::new(root_n, root_d).unwrap();
+        return (root.clone(), root);
+    }
+    // The root has about (bits of n − bits of d) / 2 bits before the point.
+    let before = (n.bit_len() as i64 - d.bit_len() as i64).div_euclid(2);
+    let k = (ROOT_BITS as i64 - before).max(1074) as u64;
+    // ⌊√(n/d)·2^k⌋ is the whole root of ⌊n·4^k/d⌋.
+    let (scaled, rest) = n.shl(2 * k).div_rem_floor(d);
     let below = scaled.isqrt().expect("the operand is not negative");
-    let exact = &below * &below == scaled;
-    let scale = value.denominator().shl(k);
+    let exact = rest.is_zero() && &below * &below == scaled;
+    let scale = BigInt::ONE.shl(k);
     let bound = |whole: BigInt| Rational::new(whole, scale.clone()).unwrap();
     let above = if exact {
         below.clone()
@@ -295,4 +309,108 @@ impl Enclosure for Exact {
             _ => None,
         }
     }
+
+    fn ends(&self) -> Option<(End, End)> {
+        let end = |bound: &Ext| match bound {
+            Ext::Neg => End::MinusInfinity,
+            Ext::Fin(value) => End::Number(value.clone()),
+            Ext::Pos => End::PlusInfinity,
+        };
+        self.range.as_ref().map(|(lo, hi)| (end(lo), end(hi)))
+    }
+
+    /// The numbers themselves, with the claim lowered as for any result: an unbounded enclosure is at most `dac`,
+    /// and the flag needs at least `dac`.
+    fn between(lo: &End, hi: &End, decoration: Decoration, differentiable: bool) -> Self {
+        let bound = |end: &End| match end {
+            End::MinusInfinity => Ext::Neg,
+            End::Number(value) => Ext::Fin(value.clone()),
+            End::PlusInfinity => Ext::Pos,
+        };
+        let (lo, hi) = (bound(lo), bound(hi));
+        assert!(lo <= hi, "the ends of an enclosure are in order");
+        let decoration = if decoration == Decoration::Com && (lo == Ext::Neg || hi == Ext::Pos) {
+            Decoration::Dac
+        } else {
+            decoration
+        };
+        Exact {
+            range: Some((lo, hi)),
+            decoration,
+            differentiable: differentiable && decoration >= Decoration::Dac,
+        }
+    }
+
+    fn number_pown(value: &Rational, n: i64) -> Self {
+        let (lo, hi) = power_bounds(value, n);
+        Exact::input(Some((lo, hi)))
+    }
+
+    fn number_sqrt(value: &Rational) -> Self {
+        let (lo, hi) = root_bounds(value);
+        Exact::input(Some((fin(lo), fin(hi))))
+    }
+}
+
+/// How many leading bits the referee keeps of a power too long to form.
+const POWER_BITS: i64 = 600;
+
+/// `value · 2^k` for any whole `k`.
+fn scaled(value: &Rational, k: i64) -> Rational {
+    let power = Rational::from_integer(BigInt::ONE.shl(k.unsigned_abs()));
+    if k >= 0 {
+        value * &power
+    } else {
+        value.checked_div(&power).unwrap()
+    }
+}
+
+/// A positive number kept to [`POWER_BITS`] leading bits: not above it, or with `up` not below it.
+fn narrowed(value: &Rational, up: bool) -> Rational {
+    let k = POWER_BITS - (value.numerator().bit_len() as i64 - value.denominator().bit_len() as i64);
+    let shifted = scaled(value, k);
+    let whole = if up { shifted.ceil() } else { shifted.floor() };
+    scaled(&Rational::from_integer(whole), -k)
+}
+
+/// Bounds of `value^n` for a power too long to form (`value` is not zero): within one part in 2^500 of it, or, when
+/// it lies beyond every double, one bound far beyond the doubles and the other at zero or at infinity.
+fn power_bounds(value: &Rational, n: i64) -> (Ext, Ext) {
+    let negative = value.is_negative() && n % 2 != 0;
+    let signed = |lo: Ext, hi: Ext| match (negative, lo, hi) {
+        (false, lo, hi) => (lo, hi),
+        (true, Ext::Fin(lo), Ext::Fin(hi)) => (fin(-hi), fin(-lo)),
+        (true, Ext::Fin(lo), _) => (Ext::Neg, fin(-lo)),
+        (true, ..) => unreachable!("a lower bound of a magnitude is a number"),
+    };
+    let magnitude = value.abs();
+    let count = n.unsigned_abs();
+    // The magnitude lies strictly between 2^(length − 1) and 2^(length + 1).
+    let length = magnitude.numerator().bit_len() as i128 - magnitude.denominator().bit_len() as i128;
+    let direction = if n > 0 { 1 } else { -1 };
+    let (least, most) = (
+        (direction * (length - direction)) * count as i128,
+        (direction * (length + direction)) * count as i128,
+    );
+    let two_to = |k: i64| scaled(&Rational::one(), k);
+    if least >= 1100 {
+        return signed(fin(two_to(1100)), Ext::Pos);
+    }
+    if most <= -1200 {
+        return signed(zero(), fin(two_to(-1200)));
+    }
+    // Binary powering on a lower and an upper bound, each cut outward after every product.
+    let (mut lo, mut hi) = (magnitude.clone(), magnitude.clone());
+    for bit in (0..63 - count.leading_zeros()).rev() {
+        lo = narrowed(&(&lo * &lo), false);
+        hi = narrowed(&(&hi * &hi), true);
+        if (count >> bit) & 1 == 1 {
+            lo = narrowed(&(&lo * &magnitude), false);
+            hi = narrowed(&(&hi * &magnitude), true);
+        }
+    }
+    if n < 0 {
+        (lo, hi) = (hi.recip().unwrap(), lo.recip().unwrap());
+    }
+    signed(fin(lo), fin(hi))
 }

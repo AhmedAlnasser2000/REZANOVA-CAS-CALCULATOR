@@ -6,7 +6,8 @@
 //!
 //! - **Loading** a tape (its JSON text) gives a handle, or a refusal with its reason.
 //! - **One call evaluates one tape on a whole batch of boxes** for one set of parameter values, and nothing more:
-//!   there is no clock here, no time limit and no state between calls beyond the loaded tapes.
+//!   there is no clock here, no time limit and no state between calls beyond the loaded tapes. What the tape
+//!   computes from numbers and parameters alone (its exact parts, K1 specification G8) is computed once per call.
 //! - **Shortened tapes** are made only when the call asks, are held in the same store, and are addressed by handle.
 //!   A shortened tape is valid for the parameter values and the cell it was made for, and for every cell inside it;
 //!   any other use is refused, never answered.
@@ -25,14 +26,14 @@
 use std::collections::BTreeSet;
 
 use rezanova_graph::base::Decoration;
-use rezanova_graph::base::evaluate::{EvaluationError, Note, Value, evaluate};
+use rezanova_graph::base::evaluate::{EvaluationError, Note, Prepared, Value, prepare};
 use rezanova_graph::base::json::JsonErrorKind;
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::{Kind, Part, SymbolKind, Tape, TapeError};
 use rezanova_graph::kernel::interval::{Decorated, Interval};
 
 /// The most tapes one instance holds, loaded and shortened together. Reaching it is a refusal, never a silent
-/// eviction. (A first value; the final one follows G7's measurements.)
+/// eviction. (A first value; the final one follows the measurements of the benchmark gate, G10.)
 pub const MAX_TAPES: usize = 16_384;
 
 /// Status: done; the output is the answer.
@@ -279,6 +280,8 @@ impl Store {
         // The shortened tapes of this call, each with where its handle goes in the answer.
         let mut shortened: Vec<(usize, Entry)> = Vec::new();
         let mut at = 8 + 8 * parameter_count;
+        // The tape's exact parts for this call's parameter values, computed once, when the first box is evaluated.
+        let mut prepared: Option<Prepared<'_, Decorated<f64>>> = None;
         for index in 0..count {
             let mut cell = Vec::with_capacity(box_symbols);
             for _ in 0..box_symbols {
@@ -299,10 +302,15 @@ impl Store {
                 }
             }
             let boxes: Vec<Decorated<f64>> = cell.iter().map(|interval| Decorated::new(*interval)).collect();
-            let evaluation = evaluate(tape, &boxes, &parameters).map_err(|error| Refusal {
+            let refused = |error| Refusal {
                 status: EVALUATION_REFUSED,
                 reason: evaluation_reason(error),
-            })?;
+            };
+            let on_this_call = match &prepared {
+                Some(on_this_call) => on_this_call,
+                None => prepared.insert(prepare(tape, &parameters).map_err(refused)?),
+            };
+            let evaluation = on_this_call.evaluate(&boxes).map_err(refused)?;
             let elements: &[Decorated<f64>] = match evaluation.result(tape) {
                 Value::Scalar(value) => std::slice::from_ref(value),
                 Value::List(values) => values,

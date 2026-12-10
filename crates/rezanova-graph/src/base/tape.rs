@@ -24,6 +24,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use super::exact::{self, Outcome};
 use super::interval::{Constant, Decoration};
 use super::json::{self, Json, JsonError};
 use super::rational::{DecimalError, Rational};
@@ -36,7 +37,7 @@ pub const VERSION: u32 = 1;
 pub const MAX_INSTRUCTIONS: usize = 512;
 /// The most symbols a tape may name.
 pub const MAX_SYMBOLS: usize = 64;
-/// The most elements a list may have (the user's limit of 2026-12-09, final after G7).
+/// The most elements a list may have (the user's limit of 2026-12-09, final after the benchmark gate, G10).
 pub const MAX_LIST_LENGTH: usize = 10_000;
 
 /// What a symbol stands for in one evaluation.
@@ -142,6 +143,16 @@ pub enum Instruction {
     },
     /// The number of elements of a list.
     Length(usize),
+    /// Made by the loader only (K1 specification G8): the form `scale · value + shift`, where `scale` and `shift`
+    /// are exact parts of the tape. One operation, rounded once at each end of a cell.
+    Affine {
+        /// The value the form is of; on a list, element by element.
+        value: usize,
+        /// The exact factor.
+        scale: usize,
+        /// The exact addend.
+        shift: usize,
+    },
     /// Made by shortening only: an earlier value, with a claim no stronger than recorded.
     Keep {
         /// The value kept.
@@ -211,6 +222,7 @@ pub struct Tape {
     symbols: Vec<Symbol>,
     code: Vec<Instruction>,
     kinds: Vec<Kind>,
+    exact: Vec<bool>,
     result: usize,
 }
 
@@ -276,6 +288,12 @@ impl Tape {
         &self.kinds
     }
 
+    /// Which instructions are exact parts (K1 specification G8): made of numbers and parameters only, by
+    /// operations that keep fractions exact. Their values are computed once per call, not once per cell.
+    pub fn exact(&self) -> &[bool] {
+        &self.exact
+    }
+
     /// The number of the instruction whose value is the tape's result.
     pub fn result(&self) -> usize {
         self.result
@@ -321,6 +339,210 @@ impl Tape {
         }
         Ok(merged.finish(symbols, place[result]))
     }
+}
+
+/// Whether an instruction is an exact part, given which earlier ones are: a number, a parameter, and an operation
+/// that keeps fractions exact on exact parts.
+fn is_exact(instruction: &Instruction, exact: &[bool], symbols: &[Symbol]) -> bool {
+    match instruction {
+        Instruction::Number(_) => true,
+        Instruction::Symbol(k) => symbols[*k].kind == SymbolKind::Parameter,
+        Instruction::Unary(_, a) | Instruction::Pown(a, _) => exact[*a],
+        Instruction::Binary(_, a, b) => exact[*a] && exact[*b],
+        _ => false,
+    }
+}
+
+/// The loader's second pass (K1 specification G8), over instructions already read, checked and merged.
+///
+/// - An operation on numbers alone is replaced by its exact result, when that is a number within the length limit.
+/// - A sum, a difference, a product or a quotient of a value with an exact part, and the opposite of a value,
+///   become the form `p·x + q` ([`Instruction::Affine`]). A form of a form is one form: `(p₁·x + q₁)·c` is
+///   `(p₁c)·x + q₁c`. A sum or a difference of two forms of the same value is one form: `x − x` is `0·x`.
+///
+/// Each rewrite is an identity of real arithmetic on the values of the instructions, so the tape computes the same
+/// function; the exact arithmetic on `p` and `q` is made of ordinary instructions on exact parts.
+struct Forms<'a> {
+    symbols: &'a [Symbol],
+    code: Vec<Instruction>,
+    kinds: Vec<Kind>,
+    exact: Vec<bool>,
+    /// For each exact part, whether it has a value for every value of the parameters.
+    defined: Vec<bool>,
+    seen: BTreeMap<Instruction, usize>,
+}
+
+/// Whether an exact part has a value whatever the parameters are, given which earlier ones have: every operation
+/// but a division, a remainder, a square root and a negative power has a value wherever its operands have.
+fn is_defined(instruction: &Instruction, defined: &[bool]) -> bool {
+    match instruction {
+        Instruction::Number(_) | Instruction::Symbol(_) => true,
+        Instruction::Unary(operation, a) => *operation != Unary::Sqrt && defined[*a],
+        Instruction::Pown(a, n) => *n >= 0 && defined[*a],
+        Instruction::Binary(operation, a, b) => {
+            !matches!(operation, Binary::Div | Binary::Mod) && defined[*a] && defined[*b]
+        }
+        _ => false,
+    }
+}
+
+impl Forms<'_> {
+    /// The number of this instruction among the rewritten ones: an equal earlier one's, or a new one. An operation
+    /// on numbers alone is folded first.
+    fn emit(&mut self, instruction: Instruction, kind: Kind) -> usize {
+        let number = |at: &usize| match &self.code[*at] {
+            Instruction::Number(value) if exact::length(value) <= exact::MAX_EXACT_BITS => Some(value),
+            _ => None,
+        };
+        let folded = match &instruction {
+            Instruction::Unary(operation, a) => number(a).map(|x| exact::unary(*operation, x)),
+            Instruction::Binary(operation, a, b) => {
+                number(a).zip(number(b)).map(|(x, y)| exact::binary(*operation, x, y))
+            }
+            Instruction::Pown(a, n) => number(a).map(|x| exact::pown(x, *n)),
+            _ => None,
+        };
+        if let Some(same) = self.same_as(&instruction) {
+            return same;
+        }
+        let instruction = match (folded, instruction) {
+            (Some(Outcome::Number(value)), _) => Instruction::Number(value),
+            (_, Instruction::Binary(operation, a, b))
+                if a > b && matches!(operation, Binary::Add | Binary::Mul | Binary::Min | Binary::Max) =>
+            {
+                Instruction::Binary(operation, b, a)
+            }
+            (_, other) => other,
+        };
+        if let Some(&earlier) = self.seen.get(&instruction) {
+            return earlier;
+        }
+        let exact = is_exact(&instruction, &self.exact, self.symbols);
+        self.exact.push(exact);
+        self.defined.push(exact && is_defined(&instruction, &self.defined));
+        self.code.push(instruction.clone());
+        self.kinds.push(kind);
+        self.seen.insert(instruction, self.code.len() - 1);
+        self.code.len() - 1
+    }
+
+    /// An operation on two exact parts that is one of them, or zero, whatever the parameters are: `c + 0`, `c − 0`,
+    /// `1·c` and `c/1` are `c`, also where `c` has no value; `0·c` is 0 only for a `c` that always has a value.
+    fn same_as(&self, instruction: &Instruction) -> Option<usize> {
+        let Instruction::Binary(operation, a, b) = instruction else {
+            return None;
+        };
+        if !(self.exact[*a] && self.exact[*b]) {
+            return None;
+        }
+        let is = |at: &usize, value: i64| self.code[*at] == Instruction::Number(Rational::from(value));
+        match operation {
+            Binary::Add if is(a, 0) => Some(*b),
+            Binary::Add | Binary::Sub if is(b, 0) => Some(*a),
+            Binary::Mul if is(a, 1) => Some(*b),
+            Binary::Mul | Binary::Div if is(b, 1) => Some(*a),
+            Binary::Mul if is(a, 0) && self.defined[*b] => Some(*a),
+            Binary::Mul if is(b, 0) && self.defined[*a] => Some(*b),
+            _ => None,
+        }
+    }
+
+    fn number(&mut self, value: i64) -> usize {
+        self.emit(Instruction::Number(Rational::from(value)), Kind::Scalar)
+    }
+
+    /// An operation on two exact parts, as an exact part.
+    fn part(&mut self, operation: Binary, a: usize, b: usize) -> usize {
+        self.emit(Instruction::Binary(operation, a, b), Kind::Scalar)
+    }
+
+    /// The form behind a value: the value itself is `1·value + 0`.
+    fn form(&mut self, at: usize) -> (usize, usize, usize) {
+        match self.code[at] {
+            Instruction::Affine { value, scale, shift } => (value, scale, shift),
+            _ => (at, self.number(1), self.number(0)),
+        }
+    }
+
+    /// The form `scale · value + shift`, or the value itself for `1·value + 0`.
+    fn affine(&mut self, value: usize, scale: usize, shift: usize) -> usize {
+        if scale == self.number(1) && shift == self.number(0) {
+            return value;
+        }
+        let kind = self.kinds[value];
+        self.emit(Instruction::Affine { value, scale, shift }, kind)
+    }
+
+    /// One instruction of the merged tape, its operands already renumbered.
+    fn rewrite(&mut self, instruction: Instruction, kind: Kind) -> usize {
+        match instruction {
+            // The opposite of a form is a form. (The opposite of any other value is exact as it is.)
+            Instruction::Unary(Unary::Neg, a) if matches!(self.code[a], Instruction::Affine { .. }) => {
+                let (value, p, q) = self.form(a);
+                let minus = self.number(-1);
+                let (scale, shift) = (self.part(Binary::Mul, p, minus), self.part(Binary::Mul, q, minus));
+                self.affine(value, scale, shift)
+            }
+            Instruction::Binary(operation @ (Binary::Add | Binary::Sub | Binary::Mul | Binary::Div), a, b)
+                if self.exact[a] != self.exact[b] =>
+            {
+                // One side is an exact part c, the other the form p·x + q.
+                let c_first = self.exact[a];
+                let (c, other) = if c_first { (a, b) } else { (b, a) };
+                if operation == Binary::Div && c_first {
+                    // c / x is not a form of x; the evaluator divides with the exact c.
+                    return self.emit(Instruction::Binary(operation, a, b), kind);
+                }
+                let (value, p, q) = self.form(other);
+                let (scale, shift) = match operation {
+                    Binary::Add => (p, self.part(Binary::Add, q, c)),
+                    Binary::Sub if c_first => {
+                        // c − (p·x + q) = (−p)·x + (c − q).
+                        let minus = self.number(-1);
+                        (self.part(Binary::Mul, p, minus), self.part(Binary::Sub, c, q))
+                    }
+                    Binary::Sub => (p, self.part(Binary::Sub, q, c)),
+                    Binary::Mul => (self.part(Binary::Mul, p, c), self.part(Binary::Mul, q, c)),
+                    _ => (self.part(Binary::Div, p, c), self.part(Binary::Div, q, c)),
+                };
+                self.affine(value, scale, shift)
+            }
+            Instruction::Binary(operation @ (Binary::Add | Binary::Sub), a, b) if !self.exact[a] => {
+                // Two forms of the same value: their factors and their addends are added or subtracted.
+                let (first, second) = (self.form(a), self.form(b));
+                if first.0 != second.0 {
+                    return self.emit(Instruction::Binary(operation, a, b), kind);
+                }
+                let scale = self.part(operation, first.1, second.1);
+                let shift = self.part(operation, first.2, second.2);
+                self.affine(first.0, scale, shift)
+            }
+            other => self.emit(other, kind),
+        }
+    }
+}
+
+/// The rewritten instructions for the merged ones, with their kinds and the place of the result.
+fn forms(
+    code: Vec<Instruction>,
+    kinds: Vec<Kind>,
+    symbols: &[Symbol],
+    result: usize,
+) -> (Vec<Instruction>, Vec<Kind>, usize) {
+    let mut forms = Forms {
+        symbols,
+        code: Vec::with_capacity(code.len()),
+        kinds: Vec::with_capacity(code.len()),
+        exact: Vec::with_capacity(code.len()),
+        defined: Vec::with_capacity(code.len()),
+        seen: BTreeMap::new(),
+    };
+    let mut to = Vec::with_capacity(code.len());
+    for (instruction, kind) in code.iter().zip(kinds) {
+        let at = forms.rewrite(renumbered(instruction, &to), kind);
+        to.push(at);
+    }
+    (forms.code, forms.kinds, to[result])
 }
 
 fn read_symbols(value: &Json) -> Result<Vec<Symbol>, TapeError> {
@@ -512,7 +734,7 @@ fn kind_of(at: usize, instruction: &Instruction, merged: &Merged, symbols: &[Sym
             list(from)?;
             Kind::Scalar
         }
-        Instruction::Keep { value, .. } => kind(value),
+        Instruction::Keep { value, .. } | Instruction::Affine { value, .. } => kind(value),
         Instruction::Decided { .. } => Kind::Scalar,
     })
 }
@@ -546,9 +768,11 @@ impl Merged {
         self.code.len() - 1
     }
 
-    /// The tape of the instructions that the result needs, in their order.
+    /// The tape of the instructions that the result needs, in their order, after the pass that folds exact
+    /// numbers and makes the forms.
     fn finish(self, symbols: Vec<Symbol>, result: usize) -> Tape {
-        compact(symbols, self.code, self.kinds, result)
+        let (code, kinds, result) = forms(self.code, self.kinds, &symbols, result);
+        compact(symbols, code, kinds, result)
     }
 }
 
@@ -562,6 +786,7 @@ pub(super) fn operands(instruction: &Instruction) -> Vec<usize> {
         | Instruction::Decided { .. } => Vec::new(),
         Instruction::Unary(_, a) | Instruction::Pown(a, _) | Instruction::Length(a) => vec![*a],
         Instruction::Keep { value, .. } => vec![*value],
+        Instruction::Affine { value, scale, shift } => vec![*value, *scale, *shift],
         Instruction::Binary(_, a, b) => vec![*a, *b],
         Instruction::Index { list, index } => vec![*list, *index],
         Instruction::List(elements) => elements.clone(),
@@ -585,6 +810,11 @@ pub(super) fn renumbered(instruction: &Instruction, to: &[usize]) -> Instruction
             differentiable: *differentiable,
         },
         Instruction::Binary(operation, a, b) => Instruction::Binary(*operation, to[*a], to[*b]),
+        Instruction::Affine { value, scale, shift } => Instruction::Affine {
+            value: to[*value],
+            scale: to[*scale],
+            shift: to[*shift],
+        },
         Instruction::Index { list, index } => Instruction::Index {
             list: to[*list],
             index: to[*index],
@@ -620,10 +850,15 @@ pub(super) fn compact(symbols: Vec<Symbol>, code: Vec<Instruction>, kinds: Vec<K
             kept_kinds.push(kinds[at]);
         }
     }
+    let mut exact = Vec::with_capacity(kept_code.len());
+    for instruction in &kept_code {
+        exact.push(is_exact(instruction, &exact, &symbols));
+    }
     Tape {
         symbols,
         code: kept_code,
         kinds: kept_kinds,
+        exact,
         result: to[result],
     }
 }

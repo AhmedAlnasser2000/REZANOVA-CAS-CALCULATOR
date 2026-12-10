@@ -2,11 +2,11 @@ cases 623: evaluated 521, refused for K2 77, refused for K4 25; answers compared
 exact values at points reproduced by the tapes: typescript reading 3696, true reading 3039
 
 typescript reading
-  width: kernel tighter 15937, same 5169, wider where typescript does not enclose the exact result 6, wider though it does 0
+  width: kernel tighter 15985, same 5121, wider where typescript does not enclose the exact result 6, wider though it does 0
   typescript does not enclose the exact result: 6
-  decision excluded: kernel only 1574, typescript only and not the referee's 6, typescript only and the referee's 0
-  decision usable in a proof: kernel only 2036, typescript only and not the referee's 0, typescript only and the referee's 0
-  decision usable with the slope: kernel only 2189, typescript only and not the referee's 24, typescript only and the referee's 0
+  decision excluded: kernel only 1615, typescript only and not the referee's 6, typescript only and the referee's 0
+  decision usable in a proof: kernel only 2110, typescript only and not the referee's 0, typescript only and the referee's 0
+  decision usable with the slope: kernel only 2262, typescript only and not the referee's 24, typescript only and the referee's 0
   typescript does not enclose the exact result, by case (answers, then the first of them):
     c0246 x6: parameter 0 box 1: kernel [-inf, 0e0] Trv typescript nowhere formula ["Divide",5e-324,["Divide",["Divide",["Floor",2],["Multiply","x",-3.527,2]],["Power",["Div
   typescript decides what the referee does not, by case (answers, then the first of them):
@@ -20,60 +20,25 @@ typescript reading
     c0615 x3: parameter 0 box 2: kernel [0e0, 1.5811388300841898e0] Com typescript [0e0, 1.5811388300841904e0] everywhere c s formula ["Sqrt",["Negate","x"]]
 
 true reading
-  width: kernel tighter 15688, same 5161, wider where typescript does not enclose the exact result 135, wider though it does 128
+  width: kernel tighter 15879, same 5059, wider where typescript does not enclose the exact result 135, wider though it does 39
   typescript does not enclose the exact result: 135
-  decision excluded: kernel only 1556, typescript only and not the referee's 9, typescript only and the referee's 1
-  decision usable in a proof: kernel only 2000, typescript only and not the referee's 2, typescript only and the referee's 37
-  decision usable with the slope: kernel only 2142, typescript only and not the referee's 26, typescript only and the referee's 40
+  decision excluded: kernel only 1634, typescript only and not the referee's 9, typescript only and the referee's 0
+  decision usable in a proof: kernel only 2082, typescript only and not the referee's 2, typescript only and the referee's 1
+  decision usable with the slope: kernel only 2234, typescript only and not the referee's 26, typescript only and the referee's 1
   kernel wider though typescript encloses the exact result, by case (answers, then the first of them):
     c0051 x6: parameter 0 box 14: kernel [4.9159265358979276e-1, 1.8415926535897928e0] Com d typescript [4.915926535897927e-1, 1.8415926535897926e0] everywhere c s formula ["Add","Pi",["Negate","theta"]]
     c0052 x1: parameter 0 box 30: kernel [3.041592653589793e0, 3.041592653589794e0] Com d typescript [3.0415926535897926e0, 3.0415926535897935e0] everywhere c s formula ["Add","Pi",["Negate","x"]]
     c0056 x6: parameter 0 box 14: kernel [-1.8415926535897928e0, -4.9159265358979276e-1] Com d typescript [-1.8415926535897926e0, -4.915926535897927e-1] everywhere c s formula ["Add","theta",["Negate","Pi"]]
-    c0083 x2: parameter 0 box 5: kernel [-1.3e0, -9.874999999999998e-1] Com d typescript [-1.3000000000000003e0, -9.874999999999999e-1] everywhere c s formula ["Add","x",["Negate",1.3]]
-    c0113 x2: parameter 0 box 5: kernel [9.874999999999998e-1, 1.3e0] Com d typescript [9.874999999999999e-1, 1.3000000000000003e0] everywhere c s formula ["Add",1.3,["Negate","x"]]
-    c0121 x2: parameter 1 box 21: kernel [-9.920170977366259e1, -9.584284102366247e1] Com d typescript [-9.92017097736626e1, -9.584284102366249e1] everywhere c s formula ["Add",["Add",["Add",["Multiply","x",2.2250738585072014e-308],["Power",0.3333333333333333,
-    c0145 x8: parameter 0 box 3: kernel [-5e0, 2.1778499030181048e-162] Trv typescript [-5.000000000000001e0, 1.7782069995880636e-162] partly formula ["Add",["Mod",["Divide","x",["Add","y",-1,"x"]],"x"],["Divide",["Sqrt",["Multiply",5e-324,
-    c0196 x3: parameter 0 box 22: kernel [2.8939060523609857e2, 1.5627999999998918e4] Def typescript [2.883906052360931e2, 1.5627999999998416e4] everywhere formula ["Add",["Power",["Mod",["Multiply","x","y"],0.3],-3],["Floor",["Multiply",["Multiply","x",
-    c0200 x3: parameter 1 box 3: kernel [-7.385025000000002e1, 4.174500000000006e0] Def typescript [-7.385025000000007e1, 4.1745000000000045e0] everywhere formula ["Add",["Round",["Divide",["Divide","x","x"],"x"]],8,["Add",["Abs",["Multiply","x",-1.533,
-    c0246 x15: parameter 0 box 4: kernel [-8.4e-323, -1e-323] Dac d typescript [-4.4e-323, -1e-323] everywhere c s formula ["Divide",5e-324,["Divide",["Divide",["Floor",2],["Multiply","x",-3.527,2]],["Power",["Div
-    c0264 x1: parameter 0 box 30: kernel [-2.679523025274091e-5, -2.6795230252740763e-5] Com d typescript [-2.6795230252740987e-5, -2.6795230252740807e-5] everywhere c s formula ["Divide",["Multiply",["Floor",["Add","x",10]],"x",["Abs",["Mod",6.7,"Pi"]]],["Multiply",[
-    c0307 x7: parameter 0 box 3: kernel [2.4999999999999995e300, 5e300] Def typescript [2.4999999999999998e300, 5.000000000000001e300] everywhere formula ["Max","y",["Max",["Add","x",["Divide","x","x"]],["Floor",["Multiply",1e+300,"y"]]]]
     c0342 x15: parameter 0 box 4: kernel [2.0249999999999993e-1, 2.700000000000002e-1] Com d typescript [2.0249999999999985e-1, 2.7000000000000013e-1] everywhere c formula ["Min",["Divide","x",["Power",["Min",0.3,"x"],-3]],["Max","a",["Add","x",["Round",-4],-5]]
-    c0345 x1: parameter 0 box 15: kernel [-6.860443439702787e-4, 3.803620979703873e-3] Def typescript [-6.860443439702784e-4, 3.8036209797038725e-3] everywhere formula ["Min",["Max",["Min",["Sign",2],"x"],"y"],["Multiply","y",["Divide",9.508,["Multiply",1234
-    c0356 x3: parameter 0 box 23: kernel [0e0, 1e-1] Def typescript [6.054687499999955e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
-    c0362 x5: parameter 0 box 26: kernel [0e0, 1e-323] Def typescript [0e0, 5e-324] everywhere formula ["Mod","y",5e-324]
-    c0396 x1: parameter 1 box 0: kernel [2.2018082810518258e-2, 2.2018082810518275e-2] Com d typescript [2.2018082810518248e-2, 2.2018082810518272e-2] everywhere c s formula ["Multiply","ExponentialE","a","c","s","s"]
-    c0397 x1: parameter 0 box 0: kernel [4.9347439574510416e-1, 4.9347439574510676e-1] Com d typescript [4.934743957451044e-1, 4.934743957451071e-1] everywhere c s formula ["Multiply","ExponentialE",3.25,["Power",["Add",["Negate","a"],["Negate",2.46],["Multiply"
     c0398 x7: parameter 0 box 4: kernel [1.2135254915624209e1, 1.618033988749895e1] Com d typescript [1.213525491562421e1, 1.6180339887498953e1] everywhere c s formula ["Multiply","GoldenRatio","x"]
-    c0401 x1: parameter 1 box 0: kernel [-1.9800000000000002e0, -1.9799999999999998e0] Com d typescript [-1.98e0, -1.9799999999999995e0] everywhere c s formula ["Multiply","a",-6.6]
-    c0407 x8: parameter 0 box 3: kernel [2.4999999999999995e300, 5e300] Com d typescript [2.4999999999999998e300, 5.000000000000001e300] everywhere c s formula ["Multiply","x",-1e+300]
-    c0408 x4: parameter 0 box 14: kernel [-1.449164930116604e-306, -3.738124082292097e-307] Com d typescript [-1.4491649301166037e-306, -3.738124082292093e-307] everywhere c s formula ["Multiply","x",-5.3,["Max",["Min","x",["Divide",-8.69,"x"]],["Multiply",3,["Divide",2.225
-    c0418 x8: parameter 0 box 15: kernel [2.749999999999994e-2, 2.8e-1] Com d typescript [2.7499999999999945e-2, 2.8e-1] everywhere c s formula ["Multiply",0.1,"x"]
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.3590779420466532e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
+    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
     c0446 x1: parameter 0 box 31: kernel [2.083024160373817e0, 2.083024160373821e0] Dac d typescript [2.083024160373819e0, 2.083024160373822e0] everywhere c s formula ["Multiply",["Min",["Multiply","y","y",["Add",1.7976931348623157e+308,"y","x"]],["Min",["A
-    c0452 x2: parameter 0 box 4: kernel [4.274999999999998e-3, 1.0000000000000004e-2] Def typescript [4.274999999999999e-3, 1.0100000000000005e-2] everywhere formula ["Multiply",["Negate",["Floor",["Multiply","y","x"]]],0.00001,"x"]
     c0453 x1: parameter 0 box 13: kernel [-5.3940109522193765e1, 9.531882367620543e1] Com d typescript [-5.394010952219376e1, 9.531882367620541e1] everywhere c s formula ["Multiply",["Power","ExponentialE",2],"x"]
-    c0511 x1: parameter 0 box 0: kernel [6.892099999999998e-2, 6.892100000000002e-2] Com d typescript [6.892099999999995e-2, 6.892100000000001e-2] everywhere c s formula ["Power",0.41,3]
-    c0519 x1: parameter 0 box 30: kernel [1.2099999999999996e-2, 1.210000000000001e-2] Com d typescript [1.2099999999999991e-2, 1.2100000000000003e-2] everywhere c s formula ["Power",["Add","y",0.41],2]
-    c0548 x3: parameter 0 box 7: kernel [6.57460043432575e9, 1.4638292694549349e10] Com d typescript [6.574600434325739e9, 1.4638292694549341e10] everywhere c s formula ["Power",["Negate",["Min",["Multiply",6.539,"y","x"],["Power","x",0]]],5]
-    c0614 x8: parameter 0 box 26: kernel [0e0, 8.950008877440251e-154] Def typescript [0e0, 6.328611968917805e-154] everywhere formula ["Sqrt",["Mod",-7.86,["Multiply",["Max","x","x"],["Round","x"],["Multiply",{"num":"9007199
-  kernel loses the decision excluded, by case (answers, then the first of them):
-    c0356 x1: parameter 0 box 23: kernel [0e0, 1e-1] Def typescript [6.054687499999955e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
+    c0519 x1: parameter 0 box 30: kernel [1.21e-2, 1.2100000000000005e-2] Com d typescript [1.2099999999999991e-2, 1.2100000000000003e-2] everywhere c s formula ["Power",["Add","y",0.41],2]
   kernel loses the decision usable in a proof, by case (answers, then the first of them):
-    c0276 x1: parameter 0 box 0: kernel [1.7976931348623155e308, 1.7976931348623157e308] Def typescript [1.7976931348623157e308, 1.7976931348623157e308] everywhere c s formula ["Floor",1.7976931348623157e+308]
-    c0326 x24: parameter 0 box 1: kernel [4.503599627370496e15, 2.251799813685249e16] Def typescript [4.5035996273704945e15, 2.2517998136852492e16] everywhere c formula ["Max",["Round",["Divide",["Max",3,"x"],["Min",-0.29,0.3]]],["Multiply",["Max","x",["Abs",
-    c0356 x5: parameter 0 box 23: kernel [0e0, 1e-1] Def typescript [6.054687499999955e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.3590779420466532e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
-    c0602 x5: parameter 0 box 23: kernel [9.49062656242516e7, 9.490626562425166e7] Def typescript [9.490626562425154e7, 9.490626562425171e7] everywhere c s formula ["Sqrt",["Abs",["Add",["Add","x","x",{"num":"9007199254740993"}],["Floor",9],["Mod","x",0.
-    c0613 x1: parameter 0 box 30: kernel [3.162277660168379e-2, 3.16227766016838e-2] Def typescript [3.162277660168377e-2, 3.1622776601683826e-2] everywhere c s formula ["Sqrt",["Min",["Add",["Mod",-0.7,"x"],["Divide","ExponentialE","x"],["Add","x","y","x"]],
+    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
   kernel loses the decision usable with the slope, by case (answers, then the first of them):
-    c0276 x1: parameter 0 box 0: kernel [1.7976931348623155e308, 1.7976931348623157e308] Def typescript [1.7976931348623157e308, 1.7976931348623157e308] everywhere c s formula ["Floor",1.7976931348623157e+308]
-    c0326 x22: parameter 0 box 2: kernel [4.503599627370496e15, 4.503599627370497e15] Def typescript [4.5035996273704945e15, 4.503599627370499e15] everywhere c s formula ["Max",["Round",["Divide",["Max",3,"x"],["Min",-0.29,0.3]]],["Multiply",["Max","x",["Abs",
-    c0356 x5: parameter 0 box 23: kernel [0e0, 1e-1] Def typescript [6.054687499999955e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
-    c0373 x5: parameter 0 box 26: kernel [3.9999999999999947e-1, 4.0000000000000036e-1] Com typescript [3.9999999999999675e-1, 4.0000000000000396e-1] everywhere c s formula ["Mod",["Add",["Sign","Pi"],["Max",-4,["Add",-10,0.1,"x"]],["Add",["Max",0.1,0.1],["Negate
-    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.3590779420466532e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
-    c0602 x5: parameter 0 box 23: kernel [9.49062656242516e7, 9.490626562425166e7] Def typescript [9.490626562425154e7, 9.490626562425171e7] everywhere c s formula ["Sqrt",["Abs",["Add",["Add","x","x",{"num":"9007199254740993"}],["Floor",9],["Mod","x",0.
-    c0613 x1: parameter 0 box 30: kernel [3.162277660168379e-2, 3.16227766016838e-2] Def typescript [3.162277660168377e-2, 3.1622776601683826e-2] everywhere c s formula ["Sqrt",["Min",["Add",["Mod",-0.7,"x"],["Divide","ExponentialE","x"],["Add","x","y","x"]],
+    c0436 x1: parameter 2 box 30: kernel [-2.594985736251324e-1, -2.359077942046654e-1] Def typescript [-2.5949857362513296e-1, -2.594985736251312e-1] everywhere c s formula ["Multiply",["Add",["Max","y",["Round","y"]],["Power",["Ceil","a"],0],["Abs",["Max",1,"y"]
   typescript does not enclose the exact result, by case (answers, then the first of them):
     c0001 x1: parameter 0 box 0: kernel [2.718281828459045e0, 2.7182818284590455e0] Com d typescript [2.718281828459045e0, 2.718281828459045e0] everywhere c s formula "ExponentialE"
     c0002 x1: parameter 0 box 0: kernel [3.141592653589793e0, 3.1415926535897936e0] Com d typescript [3.141592653589793e0, 3.141592653589793e0] everywhere c s formula "Pi"
@@ -96,24 +61,24 @@ true reading
     c0052 x6: parameter 0 box 14: kernel [-2.183407346410207e0, 3.4159265358979374e-1] Com d typescript [-2.1834073464102075e0, 3.4159265358979335e-1] everywhere c s formula ["Add","Pi",["Negate","x"]]
     c0056 x7: parameter 0 box 3: kernel [-6.415926535897936e-1, 1.8584073464102069e0] Com d typescript [-6.415926535897932e-1, 1.858407346410207e0] everywhere c s formula ["Add","theta",["Negate","Pi"]]
     c0246 x13: parameter 0 box 1: kernel [-inf, 0e0] Trv typescript nowhere formula ["Divide",5e-324,["Divide",["Divide",["Floor",2],["Multiply","x",-3.527,2]],["Power",["Div
-    c0276 x1: parameter 0 box 0: kernel [1.7976931348623155e308, 1.7976931348623157e308] Def typescript [1.7976931348623157e308, 1.7976931348623157e308] everywhere c s formula ["Floor",1.7976931348623157e+308]
+    c0276 x1: parameter 0 box 0: kernel [1.7976931348623155e308, 1.7976931348623157e308] Com d typescript [1.7976931348623157e308, 1.7976931348623157e308] everywhere c s formula ["Floor",1.7976931348623157e+308]
     c0331 x17: parameter 0 box 0: kernel [-7.959183673469388e0, 2.7182818284590455e0] Com typescript [-7.959183673469389e0, 2.718281828459045e0] everywhere c formula ["Min","ExponentialE",["Add",["Power",-0.7,-2],"x"]]
     c0356 x3: parameter 0 box 12: kernel [0e0, 1e-1] Def typescript [6.093749999999786e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
     c0362 x26: parameter 0 box 0: kernel [0e0, 1e-323] Def typescript [0e0, 5e-324] everywhere formula ["Mod","y",5e-324]
     c0446 x1: parameter 0 box 3: kernel [-2.1828182845904553e0, 2.281718171540955e1] Dac typescript [-2.1828182845904522e0, 2.2817181715409564e1] everywhere c formula ["Multiply",["Min",["Multiply","y","y",["Add",1.7976931348623157e+308,"y","x"]],["Min",["A
-    c0454 x2: parameter 0 box 7: kernel [-6.560030743739705e1, -2.667702522207479e0] Com d typescript [-6.560030743739718e1, -2.6677025222075583e0] everywhere c s formula ["Multiply",["Power","x",-1],["Divide",["Multiply",["Round","x"],["Add","x",4.091]],["Mult
+    c0454 x2: parameter 0 box 7: kernel [-6.560030743739702e1, -2.667702522207544e0] Com d typescript [-6.560030743739718e1, -2.6677025222075583e0] everywhere c s formula ["Multiply",["Power","x",-1],["Divide",["Multiply",["Round","x"],["Add","x",4.091]],["Mult
     c0471 x1: parameter 0 box 0: kernel [3.2979999999999996e0, 3.298e0] Com d typescript [3.298e0, 3.298e0] everywhere c s formula ["Negate",-3.298]
-    c0604 x1: parameter 0 box 30: kernel [0e0, 7.450580596923828e-9] Com typescript [0e0, 3.8499310870764175e-162] everywhere c formula ["Sqrt",["Abs",["Power",["Add","y",0.3],1]]]
-    c0614 x32: parameter 0 box 3: kernel [0e0, 1.4916681462400416e-153] Def typescript [0e0, 1.0547686614863007e-153] everywhere formula ["Sqrt",["Mod",-7.86,["Multiply",["Max","x","x"],["Round","x"],["Multiply",{"num":"9007199
+    c0604 x1: parameter 0 box 30: kernel [3.3320009373125275e-9, 3.3320009373125284e-9] Com d typescript [0e0, 3.8499310870764175e-162] everywhere c formula ["Sqrt",["Abs",["Power",["Add","y",0.3],1]]]
+    c0614 x32: parameter 0 box 3: kernel [0e0, 1.0610843071323901e-153] Def typescript [0e0, 1.0547686614863007e-153] everywhere formula ["Sqrt",["Mod",-7.86,["Multiply",["Max","x","x"],["Round","x"],["Multiply",{"num":"9007199
     c0623 x1: parameter 0 box 0: kernel [9.007199254740992e15, 9.007199254740994e15] Com d typescript [9.007199254740992e15, 9.007199254740992e15] everywhere c s formula {"num":"9007199254740993"}
   typescript decides what the referee does not, by case (answers, then the first of them):
     c0159 x3: parameter 0 box 1: kernel [-6.318323555016367e1, -1.42e0] Com typescript [-6.318323555016374e1, -1.4199999999999993e0] everywhere c s formula ["Add",["Negate",["Multiply",["Multiply","y","x"],["Sqrt","x"],["Multiply","y","x"]]],["Po
     c0246 x6: parameter 0 box 1: kernel [-inf, 0e0] Trv typescript nowhere formula ["Divide",5e-324,["Divide",["Divide",["Floor",2],["Multiply","x",-3.527,2]],["Power",["Div
     c0352 x7: parameter 2 box 1: kernel [0e0, 3.9528470752104745e0] Com typescript [0e0, 3.9528470752104763e0] everywhere c s formula ["Min",["Power",["Abs",["Min","x","a"]],2],["Sqrt",["Sqrt",["Power","y",6]]]]
     c0356 x5: parameter 0 box 12: kernel [0e0, 1e-1] Def typescript [6.093749999999786e-2, 1e-1] everywhere c s formula ["Mod","x",0.1]
-    c0447 x2: parameter 0 box 5: kernel [0e0, 2.1567013475613156e4] Com typescript [-3.8123e-319, 2.1567013475613177e4] everywhere c s formula ["Multiply",["Min",["Power",["Sqrt","x"],1],["Abs",["Round",-1]]],123456.789,"x"]
+    c0447 x2: parameter 0 box 5: kernel [0e0, 2.156701347561315e4] Com typescript [-3.8123e-319, 2.1567013475613177e4] everywhere c s formula ["Multiply",["Min",["Power",["Sqrt","x"],1],["Abs",["Round",-1]]],123456.789,"x"]
     c0472 x3: parameter 2 box 1: kernel [-1.5811388300841898e0, 0e0] Com typescript [-1.5811388300841904e0, -0e0] everywhere c s formula ["Negate",["Max","a",["Max",["Sqrt","y"],["Floor","a"]]]]
     c0598 x3: parameter 0 box 1: kernel [0e0, 1.5811388300841898e0] Com typescript [0e0, 1.5811388300841904e0] everywhere c s formula ["Sqrt","x"]
     c0599 x3: parameter 0 box 1: kernel [0e0, 1.5811388300841898e0] Com typescript [0e0, 1.5811388300841904e0] everywhere c s formula ["Sqrt","y"]
-    c0602 x2: parameter 0 box 12: kernel [9.490626562425168e7, 9.490626562425174e7] Def typescript [9.490626562425163e7, 9.490626562425178e7] everywhere c s formula ["Sqrt",["Abs",["Add",["Add","x","x",{"num":"9007199254740993"}],["Floor",9],["Mod","x",0.
+    c0602 x2: parameter 0 box 12: kernel [9.49062656242517e7, 9.490626562425172e7] Def typescript [9.490626562425163e7, 9.490626562425178e7] everywhere c s formula ["Sqrt",["Abs",["Add",["Add","x","x",{"num":"9007199254740993"}],["Floor",9],["Mod","x",0.
     c0615 x3: parameter 0 box 2: kernel [0e0, 1.5811388300841898e0] Com typescript [0e0, 1.5811388300841904e0] everywhere c s formula ["Sqrt",["Negate","x"]]

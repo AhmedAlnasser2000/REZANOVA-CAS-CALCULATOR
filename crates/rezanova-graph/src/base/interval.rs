@@ -5,6 +5,7 @@
 //! shortening are written once against it. The kernel implements it with binary64 intervals; the tests implement it
 //! with exact rational intervals, the referee; the exact tier will implement it with any-precision intervals.
 
+use super::exact::End;
 use super::rational::Rational;
 
 /// A decoration of IEEE 1788's set-based flavor, in the standard's order: a larger one says more.
@@ -99,4 +100,15 @@ pub trait Enclosure: Clone {
     fn is_never_above(&self, other: &Self) -> bool;
     /// The one value of an enclosure that is a single number.
     fn single_value(&self) -> Option<Rational>;
+
+    /// The two ends of the enclosure, exactly (K1 specification G8); `None` for the enclosure that has no value.
+    fn ends(&self) -> Option<(End, End)>;
+    /// The tightest enclosure of every number from `lo` to `hi`, which are in this order, with a claim no stronger
+    /// than the given decoration and flag (lowered to what can be true of the enclosure, as for any result).
+    fn between(lo: &End, hi: &End, decoration: Decoration, differentiable: bool) -> Self;
+    /// The tightest enclosure of `value^n`, as a constant, for a power too long to be formed exactly. `value` is
+    /// not zero.
+    fn number_pown(value: &Rational, n: i64) -> Self;
+    /// The tightest enclosure of `√value`, as a constant, for a positive `value`.
+    fn number_sqrt(value: &Rational) -> Self;
 }

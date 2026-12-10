@@ -13,8 +13,8 @@
 //!   the reason (the layouts are in [`store`]);
 //! - `rg_out_ptr()` and `rg_out_len()` locate the last output;
 //! - `rg_version()` gives the contracts' version ([`rezanova_graph::VERSION`]), and `rg_max_tapes()`,
-//!   `rg_max_instructions()`, `rg_max_symbols()`, `rg_max_list_length()` and `rg_max_depth()` the limits, so a caller
-//!   and a test never write one as a literal.
+//!   `rg_max_instructions()`, `rg_max_symbols()`, `rg_max_list_length()`, `rg_max_depth()` and
+//!   `rg_max_exact_bits()` the limits, so a caller and a test never write one as a literal.
 //!
 //! One call does one batch and nothing more: the kernel holds no clock, no time limit and no state between calls
 //! beyond the loaded tapes. A refusal leaves the module usable. Status codes are the constants of [`store`].
@@ -34,7 +34,7 @@ pub mod store;
 
 use std::cell::RefCell;
 
-use rezanova_graph::base::{json, tape};
+use rezanova_graph::base::{exact, json, tape};
 use store::{OK, Refusal, Store};
 
 thread_local! {
@@ -154,6 +154,12 @@ pub extern "C" fn rg_max_list_length() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rg_max_depth() -> u32 {
     json::MAX_DEPTH as u32
+}
+
+/// The most bits an exact number is kept with, numerator and denominator together (K1 specification G8).
+#[unsafe(no_mangle)]
+pub extern "C" fn rg_max_exact_bits() -> u32 {
+    exact::MAX_EXACT_BITS as u32
 }
 
 /// The digest of `count` rounds of the rounding replay (harness builds only).

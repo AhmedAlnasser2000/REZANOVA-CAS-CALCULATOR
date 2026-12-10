@@ -144,6 +144,12 @@ fn at_a_point(tape: &Tape, x: &Rational, y: &Rational, a: &Rational) -> Vec<Resu
                 // A value this test cannot form: a division or remainder by it may or may not be defined.
                 _ => Ok(None),
             },
+            // The form scale · value + shift, from the three values it reads.
+            Instruction::Affine { value, scale, shift } => match (&values[*value], &values[*scale], &values[*shift]) {
+                (Err(()), ..) | (_, Err(()), _) | (.., Err(())) => Err(()),
+                (Ok(Some(v)), Ok(Some(p)), Ok(Some(q))) => Ok(Some(&(p * v) + q)),
+                _ => Ok(None),
+            },
             other => panic!("not an instruction of a generated tape: {other:?}"),
         };
         // Once a value is unknown, whether a later one is defined is unknown too.
@@ -163,6 +169,7 @@ fn operands_of(instruction: &Instruction) -> Vec<usize> {
     match instruction {
         Instruction::Unary(_, a) | Instruction::Pown(a, _) => vec![*a],
         Instruction::Binary(_, a, b) => vec![*a, *b],
+        Instruction::Affine { value, scale, shift } => vec![*value, *scale, *shift],
         _ => Vec::new(),
     }
 }
@@ -321,8 +328,10 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let value = scalar(outside.result(&ring));
     assert!(value.interval().lo() > 0.0 && value.decoration() == Decoration::Com);
     // There the inner circle's side is decided to lose, and what only it needed is dropped.
+    // x, x², y, y², their sum, its root, the form 1·root − 1 with its two numbers, and the cap that keeps the form
+    // an enclosure for what reads the maximum (G8).
     let short = shorten(&ring, &outside);
-    assert_eq!(short.code().len(), 8, "{:?}", short.code());
+    assert_eq!(short.code().len(), 10, "{:?}", short.code());
     assert!(
         short
             .code()
@@ -335,7 +344,7 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let across = on((0.9, 1.1), (0.0, 0.1));
     let value = scalar(across.result(&ring)).interval();
     assert!(value.lo() < 0.0 && value.hi() > 0.0);
-    assert_eq!(shorten(&ring, &across).code().len(), 8);
+    assert_eq!(shorten(&ring, &across).code().len(), 10);
     // Where the two sides meet (the radius 0.75) neither is the larger everywhere, and nothing can be dropped.
     let between = on((0.7, 0.8), (0.0, 0.05));
     assert_eq!(shorten(&ring, &between).code().len(), ring.code().len());

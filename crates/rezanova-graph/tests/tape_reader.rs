@@ -5,8 +5,9 @@
 //! which reason, and the merging of instructions that compute the same thing.
 
 use rezanova_graph::base::json::{self, Json, JsonErrorKind, MAX_DEPTH};
+use rezanova_graph::base::rational::Rational;
 use rezanova_graph::base::tape::{
-    Binary, Instruction, Kind, MAX_INSTRUCTIONS, MAX_LIST_LENGTH, MAX_SYMBOLS, Part, SymbolKind, Tape, TapeError, Unary,
+    Instruction, Kind, MAX_INSTRUCTIONS, MAX_LIST_LENGTH, MAX_SYMBOLS, Part, SymbolKind, Tape, TapeError, Unary,
 };
 
 fn tape(symbols: &str, code: &str, result: usize) -> String {
@@ -104,14 +105,27 @@ fn a_tape_is_loaded() {
         4,
     ))
     .unwrap();
-    assert_eq!(loaded.code().len(), 5);
-    assert_eq!(loaded.result(), 4);
+    // x·a + 0.1 is one form of x, with the slider as its factor and the number as its addend (G8).
+    assert_eq!(
+        loaded.code(),
+        [
+            Instruction::Symbol(0),
+            Instruction::Symbol(1),
+            Instruction::Number(Rational::from_decimal("0.1").unwrap()),
+            Instruction::Affine {
+                value: 0,
+                scale: 1,
+                shift: 2
+            },
+        ]
+    );
+    assert_eq!(loaded.exact(), [false, true, true, false]);
+    assert_eq!(loaded.result(), 3);
     assert_eq!(
         (loaded.count(SymbolKind::Box), loaded.count(SymbolKind::Parameter)),
         (1, 1)
     );
     assert_eq!(loaded.symbols()[1].name, "a");
-    assert_eq!(loaded.code()[2], Instruction::Binary(Binary::Mul, 0, 1));
     assert!(loaded.kinds().iter().all(|kind| *kind == Kind::Scalar));
 }
 
@@ -123,14 +137,15 @@ const RING: &str = r#"["symbol",0],["pown",0,2],["symbol",1],["pown",2,2],["add"
 fn repeated_parts_are_merged_on_loading() {
     let loaded = Tape::load(&tape(XY, RING, 16)).unwrap();
     // 17 written instructions; x, y, x², y², their sum (written in both orders) and its root are each kept once.
-    assert_eq!(loaded.code().len(), 11);
+    // The two sides are forms of the root, 1·r − 1 and −1·r + 0.5, with the numbers 1, −1 and 0.5 (G8).
+    assert_eq!(loaded.code().len(), 12, "{:?}", loaded.code());
     let roots = loaded
         .code()
         .iter()
         .filter(|i| matches!(i, Instruction::Unary(Unary::Sqrt, _)))
         .count();
     assert_eq!(roots, 1);
-    assert_eq!(loaded.result(), 10);
+    assert_eq!(loaded.result(), 11);
     // A difference and a quotient depend on the order of their operands and are not merged across it.
     let apart = Tape::load(&tape(
         XY,

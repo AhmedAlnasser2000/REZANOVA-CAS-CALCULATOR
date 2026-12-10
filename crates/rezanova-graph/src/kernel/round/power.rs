@@ -21,6 +21,8 @@ use core::cmp::Ordering;
 
 use rezanova_bigint::BigInt;
 
+use crate::base::Rational;
+
 use super::arith::mul;
 use super::format::{Bounds, Format, Parts, negate, one, pred, succ, zero};
 
@@ -94,24 +96,42 @@ impl Dyadic {
 
     /// The values of the format around `self · 2^scale`.
     fn enclose<F: Format>(&self, scale: i128) -> (F, F) {
+        self.enclose_above(scale, false)
+    }
+
+    /// The values of the format around `self · 2^scale`, or around a number above it by less than one unit of
+    /// `self.m` when `more` is set.
+    fn enclose_above<F: Format>(&self, scale: i128, more: bool) -> (F, F) {
         let extra = self.m.bit_len().saturating_sub(128);
         let top = self.m.shr_floor(extra).to_u128().expect("at most 128 bits are left");
-        let more = self.m.trailing_zeros().is_some_and(|zeros| zeros < extra);
+        let more = more || self.m.trailing_zeros().is_some_and(|zeros| zeros < extra);
         enclose(top, self.e + scale + i128::from(extra), more)
+    }
+
+    /// The product of two such numbers, exactly.
+    fn times(&self, other: &Dyadic) -> Dyadic {
+        Dyadic {
+            m: &self.m * &other.m,
+            e: self.e + other.e,
+        }
     }
 }
 
 /// A lower and an upper bound of `m^count`, each kept to `precision` leading bits after every multiplication.
 fn power_bounds(m: u64, count: u64, precision: u64) -> (Dyadic, Dyadic) {
-    let base = BigInt::from(m);
+    power_bounds_of(&BigInt::from(m), count, precision)
+}
+
+/// [`power_bounds`] for a base of any length; `count` is not zero.
+fn power_bounds_of(base: &BigInt, count: u64, precision: u64) -> (Dyadic, Dyadic) {
     let mut low = Dyadic { m: base.clone(), e: 0 };
     let mut high = Dyadic { m: base.clone(), e: 0 };
     for bit in (0..63 - count.leading_zeros()).rev() {
         low = Dyadic::cut(low.m.square(), 2 * low.e, precision, false);
         high = Dyadic::cut(high.m.square(), 2 * high.e, precision, true);
         if (count >> bit) & 1 == 1 {
-            low = Dyadic::cut(&low.m * &base, low.e, precision, false);
-            high = Dyadic::cut(&high.m * &base, high.e, precision, true);
+            low = Dyadic::cut(&low.m * base, low.e, precision, false);
+            high = Dyadic::cut(&high.m * base, high.e, precision, true);
         }
     }
     (low, high)
@@ -185,4 +205,111 @@ pub fn pown_from<F: Format>(x: F, n: i64, first_precision: u64) -> Option<Bounds
         }
         precision *= 2;
     }
+}
+
+/// A whole number as an odd number times a power of two: the odd number and the exponent. The number is not zero.
+fn odd_part(value: &BigInt) -> (BigInt, u64) {
+    let twos = value.trailing_zeros().expect("the number is not zero");
+    (value.shr_floor(twos), twos)
+}
+
+/// Both bounds of `c^n` for a fraction `c` and a whole `n` (K1 specification G8): the power of an exact number that
+/// is too long to be formed. `c^0` is 1; `None` for zero to a negative power.
+///
+/// Write `|c|^n = (t/b)^|n|` with `t/b` the fraction or its reciprocal, and take the powers of two out of `t` and
+/// `b`: `|c|^n = (s/d)^|n| · 2^scale` with `s` and `d` odd.
+///
+/// - Out of the format's range by the lengths of `s` and `d` alone: answered at once.
+/// - `d = 1` and `s^|n|` short: formed exactly.
+/// - Otherwise the result is **not** a value of the format: for `d ≥ 3` it is not a whole number over a power of
+///   two, and for `d = 1` its odd part `s^|n|` has more than 127 bits. Its bounds are neighbours, found from
+///   outward bounds of `s^|n|` and of `d^|n|` that are made narrower until the two ends round to neighbours.
+///
+/// **Termination, with a bound.** The result is `U/V` in lowest terms with `U = s^|n|` and `V = d^|n|`, each times
+/// a power of two. Its distance from a value `k·2^e` of the format is a fraction that is not zero, with a
+/// denominator that divides `d^|n|` times a power of two: at least `1/(d^|n|·2^max(t, −e))` for `e < 0`, where `2^t`
+/// is the power of two in `V`, and at least `1/V` otherwise. Relative to the result that is at least
+/// `2^-(|n|·log2(d) + P + 2)` or `2^-(|n|·log2(s) + 2)` in the first case and `1/U`, at least
+/// `2^-(|n|·log2(d) + EMAX + 2)`, in the second. An enclosure narrower than that decides, so a precision of about
+/// `|n|·log2(max(s, d)) + EMAX + 4` bits always does. In practice the first round decides.
+pub fn pown_rational<F: Format>(c: &Rational, n: i64) -> Option<Bounds<F>> {
+    if n == 0 {
+        return Some(Bounds::exact(one()));
+    }
+    if c.is_zero() {
+        return if n > 0 { Some(Bounds::exact(zero())) } else { None };
+    }
+    let neg = c.is_negative() && n % 2 != 0;
+    let count = n.unsigned_abs();
+    let magnitude = c.abs();
+    let (top, bottom) = if n > 0 {
+        (magnitude.numerator(), magnitude.denominator())
+    } else {
+        (magnitude.denominator(), magnitude.numerator())
+    };
+    let ((s, top_twos), (d, bottom_twos)) = (odd_part(top), odd_part(bottom));
+    let scale = (i128::from(top_twos) - i128::from(bottom_twos)) * i128::from(count);
+    if s.is_one() && d.is_one() {
+        return Some(signed(neg, enclose(1, scale, false)));
+    }
+    // s/d lies strictly between 2^(ls − ld − 1) and 2^(ls − ld + 1), where ls and ld are the lengths of s and d.
+    let (ls, ld) = (i128::from(s.bit_len()), i128::from(d.bit_len()));
+    let count_wide = i128::from(count);
+    if count_wide * (ls - ld - 1) + scale > i128::from(F::EMAX) {
+        return Some(signed(neg, (pred(F::infinity(false)), F::infinity(false))));
+    }
+    if count_wide * (ls - ld + 1) + scale <= i128::from(F::QMIN) {
+        return Some(signed(neg, (zero(), succ(zero()))));
+    }
+    if d.is_one() && count_wide * ls <= 127 {
+        let power = s.pow(count).to_u128().expect("at most 127 bits");
+        return Some(signed(neg, enclose(power, scale, false)));
+    }
+    let mut precision = u64::from(F::P) + u64::from(64 - count.leading_zeros()) + 32;
+    loop {
+        let (low, high) = power_bounds_of(&s, count, precision);
+        let (low, high) = if d.is_one() {
+            (low, high)
+        } else {
+            let (d_low, d_high) = power_bounds_of(&d, count, precision);
+            (
+                low.times(&d_high.reciprocal(precision, false)),
+                high.times(&d_low.reciprocal(precision, true)),
+            )
+        };
+        let (below, above) = (low.enclose::<F>(scale).0, high.enclose::<F>(scale).1);
+        if succ(below).partial_cmp(&above) == Some(Ordering::Equal) {
+            return Some(signed(neg, (below, above)));
+        }
+        precision *= 2;
+    }
+}
+
+/// Both bounds of `√c` for a fraction `c` that is not negative (K1 specification G8).
+///
+/// `⌊√(u/v)·2^k⌋` is the whole square root of `⌊u·4^k/v⌋`, for every whole `k`; `k` is taken so that this whole
+/// number has two bits more than the format keeps, and not finer than the format's smallest step. The root is exact
+/// only when the division and the whole square root both come out even.
+pub fn sqrt_rational<F: Format>(c: &Rational) -> Bounds<F> {
+    assert!(!c.is_negative(), "the root of a negative number has no value");
+    if c.is_zero() {
+        return Bounds::exact(zero());
+    }
+    let (u, v) = (c.numerator(), c.denominator());
+    // u/v has about (lu − lv) bits before the point, its root half of that.
+    let length = i128::from(u.bit_len()) - i128::from(v.bit_len());
+    let wanted = (2 * i128::from(F::P) + 6 - length).div_euclid(2);
+    let k = wanted.clamp(0, -i128::from(F::QMIN)) as u64;
+    let (scaled, rest) = u.shl(2 * k).div_rem_floor(v);
+    let root = scaled.isqrt().expect("the operand is not negative");
+    let inexact = !rest.is_zero() || &root * &root != scaled;
+    if root.is_zero() {
+        // Above zero and below the format's smallest step.
+        return Bounds {
+            lo: zero(),
+            hi: succ(zero()),
+        };
+    }
+    let (below, above) = Dyadic { m: root, e: 0 }.enclose_above::<F>(-i128::from(k), inexact);
+    Bounds { lo: below, hi: above }
 }

@@ -20,8 +20,10 @@
 //!
 //! The sorted counts and every listed case are pinned in `tests/vectors/corpus/expected.txt`, so a change of any
 //! bound anywhere shows as a difference of that file. Run with `REZANOVA_GRAPH_WRITE_EXPECTED=1` to rewrite it.
-//! Every loss on the true reading is in a formula with a typed number that is not a double: a formula without one
-//! has the same tape in both readings, and on TypeScript's reading there is no loss (asserted here).
+//! Before G8 every loss on the true reading was in a formula with a typed number that is not a double: a formula
+//! without one has the same tape in both readings, and on TypeScript's reading there is no loss (asserted here).
+//! Since G8 the operations use the typed number itself, and no decision is lost on a box that has width (asserted
+//! here too).
 //!
 //! "TypeScript does not enclose the exact result" is decided on the exact interval evaluation of the same
 //! expression. At a point box that result is the value itself, so TypeScript's answer is then wrong; on a wider box
@@ -251,6 +253,8 @@ struct Sorted {
     gained: [usize; 3],
     lost_unjustified: [usize; 3],
     lost: [usize; 3],
+    /// Of `lost`: on a box that has width (not a single point of a formula with variables).
+    lost_on_a_cell: [usize; 3],
     /// Per kind of finding and case: how many answers, and the first of them.
     listed: BTreeMap<(usize, String), (usize, String)>,
 }
@@ -306,6 +310,9 @@ struct Outcome {
     summary: String,
     wider_on_typescripts_reading: usize,
     decisions_lost_on_typescripts_reading: [usize; 3],
+    /// On the true reading: decisions that TypeScript and the referee take and the kernel does not, on a box that
+    /// has width.
+    decisions_lost_on_a_cell_of_the_true_reading: [usize; 3],
 }
 
 /// The corpus, run once for both tests.
@@ -484,6 +491,7 @@ fn run() -> Outcome {
                             into.list(5, id, first);
                         } else if t && !k {
                             into.lost[d] += 1;
+                            into.lost_on_a_cell[d] += usize::from(point.is_none() || box_names.is_empty());
                             into.list(1 + d, id, first);
                         }
                     }
@@ -547,6 +555,7 @@ fn run() -> Outcome {
         summary: out,
         wider_on_typescripts_reading: sorted[0].wider_loss,
         decisions_lost_on_typescripts_reading: sorted[0].lost,
+        decisions_lost_on_a_cell_of_the_true_reading: sorted[1].lost_on_a_cell,
     }
 }
 
@@ -558,6 +567,19 @@ fn the_kernel_is_never_wider_and_no_decision_is_worse_on_typescripts_reading() {
     assert_eq!(OUTCOME.wider_on_typescripts_reading, 0, "{}", OUTCOME.summary);
     assert_eq!(
         OUTCOME.decisions_lost_on_typescripts_reading,
+        [0, 0, 0],
+        "{}",
+        OUTCOME.summary
+    );
+}
+
+/// The exit rule of G8 (specification G8): on the true reading, with the numbers as typed, the kernel loses no
+/// decision on any box that has width. What remains is at single points, where a variable is still an interval
+/// (exact arithmetic at points is X3a's); it is listed in the pinned file.
+#[test]
+fn no_decision_is_lost_on_a_cell_of_the_true_reading() {
+    assert_eq!(
+        OUTCOME.decisions_lost_on_a_cell_of_the_true_reading,
         [0, 0, 0],
         "{}",
         OUTCOME.summary

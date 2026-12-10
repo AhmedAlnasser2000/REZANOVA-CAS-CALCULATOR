@@ -26,7 +26,7 @@ const product = args.includes('--product');
 const file = args.find(a => !a.startsWith('--'));
 if (!file) throw new Error('usage: graph-kernel-parity.mjs [--product] <module.wasm>');
 const fail = message => { console.error(`FAIL ${message}`); process.exit(1); };
-const PRODUCT = ['rg_alloc', 'rg_evaluate', 'rg_free', 'rg_load', 'rg_max_depth', 'rg_max_instructions', 'rg_max_list_length', 'rg_max_symbols', 'rg_max_tapes', 'rg_out_len', 'rg_out_ptr', 'rg_release', 'rg_version'];
+const PRODUCT = ['rg_alloc', 'rg_evaluate', 'rg_free', 'rg_load', 'rg_max_depth', 'rg_max_exact_bits', 'rg_max_instructions', 'rg_max_list_length', 'rg_max_symbols', 'rg_max_tapes', 'rg_out_len', 'rg_out_ptr', 'rg_release', 'rg_version'];
 
 const module = new WebAssembly.Module(readFileSync(file));
 const imports = WebAssembly.Module.imports(module).map(i => `${i.module}.${i.name}:${i.kind}`);
@@ -110,7 +110,7 @@ if (product) {
   const corpusDigest = `${calls} ${hash.toString(16).padStart(16, '0')}`;
   if (corpusDigest !== `${pinnedCalls} ${pinnedDigest}`) fail(`the corpus gives ${corpusDigest} in this module and ${pinnedCalls} ${pinnedDigest} natively`);
   console.log(`Graphing's product module: the corpus (${corpus.cases.length} formulas in two readings, ${calls} calls) answers as natively.`);
-  const limits = ['rg_max_tapes', 'rg_max_instructions', 'rg_max_symbols', 'rg_max_list_length', 'rg_max_depth'].map(name => `${name.slice(7)} ${x[name]()}`).join(', ');
+  const limits = ['rg_max_tapes', 'rg_max_instructions', 'rg_max_symbols', 'rg_max_list_length', 'rg_max_depth', 'rg_max_exact_bits'].map(name => `${name.slice(7)} ${x[name]()}`).join(', ');
   console.log(`Graphing's product module: no imports; exports ${exported.length} functions; the session of ${script.length} calls answers as natively; version ${x.rg_version()}; limits: ${limits}.`);
 } else {
   const exports = new WebAssembly.Instance(module, {}).exports;
