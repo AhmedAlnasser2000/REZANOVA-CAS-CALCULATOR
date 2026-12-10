@@ -1,6 +1,6 @@
 # W0C-2 PARITY1: the Equation page on Rust, the TypeScript engine retired
 
-Date: 2026-12-09. Status: **approved by the user (2026-12-09); built (2026-12-09), in review.** It is the last gate of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0C-1 ([port specification](w0c1-port-spec.md)), whose four parts are merged (#84, #86, #87, #89, #93).
+Date: 2026-12-09. Status: **approved by the user (2026-12-09); built (2026-12-09); merged 2026-12-10 (#94, squash `f339daac`). Wave 0 is complete.** It is the last gate of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0C-1 ([port specification](w0c1-port-spec.md)), whose four parts are merged (#84, #86, #87, #89, #93).
 
 ## Attribution
 

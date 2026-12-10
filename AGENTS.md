@@ -173,9 +173,9 @@
   - Rust files follow the file-size rule like all others: 1,300 code lines, 1,500 for tests.
   - Determinism: work ticks count size-normalized work, so WebAssembly and native stop at the same point. Never use randomly seeded hash maps where order can affect an answer.
 - MathLive is extended through our own package, never by editing its source. Use its public API first. Any access to its internals sits in one adapter file, with the MathLive version pinned and upgrade tests covering every internal touched. The package is `src/lib/mathlive-ext/` (W0A-5 MATHLIVE1), and its one adapter is `src/lib/mathlive-ext/adapter.ts` (W0A-8: MathLive's cached element boxes); `npm run test:mathlive-ext` checks it on real MathLive and runs on every change to it and on every MathLive upgrade (MathLive is pinned exactly, 0.111.4 since 2026-12-03).
-- **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after Wave 0 completes):
+- **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after W5 and SLOWRUNS1; moved there by the user on 2026-12-10):
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
-  - only fixes for crashes or regressions that block Wave 0 testing;
+  - only fixes for crashes or regressions that block testing;
   - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
   - new code uses MathLive only through `MathEditor` (`src/lib/mathlive-freeze.test.ts` lists today's importers; the list only shrinks);
   - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.

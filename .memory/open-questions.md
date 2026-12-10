@@ -166,3 +166,14 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **MathLive's work on losing focus** costs the first frame of a slider drag on a slowed machine. MathLive is frozen.
   - **Frame timing in WebKitGTK** is not measured; every GRAPH-MOTION1 figure is from Chrome.
   - **Whether one shortened tape can serve a range of a slider's values** (K1, G6): to be measured at G7.
+- 2026-12-10 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **For the native editor's E0** (after W5 and SLOWRUNS1), from the hardened handoff (`.memory/sessions/2026-12/2026-12-10/2026-12-10__w0-closeout/`), in addition to the E0 list of 2026-12-05:
+    - **outside crates:** the handoff names `read-fonts`, `slotmap`, `proptest`, `cargo-fuzz` and `wasm-bindgen`; the Rust policy allows only `rezanova-*` crates (an exception, or our own MATH-table reader and raw exports);
+    - **one tree or two:** the roadmap's E row (2026-12-05) has the editor edit `rezanova-input`'s lossless tree; the handoff keeps its own tree lowered into `rezanova-input`;
+    - **millisecond budgets in CI** against "time is measured, never a grade" (measured on real machines, with deterministic counts in CI);
+    - **code in E0:** the handoff scaffolds crates in E0; the roadmap's E0 is the specification and an outside review first;
+    - **unassigned work:** the cutover of Integration, Graphing and the shell, the answer renderer (`math-static-markup-cache.ts`), Notebook's printing and PDF, the on-screen keypad and touch input;
+    - **the matrix suite** while the solver takes no matrix input (Phase 3);
+    - **the claim that `ttf-parser` is unmaintained** (RUSTSEC-2026-0192), unverified.
+  - **TOOLCHAIN2, TypeScript 7.1** (after its stable release, user): 7.1 for `tsc -b`, with 6.0.3 kept beside it for `typescript-eslint` (8.75.0 needs `typescript <6.1.0`), the six files on the old compiler API (three isolation tests, three repository tools) and `astro check`; when to rewrite those six files on 7.1's API; how many new errors 7.1's stricter checks find.
+  - **The role colours:** W0B-1 1c merged on 2026-12-07 (#82); the review of the role colours that was to come first is not recorded. Open until the user says whether they were tuned.
