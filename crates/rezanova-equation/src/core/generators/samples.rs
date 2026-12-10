@@ -7,7 +7,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{Rational, r_add, r_divide, r_subtract, rational};
 use crate::core::algebraic::real_roots::compare_rational;
-use crate::core::execution::{Ctx, Res};
+use crate::core::execution::{Code, Ctx, EqError, Res};
 use crate::core::representation::enclosure::{Enclosed, enclose};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::real_order::START_BITS;
@@ -64,6 +64,14 @@ pub fn simplest_between(ctx: &mut Ctx, lo: &Rational, hi: Option<&Rational>) -> 
 
 /// A simple rational strictly between closed forms a < b (enclosures refined until they separate).
 pub fn rational_between(store: &mut ExpressionStore, a: ExprId, b: ExprId) -> Res<Rational> {
+    // Equal ends never separate, so they are refused at once: a caller's bug, never a long run (W1a: the verifier
+    // once sampled a one-point interval [c, c] until the work limit).
+    if a == b || matches!((store.number_value(a), store.number_value(b)), (Some(x), Some(y)) if x == y) {
+        return Err(EqError {
+            code: Code::VerificationFailed,
+            reason: "a sample between equal ends",
+        });
+    }
     let mut bits = START_BITS;
     loop {
         store.ctx.tick(1)?;
