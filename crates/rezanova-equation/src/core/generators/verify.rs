@@ -14,7 +14,6 @@
 //! TypeScript's messages that name the checked value are kept word for word; the one that quotes an enclosure's
 //! detail (`value is not a defined real number: …`) keeps its fixed part.
 
-use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use rezanova_bigint::BigInt;
@@ -199,6 +198,12 @@ fn sample_between(store: &mut ExpressionStore, lo: &Endpoint, hi: &Endpoint) -> 
             };
             let a = id_of(store, l)?;
             let b = id_of(store, h)?;
+            // A one-point interval [c, c] is how a point is written beside intervals ({0} ∪ [1, ∞) is [0, 0] and
+            // [1, ∞)); normalization admits equal ends only closed, so its one member, c, is the sample. Refining
+            // between c and c never ended (W1a). Ids are interned, so equal values have one id.
+            if a == b {
+                return Ok(a);
+            }
             let q = rational_between(store, a, b)?;
             store.number(q)
         }
@@ -331,16 +336,10 @@ pub fn verify_generator_outcome(
             }
         }
         SolutionSet::Intervals { intervals: ivs, .. } => {
-            // Every interval is sampled inside, except a one-point interval [c, c] (a point beside intervals), which
-            // is checked at its point: nothing lies strictly inside it. TypeScript's `i.lo !== i.hi` compared
-            // objects, so it sampled [c, c] too and divided by zero (the nested-absolute-value bug, W1a).
+            // Every interval is sampled (a one-point interval [c, c] at c, see `sample_between`). TypeScript's
+            // `i.lo !== i.hi` compared objects, so it sampled [c, c] like any interval and divided by zero (W1a).
             for i in ivs {
-                let s = match &i.lo {
-                    Endpoint::Value(c) if compare_endpoints(store, &i.lo, &i.hi)? == Ordering::Equal => {
-                        id_of(store, c)?
-                    }
-                    _ => sample_between(store, &i.lo, &i.hi)?,
-                };
+                let s = sample_between(store, &i.lo, &i.hi)?;
                 if !all_hold(store, &atoms, &x, s)? {
                     return fail("an interval sample does not satisfy the leaf");
                 }
@@ -395,14 +394,7 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                     let id = id_of(store, v)?;
                     check.satisfies_problem(store, id, Label::ClosedEndpoint)?;
                 }
-                // A closed interval whose ends are equal is one point: how a point is written beside intervals
-                // ({0} ∪ [1, ∞) is [0, 0] and [1, ∞)). Its end was checked above and nothing lies strictly inside it,
-                // so it is not sampled (W1a: sampling it never ended). An empty or reversed interval is refused.
-                match compare_endpoints(store, &i.lo, &i.hi)? {
-                    Ordering::Less => {}
-                    Ordering::Equal if i.lo_closed && i.hi_closed => continue,
-                    Ordering::Equal | Ordering::Greater => return fail("an empty or reversed interval"),
-                }
+                // Every interval is sampled (a one-point interval [c, c] at c, see `sample_between`).
                 let s = sample_between(store, &i.lo, &i.hi)?;
                 check.satisfies_problem(store, s, Label::IntervalSample)?;
             }
