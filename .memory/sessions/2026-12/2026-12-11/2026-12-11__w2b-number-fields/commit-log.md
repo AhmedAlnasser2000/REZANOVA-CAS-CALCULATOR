@@ -17,4 +17,5 @@
 
 Branch `claude/w2b-number-fields`, made from `main` at `acbce604` (W2a, #104).
 
-1. 1/n: W2a marked merged; W2b's plan and the user's decisions recorded (`docs/architecture/equation/w2-spec.md` decisions 11–13).
+1. `f04c94ce` 1/n: W2a marked merged; W2b's plan and the user's decisions recorded (`docs/architecture/equation/w2-spec.md` decisions 11–13).
+2. 2/n: the handoff for the number-field gate's outside review (`docs/architecture/equation/w2b-number-fields-handoff.md`).
