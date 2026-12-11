@@ -47,8 +47,9 @@ jobs:
         working-directory: crates
         run: rustup toolchain install
 
+      # Every check, once per pull request; locally the runner checks only the crates a change touches (PORT4 G6).
       - name: Check the Rust core
-        run: npm run test:rust-core
+        run: npm run test:rust-core -- --all
 
   ci-linux:
     name: ci-linux

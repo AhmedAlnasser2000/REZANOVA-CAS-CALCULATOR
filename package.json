@@ -78,6 +78,7 @@
     "test:desktop-rust": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
     "update:print-hygiene": "vite-node tools/update-print-hygiene.ts",
     "test:workspace-freshness": "node --test tools/workspace-freshness.test.mjs",
+    "test:affected": "node tools/run-affected-tests.mjs",
     "report:workspace-freshness": "node tools/workspace-freshness.mjs",
     "test:source-mirrors": "node --test tools/validate-source-mirrors.test.mjs && node tools/validate-source-mirrors.mjs",
     "test:area-studies": "node --test tools/validate-area-studies.test.mjs && node tools/validate-area-studies.mjs",

@@ -92,3 +92,12 @@
 - **Rust:** 8 new unit tests (Pell 6, domains 2); format; clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD); the workspace tests at both digit sizes; the plain and SIMD WebAssembly parity runs (`npm run test:rust-core`); ci-linux's static validators and lint.
 - **Measured:** the producer's per-step norm identities (TypeScript's whole verifier inside its producer) took 15 s of 15.1 s on x⁴ + x + 1 up to degree 40; checking it at the unit only (the rest implied by induction, Merkert (6.10)–(6.11)) brings it to 0.26 s. Merkert's recurrence for sₙ₊₁: no gain (272 ms against 258 ms), not adopted. The 89 vectors replay in 3.6 s against 115 s of TypeScript computation; scratch tools in `.task_tmp/port4-g5/bench/` (`pellprof`, `gemcases`, `pelltimes`).
 - **Outside review:** Gemini's G5b reply checked item by item (`.task_tmp/port4-g5/gemini-g5b-review-check.md`): its truncation warning does not apply, its guardrails already hold, its induction is correct, its cases were recomputed and used (the order-41 point sent to infinity gives a degree-41 unit).
+
+## G6: workspace-scoped verification for every agent (owner, 2026-12-10)
+
+- **Rust core runner:** `tools/rust-core-scope.test.mjs`, 6 tests: the dependency closure, the file mapping, the step narrowing, the options, and two guards. The guards require that every file outside `crates/` read by crate code is listed (they find Input's corpus and the spike's cases) and that every script the runner calls is classified.
+- **Scope printed** on this branch (`--print-scope`): every crate, because this gate edits the runner.
+- **Integration-only scope, timed once:** 19 of 33 steps, all passing, 11.4 min against 20–25 min for the whole set (`.task_tmp/port4-g6-scope/integration-only.log`).
+- **Full run:** every crate, once, because the runner changed (`.task_tmp/port4-g6-scope/full.log`).
+- **TypeScript:** `test:affected -- --list` only (no test file run, per the PORT4 freeze). On this branch every file is selected, since the gate edits `package.json`. Against G5b's commit, in a throwaway worktree since removed, 5 of 327 files are selected.
+- **Validators:** CI-gate alignment, agent workflow and memory protocol pass; the static validators, file sizes and lint are run once on the final files.

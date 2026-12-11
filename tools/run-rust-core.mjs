@@ -10,6 +10,7 @@
 // never runs here.
 import { spawnSync } from 'node:child_process';
 import { buildEnv, crates, harnessEnv, harnessFile, root, wasmFile } from './wasm-builds.mjs';
+import { describePlan, planRun } from './rust-core-scope.mjs';
 
 const node = process.execPath;
 const simd = buildEnv('simd');
@@ -60,7 +61,22 @@ const steps = [
   ['Equation module parity (SIMD)', node, [EQUATION_PARITY, harnessFile('rezanova_equation_wasm', 'simd')], root],
 ];
 
-for (const [name, command, args, cwd, env = process.env] of steps) {
+// Only the crates the change touches and the crates that depend on them are checked (owner, 2026-12-10, PORT4 G6):
+// `--all` runs every step (the pull request's CI), `--print-scope` shows the selection; see tools/rust-core-scope.mjs.
+let plan;
+try {
+  plan = planRun({ rootDir: root, steps, argv: process.argv.slice(2), scopeTestStep: ['scope tests', node, ['--test', 'tools/rust-core-scope.test.mjs'], root] });
+} catch (error) {
+  console.error(`Rust core: ${error.message}`);
+  process.exit(2);
+}
+console.log(describePlan(plan));
+if (plan.options.print) {
+  for (const [name, , args] of plan.run) console.log(`  run  ${name}: ${args.join(' ')}`);
+  for (const name of plan.skipped) console.log(`  skip ${name}`);
+  process.exit(0);
+}
+for (const [name, command, args, cwd, env = process.env] of plan.run) {
   const flags = env === process.env ? '' : [env.RUSTFLAGS ? `RUSTFLAGS="${env.RUSTFLAGS}" ` : '', env.CARGO_TARGET_DIR && env !== simd ? `CARGO_TARGET_DIR=${env.CARGO_TARGET_DIR} ` : ''].join('');
   console.log(`\n== ${name}: ${flags}${command} ${args.join(' ')}`);
   const result = spawnSync(command, args, { cwd, env, stdio: 'inherit' });
