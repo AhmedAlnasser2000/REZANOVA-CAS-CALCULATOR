@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned and approved by the user (2026-12-11; decisions 11–13); its handoff to Gemini (`w2b-number-fields-handoff.md`) awaits the review.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned and approved by the user (2026-12-11; decisions 11–17); its design reviewed by Gemini and evaluated, with the user's decisions (§5); profiling next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -63,6 +63,13 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned
 11. **Both number-field methods, kept by measurement** (user: "Both, kept by measurement"): Trager's (the norm with a square-free shift, factored over ℚ by W2a, gcds in K[y]) and Belabas's relative van Hoeij (lifting modulo a prime of degree one, a CLD lattice with [K:ℚ] columns per coefficient on W2a's LLL, cut and recombiner). The faster is kept, as with the LLLs.
 12. **Wired into the library and Equation's zeros of polynomials with algebraic coefficients** (user: "Library + Equation's zeros"): coefficients with several algebraic numbers go to one field through a primitive element and split exactly, replacing the tensor-product norm and the Liouville filter there. CAD's fibers stay for W2e or W3.
 13. **A handoff to Gemini first** (user), evaluated before anything is built.
+
+**User, 2026-12-11, on Gemini's review of W2b (§5):**
+
+14. **The primitive element is built as a tower** (user: "Tower"): each new generator's minimal polynomial is factored over the field built so far, so a generator already in the field costs nothing, and every step has the true degree.
+15. **A modular gcd in K[y] is measured first** (user: "Measure first"): plain Euclid in K[y] is built and profiled; a modular gcd (Langemyr–McCallum, Encarnación) comes only if the gcd dominates, with the user's approval then.
+16. **The reduction of the defining polynomial, a multimodular resultant and composed sums are deferred unless measured** (user: "Defer unless measured"); composed sums stay W4's.
+17. **A root search stops once deg g roots are proven** (user: "Adopt, re-pin later"), on today's one-generator path too. Outputs stay byte for byte; the changed work pins are listed for the user's approval.
 
 ## 3. W2a: the factoring base
 
@@ -220,3 +227,79 @@ Two mutations first showed as hangs. The factoring tests now run on a finite wor
 - R: lowering it towards the measured crossover changes recorded runs' paths.
 - Gemini's sources, still unread: Hart–van Hoeij–Novocin's sharper bounds may lower the precision further.
 - L², measured again in W2b.
+
+## 5. W2b: number fields
+
+Handoff: [w2b-number-fields-handoff.md](w2b-number-fields-handoff.md). Gemini's review and its evaluation: `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2b-number-fields/` (`gemini-review.md`, `review-evaluation.md`).
+
+### 5.1 The review's outcome
+
+- **A soundness bug in the draft of Belabas's method was found and fixed.**
+  - **The bug:** when ℤ[θ′] is smaller than the ring of integers O_K, a true factor's coefficients of the logarithmic derivative (CLDs) can lie outside ℤ[θ′]. Their lattice vector is then not short, and the cut could drop a true factor.
+  - **The fix:** every CLD and every rebuilt factor is multiplied by M′(r_a) mod p^a, because M′(θ′)·O_K ⊆ ℤ[θ′] (Euler's lemma). It needs no maximal order and no integer factoring.
+- **The lattice is kept small:**
+  - the CLD columns are windowed through the reduced basis of 𝔭^a, as W2a scales its columns;
+  - the kept vectors are projected back to ℤ^r after each cut.
+- **Two of the review's claims were corrected:** Dedekind's cubic as a denominator case, and the converse of the primitive-element gcd test (`review-evaluation.md` §3).
+- **The sources the user brought were read:** Belabas 2004, BHKS 2009, and Encarnación 1995 (`review-evaluation.md` §5). They correct the review in five places:
+  - **Which method wins where is reversed.** Belabas expects Trager's method to be faster when deg f is small against d, and uses it when 3·deg f < d. His relative method wins on Φₙ(X + Y) over small fields. Decision 11's measurement settles it.
+  - **The M′(θ′) multiplier is not in the papers read.** It rests on Euler's lemma, proven here. Belabas multiplies by a rational multiple of the index instead.
+  - **"CML" is not Belabas's term.** The projection is his Strategy A (BHKS's Proposition 5.2); he found Strategy B, decreasing p-adic precision, faster.
+  - **The density of degree-one primes** is more than 1/d (Belabas's Remark 3.5), sharper than Gemini's 1/d!.
+  - **The reduction of 𝔭^a uses |·|₂, not T₂.** That is Belabas's choice too, so that an integral LLL applies.
+- **K's arithmetic keeps θ as given, integral or not** (Encarnación 1995: converting to an integral generator costs O(n⁵) against O(n³)). Only Belabas's lattice uses θ′.
+
+### 5.2 The design (draft, revised by the review)
+
+Notation: K = ℚ(θ). M ∈ ℤ[z] is the monic integral minimal polynomial of θ′ = ℓθ, where ℓ is the leading coefficient of θ's primitive minimal polynomial. d = [K:ℚ] and n = deg f.
+
+**`number_field.rs`:** K's arithmetic, lifted from `decision/number_field_zeros.rs`:
+- elements as integer polynomials in θ with one common denominator;
+- the inverse, and division, Euclid's gcd and square-free part in K[y];
+- the norm Res_z(M, F) by exact evaluation and interpolation.
+
+**`primitive_element.rs`, a tower (decision 14):**
+1. Each generator γⱼ's minimal polynomial is factored over K_{j−1} by `factor_over_k`.
+2. The factor h vanishing at γⱼ is picked by certified disks, exactly as in the zero assignment.
+3. If deg h = 1, γⱼ ∈ K_{j−1}.
+4. Otherwise θⱼ = θⱼ₋₁ + cⱼγⱼ, with cⱼ = 1, −1, 2, −2, …:
+   - its characteristic polynomial has degree D·deg h and, when square-free, is its minimal polynomial;
+   - γⱼ is the root of the linear gcd of mⱼ(y) and μⱼ₋₁(θⱼ − cⱼy) over ℚ(θⱼ). A gcd that is not linear moves to the next cⱼ.
+
+Every γᵢ = Pᵢ(θ) is checked exactly: M divides mᵢ(Pᵢ), and Pᵢ(θ)'s disk lies in γᵢ's isolating region.
+
+**`trager.rs`:** f is made monic over K, then multiplied by one rational denominator.
+1. **The shift:** s = 0, 1, −1, 2, … The first s whose norm modulo one word prime is square-free at full degree is certified good, so no integer norm is built for a bad s. There are at most C(d,2)·n² bad shifts.
+2. **The factors:** N is factored with `factor_q`, which takes W2a's large path when N has many modular factors. The gᵢ come from gcds in K[y].
+3. **The proof:** each gᵢ is irreducible because N(gᵢ) = Nᵢ is irreducible over ℚ, and the product is checked exactly.
+
+**`relative_van_hoeij.rs`:**
+1. **The prime:** degree-one primes 𝔭 = (p, θ′ − r), with gcd(M, M′) = 1 mod p, lc(f)(r) ≢ 0 and f mod 𝔭 square-free. Several are sampled, with Musser's degree sets intersected.
+2. **Lifting:** r is lifted to r_a by Newton's method, then W2a's `hensel_lift_exponent` lifts f's factors over ℤ/p^aℤ.
+3. **The CLDs:** each is multiplied by M′(r_a). Each coordinate in the power basis of ℤ[θ′] is at most B_coord = n·‖M‖₁·Σₛ‖f^σₛ‖₁ ≤ d·n·‖M‖₁·B₁(f, M), derived by Lagrange interpolation over the embeddings (`review-evaluation.md` Q3).
+4. **The lattice:**
+   - B, an LLL-reduced basis of 𝔭^a ∩ ℤ[θ′], and the integer matrix A = p^a·B⁻¹;
+   - one or two CLDs per step, windowed to w bits;
+   - the cut bound r + Σᵤ E_u², with E_u = ⌈2^w·B_coord·Σⱼ\|A_{j,u}\|/p^a⌉ + r/2;
+   - the kept vectors projected back to ℤ^r and re-based.
+5. **The rebuild:** each part's product is multiplied by M′(r_a)·lc(f)(r_a), and each coefficient is recovered by rounding against B. Each candidate is proved by exact division in K[y]. A failed rebuild at a low precision proves nothing.
+
+**`factor_over_k`:** square-free decomposition, then `Factoring.nf: NfMethod { Trager, RelativeVanHoeij }`, the default set by measurement (decision 11).
+
+**The zeros:** several generators go to one field through the primitive element. f ∈ K[y] then takes route (a) or route (b), whichever is measured faster:
+- **(a) Today's route:** the norm factored over ℚ, gcds in K[y].
+- **(b) Factor first:** factor over K. Each irreducible g gives h, the square-free part of N(g), which is irreducible over ℚ, so no factoring is needed.
+
+**The assignment of h's roots:**
+- by certified disks of g and h/g, as today;
+- with three exact shortcuts:
+  - a g over ℚ takes all of h's roots;
+  - a linear g's root is its own value;
+  - the search stops once deg g roots are proven (decision 17).
+
+### 5.3 Deferred unless measured
+
+- A modular gcd in K[y] (decision 15).
+- A reduction of the defining polynomial, and a multimodular resultant (decision 16).
+- Composed sums (W4).
+
