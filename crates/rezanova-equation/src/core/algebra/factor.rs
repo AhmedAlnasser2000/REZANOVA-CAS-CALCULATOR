@@ -45,7 +45,7 @@ fn symmetric_rep(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
 pub fn factor_square_free_z(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>> {
     #[cfg(feature = "profile")]
     let start = {
-        crate::core::profile::factor_begin(poly::degree(f) as usize);
+        crate::core::profile::factor_begin(f);
         ctx.usage().0
     };
     let out = factor_square_free_z_inner(ctx, f);

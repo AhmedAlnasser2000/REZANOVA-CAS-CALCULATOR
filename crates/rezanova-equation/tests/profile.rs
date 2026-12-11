@@ -76,15 +76,17 @@ fn profile_one(name: &str, out: &mut String) {
     );
     let _ = writeln!(
         out,
-        "| Degree | Modular factors | Subsets tried | Work | Finished |\n| --- | --- | --- | --- | --- |"
+        "| Degree | Modular factors | Subsets tried | Work | Finished | x^k | Counts at 10 primes | Possible degrees |\n\
+         | --- | --- | --- | --- | --- | --- | --- | --- |"
     );
     let mut heavy = p.factors.clone();
     heavy.sort_by_key(|r| std::cmp::Reverse(r.work));
     for r in heavy.iter().take(20) {
+        let counts = r.counts.iter().map(usize::to_string).collect::<Vec<_>>().join(" ");
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} | {} |",
-            r.degree, r.modular, r.subsets, r.work, r.finished
+            "| {} | {} | {} | {} | {} | {} | {counts} | {} |",
+            r.degree, r.modular, r.subsets, r.work, r.finished, r.deflation, r.possible_degrees
         );
     }
     out.push('\n');
