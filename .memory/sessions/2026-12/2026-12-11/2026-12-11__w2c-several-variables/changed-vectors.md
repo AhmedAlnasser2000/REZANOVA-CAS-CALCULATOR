@@ -14,7 +14,7 @@
 
 Date: 2026-12-11. The vectors lane (`cargo test --profile vectors -p rezanova-equation --test vectors -- --ignored --skip slow_`) on commit 11/n's code, against the recorded outputs: the base, polynomial and route vectors are unchanged byte for byte, work included. **18 corpus runs change**, each in the real and the complex domain and through the referee and the page (72 entries in `responses.tsv`). Every changed answer is a success the engine's own verifier accepted (`result.rs` verifies before answering), and each was checked by hand below. The work pin of the responses (`responses-outputs.txt`) changes for every run reaching a wiring point.
 
-**Status:** awaiting the user's approval before anything is re-recorded.
+**Status:** approved by the user (decision 32) and re-recorded: the 72 lines of `tests/vectors/responses.tsv` take Rust's referee-mode output, and `responses-outputs.txt` is re-pinned from 91,057,814,628 work units and 1,520,995,638 allocation units to 91,055,990,854 and 1,522,109,905 (the wiring adds work; the new closed forms save more). The vectors lane passes, with the tally unchanged (5,693 exact).
 
 ## L488: `(x^2+a)^2-5(x^2+a)+4=0`
 
