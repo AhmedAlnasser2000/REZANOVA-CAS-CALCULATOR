@@ -130,23 +130,23 @@ pub fn replay_kind(text: &str, kind: &str) -> R<Tally> {
 
 // ---- The normalized form (the tool's), and its digest. ----
 
-fn obj(fields: Vec<(&str, Value)>) -> Value {
+pub(crate) fn obj(fields: Vec<(&str, Value)>) -> Value {
     Value::Object(fields.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
 }
 
-fn int(n: usize) -> Value {
+pub(crate) fn int(n: usize) -> Value {
     Value::Int(n as i64)
 }
 
-fn ints(xs: &[usize]) -> Value {
+pub(crate) fn ints(xs: &[usize]) -> Value {
     Value::Array(xs.iter().map(|&x| int(x)).collect())
 }
 
-fn big(n: &BigInt) -> Value {
+pub(crate) fn big(n: &BigInt) -> Value {
     Value::Str(n.to_string())
 }
 
-fn q(r: &Rational) -> Value {
+pub(crate) fn q(r: &Rational) -> Value {
     if r.denominator() == &BigInt::from(1u64) {
         Value::Str(r.numerator().to_string())
     } else {
@@ -154,16 +154,16 @@ fn q(r: &Rational) -> Value {
     }
 }
 
-fn qpoly(p: &Poly<Rational>) -> Value {
+pub(crate) fn qpoly(p: &Poly<Rational>) -> Value {
     Value::Array(p.coefficients().iter().map(q).collect())
 }
 
-fn qmat(m: &[Vec<Poly<Rational>>]) -> Value {
+pub(crate) fn qmat(m: &[Vec<Poly<Rational>>]) -> Value {
     Value::Array(m.iter().map(|r| Value::Array(r.iter().map(qpoly).collect())).collect())
 }
 
 /// The base fields' values.
-trait Enc: Ring {
+pub(crate) trait Enc: Ring {
     const NAME: &'static str;
     fn base(&self, c: &mut Ctx, e: &Self::E) -> Res<Value>;
 }
@@ -183,7 +183,7 @@ impl Enc for RationalFunctions {
     }
 }
 
-fn alg<B: crate::algebraic::AlgebraicBase + Enc>(
+pub(crate) fn alg<B: crate::algebraic::AlgebraicBase + Enc>(
     c: &mut Ctx,
     t: &AlgebraicTower<B>,
     h: usize,
@@ -203,7 +203,7 @@ fn alg<B: crate::algebraic::AlgebraicBase + Enc>(
     }
 }
 
-fn algs<B: crate::algebraic::AlgebraicBase + Enc>(
+pub(crate) fn algs<B: crate::algebraic::AlgebraicBase + Enc>(
     c: &mut Ctx,
     t: &AlgebraicTower<B>,
     h: usize,
@@ -214,7 +214,7 @@ fn algs<B: crate::algebraic::AlgebraicBase + Enc>(
     ))
 }
 
-fn tower<B: crate::algebraic::AlgebraicBase + Enc>(c: &mut Ctx, t: &AlgebraicTower<B>) -> Res<Value> {
+pub(crate) fn tower<B: crate::algebraic::AlgebraicBase + Enc>(c: &mut Ctx, t: &AlgebraicTower<B>) -> Res<Value> {
     let mut levels = Vec::with_capacity(t.height());
     for (i, level) in t.levels().iter().enumerate() {
         let rel = algs(c, t, i, level.relation.coefficients())?;
@@ -275,7 +275,7 @@ fn solution<E>(c: &mut Ctx, s: &LinearSolution<E>, enc: &dyn Fn(&mut Ctx, &E) ->
     Ok(obj(fields))
 }
 
-fn hermite<E>(c: &mut Ctx, h: &ModuleHermite<E>, enc: &dyn Fn(&mut Ctx, &E) -> Res<Value>) -> Res<Value> {
+pub(crate) fn hermite<E>(c: &mut Ctx, h: &ModuleHermite<E>, enc: &dyn Fn(&mut Ctx, &E) -> Res<Value>) -> Res<Value> {
     let p = |c: &mut Ctx, x: &Poly<E>| -> Res<Value> {
         Ok(Value::Array(
             x.coefficients().iter().map(|e| enc(c, e)).collect::<Res<Vec<_>>>()?,
@@ -387,7 +387,7 @@ fn order(c: &mut Ctx, f: &RationalFunctions, o: &Order) -> Res<Value> {
     ]))
 }
 
-fn route(r: FactorRoute) -> &'static str {
+pub(crate) fn route(r: FactorRoute) -> &'static str {
     match r {
         FactorRoute::Linear => "linear",
         FactorRoute::Base => "base",
@@ -521,7 +521,7 @@ fn descent(d: &Descent) -> Value {
     obj(alloc::vec![("rows", Value::Array(rows)), ("system", system)])
 }
 
-fn condition_list<B: crate::algebraic::AlgebraicBase + Enc>(
+pub(crate) fn condition_list<B: crate::algebraic::AlgebraicBase + Enc>(
     c: &mut Ctx,
     t: &AlgebraicTower<B>,
     h: usize,
@@ -542,7 +542,7 @@ fn condition_list<B: crate::algebraic::AlgebraicBase + Enc>(
     Ok(Value::Array(out))
 }
 
-fn derivative_kind(k: DerivativeKind) -> &'static str {
+pub(crate) fn derivative_kind(k: DerivativeKind) -> &'static str {
     match k {
         DerivativeKind::Base => "base",
         DerivativeKind::Embedded => "embedded",
@@ -659,7 +659,7 @@ pub fn fnv(text: &str) -> String {
 }
 
 /// Whether Rust's normalized answer is TypeScript's (by digest when the tool kept one).
-fn same_answer(got: &Value, expected: &Value) -> bool {
+pub(crate) fn same_answer(got: &Value, expected: &Value) -> bool {
     match expected.get("digest").and_then(Value::as_str) {
         Some(d) => fnv(&text(got)) == d,
         None => got == expected,
@@ -668,12 +668,12 @@ fn same_answer(got: &Value, expected: &Value) -> bool {
 
 // ---- The replay. ----
 
-enum Got {
+pub(crate) enum Got {
     Answer(Value),
     Failure(Error),
 }
 
-fn got(r: Res<Value>) -> Got {
+pub(crate) fn got(r: Res<Value>) -> Got {
     match r {
         Ok(v) => Got::Answer(v),
         Err(e) => Got::Failure(e),
@@ -681,7 +681,7 @@ fn got(r: Res<Value>) -> Got {
 }
 
 /// How Rust's outcome compares with TypeScript's.
-enum Verdict {
+pub(crate) enum Verdict {
     /// The same answer or the same failure.
     Same,
     /// TypeScript stopped on a limit; Rust answers.
@@ -693,7 +693,7 @@ enum Verdict {
 }
 
 /// The verdict on `g` against TypeScript's outcome `out`; `Err` explains an outright disagreement.
-fn judge(g: &Got, out: &Value) -> R<Verdict> {
+pub(crate) fn judge(g: &Got, out: &Value) -> R<Verdict> {
     let err = out.get("err").and_then(Value::as_array).map(|e| {
         let text = |i: usize| e.get(i).and_then(Value::as_str).unwrap_or("").to_string();
         (text(0), text(1))
@@ -720,7 +720,7 @@ fn judge(g: &Got, out: &Value) -> R<Verdict> {
 }
 
 /// Counts a verdict other than `Differ`; whether it was counted.
-fn count(verdict: &Verdict, tally: &mut Tally) -> bool {
+pub(crate) fn count(verdict: &Verdict, tally: &mut Tally) -> bool {
     match verdict {
         Verdict::Same => tally.identical += 1,
         Verdict::Better => tally.better += 1,
@@ -730,14 +730,14 @@ fn count(verdict: &Verdict, tally: &mut Tally) -> bool {
     true
 }
 
-fn settle(g: Got, out: &Value, tally: &mut Tally) -> R<()> {
+pub(crate) fn settle(g: Got, out: &Value, tally: &mut Tally) -> R<()> {
     if count(&judge(&g, out)?, tally) {
         return Ok(());
     }
     Err(describe(&g))
 }
 
-fn describe(g: &Got) -> String {
+pub(crate) fn describe(g: &Got) -> String {
     match g {
         Got::Answer(v) => {
             let t = text(v);
@@ -752,7 +752,7 @@ fn describe(g: &Got) -> String {
 }
 
 /// Outside the scope first, then inside.
-fn scoped(out: &Value, tally: &mut Tally, run: &mut dyn FnMut(Scope) -> Got) -> R<()> {
+pub(crate) fn scoped(out: &Value, tally: &mut Tally, run: &mut dyn FnMut(Scope) -> Got) -> R<()> {
     let outside = run(Scope::Outside);
     if count(&judge(&outside, out)?, tally) {
         return Ok(());

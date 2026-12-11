@@ -34,17 +34,47 @@ impl<E> Fraction<E> {
     }
 }
 
-/// K(x) for the polynomial ring K[x].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FractionField<F> {
+/// A route that a field may use in place of Euclid's GCD to reduce a fraction: `(a/g, b/g)` for the monic GCD g of `a`
+/// and `b`. The monic GCD is unique, so a route changes the time, never a value: PORT4 G9's curve fields over number
+/// fields use G2a's modular GCD, whose certificate carries both quotients.
+pub type GcdRoute<F> = fn(
+    &mut Ctx,
+    &PolyRing<F>,
+    &Poly<<F as Ring>::E>,
+    &Poly<<F as Ring>::E>,
+) -> Res<(Poly<<F as Ring>::E>, Poly<<F as Ring>::E>)>;
+
+/// K(x) for the polynomial ring K[x]. Two fields are equal when their rings are: the GCD route is not part of the field.
+#[derive(Clone)]
+pub struct FractionField<F: Ring> {
     /// K[x].
     pub ring: PolyRing<F>,
+    gcd: Option<GcdRoute<F>>,
+}
+
+impl<F: Ring + PartialEq> PartialEq for FractionField<F> {
+    fn eq(&self, other: &Self) -> bool {
+        self.ring == other.ring
+    }
+}
+
+impl<F: Ring + Eq> Eq for FractionField<F> {}
+
+impl<F: Ring + core::fmt::Debug> core::fmt::Debug for FractionField<F> {
+    fn fmt(&self, out: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        out.debug_struct("FractionField").field("ring", &self.ring).finish()
+    }
 }
 
 impl<F: Field> FractionField<F> {
-    /// K(x) over `ring`.
+    /// K(x) over `ring`, its fractions reduced by Euclid's GCD.
     pub fn new(ring: PolyRing<F>) -> FractionField<F> {
-        FractionField { ring }
+        FractionField { ring, gcd: None }
+    }
+
+    /// K(x) over `ring`, its fractions reduced by the route `gcd` (the same values as [`FractionField::new`]'s).
+    pub fn with_gcd(ring: PolyRing<F>, gcd: GcdRoute<F>) -> FractionField<F> {
+        FractionField { ring, gcd: Some(gcd) }
     }
 
     /// The canonical form of `numerator / denominator`; fails for a zero denominator.
@@ -65,11 +95,16 @@ impl<F: Field> FractionField<F> {
         let (n, d) = if denominator.degree() == 0 {
             (numerator.clone(), denominator.clone())
         } else {
-            let g = gcd(ctx, r, numerator, denominator)?;
-            (
-                exact_divide(ctx, r, numerator, &g)?,
-                exact_divide(ctx, r, denominator, &g)?,
-            )
+            match self.gcd {
+                Some(route) => route(ctx, r, numerator, denominator)?,
+                None => {
+                    let g = gcd(ctx, r, numerator, denominator)?;
+                    (
+                        exact_divide(ctx, r, numerator, &g)?,
+                        exact_divide(ctx, r, denominator, &g)?,
+                    )
+                }
+            }
         };
         let inv = r.base.inverse(ctx, &r.leading(&d)?)?;
         Ok(Fraction {

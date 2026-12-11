@@ -13,16 +13,15 @@
 //! The fraction field is [`FractionField`] over [`Fq`]: coprime numerator and denominator, the denominator monic,
 //! which is TypeScript's `PositiveFractionField` form.
 
-use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::alg_matrix::{Inversion, Matrix, invert, multiply, transpose};
+use crate::alg_lattice::{self, Reasons, Rules};
+use crate::alg_matrix::Matrix;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, Ring};
 use crate::fq::{Fq, FqE};
 use crate::fq_poly::{positive_bezout, verify_positive_bezout};
-use crate::poly::{Bezout, Poly, divide, exact_divide};
-use crate::poly_module::{ModuleHermite, PolyMatrix, module_hermite, verify_module_hermite};
+use crate::poly::{Bezout, Poly, PolyRing, divide};
 use crate::rational_function::{Fraction, FractionField};
 
 /// The fraction field F_q(x) (TypeScript's `PositiveFractionField`).
@@ -30,273 +29,104 @@ pub type FqFrac = FractionField<Fq>;
 /// An element of F_q(x).
 pub type FqFraction = Fraction<FqE>;
 
-fn order_of_poly(p: &Poly<FqE>, f: &Fq) -> i64 {
-    p.coefficients().iter().position(|c| !f.is_zero(c)).unwrap_or(0) as i64
-}
-
 /// The order at x = 0 of a fraction, `None` for zero (TypeScript's `positiveFractionOrderAtZero`).
 pub fn order_at_zero(f: &FqFrac, value: &FqFraction) -> Option<i64> {
-    if value.numerator().is_zero() {
-        return None;
-    }
-    let base = &f.ring.base;
-    Some(order_of_poly(value.numerator(), base) - order_of_poly(value.denominator(), base))
+    alg_lattice::order_at_zero(f, value)
 }
 
 /// a(1/x) in `target` (TypeScript's `reciprocalPositiveFraction`: both polynomials reversed, the lower one shifted).
 pub fn reciprocal(ctx: &mut Ctx, target: &FqFrac, a: &FqFraction) -> Res<FqFraction> {
-    let r = &target.ring;
-    let n = a.numerator().degree();
-    let d = a.denominator().degree();
-    if n < 0 {
-        return Ok(target.zero());
+    alg_lattice::reciprocal(ctx, target, a)
+}
+
+/// TypeScript's `positive-lattice` choices for the shared lattice algorithm ([`crate::alg_lattice`]): its Bézout
+/// (`positiveBezout`), the leading coefficient as the Hermite row unit, and its reasons.
+#[derive(Clone, Copy, Debug)]
+pub struct Positive;
+
+static POSITIVE: Reasons = Reasons {
+    denominator_coverage: (Code::VerificationFailed, "positive denominator coverage"),
+    monic_denominator: (Code::VerificationFailed, "positive monic denominator"),
+    lcm: (Code::VerificationFailed, "positive LCM reconstruction"),
+    common: (Code::VerificationFailed, "positive complete denominator"),
+    dimensions: (Code::InvalidInput, "positive lattice dimensions"),
+    row: (Code::InvalidInput, "positive lattice row"),
+    rank: (Code::InvalidInput, "positive full lattice rank"),
+    independence: (Code::VerificationFailed, "positive lattice independence"),
+    owner: (Code::DomainMismatch, "positive lattice expected coordinates"),
+    input: (Code::DomainMismatch, "positive lattice expected coordinates"),
+    complete: (Code::VerificationFailed, "positive lattice complete basis"),
+    basis: (Code::VerificationFailed, "positive lattice complete basis"),
+    inverse: (Code::VerificationFailed, "positive lattice inverse"),
+    coordinates: (Code::InvalidInput, "positive lattice coordinate dimensions"),
+    chart: (Code::DomainMismatch, "positive lattice chart"),
+};
+
+impl Rules<Fq> for Positive {
+    fn reasons(&self) -> &'static Reasons {
+        &POSITIVE
     }
-    let reverse = |ctx: &mut Ctx, p: &Poly<FqE>, shift: usize| -> Res<Poly<FqE>> {
-        let mut c = vec![r.base.zero(); shift];
-        c.extend(p.coefficients().iter().rev().cloned());
-        r.make(ctx, c)
-    };
-    let num = reverse(ctx, a.numerator(), (d - n).max(0) as usize)?;
-    let den = reverse(ctx, a.denominator(), (n - d).max(0) as usize)?;
-    target.make(ctx, &num, &den)
+
+    fn bezout(&self, ctx: &mut Ctx, r: &PolyRing<Fq>, a: &Poly<FqE>, b: &Poly<FqE>) -> Res<Bezout<FqE>> {
+        positive_bezout(ctx, r, a, b)
+    }
+
+    fn verify_bezout(
+        &self,
+        ctx: &mut Ctx,
+        r: &PolyRing<Fq>,
+        a: &Poly<FqE>,
+        b: &Poly<FqE>,
+        proof: &Bezout<FqE>,
+    ) -> Res<()> {
+        verify_positive_bezout(ctx, r, a, b, proof)
+    }
+
+    fn row_unit(&self, _: &mut Ctx, _: &PolyRing<Fq>, _: &[Poly<FqE>]) -> Res<Option<FqE>> {
+        Ok(None)
+    }
 }
 
 /// One step of the denominators' LCM chain.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DenominatorStep {
-    /// TypeScript's Bezout of the running LCM and the next denominator.
-    pub gcd: Bezout<FqE>,
-    /// The running LCM over the GCD.
-    pub left: Poly<FqE>,
-    /// The denominator over the GCD.
-    pub right: Poly<FqE>,
-    /// The next LCM.
-    pub next: Poly<FqE>,
-}
+pub type DenominatorStep = alg_lattice::DenominatorStep<FqE>;
 
 /// The common denominator of a list of monic denominators (TypeScript's `PositiveDenominators`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Denominators {
-    /// The denominators.
-    pub input: Vec<Poly<FqE>>,
-    /// One step per denominator.
-    pub steps: Vec<DenominatorStep>,
-    /// Their LCM.
-    pub common: Poly<FqE>,
-}
+pub type Denominators = alg_lattice::Denominators<FqE>;
 
 /// The LCM chain of monic denominators (TypeScript's `positiveDenominators`), checked.
 pub fn denominators(ctx: &mut Ctx, f: &FqFrac, input: &[Poly<FqE>]) -> Res<Denominators> {
-    let r = &f.ring;
-    let mut common = r.one();
-    let mut steps = Vec::with_capacity(input.len());
-    ctx.allocate(input.len() as u64)?;
-    for p in input {
-        let gcd = positive_bezout(ctx, r, &common, p)?;
-        let left = exact_divide(ctx, r, &common, &gcd.gcd)?;
-        let right = exact_divide(ctx, r, p, &gcd.gcd)?;
-        common = r.mul(ctx, &left, p)?;
-        steps.push(DenominatorStep {
-            gcd,
-            left,
-            right,
-            next: common.clone(),
-        });
-    }
-    let proof = Denominators {
-        input: input.to_vec(),
-        steps,
-        common,
-    };
-    verify_denominators(ctx, f, input, &proof)?;
-    Ok(proof)
+    alg_lattice::denominators(ctx, &Positive, &f.ring, input)
 }
 
 /// TypeScript's `verifyPositiveDenominators`.
 pub fn verify_denominators(ctx: &mut Ctx, f: &FqFrac, input: &[Poly<FqE>], proof: &Denominators) -> Res<()> {
-    let r = &f.ring;
-    demand(
-        proof.input.len() == input.len() && proof.steps.len() == input.len(),
-        Code::VerificationFailed,
-        "positive denominator coverage",
-    )?;
-    let mut common = r.one();
-    for ((p, s), given) in input.iter().zip(&proof.steps).zip(&proof.input) {
-        demand(
-            p == given && !p.is_zero() && r.leading(p)? == r.base.one(),
-            Code::VerificationFailed,
-            "positive monic denominator",
-        )?;
-        verify_positive_bezout(ctx, r, &common, p, &s.gcd)?;
-        let a = r.mul(ctx, &s.gcd.gcd, &s.left)?;
-        let b = r.mul(ctx, &s.gcd.gcd, &s.right)?;
-        let c = r.mul(ctx, &s.left, p)?;
-        demand(
-            a == common && b == *p && c == s.next,
-            Code::VerificationFailed,
-            "positive LCM reconstruction",
-        )?;
-        common = s.next.clone();
-    }
-    demand(
-        common == proof.common,
-        Code::VerificationFailed,
-        "positive complete denominator",
-    )
+    alg_lattice::verify_denominators(ctx, &Positive, &f.ring, input, proof)
 }
 
 /// A full-rank lattice of F_q(x)ⁿ (TypeScript's `PositiveLattice`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FqLattice {
-    /// n.
-    pub dimension: usize,
-    /// The generating rows.
-    pub input: Matrix<FqFraction>,
-    /// Their common denominator.
-    pub denominators: Denominators,
-    /// The Hermite form of the cleared rows.
-    pub hermite: ModuleHermite<FqE>,
-    /// The basis: the first n reduced rows over the common denominator.
-    pub basis: Matrix<FqFraction>,
-    /// The inverse of the transposed basis.
-    pub inverse: Matrix<FqFraction>,
-}
-
-fn entry_denominators(input: &Matrix<FqFraction>) -> Vec<Poly<FqE>> {
-    input
-        .iter()
-        .flat_map(|row| row.iter().map(|v| v.denominator().clone()))
-        .collect()
-}
-
-fn cleared(ctx: &mut Ctx, f: &FqFrac, rows: &Matrix<FqFraction>, n: usize, d: &Poly<FqE>) -> Res<PolyMatrix<FqE>> {
-    demand(n > 0, Code::InvalidInput, "positive lattice dimensions")?;
-    ctx.allocate((rows.len() * n) as u64)?;
-    let r = &f.ring;
-    let mut out = Vec::with_capacity(rows.len());
-    for row in rows {
-        demand(row.len() == n, Code::InvalidInput, "positive lattice row")?;
-        let mut cleared = Vec::with_capacity(n);
-        for v in row {
-            let q = exact_divide(ctx, r, d, v.denominator())?;
-            cleared.push(r.mul(ctx, v.numerator(), &q)?);
-        }
-        out.push(cleared);
-    }
-    Ok(out)
-}
-
-fn over(ctx: &mut Ctx, f: &FqFrac, rows: &[Vec<Poly<FqE>>], d: &Poly<FqE>) -> Res<Matrix<FqFraction>> {
-    let mut out = Vec::with_capacity(rows.len());
-    for row in rows {
-        let mut fractions = Vec::with_capacity(row.len());
-        for p in row {
-            fractions.push(f.make(ctx, p, d)?);
-        }
-        out.push(fractions);
-    }
-    Ok(out)
-}
+pub type FqLattice = alg_lattice::Lattice<FqE>;
 
 /// The lattice spanned by `input`'s rows (TypeScript's `positiveLattice`), checked.
 pub fn lattice(ctx: &mut Ctx, f: &FqFrac, input: &Matrix<FqFraction>, n: usize) -> Res<FqLattice> {
-    let denominators = denominators(ctx, f, &entry_denominators(input))?;
-    let rows = cleared(ctx, f, input, n, &denominators.common)?;
-    let hermite = module_hermite(ctx, &f.ring, &rows, n, None)?;
-    demand(
-        hermite.pivots.len() == n,
-        Code::InvalidInput,
-        "positive full lattice rank",
-    )?;
-    let basis = over(ctx, f, &hermite.reduced[..n], &denominators.common)?;
-    let transposed = transpose(ctx, &basis, n)?;
-    let Inversion::Inverse { inverse, .. } = invert(ctx, f, &transposed)? else {
-        return fail(Code::VerificationFailed, "positive lattice independence");
-    };
-    let proof = FqLattice {
-        dimension: n,
-        input: input.clone(),
-        denominators,
-        hermite,
-        basis,
-        inverse,
-    };
-    verify_lattice(ctx, f, input, n, &proof)?;
-    Ok(proof)
+    alg_lattice::lattice(ctx, &Positive, f, input, n)
 }
 
 /// TypeScript's `verifyPositiveLattice`: the denominators, the Hermite form, the basis and the inverse (A·A⁻¹ = I).
 pub fn verify_lattice(ctx: &mut Ctx, f: &FqFrac, input: &Matrix<FqFraction>, n: usize, proof: &FqLattice) -> Res<()> {
-    demand(
-        proof.dimension == n && proof.input == *input,
-        Code::DomainMismatch,
-        "positive lattice expected coordinates",
-    )?;
-    verify_denominators(ctx, f, &entry_denominators(input), &proof.denominators)?;
-    let rows = cleared(ctx, f, input, n, &proof.denominators.common)?;
-    verify_module_hermite(ctx, &f.ring, &rows, n, &proof.hermite)?;
-    let expected = over(
-        ctx,
-        f,
-        proof.hermite.reduced.get(..n).unwrap_or(&[]),
-        &proof.denominators.common,
-    )?;
-    demand(
-        proof.hermite.pivots.len() == n && proof.basis.len() == n && proof.basis == expected,
-        Code::VerificationFailed,
-        "positive lattice complete basis",
-    )?;
-    let transposed = transpose(ctx, &proof.basis, n)?;
-    let product = multiply(ctx, f, &transposed, &proof.inverse, n)?;
-    let identity = (0..n)
-        .map(|i| {
-            (0..n)
-                .map(|j| if i == j { f.one() } else { f.zero() })
-                .collect::<Vec<_>>()
-        })
-        .collect::<Vec<_>>();
-    demand(
-        product == identity,
-        Code::VerificationFailed,
-        "positive lattice inverse",
-    )
+    alg_lattice::verify_lattice(ctx, &Positive, f, input, n, proof)
 }
 
 /// A vector's coordinates in the lattice basis (TypeScript's `positiveLatticeCoordinates`).
 pub fn coordinates(ctx: &mut Ctx, f: &FqFrac, lattice: &FqLattice, vector: &[FqFraction]) -> Res<Vec<FqFraction>> {
-    let n = lattice.dimension;
-    demand(
-        vector.len() == n,
-        Code::InvalidInput,
-        "positive lattice coordinate dimensions",
-    )?;
-    ctx.allocate(n as u64)?;
-    let mut out = Vec::with_capacity(n);
-    for row in &lattice.inverse {
-        let mut acc = f.zero();
-        for (a, b) in row.iter().zip(vector) {
-            let t = f.mul(ctx, a, b)?;
-            acc = f.add(ctx, &acc, &t)?;
-        }
-        out.push(acc);
-    }
-    Ok(out)
+    alg_lattice::coordinates(ctx, &Positive, f, lattice, vector)
 }
 
 /// The lattice of a matrix's rows and the lattice of its inverse's rows (TypeScript's `PositivePreimage`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FqPreimage {
-    /// The rows' lattice.
-    pub rows: FqLattice,
-    /// The lattice of the rows' inverse.
-    pub result: FqLattice,
-}
+pub type FqPreimage = alg_lattice::Preimage<FqE>;
 
 /// TypeScript's `positivePreimage`.
 pub fn preimage(ctx: &mut Ctx, f: &FqFrac, matrix: &Matrix<FqFraction>, n: usize) -> Res<FqPreimage> {
-    let rows = lattice(ctx, f, matrix, n)?;
-    let result = lattice(ctx, f, &rows.inverse, n)?;
-    Ok(FqPreimage { rows, result })
+    alg_lattice::preimage(ctx, &Positive, f, matrix, n)
 }
 
 /// TypeScript's `verifyPositivePreimage`.
@@ -307,8 +137,7 @@ pub fn verify_preimage(
     n: usize,
     proof: &FqPreimage,
 ) -> Res<()> {
-    verify_lattice(ctx, f, matrix, n, &proof.rows)?;
-    verify_lattice(ctx, f, &proof.rows.inverse, n, &proof.result)
+    alg_lattice::verify_preimage(ctx, &Positive, f, matrix, n, proof)
 }
 
 /// An elementary row operation over F_q[u]_(u).

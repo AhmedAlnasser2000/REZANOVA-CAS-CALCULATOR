@@ -24,3 +24,5 @@ port4-g5b 81 4 2
 port4-g7 143 1 0
 port4-g8 893 2 1
 port4-g8r 730 0 0
+port4-g9 2386 4 0
+port4-g9r 2470 0 0
