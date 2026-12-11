@@ -13,11 +13,13 @@ use rezanova_bigint::BigInt;
 use super::*;
 use crate::core::algebra::factor::factor_square_free_z;
 use crate::core::algebra::finite_field::{fp_factor_square_free, fp_from_big, fp_is_square_free, fp_monic};
+use crate::core::algebra::lll::tests::TEST_WORK;
 use crate::core::algebra::modular::word_prime;
 use crate::core::execution::Ctx;
 
+/// A finite budget, so a broken reduction or recombination that never ends stops (and fails) instead of hanging.
 fn ctx() -> Ctx {
-    Ctx::new(u64::MAX / 4, u64::MAX / 4)
+    Ctx::new(TEST_WORK, u64::MAX / 4)
 }
 
 fn int(v: i64) -> BigInt {

@@ -8,10 +8,12 @@ use rezanova_bigint::BigInt;
 
 use super::*;
 use crate::core::algebra::finite_field::{fp_factor_square_free, fp_from_big, fp_monic};
+use crate::core::algebra::lll::tests::TEST_WORK;
 use crate::core::execution::Ctx;
 
+/// A finite budget, so a broken reduction or recombination that never ends stops (and fails) instead of hanging.
 fn ctx() -> Ctx {
-    Ctx::new(u64::MAX / 4, u64::MAX / 4)
+    Ctx::new(TEST_WORK, u64::MAX / 4)
 }
 
 /// (x² − 2)(x² − 3)(x³ + 5x + 7)(2x² + x − 11), non-monic, split modulo 101 into several factors.

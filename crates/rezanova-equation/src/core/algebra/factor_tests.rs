@@ -7,11 +7,13 @@
 use rezanova_bigint::BigInt;
 
 use super::*;
+use crate::core::algebra::lll::tests::TEST_WORK;
 use crate::core::algebra::van_hoeij::LllKind;
 use crate::core::execution::Ctx;
 
+/// A finite budget, so a broken reduction or recombination that never ends stops (and fails) instead of hanging.
 fn ctx() -> Ctx {
-    Ctx::new(u64::MAX / 4, u64::MAX / 4)
+    Ctx::new(TEST_WORK, u64::MAX / 4)
 }
 
 fn q(c: &mut Ctx, v: &[i64]) -> Vec<Rational> {

@@ -15,8 +15,12 @@ use crate::core::algebra::rational::{
 };
 use crate::core::execution::{Code, Ctx};
 
+/// The work budget of these tests: far above what any of them needs, so only a run that never ends reaches it.
+pub(crate) const TEST_WORK: u64 = 2_000_000_000;
+
+/// A finite budget, so a broken reduction or recombination that never ends stops (and fails) instead of hanging.
 pub(crate) fn ctx() -> Ctx {
-    Ctx::new(u64::MAX / 4, u64::MAX / 4)
+    Ctx::new(TEST_WORK, u64::MAX / 4)
 }
 
 pub(crate) fn int(v: i64) -> BigInt {

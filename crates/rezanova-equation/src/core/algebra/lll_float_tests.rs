@@ -114,6 +114,34 @@ fn a_knapsack_lattice_finds_the_planted_subset() {
     assert!(found, "the planted subset's vector appears in the reduced basis");
 }
 
+/// A larger knapsack lattice: 24 weights of about 120 bits, where Gram–Schmidt cancels enough that L² needs its full
+/// precision (W2a's mutation check: at 16 bits this fails, at 8 bits it stops on the budget).
+#[test]
+fn a_larger_knapsack_lattice_is_reduced() {
+    let mut seed = 424_242;
+    let n = 24;
+    let mut a = Vec::with_capacity(n);
+    for _ in 0..n {
+        let mut w = BigInt::ONE;
+        for _ in 0..6 {
+            w = &(&w * &int(1 << 20)) + &int(lcg(&mut seed).abs() + 1);
+        }
+        a.push(w);
+    }
+    let target = &(&a[2] + &a[5]) + &(&a[11] + &a[17]);
+    let mut basis = Vec::new();
+    for (i, ai) in a.iter().enumerate() {
+        let mut r = vec![BigInt::ZERO; n + 1];
+        r[i] = int(1);
+        r[n] = ai.clone();
+        basis.push(r);
+    }
+    let mut last = vec![BigInt::ZERO; n + 1];
+    last[n] = target;
+    basis.push(last);
+    check(basis);
+}
+
 #[test]
 fn the_precision_grows_with_the_dimension() {
     assert_eq!(precision_for(10), 84);
