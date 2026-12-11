@@ -74,7 +74,7 @@ it('publishes the early answer, then the checked answer with Rust\'s usage, chec
   expect(candidate.mock.calls[0][0].presentation.compact).toContain('C');
   expect(result?.document.title).toBe('Verified antiderivative');
   expect(result?.usage.work).toBeGreaterThan(0); expect(result?.checks).toHaveLength(6);
-  expect(JSON.parse(result!.artifact!)).toMatchObject({kind: 'new-integration', version: 3, request: {source: job.request.source, limits}});
+  expect(JSON.parse(result!.artifact!)).toMatchObject({kind: 'new-integration', version: 4, request: {source: job.request.source, limits}});
 
   // The saved file opens without solving (its proof is replayed): the same document, no early answer.
   const opened = vi.fn();

@@ -209,5 +209,52 @@ pub fn rational_reconstruction(ctx: &mut Ctx, residue: &BigInt, modulus: &BigInt
     Ok(Some(Rational::new(ctx, &current, &next)?))
 }
 
+/// Monagan's maximal quotient rational reconstruction (PORT4 G2a; M. Monagan, "Maximal quotient rational
+/// reconstruction: an almost optimal algorithm for rational reconstruction", ISSAC 2004): the fraction n/d ≡ `residue`
+/// (mod m) at the largest quotient of the Euclidean algorithm on (m, residue), accepted only when that quotient exceeds
+/// T = 2^c · bits(m). It needs about as many bits as the smaller of |n| and d, where Wang's balanced bounds need twice the
+/// larger; `None` when no quotient is large enough or the fraction is not a valid preimage (d prime to m, n/d in lowest
+/// terms). A wrong fraction is possible with probability about 2^−c, so callers check the result exactly.
+pub fn maximal_quotient_reconstruction(
+    ctx: &mut Ctx,
+    residue: &BigInt,
+    modulus: &BigInt,
+    c: u32,
+) -> Res<Option<Rational>> {
+    demand(
+        *modulus > BigInt::ONE && !residue.is_negative() && residue < modulus,
+        Code::InvalidInput,
+        "canonical CRT residue",
+    )?;
+    let mut threshold = imul(ctx, &BigInt::from(1u64 << c), &BigInt::from(modulus.bit_len()))?;
+    if residue.is_zero() {
+        return Ok((*modulus > threshold).then(Rational::zero));
+    }
+    let (mut r0, mut r1) = (modulus.clone(), residue.clone());
+    let (mut t0, mut t1) = (BigInt::ZERO, BigInt::ONE);
+    let mut best: Option<(BigInt, BigInt)> = None;
+    while !r1.is_zero() && r0 > threshold {
+        ctx.tick(1)?;
+        let q = iquot(ctx, &r0, &r1)?;
+        if q > threshold {
+            best = Some((r1.clone(), t1.clone()));
+            threshold = q.clone();
+        }
+        let qr = imul(ctx, &q, &r1)?;
+        let r2 = isub(ctx, &r0, &qr)?;
+        let qt = imul(ctx, &q, &t1)?;
+        let t2 = isub(ctx, &t0, &qt)?;
+        r0 = core::mem::replace(&mut r1, r2);
+        t0 = core::mem::replace(&mut t1, t2);
+    }
+    let Some((n, d)) = best else {
+        return Ok(None);
+    };
+    if d.is_zero() || !igcd(ctx, &n, &d)?.is_one() || !igcd(ctx, &d, modulus)?.is_one() {
+        return Ok(None);
+    }
+    Ok(Some(Rational::new(ctx, &n, &d)?))
+}
+
 #[cfg(test)]
 mod tests;

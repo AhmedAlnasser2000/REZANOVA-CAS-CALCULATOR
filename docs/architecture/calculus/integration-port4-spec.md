@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 done; G1 (the switch-over) built and verified, reported before its pull request** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2a and G2b committed** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -43,8 +43,8 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
   - **The run:** the same 216 files once (211 pass, the five measurement files skipped; 1,787 tests; 15 minutes). A Vite plugin in the scratch config wrapped every exported function of the 167 files to port as the tests loaded them (807 functions), so no kernel file was edited or reverted.
   - **Kept:** 17,446 distinct calls whose inputs are plain data (numbers, polynomials, fractions and field elements over Q, Q(x), number fields and finite fields, curves by their field chain, the limits and bounds), each with TypeScript's outcome: the answer when small, "rich" when it holds evidence, or its error. They come from the 115 test files that reach PORT4's code.
   - **The problems:** 47 distinct (curve, integrand) pairs over 126 decision calls: genus 0, genus 1 (a² = x³ − x + 1, a² = 2 − x³, a² = 2x² − x⁵), higher genus (a² = x⁷ − 1), a cubic curve, and the deep construction-height towers. Every decision call the tests make was kept.
-  - **By gate:** G2 9,280; G3 2,196; G4 915; G5 61; G6 55; G7 1,063; G8 2,439; G9 795; G10 526; G11 none; G12 116.
-  - **Functions only reached with proof objects** (596 of the 778 called; all 74 of G11's, which take elliptic models) get their cases from TypeScript solving the 47 problems once each with in-process recording, and from the test sources, as decided.
+  - **By gate:** G2 9,280; G3 2,196; G4 915; G5 61; G7 55; G8 1,063; G9 2,439; G10 795; G11 526; G12 none; G13 116.
+  - **Functions only reached with proof objects** (596 of the 778 called; all 74 of G12's, which take elliptic models) get their cases from TypeScript solving the 47 problems once each with in-process recording, and from the test sources, as decided.
   - **Kept outside git:** the cases by gate, the summary and the tooling, in `.task_tmp/port4-g0/capture/`.
 - **The gates (owner, 2026-12-09),** each in dependency order (no gate imports a later one), each planned at its start; at every gate TypeScript's machinery is studied first, then the advanced literature is searched and read for stronger machinery, applied to Rust only (TypeScript stays frozen; Rust-only capabilities are stated; where TypeScript answers, Rust's answer stays byte-identical; replacing a route is the owner's call):
 
@@ -55,18 +55,19 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
   | G3 | Curves over finite fields: arithmetic, places, divisors | 21 | 1,332 |
   | G4 | Algebraic numbers: presentations, embeddings and splitting | 11 | 797 |
   | G5 | Cantor, balanced and Pell arithmetic over Q | 8 | 840 |
-  | G6 | Curves over finite fields: Jacobian orders (good reduction) | 10 | 797 |
-  | G7 | Function fields: orders, integral bases, constants | 8 | 737 |
-  | G8 | Algebraic curves and their models | 15 | 1,669 |
-  | G9 | Places, divisors and Riemann–Roch | 22 | 1,676 |
-  | G10 | Differentials, residues, Hermite and the genus-zero route | 22 | 1,812 |
-  | G11 | Genus one and torsion | 19 | 1,255 |
-  | G12 | The algebraic decision | 11 | 753 |
-  | G13 | The slow-case fix (Blake's methods; compared with the recorded TypeScript times) | | |
-  | G14 | Verification and Rust proof kinds | | |
-  | G15 | The canonical records and the parity report | | |
+  | G6 | Workspace-scoped verification for every agent (owner, 2026-12-10) | — | — |
+  | G7 | Curves over finite fields: Jacobian orders (good reduction) | 10 | 797 |
+  | G8 | Function fields: orders, integral bases, constants | 8 | 737 |
+  | G9 | Algebraic curves and their models | 15 | 1,669 |
+  | G10 | Places, divisors and Riemann–Roch | 22 | 1,676 |
+  | G11 | Differentials, residues, Hermite and the genus-zero route | 22 | 1,812 |
+  | G12 | Genus one and torsion | 19 | 1,255 |
+  | G13 | The algebraic decision | 11 | 753 |
+  | G14 | The slow-case fix (Blake's methods; compared with the recorded TypeScript times) | | |
+  | G15 | Verification and Rust proof kinds | | |
+  | G16 | The canonical records and the parity report | | |
 
-- **Delivery (owner, 2026-12-09):** each gate is committed once verified; the owner gets a full report with results and gains at each group's end, before its pull request: the switch-over alone right after G1, then G2–G6, G7–G9, G10–G12 and G13–G15.
+- **Delivery (owner, 2026-12-09):** each gate is committed once verified; the owner gets a full report with results and gains at each group's end, before its pull request: the switch-over alone right after G1, then G2–G7, G8–G10, G11–G13 and G14–G16.
 
 ### G1: the switch-over (ui)
 
@@ -97,7 +98,474 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - **Speed** (the same 333 cases; TypeScript cold in a fresh process, as the old page ran each job; Rust on a fresh instance, as the loader's pool runs it, best of three): 387 s against 5.8 s (2.8 s of it the Compute Engine parse), 79× on the 298 answers, median 57× per case; the slowest TypeScript case, 35.4 s, takes Rust 0.10 s. The SIMD build is as fast as the plain one here.
   - **The page:** no TypeScript kernel file in its imports (a test follows them); Playwright on the built app: 11 New Integration specs (answers, the early answer then the check, Stop, limits, saved files, the older file refused, background tabs), 17 s against 3.2 minutes before.
 
-### G2–G15
+### G2: algebraic numbers, number-field arithmetic (backend)
+
+- **Scope:** G0's 20 files (1,994 code lines); 9,280 captured calls, plus the hand-made edge cases read from the test sources. Captured sizes: fields mostly of degree 1–4 (at most 7), towers of 1–2 levels (one 8-level construction-height tower), polynomials mostly of degree ≤ 8 (at most 40).
+- **Literature (read in full, notes in `.task_tmp/port4-g2/literature-notes.md`):** Ansari–Monagan (CASC 2023, 2024, 2025, and the thesis's §3.5 and ch. 8), Monagan–van Hoeij (multiple extensions), Kluesner–Monagan (zero divisors by Hensel lifting), Belabas–van Hoeij–Klüners–Steel (factoring over global fields), Bostan–Flajolet–Salvy–Schost (special resultants), van der Hoeven–Lecerf (accelerated towers), Labahn–Neiger–Zhou (polynomial Hermite form).
+- **Decisions (owner, 2026-12-09):**
+  - **The tower modulo a prime:** one simple extension per prime, from a primitive element (Ansari–Monagan), instead of TypeScript's ring per level.
+  - **Resultant proofs:** the monic Euclidean remainder sequence (URES), rebuilt from prime images and checked exactly by its division identities; the resultant follows by formula; Chinese remaindering is never the authority.
+  - **Factoring:** Trager's route kept (TypeScript's factors and order), every step on the new machinery; direct p-adic factoring over the field stays on file for G14.
+  - **Delivery:** G2a (fields, prime images, GCD) and G2b (resultants, norms, factorization, matrices, the polynomial Hermite form, derivatives), each committed once verified.
+- **Method (Rust only; answers identical to TypeScript's):**
+  - **Primes and images:** deterministic primes below 2³¹, largest first, so that a product fits a 64-bit word (native in WebAssembly, where a 128-bit remainder is a library call); a deterministic primitive element per (tower, prime), accepted when its change-of-basis matrix is invertible modulo p, kept with its inverse; a single extension needs none. A zero divisor or a bad prime skips the prime as a typed failure.
+  - **GCD:** Brown's dense modular method with the lowest degree kept, MQRR, and each reconstruction checked against the next prime's image before the exact division; TypeScript's certificate kind kept (exact division plus one prime's degree evidence), whose Rust evidence records the prime and the primitive-element trial, so that a verifier rebuilds the same ring.
+  - **Resultants:** images grouped by degree sequence before combining; the remainder sequence reconstructed and checked exactly, cheapest identity first; the non-normal formula res(A, B) = (−1)^(deg A·deg B) lc(B)^(deg A − deg R) res(B, R), ending in c^(deg) for a constant remainder; a non-constant last remainder proves the resultant zero and gives the GCD. Resultants with polynomial coefficients (Trager's norms) by exact evaluation at points within the proven degree bound, each with its own proof, then interpolation, as TypeScript's two-variable resultant does.
+  - **Factoring:** TypeScript's shift order (0, 1, 2, …); a shift is accepted on one good prime's square-free norm image and rejected only after the exact proof; factors recovered by GCDs with the found factors divided out, the last taken as the remaining quotient; degrees and the product checked exactly.
+  - **Hermite form over E[x]:** TypeScript's elimination order, ported exactly (owner, G2b below): the reduced form is unique, but TypeScript's answer also carries the transformation, whose zero rows are the kernel basis later gates use, and it depends on the elimination path.
+  - **Everything deterministic,** so a problem always gives the same saved proof and the same work count; Rust's stops compared with TypeScript's on every captured case.
+
+- **G2a result (2026-12-09):**
+  - **Rust:** `algebraic` (towers over Q and Q(x) of any height; a level is admitted with the base's irreducibility certificate, PORT1's over Q and PORT3's over Q(x), or as a linear level at any height; levels of degree two or more over an algebraic level wait for Trager's factorization in G2b), `nf_prime` (primes, tensor coordinates, the one-extension ring), `nf_gcd` (the GCD with its certificate and verifier, and the rational modular GCD), MQRR in `modular`; 17 unit tests.
+  - **Parity:** the 1,384 distinct captured calls of G2a's functions (`tests/vectors/port4-g2a.jsonl`, written from the capture by `tools/integration-port/vectors-port4-g2a.mjs`, no TypeScript run): 1,188 identical (answers and failures), 2 better (TypeScript stopped on its bit or degree cap, which Rust does not keep), 3 where both stop on the work or allocation budget, none worse; 184 deferred to G2b (their towers need Trager's factorization); 7 not replayed by kind (one foreign value TypeScript's owner registry refuses, one certificate in TypeScript's evidence format, five bases both kernels' number-field routines decline). The same counts inside the WebAssembly harness module (kind 22, 199 ms), pinned in `records-digest.txt`.
+  - **Measured (WebAssembly, best of five):** a GCD of degree 12 with 200-bit coefficients over a degree-16 field in 291 ms, degree 30 with 400-bit coefficients over a degree-4 field in 157 ms, degree 20 with 1,500-bit coefficients over Q(√3) in 64 ms. Natively, on the degree-16 case, the two exact divisions take 94 of the 119 ms of producing and the two exact products 95 of the 97 ms of checking: exact arithmetic over the field dominates, the work modulo primes is about a fifth. A floating-point reduction for the word products measured the same as the native remainder, and 62-bit primes were not built: at these sizes they could save only part of that fifth.
+  - **Moves to G2b, where it pays:** fast exact arithmetic over number fields (polynomials with cleared denominators multiplied in one large-integer product by Kronecker substitution), and with it cofactor reconstruction, so that the GCD's producer checks its quotients by one fast product instead of two divisions; G2b's norms and resultants need the same arithmetic.
+
+- **G2b decisions (owner, 2026-12-09):**
+  - **Exact arithmetic:** Kronecker substitution for polynomials over number fields (denominators cleared, one big-integer product with the existing fast multiplication, reduction by the minimal polynomial), simple extensions first; with it the GCD's quotients are rebuilt from prime images and checked by one product.
+  - **Norms:** over Q-based and Q(x)-based fields alike, evaluation at enough points, each point's resultant proven by the remainder sequence, then interpolation within the proven degree bound.
+  - **Hermite form:** TypeScript's elimination order ported exactly (the transformation's kernel rows depend on it).
+  - **Small matrices:** Gauss–Jordan over the field, the inverse checked exactly.
+- **G2b method details (Claude, after reviewing a second opinion the owner shared):**
+  - **Kronecker substitution:** one common denominator per polynomial; the two variables (x outer, the generator inner, 2d − 1 slots per power of x) packed into one integer whose digit width B satisfies 2^(B−1) > the largest product coefficient; balanced-digit unpacking with the carry; reduction by a monic integral defining polynomial (a non-monic one is made monic by scaling the generator once); the size below which plain integer schoolbook stays faster is measured, not guessed.
+  - **The GCD's maximality** stays proven by the existing degree evidence (one prime's Bézout identity of ā and b̄, its GCD of the candidate's degree, lc(b̄) a unit); the faster arithmetic replaces only the divisibility check (G·Q_A = A, G·Q_B = B by one product each).
+  - **Norms:** points are values of the polynomial's variable only (over Q(x)-based fields the coefficients stay in the field, so x is never evaluated); points where a degree drops are skipped as TypeScript does (with a monic defining polynomial a drop is harmless, so this is a safety margin); the verifier evaluates the interpolated norm at every point and checks its degree bound, as TypeScript's does.
+  - **Hermite form:** the evidence stays the list of elementary operations (swaps, additions of a polynomial multiple of another row, scalings by a nonzero constant), replayed on the matrix and on the identity; the transformation is therefore unimodular by construction, which makes its zero rows a complete kernel basis.
+  - **Matrices:** where TypeScript finds no inverse, Rust also certifies the singularity with a nonzero kernel vector (A·v = 0), a Rust-only strengthening; pivots are chosen for small entries where that is measured to help (the inverse is unique, so the choice cannot change answers).
+
+- **G2b result (2026-12-09):**
+  - **Rust:** `nf_kron` (Kronecker products), `nf_modular` (the modular machinery shared since G2a), `nf_resultant` (resultants proven by the monic remainder sequence: modular over number fields, direct over extensions of Q(x)), `nf_norm` (two-variable resultants by proven points, and norms), `nf_proof` (the proof records as plain data), `alg_factor` (Trager's factorization in TypeScript's order, and levels over algebraic fields), `alg_matrix`, `alg_derivative`, `poly_module` (TypeScript's Hermite elimination), `subresultant_specialization`; the GCD now rebuilds its quotients and checks them by Kronecker products over Q and simple extensions. 27 more unit tests, including TypeScript's Hermite cases.
+  - **Parity:** G2a's vectors now replay in full (1,372 identical, 2 better, 3 both stop, none deferred: the 184 towers built by Trager's factorization agree with TypeScript, its refusal of a reducible relation included). G2b's 4,131 distinct captured calls (`port4-g2b.jsonl`): 4,101 identical, 10 better (TypeScript's bit and degree caps, or a stop on a height check Rust does not meter), 10 where both stop, none worse; 10 counted by kind (foreign owners, TypeScript's proof-size bounds, a base the routines decline, one answer kept only by kind). The same counts inside the WebAssembly harness module (kind 23).
+  - **Measured (native, release):** the stress GCDs with Kronecker products: degree-16 field 119 → 17 ms producing and 97 → 2.4 ms checking; degree 4, 64 → 19 and 45 → 1.3 ms; Q(√3) with 1,500-bit coefficients 36 → 27 and 8.6 → 0.8 ms. The modular stage now dominates: on the last case the reconstruction attempts take 14 of 26 ms and the images' Euclidean algorithm 6.5 ms.
+  - **TypeScript files not ported as such:** the nested modular rings and their frames (`nested-modular-ring`, `number-field-modular-ring`, `number-field-modular-image`, `modular-coefficient-polynomial`, `modular-arithmetic-frames`) are replaced by the one-extension ring (G2a's decision); the Sylvester LU modulo p (`modular-coefficient-matrix`) by the remainder-sequence proof (G2 decision); `algebraic-proof-reuse` is TypeScript's immutability and cache plumbing, replaced by Rust ownership; `number-field-artifact` is TypeScript's saved evidence format, whose Rust counterpart is G15's; `algebraic-reduction-errors` (the rejected-reduction error) is ported with its callers in G3.
+
+### G3: curves over finite fields, arithmetic, places and divisors (backend)
+
+- **Scope:** G0's 21 files (1,332 code lines): the finite fields and their polynomials (`positive-*`), the reduced curve, its orders and ideals, maximality, places, divisors, Riemann–Roch and divisor classes (`reduced-*`); 2,196 captured calls over 29 functions. Captured fields: F_p with p in {2, 3, 5, 7, 11, 101} and small extensions; reduction primes come from a search that starts at n + 1 and stops at the first good prime.
+- **Literature (read in full, notes in `.task_tmp/port4-g3/literature-notes.md`):** Mulders–Storjohann (weak Popov), Derickx–Terao 2026 (class groups and gonality over finite fields), Hess 2002 (Riemann–Roch), Bauch 2016 (lattices over polynomial rings), Darkaoui–Weimann 2026 (Riemann–Roch for singular curves), Macri–Jacobson–Scheidler 2026 (Jacobian arithmetic), van der Hoeven–Lecerf (factoring over large finite fields), Neiger–Vu 2017 (canonical bases of relation modules), Le Gluher–Spaenlehauer 2020 (geometric Riemann–Roch), Bauch 2015 (integral bases by Montes), Abelard 2020 (complexity of integral bases), Khuri-Makdisi 2004 and 2007 (linear-algebra Jacobians), Böhm–Decker–Laplagne–Pfister (integral bases by Hensel lifting). Four papers behind bot checks await the owner.
+- **Decisions (owner, 2026-12-09):**
+  - **Factoring over F_q:** TypeScript's Berlekamp kernel kept; for each kernel vector only the field values it takes are found, by equal-degree root finding (Rabin; Cantor–Zassenhaus; without random numbers, by the follow-up decision below), sorted by TypeScript's element index, and only those GCDs taken: TypeScript's factors in TypeScript's order, about r GCDs instead of q.
+  - **Maximality of a reduced order:** Trager's corollary: one radical and one idealizer for Q, the product of the discriminant's repeated primes, from a square-free decomposition (no factoring); the radical computed as a module modulo Q by the Hermite form. Valid because TypeScript already requires characteristic > n; the verdict is TypeScript's.
+  - **Riemann–Roch checker:** the producer repeats TypeScript's reduction steps (the reduced basis is not canonical), recomputing only the changed row; the checker verifies reduced = T·basis with det T a nonzero constant and an invertible leading matrix (Hess's theorem), without replaying or storing the steps.
+  - **Field arithmetic:** prime fields in 64-bit words (p < 2³¹, guarded), extensions nested as in TypeScript so element indices and order match directly.
+  - **Delivery:** one commit for G3, verified before it; the group report and pull request stay after G7.
+- **Outside review (Gemini, 2026-12-09; checked against TypeScript's source by Claude):**
+  - **Its two pre-coding checks, done:** TypeScript's splitting loop is exhaustive (every field element, every component, no break at the first split), so within each square-free part its order is the lexicographic sort by kernel values, as root finding gives; the infinity chart's maximality is tested over the whole of F_q[u] (TypeScript factors the full discriminant), so Rust's Q takes every repeated prime on both charts; testing u alone, as the review suggested, would accept reductions TypeScript rejects and was declined.
+  - **Adopted:** characteristic-2 splitting by Tr(c·T), never Tr(T + a); Rabin's three-way split for odd q; the checker re-derives the prime divisors of each factor's degree for the Rabin evidence; the discriminant's square-free decomposition handles a zero derivative by p-th roots (y² = x³ over F_3 has discriminant x³ with derivative zero), certified by one Bezout identity for the product of its parts; the radical's completeness from G2b's unimodular Hermite transformation; a zero discriminant rejected, Q = 1 maximal at once; the Riemann–Roch checker verifies T·T⁻¹ = I with polynomial entries, recomputes each row's coordinates and weights against the certified infinity lattice, and checks L·L⁻¹ = I (no Popov cross-check); field elements as flat buffers, products accumulated before one reduction, plain 64-bit remainders (Barrett only if measured); incremental rank tests in the place seed search (same accepted seed, the characteristic polynomial at once); TypeScript's failure reproduced when a residue algebra has no cyclic element (p ≤ n).
+  - **Declined or deferred:** a size threshold switching to evaluation at every field element; the hyperelliptic (Mumford) shortcut for class equality (G5 and G7 own Cantor arithmetic); early-exit principality unless TypeScript's answer allows it; the review's claim that the divisor-order search is linear (TypeScript already searches by baby and giant steps, but compares every pair through a full equality test).
+- **Follow-up decisions (owner, 2026-12-09):**
+  - **Root finding without randomness:** odd characteristic takes Rabin's three-way split with shifts a = 0, 1, 2, … in index order (each pair of roots separates within (q − 1)/2 shifts, by the quadratic-character sum); characteristic 2 takes Tr(c·T) with c stepping through a basis of F_q over F_2 (at most log₂ q rounds, by the trace form's nondegeneracy). No generator, no size threshold.
+  - **Divisor orders:** TypeScript's search is ported as it is, each equality test faster; a unique class key with a hashed baby-step giant-step (Shanks; Sutherland) is decided at G7.
+
+- **G3 result (2026-12-09):**
+  - **Rust:** `fq_poly` (TypeScript's Bezout, powers modulo a polynomial, Rabin's evidence with its whole Frobenius chain), `fq` (finite fields: word-size F_p, nested extensions admitted on Rabin's evidence, flat coordinates in TypeScript's element-index order), `fq_factor` (factorization in TypeScript's order: its square-free and inseparable recursion and Berlekamp kernel, each kernel vector split by deterministic root finding), `fq_lattice` (common denominators, lattices, coordinates, preimages, the local Hermite form over F_q[u]_(u)), `fq_hess` (Hess's reduction in TypeScript's steps, checked by the certificate), `reduced_curve` (the curve algebra, chart orders, ideals), `reduced_normality` (maximality by Trager's corollary), `reduced_place` (places by TypeScript's cyclic-element search), `reduced_model` (the smooth model and genus), `reduced_divisor` (divisors, valuations, principal divisors), `reduced_rr` (Riemann–Roch and principality), `reduced_class` (classes, equality, principality with factored witnesses, divisor orders, the integer helpers); the rejected-reduction error as `Code::Rejected`.
+  - **Parity, the capture** (`port4-g3.jsonl`, written by `tools/integration-port/vectors-port4-g3.mjs` from G0's capture, no TypeScript run): 1,520 of 1,520 identical: 314 Bezouts (over F_q and F_q(x)), 132 irreducibility proofs (one refusal with TypeScript's reason), 122 factorizations (factors, order, multiplicities and the whole Rabin evidence), 180 Hermite forms and 182 lattices (operations step for step), 129 preimages, 25 local modules, 55 denominator chains, 114 reciprocals, 40 orders at zero, 109 polynomial orders, 43 powers, 9 p-th roots, and the integer helpers (66, forged proofs refused with TypeScript's reasons). Not replayed: TypeScript's arithmetic frames and ownership predicates (no Rust counterpart), and the place and divisor calls whose curves the capture kept without their orders (covered by the recording below).
+  - **Parity, the recording** (`port4-g3r.jsonl`, written by `tools/integration-port/vectors-port4-g3r.mjs`): TypeScript solved G0's 47 saved problems once each (`integrateAlgebraic`, its own process, 180 s ceiling) with G3's entry points recorded in memory, each proof object written as the plain inputs Rust rebuilds it from; 8 problems reach G3, all within the ceiling. 2,395 of 2,395 distinct calls identical: 30 orders, 27 maximality verdicts (6 rejections, Trager's corollary agreeing with TypeScript's per-prime test every time), 12 models, 89 Hess spaces (reduced bases and transformations), 1,702 ideal constructions, products, inverses and powers, 47 place decompositions (seeds, relations, factor order, ideals), 162 divisors, 150 valuations, 22 Riemann–Roch spaces, 22 class reductions, 69 class sums, 51 class equalities, 12 divisor orders (search multiple, order and factorization).
+  - **The ceiling:** the first recording run killed only `vite-node`'s launcher at 180 s, so two problems ran past the ceiling under contention (four problems at once beside the Rust builds); the runner now kills the whole process group, and the two re-ran alone in 129 s and 175 s, so every record comes from a run within the ceiling.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kinds 24 and 25: 1,520 in about 80 ms, 2,395 in about 2.8 s), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):**
+    - **Factoring:** root finding against a literal port of TypeScript's loop over every field element. Both run in Rust on the same Berlekamp kernel, so the gain is the algorithm's alone, and Rust's time also includes the square-free part. Each field takes three square-free polynomials, of degrees 6, 10 and 16:
+
+      | Field | Root finding | TypeScript's loop | Gain |
+      |---|---|---|---|
+      | F_101 | 1.7 ms | 20.5 ms | 12× |
+      | F_1009 | 2.0 ms | 221 ms | 110× |
+      | F_10007 | 2.1 ms | 2,200 ms | about 1,050× |
+      | F_101² | 9.2 ms | 6,332 ms | about 690× |
+      | F_7³ | 8.8 ms | 281 ms | 32× |
+
+      TypeScript's loop grows with the field's size q; root finding grows with its logarithm.
+    - **The recorded calls:** they replay in 2.0 s. Each call rebuilds its curve, orders and ideals from the record. The time is spread across kinds:
+      - ideal products: 387 ms (706 calls);
+      - class sums: 354 ms (69);
+      - divisor orders: 253 ms (12, TypeScript's all-pairs search, upgraded at G7);
+      - divisors: 195 ms;
+      - valuations: 180 ms;
+      - ideal constructions: 167 ms;
+      - the rest: under 100 ms per kind.
+    - **No comparison with TypeScript's own time on these calls:** the recording timed problems, not calls, and the solves are not re-run.
+  - **Checks:**
+    - format;
+    - clippy with 64-bit and 32-bit digits and for wasm32;
+    - the two Integration crates' tests at both digit sizes (34 test binaries, 308 tests each);
+    - the plain and SIMD WebAssembly parity runs;
+    - `npm run test:file-sizes` and `npm run test:memory-protocol`.
+  - **TypeScript files not ported as such:** `positive-arithmetic-frames` (TypeScript's arithmetic as resumable frames) is replaced by direct arithmetic on flat coordinates; `positive-field-evidence`'s construction check is made by the `Fq` constructors, which admit an extension only with its verified Rabin evidence; `positive-module` (the Hermite form over F_q[x]) runs on G2b's `poly_module` with the finite field as coefficients; TypeScript's ownership predicates (which ring or field created a value) have no counterpart, Rust's types carry it; `algebraic-reduction-errors` is `Code::Rejected` (G2's carry-over).
+  - **Unit tests:** 27 (fields, Rabin's evidence, factoring with a literal port of TypeScript's loop compared on more than 100 polynomials over F_2, F_3, F_5, F_7, F_4 and F_9, lattices, the local form, maximality on smooth, cusp and node models, places, the model, principal divisors, Riemann–Roch dimensions, and a point of order 13 on y² = x³ + 3 over F_7), forged evidence refused.
+
+### G4: algebraic numbers: presentations, embeddings and splitting (backend)
+
+- **Scope:** G0's 11 files (797 code lines). 915 captured calls over 12 functions:
+  - 485 row-content units;
+  - 57 rational reductions modulo a prime and 13 number-field reductions;
+  - 31 minimal polynomials over a subfield;
+  - 184 coordinate views over Q and Q(x);
+  - 13 presentations over Q;
+  - 20 splittings;
+  - 110 value codecs;
+  - 2 invariants.
+
+  For 324 of these calls the capture kept only the word "rich", not the answer. The functions that take proof objects (presentations over Q(x), relative fields, embeddings, the reduction of algebraic constants, the verifiers) were not captured.
+
+  Captured sizes: number fields of degree at most 6 (heights up to 32, mostly linear levels), towers of degree at most 4 over Q(x), and splitting inputs of degree at most 4 over fields of degree at most 2.
+- **Literature (read in full, notes in `.task_tmp/port4-g4/literature-notes.md`):**
+  - van der Hoeven–Lecerf (generic bivariate resultants; Directed evaluation);
+  - Poteaux–Schost (modular composition modulo triangular sets, primitive representations by traces);
+  - Birmpilis–Labahn–Storjohann 2019 (deterministic integer system solving);
+  - Storjohann 2015 (exact matrix inversion);
+  - Fieker–Sutherland 2022 (splitting fields from Galois groups);
+  - Altman 2025 (deterministic factorization modulo many primes);
+  - from the owner's uploads: Rouillier 1998 (the rational univariate representation), Shoup 1994 (minimal polynomials and parametrizations by projections), Hartgerink 2026 and Koç 1997 (two restatements of Dixon's p-adic solving), Renault–Yokoyama 2006 and 2008 (modular splitting fields).
+
+  Dixon's 1982 paper could not be obtained (a bot check here, and the owner could not get it either); its method is cited through the two restatements, and nothing is claimed from Dixon's own text.
+- **Decisions (owner, 2026-12-10):**
+  - **Parity source:** TypeScript answers each captured G4 input once (its own process, 3-minute ceiling). It also solves G0's 47 saved problems one more time, recording the entry points of every remaining gate (G4, G5 and G7–G13) in that single run, so no later gate needs another TypeScript run.
+  - **Primitive elements:** each seed is judged by θ's characteristic polynomial, from power sums by Newton's identities, and a certified square-free test. That test passes exactly when TypeScript's power matrix V is invertible (the Hankel matrix of power sums is W = V·Q·Vᵀ, Q the tower basis's trace form, and det W = disc(χ_θ)), so the accepted seed is the same. Only the accepted seed's matrix is inverted, and the inverse is checked by A·A⁻¹ = I.
+  - **Presentation fields admitted by construction:** the tower's irreducibility evidence, θ's primitivity and χ(θ) = 0 together prove χ irreducible, so nothing is factored over Q or Q(x). The defining polynomial is TypeScript's.
+  - **Minimal polynomials over a subfield:** the degree is found first, then two exact solves: the relation, and one inconsistency certificate at degree d − 1, which alone proves minimality. TypeScript's per-degree elimination list is its evidence format and is not kept. The polynomial is TypeScript's.
+  - **Matrix inverses (bringing G2b's revisit forward from G8):** G4's power matrices are the first above G2b's sizes (up to 24×24 for the splitting fields of quartics, 48 over a quadratic field). G4 measures four producers of the same unique inverse on its own matrices and uses the fastest:
+    - Gauss–Jordan in one pass on [A | I]: pivots depend only on A, so the inverse and the first column's record (the determinant) are TypeScript's;
+    - the trace form V⁻¹ = Q·Vᵀ·W⁻¹, with W⁻¹ from Euler's dual basis in Rouillier's Horner form, reusing G4's power sums;
+    - Dixon's p-adic lifting with rational reconstruction;
+    - the adjugate by Chinese remaindering, with the determinant known in advance (det(V)² = disc(χ_θ)/det Q).
+
+    Every inverse is checked by A·A⁻¹ = I, and the measurements go in G4's report.
+- **Fixed by parity (no decision):**
+  - TypeScript's splitting route stays: Trager's factorization at each step, the first nonlinear factor, the absolute presentation.
+  - The literature's routes that never factor (Galois groups, modular splitting fields, directed evaluation) would give other presentations of the same field. They are route replacements, recorded for a later owner decision.
+- **Rust-only without a decision:**
+  - planned and not used: deriving an adjoined factor's Bézout identity from its parent polynomial's (van der Hoeven–Lecerf, Lemma 4.1) needs that parent identity, and neither kernel has one for the splitting input (the factorization's identities are its norms'); the level computes its own, as in G2;
+  - TypeScript's seeds θ = Σ seedⁱ·gᵢ are Rouillier's family of separating forms, so some seed at most (s − 1)·D(D − 1)/2 is primitive (s generators, degree D; one more over Q(x), whose seeds start at 1); Rust checks this bound, and passing it is an internal error, never a budget stop;
+  - the square-free test is certified by one prime image of χ_θ (square-free modulo p > D, p dividing no denominator, proves disc(χ_θ) ≠ 0); the exact GCD over Q runs only when the image is not square-free, so a rejection is always exact;
+  - inverses are compared, never TypeScript's per-column elimination records (as in G2b);
+  - the value codec (TypeScript's saved-evidence format) goes to G15.
+- **Delivery:** one commit, after the report.
+- **G4 result (2026-12-10):**
+  - **Rust:**
+    - `alg_embed`: TypeScript's embedding chains (identity, base, lift, extension checked against the defining relation), mapping between towers;
+    - `nf_present`: primitive presentations over Q and Q(x), as decided: θ's characteristic polynomial from power sums by Newton's identities, square-freeness certified by one prime image (the exact GCD only when no image is square-free), one inverse for the accepted seed, and the new field admitted by construction (`Presented`, checked without factoring);
+    - `nf_relative`: relative fields, and minimal polynomials over a subfield (degree from a modular rank, then the relation and one inconsistency certificate);
+    - `nf_reduce`: integral presentations, reductions modulo a prime on G3's factoring (`Code::Rejected` for bad primes), the row unit, a value's trace and norm;
+    - `nf_split`: splitting fields by TypeScript's route;
+    - in `algebraic`: tensor bases, coordinates and their inverse, generators, and the `Presented` level; in `alg_matrix`: the one-pass inverse.
+  - **Parity, the capture and the referee** (`port4-g4.jsonl`, written by `tools/integration-port/vectors-port4-g4.mjs`): TypeScript answered the 214 captured inputs whose answers G0 kept only as "rich" once each (`.task_tmp/port4-g4/referee/`, its own process, 180 s ceiling; all answered, the slowest in under 1 s). 694 distinct calls: 399 identical (coordinates over Q and Q(x), 13 presentations with their inverses and embeddings, 20 splitting fields step by step, minimal polynomials over a subfield, reductions and their rejections with TypeScript's reasons, row units, invariants), 1 where TypeScript stopped on a limit and Rust answers, 1 where both stop, and 293 row units asked outside the rational GCD's evidence scope, where TypeScript answers no unit.
+  - **Parity, the recording** (`port4-g4r.jsonl`): TypeScript solved G0's 47 saved problems once more (the owner's one extra run, 2026-12-10), recording every gate boundary of G4, G5 and G7–G13 (`.task_tmp/port4-g4/record/`: a gate stack, calls recorded only where a gate is entered from outside, every argument and answer kept whole as an object store, 5.9 MB). All 47 finished within the 180 s ceiling (the slowest 160 s; four at a time, the two slowest alone), so later gates need no TypeScript run. 987 distinct G4 calls: 881 identical (86 presentations over Q(x) with their generator coordinates, 45 splitting fields, 59 minimal polynomials over a subfield, 21 relative fields and 79 relative coordinates, 22 reductions and 94 reduced constants, 230 presentation values and 125 primitive coordinates, coordinates and row units), 6 TypeScript verifier calls and 100 row units outside the evidence scope not replayed. Some conversions receive a presentation G8 builds by moving a parent's presentation to a linear level (`transportLinearConstants`); those vectors carry the presentation they were given.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kinds 26 and 27: `port4-g4.jsonl` in 325 ms and `port4-g4r.jsonl` in 1,340 ms; with SIMD 322 ms and 1,329 ms), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):**
+    - **The inverse (owner decision, 2026-12-10: measure at G4):** four producers of the same inverse, each checked against the others' answer, on G4's own 48 presentations (at most 4×4: the captured fields have degree at most 4) and on a 24×24 power matrix of Q(∛2, √2, √3, √5):
+
+      | Producer | n = 4 (each) | n = 24 |
+      |---|---|---|
+      | Gauss–Jordan, one pass on [A \| I] | **6 µs** | **21 ms** |
+      | Dixon's p-adic lifting | 12 µs | 31 ms |
+      | Chinese-remainder adjugate | 14 µs | 26 ms |
+      | the trace form W⁻¹·Aᵀ·Q | 58 µs | 78 ms |
+      | G2b's column-by-column Gauss–Jordan | 60 µs | 346 ms |
+
+      On the dense 24×24 of a splitting field's presentation (entries up to 37 digits) the order holds: 49.5 ms, against 55 ms for the adjugate and 63 ms for Dixon. The one-pass elimination is fastest at every size measured, so G4 uses it (TypeScript's pivots, so the same inverse and determinant record); it is 10× and 16× faster than G2b's column-by-column port, which every caller of `alg_matrix` can now share.
+    - **The presentation at degree 24:** 81 ms, the inverse included; seeds are judged without a matrix.
+    - **The vectors:** `port4-g4.jsonl` replays in about 0.4 s and `port4-g4r.jsonl` in about 1.3 s.
+    - **A splitting field of degree 24 (Rust only; no captured case comes near it):** x⁴ − x − 1 (Galois group S₄) by TypeScript's route: the presentations take milliseconds (n = 4, 12 and 24 in 0.2 ms, 6 ms and 250 ms), but factoring the quartic over the degree-12 field takes 75 s, and over the degree-24 field it had not finished after about 28 minutes (the run's 30-minute limit). At degree 12 almost all of it is factoring the degree-48 norm over Q (75.4 s, into degrees 24, 12 and 12, PORT3 G1b's factorization); the norms take 0.14 s, their square-free tests 0.8 s, the GCDs 6 ms. Inside that factorization (a second run, 75.8 s in all): modulo 7 the norm splits into 16 factors of degree 3, so the knapsack lattice is used; finding and certifying the factors take 73.2 s (Hensel lifting and one lattice over all coefficients at once), checking the certificate 0.35 s, TypeScript's order and the route the rest.
+  - **Outside review (Gemini, 2026-12-10; checked by Claude against the code, the profile above and the literature, `.task_tmp/port4-g4/gemini-g4-review-check.md`):** its two "critical" checker points already hold (the `Presented` check recomputes θ's powers; the modular square-free test skips primes at denominators); its diagnosis of the slow factorization (the norms) was wrong, as the profile shows; its claim that dense matrices favour Dixon is not borne out; one suggestion is wrong as stated (seed 0 can be primitive when the upper levels are linear). Its useful leads go to G4b, the factoring gate the owner placed right after G4 (2026-12-10): known roots in the splitting loop, factoring in a p-adic completion (Belabas 2004; Belabas, van Hoeij, Klüners and Steel 2009), and smaller items on Trager's route.
+  - **Checks:**
+    - format;
+    - clippy with 64-bit and 32-bit digits and for wasm32;
+    - the two Integration crates' tests at both digit sizes;
+    - the plain and SIMD WebAssembly parity runs;
+    - ci-linux's static validators and lint.
+  - **TypeScript files not ported as such:** `algebraic-normalized-value` (TypeScript's saved-evidence codec) goes to G15; `algebraic-embedding`'s and `relative-number-field`'s private registries (which object created a value) are Rust's types; `algebraic-presentation`'s per-operation plan cache is not needed (coordinates are computed directly); the verifiers are TypeScript's own checks (G15).
+  - **Unit tests:** 11 (the first primitive seed and its relation, an exact rejection, splitting fields of degree 2 and 6, a relative field and its coordinates, a certified minimal polynomial, reductions split, inert and rejected, the integral presentation, a row unit, a trace and norm, a refused embedding, a presentation over Q(x)).
+
+### G4b: factoring at scale (backend; inserted by the owner, 2026-12-10)
+
+- **Why:** G4's stress test, the splitting field of x⁴ − x − 1 (Galois group S₄, degree 24), took 75 s at degree 12 and had not finished after about 28 minutes at degree 24. Almost all of it was Rust's certified factorization over Q of Trager's norms (73.2 s for the degree-48 norm: 16 modular factors of degree 3 modulo 7, Hensel lifting to 2B², then one exact LLL of rank 64 over all coefficients at once). No captured case comes near these sizes, but G5 onwards factor over number fields too.
+- **Owner decisions (2026-12-10):**
+  - a gate of its own right after G4, before G5, in two commits (G4b1, G4b2), each reported first;
+  - scope: factoring over Q at scale, Trager's smaller items, known roots in the splitting loop, factoring over number fields directly;
+  - the one-lattice evidence retired, not kept beside its replacement; saved files go to version 4 once for this pull request;
+  - no separate Gemini handoff: the G4 reply's leads are the outside input;
+  - Encarnación's block constraints recorded, not built (see the G4b1 result).
+- **Literature (read in full; notes 14–25 in `.task_tmp/port4-g4/literature-notes.md`):**
+  - Belabas–van Hoeij–Klüners–Steel 2009 (the all-coefficients version is "slow and thus not interesting");
+  - Hart–van Hoeij–Novocin 2011 and their complexity draft (FLINT's design: a few logarithmic-derivative columns at a time, early termination);
+  - van Hoeij 2002, the published version (Lemmas 2.6–2.9: any cut digit above the bound is valid; W ⊆ L at every step is all that correctness needs);
+  - Belabas 2004 (Strategy B; the relative algorithm for G4b2);
+  - Encarnación 1997 (block constraints on Trager's norms);
+  - van Hoeij–Novocin 2010 and Novocin's thesis 2008 (gradual sub-lattice reduction, exact and proved);
+  - Klüners' survey; van Hoeij's ISSAC 2013 tutorial;
+  - a live search for newer work found nothing that improves on these for Q or number fields; its two hits (arXiv 1912.11837, 2410.15880) are uncertified and exponential, so they are dropped.
+- **G4b1 result (2026-12-10):**
+  - **Rust:**
+    - `knapsack` (new): van Hoeij's recombination fed gradually. One column per step, holding a window of p-adic digits of one coefficient of the logarithmic derivatives (any window above the coefficient's bound is valid). Each step is reduced (integral LLL) and cut exactly by Gram–Schmidt, keeping every true factor's vector. The recombination is solved when the kept rows' first r columns fall into classes whose products divide f, all but one recovered and the last by division. Hensel lifting starts at about 3.5 bits per modular factor above the smallest bound and doubles only when the windows run out. The evidence is the chain of steps (window, unimodular V, rows kept), which the verifier rebuilds and checks. Zassenhaus below 11 modular factors is unchanged;
+    - `univariate`: the knapsack path delegates to `knapsack`, and the 2B² precision demand stays only for Zassenhaus;
+    - `square_free`: one prime image settles a square-free input over Q before Musser's algorithm. It is used by the ordered factorization over Q and by TypeScript's point choice in the order replay, where exact GCDs over Q of degree 96 had taken minutes;
+    - `alg_factor`: the norm's square-freeness is certified by the modular GCD's witness (one prime's Bézout identity over number fields), not the exact Bézout identity over Q. Shift 0 is skipped when the polynomial lies over the field below, since its norm is then a power and TypeScript rejects that shift too;
+    - `nf_split` and `nf_proof`: known roots, the owner's decision. After the first step, the roots found so far are divided out and only the rest is factored by Trager's route (route `Deflated`, checked by its own verifier arm). TypeScript's factors and order are kept: its shift, then the order of the factors' norms' leaves, the norm of a linear factor being its root's characteristic polynomial (`nf_present::characteristic_polynomial`);
+    - proof format: the certificate's lattice item is the chain of steps; saved files are version 4 (version 3 gets the older-version message).
+  - **Measured (native, release):**
+
+    | Case | Before G4b1 | G4b1 |
+    |---|---|---|
+    | The degree-48 norm's certified factorization over Q (16 modular factors) | 73.2 s | 16 ms |
+    | Its certificate's check | 0.35 s | 2.9 ms |
+    | x⁴ − x − 1 over the degree-12 field (step 2 of its splitting) | 75 s | 0.17 s |
+    | x⁴ − x − 1 over the degree-24 field (step 3), by Trager's route | not finished in 28 min | 2.2 s |
+    | The ordered factorization of the degree-96 norm (TypeScript's order) | 345 s | 0.19 s |
+    | The whole splitting (`split`, four steps, degree 24) | over 30 min | 2.0 s |
+
+    Inside the 345 s, two exact GCDs over Q dominated: Musser's first GCD of the degree-96 norm (160 s) and TypeScript's point choice testing degree 96, 72 and 48 again. The degree-96 norm's certified factorization (32 modular factors) takes 0.18 s with Hensel lifting, and its check 27 ms. With known roots, step 3's remaining second is eight characteristic polynomials of degree 24 (about 124 ms each, from growing rational coordinates); a modular characteristic polynomial could shorten it later.
+  - **Encarnación's block constraints (owner: recorded, not built):** the lattice part of factoring now takes milliseconds, and the constraints could remove at most s − 1 lattice dimensions, so they cannot pay measurably here. They stay a candidate wherever Trager's route meets norms with many modular factors over Q again, for example in G4b2's choice between Trager's route and the direct method.
+  - **Parity:** every vector file replays unchanged, natively and in the WebAssembly harness: G2b's factorizations; G4's capture and recording, including all 65 recorded splitting fields through the known-roots route; PORT3's factorizations and proofs. No pinned proof held the retired lattice evidence. Each step of x⁴ − x − 1's splitting gives Trager's full route's factors, order and unit, and its evidence checks.
+  - **Unit tests:** 6 new:
+    - an irreducible Swinnerton-Dyer polynomial (S₅, at least 16 modular factors) proved irreducible;
+    - two Swinnerton-Dyer factors recombined, with tampering refused (a dropped step, a cut row kept back, a non-unimodular transformation, merged factors);
+    - a window below its bound refused;
+    - the prime-image square-free test over Q;
+    - characteristic polynomials by power sums;
+    - x³ − 2 split with known roots against Trager's full route, with tampering refused.
+  - **Checks:**
+    - format;
+    - clippy with 64-bit and 32-bit digits and for wasm32 (plain and SIMD);
+    - the workspace tests at both digit sizes;
+    - the plain and SIMD WebAssembly parity runs (in the plain module, `port4-g2b.jsonl` 4,101 identical in 2.1 s, `port4-g4.jsonl` 399 in 0.38 s, `port4-g4r.jsonl` 881 in 1.6 s; every earlier file unchanged);
+    - ci-linux's static validators and lint;
+    - the version-4 change to `runtime.test.ts` is checked in the pull request's CI (no TypeScript test runs after G0).
+- **G4b2: not built (owner, 2026-12-10); recorded for later.** G4b closes with G4b1.
+  - **The first measurement:** Belabas's §3.11.2 benchmark, run through Rust's Trager route after G4b1. It factors Φₙ(X + Y) for every n ≤ 100, with every factorization verified (scratch `bench/src/bin/belabas.rs`):
+
+    | Field | Rust's Trager route, all n ≤ 100 | Slowest n | Belabas 2004, 1 GHz Athlon (Trager / direct) |
+    |---|---|---|---|
+    | Q(√2) | 26.7 s | 97: 3.6 s | 7.9 s / 1.8 s |
+    | Q(∛3) | 314.6 s | 97: 56.5 s | 20.6 s / 2.4 s |
+    | Q(ζ₅) | stopped at 30 min | | 45.0 s / 3.4 s |
+
+  - **The open finding:** on high-degree polynomials over small fields (norms of degree 192 to 288), Rust's Trager route has a bottleneck that G4b1's splitting-field profile did not show. It is not yet located among the norm, its square-free test, the factorization over Q, the GCDs over K and the square-free decomposition over K (scratch `bench/src/bin/tragerprof.rs` times each). No captured case comes near these inputs. Any later gate that factors them starts by profiling this.
+  - **What G4b2 would be:** Belabas 2004 §3 over G4's presented fields, on G4b1's gradual machinery:
+    - an unramified prime ideal (G3's F_q gives O_K/p);
+    - Hensel lifting in the completion;
+    - exact rational bounds through the trace form;
+    - reconstruction by a reduced basis of p^a, with r_max computed exactly (Lemma 3.8);
+    - the relative knapsack with truncation;
+    - the choice against Trager's route by a measured crossover, and TypeScript's order replayed through the factors' norms.
+
+    Encarnación's block constraints (recorded at G4b1) belong to the same later decision.
+
+### G5: Cantor, balanced and Pell arithmetic over Q and number fields (backend)
+
+- **Scope:** G0's 8 files (840 code lines): Cantor's arithmetic on ramified models y² = h (deg h = 2g + 1), the balanced divisor arithmetic on split models (deg h = 2g + 2), their registered curve domains over Q and number fields, Mazur's list of rational elliptic orders, and the polynomial Pell solver. 61 captured calls: 6 Cantor domains, 19 balanced domains, 4 closure tables over a polynomial ring, 32 Pell solves. None of G0's 47 saved problems reaches this code; it runs only inside G7, G10 and G12.
+- **Literature (read in full, notes in `.task_tmp/port4-g5/literature-notes.md`, every checkable example recomputed in `checks/`):**
+  - Cantor 1987;
+  - Galbraith–Harrison–Mireles Morales 2008, Mireles Morales's thesis 2008, Sutherland 2019 (balanced divisors);
+  - Lindner–Imbert–Jacobson, ISSAC 2020 poster (NUCOMP's measurements);
+  - Platonov 2014, Daowsud–Schmidt 2018 (corrected 2022), Zannier 2019, Masser–Zannier 2015 with Flynn's appendix, Merkert's thesis 2017 (Pell equations and continued fractions);
+  - Müller–Reitsma 2023 (torsion in genus 3).
+
+  Cantor, Platonov, the ISSAC poster and Müller–Reitsma came from the owner's uploads (the sites refused automated access). Müller–Reitsma's Example 5.3 prints the x⁶ coefficient as 40709761; the point has order 41 only with 407097961, and the Rust tests use the corrected curve.
+- **What the reading confirmed:** TypeScript's routes are the published ones, step for step: Cantor's composition and classical reduction; Galbraith–Harrison–Mireles Morales's balanced normalization (ordinary flips, then flips at infinity), with the inverse's weight as Sutherland corrects it (footnote 4: the printed m₁ is n₁); and the plain continued fraction of √h, whose first constant-norm convergent is the least unit (Platonov Theorem 8.2, Merkert Theorem 6.3).
+- **Decisions (owner, 2026-12-10):**
+  - **Parity source:** G0's 61 captured calls, the hand-made cases of G5's TypeScript tests in Rust's own tests, and TypeScript answering, once each in its own process with the 3-minute ceiling, additions, multiples, inverses and normalizations built from the captured domains, the test curves, the papers' examples and the outside review's curve.
+  - **NUCOMP not adopted:** its only measurement shows no gain below genus 5, G5's curves have genus 1 to 3, and it takes different steps, which would change the function factors G7 and G10 consume. Revisit at genus 5 or more.
+  - **Two commits:** G5a (Cantor and balanced arithmetic, the domains, Mazur's list) and G5b (the Pell solver). Rust returns TypeScript's exact objects, steps included, since later gates consume them. The arithmetic is written once, generic over the coefficient field, for G7's reuse over finite fields.
+- **Not adopted, with sources (recorded):** a multi-modular continued fraction (Merkert Theorem 8.1: a non-Pellian h has bad reduction at every prime); fraction-free returned objects (the answers are TypeScript's unnormalized convergents); certificates of non-Pellianity by reduction modulo two primes (Merkert Remark 8.29), recorded for G10 and G12.
+- **Rust-only, to measure at G5b:** the continued fraction's partial quotients from one division of the fixed 2A by sₙ, and s_{n+1} = s_{n−1} + aₙ(tₙ − tₙ₊₁), with no squaring and no exact division (Merkert Theorem 6.1); the same convergents, so the answers stay TypeScript's.
+- **G5a result (2026-12-10):**
+  - **Rust:**
+    - `cantor`: Mumford pairs and their norm quotients, Cantor's composition with both Bézout identities, the classical reduction, addition, signed multiples by binary digits, and the function factors (Miller's functions in factored form), generic over any field, each with its verifier;
+    - `balanced`: the balanced model and its two places at infinity from a supplied root of the leading coefficient, balanced divisors (u, v, n), the ordinary and infinity flips, normalization, addition, the inverse and signed multiples, with their verifiers and function factors;
+    - `hyper_domain`: the registered Cantor and balanced domains over Q and number fields (the coefficients and the tower checked, the square-free model and its Bézout identity), and Mazur's list.
+  - **Parity** (`port4-g5.jsonl`, written by `tools/integration-port/vectors-port4-g5.mjs`): TypeScript answered 126 referee cases once each (`.task_tmp/port4-g5/referee/`, its own process, 180 s ceiling; all answered, the slowest in 79 ms). 138 distinct vectors: 137 identical: 40 domains (13 Cantor and 27 balanced, over Q, Q(√2) and Q(i)), 12 pairs, 8 Cantor additions and 18 multiples up to order 41 in genus 3, 19 balanced normalizations, 8 additions, 8 inverses and 24 multiples up to order 91 in genus 3; 15 of them are refusals (wrong degree, a repeated factor, a wrong root, a malformed pair or weight). Every proof object is compared whole (compositions with both Bézout identities, each reduction and flip, each doubling and addition step) with its function factors, and every failure by its code and reason; Rust's own verifier also accepts each answer. The one vector not replayed is TypeScript's closure table over a polynomial ring, which Rust's generic arithmetic replaces.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kind 28: 113 ms, with SIMD 119 ms), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):** the 138 vectors replay in 80 ms, Rust also verifying every answer; TypeScript took 897 ms for its 126 cases (computation only).
+  - **Unit tests:** 21 (Cantor 8, balanced 9, domains 4): the TypeScript tests' cases, known elliptic orders 5, 6 and 8, Müller–Reitsma's orders 41 and 91, the outside review's genus-3 curve of order 5, signed families, cancellation, zero and the neutral input, function products, altered evidence refused, malformed requests with TypeScript's reasons, and the Q(√2) domains.
+  - **TypeScript files not ported as such:** `hyperelliptic-cantor`'s closure table over a polynomial ring (Rust's generic arithmetic); the domains' registries and per-operation proof caches (Rust's types).
+- **G5b result (2026-12-10):**
+  - **Rust:** `pell`, the bounded Pell solver over any field: the polynomial part a₀ of √h, the continued fraction with every step kept, the first constant norm or the degree cut, and TypeScript's verifier (its division check worded for number fields, and for G7's finite fields). In `hyper_domain`, the entry over number fields (`solve_pell`, `verify_pell`) with TypeScript's request checks.
+  - **Rust-only: the producer's own check.** TypeScript's producer runs its whole verifier. That includes each step's norm identity pₙ² − h·qₙ² = Nₙ, checked coefficient by coefficient, which dominates on long expansions (15 s of 15.1 s for x⁴ + x + 1 up to degree 40). These identities follow by induction from what is checked at every step (sₙ ≠ 0, tₙ₊₁ = aₙsₙ − tₙ, sₙsₙ₊₁ = h − tₙ₊₁², the convergent recurrences), as in Merkert's thesis, (6.10)–(6.11). The induction was checked line by line, and Gemini's reply gives the same one. So Rust's producer checks the norm identity at the unit only, while the standalone verifier keeps every check. The answers do not change.
+  - **Measured and not adopted:** Merkert's Theorem 6.1 recurrence for sₙ₊₁ gives the same values but no gain (272 ms against 258 ms on x⁴ + x + 1 up to degree 40): the expansion is not where the time goes.
+  - **Parity** (`port4-g5b.jsonl`, written by the same tool): G0's 32 captured Pell calls, and TypeScript answering 72 referee cases once each (its own process, 180 s ceiling; all within it, the slowest 37.8 s, 115 s in all). The referee cases:
+    - Platonov's 26 examples;
+    - the degree-29 curve at bounds from 0 to 2⁶⁰;
+    - the outside review's cases from G5 and G5b;
+    - the Daowsud–Schmidt and Flynn families (units of degree 11);
+    - Masser–Zannier's cases, one over Q(i);
+    - Merkert's Examples 3, 5 and 7;
+    - expansions without a unit over Q, Q(√2) and Q(i);
+    - Müller–Reitsma's order-41 point sent to infinity by x = 1/u, a genus-3 unit of degree 41;
+    - refusals.
+
+    The result, 89 distinct vectors:
+    - 81 identical: every decision compared whole, each step included, and each refusal by its code and reason;
+    - 4 where TypeScript stopped on a limit and Rust answers: its 2,048-bit integer limit on three expansions without a unit up to their bound, and its degree limit on one captured call;
+    - 2 where both stop: captured budgets of one unit;
+    - 2 TypeScript refusals of a ring it did not register, which Rust's types rule out, not replayed.
+  - **WebAssembly:** the same counts inside the plain and SIMD harness modules (kind 29: 6.9 s, with SIMD 7.0 s), every earlier vector file unchanged; pinned in `records-digest.txt`.
+  - **Measured (native, release):** the 89 vectors replay in 3.6 s. Of that, 3.1 s goes to two expansions TypeScript could not finish within its integer limit (x⁴ − x³ + x and x⁴ + x + 1 up to degree 40: 2.9 s and 0.27 s).
+
+    | Case | TypeScript | Rust |
+    |---|---|---|
+    | x⁶ + x + 1, no unit up to degree 30 | 37.8 s | 26 ms |
+    | Merkert's Example 7, up to degree 30 | 18.2 s | 18 ms |
+    | the degree-41 unit | 13.8 s | 101 ms |
+    | Platonov's degree-35 unit | 6.0 s | 40 ms |
+    | the degree-29 unit | 433 ms | 5.2 ms |
+
+    The standalone verifier keeps TypeScript's cost (14 s for x⁴ + x + 1 up to degree 40), a matter for G15 (Rust's own proof checks).
+  - **Outside review (Gemini, 2026-12-10; checked in `.task_tmp/port4-g5/gemini-g5b-review-check.md`):**
+    - its "critical" 32-bit truncation of the bound does not apply: the bound is a big integer throughout;
+    - its other guardrails already hold;
+    - its induction for the norm identity is correct;
+    - its cases were recomputed and used, and the degree-41 unit comes from its recipe;
+    - its smaller recurrences and a common-denominator representation were not built, since the expansion is not the cost;
+    - Blake's 2026 papers on radical extensions are recorded for G14.
+  - **Unit tests:** 8: Pell 6 (the degree-29 unit and its logarithmic numerator, bounded absence and the request it binds, Platonov's examples, altered evidence, a repeated factor, both division wordings) and domains 2 (a unit over Q(√2) with its constant norm, refusals with TypeScript's reasons).
+  - **TypeScript files not ported as such:** `polynomial-pell`'s closure table (Rust's generic code) and its per-operation proof cache (Rust's types).
+
+### G6: workspace-scoped verification for every agent
+
+- **The decision (owner, 2026-12-10):** "reinforce the policy of testing for all agents working on repo, no full suite runs everytime … only run the targeted workspace that is changing, never wait for others!"
+  - It became its own enforcement gate before Integration's Jacobian orders, which became G7; every later gate moved up by one. Records written before 2026-12-11 number them one lower.
+  - The owner also chose a TypeScript command, not only the Rust core's.
+- **Why:** `npm run test:rust-core` checked every crate at both digit sizes, 20–25 minutes per gate. Most of that time went on crates PORT4 never touches:
+  - Equation's vectors (about 2 minutes per digit size);
+  - Input's sweeps (about 45 seconds per digit size);
+  - their builds.
+  Only `rezanova-integration-wasm` depends on `rezanova-integration`.
+- **Built:**
+  - **AGENTS.md (Resource-Safe Verification Policy):**
+    - run only the touched workspace; a shared module (big integers, input, contract, display, the native editor later) also runs its dependents;
+    - never wait for, or hold a commit on, other workspaces' checks or any long suite;
+    - the full sets run once, in the pull request's CI.
+  - **`tools/rust-core-scope.mjs`:**
+    - The scope is the crates changed against the merge base with `origin/main` (committed, modified and untracked files) and every crate that depends on them, read from the manifests.
+    - The workspace's own files (`Cargo.toml`, `Cargo.lock`, the toolchain, the format settings) and the runner put every crate in scope.
+    - A file outside `crates/` that a crate's checks read is listed in `EXTERNAL_INPUTS`: the spike's cases, Input's parity corpus, each module's parity script.
+    - The runner's step list is classified, not edited:
+      - rustc, formatting and the policy always run;
+      - a `--workspace` step gets one `-p` per crate in scope;
+      - a `-p` list keeps the crates in scope;
+      - a node step belongs to the crate whose WebAssembly file it reads, or whose script it is;
+      - an unknown step always runs and is named.
+    - So `main`'s Graphing kernel steps are scoped by the same rules, with no edit at merge.
+  - **`tools/run-rust-core.mjs`:** the plan before the loop, with `--all`, `--print-scope` and `--base <ref>`. CI's `rust-core` job runs `--all`.
+  - **`tools/rust-core-scope.test.mjs`, 6 tests:**
+    - the dependency closure;
+    - the file mapping;
+    - the step narrowing;
+    - the options;
+    - two guards: every file outside `crates/` that crate code reads must be listed, and every script the runner calls must be classified. These are what keep a new check from silently leaving the scope.
+  - **`npm run test:affected` (`tools/run-affected-tests.mjs`):**
+    - Vitest's own impact selection since the merge base, for the unit (4 workers) and UI (2 workers) configs, after the same WebAssembly builds as `test:unit`;
+    - `--list` prints the files without running them;
+    - a change to `package.json` or a Vitest or Vite config selects every test, as Vitest decides.
+- **Measured (2026-12-11, the steps the scoped runner selects for an Integration-only change, run once with warm caches):**
+  - **11.4 minutes against 20–25** for the whole set; 19 of 33 steps run.
+  - Policy, format and the four clippy runs: 1.5 s.
+  - The two Integration crates' tests: 4.5 min (64-bit digits) and 5.3 min (32-bit digits).
+  - The plain and SIMD module parity runs: 47 s and 48 s; the module builds were cached.
+  - The narrowed commands work as cargo commands, including the 32-bit-digit tests on the two crates alone.
+  - TypeScript: listed against G5b's commit, `test:affected` selects 5 of 327 unit and UI test files: the ones that load the Integration module through `src/lib/wasm-engine/integration.ts`.
+
+### G7: curves over finite fields, Jacobian orders (backend)
+
+- **Scope:** G0's 10 files (797 code lines):
+  - the finite-field Cantor and balanced domains and the Pell entry over F_q (`positive-cantor`, `positive-balanced-cantor`, `positive-pell`);
+  - TypeScript's hashed order search and the Cantor and balanced class orders (`finite-class-order-search`, `positive-cantor-order`, `positive-balanced-order`);
+  - the reduced-curve bridges (`reduced-cantor-order`, `reduced-balanced-model`, `reduced-balanced-order`, `reduced-infinity-pell-order`).
+  - Also G3's deferred divisor-order upgrade.
+  - G0 captured 55 calls (domains and Pell only). G0's 47 saved problems never reach this gate's functions.
+- **Literature (read in full; notes in `.task_tmp/port4-g6/literature-notes.md`, the folder keeping G0's number):**
+  - Macri–Jacobson–Scheidler 2026 (arXiv 2605.15323, 19 pages; WAIFI 2026, 18 pages);
+  - Khuri-Makdisi 2004 (25 pages);
+  - Hess 2002 (21 pages);
+  - Macri's thesis 2025 (183 pages);
+  - Derickx–Terao 2026 (22 pages);
+  - McGuire's 1994 review of Stichtenoth (10 pages).
+
+  Hess and Macri came from the owner's uploads (both sites refused automated access).
+  - **The key.** Hess's maximally reduced divisors (§8) along a rational place A, with Macri's Proposition 3.8.2 and Algorithm 4.1:
+    - every degree-zero class has exactly one representative D̃ − r·A, with D̃ ≥ 0 and r least;
+    - at that r, ℓ(D + r·A) = 1 and 0 ≤ r ≤ g.
+  - **A correction to Hess's Proposition 8.2.** The proposition is stated for any A of degree one, but uniqueness needs A effective. The G7 notes give a genus-two counterexample with a non-effective A; Gemini's reply confirmed it.
+- **Outside review (Gemini, 2026-12-11; checked item by item in `.task_tmp/port4-g6/gemini-g7-review-check.md`):**
+  - **Adopted:**
+    - the zero class and genus 0 through the ordinary path;
+    - a test that D and D + div(h) have equal keys.
+  - **Corrected:**
+    - two misattributed citations (arXiv 2609.25740 is about Goppa codes; "Engin–Şenel 2023" was not found);
+    - "strictly best", which overclaimed.
+  - **Recorded:**
+    - Derickx–Terao and Katz 1981 for G12;
+    - Darkaoui–Weimann for G10.
+- **The plan (owner, 2026-12-10):**
+  - G3's divisor-order proof stays identical, its search multiple included;
+  - a unique class key and a hashed search;
+  - TypeScript's pairwise search kept only where no key exists;
+  - parity from the capture and TypeScript answering once each;
+  - the bridges checked by Rust's own tests.
+- **Rust:**
+  - **`fq_hyper`:** the finite-field Cantor and balanced domains and the Pell entry, with TypeScript's checks and wording. They run G5's generic arithmetic; the generic extended Euclid equals TypeScript's `positiveBezout` on nonzero inputs (least-degree cofactors), tested on 900 random pairs.
+  - **`fq_order`:** TypeScript's hashed search on the unique Mumford and balanced representatives, the least order by prime reduction, the principal function, and checked prime exclusions.
+  - **`reduced_place`:** gains `verify_place` and `evaluate_integral` (TypeScript's `verifyReducedPlace` and `evaluateReducedPlaceIntegral`); `reduced_divisor` gains `verify_divisor`.
+  - **`reduced_hyper`:** the Cantor and balanced bridges. Each place is carried to the model's group: split and ramified places by their y-residue, inert places as the zero class with the prime as their function, the infinities by their weights. Every step's function is kept, so order · divisor = div(Π f^e) is a checked witness.
+  - **`reduced_pell`:** the order of c·(∞⁺ − ∞⁻) from the least Pell unit, as d/gcd(d, c).
+  - **`class_key`:** G3's upgrade.
+    - **The key and its arithmetic:**
+      - the key is I(D̃)⁻¹: a canonical Hermite basis on the finite chart, and at infinity the canonical local form of u^r·I(D̃)⁻¹;
+      - a sum multiplies the two inverses, then reduces from the top down;
+      - each new key is the Riemann–Roch lattice shifted by f⁻¹, so no ideal is inverted.
+    - **The order:** baby steps until a key repeats, then giant steps until one meets a baby step. That gives the exact order m.
+    - **The search multiple:** TypeScript's first match depends on m and its step s alone: m·⌊s/m⌋ when m ≤ s, and m otherwise. A giant step j meets baby step k exactly when m divides j·s − k.
+    - **Without a rational place,** TypeScript's search runs as it is (`pairwise_order`).
+- **Parity:**
+  - **The vectors** (`port4-g7.jsonl`, written by `tools/integration-port/vectors-port4-g7.mjs`):
+    - G0's 55 captured calls;
+    - TypeScript answering 115 referee cases once each (`.task_tmp/port4-g7/referee/`, its own process, 180 s ceiling). They were built from the TypeScript tests and further curves over F_3 to F_101, F_9, F_25 and F_27, in genus one to three, with refusals.
+  - **The result, 145 distinct vectors:**
+    - 143 identical: every proof object, step and function factor; the orders with their bound, multiples and exclusions; each refusal by its code and reason;
+    - 1 where TypeScript stopped at the ceiling and Rust answers: Pell over F_25 up to degree 200;
+    - 1 TypeScript closure table, not replayed.
+  - **TypeScript's time:** 10.4 s of computation for the other 114, the slowest 5.2 s (a genus-three order over F_101). Rust replays all 145 in 0.26 s, verifiers included.
+  - **G3's recording:** 2,395 of 2,395 calls still identical, the 12 divisor orders now through the keyed search.
+  - **WebAssembly:** the new vectors are kind 30, pinned in `records-digest.txt`.
+- **Measured (native, release, best of three; both searches give the identical proof):**
+
+  | Case | Keyed search | TypeScript's search | Gain |
+  |---|---|---|---|
+  | TypeScript's 12 recorded divisor orders | 66.7 ms | 278.9 ms | 4.2× |
+  | g = 1, q = 31, order 38 | 18.5 ms | 125.3 ms | 6.8× |
+  | g = 1, q = 101, order 23 | 20.6 ms | 72.5 ms | 3.5× |
+  | g = 1, q = 1009, order 1010 | 91.2 ms | 1,534.8 ms | 16.8× |
+  | g = 2, q = 7, order 59 | 26.8 ms | 122.1 ms | 4.5× |
+  | g = 2, q = 31, order 28 | 44.6 ms | 211.4 ms | 4.7× |
+  | g = 3, q = 7, order 344 | 123.8 ms | 1,036.0 ms | 8.4× |
+  | g = 2, q = 101, order 10,546 | 390.3 ms | not run | — |
+  | g = 3, q = 31, order 14,834 | 873.9 ms | not run | — |
+
+  The gain grows with the order: TypeScript compares about m + s pairs, the keyed search adds about 2s classes.
+- **Not built (owner, 2026-12-11: G7 committed without them, kept for later):**
+  - **A binary search over r:** at genus ≤ 3 it never needs fewer Riemann–Roch spaces than the top-down search (counted).
+  - **The one-reduction key at a totally ramified infinity** (Hess's Theorem 7.1; the outside review's §4.2): one reduction would give every ℓ(D + r·A), but it trades the top-down search's one empty-space test for the n + 1 valuations at A that it needs, each about a Riemann–Roch space's cost by G3's timings; no gain expected at n = 2 and genus one to three. Worth measuring at larger n or genus.
+  - **The early exit:** a space known to be nonzero could stop at its first row of weight ≤ 0, but only the second space of a sum is such a space, and the shortcut would skip the space's checker.
+  - Profiling was not possible on this machine (perf blocked by the kernel's setting), so these are estimates, not measurements.
+- **Unit tests:** 27:
+  - **domains and Pell (9):** TypeScript's cases; refusals with TypeScript's reasons; the Bézout equality;
+  - **orders (6):** orders 1 to 4, 17 and 29; forged proofs refused; the hashed search returning the order at every point of four curves;
+  - **bridges (7):**
+    - orders 2 and 3;
+    - an inert place and a degree-two split place;
+    - both infinities;
+    - every principal witness checked against its divisor;
+    - the orders against G3's search and against each other: order 13 at every rational point of y² = x³ + 3 over F_7, 17 in genus two over F_3, 29 over F_7 and F_11;
+  - **class keys (5):**
+    - equal keys exactly for equal classes, against Riemann–Roch principality on four curves;
+    - D and D + div(h);
+    - the keyed proof equal to TypeScript's search on odd and even models, with the key's place at infinity or finite;
+    - a pointless genus-two curve over F_3 keeping TypeScript's search;
+    - the first-match formula against TypeScript's loops for every bound up to 400.
+- **TypeScript files not ported as such:** the domains' registries and proof caches (Rust's types); `positiveCantorArithmetic`'s closure table (the generic arithmetic).
+- **Harness:** G5's answer writers are now shared, generic over the coefficient field (`harness/hyper_shape.rs`); G5's parity is unchanged.
+
+### G8–G16
 
 As in G0's table; each planned at its start.
 

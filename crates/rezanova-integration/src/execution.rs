@@ -36,6 +36,9 @@ pub enum Code {
     VerificationFailed,
     /// Valid input outside what this slice of the port decides (for example exponentials before PORT2).
     Unsupported,
+    /// A failed good-reduction hypothesis (TypeScript's `RejectedAlgebraicReduction`): the only failure a
+    /// deterministic search for a good prime may skip past.
+    Rejected,
 }
 
 /// A typed failure with its reason.
@@ -58,6 +61,7 @@ impl Code {
             Code::Resource(_) => "resource-limit",
             Code::VerificationFailed => "verification-failed",
             Code::Unsupported => "unsupported",
+            Code::Rejected => "rejected-reduction",
         }
     }
 }
