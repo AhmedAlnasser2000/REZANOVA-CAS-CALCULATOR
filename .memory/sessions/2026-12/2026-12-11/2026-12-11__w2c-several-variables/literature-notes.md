@@ -10,7 +10,7 @@
 - recorded_by_agent_family: opus-5.5
 - attribution_basis: live
 
-Date: 2026-12-11. None of these papers could be fetched from this environment: every paper host is outside its network allowlist. The user brought them as PDFs. Three were converted with `pdftotext`; the two scans (Kaltofen 1995, Wang–Rothschild 1975) were read through OCR (Tesseract, installed in the session's container only). Each note says what the paper states, then what it means for W2c's draft design (`docs/architecture/equation/w2c-several-variables-handoff.md`).
+Date: 2026-12-11. None of these papers could be fetched from this environment: every paper host is outside its network allowlist. The user brought them as PDFs, in two batches. In the first, three were converted with `pdftotext`; the two scans (Kaltofen 1995, Wang–Rothschild 1975) were read through OCR (Tesseract, installed in the session's container only). The second batch's four all had text layers. Two first-batch conclusions were corrected after the second batch; each correction is marked where it was made. Each note says what the paper states, then what it means for W2c's draft design (`docs/architecture/equation/w2c-several-variables-handoff.md`).
 
 ## First batch (read in full unless noted)
 
@@ -43,13 +43,10 @@ Date: 2026-12-11. None of these papers could be fetched from this environment: e
 - **Measured on Swinnerton-Dyer polynomials:** linear algebra dominates lifting from n ≥ 7 (d ≥ 128). Maple 9 and Asir fail at n = 9, where their own code takes 394 s.
 
 **For W2c:**
-- **The handoff's σ = d_y + 1 is wrong as a fixed precision.** The rule is:
-  1. lift to σ = d + 1;
-  2. accept the echelon basis only if all its entries are 0 or 1 (Proposition 4);
-  3. otherwise lift further, up to 3d − 2 (Theorem 1), with d the total degree after the change making F monic in y.
-
-  Lecerf 2010 (second batch) may sharpen this without the change of variables; to be checked there.
+- **Corrected after the second batch.** This note first said the handoff's σ = d_y + 1 was wrong as a fixed precision. That holds only for BLSSW's plain system, which needs σ ≥ 3d − 2 in the total degree after the change to (H). Lecerf 2010's system D (below) needs only precision d_x + 1 in the series variable, with no change of variables: the handoff's first draft had the right precision, with the series variable named y.
+- **BLSSW's Proposition 4 stays useful** as an early exit: an all-0/1 echelon basis at σ ≥ d + 1 is the true one.
 - **The proof of the factors is still the exact product,** and irreducibility follows from the kernel's dimension equalling the number of factors at a precision the theorems cover.
+- **Its probabilistic recombination (§2.2) has a wrong success analysis** (Lecerf 2007, Appendix A); the deterministic one stands.
 
 ### Kaltofen. Sparse Hensel lifting. *EUROCAL '85,* LNCS 204, 4–17 (the technical report)
 
@@ -103,14 +100,77 @@ Read: §1 and §4 (effective Hilbert irreducibility). Skimmed: §§2–3 and 5�
 - **Corollary 2:** the restriction to the random plane has the same number of irreducible factors over K with probability ≥ 1 − 2·deg(g)⁴/card(R).
 
 **For W2c:**
-- **Q2 gets a deterministic termination bound for line or plane reduction.** The bad parameter choices lie on a hypersurface of degree < 2d⁴, so along any fixed line of parameter values at most that many are bad. A deterministic sequence therefore reaches a good choice within 2d⁴ + 1 tries.
+- **Corrected after the second batch.** This note first said a deterministic sequence along any fixed line of parameter values reaches a good choice within 2d⁴ + 1 tries. That is wrong: a fixed line may lie inside the bad hypersurface. Only a grid Sⁿ with |S| above the hypersurface's degree is guaranteed a good point, and the grid is exponential in n. Deterministic termination therefore needs a fallback that chooses no point: Lecerf 2007's Algorithm 1 (below).
+- **Lecerf 2007's Corollary 8 improves Theorem 6's bound** to (3d(d − 1) + 1)/|S| for plane restrictions in characteristic 0 or ≥ d(d − 1) + 1.
 - **Correctness never depends on the choice:** a bad choice shows as more factors on the plane, whose recombined factors fail the exact product.
 
-## Still needed (second batch)
+## Second batch (read in full unless noted)
 
-- G. Lecerf, AAECC 21 (2010): the bivariate recombination without Hypothesis (H)'s change of variables, and its precision.
-- G. Lecerf, J. Symbolic Comput. 42 (2007): line reduction and the (z)^(2d) recombination.
-- P. S. Wang, Math. Comp. 32 (1978): EEZ's point conditions and leading-coefficient predetermination.
-- G. Lecerf, Math. Comp. 75 (2006): sharp precision in Hensel lifting.
-- S. Gao, Math. Comp. 72 (2003), if available.
-- The textbook chapters (Geddes, Czapor and Labahn, chapter 6; von zur Gathen and Gerhard, chapters 15–16), if available.
+### Lecerf. New recombination algorithms for bivariate polynomial factorization based on Hensel lifting. *AAECC* 21(2) (2010) 151–176 (the revised preprint of January 2010)
+
+Read: the introduction, §§1–3 and the conclusion. Not read: Appendix A and §1.4 on small positive characteristic (not needed over ℚ).
+
+**What it states:**
+- **Hypothesis (N)** for F ∈ K[x][y] with d_x = deg_x F and d_y = deg_y F: deg F(0, y) = d_y; Res(F(0, y), ∂F/∂y(0, y)) ≠ 0; F primitive in K[x][y]. The paper first exchanges x and y so that d_y ≤ d_x.
+- **The objects:** the monic analytic factors F₁…F_s of F = c·F₁⋯F_s in K[[x]][y], from the irreducible factors of F(0, y) over K; Gᵢ = ⌈F̂ᵢ·∂Fᵢ/∂y⌉^(d_x + 1) with F̂ᵢ = F/Fᵢ. "Only lifting to precision (x^(d_x+1)) is necessary."
+- **Lemma 1:** the true recombination μ is the reduced echelon basis of the space L_F of ℓ with Σ ℓᵢGᵢ in the span of the true F̂ᵢ·∂Fᵢ/∂y.
+- **The test (§1.3):** D̃(G) = (∂G/∂x·∂F/∂y − ∂G/∂y·∂F/∂x)·∂F/∂y − (∂²F/∂x∂y·∂F/∂y − ∂²F/∂y²·∂F/∂x)·G, so that the residues' derivatives are D̃(G)(x, φᵢ)/(∂F/∂y)³. Lemma 3: dividing D̃(G) = QF + R in K[[x]][y], F divides D̃(G) if and only if the terms of Q of x-degree 2d_x to 3d_x − 1 and ⌈R⌉^(3d_x) vanish. That defines the map D and D_F(ℓ) = D(Σ ℓᵢGᵢ).
+- **Proposition 1:** ⟨μ⟩ ⊆ ker D_F always; under (C) (characteristic 0 or ≥ d_x(2d_y − 1) + 1), μ is the reduced echelon basis of ker D_F.
+- **Algorithm 1 (deterministic recombination):** under (C), the kernel's echelon basis is returned directly.
+- **Algorithm 3 (recovery):** t = 1 means F irreducible; stop unless the entries are 0/1 and the supports partition {1…s}; F̃ᵢ = ⌈c·∏Fⱼ^νᵢⱼ⌉^(d_x + 1), primitive part in y, exact product. Proposition 6: correct if and only if t = r, otherwise it stops.
+- **Algorithm 4:** a shift x ↦ x + b with F(b, y) separable of degree d_y; deg(c·Δ_y) ≤ 2d_x·d_y bounds the bad b (Proposition 7). Algorithm 5: content, separable decomposition, then Algorithm 4.
+- **The conclusion:** computing the Gᵢ is the first bottleneck (avoidable by the earlier papers' heuristic), then Hensel lifting; recombining progressively during lifting helps; the worst-case precision is "hardly never attained"; the algorithms "are not intended to compete in general" with Steel's Magma implementation of van Hoeij and BHKS, and improve "very particular cases".
+
+**For W2c:**
+- **§6.2 of the handoff is rewritten on this paper:** (N) needs only a shift; precision d_x + 1; the map D; Proposition 1; Algorithm 3's certificate.
+- **The kernel modulo a prime** keeps Proposition 6's argument: the μᵢ stay independent in the kernel modulo p, so t ≥ r there, and the exact product gives t ≤ r (our argument; in the handoff for checking).
+- **The conclusion raises a real alternative for the default:** BHKS's logarithmic derivative with progressive recombination and an early exit, keeping D as the certified fallback (handoff Q1).
+
+### Lecerf. Improved dense multivariate polynomial factorization algorithms. *J. Symbolic Comput.* 42(4) (2007) 477–494
+
+**What it states:**
+- **Hypothesis (H)** for F ∈ K[z₁…zₙ, y] of total degree d: monic in y with deg_y F = d, and the fibre at the origin separable. It is reached "up to a linear change of variables" (the proof of Corollary 8: zᵢ ↦ zᵢ + βᵢy with B(β) ≠ 0, then a shift off the discriminant, of degree ≤ d(d − 1)).
+- **Algorithm 1 (deterministic, n variables at once):** factor F(0…0, y), lift to (z)^(2d), solve the system D_σ built with the Euler operator θ = Σ zᵢ∂/∂zᵢ; Lemma 3 gives μ for σ ≥ 2d, and Lemma 2 lets the system be solved over the prime field. Its cost is sub-quadratic in the dense size for fixed n.
+- **Algorithm 2 (probabilistic):** factor H = F(α₁x…αₙx, y), then lift the groups of fibre factors to (z)^(d̄ + 1). Correct when α is a Bertinian good point.
+- **Theorem 6 and Corollary 7:** under (H), the bad α lie on a hypersurface of degree ≤ (d − 1)(2d − 1), a fraction ≤ (d − 1)(2d − 1)/|S| of Sⁿ; the order d(d − 1) is attained (y^d + z₁^(d−1)y − z₂^(d−1) − 1 over ℂ).
+- **Corollary 8:** B(P, S) ≤ (3d(d − 1) + 1)/|S| for general plane restrictions, improving Kaltofen 1995's 2d⁴/|S|, Gao's 2d³/|S| and others.
+- **Appendix A (errata):** the probabilistic recombinations of BLSSW 2004 (§2.2) and Lecerf 2006 (§3) rest on a wrong lemma (BLSSW Lemma 1, Lecerf 2006 Lemma 5); the other results stand. A.1 gives a corrected probabilistic algorithm (Toeplitz preconditioning, average Õ(d³)). A.2 gives Algorithm 4, an early-exit test (0/1 entries, a partition, the truncated products multiplying to F), and Algorithm 5, which solves the system progressively at d distinct values u of y = ux and is correct for any distinct u (Proposition 12); in practice the exit comes after one or two values.
+
+**For W2c:**
+- **§6.3 of the handoff is rewritten on this paper.** Both of its algorithms need (H), a linear change that makes sparse inputs dense: the profile's two 7-variable resultants of degree 45 become out of reach for both.
+- **Algorithm 2 with the exact product is certified** (our argument: Hensel uniqueness, and each factor's line image irreducible of the same total degree under (H)); a bad line only causes a retry. Algorithm 1 is the deterministic fallback, which no point choice can defeat.
+- **Practical early exits** (A.2's Algorithms 4 and 5) fit the "progressive" alternative in Q1.
+
+### Wang. An improved multivariate polynomial factoring algorithm. *Math. Comp.* 32(144) (1978) 1215–1231
+
+**What it states:**
+- **Three problems of the 1975 algorithm:** the leading-coefficient problem, the bad-zero problem, extraneous factors.
+- **The point (§3):** (1) V_n(a) ≠ 0; (2) each Fᵢ(a) has a prime divisor dividing no earlier Fⱼ(a), Ω or δ; (3) U(x, a) square-free. Algorithm N tests (2) with integer gcds. Infinitely many points satisfy all three (a sketch from Bezout and from polynomials having infinitely many prime divisors). Points are drawn at random modulo an integer starting at 3 and growing; several are factored, keeping a low r.
+- **The Lemma:** with no extraneous factors, Fᵢ^m divides Cᵢ if and only if Fᵢ(a)^m divides lc(uᵢ)·δ. Distribution goes from F_k down; a content δ ≠ 1 takes three steps and multiplies U by δ^(r − 1); an undistributed factor means extraneous factors and new points.
+- **§4:** other coefficients can sometimes be predetermined for sparse inputs, possibly only modulo the ideal, corrected during lifting.
+- **EEZ (§§5–6):** variable by variable, degree by degree; the residual's coefficient by C = (1/m!)·∂^m R/∂x_k^m at a_k; corrections from a multivariate Diophantine equation solved p-adically modulo b > B (B bounds coefficients of divisors; Mignotte 1974) from univariate Bezout cofactors, using a differentiation formula instead of a change of variables; with correct leading coefficients and no extraneous factors every equation is solvable over ℤ. Extraneous factors fall back to the combinatorial search.
+- **The appendix:** fifteen test polynomials in factored form, #6–#15 being Claybrook's ten (SIGSAM Bulletin, 1976), with MACSYMA timings.
+
+**For W2c:**
+- **§6.4 of the handoff is rewritten on this paper.**
+- **No bound on the point search** (with Kaltofen 1985's "the heuristic by Wang") means EEZ needs a bounded search and an exhaustive fallback: Wang–Rothschild's imposed leading coefficient with subsets.
+- **Random points become a fixed sequence** under our rule 2.
+- **The fifteen polynomials join the stress set;** their factorizations are known by construction.
+
+### Lecerf. Sharp precision in Hensel lifting for bivariate polynomial factorization. *Math. Comp.* 75 (2006) 921–933 (the revised preprint of January 2005)
+
+**What it states:**
+- **Under Hypothesis (H)** (bivariate, total degree d, monic in y), the space L_σ uses the logarithmic derivatives in both y and x. Theorem 1: σ ≥ 2d suffices in characteristic 0 or ≥ d(d − 1) + 1, against BLSSW's 3d − 2.
+- **§2:** σ ≥ 2d − 1 is necessary in general, by F = y^d − y − x^(d−1) over ℂ, which is irreducible.
+- **§3:** a deterministic algorithm (the system D_σ, 2d² − 1 equations) and a probabilistic one at τ = 2d + 1 with y = ux at two values. The probabilistic one's analysis (Lemma 5) is wrong (Lecerf 2007, Appendix A).
+
+**For W2c:**
+- **Superseded by Lecerf 2010** for two variables: (N) instead of (H), and precision d_x + 1 instead of 2d.
+- **Its sharpness example** joins the stress set.
+
+## Still not read
+
+- S. Gao, Math. Comp. 72 (2003), and K. Belabas, M. van Hoeij, J. Klüners, A. Steel, J. Théor. Nombres Bordeaux 21 (2009): the alternative in handoff Q1, if the review recommends it.
+- M. Mignotte, Math. Comp. 28 (1974), and Gel'fond's bound in a modern source (handoff Q5).
+- The textbook chapters (Geddes, Czapor and Labahn, chapter 6; von zur Gathen and Gerhard, chapters 15–16).
+- M. Lee's 2013 thesis on Singular's multivariate factorization, if the review confirms it describes the hybrid in handoff Q2.

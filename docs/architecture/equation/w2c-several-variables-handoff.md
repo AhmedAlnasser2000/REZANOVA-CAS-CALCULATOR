@@ -1,6 +1,8 @@
 # Factoring polynomials in several variables over ℚ with Lecerf's method and Wang's EEZ — handoff for review (W2c)
 
-Date: 2026-12-11. Status: **planned, not built; shared for review before any code.** This handoff is written for an outside reviewer who has not seen the repository. We ask for suggestions, risks and better alternatives where they are relevant (§9). Please give real, checked citations, and say plainly when you are not sure.
+Date: 2026-12-11. Status: **planned, not built; shared for review before any code.** This handoff is written for an outside reviewer who has not seen the repository.
+- **Revised the same day after we read the papers marked ✓ in §11.** §6 now states what those papers settle, with the theorem or algorithm each step rests on. §9 asks only what they leave open.
+- **We ask for suggestions, risks and better alternatives** where they are relevant (§9). Please give real, checked citations, and say plainly when you are not sure.
 
 ## 1. Context
 
@@ -84,12 +86,13 @@ Every recorded vector (23,018) and the 272 benchmark cases that run per pull req
   - in the product split: (x + b)² − a², x² + (a + b)x + ab, and x² + (a + b + 2c)x + (a + c)(b + c).
 
   The other five are irreducible: x₃² − x₂ − x₁, and four that are linear in a parameter, such as x⁶ − ax³ + b.
-- **Nothing sparse with many variables occurs.** The inputs are small and dense: 2–4 variables, partial degree ≤ 14, total degree ≤ 36. The future simplifier (W5) is expected to need degree ≤ 6 in ≤ 5 variables.
+- **Almost everything is small and dense:** 1–4 variables, partial degree ≤ 14, total degree ≤ 36. **The exceptions are two CAD projection resultants in 7 variables of total degree 45,** with at most 18 terms: sparse, with many variables. Their images were irreducible or had no qualifying point among the eight tried (the report does not separate the two).
+- **The future simplifier (W5)** is expected to need degree ≤ 6 in ≤ 5 variables.
 
 ## 5. W2c: the project owner's decisions (2026-12-11)
 
 22. **Lecerf's and Wang's dense factorizers, both built and kept by measurement:**
-    - Lecerf 2010's bivariate recombination, with Lecerf 2007's line reduction for three or more variables;
+    - Lecerf 2010's bivariate recombination, with Lecerf 2007's reduction for three or more variables;
     - Wang's EEZ.
 
     The faster is the default; the other stays a tested option, as W2a did with the two LLLs and W2b with the two number-field methods. **Monagan–Tuncer is deferred** until a later gate meets sparse inputs with many variables, because it is Monte Carlo and gives no irreducibility certificate.
@@ -99,73 +102,159 @@ Every recorded vector (23,018) and the 272 benchmark cases that run per pull req
 
 ## 6. The draft design
 
+Each step names the theorem or algorithm it rests on. "Our argument" marks reasoning of ours that no source states; please check those first.
+
 ### 6.1 The working type and the pipeline
 
-The working type is `RPoly`, moved from CAD into the algebra layer, since every shape in §4 is small and dense. `factor_zx(ctx, F)` returns the irreducible factors of F ∈ ℤ[x₁…xₙ] with multiplicities, primitive and with a positive leading term, in a deterministic order:
-1. **Clean-up:** drop absent variables, choose the main variable (the caller's; else the variable of largest degree), and split off the content in the other variables, which is factored recursively.
-2. **Square-free decomposition** in the main variable (Yun, with the subresultant gcd).
+The working type is `RPoly`, moved from CAD into the algebra layer, since almost every shape in §4 is small and dense. `factor_zx(ctx, F)` returns the irreducible factors of F ∈ ℤ[x₁…xₙ] with multiplicities, primitive and with a positive leading term, in a deterministic order:
+1. **Clean-up:** drop absent variables and split off the content with respect to a chosen variable, which is factored recursively. The factorizer chooses its own variable roles: the factors are the same whichever variable is main, so the caller's main variable matters only to the caller.
+2. **Square-free decomposition** (Yun, with the subresultant gcd).
 3. **One variable:** W2a's `factor_q`.
-4. **The irreducible-image step:**
-   - take points a ∈ ℤⁿ⁻¹ from a fixed sequence of small integers by shells;
-   - keep the first that leaves the leading coefficient nonzero and F(x, a) square-free;
-   - factor the image with `factor_q`. If it is irreducible, so is F.
+4. **Exact shortcuts** (Wang–Rothschild 1975, §10):
+   - **Linear in some variable xⱼ:** F = a·xⱼ + b, primitive in xⱼ after step 1, is irreducible.
+   - **Quadratic in some variable xⱼ,** primitive in it: F = a·xⱼ² + b·xⱼ + c factors if and only if Δ = b² − 4ac is a square in ℤ[the others], and then its factors are the primitive parts of 2a·xⱼ + b ± √Δ. (Our argument for "in ℤ[the others]": a square in ℚ(the others) is integral over the integrally closed ℤ[the others].) The square test is exact: a candidate root is squared and compared.
+5. **The irreducible-image step** (Wang–Rothschild 1975, step III):
+   - take points a from a fixed sequence of small integers, zero coordinates first (their §11: zero substitutions keep shifted polynomials sparse);
+   - keep the first that leaves the main variable's leading coefficient nonzero and F(x, a) square-free;
+   - factor the primitive part of the image with `factor_q`. If it is irreducible, so is F: F is primitive in x, so any factorization has two factors of positive degree in x, and both keep their degree at a.
 
-   Degree sets from several such points are intersected, as Musser does over ℤ.
-5. **Otherwise** the method in `Factoring.mv` (Lecerf or Wang's EEZ).
-6. **The product is checked exactly,** always.
+   Degree sets from several points are intersected, as Musser does over ℤ (speed only).
+6. **Otherwise** the method in `Factoring.mv` (§6.2 and §6.3 for Lecerf, §6.4 for EEZ).
+7. **The product is checked exactly,** always.
 
-### 6.2 Lecerf: two variables (Lecerf 2010)
+### 6.2 Lecerf: two variables (Lecerf 2010, AAECC)
 
-For F(x, y) primitive and square-free in x, after a shift y ↦ y + c making F(x, 0) square-free of degree dₓ:
-1. **Factor the image** F(x, 0) = lc·f₁⋯f_r over ℚ (W2a).
-2. **Lift** the fᵢ to factors F₁…F_r of F in ℚ[[y]][x] modulo y^σ, with σ = d_y + 1. The lifting is done over ℤ/p^k for a prime p not dividing the leading coefficient or the image's discriminant: multi-factor Hensel lifting in y, one degree at a time.
-3. **Recombine:** write the linear conditions that make Σ μᵢ·F·∂ₓFᵢ/Fᵢ a polynomial of degree < σ − 1 in y, or Lecerf's exact form. Compute the kernel in reduced echelon form; its basis vectors are 0/1 and give the factors.
-4. **Rebuild** each factor from the lifted product, with p^k above twice its coefficient bound, and divide exactly.
+In the paper's notation: F ∈ ℚ[x][y], y the main variable, the series in x; d_x = deg_x F and d_y = deg_y F. The paper first exchanges x and y so that d_y ≤ d_x (fewer analytic factors and a smaller system), which step 1 of §6.1 allows.
 
-**Certificate (our argument; please check).** The kernel over ℚ has dimension t, the number of irreducible factors over ℚ (Lecerf 2010, at precision σ). The kernel modulo p has dimension s ≥ t, because rank can only drop modulo p. If s factors are rebuilt and their product is F exactly, then t ≥ s, so t = s and each factor is irreducible. Nothing is accepted on the kernel alone.
+**Hypothesis (N):**
+- deg F(0, y) = d_y;
+- Res(F(0, y), ∂F/∂y(0, y)) ≠ 0;
+- F is primitive in ℚ[x][y].
 
-### 6.3 Lecerf: three or more variables (Lecerf 2007's line reduction)
+No linear change of variables is needed, only a shift of x. This is why we prefer Lecerf 2010 to Lecerf 2006 and BLSSW 2004, whose Hypothesis (H) needs F monic in y with deg_y F equal to the total degree.
 
-1. **Choose a line:** substitute xᵢ ↦ aᵢ + bᵢ·t (i ≥ 2) with (a, b) from a fixed sequence, keeping the degree in x and square-freeness.
-2. **Factor on the line:** factor the bivariate F(x, a + b·t) by §6.2 into r factors.
-3. **Lift back:** lift the grouping to n variables at precision (z)^(deg + 1) over ℤ/p^k, and rebuild each factor exactly.
+**The steps (Algorithms 4, 1 and 3):**
+1. **Shift:** x ↦ x + b with b from 0, 1, −1, 2, −2, …, until (N) holds. The bad b are roots of c·Δ_y, of degree ≤ 2·d_x·d_y (proof of Proposition 7), so at most 2·d_x·d_y + 1 candidates are tried.
+2. **Factor the fibre** F(0, y) over ℚ (W2a): s irreducible factors.
+3. **Lift** them to the monic analytic factors F₁…F_s of F in ℚ[[x]][y], F = c·F₁⋯F_s with c the leading coefficient in y, to precision x^(d_x + 1). This is the only lifting the paper needs. **Draft: exact lifting over ℚ,** so that no coefficient bound and no prime are needed; the alternative is lifting modulo p^k with a bound (Q1, Q5).
+4. **Build the system:**
+   - Gᵢ = ⌈F̂ᵢ·∂Fᵢ/∂y⌉^(d_x + 1), with F̂ᵢ = F/Fᵢ and ⌈·⌉^l the truncation below x^l;
+   - for G of bidegree ≤ (d_x, d_y − 1): D̃(G) = (∂G/∂x·∂F/∂y − ∂G/∂y·∂F/∂x)·∂F/∂y − (∂²F/∂x∂y·∂F/∂y − ∂²F/∂y²·∂F/∂x)·G;
+   - divide D̃(G) = Q·F + R in ℚ[[x]][y] with deg_y R ≤ d_y − 1;
+   - D(G) = (the terms of Q of x-degree 2d_x to 3d_x − 1, divided by x^(2d_x); ⌈R⌉^(3d_x)).
 
-A bad line shows itself by a failed product; the next line is tried. After a fixed number of bad lines, Lecerf 2007's recombination at (z)^(2d) runs instead.
+   By Lemma 3, F divides D̃(G) if and only if D(G) = 0. The unknowns are ℓ₁…ℓ_s in Σ ℓᵢ·D(Gᵢ) = 0.
+5. **Proposition 1:** in characteristic 0 (condition (C)), the reduced echelon basis of this kernel is the true recombination μ₁…μ_r.
+6. **Recover (Algorithm 3):**
+   - t = 1: F is irreducible;
+   - otherwise stop unless every entry is 0 or 1 and the supports partition {1…s};
+   - F̃ᵢ = ⌈c·∏ⱼ Fⱼ^νᵢⱼ⌉^(d_x + 1), then its primitive part in y;
+   - the exact product must equal F.
 
-**Certificate:** every factor of F restricts to a product of at least one factor on the line. So t ≤ r, and r factors with an exact product prove t = r, each factor irreducible.
+   Proposition 6: the answer is correct if and only if t = r; otherwise the algorithm stops.
+7. **Shift back.**
+
+**The kernel modulo a prime (a speed option; our argument).** Compute the kernel modulo a word prime p for which every D(Gᵢ) is p-integral, then run Algorithm 3 over ℚ.
+- The μᵢ are 0/1 vectors with disjoint supports, so they stay independent and in the kernel modulo p. Hence the dimension t modulo p is still ≥ r.
+- Algorithm 3's exact product gives t ≤ r, so Proposition 6's argument carries over unchanged.
+- A kernel of dimension 1 modulo p proves F irreducible outright.
+- A bad prime can only cause a stop. Bad primes divide a nonzero minor of the fixed rational matrix, so they are finitely many: after a fixed number of stops, the kernel is computed over ℚ.
+
+**What the author says about practice** (the paper's conclusion):
+- The first bottleneck is computing the Gᵢ, avoidable by the early-exit heuristic of BLSSW 2004, Lecerf 2006 and Lecerf 2007. Then Hensel lifting dominates, and solving the recombination progressively during lifting helps.
+- The worst-case precision is hardly ever needed.
+- The algorithms "are not intended to compete in general" with Steel's implementation in Magma (van Hoeij; Belabas, van Hoeij, Klüners and Steel 2009); they improve "very particular cases".
+
+Hence Q1's last part.
+
+### 6.3 Lecerf: three or more variables (Lecerf 2007, JSC)
+
+The paper works under its own **Hypothesis (H)** for F ∈ ℚ[z₁…zₙ, y] of total degree d: F monic in y with deg_y F = d, and Res(F(0…0, y), ∂F/∂y(0…0, y)) ≠ 0.
+
+**Reaching (H)** (the construction in the proof of Corollary 8):
+1. Substitute zᵢ ↦ zᵢ + βᵢ·y, with β chosen so that the top-degree form B(β) ≠ 0; F becomes monic in y of degree d.
+2. Shift zᵢ ↦ zᵢ + γᵢ off the discriminant in y, of degree ≤ d(d − 1).
+3. Undo both exactly at the end.
+
+Unlike Lecerf 2010's shift, this change makes a sparse polynomial dense.
+
+**Two algorithms:**
+- **Algorithm 1 (deterministic, no point to choose):**
+  1. factor F(0…0, y);
+  2. lift to the total-degree precision (z₁…zₙ)^(2d);
+  3. solve the system D_σ built with the Euler operator θ = Σ zᵢ·∂/∂zᵢ; Lemma 3 gives the true μ for σ ≥ 2d, and Lemma 2 lets the system be solved over the prime field, here ℚ itself;
+  4. multiply each group of analytic factors to precision (z)^(deg Fᵢ + 1).
+- **Algorithm 2 (a line through the origin):**
+  1. H(x, y) = F(α₁x…αₙx, y), which satisfies (H) itself, so §6.2 runs with b = 0;
+  2. group the factors of F(0…0, y) by H's factors;
+  3. lift each group to (z)^(d̄ + 1), with d̄ the largest group degree, at most d − 1.
+
+  It is correct whenever α is a "Bertinian good point". Under (H) the bad α lie on a hypersurface of degree ≤ (d − 1)(2d − 1) (Theorem 6), so at most (d − 1)(2d − 1)/|S| of a grid Sⁿ is bad (Corollary 7). The order d(d − 1) is attained, by y^d + z₁^(d−1)·y − z₂^(d−1) − 1 over ℂ.
+
+**The draft:**
+1. Reach (H).
+2. Run Algorithm 2 with α from a fixed sequence.
+3. After a fixed number of failed α, run Algorithm 1.
+
+**Certificate for Algorithm 2 (our argument):**
+- If the truncated group products multiply to F exactly, each is the lifted analytic factor, since Hensel factorizations of monic polynomials with coprime fibres are unique in ℚ[[z]][y]. So each is a true factor.
+- Each is irreducible: its image on the line is an irreducible factor of H of the same total degree, because under (H) every factor of F is monic in y with y-degree equal to its total degree.
+- For a bad α, some group's analytic factor is not a polynomial, so the truncated product cannot equal F. A bad α only causes a retry.
+
+**A correction to our first draft:** Kaltofen 1995 bounds the bad choices by a hypersurface of degree < 2d⁴ (Theorem 6). That does not bound the tries along a fixed line of parameter values, which may lie inside the hypersurface; only a grid Sⁿ with |S| above the degree is guaranteed a good point, and the grid is exponential in n. Hence the deterministic fallback to Algorithm 1. Lecerf 2007's Corollary 8 also improves Kaltofen's 2d⁴/|S| to (3d(d − 1) + 1)/|S| for general plane restrictions.
+
+**The cost of (H) on our largest shapes:** the two 7-variable resultants of degree 45 (§4) would become dense with C(52, 7) ≈ 1.3·10⁸ monomials, and Algorithm 1's series would have C(95, 6) ≈ 8.7·10⁸ coefficients per power of y. Both routes of this section are out of reach for them; only the irreducible image (§6.1) or EEZ, which keeps sparsity, can be. See Q2 and Q10.
 
 ### 6.4 Wang's EEZ (Wang 1978)
 
-1. **The point:** a ∈ ℤⁿ⁻¹ with:
-   - lc_x(F)(a) ≠ 0;
-   - F(x, a) square-free;
-   - Wang's condition: factor lc_x(F) = Ω·∏ lⱼ^eⱼ over ℤ[x₂…xₙ] recursively, and each |lⱼ(a)| has a prime divisor dividing no earlier |lᵢ(a)| and not Ω·δ, with δ the content of F(x, a).
-2. **The image:** factor F(x, a) = δ·∏ uᵢ over ℤ (W2a). Several points are tried, and the one with the fewest factors is kept, as Wang does.
-3. **The leading coefficients:** distribute the lⱼ to the uᵢ by the distinct prime divisors, so that each true factor's leading coefficient is known before lifting.
-4. **Lifting:** multivariate Hensel lifting over ℤ/p^k, one variable at a time, one degree at a time, solving multivariate Diophantine equations.
-5. **The exact product check.** When the image has extraneous factors, lifting fails, and the image factors are recombined by subsets.
+Main variable x; the others x₂…x_t. U is primitive and square-free (§6.1).
+1. **Factor the leading coefficient** V = lc_x(U) = Ω·∏ Fᵢ^eᵢ over ℤ[x₂…x_t] (recursively; Ω an integer).
+2. **Choose a point a** with:
+   - (1) V(a) ≠ 0;
+   - (2) each Fᵢ(a) has a prime divisor dividing no Fⱼ(a) with j < i, nor Ω·δ, with δ the content of U₀ = U(x, a);
+   - (3) U₀ square-free.
 
-**Certificate:** if r image factors lift to r factors whose product is F exactly, each restricts to one irreducible image factor and is irreducible. After a recombination, the exhausted subsets are the certificate.
+   Condition (2) is tested with integer gcds only, never by factoring integers (Algorithm N). Wang shows infinitely many such points exist but bounds no search; he draws them at random modulo a small integer that grows, and ours come from a fixed sequence. Condition (2) rules out any point where some |Fᵢ(a)| = 1, often the case at zero, so EEZ avoids the cost of nonzero points by differentiation instead.
+3. **Factor** u = pp(U₀) = u₁⋯u_r over ℤ, at several points; keep a point with the fewest factors (speed only).
+4. **Distribute the leading coefficient** (Wang's Lemma, valid when there are no extraneous factors): Fᵢ^m divides the true factor's leading coefficient Cᵢ if and only if Fᵢ(a)^m divides lc(uᵢ)·δ. Distribute the Fᵢ in reverse order. A content δ ≠ 1 is handled by Wang's three steps, multiplying U by δ^(r − 1). If some Fᵢ cannot be distributed, the point has extraneous factors: choose another.
+5. **Lift (EEZ):** one variable at a time, k = 2…t, and within it one power of (x_k − a_k) at a time up to deg_{x_k} U + 1:
+   - the residual R_m of the current product;
+   - its coefficient C = (1/m!)·∂^m R_m/∂x_k^m at x_k = a_k (no expansion);
+   - the corrections αᵢ from Σ αᵢ·∏_{j≠i} Pⱼ = C modulo the earlier variables' ideal, with deg_x αᵢ < deg_x Pᵢ. They are solved p-adically in x₂…x_{k−1}, from the univariate Bezout cofactors modulo b = p^j > 2B, where B bounds every coefficient of every divisor (Wang cites Mignotte 1974).
+
+   An exact division retires finished factors early.
+6. **Extraneous factors:** with the leading coefficients right and no extraneous factor, every equation is solvable over ℤ. Otherwise a true factor is a product of several lifted ones, found by a combinatorial search (Wang–Rothschild's TRUEFACTORS).
+7. **Certificate:** every factor divides U exactly, and each is irreducible because its image uᵢ is irreducible, its degree is kept and U is primitive. After a combinatorial search, the exhausted subsets are the certificate.
+
+**What can fail, and the fallback.** Kaltofen (1985) calls the leading-coefficient step "the heuristic by Wang". Here it decides nothing, since every factor is divided exactly, but the point search has no bound. The draft's fallback after a fixed number of points:
+- impose lc(U) on every factor (Wang–Rothschild; U multiplied by lc^(r − 1));
+- lift, take primitive parts, and search subsets.
+
+This is slower but bounded and exhaustive. Wang 1978's §4 ("determining other coefficients") speeds up sparse inputs and admits coefficients that are only congruent, corrected during lifting. It is not planned.
 
 ### 6.5 The wiring
 
-- **CAD's projection:** each primitive part is factored into irreducibles in x₁…x_k with x_k main, and the distinct irreducible factors form the basis. Distinct irreducibles are already pairwise coprime, so the coprime basis only removes duplicates. Factors of degree ≤ 2 in x_k then get closed forms, and the resultants and discriminants are taken of smaller polynomials.
+- **CAD's projection:** each primitive part is factored into irreducibles in x₁…x_k, and the distinct irreducible factors form the basis. Distinct irreducibles are pairwise coprime already, so the coprime basis only removes duplicates. Factors of degree ≤ 2 in x_k then get closed forms, and the resultants and discriminants are taken of smaller polynomials.
+  - **This is the setting of McCallum, Parusiński and Paunescu (2019):** Lazard's projection is defined on an irreducible basis (Definition 2.1), their Algorithm 1 factors into "the ample irreducible factors", and Remark 2.2 calls this the likely more efficient choice.
+  - **Their proof (§5.3) runs through the product of the basis elements,** so today's square-free coprime basis is covered too. Factoring is a choice of form, not of validity.
 - **The cells:** the same on the bivariate basis in (x, p).
 - **The product split:** a polynomial side not written as a product is factored. With two or more factors of positive degree in the target, each is decided as a written product's factors are today. A factor free of the target (a content in the parameters) is treated as a written product's is today: the split is refused.
+- **The factorizer's budget at the wiring points (draft):** a fixed share of the run's budget. If the factorizer stops on it, today's path is kept: the unfactored square-free part in CAD and the cells (valid by the point above), and no split in the product route. The result is deterministic, since the budget is.
 - **Every recorded output that changes** is listed, checked by the engine's own verifiers and by hand, and approved by the owner before it is recorded. Unchanged outputs must stay byte for byte.
 
 ### 6.6 Measurement
 
-- **The stress set:**
-  - products of dense polynomials in 2–5 variables of degree ≤ 6;
-  - leading coefficients that depend on the other variables;
-  - polynomials irreducible over ℚ whose images split at every point (multivariate analogues of Swinnerton-Dyer's);
-  - many factors at the evaluation point;
-  - squares and contents;
-  - the profile's 22 factorizable polynomials.
-- **What is measured:** work units and native time per method, and both methods' factors compared on every case.
+**The stress set:**
+- products of dense polynomials in 2–5 variables of degree ≤ 6;
+- leading coefficients that depend on the other variables;
+- polynomials irreducible over ℚ whose images split at every point or modulo every prime: (x + y)⁴ + 1, and multivariate analogues of Swinnerton-Dyer's polynomials. This is also why fibres are factored over ℚ, never modulo p;
+- many factors at the evaluation point;
+- squares and contents;
+- Wang 1978's fifteen polynomials, given factored in its appendix (#6–#15 are Claybrook's ten from SIGSAM Bulletin, 1976), in up to five variables;
+- two irreducible families from the papers' sharpness examples (over ℂ): Lecerf 2006's y^d − y − x^(d−1), which needs precision 2d − 1 in the (H) setting, and Lecerf 2007's y^d + z₁^(d−1)·y − z₂^(d−1) − 1, whose bad lines reach the order of Corollary 7's bound;
+- the profile's 22 factorizable polynomials and the two 7-variable resultants.
 
-The owner then chooses the default.
+**What is measured:** work units and native time per method, and both methods' factors compared on every case. The owner then chooses the default.
 
 ## 7. What we already know we will need later (context only)
 
@@ -180,44 +269,47 @@ The owner then chooses the default.
 - **F4 and CAD's other speed work** (later gates).
 - **Any outside library or code,** including FLINT's, Singular's, Magma's, Maple's or NTL's. Their published descriptions and papers are welcome.
 - **Any heuristic that would decide an answer,** and timing limits.
+- **The probabilistic recombinations** of BLSSW 2004 (§2.2) and Lecerf 2006 (§3): Lecerf 2007's Appendix A shows their success analyses are wrong. Their deterministic algorithms stand.
 
 ## 9. Questions
 
-Q1. **Lecerf 2010 over ℚ:**
-- Is σ = d_y + 1 the right precision for the recombination over ℚ, and what exactly is the linear system we should build (which coefficients, at which degrees)?
-- Is computing the kernel modulo one prime p sound with the certificate in §6.2: dimension s modulo p, s rebuilt factors, an exact product?
-- Which primes must be avoided, and is the p-adic precision for rebuilding a factor's coefficients right as stated?
-- Is a shift y ↦ y + c with c from 0, 1, −1, 2, … a sound deterministic search? What bounds the number of bad c?
+Q1. **Lecerf 2010 over ℚ (§6.2):**
+- Is our reading right: lifting to x^(d_x + 1) only, the map D as written, and Proposition 1 giving the true recombination in characteristic 0?
+- At our sizes (d_x, d_y ≤ 14), is exact lifting over ℚ sound and reasonable, or does coefficient growth make lifting modulo p^k with a bound the better choice?
+- Is the modular-kernel argument in §6.2 right, and is p-integrality of the D(Gᵢ) the right condition on p?
+- Should the default be the practical route the author points to: the logarithmic derivative of BHKS 2009 solved progressively during lifting, with an early exit (BLSSW 2004's Proposition 4; Lecerf 2007's Algorithm 4 in Appendix A.2)? Then Lecerf's D system would be the certified fallback. If so, what precision schedule?
 
-Q2. **Lecerf 2007's line reduction:**
-- Is the line restriction plus the exact product a complete irreducibility certificate as argued in §6.3?
-- How should lines be chosen deterministically, and how many can be bad (an effective Bertini or Hilbert bound)?
-- Is lifting at precision (z)^(deg + 1) enough, or is (z)^(2d) needed? When should the (z)^(2d) recombination run?
+Q2. **Three or more variables (§6.3):**
+- Is our certificate for Algorithm 2 right?
+- Is the change to (H) unavoidable in Lecerf's framework for n ≥ 3, or is there a published shift-only analogue of Hypothesis (N) in several variables?
+- Since (H) makes sparse inputs dense, should n ≥ 3 use a hybrid: a bivariate image factored by Lecerf 2010, then lifted to all variables by EEZ with predetermined leading coefficients? We believe M. Lee's 2013 thesis describes such a scheme for Singular, but we have not read it. Please confirm or correct, with a citation.
+- How many lines should be tried before Algorithm 1?
 
-Q3. **Wang's EEZ:**
-- Are the point conditions in §6.4 complete and sound? How is the case handled where no small point satisfies Wang's condition?
-- What is the most reliable way to predetermine the leading coefficients, including when lc_x(F) is an integer and when a factor's leading coefficient is a product of several lⱼ?
-- How should extraneous image factors be handled? Is the certificate in §6.4 right?
-- Is lifting one variable at a time (EEZ) or all at once better for our shapes?
+Q3. **Wang's EEZ (§6.4):**
+- Wang bounds no search for a point meeting condition (2). Which fallback is sound and efficient: Wang–Rothschild's imposed leading coefficient with subsets, Kaltofen's leading-coefficient method (1985: from one image, without factoring lc_x(U)), or Lecerf?
+- Wang's Lemma assumes no extraneous factors. What exactly goes wrong when the image has extraneous factors yet every Fᵢ is distributed? Is the exact division always enough to detect it?
+- Which bound B should set b = p^j when U has been multiplied by δ^(r − 1) or lc^(r − 1)?
+- For the multivariate Diophantine equations, Wang's p-adic scheme by differentiation, or the recursive one in Geddes, Czapor and Labahn's chapter 6: which suits our shapes?
 
 Q4. **Square-free decomposition, content and gcds:**
-- Our gcd is the subresultant PRS on recursive dense polynomials. Is it a likely bottleneck at our sizes, so that a dense modular gcd (Brown) or EEZ-GCD should come first?
+- Our gcd is the subresultant PRS on recursive dense polynomials. Is it a likely bottleneck at our sizes, so that a dense modular gcd (Brown) or EEZ-GCD should come first? Wang and Rothschild (§11) report the multivariate gcd as their first bottleneck.
 - The owner prefers "measure first", as decided for W2b's gcd in K[y].
 
 Q5. **Bounds:**
-- What is a sound and reasonably tight bound on the coefficients of a factor of F ∈ ℤ[x₁…xₙ] (a multivariate Mignotte or Gelfond bound) for the p-adic precision?
-- Is there a sharper bound for factors known to divide F exactly after the leading coefficient is distributed?
+- Wang–Rothschild (§6) use Gel'fond's bound: the largest coefficient of U times e^M, with M the sum of the partial degrees, bounds every coefficient of every divisor. Please confirm its exact statement with a modern reference, and say whether a sharper bound is standard (a multivariate Mignotte bound).
+- What bound applies after U is multiplied by a leading coefficient's power?
+- Lecerf over ℚ with exact lifting needs no bound. Is that right?
 
 Q6. **Which method should win where,** for the shapes in §4:
 - two variables of degree ≤ 14;
 - 3–4 variables of degree ≤ 6;
-- total degree up to 36.
+- total degree up to 36;
+- the two sparse resultants in 7 variables of degree 45.
 
-What do published measurements show (Lecerf 2007 and 2010; Bostan, Lecerf, Salvy, Schost and Wiebelt 2004; Wang 1978)? Which stress polynomials do published benchmarks use? Please give exact definitions or sources, so that we can derive their factorizations independently.
+What do published measurements show (Lecerf 2007 and 2010; BLSSW 2004; Wang 1978)? Which further stress polynomials do published benchmarks use? Please give exact definitions or sources, so that we can derive their factorizations independently.
 
 Q7. **CAD:**
-- McCallum, Parusiński and Paunescu (2019) proved Lazard's projection valid. Does that proof hold for a basis of irreducible factors exactly as for a square-free coprime basis?
-- Does anything change for the equational-constraint reduction (Nair, Davenport and Sankaran 2019), where E is the set of basis elements dividing the constraint?
+- McCallum, Parusiński and Paunescu settle the irreducible basis (§6.5). Does anything change for the equational-constraint reduction (Nair, Davenport and Sankaran 2019), where E is the set of basis elements dividing the constraint?
 - Is the closed form for a factor of degree ≤ 2 sound on every cell where its leading coefficient's sign is invariant?
 
 Q8. **The zero-product split:**
@@ -228,29 +320,36 @@ Q9. **Pitfalls reported for implementations** (Maple, Magma, Singular, FLINT, Ma
 - bad evaluation points that keep the degree but change the factorization's shape;
 - leading-coefficient distribution failing when lc_x(F) has repeated factors;
 - coefficient growth in lifting;
-- polynomials irreducible over ℚ but reducible over every finite field.
+- polynomials irreducible over ℚ but reducible over every finite field;
+- published errata like Lecerf 2007's Appendix A. Do you know of others in this line of work?
 
-Q10. **Anything we missed** that a careful implementer would add to W2c, within the rules of §1. Is there a reason to prefer one of the two methods outright, given the certificate requirement?
+Q10. **The factorizer's budget at the wiring points (§6.5):** is keeping today's path after a stop sound in each place? Is a fixed share of the run's budget a reasonable rule, given that outputs then depend on that share (deterministically)?
+
+Q11. **Anything we missed** that a careful implementer would add to W2c, within the rules of §1. Is there a reason to prefer one of the two methods outright, given the certificate requirement?
 
 ## 10. How to answer
 
-- Number your answers by question (Q1–Q10), plus any additional points.
+- Number your answers by question (Q1–Q11), plus any additional points.
 - Give real, checked citations: authors, title, venue, year, and a DOI or arXiv number.
 - Say plainly when you are not sure, and separate what a source states from your own recommendation.
 
-## 11. References we already use or plan to read (please correct any that are wrong)
+## 11. References (✓ read by us for this revision; please correct any that are wrong)
 
-- G. Lecerf. New recombination algorithms for bivariate polynomial factorization based on Hensel lifting. *AAECC* 21 (2010) 151–176.
-- G. Lecerf. Improved dense multivariate polynomial factorization algorithms. *J. Symbolic Comput.* 42 (2007) 477–494.
-- G. Lecerf. Sharp precision in Hensel lifting for bivariate polynomial factorization. *Math. Comp.* 75 (2006) 921–933.
-- A. Bostan, G. Lecerf, B. Salvy, É. Schost, B. Wiebelt. Complexity issues in bivariate polynomial factorization. *Proc. ISSAC 2004,* 42–49.
-- P. S. Wang. An improved multivariate polynomial factoring algorithm. *Math. Comp.* 32 (1978) 1215–1231.
-- P. S. Wang, L. P. Rothschild. Factoring multivariate polynomials over the integers. *Math. Comp.* 29 (1975) 935–950.
-- E. Kaltofen. Sparse Hensel lifting. *Proc. EUROCAL '85,* LNCS 204, Springer, 1985, 4–17.
-- S. Gao. Factoring multivariate polynomials via partial differential equations. *Math. Comp.* 72 (2003) 801–822.
+- ✓ G. Lecerf. New recombination algorithms for bivariate polynomial factorization based on Hensel lifting. *AAECC* 21(2) (2010) 151–176. (Read from the author's revised preprint of January 2010.)
+- ✓ G. Lecerf. Improved dense multivariate polynomial factorization algorithms. *J. Symbolic Comput.* 42(4) (2007) 477–494. Its Appendix A is the erratum to BLSSW 2004 and Lecerf 2006.
+- ✓ G. Lecerf. Sharp precision in Hensel lifting for bivariate polynomial factorization. *Math. Comp.* 75 (2006) 921–933. (Read from the revised preprint of January 2005.)
+- ✓ A. Bostan, G. Lecerf, B. Salvy, É. Schost, B. Wiebelt. Complexity issues in bivariate polynomial factorization. *Proc. ISSAC 2004,* 42–49.
+- ✓ P. S. Wang. An improved multivariate polynomial factoring algorithm. *Math. Comp.* 32(144) (1978) 1215–1231.
+- ✓ P. S. Wang, L. P. Rothschild. Factoring multivariate polynomials over the integers. *Math. Comp.* 29 (1975) 935–950.
+- ✓ E. Kaltofen. Sparse Hensel lifting. *Proc. EUROCAL '85,* LNCS 204, Springer, 1985, 4–17. (Read from the technical report.)
+- ✓ E. Kaltofen. Effective Noether irreducibility forms and applications. *J. Comput. System Sci.* 50(2) (1995) 274–295. (§1 and §4 read; the rest skimmed.)
+- ✓ S. McCallum, A. Parusiński, L. Paunescu. Validity proof of Lazard's method for CAD construction. *J. Symbolic Comput.* 92 (2019) 52–69.
+- K. Belabas, M. van Hoeij, J. Klüners, A. Steel. Factoring polynomials over global fields. *J. Théor. Nombres Bordeaux* 21 (2009).
+- S. Gao. Factoring multivariate polynomials via partial differential equations. *Math. Comp.* 72(242) (2003) 801–822.
+- M. Mignotte. An inequality about factors of polynomials. *Math. Comp.* 28 (1974) 1153–1157.
+- B. G. Claybrook. Factorization of multivariate polynomials over the integers. *SIGSAM Bulletin,* February 1976, 13.
 - K. O. Geddes, S. R. Czapor, G. Labahn. *Algorithms for Computer Algebra.* Kluwer, 1992, chapter 6.
 - J. von zur Gathen, J. Gerhard. *Modern Computer Algebra.* 3rd ed., Cambridge University Press, 2013, chapters 15–16.
-- S. McCallum, A. Parusiński, L. Paunescu. Validity proof of Lazard's method for CAD construction. *J. Symbolic Comput.* 92 (2019) 52–69.
 - D. R. Musser. On the efficiency of a polynomial irreducibility test. *J. ACM* 25 (1978) 271–282.
-- M. van Hoeij. Factoring polynomials and the knapsack problem. *J. Number Theory* 95 (2002) 167–189.
+- M. van Hoeij. Factoring polynomials and the knapsack problem. *J. Number Theory* 95(2) (2002) 167–189.
 - W. Hart, M. van Hoeij, A. Novocin. Practical polynomial factoring in polynomial time. *Proc. ISSAC 2011,* 163–170.
