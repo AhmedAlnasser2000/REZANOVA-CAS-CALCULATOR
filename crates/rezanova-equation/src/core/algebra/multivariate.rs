@@ -1,0 +1,384 @@
+//! Helpers for factoring in several variables (W2c, `docs/architecture/equation/w2-spec.md` §6.2): evaluation,
+//! shifts and truncation in one variable, symmetric residues, conversion to and from one variable, contents in any
+//! variable, deflation, exact square roots and a coefficient bound for divisors. Every polynomial keeps its level n;
+//! an evaluated variable is simply absent. Variables are numbered 1…n as in `recursive.rs` (xₙ is the main one).
+
+use rezanova_bigint::BigInt;
+
+use crate::core::algebra::integer::{iadd, igcd, imul, ipow, irem, isqrt};
+use crate::core::algebra::recursive::{
+    RPoly, constant, content, degree, degrees, divide, from_terms, is_zero, multiply, permute, scale, subtract, terms,
+    zero,
+};
+use crate::core::execution::{Code, Ctx, Res};
+
+/// The variables `a` depends on, ascending.
+pub fn present(a: &RPoly, n: usize) -> Vec<usize> {
+    degrees(a, n)
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| **d > 0)
+        .map(|(i, _)| i + 1)
+        .collect()
+}
+
+/// Whether `a` is a constant (possibly zero).
+pub fn is_constant(a: &RPoly, n: usize) -> bool {
+    present(a, n).is_empty()
+}
+
+/// `deg_{xⱼ} a` (−1 for zero).
+pub fn degree_in(a: &RPoly, n: usize, j: usize) -> isize {
+    if is_zero(a) {
+        return -1;
+    }
+    degrees(a, n)[j - 1].max(0)
+}
+
+/// The integer value of a constant polynomial.
+pub fn constant_value(a: &RPoly, n: usize) -> BigInt {
+    terms(a, n).into_iter().next().map(|(_, c)| c).unwrap_or(BigInt::ZERO)
+}
+
+/// `a` with xⱼ replaced by the integer `c` (the level is kept; xⱼ becomes absent).
+pub fn eval_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, c: &BigInt) -> Res<RPoly> {
+    let d = degree_in(a, n, j).max(0) as u64;
+    let mut powers = Vec::with_capacity(d as usize + 1);
+    for i in 0..=d {
+        powers.push(ipow(ctx, c, i)?);
+    }
+    let mut list = Vec::new();
+    for (mut e, v) in terms(a, n) {
+        let k = e[j - 1];
+        e[j - 1] = 0;
+        list.push((e, imul(ctx, &v, &powers[k])?));
+    }
+    from_terms(ctx, &list, n)
+}
+
+/// `a` with every xⱼ in `point` (pairs `(j, c)`) replaced by `c`.
+pub fn eval_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[(usize, BigInt)]) -> Res<RPoly> {
+    let mut out = a.clone();
+    for (j, c) in point {
+        out = eval_var(ctx, &out, n, *j, c)?;
+    }
+    Ok(out)
+}
+
+fn binomials(ctx: &mut Ctx, d: usize) -> Res<Vec<Vec<BigInt>>> {
+    let mut rows: Vec<Vec<BigInt>> = vec![vec![BigInt::ONE]];
+    for k in 1..=d {
+        ctx.tick(k as u64)?;
+        let prev = &rows[k - 1];
+        let mut row = vec![BigInt::ONE; k + 1];
+        for i in 1..k {
+            row[i] = &prev[i - 1] + &prev[i];
+        }
+        rows.push(row);
+    }
+    Ok(rows)
+}
+
+/// `a` with xⱼ replaced by xⱼ + c.
+pub fn shift_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, c: &BigInt) -> Res<RPoly> {
+    if c.is_zero() {
+        return Ok(a.clone());
+    }
+    let d = degree_in(a, n, j).max(0) as usize;
+    let binom = binomials(ctx, d)?;
+    let mut powers = Vec::with_capacity(d + 1);
+    for i in 0..=d {
+        powers.push(ipow(ctx, c, i as u64)?);
+    }
+    let mut list = Vec::new();
+    for (e, v) in terms(a, n) {
+        let k = e[j - 1];
+        for i in 0..=k {
+            // (xⱼ + c)^k = Σ C(k, i)·xⱼ^i·c^(k − i)
+            let w = imul(ctx, &binom[k][i], &powers[k - i])?;
+            let w = imul(ctx, &w, &v)?;
+            let mut e2 = e.clone();
+            e2[j - 1] = i;
+            list.push((e2, w));
+        }
+    }
+    from_terms(ctx, &list, n)
+}
+
+/// The coefficient of xⱼ^k in `a`, with xⱼ absent.
+pub fn coeff_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Res<RPoly> {
+    let list: Vec<_> = terms(a, n)
+        .into_iter()
+        .filter(|(e, _)| e[j - 1] == k)
+        .map(|(mut e, v)| {
+            e[j - 1] = 0;
+            (e, v)
+        })
+        .collect();
+    from_terms(ctx, &list, n)
+}
+
+/// `a·xⱼ^k`.
+pub fn mul_var_pow(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Res<RPoly> {
+    if k == 0 {
+        return Ok(a.clone());
+    }
+    let list: Vec<_> = terms(a, n)
+        .into_iter()
+        .map(|(mut e, v)| {
+            e[j - 1] += k;
+            (e, v)
+        })
+        .collect();
+    from_terms(ctx, &list, n)
+}
+
+/// `a` without its terms of degree ≥ k in xⱼ.
+pub fn truncate_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Res<RPoly> {
+    let list: Vec<_> = terms(a, n).into_iter().filter(|(e, _)| e[j - 1] < k).collect();
+    from_terms(ctx, &list, n)
+}
+
+/// The symmetric residue of `c` modulo `m` (in (−m/2, m/2]).
+pub fn symmetric_residue(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
+    let r = irem(ctx, c, m)?;
+    let r = if r.is_negative() { &r + m } else { r };
+    Ok(if &r.shl(1) > m { &r - m } else { r })
+}
+
+/// `a` with every coefficient replaced by its symmetric residue modulo `m`.
+pub fn reduce_mod(ctx: &mut Ctx, a: &RPoly, n: usize, m: &BigInt) -> Res<RPoly> {
+    let mut list = Vec::new();
+    for (e, v) in terms(a, n) {
+        let r = symmetric_residue(ctx, &v, m)?;
+        if !r.is_zero() {
+            list.push((e, r));
+        }
+    }
+    from_terms(ctx, &list, n)
+}
+
+/// The coefficients of `a` in xⱼ (ascending, trimmed), for `a` depending on xⱼ only.
+pub fn to_uni(a: &RPoly, n: usize, j: usize) -> Vec<BigInt> {
+    let mut out: Vec<BigInt> = Vec::new();
+    for (e, v) in terms(a, n) {
+        let k = e[j - 1];
+        if out.len() <= k {
+            out.resize(k + 1, BigInt::ZERO);
+        }
+        out[k] = v;
+    }
+    while out.last().is_some_and(BigInt::is_zero) {
+        out.pop();
+    }
+    out
+}
+
+/// The polynomial Σ uᵢ·xⱼ^i at level n.
+pub fn from_uni(ctx: &mut Ctx, u: &[BigInt], n: usize, j: usize) -> Res<RPoly> {
+    let mut list = Vec::new();
+    for (i, c) in u.iter().enumerate() {
+        if !c.is_zero() {
+            let mut e = vec![0; n];
+            e[j - 1] = i;
+            list.push((e, c.clone()));
+        }
+    }
+    from_terms(ctx, &list, n)
+}
+
+/// The permutation exchanging xⱼ and xₙ (an involution), as `permute` takes it.
+pub fn swap_order(n: usize, j: usize) -> Vec<usize> {
+    let mut order: Vec<usize> = (1..=n).collect();
+    order.swap(j - 1, n - 1);
+    order
+}
+
+/// `a` with xⱼ and xₙ exchanged.
+pub fn swap_main(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize) -> Res<RPoly> {
+    if j == n {
+        return Ok(a.clone());
+    }
+    permute(ctx, a, n, &swap_order(n, j), n)
+}
+
+/// The content of `a` with respect to xⱼ: the gcd in ℤ[the others] of its coefficients in xⱼ, positive.
+pub fn content_in(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize) -> Res<RPoly> {
+    let s = swap_main(ctx, a, n, j)?;
+    let c = content(ctx, &s, n)?;
+    let c = RPoly::List(if is_zero(&c) { Vec::new() } else { vec![c] });
+    swap_main(ctx, &c, n, j)
+}
+
+/// The exact quotient `a / b`, or `None` when `b` does not divide `a`.
+pub fn divide_or_none(ctx: &mut Ctx, a: &RPoly, b: &RPoly, n: usize) -> Res<Option<RPoly>> {
+    match divide(ctx, a, b, n) {
+        Ok(q) => Ok(Some(q)),
+        Err(e) if e.code == Code::NonexactDivision => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// For each variable, the gcd of its exponents in `a` (0 where it is absent).
+pub fn deflation_exponents(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<Vec<u64>> {
+    let mut g = vec![BigInt::ZERO; n];
+    for (e, _) in terms(a, n) {
+        for j in 0..n {
+            g[j] = igcd(ctx, &g[j], &BigInt::from(e[j] as u64))?;
+        }
+    }
+    Ok(g.iter().map(|v| v.to_u64().unwrap_or(0)).collect())
+}
+
+/// `a` with every exponent of xⱼ divided by `q[j − 1]` (where q > 1), or multiplied when `inflate`.
+pub fn deflate(ctx: &mut Ctx, a: &RPoly, n: usize, q: &[u64], inflate: bool) -> Res<RPoly> {
+    let list: Vec<_> = terms(a, n)
+        .into_iter()
+        .map(|(mut e, v)| {
+            for j in 0..n {
+                if q[j] > 1 {
+                    e[j] = if inflate {
+                        e[j] * q[j] as usize
+                    } else {
+                        e[j] / q[j] as usize
+                    };
+                }
+            }
+            (e, v)
+        })
+        .collect();
+    from_terms(ctx, &list, n)
+}
+
+/// The exact square root of `a` with a positive base leading coefficient, or `None` when `a` is not a square.
+pub fn sqrt_exact(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<Option<RPoly>> {
+    ctx.tick(1)?;
+    if n == 0 {
+        let RPoly::Int(v) = a else { unreachable!("level 0") };
+        if v.is_negative() {
+            return Ok(None);
+        }
+        let r = isqrt(ctx, v)?;
+        return Ok(if &(&r * &r) == v { Some(RPoly::Int(r)) } else { None });
+    }
+    if is_zero(a) {
+        return Ok(Some(zero(n)));
+    }
+    let d = degree(a) as usize;
+    if d % 2 == 1 {
+        return Ok(None);
+    }
+    let m = d / 2;
+    let c = a.list();
+    let Some(top) = sqrt_exact(ctx, &c[d], n - 1)? else {
+        return Ok(None);
+    };
+    let two_top = scale(ctx, &top, &BigInt::from(2), n - 1)?;
+    let mut s = vec![zero(n - 1); m + 1];
+    s[m] = top;
+    for k in (0..m).rev() {
+        // c[m + k] = 2·s[m]·s[k] + Σ_{i = k+1}^{m−1} s[i]·s[m + k − i]
+        let mut t = c[m + k].clone();
+        for i in k + 1..m {
+            let p = multiply(ctx, &s[i], &s[m + k - i], n - 1)?;
+            t = subtract(ctx, &t, &p, n - 1)?;
+        }
+        match divide_or_none(ctx, &t, &two_top, n - 1)? {
+            Some(q) => s[k] = q,
+            None => return Ok(None),
+        }
+    }
+    let mut v = s;
+    while v.last().is_some_and(is_zero) {
+        v.pop();
+    }
+    let root = RPoly::List(v);
+    let sq = multiply(ctx, &root, &root, n)?;
+    Ok(if &sq == a { Some(root) } else { None })
+}
+
+/// A bound B on every coefficient of every divisor of `a` in ℤ[x₁…xₙ]: 2^(Σⱼ deg_{xⱼ} a)·(⌊‖a‖₂⌋ + 1). It follows
+/// from the Mahler measure: \|g_i\| ≤ ∏ⱼ C(dⱼ, iⱼ)·M(g), M(g) ≤ M(a) for an integer cofactor, M(a) ≤ ‖a‖₂
+/// (`review-evaluation.md` Q5).
+pub fn divisor_bound(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<BigInt> {
+    let mut norm2 = BigInt::ZERO;
+    for (_, c) in terms(a, n) {
+        let sq = imul(ctx, &c, &c)?;
+        norm2 = iadd(ctx, &norm2, &sq)?;
+    }
+    let total: u64 = degrees(a, n).iter().map(|d| (*d).max(0) as u64).sum();
+    let p2 = ipow(ctx, &BigInt::from(2), total)?;
+    let root = &isqrt(ctx, &norm2)? + &BigInt::ONE;
+    imul(ctx, &p2, &root)
+}
+
+/// The constant 1 at level n.
+pub fn one(n: usize) -> RPoly {
+    constant(BigInt::ONE, n)
+}
+
+/// The product of `factors` at level n.
+pub fn product(ctx: &mut Ctx, factors: &[RPoly], n: usize) -> Res<RPoly> {
+    let mut out = one(n);
+    for f in factors {
+        out = multiply(ctx, &out, f, n)?;
+    }
+    Ok(out)
+}
+
+/// The total degree of `a`.
+pub fn total_degree(a: &RPoly, n: usize) -> usize {
+    terms(a, n)
+        .iter()
+        .map(|(e, _)| e.iter().sum::<usize>())
+        .max()
+        .unwrap_or(0)
+}
+
+/// Deterministic evaluation points for the given variables, zero coordinates first: all points of max-norm 0, then
+/// 1, then 2, …, each shell in a fixed order. At most `count` points are returned.
+pub fn points(vars: &[usize], count: usize) -> Vec<Vec<(usize, BigInt)>> {
+    let mut out = Vec::new();
+    if vars.is_empty() {
+        out.push(Vec::new());
+        return out;
+    }
+    let k = vars.len();
+    let mut radius: i64 = 0;
+    while out.len() < count && radius < 64 {
+        // Every vector in [−radius, radius]^k with max norm exactly `radius`, in lexicographic order of the
+        // sequence 0, 1, −1, 2, −2, … per coordinate.
+        let seq: Vec<i64> = (0..=2 * radius)
+            .map(|i| {
+                if i == 0 {
+                    0
+                } else if i % 2 == 1 {
+                    (i + 1) / 2
+                } else {
+                    -(i / 2)
+                }
+            })
+            .collect();
+        let base = seq.len();
+        let total = base.checked_pow(k as u32).unwrap_or(usize::MAX);
+        let mut idx = 0usize;
+        while idx < total && out.len() < count {
+            let mut t = idx;
+            let mut coords = Vec::with_capacity(k);
+            for _ in 0..k {
+                coords.push(seq[t % base]);
+                t /= base;
+            }
+            if coords.iter().map(|c| c.abs()).max().unwrap_or(0) == radius {
+                out.push(vars.iter().zip(&coords).map(|(v, c)| (*v, BigInt::from(*c))).collect());
+            }
+            idx += 1;
+        }
+        radius += 1;
+    }
+    out
+}
+
+#[cfg(test)]
+#[path = "multivariate_tests.rs"]
+pub(crate) mod tests;
