@@ -556,24 +556,6 @@ impl Projector {
                     ("conditions", conditions),
                 ])
             }
-            SolutionSet::Unconfirmed { variables, candidates } => {
-                let mut out = Vec::with_capacity(candidates.len());
-                for c in candidates {
-                    let mut point = Vec::with_capacity(c.point.len());
-                    for v in &c.point {
-                        point.push(self.value(store, v)?);
-                    }
-                    out.push(Json::object(vec![
-                        ("point", Json::Array(point)),
-                        ("derivations", strings(&c.derivations)),
-                    ]));
-                }
-                Json::object(vec![
-                    kind,
-                    ("variables", strings(variables)),
-                    ("candidates", Json::Array(out)),
-                ])
-            }
             SolutionSet::Cylindrical { variables, cells } => {
                 let mut out = Vec::with_capacity(cells.len());
                 for c in cells {

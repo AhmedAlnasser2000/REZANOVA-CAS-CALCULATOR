@@ -193,3 +193,37 @@ fn rejects_an_interval_by_its_sample_before_re_deriving() {
         &["an interval sample does not satisfy a relation"],
     );
 }
+
+/// W1a: a sample between equal ends is refused at once (it used to refine until the work limit), and a claimed
+/// empty interval is rejected.
+#[test]
+fn equal_ends_are_refused_at_once() {
+    let mut s = store();
+    let zero = s.integer(0).unwrap();
+    let e = crate::core::generators::samples::rational_between(&mut s, zero, zero).expect_err("equal ends");
+    assert_eq!(e.code, Code::VerificationFailed, "{e:?}");
+    let other_zero = s.integer(0).unwrap();
+    assert!(crate::core::generators::samples::rational_between(&mut s, zero, other_zero).is_err());
+
+    let (mut s, problem, outcome) = setup(
+        r#"["Equal",["Abs",["Add","x",["Multiply",-1,["Abs",["Add","x",-1]]]]],1]"#,
+        store(),
+    );
+    let (set, proof) = solved(&outcome);
+    let SolutionSet::Intervals { variables, intervals } = set else {
+        panic!("intervals");
+    };
+    assert_eq!(intervals.len(), 2, "[0, 0] and [1, ∞)");
+    let mut open = intervals.clone();
+    open[0].hi_closed = false;
+    let tampered = EquationOutcome::Solved {
+        set: SolutionSet::Intervals {
+            variables,
+            intervals: open,
+        },
+        proof,
+    };
+    // Normalization refuses it first (the verifier's own check is a second line).
+    let e = verify_equation_outcome(&mut s, &problem, &tampered).expect_err("an empty interval is accepted");
+    assert!(e.reason.contains("empty or reversed interval"), "{e:?}");
+}

@@ -10,7 +10,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{Rational, r_add, r_divide, r_subtract, rational};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RootOf, bisect_real};
-use crate::core::execution::{Ctx, Res};
+use crate::core::execution::{Code, Ctx, EqError, Res};
 use crate::core::js_sort::js_sort_by;
 use crate::core::representation::evaluate::ExactValue;
 use crate::core::representation::expression::ExpressionStore;
@@ -52,6 +52,15 @@ fn refined(ctx: &mut Ctx, v: &ExactValue) -> Res<ExactValue> {
 
 /// A rational strictly between real values a < b (refining both until their regions separate).
 pub fn rational_between(ctx: &mut Ctx, a: &ExactValue, b: &ExactValue) -> Res<Rational> {
+    // Equal ends never separate, so they are refused at once (a caller's bug, never a long run; W1a).
+    if let (ExactValue::Rational(p), ExactValue::Rational(q)) = (a, b)
+        && p == q
+    {
+        return Err(EqError {
+            code: Code::VerificationFailed,
+            reason: "a sample between equal ends",
+        });
+    }
     let mut x = a.clone();
     let mut y = b.clone();
     while compare_rational(ctx, &upper(&x), &lower(&y))? != Ordering::Less {

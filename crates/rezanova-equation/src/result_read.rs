@@ -28,7 +28,7 @@ use crate::core::representation::relation::{
 };
 use crate::core::representation::root_identity::minimal_polynomial;
 use crate::core::representation::solution_set::{
-    Candidate, Case, Endpoint, EquationOutcome, Interval, PeriodicSet, PointValue, RegionCell, RootValue, SolutionSet,
+    Case, Endpoint, EquationOutcome, Interval, PeriodicSet, PointValue, RegionCell, RootValue, SolutionSet,
     normalize_set, set_key,
 };
 
@@ -520,17 +520,6 @@ impl Reader {
                 input.conditions = conditions;
                 SolutionSet::ReducedForm(Box::new(relation_problem(store, input)?))
             }
-            "unconfirmed" => {
-                let mut candidates = Vec::new();
-                for c in items(field(s, "candidates")) {
-                    let point = self.point(store, field(c, "point"))?;
-                    candidates.push(Candidate {
-                        point,
-                        derivations: names(field(c, "derivations")),
-                    });
-                }
-                SolutionSet::Unconfirmed { variables, candidates }
-            }
             "cylindrical" => SolutionSet::Cylindrical {
                 variables,
                 cells: items(field(s, "cells"))
@@ -706,5 +695,19 @@ mod tests {
             e.reason,
             "the Krawczyk test does not prove exactly one solution in the box"
         );
+    }
+
+    /// The `unconfirmed` set kind is deleted (W1a): a document carrying it is an unknown set kind.
+    #[test]
+    fn the_deleted_unconfirmed_kind_is_refused() {
+        let mut s = ExpressionStore::new(Ctx::unbounded());
+        let doc = parse(
+            r#"{"primary":{"domain":"real","targets":["x"],"roots":[],"outcome":{"kind":"solved","set":{"kind":"unconfirmed","variables":["x"],"candidates":[{"point":[{"mathJson":2}],"derivations":["a candidate"]}]}}}}"#,
+        )
+        .unwrap();
+        let Err(e) = read_equation_outcome(&mut s, &doc) else {
+            panic!("an unconfirmed set is read");
+        };
+        assert_eq!(e.reason, "an unknown set kind");
     }
 }

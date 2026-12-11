@@ -19,7 +19,7 @@ async function meet(first: string, second: string) {
     version: 1, requestId: 'c', workspaceInstanceId: 'w', documentId: 'd', revisions: { mathematics: 1, viewport: 1, parameter: 0 },
     items: [item('a', first), item('b', second)], parameterEnvironment: {}, features: ['intersection'],
     numericWindow: { coordinateSystem: 'cartesian', xMin: -5, xMax: 5, yMin: -3, yMax: 3 }, maximumTimeMs: 4_000,
-  });
+  }, undefined, { now: () => 0 });
   const meetings = result.evidence.filter((entry) => entry.feature === 'intersection');
   return {
     crossings: meetings.filter((entry) => entry.coordinates?.x),

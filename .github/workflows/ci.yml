@@ -47,8 +47,9 @@ jobs:
         working-directory: crates
         run: rustup toolchain install
 
+      # Every check, once per pull request; locally the runner checks only the crates a change touches (PORT4 G6).
       - name: Check the Rust core
-        run: npm run test:rust-core
+        run: npm run test:rust-core -- --all
 
   ci-linux:
     name: ci-linux
@@ -209,6 +210,9 @@ jobs:
 
       - name: Check the Rust equation engine's loader (W0C-1 PORT1)
         run: npm run test:equation-engine
+
+      - name: Check the Equation benchmark's files and its grades in both WebAssembly builds (W1b)
+        run: npm run test:equation-benchmark
 
   integration-heavy:
     name: integration-heavy (${{ matrix.shard }}/4)
