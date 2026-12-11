@@ -20,6 +20,8 @@ pub mod logic;
 pub mod numeric;
 pub mod parameters;
 pub mod periodic;
+#[cfg(feature = "profile")]
+pub mod profile;
 pub mod real_restriction;
 pub mod representation;
 pub mod systems;

@@ -12,6 +12,8 @@ publish.workspace = true
 [features]
 # Forwards the bigint crate's forced 32-bit digits, so the WebAssembly digit size is tested natively.
 limb32 = ["rezanova-bigint/limb32"]
+# W2a: the work meter's profile for measurements (`core::profile`, `tests/profile.rs`); never in the product.
+profile = []
 
 [dependencies]
 rezanova-bigint = { path = "../rezanova-bigint" }

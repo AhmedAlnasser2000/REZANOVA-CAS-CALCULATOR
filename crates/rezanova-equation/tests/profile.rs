@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+//! W2a: the profile of the slow run W2 claims, L430 over ℂ (the slow-runs plan, user 2026-12-09: each wave profiles
+//! the runs it claims at its start). It runs only with the `profile` feature and only when asked:
+//!
+//! `cargo test --profile vectors -p rezanova-equation --features profile --test profile -- --ignored --nocapture`
+//!
+//! The run is the page's: the stored request in `vectors/responses-slow.tsv` through the service in product mode.
+//! `REZANOVA_PROFILE_CASES` names other slow runs to profile (comma-separated); `REZANOVA_PROFILE_REPORT` writes
+//! the report to a file; `REZANOVA_PROFILE_WORK` lowers the work budget for slow profilers. The report is a
+//! measurement, never a test of any result.
+
+#![cfg(feature = "profile")]
+
+use std::fmt::Write as _;
+use std::time::Instant;
+
+use rezanova_contract::json::{Json, parse};
+use rezanova_equation::core::profile;
+use rezanova_equation::service::service::execute_equation;
+
+const SLOW: &str = include_str!("vectors/responses-slow.tsv");
+
+fn request(name: &str) -> Json {
+    let line = SLOW
+        .lines()
+        .find(|l| l.split('\t').next() == Some(name))
+        .unwrap_or_else(|| panic!("no slow run named {name}"));
+    let mut text = line.split('\t').nth(2).expect("an input").to_string();
+    // A smaller work budget for slow profilers such as callgrind (the page's is 2·10¹⁰).
+    if let Ok(work) = std::env::var("REZANOVA_PROFILE_WORK") {
+        text = text.replace("\"work\":20000000000", &format!("\"work\":{work}"));
+    }
+    let input = parse(&text).expect("the input is JSON");
+    input.get("request").expect("a stored request").clone()
+}
+
+fn profile_one(name: &str, out: &mut String) {
+    let _ = profile::take();
+    let request = request(name);
+    let start = Instant::now();
+    let response = execute_equation(&request, &mut |_| {});
+    let seconds = start.elapsed().as_secs_f64();
+    let p = profile::take();
+    let document = response.get("document").expect("a document");
+    let outcome = document
+        .get("primary")
+        .and_then(|x| x.get("outcome"))
+        .and_then(|x| x.get("kind"))
+        .and_then(Json::as_str)
+        .or_else(|| document.get("error").and_then(Json::as_str))
+        .unwrap_or("?");
+    let total: u64 = p.work_by_file.values().sum();
+    let _ = writeln!(
+        out,
+        "## {name}\n\nOutcome: {outcome}. Native time: {seconds:.1} s. Work: {total}.\n"
+    );
+    let _ = writeln!(out, "| File | Work | Share |\n| --- | --- | --- |");
+    let mut files: Vec<_> = p.work_by_file.iter().collect();
+    files.sort_by(|a, b| b.1.cmp(a.1));
+    for (file, w) in files.iter().take(25) {
+        let short = file.rsplit("src/").next().unwrap_or(file);
+        let _ = writeln!(
+            out,
+            "| {short} | {w} | {:.1}% |",
+            **w as f64 * 100.0 / total.max(1) as f64
+        );
+    }
+    let fwork: u64 = p.factors.iter().map(|r| r.work).sum();
+    let _ = writeln!(
+        out,
+        "\nFactorizations over ℤ: {}, taking {fwork} units ({:.1}% of the run).\n",
+        p.factors.len(),
+        fwork as f64 * 100.0 / total.max(1) as f64
+    );
+    let _ = writeln!(
+        out,
+        "| Degree | Modular factors | Subsets tried | Work | Finished |\n| --- | --- | --- | --- | --- |"
+    );
+    let mut heavy = p.factors.clone();
+    heavy.sort_by_key(|r| std::cmp::Reverse(r.work));
+    for r in heavy.iter().take(20) {
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} | {} | {} |",
+            r.degree, r.modular, r.subsets, r.work, r.finished
+        );
+    }
+    out.push('\n');
+}
+
+#[test]
+#[ignore = "a measurement, run on request with the profile feature"]
+fn profile_the_claimed_slow_runs() {
+    let names = std::env::var("REZANOVA_PROFILE_CASES").unwrap_or_else(|_| String::from("L430/complex"));
+    let mut out = String::from("# W2a profile\n\n");
+    for name in names.split(',').filter(|n| !n.is_empty()) {
+        profile_one(name, &mut out);
+    }
+    if let Ok(path) = std::env::var("REZANOVA_PROFILE_REPORT") {
+        std::fs::write(path, &out).expect("the report is writable");
+    }
+    println!("{out}");
+}

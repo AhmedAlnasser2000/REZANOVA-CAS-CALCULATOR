@@ -148,6 +148,7 @@ impl Ctx {
     /// Charges `units` of work. A context that has stopped stays stopped: every later charge raises the same stop
     /// (TypeScript's `checkCancelled`), so nothing after a stop runs on the budget left over.
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn tick(&mut self, units: u64) -> Res<()> {
         if let Some(stop) = self.stopped {
             return Err(stopped(stop));
@@ -156,11 +157,14 @@ impl Ctx {
             return self.stop(Stop::Work);
         }
         self.work += units;
+        #[cfg(feature = "profile")]
+        crate::core::profile::charge(std::panic::Location::caller().file(), units);
         Ok(())
     }
 
     /// Charges `units` of allocation (and one unit of work).
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn allocate(&mut self, units: u64) -> Res<()> {
         self.tick(1)?;
         if units > self.allocation_budget - self.allocation {
@@ -172,6 +176,7 @@ impl Ctx {
 
     /// Charges an integer operation from the cost model, before it runs.
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn charge(&mut self, c: Cost) -> Res<()> {
         self.tick(c.work.max(1))?;
         self.allocate(c.words)
@@ -179,6 +184,7 @@ impl Ctx {
 
     /// Charges an operation of `work` units producing `limbs` new limbs, as TypeScript's `ctx.charge(work, limbs)`:
     /// at least one unit of work.
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn charge_units(&mut self, work: u64, limbs: u64) -> Res<()> {
         self.tick(work.max(1))?;
         self.allocate(limbs)

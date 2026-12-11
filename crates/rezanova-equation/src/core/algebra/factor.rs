@@ -43,6 +43,18 @@ fn symmetric_rep(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
 
 /// Factors a primitive, square-free `f ∈ ℤ[x]` of degree ≥ 1 into irreducibles.
 pub fn factor_square_free_z(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>> {
+    #[cfg(feature = "profile")]
+    let start = {
+        crate::core::profile::factor_begin(poly::degree(f) as usize);
+        ctx.usage().0
+    };
+    let out = factor_square_free_z_inner(ctx, f);
+    #[cfg(feature = "profile")]
+    crate::core::profile::factor_end(ctx.usage().0 - start, out.is_ok());
+    out
+}
+
+fn factor_square_free_z_inner(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>> {
     let n = poly::degree(f);
     demand(n >= 1, Code::InvalidInput, "factor needs degree at least one")?;
     if n == 1 {
@@ -80,6 +92,8 @@ pub fn factor_square_free_z(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt>>
         code: Code::VerificationFailed,
         reason: "no suitable prime",
     })?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::factor_modular(count);
     if count == 1 {
         return Ok(vec![f.to_vec()]);
     }
@@ -105,6 +119,8 @@ fn recombine(ctx: &mut Ctx, f: &[BigInt], lifted: Vec<Vec<BigInt>>, m: &BigInt) 
         let mut idx: Vec<usize> = (0..size).collect();
         'subsets: loop {
             ctx.tick(1)?;
+            #[cfg(feature = "profile")]
+            crate::core::profile::factor_subset();
             let lc_rest = poly::leading(&rest)?;
             let mut candidate = vec![lc_rest.clone()];
             for &i in &idx {

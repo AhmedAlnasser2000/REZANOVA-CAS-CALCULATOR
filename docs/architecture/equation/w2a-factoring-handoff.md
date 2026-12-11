@@ -39,7 +39,16 @@ REZANOVA is an open-source mathematics workbench (MIT licence): React and TypeSc
 
 Thirteen modules call this factoring: algebraic-number arithmetic and `RootOf`, the univariate and number-field decisions, generators, parameter cells, unit-circle and root identities, and zero-dimensional systems and their verifier. Gröbner bases are Buchberger's over ℚ; there is no multivariate factoring yet.
 
-**Where it hurts (to be confirmed by profiling, first step of the gate):** the slow run "L430 over ℂ", sin 4x + sin 6x = 1 solved over ℂ, stops on the work budget after about 21 s natively and 56 s in WebAssembly. It builds a polynomial of sums of roots, of degree 144 from a degree-12 polynomial, and factors it. The subset search is exponential in r: about 2^(r−1) tries.
+**Where it hurts, measured (2026-12-11).** The slow run "L430 over ℂ", sin 4x + sin 6x = 1 solved over ℂ, stops on the page's work budget of 2·10¹⁰ units. A profile of the work meter (each unit charged, by the source file of its caller) gives:
+
+| What | Work | Share of the run |
+| --- | --- | --- |
+| All 51 factorizations over ℤ | 1.76·10¹⁰ | 88% |
+| One polynomial of degree 400 with r = 70 modular factors: Zassenhaus tried 11,563 subsets before the budget ran out | 1.62·10¹⁰ | 81% |
+| One polynomial of degree 90 with r = 19, factored three times (30,523 subsets each) | 3 × 4.6·10⁸ | 7% |
+| Polynomials of degree 40 (r = 10) and 45 (r = 11), each factored three times | about 2.8·10⁷ | 0.1% |
+
+By the caller of each charge, 97.7% of the work is big-integer arithmetic: the meter attributes it to the arithmetic, not to the algorithm that calls it. With r = 70 the subset search cannot finish (about 2⁶⁹ subsets); this is the case van Hoeij's method is for. The repeated factorizations are a separate matter, a cache within one run.
 
 ## 3. W2 and this gate
 
@@ -98,7 +107,7 @@ New files in `crates/rezanova-equation/src/core/algebra/`:
 
 - **W2b, number fields:** Trager's norm method and Belabas's relative van Hoeij. W2a's lattice and recombination should be reusable there.
 - **W2c, several variables:** Hensel lifting in several variables needs univariate factoring at a good evaluation point.
-- **W4:** composed sums (Bostan–Flajolet–Salvy–Schost) will shrink L430's polynomial from degree 144 to 66. Factoring it stays W2's.
+- **W4:** composed sums (Bostan–Flajolet–Salvy–Schost) will build some of these polynomials smaller and faster. Factoring them stays W2's.
 
 ## 6. Out of scope for this review
 
