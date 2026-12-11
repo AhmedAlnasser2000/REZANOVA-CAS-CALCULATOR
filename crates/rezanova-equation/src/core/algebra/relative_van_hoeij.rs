@@ -780,3 +780,7 @@ pub fn relative_van_hoeij(ctx: &mut Ctx, k: &NumberField, f: &[K]) -> Res<Vec<KP
         }
     }
 }
+
+#[cfg(test)]
+#[path = "relative_van_hoeij_tests.rs"]
+mod tests;

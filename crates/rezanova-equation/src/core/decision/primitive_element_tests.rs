@@ -173,8 +173,10 @@ fn a_generator_and_its_conjugate() {
 #[test]
 fn a_first_multiplier_that_is_not_primitive() {
     // √2 and √3 − √2: with c = 1, θ = √2 + (√3 − √2) = √3 has degree 2, so χ = (t² − 3)² is not square-free and
-    // the tower moves to c = −1.
-    let mut s = store();
+    // the tower moves to c = −1. The budget is finite (the primitive element uses about 2·10⁵ units of each): were χ
+    // taken without the square-free check, isolating the roots of a square would never separate its double roots,
+    // and the test must stop instead of running out of memory.
+    let mut s = ExpressionStore::new(Ctx::new(1_000_000_000, 100_000_000));
     let sqrt2 = roots(&mut s, &[-2, 0, 1])[1].clone();
     let sqrt3 = roots(&mut s, &[-3, 0, 1])[1].clone();
     let difference = crate::core::algebraic::arithmetic::subtract(&mut s.ctx, &sqrt3, &sqrt2).expect("√3 − √2");

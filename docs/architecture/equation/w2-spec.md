@@ -352,6 +352,11 @@ W2b was built on `claude/w2b-number-fields`. The dossier is `.memory/sessions/20
 - w2-numfield-004 (complex) and w2-numfield-005 are added; both pass.
 - Every other grade holds.
 
+**Mutations** (`verification-summary.md` in the dossier): five, each now caught by a unit test on a finite budget. Three needed new or tightened tests:
+- **CLDs without M′(θ′) (the review's C1).** Over ℚ(√5) the mutation survived: the index [O_K : ℤ[√5]] is 2, so twice each true vector is still short and the cut's slack keeps it. Over ℚ(θ) with θ = 1000·√5 the index is 2000, and the mutated method calls Φ₁₅ irreducible, while Trager finds its two quartics. C1 is a correctness fix that shows only when the index is large; that case is now a test.
+- **A partition accepted without exact division.** The lattice's precision already exceeds the rebuild bound, so on the stress set it offers only true partitions and the mutation survived. A test now offers every partition of Φ₁₅'s four modular factors over ℚ(√5) to the proof step. Only the true one and the whole are proved.
+- **The primitive element without its square-free check.** The test with a non-primitive first multiplier caught it, but by running out of memory: isolating the roots of a square never separates its double roots. That test now runs on a finite budget and stops.
+
 ### 5.5 Open
 
 - **Route (b) for the zeros** (factor over K first, then the norm of each factor) is not built; route (a) is what runs.
