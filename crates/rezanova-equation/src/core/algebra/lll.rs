@@ -232,4 +232,4 @@ pub fn gs_norm2(reduced: &Reduced, i: usize) -> Res<(BigInt, BigInt)> {
 
 #[cfg(test)]
 #[path = "lll_tests.rs"]
-mod tests;
+pub(crate) mod tests;

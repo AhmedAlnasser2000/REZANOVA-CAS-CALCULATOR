@@ -15,15 +15,15 @@ use crate::core::algebra::rational::{
 };
 use crate::core::execution::{Code, Ctx};
 
-fn ctx() -> Ctx {
+pub(crate) fn ctx() -> Ctx {
     Ctx::new(u64::MAX / 4, u64::MAX / 4)
 }
 
-fn int(v: i64) -> BigInt {
+pub(crate) fn int(v: i64) -> BigInt {
     BigInt::from(v)
 }
 
-fn rows(v: &[&[i64]]) -> Vec<Vec<BigInt>> {
+pub(crate) fn rows(v: &[&[i64]]) -> Vec<Vec<BigInt>> {
     v.iter().map(|r| r.iter().map(|&x| int(x)).collect()).collect()
 }
 
@@ -41,7 +41,7 @@ fn qdot(c: &mut Ctx, a: &[Rational], b: &[Rational]) -> Rational {
 }
 
 /// Exact Gram–Schmidt: `(μ, ‖bᵢ*‖²)`.
-fn gram_schmidt(c: &mut Ctx, b: &[Vec<BigInt>]) -> (Vec<Vec<Rational>>, Vec<Rational>) {
+pub(crate) fn gram_schmidt(c: &mut Ctx, b: &[Vec<BigInt>]) -> (Vec<Vec<Rational>>, Vec<Rational>) {
     let n = b.len();
     let bq: Vec<Vec<Rational>> = b.iter().map(|r| r.iter().map(|x| q(c, x)).collect()).collect();
     let mut star: Vec<Vec<Rational>> = Vec::new();
@@ -65,7 +65,7 @@ fn gram_schmidt(c: &mut Ctx, b: &[Vec<BigInt>]) -> (Vec<Vec<Rational>>, Vec<Rati
 }
 
 /// The determinant by fraction-free elimination (Bareiss).
-fn det(m: &[Vec<BigInt>]) -> BigInt {
+pub(crate) fn det(m: &[Vec<BigInt>]) -> BigInt {
     let n = m.len();
     let mut a = m.to_vec();
     let mut sign = 1;
@@ -143,7 +143,7 @@ fn check(input: Vec<Vec<BigInt>>, delta: (u64, u64)) -> Reduced {
 }
 
 /// A deterministic pseudo-random sequence (a linear congruential generator).
-fn lcg(seed: &mut u64) -> i64 {
+pub(crate) fn lcg(seed: &mut u64) -> i64 {
     *seed = seed
         .wrapping_mul(6_364_136_223_846_793_005)
         .wrapping_add(1_442_695_040_888_963_407);

@@ -9,6 +9,7 @@ pub mod hensel;
 pub mod integer;
 pub mod linear;
 pub mod lll;
+pub mod lll_float;
 pub mod modular;
 pub mod polynomial;
 pub mod polynomial_division;
