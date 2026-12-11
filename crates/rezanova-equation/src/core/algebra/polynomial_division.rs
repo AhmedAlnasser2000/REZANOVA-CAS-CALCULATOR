@@ -10,7 +10,6 @@ use crate::core::algebra::rational::{Rational, rational};
 use crate::core::execution::{Code, Ctx, Res, demand};
 
 #[cfg_attr(feature = "profile", track_caller)]
-
 fn check_division<D: Domain>(ctx: &mut Ctx, lhs: &[D::E], b: &[D::E], q: &[D::E], r: &[D::E]) -> Res<()> {
     let qb = poly::mul::<D>(ctx, q, b)?;
     let back = poly::add::<D>(ctx, &qb, r)?;

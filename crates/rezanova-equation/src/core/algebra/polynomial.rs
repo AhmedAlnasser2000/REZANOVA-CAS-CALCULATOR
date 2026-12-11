@@ -18,7 +18,6 @@ const KARATSUBA_THRESHOLD: usize = 24;
 pub(crate) const KRONECKER_THRESHOLD: usize = 4;
 
 #[cfg_attr(feature = "profile", track_caller)]
-
 pub(crate) fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len() + b.len() - 1;
     ctx.allocate(n as u64)?;
@@ -329,7 +328,6 @@ pub fn multiply_arrays_generic<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E])
 }
 
 #[cfg_attr(feature = "profile", track_caller)]
-
 fn add_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len().max(b.len());
     ctx.allocate(n as u64)?;
@@ -347,7 +345,6 @@ fn add_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>
 }
 
 #[cfg_attr(feature = "profile", track_caller)]
-
 fn sub_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len().max(b.len());
     ctx.allocate(n as u64)?;
