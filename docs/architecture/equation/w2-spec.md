@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28); built, measured and wired (decisions 29–32, §6.5).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28); built, measured and wired (decisions 29–32, §6.5); its gates, mutations and the page checked, with six benchmark cases proposed (§6.6).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -534,3 +534,53 @@ Where the build differs from §6.2, with the reason:
 - **The helpers' charging** (`multivariate.rs`): evaluation, shifts, coefficient extraction, truncation and residues walk the recursive tree and charge per node, instead of listing every term and rebuilding the polynomial one monomial at a time (`recursive::from_terms`, quadratic and charged only at the top level, which made Fateman's case run at about 5M work units a second against the engine's usual several hundred million). `from_terms` and `permute` themselves are unchanged, so CAD's work is untouched; W2c's code rebuilds polynomials with `multivariate::build` and `reorder` (sorted terms, O(T log T), one unit per term), which removed 81% of the time on Fateman's case at degree 24 (callgrind). `recursive::add` borrows its operands' coefficients instead of cloning them, with the same charges in the same order.
 - **The product split** factors a side only when it is a polynomial in two or more variables: a side in the target alone is already factored by the univariate solver, so such equations keep their route.
 - **The cap** is `Factoring.mv_cap`, 10⁸ work units (decision 31), applied by `factor_capped` at the three wiring points.
+
+### 6.6 Results
+
+W2c was built on `claude/w2c-several-variables`. The dossier is `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/`.
+
+**Measured** (`tests/multivariate_measure.rs`, the dossier's `measurement.md`):
+- **213 distinct polynomials** reach the three wiring points from the recorded runs and the benchmark. All are small: at most 0.14M work units each.
+- **Every setting gives the same factorization on every case**, the stress set included (the harness asserts it).
+- **Two variables:** EEZ beats Lecerf 2010 on every dense product. Degree 8 with two factors: 2.9M against 14.1M units. Degree 6 with three factors: 1.9M against 14.7M.
+- **Three or more variables:**
+  - the hybrid beats EEZ on four of the seven harder cases, up to 2.1 times (three dense factors in three variables: 7.7M against 16.0M);
+  - they tie on two;
+  - EEZ is 6% lighter on Fateman's f·(f + 1) (102.7M against 109.4M).
+- **Fateman's degree-40 product** factors in 0.85–1.4 s natively in release, down from 62 s before the speed work of §6.5.
+
+**The recorded runs:**
+- **18 runs change,** each real and complex, through the referee and the page: 72 entries in `responses.tsv`. Every change is a closed form or a split where a root-of or a radical of a square stood; each was checked by hand (`changed-vectors.md`). They were approved and re-recorded (decision 32).
+- **Work pin of the responses:** from 91,057,814,628 units to 91,055,990,854. The wiring adds work, and the new closed forms save more.
+- **Unchanged byte for byte, work included:** the base, polynomial and route vectors. The responses' tally holds (5,693 exact).
+
+**The benchmark:** six cases with hand-derived answers, new and proposed for the user's approval with the pull request:
+- `w2-mvfact-001` to `w2-mvfact-005`:
+  - x² − a² = 0;
+  - x(x + a) + b(x + a) = 0;
+  - x⁵ − ax³ = 0;
+  - (x² + a)² − 5(x² + a) + 4 = 0;
+  - x² + (a + b)x + ab = 0.
+- `w2-cad-003`: the region x² − y² > 0, x > 0, which is x > 0 and −x < y < x.
+- **Five pass.** (x² + a)² − 5(x² + a) + 4 = 0 is a weaker form: the page writes √(1 − a) as √(−4(a − 1))/2, the same values unsimplified.
+- **Every other grade holds,** and both WebAssembly builds give the pinned grades.
+
+**Mutations:** 14, 13 of them caught (`verification.md` in the dossier).
+- **The hybrid without Lee's stage-wise degree conditions survives by design.** The lifting's bounds are F's full partial degrees, so a degree dropped at a stage is still lifted correctly.
+- **Four mutations needed targeted tests.** These are:
+  - a partition without its exact product;
+  - a candidate without exact division;
+  - the hybrid without Kaltofen's leading coefficients;
+  - the product split taking a factor free of the target.
+- **Two prime checks survived at first** (a lifting prime, or Lecerf's prime, accepted when the image is not square-free modulo it). The word primes lie just below 2²⁶, so no case ever met a bad prime.
+  - A test now builds (x − y)(x − y − p₀)(x + y² + 1), whose every image has a double root modulo the first word prime p₀, in two variables and, with z, in three.
+  - Both mutated checks then fail with an error.
+
+**Visual:** the six cases on the real Equation page (production build, Chromium). Each answer is "Verified exactly" in 0.1–0.2 s.
+
+### 6.7 Open
+
+- **Wang 1978's fifteen polynomials** are not in the tests: the paper's table was not available. The stress set uses Wang's leading-coefficient shape instead.
+- **The parked slow runs were not run** (they stay parked until SLOWRUNS1, as above). Their recorded outputs may go stale where W2c applies; SLOWRUNS1 checks them.
+- **√(−4(a − 1))/2 for √(1 − a):** the radical's simplification is the simplifier's (W5, SIMPLIFY-DESIGN1), not the factorizer's.
+- **Monagan–Tuncer** (sparse inputs with many variables) waits until W2d or W5 meets them (decision 22).

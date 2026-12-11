@@ -33,4 +33,5 @@ Branch `claude/w2c-several-variables`, made from `main` at `803b5f73` (W2b, #107
 14. `193be4aa` 14/n: the measurement (`measurement.md`) and the user's decisions 29–32: EEZ for two variables, the hybrid for more, the cap at 10⁸ work units, the changed runs approved; the defaults set.
 15. `c0a3f3d3` 15/n: the 72 approved response vectors re-recorded from Rust's referee-mode output and the responses' work pin re-pinned (decision 32).
 16. `c29c8057` 16/n: records (journal, current state) and the work-budget test.
-17. 17/n: the mutations (11 of 12 caught; `verification.md`) with four targeted tests; `kaltofen` opened to the crate for its test; the budget test's clippy finding fixed.
+17. `0ea9b959` 17/n: the mutations (11 of 12 caught; `verification.md`) with four targeted tests; `kaltofen` opened to the crate for its test; the budget test's clippy finding fixed.
+18. 18/n: six W2c benchmark cases (five pass, one weaker form; proposed for approval with the pull request), the page checked with Playwright (`screenshots/`), the bad-prime test and mutations 13–14, the npm Equation checks; spec §6.6 (results) and §6.7 (open); the roadmaps (the multivariate gap closed); records.

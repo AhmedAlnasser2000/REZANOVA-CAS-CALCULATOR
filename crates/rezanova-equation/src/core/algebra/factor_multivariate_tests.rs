@@ -523,3 +523,16 @@ fn kaltofen_finds_each_factors_leading_coefficient() {
         assert_eq!(canonical(&mut c, p, 3).unwrap(), canonical(&mut c, want, 3).unwrap());
     }
 }
+
+/// The first word prime p₀ divides the discriminant of every image of (x − y)(x − y − p₀)(x + y² + 1): each image
+/// has the roots a and a + p₀, which meet modulo p₀. Every method passes p₀ by for the next prime (§6.2's bad
+/// primes), in two variables and, with z added, in three.
+#[test]
+fn a_first_prime_dividing_every_images_discriminant_is_passed_by() {
+    let mut c = Ctx::unbounded();
+    let p0 = crate::core::algebra::modular::word_prime(&mut c, 0).unwrap().unwrap();
+    let shifted = format!("x - y - {p0}");
+    check(2, &["x - y", &shifted, "x + y^2 + 1"], 1);
+    let shifted = format!("x - y - z - {p0}");
+    check(3, &["x - y - z", &shifted, "x + y^2 + z^2 + 1"], 1);
+}
