@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned, reviewed and built, with the user's decisions on its results (decisions 11–21, §5); its pull request next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25); its handoff to Gemini next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -26,8 +26,8 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned
 | Gate | Content |
 | --- | --- |
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
-| **W2b** | Number fields: Trager's norms, Belabas's relative van Hoeij |
-| W2c | Several variables: the dense factorizer and Monagan–Tuncer |
+| W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
+| **W2c** | Several variables: Lecerf's and Wang's dense factorizers, kept by measurement; Monagan–Tuncer deferred (decision 22) |
 | W2d | Multi-modular F4 with the Gröbner walk |
 | W2e | CAD speed: the exact zero test, homogeneity by cases, verifier orders, virtual substitution |
 
@@ -77,6 +77,13 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned
 19. **The work pins are re-pinned** (user: "Re-pin (Recommended)"): every recorded output is unchanged, and only work moved.
 20. **W2b's benchmark cases are added** (user: "All three (Recommended)"). The first proposed case was already in the benchmark (w2-numfield-002), so two are new: w2-numfield-004 and w2-numfield-005.
 21. **L² stays off by default** (user: "Keep it off by default (Recommended)").
+
+**User, 2026-12-11, planning W2c:**
+
+22. **Lecerf's and Wang's dense factorizers, both built and kept by measurement** (user: "Lecerf + Wang's EEZ, measured"): Lecerf 2010's bivariate recombination with Lecerf 2007's line reduction for three or more variables, and Wang's EEZ. The faster is the default, as with the LLLs and the number-field methods. Monagan–Tuncer is deferred until W2d or W5 meets sparse inputs with many variables: it is Monte Carlo and gives no irreducibility certificate (Integration's PORT3 research and Gemini's SIMPLIFY-DESIGN1 review both found this).
+23. **Wired into the library, CAD's projection, the one-parameter cells and the zero-product split** (user: "Library + the product split too"). The projection's and the cells' bases are factored into irreducibles, so factors of degree ≤ 2 get closed forms where "k-th root" bounds stand today. The zero-product split factors a polynomial in the target and the parameters that is not written as a product. Every recorded vector whose output changes is listed for the user's approval.
+24. **A handoff to Gemini first** (user: "Yes, handoff first (Recommended)"), evaluated against its sources before anything is built; the user brings any paper that cannot be accessed.
+25. **Built natively** (user: "Build natively (Recommended)"): Equation's own code on its own types. Integration's Lecerf factorizer (its PORT3 G1) is read in its specification as a design reference only; nothing is copied.
 
 ## 3. W2a: the factoring base
 

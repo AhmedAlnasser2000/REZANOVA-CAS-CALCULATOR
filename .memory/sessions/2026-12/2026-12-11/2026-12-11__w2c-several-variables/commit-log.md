@@ -1,0 +1,20 @@
+# Commit log — W2c several variables
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-5
+- committed_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Commits
+
+Branch `claude/w2c-several-variables`, made from `main` at `803b5f73` (W2b, #107).
+
+1. 1/n: W2b marked merged; W2c's plan and the user's decisions recorded (`docs/architecture/equation/w2-spec.md` decisions 22–25).
