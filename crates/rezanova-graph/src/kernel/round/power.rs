@@ -25,10 +25,11 @@ use crate::base::Rational;
 
 use super::arith::mul;
 use super::format::{Bounds, Format, Parts, negate, one, pred, succ, zero};
+use super::sum::{divide_two_by_one, wide};
 
 /// The values of the format around the positive number `m · 2^e`, or around a number above it by less than one unit
 /// of `m` when `more` is set: the largest not above it and the smallest not below it. `m` is not zero.
-fn enclose<F: Format>(m: u128, e: i128, more: bool) -> (F, F) {
+pub(super) fn enclose<F: Format>(m: u128, e: i128, more: bool) -> (F, F) {
     // The number lies in [2^top, 2^(top+1)).
     let top = i128::from(127 - m.leading_zeros()) + e;
     if top > i128::from(F::EMAX) {
@@ -53,7 +54,7 @@ fn enclose<F: Format>(m: u128, e: i128, more: bool) -> (F, F) {
 }
 
 /// The bounds of a result from the bounds of its magnitude and its sign.
-fn signed<F: Format>(neg: bool, (below, above): (F, F)) -> Bounds<F> {
+pub(super) fn signed<F: Format>(neg: bool, (below, above): (F, F)) -> Bounds<F> {
     if neg {
         Bounds {
             lo: negate(above),
@@ -137,6 +138,80 @@ fn power_bounds_of(base: &BigInt, count: u64, precision: u64) -> (Dyadic, Dyadic
     (low, high)
 }
 
+/// A positive number `m · 2^e` whose whole number fits one machine word: an end of an enclosure of a power, in the
+/// first round (K1 specification G10).
+#[derive(Clone, Copy)]
+struct Word {
+    m: u64,
+    e: i128,
+}
+
+impl Word {
+    /// `m · 2^e` kept to 64 leading bits: not above it, or with `up` not below it.
+    fn cut(m: u128, e: i128, up: bool) -> Word {
+        let extra = (128 - m.leading_zeros()).saturating_sub(64);
+        if extra == 0 {
+            return Word { m: m as u64, e };
+        }
+        let kept = (m >> extra) as u64;
+        match (up, kept.checked_add(1)) {
+            (false, _) => Word {
+                m: kept,
+                e: e + i128::from(extra),
+            },
+            (true, Some(above)) => Word {
+                m: above,
+                e: e + i128::from(extra),
+            },
+            // One above the largest word is a power of two.
+            (true, None) => Word {
+                m: 1 << 63,
+                e: e + i128::from(extra) + 1,
+            },
+        }
+    }
+
+    fn times(self, other: Word, up: bool) -> Word {
+        Word::cut(wide(self.m, other.m), self.e + other.e, up)
+    }
+
+    /// A number not above `1 / self`, or with `up` not below it.
+    fn reciprocal(self, up: bool) -> Word {
+        // With `d = m · 2^s` the word whose leading bit is at the top: `1/m = (2^127 / d) · 2^(s − 127)`.
+        let s = self.m.leading_zeros();
+        let d = self.m << s;
+        let e = i128::from(s) - 127 - self.e;
+        if d == 1 << 63 {
+            // A power of two: its reciprocal is one, exactly.
+            return Word { m: 1 << 63, e: e + 1 };
+        }
+        let (quotient, _) = divide_two_by_one(1 << 63, 0, d);
+        // The division is never exact here: `d` has an odd factor above one, and the dividend is a power of two.
+        Word::cut(u128::from(quotient) + u128::from(up), e, up)
+    }
+}
+
+/// The values of the format around `m^count · 2^scale` for an odd `m` above one, or around its reciprocal for
+/// `inverse`, where one round with ends of 64 bits finds them: the two ends of the enclosure round to neighbours.
+/// The power is not a value of the format, so those neighbours are its bounds. `None` where the enclosure is too
+/// wide for that: the caller then goes on with longer ends.
+fn power_in_words<F: Format>(m: u64, count: u64, inverse: bool, scale: i128) -> Option<(F, F)> {
+    let base = Word { m, e: 0 };
+    let (mut low, mut high) = (base, base);
+    for bit in (0..63 - count.leading_zeros()).rev() {
+        (low, high) = (low.times(low, false), high.times(high, true));
+        if (count >> bit) & 1 == 1 {
+            (low, high) = (low.times(base, false), high.times(base, true));
+        }
+    }
+    if inverse {
+        (low, high) = (high.reciprocal(false), low.reciprocal(true));
+    }
+    let below = enclose::<F>(u128::from(low.m), low.e + scale, false).0;
+    let above = enclose::<F>(u128::from(high.m), high.e + scale, false).1;
+    (succ(below).partial_cmp(&above) == Some(Ordering::Equal)).then_some((below, above))
+}
+
 /// Both bounds of `x^n` for a whole `n`. `x^0` is 1 for every `x`, zero included; `None` for zero to a negative
 /// power.
 pub fn pown<F: Format>(x: F, n: i64) -> Option<Bounds<F>> {
@@ -190,7 +265,11 @@ pub fn pown_from<F: Format>(x: F, n: i64, first_precision: u64) -> Option<Bounds
         let power = (0..count).fold(1u128, |power, _| power * u128::from(m));
         return Some(signed(neg, enclose(power, scale, false)));
     }
-    // The result is not a value of the format (module documentation): its bounds are neighbours.
+    // The result is not a value of the format (module documentation): its bounds are neighbours. One round in
+    // machine words finds them nearly always; the rounds with longer ends below find them in every case.
+    if let Some(found) = power_in_words(m, count, n < 0, scale) {
+        return Some(signed(neg, found));
+    }
     let mut precision = first_precision.max(1);
     loop {
         let (low, high) = power_bounds(m, count, precision);

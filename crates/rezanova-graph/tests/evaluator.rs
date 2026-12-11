@@ -10,11 +10,12 @@
 
 mod support;
 
-use rezanova_graph::base::evaluate::{EvaluationError, Note, Value, evaluate};
+use rezanova_graph::base::evaluate::{EvaluationError, Note, Value, Workspace, evaluate, prepare};
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::{Instruction, MAX_LIST_LENGTH, Tape, Unary};
 use rezanova_graph::base::{Decoration, Enclosure, Rational};
 use rezanova_graph::kernel::interval::{Decorated, Interval};
+use support::by_fractions::ByFractions;
 use support::exact_interval::Exact;
 use support::range::{self, Exact as _, Ext};
 use support::{LARGE, Rng, SMALL, boxes};
@@ -299,6 +300,9 @@ fn a_parameter(rng: &mut Rng) -> f64 {
 fn tapes_against_the_referee(seed: u64, count: usize) {
     let mut rng = Rng::new(seed);
     let (mut shortened, mut shorter) = (0usize, 0usize);
+    // One workspace for every evaluation of the test: its memory is used again from cell to cell and from tape to
+    // tape, and must give what a new one gives.
+    let mut workspace = Workspace::default();
     for _ in 0..count {
         let tape = generated_tape(&mut rng);
         for _ in 0..4 {
@@ -314,6 +318,27 @@ fn tapes_against_the_referee(seed: u64, count: usize) {
             }
 
             holds_the_points(&tape, x, y, a, &got.values);
+            let prepared = prepare::<Double>(&tape, &[a]).unwrap();
+            assert!(
+                *prepared.evaluate_in(&[x, y], &mut workspace).unwrap() == got,
+                "a workspace used again: {:?} on {x:?}, {y:?}, a = {a}",
+                tape.code()
+            );
+
+            // Without the fast paths (K1 specification G10): every decision from the fractions. The same bits and
+            // the same claims at every instruction, and the same notes.
+            let slow = evaluate(&tape, &[ByFractions(x), ByFractions(y)], &[a]).unwrap();
+            assert_eq!(got.notes, slow.notes);
+            for (at, (value, by_fractions)) in got.values.iter().zip(&slow.values).enumerate() {
+                let (value, by_fractions) = (scalar(value), scalar(by_fractions).0);
+                assert!(
+                    same(value, &by_fractions)
+                        && value.decoration() == by_fractions.decoration()
+                        && value.is_differentiable() == by_fractions.is_differentiable(),
+                    "instruction {at} of {:?} on {x:?}, {y:?}, a = {a}: {value:?} by the fast paths, {by_fractions:?} by fractions",
+                    tape.code()
+                );
+            }
 
             // The shortened tape: the same result on the cell, with the same claim.
             let short = shorten(&tape, &got);
@@ -704,6 +729,14 @@ fn lists_work_element_by_element() {
     assert_eq!(points(&run(lists, 2, 0.0).0), [11.0, 22.0]);
     assert_eq!(points(&run(lists, 4, 0.0).0), [2.0, 4.0, 6.0]);
     assert_eq!(points(&run(lists, 6, 0.0).0), [-4.0, -16.0, -36.0]);
+    // The sum of the two lists has the shorter one's length, for its length and for a position in it alike.
+    let shorter =
+        r#"["numbers",["1","2","3"]],["numbers",["10","20"]],["add",0,1],["length",2],["symbol",0],["index",2,4]"#;
+    assert_eq!(point(scalar(&run(shorter, 3, 0.0).0)), Some(2.0));
+    assert_eq!(point(scalar(&run(shorter, 5, 2.0).0)), Some(22.0));
+    let (beyond, notes) = run(shorter, 5, 3.0);
+    assert!(scalar(&beyond).interval().is_empty());
+    assert!(matches!(notes[..], [(_, Note::IndexOutOfRange)]), "{notes:?}");
     // A single number first: 100 − [1, 2, 3], and the result is a list (it has a length).
     let first = r#"["number","100"],["numbers",["1","2","3"]],["sub",0,1],["length",2]"#;
     assert_eq!(points(&run(first, 2, 0.0).0), [99.0, 98.0, 97.0]);
@@ -725,6 +758,29 @@ fn lists_work_element_by_element() {
         assert_eq!(notes, [(2, note)], "n = {n}");
     }
     assert!(run(indexed, 2, 1.0).1.is_empty());
+}
+
+/// A workspace keeps nothing of the cell before: not a value, not a list's elements, not a note.
+#[test]
+fn a_workspace_used_again_gives_what_a_new_one_gives() {
+    let noted = tape(
+        XYA,
+        r#"["symbol",0],["symbol",1],["list",[0,1]],["symbol",2],["index",2,3],["numbers",["1","2","3"]],["mul",5,0],["length",6],["add",4,7]"#,
+        8,
+    );
+    let mut workspace = Workspace::default();
+    // Positions 1 and 2 name an element; 3 is outside the list and 1.5 is not whole, and each is noted once.
+    for (a, notes) in [(1.0, 0), (3.0, 1), (2.0, 0), (1.5, 1), (3.0, 1)] {
+        let prepared = prepare::<Double>(&noted, &[a]).unwrap();
+        for boxes in [[cell(0.0, 1.0), cell(2.0, 3.0)], [cell(-4.0, -4.0), cell(0.5, 0.75)]] {
+            let fresh = prepared.evaluate(&boxes).unwrap();
+            assert_eq!(fresh.notes.len(), notes, "a = {a}");
+            assert!(
+                *prepared.evaluate_in(&boxes, &mut workspace).unwrap() == fresh,
+                "a = {a}"
+            );
+        }
+    }
 }
 
 #[test]

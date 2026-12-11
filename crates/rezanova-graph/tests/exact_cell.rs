@@ -452,6 +452,42 @@ fn typed_numbers_in_a_list_are_exact() {
     assert!(is(got[0], 0.0, 0.0, Decoration::Com, true), "{:?}", got[0]);
 }
 
+/// Two numbers between the same two doubles are told apart by the fractions (K1 specification G10): their
+/// enclosures are the same two doubles, so the enclosures decide nothing, and nothing may be taken from them.
+#[test]
+fn two_numbers_between_the_same_doubles_are_compared_exactly() {
+    // 0.5·x + 0.05 against the typed 0.1, on cells that end at the two doubles around 0.1.
+    let smaller = tape(
+        X,
+        r#"["symbol",0],["number","0.5"],["mul",0,1],["number","0.05"],["add",2,3],["number","0.1"],["min",4,5]"#,
+        6,
+    );
+    let (below, above) = around(&decimal("0.1"));
+    assert!(below < above);
+    // At the double below 0.1 the line ends below 0.1 by less than a double's step: the minimum is the line, on
+    // the whole cell, and it has a slope.
+    let line = on(&smaller, (0.0, below));
+    assert!(line.is_differentiable() && line.interval().hi() == above, "{line:?}");
+    // At the double above 0.1 it ends above 0.1, between the same two doubles: the minimum has a corner.
+    let corner = on(&smaller, (0.0, above));
+    assert!(
+        !corner.is_differentiable() && corner.interval().hi() == above,
+        "{corner:?}"
+    );
+    // The same for the maximum, the other way round.
+    let larger = tape(
+        X,
+        r#"["symbol",0],["number","0.5"],["mul",0,1],["number","0.05"],["add",2,3],["number","0.1"],["max",4,5]"#,
+        6,
+    );
+    let number = on(&larger, (0.0, below));
+    assert!(
+        number.is_differentiable() && number.interval().lo() == below,
+        "{number:?}"
+    );
+    assert!(!on(&larger, (0.0, above)).is_differentiable());
+}
+
 #[test]
 fn what_does_not_become_exact() {
     // A variable on a cell that is a single point stays an interval: (y + 0.41)² at y = −0.3 is the square of the

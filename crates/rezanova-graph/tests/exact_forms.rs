@@ -150,13 +150,22 @@ fn forms_against_the_definitions(seed: u64, count: usize) {
             let nowhere = Double::nowhere();
             assert!(same(&exact::affine(&x, &p, &q), &nowhere));
             for operation in [Unary::Floor, Unary::Ceil, Unary::Round, Unary::Sign] {
-                assert!(same(&exact::step(operation, &x, &p, &q, &formed).unwrap(), &nowhere));
+                assert!(same(
+                    &exact::step(operation, &x, &p, &q, &formed).unwrap().value,
+                    &nowhere
+                ));
             }
             assert!(same(&exact::absolute(&x, &p, &q, &formed).unwrap(), &nowhere));
-            assert!(same(&exact::remainder_by(&x, &p, &q, &c, &formed), &nowhere));
+            assert!(same(
+                &exact::remainder_by(&x, &p, &q, &c, &Double::number(&c), &formed).value,
+                &nowhere
+            ));
             assert!(same(&exact::remainder_of(&c, &x, &p, &q, &formed).unwrap(), &nowhere));
             assert!(same(&exact::quotient_of(&c, &x, &p, &q, &formed).unwrap(), &nowhere));
-            assert!(same(&exact::extreme(Binary::Min, &x, &p, &q, &c, &formed), &nowhere));
+            assert!(same(
+                &exact::extreme(Binary::Min, &x, &p, &q, &c, &Double::number(&c), &formed),
+                &nowhere
+            ));
             seen[0].nowhere += 1;
             continue;
         };
@@ -185,7 +194,7 @@ fn forms_against_the_definitions(seed: u64, count: usize) {
             (Unary::Round, Some(Step::Round)),
             (Unary::Sign, None),
         ] {
-            let got = exact::step(operation, &x, &p, &q, &formed);
+            let got = exact::step(operation, &x, &p, &q, &formed).map(|stepped| stepped.value);
             assert_eq!(got.is_some(), bounded, "{}", what("a step"));
             if let Some(got) = &got {
                 let truth = match step {
@@ -206,7 +215,7 @@ fn forms_against_the_definitions(seed: u64, count: usize) {
         }
 
         // The remainder by an exact number: the referee's range is exact for a divisor that is one number.
-        let got = exact::remainder_by(&x, &p, &q, &c, &formed);
+        let got = exact::remainder_by(&x, &p, &q, &c, &Double::number(&c), &formed).value;
         let truth = range::modulo(&form, &point(&c));
         assert!(truth.range_is_exact);
         agree("the remainder by c", &got, &truth.truth);
@@ -251,10 +260,10 @@ fn forms_against_the_definitions(seed: u64, count: usize) {
         seen[4].note(&got);
 
         // The smaller and the larger of the form and an exact number.
-        let got = exact::extreme(Binary::Min, &x, &p, &q, &c, &formed);
+        let got = exact::extreme(Binary::Min, &x, &p, &q, &c, &Double::number(&c), &formed);
         agree("the minimum", &got, &range::min(&form, &point(&c)));
         seen[5].note(&Some(got));
-        let got = exact::extreme(Binary::Max, &x, &p, &q, &c, &formed);
+        let got = exact::extreme(Binary::Max, &x, &p, &q, &c, &Double::number(&c), &formed);
         agree("the maximum", &got, &range::max(&form, &point(&c)));
     }
     // Every kind of answer was reached: one value, a jump on the edge, across a jump.

@@ -128,3 +128,54 @@ Built, in `crates/rezanova-graph-wasm`:
 Decided with the user (2026-12-10): shortened tapes only on request; no demonstration page.
 
 Changed from the specification's first version: a shortened tape is refused outside its cell too.
+
+### G7a: the corpus and parity with today's evaluator (`backend`, tools)
+
+Built: the tape writer and the corpus writer in `tools/graph-kernel/` (623 formulas of the repository in two readings, TypeScript's doubles and the numbers as typed, with TypeScript's recorded answers); the comparison in `crates/rezanova-graph/tests/corpus.rs`, where the exact referee decides every difference; exact point values computed from the MathJSON itself; the constant rule in the evaluator; the static gate `npm run test:graph-kernel-corpus`.
+
+Result: on TypeScript's reading the kernel is never wider and no decision is worse wherever TypeScript encloses the exact result (asserted). On the true reading 78 decisions in 7 formulas were lost, every one through a typed number that is not a double. That finding became G8.
+
+Decided with the user (2026-12-10): G7 is two gates; parity in two readings; the benchmark is its own gate.
+
+### G8: exact typed numbers inside operations (`backend`)
+
+Built: `base/exact.rs` (typed numbers, sliders' values and what the fraction-closed operations make of them are exact numbers of at most 65,536 bits, computed at loading or once per call); the loader's form `p·x + q`, one operation rounded once per end; steps, sign, absolute value, remainder and comparison with an exact number decided from the exact ends; powers and roots of exact numbers enclosed without being formed; the fourteenth export `rg_max_exact_bits`.
+
+Result: no decision lost on any cell of the corpus's true reading (two at a single point left).
+
+Decided with the user in three rounds (2026-12-10), with one outside review whose points were each checked.
+
+### G9: exact on the cell (`backend`)
+
+Built: `base/cell.rs`. Every single value carries what it is on the cell (an exact number, a line of an earlier value, a constant, or plain), born from the tape or from a decision of the evaluation; the per-call preparation and the walk call the same functions; G5's claim caps stay in shortening and let an identity pass. The method is Miné's (2006).
+
+Result: no decision lost anywhere on the true reading; what stays wider is π, e and φ (K2) and a variable at a single point (X3a).
+
+Decided with the user in three rounds (2026-12-10): numbers and lines, lists too; lines in two variables in K3; gate numbers follow the order of work, so the benchmark gate became G10.
+
+### G10: the fast paths and first figures (`backend`, tools)
+
+Built: `kernel/round/sum.rs` (an exact sum of products over one denominator, rounded once in whole numbers of a fixed size); the interval interface's question for the tightest enclosures of a form's ends; decisions from those enclosures first and from fractions only where they do not tell; a remainder's tooth proposed by double arithmetic and checked exactly; whole powers in machine words first; what a call fixes of a tape kept from call to call, and one working memory; short fractions in machine arithmetic; the short run `tools/graph-kernel/short-run.ts` and its report `docs/architecture/graphing/k1-g10-short-run.md`.
+
+Result: no result changed (every pinned digest is G9's). In Node, as one batch per call, 18 of 21 workloads are at or below the level before G8; `mod(x, 0.1)` on round edges is 8% above it. **The user accepted that miss on 2026-12-11.**
+
+Decided with the user (2026-12-10 and 2026-12-11): the long run, the browsers and the limits' final values are K6's; the bar is "not slower than before G8".
+
+Not built from the plan, told to the user with the results: the division by a reciprocal computed once per call (a lead for K6); a separate middle stage of the decision cascade; a float-only route.
+
+## The close
+
+**K1's exit criteria** (`k1-core-spec.md` §6):
+
+| Criterion | State |
+| --- | --- |
+| 1. G1 to G6 pass natively, on both digit sizes, and in both WebAssembly builds | holds; run again on G10's code |
+| 2. Tightness: every bound of a basic operation equals the exact directed rounding | holds (every input of the small formats; generated doubles against the exact rationals) |
+| 3. Containment on the corpus and the generated expressions | holds (asserted) |
+| 4. Parity on TypeScript's reading; every difference of the true reading sorted | holds (asserted); no decision lost on the true reading since G9 |
+| 5. The fast paths meet the bar on the short run, reported before G10's commit | met on 18 of 21 workloads as one batch per call; one miss of 8%, accepted by the user |
+| 6. Memory records complete; a manual verification checklist written | this report, the gates' results files, the verification summary; the checklist is `k1-manual-verification-checklist.md` in this folder |
+
+**What K1 leaves to later parts, by decision:** the long benchmark run on three engines, the final values of the three limits, the SPIKE1 row's text, and the message for a list position that is not whole (K6); π, e and the elementary functions (K2); lines in two variables (K3); complex operators (K4); a variable at a single point (X3a). Leads recorded, not decided: results in two pieces for a division across zero; forward–backward contractors; a reciprocal kept per call; the memory a tape keeps between calls.
+
+**Pull request K1c** holds G6, G7a, G8, G9 and G10. The app does not use the kernel before K6, so nothing in the app changes with it.

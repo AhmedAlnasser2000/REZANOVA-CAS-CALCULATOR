@@ -35,6 +35,15 @@ pub enum Constant {
     E,
 }
 
+/// What is asked at an end `v` of a form ([`Enclosure::tight_ends`]).
+#[derive(Clone, Copy, Debug)]
+pub enum Of<'a> {
+    /// The end itself.
+    Itself,
+    /// `c / v` for this number `c`.
+    Under(&'a Rational),
+}
+
 /// An enclosure of a real quantity over an input box, with what is proved about the function that produced it: its
 /// decoration and the "differentiable" flag (K1 specification G4).
 ///
@@ -106,6 +115,47 @@ pub trait Enclosure: Clone {
     /// The tightest enclosure of every number from `lo` to `hi`, which are in this order, with a claim no stronger
     /// than the given decoration and flag (lowered to what can be true of the enclosure, as for any result).
     fn between(lo: &End, hi: &End, decoration: Decoration, differentiable: bool) -> Self;
+    /// Whether the enclosure has no value.
+    fn is_nowhere(&self) -> bool {
+        self.ends().is_none()
+    }
+
+    /// The enclosure from the lower end of `lo` to the upper end of `hi`, which are in this order and have values,
+    /// with a claim no stronger than the given decoration and flag (lowered as for [`Enclosure::between`]).
+    fn span(lo: &Self, hi: &Self, decoration: Decoration, differentiable: bool) -> Self {
+        let ends = lo.ends().zip(hi.ends());
+        let ((lo, _), (_, hi)) = ends.expect("the two enclosures of a span have values");
+        Self::between(&lo, &hi, decoration, differentiable)
+    }
+
+    /// The tightest enclosures of two single numbers (K1 specification G10): for the form `p·x + q` over this
+    /// enclosure `x`, what `of` asks at the form's exact lower end and at its exact upper end, in this order. Each is
+    /// what [`Enclosure::number`] gives for that number, so a number that is a value of the type is enclosed by
+    /// itself alone.
+    ///
+    /// `None` where it is not answered here: `x` has no value, an end of the form is unbounded, a division is by
+    /// zero, or an implementation that computes in a fixed size does not hold the numbers. The caller then takes the
+    /// exact ends ([`exact::form_ends`](super::exact::form_ends)), which answer every case.
+    ///
+    /// An implementation may compute these faster than through fractions; it must give the same enclosures.
+    fn tight_ends(&self, p: &Rational, q: &Rational, of: Of<'_>) -> Option<(Self, Self)> {
+        let (End::Number(lo), End::Number(hi)) = super::exact::form_ends(self, p, q)? else {
+            return None;
+        };
+        let at = |end: Rational| match of {
+            Of::Itself => Some(end),
+            Of::Under(c) => c.checked_div(&end),
+        };
+        Some((Self::number(&at(lo)?), Self::number(&at(hi)?)))
+    }
+
+    /// A whole number that may be `⌊u/v⌋` for the lower end `u` of this enclosure and a number `v` of `divisor`: a
+    /// guess from the type's ordinary arithmetic (K1 specification G10), or `None` where the type makes none.
+    /// **Nothing may be concluded from it.** The caller checks it exactly, and a wrong guess costs only time.
+    fn whole_quotient_guess(&self, _divisor: &Self) -> Option<Rational> {
+        None
+    }
+
     /// The tightest enclosure of `value^n`, as a constant, for a power too long to be formed exactly. `value` is
     /// not zero.
     fn number_pown(value: &Rational, n: i64) -> Self;

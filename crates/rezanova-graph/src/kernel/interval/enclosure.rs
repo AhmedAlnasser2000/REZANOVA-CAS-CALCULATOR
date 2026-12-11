@@ -4,8 +4,9 @@
 //! The kernel's decorated binary64 intervals as an interval type of the evaluator (K1 specification G5).
 
 use crate::base::exact::End;
+use crate::base::interval::Of;
 use crate::base::{Constant, Decoration, Enclosure, Rational, Round};
-use crate::kernel::round::{Bounds, pown_rational, sqrt_rational, zero};
+use crate::kernel::round::{Bounds, Line, Scaled, Short, floor, pown_rational, sqrt_rational, zero};
 
 use super::{Decorated, Interval};
 
@@ -20,9 +21,30 @@ fn constant(bounds: Bounds<f64>) -> Decorated<f64> {
     Decorated::with(interval, Decoration::Com, true)
 }
 
+/// A fraction whose numerator and denominator each fit 64 bits, for the arithmetic of a fixed size.
+fn short(value: &Rational) -> Option<Short> {
+    let numerator = value.numerator();
+    let magnitude = match numerator.to_i64() {
+        Some(small) => small.unsigned_abs(),
+        None if numerator.bit_len() <= 64 => numerator.abs().to_u64()?,
+        None => return None,
+    };
+    Some(Short {
+        neg: numerator.is_negative(),
+        num: magnitude,
+        den: value.denominator().to_u64()?,
+    })
+}
+
 impl Enclosure for Decorated<f64> {
     /// The value rounded once down and once up. A number beyond the largest double gives an unbounded interval.
     fn number(value: &Rational) -> Self {
+        // A short fraction is rounded in whole numbers of a fixed size, to the same two doubles.
+        if let Some(value) = short(value) {
+            let Bounds { lo, hi } = Scaled::from(value).bounds::<f64>();
+            let interval = Interval::new(lo, hi);
+            return Decorated::new(interval.expect("the bounds of a number are in order"));
+        }
         let interval = Interval::new(value.to_f64(Round::Down), value.to_f64(Round::Up));
         Decorated::new(interval.expect("a number rounded down is not above the number rounded up"))
     }
@@ -149,6 +171,64 @@ impl Enclosure for Decorated<f64> {
             decoration,
             differentiable,
         )
+    }
+
+    fn is_nowhere(&self) -> bool {
+        self.interval().is_empty()
+    }
+
+    fn span(lo: &Self, hi: &Self, decoration: Decoration, differentiable: bool) -> Self {
+        let interval = Interval::new(lo.interval().lo(), hi.interval().hi());
+        Decorated::with(
+            interval.expect("the ends of a span are in order"),
+            decoration,
+            differentiable,
+        )
+    }
+
+    /// The same numbers as through fractions, each as an exact sum of products rounded once in whole numbers of a
+    /// fixed size (K1 specification G10); `None` where they do not fit it.
+    fn tight_ends(&self, p: &Rational, q: &Rational, of: Of<'_>) -> Option<(Self, Self)> {
+        let x = self.interval();
+        if x.is_empty() {
+            return None;
+        }
+        // The form `x` itself: its ends are the ends of `x`, each a value of the type.
+        if matches!(of, Of::Itself) && p == Rational::ONE && q.is_zero() {
+            let end = |value: f64| Some(Decorated::new(Interval::point(value)?));
+            return Some((end(x.lo())?, end(x.hi())?));
+        }
+        let (p, q) = (short(p)?, short(q)?);
+        let line = Line::new(p, q)?;
+        let c = match of {
+            Of::Itself => None,
+            Of::Under(c) => Some(short(c)?),
+        };
+        let at = |end: f64| {
+            let form = line.at(end)?;
+            let asked = match c {
+                Some(c) => form.under(c)?,
+                None => form,
+            };
+            Some(constant(asked.bounds()))
+        };
+        // The form falls where its factor is negative: its lower end is then at the upper end of `x`.
+        let (first, second) = if p.neg && p.num != 0 {
+            (x.hi(), x.lo())
+        } else {
+            (x.lo(), x.hi())
+        };
+        Some((at(first)?, at(second)?))
+    }
+
+    /// The quotient of the two lower bounds, rounded to nearest and then down to a whole number.
+    fn whole_quotient_guess(&self, divisor: &Self) -> Option<Rational> {
+        if self.interval().is_empty() || divisor.interval().is_empty() {
+            return None;
+        }
+        let guess = floor(self.interval().lo() / divisor.interval().lo());
+        // A whole number that a machine number holds; a NaN and an infinity fail the comparison.
+        (guess.abs() < 9.0e15).then(|| Rational::from(guess as i64))
     }
 
     fn number_pown(value: &Rational, n: i64) -> Self {

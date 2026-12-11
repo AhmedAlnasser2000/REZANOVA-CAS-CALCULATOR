@@ -26,14 +26,14 @@
 use std::collections::BTreeSet;
 
 use rezanova_graph::base::Decoration;
-use rezanova_graph::base::evaluate::{EvaluationError, Note, Prepared, Value, prepare};
+use rezanova_graph::base::evaluate::{EvaluationError, Fixed, Note, Value, Workspace, fix};
 use rezanova_graph::base::json::JsonErrorKind;
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::{Kind, Part, SymbolKind, Tape, TapeError};
 use rezanova_graph::kernel::interval::{Decorated, Interval};
 
 /// The most tapes one instance holds, loaded and shortened together. Reaching it is a refusal, never a silent
-/// eviction. (A first value; the final one follows the measurements of the benchmark gate, G10.)
+/// eviction. (A first value; the final one follows the long run of K6.)
 pub const MAX_TAPES: usize = 16_384;
 
 /// Status: done; the output is the answer.
@@ -77,9 +77,23 @@ struct MadeFor {
     cell: Vec<Interval<f64>>,
 }
 
+/// What the parameter values of a call fixed of a tape (its exact parts, K1 specification G8), with those values
+/// by their bits: the next call with the same values does not compute it again (G10).
+type Kept = (Vec<u64>, Fixed<Decorated<f64>>);
+
 struct Entry {
     tape: Tape,
     made_for: Option<MadeFor>,
+    /// From the last call that evaluated a box of this tape.
+    kept: Option<Kept>,
+}
+
+/// The working memory of a call, used again by the next one: it holds no value between calls.
+#[derive(Default)]
+struct Scratch {
+    workspace: Workspace<Decorated<f64>>,
+    cell: Vec<Interval<f64>>,
+    boxes: Vec<Decorated<f64>>,
 }
 
 /// The tapes one instance holds.
@@ -89,6 +103,7 @@ pub struct Store {
     entries: Vec<Option<Entry>>,
     /// The places of released tapes, lowest first.
     free: BTreeSet<usize>,
+    scratch: Scratch,
 }
 
 fn tape_reason(error: &TapeError) -> String {
@@ -221,7 +236,11 @@ impl Store {
         if self.room() == 0 {
             return refuse(STORE_FULL, format!(r#"{{"reason":"store-full","limit":{MAX_TAPES}}}"#));
         }
-        Ok(self.insert(Entry { tape, made_for: None }))
+        Ok(self.insert(Entry {
+            tape,
+            made_for: None,
+            kept: None,
+        }))
     }
 
     /// Releases a tape. Shortened tapes made from it stay until they are released themselves.
@@ -240,6 +259,38 @@ impl Store {
 
     /// Evaluates the tape with this handle on a batch (the layouts are in the module's documentation).
     pub fn evaluate(&mut self, handle: u32, batch: &[u8]) -> Result<Vec<u8>, Refusal> {
+        self.entry(handle)?;
+        let place = handle as usize - 1;
+        // What the call before fixed of this tape and the working memory are taken out while the call runs, and put
+        // back whatever it answers.
+        let mut kept = self.entries[place].as_mut().and_then(|entry| entry.kept.take());
+        let mut scratch = std::mem::take(&mut self.scratch);
+        let answered = self.answer(handle, batch, &mut kept, &mut scratch);
+        scratch.workspace.clear();
+        self.scratch = scratch;
+        if let Some(entry) = self.entries[place].as_mut() {
+            entry.kept = kept;
+        }
+        let (mut out, shortened) = answered?;
+        if shortened.len() > self.room() {
+            return refuse(STORE_FULL, format!(r#"{{"reason":"store-full","limit":{MAX_TAPES}}}"#));
+        }
+        for (handle_at, entry) in shortened {
+            let handle = self.insert(entry);
+            out[handle_at..handle_at + 4].copy_from_slice(&handle.to_le_bytes());
+        }
+        Ok(out)
+    }
+
+    /// The answer to a batch, and the shortened tapes of the call, each with where its handle goes in the answer.
+    #[allow(clippy::type_complexity)]
+    fn answer(
+        &self,
+        handle: u32,
+        batch: &[u8],
+        kept: &mut Option<Kept>,
+        scratch: &mut Scratch,
+    ) -> Result<(Vec<u8>, Vec<(usize, Entry)>), Refusal> {
         let bad = |detail: String| Refusal {
             status: BAD_BATCH,
             reason: format!(r#"{{"reason":"batch",{detail}}}"#),
@@ -280,10 +331,13 @@ impl Store {
         // The shortened tapes of this call, each with where its handle goes in the answer.
         let mut shortened: Vec<(usize, Entry)> = Vec::new();
         let mut at = 8 + 8 * parameter_count;
-        // The tape's exact parts for this call's parameter values, computed once, when the first box is evaluated.
-        let mut prepared: Option<Prepared<'_, Decorated<f64>>> = None;
+        // The tape's exact parts for this call's parameter values are those of the call before when the values are
+        // the same, and are otherwise computed once, when the first box is evaluated (`kept`).
+        // The memory of the evaluations, used again from box to box and from call to call.
+        let Scratch { workspace, cell, boxes } = scratch;
+        out.reserve(count * 40);
         for index in 0..count {
-            let mut cell = Vec::with_capacity(box_symbols);
+            cell.clear();
             for _ in 0..box_symbols {
                 let interval = Interval::new(f64_at(batch, at), f64_at(batch, at + 8));
                 cell.push(interval.ok_or_else(|| bad(format!(r#""detail":"box","box":{index}"#)))?);
@@ -301,16 +355,17 @@ impl Store {
                     );
                 }
             }
-            let boxes: Vec<Decorated<f64>> = cell.iter().map(|interval| Decorated::new(*interval)).collect();
+            boxes.clear();
+            boxes.extend(cell.iter().map(|interval| Decorated::new(*interval)));
             let refused = |error| Refusal {
                 status: EVALUATION_REFUSED,
                 reason: evaluation_reason(error),
             };
-            let on_this_call = match &prepared {
-                Some(on_this_call) => on_this_call,
-                None => prepared.insert(prepare(tape, &parameters).map_err(refused)?),
-            };
-            let evaluation = on_this_call.evaluate(&boxes).map_err(refused)?;
+            if index == 0 && !kept.as_ref().is_some_and(|(values, _)| *values == parameter_bits) {
+                *kept = Some((parameter_bits.clone(), fix(tape, &parameters).map_err(refused)?));
+            }
+            let (_, fixed) = kept.as_ref().expect("fixed when the first box was evaluated");
+            let evaluation = fixed.of(tape).evaluate_in(boxes, workspace).map_err(refused)?;
             let elements: &[Decorated<f64>] = match evaluation.result(tape) {
                 Value::Scalar(value) => std::slice::from_ref(value),
                 Value::List(values) => values,
@@ -327,29 +382,23 @@ impl Store {
             out.extend_from_slice(&0u32.to_le_bytes());
             elements.iter().for_each(|element| write_element(&mut out, element));
             if flags & SHORTEN != 0 {
-                let short = shorten(tape, &evaluation);
+                let short = shorten(tape, evaluation);
                 if short.code().len() < tape.code().len() {
                     let made_for = MadeFor {
                         parameters: parameter_bits.clone(),
-                        cell,
+                        cell: cell.clone(),
                     };
                     shortened.push((
                         handle_at,
                         Entry {
                             tape: short,
                             made_for: Some(made_for),
+                            kept: None,
                         },
                     ));
                 }
             }
         }
-        if shortened.len() > self.room() {
-            return refuse(STORE_FULL, format!(r#"{{"reason":"store-full","limit":{MAX_TAPES}}}"#));
-        }
-        for (handle_at, entry) in shortened {
-            let handle = self.insert(entry);
-            out[handle_at..handle_at + 4].copy_from_slice(&handle.to_le_bytes());
-        }
-        Ok(out)
+        Ok((out, shortened))
     }
 }

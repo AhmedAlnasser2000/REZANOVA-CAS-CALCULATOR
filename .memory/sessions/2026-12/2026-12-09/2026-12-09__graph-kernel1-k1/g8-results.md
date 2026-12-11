@@ -38,7 +38,7 @@ A typed number that is not a double (0.1, 10^23, −0.7) is no longer two neighb
 - **Powers and roots of fractions:** every value of the small formats and 3,456 fractions, exponents to ±40; 1,500 generated in binary64.
 - **Planted faults:** 79 of 79 caught on an assertion on the final code (34 in the exact operations, 19 in the loader's pass, 10 in the evaluator, 5 in the shortening, 3 in the kernel's primitives, 8 in the powers and roots).
 - **Identical bytes:** tape replay `d87847cc5eb04dec` and corpus `df8e05bd20ec87d2` (3,987 calls), new and pinned, natively for both digit sizes and in both WebAssembly builds; rounding `6011a73f6869dad0`, intervals `eb28b4ed2db3de90` and the session's 37 answers unchanged.
-- **The product module:** 14 exports, no imports, 318,351 bytes (318,716 with SIMD); before G8 260,448 (263,511).
+- **The product module:** 14 exports, no imports, 318,351 bytes (318,716 with SIMD); before G8 260,448 (263,511). (Note of G10: G9's two figures were recorded with the plain and the SIMD build exchanged; these were written the same way and are not checked again.)
 
 ## What was corrected on the way
 

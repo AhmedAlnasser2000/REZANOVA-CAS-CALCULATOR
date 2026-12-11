@@ -37,7 +37,67 @@ fn exact_quotient(a: &BigInt, b: &BigInt) -> BigInt {
     a.checked_div_rem_trunc(b).map(|(q, _)| q).unwrap_or(BigInt::ZERO)
 }
 
+/// The greatest common divisor of two machine numbers, by halving (Stein's binary algorithm): shifts and
+/// subtractions only. `gcd(0, b)` is `b`.
+fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
+    if a == 0 || b == 0 {
+        return a | b;
+    }
+    let twos = (a | b).trailing_zeros();
+    a >>= a.trailing_zeros();
+    loop {
+        b >>= b.trailing_zeros();
+        if a > b {
+            core::mem::swap(&mut a, &mut b);
+        }
+        b -= a;
+        if b == 0 {
+            return a << twos;
+        }
+    }
+}
+
 impl Rational {
+    /// The numerator and the denominator as machine numbers, where each fits 63 bits: the short fractions, whose
+    /// sums and products are computed in machine arithmetic (K1 specification G10).
+    fn small(&self) -> Option<(i64, i64)> {
+        Some((self.num.to_i64()?, self.den.to_i64()?))
+    }
+
+    /// A fraction that is already in lowest terms with a positive denominator, where both parts are machine numbers.
+    fn of_small(num: i128, den: i128) -> Option<Rational> {
+        Some(Rational {
+            num: BigInt::from(i64::try_from(num).ok()?),
+            den: BigInt::from(i64::try_from(den).ok()?),
+        })
+    }
+
+    /// The sum of two short fractions by the same steps as for long ones (Knuth 4.5.1), in machine arithmetic;
+    /// `None` where a part of the result does not fit, and the long way answers.
+    fn add_small((a, b): (i64, i64), (c, d): (i64, i64)) -> Option<Rational> {
+        let (a, b, c, d) = (i128::from(a), i128::from(b), i128::from(c), i128::from(d));
+        let g = i128::from(gcd_u64(b as u64, d as u64));
+        if g == 1 {
+            return Rational::of_small(a * d + c * b, b * d);
+        }
+        let t = a * (d / g) + c * (b / g);
+        // Each product is below 2^126, so `t` is a machine number of twice the size; only its gcd with `g` can
+        // still be cancelled, and `g` fits 63 bits.
+        let g2 = i128::from(gcd_u64((t.unsigned_abs() % g.unsigned_abs()) as u64, g as u64));
+        Rational::of_small(t / g2, (b / g) * (d / g2))
+    }
+
+    /// The product of two short fractions by the same steps as for long ones, in machine arithmetic; `None` where
+    /// a part of the result does not fit.
+    fn mul_small((a, b): (i64, i64), (c, d): (i64, i64)) -> Option<Rational> {
+        let (g1, g2) = (
+            i128::from(gcd_u64(a.unsigned_abs(), d as u64)),
+            i128::from(gcd_u64(c.unsigned_abs(), b as u64)),
+        );
+        let (a, b, c, d) = (i128::from(a), i128::from(b), i128::from(c), i128::from(d));
+        Rational::of_small((a / g1) * (c / g2), (b / g2) * (d / g1))
+    }
+
     /// The fraction `num / den` in lowest terms, or `None` when `den` is zero.
     pub fn new(num: BigInt, den: BigInt) -> Option<Rational> {
         if den.is_zero() {
@@ -59,6 +119,18 @@ impl Rational {
             den: BigInt::ONE,
         }
     }
+
+    /// Zero, to borrow.
+    pub const ZERO: &'static Rational = &Rational {
+        num: BigInt::ZERO,
+        den: BigInt::ONE,
+    };
+
+    /// One, to borrow.
+    pub const ONE: &'static Rational = &Rational {
+        num: BigInt::ONE,
+        den: BigInt::ONE,
+    };
 
     /// Zero.
     pub fn zero() -> Rational {
@@ -255,6 +327,11 @@ impl Add<&Rational> for &Rational {
         if other.is_zero() {
             return self.clone();
         }
+        if let (Some(x), Some(y)) = (self.small(), other.small())
+            && let Some(sum) = Rational::add_small(x, y)
+        {
+            return sum;
+        }
         let g = self.den.gcd(&other.den);
         if g.is_one() {
             return Rational {
@@ -285,6 +362,18 @@ impl Mul<&Rational> for &Rational {
     type Output = Rational;
     /// (a/b)·(c/d) after cancelling gcd(a, d) and gcd(c, b); the result is then in lowest terms (Knuth 4.5.1).
     fn mul(self, other: &Rational) -> Rational {
+        // A factor of one gives the other factor, as it is.
+        if self.num.is_one() && self.den.is_one() {
+            return other.clone();
+        }
+        if other.num.is_one() && other.den.is_one() {
+            return self.clone();
+        }
+        if let (Some(x), Some(y)) = (self.small(), other.small())
+            && let Some(product) = Rational::mul_small(x, y)
+        {
+            return product;
+        }
         // A zero factor needs no special case: gcd(0, d) = d, so its denominator cancels to 1.
         let (g1, g2) = (self.num.gcd(&other.den), other.num.gcd(&self.den));
         Rational {

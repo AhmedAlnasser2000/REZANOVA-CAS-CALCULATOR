@@ -30,10 +30,15 @@
 //!   otherwise the operation on the enclosures, which is then a constant of the cell.
 //! - **A fraction that would pass the length limit is not formed into an identity:** the operation falls back to
 //!   the enclosures.
+//! - **The value of a line is the tightest enclosure of the line's exact ends, and the value of a number the
+//!   tightest enclosure of the number:** every operation here makes them so, and a cap or a constant's claim changes
+//!   the claim only. An operation may therefore read from a value what it would otherwise compute from the base
+//!   again (K1 specification G10): the sign of a line on the cell, its opposite, the enclosure of a number it is
+//!   compared with.
 
 use super::evaluate::Value;
-use super::exact::{self, End, MAX_EXACT_BITS, Outcome};
-use super::interval::{Decoration, Enclosure};
+use super::exact::{self, MAX_EXACT_BITS, Outcome};
+use super::interval::{Decoration, Enclosure, Of};
 use super::rational::Rational;
 use super::tape::{Binary, Unary};
 
@@ -123,10 +128,10 @@ impl<'a, I: Enclosure> Operand<'a, I> {
     }
 
     /// The line behind the operand: its own, or `1·v + 0` for a plain value.
-    fn line(&self) -> Option<(Place, Rational, Rational)> {
+    fn line(&self) -> Option<(Place, &'a Rational, &'a Rational)> {
         match self.identity {
-            Identity::Plain => Some((self.place, Rational::one(), Rational::zero())),
-            Identity::Line { base, p, q } => Some((*base, p.clone(), q.clone())),
+            Identity::Plain => Some((self.place, Rational::ONE, Rational::ZERO)),
+            Identity::Line { base, p, q } => Some((*base, p, q)),
             _ => None,
         }
     }
@@ -150,16 +155,16 @@ impl<'a, I: Enclosure> Operand<'a, I> {
 /// number (K1 specification G5, the constant rule): every value it takes lies in the enclosure, and it has a value
 /// at every point. The decoration is not raised to `com`, which IEEE 1788 keeps for continuity at each point
 /// without the restriction to the cell.
-pub fn settled<I: Enclosure>(known: Known<I>) -> Known<I> {
+pub fn settled<I: Enclosure>(mut known: Known<I>) -> Known<I> {
+    settle(&mut known);
+    known
+}
+
+/// [`settled`], in place.
+pub fn settle<I: Enclosure>(known: &mut Known<I>) {
     let constant = matches!(known.identity, Identity::Number(_) | Identity::Constant) || known.value.is_one_value();
-    let value = if constant && known.value.decoration() >= Decoration::Def {
-        known.value.as_constant()
-    } else {
-        known.value
-    };
-    Known {
-        value,
-        identity: known.identity,
+    if constant && known.value.decoration() >= Decoration::Def {
+        known.value = known.value.as_constant();
     }
 }
 
@@ -255,15 +260,37 @@ fn identity_of(base: Place, p: Rational, q: Rational, defined: bool) -> Identity
 /// The value `p·v + q` for the plain value `v` at `base`: its exact ends, each rounded once, with the weakest claim
 /// of the operands it was made from.
 fn line<I: Enclosure>(cell: &Cell<'_, I>, base: Place, p: Rational, q: Rational, operands: &[&I]) -> Known<I> {
-    let Some((lo, hi)) = exact::form_ends(cell.at(base), &p, &q) else {
-        return plain(I::nowhere());
-    };
+    let x = cell.at(base);
     let (decoration, differentiable) = claim(operands);
-    let value = I::between(&lo, &hi, decoration, differentiable);
+    // The tightest enclosure of each end where the type gives it at once; the exact ends otherwise (the same bits).
+    let value = match x.tight_ends(&p, &q, Of::Itself) {
+        Some((lo, hi)) => I::span(&lo, &hi, decoration, differentiable),
+        None => match exact::form_ends(x, &p, &q) {
+            Some((lo, hi)) => I::between(&lo, &hi, decoration, differentiable),
+            None => return plain(I::nowhere()),
+        },
+    };
     let defined = value.decoration() >= Decoration::Def;
     Known {
         value,
         identity: identity_of(base, p, q, defined),
+    }
+}
+
+/// The opposite of a value that is the line `p·v + q`: the line `−p·v − q`.
+///
+/// Its ends are the opposites of the value's own ends: the value of a line is the tightest enclosure of the line's
+/// exact ends (every line's value is made so), and the opposite of a value of the type is a value of the type. So
+/// nothing is computed from the base again.
+fn opposite<I: Enclosure>(a: Operand<'_, I>, base: Place, p: &Rational, q: &Rational) -> Known<I> {
+    if a.value.is_nowhere() {
+        return plain(I::nowhere());
+    }
+    let value = a.value.neg();
+    let defined = value.decoration() >= Decoration::Def;
+    Known {
+        value,
+        identity: identity_of(base, -p, -q, defined),
     }
 }
 
@@ -278,35 +305,35 @@ pub fn unary<I: Enclosure>(cell: &Cell<'_, I>, operation: Unary, a: Operand<'_, 
     let (base, p, q) = a.line().expect("a value that is not made of numbers alone has a line");
     let x = cell.at(base);
     match operation {
-        Unary::Neg => line(cell, base, -&p, -&q, &[a.value]),
+        Unary::Neg => opposite(a, base, p, q),
         Unary::Sqrt => plain(a.value.sqrt()),
+        // The sign of the line on the cell is read from the value: it is the tightest enclosure of the line's exact
+        // ends, and zero is a value of every type, so an end of the value is negative exactly when the line's is.
         Unary::Abs => {
-            let Some((lo, hi)) = exact::form_ends(x, &p, &q) else {
-                return plain(I::nowhere());
-            };
-            let zero = End::Number(Rational::zero());
-            if lo >= zero {
+            if a.value.is_nowhere() {
+                plain(I::nowhere())
+            } else if a.value.is_not_negative() {
                 // The value itself: its own ends, its own claim.
                 Known {
-                    value: I::between(&lo, &hi, a.value.decoration(), a.value.is_differentiable()),
+                    value: a.value.clone(),
                     identity: a.canonical(),
                 }
-            } else if hi <= zero {
-                line(cell, base, -&p, -&q, &[a.value])
+            } else if a.value.is_not_positive() {
+                opposite(a, base, p, q)
             } else {
                 plain(a.value.abs())
             }
         }
         Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sign => {
-            let value =
-                exact::step(operation, x, &p, &q, a.value).unwrap_or_else(|| interval_unary(operation, a.value));
+            let (value, one) = match exact::step(operation, x, p, q, a.value) {
+                Some(stepped) => (stepped.value, stepped.one),
+                None => (interval_unary(operation, a.value), None),
+            };
             // One value on a cell where the step is defined everywhere: that whole number. It is the condition
             // under which shortening writes the step as a number. The exact ends give the number also where no
             // double holds it; otherwise the enclosure does, when it is one number.
             let number = if value.decoration() >= Decoration::Def {
-                exact::one_step(operation, x, &p, &q)
-                    .and_then(short)
-                    .or_else(|| value.single_value())
+                one.and_then(short).or_else(|| value.single_value())
             } else {
                 None
             };
@@ -353,13 +380,13 @@ pub fn binary<I: Enclosure>(cell: &Cell<'_, I>, operation: Binary, a: Operand<'_
 /// A sum or a difference: a line with a number, or two lines of the same value, is a line.
 fn sum<I: Enclosure>(cell: &Cell<'_, I>, difference: bool, a: Operand<'_, I>, b: Operand<'_, I>) -> Known<I> {
     let made = match (a.line(), b.line(), a.number(), b.number()) {
-        (Some((base, p, q)), _, _, Some(c)) => Some((base, p, if difference { &q - c } else { &q + c })),
-        (_, Some((base, p, q)), Some(c), _) if difference => Some((base, -&p, c - &q)),
-        (_, Some((base, p, q)), Some(c), _) => Some((base, p, c + &q)),
+        (Some((base, p, q)), _, _, Some(c)) => Some((base, p.clone(), if difference { q - c } else { q + c })),
+        (_, Some((base, p, q)), Some(c), _) if difference => Some((base, -p, c - q)),
+        (_, Some((base, p, q)), Some(c), _) => Some((base, p.clone(), c + q)),
         (Some((base, p, q)), Some((other, r, s)), ..) if base == other => Some(if difference {
-            (base, &p - &r, &q - &s)
+            (base, p - r, q - s)
         } else {
-            (base, &p + &r, &q + &s)
+            (base, p + r, q + s)
         }),
         _ => None,
     };
@@ -373,7 +400,7 @@ fn sum<I: Enclosure>(cell: &Cell<'_, I>, difference: bool, a: Operand<'_, I>, b:
 /// A product: a line times a number is a line.
 fn product<I: Enclosure>(cell: &Cell<'_, I>, a: Operand<'_, I>, b: Operand<'_, I>) -> Known<I> {
     let made = match (a.line(), b.line(), a.number(), b.number()) {
-        (Some((base, p, q)), _, _, Some(c)) | (_, Some((base, p, q)), Some(c), _) => Some((base, &p * c, &q * c)),
+        (Some((base, p, q)), _, _, Some(c)) | (_, Some((base, p, q)), Some(c), _) => Some((base, p * c, q * c)),
         _ => None,
     };
     match made.and_then(|(base, p, q)| Some((base, short(p)?, short(q)?))) {
@@ -396,7 +423,7 @@ fn quotient<I: Enclosure>(cell: &Cell<'_, I>, a: Operand<'_, I>, b: Operand<'_, 
             }
         }
         (_, Some((base, p, q)), Some(c), _) => {
-            let value = exact::quotient_of(c, cell.at(base), &p, &q, b.value).unwrap_or_else(|| a.value.div(b.value));
+            let value = exact::quotient_of(c, cell.at(base), p, q, b.value).unwrap_or_else(|| a.value.div(b.value));
             plain(capped(value, &[a.value]))
         }
         _ => plain(a.value.div(b.value)),
@@ -407,18 +434,18 @@ fn quotient<I: Enclosure>(cell: &Cell<'_, I>, a: Operand<'_, I>, b: Operand<'_, 
 fn remainder<I: Enclosure>(cell: &Cell<'_, I>, a: Operand<'_, I>, b: Operand<'_, I>) -> Known<I> {
     match (a.line(), b.line(), a.number(), b.number()) {
         (Some((base, p, q)), _, _, Some(c)) => {
-            let x = cell.at(base);
-            let value = capped(exact::remainder_by(x, &p, &q, c, a.value), &[b.value]);
+            let remainder = exact::remainder_by(cell.at(base), p, q, c, b.value, a.value);
+            let value = capped(remainder.value, &[b.value]);
             // One tooth on a cell where the remainder is defined everywhere: the line less a multiple of c.
-            let shifted = exact::tooth(x, &p, &q, c)
+            let shifted = remainder
+                .addend
                 .filter(|_| value.decoration() >= Decoration::Def)
-                .and_then(|multiple| short(&q - &multiple));
-            let identity = shifted.map_or(Identity::Plain, |shifted| identity_of(base, p, shifted, true));
+                .and_then(short);
+            let identity = shifted.map_or(Identity::Plain, |shifted| identity_of(base, p.clone(), shifted, true));
             Known { value, identity }
         }
         (_, Some((base, p, q)), Some(c), _) => {
-            let value =
-                exact::remainder_of(c, cell.at(base), &p, &q, b.value).unwrap_or_else(|| a.value.modulo(b.value));
+            let value = exact::remainder_of(c, cell.at(base), p, q, b.value).unwrap_or_else(|| a.value.modulo(b.value));
             plain(capped(value, &[a.value]))
         }
         _ => plain(a.value.modulo(b.value)),
@@ -434,21 +461,16 @@ fn exact_order<I: Enclosure>(
     a: &Operand<'_, I>,
     b: &Operand<'_, I>,
 ) -> Option<Option<(bool, bool)>> {
-    let zero = Rational::zero();
-    // The line `p·v + q` against the number `c`: (never above, never below).
-    let against = |base: Place, p: &Rational, q: &Rational, c: &Rational| {
-        exact::form_ends(cell.at(base), p, q).map(|(lo, hi)| {
-            let bound = End::Number(c.clone());
-            (hi <= bound, lo >= bound)
-        })
-    };
     match (a.line(), b.line(), a.number(), b.number()) {
-        (Some((base, p, q)), _, _, Some(c)) => Some(against(base, &p, &q, c)),
-        (_, Some((base, p, q)), Some(c), _) => Some(against(base, &p, &q, c).map(|(below, above)| (above, below))),
+        (Some((base, p, q)), _, _, Some(c)) => Some(exact::order(cell.at(base), p, q, c, b.value)),
+        (_, Some((base, p, q)), Some(c), _) => {
+            Some(exact::order(cell.at(base), p, q, c, a.value).map(|(below, above)| (above, below)))
+        }
         (Some((base, p, q)), Some((other, r, s)), ..) if base == other => {
-            // Their difference is a line of the same value.
-            let (scale, shift) = (short(&p - &r)?, short(&q - &s)?);
-            Some(against(base, &scale, &shift, &zero))
+            // Their difference is a line of the same value, against zero.
+            let (scale, shift) = (short(p - r)?, short(q - s)?);
+            let zero = I::number(Rational::ZERO);
+            Some(exact::order(cell.at(base), &scale, &shift, Rational::ZERO, &zero))
         }
         _ => None,
     }
@@ -480,12 +502,14 @@ fn extreme<I: Enclosure>(cell: &Cell<'_, I>, smaller: bool, a: Operand<'_, I>, b
     // of a line against a number where there are such.
     let operation = if smaller { Binary::Min } else { Binary::Max };
     let value = match (a.line(), b.line(), a.number(), b.number()) {
-        (Some((base, p, q)), _, _, Some(c)) => {
-            capped(exact::extreme(operation, cell.at(base), &p, &q, c, a.value), &[b.value])
-        }
-        (_, Some((base, p, q)), Some(c), _) => {
-            capped(exact::extreme(operation, cell.at(base), &p, &q, c, b.value), &[a.value])
-        }
+        (Some((base, p, q)), _, _, Some(c)) => capped(
+            exact::extreme(operation, cell.at(base), p, q, c, b.value, a.value),
+            &[b.value],
+        ),
+        (_, Some((base, p, q)), Some(c), _) => capped(
+            exact::extreme(operation, cell.at(base), p, q, c, a.value, b.value),
+            &[a.value],
+        ),
         _ => interval_binary(operation, a.value, b.value),
     };
     if a.is_constant() && b.is_constant() {
@@ -505,8 +529,12 @@ pub fn affine<I: Enclosure>(
 ) -> Known<I> {
     let claims = [value.value, scale.value, shift.value];
     if let (Some((base, r, s)), Some(p), Some(q)) = (value.line(), scale.number(), shift.number()) {
+        // Of a plain value the form is the line itself.
+        if matches!(value.identity, Identity::Plain) {
+            return line(cell, base, p.clone(), q.clone(), &claims);
+        }
         // p·(r·v + s) + q.
-        return match (short(p * &r), short(&(p * &s) + q)) {
+        return match (short(p * r), short(&(p * s) + q)) {
             (Some(factor), Some(addend)) => line(cell, base, factor, addend, &claims),
             _ => plain(value.value.mul(scale.value).add(shift.value)),
         };

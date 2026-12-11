@@ -180,7 +180,7 @@
 | G8's tests (`--test exact_forms`) | 17 pass, unchanged |
 | `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass |
 | The kernel's rule checks (policy, float methods, modules) | pass |
-| Product module, plain and SIMD: no imports, 14 exports, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; 338,725 bytes (340,506 with SIMD) |
+| Product module, plain and SIMD: no imports, 14 exports, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; plain 340,506 bytes, SIMD 338,725 (corrected in G10: first recorded the other way round) |
 | Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0` and intervals `eb28b4ed2db3de90` **unchanged**; tapes `ca6bf7881aa3bd28`, pinned again |
 | The corpus through the boundary | `3987 dd1a3fa1ba122682`, pinned again, natively for both digit sizes and in both WebAssembly builds |
 | The scripted session | unchanged |
@@ -190,3 +190,23 @@
 | The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); Graphing's steps of `test:rust-core` were run one by one; the pull request's CI runs the rest |
 | Speed | not measured: G10. The boundary's tape replay takes about 6.5 s where it took 3.9 s after G8 |
 | In a browser | nothing to look at: the app does not use the kernel before K6 |
+## G10 (`backend`): the fast paths and first figures
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph --test fast_paths` (new): the sum of products against the exact rationals on every value of a 4-bit format and on generated doubles, sums of three products, the ends given at once against the exact ends, named cases, the usual cases answered without fractions | 6 pass, 3 large ones ignored unoptimized |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 106 pass, 16 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes (150,000 generated tapes, now also **the fast route against fractions alone at every instruction** and a workspace used again; the 5- and 6-bit formats in a line; 600,000 doubles; 600,000 cells; the powers of every value of the small formats) | pass |
+| The corpus (`--test corpus`) with the pinned sorting | 4 pass, the sorting unchanged |
+| A replay of three million rounds of each kind on G9's commit and on this code (a scratch program on the boundary crate's replays) | the same three digests |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass (two remarks on the first run, fixed) |
+| The kernel's rule checks (policy, float methods, modules) | pass |
+| Product module, plain and SIMD: no imports, 14 exports, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; plain 355,020 bytes, SIMD 353,704 |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0`, intervals `eb28b4ed2db3de90`, tapes `ca6bf7881aa3bd28`: **all unchanged** |
+| The corpus through the boundary; the scripted session | `3987 dd1a3fa1ba122682` and the 37 answers, unchanged |
+| Planted faults (`.task_tmp/graph-k1/mutations/g10-mutations.py <repository>`) | 97 of 99 make a test fail; two change no result (the first round of a whole power); two wrong guesses planted on purpose change nothing. First run 85 of 94; four gaps in the new tests closed; the faults of the three files that changed afterwards planted again |
+| The short run (`tools/graph-kernel/short-run.ts`, Node 24, five fresh processes per state) | `docs/architecture/graphing/k1-g10-short-run.md`: as one batch per call 18 of 21 workloads at or below the level before G8, one above (`mod(x, 0.1)` on round edges, 8%) |
+| Static gates of `ci-linux` (the eighteen named under G8) | pass |
+| `npm run lint`; `git diff --check` | pass (the one warning in a file this gate does not touch, there before); clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); Graphing's steps of `test:rust-core` were run one by one; the pull request's CI runs the rest |
+| In a browser | nothing to look at: the app does not use the kernel before K6; Chromium and WebKit are measured at K6 |

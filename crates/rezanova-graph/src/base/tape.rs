@@ -37,7 +37,7 @@ pub const VERSION: u32 = 1;
 pub const MAX_INSTRUCTIONS: usize = 512;
 /// The most symbols a tape may name.
 pub const MAX_SYMBOLS: usize = 64;
-/// The most elements a list may have (the user's limit of 2026-12-09, final after the benchmark gate, G10).
+/// The most elements a list may have (the user's limit of 2026-12-09, final after the long run of K6).
 pub const MAX_LIST_LENGTH: usize = 10_000;
 
 /// What a symbol stands for in one evaluation.

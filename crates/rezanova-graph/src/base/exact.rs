@@ -25,17 +25,27 @@
 //! form's value there is one rule of propagation for these operations and for the interval operations: the weakest
 //! of the operands' claims and the operation's own. For a plain value, `formed` is `x` itself.
 //!
+//! **Decided by enclosures first, by the numbers where those do not tell** (K1 specification G10). A decision asks
+//! about a single exact number: the form at an end of the cell, or its quotient by a number. The tightest enclosure
+//! of that number ([`Enclosure::tight_ends`]) decides most often: a floor of the enclosure that is one whole number
+//! is the floor of the number, and two enclosures that lie apart order the numbers. Each such conclusion follows from
+//! containment and from the enclosure's being the tightest (a number that is a value of the type is enclosed by
+//! itself alone; zero and the whole numbers that enclosures show are such values). Where an enclosure does not tell
+//! (it holds a whole number without being one, two of them overlap), or is not to be had, the same question is
+//! answered from the fractions, which answer every case. Both ways give the same result, bit for bit; the first is
+//! there for speed only.
+//!
 //! **The length limit.** An exact number is kept while its numerator and denominator together have at most
 //! [`MAX_EXACT_BITS`] bits. A longer result is not refused: it is handed back to be enclosed once ([`Outcome`]), and
 //! only exactness after it is lost. Without a limit a tape that uses one value twice could square a number again
 //! and again, doubling its length each time.
 
-use super::interval::{Decoration, Enclosure};
+use super::interval::{Decoration, Enclosure, Of};
 use super::rational::Rational;
 use super::tape::{Binary, Unary};
 
 /// The most bits an exact number may have, numerator and denominator together (the user's limit of 2026-12-10,
-/// final after the benchmark gate, G10): a limit on what a document may ask to be kept, not on work.
+/// final after the long run of K6): a limit on what a document may ask to be kept, not on work.
 pub const MAX_EXACT_BITS: u64 = 65_536;
 
 /// One end of an enclosure, exactly.
@@ -205,11 +215,52 @@ fn is_a_half(value: &Rational) -> bool {
     twice.is_integer() && !value.is_integer()
 }
 
+/// Whether two enclosures are the same single number: neither has a value above a value of the other.
+fn same_number<I: Enclosure>(a: &I, b: &I) -> bool {
+    a.is_never_above(b) && b.is_never_above(a)
+}
+
+/// Whether the enclosure is the single number zero.
+fn is_zero<I: Enclosure>(a: &I) -> bool {
+    a.is_one_value() && a.is_not_negative() && a.is_not_positive()
+}
+
+/// Whether the number `u` is not above the number `v`, from the tightest enclosure of each. `None` where the two
+/// enclosures overlap without being one number: then only the numbers themselves tell.
+///
+/// Apart one way, `u ≤ v` by containment. Apart the other way, `v ≤ u`, and they are equal only when both are the
+/// value where the enclosures meet; each is then a value of the type, so each enclosure is that one number, which
+/// the first test has answered.
+fn not_above<I: Enclosure>(u: &I, v: &I) -> Option<bool> {
+    if u.is_never_above(v) {
+        Some(true)
+    } else if v.is_never_above(u) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// A step of a form on a cell.
+#[derive(Clone, Debug)]
+pub struct Stepped<I> {
+    /// Its enclosure, with its claim.
+    pub value: I,
+    /// The one whole number that it takes on the cell, where its exact ends give one (K1 specification G9).
+    pub one: Option<Rational>,
+}
+
 /// A floor, ceiling, rounding or sign of the form `p·x + q`, decided from its exact ends. `None` when an end is
 /// unbounded: the caller then takes the step of the form's enclosure.
-pub fn step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational, formed: &I) -> Option<I> {
+pub fn step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational, formed: &I) -> Option<Stepped<I>> {
+    if let Some(decided) = step_by_enclosures(operation, x, p, q, formed) {
+        return Some(decided);
+    }
     let Some(ends) = form_ends(x, p, q) else {
-        return Some(I::nowhere());
+        return Some(Stepped {
+            value: I::nowhere(),
+            one: None,
+        });
     };
     let (End::Number(lo), End::Number(hi)) = ends else {
         return None;
@@ -217,12 +268,11 @@ pub fn step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational, f
     let (first, last) = (stepped(operation, &lo), stepped(operation, &hi));
     if first != last {
         // Across a jump: defined, and nothing more.
-        return Some(I::between(
-            &End::Number(first),
-            &End::Number(last),
-            formed.decoration().min(Decoration::Def),
-            false,
-        ));
+        let decoration = formed.decoration().min(Decoration::Def);
+        return Some(Stepped {
+            value: I::between(&End::Number(first), &End::Number(last), decoration, false),
+            one: None,
+        });
     }
     // One value on the whole cell. A jump of the step can then lie only on the cell's edge, on the side from which
     // the step is continuous; the step is continuous on the cell, though not across that edge.
@@ -233,32 +283,77 @@ pub fn step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational, f
         _ => lo.is_zero(),
     };
     let local = if on_a_jump { Decoration::Dac } else { Decoration::Com };
-    Some(I::between(
+    let value = I::between(
         &number(&first),
         &number(&first),
         formed.decoration().min(local),
         formed.is_differentiable(),
-    ))
+    );
+    Some(Stepped {
+        value,
+        one: Some(first),
+    })
 }
 
-/// The one value that a floor, ceiling, rounding or sign of the form `p·x + q` takes on the cell, when it takes one
-/// (K1 specification G9): the step is the same whole number at both exact ends.
-pub fn one_step<I: Enclosure>(operation: Unary, x: &I, p: &Rational, q: &Rational) -> Option<Rational> {
-    let (End::Number(lo), End::Number(hi)) = form_ends(x, p, q)? else {
-        return None;
+/// [`step`] from the tightest enclosures of the form's two ends; `None` where they do not decide it.
+///
+/// A step of an enclosure that is one whole number is the step of the number it encloses. With that:
+///
+/// - **An end is a whole number** exactly when its enclosure is that one number: a whole number that an enclosure
+///   shows is a value of the type.
+/// - **An end is a half** only when its enclosure is one number: a half strictly inside an enclosure would give the
+///   enclosure's two ends different roundings, and the rounding was one whole number.
+fn step_by_enclosures<I: Enclosure>(
+    operation: Unary,
+    x: &I,
+    p: &Rational,
+    q: &Rational,
+    formed: &I,
+) -> Option<Stepped<I>> {
+    let (lo, hi) = x.tight_ends(p, q, Of::Itself)?;
+    let of = |end: &I| match operation {
+        Unary::Floor => end.floor(),
+        Unary::Ceil => end.ceil(),
+        Unary::Round => end.round(),
+        _ => end.sign(),
     };
-    let (first, last) = (stepped(operation, &lo), stepped(operation, &hi));
-    (first == last).then_some(first)
-}
-
-/// The multiple `k·c` of the tooth on which the form `p·x + q` lies on the whole cell, when it lies on one (K1
-/// specification G9): there the floored remainder by `c` is the form less this multiple.
-pub fn tooth<I: Enclosure>(x: &I, p: &Rational, q: &Rational, c: &Rational) -> Option<Rational> {
-    let (End::Number(lo), End::Number(hi)) = form_ends(x, p, q)? else {
+    let (first, last) = (of(&lo), of(&hi));
+    if !(first.is_one_value() && last.is_one_value()) {
         return None;
+    }
+    if !same_number(&first, &last) {
+        let decoration = formed.decoration().min(Decoration::Def);
+        return Some(Stepped {
+            value: I::span(&first, &last, decoration, false),
+            one: None,
+        });
+    }
+    // Twice a half is an odd whole number. `None` where the type does not hold the double of a single number.
+    let is_a_half = |end: &I| {
+        if !end.is_one_value() {
+            return Some(false);
+        }
+        let twice = end.add(end);
+        twice
+            .is_one_value()
+            .then(|| same_number(&twice, &twice.floor()) && !same_number(end, &end.floor()))
     };
-    let first = lo.checked_div(c)?.floor();
-    (first == hi.checked_div(c)?.floor()).then(|| c * &Rational::from_integer(first))
+    let on_a_jump = match operation {
+        Unary::Floor => same_number(&lo, &first),
+        Unary::Ceil => same_number(&hi, &last),
+        Unary::Round => is_a_half(&lo)? || is_a_half(&hi)?,
+        _ => is_zero(&lo),
+    };
+    let local = if on_a_jump { Decoration::Dac } else { Decoration::Com };
+    Some(Stepped {
+        value: I::span(
+            &first,
+            &first,
+            formed.decoration().min(local),
+            formed.is_differentiable(),
+        ),
+        one: Some(first.single_value()?),
+    })
 }
 
 /// The absolute value of the form `p·x + q` where the form has one sign on the cell, by its exact ends. `None`
@@ -284,29 +379,57 @@ pub fn absolute<I: Enclosure>(x: &I, p: &Rational, q: &Rational, formed: &I) -> 
     ))
 }
 
-/// The floored remainder of the form `p·x + q` by the exact number `c`.
+/// A floored remainder of a form by a number, on a cell.
+#[derive(Clone, Debug)]
+pub struct Remainder<I> {
+    /// Its enclosure, with its claim.
+    pub value: I,
+    /// Where the form lies on one tooth on the whole cell (K1 specification G9): the addend `q − k·c` of the line
+    /// `p·x + (q − k·c)` that the remainder is there.
+    pub addend: Option<Rational>,
+}
+
+/// The floored remainder of the form `p·x + q` by the exact number `c`, whose tightest enclosure is `divisor`.
 ///
 /// The two quotients `⌊(p·a + q)/c⌋` and `⌊(p·b + q)/c⌋` are exact. Equal: one tooth, on which the remainder is
 /// the form minus a whole multiple of `c`. Different: the whole tooth, `[0, c]` or `[c, 0]` by the sign of `c`.
-pub fn remainder_by<I: Enclosure>(x: &I, p: &Rational, q: &Rational, c: &Rational, formed: &I) -> I {
+pub fn remainder_by<I: Enclosure>(
+    x: &I,
+    p: &Rational,
+    q: &Rational,
+    c: &Rational,
+    divisor: &I,
+    formed: &I,
+) -> Remainder<I> {
+    if let Some(decided) = remainder_by_a_guess(x, p, q, c, divisor, formed) {
+        return decided;
+    }
+    let nowhere = || Remainder {
+        value: I::nowhere(),
+        addend: None,
+    };
     if c.is_zero() {
-        return I::nowhere();
+        return nowhere();
     }
     let Some(ends) = form_ends(x, p, q) else {
-        return I::nowhere();
+        return nowhere();
     };
     let zero = Rational::zero();
-    let tooth = |decoration: Decoration| {
+    let tooth = || {
         let (lo, hi) = if c.is_positive() { (&zero, c) } else { (c, &zero) };
-        I::between(&number(lo), &number(hi), decoration.min(Decoration::Def), false)
+        let decoration = formed.decoration().min(Decoration::Def);
+        Remainder {
+            value: I::between(&number(lo), &number(hi), decoration, false),
+            addend: None,
+        }
     };
     let (End::Number(lo), End::Number(hi)) = ends else {
-        return tooth(formed.decoration());
+        return tooth();
     };
     let quotient = |value: &Rational| value.checked_div(c).expect("c is not zero").floor();
     let first = quotient(&lo);
     if first != quotient(&hi) {
-        return tooth(formed.decoration());
+        return tooth();
     }
     let shift = c * &Rational::from_integer(first);
     let (below, above) = (&lo - &shift, &hi - &shift);
@@ -316,12 +439,118 @@ pub fn remainder_by<I: Enclosure>(x: &I, p: &Rational, q: &Rational, c: &Rationa
     } else {
         Decoration::Com
     };
-    I::between(
+    let value = I::between(
         &End::Number(below),
         &End::Number(above),
         formed.decoration().min(local),
         formed.is_differentiable(),
-    )
+    );
+    Remainder {
+        value,
+        addend: Some(q - &shift),
+    }
+}
+
+/// [`remainder_by`] from a guess of the tooth, checked exactly; `None` where there is no guess, where it is wrong
+/// by more than one tooth, or where the check is not decided by enclosures.
+///
+/// The type proposes a whole number `k` for `⌊(p·a + q)/c⌋` from its ordinary arithmetic. The line with the addend
+/// `q − k·c` is the remainder on the tooth of `k`, and the tightest enclosures of its two ends say whether the
+/// guess holds: the form's lower end lies on that tooth exactly when that line is there in `[0, c)` (in `(c, 0]`
+/// for a negative `c`), and so does the upper end. So one exact rounding of two ends gives the check, the decision
+/// between one tooth and several, and the remainder's own ends. **Nothing is taken from the guess itself.**
+///
+/// - **Against zero** an end is always decided: zero is a value of every type.
+/// - **Against `c`** it is decided where the two enclosures lie apart. Where they do not (the end is `c` itself, or
+///   next to it, and `c` is no value of the type), the same end of the line on the next tooth, which is the end
+///   less `c`, is asked against zero.
+/// - **A guess one tooth off** (a quotient next to a whole number, rounded to the wrong side) is seen by the same
+///   check, which also says to which side; the neighbour is then checked in its place.
+fn remainder_by_a_guess<I: Enclosure>(
+    x: &I,
+    p: &Rational,
+    q: &Rational,
+    c: &Rational,
+    divisor: &I,
+    formed: &I,
+) -> Option<Remainder<I>> {
+    if c.is_zero() {
+        return None;
+    }
+    let mut k = formed.whole_quotient_guess(divisor)?;
+    if !k.is_integer() {
+        return None;
+    }
+    let zero = I::number(Rational::ZERO);
+    let positive = c.is_positive();
+    // The remainder on the tooth of a whole number: the line's addend, and the tightest enclosures of its two ends.
+    let on_tooth = |k: &Rational| {
+        let addend = q - &(c * k);
+        let ends = x.tight_ends(p, &addend, Of::Itself)?;
+        Some((addend, ends))
+    };
+    // Whether an end is not before its tooth: on the side of zero.
+    let not_before = |r: &I| {
+        if positive {
+            not_above(&zero, r)
+        } else {
+            not_above(r, &zero)
+        }
+    };
+    // Whether an end has reached the far side of the tooth of `k`, which is `c`.
+    let reached = |r: &I, k: &Rational, upper: bool| {
+        let by_enclosures = if positive {
+            not_above(divisor, r)
+        } else {
+            not_above(r, divisor)
+        };
+        by_enclosures.or_else(|| {
+            let (_, (below, above)) = on_tooth(&(k + Rational::ONE))?;
+            not_before(if upper { &above } else { &below })
+        })
+    };
+    for _ in 0..2 {
+        let (addend, (below, above)) = on_tooth(&k)?;
+        // The lower end on the tooth of k: then k is its quotient. Otherwise the check names the side.
+        if !not_before(&below)? {
+            k = &k - Rational::ONE;
+            continue;
+        }
+        if reached(&below, &k, false)? {
+            k = &k + Rational::ONE;
+            continue;
+        }
+        // The upper end is not before the lower one, so only the side away from it is asked.
+        let upper_on_it = if positive {
+            !reached(&above, &k, true)?
+        } else {
+            not_before(&above)?
+        };
+        if !upper_on_it {
+            let decoration = formed.decoration().min(Decoration::Def);
+            let value = if positive {
+                I::span(&zero, divisor, decoration, false)
+            } else {
+                I::span(divisor, &zero, decoration, false)
+            };
+            return Some(Remainder { value, addend: None });
+        }
+        let local = if is_zero(&below) || is_zero(&above) {
+            Decoration::Dac
+        } else {
+            Decoration::Com
+        };
+        return Some(Remainder {
+            value: I::span(
+                &below,
+                &above,
+                formed.decoration().min(local),
+                formed.is_differentiable(),
+            ),
+            addend: Some(addend),
+        });
+    }
+    None
 }
 
 /// The floored remainder of the exact number `c` by the form `p·y + q`, where the form has one sign on the cell and
@@ -389,6 +618,9 @@ pub fn remainder_of<I: Enclosure>(c: &Rational, y: &I, p: &Rational, q: &Rationa
 /// The exact number `c` divided by the form `p·y + q`, where the form has one sign on the cell. `None` where the
 /// form reaches zero: the caller then divides the enclosures.
 pub fn quotient_of<I: Enclosure>(c: &Rational, y: &I, p: &Rational, q: &Rational, formed: &I) -> Option<I> {
+    if let Some(decided) = quotient_by_enclosures(c, y, p, q, formed) {
+        return decided;
+    }
     let Some((lo, hi)) = form_ends(y, p, q) else {
         return Some(I::nowhere());
     };
@@ -411,27 +643,123 @@ pub fn quotient_of<I: Enclosure>(c: &Rational, y: &I, p: &Rational, q: &Rational
     ))
 }
 
-/// The smaller (`Binary::Min`) or the larger (`Binary::Max`) of the form `p·x + q` and the exact number `c`,
+/// [`quotient_of`] from the tightest enclosures of the form's two ends and of the two quotients; the outer `None`
+/// where they do not decide it. With one sign of the divisor, `c/y` falls as `y` grows where `c` is positive and
+/// rises where it is negative, so the sign of `c` orders the two quotients.
+fn quotient_by_enclosures<I: Enclosure>(
+    c: &Rational,
+    y: &I,
+    p: &Rational,
+    q: &Rational,
+    formed: &I,
+) -> Option<Option<I>> {
+    let (lo, hi) = y.tight_ends(p, q, Of::Itself)?;
+    let zero = I::number(Rational::ZERO);
+    let (positive, negative) = (!not_above(&lo, &zero)?, !not_above(&zero, &hi)?);
+    if !(positive || negative) {
+        return Some(None);
+    }
+    let (at_lo, at_hi) = y.tight_ends(p, q, Of::Under(c))?;
+    let (below, above) = if c.is_negative() {
+        (at_lo, at_hi)
+    } else {
+        (at_hi, at_lo)
+    };
+    Some(Some(I::span(
+        &below,
+        &above,
+        formed.decoration(),
+        formed.is_differentiable(),
+    )))
+}
+
+/// Whether the upper end of the form `p·x + q` is not above the exact number `c`, and whether its lower end is not
+/// below it, from the tightest enclosures `ends` of the two ends and `bound` of `c`; `None` where enclosures do not
+/// decide both.
+///
+/// Where an end and `c` lie apart, their enclosures tell. Where they do not (the end is `c` itself, or next to it,
+/// and `c` is no value of the type), the same end of the form less `c` is asked against zero, which is a value of
+/// every type.
+fn against<I: Enclosure>(
+    x: &I,
+    p: &Rational,
+    q: &Rational,
+    c: &Rational,
+    bound: &I,
+    (lo, hi): &(I, I),
+) -> Option<(bool, bool)> {
+    let (below, above) = (not_above(hi, bound), not_above(bound, lo));
+    if let (Some(below), Some(above)) = (below, above) {
+        return Some((below, above));
+    }
+    let zero = I::number(Rational::ZERO);
+    let (less_lo, less_hi) = x.tight_ends(p, &(q - c), Of::Itself)?;
+    Some((
+        below.or_else(|| not_above(&less_hi, &zero))?,
+        above.or_else(|| not_above(&zero, &less_lo))?,
+    ))
+}
+
+/// Whether the form `p·x + q` is nowhere above the exact number `c` on the cell, and whether it is nowhere below
+/// it; `bound` is the tightest enclosure of `c`. `None` where `x` has no value.
+pub fn order<I: Enclosure>(x: &I, p: &Rational, q: &Rational, c: &Rational, bound: &I) -> Option<(bool, bool)> {
+    if let Some(ends) = x.tight_ends(p, q, Of::Itself)
+        && let Some(order) = against(x, p, q, c, bound, &ends)
+    {
+        return Some(order);
+    }
+    form_ends(x, p, q).map(|(lo, hi)| {
+        let bound = End::Number(c.clone());
+        (hi <= bound, lo >= bound)
+    })
+}
+
+/// The smaller (`Binary::Min`) or the larger (`Binary::Max`) of the form `p·x + q` and the exact number `c`, whose
+/// tightest enclosure is `bound`,
 /// compared exactly: the form itself where it wins on the whole cell, the number where it wins, and otherwise
 /// their hull, with a possible corner.
-pub fn extreme<I: Enclosure>(operation: Binary, x: &I, p: &Rational, q: &Rational, c: &Rational, formed: &I) -> I {
+pub fn extreme<I: Enclosure>(
+    operation: Binary,
+    x: &I,
+    p: &Rational,
+    q: &Rational,
+    c: &Rational,
+    bound: &I,
+    formed: &I,
+) -> I {
+    let smaller = operation == Binary::Min;
+    let (decoration, differentiable) = (formed.decoration(), formed.is_differentiable());
+    if let Some(ends) = x.tight_ends(p, q, Of::Itself)
+        && let Some((below, above)) = against(x, p, q, c, bound, &ends)
+    {
+        let (lo, hi) = ends;
+        let (form_wins, number_wins) = if smaller { (below, above) } else { (above, below) };
+        return if form_wins {
+            I::span(&lo, &hi, decoration, differentiable)
+        } else if number_wins {
+            I::span(bound, bound, decoration, differentiable)
+        } else if smaller {
+            I::span(&lo, bound, decoration, false)
+        } else {
+            I::span(bound, &hi, decoration, false)
+        };
+    }
     let Some((lo, hi)) = form_ends(x, p, q) else {
         return I::nowhere();
     };
     let bound = number(c);
-    let smaller = operation == Binary::Min;
     let (form_wins, number_wins) = if smaller {
         (hi <= bound, lo >= bound)
     } else {
         (lo >= bound, hi <= bound)
     };
     if form_wins {
-        I::between(&lo, &hi, formed.decoration(), formed.is_differentiable())
+        I::between(&lo, &hi, decoration, differentiable)
     } else if number_wins {
-        I::between(&bound, &bound, formed.decoration(), formed.is_differentiable())
+        I::between(&bound, &bound, decoration, differentiable)
     } else if smaller {
-        I::between(&lo, &bound, formed.decoration(), false)
+        I::between(&lo, &bound, decoration, false)
     } else {
-        I::between(&bound, &hi, formed.decoration(), false)
+        I::between(&bound, &hi, decoration, false)
     }
 }
