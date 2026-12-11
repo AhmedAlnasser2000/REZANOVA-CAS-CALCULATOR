@@ -48,7 +48,10 @@ All 23 steps passed on `819f6fef` (14/n; the later commits are records, and main
 - **Memory protocol, file sizes and CI-gate alignment:** pass.
 - **The benchmark files:** 347 cases valid; the stored requests equal the page's reading (`requests.ts --check`).
 
-(In progress: written when the run finishes.)
+## The Equation checks CI's e2e-linux runs
+
+- **`npm run test:equation-benchmark`:** 347 cases valid; requests read as stored; both WebAssembly builds (plain and SIMD) grade the 270 per-PR cases with 0 differences from the pinned grades, the three W2a cases included.
+- **`npm run test:equation-engine`:** the 5,695 responses through fresh workers in Chromium, with the build choice, previews, the memory stop, the crash and Stop: passed (2.2 min).
 
 ## Visual evidence (Playwright, AGENTS.md's visual-output rule)
 
