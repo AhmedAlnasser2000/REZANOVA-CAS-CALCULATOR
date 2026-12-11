@@ -1,0 +1,507 @@
+# id	tool	output hash	verdict	note (read by a person against the case answer; W1b)
+p1-poly-001	giac	a2816e9b2982	agree	
+p1-poly-001	sympy	c5a7386300c4	agree	
+p1-poly-001	maxima	120a308b6fd0	agree	
+p1-poly-001	pari	d3ac17438edf	agree	numeric roots
+p1-poly-002	giac	0040bda87491	agree	
+p1-poly-002	sympy	ef1fbdad0bea	agree	
+p1-poly-002	maxima	c3bebb269d04	agree	
+p1-poly-002	pari	12938d8ffcda	agree	numeric roots
+p1-poly-003	giac	00910fba94ea	agree	
+p1-poly-003	sympy	6cde442a6742	agree	
+p1-poly-003	maxima	d982d0e6c26f	partial	also lists the two non-real cube roots: to_poly_solve solves over ℂ
+p1-poly-003	pari	789d4c99df96	agree	numeric root; Galois group S3, solvable
+p1-poly-004	giac	a7d1a70765ca	agree	numeric root
+p1-poly-004	sympy	662d019153c9	agree	CRootOf, the real root as a root of the polynomial
+p1-poly-004	maxima	48ed99c6cd64	partial	all five roots over ℂ, numerically; the real one 1.1673040153 is wrong from the 8th digit (1.1673039783)
+p1-poly-004	pari	b19b91769928	agree	numeric root; Galois group S5, not solvable: confirms no radical form
+p1-rat-001	giac	4f53cda18c2b	agree	
+p1-rat-001	sympy	9eebeeda6f61	agree	
+p1-rat-001	maxima	61f2a5db4c8a	agree	
+p1-rad-001	giac	857d5d791fca	agree	
+p1-rad-001	sympy	bcd69d66128e	agree	
+p1-rad-001	maxima	303c0de180b4	agree	
+p1-exp-001	giac	56bc541495ae	agree	
+p1-exp-001	sympy	b707d5712e46	agree	
+p1-exp-001	maxima	f7474adfddda	cannot	unable to solve
+p1-log-001	giac	a6df2cc63790	agree	
+p1-log-001	sympy	5c4be08ff678	cannot	left as a ConditionSet
+p1-log-001	maxima	885be30eb9f3	disagree	adds x = −2, outside the domain: log₂(−2) is not real, and even with complex logarithms the sum is 3 + 2πi/ln 2
+p1-trig-001	giac	31dff028aa6b	partial	only the solutions in one period, without 2πk
+p1-trig-001	sympy	82d5ce0c0b0f	agree	
+p1-trig-001	maxima	420588396614	agree	
+p1-abs-001	giac	4e733d4ef75c	agree	
+p1-abs-001	sympy	0b1b875b1a42	agree	
+p1-ineq-001	giac	cfcd99db9c14	agree	
+p1-ineq-001	sympy	a072a261b546	agree	
+p1-ineq-001	qepcad	0b91f348aa2b	agree	
+p1-sys-001	giac	be3360a108d9	agree	
+p1-sys-001	sympy	d2d5e35fbdcf	agree	
+p1-sys-001	maxima	81307c19a12b	agree	
+p1-param-001	giac	7a17601c02aa	partial	the generic roots only: no case a = 0, no condition a ≤ 1/4
+p1-param-001	sympy	8be0a907ec3c	partial	the generic roots intersected with ℝ: no case a = 0
+p1-param-001	maxima	1702fd5495ce	partial	the generic roots only: no case a = 0, no condition a ≤ 1/4
+p1-lambert-001	giac	e3e9547fbc7c	agree	
+p1-lambert-001	sympy	ce5d673adc2e	cannot	left as a ConditionSet
+p1-lambert-001	maxima	ff2e21deb51c	cannot	unable to solve
+nabs-001	giac	b08d432d2d71	agree	x > 1 with 1 and 0
+nabs-001	sympy	447c0e465f2a	agree	
+nabs-001	maxima	23bb4e7b1d5a	agree	x = c + 1 for c ≥ 0, with 0 and 1
+nabs-002	giac	e4ff855f5a54	cannot	an error ("Unable to sort")
+nabs-002	sympy	9eebeeda6f61	disagree	says no solution; the answer is (0, 1)
+nabs-003	giac	1237c00b2fc6	agree	x > a with a and 0, assuming a > 0
+nabs-003	sympy	c3cace1affbe	agree	
+w5-cubic-001	giac	dadac8ca1176	partial	roots kept as rootof
+w5-cubic-001	sympy	7fe07b232874	partial	correct values written with complex radicals, not a real form
+w5-cubic-001	maxima	dd5b3373ef5b	partial	two roots in complex radicals, one as 2cos(2π/9)
+w5-cubic-001	pari	7270f8654acb	agree	numeric roots; Galois group A3, cyclic
+w3-qe-001	qepcad	c99fd269c5ea	agree	−2 < a < 2
+w4-cplx-001	giac	a0da61226f86	agree	
+w4-cplx-001	sympy	54751bc9c796	agree	
+w4-cplx-001	maxima	970e76dd3fc3	agree	
+w4-cplx-001	pari	a4553224c436	agree	numeric roots
+w4-lambert-001	giac	79c5e416e0e6	partial	the real solution only, numerically
+w4-lambert-001	sympy	1ee56e086c8c	cannot	left as a ConditionSet
+w4-lambert-001	maxima	4bf62b6f88e1	partial	one formula with a formal integer inside the exponent; as written it is the principal solution only
+w5-floor-001	giac	0c4e4d244357	cannot	unable to isolate floor
+w5-floor-001	sympy	1d371e397607	cannot	left as a ConditionSet
+w6-ode-001	giac	adbdabb7953c	agree	
+w6-ode-001	sympy	06f20a262f53	agree	
+w6-ode-001	maxima	6098ef26358b	agree	
+grpA-L1008	giac	df4850f97ee7	partial	numerically 7·10⁻¹⁶, not the exact 0
+grpA-L1008	sympy	5a29a7052f6f	cannot	left as a ConditionSet
+grpA-L1008	maxima	ac9f8ea26727	cannot	unable to solve
+grpA-L474	giac	4d9f5f272563	agree	numeric root
+grpA-L474	sympy	f7896fcf038f	cannot	left as a ConditionSet
+grpA-L474	maxima	4f1fc1b01979	cannot	unable to solve
+parked-L62-real	giac	39b9df97e19b	agree	
+parked-L62-real	sympy	4923a8a6671e	agree	
+parked-L62-real	maxima	c52d4cebdfb7	agree	
+w5-denest-001	giac	e12324a264d1	agree	auto: the same values numerically
+w5-denest-001	sympy	dc70a9245d3b	agree	auto: the same values numerically
+w5-denest-001	maxima	d32973cb4717	agree	auto: the same values numerically
+w5-denest-001	pari	46a298232741	agree	auto: the same values numerically
+p1-poly-005	giac	137ca859ba8a	agree	auto: the same values numerically
+p1-poly-005	sympy	f5e1420e13fd	agree	auto: the same values numerically
+p1-poly-005	maxima	9e771884be31	agree	auto: the same values numerically
+p1-poly-005	pari	0f1901181caa	agree	auto: the same values numerically
+p1-poly-006	giac	857d5d791fca	agree	auto: the same values numerically
+p1-poly-006	sympy	bcd69d66128e	agree	auto: the same values numerically
+p1-poly-006	maxima	303c0de180b4	agree	auto: the same values numerically
+p1-poly-006	pari	219a642c81f1	agree	auto: the same values numerically
+p1-poly-007	giac	6815a3a9400f	agree	auto: the same values numerically
+p1-poly-007	sympy	d2b29845c89d	agree	auto: the same values numerically
+p1-poly-007	maxima	3a2537b19da1	agree	auto: the same values numerically
+p1-poly-007	pari	201aaf246750	agree	auto: the same values numerically
+p1-poly-008	giac	14dbda6ce243	agree	auto: the same values numerically
+p1-poly-008	sympy	04fa602670ad	agree	auto: the same values numerically
+p1-poly-008	maxima	67ef2a272a7b	agree	auto: the same values numerically
+p1-poly-008	pari	61744082ab67	agree	auto: the same values numerically
+p1-poly-009	giac	6fbe728d3130	agree	auto: the same values numerically
+p1-poly-009	sympy	27298a6eca67	agree	auto: the same values numerically
+p1-poly-009	maxima	6f75fedc1bbb	agree	auto: the same values numerically
+p1-poly-009	pari	6864a11a3446	agree	auto: the same values numerically
+p1-poly-010	giac	c2605c3c52b7	agree	auto: the same values numerically
+p1-poly-010	sympy	bc4da8d7b01a	agree	auto: the same values numerically
+p1-poly-010	maxima	e1637369b636	agree	auto: the same values numerically
+p1-poly-010	pari	bfb1a182f3c1	agree	auto: the same values numerically
+p1-poly-011	giac	1eb5de2f94a6	agree	auto: the same values numerically
+p1-poly-011	sympy	8298d0492354	agree	auto: the same values numerically
+p1-poly-011	maxima	357246696fe2	agree	auto: the same values numerically
+p1-poly-011	pari	58390f6ac2dc	agree	auto: the same values numerically
+p1-poly-012	giac	45db91e09179	agree	auto: the same values numerically
+p1-poly-012	sympy	234d40ea1305	agree	auto: the same values numerically
+p1-poly-012	maxima	9fad4a5faad5	agree	auto: the same values numerically
+p1-poly-012	pari	c719c3946135	agree	auto: the same values numerically
+p1-poly-013	giac	2b1ad5655b30	agree	auto: the same values numerically
+p1-poly-013	sympy	d40b4e4c996a	agree	auto: the same values numerically
+p1-poly-013	maxima	d9cc34b201e7	agree	auto: the same values numerically
+p1-poly-013	pari	014f48663d29	agree	auto: the same values numerically
+p1-poly-014	giac	6815a3a9400f	agree	auto: the same values numerically
+p1-poly-014	sympy	d2b29845c89d	agree	auto: the same values numerically
+p1-poly-014	maxima	cf85ef6414ad	partial	auto: the same real values, plus non-real ones
+p1-poly-014	pari	6b0552ea0746	agree	auto: the same values numerically
+p1-poly-015	giac	14dbda6ce243	agree	auto: the same values numerically
+p1-poly-015	sympy	04fa602670ad	agree	auto: the same values numerically
+p1-poly-015	maxima	b0e0557135d5	partial	auto: the same real values, plus non-real ones
+p1-poly-015	pari	51da9ab7c951	agree	auto: the same values numerically
+p1-poly-016	giac	953d15965dc6	agree	auto: the same values numerically
+p1-poly-016	sympy	cd80994abb0d	agree	auto: the same values numerically
+p1-poly-016	maxima	c7b82a4153b9	agree	auto: the same values numerically
+p1-poly-016	pari	82a936c1b0c9	agree	auto: the same values numerically
+p1-poly-017	giac	45db91e09179	agree	auto: the same values numerically
+p1-poly-017	sympy	234d40ea1305	agree	auto: the same values numerically
+p1-poly-017	maxima	5d5026014da7	partial	auto: the same real values, plus non-real ones
+p1-poly-017	pari	5ab17810056e	agree	auto: the same values numerically
+p1-poly-020	sympy	a84f2fc8f1c4	agree	auto: the same values numerically
+p1-poly-020	pari	489d1754e565	agree	auto: the same values numerically
+p1-poly-021	giac	71fddc009e0d	agree	auto: the same values numerically
+p1-poly-021	sympy	61f888442ca1	agree	auto: the same values numerically
+p1-poly-021	maxima	5e49582f6772	agree	auto: the same values numerically
+p1-poly-021	pari	96b6006dad20	agree	auto: the same values numerically
+p1-poly-022	giac	5a3937b8f730	agree	auto: the same values numerically
+p1-poly-022	sympy	1cfab53cd790	agree	auto: the same values numerically
+p1-poly-022	maxima	f316f7851b72	agree	auto: the same values numerically
+p1-poly-022	pari	de847154d023	agree	auto: the same values numerically
+p1-poly-023	giac	ec4bce4cc877	agree	auto: the same values numerically
+p1-poly-023	sympy	e28a32c168fb	agree	auto: the same values numerically
+p1-poly-023	maxima	d27daca8aed5	partial	auto: the same real values, plus non-real ones
+p1-poly-023	pari	a6dab5dd4193	agree	auto: the same values numerically
+p1-poly-024	giac	d5c7bbb11d5e	agree	auto: the same values numerically
+p1-poly-024	sympy	56351eb92b24	agree	auto: the same values numerically
+p1-poly-024	maxima	f01c64eac818	partial	auto: the same real values, plus non-real ones
+p1-poly-024	pari	d6dc5b84caf3	agree	auto: the same values numerically
+p1-poly-025	giac	ab1b1f5136c8	agree	auto: the same values numerically
+p1-poly-025	sympy	bb4adc1b04b3	agree	auto: the same values numerically
+p1-poly-025	maxima	758af081e37a	agree	auto: the same values numerically
+p1-poly-025	pari	308569c1eec6	agree	auto: the same values numerically
+p1-poly-026	giac	05ea4821019d	agree	auto: the same values numerically
+p1-poly-026	sympy	a00644508de9	agree	auto: the same values numerically
+p1-poly-026	maxima	596352cc05bc	agree	auto: the same values numerically
+p1-poly-026	pari	8fdd2ccdb5b0	agree	auto: the same values numerically
+p1-poly-027	giac	41505e0fdaef	agree	auto: the same values numerically
+p1-poly-027	sympy	1d401c593397	agree	auto: the same values numerically
+p1-poly-027	maxima	15afeb42c904	agree	auto: the same values numerically
+p1-poly-027	pari	36bcccb5b5f1	agree	auto: the same values numerically
+p1-poly-028	giac	953d15965dc6	agree	auto: the same values numerically
+p1-poly-028	sympy	cd80994abb0d	agree	auto: the same values numerically
+p1-poly-028	maxima	a1001374b6e7	partial	auto: the same real values, plus non-real ones
+p1-poly-028	pari	24ca940baf9d	agree	auto: the same values numerically
+p1-rat-002	giac	137ca859ba8a	agree	auto: the same values numerically
+p1-rat-002	sympy	f5e1420e13fd	agree	auto: the same values numerically
+p1-rat-002	maxima	9e771884be31	agree	auto: the same values numerically
+p1-rat-003	giac	6c24599b69cb	agree	auto: the same values numerically
+p1-rat-003	sympy	988e1f332751	agree	auto: the same values numerically
+p1-rat-003	maxima	a2d39e6d150b	agree	auto: the same values numerically
+p1-rat-004	giac	14dbda6ce243	agree	auto: the same values numerically
+p1-rat-004	sympy	04fa602670ad	agree	auto: the same values numerically
+p1-rat-004	maxima	67ef2a272a7b	agree	auto: the same values numerically
+p1-rad-002	giac	6733ccaa8671	agree	auto: the same values numerically
+p1-rad-002	sympy	3078ce917db3	agree	auto: the same values numerically
+p1-rad-002	maxima	8a353e97cc74	agree	auto: the same values numerically
+p1-rad-003	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-rad-003	sympy	c7401b91208a	agree	auto: the same values numerically
+p1-rad-003	maxima	b3cc5baa22b7	agree	auto: the same values numerically
+p1-rad-004	giac	a6df2cc63790	agree	auto: the same values numerically
+p1-rad-004	sympy	79bc9b3597a1	agree	auto: the same values numerically
+p1-rad-004	maxima	f2713c7c77a2	agree	auto: the same values numerically
+p1-rad-005	giac	6733ccaa8671	agree	auto: the same values numerically
+p1-rad-005	sympy	3078ce917db3	agree	auto: the same values numerically
+p1-rad-005	maxima	8a353e97cc74	agree	auto: the same values numerically
+p1-rad-006	giac	1fe1cfb1a066	agree	auto: the same values numerically
+p1-rad-006	sympy	d56a5b5f9f08	agree	auto: the same values numerically
+p1-rad-006	maxima	bda4b16dd645	agree	auto: the same values numerically
+p1-rad-008	giac	7b6f40b0daae	agree	auto: the same values numerically
+p1-rad-008	sympy	6b7137c376e7	agree	auto: the same values numerically
+p1-rad-008	maxima	3a6fcba7b779	agree	auto: the same values numerically
+p1-rad-009	giac	857d5d791fca	agree	auto: the same values numerically
+p1-rad-009	sympy	bcd69d66128e	agree	auto: the same values numerically
+p1-rad-009	maxima	303c0de180b4	agree	auto: the same values numerically
+p1-exp-002	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-exp-002	sympy	c7401b91208a	agree	auto: the same values numerically
+p1-exp-003	giac	c7ab483e7b84	agree	auto: the same values numerically
+p1-exp-003	sympy	4e530b6e952a	agree	auto: the same values numerically
+p1-exp-004	giac	56bc541495ae	agree	auto: the same values numerically
+p1-exp-004	sympy	b707d5712e46	agree	auto: the same values numerically
+p1-exp-005	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-exp-005	sympy	c7401b91208a	agree	auto: the same values numerically
+p1-exp-007	giac	dfbc69e578ca	agree	auto: the same values numerically
+p1-exp-007	sympy	7f8425568649	agree	auto: the same values numerically
+p1-exp-008	giac	7119af2c86e0	agree	auto: the same values numerically
+p1-exp-008	sympy	386bef1c87ea	agree	auto: the same values numerically
+p1-exp-008	maxima	62ccb9f50626	cannot	auto: not an answer
+p1-exp-009	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-exp-009	sympy	c7401b91208a	agree	auto: the same values numerically
+p1-exp-009	maxima	059a36bed754	cannot	auto: not an answer
+p1-log-002	giac	fd1c63306716	agree	auto: the same values numerically
+p1-log-002	sympy	5258383b24d1	agree	auto: the same values numerically
+p1-log-002	maxima	50f0bf8c56c5	agree	auto: the same values numerically
+p1-log-003	giac	05ea4821019d	agree	auto: the same values numerically
+p1-log-003	sympy	a00644508de9	agree	auto: the same values numerically
+p1-log-003	maxima	596352cc05bc	agree	auto: the same values numerically
+p1-log-004	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-log-005	giac	51cc11f88d5d	agree	auto: the same values numerically
+p1-log-005	sympy	fbe404b18d6d	agree	auto: the same values numerically
+p1-log-005	maxima	5379fb1e11d1	agree	auto: the same values numerically
+p1-log-007	giac	35007303be3e	agree	auto: the same values numerically
+p1-log-007	sympy	a1921ba061f3	agree	auto: the same values numerically
+p1-log-007	maxima	d5b249cf52cd	agree	auto: the same values numerically
+p1-log-009	giac	b63b2a0a7655	agree	auto: the same values numerically
+p1-log-009	sympy	c7401b91208a	agree	auto: the same values numerically
+p1-log-009	maxima	b3cc5baa22b7	agree	auto: the same values numerically
+p1-trig-011	giac	cc77ff0acfb2	cannot	auto: not an answer
+p1-abs-002	giac	2024c9d989d2	agree	auto: the same values numerically
+p1-abs-002	sympy	003f6c94db76	agree	auto: the same values numerically
+p1-abs-002	maxima	dcda5fa73012	agree	auto: the same values numerically
+p1-abs-003	giac	d02a5f30cba9	agree	auto: the same values numerically
+p1-abs-003	sympy	c05a2e045fdc	agree	auto: the same values numerically
+p1-abs-003	maxima	4c8853871ddb	agree	auto: the same values numerically
+p1-abs-007	giac	da2b49dbd0c3	agree	auto: the same values numerically
+p1-abs-007	sympy	d06957a1400b	agree	auto: the same values numerically
+p1-abs-007	maxima	a9de46c565b6	agree	auto: the same values numerically
+p1-ineq-007	giac	953d15965dc6	agree	auto: the same values numerically
+p1-ineq-007	sympy	cd80994abb0d	agree	auto: the same values numerically
+p1-sys-002	sympy	1d8a70fe0b3d	agree	auto: the same values numerically
+p1-sys-002	maxima	0597095a2921	agree	auto: the same values numerically
+p1-sys-003	sympy	c032ef4a189f	agree	auto: the same values numerically
+p1-sys-003	maxima	959703f1044c	agree	auto: the same values numerically
+p1-sys-004	sympy	50a14d899605	agree	auto: the same values numerically
+p1-sys-004	maxima	b5cb92ac5974	agree	auto: the same values numerically
+p1-sys-006	sympy	1cd729b3d383	agree	auto: the same values numerically
+p1-sys-006	maxima	33d763aa0f5d	agree	auto: the same values numerically
+p1-sys-007	sympy	c440c37f183f	agree	auto: the same values numerically
+p1-sys-007	maxima	10e09cc5e2e7	agree	auto: the same values numerically
+p1-sys-008	sympy	6c4bb5a19555	agree	auto: the same values numerically
+p1-sys-008	maxima	44eab2c6c286	agree	auto: the same values numerically
+p1-sys-009	sympy	c72fee0b3f2f	agree	auto: the same values numerically
+p1-sys-009	maxima	3dec0de84bdb	agree	auto: the same values numerically
+p1-lambert-002	giac	75049fa322aa	agree	auto: the same values numerically
+p1-lambert-002	sympy	038a207cf06e	cannot	auto: not an answer
+p1-lambert-003	giac	75049fa322aa	agree	auto: the same values numerically
+p1-lambert-003	sympy	038a207cf06e	cannot	auto: not an answer
+p1-lambert-004	giac	dac09fe05a62	agree	auto: the same values numerically
+p1-lambert-004	sympy	9c294f616db8	cannot	auto: not an answer
+p1-lambert-005	giac	39fa316b06f9	agree	auto: the same values numerically
+p1-lambert-005	sympy	c2750a339e3d	cannot	auto: not an answer
+p1-cplx-001	giac	2ea247f10f11	agree	auto: the same values numerically
+p1-cplx-001	sympy	f9d6c1b6b3c5	agree	auto: the same values numerically
+p1-cplx-001	maxima	e57426c1f013	agree	auto: the same values numerically
+p1-cplx-001	pari	921be092b280	agree	auto: the same values numerically
+p1-cplx-002	giac	9bb77a8c1501	agree	auto: the same values numerically
+p1-cplx-002	sympy	67dd02c39899	agree	auto: the same values numerically
+p1-cplx-002	maxima	93ea8f53fdaf	agree	auto: the same values numerically
+p1-cplx-002	pari	eb76f7b8c71e	agree	auto: the same values numerically
+p1-cplx-003	sympy	8ec758bf39f2	agree	auto: the same values numerically
+p1-cplx-003	maxima	a1001374b6e7	agree	auto: the same values numerically
+p1-cplx-003	pari	7423a1ec004b	agree	auto: the same values numerically
+p1-cplx-005	giac	0040bda87491	agree	auto: the same values numerically
+p1-cplx-005	sympy	ef1fbdad0bea	agree	auto: the same values numerically
+p1-cplx-005	maxima	c3bebb269d04	agree	auto: the same values numerically
+p1-cplx-005	pari	c311918d23a6	agree	auto: the same values numerically
+nabs-004	giac	913a0de59561	agree	auto: the same values numerically
+nabs-004	sympy	d684fe8d67e6	agree	auto: the same values numerically
+nabs-004	maxima	16950cd4a242	agree	auto: the same values numerically
+nabs-007	giac	b603ae8cec4e	agree	auto: the same values numerically
+nabs-007	sympy	9f0a8077ea19	agree	auto: the same values numerically
+nabs-007	maxima	ce039eee0673	agree	auto: the same values numerically
+nabs-008	giac	e4ff855f5a54	cannot	auto: not an answer
+nabs-010	giac	097cad23e844	agree	auto: the same values numerically
+nabs-010	sympy	5aadb217d8de	agree	auto: the same values numerically
+nabs-010	maxima	770c67d71da8	agree	auto: the same values numerically
+w2-fact-001	giac	ec4bce4cc877	agree	auto: the same values numerically
+w2-fact-001	sympy	e28a32c168fb	agree	auto: the same values numerically
+w2-fact-001	maxima	e185a0ee2cf4	partial	auto: the same real values, plus non-real ones
+w2-fact-001	pari	cdab9aa044b3	agree	auto: the same values numerically
+w2-fact-002	giac	953d15965dc6	agree	auto: the same values numerically
+w2-fact-002	sympy	cd80994abb0d	agree	auto: the same values numerically
+w2-fact-002	maxima	a1001374b6e7	partial	auto: the same real values, plus non-real ones
+w2-fact-002	pari	2451d9feba36	agree	auto: the same values numerically
+w2-fact-003	giac	ec4bce4cc877	agree	auto: the same values numerically
+w2-fact-003	sympy	e28a32c168fb	agree	auto: the same values numerically
+w2-fact-003	maxima	89d5cf26b476	partial	auto: the same real values, plus non-real ones
+w2-fact-003	pari	2be78375020d	agree	auto: the same values numerically
+w2-fact-004	sympy	0751d596e0bf	agree	auto: the same values numerically
+w2-fact-004	maxima	0f6322fe395a	agree	auto: the same values numerically
+w2-fact-004	pari	88ccfde91045	agree	auto: the same values numerically
+w2-fact-005	giac	125fa1a46138	agree	auto: the same values numerically
+w2-fact-005	sympy	4d8031af14a9	agree	auto: the same values numerically
+w2-fact-005	maxima	363b56602403	agree	auto: the same values numerically
+w2-fact-005	pari	043a3377b578	agree	auto: the same values numerically
+w2-fact-006	giac	e2a4feef8c4e	agree	auto: the same values numerically
+w2-fact-006	sympy	7ff00583c7c8	agree	auto: the same values numerically
+w2-fact-006	maxima	37bc568971df	agree	auto: the same values numerically
+w2-fact-006	pari	8ba14388aea3	agree	auto: the same values numerically
+w2-fact-007	sympy	d1ac01ed8712	agree	auto: the same values numerically
+w2-fact-007	maxima	6d662e4fd72d	agree	auto: the same values numerically
+w2-fact-007	pari	23898c955d14	agree	auto: the same values numerically
+w2-fact-008	giac	84fadbe3e348	agree	auto: the same values numerically
+w2-fact-008	sympy	0af20dd389af	agree	auto: the same values numerically
+w2-fact-008	maxima	fe0effa31b5e	agree	auto: the same values numerically
+w2-fact-008	pari	414c4113494b	agree	auto: the same values numerically
+w2-fact-009	giac	2b1ad5655b30	agree	auto: the same values numerically
+w2-fact-009	sympy	d40b4e4c996a	agree	auto: the same values numerically
+w2-fact-009	maxima	d9cc34b201e7	agree	auto: the same values numerically
+w2-fact-009	pari	878f82f2b023	agree	auto: the same values numerically
+w2-fact-010	sympy	8b99c7681a90	agree	auto: the same values numerically
+w2-big-001	giac	f0e8a14dea27	agree	auto: the same values numerically
+w2-big-001	sympy	16202a50c5e6	agree	auto: the same values numerically
+w2-big-001	maxima	72ed9eaa5c00	agree	auto: the same values numerically
+w2-big-001	pari	77c543d47a6f	agree	auto: the same values numerically
+w2-zero-001	giac	05ea4821019d	agree	auto: the same values numerically
+w2-zero-001	sympy	4bb83626acc0	agree	auto: the same values numerically
+w2-zero-001	maxima	596352cc05bc	agree	auto: the same values numerically
+w2-zero-002	giac	953d15965dc6	agree	auto: the same values numerically
+w2-zero-002	sympy	5cd664179425	agree	auto: the same values numerically
+w2-zero-002	maxima	c7b82a4153b9	agree	auto: the same values numerically
+w2-numfield-001	giac	d3d8a510cb74	agree	auto: the same values numerically
+w2-numfield-001	sympy	757c8d0a1330	agree	auto: the same values numerically
+w2-numfield-001	maxima	9f79ea1a7659	agree	auto: the same values numerically
+w2-numfield-002	giac	29300930a153	agree	auto: the same values numerically
+w2-numfield-002	sympy	2bc74fe54c2d	agree	auto: the same values numerically
+w2-numfield-002	maxima	8809d58e8880	agree	auto: the same values numerically
+w2-numfield-003	giac	e6ed6d07f335	agree	auto: the same values numerically
+w2-numfield-003	sympy	f30cb51832ac	agree	auto: the same values numerically
+w2-numfield-003	maxima	ba0520b7ea6e	agree	auto: the same values numerically
+w2-sys-001	sympy	188b0a186191	agree	auto: the same values numerically
+w2-sys-001	maxima	3b4da38cf7e1	agree	auto: the same values numerically
+w2-sys-002	sympy	48baf286fc23	agree	auto: the same values numerically
+w2-sys-002	maxima	6141153fca79	agree	auto: the same values numerically
+w2-sys-003	sympy	f8e617c8133d	agree	auto: the same values numerically
+w2-sys-003	maxima	d39f94db8dc5	partial	auto: the same real values, plus non-real ones
+w2-sys-004	sympy	d28e89f732d4	agree	auto: the same values numerically
+w2-sys-004	maxima	a622b7d20401	agree	auto: the same values numerically
+w2-sys-005	sympy	74552f6d20ef	agree	auto: the same values numerically
+w2-sys-005	maxima	37dbae1a50c9	agree	auto: the same values numerically
+w2-sys-006	sympy	0374336b1fb3	agree	auto: the same values numerically
+w2-sys-006	maxima	7e4146024898	agree	auto: the same values numerically
+w2-sys-008	sympy	50a14d899605	agree	auto: the same values numerically
+w2-sys-008	maxima	b5cb92ac5974	agree	auto: the same values numerically
+w2-sys-009	sympy	8237f4f9719d	agree	auto: the same values numerically
+w2-sys-009	maxima	74771716b47d	agree	auto: the same values numerically
+w2-homog-001	sympy	ffb223c599d5	agree	auto: the same values numerically
+w2-homog-001	maxima	526a3c84fca5	agree	auto: the same values numerically
+w2-cad-001	sympy	9e8034b1738d	cannot	auto: not an answer
+w2-cad-002	sympy	55b86b9b998b	cannot	auto: not an answer
+w3-par-006	sympy	b95f4e807109	cannot	auto: not an answer
+w3-par-007	sympy	be82695639e6	cannot	auto: not an answer
+w3-par-008	sympy	892028106620	cannot	auto: not an answer
+w3-par-012	sympy	30e05bc1e785	cannot	auto: not an answer
+w3-ineq-001	giac	f51e04c8a2a3	cannot	auto: not an answer
+w3-ineq-001	sympy	b360f38bded3	cannot	auto: not an answer
+w3-ineq-002	sympy	e45ed97e1e39	cannot	auto: not an answer
+w4-cplx-002	sympy	82deb55bb6b3	agree	auto: the same values numerically
+w4-cplx-002	maxima	65acb86b7a02	agree	auto: the same values numerically
+w4-log-001	giac	927d4d90a4c8	agree	auto: the same values numerically
+w4-log-001	sympy	5de97be47ab0	agree	auto: the same values numerically
+w4-log-001	maxima	0e04a2a031df	agree	auto: the same values numerically
+w4-grpA-L473	giac	4d9f5f272563	cannot	auto: not an answer
+w4-grpA-L473	sympy	f7896fcf038f	cannot	auto: not an answer
+w4-grpA-L473	maxima	3f7f8f56985d	cannot	auto: not an answer
+w4-cert-001	giac	429c9ffc1a6a	cannot	auto: not an answer
+w4-cert-001	sympy	fe49ff50baa3	cannot	auto: not an answer
+w4-cert-001	maxima	b51e342eb493	cannot	auto: not an answer
+w4-cert-002	giac	739c102d576e	cannot	auto: not an answer
+w4-cert-002	sympy	0773628c5c8f	cannot	auto: not an answer
+w4-cert-002	maxima	9c97f9a2ae74	cannot	auto: not an answer
+w4-cert-003	giac	2939ca1634c3	cannot	auto: not an answer
+w4-cert-003	sympy	9bfc8b9effaa	cannot	auto: not an answer
+w4-cert-003	maxima	338517ef39f9	cannot	auto: not an answer
+w5-quintic-001	giac	a277707af132	agree	auto: the same values numerically
+w5-quintic-001	sympy	9db569f6aada	agree	auto: the same values numerically
+w5-quintic-001	maxima	c8c7abb09aa2	partial	auto: the same real values, plus non-real ones
+w5-quintic-001	pari	7be32057195d	agree	auto: the same values numerically
+w5-denest-002	giac	9b4531b56353	agree	auto: the same values numerically
+w5-denest-002	sympy	32843a571459	agree	auto: the same values numerically
+w5-denest-002	maxima	6384e9224116	agree	auto: the same values numerically
+w5-denest-003	giac	3ea1337cc287	agree	auto: the same values numerically
+w5-denest-003	sympy	ba0539e95b1c	agree	auto: the same values numerically
+w5-denest-003	maxima	bb513d26a6f6	agree	auto: the same values numerically
+w5-denest-003	pari	3bf804137d91	agree	auto: the same values numerically
+w5-radical-001	giac	c7a0d6d0f3e3	agree	auto: the same values numerically
+w5-radical-001	sympy	a4ef23be19b4	agree	auto: the same values numerically
+w5-radical-001	maxima	4634a1a100f4	agree	auto: the same values numerically
+w5-radical-001	pari	b16c0c2ad011	agree	auto: the same values numerically
+w5-radical-002	giac	2258f61481f2	agree	auto: the same values numerically
+w5-radical-002	sympy	84119b742f0e	agree	auto: the same values numerically
+w5-radical-002	maxima	acd841ceb9ba	partial	auto: the same real values, plus non-real ones
+w5-radical-002	pari	aa10dbc1f09f	agree	auto: the same values numerically
+w5-radical-003	sympy	5284641baa7f	agree	auto: the same values numerically
+w5-radical-003	maxima	d982d0e6c26f	agree	auto: the same values numerically
+w5-radical-003	pari	5cc31b74ed22	agree	auto: the same values numerically
+w5-cyclic-001	giac	bf8eec75d520	agree	auto: the same values numerically
+w5-cyclic-001	sympy	e3b0c44298fc	cannot	auto: not an answer
+w5-cyclic-001	maxima	4a7e9e0e6546	agree	auto: the same values numerically
+w5-cyclic-001	pari	76b6417cdb06	agree	auto: the same values numerically
+w5-cubic-002	maxima	90a6b36c01d1	agree	auto: the same values numerically
+w5-cubic-002	pari	0652ab5aedb9	agree	auto: the same values numerically
+w5-galois-001	sympy	9532d469e376	agree	auto: the same values numerically
+w5-galois-001	maxima	c423463a1ad7	agree	auto: the same values numerically
+w5-galois-001	pari	dd830ae2e853	agree	auto: the same values numerically
+w5-check-002	giac	a6c6dc3d46de	cannot	auto: not an answer
+w5-simplify-001	giac	05ea4821019d	agree	auto: the same values numerically
+w5-simplify-001	sympy	a00644508de9	agree	auto: the same values numerically
+w5-simplify-001	maxima	596352cc05bc	agree	auto: the same values numerically
+w5-simplify-002	giac	137ca859ba8a	agree	auto: the same values numerically
+w5-simplify-002	sympy	f5e1420e13fd	agree	auto: the same values numerically
+w5-simplify-002	maxima	9e771884be31	agree	auto: the same values numerically
+parked-L60-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L318-real	sympy	27b9e43e11ec	cannot	auto: not an answer
+parked-L430-complex	sympy	e3b0c44298fc	cannot	auto: not an answer
+parked-L587-real	sympy	6ea0953e34b8	cannot	auto: not an answer
+parked-L587-complex	sympy	56993f6583e9	cannot	auto: not an answer
+parked-L589-real	sympy	e5ab15ae199e	cannot	auto: not an answer
+parked-L589-complex	sympy	decff36bce3a	cannot	auto: not an answer
+parked-L646-complex	sympy	ba7b2cbfbcea	cannot	auto: not an answer
+parked-L685-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L904-real	sympy	18f21cf555ba	cannot	auto: not an answer
+parked-L904-complex	sympy	90bb359ebd05	cannot	auto: not an answer
+parked-L1176-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L1309-real	sympy	81458babfd2e	cannot	auto: not an answer
+parked-L1309-real	maxima	e859a0a54089	cannot	auto: not an answer
+parked-L1309-complex	sympy	7f4ffc994929	cannot	auto: not an answer
+parked-L1309-complex	maxima	e859a0a54089	cannot	auto: not an answer
+parked-L1432-complex	sympy	e232b83ff46d	cannot	auto: not an answer
+parked-L1454-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L1476-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L1477-complex	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L1479-real	maxima	e3b0c44298fc	cannot	auto: not an answer
+parked-L1533-real	sympy	2e12588db0cf	cannot	auto: not an answer
+parked-L1533-real	maxima	dd20383b53ac	cannot	auto: not an answer
+parked-L1533-complex	sympy	147845c47061	cannot	auto: not an answer
+parked-L1533-complex	maxima	dd20383b53ac	cannot	auto: not an answer
+adv-extraneous-001	giac	a6df2cc63790	agree	auto: the same values numerically
+adv-extraneous-001	sympy	79bc9b3597a1	agree	auto: the same values numerically
+adv-extraneous-001	maxima	f2713c7c77a2	agree	auto: the same values numerically
+adv-domain-003	giac	feec2f81f59e	cannot	auto: not an answer
+adv-domain-003	sympy	a5c57decc4c7	cannot	auto: not an answer
+adv-domain-003	maxima	2cf477f149d1	cannot	auto: not an answer
+adv-domain-008	giac	137ca859ba8a	agree	auto: the same values numerically
+adv-domain-008	sympy	f5e1420e13fd	agree	auto: the same values numerically
+adv-ineq-005	giac	45db91e09179	agree	auto: the same values numerically
+adv-ineq-005	sympy	234d40ea1305	agree	auto: the same values numerically
+adv-ineq-005	maxima	9fad4a5faad5	agree	auto: the same values numerically
+adv-zero-001	maxima	62d9da6e7472	cannot	auto: not an answer
+adv-num-001	giac	6eaa69a407d2	agree	auto: the same values numerically
+adv-num-001	sympy	97c096bd62da	agree	auto: the same values numerically
+adv-num-001	maxima	bd92ec513f0f	agree	auto: the same values numerically
+adv-num-002	giac	b387c8d868a6	agree	auto: the same values numerically
+adv-num-002	sympy	de5f8252d748	agree	auto: the same values numerically
+adv-num-002	maxima	f05105e3e4a7	agree	auto: the same values numerically
+adv-num-003	giac	be8101a76bfc	agree	auto: the same values numerically
+adv-num-003	sympy	fa244c41da3c	agree	auto: the same values numerically
+adv-num-003	maxima	54077bdb893a	agree	auto: the same values numerically
+adv-num-003	pari	a88cc787e9fb	agree	auto: the same values numerically
+adv-num-004	giac	45db91e09179	agree	auto: the same values numerically
+adv-num-004	sympy	234d40ea1305	agree	auto: the same values numerically
+adv-num-004	pari	493c487f4a0f	agree	auto: the same values numerically
+adv-num-005	giac	ec4bce4cc877	agree	auto: the same values numerically
+adv-num-005	sympy	e28a32c168fb	agree	auto: the same values numerically
+adv-num-005	maxima	57672042d7f2	agree	auto: the same values numerically
+adv-num-005	pari	cf569882f332	agree	auto: the same values numerically
+adv-trans-001	giac	137ca859ba8a	agree	auto: the same values numerically
+adv-trans-001	sympy	df69163d48e8	cannot	auto: not an answer
+adv-trans-002	sympy	6c00d6adbc3f	cannot	auto: not an answer
+adv-trans-002	maxima	f9438919f92c	cannot	auto: not an answer
+adv-trans-003	giac	137ca859ba8a	agree	auto: the same values numerically
+adv-trans-003	sympy	f5e1420e13fd	agree	auto: the same values numerically
+p1-poly-020	maxima	4652785db868	partial	all three roots over ℂ; its formula for the real root uses cube roots of negative numbers, so read with principal roots it is not real
+w2-fact-010	maxima	ccabad268528	partial	all five roots over ℂ; its real-root formula uses cube roots of negative numbers (principal branch: not real)
+p1-log-004	sympy	80b008c56dd5	disagree	adds x = −2, where ln x and ln(x − 1) are not real (and over ℂ the sum is ln 6 + 2πi)
+p1-log-004	maxima	d3b9dc1f40a4	disagree	adds x = −2, where ln x and ln(x − 1) are not real
+adv-domain-008	maxima	3a2537b19da1	disagree	adds x = −2, which is not a logarithm base
+w4-cplx-003	sympy	99a80006f831	agree	auto: the same values numerically
+w4-cplx-003	maxima	bd1ce42b0017	agree	auto: the same values numerically
+w4-cplx-003	pari	362af2f6f248	agree	auto: the same values numerically
+w4-cplx-004	sympy	023669a96868	agree	auto: the same values numerically
+w4-cplx-004	maxima	90c969b98ae8	agree	auto: the same values numerically
+w4-cplx-004	pari	bf8589c2e190	agree	auto: the same values numerically
+adv-num-001	pari	194256dad1e6	agree	auto: the same values numerically
+adv-system-001	giac	b6aa4139c767	agree	the line x = 1 − y
+adv-system-001	sympy	976b5d8526dc	agree	x = 1 − y
+adv-system-001	maxima	f76c1ca73835	agree	x = c, y = 1 − c
+adv-system-002	giac	4f53cda18c2b	agree	
+adv-system-002	sympy	4f53cda18c2b	agree	
+adv-system-002	maxima	7808742b756e	partial	solutions over ℂ; there is no real one
+adv-system-003	giac	4f53cda18c2b	disagree	says no solution; (0, 0) is one
+adv-system-003	sympy	614c02dd3afe	partial	x = ±iy over ℂ; the real solution is (0, 0) only
+adv-system-003	maxima	c9864e49436d	partial	x = c, y = ±ic over ℂ; the real solution is (0, 0) only
