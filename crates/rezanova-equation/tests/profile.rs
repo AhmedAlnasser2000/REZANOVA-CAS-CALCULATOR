@@ -96,6 +96,19 @@ fn profile_one(name: &str, out: &mut String) {
 #[ignore = "a measurement, run on request with the profile feature"]
 fn profile_the_claimed_slow_runs() {
     let names = std::env::var("REZANOVA_PROFILE_CASES").unwrap_or_else(|_| String::from("L430/complex"));
+    // REZANOVA_PROFILE_LLL=integral|float, REZANOVA_PROFILE_THRESHOLD=n: other factoring settings for the run.
+    let mut factoring = rezanova_equation::core::algebra::factor::Factoring::default();
+    if let Ok(kind) = std::env::var("REZANOVA_PROFILE_LLL") {
+        factoring.lll = if kind == "float" {
+            rezanova_equation::core::algebra::van_hoeij::LllKind::Float
+        } else {
+            rezanova_equation::core::algebra::van_hoeij::LllKind::Integral
+        };
+    }
+    if let Ok(t) = std::env::var("REZANOVA_PROFILE_THRESHOLD") {
+        factoring.threshold = t.parse().expect("a threshold");
+    }
+    profile::set_factoring_override(Some(factoring));
     let mut out = String::from("# W2a profile\n\n");
     for name in names.split(',').filter(|n| !n.is_empty()) {
         profile_one(name, &mut out);

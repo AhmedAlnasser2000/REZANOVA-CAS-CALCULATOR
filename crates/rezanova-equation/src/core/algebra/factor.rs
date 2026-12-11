@@ -7,9 +7,8 @@
 //! - **Above it:**
 //!   - deflation by the smallest prime dividing the exponents' gcd;
 //!   - up to ten primes with Musser's degree sets (proving irreducibility when only 0 and n remain);
-//!   - a sweep that removes the true factors irreducible at the chosen prime;
-//!   - then Zassenhaus if the rest has at most `threshold` modular factors, else van Hoeij's recombination
-//!     (`van_hoeij.rs`).
+//!   - then Zassenhaus at the best prime if it has at most `threshold` modular factors, else van Hoeij's
+//!     recombination (`van_hoeij.rs`), which first removes the true factors irreducible at that prime.
 //! - **A cache of factorizations over ℚ** within one context (user decision 2026-12-11).
 
 use rezanova_bigint::BigInt;
@@ -46,20 +45,25 @@ pub struct Factoring {
     pub lll: LllKind,
 }
 
-/// The default threshold: measured (w2-spec.md §4), and above every recorded run's count so each keeps its path.
-pub const DEFAULT_THRESHOLD: usize = 16;
+/// The default threshold: the largest count in any recorded run (18, L417 over ℂ), so every recorded run keeps
+/// today's path (w2-spec.md §4 gives the measured crossover).
+pub const DEFAULT_THRESHOLD: usize = 18;
 
 impl Default for Factoring {
     fn default() -> Factoring {
+        #[cfg(feature = "profile")]
+        if let Some(f) = crate::core::profile::factoring_override() {
+            return f;
+        }
         Factoring {
             threshold: DEFAULT_THRESHOLD,
-            lll: LllKind::Float,
+            lll: LllKind::Integral,
         }
     }
 }
 
 /// Mignotte-type bound: every factor g of f satisfies `|coeff(g)| ≤ 2^deg(f) · ‖f‖₂`.
-fn factor_coefficient_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
+pub(crate) fn factor_coefficient_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
     let mut norm2 = BigInt::ZERO;
     for c in f {
         let sq = imul(ctx, c, c)?;
@@ -135,6 +139,13 @@ fn factor_square_free_z_inner(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt
     if count > ctx.factoring().threshold {
         return factor_large(ctx, f, true);
     }
+    zassenhaus_at(ctx, f, p)
+}
+
+/// Today's path at prime `p`: the modular factors, Hensel lifting to the Mignotte-type bound (where the subset
+/// search is complete) and Zassenhaus's recombination.
+fn zassenhaus_at(ctx: &mut Ctx, f: &[BigInt], p: u64) -> Res<Vec<Vec<BigInt>>> {
+    let lc = poly::leading(f)?;
     let raw = fp_from_big(ctx, f, p)?;
     let fp = fp_monic(ctx, &raw, p)?;
     let modular = fp_factor_square_free(ctx, &fp, p)?;
@@ -147,7 +158,7 @@ fn factor_square_free_z_inner(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Vec<BigInt
 }
 
 /// The large path (more than `threshold` modular factors at today's primes): deflation, more primes with
-/// Musser's degree sets, the singleton sweep, then Zassenhaus or van Hoeij.
+/// Musser's degree sets, then Zassenhaus or van Hoeij at the best prime.
 fn factor_large(ctx: &mut Ctx, f: &[BigInt], deflate: bool) -> Res<Vec<Vec<BigInt>>> {
     let n = f.len() - 1;
     // Deflation: f(x) = g(x^q) for the smallest prime q dividing the exponents' gcd. g is square-free and primitive
@@ -215,53 +226,18 @@ fn factor_large(ctx: &mut Ctx, f: &[BigInt], deflate: bool) -> Res<Vec<Vec<BigIn
             best = Some((p, count));
         }
     }
-    let (p, _) = best.ok_or(crate::core::execution::EqError {
+    let (p, count) = best.ok_or(crate::core::execution::EqError {
         code: Code::VerificationFailed,
         reason: "no suitable prime",
     })?;
+    if count <= ctx.factoring().threshold {
+        return zassenhaus_at(ctx, f, p);
+    }
     let raw = fp_from_big(ctx, f, p)?;
     let fp = fp_monic(ctx, &raw, p)?;
-    let mut modular = fp_factor_square_free(ctx, &fp, p)?;
-    // The singleton sweep at the Mignotte precision: each lifted factor alone is tried as a factor over ℤ.
-    let bound_f = factor_coefficient_bound(ctx, f)?;
-    let two_lc = imul(ctx, &BigInt::from(2), &lc.abs())?;
-    let bound = imul(ctx, &two_lc, &bound_f)?;
-    let big_m = lift_modulus(ctx, p, &bound)?;
-    let lifted = hensel_lift(ctx, f, &modular, p, &big_m)?;
-    let mut found = Vec::new();
-    let mut rest = f.to_vec();
-    let mut keep = Vec::with_capacity(lifted.len());
-    for (i, factor) in lifted.iter().enumerate() {
-        ctx.tick(1)?;
-        let lc_rest = poly::leading(&rest)?;
-        let mut sym = Vec::with_capacity(factor.len());
-        for c in &multiply_mod_m(ctx, &[lc_rest], factor, &big_m)? {
-            sym.push(symmetric_rep(ctx, c, &big_m)?);
-        }
-        let g = poly::make::<ZZ>(ctx, sym)?;
-        let pp = primitive_part(ctx, &g)?;
-        match exact_quotient::<ZZ>(ctx, &rest, &pp) {
-            Ok(q) if poly::degree(&q) >= 0 => {
-                found.push(pp);
-                rest = q;
-            }
-            Ok(_) => keep.push(i),
-            Err(e) if e.code == Code::NonexactDivision => keep.push(i),
-            Err(e) => return Err(e),
-        }
-    }
-    let remaining: Vec<Vec<BigInt>> = keep.iter().map(|&i| lifted[i].clone()).collect();
-    modular = keep.iter().map(|&i| modular[i].clone()).collect();
-    match remaining.len() {
-        0 => {}
-        1 => found.push(primitive_part(ctx, &rest)?),
-        r if r <= ctx.factoring().threshold => found.extend(recombine(ctx, &rest, remaining, &big_m)?),
-        _ => {
-            let kind = ctx.factoring().lll;
-            found.extend(van_hoeij(ctx, &rest, &modular, p, kind)?);
-        }
-    }
-    Ok(found)
+    let modular = fp_factor_square_free(ctx, &fp, p)?;
+    let kind = ctx.factoring().lll;
+    van_hoeij(ctx, f, &modular, p, kind)
 }
 
 fn gcd(a: usize, b: usize) -> usize {

@@ -12,10 +12,15 @@
 //! `(f/fᵢ mod M)·fᵢ′`. Logarithmic derivatives add, so for a true factor `g` with subset `S`,
 //! `Σ_{i∈S} cᵢ ≡ f·g′/g = (f/g)·g′ (mod M)`, and `(f/g)·g′` has integer coefficients whatever `lc(f)` is.
 //!
-//! **The bound.** Every coefficient of `(f/g)·g′` is at most `B = n·2ⁿ·‖f‖₂` in absolute value: it is at most
-//! `‖f/g‖₁·‖g′‖₁ ≤ n·‖f/g‖₁·‖g‖₁`, and `‖q‖₁ ≤ 2^deg(q)·M(q)` for every polynomial `q`, with Mahler's measure
-//! multiplicative and `M(f) ≤ ‖f‖₂` (Landau). Hart–van Hoeij–Novocin's per-coefficient bounds are sharper; this one
-//! is cruder but rigorous, so it can only cost columns, never a factor.
+//! **The bound.** Every coefficient of `(f/g)·g′` is at most `B = n·‖f‖₁` in absolute value.
+//!
+//! `g′/g = Σ 1/(x − α)` over the roots α of g (square-free with f), so `(f/g)·g′ = Σ f/(x − α)`. The k-th
+//! coefficient of `f/(x − α)` is `Σ_{i>k} fᵢα^(i−k−1)`, which equals `−Σ_{i≤k} fᵢα^(i−k−1)` because `f(α) = 0`:
+//! - for `|α| ≤ 1` the first sum is at most `Σ_{i>k}|fᵢ|`;
+//! - for `|α| ≥ 1` the second is at most `Σ_{i≤k}|fᵢ|`.
+//!
+//! Each is at most `‖f‖₁`, and g has at most n roots. Hart–van Hoeij–Novocin's bounds, with a radius chosen per
+//! coefficient, are sharper still; this one is rigorous and has no `2ⁿ` factor.
 //!
 //! **The lattice.** It starts as the identity on `r` coordinates. Columns are fed one at a time, from both ends
 //! (coefficients 0, n−1, 1, n−2, …). A column j is scaled by `2^t`: each basis vector gets `Σᵢ vᵢ·round(c_{i,j}/2^t)`,
@@ -31,6 +36,14 @@
 //! parts are exactly the irreducible factors. A failed reconstruction means only that more columns or more
 //! precision are needed.
 //!
+//! **Lifting is lazy** (Hart–van Hoeij–Novocin; the review's Q1). The first precision is the smallest `M = p^a` with
+//! `M > 2^(2r+40)·B·|ℓ|`, enough for the columns: any exponent, not only `p^(2^j)` (`hensel_lift_exponent`). At each
+//! precision, the lifted factors that are true factors on their own are removed first, each proven by exact
+//! division. When a partition does not rebuild at the current precision, it is rebuilt once at the Mignotte-type
+//! precision, where every true factor rebuilds; if it still fails there, the partition is finer than the
+//! factorization and more columns are fed. When every column is used without a proven partition, `a` is doubled and
+//! the attempt repeats.
+//!
 //! LLL's quality changes only how many columns and how much precision are needed. Every operation charges the
 //! context, so a run out of budget stops as everywhere else.
 
@@ -38,8 +51,8 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::ZZ;
 use crate::core::algebra::finite_field::Fp;
-use crate::core::algebra::hensel::{div_rem_monic, hensel_lift, mul, reduce};
-use crate::core::algebra::integer::{iadd, imul, irem, isqrt, isub};
+use crate::core::algebra::hensel::{Zm, div_rem_monic, hensel_lift_exponent, lift_exponent, mul, reduce};
+use crate::core::algebra::integer::{iadd, imul, irem, isub};
 use crate::core::algebra::lattice_cut::{Bound, cut_certified, cut_exact};
 use crate::core::algebra::lll::lll_integral;
 use crate::core::algebra::lll_float::{lll_float, precision_for};
@@ -63,17 +76,13 @@ const SLACK: u64 = 40;
 /// Bits kept in a scaled column above the bound's scale (`B/2^t ≤ 2^KEEP`).
 const KEEP: u64 = 8;
 
-/// `n·2ⁿ·(⌊‖f‖₂⌋ + 1)`.
+/// `n·‖f‖₁`, the bound on every CLD coefficient of a true factor (module documentation).
 fn cld_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
-    let mut norm2 = BigInt::ZERO;
+    let mut norm1 = BigInt::ZERO;
     for c in f {
-        let sq = imul(ctx, c, c)?;
-        norm2 = iadd(ctx, &norm2, &sq)?;
+        norm1 = iadd(ctx, &norm1, &c.abs())?;
     }
-    let root = &isqrt(ctx, &norm2)? + &BigInt::ONE;
-    let n = f.len() as u64 - 1;
-    let scaled = root.shl(n);
-    imul(ctx, &scaled, &BigInt::from(n))
+    imul(ctx, &norm1, &BigInt::from(f.len() as u64 - 1))
 }
 
 fn symmetric(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
@@ -226,16 +235,27 @@ fn reconstruct(
     Ok(Some(found))
 }
 
-/// One attempt at precision `m`: feeds columns until a partition is proven, or returns `None` when every column is
-/// used without one.
+/// What one attempt found.
+enum Attempt {
+    /// The irreducible factors, proven.
+    Factors(Vec<Vec<BigInt>>),
+    /// More precision is needed: a partition did not reconstruct, or every column was used without one.
+    Lift,
+}
+
+/// One attempt at precision `m`: feeds columns until a partition is proven.
+#[allow(clippy::too_many_arguments)]
 fn attempt(
     ctx: &mut Ctx,
     f: &[BigInt],
+    modular: &[Fp],
+    p: u64,
     lifted: &[Vec<BigInt>],
     m: &BigInt,
     b: &BigInt,
     kind: LllKind,
-) -> Res<Option<Vec<Vec<BigInt>>>> {
+) -> Res<Attempt> {
+    let mut high: Option<(Vec<Zm>, BigInt)> = None;
     let n = f.len() - 1;
     let r = lifted.len();
     let c = clds(ctx, f, lifted, m)?;
@@ -290,34 +310,138 @@ fn attempt(
         demand(keep >= 1, Code::VerificationFailed, "the cut left no vector")?;
         basis.truncate(keep);
         if let Some(parts) = partition(ctx, &basis, r)?
-            && let Some(factors) = reconstruct(ctx, f, lifted, m, &parts)?
+            && let Some(factors) = prove(ctx, f, modular, p, lifted, m, &parts, &mut high)?
         {
-            return Ok(Some(factors));
+            return Ok(Attempt::Factors(factors));
         }
     }
-    Ok(None)
+    Ok(Attempt::Lift)
+}
+
+/// Every true factor is a union of these parts; the parts are proven to be the factors when each rebuilt part
+/// divides f exactly. A rebuild can fail for two reasons: the precision is too low for the factors' coefficients,
+/// or the partition is finer than the factorization. So a failed rebuild is tried once more at the Mignotte-type
+/// precision, where a true factor always rebuilds (lifted once per attempt, in `high`); failing there, the partition
+/// is too fine and more columns are needed (`None`).
+#[allow(clippy::too_many_arguments)]
+fn prove(
+    ctx: &mut Ctx,
+    f: &[BigInt],
+    modular: &[Fp],
+    p: u64,
+    lifted: &[Vec<BigInt>],
+    m: &BigInt,
+    parts: &[Vec<usize>],
+    high: &mut Option<(Vec<Zm>, BigInt)>,
+) -> Res<Option<Vec<Vec<BigInt>>>> {
+    if let Some(factors) = reconstruct(ctx, f, lifted, m, parts)? {
+        return Ok(Some(factors));
+    }
+    let bound = crate::core::algebra::factor::factor_coefficient_bound(ctx, f)?;
+    let lc = poly::leading(f)?.abs();
+    let two_lc = imul(ctx, &BigInt::from(2), &lc)?;
+    let ceiling = imul(ctx, &two_lc, &bound)?;
+    if m > &ceiling {
+        return Ok(None);
+    }
+    if high.is_none() {
+        let a = lift_exponent(ctx, p, &ceiling)?;
+        *high = Some(hensel_lift_exponent(ctx, f, modular, p, a)?);
+    }
+    let (factors_mod, precision) = high.as_ref().expect("lifted above");
+    reconstruct(ctx, f, factors_mod, precision, parts)
+}
+
+/// What the sweep leaves: the factors found, the rest of f, and the indices of the modular factors left.
+struct Swept {
+    found: Vec<Vec<BigInt>>,
+    rest: Vec<BigInt>,
+    left: Vec<usize>,
+}
+
+/// Removes the lifted factors that are true factors on their own, each proven by exact division.
+fn sweep(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<Swept> {
+    let mut found = Vec::new();
+    let mut rest = f.to_vec();
+    let mut left = Vec::new();
+    for (i, factor) in lifted.iter().enumerate() {
+        ctx.tick(1)?;
+        let lc = poly::leading(&rest)?;
+        let mut product = vec![symmetric(ctx, &lc, m)?];
+        product = mul(ctx, &product, factor, m)?;
+        let mut sym = Vec::with_capacity(product.len());
+        for c in &product {
+            sym.push(symmetric(ctx, c, m)?);
+        }
+        let g = poly::make::<ZZ>(ctx, sym)?;
+        if poly::degree(&g) < 1 {
+            left.push(i);
+            continue;
+        }
+        let pp = primitive_part(ctx, &g)?;
+        match exact_quotient::<ZZ>(ctx, &rest, &pp) {
+            Ok(q) => {
+                found.push(pp);
+                rest = q;
+            }
+            Err(e) if e.code == Code::NonexactDivision => left.push(i),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(Swept { found, rest, left })
 }
 
 /// The irreducible factors of `f` (primitive, square-free, degree ≥ 2) from its modular factors at `p`, by van
-/// Hoeij's recombination, lifting to `M = p^(2^j)` above `2^(2r+40)·B` and squaring `M` again whenever every column
-/// is used without a proven partition.
+/// Hoeij's recombination with lazy lifting: the first precision the columns need, its exponent doubled after every
+/// attempt that needs more.
 pub fn van_hoeij(ctx: &mut Ctx, f: &[BigInt], modular: &[Fp], p: u64, kind: LllKind) -> Res<Vec<Vec<BigInt>>> {
     demand(
         poly::degree(f) >= 2 && modular.len() >= 2,
         Code::InvalidInput,
         "van Hoeij needs two modular factors",
     )?;
-    let r = modular.len() as u64;
-    let b = cld_bound(ctx, f)?;
-    let lc = poly::leading(f)?.abs();
-    let target = imul(ctx, &b.shl(2 * r + SLACK), &lc)?;
-    let mut m = crate::core::algebra::hensel::lift_modulus(ctx, p, &target)?;
+    let mut found = Vec::new();
+    let mut rest = f.to_vec();
+    let mut modular = modular.to_vec();
+    let mut previous: Option<u64> = None;
     loop {
-        let lifted = hensel_lift(ctx, f, modular, p, &m)?;
-        if let Some(factors) = attempt(ctx, f, &lifted, &m, &b, kind)? {
-            return Ok(factors);
+        ctx.tick(1)?;
+        let exponent = match previous.take() {
+            None => {
+                let b = cld_bound(ctx, &rest)?;
+                let lc = poly::leading(&rest)?.abs();
+                let target = imul(ctx, &b.shl(2 * modular.len() as u64 + SLACK), &lc)?;
+                lift_exponent(ctx, p, &target)?
+            }
+            Some(a) => 2 * a,
+        };
+        let (lifted, precision) = hensel_lift_exponent(ctx, &rest, &modular, p, exponent)?;
+        let Swept {
+            found: mut swept,
+            rest: quotient,
+            left,
+        } = sweep(ctx, &rest, &lifted, &precision)?;
+        found.append(&mut swept);
+        rest = quotient;
+        let lifted: Vec<Vec<BigInt>> = left.iter().map(|&i| lifted[i].clone()).collect();
+        modular = left.iter().map(|&i| modular[i].clone()).collect();
+        match lifted.len() {
+            0 => return Ok(found),
+            1 => {
+                // One modular factor left: the rest is irreducible.
+                found.push(rest);
+                return Ok(found);
+            }
+            _ => {}
         }
-        m = imul(ctx, &m, &m)?;
+        let b = cld_bound(ctx, &rest)?;
+        match attempt(ctx, &rest, &modular, p, &lifted, &precision, &b, kind)? {
+            Attempt::Factors(mut factors) => {
+                found.append(&mut factors);
+                return Ok(found);
+            }
+            Attempt::Lift => previous = Some(exponent),
+        }
     }
 }
 

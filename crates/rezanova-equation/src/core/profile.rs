@@ -58,6 +58,19 @@ thread_local! {
     static OPEN: RefCell<Vec<FactorRecord>> = const { RefCell::new(Vec::new()) };
     /// Set while the profile observes on its own context, so that work is not tallied as the run's.
     static OBSERVING: RefCell<bool> = const { RefCell::new(false) };
+    /// Factoring settings every new context of this thread takes instead of the default (measurements only).
+    static FACTORING: RefCell<Option<crate::core::algebra::factor::Factoring>> = const { RefCell::new(None) };
+}
+
+/// Makes every new context on this thread use `f` (or the default again with `None`), so a whole service run can be
+/// measured with other factoring settings.
+pub fn set_factoring_override(f: Option<crate::core::algebra::factor::Factoring>) {
+    FACTORING.with(|o| *o.borrow_mut() = f);
+}
+
+/// The override, if any.
+pub fn factoring_override() -> Option<crate::core::algebra::factor::Factoring> {
+    FACTORING.with(|o| *o.borrow())
 }
 
 /// Records `units` of work charged from `file`.
