@@ -29,7 +29,12 @@
 //! - L7 [`reduced_normality`] (PORT4 G3): maximality of a chart order by Trager's corollary (one radical and one
 //!   idealizer for the repeated primes of the discriminant, no factoring);
 //! - L11 [`reduced_class`] (PORT4 G3): divisor classes against an anchor, their sums, equality and principality,
-//!   and divisor orders by TypeScript's baby-step giant-step search;
+//!   and divisor orders (TypeScript's proof; its search kept for curves without a rational place);
+//! - L11 [`class_key`] (PORT4 G7): unique class keys along a rational place (Hess's maximally reduced divisors),
+//!   class sums in that form, and the exact order by a hashed baby-step giant-step search;
+//! - L12 [`reduced_hyper`] (PORT4 G7): class orders of divisors on reduced hyperelliptic curves through Cantor's
+//!   and the balanced arithmetic, every place transported and every function kept as a principal witness;
+//! - L12 [`reduced_pell`] (PORT4 G7): the order of c·(∞⁺ − ∞⁻) on a reduced split curve from the least Pell unit;
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -134,6 +139,7 @@ pub mod alg_matrix;
 pub mod algebraic;
 pub mod balanced;
 pub mod cantor;
+pub mod class_key;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
@@ -155,7 +161,9 @@ pub mod first_residue;
 pub mod fq;
 pub mod fq_factor;
 pub mod fq_hess;
+pub mod fq_hyper;
 pub mod fq_lattice;
+pub mod fq_order;
 pub mod fq_poly;
 pub mod harness;
 pub mod hermite;
@@ -206,8 +214,10 @@ pub mod realform;
 pub mod reduced_class;
 pub mod reduced_curve;
 pub mod reduced_divisor;
+pub mod reduced_hyper;
 pub mod reduced_model;
 pub mod reduced_normality;
+pub mod reduced_pell;
 pub mod reduced_place;
 pub mod reduced_rr;
 pub mod restrictions;

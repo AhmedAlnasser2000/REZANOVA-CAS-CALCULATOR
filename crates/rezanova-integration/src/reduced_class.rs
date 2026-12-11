@@ -1,13 +1,15 @@
 //! L11 (PORT4 G3): divisor classes on a reduced curve and their orders (port of `core/reduced-class.ts`,
-//! `core/reduced-class-equality.ts` and `core/reduced-divisor-order.ts`; owner decision, 2026-12-09: TypeScript's
-//! order search ported as it is, a unique class key and a hashed search decided at G6).
+//! `core/reduced-class-equality.ts` and `core/reduced-divisor-order.ts`; owner decisions, 2026-12-09: TypeScript's
+//! order search ported as it is, a unique class key and a hashed search decided at G7, numbered G6 then; G7 built
+//! them in [`crate::class_key`], which gives TypeScript's proof).
 //!
 //! A degree-zero class [D] is represented against an anchor A of degree at least the genus by an effective E with
 //! E ~ A + D: L(A + D)'s first basis vector f gives E = A + D + div f, kept as a pair of ideals (finite, and at
 //! infinity in the local canonical form). Sums reduce E_left + E_right − A the same way. Two classes are equal iff
-//! L(E_left − E_right) ≠ 0 (Hess's space of the ideal quotients). A class's order is found by TypeScript's
-//! baby-step giant-step under the Hasse–Weil bound (every giant step compared with every baby step), then reduced by
-//! each prime divisor with principality tests.
+//! L(E_left − E_right) ≠ 0 (Hess's space of the ideal quotients). A class's order is found by a hashed baby-step
+//! giant-step on unique class keys under the Hasse–Weil bound, which gives TypeScript's whole proof; on a curve
+//! without a rational place, by TypeScript's search (every giant step compared with every baby step, then reduced
+//! by each prime divisor with principality tests).
 
 use alloc::rc::Rc;
 use alloc::vec;
@@ -50,7 +52,7 @@ pub struct ClassRepresentative {
     pub parents: Option<Rc<(ClassRepresentative, ClassRepresentative)>>,
 }
 
-fn shifted(
+pub(crate) fn shifted(
     ctx: &mut Ctx,
     curve: &CurveView,
     ideal: &CurveIdeal,
@@ -131,8 +133,13 @@ pub fn reduce_class(ctx: &mut Ctx, curve: &CurveView, anchor: &Divisor, input: &
     })
 }
 
-/// The class of a hess space's first vector over the two charts' request lattices.
-fn bounded_space(ctx: &mut Ctx, curve: &CurveView, finite: &CurveIdeal, infinity: &CurveIdeal) -> Res<HessSpace> {
+/// Hess's space of the two charts' ideals (their lattices in the algebra's coordinates).
+pub(crate) fn bounded_space(
+    ctx: &mut Ctx,
+    curve: &CurveView,
+    finite: &CurveIdeal,
+    infinity: &CurveIdeal,
+) -> Res<HessSpace> {
     let n = curve.algebra.dimension;
     let rows = ideal_basis(ctx, &curve.finite, finite)?;
     let fl = lattice(ctx, &curve.finite.field, &rows, n)?;
@@ -492,7 +499,9 @@ pub struct DivisorOrder {
     pub factors: Vec<(BigInt, BigInt)>,
 }
 
-/// TypeScript's `decideReducedDivisorOrder`, the search as TypeScript does it.
+/// TypeScript's `decideReducedDivisorOrder`: its proof, the search multiple included. With a rational place the
+/// order comes from the hashed search on unique class keys ([`crate::class_key`]) and the search multiple from the
+/// order; without one, TypeScript's search runs as it is.
 pub fn divisor_order(ctx: &mut Ctx, curve: &CurveView, divisor: &Divisor) -> Res<DivisorOrder> {
     demand(
         divisor.degree.is_zero(),
@@ -500,6 +509,31 @@ pub fn divisor_order(ctx: &mut Ctx, curve: &CurveView, divisor: &Divisor) -> Res
         "finite degree-zero class order",
     )?;
     let bound = jacobian_bound(ctx, curve.algebra.constants.size(), curve.genus)?;
+    if divisor.entries.is_empty() {
+        return Ok(DivisorOrder {
+            bound,
+            search_multiple: BigInt::from(1u64),
+            order: BigInt::from(1u64),
+            factors: Vec::new(),
+        });
+    }
+    let Some(order) = crate::class_key::key_order(ctx, curve, divisor, &bound)? else {
+        return pairwise_order(ctx, curve, divisor, bound);
+    };
+    let search_multiple = crate::class_key::first_match(ctx, &order, &bound.step)?;
+    let factors = factor_positive_integer(ctx, &order)?;
+    Ok(DivisorOrder {
+        bound,
+        search_multiple,
+        order,
+        factors,
+    })
+}
+
+/// TypeScript's search as it is: every giant step compared with every baby step by a full equality test, the
+/// first match reduced by primes through principality tests (curves without a rational place, and the reference the
+/// keyed search is tested against).
+pub fn pairwise_order(ctx: &mut Ctx, curve: &CurveView, divisor: &Divisor, bound: JacobianBound) -> Res<DivisorOrder> {
     let u = curve.infinity.field.ring.x(ctx)?;
     let infinity = decompose_places(ctx, curve, &u, true)?;
     let n = curve.algebra.dimension as u64;

@@ -16,15 +16,15 @@ use rezanova_bigint::BigInt;
 
 use crate::alg_matrix::{Inversion, Matrix, invert, transpose};
 use crate::execution::{Code, Ctx, Res, demand, fail};
-use crate::field::Ring;
+use crate::field::{IntegralDomain, Ring};
 use crate::fq::{Fq, FqE};
 use crate::fq_factor::{FqFactorization, factor_fq, verify_factor_fq};
 use crate::integer::{iadd, imul, isub};
 use crate::linear::{LinearSolution, LinearSystem, Outcome, solve_linear_system, verify_linear_solution};
 use crate::poly::{Poly, PolyRing};
 use crate::reduced_curve::{
-    CurveIdeal, CurveOrder, CurveView, construct_ideal, equal_ideals, multiply_ideals, reconstruct_ideal, unit_ideal,
-    verify_product,
+    CurveIdeal, CurveOrder, CurveValue, CurveView, construct_ideal, equal_ideals, multiply_ideals, order_coordinates,
+    reconstruct_ideal, unit_ideal, verify_product,
 };
 
 /// O/pO with a cyclic element (TypeScript's `ReducedResidueAlgebra`).
@@ -584,6 +584,50 @@ pub fn verify_decomposition(
         Code::VerificationFailed,
         "finite complete prime ideal product",
     )
+}
+
+/// Checks one supplied place without any place or residue search (TypeScript's `verifyReducedPlace`): its residue
+/// algebra, then its residue field, kernel, ideal, ramification and degrees reconstructed.
+pub fn verify_place(ctx: &mut Ctx, curve: &CurveView, place: &Place) -> Res<()> {
+    ctx.tick(1)?;
+    let order = curve.order(place.infinity);
+    verify_residue_algebra(ctx, order, &place.prime, &curve.algebra.constants, &place.algebra)?;
+    let (e, f, d) = reconstruct_place(
+        ctx,
+        curve,
+        order,
+        &place.prime,
+        &place.algebra,
+        place.index,
+        &place.residue,
+        &place.kernel,
+        &place.ideal,
+    )?;
+    demand(
+        e == place.ramification && f == place.residue_degree && d == place.degree,
+        Code::VerificationFailed,
+        "finite place e/f/degree",
+    )
+}
+
+/// The residue at a place of a value integral on its chart (TypeScript's `evaluateReducedPlaceIntegral`): the
+/// value's coordinates in the chart order's basis, each reduced modulo the prime, then read in the cyclic element's
+/// power basis as an element of the place's residue field.
+pub fn evaluate_integral(ctx: &mut Ctx, curve: &CurveView, place: &Place, input: &CurveValue) -> Res<FqE> {
+    ctx.tick(1)?;
+    let base = &place.algebra.base;
+    let order = curve.order(place.infinity);
+    let coordinates = order_coordinates(ctx, order, input)?;
+    let mut vector = Vec::with_capacity(coordinates.len());
+    for v in &coordinates {
+        let numerator = residue_poly(ctx, base, v.numerator())?;
+        let denominator = residue_poly(ctx, base, v.denominator())?;
+        vector.push(base.exact_divide(ctx, &numerator, &denominator)?);
+    }
+    let cs = residue_coordinates(ctx, base, &place.algebra.inverse, &vector)?;
+    let ring = place.residue.parent_ring()?;
+    let p = ring.make(ctx, cs)?;
+    place.residue.from_parent_poly(ctx, &p)
 }
 
 /// Whether two places are the same (TypeScript's `equalReducedPlaces`: the same chart and equal ideals).

@@ -465,7 +465,107 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
   - The narrowed commands work as cargo commands, including the 32-bit-digit tests on the two crates alone.
   - TypeScript: listed against G5b's commit, `test:affected` selects 5 of 327 unit and UI test files: the ones that load the Integration module through `src/lib/wasm-engine/integration.ts`.
 
-### G7–G16
+### G7: curves over finite fields, Jacobian orders (backend)
+
+- **Scope:** G0's 10 files (797 code lines):
+  - the finite-field Cantor and balanced domains and the Pell entry over F_q (`positive-cantor`, `positive-balanced-cantor`, `positive-pell`);
+  - TypeScript's hashed order search and the Cantor and balanced class orders (`finite-class-order-search`, `positive-cantor-order`, `positive-balanced-order`);
+  - the reduced-curve bridges (`reduced-cantor-order`, `reduced-balanced-model`, `reduced-balanced-order`, `reduced-infinity-pell-order`).
+  - Also G3's deferred divisor-order upgrade.
+  - G0 captured 55 calls (domains and Pell only). G0's 47 saved problems never reach this gate's functions.
+- **Literature (read in full; notes in `.task_tmp/port4-g6/literature-notes.md`, the folder keeping G0's number):**
+  - Macri–Jacobson–Scheidler 2026 (arXiv 2605.15323, 19 pages; WAIFI 2026, 18 pages);
+  - Khuri-Makdisi 2004 (25 pages);
+  - Hess 2002 (21 pages);
+  - Macri's thesis 2025 (183 pages);
+  - Derickx–Terao 2026 (22 pages);
+  - McGuire's 1994 review of Stichtenoth (10 pages).
+
+  Hess and Macri came from the owner's uploads (both sites refused automated access).
+  - **The key.** Hess's maximally reduced divisors (§8) along a rational place A, with Macri's Proposition 3.8.2 and Algorithm 4.1:
+    - every degree-zero class has exactly one representative D̃ − r·A, with D̃ ≥ 0 and r least;
+    - at that r, ℓ(D + r·A) = 1 and 0 ≤ r ≤ g.
+  - **A correction to Hess's Proposition 8.2.** The proposition is stated for any A of degree one, but uniqueness needs A effective. The G7 notes give a genus-two counterexample with a non-effective A; Gemini's reply confirmed it.
+- **Outside review (Gemini, 2026-12-11; checked item by item in `.task_tmp/port4-g6/gemini-g7-review-check.md`):**
+  - **Adopted:**
+    - the zero class and genus 0 through the ordinary path;
+    - a test that D and D + div(h) have equal keys.
+  - **Corrected:**
+    - two misattributed citations (arXiv 2609.25740 is about Goppa codes; "Engin–Şenel 2023" was not found);
+    - "strictly best", which overclaimed.
+  - **Recorded:**
+    - Derickx–Terao and Katz 1981 for G12;
+    - Darkaoui–Weimann for G10.
+- **The plan (owner, 2026-12-10):**
+  - G3's divisor-order proof stays identical, its search multiple included;
+  - a unique class key and a hashed search;
+  - TypeScript's pairwise search kept only where no key exists;
+  - parity from the capture and TypeScript answering once each;
+  - the bridges checked by Rust's own tests.
+- **Rust:**
+  - **`fq_hyper`:** the finite-field Cantor and balanced domains and the Pell entry, with TypeScript's checks and wording. They run G5's generic arithmetic; the generic extended Euclid equals TypeScript's `positiveBezout` on nonzero inputs (least-degree cofactors), tested on 900 random pairs.
+  - **`fq_order`:** TypeScript's hashed search on the unique Mumford and balanced representatives, the least order by prime reduction, the principal function, and checked prime exclusions.
+  - **`reduced_place`:** gains `verify_place` and `evaluate_integral` (TypeScript's `verifyReducedPlace` and `evaluateReducedPlaceIntegral`); `reduced_divisor` gains `verify_divisor`.
+  - **`reduced_hyper`:** the Cantor and balanced bridges. Each place is carried to the model's group: split and ramified places by their y-residue, inert places as the zero class with the prime as their function, the infinities by their weights. Every step's function is kept, so order · divisor = div(Π f^e) is a checked witness.
+  - **`reduced_pell`:** the order of c·(∞⁺ − ∞⁻) from the least Pell unit, as d/gcd(d, c).
+  - **`class_key`:** G3's upgrade.
+    - **The key and its arithmetic:**
+      - the key is I(D̃)⁻¹: a canonical Hermite basis on the finite chart, and at infinity the canonical local form of u^r·I(D̃)⁻¹;
+      - a sum multiplies the two inverses, then reduces from the top down;
+      - each new key is the Riemann–Roch lattice shifted by f⁻¹, so no ideal is inverted.
+    - **The order:** baby steps until a key repeats, then giant steps until one meets a baby step. That gives the exact order m.
+    - **The search multiple:** TypeScript's first match depends on m and its step s alone: m·⌊s/m⌋ when m ≤ s, and m otherwise. A giant step j meets baby step k exactly when m divides j·s − k.
+    - **Without a rational place,** TypeScript's search runs as it is (`pairwise_order`).
+- **Parity:**
+  - **The vectors** (`port4-g7.jsonl`, written by `tools/integration-port/vectors-port4-g7.mjs`):
+    - G0's 55 captured calls;
+    - TypeScript answering 115 referee cases once each (`.task_tmp/port4-g7/referee/`, its own process, 180 s ceiling). They were built from the TypeScript tests and further curves over F_3 to F_101, F_9, F_25 and F_27, in genus one to three, with refusals.
+  - **The result, 145 distinct vectors:**
+    - 143 identical: every proof object, step and function factor; the orders with their bound, multiples and exclusions; each refusal by its code and reason;
+    - 1 where TypeScript stopped at the ceiling and Rust answers: Pell over F_25 up to degree 200;
+    - 1 TypeScript closure table, not replayed.
+  - **TypeScript's time:** 10.4 s of computation for the other 114, the slowest 5.2 s (a genus-three order over F_101). Rust replays all 145 in 0.26 s, verifiers included.
+  - **G3's recording:** 2,395 of 2,395 calls still identical, the 12 divisor orders now through the keyed search.
+  - **WebAssembly:** the new vectors are kind 30, pinned in `records-digest.txt`.
+- **Measured (native, release, best of three; both searches give the identical proof):**
+
+  | Case | Keyed search | TypeScript's search | Gain |
+  |---|---|---|---|
+  | TypeScript's 12 recorded divisor orders | 66.7 ms | 278.9 ms | 4.2× |
+  | g = 1, q = 31, order 38 | 18.5 ms | 125.3 ms | 6.8× |
+  | g = 1, q = 101, order 23 | 20.6 ms | 72.5 ms | 3.5× |
+  | g = 1, q = 1009, order 1010 | 91.2 ms | 1,534.8 ms | 16.8× |
+  | g = 2, q = 7, order 59 | 26.8 ms | 122.1 ms | 4.5× |
+  | g = 2, q = 31, order 28 | 44.6 ms | 211.4 ms | 4.7× |
+  | g = 3, q = 7, order 344 | 123.8 ms | 1,036.0 ms | 8.4× |
+  | g = 2, q = 101, order 10,546 | 390.3 ms | not run | — |
+  | g = 3, q = 31, order 14,834 | 873.9 ms | not run | — |
+
+  The gain grows with the order: TypeScript compares about m + s pairs, the keyed search adds about 2s classes.
+- **Not built (owner, 2026-12-11: G7 committed without them, kept for later):**
+  - **A binary search over r:** at genus ≤ 3 it never needs fewer Riemann–Roch spaces than the top-down search (counted).
+  - **The one-reduction key at a totally ramified infinity** (Hess's Theorem 7.1; the outside review's §4.2): one reduction would give every ℓ(D + r·A), but it trades the top-down search's one empty-space test for the n + 1 valuations at A that it needs, each about a Riemann–Roch space's cost by G3's timings; no gain expected at n = 2 and genus one to three. Worth measuring at larger n or genus.
+  - **The early exit:** a space known to be nonzero could stop at its first row of weight ≤ 0, but only the second space of a sum is such a space, and the shortcut would skip the space's checker.
+  - Profiling was not possible on this machine (perf blocked by the kernel's setting), so these are estimates, not measurements.
+- **Unit tests:** 27:
+  - **domains and Pell (9):** TypeScript's cases; refusals with TypeScript's reasons; the Bézout equality;
+  - **orders (6):** orders 1 to 4, 17 and 29; forged proofs refused; the hashed search returning the order at every point of four curves;
+  - **bridges (7):**
+    - orders 2 and 3;
+    - an inert place and a degree-two split place;
+    - both infinities;
+    - every principal witness checked against its divisor;
+    - the orders against G3's search and against each other: order 13 at every rational point of y² = x³ + 3 over F_7, 17 in genus two over F_3, 29 over F_7 and F_11;
+  - **class keys (5):**
+    - equal keys exactly for equal classes, against Riemann–Roch principality on four curves;
+    - D and D + div(h);
+    - the keyed proof equal to TypeScript's search on odd and even models, with the key's place at infinity or finite;
+    - a pointless genus-two curve over F_3 keeping TypeScript's search;
+    - the first-match formula against TypeScript's loops for every bound up to 400.
+- **TypeScript files not ported as such:** the domains' registries and proof caches (Rust's types); `positiveCantorArithmetic`'s closure table (the generic arithmetic).
+- **Harness:** G5's answer writers are now shared, generic over the coefficient field (`harness/hyper_shape.rs`); G5's parity is unchanged.
+
+### G8–G16
 
 As in G0's table; each planned at its start.
 

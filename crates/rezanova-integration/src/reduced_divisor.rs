@@ -76,6 +76,22 @@ pub fn construct_divisor(ctx: &mut Ctx, curve: &CurveView, input: &[DivisorEntry
     })
 }
 
+/// Checks that a divisor is its request's construction, entry by entry in order (TypeScript's
+/// `verifyReducedDivisor` on the divisor's own request).
+pub fn verify_divisor(ctx: &mut Ctx, curve: &CurveView, proof: &Divisor) -> Res<()> {
+    let expected = construct_divisor(ctx, curve, &proof.input)?;
+    let mut same = expected.degree == proof.degree && expected.entries.len() == proof.entries.len();
+    if same {
+        for (e, v) in expected.entries.iter().zip(&proof.entries) {
+            if e.coefficient != v.coefficient || !equal_places(ctx, curve, &e.place, &v.place)? {
+                same = false;
+                break;
+            }
+        }
+    }
+    demand(same, Code::VerificationFailed, "complete ordered reduced divisor")
+}
+
 /// a + b (TypeScript's `addReducedDivisors`).
 pub fn add_divisors(ctx: &mut Ctx, curve: &CurveView, a: &Divisor, b: &Divisor) -> Res<Divisor> {
     let mut input = a.entries.clone();

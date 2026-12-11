@@ -22,6 +22,7 @@ import { CRATES_DIR, crateDirs, dependencyLines } from './rust-core-policy-core.
 /** Files outside `crates/` that a crate's checks read: a change to one puts its crates in scope. */
 export const EXTERNAL_INPUTS = {
   'benchmarks/spike1/': ['rezanova-spike'],
+  'benchmarks/equation/': ['rezanova-equation'],
   'tools/spike1/wasm-parity.mjs': ['rezanova-spike'],
   'tools/spike1/page/wasm-runner.mjs': ['rezanova-spike'],
   'tools/equation-parity/corpus.json': ['rezanova-input'],

@@ -213,7 +213,8 @@ impl Fq {
         }
     }
 
-    fn check(&self, a: &FqE) -> Res<()> {
+    /// Checks that a value is one of this field's (TypeScript's `assert`).
+    pub fn check(&self, a: &FqE) -> Res<()> {
         let c = a.coords();
         demand(
             c.len() == self.0.dim && c.iter().all(|v| *v < self.0.p),
