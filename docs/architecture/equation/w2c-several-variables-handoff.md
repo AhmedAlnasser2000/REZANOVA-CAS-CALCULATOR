@@ -1,7 +1,7 @@
 # Factoring polynomials in several variables over ℚ with Lecerf's method and Wang's EEZ — handoff for review (W2c)
 
 Date: 2026-12-11. Status: **planned, not built; shared for review before any code.** This handoff is written for an outside reviewer who has not seen the repository.
-- **Revised the same day after we read the papers marked ✓ in §11.** §6 now states what those papers settle, with the theorem or algorithm each step rests on. §9 asks only what they leave open.
+- **Revised the same day after we read the twelve papers marked ✓ in §11.** §6 now states what those papers settle, with the theorem or algorithm each step rests on. §9 asks only what they leave open. The unmarked references in §11 were not available to us; please say if any of them changes an answer.
 - **We ask for suggestions, risks and better alternatives** where they are relevant (§9). Please give real, checked citations, and say plainly when you are not sure.
 
 ## 1. Context
@@ -136,25 +136,31 @@ No linear change of variables is needed, only a shift of x. This is why we prefe
 **The steps (Algorithms 4, 1 and 3):**
 1. **Shift:** x ↦ x + b with b from 0, 1, −1, 2, −2, …, until (N) holds. The bad b are roots of c·Δ_y, of degree ≤ 2·d_x·d_y (proof of Proposition 7), so at most 2·d_x·d_y + 1 candidates are tried.
 2. **Factor the fibre** F(0, y) over ℚ (W2a): s irreducible factors.
-3. **Lift** them to the monic analytic factors F₁…F_s of F in ℚ[[x]][y], F = c·F₁⋯F_s with c the leading coefficient in y, to precision x^(d_x + 1). This is the only lifting the paper needs. **Draft: exact lifting over ℚ,** so that no coefficient bound and no prime are needed; the alternative is lifting modulo p^k with a bound (Q1, Q5).
-4. **Build the system:**
+3. **Lift** them to the monic analytic factors F₁…F_s of F in ℚ[[x]][y], F = c·F₁⋯F_s with c the leading coefficient in y, to precision x^(d_x + 1). This is the only lifting the paper needs. **Draft: exact lifting over ℚ,** so that no coefficient bound and no prime are needed; the alternative is lifting modulo p^k with a bound (Q1, Q5). Abbott's thesis (1989) recommends lifting over ℚ for the same reason, the poor bounds, as Javadi and Monagan (2009) report.
+4. **A cheap check first (speed only; Belabas, van Hoeij, Klüners and Steel 2009, "BHKS"):** with Φ(Fⱼ) = F·(∂Fⱼ/∂y)/Fⱼ, take the coefficients of yⁱ in Φ(Fⱼ) of x-degree above Bᵢ, up to the precision already lifted. Bᵢ is the largest x-exponent j with (i + 1, j) in F's Newton polygon, the y-exponent first.
+   - Every true recombination makes them vanish: Φ of a true factor is a polynomial (their Lemma 3.1), its coefficients obey the Newton-polygon bound (Lemma 4.2), and Φ turns products into sums.
+   - So their kernel contains the true one. A kernel of dimension 1 proves F irreducible. A 0/1 echelon basis whose products, rebuilt as in step 7, multiply to F exactly is the factorization (Lemma 3.4, the same argument as Proposition 6 below).
+   - Otherwise, step 5.
+
+   The Newton polygon matters: a full rectangle gives no equations at precision x^(d_x + 1), but a triangle such as (x + y)⁵ − 1's gives many. BHKS prove their bounds only for F_q(t) and ℚ; we use only the three lemmas named, whose proofs do not depend on the characteristic (our reading, Q1). BHKS report that irreducibility is often proven at a small precision.
+5. **Build the system:**
    - Gᵢ = ⌈F̂ᵢ·∂Fᵢ/∂y⌉^(d_x + 1), with F̂ᵢ = F/Fᵢ and ⌈·⌉^l the truncation below x^l;
    - for G of bidegree ≤ (d_x, d_y − 1): D̃(G) = (∂G/∂x·∂F/∂y − ∂G/∂y·∂F/∂x)·∂F/∂y − (∂²F/∂x∂y·∂F/∂y − ∂²F/∂y²·∂F/∂x)·G;
    - divide D̃(G) = Q·F + R in ℚ[[x]][y] with deg_y R ≤ d_y − 1;
    - D(G) = (the terms of Q of x-degree 2d_x to 3d_x − 1, divided by x^(2d_x); ⌈R⌉^(3d_x)).
 
    By Lemma 3, F divides D̃(G) if and only if D(G) = 0. The unknowns are ℓ₁…ℓ_s in Σ ℓᵢ·D(Gᵢ) = 0.
-5. **Proposition 1:** in characteristic 0 (condition (C)), the reduced echelon basis of this kernel is the true recombination μ₁…μ_r.
-6. **Recover (Algorithm 3):**
+6. **Proposition 1:** in characteristic 0 (condition (C)), the reduced echelon basis of this kernel is the true recombination μ₁…μ_r.
+7. **Recover (Algorithm 3):**
    - t = 1: F is irreducible;
    - otherwise stop unless every entry is 0 or 1 and the supports partition {1…s};
    - F̃ᵢ = ⌈c·∏ⱼ Fⱼ^νᵢⱼ⌉^(d_x + 1), then its primitive part in y;
    - the exact product must equal F.
 
    Proposition 6: the answer is correct if and only if t = r; otherwise the algorithm stops.
-7. **Shift back.**
+8. **Shift back.**
 
-**The kernel modulo a prime (a speed option; our argument).** Compute the kernel modulo a word prime p for which every D(Gᵢ) is p-integral, then run Algorithm 3 over ℚ.
+**The kernel modulo a prime (a speed option; our argument).** Compute the kernel modulo a word prime p for which every D(Gᵢ) is p-integral, then run Algorithm 3 over ℚ. The same argument covers step 4's kernel.
 - The μᵢ are 0/1 vectors with disjoint supports, so they stay independent and in the kernel modulo p. Hence the dimension t modulo p is still ≥ r.
 - Algorithm 3's exact product gives t ≤ r, so Proposition 6's argument carries over unchanged.
 - A kernel of dimension 1 modulo p proves F irreducible outright.
@@ -165,7 +171,9 @@ No linear change of variables is needed, only a shift of x. This is why we prefe
 - The worst-case precision is hardly ever needed.
 - The algorithms "are not intended to compete in general" with Steel's implementation in Magma (van Hoeij; Belabas, van Hoeij, Klüners and Steel 2009); they improve "very particular cases".
 
-Hence Q1's last part.
+**What BHKS do in practice** (their Algorithm 4.3, for F_q(t)): double the precision, Hensel-lift, add the Newton-polygon equations, intersect the kernels, and stop at dimension 1 or when Lemma 3.4's check passes. The polynomial need not be made monic. Their proven precision is min((2n − 1)·deg_t f, ñ(ñ − 1)), with n the degree in the main variable and ñ the total degree (Theorem 4.1), and quadratic precision can be needed when the characteristic lies between n and n(n − 1) (§4.6). In characteristic 0 the comparable bound is BLSSW's 3d − 2 for this kind of system, under (H).
+
+**The draft therefore:** step 4 at the precision Lecerf already needs, then Lecerf's system as the certified fallback, never lifting further. Whether lifting a little further for more of step 4's equations pays is Q1's last part.
 
 ### 6.3 Lecerf: three or more variables (Lecerf 2007, JSC)
 
@@ -207,30 +215,38 @@ Unlike Lecerf 2010's shift, this change makes a sparse polynomial dense.
 
 ### 6.4 Wang's EEZ (Wang 1978)
 
-Main variable x; the others x₂…x_t. U is primitive and square-free (§6.1).
+Main variable x; the others x₂…x_t. U is primitive and square-free (§6.1), and its univariate image was already found reducible: Javadi and Monagan (2009, Remark 6) likewise factor an image before factoring the leading coefficient, since an irreducible image ends the work.
 1. **Factor the leading coefficient** V = lc_x(U) = Ω·∏ Fᵢ^eᵢ over ℤ[x₂…x_t] (recursively; Ω an integer).
 2. **Choose a point a** with:
    - (1) V(a) ≠ 0;
    - (2) each Fᵢ(a) has a prime divisor dividing no Fⱼ(a) with j < i, nor Ω·δ, with δ the content of U₀ = U(x, a);
    - (3) U₀ square-free.
 
-   Condition (2) is tested with integer gcds only, never by factoring integers (Algorithm N). Wang shows infinitely many such points exist but bounds no search; he draws them at random modulo a small integer that grows, and ours come from a fixed sequence. Condition (2) rules out any point where some |Fᵢ(a)| = 1, often the case at zero, so EEZ avoids the cost of nonzero points by differentiation instead.
+   Condition (2) is tested with integer gcds only, never by factoring integers: Wang's Algorithm N, or Javadi and Monagan's Algorithm 4, which strips common factors pairwise and fails when a number is reduced to 1. Wang shows infinitely many such points exist but bounds no search; he draws them at random modulo a small integer that grows, and ours come from a fixed sequence. Condition (2) rules out any point where some |Fᵢ(a)| = 1, often the case at zero, so EEZ avoids the cost of nonzero points by differentiation instead.
 3. **Factor** u = pp(U₀) = u₁⋯u_r over ℤ, at several points; keep a point with the fewest factors (speed only).
 4. **Distribute the leading coefficient** (Wang's Lemma, valid when there are no extraneous factors): Fᵢ^m divides the true factor's leading coefficient Cᵢ if and only if Fᵢ(a)^m divides lc(uᵢ)·δ. Distribute the Fᵢ in reverse order. A content δ ≠ 1 is handled by Wang's three steps, multiplying U by δ^(r − 1). If some Fᵢ cannot be distributed, the point has extraneous factors: choose another.
 5. **Lift (EEZ):** one variable at a time, k = 2…t, and within it one power of (x_k − a_k) at a time up to deg_{x_k} U + 1:
    - the residual R_m of the current product;
    - its coefficient C = (1/m!)·∂^m R_m/∂x_k^m at x_k = a_k (no expansion);
-   - the corrections αᵢ from Σ αᵢ·∏_{j≠i} Pⱼ = C modulo the earlier variables' ideal, with deg_x αᵢ < deg_x Pᵢ. They are solved p-adically in x₂…x_{k−1}, from the univariate Bezout cofactors modulo b = p^j > 2B, where B bounds every coefficient of every divisor (Wang cites Mignotte 1974).
+   - the corrections αᵢ from Σ αᵢ·∏_{j≠i} Pⱼ = C modulo the earlier variables' ideal, with deg_x αᵢ < deg_x Pᵢ. They are solved p-adically in x₂…x_{k−1}, from the univariate Bezout cofactors modulo b = p^j > 2B, where B bounds every coefficient of every divisor.
 
    An exact division retires finished factors early.
+
+   **The bound B.** Wang cites Mignotte 1974, which is univariate: its Theorem 2 bounds a factor of degree j by |bᵢ| ≤ C(j, i)·‖Q‖₂. A bound for factors in several variables must come from elsewhere (Q5). Javadi and Monagan (2009) list three ways to set the modulus:
+   - modulo p^j above a proven bound, Wang's way;
+   - over ℚ, as Abbott recommends;
+   - their own: lift modulo a word prime, then lift the integer coefficients p-adically by sparse interpolation against a guessed bound B, squared after each failure. Every result is checked exactly. Capped at a proven bound (our addition), a failure then means an unlucky point or prime.
+
+   They found sparse interpolation slower than Wang's method for the Diophantine equations themselves (Remark 8).
 6. **Extraneous factors:** with the leading coefficients right and no extraneous factor, every equation is solvable over ℤ. Otherwise a true factor is a product of several lifted ones, found by a combinatorial search (Wang–Rothschild's TRUEFACTORS).
 7. **Certificate:** every factor divides U exactly, and each is irreducible because its image uᵢ is irreducible, its degree is kept and U is primitive. After a combinatorial search, the exhausted subsets are the certificate.
 
-**What can fail, and the fallback.** Kaltofen (1985) calls the leading-coefficient step "the heuristic by Wang". Here it decides nothing, since every factor is divided exactly, but the point search has no bound. The draft's fallback after a fixed number of points:
-- impose lc(U) on every factor (Wang–Rothschild; U multiplied by lc^(r − 1));
-- lift, take primitive parts, and search subsets.
+**What can fail, and the fallback.** Kaltofen (1985) calls the leading-coefficient step "the heuristic by Wang". Here it decides nothing, since every factor is divided exactly, but the point search has no bound.
+- **A modular success proves nothing:** Javadi and Monagan's Example 8 (over an algebraic function field, but the lesson is general) is irreducible, yet at an unlucky point with an unlucky prime, Hensel lifting modulo 17 "succeeds" with two factors. Only the exact division over ℤ counts.
+- **The draft's fallback after a fixed number of points:** impose lc(U) on every factor (Wang–Rothschild; U multiplied by lc^(r − 1)), lift, take primitive parts, and search subsets. This is slower but bounded and exhaustive.
+- **Another fallback** (Javadi and Monagan, Remark 3, where two factors of the leading coefficient can never be separated by prime divisors): substitute xᵢ ↦ x + cᵢ·xᵢ for i ≥ 2, which makes the leading coefficient in x an integer and removes the problem, at the cost of density, as Lecerf's (H) does.
 
-This is slower but bounded and exhaustive. Wang 1978's §4 ("determining other coefficients") speeds up sparse inputs and admits coefficients that are only congruent, corrected during lifting. It is not planned.
+Wang 1978's §4 ("determining other coefficients") speeds up sparse inputs and admits coefficients that are only congruent, corrected during lifting. It is not planned.
 
 ### 6.5 The wiring
 
@@ -277,7 +293,8 @@ Q1. **Lecerf 2010 over ℚ (§6.2):**
 - Is our reading right: lifting to x^(d_x + 1) only, the map D as written, and Proposition 1 giving the true recombination in characteristic 0?
 - At our sizes (d_x, d_y ≤ 14), is exact lifting over ℚ sound and reasonable, or does coefficient growth make lifting modulo p^k with a bound the better choice?
 - Is the modular-kernel argument in §6.2 right, and is p-integrality of the D(Gᵢ) the right condition on p?
-- Should the default be the practical route the author points to: the logarithmic derivative of BHKS 2009 solved progressively during lifting, with an early exit (BLSSW 2004's Proposition 4; Lecerf 2007's Algorithm 4 in Appendix A.2)? Then Lecerf's D system would be the certified fallback. If so, what precision schedule?
+- Step 4 of §6.2 uses BHKS's Lemmas 3.1, 3.4 and 4.2 over ℚ(x), outside the fields their theorems cover (F_q(t) and ℚ). Are those three lemmas right in characteristic 0 as we use them?
+- Does lifting beyond x^(d_x + 1) for more of step 4's equations (BHKS's doubling schedule; BLSSW 2004's Proposition 4 and Lecerf 2007's Algorithms 4 and 5 as early exits) pay for itself before Lecerf's D system, at our sizes? If so, up to what precision?
 
 Q2. **Three or more variables (§6.3):**
 - Is our certificate for Algorithm 2 right?
@@ -286,9 +303,9 @@ Q2. **Three or more variables (§6.3):**
 - How many lines should be tried before Algorithm 1?
 
 Q3. **Wang's EEZ (§6.4):**
-- Wang bounds no search for a point meeting condition (2). Which fallback is sound and efficient: Wang–Rothschild's imposed leading coefficient with subsets, Kaltofen's leading-coefficient method (1985: from one image, without factoring lc_x(U)), or Lecerf?
+- Wang bounds no search for a point meeting condition (2). Which fallback is sound and efficient: Wang–Rothschild's imposed leading coefficient with subsets, Javadi and Monagan's substitution xᵢ ↦ x + cᵢxᵢ, Kaltofen's leading-coefficient method (1985: from one image, without factoring lc_x(U)), or Lecerf?
 - Wang's Lemma assumes no extraneous factors. What exactly goes wrong when the image has extraneous factors yet every Fᵢ is distributed? Is the exact division always enough to detect it?
-- Which bound B should set b = p^j when U has been multiplied by δ^(r − 1) or lc^(r − 1)?
+- Which bound B should set b = p^j when U has been multiplied by δ^(r − 1) or lc^(r − 1)? Or should the modulus follow Javadi and Monagan (a word prime, then sparse p-adic lifting of the integer coefficients against a growing guess, capped at the proven bound)?
 - For the multivariate Diophantine equations, Wang's p-adic scheme by differentiation, or the recursive one in Geddes, Czapor and Labahn's chapter 6: which suits our shapes?
 
 Q4. **Square-free decomposition, content and gcds:**
@@ -296,7 +313,8 @@ Q4. **Square-free decomposition, content and gcds:**
 - The owner prefers "measure first", as decided for W2b's gcd in K[y].
 
 Q5. **Bounds:**
-- Wang–Rothschild (§6) use Gel'fond's bound: the largest coefficient of U times e^M, with M the sum of the partial degrees, bounds every coefficient of every divisor. Please confirm its exact statement with a modern reference, and say whether a sharper bound is standard (a multivariate Mignotte bound).
+- Wang–Rothschild (§6) use Gel'fond's bound: the largest coefficient of U times e^M, with M the sum of the partial degrees, bounds every coefficient of every divisor. Please confirm its exact statement with a modern reference.
+- Mignotte 1974 is univariate (|bᵢ| ≤ C(j, i)·‖Q‖₂ for a factor of degree j). We believe its multivariate analogue follows from the Mahler measure being multiplicative in several variables: a divisor G of F would have its coefficients' absolute sum at most 2^(Σ deg_{xᵢ} G)·‖F‖₂, to compare with Gel'fond's e^M. Is that right, and where is it stated?
 - What bound applies after U is multiplied by a leading coefficient's power?
 - Lecerf over ℚ with exact lifting needs no bound. Is that right?
 
@@ -321,6 +339,7 @@ Q9. **Pitfalls reported for implementations** (Maple, Magma, Singular, FLINT, Ma
 - leading-coefficient distribution failing when lc_x(F) has repeated factors;
 - coefficient growth in lifting;
 - polynomials irreducible over ℚ but reducible over every finite field;
+- a modular success at an unlucky point and prime that is not a factorization at all (Javadi and Monagan 2009, Example 8);
 - published errata like Lecerf 2007's Appendix A. Do you know of others in this line of work?
 
 Q10. **The factorizer's budget at the wiring points (§6.5):** is keeping today's path after a stop sound in each place? Is a fixed share of the run's budget a reasonable rule, given that outputs then depend on that share (deterministically)?
@@ -344,9 +363,11 @@ Q11. **Anything we missed** that a careful implementer would add to W2c, within 
 - ✓ E. Kaltofen. Sparse Hensel lifting. *Proc. EUROCAL '85,* LNCS 204, Springer, 1985, 4–17. (Read from the technical report.)
 - ✓ E. Kaltofen. Effective Noether irreducibility forms and applications. *J. Comput. System Sci.* 50(2) (1995) 274–295. (§1 and §4 read; the rest skimmed.)
 - ✓ S. McCallum, A. Parusiński, L. Paunescu. Validity proof of Lazard's method for CAD construction. *J. Symbolic Comput.* 92 (2019) 52–69.
-- K. Belabas, M. van Hoeij, J. Klüners, A. Steel. Factoring polynomials over global fields. *J. Théor. Nombres Bordeaux* 21 (2009).
+- ✓ K. Belabas, M. van Hoeij, J. Klüners, A. Steel. Factoring polynomials over global fields. *J. Théor. Nombres Bordeaux* 21(1) (2009) 15–39.
+- ✓ M. Mignotte. An inequality about factors of polynomials. *Math. Comp.* 28 (1974) 1153–1157.
+- ✓ S. M. M. Javadi, M. Monagan. On factorization of multivariate polynomials over algebraic number and function fields. *Proc. ISSAC 2009,* ACM. (Over algebraic fields, which are out of scope here; read for its lessons on Wang's method.)
+- J. A. Abbott. On the factorization of polynomials over algebraic fields. PhD thesis, University of Bath, 1989. (Cited by Javadi and Monagan; not read.)
 - S. Gao. Factoring multivariate polynomials via partial differential equations. *Math. Comp.* 72(242) (2003) 801–822.
-- M. Mignotte. An inequality about factors of polynomials. *Math. Comp.* 28 (1974) 1153–1157.
 - B. G. Claybrook. Factorization of multivariate polynomials over the integers. *SIGSAM Bulletin,* February 1976, 13.
 - K. O. Geddes, S. R. Czapor, G. Labahn. *Algorithms for Computer Algebra.* Kluwer, 1992, chapter 6.
 - J. von zur Gathen, J. Gerhard. *Modern Computer Algebra.* 3rd ed., Cambridge University Press, 2013, chapters 15–16.

@@ -10,7 +10,7 @@
 - recorded_by_agent_family: opus-5.5
 - attribution_basis: live
 
-Date: 2026-12-11. None of these papers could be fetched from this environment: every paper host is outside its network allowlist. The user brought them as PDFs, in two batches. In the first, three were converted with `pdftotext`; the two scans (Kaltofen 1995, Wang–Rothschild 1975) were read through OCR (Tesseract, installed in the session's container only). The second batch's four all had text layers. Two first-batch conclusions were corrected after the second batch; each correction is marked where it was made. Each note says what the paper states, then what it means for W2c's draft design (`docs/architecture/equation/w2c-several-variables-handoff.md`).
+Date: 2026-12-11. None of these papers could be fetched from this environment: every paper host is outside its network allowlist. The user brought them as PDFs, in three batches. In the first, three were converted with `pdftotext`; the two scans (Kaltofen 1995, Wang–Rothschild 1975) were read through OCR (Tesseract, installed in the session's container only). The second and third batches all had text layers. Two first-batch conclusions were corrected after the second batch; each correction is marked where it was made. Each note says what the paper states, then what it means for W2c's draft design (`docs/architecture/equation/w2c-several-variables-handoff.md`).
 
 ## First batch (read in full unless noted)
 
@@ -168,9 +168,51 @@ Read: the introduction, §§1–3 and the conclusion. Not read: Appendix A and �
 - **Superseded by Lecerf 2010** for two variables: (N) instead of (H), and precision d_x + 1 instead of 2d.
 - **Its sharpness example** joins the stress set.
 
+## Third batch (the user's last; read in full)
+
+### Belabas, van Hoeij, Klüners, Steel. Factoring polynomials over global fields. *J. Théor. Nombres Bordeaux* 21(1) (2009) 15–39
+
+**What it states:**
+- **The method (§3):** replace van Hoeij's power sums by Φ(g) = f·g′/g, a homomorphism from products to sums. Lemma 3.1: Φ of a local factor is in O_v[X], and Φ of a K-factor is in O[X]. Lemma 3.4: if a space L containing the true one W has a 0/1 basis whose products are K-polynomials, then L = W. §3.2: the proof of termination by the resultant Res(f, H).
+- **F_q(t) (§4):** Lemma 4.2 bounds the t-degree of Φ(g)'s coefficient of Xⁱ by the Newton polygon of f; Theorem 4.1 gives L′ = W once deg_t(v^ℓ) > min((2n − 1)deg_t f, ñ(ñ − 1)). Algorithm 4.3 doubles the precision, adds equations, and stops at dimension 1 or when Lemma 3.4 holds. "One often reaches dim(L′) = 1 for a small value of ℓ" for irreducible f. f need not be monic. Theorem 4.4 and its example: quadratic precision can be needed when n ≤ p ≤ n(n − 1). Theorem 4.5: at ℓ > 2(n − 1) every 0/1 vector of L′ is true, though other vectors may remain.
+- **ℚ (§5):** the univariate van Hoeij with Φ's coefficients and Mahler-measure bounds (Corollary 5.1: ‖Φ(g)‖₂ ≤ 2^(n−1)·n·‖f‖₂), polynomial time, and the one-coefficient-at-a-time version. This is W2a's ground.
+
+**For W2c:**
+- **Their bivariate theory is for F_q(t),** not ℚ(x); BLSSW 2004 carries the approach to characteristic 0 or large characteristic.
+- **Three lemmas still help over ℚ(x):** Lemmas 3.1, 3.4 and 4.2 have proofs that do not depend on the characteristic (our reading). The handoff's §6.2 step 4 uses them as a cheap check at the precision Lecerf 2010 already needs: a kernel of dimension 1 proves irreducibility; a 0/1 basis with exact products is the factorization; anything else goes to Lecerf's system. This answers our own Q1 alternative without lifting further; whether further lifting pays is left in Q1.
+
+### Mignotte. An inequality about factors of polynomials. *Math. Comp.* 28 (1974) 1153–1157
+
+**What it states:**
+- **Theorem 1:** |a_d|·∏|zᵢ| over the roots outside the unit disk is at most ‖P‖₂ (improving Mahler's L(P)).
+- **Theorem 2:** for Q₁⋯Q_m·R = Q over ℤ, ∏L(Qⱼ) ≤ 2^D·‖Q‖ with D = Σ deg Qⱼ, and a factor of degree j has |bᵢ| ≤ C(j, i)·‖Q‖.
+- Examples against Zassenhaus's bounds: 1083 and 348 against up to 10¹⁰.
+
+**For W2c:**
+- **It is univariate only,** though Wang 1978 cites it for EEZ's bound B. A bound for factors in several variables is still open in the handoff's Q5; we wrote there our belief that the multiplicativity of the Mahler measure in several variables gives L(G) ≤ 2^(Σ deg_{xᵢ} G)·‖F‖₂, for the review to confirm.
+
+### Javadi, Monagan. On factorization of multivariate polynomials over algebraic number and function fields. *Proc. ISSAC 2009*
+
+**What it states:**
+- **Wang's EEZ extended to algebraic function fields** (out of W2c's scope), implemented in Maple 13.
+- **On bounds:** Abbott's thesis (1989) recommends lifting over ℚ rather than modulo p^l because the known bounds are poor. Their own way: lift modulo a word prime, then lift the integer coefficients by sparse interpolation (Algorithm 2) against a heuristic bound squared after each failure.
+- **Good and lucky points** (Definitions 2 and 3): degree kept, square-free image, distinct prime divisors for the leading coefficient's factors (Algorithm 4, a gcd-only refinement of Wang's Algorithm N); lucky means the right number of factors, consistent leading coefficients, and no annihilated terms.
+- **Example 8:** an irreducible polynomial whose image at an unlucky point, lifted modulo an unlucky prime, gives two factors.
+- **Remark 3:** when two factors of the leading coefficient have the same norm, no point separates them; the fix substitutes xᵢ ↦ x₁ + cᵢxᵢ so that the leading coefficient in x₁ is constant.
+- **Remark 6:** factor an image first; factor the leading coefficient only when the image is reducible.
+- **Remark 8:** sparse interpolation for the Diophantine equations was always slower than the traditional method.
+- **Benchmarks (Table 1):** their method is often as fast as a gcd of comparable size; lifting dominates when the factors have many terms.
+
+**For W2c:**
+- **Supports the draft's exact lifting over ℚ** for Lecerf (through Abbott's recommendation).
+- **EEZ gains a modulus option** (word prime plus sparse p-adic lifting, capped at a proven bound by us), **a fallback** (the substitution of Remark 3), **a pitfall** (Example 8: only exact division counts) and **an ordering** already in the draft (Remark 6).
+
 ## Still not read
 
-- S. Gao, Math. Comp. 72 (2003), and K. Belabas, M. van Hoeij, J. Klüners, A. Steel, J. Théor. Nombres Bordeaux 21 (2009): the alternative in handoff Q1, if the review recommends it.
-- M. Mignotte, Math. Comp. 28 (1974), and Gel'fond's bound in a modern source (handoff Q5).
+- S. Gao, Math. Comp. 72 (2003).
+- Gel'fond's bound in a modern source, and a multivariate Mignotte bound (handoff Q5).
+- J. A. Abbott's 1989 thesis (cited by Javadi and Monagan).
 - The textbook chapters (Geddes, Czapor and Labahn, chapter 6; von zur Gathen and Gerhard, chapters 15–16).
 - M. Lee's 2013 thesis on Singular's multivariate factorization, if the review confirms it describes the hybrid in handoff Q2.
+
+The user brought the third batch as the last; the papers above stay unread unless the review leans on them.

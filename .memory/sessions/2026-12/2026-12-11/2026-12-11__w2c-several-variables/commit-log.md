@@ -21,4 +21,5 @@ Branch `claude/w2c-several-variables`, made from `main` at `803b5f73` (W2b, #107
 2. `3f382a00` 2/n: test-only `profile` hooks at the three wiring points and `tests/profile.rs::profile_multivariate_shapes`.
 3. `c4b73c8b` 3/n: the profile's report and analysis (`profile.md`, `profile-report.md`) and the handoff for the outside review (`docs/architecture/equation/w2c-several-variables-handoff.md`).
 4. `3cc0d05a` 4/n: notes on the first batch of papers the user brought (`literature-notes.md`).
-5. 5/n: notes on the second batch (Lecerf 2010, 2007 and 2006; Wang 1978), two first-batch conclusions corrected, and the handoff revised against all nine papers.
+5. `2c46b8a1` 5/n: notes on the second batch (Lecerf 2010, 2007 and 2006; Wang 1978), two first-batch conclusions corrected, and the handoff revised against all nine papers.
+6. 6/n: notes on the third batch (BHKS 2009, Mignotte 1974, Javadi–Monagan 2009) and the handoff refined with them.
