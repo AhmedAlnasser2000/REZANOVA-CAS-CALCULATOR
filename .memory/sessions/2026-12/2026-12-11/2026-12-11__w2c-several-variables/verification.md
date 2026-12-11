@@ -52,7 +52,16 @@ The six cases on the real Equation page: production build (`npm run build`), `vi
 | w2-mvfact-005 | x | x = −b, x = −a, "Verified exactly" | 0.2 s (68 ms, 209,069) |
 | w2-cad-003 | x, y | x > 0 and −x < y < x, "Verified exactly" | 0.1 s (46 ms, 31,003) |
 
-Nothing overlaps or is clipped; the conditions, Copy LaTeX and Copy text are shown as on every answer. The preview server stopped with the run.
+Nothing overlaps or is clipped; the conditions, Copy LaTeX and Copy text are shown as on every answer.
+
+**The detail cards**, opened in a second run whose full-page screenshots are the ones kept (times above are the first run's):
+- **"Verified exactly":**
+  - the two answers with cases (003, 004) say "Each case was checked exactly at parameter values covering every case, and the cases cover every parameter value. Each solution was substituted back into the original rows exactly, and the engine proved there are no others.";
+  - the three answers without cases (001, 002, 005) say the last sentence only;
+  - the region says "Every cell was checked exactly at a sample point, and a second decomposition in another variable order agrees.".
+- **"Conditions used":** "No restrictions: every expression is defined everywhere." on all six.
+
+The preview server stopped with each run.
 
 ## Mutations (backend)
 
