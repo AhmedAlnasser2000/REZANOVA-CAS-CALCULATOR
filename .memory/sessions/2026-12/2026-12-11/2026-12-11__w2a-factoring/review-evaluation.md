@@ -61,13 +61,15 @@ Date: 2026-12-11. Input: Gemini's review of `docs/architecture/equation/w2a-fact
    
    Demin–Rouillier, ICMS 2026, arXiv:2607.06397: **source not yet read**, and outside W2a.
 
-## 4. For the user's decision
+## 4. Decided by the user (2026-12-11)
 
-1. **The cut on L²'s path:** a certified interval test with an exact fallback (the review), or always exact.
-2. **Where the cheap pre-steps apply** (more primes with degree sets, deflation, stripping linear factors):
-   - only where today's three primes give r > R, so every run that factors today keeps its path, work and pins;
-   - or everywhere, with re-pinning approved by you.
-3. **A factorization cache within one run.** L430 factors the same degree-90 polynomial three times. A cache changes the work of any recorded run that repeats a factorization, so the pins would be re-approved.
+1. **The cut on L²'s path:** certified intervals, outward-rounded on our own multiprecision float, with an exact fallback only when the interval contains the bound (user: "Certified intervals"). The integral LLL keeps its exact Gram determinants.
+2. **The cheap pre-steps run only when r is large** (user: "Only when r is large"):
+   - today's three primes first;
+   - only if they give r above the threshold: up to ten primes with Musser's degree sets, deflation, and stripping linear factors.
+   
+   Every run that factors today keeps its path, work and pins.
+3. **A factorization cache within one run, in W2a** (user: "Yes, in W2a"). Every recorded run that repeats a factorization changes its work count; those pins are listed and re-pinned with the user's approval.
 
 ## 5. Sources to read (the user is bringing them)
 

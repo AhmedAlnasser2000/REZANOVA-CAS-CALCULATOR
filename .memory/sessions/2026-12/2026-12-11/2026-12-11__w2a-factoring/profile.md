@@ -65,3 +65,24 @@ Date: 2026-12-11. The slow-runs plan (user, 2026-12-09) has each wave profile th
 - **The degree sets** prove the first degree-20 polynomial irreducible at once.
 - **Repeats:** the same polynomials are factored three times (degree 90, 45 and 40) and four times (degree 10).
 - **Deflation:** the polynomials of degree 90, 40, 20 and 10 are polynomials in x²; the degree-400 one is not.
+
+## The time side (callgrind)
+
+- **The run:** valgrind's callgrind on the same test, with the work budget lowered to 2·10⁹ (`REZANOVA_PROFILE_WORK`) so it finishes in minutes. It counted 2.93·10¹¹ instructions.
+- **Inclusive shares:**
+
+  | Function | Share of instructions |
+  | --- | --- |
+  | `factor_q` (factoring over ℚ) | 92.4% |
+  | `factor_square_free_z` | 91.9% |
+  | `recombine` (Zassenhaus's subset search) | 90.2% |
+  | big-integer division (`knuth`), inside the trial divisions | 27% |
+  | big-integer multiplication | 13% |
+  | allocation and freeing | about 25% |
+
+  The time follows the work meter: the subset search dominates.
+- **Where the factorizations come from:**
+  - The call path is `complex_zeros` → `complex_roots` → `exact_expression` and `rectangular::rect`, then `evaluate::imaginary_part` and `add_values`, then `algebraic::arithmetic::combine` → `candidates_of` → `factor_q`.
+  - The polynomials are minimal-polynomial candidates for sums of algebraic numbers. A sum of two numbers of degree 20 gives degree 400.
+  - Composed sums (W4) will build them faster; factoring them stays W2a's.
+- **The profile's own cost:** its tally (`BTreeMap::entry`, `memcmp`) is about 38% of the profiled time. That is why the profiled runs take 46–52 s while the recorded native time is 21 s. Without the feature none of it is compiled.
