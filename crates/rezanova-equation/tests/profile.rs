@@ -105,3 +105,50 @@ fn profile_the_claimed_slow_runs() {
     }
     println!("{out}");
 }
+
+/// The modular factor counts every recorded vector meets at the chosen prime (`vectors/*.tsv`), so a threshold for
+/// van Hoeij's recombination can be set above every recorded run and keep its path (w2-spec.md §2, decision 6).
+#[test]
+#[ignore = "a measurement, run on request with the profile feature"]
+fn profile_recorded_factorizations() {
+    use std::collections::BTreeMap;
+    let files = [
+        ("base", include_str!("vectors/base.tsv")),
+        ("polynomial", include_str!("vectors/polynomial.tsv")),
+        ("responses", include_str!("vectors/responses.tsv")),
+    ];
+    let mut out = String::from("# Modular factor counts in the recorded vectors\n\n");
+    let mut overall: BTreeMap<usize, u64> = BTreeMap::new();
+    for (name, text) in files {
+        let mut by_r: BTreeMap<usize, u64> = BTreeMap::new();
+        let mut heaviest: Vec<(usize, usize, u64, String)> = Vec::new();
+        for line in text.lines().filter(|l| !l.is_empty()) {
+            let _ = profile::take();
+            let _ = rezanova_equation::harness::run_line(line);
+            let key = line.split('\t').next().unwrap_or("?").to_string();
+            for r in profile::take().factors {
+                *by_r.entry(r.modular).or_default() += 1;
+                *overall.entry(r.modular).or_default() += 1;
+                heaviest.push((r.modular, r.degree, r.subsets, key.clone()));
+            }
+        }
+        heaviest.sort_by_key(|h| std::cmp::Reverse((h.0, h.2)));
+        let _ = writeln!(out, "## {name}\n\n| r | factorizations |\n| --- | --- |");
+        for (r, count) in &by_r {
+            let _ = writeln!(out, "| {r} | {count} |");
+        }
+        let _ = writeln!(
+            out,
+            "\nLargest r: | r | degree | subsets | vector |\n| --- | --- | --- | --- |"
+        );
+        for (r, d, s, k) in heaviest.iter().take(8) {
+            let _ = writeln!(out, "| {r} | {d} | {s} | {k} |");
+        }
+        out.push('\n');
+    }
+    let _ = writeln!(out, "Overall largest r: {:?}", overall.keys().next_back());
+    if let Ok(path) = std::env::var("REZANOVA_PROFILE_REPORT") {
+        std::fs::write(path, &out).expect("the report is writable");
+    }
+    println!("{out}");
+}
