@@ -10,124 +10,9 @@ use rezanova_bigint::BigInt;
 use super::*;
 use crate::core::algebra::factor::Factoring;
 use crate::core::algebra::multivariate::product;
-use crate::core::algebra::recursive::{add, constant, multiply, power, subtract, variable};
+use crate::core::algebra::multivariate_text::parse;
+use crate::core::algebra::recursive::{add, constant, multiply};
 use crate::core::execution::Ctx;
-
-/// A polynomial at level n from a string over x, y, z, w, v (x₁ … x₅), integers, + − * ^ and parentheses.
-pub(crate) fn parse(ctx: &mut Ctx, n: usize, src: &str) -> RPoly {
-    struct P<'a> {
-        s: &'a [u8],
-        i: usize,
-        n: usize,
-    }
-    impl P<'_> {
-        fn ws(&mut self) {
-            while self.i < self.s.len() && self.s[self.i] == b' ' {
-                self.i += 1;
-            }
-        }
-        fn peek(&mut self) -> Option<u8> {
-            self.ws();
-            self.s.get(self.i).copied()
-        }
-        fn sum(&mut self, c: &mut Ctx) -> RPoly {
-            let mut neg = false;
-            if self.peek() == Some(b'-') {
-                self.i += 1;
-                neg = true;
-            }
-            let mut acc = self.prod(c);
-            if neg {
-                acc = subtract(c, &constant(BigInt::ZERO, self.n), &acc, self.n).unwrap();
-            }
-            while let Some(op) = self.peek() {
-                if op != b'+' && op != b'-' {
-                    break;
-                }
-                self.i += 1;
-                let t = self.prod(c);
-                acc = if op == b'+' {
-                    add(c, &acc, &t, self.n).unwrap()
-                } else {
-                    subtract(c, &acc, &t, self.n).unwrap()
-                };
-            }
-            acc
-        }
-        fn prod(&mut self, c: &mut Ctx) -> RPoly {
-            let mut acc = self.pow(c);
-            loop {
-                match self.peek() {
-                    Some(b'*') => {
-                        self.i += 1;
-                        let t = self.pow(c);
-                        acc = multiply(c, &acc, &t, self.n).unwrap();
-                    }
-                    Some(b'(') | Some(b'x'..=b'z') | Some(b'v') | Some(b'w') => {
-                        let t = self.pow(c);
-                        acc = multiply(c, &acc, &t, self.n).unwrap();
-                    }
-                    _ => return acc,
-                }
-            }
-        }
-        fn pow(&mut self, c: &mut Ctx) -> RPoly {
-            let base = self.atom(c);
-            if self.peek() == Some(b'^') {
-                self.i += 1;
-                self.ws();
-                let start = self.i;
-                while self.i < self.s.len() && self.s[self.i].is_ascii_digit() {
-                    self.i += 1;
-                }
-                let e: u64 = std::str::from_utf8(&self.s[start..self.i]).unwrap().parse().unwrap();
-                return power(c, &base, e, self.n).unwrap();
-            }
-            base
-        }
-        fn atom(&mut self, c: &mut Ctx) -> RPoly {
-            match self.peek() {
-                Some(b'(') => {
-                    self.i += 1;
-                    let v = self.sum(c);
-                    assert_eq!(self.peek(), Some(b')'));
-                    self.i += 1;
-                    v
-                }
-                Some(d) if d.is_ascii_digit() => {
-                    let start = self.i;
-                    while self.i < self.s.len() && self.s[self.i].is_ascii_digit() {
-                        self.i += 1;
-                    }
-                    let k: BigInt = std::str::from_utf8(&self.s[start..self.i]).unwrap().parse().unwrap();
-                    constant(k, self.n)
-                }
-                Some(ch) => {
-                    self.i += 1;
-                    let j = match ch {
-                        b'x' => 1,
-                        b'y' => 2,
-                        b'z' => 3,
-                        b'w' => 4,
-                        b'v' => 5,
-                        _ => panic!("unexpected {}", ch as char),
-                    };
-                    assert!(j <= self.n, "variable beyond the level");
-                    variable(j, self.n)
-                }
-                None => panic!("unexpected end"),
-            }
-        }
-    }
-    let mut p = P {
-        s: src.as_bytes(),
-        i: 0,
-        n,
-    };
-    let v = p.sum(ctx);
-    assert_eq!(p.peek(), None, "trailing input in {src}");
-    v
-}
 
 /// The four method settings.
 fn settings() -> Vec<Factoring> {
@@ -450,4 +335,29 @@ fn fateman() {
             .collect();
         assert_eq!(degrees, vec![4, 16, 20], "{s:?}");
     }
+}
+
+#[test]
+fn cad_projection_keeps_irreducible_factors() {
+    // x₂² − x₁² at level 2: today's basis kept it whole; with W2c its factors x₂ − x₁ and x₂ + x₁ (each linear in x₂,
+    // so each gets a closed-form section) are the level-2 basis.
+    let mut c = Ctx::unbounded();
+    let f = parse(&mut c, 2, "y^2 - x^2");
+    let p = crate::core::cad::projection::project(&mut c, &[(f, 2)], 2, None).unwrap();
+    let mut got = p.basis[1].clone();
+    got.sort_by_key(key);
+    let mut want = vec![parse(&mut c, 2, "y - x"), parse(&mut c, 2, "y + x")];
+    for w in want.iter_mut() {
+        *w = canonical(&mut c, w, 2).unwrap();
+    }
+    want.sort_by_key(key);
+    assert_eq!(got, want);
+    // Past the cap, the primitive part as before.
+    c.set_factoring(Factoring {
+        mv_cap: 1,
+        ..Factoring::default()
+    });
+    let f = parse(&mut c, 2, "y^2 - x^2");
+    let p = crate::core::cad::projection::project(&mut c, &[(f.clone(), 2)], 2, None).unwrap();
+    assert_eq!(p.basis[1], vec![canonical(&mut c, &f, 2).unwrap()]);
 }

@@ -18,6 +18,8 @@ pub mod lll;
 pub mod lll_float;
 pub mod modular;
 pub mod multivariate;
+#[cfg(any(test, feature = "profile"))]
+pub mod multivariate_text;
 pub mod mv_hensel;
 pub mod mv_recombine;
 pub mod number_field;

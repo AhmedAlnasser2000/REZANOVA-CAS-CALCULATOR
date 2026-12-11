@@ -51,11 +51,17 @@ pub struct Factoring {
     pub mv2: Bivariate,
     /// How polynomials in three or more variables are factored (W2c).
     pub mvn: Several,
+    /// The absolute work cap of one factorization in several variables where the engine uses it (W2c,
+    /// `review-evaluation.md` A3): past it the caller keeps today's path.
+    pub mv_cap: u64,
 }
 
 /// The default threshold: the largest count in any recorded run (18, L417 over ℂ), so every recorded run keeps
 /// today's path (w2-spec.md §4 gives the measured crossover).
 pub const DEFAULT_THRESHOLD: usize = 18;
+
+/// The provisional cap of one factorization in several variables (W2c; the user sets it from the measurement).
+pub const DEFAULT_MV_CAP: u64 = 100_000_000;
 
 impl Default for Factoring {
     fn default() -> Factoring {
@@ -69,6 +75,7 @@ impl Default for Factoring {
             nf: NfMethod::RelativeVanHoeij,
             mv2: Bivariate::Lecerf,
             mvn: Several::Hybrid,
+            mv_cap: DEFAULT_MV_CAP,
         }
     }
 }

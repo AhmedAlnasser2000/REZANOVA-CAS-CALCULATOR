@@ -99,6 +99,13 @@ pub fn factor_zx(ctx: &mut Ctx, f: &RPoly, n: usize) -> Res<MvFactorization> {
     Ok(result)
 }
 
+/// `factor_zx` under the cap `Factoring.mv_cap` (W2c's wiring points): `None` when the cap stops it, so that the
+/// caller keeps today's path; a stop of the context's own budget is returned.
+pub fn factor_capped(ctx: &mut Ctx, f: &RPoly, n: usize) -> Res<Option<MvFactorization>> {
+    let cap = ctx.factoring().mv_cap;
+    ctx.capped(cap, |c| factor_zx(c, f, n))
+}
+
 /// Checks `unit · ∏ factorᵢ^mᵢ = f` and that every factor is canonical and non-constant.
 pub fn verify(ctx: &mut Ctx, f: &RPoly, r: &MvFactorization, n: usize) -> Res<()> {
     let mut prod = crate::core::algebra::recursive::constant(r.unit.clone(), n);

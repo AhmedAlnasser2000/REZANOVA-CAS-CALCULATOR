@@ -6,6 +6,9 @@
 
 use rezanova_bigint::BigInt;
 
+use crate::core::algebra::factor_multivariate::factor_capped;
+use crate::core::algebra::multivariate::{degree_in, present};
+use crate::core::cad::recursive::{from_mpoly, to_expression};
 use crate::core::execution::Res;
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::mpoly::{exps, fraction_of};
@@ -48,7 +51,10 @@ pub fn product_factors(store: &mut ExpressionStore, problem: &RelationProblem) -
         profile_side(store, s, &vars);
     }
     let Some(Node::Mul(args)) = side.map(|s| store.node(s).clone()) else {
-        return Ok(None);
+        return match side {
+            Some(s) if vars.len() >= 2 => factored_side(store, s, &vars),
+            _ => Ok(None),
+        };
     };
     let mut factors = Vec::new();
     for raw in args {
@@ -72,6 +78,36 @@ pub fn product_factors(store: &mut ExpressionStore, problem: &RelationProblem) -
         factors.push(base);
     }
     Ok(if factors.len() >= 2 { Some(factors) } else { None })
+}
+
+/// W2c: a side not written as a product, factored as a polynomial in the target and the parameters
+/// (`docs/architecture/equation/w2-spec.md` §6.2.5). Its distinct irreducible factors when there are two or more and
+/// each has positive degree in the target; `None` when a factor is free of the target (a content in the parameters,
+/// refused as for a written product), past the cap, or when the side is not a polynomial in two or more variables.
+fn factored_side(store: &mut ExpressionStore, side: ExprId, vars: &[String]) -> Res<Option<Vec<ExprId>>> {
+    let Some(f) = fraction_of(store, side, vars)? else {
+        return Ok(None);
+    };
+    if !f.den.terms.keys().all(|k| exps(k).iter().all(|d| *d == 0)) {
+        return Ok(None);
+    }
+    let n = vars.len();
+    let levels: Vec<usize> = (1..=n).collect();
+    let r = from_mpoly(&mut store.ctx, &f.num, &levels, n)?;
+    if present(&r, n).len() < 2 || degree_in(&r, n, 1) <= 0 {
+        return Ok(None);
+    }
+    let Some(fz) = factor_capped(&mut store.ctx, &r, n)? else {
+        return Ok(None);
+    };
+    if fz.factors.len() < 2 || fz.factors.iter().any(|(g, _)| degree_in(g, n, 1) <= 0) {
+        return Ok(None);
+    }
+    let mut out = Vec::with_capacity(fz.factors.len());
+    for (g, _) in &fz.factors {
+        out.push(to_expression(store, g, n, vars)?);
+    }
+    Ok(Some(out))
 }
 
 /// W2c's profile: a side not written as a product, read as a polynomial in the target and the parameters on a
