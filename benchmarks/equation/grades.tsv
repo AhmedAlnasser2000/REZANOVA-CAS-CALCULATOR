@@ -342,3 +342,6 @@ adv-trans-002	pass	1
 adv-trans-003	pass	1
 adv-trans-004	pass	1
 adv-trans-005	pass	1
+w2-fact-011	pass	1
+w2-fact-012	fail	6
+w2-fact-013	review	3
