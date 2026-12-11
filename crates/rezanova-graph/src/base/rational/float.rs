@@ -37,6 +37,26 @@ impl Rational {
         if significand == 0 {
             return Some(Rational::zero());
         }
+        // Where both parts are machine numbers they are written at once; the result is the same fraction.
+        let twos = significand.trailing_zeros();
+        let (odd, power) = (significand >> twos, power + i64::from(twos));
+        let signed = |magnitude: u64| {
+            if negative {
+                -(magnitude as i64)
+            } else {
+                magnitude as i64
+            }
+        };
+        if (0..=62 - i64::from(64 - odd.leading_zeros())).contains(&power) {
+            return Some(Rational::from(signed(odd << power)));
+        }
+        if (-62..0).contains(&power) {
+            return Some(Rational {
+                num: BigInt::from(signed(odd)),
+                den: BigInt::from(1_i64 << -power),
+            });
+        }
+        let (significand, power) = (odd, power);
         let m = if negative {
             -BigInt::from(significand)
         } else {
@@ -45,11 +65,10 @@ impl Rational {
         Some(if power >= 0 {
             Rational::from_integer(m.shl(power as u64))
         } else {
-            // Cancel the twos by hand: the significand has at most 52 of them.
-            let twos = u64::from(significand.trailing_zeros()).min(power.unsigned_abs());
+            // The significand is odd here, so the fraction is in lowest terms.
             Rational {
-                num: m.shr_floor(twos),
-                den: BigInt::ONE.shl(power.unsigned_abs() - twos),
+                num: m,
+                den: BigInt::ONE.shl(power.unsigned_abs()),
             }
         })
     }

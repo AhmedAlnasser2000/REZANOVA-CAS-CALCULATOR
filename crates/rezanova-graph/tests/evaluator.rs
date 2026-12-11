@@ -10,11 +10,12 @@
 
 mod support;
 
-use rezanova_graph::base::evaluate::{EvaluationError, Note, Value, evaluate};
+use rezanova_graph::base::evaluate::{EvaluationError, Note, Value, Workspace, evaluate, prepare};
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::{Instruction, MAX_LIST_LENGTH, Tape, Unary};
 use rezanova_graph::base::{Decoration, Enclosure, Rational};
 use rezanova_graph::kernel::interval::{Decorated, Interval};
+use support::by_fractions::ByFractions;
 use support::exact_interval::Exact;
 use support::range::{self, Exact as _, Ext};
 use support::{LARGE, Rng, SMALL, boxes};
@@ -144,6 +145,12 @@ fn at_a_point(tape: &Tape, x: &Rational, y: &Rational, a: &Rational) -> Vec<Resu
                 // A value this test cannot form: a division or remainder by it may or may not be defined.
                 _ => Ok(None),
             },
+            // The form scale · value + shift, from the three values it reads.
+            Instruction::Affine { value, scale, shift } => match (&values[*value], &values[*scale], &values[*shift]) {
+                (Err(()), ..) | (_, Err(()), _) | (.., Err(())) => Err(()),
+                (Ok(Some(v)), Ok(Some(p)), Ok(Some(q))) => Ok(Some(&(p * v) + q)),
+                _ => Ok(None),
+            },
             other => panic!("not an instruction of a generated tape: {other:?}"),
         };
         // Once a value is unknown, whether a later one is defined is unknown too.
@@ -163,6 +170,7 @@ fn operands_of(instruction: &Instruction) -> Vec<usize> {
     match instruction {
         Instruction::Unary(_, a) | Instruction::Pown(a, _) => vec![*a],
         Instruction::Binary(_, a, b) => vec![*a, *b],
+        Instruction::Affine { value, scale, shift } => vec![*value, *scale, *shift],
         _ => Vec::new(),
     }
 }
@@ -181,13 +189,58 @@ fn points(x: Double) -> Vec<Rational> {
     [lo, middle, hi].into_iter().flatten().collect()
 }
 
+/// What a claim of the evaluator means at sampled points, written from the definitions (G9): the signs that a
+/// difference takes there. A minimum or maximum that is claimed differentiable has one side that is never the
+/// larger at any of them; an absolute value that is claimed differentiable has an operand of one sign; a step that
+/// is claimed continuous takes one value.
+#[derive(Default, Clone)]
+struct Seen {
+    below: bool,
+    above: bool,
+    first: Option<Rational>,
+    several: bool,
+}
+
 /// Every instruction's enclosure holds the value at every sampled point of the box, and a value that is claimed
-/// defined on the whole box is defined at each of them.
+/// defined on the whole box is defined at each of them. The claims of the instructions that decide something are
+/// checked against what the points show.
 fn holds_the_points(tape: &Tape, x: Double, y: Double, a: f64, values: &[Value<Double>]) {
+    use rezanova_graph::base::tape::Binary;
     let a = Rational::from_f64(a).unwrap();
+    let mut seen = vec![Seen::default(); tape.code().len()];
     for u in points(x) {
         for v in points(y) {
-            for (at, value) in at_a_point(tape, &u, &v, &a).iter().enumerate() {
+            let at_the_point = at_a_point(tape, &u, &v, &a);
+            for (at, instruction) in tape.code().iter().enumerate() {
+                let known = |operand: &usize| match &at_the_point[*operand] {
+                    Ok(Some(value)) => Some(value.clone()),
+                    _ => None,
+                };
+                match instruction {
+                    Instruction::Binary(Binary::Min | Binary::Max, left, right) => {
+                        if let (Some(l), Some(r)) = (known(left), known(right)) {
+                            seen[at].below |= l < r;
+                            seen[at].above |= l > r;
+                        }
+                    }
+                    Instruction::Unary(Unary::Abs, operand) => {
+                        if let Some(value) = known(operand) {
+                            seen[at].below |= value.is_negative();
+                            seen[at].above |= value.is_positive();
+                        }
+                    }
+                    Instruction::Unary(Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sign, _) => {
+                        if let Some(value) = known(&at) {
+                            match &seen[at].first {
+                                None => seen[at].first = Some(value),
+                                Some(first) => seen[at].several |= *first != value,
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            for (at, value) in at_the_point.iter().enumerate() {
                 let got = scalar(&values[at]);
                 match value {
                     Ok(Some(value)) => {
@@ -211,6 +264,22 @@ fn holds_the_points(tape: &Tape, x: Double, y: Double, a: f64, values: &[Value<D
             }
         }
     }
+    for (at, instruction) in tape.code().iter().enumerate() {
+        let got = scalar(&values[at]);
+        match instruction {
+            Instruction::Binary(Binary::Min | Binary::Max, ..) | Instruction::Unary(Unary::Abs, _) => assert!(
+                !(got.is_differentiable() && seen[at].below && seen[at].above),
+                "instruction {at} of {:?} is claimed differentiable on {x:?}, {y:?}, a = {a:?}, but its sides change places",
+                tape.code()
+            ),
+            Instruction::Unary(Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sign, _) => assert!(
+                !(got.decoration() >= Decoration::Dac && seen[at].several),
+                "instruction {at} of {:?} is claimed continuous on {x:?}, {y:?}, a = {a:?}, but takes several values",
+                tape.code()
+            ),
+            _ => {}
+        }
+    }
 }
 
 fn a_box(rng: &mut Rng) -> Double {
@@ -231,6 +300,9 @@ fn a_parameter(rng: &mut Rng) -> f64 {
 fn tapes_against_the_referee(seed: u64, count: usize) {
     let mut rng = Rng::new(seed);
     let (mut shortened, mut shorter) = (0usize, 0usize);
+    // One workspace for every evaluation of the test: its memory is used again from cell to cell and from tape to
+    // tape, and must give what a new one gives.
+    let mut workspace = Workspace::default();
     for _ in 0..count {
         let tape = generated_tape(&mut rng);
         for _ in 0..4 {
@@ -246,6 +318,27 @@ fn tapes_against_the_referee(seed: u64, count: usize) {
             }
 
             holds_the_points(&tape, x, y, a, &got.values);
+            let prepared = prepare::<Double>(&tape, &[a]).unwrap();
+            assert!(
+                *prepared.evaluate_in(&[x, y], &mut workspace).unwrap() == got,
+                "a workspace used again: {:?} on {x:?}, {y:?}, a = {a}",
+                tape.code()
+            );
+
+            // Without the fast paths (K1 specification G10): every decision from the fractions. The same bits and
+            // the same claims at every instruction, and the same notes.
+            let slow = evaluate(&tape, &[ByFractions(x), ByFractions(y)], &[a]).unwrap();
+            assert_eq!(got.notes, slow.notes);
+            for (at, (value, by_fractions)) in got.values.iter().zip(&slow.values).enumerate() {
+                let (value, by_fractions) = (scalar(value), scalar(by_fractions).0);
+                assert!(
+                    same(value, &by_fractions)
+                        && value.decoration() == by_fractions.decoration()
+                        && value.is_differentiable() == by_fractions.is_differentiable(),
+                    "instruction {at} of {:?} on {x:?}, {y:?}, a = {a}: {value:?} by the fast paths, {by_fractions:?} by fractions",
+                    tape.code()
+                );
+            }
 
             // The shortened tape: the same result on the cell, with the same claim.
             let short = shorten(&tape, &got);
@@ -321,8 +414,9 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let value = scalar(outside.result(&ring));
     assert!(value.interval().lo() > 0.0 && value.decoration() == Decoration::Com);
     // There the inner circle's side is decided to lose, and what only it needed is dropped.
+    // x, x², y, y², their sum, its root, and the form 1·root − 1 with its two numbers.
     let short = shorten(&ring, &outside);
-    assert_eq!(short.code().len(), 8, "{:?}", short.code());
+    assert_eq!(short.code().len(), 9, "{:?}", short.code());
     assert!(
         short
             .code()
@@ -335,7 +429,7 @@ fn a_ring_is_decided_cell_by_cell_and_its_tape_shortened() {
     let across = on((0.9, 1.1), (0.0, 0.1));
     let value = scalar(across.result(&ring)).interval();
     assert!(value.lo() < 0.0 && value.hi() > 0.0);
-    assert_eq!(shorten(&ring, &across).code().len(), 8);
+    assert_eq!(shorten(&ring, &across).code().len(), 9);
     // Where the two sides meet (the radius 0.75) neither is the larger everywhere, and nothing can be dropped.
     let between = on((0.7, 0.8), (0.0, 0.05));
     assert_eq!(shorten(&ring, &between).code().len(), ring.code().len());
@@ -518,6 +612,73 @@ fn numbers_and_constants_are_enclosed_once() {
     );
 }
 
+/// The constant rule (K1 specification G5, added in G7a): a value that is defined on the whole cell and is one number
+/// there is the value of a function that is constant on the cell, so it is continuous and differentiable on it,
+/// whatever jumps the operations behind it have elsewhere.
+#[test]
+fn a_value_that_is_one_number_on_the_whole_cell_is_a_constant_there() {
+    let claim = |value: &Double| (value.decoration(), value.is_differentiable());
+    let both = |tape: &Tape, x: Double, a: f64| {
+        let y = cell(0.0, 0.0);
+        let got = evaluate(tape, &[x, y], &[a]).unwrap();
+        let exact = evaluate(tape, &[exact_box(x), exact_box(y)], &[a]).unwrap();
+        // The referee has the same rule: on these cases its claim is the kernel's.
+        for (value, truth) in got.values.iter().zip(&exact.values) {
+            let (value, truth) = (scalar(value), scalar(truth));
+            assert_eq!(claim(value), (truth.decoration, truth.differentiable));
+        }
+        got
+    };
+
+    // √a·x with the slider at 0: the root is not differentiable at 0 as a function of a, but a does not move on the
+    // cell, so the root is the number 0 there and the line is smooth.
+    let line = tape(XYA, r#"["symbol",2],["sqrt",0],["symbol",0],["mul",1,2]"#, 3);
+    let got = both(&line, cell(-2.0, 3.0), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Com, true));
+    assert_eq!(claim(scalar(got.result(&line))), (Decoration::Com, true));
+
+    // floor(√x) on a cell that starts at 0: √x is not differentiable at 0, the floor of it is 0 on the whole cell.
+    let stair = tape(XYA, r#"["symbol",0],["sqrt",0],["floor",1]"#, 2);
+    let got = both(&stair, cell(0.0, 0.5), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Com, false));
+    assert_eq!(claim(scalar(got.result(&stair))), (Decoration::Dac, true));
+
+    // 0·floor(x) across a jump of the floor: the floor itself is not continuous there, the product is zero everywhere.
+    let zero_times = tape(XYA, r#"["symbol",0],["floor",0],["number","0"],["mul",2,1]"#, 3);
+    let got = both(&zero_times, cell(0.5, 1.5), 0.0);
+    assert_eq!(claim(scalar(&got.values[1])), (Decoration::Def, false));
+    assert!(scalar(got.result(&zero_times)).interval().is_point());
+    assert_eq!(claim(scalar(got.result(&zero_times))), (Decoration::Dac, true));
+
+    // Not without a value at every point: 0·√x on a cell that reaches below zero is zero only where the root exists.
+    let zero_times_root = tape(XYA, r#"["symbol",0],["sqrt",0],["number","0"],["mul",2,1]"#, 3);
+    let got = both(&zero_times_root, cell(-1.0, 1.0), 0.0);
+    assert!(scalar(got.result(&zero_times_root)).interval().is_point());
+    assert_eq!(claim(scalar(got.result(&zero_times_root))), (Decoration::Trv, false));
+    // And nothing where there is no value at all.
+    let got = both(&zero_times_root, cell(-2.0, -1.0), 0.0);
+    assert!(scalar(got.result(&zero_times_root)).interval().is_empty());
+    assert_eq!(claim(scalar(got.result(&zero_times_root))), (Decoration::Trv, false));
+
+    // Not for two values: the floor across its jump keeps its claim.
+    let floor = tape(XYA, r#"["symbol",0],["floor",0]"#, 1);
+    let got = both(&floor, cell(0.5, 1.5), 0.0);
+    assert_eq!(claim(scalar(got.result(&floor))), (Decoration::Def, false));
+    // On a cell that ends at the jump the floor is one number, so it is a constant there.
+    let got = both(&floor, cell(1.0, 1.5), 0.0);
+    assert_eq!(claim(scalar(got.result(&floor))), (Decoration::Dac, true));
+
+    // Element by element in a list: 0·[floor(x), x] across a jump of the floor.
+    let in_a_list = tape(
+        XYA,
+        r#"["symbol",0],["floor",0],["list",[1,0]],["number","0"],["mul",3,2]"#,
+        4,
+    );
+    let got = evaluate(&in_a_list, &[cell(0.5, 1.5), cell(0.0, 0.0)], &[0.0]).unwrap();
+    let claims: Vec<_> = list(got.result(&in_a_list)).iter().map(claim).collect();
+    assert_eq!(claims, [(Decoration::Dac, true), (Decoration::Com, true)]);
+}
+
 #[test]
 fn lists_work_element_by_element() {
     let no_boxes: [Double; 0] = [];
@@ -568,6 +729,14 @@ fn lists_work_element_by_element() {
     assert_eq!(points(&run(lists, 2, 0.0).0), [11.0, 22.0]);
     assert_eq!(points(&run(lists, 4, 0.0).0), [2.0, 4.0, 6.0]);
     assert_eq!(points(&run(lists, 6, 0.0).0), [-4.0, -16.0, -36.0]);
+    // The sum of the two lists has the shorter one's length, for its length and for a position in it alike.
+    let shorter =
+        r#"["numbers",["1","2","3"]],["numbers",["10","20"]],["add",0,1],["length",2],["symbol",0],["index",2,4]"#;
+    assert_eq!(point(scalar(&run(shorter, 3, 0.0).0)), Some(2.0));
+    assert_eq!(point(scalar(&run(shorter, 5, 2.0).0)), Some(22.0));
+    let (beyond, notes) = run(shorter, 5, 3.0);
+    assert!(scalar(&beyond).interval().is_empty());
+    assert!(matches!(notes[..], [(_, Note::IndexOutOfRange)]), "{notes:?}");
     // A single number first: 100 − [1, 2, 3], and the result is a list (it has a length).
     let first = r#"["number","100"],["numbers",["1","2","3"]],["sub",0,1],["length",2]"#;
     assert_eq!(points(&run(first, 2, 0.0).0), [99.0, 98.0, 97.0]);
@@ -589,6 +758,29 @@ fn lists_work_element_by_element() {
         assert_eq!(notes, [(2, note)], "n = {n}");
     }
     assert!(run(indexed, 2, 1.0).1.is_empty());
+}
+
+/// A workspace keeps nothing of the cell before: not a value, not a list's elements, not a note.
+#[test]
+fn a_workspace_used_again_gives_what_a_new_one_gives() {
+    let noted = tape(
+        XYA,
+        r#"["symbol",0],["symbol",1],["list",[0,1]],["symbol",2],["index",2,3],["numbers",["1","2","3"]],["mul",5,0],["length",6],["add",4,7]"#,
+        8,
+    );
+    let mut workspace = Workspace::default();
+    // Positions 1 and 2 name an element; 3 is outside the list and 1.5 is not whole, and each is noted once.
+    for (a, notes) in [(1.0, 0), (3.0, 1), (2.0, 0), (1.5, 1), (3.0, 1)] {
+        let prepared = prepare::<Double>(&noted, &[a]).unwrap();
+        for boxes in [[cell(0.0, 1.0), cell(2.0, 3.0)], [cell(-4.0, -4.0), cell(0.5, 0.75)]] {
+            let fresh = prepared.evaluate(&boxes).unwrap();
+            assert_eq!(fresh.notes.len(), notes, "a = {a}");
+            assert!(
+                *prepared.evaluate_in(&boxes, &mut workspace).unwrap() == fresh,
+                "a = {a}"
+            );
+        }
+    }
 }
 
 #[test]
