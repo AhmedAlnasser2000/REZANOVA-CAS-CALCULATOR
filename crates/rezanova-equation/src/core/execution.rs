@@ -5,7 +5,9 @@
 
 use std::collections::BTreeMap;
 
+use crate::core::algebra::factor::{Factoring, Factorization};
 use crate::core::algebra::rational::Rational;
+use rezanova_bigint::BigInt;
 use rezanova_bigint::cost::Cost;
 
 /// A resource stop.
@@ -104,6 +106,11 @@ pub struct Ctx {
     next_root_id: u64,
     /// π enclosures by precision step (TypeScript's per-context `PI_CACHE`).
     pub(crate) pi_cache: BTreeMap<u64, (Rational, Rational)>,
+    /// W2a: how factoring over ℤ recombines (`core::algebra::factor`).
+    factoring: Factoring,
+    /// W2a: the factorizations over ℚ made in this context, by the polynomial's coefficients (user decision
+    /// 2026-12-11). A repeated factorization is read back instead of made again.
+    pub(crate) factor_cache: BTreeMap<Vec<(BigInt, BigInt)>, Factorization>,
 }
 
 impl Ctx {
@@ -120,6 +127,8 @@ impl Ctx {
             refinement_steps: 0,
             next_root_id: 0,
             pi_cache: BTreeMap::new(),
+            factoring: Factoring::default(),
+            factor_cache: BTreeMap::new(),
         }
     }
 
@@ -148,6 +157,7 @@ impl Ctx {
     /// Charges `units` of work. A context that has stopped stays stopped: every later charge raises the same stop
     /// (TypeScript's `checkCancelled`), so nothing after a stop runs on the budget left over.
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn tick(&mut self, units: u64) -> Res<()> {
         if let Some(stop) = self.stopped {
             return Err(stopped(stop));
@@ -156,11 +166,14 @@ impl Ctx {
             return self.stop(Stop::Work);
         }
         self.work += units;
+        #[cfg(feature = "profile")]
+        crate::core::profile::charge(std::panic::Location::caller().file(), units);
         Ok(())
     }
 
     /// Charges `units` of allocation (and one unit of work).
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn allocate(&mut self, units: u64) -> Res<()> {
         self.tick(1)?;
         if units > self.allocation_budget - self.allocation {
@@ -172,6 +185,7 @@ impl Ctx {
 
     /// Charges an integer operation from the cost model, before it runs.
     #[inline]
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn charge(&mut self, c: Cost) -> Res<()> {
         self.tick(c.work.max(1))?;
         self.allocate(c.words)
@@ -179,6 +193,7 @@ impl Ctx {
 
     /// Charges an operation of `work` units producing `limbs` new limbs, as TypeScript's `ctx.charge(work, limbs)`:
     /// at least one unit of work.
+    #[cfg_attr(feature = "profile", track_caller)]
     pub fn charge_units(&mut self, work: u64, limbs: u64) -> Res<()> {
         self.tick(work.max(1))?;
         self.allocate(limbs)
@@ -197,6 +212,16 @@ impl Ctx {
     /// Refinement steps taken so far, by either method (a measurement; it is not charged as work).
     pub fn refinement_steps(&self) -> u64 {
         self.refinement_steps
+    }
+
+    /// Chooses how factoring over ℤ recombines (tests and measurements; the default is the measured one).
+    pub fn set_factoring(&mut self, f: Factoring) {
+        self.factoring = f;
+    }
+
+    /// How factoring over ℤ recombines.
+    pub fn factoring(&self) -> Factoring {
+        self.factoring
     }
 
     pub(crate) fn count_refinement_step(&mut self) {

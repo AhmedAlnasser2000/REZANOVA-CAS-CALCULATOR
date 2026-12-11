@@ -110,7 +110,21 @@ fn kernel<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res<Vec<F::E
 /// row operations are the same for every right-hand side: one pass gives the inverse its n column solves give (the
 /// inverse is unique in any case), with n times fewer eliminations.
 pub fn invert_once<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res<Option<Matrix<F::E>>> {
+    Ok(invert_determinant(ctx, f, matrix)?.map(|(inverse, _)| inverse))
+}
+
+/// A matrix's inverse and its determinant.
+pub type InverseDeterminant<E> = (Matrix<E>, E);
+
+/// The inverse and the determinant from the same pass (PORT4 G8): det A is the product of the pivots, negated once per
+/// swap; both are unique, so they are TypeScript's inverse and `determinantFromInverse`. `None` when A is singular.
+pub fn invert_determinant<F: Field>(
+    ctx: &mut Ctx,
+    f: &F,
+    matrix: &Matrix<F::E>,
+) -> Res<Option<InverseDeterminant<F::E>>> {
     let n = matrix.len();
+    let mut determinant = f.one();
     ctx.allocate((2 * n * n + 2 * n) as u64)?;
     shape(matrix, n, "inverse square matrix")?;
     let mut rows: Vec<Vec<F::E>> = matrix
@@ -127,7 +141,11 @@ pub fn invert_once<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res
         let Some(pivot) = (j..n).find(|&i| !f.is_zero(&rows[i][j])) else {
             return Ok(None);
         };
-        rows.swap(j, pivot);
+        if pivot != j {
+            rows.swap(j, pivot);
+            determinant = f.neg(ctx, &determinant)?;
+        }
+        determinant = f.mul(ctx, &determinant, &rows[j][j])?;
         let scale = f.inverse(ctx, &rows[j][j])?;
         for x in rows[j][j..].iter_mut() {
             *x = f.mul(ctx, x, &scale)?;
@@ -145,7 +163,10 @@ pub fn invert_once<F: Field>(ctx: &mut Ctx, f: &F, matrix: &Matrix<F::E>) -> Res
             }
         }
     }
-    Ok(Some(rows.into_iter().map(|mut r| r.split_off(n)).collect()))
+    Ok(Some((
+        rows.into_iter().map(|mut r| r.split_off(n)).collect(),
+        determinant,
+    )))
 }
 
 /// The inverse of a square matrix, or a kernel vector (TypeScript's `invertExactMatrix`, whose `null` is

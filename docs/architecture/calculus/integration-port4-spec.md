@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2a and G2b committed** (owner decisions of 2026-12-09). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 committed for its own pull request; G9–G16 later** (owner decisions of 2026-12-09 to 2026-12-11). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -565,7 +565,64 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
 - **TypeScript files not ported as such:** the domains' registries and proof caches (Rust's types); `positiveCantorArithmetic`'s closure table (the generic arithmetic).
 - **Harness:** G5's answer writers are now shared, generic over the coefficient field (`harness/hyper_shape.rs`); G5's parity is unchanged.
 
-### G8–G16
+### G8: function fields over Q(x), integral bases and the constant field (backend)
+
+- **Scope:** G0's 8 files (737 code lines): `algebraic-integral-model`, `algebraic-order`, `algebraic-integral-basis`, `algebraic-constant-space`, `algebraic-constant-field`, `algebraic-conditions`, `algebraic-function-power`, `polynomial-module`. G0 captured 1,063 calls; the recording of G0's 47 saved problems holds their 47 certifications and 1,882 more calls entered from later gates (Hermite forms, conditions, reciprocals, powers).
+- **Literature (read in full; notes in `.task_tmp/port4-g8/literature-notes.md`):**
+  - Trager's thesis 1984 (83 pages; the owner's upload): Round 2 over K[x] and its improved loop (ch. 2), the exact constant field and absolute irreducibility (ch. 3);
+  - van Hoeij 1994 (integral bases from Puiseux expansions);
+  - Stainsby 2015 (arXiv 1506.01904; MaxMin on OM data);
+  - Poteaux–Weimann 2024 (arXiv 2405.13577) and 2026 (arXiv 2607.02153): fast OM, MaxMin and CRT.
+  - **TypeScript against Trager:** Round 2 in his sense, not his improved loop: one prime per round with the whole new discriminant refactored, trace kernels over each residue field, and a full Round 2 over Q[u] at infinity. Theorem 2 settles that the trace radical is the radical in characteristic 0.
+- **Outside review (Gemini, 2026-12-11; checked item by item in `.task_tmp/port4-g8/gemini-g8-review-check.md`):**
+  - **Confirmed and adopted:**
+    - a Round 2 step depends only on the order and the new module (TypeScript's d is monic, so its non-monic caveat never arises);
+    - failed primitive-element seeds rejected at a rational point (evaluation is injective on K°);
+    - test-time checks: both charts' discriminants prime by prime, the genus a non-negative integer, Trager's divisibility tests on [K°:Q], the known outcome of repeated primes, the idealizer's denominator 1 or p;
+    - 13 stress curves for the referee: all 12 claimed discriminants match exact computation, and the genus, constant-field and index claims were checked by hand; one correction (case 4's infinity index is u⁴ under TypeScript's scaling by u³, not u).
+  - **Recorded for the later route (mathematics right, the records would change at the time):** a certified multimodular kernel, constants from a basis normal at infinity, skipping the solve when K° = Q is certified, the minimal polynomial over Q, the kernel moved between rounds, Trager's joint radical.
+  - **Dropped:** the transition-matrix discriminant check (it holds for any two bases), unsupported speed thresholds and cost formulas.
+  - All cited papers exist as cited (arXiv, Crossref); none is used in G8.
+- **Decisions (owner, 2026-12-11):**
+  - parity from the capture, the recorded certifications and a TypeScript referee of harder curves; one commit; G8 on its own branch (`claude/port4-g8`);
+  - Round 2 ported step for step; the faster published routes (MaxMin with fast OM, van Hoeij's Puiseux method, Trager's improved loop) recorded for G14 or later;
+  - **linear solves compared by their unique results** (reduced echelon form, rank, pivots, solution, nullspace; consistent systems only), as G2b and G4 compare inverses by value; Hermite forms stay step for step;
+  - **integral models admitted by transport** (below).
+- **Rust:**
+  - **`alg_model`:** Q(x) values in TypeScript's form (numerator, monic denominator) over PORT3's elements; the LCM chain with its Bézout steps; x → 1/u; the integral model on each chart. The model's field is admitted by transport (`Irreducibility::Transported` in `algebraic`): the presentation's relation moved by the identity or x → 1/u, then scaled by d, is irreducible exactly when the presentation's is, so nothing is factored over Q(x), where TypeScript factors again.
+  - **`alg_order`:** orders with their multiplication tables, traces checked by Newton's identities, the trace form and the discriminant; inverses and determinants from one Gauss–Jordan pass each (`alg_matrix::invert_determinant`, the determinant as the product of the pivots).
+  - **`alg_basis`:** TypeScript's Round 2: per round the discriminant's factorization; per repeated prime the residue field, the trace kernel, the radical's and the idealizer's Hermite forms (TypeScript's elimination), the new order and the inclusion with its index. Each step is checked once (TypeScript's producer checks every attempt twice); the verifier is separate. The module wrapper over Q[x] applies the row unit only inside TypeScript's rational GCD scope, an input of the call.
+  - **`alg_space`:** the constant space as one linear system over Q, TypeScript's bounds and remainders.
+  - **`alg_constants`:** every height from Q(x) up; degree-one levels transported from their parent; the primitive element's seeds screened at a rational point, then TypeScript's rank solve, coordinates, descent over Q(x) (row for row: the product of the denominators, the support highest exponent first) and solve, number field, parent coordinates and conditions.
+  - **`alg_conditions`:** the provenance conditions over Q or Q(x) (paths count Q(x) as height one), and powers.
+- **Parity:**
+  - **The vectors** (written by `tools/integration-port/vectors-port4-g8.mjs`; certifications, and any answer above 64 KB, kept as the FNV-1a 64 digest of their normalized JSON, as `tests/records.rs` pins full results):
+    - `port4-g8.jsonl`, 898 distinct: G0's 1,063 captured calls (429 Hermite forms, 145 polynomial scalars, 60 integral models, 42 reciprocals, 21 LCM chains, 97 source lists, 43 powers, 3 condition lists, 2 certifications kept whole), and the G8 referee's 54 cases;
+    - `port4-g8r.jsonl`, 734 distinct: the recording of the 47 saved problems (22 distinct certifications, 389 Hermite forms, 271 condition lists, 25 source lists, 12 reciprocals, 11 powers).
+  - **The referee:** TypeScript answering 55 cases once each (its own process, 180 s ceiling): the 38 distinct captured certifications whose answers G0 kept only as "rich", the 13 stress curves of the outside review and four of ours (a degree-one level, y⁵ = x²(x − 1)³, the Fermat cubic, Trager's y⁴ − 2x²). 52 answered, 1 refused on TypeScript's integer cap, 2 stopped at the ceiling.
+  - **The result:**
+    - `port4-g8.jsonl`: 893 identical (answers and failures by code and reason), 2 better (6b, (y² − x³ − 1)³ − 2x³: TypeScript refused on its integer cap, Rust answers in 0.57 s; 7a, (y − x)⁴ − 2(x² + 1)⁴: TypeScript stopped at 180 s, Rust answers in 6.5 s), 1 where both stop (a test's small budget), 2 verifiers not replayed;
+    - `port4-g8r.jsonl`: 730 identical, 4 verifiers and accessors not replayed;
+    - every Hermite form step for step; 316 identical only inside TypeScript's rational GCD scope, an input the capture did not record (the harness replays outside, then inside);
+    - the independent checks pass on all 162 certified levels.
+  - **Left out of the committed vectors:** 8b (the tower y² = x³ − x, z² = y + x): TypeScript stopped at 180 s; Rust stops at the case's work budget (20 × 10⁹) after 72 s; without a budget it answers (constant field Q) in 847 s. Neither side answers within the case, so it compares nothing, and its 72 s would be paid by every replay.
+  - **WebAssembly:** the new vectors are kinds 31 and 32, pinned in `records-digest.txt`.
+- **Measured (native, release, best of three; TypeScript's times from the referee, its own process):**
+  - **The referee's 52 answered cases:** Rust 1.76 s in all, TypeScript 197.9 s (about 110×). The captured certifications 20× to 160× (y² = x³ − 2: 112 ms → 1.9 ms); the stress curves 70× to 470× (5i, Q(i) in genus one: 64.6 s → 138 ms); the height-eight towers 9× to 18×, their time in the degree-one levels.
+  - **The 47 recorded problems' 22 distinct certifications:** 870 ms in Rust, most of it the two height-31 towers (451 ms and 275 ms, almost all of it their 29 degree-one levels).
+  - **Each step checked once:** the full verifier costs 818 ms on those 22, which a producer verifying itself (as TypeScript's does) would add.
+  - **Admission by transport:** factoring the 44 models over Q(x) would cost Rust 18 ms on those 22 (2%).
+  - **The linear solves:** the constant space's system takes at most 0.2 ms a case, so the faster solve routes the decision permits are not built: the time is not there.
+  - **The seed screen:** never rejected a seed on any input (seed 1 worked throughout, constant fields of degree 3 and 4 included); it stays as an exact, cheap guard.
+- **Not built (recorded for G14 or later):**
+  - **The faster solve routes the decision permits:** a certified multimodular trace kernel, the constants from a basis normal at infinity, skipping the constant space's solve when K° = Q is certified, the minimal polynomial over Q. The solves are not where the time is (above).
+  - **The faster integral-basis routes:** Trager's improved loop (all primes at once, only the power of u at infinity), Stainsby's MaxMin with Poteaux–Weimann's fast OM, van Hoeij's Puiseux method. They change the records, so they are route replacements for the owner. 8b shows where they would pay: its finite closure takes 0.2 s (2 rounds), its infinity closure about 850 s (17 rounds, 51 attempts), where TypeScript scales the generator by the LCM of the denominators (u⁶ there) and then removes the large power of u from the discriminant one idealizer step per round, after a full Round 2 over Q[u] that repeats the finite primes.
+  - **The degree-one levels of tall towers** (most of the height-31 towers' time, in Rust as in TypeScript): each level recomputes its conditions and derivatives through every level below; a later gate could share them, keeping each level's record.
+- **Unit tests:** 8 (models and orders on y² = x; Round 2 on TypeScript's three curves and a refused extra round; their constant spaces with zero derivatives and a forged one refused; the constant fields Q, Q(√2), Q(√2, √3) and Trager's y⁴ − 2x² with a forged combination refused; construction paths counting Q(x) as height one; powers).
+- **TypeScript files not ported as such:** `algebraic-proof-reuse` and the recursive frames (Rust's ownership and loops); the descent over Q(x) is G8's own port of `recursive-coefficient-system` for that base, row for row, since PORT3's `coefficients` clears by the LCM and its rows may differ by polynomial factors (harmless where only the solution was compared, not here).
+- **Harness:** the referee and recording answers are compared through one normalized JSON form (`harness/port4_g8.rs` writes Rust's records in the tool's shape); `replay_report` and `answer_text` list every disagreement and Rust's answer to one vector, for diagnosis.
+
+### G9–G16
 
 As in G0's table; each planned at its start.
 
