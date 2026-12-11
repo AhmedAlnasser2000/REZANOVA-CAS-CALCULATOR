@@ -20,7 +20,21 @@ The workspace-scoped policy (AGENTS.md, #101) decided what ran: Equation's crate
 
 ## Rust (`npm run test:rust-core`, scoped: `rezanova-equation`, `rezanova-equation-wasm`, `rezanova-spike`)
 
-(In progress: written when the run finishes.)
+All 23 steps passed on `819f6fef` (14/n; the later commits are records, and main's merge touches only Graphing, Integration and a runner script):
+- the scope and policy tests, the Rust policy, the toolchain, `cargo fmt --check`;
+- clippy with `-D warnings`: 64-bit and 32-bit digits (all targets), wasm32, wasm32 SIMD; and with the `profile` feature;
+- unit tests with each digit size (the Equation crate: 308 passed, 2 ignored);
+- the vectors lane with the benchmark, each digit size: the base, polynomial and responses work pins as re-pinned, every referee check, and the benchmark's 347 grades;
+- both WebAssembly builds (plain and SIMD), the spike's parity, the Equation module's product exports, and its harness parity:
+
+  | Vectors | Exact | By meaning | Work, allocation, digest |
+  | --- | --- | --- | --- |
+  | Base | 16,261 | 7 | 599,495,158 · 138,483,999 · `8595392203bc9ec2`, as native |
+  | Polynomial | 531 | 1 | 23,601,759 · 15,747,793 · `56baa5c36e77aff3`, as native |
+  | Responses | 5,693 | 2 | 91,189,800,136 · 1,561,305,593 · `e8ee76a12158cd4b`, as native |
+  | Routes | 2,904 | 0 | as native |
+
+  The memory stop and the crash are typed as expected, in both builds.
 
 ## Every recorded answer unchanged
 
@@ -42,7 +56,16 @@ The workspace-scoped policy (AGENTS.md, #101) decided what ran: Equation's crate
 
 ## Mutations
 
-(In progress: written when the run finishes.)
+| Mutation | Result |
+| --- | --- |
+| Lovász's condition weakened (swap only when it fails by a factor 4) | 2 LLL property tests fail |
+| The cut's bound without the columns' part | 5 van Hoeij and large-path tests fail (before the test budget: some looped until stopped) |
+| A partition accepted without exact division | 4 van Hoeij and large-path tests fail |
+| The threshold set to 0 (in a separate worktree) | The polynomial work pin fails (23,601,759 → 30,331,433); the referee check still passes, so every answer is unchanged |
+| L²'s precision at 8 bits | The larger knapsack lattice and the precision test fail (before the test budget: it hung) |
+| L²'s precision at 16 bits | Only the precision test fails: the exact check still finds the larger lattice reduced. Precision affects speed and termination, never an answer |
+
+Every mutation was restored and the tree checked clean after each.
 
 ## Not run
 

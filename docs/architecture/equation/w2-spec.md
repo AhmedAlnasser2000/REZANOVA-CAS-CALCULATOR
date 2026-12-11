@@ -155,10 +155,20 @@ New modules in `crates/rezanova-equation/src/core/algebra/`, each with its tests
 
 `tests/factoring_measure.rs`, optimised (`vectors` profile), 64-bit digits, the page's work budget 2·10¹⁰. Work is the meter's units; times are native, never graded.
 
-(The table is written from the measurement run; until then see the dossier's earlier `measure.md` notes.)
+| Polynomial | Zassenhaus (today's path) | Large path, exact LLL | Large path, L² |
+| --- | --- | --- | --- |
+| S₃ (degree 8) | 59,466 · 0.000 s | 220,900 · 0.002 s | 241,001 · 0.003 s |
+| S₄ (degree 16) | 300,325 · 0.003 s | 950,512 · 0.008 s | 1,038,547 · 0.010 s |
+| S₄·S₃·(x² + 3) (degree 26, 3 factors) | 912,405 · 0.011 s | 1,583,409 · 0.013 s | 1,708,713 · 0.018 s |
+| S₅ (degree 32) | 57,495,675 · 1.823 s | 4,466,532 · 0.035 s | 5,271,501 · 0.053 s |
+| x¹²⁰ − 1 (16 factors) | 254,691,150 · 0.670 s | 9,848,760 · 0.041 s | 10,043,132 · 0.046 s |
+| S₆ (degree 64) | stopped at 2·10¹⁰ | 37,775,090 · 0.371 s | 72,843,955 · 1.002 s |
+| S₇ (degree 128) | stopped at 2·10¹⁰ | 494,211,098 · 4.157 s | 1,398,584,033 · 18.613 s |
 
-- **Zassenhaus wins below about r = 8** (S₃, S₄, and S₄·S₃·(x² + 3)); van Hoeij wins from r = 16 (S₅, x¹²⁰ − 1) and is the only one to finish S₆ and S₇.
-- **The exact LLL beats L²** on every polynomial measured, so it is the default.
+Each cell is the work in units, then the native time. Every run that finishes gives the factorization known by construction.
+
+- **Zassenhaus wins up to about r = 14** (S₃ with r = 4, S₄ with r = 8, S₄·S₃·(x² + 3)). **Van Hoeij wins from r = 16** (S₅, x¹²⁰ − 1) by 13 to 50 times, and it alone finishes S₆ (r = 32) and S₇ (r = 64).
+- **The exact LLL beats L²** on every polynomial measured, by up to 4.5 times on S₇, so it is the default.
 
 ### 4.3 L430 over ℂ
 
