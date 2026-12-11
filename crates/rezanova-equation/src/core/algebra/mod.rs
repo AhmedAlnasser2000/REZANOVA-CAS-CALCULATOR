@@ -7,6 +7,7 @@ pub mod factor;
 pub mod finite_field;
 pub mod hensel;
 pub mod integer;
+pub mod lattice_cut;
 pub mod linear;
 pub mod lll;
 pub mod lll_float;
