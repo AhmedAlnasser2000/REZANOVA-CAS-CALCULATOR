@@ -8,7 +8,7 @@ use crate::core::algebra::integer::{imul, irem};
 use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Polynomials over ℤ/m as ascending residues in `[0, m)`.
-type Zm = Vec<BigInt>;
+pub(crate) type Zm = Vec<BigInt>;
 
 fn trim(mut a: Zm) -> Zm {
     while a.last().is_some_and(BigInt::is_zero) {
@@ -17,7 +17,7 @@ fn trim(mut a: Zm) -> Zm {
     a
 }
 
-fn reduce(ctx: &mut Ctx, a: &[BigInt], m: &BigInt) -> Res<Zm> {
+pub(crate) fn reduce(ctx: &mut Ctx, a: &[BigInt], m: &BigInt) -> Res<Zm> {
     let mut out = Vec::with_capacity(a.len());
     for c in a {
         let r = irem(ctx, c, m)?;
@@ -52,13 +52,13 @@ fn sub(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
     reduce(ctx, &diff, m)
 }
 
-fn mul(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
+pub(crate) fn mul(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
     let p = ZZ::multiply_arrays(ctx, a, b)?;
     reduce(ctx, &p, m)
 }
 
 /// Division by a monic divisor over ℤ/m.
-fn div_rem_monic(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<(Zm, Zm)> {
+pub(crate) fn div_rem_monic(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<(Zm, Zm)> {
     demand(
         b.last().is_some_and(BigInt::is_one),
         Code::InvalidInput,

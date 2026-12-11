@@ -18,3 +18,4 @@ pub mod polynomial_gcd;
 pub mod rational;
 pub mod square_free;
 pub mod subresultant;
+pub mod van_hoeij;

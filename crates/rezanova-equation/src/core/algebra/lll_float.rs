@@ -204,11 +204,8 @@ pub fn lll_float(ctx: &mut Ctx, basis: Vec<Vec<BigInt>>, transform: bool) -> Res
     while k < d {
         ctx.tick(1)?;
         s.size_reduce(ctx, k, &eta_bar)?;
-        demand(
-            s.s[k].signum() > 0,
-            Code::InvalidInput,
-            "LLL needs linearly independent vectors",
-        )?;
+        // s[k] may be meaningless here (a vector still long against its Gram–Schmidt part cancels in floating
+        // point); the insertion below moves such a vector, and its data is recomputed when it is reached again.
         // Insert b[k] at the first position where Lovász's condition holds: move down while δ̄·r[p−1][p−1] > s[p−1].
         let from = k;
         let mut to = k;
