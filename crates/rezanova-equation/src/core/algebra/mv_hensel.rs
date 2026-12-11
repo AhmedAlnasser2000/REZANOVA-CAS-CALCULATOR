@@ -17,7 +17,7 @@ use crate::core::algebra::bivariate_series::{ModP, u_inverse_mod};
 use crate::core::algebra::finite_field::{Fp, fp_from_big, fp_mul, fp_rem};
 use crate::core::algebra::integer::{iexact, imul, ipow};
 use crate::core::algebra::multivariate::{
-    coeff_var, degree_in, eval_var, from_uni, mul_var_pow, reduce_mod, to_uni, truncate_var,
+    degree_in, eval_var, from_uni, mul_var_pow, reduce_mod, split_var, to_uni, truncate_var,
 };
 use crate::core::algebra::recursive::{RPoly, add, is_zero, multiply, subtract, zero};
 use crate::core::execution::{Code, Ctx, Res};
@@ -142,11 +142,7 @@ fn truncate_all(ctx: &mut Ctx, a: &RPoly, n: usize, vars: &[usize], bounds: &[us
 
 /// The coefficients of `a` in x_v of degrees 0 … `bound` (each free of x_v, level n).
 fn coeffs_in(ctx: &mut Ctx, a: &RPoly, n: usize, v: usize, bound: usize) -> Res<Vec<RPoly>> {
-    let mut out = Vec::with_capacity(bound + 1);
-    for k in 0..=bound {
-        out.push(coeff_var(ctx, a, n, v, k)?);
-    }
-    Ok(out)
+    split_var(ctx, a, n, v, bound)
 }
 
 /// Σ_k c[k]·x_vᵏ.

@@ -8,10 +8,10 @@
 
 use rezanova_bigint::BigInt;
 
-use crate::core::algebra::integer::{iadd, igcd, imul, ipow, irem, isqrt};
+use crate::core::algebra::integer::{iadd, igcd, imul, ipow, irem, isqrt, isub};
 use crate::core::algebra::recursive::{
-    RPoly, constant, content, degree, degrees, divide, from_terms, is_zero, multiply, permute, scale, subtract, terms,
-    zero,
+    RPoly, add, constant, content, degree, degrees, divide, from_terms, is_zero, multiply, permute, scale, subtract,
+    terms, zero,
 };
 use crate::core::execution::{Code, Ctx, Res};
 
@@ -43,20 +43,54 @@ pub fn constant_value(a: &RPoly, n: usize) -> BigInt {
     terms(a, n).into_iter().next().map(|(_, c)| c).unwrap_or(BigInt::ZERO)
 }
 
+/// A list of level-(k − 1) coefficients as a level-k polynomial, trailing zeros removed.
+fn trimmed(mut c: Vec<RPoly>) -> RPoly {
+    while c.last().is_some_and(is_zero) {
+        c.pop();
+    }
+    RPoly::List(c)
+}
+
+/// The level-k polynomial with `c` (level k − 1) as its only coefficient in xₖ.
+fn lift_level(c: RPoly) -> RPoly {
+    if is_zero(&c) {
+        RPoly::List(Vec::new())
+    } else {
+        RPoly::List(vec![c])
+    }
+}
+
+/// `a` (level k ≥ j) with each node at level j replaced by `f` of its coefficient list; the rest is copied, trimmed.
+/// One allocation unit is charged per coefficient visited above level j.
+fn at_level<F>(ctx: &mut Ctx, a: &RPoly, k: usize, j: usize, f: &mut F) -> Res<RPoly>
+where
+    F: FnMut(&mut Ctx, &[RPoly]) -> Res<RPoly>,
+{
+    if is_zero(a) {
+        return Ok(a.clone());
+    }
+    if k == j {
+        return f(ctx, a.list());
+    }
+    ctx.allocate(a.list().len() as u64)?;
+    let mut out = Vec::with_capacity(a.list().len());
+    for c in a.list() {
+        out.push(at_level(ctx, c, k - 1, j, f)?);
+    }
+    Ok(trimmed(out))
+}
+
 /// `a` with xⱼ replaced by the integer `c` (the level is kept; xⱼ becomes absent).
 pub fn eval_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, c: &BigInt) -> Res<RPoly> {
-    let d = degree_in(a, n, j).max(0) as u64;
-    let mut powers = Vec::with_capacity(d as usize + 1);
-    for i in 0..=d {
-        powers.push(ipow(ctx, c, i)?);
-    }
-    let mut list = Vec::new();
-    for (mut e, v) in terms(a, n) {
-        let k = e[j - 1];
-        e[j - 1] = 0;
-        list.push((e, imul(ctx, &v, &powers[k])?));
-    }
-    from_terms(ctx, &list, n)
+    at_level(ctx, a, n, j, &mut |ctx, list| {
+        // Horner in xⱼ over the level-(j − 1) coefficients.
+        let mut acc = zero(j - 1);
+        for coef in list.iter().rev() {
+            acc = scale(ctx, &acc, c, j - 1)?;
+            acc = add(ctx, &acc, coef, j - 1)?;
+        }
+        Ok(lift_level(acc))
+    })
 }
 
 /// `a` with every xⱼ in `point` (pairs `(j, c)`) replaced by `c`.
@@ -68,57 +102,61 @@ pub fn eval_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[(usize, BigInt)])
     Ok(out)
 }
 
-fn binomials(ctx: &mut Ctx, d: usize) -> Res<Vec<Vec<BigInt>>> {
-    let mut rows: Vec<Vec<BigInt>> = vec![vec![BigInt::ONE]];
-    for k in 1..=d {
-        ctx.tick(k as u64)?;
-        let prev = &rows[k - 1];
-        let mut row = vec![BigInt::ONE; k + 1];
-        for i in 1..k {
-            row[i] = &prev[i - 1] + &prev[i];
-        }
-        rows.push(row);
-    }
-    Ok(rows)
-}
-
 /// `a` with xⱼ replaced by xⱼ + c.
 pub fn shift_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, c: &BigInt) -> Res<RPoly> {
     if c.is_zero() {
         return Ok(a.clone());
     }
-    let d = degree_in(a, n, j).max(0) as usize;
-    let binom = binomials(ctx, d)?;
-    let mut powers = Vec::with_capacity(d + 1);
-    for i in 0..=d {
-        powers.push(ipow(ctx, c, i as u64)?);
-    }
-    let mut list = Vec::new();
-    for (e, v) in terms(a, n) {
-        let k = e[j - 1];
-        for i in 0..=k {
-            // (xⱼ + c)^k = Σ C(k, i)·xⱼ^i·c^(k − i)
-            let w = imul(ctx, &binom[k][i], &powers[k - i])?;
-            let w = imul(ctx, &w, &v)?;
-            let mut e2 = e.clone();
-            e2[j - 1] = i;
-            list.push((e2, w));
+    at_level(ctx, a, n, j, &mut |ctx, list| {
+        // Taylor shift by repeated synthetic division: p(x + c).
+        let mut p: Vec<RPoly> = list.to_vec();
+        let d = p.len();
+        for i in 0..d {
+            for k in (i..d - 1).rev() {
+                let t = scale(ctx, &p[k + 1], c, j - 1)?;
+                p[k] = add(ctx, &p[k], &t, j - 1)?;
+            }
         }
-    }
-    from_terms(ctx, &list, n)
+        Ok(trimmed(p))
+    })
 }
 
 /// The coefficient of xⱼ^k in `a`, with xⱼ absent.
 pub fn coeff_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Res<RPoly> {
-    let list: Vec<_> = terms(a, n)
-        .into_iter()
-        .filter(|(e, _)| e[j - 1] == k)
-        .map(|(mut e, v)| {
-            e[j - 1] = 0;
-            (e, v)
-        })
-        .collect();
-    from_terms(ctx, &list, n)
+    at_level(ctx, a, n, j, &mut |ctx, list| {
+        ctx.tick(1)?;
+        Ok(list.get(k).cloned().map_or_else(|| zero(j), lift_level))
+    })
+}
+
+/// The coefficients of `a` in xⱼ of degrees 0 … `bound`, each with xⱼ absent (one walk).
+pub fn split_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, bound: usize) -> Res<Vec<RPoly>> {
+    fn walk(ctx: &mut Ctx, a: &RPoly, k: usize, j: usize, bound: usize) -> Res<Vec<RPoly>> {
+        let mut out = vec![zero(k); bound + 1];
+        if is_zero(a) {
+            return Ok(out);
+        }
+        ctx.allocate(a.list().len() as u64)?;
+        if k == j {
+            for (i, c) in a.list().iter().enumerate().take(bound + 1) {
+                out[i] = lift_level(c.clone());
+            }
+            return Ok(out);
+        }
+        let mut parts = Vec::with_capacity(a.list().len());
+        for c in a.list() {
+            parts.push(walk(ctx, c, k - 1, j, bound)?);
+        }
+        for (i, slot) in out.iter_mut().enumerate() {
+            let col: Vec<RPoly> = parts
+                .iter_mut()
+                .map(|p| std::mem::replace(&mut p[i], zero(0)))
+                .collect();
+            *slot = trimmed(col);
+        }
+        Ok(out)
+    }
+    walk(ctx, a, n, j, bound)
 }
 
 /// `a·xⱼ^k`.
@@ -126,39 +164,44 @@ pub fn mul_var_pow(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Re
     if k == 0 {
         return Ok(a.clone());
     }
-    let list: Vec<_> = terms(a, n)
-        .into_iter()
-        .map(|(mut e, v)| {
-            e[j - 1] += k;
-            (e, v)
-        })
-        .collect();
-    from_terms(ctx, &list, n)
+    at_level(ctx, a, n, j, &mut |ctx, list| {
+        ctx.allocate((list.len() + k) as u64)?;
+        let mut out = vec![zero(j - 1); k];
+        out.extend_from_slice(list);
+        Ok(RPoly::List(out))
+    })
 }
 
 /// `a` without its terms of degree ≥ k in xⱼ.
 pub fn truncate_var(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize, k: usize) -> Res<RPoly> {
-    let list: Vec<_> = terms(a, n).into_iter().filter(|(e, _)| e[j - 1] < k).collect();
-    from_terms(ctx, &list, n)
+    at_level(ctx, a, n, j, &mut |ctx, list| {
+        ctx.tick(1)?;
+        Ok(trimmed(list.iter().take(k).cloned().collect()))
+    })
 }
 
 /// The symmetric residue of `c` modulo `m` (in (−m/2, m/2]).
 pub fn symmetric_residue(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
     let r = irem(ctx, c, m)?;
-    let r = if r.is_negative() { &r + m } else { r };
-    Ok(if &r.shl(1) > m { &r - m } else { r })
+    let r = if r.is_negative() { iadd(ctx, &r, m)? } else { r };
+    Ok(if &r.shl(1) > m { isub(ctx, &r, m)? } else { r })
 }
 
 /// `a` with every coefficient replaced by its symmetric residue modulo `m`.
 pub fn reduce_mod(ctx: &mut Ctx, a: &RPoly, n: usize, m: &BigInt) -> Res<RPoly> {
-    let mut list = Vec::new();
-    for (e, v) in terms(a, n) {
-        let r = symmetric_residue(ctx, &v, m)?;
-        if !r.is_zero() {
-            list.push((e, r));
-        }
+    if n == 0 {
+        let RPoly::Int(v) = a else { unreachable!("level 0") };
+        return Ok(RPoly::Int(symmetric_residue(ctx, v, m)?));
     }
-    from_terms(ctx, &list, n)
+    if is_zero(a) {
+        return Ok(a.clone());
+    }
+    ctx.allocate(a.list().len() as u64)?;
+    let mut out = Vec::with_capacity(a.list().len());
+    for c in a.list() {
+        out.push(reduce_mod(ctx, c, n - 1, m)?);
+    }
+    Ok(trimmed(out))
 }
 
 /// The coefficients of `a` in xⱼ (ascending, trimmed), for `a` depending on xⱼ only.
