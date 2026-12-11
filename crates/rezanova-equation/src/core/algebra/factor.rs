@@ -47,9 +47,9 @@ pub struct Factoring {
     pub lll: LllKind,
     /// How polynomials over a number field are factored (W2b).
     pub nf: NfMethod,
-    /// How polynomials in two variables are factored (W2c).
+    /// How polynomials in two variables are factored (W2c; EEZ by measurement, user decision 29).
     pub mv2: Bivariate,
-    /// How polynomials in three or more variables are factored (W2c).
+    /// How polynomials in three or more variables are factored (W2c; the hybrid by measurement, user decision 30).
     pub mvn: Several,
     /// The absolute work cap of one factorization in several variables where the engine uses it (W2c,
     /// `review-evaluation.md` A3): past it the caller keeps today's path.
@@ -60,7 +60,8 @@ pub struct Factoring {
 /// today's path (w2-spec.md §4 gives the measured crossover).
 pub const DEFAULT_THRESHOLD: usize = 18;
 
-/// The provisional cap of one factorization in several variables (W2c; the user sets it from the measurement).
+/// The cap of one factorization in several variables at the wiring points: 10⁸ work units, about a second natively
+/// (W2c, user decision 31, from `measurement.md`).
 pub const DEFAULT_MV_CAP: u64 = 100_000_000;
 
 impl Default for Factoring {
@@ -73,7 +74,7 @@ impl Default for Factoring {
             threshold: DEFAULT_THRESHOLD,
             lll: LllKind::Integral,
             nf: NfMethod::RelativeVanHoeij,
-            mv2: Bivariate::Lecerf,
+            mv2: Bivariate::Eez,
             mvn: Several::Hybrid,
             mv_cap: DEFAULT_MV_CAP,
         }

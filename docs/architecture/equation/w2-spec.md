@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28); built, measured and wired (decisions 29–32, §6.5).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -95,6 +95,11 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
     Two variables stay as decided: Lecerf 2010 against EEZ.
 27. **Multivariate deflation is added as a shortcut** (user: "Deflation only (Recommended)"): F = G(x₁^q₁, …) is factored through G, and each factor of G is factored again after the substitution. Newton-polytope irreducibility tests and convex-dense factorization (Berthomieu and Lecerf 2012) are deferred to a later gate.
 28. **Lee's thesis first** (user: "I'll bring it (Recommended)"): M. Lee, *Factorization of multivariate polynomials*, PhD thesis, TU Kaiserslautern, 2013. The hybrid's leading-coefficient step is designed from it before this spec's W2c section is written.
+
+29. **Two variables: Wang's EEZ by default** (user: "EEZ (Recommended)"), from the measurement (`.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/measurement.md`): EEZ beats Lecerf 2010 on every dense bivariate product (2.9M against 14.1M work units at degree 8; 1.9M against 14.7M with three factors) and ties elsewhere. Lecerf 2010 stays selectable (`Factoring.mv2`).
+30. **Three or more variables: the hybrid by default** (user: "Hybrid (Recommended)"): lighter than EEZ on four of the seven several-variable cases, about twice on the harder ones; EEZ is 6% lighter on Fateman's. EEZ stays selectable (`Factoring.mvn`).
+31. **The cap is 10⁸ work units** (user: "10^8 units (Recommended)"): about a second natively; the recorded runs need at most 0.14M, the dense stress cases up to 45M, Fateman's degree-40 case about 103–109M (it then keeps today's path at the wiring points).
+32. **The 18 changed recorded runs are approved and re-recorded** (user: "Approve and re-record (Recommended)"), with the responses' work pin (`changed-vectors.md`).
 
 The evaluation's other outcomes need no decision, since they follow the review's checked answers:
 - Lecerf 2010 lifts modulo one word prime and takes its kernel there; rational lifting happens only when the polynomial factors, for the recombined groups.
@@ -516,7 +521,7 @@ It never runs first, because the change makes sparse inputs dense. Under the cap
 
 ### 6.5 The build, and where it differs from §6.2
 
-The factorizers are in `crates/rezanova-equation/src/core/algebra/`: `factor_multivariate.rs` (`factor_zx`), `lecerf.rs`, `wang_eez.rs`, `hybrid.rs`, `lecerf2007.rs`, with `mv_hensel.rs` (lifting modulo p^k with known leading coefficients), `mv_recombine.rs` (the prime, the lift-and-prove step, the subset fallback), `bivariate_series.rs` and `multivariate.rs`. `Factoring` gains `mv2` (`Bivariate::{Lecerf, Eez}`) and `mvn` (`Several::{Hybrid, Eez}`); their defaults (Lecerf, Hybrid) stand until the measurement. `Ctx::capped` is the absolute cap (A3): a stop on the cap gives `None` and is cleared, a stop of the context's own budget is kept.
+The factorizers are in `crates/rezanova-equation/src/core/algebra/`: `factor_multivariate.rs` (`factor_zx`), `lecerf.rs`, `wang_eez.rs`, `hybrid.rs`, `lecerf2007.rs`, with `mv_hensel.rs` (lifting modulo p^k with known leading coefficients), `mv_recombine.rs` (the prime, the lift-and-prove step, the subset fallback), `bivariate_series.rs` and `multivariate.rs`. `Factoring` gains `mv2` (`Bivariate::{Lecerf, Eez}`) and `mvn` (`Several::{Hybrid, Eez}`); their defaults are EEZ and the hybrid (decisions 29 and 30, by measurement). `Ctx::capped` is the absolute cap (A3): a stop on the cap gives `None` and is cleared, a stop of the context's own budget is kept.
 
 Where the build differs from §6.2, with the reason:
 - **Lecerf 2010, step 7:** a bad prime is followed by the next prime, never by the kernel over ℚ. Bad primes divide a nonzero minor of the fixed rational system, so they are finitely many; the kernel over ℚ was not needed.
@@ -528,4 +533,4 @@ Where the build differs from §6.2, with the reason:
 - **The lifting's residuals** (speed only): GCL's Algorithms 6.4 and 6.2 recompute the whole error as a product at every degree, O(d) full products per variable. `mv_hensel` computes only the coefficient of vᵐ, by convolution with running prefix products, and keeps each level's Diophantine data (the cofactor products' coefficients) for the whole stage. The equations and the result are GCL's.
 - **The helpers' charging** (`multivariate.rs`): evaluation, shifts, coefficient extraction, truncation and residues walk the recursive tree and charge per node, instead of listing every term and rebuilding the polynomial one monomial at a time (`recursive::from_terms`, quadratic and charged only at the top level, which made Fateman's case run at about 5M work units a second against the engine's usual several hundred million). `from_terms` and `permute` themselves are unchanged, so CAD's work is untouched; W2c's code rebuilds polynomials with `multivariate::build` and `reorder` (sorted terms, O(T log T), one unit per term), which removed 81% of the time on Fateman's case at degree 24 (callgrind). `recursive::add` borrows its operands' coefficients instead of cloning them, with the same charges in the same order.
 - **The product split** factors a side only when it is a polynomial in two or more variables: a side in the target alone is already factored by the univariate solver, so such equations keep their route.
-- **The cap** is `Factoring.mv_cap` (provisional 10⁸ work units until the user sets it), applied by `factor_capped` at the three wiring points.
+- **The cap** is `Factoring.mv_cap`, 10⁸ work units (decision 31), applied by `factor_capped` at the three wiring points.

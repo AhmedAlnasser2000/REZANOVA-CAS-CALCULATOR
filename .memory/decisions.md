@@ -4508,3 +4508,8 @@
   - **Three or more variables: a two-variable image factored by Lecerf 2010, then EEZ lifting, with Lecerf 2007's Algorithm 1 as a certified fallback for dense inputs** (user: "Hybrid + Lecerf 2007 fallback"). It replaces decision 22's route for three or more variables and is measured against EEZ from a one-variable image.
   - **Multivariate deflation is added as a shortcut** (user: "Deflation only (Recommended)"); Newton-polytope tests and convex-dense factorization are deferred.
   - **Lee's 2013 thesis first** (user: "I'll bring it (Recommended)"): the hybrid's leading-coefficient step is designed from it before the spec's W2c section.
+- 2026-12-11 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2c, on the measurement (`docs/architecture/equation/w2-spec.md` decisions 29–32; `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/measurement.md`, `changed-vectors.md`):
+  - **Two variables: Wang's EEZ by default** (user: "EEZ (Recommended)"): lighter than Lecerf 2010 on every dense bivariate product measured.
+  - **Three or more variables: Lee's hybrid by default** (user: "Hybrid (Recommended)").
+  - **The cap at the wiring points is 10⁸ work units** (user: "10^8 units (Recommended)").
+  - **The 18 changed recorded runs are approved and re-recorded, with the responses' work pin** (user: "Approve and re-record (Recommended)").
