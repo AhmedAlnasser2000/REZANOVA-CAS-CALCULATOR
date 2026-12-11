@@ -18,6 +18,11 @@
 //!   opposite; a floor, ceiling, rounding or sign that takes one value on the cell becomes that number, with the
 //!   decoration recorded there (again only when `def` or better).
 //!
+//! - **What a kept value is passes through the cap** (G9): a kept exact number or a kept line is read by the
+//!   instructions after it as what it is, exactly as the full tape reads the decided minimum (the evaluator keeps
+//!   what a decided value is on the cell, [`super::cell`]). So the shortened tape computes what the full tape
+//!   computes, to the last digit, and the cap only holds the claim.
+//!
 //! The floored remainder is not shortened: `x − q·y` in two rounded operations can be one place wider than the
 //! remainder's own bounds. Lists are not shortened.
 
@@ -43,7 +48,13 @@ pub fn shorten<I: Enclosure>(tape: &Tape, evaluation: &Evaluation<I>) -> Tape {
             kinds.push(tape.kinds()[at]);
             code.len() - 1
         };
-        // A value kept in place of a minimum or maximum whose other side, `dropped`, is defined on the cell.
+        if tape.exact()[at] {
+            // An exact part is computed once per call and other instructions read its exact number: it stays.
+            to.push(push(tape::renumbered(instruction, &to)));
+            continue;
+        }
+        // A value kept in place of a minimum or maximum whose other side, `dropped`, is defined on the cell. The cap
+        // holds the dropped side's claim; what the kept value is on the cell passes through it (G9).
         let keep = |kept: usize, dropped: &I| {
             if dropped.decoration() == Decoration::Com && dropped.is_differentiable() {
                 None

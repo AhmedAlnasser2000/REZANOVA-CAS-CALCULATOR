@@ -19,9 +19,11 @@
 mod arith;
 mod format;
 mod power;
+mod sum;
 mod whole;
 
 pub use arith::{add, div, mul, sqrt, sub};
 pub use format::{Bounds, Format, Parts, negate, one, plus_zero, pred, succ, zero};
-pub use power::{pown, pown_from};
+pub use power::{pown, pown_from, pown_rational, sqrt_rational};
+pub use sum::{Line, Scaled, Short};
 pub use whole::{ceil, floor, modulo, rem, round, trunc};

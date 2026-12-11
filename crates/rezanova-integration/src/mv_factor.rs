@@ -46,7 +46,8 @@ pub struct FactorChoice {
 }
 
 /// TypeScript's `choose`: the first specialization point (in [`SpecializationPoints`]' order) where the primitive
-/// specialization keeps the outer degree and is square-free over Q, then the first prime that keeps its degree and
+/// specialization keeps the outer degree and is square-free over Q (one prime image proves it, else the exact GCD),
+/// then the first prime that keeps its degree and
 /// square-freeness and does not divide the leading coefficient of the specialization itself, and the image's
 /// factorization modulo that prime (Berlekamp; the monic irreducible factors are unique, so sorting them gives
 /// TypeScript's list).
@@ -63,9 +64,14 @@ pub fn choose(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<Rational>)
             continue;
         }
         let native = q.make(ctx, image.iter().cloned().map(Rational::integer).collect())?;
-        let derivative = q.derivative(ctx, &native)?;
-        if gcd(ctx, &q, &native, &derivative)?.degree() != 0 {
-            continue;
+        // One prime image proves square-freeness (PORT4 G4b1); the exact GCD over Q decides only when none does.
+        let made_monic = monic(ctx, &q, &native)?;
+        let proved = crate::square_free::image_square_free(ctx, &made_monic)?;
+        if !proved {
+            let derivative = q.derivative(ctx, &native)?;
+            if gcd(ctx, &q, &native, &derivative)?.degree() != 0 {
+                continue;
+            }
         }
         let (prime, modular) = choose_prime(ctx, &raw, &image)?;
         return Ok(FactorChoice {
@@ -389,6 +395,16 @@ pub fn typescript_order(
     Ok(leaves)
 }
 
+/// TypeScript's order of the known irreducible factors of an integral primitive univariate polynomial (each integral and
+/// primitive with a positive leading coefficient): the leaves `factor_rational_evidence` returns for them.
+pub fn rational_leaf_order(ctx: &mut Ctx, input: &[BigInt], factors: &[Vec<BigInt>]) -> Res<Vec<Vec<BigInt>>> {
+    let one = MvRing::new(RationalField, 1);
+    let p = to_mv(ctx, &one, input)?;
+    let found = factors.iter().map(|f| to_mv(ctx, &one, f)).collect::<Res<Vec<_>>>()?;
+    let leaves = typescript_order(ctx, &one, &p, found)?;
+    leaves.iter().map(|leaf| specialize(ctx, &one, leaf)).collect()
+}
+
 /// The irreducible factors of an integral primitive polynomial of positive outer degree, square-free in x_0, in
 /// TypeScript's order, each integral and primitive with a positive leading term (the leaves of TypeScript's
 /// `factorMultivariatePolynomial`).
@@ -554,7 +570,7 @@ pub fn factor_rational_evidence(
     if input.is_zero() {
         return Ok(None);
     }
-    let decomposition = crate::square_free::square_free(ctx, ring, input)?;
+    let decomposition = crate::square_free::square_free_rational(ctx, ring, input)?;
     let one = MvRing::new(RationalField, 1);
     let (mut factors, mut parts) = (Vec::new(), Vec::new());
     for part in &decomposition.factors {

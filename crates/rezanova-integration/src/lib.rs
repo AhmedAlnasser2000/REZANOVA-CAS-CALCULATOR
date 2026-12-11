@@ -14,6 +14,33 @@
 //! - L1 [`integer`], [`rational`]: metered big integers and canonical rationals;
 //! - L1 [`field`]: the exact ring and field traits every higher algorithm is generic over;
 //! - L1 [`finite`]: small primes, prime fields F_p and Berlekamp's factorization over them;
+//! - L2 [`fq_poly`] (PORT4 G3): TypeScript's Bezout over a field, powers modulo a polynomial, and Rabin's
+//!   irreducibility evidence with its whole Frobenius chain;
+//! - L3 [`fq`] (PORT4 G3): finite fields F_q, word-size F_p and towers of extensions admitted on Rabin's evidence, as
+//!   flat coordinate buffers in TypeScript's element-index order;
+//! - L4 [`fq_factor`] (PORT4 G3): factorization over F_q in TypeScript's order, Berlekamp's kernel split by
+//!   deterministic root finding, each factor with Rabin's evidence;
+//! - L5 [`fq_lattice`] (PORT4 G3): lattices over F_q[x] (common denominators, Hermite forms, bases, coordinates,
+//!   preimages) and the local row Hermite form over F_q[u]_(u);
+//! - L6 [`fq_hess`] (PORT4 G3): Riemann–Roch spaces by Hess's reduction, TypeScript's steps, checked by a
+//!   certificate (unimodular transformation, recomputed weights, an invertible leading matrix);
+//! - L6 [`reduced_curve`] (PORT4 G3): a curve reduced modulo a prime: its algebra, its two chart orders with their
+//!   tables and discriminants, and their ideals (products, inverses, powers);
+//! - L7 [`reduced_normality`] (PORT4 G3): maximality of a chart order by Trager's corollary (one radical and one
+//!   idealizer for the repeated primes of the discriminant, no factoring);
+//! - L11 [`reduced_class`] (PORT4 G3): divisor classes against an anchor, their sums, equality and principality,
+//!   and divisor orders (TypeScript's proof; its search kept for curves without a rational place);
+//! - L11 [`class_key`] (PORT4 G7): unique class keys along a rational place (Hess's maximally reduced divisors),
+//!   class sums in that form, and the exact order by a hashed baby-step giant-step search;
+//! - L12 [`reduced_hyper`] (PORT4 G7): class orders of divisors on reduced hyperelliptic curves through Cantor's
+//!   and the balanced arithmetic, every place transported and every function kept as a principal witness;
+//! - L12 [`reduced_pell`] (PORT4 G7): the order of c·(∞⁺ − ∞⁻) on a reduced split curve from the least Pell unit;
+//! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
+//! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
+//! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
+//!   global functions, and the genus;
+//! - L8 [`reduced_place`] (PORT4 G3): the places over a prime, by TypeScript's cyclic-element search, with their
+//!   ideals, ramification and residue degrees;
 //! - L1 [`modular`] (PORT3 G1a): the integers modulo m, for p-adic lifting, and rational reconstruction;
 //! - L1 [`quadratic`]: real quadratic fields Q(√d) and the exact real-field operations of the readability algebra;
 //! - L2 [`poly`]: dense univariate polynomials, division, GCD, pseudo- and monic division;
@@ -24,9 +51,21 @@
 //! - L2 [`subresultant`], [`square_free`], [`linear`]: Brown's subresultant PRS, square-free decomposition and exact
 //!   linear systems;
 //! - L3 [`rational_function`], [`quotient`]: rational function fields K(x), square-free quotients K[z]/(m);
+//! - L4 [`cantor`] (PORT4 G5a): Cantor's arithmetic on Mumford pairs over any field (composition, classical
+//!   reduction, binary multiples, every step kept, Miller's functions in factored form);
+//! - L5 [`balanced`] (PORT4 G5a): balanced divisors on split even models (Galbraith–Harrison–Mireles Morales):
+//!   the parts at infinity, weights, ordinary and infinity flips, normalization, sums, inverses and multiples;
+//! - L4 [`pell`] (PORT4 G5b): the bounded polynomial Pell equation over any field (the continued fraction of √h,
+//!   every step kept, the first constant norm or the degree cut, and its verifier);
 //! - L3 [`factor`]: complete factorization over Q;
-//! - L3 [`univariate`], [`lattice`] (PORT3 G1b): certified factorization over Q of univariate images (Zassenhaus up
-//!   to 10 modular factors; van Hoeij's knapsack lattice with an integral LLL above);
+//! - L3 [`subresultant_specialization`] (PORT4 G2b): subresultant chains evaluated at a point;
+//! - L3 [`poly_module`] (PORT4 G2b): the row Hermite form of polynomial matrices, TypeScript's elimination step for
+//!   step, with its operations as evidence;
+//! - L3 [`alg_matrix`] (PORT4 G2b): small exact matrices, inverted by TypeScript's elimination and checked exactly
+//!   (a kernel vector certifies singularity);
+//! - L3 [`univariate`], [`lattice`] (PORT3 G1b), [`knapsack`] (PORT4 G4b1): certified factorization over Q of
+//!   univariate images (Zassenhaus up to 10 modular factors; above, van Hoeij's knapsack fed gradually, one window
+//!   of digits per column, with an integral LLL, early termination and a chain of steps as evidence);
 //! - L3 [`series`], [`lecerf`], [`line`] (PORT3 G1b): truncated series and Hensel lifting over Q and F_p, Lecerf's
 //!   bivariate (2010) and multivariate (2007) recombinations, and his line reduction with word-size modular lifting;
 //! - L3 [`mv_factor`] (PORT3 G1): multivariate factorization over Q, certified, in TypeScript's order (its choice of a
@@ -54,6 +93,35 @@
 //! - L7 [`exp_certificate`] (PORT2 G3b): certificates that an exponential integrand has no elementary antiderivative
 //!   (a nonconstant residue, or a Laurent coefficient's Risch equation without a rational solution), with proof kinds
 //!   3 and 4.
+//! - L4 [`nf_proof`] (PORT4 G2b): the number-field routines' proof records as plain data (remainder sequences,
+//!   proven points, norms, Trager's factorization evidence);
+//! - L5 [`algebraic`] (PORT4 G2a): algebraic extensions of Q and Q(x) and towers of them, one height seen as a field;
+//! - L6 [`nf_prime`] (PORT4 G2a): a tower of number fields modulo a word-size prime as one simple extension
+//!   (Ansari–Monagan's primitive element), with deterministic primes and tensor coordinates over Q;
+//! - L6 [`nf_kron`] (PORT4 G2b): exact products over Q and its simple extensions by Kronecker substitution;
+//! - L6 [`nf_modular`] (PORT4 G2a/G2b): polynomials over one prime's image, Chinese remaindering and MQRR in tensor
+//!   coordinates, shared by the modular number-field routines;
+//! - L6 [`alg_embed`] (PORT4 G4): embeddings between fields of towers (identity, base, lift, extension by a
+//!   generator's image), TypeScript's chains;
+//! - L9 [`hyper_domain`] (PORT4 G5a): registered Cantor and balanced domains over number fields (the tower's
+//!   whole evidence, the square-free identity, the root naming ∞⁺), the Pell entry over number fields (G5b), and
+//!   Mazur's list;
+//! - L9 [`nf_present`] (PORT4 G4): primitive presentations over Q and Q(x): TypeScript's seeds judged by the
+//!   characteristic polynomial from power sums and a certified square-free test, one inverse for the accepted
+//!   seed, the new field admitted by construction;
+//! - L9 [`nf_relative`] (PORT4 G4): number fields over embedded number fields, and minimal polynomials over a subfield
+//!   (the degree guessed by a modular rank, then the relation and one inconsistency certificate);
+//! - L9 [`nf_reduce`] (PORT4 G4): number fields modulo a prime (integral presentation, G3's factoring), the row unit
+//!   and a value's trace and norm;
+//! - L10 [`nf_split`] (PORT4 G4): splitting fields over a number field, TypeScript's route (Trager's factorization,
+//!   the first nonlinear factor, the absolute presentation);
+//! - L6 [`alg_derivative`] (PORT4 G2b): d/dx on towers of algebraic extensions of Q(x), checked by dual numbers;
+//! - L8 [`alg_factor`] (PORT4 G2b): factorization over a tower's field by Trager's norms, in TypeScript's order, and
+//!   levels over algebraic fields;
+//! - L7 [`nf_norm`] (PORT4 G2b): resultants with polynomial coefficients by proven points, and Trager's norms;
+//! - L7 [`nf_resultant`] (PORT4 G2b): resultants over number fields, proven by the monic remainder sequence;
+//! - L6 [`nf_gcd`] (PORT4 G2a, over `nf_prime`): the monic GCD over a number field by modular images, MQRR and exact division, with
+//!   one prime's degree evidence;
 //! - L4 [`tower_derivative`] (PORT3 G5a): a tower derivative's evidence and its check by dual numbers; every producer
 //!   refuses to run once the context forbids producers ([`execution::Ctx::forbid_producers`]), for replay.
 
@@ -64,6 +132,14 @@
 extern crate alloc;
 
 pub mod admission;
+pub mod alg_derivative;
+pub mod alg_embed;
+pub mod alg_factor;
+pub mod alg_matrix;
+pub mod algebraic;
+pub mod balanced;
+pub mod cantor;
+pub mod class_key;
 pub mod coefficients;
 pub mod compact;
 pub mod conditions;
@@ -82,11 +158,20 @@ pub mod finite;
 pub mod first_hermite;
 pub mod first_primitive;
 pub mod first_residue;
+pub mod fq;
+pub mod fq_factor;
+pub mod fq_hess;
+pub mod fq_hyper;
+pub mod fq_lattice;
+pub mod fq_order;
+pub mod fq_poly;
 pub mod harness;
 pub mod hermite;
 pub mod hyper_decision;
+pub mod hyper_domain;
 pub mod integer;
 pub mod integer_roots;
+pub mod knapsack;
 pub mod lattice;
 pub mod lecerf;
 pub mod limited;
@@ -100,9 +185,22 @@ pub mod lrt;
 pub mod modular;
 pub mod multivariate;
 pub mod mv_factor;
+pub mod nf_gcd;
+pub mod nf_kron;
+pub mod nf_modular;
+pub mod nf_norm;
+pub mod nf_present;
+pub mod nf_prime;
+pub mod nf_proof;
+pub mod nf_reduce;
+pub mod nf_relative;
+pub mod nf_resultant;
+pub mod nf_split;
 pub mod normalize;
 pub mod param_rde;
+pub mod pell;
 pub mod poly;
+pub mod poly_module;
 pub mod primitive;
 pub mod proof;
 pub mod quadratic;
@@ -113,12 +211,22 @@ pub mod rde;
 pub mod readable;
 pub mod readable_exp;
 pub mod realform;
+pub mod reduced_class;
+pub mod reduced_curve;
+pub mod reduced_divisor;
+pub mod reduced_hyper;
+pub mod reduced_model;
+pub mod reduced_normality;
+pub mod reduced_pell;
+pub mod reduced_place;
+pub mod reduced_rr;
 pub mod restrictions;
 pub mod series;
 pub mod sparse;
 pub mod square_free;
 pub mod sturm;
 pub mod subresultant;
+pub mod subresultant_specialization;
 pub mod tower;
 pub mod tower_admission;
 pub mod tower_conditions;

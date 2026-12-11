@@ -111,3 +111,102 @@
 | clippy on both crates with `-D warnings` in six configurations; `cargo fmt --all --check`; the policy, the module rule and their 19 tests; every static validator of `ci-linux`; `npm run lint` | pass (lint: no error; one warning in a file this gate does not touch) |
 | The corpus from the repository's formulas | not built: it needs the TypeScript tape writer of G7's harness |
 | The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one, and the pull request's CI runs all of it |
+
+## G6 (`backend`): the WebAssembly boundary
+
+| Check | Result |
+| --- | --- |
+| Native tests of the store (`tests/boundary.rs`) | 7 pass: a frame's answers; shortened tapes on request and only where valid; every refusal with status and reason, the store unchanged after each; the full store; a long-lived instance against a fresh one; two instances interleaved; lists and notes |
+| The scripted session (`tests/session.txt`, 37 calls) | natively: every status and output digest equals the pinned lines |
+| The same session through the real exports | plain and SIMD WebAssembly: equal to the same lines (`tools/graph-kernel-parity.mjs --product`) |
+| The product module | no imports; exactly 13 exports; 260,448 bytes (263,511 with SIMD) |
+| Planted faults, one at a time (`.task_tmp/graph-k1/mutations/g6-mutations.py`) | 24 planted, each caught; the first run caught 22 and showed two gaps in the tests, closed |
+| The three digests of G3, G4 and G5 | unchanged, natively and in both WebAssembly builds |
+| The complete `npm run test:rust-core` | not run locally; its Graphing steps were run one by one |
+
+## G7a (`backend`, tools): the corpus and parity with today's evaluator
+
+| Check | Result |
+| --- | --- |
+| `npm run test:graph-kernel-corpus` (the corpus file is what the tool writes) | passes: 623 formulas, 521 evaluated, 102 refusals, 21,112 recorded answers |
+| `cargo test -p rezanova-graph --test corpus`, 64-bit and 32-bit digits, unoptimized and optimized | 3 pass: the strict bar on TypeScript's reading; the pinned sorting; the constants of the true reading |
+| Containment, every instruction of every tape on every box, both readings | holds (asserted while the corpus runs) |
+| Exact point values from the MathJSON itself against the tapes | 3,696 (TypeScript's reading) and 3,039 (true reading) reproduced |
+| `cargo test -p rezanova-graph --test evaluator`: the constant rule's named cases | pass (9 tests in the file, one of them ignored unoptimized) |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 70 pass, 11 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes | pass |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass |
+| Product module, plain and SIMD: no imports, 13 exports, the session of 37 calls, **the corpus of 3,987 calls** | identical bytes to the native run |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0` and intervals `eb28b4ed2db3de90` unchanged; tapes `2dd3949f41b8e518`, pinned again for the constant rule |
+| The scripted session | 2 of its 37 answers changed with the constant rule (a point box where a root is 0), pinned again |
+| Planted faults (`.task_tmp/graph-k1/mutations/g7a-mutations.py <repository>`) | 31 of 31 caught on an assertion (first run 26; see `g7a-results.md`) |
+| `npx eslint tools/graph-kernel`; a type check of the three new files with the tools' settings | clean |
+| Static gates of `ci-linux`: memory protocol, Codex workflow, CI gate alignment (18 static gates), seam selector, printer migration, MathJSON coverage, clipboard contract, app identity, surface protocol, OOE boundaries, compartments, file sizes, colour literals, the corpus, math-field placeholders, canary registry, runtime probes, desktop Rust tests | pass |
+| `npm run lint`; `git diff --check` | pass; clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); the pull request's CI runs them |
+| In a browser | nothing to look at: the app does not use the kernel before K6 |
+
+## G8 (`backend`): exact typed numbers inside operations
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph --test exact_forms` (new): operations on a form against the definitions of G4's referee (6,000 forms); the remainder of a number by a form at sampled divisors; operations on exact numbers; the limit at its edge; powers and roots of fractions on the small formats and in binary64; the named cases through whole tapes | 17 pass, 2 large ones ignored unoptimized |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 88 pass, 13 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes (150,000 generated tapes with shortening, 150,000 forms, the 5- and 6-bit formats) | pass. Its first runs failed three times, each a finding: the referee's square root (the kernel was right), the claim of an operation on an overflowed form, and a kept form read through by the shortened tape. All three are fixed and have named cases |
+| The corpus (`--test corpus`): containment; the strict bar on TypeScript's reading; **no decision lost on any cell of the true reading** (new assertion); the pinned sorting | 4 pass. True reading: 2 decisions lost at one single point (G7a: 78); wider though TypeScript is right in 39 answers (G7a: 128) |
+| Exact point values from the MathJSON itself against the loaded tapes (the check on the loader's rewriting) | 3,696 and 3,039 reproduced, as in G7a |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass |
+| The kernel's rule checks (policy, float methods, modules) | pass |
+| Product module, plain and SIMD: no imports, **14 exports**, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; 318,351 bytes (318,716 with SIMD) |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0` and intervals `eb28b4ed2db3de90` **unchanged**; tapes `d87847cc5eb04dec`, pinned again |
+| The corpus through the boundary | `3987 df8e05bd20ec87d2`, pinned again, natively for both digit sizes and in both WebAssembly builds |
+| The scripted session | unchanged: its 37 answers are what G7a pinned |
+| Planted faults (`.task_tmp/graph-k1/mutations/g8-mutations.py <repository>`) | 79 of 79 caught on an assertion on the final code (first run: 68 of 72; four gaps in the tests closed; seven faults added for the rules found by the large sets) |
+| Static gates of `ci-linux`: memory protocol, Codex workflow, CI gate alignment, seam selector, printer migration, MathJSON coverage, clipboard contract, app identity, surface protocol, OOE boundaries, compartments, file sizes, colour literals, the corpus, math-field placeholders, canary registry, runtime probes, desktop Rust tests | pass |
+| `npm run lint`; `git diff --check` | pass (one warning in a file this gate does not touch, there before); clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); Graphing's steps of `test:rust-core` were run one by one; the pull request's CI runs the rest |
+| Speed | not measured: G10 (the benchmark gate, named G7b until 2026-12-10). Every `a·x + b` goes through big-integer fractions until the fast path there |
+| In a browser | nothing to look at: the app does not use the kernel before K6 |
+
+## G9 (`backend`): exact on the cell
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph --test exact_cell` (new): each source of an identity, the outside review's three counterexamples, the four rules the large sets found, lists, what must not become exact | 10 pass |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 98 pass, 13 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes (150,000 generated tapes: containment, nine points, **the deciding instructions' claims at those points (new)**, full against shortened; 150,000 forms; the 5- and 6-bit formats) | pass. The ordinary run had passed at once; the large set failed four times before, each a rule the plan did not have (see `g9-results.md`) |
+| The corpus (`--test corpus`): containment; the strict bar on TypeScript's reading; no decision lost on a cell; the pinned sorting | 4 pass. True reading: **no decision lost anywhere** (G8: 2); wider though TypeScript is right 23 (G8: 39) |
+| Exact point values from the MathJSON itself against the loaded tapes | 3,696 and 3,039 reproduced, as before |
+| G8's tests (`--test exact_forms`) | 17 pass, unchanged |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass |
+| The kernel's rule checks (policy, float methods, modules) | pass |
+| Product module, plain and SIMD: no imports, 14 exports, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; plain 340,506 bytes, SIMD 338,725 (corrected in G10: first recorded the other way round) |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0` and intervals `eb28b4ed2db3de90` **unchanged**; tapes `ca6bf7881aa3bd28`, pinned again |
+| The corpus through the boundary | `3987 dd1a3fa1ba122682`, pinned again, natively for both digit sizes and in both WebAssembly builds |
+| The scripted session | unchanged |
+| Planted faults (`.task_tmp/graph-k1/mutations/g9-mutations.py <repository>`) | 36 of 36 caught on an assertion on the final code (first run: 33; three gaps in the new tests closed) |
+| Static gates of `ci-linux` (the eighteen named under G8) | pass |
+| `npm run lint`; `git diff --check` | pass (the one warning in a file this gate does not touch, there before); clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); Graphing's steps of `test:rust-core` were run one by one; the pull request's CI runs the rest |
+| Speed | not measured: G10. The boundary's tape replay takes about 6.5 s where it took 3.9 s after G8 |
+| In a browser | nothing to look at: the app does not use the kernel before K6 |
+## G10 (`backend`): the fast paths and first figures
+
+| Check | Result |
+| --- | --- |
+| `cargo test -p rezanova-graph --test fast_paths` (new): the sum of products against the exact rationals on every value of a 4-bit format and on generated doubles, sums of three products, the ends given at once against the exact ends, named cases, the usual cases answered without fractions | 6 pass, 3 large ones ignored unoptimized |
+| `cargo test` on both crates, 64-bit and 32-bit digits | 106 pass, 16 ignored unoptimized, each |
+| `cargo test --release -p rezanova-graph -- --include-ignored`, both digit sizes (150,000 generated tapes, now also **the fast route against fractions alone at every instruction** and a workspace used again; the 5- and 6-bit formats in a line; 600,000 doubles; 600,000 cells; the powers of every value of the small formats) | pass |
+| The corpus (`--test corpus`) with the pinned sorting | 4 pass, the sorting unchanged |
+| A replay of three million rounds of each kind on G9's commit and on this code (a scratch program on the boundary crate's replays) | the same three digests |
+| `cargo fmt --all --check`; clippy on both crates for 64-bit digits, 32-bit digits, `wasm32`, `wasm32` with SIMD, `-D warnings` | pass (two remarks on the first run, fixed) |
+| The kernel's rule checks (policy, float methods, modules) | pass |
+| Product module, plain and SIMD: no imports, 14 exports, the session of 37 calls, the corpus of 3,987 calls | identical bytes to the native run; plain 355,020 bytes, SIMD 353,704 |
+| Harness module, plain and SIMD: the three replays | rounding `6011a73f6869dad0`, intervals `eb28b4ed2db3de90`, tapes `ca6bf7881aa3bd28`: **all unchanged** |
+| The corpus through the boundary; the scripted session | `3987 dd1a3fa1ba122682` and the 37 answers, unchanged |
+| Planted faults (`.task_tmp/graph-k1/mutations/g10-mutations.py <repository>`) | 97 of 99 make a test fail; two change no result (the first round of a whole power); two wrong guesses planted on purpose change nothing. First run 85 of 94; four gaps in the new tests closed; the faults of the three files that changed afterwards planted again |
+| The short run (`tools/graph-kernel/short-run.ts`, Node 24, five fresh processes per state) | `docs/architecture/graphing/k1-g10-short-run.md`: as one batch per call 18 of 21 workloads at or below the level before G8, one above (`mod(x, 0.1)` on round edges, 8%) |
+| Static gates of `ci-linux` (the eighteen named under G8) | pass |
+| `npm run lint`; `git diff --check` | pass (the one warning in a file this gate does not touch, there before); clean |
+| The complete `npm run test:rust-core`, the unit and UI suites, the browser tests | not run locally (the other sessions' suites); Graphing's steps of `test:rust-core` were run one by one; the pull request's CI runs the rest |
+| In a browser | nothing to look at: the app does not use the kernel before K6; Chromium and WebKit are measured at K6 |

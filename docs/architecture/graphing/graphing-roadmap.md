@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04, updated 2026-12-10. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, and the tape with its evaluator, lists and shortening); nothing of the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-11. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed); nothing of the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
@@ -43,7 +43,7 @@ Graphing's numeric kernel in Rust: crates `rezanova-graph` and `rezanova-graph-w
 
 | Part | Contents | What this roadmap adds to the kernel roadmap |
 | --- | --- | --- |
-| **K1** core | crates; tape contract with exact literals; Graphing's own rationals; exact directed rounding; decorations; the batch evaluator; the WebAssembly boundary | The evaluator is written once for any interval type, so one tape runs on double intervals and on any-precision intervals. Lists are designed into the tape. Tapes are shortened per cell where a `min`, `max`, `abs` or piecewise condition is decided on that cell. |
+| **K1** core | crates; tape contract with exact literals; Graphing's own rationals; exact directed rounding; decorations; the batch evaluator; exact typed numbers inside operations and exact values on a cell; the WebAssembly boundary | The evaluator is written once for any interval type, so one tape runs on double intervals and on any-precision intervals. Lists are designed into the tape. Tapes are shortened per cell where a `min`, `max`, `abs` or piecewise condition is decided on that cell. |
 | **K2** functions | double-word and triple-word arithmetic; elementary functions | Correct rounding for one-variable functions; proved enclosures for `pow` and `atan2`. |
 | **K3** forms | dual intervals, mean-value and affine forms | — |
 | **K4** complex | complex rectangles; certification | A proved pole-free disc first; then root counts by Pellet-type tests and certified discs. Poles are found as zeros of the reciprocal. The argument principle is not the proof. |
