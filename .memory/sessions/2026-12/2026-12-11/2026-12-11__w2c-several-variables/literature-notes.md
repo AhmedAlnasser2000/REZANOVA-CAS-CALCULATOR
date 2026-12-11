@@ -207,12 +207,32 @@ Read: the introduction, §§1–3 and the conclusion. Not read: Appendix A and �
 - **Supports the draft's exact lifting over ℚ** for Lecerf (through Abbott's recommendation).
 - **EEZ gains a modulus option** (word prime plus sparse p-adic lifting, capped at a proven bound by us), **a fallback** (the substitution of Remark 3), **a pitfall** (Example 8: only exact division counts) and **an ordering** already in the draft (Remark 6).
 
+## Fourth batch: Lee's thesis (brought for decision 28)
+
+### M. Lee. Factorization of multivariate polynomials. PhD thesis, TU Kaiserslautern, 2013 (Singular's factory)
+
+Read: chapters 1, 4, 6.1 (the bound and lifting over ℤ), 6.2, 6.4, 7 (the remarks), 8, 9 and the conclusion. Skimmed: 6.3 (Lucks' sparse lifting), 10 (Newton polygons), 11 (benchmarks). Not read: chapters 2, 3 and 5 (preliminaries, square-free factorization, univariate factoring).
+
+**What it states:**
+- **The reduction (chapter 4):** multivariate to bivariate by a point a = (a₃…aₙ), then bivariate to univariate. Hilbertian points are dense over ℚ, so extraneous factors are rare from bivariate to multivariate (Zippel's count, Theorem 4.1); no effective Hilbert theorem is known for these substitutions. The point must keep the image square-free and the degrees in x₁ and x₂, because lifting cannot rebuild terms of higher degree; an irreducible image then proves the input irreducible. Example: f = 2x²y − x² + 6xy − 44y + 1 is irreducible, f(x, 0) = −(x − 1)(x + 1), f(x, 1) irreducible.
+- **The bound (§6.1.3):** Gel'fond, as Lee states it: ‖f₁‖∞⋯‖f_r‖∞ ≤ (∏ₖ(nₖ + 1)/2^s)^(1/2)·2^n·‖f‖∞ with n the sum of the s partial degrees. Bivariate factors over ℤ are lifted modulo p^k > 2B.
+- **Multivariate lifting (§6.2):** it assumes the bivariate and multivariate factors correspond one to one and that every factor's leading coefficient is known. Algorithm 6.8 lifts one variable at a time, imposing the known leading coefficients before each step, with Bernardin's error computation; Lee calls it essentially Geddes, Czapor and Labahn's Algorithm 6.4. Its Diophantine solver (Algorithm 6.7) recurses on the variables and is GCL's Algorithm 6.2.
+- **Leading coefficients (§6.4):** imposing lc_{x₁}(F) on every factor (F times lc^(r−1)) destroys sparsity, so a small multiplier is wanted. Lee does not use Wang's method, which needs the leading coefficient factored and often large points (his example (x²y⁷ + 1)(64x³y³ + 7) needs the point 4). He uses Kaltofen's (1985c) instead: from the bivariate factors' leading coefficients, a square-free decomposition, a GCD-free basis, and Hensel lifting of its elements from R[x₂] to R[x₂…xₙ] as factors of sqrf(lc). Algorithm 6.11 returns a multiplier m and parts pᵢ with m·∏pᵢ = lc; it gives up (m = lc) when sqrf(l)(a) ≠ sqrf(l(a)), and "probably only a partial solution" in general. Heuristics 1–4 shrink m; the fourth is called "more error-prone".
+- **The algorithms (chapters 8 and 9):** bivariate over ℚ by a univariate image, lifting modulo p^k and recombination (naive or BHKS's polynomial-time one, with Lemma 7.1's Newton-polygon bounds). Multivariate (Algorithm 9.2): a point with the image square-free, the degrees kept in every variable and the image primitive in x₁; the bivariate factors; Algorithm 6.11; the multiplier imposed; Lucks' sparse lifting tried first, then Algorithm 6.8; the primitive parts kept if each divides F, otherwise **"failure"**, which happens exactly when the bivariate and multivariate factors do not correspond. The fallback (factors made monic, lc(F) added as a factor, recombination) is "very inefficient".
+- **The conclusion:** Lecerf 2010 "may improve our software in corner cases"; Newton-polygon methods preserve sparseness. **The benchmarks** include Fateman's f·(f + 1) with f = (1 + x + y + z)²⁰ + 1, (1 + x² + y² + z²)²⁰ + 1, (1 + x + y + z)³⁰ + 1 and (1 + x + y + z + s)²⁰ + 1.
+
+**For W2c:**
+- **Gemini's "true leading-coefficient distribution for free" is overstated.** Kaltofen's method needs no factoring of lc, but it is often partial, needs sqrf(l)(a) = sqrf(l(a)), and needs the one-to-one correspondence.
+- **The hybrid can fail, so decision 26's fallbacks are needed.** Every result is still divided exactly, and a failure only moves to the next point or fallback.
+- **The evaluation conditions are adopted** as stated: square-free images, degrees kept in every variable, the image primitive in x₁.
+- **The lifting and its Diophantine solver are GCL's recursive algorithms 6.4 and 6.2,** confirming Gemini's Q3 answer.
+- **The stress set gains** Lee's f = 2x²y − x² + 6xy − 44y + 1 (irreducible; linear in y, so the linear shortcut proves it first) and Fateman's f·(f + 1): with t = 1 + x + y + z, t²⁰ + 1 = Φ₈(t)·Φ₄₀(t) = (t⁴ + 1)(t¹⁶ − t¹² + t⁸ − t⁴ + 1), and t²⁰ + 2 is irreducible (Eisenstein at 2). A linear change of variables keeps irreducibility.
+
 ## Still not read
 
 - S. Gao, Math. Comp. 72 (2003).
 - Gel'fond's bound in a modern source, and a multivariate Mignotte bound (handoff Q5).
 - J. A. Abbott's 1989 thesis (cited by Javadi and Monagan).
 - The textbook chapters (Geddes, Czapor and Labahn, chapter 6; von zur Gathen and Gerhard, chapters 15–16).
-- M. Lee's 2013 thesis on Singular's multivariate factorization, if the review confirms it describes the hybrid in handoff Q2.
 
 The user brought the third batch as the last; the papers above stay unread unless the review leans on them.

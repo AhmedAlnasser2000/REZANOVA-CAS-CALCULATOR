@@ -23,4 +23,5 @@ Branch `claude/w2c-several-variables`, made from `main` at `803b5f73` (W2b, #107
 4. `3cc0d05a` 4/n: notes on the first batch of papers the user brought (`literature-notes.md`).
 5. `2c46b8a1` 5/n: notes on the second batch (Lecerf 2010, 2007 and 2006; Wang 1978), two first-batch conclusions corrected, and the handoff revised against all nine papers.
 6. `379eebb1` 6/n: notes on the third batch (BHKS 2009, Mignotte 1974, Javadi–Monagan 2009) and the handoff refined with them.
-7. 7/n: Gemini's review (`gemini-review.md`), its evaluation (`review-evaluation.md`) and the user's decisions 26–28.
+7. `e3ad1c32` 7/n: Gemini's review (`gemini-review.md`), its evaluation (`review-evaluation.md`) and the user's decisions 26–28.
+8. 8/n: notes on Lee's thesis, the evaluation updated with them, and the spec's W2c section (§6).

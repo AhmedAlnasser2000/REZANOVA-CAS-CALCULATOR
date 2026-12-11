@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its W2c section waits for Lee's thesis (decision 28).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -27,7 +27,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | --- | --- |
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
-| **W2c** | Several variables: Lecerf's and Wang's dense factorizers, kept by measurement; Monagan–Tuncer deferred (decision 22) |
+| **W2c** | Several variables: Lecerf 2010 and Wang's EEZ for two, Lee's hybrid and EEZ for more, kept by measurement, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (decisions 22, 26; §6) |
 | W2d | Multi-modular F4 with the Gröbner walk |
 | W2e | CAD speed: the exact zero test, homogeneity by cases, verifier orders, virtual substitution |
 
@@ -390,3 +390,126 @@ W2b was built on `claude/w2b-number-fields`. The dossier is `.memory/sessions/20
 - **Belabas's Strategy B** (decreasing p-adic precision), and the projection of Strategy A, are left for measurement.
 - **CAD's fibers** still use the tensor-product norm (W2e or W3).
 
+
+## 6. W2c: several variables
+
+Handoff: [w2c-several-variables-handoff.md](w2c-several-variables-handoff.md), revised against twelve papers before review. Gemini's review, its evaluation, the profile and the notes on every paper read (Lee 2013 included): `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/` (`gemini-review.md`, `review-evaluation.md`, `profile.md`, `literature-notes.md`).
+
+### 6.1 The review's outcome
+
+- **Lecerf 2010 runs modulo one word prime** (the review's first correction, proven in `review-evaluation.md` A1). For p ∤ lc_y(F)(0)·Res(F(0, y), F_y(0, y)), the fibre's ℚ-factors lift in F_p[[x]][y] and the kernel is taken there. A kernel of dimension 1 proves irreducibility with no rational arithmetic; otherwise only the recombined groups are lifted over ℚ, and the exact product decides.
+- **A fixed absolute work cap per factorization** (its third correction). A stop on the cap keeps today's path; running out of the run's budget is a run stop, as everywhere.
+- **Three or more variables: Lee's hybrid, with Lecerf 2007 as a fallback** (its fourth correction; decision 26). Lee 2013, read for decision 28, shows two things the review missed:
+  - its leading coefficients come from Kaltofen's method, which needs no factoring of lc_x(F) but is often partial, so a multiplier can remain;
+  - its Algorithm 9.2 returns "failure" when the bivariate and multivariate factors do not correspond, so fallbacks are required.
+- **Already in today's code:** the review's "divide-by-zero" in the quadratic closed form (`cad/region.rs` lowers the degree first) and its curtain detection for equational constraints (`cad/decompose.rs` recomputes the full projection).
+- **Eleven of the review's claims were corrected** (`review-evaluation.md` §3).
+
+### 6.2 The design
+
+**The working type.** `cad/recursive.rs` (`RPoly`, recursive dense over ℤ) moves to `algebra/recursive.rs`; `cad::recursive` re-exports it, with no behaviour change. Every shape in the profile already lives in it: CAD's projection holds the two 7-variable resultants of degree 45 as `RPoly` today.
+
+**`factor_zx(ctx, F)`** returns F's irreducible factors over ℤ with multiplicities, primitive and with a positive leading term, in a deterministic order. Every call runs under the cap.
+1. **Clean-up:** drop absent variables; split off the content with respect to a chosen variable, factored recursively.
+2. **Square-free decomposition** (Yun, with the subresultant gcd; a modular gcd only if measurement asks, Q4).
+3. **One variable:** W2a's `factor_q`.
+4. **Exact shortcuts:**
+   - **deflation** (decision 27): F = G(x₁^q₁, …) with qₖ the gcd of xₖ's exponents. G is factored, and each factor is factored again after the substitution;
+   - **linear in some variable:** irreducible once primitive in it;
+   - **quadratic in some variable:** it factors exactly when the discriminant is a square in ℤ[the others], found by an exact square root and checked by squaring.
+5. **Images** (Lee's conditions): a point, zero coordinates first, keeping every partial degree needed, the image square-free and primitive in the main variable. An irreducible univariate image, or for three or more variables an irreducible bivariate image, proves F irreducible.
+6. **The general methods** (§6.2.1–6.2.4), chosen by `Factoring.mv`, whose defaults are set by measurement (decisions 22 and 26).
+7. **The product is checked exactly.** Each factor is irreducible by its image certificate: its image is irreducible with the main variable's degree kept, and F is primitive in that variable.
+
+#### 6.2.1 Two variables: Lecerf 2010 (`lecerf.rs`)
+
+In the paper's notation: y main, the series in x, d_y ≤ d_x after exchanging the variables if needed.
+1. **The shift:** x ↦ x + b with b = 0, 1, −1, 2, …, until Hypothesis (N) holds (at most 2·d_x·d_y + 1 tries).
+2. **The fibre:** F(0, y) factored over ℚ (W2a), never modulo p.
+3. **The prime:** the first word prime p with p ∤ c(0)·Res(F(0, y), F_y(0, y)).
+4. **Lifting** of the fibre factors, reduced mod p, in F_p[[x]][y] to x^(d_x + 1). They need not stay irreducible mod p.
+5. **BHKS's check:** the Newton-polygon equations on the coefficients of Φ(Fⱼ) at the same precision (BHKS Lemmas 3.1, 3.4 and 4.2). Nothing is lifted further.
+6. **Lecerf's system:** the map D (Lemma 3) and its kernel mod p (Proposition 1 over ℚ, the inclusion of the true vectors mod p).
+7. **The recovery (Algorithm 3):**
+   - t = 1: F is irreducible;
+   - otherwise stop unless the entries are 0/1 and partition {1…s};
+   - lift the t groups' products over ℚ to x^(d_x + 1), rebuild c·∏ as primitive parts, and check the exact product.
+
+   A stop means a bad prime: the next prime is tried, then, after a fixed count, the kernel over ℚ.
+8. **Shift back.**
+
+#### 6.2.2 Wang's EEZ (`wang_eez.rs`)
+
+From a univariate image, in two or more variables.
+1. **The leading coefficient** lc_x(U) = Ω·∏Fᵢ^eᵢ, factored by `factor_zx`.
+2. **The point:** lc_x(U)(a) ≠ 0, the image square-free, every partial degree kept, and Wang's condition (2), tested with gcds (Javadi and Monagan's Algorithm 4). Points come from a fixed sequence.
+3. **The image** factored with `factor_q`; several points, keeping the fewest factors (speed only).
+4. **The distribution** in reverse order, one copy of Fᵢ(a) divided out at each assignment; a content δ handled by Wang's three steps.
+5. **Lifting** one variable at a time, one degree at a time, with the known leading coefficients imposed before each step. The Diophantine equations are solved recursively over the variables (Geddes, Czapor and Labahn's Algorithm 6.2, as Lee uses it), modulo p^k with p^k above twice the multivariate Mahler bound, adjusted for any multiplier (`review-evaluation.md` Q5).
+6. **The check:** primitive parts and exact division; extraneous factors recombined by subsets (TRUEFACTORS, with primitive parts).
+7. **The fallback** after a fixed number of points: the imposed leading coefficient (U times lc^(r − 1)) with subset recombination, then, within the cap, Javadi and Monagan's substitution xᵢ ↦ x + cᵢxᵢ.
+
+#### 6.2.3 Three or more variables: the hybrid (`hybrid.rs`, decision 26)
+
+1. **The bivariate image** f = F(x₁, x₂, a₃…aₙ) under Lee's conditions, factored by §6.2.1 (or §6.2.2, whichever `Factoring.mv` sets for two variables). One factor proves F irreducible.
+2. **The leading coefficients** by Kaltofen's method (Lee's Algorithm 6.11): the square-free parts of the bivariate factors' leading coefficients, a standard GCD-free basis, and its elements Hensel-lifted to factors of sqrf(lc_{x₁}(F)). It gives up, with the whole leading coefficient as the multiplier, when sqrf(l)(a) ≠ sqrf(l(a)). Any multiplier m is imposed: F times m^(r − 1), and every factor's leading coefficient times m.
+3. **Lifting** x₃…xₙ as in §6.2.2 step 5 (Lee's Algorithm 6.8).
+4. **The check:** primitive parts and exact division.
+5. **On failure** (the factors do not correspond, or a division fails):
+   - another point, up to a fixed count;
+   - then the imposed leading coefficient with subset recombination of the bivariate factors, while 2^(r − 1) stays under a fixed limit;
+   - then Lecerf 2007's Algorithm 1.
+
+It is measured against plain EEZ from a univariate image (§6.2.2).
+
+#### 6.2.4 The fallback: Lecerf 2007's Algorithm 1 (`lecerf2007.rs`, decision 26)
+
+1. **Reach Hypothesis (H):** zᵢ ↦ zᵢ + βᵢy with B(β) ≠ 0, then a shift off the discriminant.
+2. **Factor** F(0…0, y) over ℚ and lift to (z)^(2d).
+3. **The system D_σ** with the Euler operator, its kernel mod p (the argument of §6.2.1).
+4. **The groups** lifted over ℚ to (z)^(deg + 1), the exact product checked, the change undone.
+
+It never runs first, because the change makes sparse inputs dense. Under the cap it stops on such inputs, and the caller keeps today's path.
+
+#### 6.2.5 The wiring (decision 23)
+
+- **CAD's projection:** each primitive part is factored before the coprime basis. Distinct irreducible factors are coprime already, so the basis only removes duplicates; factors of degree ≤ 2 in xₖ get closed forms through today's `section_bound`. Valid by McCallum, Parusiński and Paunescu (2019, Definition 2.1 and Algorithm 1). E, the constraint's factors, becomes the irreducible basis elements dividing it; today's curtain check applies to each.
+- **The cells:** the same on the bivariate basis in (x, p).
+- **The product split:** a side not written as a product is factored, and each factor with positive degree in the target is decided as a written product's are today. A content in the parameters is refused, as today.
+- **On a stop on the cap:** today's path is kept in all three places (the unfactored square-free part; no split).
+- **Every recorded output that changes** is listed, checked by the engine's verifiers and by hand, approved by the user, and re-recorded. Unchanged outputs stay byte for byte.
+
+### 6.3 Deferred unless measured
+
+- Lee's four heuristics that shrink the multiplier, and Lucks' sparse lifting.
+- Javadi and Monagan's sparse p-adic lifting of integer coefficients against a guessed bound.
+- Newton-polytope irreducibility tests and convex-dense factorization (Berthomieu and Lecerf 2012; decision 27).
+- A modular gcd (Brown) or EEZ-GCD in several variables.
+- Monagan–Tuncer and other sparse Hensel lifting (decision 22).
+
+### 6.4 Tests and measurement (planned)
+
+- **The stress set,** each factorization known by construction or proven by hand:
+  - products of dense polynomials in 2–5 variables of degree ≤ 6, and of dense bivariate polynomials of bidegree (8, 8);
+  - leading coefficients that depend on the other variables, Wang 1978's example among them (leading coefficient 4yz²(y + z)²(y − z));
+  - polynomials irreducible over ℚ whose images split at every point or modulo every prime: (x + y)⁴ + 1, S₄(x + y);
+  - Lee's 2x²y − x² + 6xy − 44y + 1 (irreducible, f(x, 0) splits);
+  - Gao's (y² − x)² − 2(x + 1)² (irreducible over ℚ, splits over ℚ(√2));
+  - Fateman's f·(f + 1) with f = (1 + x + y + z)²⁰ + 1: Φ₈(t)·Φ₄₀(t)·(t²⁰ + 2) with t = 1 + x + y + z;
+  - Wang 1978's fifteen polynomials; the papers' sharpness families; many factors at the evaluation point; squares and contents;
+  - the profile's 22 factorizable polynomials and the two 7-variable resultants.
+- **Differential tests:** Lecerf, EEZ, the hybrid and Lecerf 2007 agree on every case where each runs, and every factor is checked by exact division.
+- **Measurement** (`tests/multivariate_measure.rs`): work and native time per method and shape. The user sets the defaults and the cap.
+- **Mutations,** each caught on a finite budget:
+  1. the kernel's dimension not checked;
+  2. a modular kernel accepted without the exact product;
+  3. a prime dividing the resultant accepted;
+  4. EEZ without its leading coefficients;
+  5. an extraneous factor accepted without exact division;
+  6. the hybrid without Lee's degree conditions;
+  7. the projection's factors not made coprime;
+  8. the product split taking a factor free of the target;
+  9. deflation without the second factoring step;
+  10. the methods forced to each other (answers identical).
+- **The recorded vectors:** every changed output listed and approved; the work pins re-pinned with approval.
+- **Playwright** on the Equation page for the new cases and a few changed outputs.
