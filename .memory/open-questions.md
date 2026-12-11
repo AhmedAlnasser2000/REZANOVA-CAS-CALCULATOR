@@ -188,3 +188,4 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **The threshold R:** 18 keeps every recorded run's path; the measured crossover is between r = 8 and 16. Lowering R changes recorded runs' work and paths; when to revisit it.
   - **The sources Gemini cited** are still unread (this session's network allows no research hosts); the user is bringing them. Hart–van Hoeij–Novocin's per-coefficient CLD bounds and column schedule may lower the lifting precision further.
   - **L² is measured again in W2b** and removed only with the user's approval (user, 2026-12-11).
+  - **Long root-of polynomials in answers** (seen on `w2-fact-013`, S₅·S₃ = 0): each answer line scrolls horizontally on its own (about 3,300 px in a 760 px card), so a degree-32 polynomial must be scrolled to read. Nothing is clipped; a presentation question for the U waves (naming a repeated polynomial once, or wrapping).

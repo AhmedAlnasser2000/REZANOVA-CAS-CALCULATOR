@@ -52,7 +52,17 @@ All 23 steps passed on `819f6fef` (14/n; the later commits are records, and main
 
 ## Visual evidence (Playwright, AGENTS.md's visual-output rule)
 
-(In progress: written when the run finishes.)
+The three W2a benchmark cases on the real Equation page: production build, `vite preview`, Chromium at 1280 × 900, each row typed through the page's math field and solved with the page's limits. A scratch spec was used, not committed; the screenshots are in `screenshots/` here.
+
+| Case | What the page shows | Browser time |
+| --- | --- | --- |
+| x¹²⁰ − 1 = 0 | The answer x = −1, x = 1, "Verified exactly", the conditions, Copy LaTeX and Copy text | 0.4 s (183 ms, 13,023,642 work units shown) |
+| S₅·S₃ = 0 | The 40 roots, each "x ≈ v, the k-th smallest real root of" its irreducible factor (S₅ of degree 32 or S₃ of degree 8) | 4.5 s |
+| S₆(x) = 0 | "Equation could not be solved: Canonical result rejected: Canonical result exceeds the 10000 node limit." (the open question) | 5.0 s |
+
+- **Readability:** nothing overlaps.
+- **S₅·S₃'s lines are wider than the card:** each line of the answer scrolls horizontally on its own (`overflow-x: auto`; about 3,300 px of content in a 760 px box). Nothing is clipped, but a degree-32 polynomial needs scrolling to read. This is existing display behaviour, recorded for the presentation waves, not W2a's.
+- **S₆'s error card** renders as the page renders every rejected result; its wording is technical (the node-limit open question).
 
 ## Mutations
 
