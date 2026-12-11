@@ -28,14 +28,14 @@ use crate::core::algebra::factor_multivariate::factor_zx;
 use crate::core::algebra::lecerf2007;
 use crate::core::algebra::multivariate::{
     content_in, degree_in, divide_or_none, eval_point, eval_var, from_uni, is_constant, one, points, present, product,
-    swap_main, swap_order, to_uni,
+    reorder, swap_main, swap_order, to_uni,
 };
 use crate::core::algebra::mv_recombine::{choose_prime, lc_n, lift_and_prove, subsets, zeros};
 use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::integer_content;
 use crate::core::algebra::polynomial_gcd::gcd_z;
 use crate::core::algebra::recursive::{
-    RPoly, canonical, coprime_basis, derivative_in, divide, gcd, multiply, negate, permute, power, primitive,
+    RPoly, canonical, coprime_basis, derivative_in, divide, gcd, multiply, negate, power, primitive,
 };
 use crate::core::algebra::wang_eez::{keeps_degrees, main_variable, shift_all, unshift};
 use crate::core::execution::{Ctx, Res};
@@ -61,12 +61,12 @@ struct Image {
 pub fn factor(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> Res<Vec<RPoly>> {
     let main = main_variable(ctx, h, n, pres)?;
     let order = swap_order(n, main);
-    let g = permute(ctx, h, n, &order, n)?;
+    let g = reorder(ctx, h, n, &order, n)?;
     let g = canonical(ctx, &g, n)?;
     let factors = factor_main(ctx, &g, n)?;
     let mut out = Vec::with_capacity(factors.len());
     for f in factors {
-        let b = permute(ctx, &f, n, &order, n)?;
+        let b = reorder(ctx, &f, n, &order, n)?;
         out.push(canonical(ctx, &b, n)?);
     }
     Ok(out)
@@ -274,7 +274,7 @@ fn kaltofen(
         let order = swap_order(n, y);
         let mut back = Vec::with_capacity(lifted.len());
         for b in lifted {
-            back.push(permute(ctx, &b, n, &order, n)?);
+            back.push(reorder(ctx, &b, n, &order, n)?);
         }
         back
     };

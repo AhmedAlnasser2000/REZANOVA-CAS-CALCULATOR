@@ -38,7 +38,7 @@ use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::primitive_part;
 use crate::core::algebra::polynomial_gcd::gcd_z;
 use crate::core::algebra::rational::Rational;
-use crate::core::algebra::recursive::{RPoly, degree, from_terms, multiply, positive, primitive, terms};
+use crate::core::algebra::recursive::{RPoly, degree, multiply, positive, primitive, terms};
 use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// `grid[l][i]`: the coefficient of yˡxⁱ.
@@ -205,7 +205,7 @@ fn integer_poly(ctx: &mut Ctx, a: &Yx<Rational>) -> Res<RPoly> {
             }
         }
     }
-    from_terms(ctx, &list, 2)
+    crate::core::algebra::multivariate::build(ctx, list, 2)
 }
 
 /// Rebuilds the factor of each group over ℚ (Algorithm 3, steps 4–6) and checks their product, or `None`.

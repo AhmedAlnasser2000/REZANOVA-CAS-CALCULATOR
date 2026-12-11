@@ -6,6 +6,7 @@
 use rezanova_bigint::BigInt;
 
 use super::*;
+use crate::core::algebra::recursive::from_terms;
 use crate::core::execution::Ctx;
 
 /// A polynomial at level n from (coefficient, exponents) pairs.

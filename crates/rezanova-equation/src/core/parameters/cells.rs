@@ -97,7 +97,7 @@ fn irreducible_x(ctx: &mut Ctx, pp: &[P]) -> Res<Vec<BPoly>> {
             }
         }
     }
-    let r = crate::core::algebra::recursive::from_terms(ctx, &list, 2)?;
+    let r = crate::core::algebra::multivariate::build(ctx, list, 2)?;
     let Some(f) = crate::core::algebra::factor_multivariate::factor_capped(ctx, &r, 2)? else {
         return Ok(vec![pp.to_vec()]);
     };

@@ -142,8 +142,12 @@ pub fn add(ctx: &mut Ctx, a: &RPoly, b: &RPoly, n: usize) -> Res<RPoly> {
     let len = a.list().len().max(b.list().len());
     ctx.allocate(len as u64)?;
     let mut out = Vec::with_capacity(len);
+    // Borrowed, not cloned (W2c, speed only: the same charges in the same order).
+    let z = zero(n - 1);
     for i in 0..len {
-        out.push(add(ctx, &coeff(a, i, n), &coeff(b, i, n), n - 1)?);
+        let x = a.list().get(i).unwrap_or(&z);
+        let y = b.list().get(i).unwrap_or(&z);
+        out.push(add(ctx, x, y, n - 1)?);
     }
     Ok(trim(out))
 }

@@ -22,13 +22,14 @@ use crate::core::algebra::factor_multivariate::factor_zx;
 use crate::core::algebra::integer::{iabs, idivmod, iexact, igcd};
 use crate::core::algebra::lecerf2007;
 use crate::core::algebra::multivariate::{
-    Point, constant_value, degree_in, eval_point, from_uni, one, points, present, shift_var, swap_order, to_uni,
+    Point, coeff_var, constant_value, degree_in, eval_point, from_uni, one, points, present, reorder, shift_var,
+    swap_order, term_count, to_uni,
 };
 use crate::core::algebra::mv_recombine::{choose_prime, lc_n, lift_and_prove, subsets};
 use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::{integer_content, primitive_part};
 use crate::core::algebra::polynomial_gcd::gcd_z;
-use crate::core::algebra::recursive::{RPoly, canonical, multiply, negate, permute, scale, terms};
+use crate::core::algebra::recursive::{RPoly, canonical, multiply, negate, scale};
 use crate::core::execution::{Ctx, Res};
 
 /// Points whose distribution or lifting is attempted before the fallback.
@@ -91,8 +92,9 @@ type MainKey = (usize, isize, std::cmp::Reverse<usize>);
 pub fn main_variable(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> Res<usize> {
     let mut best: Option<(MainKey, usize)> = None;
     for &j in pres {
-        let s = permute(ctx, h, n, &swap_order(n, j), n)?;
-        let key = (terms(&lc_n(&s), n).len(), degree_in(h, n, j), std::cmp::Reverse(j));
+        let d = degree_in(h, n, j);
+        let l = coeff_var(ctx, h, n, j, d.max(0) as usize)?;
+        let key = (term_count(&l), d, std::cmp::Reverse(j));
         if best.as_ref().is_none_or(|(k, _)| key < *k) {
             best = Some((key, j));
         }
@@ -104,12 +106,12 @@ pub fn main_variable(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> Res<
 pub fn factor(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> Res<Vec<RPoly>> {
     let main = main_variable(ctx, h, n, pres)?;
     let order = swap_order(n, main);
-    let g = permute(ctx, h, n, &order, n)?;
+    let g = reorder(ctx, h, n, &order, n)?;
     let g = canonical(ctx, &g, n)?;
     let factors = factor_main(ctx, &g, n)?;
     let mut out = Vec::with_capacity(factors.len());
     for f in factors {
-        let b = permute(ctx, &f, n, &order, n)?;
+        let b = reorder(ctx, &f, n, &order, n)?;
         out.push(canonical(ctx, &b, n)?);
     }
     Ok(out)

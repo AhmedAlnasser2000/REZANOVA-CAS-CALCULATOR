@@ -9,7 +9,7 @@ use rezanova_bigint::BigInt;
 
 use super::*;
 use crate::core::algebra::factor::Factoring;
-use crate::core::algebra::multivariate::product;
+use crate::core::algebra::multivariate::{product, reorder as permute};
 use crate::core::algebra::multivariate_text::parse;
 use crate::core::algebra::recursive::{add, constant, multiply};
 use crate::core::execution::Ctx;
@@ -360,4 +360,30 @@ fn cad_projection_keeps_irreducible_factors() {
     let f = parse(&mut c, 2, "y^2 - x^2");
     let p = crate::core::cad::projection::project(&mut c, &[(f.clone(), 2)], 2, None).unwrap();
     assert_eq!(p.basis[1], vec![canonical(&mut c, &f, 2).unwrap()]);
+}
+
+#[test]
+#[ignore = "a profiling target: Fateman's product at degree 2·REZANOVA_FATEMAN_EXP (default 6), EEZ only"]
+fn fateman_small() {
+    let e: u32 = std::env::var("REZANOVA_FATEMAN_EXP")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(6);
+    let mut c = Ctx::unbounded();
+    c.set_factoring(Factoring {
+        mv2: Bivariate::Eez,
+        mvn: Several::Eez,
+        ..Factoring::default()
+    });
+    let f = parse(
+        &mut c,
+        3,
+        &format!("((1 + x + y + z)^{e} + 1)*((1 + x + y + z)^{e} + 2)"),
+    );
+    let got = factor_zx(&mut c, &f, 3).unwrap();
+    eprintln!(
+        "fateman_small e={e}: {} factors, work {}",
+        got.factors.len(),
+        c.usage().0
+    );
 }

@@ -10,10 +10,85 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::integer::{iadd, igcd, imul, ipow, irem, isqrt, isub};
 use crate::core::algebra::recursive::{
-    RPoly, add, constant, content, degree, degrees, divide, from_terms, is_zero, multiply, permute, scale, subtract,
-    terms, zero,
+    RPoly, add, constant, content, degree, degrees, divide, is_zero, multiply, scale, subtract, terms, zero,
 };
 use crate::core::execution::{Code, Ctx, Res};
+
+/// The polynomial of level n with the given terms, in O(T log T): one unit of work per term, one allocation unit per
+/// coefficient slot (`recursive::from_terms` adds the terms one at a time, which CAD keeps; W2c's code uses this).
+/// Equal exponents are summed; zero coefficients are dropped.
+pub fn build(ctx: &mut Ctx, mut list: Vec<(Vec<usize>, BigInt)>, n: usize) -> Res<RPoly> {
+    ctx.tick(list.len() as u64)?;
+    if n == 0 {
+        let mut s = BigInt::ZERO;
+        for (_, c) in &list {
+            s = iadd(ctx, &s, c)?;
+        }
+        return Ok(RPoly::Int(s));
+    }
+    // Main variable first, so that each level's groups are contiguous.
+    list.sort_by(|a, b| a.0.iter().rev().cmp(b.0.iter().rev()));
+    let mut merged: Vec<(Vec<usize>, BigInt)> = Vec::with_capacity(list.len());
+    for (e, c) in list {
+        match merged.last_mut() {
+            Some((le, lc)) if *le == e => *lc = iadd(ctx, lc, &c)?,
+            _ => merged.push((e, c)),
+        }
+    }
+    merged.retain(|(_, c)| !c.is_zero());
+    fn rec(ctx: &mut Ctx, items: &[(Vec<usize>, BigInt)], k: usize) -> Res<RPoly> {
+        if k == 0 {
+            return Ok(RPoly::Int(items[0].1.clone()));
+        }
+        let Some(last) = items.last() else {
+            return Ok(zero(k));
+        };
+        let top = last.0[k - 1];
+        ctx.allocate(top as u64 + 1)?;
+        let mut out = vec![zero(k - 1); top + 1];
+        let mut i = 0;
+        while i < items.len() {
+            let d = items[i].0[k - 1];
+            let mut j = i + 1;
+            while j < items.len() && items[j].0[k - 1] == d {
+                j += 1;
+            }
+            out[d] = rec(ctx, &items[i..j], k - 1)?;
+            i = j;
+        }
+        Ok(RPoly::List(out))
+    }
+    rec(ctx, &merged, n)
+}
+
+/// `recursive::permute` through `build`: xᵢ (level n) becomes x_{order[i − 1]} (level m; 0 drops an absent variable).
+pub fn reorder(ctx: &mut Ctx, a: &RPoly, n: usize, order: &[usize], m: usize) -> Res<RPoly> {
+    let mut list = Vec::new();
+    for (e, c) in terms(a, n) {
+        let mut out = vec![0; m];
+        for (i, d) in e.iter().enumerate() {
+            if *d > 0 {
+                if order[i] == 0 {
+                    return Err(crate::core::execution::EqError {
+                        code: Code::InvalidInput,
+                        reason: "a dropped variable occurs",
+                    });
+                }
+                out[order[i] - 1] = *d;
+            }
+        }
+        list.push((out, c));
+    }
+    build(ctx, list, m)
+}
+
+/// The number of nonzero integer coefficients of `a`.
+pub fn term_count(a: &RPoly) -> usize {
+    match a {
+        RPoly::Int(v) => usize::from(!v.is_zero()),
+        RPoly::List(l) => l.iter().map(term_count).sum(),
+    }
+}
 
 /// The variables `a` depends on, ascending.
 pub fn present(a: &RPoly, n: usize) -> Vec<usize> {
@@ -230,7 +305,7 @@ pub fn from_uni(ctx: &mut Ctx, u: &[BigInt], n: usize, j: usize) -> Res<RPoly> {
             list.push((e, c.clone()));
         }
     }
-    from_terms(ctx, &list, n)
+    build(ctx, list, n)
 }
 
 /// The permutation exchanging xⱼ and xₙ (an involution), as `permute` takes it.
@@ -245,7 +320,7 @@ pub fn swap_main(ctx: &mut Ctx, a: &RPoly, n: usize, j: usize) -> Res<RPoly> {
     if j == n {
         return Ok(a.clone());
     }
-    permute(ctx, a, n, &swap_order(n, j), n)
+    reorder(ctx, a, n, &swap_order(n, j), n)
 }
 
 /// The content of `a` with respect to xⱼ: the gcd in ℤ[the others] of its coefficients in xⱼ, positive.
@@ -293,7 +368,7 @@ pub fn deflate(ctx: &mut Ctx, a: &RPoly, n: usize, q: &[u64], inflate: bool) -> 
             (e, v)
         })
         .collect();
-    from_terms(ctx, &list, n)
+    build(ctx, list, n)
 }
 
 /// The exact square root of `a` with a positive base leading coefficient, or `None` when `a` is not a square.

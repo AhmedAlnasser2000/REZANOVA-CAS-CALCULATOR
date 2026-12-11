@@ -17,14 +17,14 @@ use crate::core::algebra::domain::ZZ;
 use crate::core::algebra::factor::factor_square_free_z;
 use crate::core::algebra::multivariate::{
     coeff_var, content_in, deflate, deflation_exponents, degree_in, divide_or_none, eval_point, from_uni, is_constant,
-    mul_var_pow, points, present, sqrt_exact, to_uni, total_degree,
+    mul_var_pow, points, present, reorder, sqrt_exact, to_uni, total_degree,
 };
 use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::primitive_part;
 use crate::core::algebra::polynomial_gcd::gcd_z;
 use crate::core::algebra::recursive::{
-    RPoly, add, base_leading, canonical, degree, derivative, divide, gcd, is_zero, key, multiply, permute, positive,
-    power, primitive, scale, subtract,
+    RPoly, add, base_leading, canonical, degree, derivative, divide, gcd, is_zero, key, multiply, positive, power,
+    primitive, scale, subtract,
 };
 use crate::core::algebra::{hybrid, lecerf, wang_eez};
 use crate::core::execution::{Code, Ctx, Res, demand};
@@ -181,7 +181,7 @@ fn square_free_image(ctx: &mut Ctx, g: &RPoly, n: usize, v: usize, pres: &[usize
 /// multiplicities.
 fn yun(ctx: &mut Ctx, g: &RPoly, n: usize, v: usize) -> Res<Vec<(RPoly, u64)>> {
     let order = crate::core::algebra::multivariate::swap_order(n, v);
-    let a = permute(ctx, g, n, &order, n)?;
+    let a = reorder(ctx, g, n, &order, n)?;
     let b = derivative(ctx, &a, n)?;
     let c = gcd(ctx, &a, &b, n)?;
     let mut w = divide(ctx, &a, &c, n)?;
@@ -195,7 +195,7 @@ fn yun(ctx: &mut Ctx, g: &RPoly, n: usize, v: usize) -> Res<Vec<(RPoly, u64)>> {
         let h = gcd(ctx, &w, &z, n)?;
         if degree(&h) > 0 {
             let piece = primitive(ctx, &h, n)?;
-            let piece = permute(ctx, &piece, n, &order, n)?;
+            let piece = reorder(ctx, &piece, n, &order, n)?;
             out.push((canonical(ctx, &piece, n)?, i));
         }
         w = divide(ctx, &w, &h, n)?;
@@ -305,9 +305,9 @@ fn sqrt_any(ctx: &mut Ctx, a: &RPoly, n: usize) -> Res<Option<RPoly>> {
         return sqrt_exact(ctx, a, n);
     };
     let order = crate::core::algebra::multivariate::swap_order(n, v);
-    let s = permute(ctx, a, n, &order, n)?;
+    let s = reorder(ctx, a, n, &order, n)?;
     match sqrt_exact(ctx, &s, n)? {
-        Some(r) => Ok(Some(permute(ctx, &r, n, &order, n)?)),
+        Some(r) => Ok(Some(reorder(ctx, &r, n, &order, n)?)),
         None => Ok(None),
     }
 }
@@ -356,7 +356,7 @@ pub fn factor_bivariate(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> R
     let mut order = vec![0usize; n];
     order[x - 1] = 1;
     order[y - 1] = 2;
-    let h2 = permute(ctx, h, n, &order, 2)?;
+    let h2 = reorder(ctx, h, n, &order, 2)?;
     let h2 = positive(ctx, &h2, 2)?;
     let factors = match ctx.factoring().mv2 {
         Bivariate::Lecerf => lecerf::lecerf_factor(ctx, &h2)?,
@@ -367,7 +367,7 @@ pub fn factor_bivariate(ctx: &mut Ctx, h: &RPoly, n: usize, pres: &[usize]) -> R
     back[1] = y;
     let mut out = Vec::with_capacity(factors.len());
     for f in factors {
-        let g = permute(ctx, &f, 2, &back, n)?;
+        let g = reorder(ctx, &f, 2, &back, n)?;
         out.push(canonical(ctx, &g, n)?);
     }
     Ok(out)
