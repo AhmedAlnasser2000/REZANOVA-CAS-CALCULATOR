@@ -58,7 +58,7 @@ Date: 2026-12-11. Input: Gemini's review of `docs/architecture/equation/w2a-fact
    - F4 with RUR: W2d, and W3's option A;
    - cylindrical algebraic coverings: W3's CAlC-1;
    - Vincent–Collins–Akritas: today's real-root isolator; W4 plans ANewDsc.
-   
+
    Demin–Rouillier, ICMS 2026, arXiv:2607.06397: **source not yet read**, and outside W2a.
 
 ## 4. Decided by the user (2026-12-11)
@@ -67,7 +67,7 @@ Date: 2026-12-11. Input: Gemini's review of `docs/architecture/equation/w2a-fact
 2. **The cheap pre-steps run only when r is large** (user: "Only when r is large"):
    - today's three primes first;
    - only if they give r above the threshold: up to ten primes with Musser's degree sets, deflation, and stripping linear factors.
-   
+
    Every run that factors today keeps its path, work and pins.
 3. **A factorization cache within one run, in W2a** (user: "Yes, in W2a"). Every recorded run that repeats a factorization changes its work count; those pins are listed and re-pinned with the user's approval.
 
