@@ -1,6 +1,6 @@
 # W1: housekeeping and measurement
 
-Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a merged (#98, squash `eb3aa59c`, 2026-12-10); W1b built, its 344 cases approved by the user (2026-12-10).** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
+Date: 2026-12-10. Status: **approved by the user (2026-12-10); W1a merged (#98, squash `eb3aa59c`, 2026-12-10); W1b built, its 344 cases approved by the user (2026-12-10); W1 ends with W1b's pull request. W1c is not built: the olympiad set was lost (user, 2026-12-11).** It is the first Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after Wave 0 (complete with W0C-2 PARITY1, #94).
 
 ## Attribution
 
@@ -104,6 +104,8 @@ Each case records a reference rung, the strongest known to be achievable. Grades
 - **The rung is read from the document:** radicals and closed forms 1, "No solution" 2, roots of a polynomial 3, certified numerics 4, refusals and stops 5, anything else 6.
 
 ## 5. W1c: olympiad tests and the slow runs' entries
+
+**Not built (user, 2026-12-11):** the olympiad set was lost (user: "gemeni lost the olympiad cases"), so W1 ends with W1b. What W1c would have added beside the olympiad cases is already in W1b: the 56 parked runs are benchmark cases with their recorded answers, group A is graded "gap", and cases over 10 s run weekly. Olympiad cases stay in the roadmap's W6 benchmarks. The plan as it stood:
 
 - **The olympiad set** from the user: an inequality is proved by showing its negation is empty (rung 2). Cases that do not pass yet are tested for "never wrong, never worse". Labels are checked against the official problem lists (the radical inequality recorded on 2026-11-16 as "IMO 2001 P5" is likely IMO 2001 P2).
 - **Timing:** each case is timed natively on the CI runner. Up to 10 s: a new `olympiad` job on every pull request. Above: the weekly workflow. A test fails only for a wrong answer, a crash or a step down.
@@ -233,3 +235,7 @@ The adversarial cases are traps of the classes catalogued by Wester (1999) and S
 **The review:** the 27-case format sample first (`sample-review.md`), then the whole set on a private review page and in `whole-set-review.md`. The user approved everything at once: the cases, the 62 proposed forms, the three review items, the findings, the weekly lane and the cross-check.
 
 **Checks:** see `.memory/sessions/2026-12/2026-12-10/2026-12-10__w1b-benchmark/verification-summary.md`.
+
+### W1c
+
+Not built: the olympiad set was lost (user, 2026-12-11). **W1 is complete** with W1b's pull request.

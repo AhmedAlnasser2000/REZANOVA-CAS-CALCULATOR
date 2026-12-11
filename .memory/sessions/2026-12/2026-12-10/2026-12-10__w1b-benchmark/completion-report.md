@@ -56,7 +56,7 @@ Before building, the user chose the cross-check by open systems (Giac, SymPy, Ma
 
 ## Left open
 
-- **W1c:** the olympiad set, which the user will send.
+- **W1c is not built:** the olympiad set was lost (user, 2026-12-11), so W1 ends with this part. W2 is next.
 - **Open questions:**
   - when to fix the fail;
   - who sorts the points of parameter answers;

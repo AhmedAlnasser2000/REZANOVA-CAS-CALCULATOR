@@ -34,6 +34,7 @@ Branch `claude/w1b-benchmark`, made from `main` at `65f476a4` (the W1a close-out
 12. `56bf14ae` 11/n: approved by the user; the `proposed` markers removed, the report's cross-check section, the results and the records.
 13. `178193a0` 11/n (cont.): the final report, from the whole run with the weekly lane.
 14. `53573a84` 12/n: the verification summary and the mutation checks.
-15. 12/n (cont.): this log's hashes.
+15. `fba35b03` 12/n (cont.): this log's hashes.
+16. 13/n: W1 ends with this part; W1c not built, the olympiad set lost (user, 2026-12-11).
 
 The mutation checks ran in the working tree, one at a time; each file was restored and checked clean before the next, so no commit holds a mutated file. The case-writing scripts live in the agent's scratchpad and are not committed; `cases.jsonl` is the record.
