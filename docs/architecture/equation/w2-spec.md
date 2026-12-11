@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); its design reviewed by Gemini and evaluated, with the user's decisions; built and checked, with the user's decisions on its results (§4); its pull request next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned and approved by the user (2026-12-11; decisions 11–13); its handoff to Gemini first.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -25,8 +25,8 @@ Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); i
 
 | Gate | Content |
 | --- | --- |
-| **W2a** | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ |
-| W2b | Number fields: Trager's norms, Belabas's relative van Hoeij |
+| W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
+| **W2b** | Number fields: Trager's norms, Belabas's relative van Hoeij |
 | W2c | Several variables: the dense factorizer and Monagan–Tuncer |
 | W2d | Multi-modular F4 with the Gröbner walk |
 | W2e | CAD speed: the exact zero test, homogeneity by cases, verifier orders, virtual substitution |
@@ -57,6 +57,12 @@ Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); i
 8. **The cache's work pins are re-pinned:** every recorded vector's output is unchanged, and only work moved.
 9. **Three benchmark cases are added:** x¹²⁰ − 1 = 0, S₅·S₃ = 0 (its answer a weaker form) and S₆(x) = 0 (a fail on the canonical result's node limit, an open question outside W2a).
 10. **L² stays, off by default.** The exact integral LLL is the default. L² is measured again in W2b and removed later only with the user's approval.
+
+**User, 2026-12-11, planning W2b:**
+
+11. **Both number-field methods, kept by measurement** (user: "Both, kept by measurement"): Trager's (the norm with a square-free shift, factored over ℚ by W2a, gcds in K[y]) and Belabas's relative van Hoeij (lifting modulo a prime of degree one, a CLD lattice with [K:ℚ] columns per coefficient on W2a's LLL, cut and recombiner). The faster is kept, as with the LLLs.
+12. **Wired into the library and Equation's zeros of polynomials with algebraic coefficients** (user: "Library + Equation's zeros"): coefficients with several algebraic numbers go to one field through a primitive element and split exactly, replacing the tensor-product norm and the Liouville filter there. CAD's fibers stay for W2e or W3.
+13. **A handoff to Gemini first** (user), evaluated before anything is built.
 
 ## 3. W2a: the factoring base
 

@@ -1,0 +1,20 @@
+# Commit log — W2b number fields
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-5
+- committed_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Commits
+
+Branch `claude/w2b-number-fields`, made from `main` at `acbce604` (W2a, #104).
+
+1. 1/n: W2a marked merged; W2b's plan and the user's decisions recorded (`docs/architecture/equation/w2-spec.md` decisions 11–13).
