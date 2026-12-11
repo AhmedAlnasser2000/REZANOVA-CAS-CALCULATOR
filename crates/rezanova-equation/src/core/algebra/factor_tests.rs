@@ -63,7 +63,11 @@ fn the_large_path_agrees_with_todays_path() {
         for lll in [LllKind::Integral, LllKind::Float] {
             for threshold in [1usize, 2, 4] {
                 let mut c = ctx();
-                c.set_factoring(Factoring { threshold, lll });
+                c.set_factoring(Factoring {
+                    threshold,
+                    lll,
+                    ..Factoring::default()
+                });
                 let a = q(&mut c, &poly);
                 let mut got = factor_q(&mut c, &a).unwrap();
                 let mut expected = want.clone();

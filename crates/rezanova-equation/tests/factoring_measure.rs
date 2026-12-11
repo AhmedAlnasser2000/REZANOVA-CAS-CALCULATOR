@@ -114,6 +114,7 @@ fn measure_the_factorizer_settings() {
             Factoring {
                 threshold: usize::MAX,
                 lll: LllKind::Float,
+                ..Factoring::default()
             },
         ),
         (
@@ -121,6 +122,7 @@ fn measure_the_factorizer_settings() {
             Factoring {
                 threshold: 0,
                 lll: LllKind::Integral,
+                ..Factoring::default()
             },
         ),
         (
@@ -128,6 +130,7 @@ fn measure_the_factorizer_settings() {
             Factoring {
                 threshold: 0,
                 lll: LllKind::Float,
+                ..Factoring::default()
             },
         ),
     ];

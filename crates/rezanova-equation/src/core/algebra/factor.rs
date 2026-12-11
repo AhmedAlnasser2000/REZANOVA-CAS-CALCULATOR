@@ -20,6 +20,7 @@ use crate::core::algebra::finite_field::{
 use crate::core::algebra::hensel::{hensel_lift, lift_modulus};
 use crate::core::algebra::integer::{iadd, imul, ipow, irem, isqrt};
 use crate::core::algebra::modular::word_prime;
+use crate::core::algebra::number_field_factor::NfMethod;
 use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::{
     exact_quotient, integer_content, primitive_part, rational_to_primitive,
@@ -43,6 +44,8 @@ pub struct Factoring {
     pub threshold: usize,
     /// Which LLL van Hoeij's recombination uses.
     pub lll: LllKind,
+    /// How polynomials over a number field are factored (W2b).
+    pub nf: NfMethod,
 }
 
 /// The default threshold: the largest count in any recorded run (18, L417 over ℂ), so every recorded run keeps
@@ -58,6 +61,7 @@ impl Default for Factoring {
         Factoring {
             threshold: DEFAULT_THRESHOLD,
             lll: LllKind::Integral,
+            nf: NfMethod::RelativeVanHoeij,
         }
     }
 }

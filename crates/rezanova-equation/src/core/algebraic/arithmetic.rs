@@ -317,6 +317,12 @@ pub fn combine(ctx: &mut Ctx, op: Operation, a: &RootOf, b: &RootOf) -> Res<Root
         Code::VerificationFailed,
         "resultant has no roots",
     )?;
+    combine_among(ctx, op, a, b, candidates)
+}
+
+/// `α ∘ β` picked among `candidates`, which must hold it: the unique candidate inside the image of the operands'
+/// regions, refined until one is left (W2b: the primitive element's tower knows θ's minimal polynomial already).
+pub fn combine_among(ctx: &mut Ctx, op: Operation, a: &RootOf, b: &RootOf, candidates: Vec<RootOf>) -> Res<RootOf> {
     let (mut x, mut y, mut pool) = (a.clone(), b.clone(), candidates);
     loop {
         ctx.tick(1)?;
