@@ -71,10 +71,10 @@ pub enum LllKind {
 }
 
 /// Bits of information each column must carry above the bound: `M > 2^(2r + SLACK)·B`.
-const SLACK: u64 = 40;
+pub(crate) const SLACK: u64 = 40;
 
 /// Bits kept in a scaled column above the bound's scale (`B/2^t ≤ 2^KEEP`).
-const KEEP: u64 = 8;
+pub(crate) const KEEP: u64 = 8;
 
 /// `n·‖f‖₁`, the bound on every CLD coefficient of a true factor (module documentation).
 fn cld_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
@@ -85,7 +85,7 @@ fn cld_bound(ctx: &mut Ctx, f: &[BigInt]) -> Res<BigInt> {
     imul(ctx, &norm1, &BigInt::from(f.len() as u64 - 1))
 }
 
-fn symmetric(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
+pub(crate) fn symmetric(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
     let r = irem(ctx, c, m)?;
     let r = if r.is_negative() { &r + m } else { r };
     let twice = iadd(ctx, &r, &r)?;
@@ -93,7 +93,7 @@ fn symmetric(ctx: &mut Ctx, c: &BigInt, m: &BigInt) -> Res<BigInt> {
 }
 
 /// The CLD polynomials `cᵢ = (f/fᵢ mod M)·fᵢ′ mod M` in symmetric representation, `n` coefficients each.
-fn clds(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<Vec<Vec<BigInt>>> {
+pub(crate) fn clds(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<Vec<Vec<BigInt>>> {
     let n = f.len() - 1;
     let fm = reduce(ctx, f, m)?;
     let mut out = Vec::with_capacity(lifted.len());
@@ -119,7 +119,7 @@ fn clds(ctx: &mut Ctx, f: &[BigInt], lifted: &[Vec<BigInt>], m: &BigInt) -> Res<
 }
 
 /// `round(a / 2^t)` (halves away from zero).
-fn scale_down(a: &BigInt, t: u64) -> BigInt {
+pub(crate) fn scale_down(a: &BigInt, t: u64) -> BigInt {
     if t == 0 {
         return a.clone();
     }
@@ -134,7 +134,7 @@ fn scale_down(a: &BigInt, t: u64) -> BigInt {
 
 /// The 0/1 partition read from the first `r` coordinates of `basis`, if they form one: the rows of their reduced
 /// echelon form over ℚ, as sets of indices, in order of their first index.
-fn partition(ctx: &mut Ctx, basis: &[Vec<BigInt>], r: usize) -> Res<Option<Vec<Vec<usize>>>> {
+pub(crate) fn partition(ctx: &mut Ctx, basis: &[Vec<BigInt>], r: usize) -> Res<Option<Vec<Vec<usize>>>> {
     let mut m: Vec<Vec<Rational>> = Vec::with_capacity(basis.len());
     for v in basis {
         let mut row = Vec::with_capacity(r);

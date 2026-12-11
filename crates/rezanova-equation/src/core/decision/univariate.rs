@@ -21,7 +21,7 @@ use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
 use crate::core::representation::solution_set::{Endpoint, PointValue, SolutionSet, value_key};
 
 use super::algebraic_coefficients::{norm_polynomial, sign_at, vanishes_at};
-use super::number_field_zeros::number_field_zeros;
+use super::number_field_zeros::{number_field_zeros, several_generator_zeros};
 use super::radical_forms::attach_form;
 use super::rational_form::{
     ExactPoly, LeafPoly, POLYNOMIAL_DECISION, Recognition, Refusal, exact_polynomial, multiply_forms, rational_form,
@@ -175,6 +175,12 @@ fn zeros_of_inner(store: &mut ExpressionStore, p: &LeafPoly, domain: EvaluationD
     // One algebraic coefficient value (a specialized parameter): exact splitting in ℚ(γ)[y], no Liouville bound.
     if let LeafPoly::Algebraic(c) = p
         && let Some(split) = number_field_zeros(store, c, domain)?
+    {
+        return Ok(split);
+    }
+    // Several algebraic coefficients (W2b): one field through a primitive element, split exactly.
+    if let LeafPoly::Algebraic(c) = p
+        && let Some(split) = several_generator_zeros(store, c, domain)?
     {
         return Ok(split);
     }

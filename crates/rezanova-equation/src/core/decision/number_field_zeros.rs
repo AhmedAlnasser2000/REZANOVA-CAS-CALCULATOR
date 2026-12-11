@@ -10,9 +10,9 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::QQ;
 use crate::core::algebra::factor::factor_q;
+use crate::core::algebra::number_field::{K, KPoly, NumberField};
 use crate::core::algebra::polynomial as poly;
-use crate::core::algebra::polynomial_division::{divide_with_remainder, integer_to_rational, monic};
-use crate::core::algebra::polynomial_gcd::extended_gcd_q;
+use crate::core::algebra::polynomial_division::{integer_to_rational, monic};
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::root_of::RootOf;
 use crate::core::execution::{Code, Ctx, Res, demand};
@@ -21,90 +21,12 @@ use crate::core::representation::expression::ExpressionStore;
 
 use super::algebraic_coefficients::{disk_of as disk_of_value, norm_polynomial};
 
-type K = Vec<Rational>;
-type KPoly = Vec<K>;
-
-struct NumberField {
-    m: K,
-}
-
-impl NumberField {
-    fn reduce(&self, ctx: &mut Ctx, a: &K) -> Res<K> {
-        Ok(divide_with_remainder::<QQ>(ctx, a, &self.m)?.1)
-    }
-    fn sub(&self, ctx: &mut Ctx, a: &K, b: &K) -> Res<K> {
-        poly::sub::<QQ>(ctx, a, b)
-    }
-    fn mul(&self, ctx: &mut Ctx, a: &K, b: &K) -> Res<K> {
-        let p = poly::mul::<QQ>(ctx, a, b)?;
-        self.reduce(ctx, &p)
-    }
-    fn inverse(&self, ctx: &mut Ctx, a: &K) -> Res<K> {
-        let e = extended_gcd_q(ctx, a, &self.m)?;
-        demand(
-            poly::degree(&e.gcd) == 0,
-            Code::VerificationFailed,
-            "a nonzero element of a number field is invertible",
-        )?;
-        self.reduce(ctx, &e.s)
-    }
-    fn trim(&self, a: &[K]) -> KPoly {
-        let mut out = a.to_vec();
-        while out.last().is_some_and(|c| c.is_empty()) {
-            out.pop();
-        }
-        out
-    }
-    /// a = q·b + r in K[y] (b ≠ 0).
-    fn divide(&self, ctx: &mut Ctx, a: &[K], b: &[K]) -> Res<(KPoly, KPoly)> {
-        let mut r = self.trim(a);
-        let db = b.len() - 1;
-        let inv = self.inverse(ctx, &b[db])?;
-        let mut q: KPoly = Vec::with_capacity(r.len().saturating_sub(db));
-        for _ in 0..r.len().saturating_sub(db) {
-            q.push(poly::zero::<QQ>(ctx)?);
-        }
-        let mut k = r.len() as isize - 1;
-        while k >= db as isize {
-            ctx.tick(1)?;
-            let ku = k as usize;
-            if !r[ku].is_empty() {
-                let c = self.mul(ctx, &r[ku], &inv)?;
-                q[ku - db] = c.clone();
-                for j in 0..=db {
-                    let t = self.mul(ctx, &c, &b[j])?;
-                    r[ku - db + j] = self.sub(ctx, &r[ku - db + j], &t)?;
-                }
-            }
-            k -= 1;
-        }
-        let rest = self.trim(&r[..db.min(r.len())]);
-        Ok((self.trim(&q), rest))
-    }
-    fn gcd(&self, ctx: &mut Ctx, a: &[K], b: &[K]) -> Res<KPoly> {
-        let mut x = self.trim(a);
-        let mut y = self.trim(b);
-        while !y.is_empty() {
-            ctx.tick(1)?;
-            let (_, r) = self.divide(ctx, &x, &y)?;
-            x = y;
-            y = r;
-        }
-        let inv = self.inverse(ctx, &x[x.len() - 1])?;
-        let mut out = Vec::with_capacity(x.len());
-        for c in &x {
-            out.push(self.mul(ctx, c, &inv)?);
-        }
-        Ok(out)
-    }
-}
-
 /// Fixed-point disks: centre (re, im)·2^−W and radius r·2^−W in big integers.
 #[derive(Clone)]
-struct Fixed {
-    re: BigInt,
-    im: BigInt,
-    r: BigInt,
+pub(super) struct Fixed {
+    pub(super) re: BigInt,
+    pub(super) im: BigInt,
+    pub(super) r: BigInt,
 }
 
 fn floor_div(n: &BigInt, d: &BigInt) -> BigInt {
@@ -115,7 +37,7 @@ fn floor_div(n: &BigInt, d: &BigInt) -> BigInt {
     }
 }
 
-fn fixed_of(q: &Rational, s: &BigInt) -> Fixed {
+pub(super) fn fixed_of(q: &Rational, s: &BigInt) -> Fixed {
     let n = &q.num * s;
     let r = if (&n % &q.den).is_zero() {
         BigInt::ZERO
@@ -129,7 +51,7 @@ fn fixed_of(q: &Rational, s: &BigInt) -> Fixed {
     }
 }
 
-fn fixed_disk(d: &super::algebraic_coefficients::Disk, s: &BigInt) -> Fixed {
+pub(super) fn fixed_disk(d: &super::algebraic_coefficients::Disk, s: &BigInt) -> Fixed {
     let at = |q: &Rational| floor_div(&(&q.num * s), &q.den);
     let r = -floor_div(&-(&d.r.num * s), &d.r.den);
     Fixed {
@@ -154,7 +76,7 @@ fn fixed_mul_add(ctx: &mut Ctx, acc: &Fixed, x: &Fixed, c: &Fixed, s: &BigInt) -
     })
 }
 
-fn horner(ctx: &mut Ctx, cs: &[Fixed], x: &Fixed, s: &BigInt) -> Res<Fixed> {
+pub(super) fn horner(ctx: &mut Ctx, cs: &[Fixed], x: &Fixed, s: &BigInt) -> Res<Fixed> {
     let mut acc = Fixed {
         re: BigInt::ZERO,
         im: BigInt::ZERO,
@@ -166,7 +88,7 @@ fn horner(ctx: &mut Ctx, cs: &[Fixed], x: &Fixed, s: &BigInt) -> Res<Fixed> {
     Ok(acc)
 }
 
-fn excludes_zero(d: &Fixed) -> bool {
+pub(super) fn excludes_zero(d: &Fixed) -> bool {
     &(&d.re * &d.re) + &(&d.im * &d.im) > &d.r * &d.r
 }
 
@@ -214,6 +136,26 @@ pub fn number_field_zeros(
             ExactValue::Algebraic(_) => z.clone(),
         });
     }
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
+    let norm = norm_polynomial(store, coefficients)?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("norm", store.ctx.usage().0 - w);
+    Ok(Some(split_in_field(store, &field, &gamma, &f, &norm, domain)?))
+}
+
+/// The zeros in the domain of f ∈ K[y], K = ℚ(γ) with γ's value given, from N, a multiple over ℚ of f's norm:
+/// for each irreducible factor h of N, G = gcd(f, h) in K[y], and exactly deg G of h's roots are zeros of f. Each
+/// root is decided by certified disks of G and h/G (exactly one vanishes, h being square-free); the search stops
+/// once deg G roots are zeros or deg h − deg G are not (decision 17).
+pub(super) fn split_in_field(
+    store: &mut ExpressionStore,
+    field: &NumberField,
+    gamma: &ExactValue,
+    f: &[K],
+    norm: &[Rational],
+    domain: EvaluationDomain,
+) -> Res<Vec<ExactValue>> {
     // γ's disk and the coefficient disks cᵢ(γ) of each polynomial, once per working precision.
     let mut coefficient_disks: BTreeMap<(usize, u64), Vec<Fixed>> = BTreeMap::new();
     let mut coefficients_at = |ctx: &mut Ctx, key: usize, p: &[K], w: u64| -> Res<Vec<Fixed>> {
@@ -222,7 +164,7 @@ pub fn number_field_zeros(
         }
         let s = BigInt::ONE.shl(w + 16);
         let width = rational(ctx, BigInt::ONE, BigInt::ONE.shl(w))?;
-        let g = fixed_disk(&disk_of_value(ctx, &gamma, &width)?, &s);
+        let g = fixed_disk(&disk_of_value(ctx, gamma, &width)?, &s);
         let mut cs = Vec::with_capacity(p.len());
         for c in p {
             let fixed: Vec<Fixed> = c.iter().map(|q| fixed_of(q, &s)).collect();
@@ -231,16 +173,11 @@ pub fn number_field_zeros(
         coefficient_disks.insert((key, w), cs.clone());
         Ok(cs)
     };
-    #[cfg(feature = "profile")]
-    let w = store.ctx.usage().0;
-    let norm = norm_polynomial(store, coefficients)?;
-    #[cfg(feature = "profile")]
-    crate::core::profile::algebraic_phase("norm", store.ctx.usage().0 - w);
     let mut out: Vec<ExactValue> = Vec::new();
     let mut next_key = 0usize;
     #[cfg(feature = "profile")]
     let w = store.ctx.usage().0;
-    let factors = factor_q(&mut store.ctx, &norm)?.factors;
+    let factors = factor_q(&mut store.ctx, norm)?.factors;
     #[cfg(feature = "profile")]
     crate::core::profile::algebraic_phase("factor", store.ctx.usage().0 - w);
     for (factor, _) in factors {
@@ -255,7 +192,7 @@ pub fn number_field_zeros(
         }
         #[cfg(feature = "profile")]
         let w = ctx.usage().0;
-        let big_g = field.gcd(ctx, &f, &big_h)?;
+        let big_g = field.gcd(ctx, f, &big_h)?;
         #[cfg(feature = "profile")]
         crate::core::profile::algebraic_phase("gcd", ctx.usage().0 - w);
         if big_g.len() <= 1 {
@@ -287,7 +224,18 @@ pub fn number_field_zeros(
         demand(rest.is_empty(), Code::VerificationFailed, "gcd divides the factor")?;
         let (q_key, g_key) = (next_key, next_key + 1);
         next_key += 2;
+        // Exactly deg G of h's roots are zeros of f, and deg h − deg G are not.
+        let (zeros, others) = (big_g.len() - 1, big_h.len() - big_g.len());
+        let (mut found, mut rejected) = (0usize, 0usize);
         for theta in roots {
+            if found == zeros {
+                break;
+            }
+            if rejected == others {
+                out.push(theta);
+                found += 1;
+                continue;
+            }
             let mut w: u64 = 16;
             loop {
                 ctx.tick(1)?;
@@ -297,12 +245,14 @@ pub fn number_field_zeros(
                 let x = fixed_disk(&disk_of_value(ctx, &theta, &width)?, &s);
                 if excludes_zero(&horner(ctx, &cs, &x, &s)?) {
                     out.push(theta);
+                    found += 1;
                     break;
                 }
                 let cs = coefficients_at(ctx, g_key, &big_g, w)?;
                 let width = rational(ctx, BigInt::ONE, BigInt::ONE.shl(w))?;
                 let x = fixed_disk(&disk_of_value(ctx, &theta, &width)?, &s);
                 if excludes_zero(&horner(ctx, &cs, &x, &s)?) {
+                    rejected += 1;
                     break;
                 }
                 w *= 2;
@@ -311,5 +261,61 @@ pub fn number_field_zeros(
         #[cfg(feature = "profile")]
         crate::core::profile::algebraic_phase("assign", ctx.usage().0 - w);
     }
-    Ok(Some(out))
+    Ok(out)
+}
+
+/// W2b: the zeros of f whose non-rational coefficients are several distinct algebraic numbers, through one field
+/// ℚ(θ) holding them all (a primitive element, built as a tower; decisions 12 and 14), then split exactly as with one
+/// generator, from the norm over that field. None when the coefficients do not hold several distinct generators.
+pub fn several_generator_zeros(
+    store: &mut ExpressionStore,
+    coefficients: &[ExactValue],
+    domain: EvaluationDomain,
+) -> Res<Option<Vec<ExactValue>>> {
+    let mut keys: Vec<String> = Vec::new();
+    let mut generators: Vec<RootOf> = Vec::new();
+    let mut index: Vec<Option<usize>> = Vec::with_capacity(coefficients.len());
+    for c in coefficients {
+        match c {
+            ExactValue::Rational(_) => index.push(None),
+            ExactValue::Algebraic(r) => {
+                let key = store.roots.canonical(&mut store.ctx, r)?.key;
+                let at = match keys.iter().position(|k| *k == key) {
+                    Some(i) => i,
+                    None => {
+                        keys.push(key);
+                        generators.push(r.clone());
+                        keys.len() - 1
+                    }
+                };
+                index.push(Some(at));
+            }
+        }
+    }
+    if generators.len() < 2 {
+        return Ok(None);
+    }
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_path("several");
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
+    let pe = super::primitive_element::primitive_element(store, &generators)?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("primitive", store.ctx.usage().0 - w);
+    let ctx = &mut store.ctx;
+    let mut f: KPoly = Vec::with_capacity(coefficients.len());
+    for (c, i) in coefficients.iter().zip(&index) {
+        f.push(match (c, i) {
+            (ExactValue::Rational(v), _) => pe.field.rational(ctx, v)?,
+            (ExactValue::Algebraic(_), Some(i)) => pe.images[*i].clone(),
+            (ExactValue::Algebraic(_), None) => unreachable!("every generator is indexed"),
+        });
+    }
+    let f = pe.field.trim(&f);
+    #[cfg(feature = "profile")]
+    let w = ctx.usage().0;
+    let norm = pe.field.norm(ctx, &f)?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("norm", ctx.usage().0 - w);
+    Ok(Some(split_in_field(store, &pe.field, &pe.theta, &f, &norm, domain)?))
 }

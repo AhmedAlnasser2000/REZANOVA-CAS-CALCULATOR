@@ -4,6 +4,7 @@
 
 pub mod algebraic_coefficients;
 pub mod number_field_zeros;
+pub mod primitive_element;
 pub mod radical_forms;
 pub mod rational_form;
 pub mod real_set;
