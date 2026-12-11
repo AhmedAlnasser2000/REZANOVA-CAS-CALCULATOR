@@ -131,6 +131,15 @@
 - Never put LaTeX in `placeholder`, never put words outside `\text{}` in `placeholderLatex`, and never set a math field's `placeholder` or `data-placeholder` directly outside those two components. Write LaTeX in JSX as ``{String.raw`…`}``, not as a `"\\…"` attribute string, which passes a literal double backslash.
 - `npm run test:mathfield-placeholders` enforces this in CI. Check a changed placeholder in Playwright, because the UI-test math-field stub does not render placeholders.
 
+## Image Format Policy
+- **Images used in the app, images on the website, and logos are SVG** (owner's standing rule, 2026-12-11, for every agent): backdrops, illustrations, icons inside the app, website artwork and logos, so each one scales perfectly at every size.
+- **Any other format for those is discussed with the owner first.** Before adding or proposing a PNG, JPEG, WebP, GIF or other raster image for the app, the website or a logo, say why SVG will not do and wait for the owner's decision.
+- **Other images are the owner's call:** screenshots, mocks, evidence pictures, documentation images and measurement captures may stay raster or be SVG, as the owner decides.
+- **Platform app icons** (`src-tauri/icons/`) stay the raster files the platforms require; their master should be an SVG they are generated from.
+- **Existing raster files stay** until someone redraws them; a redrawn app, website or logo image becomes SVG.
+- **Pixels computed while the app runs** from an SVG source (for example a texture computed from an SVG backdrop) are not stored images and are allowed.
+- An automatic check is planned as its own small milestone; until it exists, the rule relies on every agent applying it.
+
 ## Architecture Drift Guardrails
 - Do not turn cleanup, slimming, deduplication, or glue extraction into a new architecture unless the milestone explicitly asks for it.
 - Before implementing or widening a nontrivial algorithm, declare the prerequisite infrastructure and logic it depends on, such as representation, symbolic primitives, facts/assumptions, validation, route evidence, readback/presentation, and tests. Those prerequisites must already exist, be built in a prior milestone, or be built in parallel inside the same approved milestone. If a prerequisite is missing, stop and document the gap instead of embedding route-local mini-infrastructure that later algorithms will duplicate.
