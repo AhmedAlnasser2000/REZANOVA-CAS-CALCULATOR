@@ -42,7 +42,7 @@ fn binomial(n: usize, k: usize) -> BigInt {
 
 /// Swinnerton-Dyer's S_k: S_k(x) = S_{k−1}(x + √p)·S_{k−1}(x − √p) for the k-th prime p.
 fn swinnerton_dyer(k: usize) -> Vec<BigInt> {
-    let primes = [2i64, 3, 5, 7, 11, 13];
+    let primes = [2i64, 3, 5, 7, 11, 13, 17];
     let mut s = vec![int(0), int(1)];
     for &q in &primes[..k] {
         let n = s.len() - 1;
@@ -96,6 +96,7 @@ fn measure_the_factorizer_settings() {
         ("S₄ (degree 16)", swinnerton_dyer(4)),
         ("S₅ (degree 32)", swinnerton_dyer(5)),
         ("S₆ (degree 64)", swinnerton_dyer(6)),
+        ("S₇ (degree 128)", swinnerton_dyer(7)),
         ("x¹²⁰ − 1 (16 factors)", x_n_minus_1(120)),
         (
             "S₄·S₃·(x² + 3) (degree 26)",

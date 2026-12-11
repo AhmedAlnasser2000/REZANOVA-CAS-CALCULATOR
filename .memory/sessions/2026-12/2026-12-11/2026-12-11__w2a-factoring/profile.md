@@ -86,3 +86,37 @@ Date: 2026-12-11. The slow-runs plan (user, 2026-12-09) has each wave profile th
   - The polynomials are minimal-polynomial candidates for sums of algebraic numbers. A sum of two numbers of degree 20 gives degree 400.
   - Composed sums (W4) will build them faster; factoring them stays W2a's.
 - **The profile's own cost:** its tally (`BTreeMap::entry`, `memcmp`) is about 38% of the profiled time. That is why the profiled runs take 46–52 s while the recorded native time is 21 s. Without the feature none of it is compiled.
+
+## After W2a (2026-12-11, the same run and command, the exact LLL, threshold 18)
+
+- **The degree-400 polynomial is factored.**
+  - Today's three primes give r = 70, so the large path runs.
+  - Ten primes find r = 40 at the fifth and leave 21 possible degrees, so van Hoeij runs.
+  - The factorization finishes in **6.1·10⁹ units**. Before W2a it stopped unfinished after 1.6·10¹⁰.
+- **The degree-90 polynomial** has r = 19 at today's primes, so the large path runs; with r = 9 at the fifth prime, Zassenhaus finishes in 20 subsets and 3.1·10⁷ units instead of 4.6·10⁸.
+- **The cache:** 23 factorizations instead of 51; the repeated degree-90, -45 and -40 polynomials are factored once.
+- **Factoring is now 31% of the run** (6.1·10⁹ of 2·10¹⁰), down from 88%.
+- **The run still stops on the work budget,** after the factorizations, in real-root isolation:
+
+  | Where (work charged to the algorithm that called the arithmetic) | Work | Share |
+  | --- | --- | --- |
+  | `algebraic/real_roots.rs` (real-root isolation) | 9.39·10⁹ | 47.0% |
+  | `algebra/hensel.rs` (Hensel lifting, for factoring) | 4.19·10⁹ | 21.0% |
+  | `algebraic/complex_roots.rs` | 2.10·10⁹ | 10.5% |
+  | `algebraic/arithmetic.rs` (minimal-polynomial candidates of sums) | 1.67·10⁹ | 8.4% |
+  | `algebra/finite_field.rs` (the ten primes, the modular factors) | 1.19·10⁹ | 6.0% |
+  | `algebra/lll.rs` (van Hoeij's lattice) | 0.75·10⁹ | 3.7% |
+  | `algebra/subresultant.rs` | 0.66·10⁹ | 3.3% |
+
+  So L430 over ℂ now needs faster real-root isolation (W4's ANewDsc) or the trig dispatch (W5), which the roadmap already names; it stays parked.
+- **How the degree-400 factorization was brought into the budget** (traced, then fixed):
+
+  | Step | Before the fix | After |
+  | --- | --- | --- |
+  | Ten primes and the modular factors | 3.6·10⁹ | 3.6·10⁹ (unchanged) |
+  | Hensel lifting | 1.27·10¹⁰ at p¹²⁸ (3,328 bits) | at p^a with a just above the CLD bound's need |
+  | The CLDs | 2.4·10⁹ | smaller, at the lower precision |
+  | LLL and the proof | never reached | finished |
+
+  The CLD bound needed about 1,670 bits, just above p⁶⁴ (1,664 bits); lifting only to p^(2^j) jumped to 3,328 bits. Lifting through the moduli p^⌈a/2^i⌉ lands on the exponent needed.
+- **The profile's attribution:** under the `profile` feature only, the metered arithmetic (`integer.rs`, `domain.rs`, `rational.rs`, `polynomial.rs`, `polynomial_division.rs`, `algebraic/complex.rs`) passes its caller's location to the meter (`#[track_caller]`), so work is charged to the algorithm that called it. Without the feature nothing changes.
