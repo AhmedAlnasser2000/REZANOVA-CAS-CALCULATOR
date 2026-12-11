@@ -417,6 +417,8 @@ export async function runGraphAnalysisRequest(
   let serial = 0;
   const findings: GraphAnalysisEvidenceV1[] = [];
   const stopReasons: GraphStopReason[] = [];
+  /** Items whose search was cut off by their share of the time limit: what was found for them may be incomplete. */
+  const outOfTime = new Set<string>();
   const window = request.numericWindow ?? { coordinateSystem: 'cartesian' as const, xMin: -10, xMax: 10, yMin: -10, yMax: 10 };
   const requested = new Set(request.features);
   // Points of interest only need the selected item's features (and its crossings with others); Analyze asks for all.
@@ -443,7 +445,12 @@ export async function runGraphAnalysisRequest(
     const itemStarted = now();
     const itemShare = Math.max(40, (request.maximumTimeMs - (itemStarted - started)) / (request.items.length - itemIndex));
     const itemFinder = {
-      isCancelled: () => (control.isCancelled?.() ?? false) || now() - itemStarted > itemShare,
+      isCancelled: () => {
+        if (control.isCancelled?.()) return true;
+        if (now() - itemStarted <= itemShare) return false;
+        outOfTime.add(snapshot.itemId);
+        return true;
+      },
       onEvaluation: () => { evaluatedPointCount += 1; },
     };
     if (snapshot.kind !== 'relation') {
@@ -669,6 +676,9 @@ export async function runGraphAnalysisRequest(
   }
 
   const cancelled = control.isCancelled?.() ?? false;
+  if (!cancelled) {
+    for (const itemId of outOfTime) stopReasons.push({ code: 'analysis-inconclusive', detailCode: 'time-budget-exceeded', path: itemId });
+  }
   const elapsedMs = Math.max(0, now() - started);
   const status = cancelled ? 'cancelled' : stopReasons.length ? 'partial' : 'complete';
   if (cancelled) stopReasons.push({ code: 'analysis-inconclusive', detailCode: 'cancelled' });

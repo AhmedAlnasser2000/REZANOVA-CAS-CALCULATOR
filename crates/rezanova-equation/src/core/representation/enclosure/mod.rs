@@ -6,7 +6,7 @@
 //! Covered: rationals, real algebraic numbers, π (Machin), exp, log, W₀ and W₋₁, sin and cos, tan, atan, asin and
 //! acos, field operations, integer and rational powers, abs. Non-real values are reported, not guessed.
 //!
-//! Isolated points (systems, PORT4) are enclosed by their stored box until the systems solver's refiner is ported.
+//! Isolated points (certified system solutions) are refined by the Krawczyk test (`numeric/krawczyk`, W0C-1 PORT4).
 
 use std::cmp::Ordering;
 
@@ -250,10 +250,10 @@ pub fn enclose(store: &mut ExpressionStore, id: ExprId, bits: u64) -> Res<Enclos
                 RootOf::Complex(_) => Err(Enclosed::Unsupported("non-real algebraic number".into())),
             },
             Node::Isolated { .. } => isolated_box(store, n, bits)?,
-            Node::IsolatedPoint { bounds, index, .. } => Ok(Bounds {
-                lo: bounds[*index].lo.clone(),
-                hi: bounds[*index].hi.clone(),
-            }),
+            Node::IsolatedPoint { .. } => {
+                let (lo, hi) = crate::core::numeric::krawczyk::refine_point(store, n, bits)?;
+                Ok(Bounds { lo, hi })
+            }
             Node::Add(args) => {
                 let parts: Vec<Box> = args.iter().map(|a| get(store, a)).collect();
                 let ctx = &mut store.ctx;

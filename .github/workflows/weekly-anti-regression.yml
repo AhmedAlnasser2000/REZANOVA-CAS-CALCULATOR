@@ -50,3 +50,20 @@ jobs:
           path: |
             workspace-freshness.txt
             workspace-freshness.json
+
+  equation-benchmark-weekly:
+    name: equation-benchmark-weekly
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the pinned Rust toolchain
+        working-directory: crates
+        run: rustup toolchain install
+
+      - name: Run every Equation benchmark case, those over 10 s included (W1b)
+        working-directory: crates
+        env:
+          REZANOVA_BENCHMARK_WEEKLY: '1'
+        run: cargo test --profile vectors -p rezanova-equation --test benchmark -- --ignored

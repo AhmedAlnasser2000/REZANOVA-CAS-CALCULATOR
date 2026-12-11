@@ -21,6 +21,7 @@ use rezanova_display::equation_math_latex::equation_math_latex;
 use crate::core::algebraic::root_of::RootOf;
 use crate::core::decide::verify_equation_outcome;
 use crate::core::execution::{Code, EqError, Res, Stop};
+use crate::core::parameters::assume::verify_assumed_outcome;
 use crate::core::representation::expression::{Constant, ExprId, ExpressionStore, Func, Node};
 use crate::core::representation::mathjson::{integer_json, rational_json};
 use crate::core::representation::relation::{Condition, ConditionKind, Relation, RelationProblem};
@@ -89,18 +90,12 @@ fn strings(v: &[String]) -> Json {
     Json::Array(v.iter().map(|s| Json::str(s.clone())).collect())
 }
 
-fn not_ported(reason: &'static str) -> EqError {
-    EqError {
-        code: Code::NotPorted,
-        reason,
-    }
-}
-
 /// Projects core values for one document: root binders are numbered `r_1`, `r_2`, … avoiding the problem's names.
 pub struct Projector {
     /// The root binders, in the order they were completed.
     pub binders: Vec<Json>,
     by_key: BTreeMap<String, String>,
+    points: BTreeMap<String, Vec<String>>,
     taken: BTreeSet<String>,
 }
 
@@ -110,6 +105,7 @@ impl Projector {
         Projector {
             binders: Vec::new(),
             by_key: BTreeMap::new(),
+            points: BTreeMap::new(),
             taken: problem.targets.iter().chain(&problem.parameters).cloned().collect(),
         }
     }
@@ -248,6 +244,55 @@ impl Projector {
         Ok(symbol)
     }
 
+    /// A coordinate of an isolated point (certified system solution) as the symbol of that coordinate in one binder
+    /// per point: the system in the binder's own symbols and the rational box (`point`).
+    fn point(&mut self, store: &mut ExpressionStore, id: ExprId) -> Res<String> {
+        let Node::IsolatedPoint { system, bounds, index } = store.node(id).clone() else {
+            return Err(EqError {
+                code: Code::InvalidInput,
+                reason: "not an isolated point",
+            });
+        };
+        let digests: Vec<String> = system.iter().map(|e| store.digest(*e).to_string()).collect();
+        let boxes: Vec<String> = bounds
+            .iter()
+            .map(|b| format!("{}/{}:{}/{}", b.lo.num, b.lo.den, b.hi.num, b.hi.den))
+            .collect();
+        let key = format!("p:{}|{}", digests.join(","), boxes.join(","));
+        let symbols = match self.points.get(&key) {
+            Some(known) => known.clone(),
+            None => {
+                let symbols: Vec<String> = system.iter().map(|_| self.fresh()).collect();
+                let own = store.isolated_point_system(id, &symbols)?;
+                let mut equations = Vec::with_capacity(own.len());
+                for e in own {
+                    equations.push(math(self.expr(store, e)?));
+                }
+                let bounds: Vec<Json> = bounds
+                    .iter()
+                    .map(|b| {
+                        Json::object(vec![
+                            ("lo", math(rational_json(&b.lo))),
+                            ("hi", math(rational_json(&b.hi))),
+                        ])
+                    })
+                    .collect();
+                self.binders.push(Json::object(vec![
+                    ("kind", Json::str("isolated-real-point")),
+                    (
+                        "symbols",
+                        Json::Array(symbols.iter().map(|s| Json::str(s.clone())).collect()),
+                    ),
+                    ("equations", Json::Array(equations)),
+                    ("box", Json::Array(bounds)),
+                ]));
+                self.points.insert(key, symbols.clone());
+                symbols
+            }
+        };
+        Ok(symbols[index].clone())
+    }
+
     /// An expression as restricted standard MathJSON (post-order over the shared graph).
     pub fn expr(&mut self, store: &mut ExpressionStore, id: ExprId) -> Res<Json> {
         let mut out: BTreeMap<ExprId, Json> = BTreeMap::new();
@@ -260,7 +305,7 @@ impl Projector {
                 Node::Constant(Constant::I) => Json::str("ImaginaryUnit"),
                 Node::Algebraic { root, .. } => Json::str(self.algebraic(store, &root, None)?),
                 Node::Isolated { .. } => Json::str(self.isolated(store, n)?),
-                Node::IsolatedPoint { .. } => return Err(not_ported("isolated points in a document")),
+                Node::IsolatedPoint { .. } => Json::str(self.point(store, n)?),
                 Node::Add(args) if args.len() == 1 => get(&out, &args[0]),
                 Node::Add(args) => call("Add", args.iter().map(|a| get(&out, a))),
                 Node::Mul(args) if args.len() == 1 => get(&out, &args[0]),
@@ -511,24 +556,6 @@ impl Projector {
                     ("conditions", conditions),
                 ])
             }
-            SolutionSet::Unconfirmed { variables, candidates } => {
-                let mut out = Vec::with_capacity(candidates.len());
-                for c in candidates {
-                    let mut point = Vec::with_capacity(c.point.len());
-                    for v in &c.point {
-                        point.push(self.value(store, v)?);
-                    }
-                    out.push(Json::object(vec![
-                        ("point", Json::Array(point)),
-                        ("derivations", strings(&c.derivations)),
-                    ]));
-                }
-                Json::object(vec![
-                    kind,
-                    ("variables", strings(variables)),
-                    ("candidates", Json::Array(out)),
-                ])
-            }
             SolutionSet::Cylindrical { variables, cells } => {
                 let mut out = Vec::with_capacity(cells.len());
                 for c in cells {
@@ -670,17 +697,25 @@ pub fn preview_equation_document(
     document(store, problem, &mut p, o, &[], assumptions)
 }
 
-/// `projectEquationOutcome` without assumptions (PORT2b's runs have none): verified, projected, replayed.
+/// Assumptions (relations on the parameters only) and the full outcome they were applied to: the full outcome is
+/// verified independently, then the assumed outcome against it (`EquationAssumed`, `core/parameters/assume.rs`).
+#[derive(Clone, Copy)]
+pub struct EquationAssumed<'a> {
+    /// The assumptions.
+    pub assumptions: &'a [Relation],
+    /// The outcome without them.
+    pub full: &'a EquationOutcome,
+}
+
+/// `projectEquationOutcome`: verified, projected, replayed; a typed stop is the `stopped` document.
 pub fn project_equation_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
-    assumptions: &[Relation],
+    assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
-    if !assumptions.is_empty() {
-        return Err(ResultError::Core(not_ported("assumptions")));
-    }
-    match project(store, problem, outcome) {
+    let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
+    match project(store, problem, outcome, assumed) {
         Err(ResultError::Core(EqError {
             code: Code::Resource(stop),
             ..
@@ -700,8 +735,16 @@ fn project(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
+    assumed: Option<EquationAssumed>,
 ) -> Result<EquationResult, ResultError> {
-    verify_equation_outcome(store, problem, outcome)?;
+    let assumptions = assumed.map_or(&[][..], |a| a.assumptions);
+    match assumed {
+        Some(a) if !a.assumptions.is_empty() => {
+            verify_equation_outcome(store, problem, a.full)?;
+            verify_assumed_outcome(store, problem, a.assumptions, a.full, outcome)?;
+        }
+        _ => verify_equation_outcome(store, problem, outcome)?,
+    }
     let mut p = Projector::new(problem);
     let rules: Vec<String> = match outcome {
         EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } => {
@@ -713,8 +756,8 @@ fn project(
         _ => Vec::new(),
     };
     let o = document_outcome(store, &mut p, outcome)?;
-    let d = document(store, problem, &mut p, o, &rules, &[])?;
-    replay_equation_document(store, problem, outcome, &d, &[])?;
+    let d = document(store, problem, &mut p, o, &rules, assumptions)?;
+    replay_equation_document(store, problem, outcome, &d, assumptions)?;
     Ok(finish(d))
 }
 

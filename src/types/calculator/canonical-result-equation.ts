@@ -143,11 +143,6 @@ export type CanonicalEquationSet =
       relations: CanonicalEquationRelation[];
       conditions: CanonicalEquationCondition[];
     }
-  | {
-      kind: 'unconfirmed';
-      variables: string[];
-      candidates: Array<{ point: CanonicalEquationMath[]; derivations: string[] }>;
-    }
   /**
    * A region of ℝⁿ as nested cells (EQUATION-SEMIALGEBRAIC1): the first variable in one of `cells`, the next in one
    * of that cell's children, and so on. Cells of one list are disjoint and ascending.

@@ -87,11 +87,6 @@
       "count": 1
     }
   },
-  "src/lib/symbolic-engine/equation/core/representation/enclosure.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
   "src/lib/symbolic-engine/integration/core/algebraic-embedding.ts": {
     "no-useless-assignment": {
       "count": 1

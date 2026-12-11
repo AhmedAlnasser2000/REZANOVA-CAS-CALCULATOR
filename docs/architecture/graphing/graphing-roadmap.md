@@ -1,6 +1,6 @@
 # Graphing Roadmap
 
-Date: 2026-12-04. Status: **decided by the user on 2026-12-04; nothing is built.** This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
+Date: 2026-12-04, updated 2026-12-11. Status: **decided by the user on 2026-12-04.** Built so far, all on the experience track: GRAPH-E0 stages 1 and 2 (the measurements) and GRAPH-MOTION1 (the grapher's waits redefined). The kernel's first part, K1, is being built since 2026-12-09 (in three pull requests; so far its crates and their checks, the exact rationals, exact directed rounding, intervals with decorations, the tape with its evaluator, lists and shortening, the WebAssembly boundary, the comparison with today's evaluator on a corpus of the repository's formulas, exact typed numbers inside operations, exact values on a cell, and the fast paths for both with a first short run of its speed); nothing of the exact tier is built. This is the order of all Graphing work: the numeric kernel, the exact tier and the experience track.
 
 Companion documents:
 
@@ -8,6 +8,7 @@ Companion documents:
 - [Kernel roadmap](graph-kernel-roadmap.md): the technique behind each kernel part (K1 to K7). This roadmap sets the order; that document keeps the kernel's technical detail.
 - [Research record](graphing-exact-tier-research.md): the papers behind this roadmap, what each is used for, and the corrections made along the way.
 - [Research handoff](graphing-research-handoff.md): the state of today's TypeScript engine and the first survey (2026-12-02).
+- [Motion rules](graphing-motion-rules.md): how a moving value or view reaches the picture and when a picture is finished (GRAPH-MOTION1, 2026-12-09).
 
 ## 1. Decisions
 
@@ -28,6 +29,11 @@ All by the user. Earlier Graphing decisions (2026-12-02) are in `AGENTS.md` (Nat
 | 2026-12-04 | **X7:** rational parametric curves get their own exact method. Points reached only by non-real parameter values are not drawn. |
 | 2026-12-04 | **Experience track:** an investigation gate runs beside K1. Parts that are pure UI are built before the switch; parts that depend on the kernel wait for it. |
 | 2026-12-04 | **`rezanova-bigint`:** the Equation session extends it in two gates; the Graphing session reviews the interface (§5). |
+| 2026-12-08 | **The grapher's drawing waits are redefined (GRAPH-MOTION1):** nothing waits on a timer before it is drawn. A live lane carries moving sliders and the moving view; sliders are continuous; Play runs on a frame clock; the finished picture comes when its work is done. The bar is Equation.io measured in the same run. Rules: [motion rules](graphing-motion-rules.md). |
+| 2026-12-08 | **Graphing's complex arithmetic is rebuilt once, in Rust at K4,** from the literature; nothing is ported, and the old module borrowed from Equation's engine folder is left untouched until the app switches (§5). |
+| 2026-12-08 | **The sampling worker stays** until the switch; a sampled curve is shown one frame later than a GPU-drawn graph. The kernel must be able to answer a moving picture inside the frame (K1, G6). |
+| 2026-12-09 | **Waits and limits are different things.** Only the waits went in GRAPH-MOTION1; the TypeScript engine's work limits stay until K6 retires them (§2.1). |
+| 2026-12-09 | **K1's code comes first after GRAPH-MOTION1;** E0's remaining stages (the look, the state mock-ups, the report) follow it. E0's stage 3, the experiments, is dropped: GRAPH-MOTION1 answered its questions. |
 
 ## 2. The three tracks
 
@@ -37,13 +43,15 @@ Graphing's numeric kernel in Rust: crates `rezanova-graph` and `rezanova-graph-w
 
 | Part | Contents | What this roadmap adds to the kernel roadmap |
 | --- | --- | --- |
-| **K1** core | crates; tape contract with exact literals; Graphing's own rationals; exact directed rounding; decorations; the batch evaluator; the WebAssembly boundary | The evaluator is written once for any interval type, so one tape runs on double intervals and on any-precision intervals. Lists are designed into the tape. Tapes are shortened per cell where a `min`, `max`, `abs` or piecewise condition is decided on that cell. |
+| **K1** core | crates; tape contract with exact literals; Graphing's own rationals; exact directed rounding; decorations; the batch evaluator; exact typed numbers inside operations and exact values on a cell; the WebAssembly boundary | The evaluator is written once for any interval type, so one tape runs on double intervals and on any-precision intervals. Lists are designed into the tape. Tapes are shortened per cell where a `min`, `max`, `abs` or piecewise condition is decided on that cell. |
 | **K2** functions | double-word and triple-word arithmetic; elementary functions | Correct rounding for one-variable functions; proved enclosures for `pow` and `atan2`. |
 | **K3** forms | dual intervals, mean-value and affine forms | — |
 | **K4** complex | complex rectangles; certification | A proved pole-free disc first; then root counts by Pellet-type tests and certified discs. Poles are found as zeros of the reciprocal. The argument principle is not the proof. |
 | **K5** finders | the complete isolator; Krawczyk and Newton certification | Results carry ladder states, including "exactly k roots here". The exact tier is called when the input is in an exact class. Roots are never merged by a tolerance. |
 | **K6** app switch | samplers in Rust; Graphing's workers call the kernel | The finishing rule replaces work counts. The memory ceiling is a ladder state. |
 | **K7** input | compile from `rezanova-input`; lists, points, ranges | — |
+
+**Limits of the TypeScript engine that K6 retires** (recorded 2026-12-09; the user's rule is no work limit, and until the kernel's finishing rule and memory state exist a limit is the only thing that ends a hard search): sampling stops an item after 250 ms (preview), 1,000 ms (settled) or 1,500 ms (polish), after 160,000 samples or 100,000 vertices (`sampling/adaptive-policy.ts`); the marker search stops after 300 ms plus 150 ms per item, at most 1.5 s (`ptx/usePtxPointsOfInterest.ts`); the analysis panel after 600 ms (`useGraphAnalysis.ts`). Since GRAPH-MOTION1 M3 the page says so when the marker search or the analysis stops at its limit. K6's checklist names each of these as removed.
 
 ### 2.2 Exact tier (X)
 
@@ -70,7 +78,33 @@ Slider animation, the look of the graph, syntax, lists in the interface, and 3D.
 | Part | Contents |
 | --- | --- |
 | **E0** investigation | Why slider animation feels static; what Desmos, GeoGebra, Equation.io and Graphest do; what the look needs; mock-ups for how visibly the ladder's states show. It splits the later parts into "pure UI" and "needs the kernel". |
-| later parts | Named and ordered after E0. Pure UI parts are built before K6; kernel-bound parts at K6. |
+| **GRAPH-MOTION1** the waits redefined | Built (2026-12-09), pure UI. The live lane for sliders, Play and the view; continuous sliders with an optional step; Play on a frame clock with four modes and five speeds; the finished picture, the markers and the analysis without fixed waits; pan and zoom on the lane. Rules and results: [motion rules](graphing-motion-rules.md). |
+| E0, the rest | The look of the graph, the mock-ups for how visibly the ladder's states show, and the report. After K1's code (user, 2026-12-09). Stage 3, the experiments, is dropped. |
+| later parts, kernel-bound (at K6) | The moving picture of a sampled curve inside the frame (K1's frame interface makes it possible; K6 decides which pictures are computed where). Markers that travel with the curve while a slider moves (K5). Heavy and implicit curves at the full rate (K1 to K3, K5). |
+| later parts, pure UI | Named and ordered after E0's rest. The candidates below are recorded, not ordered. |
+
+#### Candidates recorded for the slider and its parameter (user, 2026-12-09)
+
+Recorded, not ordered and not started. The user decides when to start them after GRAPH-MOTION1 is finished; his present thinking is after the switch to Rust. The aim: the experience stays as simple as Desmos, and power users, engineers and researchers get deeper analysis of a parameter without a crowded interface.
+
+**The slider row.** Compact as in Desmos: the range and the step open on demand (in Desmos, by clicking the track's end labels), and one "Advanced" header with a dropdown arrow holds everything else, closed by default. Candidates for it: the sweep time typed in seconds; steps as a count; a decreasing direction; a hold at each end; Play between two marks inside the range; limits, step and value typed as mathematics (a step of π/6, a limit that depends on another slider), which needs the shared input layer.
+
+**Analysis of a parameter.** The answers are shown on what is already on screen: the track, the graph, and at most one small optional plot.
+
+| Candidate | What the user sees | Machinery | Needs |
+| --- | --- | --- | --- |
+| Critical values on the track | Ticks where the graph changes kind (for `y = x² + ax + 1`, at a = −2 and 2); the knob snaps to them | The discriminant variety and real root classification for polynomial inputs; for others the finders on F = 0, ∂F/∂x = 0 | Exact tier; K5 |
+| Regimes on the track | The track coloured between the ticks; "3 real roots for −2 < a < 2" | The same computation: the count is constant between critical values | Exact tier; K5 |
+| Plot against the parameter | A small second plot of the roots, or of any measured feature, against a | The implicit curve F(x, a) = 0 in the (a, x) plane, drawn by the implicit plotter | K6 |
+| Tolerance band | a = 2 ± 0.05 draws the band that holds every curve in that range | The parameter evaluated as an interval; thick sets | K1–K3 |
+| Solve for the parameter | "Pass through this point", "tangent to this line": every such value in range, each proved | The finders on the one-parameter equation; set inversion by intervals (SIVIA) for two or more parameters | K5 |
+| The family and its envelope | Faint curves for several values, and the curve they all touch | The discriminant of F in a (resultant of F and ∂F/∂a) | Exact tier |
+| Locus of a feature | The path of a vertex, a root or an intersection as a varies | Elimination, or certified following of the feature (paper 12 among the leads of §6) | Exact tier; K5 |
+| Two-parameter map | For two sliders, a pad in (a, b) coloured by regime; dragging in it moves both | The discriminant variety drawn by the implicit plotter; a SIVIA paving otherwise | Exact tier; K6 |
+| Guaranteed fit to data | Every (a, b) consistent with measurements ± error, beside the usual best fit | Bounded-error estimation by set inversion | K5 |
+| Travelling markers | Roots, intersections and turning points that move with the curve during a drag or Play | Certified following of each feature | K5, K6 |
+
+Sources found by search on 2026-12-09 and not yet read in full (they are read before any of this is specified): Lazard and Rouillier, "Solving parametric polynomial systems" (2004/2007); Le and Safey El Din (arXiv 2011.14136); Gaillard and Safey El Din (arXiv 2402.07782); Liang and Jeffrey on complete root classification; Jaulin and Walter, "Set inversion via interval analysis" (1993); Kieffer, Braems, Walter and Jaulin on subpavings; Desrochers and Jaulin, "Thick set inversion" (2017). Known cost: a discriminant variety is exponential in general, so beyond one or two parameters of modest degree the certified numeric route answers, with honest ladder states.
 
 ## 3. Order
 
@@ -79,7 +113,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | Step | Built | Needs |
 | --- | --- | --- |
 | 0 | This records gate (GRAPH-ROADMAP1) | — |
-| 1 | K1, X1 and E0. Worked in this order (user decision, 2026-12-04): E0, then K1's code, then X1. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
+| 1 | K1, X1 and E0. Order (user decisions, 2026-12-04 and 2026-12-09): E0's stages 1 and 2 and GRAPH-MOTION1 (built), then K1's code, then X1; E0's rest (the look, the mock-ups, the report) after K1's code. K1's specification: [k1-core-spec.md](k1-core-spec.md) | big-integer gate 1, W0A-9 BIGINT4 (§5; built) |
 | 2 | K2; X2 | step 1 |
 | 3 | K3; X3a | step 2; big-integer gate 2 if the measurement asks for it |
 | 4 | K4 | K1–K3, X3a |
@@ -105,6 +139,7 @@ Each step needs the steps it names. This is an order of prerequisites, not a sch
 | The shared input layer | the input sessions | W0B-1, after the strip-and-theme pause |
 | The theme foundation (semantic tokens) that the experience track's look work reads | G2 THEME1, Equation session | after BIGINT4 there |
 | Graphing's own complex code before W0C-2 retires Equation's TypeScript engine | K4 | step 4 |
+| **A safeguard for the meantime:** W0C-2 does not delete `src/lib/symbolic-engine/equation/numeric/complex-sampling/` or `src/lib/numeric/complex.ts` while the app's Graphing still runs on them (five Graphing files import the first). Graphing does not move, improve or copy them (user, 2026-12-08). | Equation session; told by a note from the Graphing session | to be confirmed by the Equation session when W0C-2 is planned |
 
 Not requested from the shared crate: word-size prime fields, any-precision floats and intervals, polynomial types. Those are Graphing's own code.
 
@@ -143,3 +178,4 @@ Not requested from the shared crate: word-size prime fields, any-precision float
 3. Whether X1 needs the second stopping rule for rebuilding fractions (stop at the largest quotient; Monagan 2004). The paper is still to be read. If needed, it would be its own function in the shared crate (decided 2026-12-04).
 4. The WebAssembly loader (W0C-1).
 5. The kernel roadmap's own open choices (§6 there).
+6. When the slider and parameter candidates of §2.3 start, and which of them (the user decides after GRAPH-MOTION1).

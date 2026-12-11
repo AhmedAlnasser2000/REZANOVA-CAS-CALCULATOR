@@ -14,8 +14,8 @@ import {
   type GraphViewportV1,
 } from '../../lib/graphing';
 import { graphParameterEnvironment } from './graph-controller-support';
-import { WHEEL_SETTLE_MS } from './graph-gesture-timing';
 import { useGraphComplexGpu } from './useGraphComplexGpu';
+import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
 import { ptxBadge, ptxComplexReadout, ptxComplexTracePoint, ptxNearBranchCut, type PtxComplexTrace } from './ptx/ptx-complex-trace';
 import { ptxComplexText } from '../../lib/graphing';
@@ -189,7 +189,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const liveRef = useRef<GraphViewportV1>(viewport);
   const interactingRef = useRef(false);
   const dragRef = useRef<{ x: number; y: number; viewport: GraphViewportV1 } | null>(null);
-  const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Counts the wheel's steps: a zoom ends when a display frame passes without a newer one. */
+  const wheelStepRef = useRef(0);
   const frameRef = useRef<number | null>(null);
   const [size, setSize] = useState<Size>({ width: 1, height: 1 });
   const [trace, setTrace] = useState<Trace | null>(null);
@@ -201,6 +202,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const item = tile ? document.items.find((entry) => entry.itemId === tile.itemId) : undefined;
   const mathJson = item?.kind === 'relation' && item.relation.kind === 'complex-mapping' ? item.relation.expression.mathJson : null;
   const parameters = useMemo(() => graphParameterEnvironment(document), [document]);
+  const motion = useGraphMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
   const tileFacts = useMemo(() => {
     const scale: [number, number, number] = [1, 1, 1];
     let finite = false;
@@ -217,7 +220,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const { canvasRef: gpuCanvasRef, draw: gpuDraw, status: gpuStatus } = useGraphComplexGpu({
     colorVisionMode, componentScale: tileFacts.scale, cpuSupported: tile ? tileFacts.finite : null, displayMode,
     enabled: gpuRendering === 'auto' && paneView.dimension === '2d', mathJson, parameters,
-    programKey: tile?.itemId ?? 'complex',
+    programKey: tile?.itemId ?? 'complex', readLiveValues: motion?.values,
   });
   const { paintInto: paintLocusGpu, slotRef: locusSlotRef, suppressed: locusSuppressed } = useGraphComplexLocusGpu({ document, enabled: gpuRendering === 'auto' && paneView.dimension === '2d', presentation });
   const [traceEvaluator, setTraceEvaluator] = useState<((z: { re: number; im: number }) => GraphComplexTraceValue | null) | null>(null);
@@ -268,6 +271,9 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       if (!context) return;
       // Without a z-map the pane is a plain Argand plane; loci and roots draw on either.
       if (!tile) { context.clearRect(0, 0, width, height); if (plane.length) paintArgandPlane(context, liveRef.current, { originX: 0, originY: 0, width, height }, pixelRatio); }
+      // While a slider moves, the colouring follows its live value; loci, roots and markers were found for
+      // the saved values, so they wait until the motion rests.
+      if (motion?.isSymbolLive()) return;
       if (plane.length && (!tile || displayMode === 'domain-coloring')) {
         paintLocusGpu(context, liveRef.current, interactingRef.current, width, height);
         paintComplexPlaneItems(context, cpuPlane, liveRef.current, { originX: 0, originY: 0, width, height }, pixelRatio);
@@ -281,6 +287,10 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       }
     };
   });
+  useLayoutEffect(() => motion?.subscribe(() => {
+    if (sectionRef.current) sectionRef.current.dataset.live = motion.isSymbolLive() ? 'true' : 'false';
+    paintRef.current();
+  }), [motion]);
   const requestPaint = useCallback(() => {
     if (frameRef.current !== null) return;
     frameRef.current = requestAnimationFrame(() => { frameRef.current = null; paintRef.current(); });
@@ -299,9 +309,8 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   }, [complexDots, cpuPlane, images, paintLocusGpu, plane, ptx.trace, size, tile, viewport]);
   useEffect(() => () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
-    if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
     // StrictMode remounts reuse refs; a stale frame id would block requestPaint.
-    frameRef.current = null; wheelTimerRef.current = null;
+    frameRef.current = null; wheelStepRef.current += 1;
   }, []);
 
   const moveLive = (next: GraphViewportV1) => {
@@ -318,8 +327,11 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       const cx = (live.xMin + live.xMax) / 2; const cy = (live.yMin + live.yMax) / 2;
       const hx = (live.xMax - live.xMin) / 2 * factor; const hy = (live.yMax - live.yMin) / 2 * factor;
       moveLive({ ...live, xMin: cx - hx, xMax: cx + hx, yMin: cy - hy, yMax: cy + hy });
-      if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
-      wheelTimerRef.current = setTimeout(() => { wheelTimerRef.current = null; commitLive(); }, WHEEL_SETTLE_MS);
+      // The wheel has no release: the zoom ends after a display frame with no newer step. No timer.
+      const step = wheelStepRef.current + 1; wheelStepRef.current = step;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (wheelStepRef.current === step && interactingRef.current) commitLive();
+      }));
     };
   });
   useEffect(() => {
@@ -391,7 +403,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
     return { kind: 'probe', z: { re: probe.zRe, im: probe.zIm }, w: { re: probe.wRe, im: probe.wIm },
       magnitude: probe.magnitude, phase: probe.phase, warnings: nearCut ? ['near-branch-cut'] : [] };
   };
-  return <section className="graph-complex-viewport" data-testid="graph-complex-viewport">
+  return <section className="graph-complex-viewport" data-testid="graph-complex-viewport" ref={sectionRef}>
     <div className="graph-complex-toolbar">
       <div aria-label="Complex graph dimension" role="group"><button aria-pressed={paneView.dimension === '2d'}
         onClick={() => onPaneViewChange({ dimension: '2d' })} type="button">2D</button>

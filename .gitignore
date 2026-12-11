@@ -11,6 +11,7 @@ node_modules
 # The input binder's WebAssembly module, built by `npm run build:input-wasm` (W0B-1).
 src/lib/input-language/generated/
 src/lib/calculus/new-integration/generated/
+src/lib/new-equation/generated/
 dist
 dist-ssr
 test-results/
@@ -55,3 +56,6 @@ playground/sources/editors/**/mirror/**
 !.dev.vars.example
 .env*
 !.env.example
+
+# Python bytecode (tools/equation-benchmark)
+__pycache__/

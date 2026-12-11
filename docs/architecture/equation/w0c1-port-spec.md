@@ -1,6 +1,6 @@
 # W0C-1: porting Equation's solver to Rust
 
-Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b merged (#87); PORT3 in progress (2026-12-08).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
+Date: 2026-12-07. Status: **approved by the user (2026-12-07); PORT1 merged (#84); PORT2a merged (#86); PORT2b merged (#87); PORT3 merged (#89); PORT4 merged (#93).** It is part of the [Phase 2 roadmap](equation-phase2-roadmap.md)'s Wave 0. It follows W0B-2 CONTRACT1 ([specification](w0b2-contract1-spec.md)), and W0C-2 PARITY1 follows it.
 
 This specification covers the whole port (§1–§7) and each part as it is built (§8 on). Equation's TypeScript solver (`src/lib/symbolic-engine/equation/`) is ported to `crates/rezanova-equation` in four parts. Each part matches TypeScript byte for byte on its share of the corpus. The page keeps the TypeScript solver until W0C-2, which switches the page and deletes the TypeScript engine.
 
@@ -90,7 +90,7 @@ W0A-6 SIGNREFINE1 added quadratic interval refinement.
 | **PORT2a** | representation; the one-unknown polynomial decision and its verifier (§11) | the 532 runs the router sends to the polynomial slice: the decided and verified outcome, written in full |
 | **PORT2b** | reading the rows with their notes; the router's shell; the answer, its replay and the display; the LaTeX printer in a new crate, `rezanova-display`; the preview | 1,002 runs, as whole responses: the 532 polynomial runs, 247 runs whose rows are refused while reading, and 223 runs the router refuses (an absolute value or radical of the target over ℂ). Every other run answers "not ported yet" and is not compared |
 | **PORT3** | certified numerics (isolated real zeros and their cover); the closed-form cycle (exp, log, Lambert W, trig, radicals, absolute values, the complex families); constants (§13) | adds 699 runs: the 666 closed-form runs and the 33 constants runs |
-| **PORT4** | the routing cycle: CAD, systems (with their certified points: the Krawczyk test), parameters, formulas, the real restriction, the full router | all 3,080 runs, and INPUT1's group-8 cases |
+| **PORT4** | the routing cycle: CAD, systems (with their certified points: the Krawczyk test), parameters, formulas, the real restriction, the full router (§14) | adds the other 1,203 runs (1,048 parametric, 61 CAD, 50 systems, 43 real restriction, 1 formulas), so every run that reaches the solver; INPUT1's group-8 problems, read through the binder and the bridge; and the square systems of TypeScript's own suites, the only certified system points |
 
 ## 5. Records and parity
 
@@ -191,11 +191,14 @@ Ported as they are (decision 7), each with the wave that owns it, unless the row
 | PORT2a, the verifier (`decision/verify.ts`) | The check that every point of a finite set satisfies the leaf's atoms runs only after the claimed set has been compared with the set re-derived from the leaf, so it can fail only if `decideLeaf` itself is wrong. No outcome, however tampered, reaches it with a matching set; a mutation that skips it is not caught by any test. Not a wrong answer: a second line of defence that tests cannot exercise without breaking the decision | W1 (housekeeping): decide whether to keep it, or to test it with a deliberately broken leaf decision |
 | PORT2b, the answer document (`result.ts`) | `projectEquationOutcome` turns a document over the size bounds into the typed stop `stopped: result-size`, but it never can: the document builder (`buildCanonicalResultDocument`) checks it with the same default bounds first and throws, so an oversized answer becomes the error "Canonical result rejected: Canonical result exceeds the 10000 node limit." (or the depth or byte limit). Not a wrong answer: an error where a typed stop was meant | W1 (housekeeping): check the size before building, or build without the size check, so the typed stop is reached |
 | PORT2b, the printer (`display/printer/equation.ts`, `power`) | **A wrong displayed value, fixed in both engines** (user, 2026-12-08). A negative exponent whose numerator is −1 was shown as 1/base whatever its denominator: x^(−1/2) as 1/x, 2^(−1/2) as 1/2. The document was right; the page was not. One corpus run showed it (L310 over ℝ, tan(√ln(1/x²)) ≤ 1: exp(−t²/2) shown as 1/exp(t²)). Now base^(−p/q) reads 1/base^(p/q), and 1/base only for the exponent −1; TypeScript's printer tests gained three cases | fixed in PORT2b |
-| PORT2b, the request check (`service/service.ts`) | A request object whose `rows` is not an array makes `executeEquation` throw instead of answering: `failed` maps `request.rows` to empty notes before the request check's answer is built. Rust answers it with the "Invalid request" response. Not a wrong answer, and the page never sends one; the vectors hold only requests whose rows are an array | W0C-2: the worker's own error path, or the same response |
-| PORT2b, reading a document (`result-read.ts`, `readRootBinders`) | A complex root binder is read back by its exact disk, which must equal the reading engine's own canonical disk for that root. The disk follows the float guesses (§1), so a document written with V8's floats cannot be read where Rust's correctly rounded floats give another disk: replay refuses it ("a root binder does not isolate exactly one root"). One corpus run has such a root (L1257/complex, (z² + 1)³ = 1 + i, §10). Not a wrong answer: the document is refused, never misread | W0C-2: History reads documents TypeScript wrote, so read a complex binder by isolation (its disk holds exactly one root) |
+| PORT2b, the request check (`service/service.ts`) | A request object whose `rows` is not an array makes `executeEquation` throw instead of answering: `failed` maps `request.rows` to empty notes before the request check's answer is built. Rust answers it with the "Invalid request" response. Not a wrong answer, and the page never sends one; the vectors hold only requests whose rows are an array | closed at W0C-2 PARITY1: the page checks every request first, and Rust answers it ([PARITY1 spec](w0c2-parity1-spec.md) §5) |
+| PORT2b, reading a document (`result-read.ts`, `readRootBinders`) | A complex root binder is read back by its exact disk, which must equal the reading engine's own canonical disk for that root. The disk follows the float guesses (§1), so a document written with V8's floats cannot be read where Rust's correctly rounded floats give another disk: replay refuses it ("a root binder does not isolate exactly one root"). One corpus run has such a root (L1257/complex, (z² + 1)³ = 1 + i, §10). Not a wrong answer: the document is refused, never misread | closed at W0C-2 PARITY1: no TypeScript-written Equation document is stored anywhere (drafts keep rows and limits; History holds no Equation answers) ([PARITY1 spec](w0c2-parity1-spec.md) §5) |
 | PORT2b, the printer (`display/printer/equation.ts`, `join`) | A display name given for a symbol (a root binder's `r_{1}`) counts as starting with "other", so no space follows a control word before it: π·r₁ prints `\pir_{1}`, which LaTeX reads as an unknown command `\pir`. No corpus run reaches it (checked on all 2,904 runs). Not a wrong value: the row would fail to render | W1 (housekeeping): give named atoms the starting class of their text |
 | PORT3, the closed-form verifier (`generators/verify.ts`, `evidence` and the leaf check) | The guard meant to skip a single-point interval, `i.lo !== i.hi`, compares the endpoint objects, not their values, so it never skips: an interval [a, a] would be sampled with `sampleBetween(a, a)`, which asks for a rational strictly between equal values. Normalized interval sets never hold such an interval (a single point is a finite point), so no answer reaches it; Rust samples every interval, as TypeScript does. Not a wrong answer | W1 (housekeeping): compare the ends' values |
 | PORT3, the closed-form verifier (`generators/verify.ts`, the leaf check) | As in PORT2a's verifier: the checks that each point and each interval's sample satisfy the leaf's atoms run only after the claimed set has been compared with the set re-derived from the leaf, so they can fail only if `decideClosedForm` itself is wrong. A mutation that skips the interval samples there is caught by no test. The evidence step that runs first (each point, closed end and interval sample against the original relations) is reachable, and a new Rust case pins its interval sample (eˣ > 2 claimed on (−∞, ln 2)). Not a wrong answer | W1 (housekeeping): with PORT2a's row, decide whether to keep these second-line checks or test them with a broken decision |
+| PORT4, the systems solver's guesses (`numeric/floats.ts`, V8's `Math`) | V8's `Math.log(3)` and `Math.tan(1e22)` are one unit off the correctly rounded value (checked at 60 and 150 digits). Only Newton guesses use them; proofs stay exact. The parity harness replays V8's values; Rust's product mode uses correctly rounded ones (decision 1), so a certified point's box may differ there and is compared by meaning (§14) | — (V8's rounding, not ours) |
+| PORT4, parameter cells (`parameters/cells.ts`) | **A wrong response, fixed in both engines** (user, 2026-12-09). A cell with one root set wrapped it in a one-member union, which the answer document refuses ("Invalid union set"): L859–L861 over ℂ, (xⁿ + x + 1)/(x − m) = 0, ended in that error. A single set is now returned as itself; TypeScript's parameters suite gained a case. The referee re-recorded; PORT1–PORT3's recorded lines are unchanged | fixed in PORT4 |
+| PORT4, the systems verifier (`systems/verify-nonlinear.ts`, `holdsAt`) | An exact non-rational value over ℂ takes its sign from `complexIsZero(…) ? 0 : 1`. `complexIsZero` answers `true`, `false`, `'undefined'` or `'unknown'`, and the two strings are truthy, so they would read as zero. They cannot arise there: the exact evaluation that reached this branch makes `complexIsZero` answer `true` or `false`. Rust reads anything but "non-zero" as zero, as TypeScript does. Not a wrong answer | W1 (housekeeping): compare with `true`, as the function's later branch does |
 
 ## 10. Results
 
@@ -367,6 +370,44 @@ The verifier's other per-point check (each point satisfies the leaf) cannot be r
 - **All 699 together:** TypeScript 61.5 s, native 30.9 s, WebAssembly 72.9 s; L430 over ℂ alone is 56.1 s of WebAssembly's total.
 - **The earlier sets, measured again:** the base pipeline TypeScript 52.1 s, WebAssembly 3.5 s (15.0×); whole decisions TypeScript 1,177 ms, WebAssembly 884 ms; the response file's 1,726 requests (PORT2b's and PORT3's ordinary runs) TypeScript 22.4 s, native 7.2 s, WebAssembly 11.7 s, median 2.61×. 75 are slower in WebAssembly: 55 take under 6 ms either way (mostly refusals and request checks), 10 are polynomial runs over ℂ as in PORT2b, and 10 are closed-form runs at 0.65× or above, the 6 above among them.
 
+### PORT4 (2026-12-09)
+
+- **The ports:** every file §14 lists. The router answers every route with its verifier in TypeScript's order; "not ported yet" and the harness's "needs the CAD check" category are gone. Certified system points go into the document and are read back through their certificate (`certifyPoint`); the display shows them; `specialize` calls the systems solver.
+- **The vectors** (`responses.tsv` and `responses-slow.tsv`, written by the referee): 1,248 new lines join PORT2b's and PORT3's 1,739.
+  - **The ordinary file** gains 1,195: the 1,150 corpus runs under 1 s, group 8's 36 requests (18 problems over ℝ and ℂ; x²° = 1 is blocked by the binder) and the 9 seeded certified systems (`seeded/…`). **The slow file** gains PORT4's 53 runs over 1 s.
+  - **The tally,** pinned in `responses-tally.txt` and `responses-slow-tally.txt`:
+    - ordinary file: 2,921 responses, 2,920 byte for byte and 1 by meaning (L1257/complex, PORT2b's);
+    - slow file: 66 responses, all byte for byte in the referee mode; in the product mode 62 equal by meaning and 4 refused where TypeScript stopped, counted equal (§14): L623, L663, L805 and L851 over ℝ, CAD runs where the product mode gives a typed refusal instead of a stop (L623's is "incomplete").
+  - **Every PORT4 line matches TypeScript byte for byte** in the referee mode, the 7 CAD runs TypeScript stopped on its work limit included (all in the slow file), so the "better" tally is 0. In the product mode every ordinary line is equal by meaning.
+  - **Group 8** answers as the plan listed (the gaps go to W3, W4, W5 and U1, §14); the seeded systems carry certified points through the document, replay and display, which no corpus answer reaches.
+  - **The routes:** all 2,904 runs take TypeScript's route (`routes-tally.txt`).
+  - **Replayed** natively with 64-bit and 32-bit digits (the `vectors` profile) and in the plain and SIMD WebAssembly harness builds. No run stops where TypeScript answered.
+  - **The same outputs everywhere:** work and allocation (ordinary 16,881,290,618 and 1,290,366,633; slow 238,561,593,512 and 13,524,932,702) and the digests, pinned in `responses-outputs.txt` and `responses-slow-outputs.txt`, are equal in all four. PORT1–PORT3's recorded lines are unchanged byte for byte; PORT1's and PORT2a's digests are unchanged.
+- **The slow file, checked once and parked** (§13): every line in both modes, natively with 64-bit digits (2,049 s; it wrote the pins) and 32-bit digits (2,593 s), and in the plain (2,515 s) and SIMD (2,541 s) WebAssembly builds, all equal. These are whole passes, not per-run times. Taken together they suggest Rust is **slower than TypeScript on these runs:** about 1,000 s a mode natively for PORT4's 53 (PORT3's 13 take 26 s), against 334 s in TypeScript's one pass of the share. Which runs carry it is not measured; per-run times wait for the slow runs' re-keying (open questions).
+- **The engine checks** (`npm run test:equation-engine`):
+  - Node, the plain and SIMD product modules: all 2,921 ordinary responses by meaning, 0 better, 1,753 previews where the referee gave them, each document approved by the schema-7 validator (45 s each).
+  - Chromium, through the pool and real workers: the 2,921 in 66.9 s.
+- **TypeScript's own suites,** ported with their cases and expected answers: about 120 tests (`cad/` five suites, `parameters/` assume, kernels, parameters, shift and tidy, `systems/` linear, nonlinear and verify-zero-dim, `numeric/` contract, systems and systems-mixed, and `logic/`); the LaTeX-row requests of `equationRows` and `autoTargets` are in `core/suite_rows.tsv`. The leaf modules match TypeScript on 55 calls with node counts (`core/leaf_cases4.rs`). The zero product of 13 factors runs only in the optimised lane (§14).
+- **Fixed while porting (Rust only):** the stop is sticky, as TypeScript's is (§14). Before it, 4 slow runs differed in the referee mode, all through `domainConditions`; all match since.
+- **Mutation checks,** 8 of 8 caught. Two first survived and gained a test: the Krawczyk test accepting a box its image only touches (x² − 1 on [0, 2], where TypeScript also answers "unknown") and a certified point read back without its certificate.
+
+| Mutation | Caught by |
+| --- | --- |
+| The Krawczyk test accepting a box its image only touches (`numeric/interval`) | the new touching-box case |
+| CAD's projection dropping a discriminant | 9 tests: the CAD leaf and suite tests, the leaf cases, the parameters and shift suites |
+| A CAD sample taken on a section instead of a sector | 14 CAD tests and more |
+| A parameter case's condition loosened from > to ≥ (`parameters/cells`) | 6 parameters suite tests |
+| The real restriction keeping a non-real point | the leaf cases |
+| The zero-dimensional verifier skipping a point's check | the nonlinear verifier's tampering test and the number-field check |
+| Formulas deciding ∨ as ∧ | 3 logic tests |
+| A certified point read back without its certificate | the new read-back case (a box around (1, 1) reads back; one around no solution is refused) |
+
+**Speed against TypeScript** (`npm run bench:equation-port`, 2026-12-09): whole responses with their previews, both engines bisecting, best of 3 after a warm-up pass, in Node 24. The slow file is left out (§13).
+- **PORT4's 1,195 ordinary runs:** TypeScript 46.3 s; Rust native 17.1 s (2.7×); WebAssembly 26.6 s (1.7×; SIMD 27.7 s).
+  - Per run, TypeScript ÷ WebAssembly: median 2.75×, top tenth from 3.64×. The slowest in TypeScript is group 8's diode row solved for V over ℝ (`input1/3/real`): 2,082 ms, WebAssembly 936 ms.
+  - **22 are slower in WebAssembly** (the lowest 0.67×): L65, L947, L861, L779, L59, L1255, L957, L579, L858, L860, L518, L959, L903, L142, L897, L841, L107 and L958 over ℂ; L1180, L948, L156 and L154 over ℝ. Natively only L65 over ℂ (0.99×) and L947 over ℂ (0.95×). Not profiled yet.
+- **The earlier sets, measured again:** the base pipeline TypeScript 60.7 s, WebAssembly 3.9 s (15.8×); whole decisions 1,259 ms against 921 ms; PORT2b's 1,040 requests 6.5 s against 3.8 s (median 2.80×, 97 slower, mostly refusals and request checks under 6 ms); PORT3's 686 runs 19.1 s against 8.6 s (median 2.90×, 6 slower, as before).
+
 ## 11. PORT2a
 
 PORT2 is split in two (user, 2026-12-08): PORT2a ports the maths of the polynomial route, and PORT2b ports the response.
@@ -497,6 +538,7 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 - **Checked and timed once,** on 2026-12-08: all 13 byte for byte, in release natively with both digit sizes and in both WebAssembly harness builds, their tally and outputs pinned in `responses-slow-tally.txt` and `responses-slow-outputs.txt`; their times are in §10.
 - **From 2026-12-09, no lane runs them.** The referee keeps their recorded lines instead of answering them again, and fails if a line is missing or its request or route changed. The two Rust tests stay, ignored, for the gate. The WebAssembly parity, the engine checks and the benchmark leave the file out.
 - **The gate is to be discussed after PORT3** (user): it is not only about speed. A run may be slow from a poor optimisation, from missing machinery that would handle the problem more efficiently, or from broken logic.
+- **The plan** (user, 2026-12-09, after Gemini's review and the literature; [evaluation and plan](../../../.memory/sessions/2026-12/2026-12-09/2026-12-09__w0c1-port4/slow-runs-evaluation.md)): no gate now. The runs stay parked through PARITY1, then only those over 1 s in WebAssembly stay parked. W2–W5 each claim and profile their runs. A dedicated gate, SLOWRUNS1, comes after W5, before U1 (the [roadmap](equation-phase2-roadmap.md)'s rows).
 
 **Stopped runs:** where TypeScript stopped on its work limit, a Rust stop with the same document is exact, and a verified Rust answer is "better" (decision of 2026-12-07). A Rust stop where TypeScript answered fails, and is brought to the user rather than hidden by raising a limit.
 
@@ -504,3 +546,55 @@ Plus what PORT2b left as "not ported yet" on these routes: the router's closed-f
 
 **The harness's tally** gains "better": TypeScript stopped on its work limit and Rust answered in both modes. The service answers only after independent verification, and the engine checks also require the schema-7 validator's approval (`tools/equation-port/response-meaning.ts`).
 
+## 14. PORT4
+
+PORT4 ports the routing cycle. After it, Rust answers every run that reaches the solver, byte for byte with TypeScript; the page keeps TypeScript until W0C-2.
+
+**Decided (user, 2026-12-09):**
+- **One pull request,** on its own branch from `main` after PORT3 (#89) merged.
+- **The vector tests run in an optimised test build** with overflow checks and debug assertions on (the `vectors` profile), PORT1–PORT3's with PORT4's; the unoptimised lanes keep the unit tests. PORT4's runs under 1 s take 57.5 s in TypeScript, 2.6 times all earlier parts together, about 20 more minutes of unoptimised lanes per CI run.
+- **INPUT1's group 8 are parity cases;** what TypeScript gets wrong or leaves undone today goes to a wave: constants together with parameters (the Coulomb row, 30°15′ = a) to W3, a check with no unknown (sin 30° + cos(π/3) = 1) to W5, answers in degrees to U1, "x = 0/k" to W5's simplifier, arcsin of the unknown over ℂ to W4.
+- **The one-member union is fixed in both engines** (§9).
+- **PORT4's runs over 1 s in TypeScript** (53, a list fixed by name in the referee) are checked and timed once, then parked with PORT3's 13 (§13).
+
+**The share,** measured on the frozen TypeScript engine (2026-12-09, one pass): 1,203 runs.
+- 1,048 parametric (553 over ℝ, 495 over ℂ), 61 CAD, 50 systems (28 over ℝ, 22 over ℂ), 43 real restriction, 1 formulas run.
+- 657 solved, 502 incomplete, 23 empty, 11 unsupported, 7 stopped on the work limit (all CAD), and 3 errors (the union bug).
+- 391.5 s in all: 1,150 runs take 57.5 s; 53 take over 1 s (36 parametric, 17 CAD), 334 s together, the slowest L60 over ℝ at 39.6 s.
+- No answer carries a certified system point: only TypeScript's suites reach that path.
+
+**What PORT4 ports** (about 4,400 TypeScript code lines, one Rust module per file under `core/`):
+
+| Part | TypeScript (`core/`) |
+| --- | --- |
+| certified system points | `numeric/interval`, `floats`, `krawczyk`, `identity`, `contract`, `systems`, `cover-box` |
+| CAD | `cad/projection`, `fiber`, `decompose`, `region`, `locate`, `feasible`, `atoms`, `cases`, `verify`, the rest of `solve` |
+| parameters | `parameters/bivariate`, `shift`, `tidy`, `cells`, `tree`, `exclusions`, `kernels`, `outer-power`, `product`, `solve`, `verify`, the rest of `assume` |
+| systems | `systems/linear`, `polynomial`, `zero-dim`, `verify-zero-dim`, `eliminate`, `solve`, `verify`, `verify-nonlinear` |
+| formulas, the real restriction, the router | `logic/decide`, `real-restriction`, the rest of `decide.ts` |
+
+- **The cycle:** 18 of these files import one another, with `decide.ts` and PORT3's `parameters/constants` and `specialize`; they land together.
+- **Finished on the Rust side:** the full router and every verifier in TypeScript's order; certified points and assumptions in the document; an `isolated-real-point` read back through `certifyPoint`; the display's certified system solutions; `specialize`'s call into the systems solver.
+- **Floats:** the systems solver's guesses (`numeric/floats`) call `Math.exp`, `log`, `tan`, `pow`, `asin`, `acos` and `atan`. `core/float.rs` computes each correctly rounded in our own code (decision 1); the referee records V8's values for the parity harness, as for `sin`, `cos` and `log2`. Only guesses use them; proofs stay exact.
+- **Not ported:** `algebra/wire`, `representation/wire` and `representation/search` (only tests import them); `service/equation.worker` (Rust has its own boundary); `closeout/slow-cases.test.ts` (its cases are corpus runs).
+
+**The vectors:**
+- The share becomes every route, and the router check (`routes.tsv`) asks Rust for TypeScript's route on every run.
+- **Group 8** (`input1/…`): the 19 problems over ℝ and ℂ, read as the page reads them (`nodeBinder`, the bridge's `lowerProblem`, `problemRecord`). Solve for is INPUT1's where its answers name one: V for both diode rows, x for ½kx² = ½k_BT, m for E = mc²; automatic otherwise. Requests refused over ℂ are vectors too; x²° = 1 is blocked by the binder and makes no request.
+- **Seeded certified systems** (`seeded/…`): the square systems of TypeScript's `numeric/systems` and `systems-mixed` suites, the only answers with certified points, checked through the document, its replay and the display.
+- **The product mode:** a certified point's box may differ only where Rust's correctly rounded guess differs from V8's; then the two answers are the same when both boxes are proven by Krawczyk to hold one solution and their intersection is proven too.
+
+**Decided while building (user, 2026-12-09):**
+- **The zero product of 13 factors** (`parameters/shift_tidy_tests.rs`, TypeScript's heaviest suite case) runs only in the optimised lane: it is ignored in the unoptimised lanes, and `tools/run-rust-core.mjs` runs it with the vectors.
+- **The slow file's one-time check runs as planned:** the whole file, natively with both digit sizes and in both WebAssembly builds, then parked (§10, §13).
+- **A refusal where TypeScript stopped counts as equal.** When TypeScript stopped on its work limit, Rust's referee mode matches it byte for byte, and Rust's product mode answers with a typed refusal (incomplete, undecided or unsupported), the run counts as equal, in the product mode only. The harness and the engine checks count these separately ("refused in the product mode where TypeScript stopped"). This extends 2026-12-07's rule that a Rust stop where TypeScript stopped is equal.
+
+**Port notes:**
+- **The stop is sticky.** Once TypeScript's `ExecutionContext` stops, every later check throws the same stop again (`#stopped`). So after a stopped solve, the service's domain conditions stop too, and the service catches that and shows none. The Rust context now keeps its stop in the same way (`Ctx::stopped`). Before that, 4 slow runs showed domain conditions where TypeScript showed none (§10).
+- **Verifier failure texts:** seven verifier failures that TypeScript builds with a detail keep only their fixed text in Rust:
+  - `cad/verify`: "… at a sample (detail)" and "a decomposition answer is never <kind>";
+  - `parameters/verify` and `systems/verify-nonlinear`: "a sample is not decidable: <reason>";
+  - `systems/verify` and `verify-nonlinear`: "unexpected <kind> set …" and "expected a finite set, got <kind>".
+
+  A verifier fails only on a wrong answer, so no vector reaches these texts.
+- **Coulomb's row** (group 8) is solved with automatic targets, like every group-8 row INPUT1 names no target for.

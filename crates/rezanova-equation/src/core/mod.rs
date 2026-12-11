@@ -14,9 +14,13 @@ pub mod insertion;
 pub mod js_sort;
 #[cfg(test)]
 mod leaf_cases;
+#[cfg(test)]
+mod leaf_cases4;
+pub mod logic;
 pub mod numeric;
 pub mod parameters;
 pub mod periodic;
+pub mod real_restriction;
 pub mod representation;
 pub mod systems;
 #[cfg(test)]

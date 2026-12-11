@@ -371,3 +371,49 @@ fn powers_of_powers_by_their_real_meaning() {
         (zero_form(r#"["Power",["Add",-1,"x"],["Rational",1,3]]"#, 2), none)
     );
 }
+
+/// Nested absolute values (W1a): a point beside an interval is written as [c, c], which the verifier once sampled
+/// until the work limit (the page shows it as {0} ∪ [1, ∞)). Every answer is derived by hand
+/// (`docs/architecture/equation/w1-spec.md` §6).
+#[test]
+fn nested_absolute_values_w1a() {
+    let nested = |c: i64| format!(r#"["Equal",["Abs",["Add","x",["Multiply",-1,["Abs",["Add","x",-{c}]]]]],{c}]"#);
+    let (one, three) = (nested(1), nested(3));
+    check(
+        &[
+            ("|x − |x − 1|| = 1: {0} ∪ [1, ∞)", one.as_str(), "[0, 0] ∪ [1, +inf)"),
+            ("|x − |x − 3|| = 3: {0} ∪ [3, ∞)", three.as_str(), "[0, 0] ∪ [3, +inf)"),
+            (
+                "||x| − 1| = 1",
+                r#"["Equal",["Abs",["Add",["Abs","x"],-1]],1]"#,
+                "{-2, 0, 2}",
+            ),
+            (
+                "|x + |x|| = 0",
+                r#"["Equal",["Abs",["Add","x",["Abs","x"]]],0]"#,
+                "(-inf, 0]",
+            ),
+            (
+                "|x| − |x − 1| = 1",
+                r#"["Equal",["Add",["Abs","x"],["Multiply",-1,["Abs",["Add","x",-1]]]],1]"#,
+                "[1, +inf)",
+            ),
+            (
+                "|x − |x − 1|| = |x − 1| (nested on both sides)",
+                r#"["Equal",["Abs",["Add","x",["Multiply",-1,["Abs",["Add","x",-1]]]]],["Abs",["Add","x",-1]]]"#,
+                "{0, 2/3, 2}",
+            ),
+            (
+                "|x − |x − 1|| ≤ 1",
+                r#"["LessEqual",["Abs",["Add","x",["Multiply",-1,["Abs",["Add","x",-1]]]]],1]"#,
+                "[0, +inf)",
+            ),
+            (
+                "|x − |x − 1|| < 1",
+                r#"["Less",["Abs",["Add","x",["Multiply",-1,["Abs",["Add","x",-1]]]]],1]"#,
+                "(0, 1)",
+            ),
+        ],
+        real,
+    );
+}

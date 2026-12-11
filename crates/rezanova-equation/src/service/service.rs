@@ -11,19 +11,19 @@ use rezanova_contract::json::Json;
 
 use crate::core::decide::decide_equation;
 use crate::core::execution::{Code, Ctx, EqError, Refinement, Stop};
+use crate::core::parameters::assume::assume_outcome;
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::solution_set::EquationOutcome;
+use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
 use crate::new_equation::error::equation_error;
 use crate::new_equation::rows::RowNote;
 use crate::new_equation::types::{EquationRequest, read_request};
 use crate::presentation::{present_all, present_condition_list};
 use crate::result::{
-    ResultError, preview_equation_document, project_conditions, project_equation_outcome, with_stored_problem,
+    EquationAssumed, ResultError, preview_equation_document, project_conditions, project_equation_outcome,
+    with_stored_problem,
 };
 use crate::service::input::{LowerError, domain_conditions, lower_equation};
 
-/// The answer to a run on a route not ported yet (PORT1's response).
-pub const NOT_PORTED: &str = "Not solved by the Rust engine yet.";
 /// TypeScript's message for a request it refuses.
 pub const INVALID_REQUEST: &str =
     "Invalid request: rows exceed 64 KiB, no unknown is chosen, or the limits are invalid.";
@@ -67,7 +67,6 @@ fn code_name(code: Code) -> &'static str {
         Code::NonexactDivision => "nonexact-division",
         Code::Resource(_) => "resource",
         Code::VerificationFailed => "verification-failed",
-        Code::NotPorted => "not-ported",
     }
 }
 
@@ -140,9 +139,6 @@ pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), 
                     None,
                     ctx,
                 ),
-                Failure::Core(EqError {
-                    code: Code::NotPorted, ..
-                }) => failed(request, NOT_PORTED, None, None, None),
                 Failure::Core(e) => failed(
                     request,
                     &format!("{}: {}", code_name(e.code), e.reason),
@@ -164,8 +160,10 @@ fn run(
     let lowered = lower_equation(store, request)?;
     let (problem, assumptions, notes) = (lowered.problem, lowered.assumptions, lowered.notes);
     let full = decide_equation(store, &problem)?;
-    // `assumeOutcome` returns at once without assumptions (with assumptions, reading the rows already stopped).
-    let (outcome, complete) = (full, true);
+    let (outcome, complete) = match assume_outcome(store, &problem, &assumptions, &full) {
+        Ok(assumed) => (assumed.outcome, assumed.complete),
+        Err(e) => (resource_outcome(e)?, true),
+    };
     let digits = request.digits as usize;
     if matches!(outcome, EquationOutcome::Solved { .. } | EquationOutcome::Empty { .. }) {
         let preview = preview_equation_document(store, &problem, &outcome, &assumptions)
@@ -189,7 +187,16 @@ fn run(
             Err(other) => return Err(other),
         }
     }
-    let projected = project_equation_outcome(store, &problem, &outcome, &assumptions)?.document;
+    let assumed = EquationAssumed {
+        assumptions: &assumptions,
+        full: if matches!(outcome, EquationOutcome::Resource(_)) {
+            &outcome
+        } else {
+            &full
+        },
+    };
+    let projected =
+        project_equation_outcome(store, &problem, &outcome, (!assumptions.is_empty()).then_some(assumed))?.document;
     // The problem as the page read it, copied into the answer unchanged (W0B-2 CONTRACT1).
     let document = with_stored_problem(projected, request.json.get("problem"))?;
     let presentations = present_all(store, &document, digits)?;
@@ -276,5 +283,59 @@ mod tests {
             "at the first limit with a preview ({lo} of {full})"
         );
         println!("at the first limit with a preview ({lo} of {full}): {answer}");
+    }
+
+    /// A request in x (and the parameter a) from page rows, with a work limit.
+    fn rows_request(rows: &[(&str, &str, &str)], work: u64) -> Json {
+        let rows: Vec<String> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, (json, symbols, sign))| {
+                format!(r#"{{"kind":"relation","json":{json},"symbols":{symbols},"signs":["{sign}"],"source":{i}}}"#)
+            })
+            .collect();
+        let input: Vec<String> = (0..rows.len()).map(|i| format!(r#"{{"math":"row {i}"}}"#)).collect();
+        parse(&format!(
+            r#"{{"rows":[{}],"input":[{}],"targets":["x"],"domain":"real","limits":{{"work":{work},"allocation":1000000000000}},"digits":6}}"#,
+            rows.join(","),
+            input.join(",")
+        ))
+        .expect("request")
+    }
+
+    fn outcome_and_text(r: &Json) -> (String, String) {
+        let document = r.get("document");
+        let kind = document
+            .and_then(|d| d.get("primary"))
+            .and_then(|p| p.get("outcome"))
+            .and_then(|o| o.get("kind"))
+            .and_then(Json::as_str)
+            .unwrap_or("-");
+        let text = r
+            .get("presentations")
+            .and_then(|p| p.get("exact"))
+            .and_then(|e| e.get("plainText"))
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        (kind.to_string(), text.to_string())
+    }
+
+    /// |x − |x − 1|| = 1 (W1a): answered with little work, shown as a point beside an interval; with a parameter,
+    /// a typed refusal at once (W3's parametric gate owns it), never a stop.
+    #[test]
+    fn nested_absolute_values_answer_without_running_to_the_limit() {
+        const NESTED: &str = r#"["Equal",["Abs",["Subtract","x",["Abs",["Subtract","x",1]]]],1]"#;
+        let r = execute_equation(&rows_request(&[(NESTED, r#"["x"]"#, "eq")], 10_000_000), &mut |_| {});
+        assert_eq!(
+            outcome_and_text(&r),
+            ("solved".to_string(), "x ∈ {0} ∪ [1, ∞)".to_string())
+        );
+        const PARAMETER: &str = r#"["Equal",["Abs",["Subtract","x",["Abs",["Subtract","x","a"]]]],"a"]"#;
+        let rows = [
+            (PARAMETER, r#"["a","x"]"#, "eq"),
+            (r#"["Greater","a",0]"#, r#"["a"]"#, "order"),
+        ];
+        let r = execute_equation(&rows_request(&rows, 10_000_000), &mut |_| {});
+        assert_eq!(outcome_and_text(&r).0, "incomplete");
     }
 }

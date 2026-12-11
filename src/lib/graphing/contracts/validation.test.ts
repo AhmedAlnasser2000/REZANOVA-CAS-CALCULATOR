@@ -27,6 +27,20 @@ describe('Graph v1 contract validators', () => {
     expect(validateGraphRelation({ kind: 'explicit-y', rhs: expression, origin: 'bare-expression' }).ok).toBe(true);
     expect(validateGraphCondition({ kind: 'comparison', left: expression, operator: '<=', right: { mathJson: 1, freeSymbols: [] } }).ok).toBe(true);
     expect(validateGraphParameter({ version: 1, parameterId: 'a', symbol: 'a', origin: 'slider-created', value: 1, minimum: -2, maximum: 2, step: 0.1 }).ok).toBe(true);
+    // Version 2 may leave the step out (a continuous slider); version 1 always has one.
+    const slider = { parameterId: 'a', symbol: 'a', origin: 'slider-created', value: 1, minimum: -2, maximum: 2 };
+    expect(validateGraphParameter({ version: 2, ...slider }).ok).toBe(true);
+    expect(validateGraphParameter({ version: 2, ...slider, step: 0.5 }).ok).toBe(true);
+    expect(validateGraphParameter({ version: 2, ...slider, step: 0 }).ok).toBe(false);
+    // Version 2 may store how the slider plays; a slider saved with the old play fields still opens.
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'indefinitely', speed: 0.25 } }).ok).toBe(true);
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'sideways', speed: 1 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 2, ...slider, play: { mode: 'once', speed: 0 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 1, ...slider, step: 0.1, play: { mode: 'once', speed: 1 } }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 2, ...slider, animation: { enabled: true, direction: 'forward', periodMs: 4800 } }).ok).toBe(true);
+    expect(validateGraphParameter({ version: 1, ...slider }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 2, ...slider, value: 3 }).ok).toBe(false);
+    expect(validateGraphParameter({ version: 3, ...slider }).ok).toBe(false);
     expect(validateGraphStopReason({ code: 'sampling-budget-exceeded', detailCode: 'maximum-samples' }).ok).toBe(true);
     expect(validateGraphViewport({ coordinateSystem: 'cartesian', xMin: -10, xMax: 10, yMin: -5, yMax: 5 }).ok).toBe(true);
     expect(validateGraphRevisionSet({ mathematics: 1, viewport: 2, parameter: 3 }).ok).toBe(true);

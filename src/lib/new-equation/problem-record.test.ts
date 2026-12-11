@@ -9,7 +9,6 @@ import { nodeBinder } from '../input-language/binder-node';
 import type { BoundProblem, RowInput } from '../input-language/contract';
 import { validateCanonicalResultDocument } from '../result-contract/current';
 import { equationFixtures } from '../result-contract/current/equation-fixtures.test-support';
-import { PROBLEM_NOT_STORED, withStoredProblem } from '../symbolic-engine/equation/result';
 import { problemRecord, rebuildProblemRecord, sameProblem, storesRows } from './problem-record';
 import { DEFAULT_EQUATION_LIMITS } from './types';
 
@@ -22,9 +21,14 @@ beforeAll(async () => { binder = await nodeBinder(); });
 
 const answer = () => JSON.parse(JSON.stringify(equationFixtures.finite)) as CanonicalEquationDocument;
 
-/** Stores the record in an answer, writes it out, reads it back through the validator and returns the stored part. */
+/**
+ * Stores the record in an answer, writes it out, reads it back through the validator and returns the stored part. The
+ * engine stores it (Rust's `with_stored_problem` since W0C-2 PARITY1, checked by the `stored/…` response vectors, the
+ * too-large and malformed records included); here it is placed as the engine places it.
+ */
 function storedAndReadBack(record: CanonicalEquationProblem): CanonicalEquationProblem {
-  const written = JSON.stringify(withStoredProblem(answer(), record));
+  const document = answer();
+  const written = JSON.stringify({ ...document, primary: { ...document.primary, problem: record } });
   const read = validateCanonicalResultDocument(JSON.parse(written));
   if (!read.ok) throw new Error(`${read.failure.message} at ${read.failure.path}`);
   const primary = read.validated.value.primary;
@@ -97,18 +101,6 @@ describe('the stored problem rebuilds exactly (W0B-2 CONTRACT1)', () => {
     expect(sameProblem(rebuildProblemRecord(other, r => binder.bind(r), binder.build), other)).toBe(false);
     const lost = { ...record, symbols: record.symbols.map(s => ({ ...s, origin: { k: 'undeclared' } })) };
     expect(sameProblem(rebuildProblemRecord(lost, r => binder.bind(r), binder.build), lost)).toBe(false);
-  });
-
-  it('keeps the answer and says so when the problem does not fit the document', () => {
-    const rows: RowInput[] = [{ math: 'x^2=4' }];
-    const record = problemRecord(binder.bind(rows), rows, null, DEFAULT_EQUATION_LIMITS, binder.build);
-    const kept = withStoredProblem(answer(), record, { maxBytes: JSON.stringify(answer()).length + 64 });
-    expect(kept.primary.problem).toBeUndefined();
-    expect(kept.warnings).toContain(PROBLEM_NOT_STORED);
-    expect(kept.primary.outcome).toEqual(answer().primary.outcome);
-    expect(withStoredProblem(answer(), undefined)).toEqual(answer());
-    // A malformed record is a bug, never silently dropped.
-    expect(() => withStoredProblem(answer(), { ...record, symbols: [{ key: 'x' }] } as unknown as CanonicalEquationProblem)).toThrow(/stored problem is invalid/);
   });
 
   it('records the binder that read the rows', () => {

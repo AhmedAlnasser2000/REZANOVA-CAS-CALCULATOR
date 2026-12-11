@@ -21,7 +21,6 @@ const SENTENCES: Readonly<Record<Kind, string>> = {
   periodic: 'Each family of solutions was substituted back exactly for every integer value, and no other solutions exist.',
   parametric: 'The parametrised solutions were substituted back into the original rows exactly.',
   'reduced-form': 'Each rewriting step was checked exactly to keep the same solutions.',
-  unconfirmed: 'The candidates were checked exactly; they are shown as candidates.',
   cylindrical: 'Every cell was checked exactly at a sample point, and a second decomposition in another variable order agrees.',
   truth: 'The statement was decided by an exact decomposition, and a second, independent decomposition agrees.',
 };

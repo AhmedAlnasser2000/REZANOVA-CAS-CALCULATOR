@@ -305,6 +305,8 @@ pub(crate) struct Memo {
     pub(crate) log_zero: BTreeMap<ExprId, Option<bool>>,
     /// `real-order.realSign` (TypeScript's `SIGNS`).
     pub(crate) signs: BTreeMap<ExprId, i8>,
+    /// Certified points' systems and best boxes, by system and box (`krawczyk.ts`'s `SYSTEMS`).
+    pub(crate) points: BTreeMap<String, crate::core::numeric::krawczyk::PointEntry>,
 }
 
 impl ExpressionStore {

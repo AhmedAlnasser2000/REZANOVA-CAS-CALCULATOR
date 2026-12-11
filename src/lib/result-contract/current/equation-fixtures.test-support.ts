@@ -49,6 +49,6 @@ export const equationFixtures: Record<string, EquationDocument> = {
   periodic: doc({ kind: 'solved', set: { kind: 'periodic', variables: ['x'], values: [m(['Add', ['Ln', 2], ['Multiply', 2, 'Pi', 'ImaginaryUnit', 'k']])], integerParameters: ['k'], constraints: [] } }, { domain: 'complex' }),
   parametric: doc({ kind: 'solved', set: { kind: 'parametric', variables: ['x', 'y'], values: [m(['Add', 1, ['Negate', 'y']]), m('y')], freeParameters: ['y'], constraints: [{ kind: 'not-equal', expr: m('y'), other: m(3) }] } }, { targets: ['x', 'y'] }),
   'reduced-form': doc({ kind: 'solved', set: { kind: 'reduced-form', targets: ['x'], relations: [{ op: 'eq', lhs: m(['Cos', 'x']), rhs: m('x') }], conditions: [] } }),
-  unconfirmed: doc({ kind: 'solved', set: { kind: 'unconfirmed', variables: ['x'], candidates: [{ point: [m('r_3')], derivations: ['quintic root'] }] } }, { parameters: ['a'], roots: [anyRoot] }),
+  'indexed root': doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_3')]] } }, { parameters: ['a'], roots: [anyRoot] }),
   'complex roots': doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_2')], [m(['Negate', 'r_2'])]] } }, { domain: 'complex', roots: [iRoot] }),
 };

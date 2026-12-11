@@ -5,7 +5,7 @@ import { DEFAULT_INTEGRATION_LIMITS } from '../calculus/new-integration/types';
 import { DEFAULT_EQUATION_LIMITS } from '../new-equation/types';
 import { readIntegrationPresentation } from '../result-contract/integration-presentation';
 import { equationRows } from '../new-equation/testing/latex-rows';
-import { executeEquation } from '../symbolic-engine/equation/service/service';
+import { executeEquationWithRust } from '../new-equation/engine-node';
 import { createCanonicalRuntimeResult } from '../result-contract';
 import { runGraphAnalysisRequest } from '../graphing/analysis';
 import type { GoldenCase } from './golden-cases';
@@ -30,7 +30,8 @@ const typedOutcome = (document: CanonicalResultDocument) =>
 export async function runGoldenCase(goldenCase: GoldenCase): Promise<GoldenExecution> {
   switch (goldenCase.mode) {
     case 'new-equation': {
-      const response = executeEquation({ ...equationRows(goldenCase.rows), targets: goldenCase.targets, domain: 'real',
+      // W0C-2 PARITY1: the page answers with Rust, so the goldens do too.
+      const response = executeEquationWithRust({ ...equationRows(goldenCase.rows), targets: goldenCase.targets, domain: 'real',
         limits: { ...DEFAULT_EQUATION_LIMITS }, digits: 6 });
       return { outcome: typedOutcome(response.document), typed: { document: response.document, presentedText: response.presentations?.exact?.plainText } };
     }

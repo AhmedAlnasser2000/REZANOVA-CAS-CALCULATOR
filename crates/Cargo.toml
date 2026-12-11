@@ -1,7 +1,7 @@
 # The Rust core's workspace (Wave 0). Separate from src-tauri; our crates have no outside dependencies.
 [workspace]
 resolver = "3"
-members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-contract", "rezanova-display", "rezanova-equation", "rezanova-equation-wasm", "rezanova-input", "rezanova-input-wasm", "rezanova-integration", "rezanova-integration-wasm", "rezanova-spike"]
+members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-contract", "rezanova-display", "rezanova-equation", "rezanova-equation-wasm", "rezanova-graph", "rezanova-graph-wasm", "rezanova-input", "rezanova-input-wasm", "rezanova-integration", "rezanova-integration-wasm", "rezanova-spike"]
 
 [workspace.package]
 authors = ["Ahmed Faisal Alnasser"]
@@ -16,3 +16,13 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# Equation's parity vectors (W0C-1 PORT4, user decision 2026-12-09): optimised, with overflow checks and debug
+# assertions kept, so the vector lanes check what the unoptimised lanes check, in minutes instead of tens of minutes.
+[profile.vectors]
+inherits = "release"
+debug-assertions = true
+overflow-checks = true
+lto = false
+codegen-units = 16
+panic = "unwind"

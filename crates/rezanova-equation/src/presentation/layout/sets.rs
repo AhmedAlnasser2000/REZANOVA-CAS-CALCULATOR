@@ -497,12 +497,6 @@ impl Layout<'_> {
                     ),
                 );
             }
-            "unconfirmed" => {
-                let suffix = P::new("\\ \\text{(candidate, not confirmed)}", " (candidate, not confirmed)");
-                for c in items(field(s, "candidates")) {
-                    self.solution_row(depth, items(field(c, "point")), &suffix)?;
-                }
-            }
             "cylindrical" => self.region(items(field(s, "cells")), depth, 0, &[])?,
             "truth" => {
                 let p = if field(s, "value").as_bool() == Some(true) {

@@ -20,7 +20,7 @@ import type {
   GraphItemPresentation,
   GraphItemPresentationV1,
   GraphItemPresentationV2,
-  GraphParameterSpecV1,
+  GraphParameterSpec,
   GraphPiecewiseSpecV1,
   GraphRelationIR,
   GraphRenderPolicy,
@@ -235,8 +235,7 @@ const presentationSchema: z.ZodType<GraphItemPresentation> = z.union([
   presentationV2Schema,
 ]);
 
-const parameterSchema: z.ZodType<GraphParameterSpecV1> = z.strictObject({
-  version: z.literal(1),
+const parameterCommonShape = {
   parameterId: idSchema,
   symbol: idSchema,
   origin: z.enum(['authored-definition', 'slider-created']),
@@ -244,13 +243,24 @@ const parameterSchema: z.ZodType<GraphParameterSpecV1> = z.strictObject({
   value: finiteSchema,
   minimum: finiteSchema,
   maximum: finiteSchema,
-  step: finiteSchema.positive(),
   animation: z.strictObject({
     enabled: z.boolean(),
     direction: z.enum(['forward', 'reverse', 'alternate']),
     periodMs: finiteSchema.positive().max(3_600_000),
   }).optional(),
-}).refine((value) => value.minimum <= value.maximum, {
+};
+
+// Version 1 always has a step; version 2 (GRAPH-MOTION1) may leave it out: a continuous slider.
+const parameterSchema: z.ZodType<GraphParameterSpec> = z.union([
+  z.strictObject({ version: z.literal(1), ...parameterCommonShape, step: finiteSchema.positive() }),
+  z.strictObject({
+    version: z.literal(2), ...parameterCommonShape, step: finiteSchema.positive().optional(),
+    play: z.strictObject({
+      mode: z.enum(['back-and-forth', 'repeat', 'once', 'indefinitely']),
+      speed: finiteSchema.positive().max(1000),
+    }).optional(),
+  }),
+]).refine((value) => value.minimum <= value.maximum, {
   message: 'Parameter minimum must not exceed maximum.',
 }).refine((value) => value.value >= value.minimum && value.value <= value.maximum, {
   message: 'Parameter value must lie within its bounds.',

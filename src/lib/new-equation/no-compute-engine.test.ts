@@ -40,7 +40,7 @@ function reach(entry: string): { files: Set<string>; packages: Set<string> } {
 const testingCode = (files: Set<string>) => [...files].filter(f => f.includes(`${path.sep}new-equation${path.sep}testing${path.sep}`)).map(f => path.relative(ROOT, f));
 
 describe('Compute Engine stays out of Equation input', () => {
-  for (const entry of ['src/lib/new-equation/problem.worker.ts', 'src/lib/symbolic-engine/equation/service/equation.worker.ts', 'src/app/runtime/useNewEquationRuntime.ts']) {
+  for (const entry of ['src/lib/new-equation/problem.worker.ts', 'src/lib/new-equation/engine-pool.ts', 'src/app/runtime/useNewEquationRuntime.ts']) {
     it(`${entry} reaches neither Compute Engine nor the test-only reader`, () => {
       const { files, packages } = reach(entry);
       expect(files.size).toBeGreaterThan(3);

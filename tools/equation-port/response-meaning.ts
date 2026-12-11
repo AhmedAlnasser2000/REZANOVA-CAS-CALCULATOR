@@ -61,9 +61,19 @@ export function better(v: ResponseVector, responseText: string): boolean {
   return theirs.error === 'No answer (stopped).' && ours?.outcomeKind === 'success';
 }
 
-/** Why a product-mode response and preview differ from the referee's by meaning, or undefined when they do not (or are better). */
+/**
+ * Whether TypeScript stopped on its work limit and Rust's product mode, faster, reached a typed refusal instead
+ * (PORT4, spec §14): equal to the stop (user, 2026-12-09), as the native and WebAssembly harnesses tally it.
+ */
+export function refusedWhereStopped(v: ResponseVector, responseText: string): boolean {
+  const theirs = v.response.document as { error?: string };
+  const ours = (JSON.parse(responseText) as { document?: { primary?: { outcome?: { kind?: string } } } }).document;
+  return theirs.error === 'No answer (stopped).' && ['incomplete', 'undecided', 'unsupported'].includes(ours?.primary?.outcome?.kind ?? '');
+}
+
+/** Why a product-mode response and preview differ from the referee's by meaning, or undefined when they do not (or are better, or a refusal where TypeScript stopped). */
 export function meaningDiffers(v: ResponseVector, responseText: string, previews: readonly string[]): string | undefined {
-  if (better(v, responseText)) return undefined;
+  if (better(v, responseText) || refusedWhereStopped(v, responseText)) return undefined;
   const { usage, ...response } = JSON.parse(responseText) as Record<string, unknown>;
   if (typeof usage !== 'object' || usage === null) return 'no usage';
   if (Object.keys(response).join() !== Object.keys(v.response).join()) return `keys ${Object.keys(response).join()}`;

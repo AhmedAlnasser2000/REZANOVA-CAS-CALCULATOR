@@ -43,6 +43,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "rezanova-graph"
+version = "0.1.0"
+dependencies = [
+ "rezanova-bigint",
+]
+
+[[package]]
+name = "rezanova-graph-wasm"
+version = "0.1.0"
+dependencies = [
+ "rezanova-graph",
+]
+
+[[package]]
 name = "rezanova-input"
 version = "0.1.0"
 dependencies = [

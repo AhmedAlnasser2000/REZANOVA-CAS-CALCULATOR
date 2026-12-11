@@ -29,6 +29,11 @@ describe('current contract: Equation outcomes', () => {
     rejected(doc({ kind: 'solved', set: { kind: 'finite', variables: ['x'], points: [[m('r_9')]] } }), /scope/);
   });
 
+  it('refuses the deleted `unconfirmed` set kind (W1a)', () => {
+    const set = { kind: 'unconfirmed', variables: ['x'], candidates: [{ point: [m(2)], derivations: ['a candidate'] }] };
+    rejected(doc({ kind: 'solved', set } as unknown as Parameters<typeof doc>[0]), /Unknown set kind/);
+  });
+
   it('enforces binding: fresh binders and parameters, case conditions on parameters, free targets', () => {
     rejected(doc({ kind: 'empty' }, { roots: [{ ...sqrt2, symbol: 'x' }] }), /fresh/);
     rejected(doc({ kind: 'empty' }, { roots: [sqrt2, { ...iRoot, symbol: 'r_1' }] }), /fresh/);

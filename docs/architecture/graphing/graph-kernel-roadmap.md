@@ -58,16 +58,15 @@ Weak points the kernel replaces:
 ### 3.1 Arithmetic: exact emulation of directed rounding
 
 WebAssembly offers only round-to-nearest. The kernel recovers the **exact** round-down and round-up results, equal to what hardware with directed rounding modes would give, so every endpoint is the tightest binary64 bound.
-- **Addition and subtraction:**
-  - `s = fl(a + b)`, and the error-free transformation TwoSum gives the exact error `e`;
-  - then RD = `e < 0 ? pred(s) : s` and RU = `e > 0 ? succ(s) : s`.
-- **Multiplication:**
-  - `p = fl(a · b)`, with the exact error from Dekker's TwoProduct and Veltkamp splitting;
-  - WebAssembly has no scalar fused multiply-add, the relaxed SIMD `madd` is not guaranteed fused, and Rust's `core::f64::math::mul_add` is nightly-only, so the split form is the rigorous one.
-- **Division and square root:** the exact remainder (`a − q·b`, `a − s²`), built from TwoProduct, gives the sign that fixes the rounding direction.
-- **`pred` and `succ`:** exact neighbours computed from the bit pattern.
-- **Edge ranges** (overflow, and products or remainders too close to the underflow range for the error to be representable): the proved predecessor and successor bounds of Rump and Zimmermann (2007) apply there, so containment never depends on the fast path.
-- **References:** Rump and Zimmermann, *Interval operations in rounding to nearest* (2007); Rump, Ogita, Morikura and Oishi, *Interval arithmetic with fixed rounding mode* (2016); Park, Lim and Nagarakatte (2026), on wider conditions under which FastTwoSum is error-free; the 2024 analysis of double-word addition under directed rounding.
+
+Corrected on 2026-12-10, with K1's gate G3 (`k1-core-spec.md` G3 has the details, the reading and the measurement):
+- **The rule:** take the platform's result `c`, a double nearest to the exact result, and learn the exact sign of (exact result − `c`). The bounds are `c` itself, or `c` and its neighbour on that side. This holds at overflow, at underflow and on subnormals.
+- **Addition and subtraction:** the sign of the sum's error from Fast2Sum, after ordering the operands by magnitude (it cannot overflow unless the sum does; TwoSum can).
+- **Multiplication, division and square root:** an exact comparison of whole numbers (the 106-bit product of two significands against the result's significand). No floating-point splitting and no fused multiply-add: WebAssembly has no scalar fused multiply-add, the relaxed SIMD `madd` is not guaranteed fused, and Dekker's product is exact only under conditions on the operands and measured no faster.
+- **`pred` and `succ`:** exact neighbours from the significand and the exponent.
+- **No separate path at the edges of the range:** the comparison is exact for every input.
+- **What the first version said, and why it changed.** It planned TwoSum, Dekker's TwoProduct with Veltkamp splitting, and "the proved predecessor and successor bounds of Rump and Zimmermann (2007)" for the edge ranges, and cited Rump, Ogita, Morikura and Oishi (2016) for exact directed results. Read in full, neither paper gives exact directed results in round to nearest: both give the enclosure from the double below `c` to the double above it, two places wide, and say nothing better follows from `c` alone. The rule above is Kashiwagi's (2014; his kv library, and RoundingEmulator.jl in Julia); the whole-number comparison for × ÷ √ in place of his scaled Dekker products is the kernel's own.
+- **References:** Kashiwagi, *Emulation of directed rounding using round-to-nearest only* (2014, in Japanese); Boldo, Graillat and Muller, *On the robustness of the 2Sum and Fast2Sum algorithms* (2017); Boldo, Jeannerod, Melquiond and Muller, *Floating-point arithmetic*, Acta Numerica (2023); Boldo, *Kahan's algorithm for a correct discriminant computation at last formally proven* (2009), for the conditions of Dekker's product; Rump and Zimmermann, *Interval operations in rounding to nearest* (2007), and Rump, Ogita, Morikura and Oishi, *Interval arithmetic with fixed rounding mode* (2016), for what round to nearest alone can give.
 
 ### 3.2 Exact inputs
 
@@ -154,10 +153,19 @@ Alongside: smooth slider animation and visual quality, which are UI and stay in 
 
 ## 6. Open choices
 
-1. **Rounding (§3.1).** Recommended: exact emulation of directed rounding by error-free transformations, with proved fallbacks for edge ranges.
+1. **Rounding (§3.1).** Recommended: exact emulation of directed rounding by error-free transformations, with proved fallbacks for edge ranges. *Decided on 2026-12-10 (K1's G3): exact everywhere, by the sign of the error; whole-number comparisons for × ÷ √, with no fallback needed.*
 2. **Proof level for elementary functions (§3.4).** Recommended now: a written error analysis, hard-case tests and the bigint oracle for every function. Machine-checked proofs, as CORE-MATH does for some functions, would be a later tier.
 3. **Exact rational literals in the tape (§3.2).** Recommended.
 4. **K1's benchmark.** Recommended: Graphing's own benchmark of the workload that SPIKE1 defined (§5), with the SPIKE1 row updated together with the Equation session.
+
+- **Recorded as a lead by K1's G4 (2026-12-10), not decided:** results in two pieces for a division across zero (interval sets, as in Tupper's method and in Graphest). K1's intervals are single intervals, as IEEE 1788's are: `1/x` on a box across zero is the whole line, marked partly defined. With two pieces a box could be ruled out where one interval cannot rule it out. Whether a later part of the kernel needs them is open.
+- **Found by K1's G7a (2026-12-10), built as K1's G8 (user):** exact typed numbers inside operations. The tape carried every typed number exactly, but the operations used its two doubles, so `mod(x, 0.1)` on a cell whose edge lies within one last digit of a multiple of 0.1 could not be decided, and a step on a typed whole number beyond 2^53 neither. Since G8 a typed number, a slider's value and what the fraction-closed operations make of them are exact numbers (at most 65,536 bits long; longer results are enclosed, nothing is refused); `p·x + q` with exact p and q is one operation rounded once per end; and a step, a sign, a remainder and a comparison with an exact number are decided from the exact values at the cell's ends ([K1 specification](k1-core-spec.md) G8).
+- **For K3, from the planning of K1's G9 (2026-12-10; user: "In K3, with the forms"):** lines in two variables, `p·x + q·y + r` with exact coefficients (`floor(x + y)`, `mod(x − y, 0.1)`, a typed line as an implicit curve). For the cell's own x and y the range is exactly the corner values; for two values that depend on each other the same formula is only a sound bound. The reference is Miné (2006), "Symbolic methods to enhance the precision of numerical abstract domains", whose general form has any number of variables; K1's G9 is its one-variable exact case.
+- **For K6, moved from K1's G10 (user, 2026-12-10 and 2026-12-11):** the long benchmark run on Node, Chromium and WebKit by the method of Barrett et al. (2017), with the guards listed in the K1 specification's G10; the final values of the three document limits (stored tapes, list length, bits of an exact number), which stay provisional until then; the Graphing row's text for the SPIKE1 report. K1 closes on short runs in Node.
+- **Recorded as a lead for K3 and K5, from the second outside review (2026-12-10), not read yet:** forward–backward contractors on the tape (Benhamou, Goualard, Granvilliers and Puget 1999, "Revising hull and box consistency"; Chabert and Jaulin 2009, "Contractor programming"): after a forward evaluation of `f(x, y) = 0` on a cell, a backward pass narrows the cell onto the curve.
+- **Built as K1's G10 (2026-12-11): the fast paths, with the bits of G8 and G9.** An exact sum of products over one denominator, rounded once in whole numbers of a fixed size (the line `p·x + q` at a cell's end; the same code is ready for K3's forms in several variables); decisions from the tightest enclosures of the exact ends, and from fractions only where those do not tell; a remainder's tooth proposed by ordinary arithmetic and checked exactly; whole powers in machine words first; what a call fixes of a tape kept from call to call. A short run in Node ([report](k1-g10-short-run.md)): as one batch per call, 18 of 21 workloads at or below the level before G8, one above it (`mod(x, 0.1)` on round edges, 8%). **Leads for K6 from it:** a reciprocal kept per call for the division by a line's denominator (Möller and Granlund 2011; planned for G10 and not built, its measured gain being at most 14 ns of a line's 50); the memory a tape keeps between calls.
+- **Built as K1's G9 (2026-12-10), from G8's leads:** a value that the evaluation has decided on a cell stays what it is, an exact number or a line of an earlier value (`max(x, 0.1) − 0.1` left of 0.1 is exactly 0), and two lines of the same value are added, subtracted and compared exactly ([K1 specification](k1-core-spec.md) G9; the method is Miné's of 2006).
+- **Recorded as leads by K1's G8 (2026-12-10), still open:** from the review of G8's plan: forms of several variables and polynomials with exact coefficients (Bernstein form, K3), and fractions kept as a whole number over a power of two where that is what they are.
 
 ## 7. Constraints carried over
 
@@ -170,8 +178,13 @@ Alongside: smooth slider animation and visual quality, which are UI and stay in 
 
 ## 8. Sources (2026-12-04 search; see also the research handoff §10)
 
-- Rump, Zimmermann. Interval operations in rounding to nearest (2007). https://www.tuhh.de/ti3/paper/rump/RuZi07.pdf
-- Rump, Ogita, Morikura, Oishi. Interval arithmetic with fixed rounding mode, NOLTA (2016). https://www.tuhh.de/ti3/paper/rump/RuOgMoOi16.pdf
+- Rump, Zimmermann. Interval operations in rounding to nearest (2007). https://www.tuhh.de/ti3/paper/rump/RuZi07.pdf (in round to nearest: a two-place enclosure, not exact directed results)
+- Rump, Ogita, Morikura, Oishi. Interval arithmetic with fixed rounding mode, NOLTA (2016). https://www.tuhh.de/ti3/paper/rump/RuOgMoOi16.pdf (the same)
+- Kashiwagi. 最近点丸めのみによる方向付き丸めのエミュレート (Emulation of directed rounding using round-to-nearest only) (2014, revised 2024). https://verifiedby.me/kv/rounding/emu.pdf
+- RoundingEmulator.jl (2020), the same method in Julia. https://github.com/matsueushi/RoundingEmulator.jl
+- Boldo, Graillat, Muller. On the robustness of the 2Sum and Fast2Sum algorithms, ACM TOMS 44(1) (2017). https://doi.org/10.1145/3054947
+- Boldo, Jeannerod, Melquiond, Muller. Floating-point arithmetic, Acta Numerica 32 (2023). https://doi.org/10.1017/S0962492922000101
+- Boldo. Kahan's algorithm for a correct discriminant computation at last formally proven, IEEE Transactions on Computers 58(2) (2009). https://inria.hal.science/inria-00171497
 - Rump, Ogita, Oishi. Accurate floating-point summation (SIAM). https://ogilab.w.waseda.jp/ogita/math/doc/2008_RuOgOi_02.pdf
 - Park, Lim, Nagarakatte. Odd but error-free FastTwoSum (2026). https://arxiv.org/abs/2601.17198
 - On the robustness of double-word addition algorithms (2024). https://arxiv.org/abs/2404.05948

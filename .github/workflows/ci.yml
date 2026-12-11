@@ -145,6 +145,9 @@ jobs:
       - name: Validate colour literals (theme tokens)
         run: npm run test:colour-literals
 
+      - name: Validate the Graphing kernel's corpus (formulas, tapes, TypeScript's recorded answers)
+        run: npm run test:graph-kernel-corpus
+
       - name: Validate math-field placeholders
         run: npm run test:mathfield-placeholders
 
@@ -207,6 +210,9 @@ jobs:
 
       - name: Check the Rust equation engine's loader (W0C-1 PORT1)
         run: npm run test:equation-engine
+
+      - name: Check the Equation benchmark's files and its grades in both WebAssembly builds (W1b)
+        run: npm run test:equation-benchmark
 
   integration-heavy:
     name: integration-heavy (${{ matrix.shard }}/4)

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  GRAPH_BENCH_CASES, GRAPH_BENCH_SLIDER_CASES, GRAPH_BENCH_SLIDER_SCENARIOS, GRAPH_BENCH_STATIC_CASES, selectGraphBenchCases,
+  GRAPH_BENCH_CASES, GRAPH_BENCH_SLIDER_CASES, GRAPH_BENCH_SLIDER_SCENARIOS, GRAPH_BENCH_STATIC_CASES, GRAPH_BENCH_VIEW_CASES,
+  selectGraphBenchCases,
 } from './cases.mjs';
 
 describe('graph bench cases', () => {
@@ -9,7 +10,18 @@ describe('graph bench cases', () => {
     assert.equal(selectGraphBenchCases(), GRAPH_BENCH_CASES);
     assert.equal(selectGraphBenchCases([], 'sliders'), GRAPH_BENCH_SLIDER_CASES);
     assert.equal(selectGraphBenchCases([], 'static'), GRAPH_BENCH_STATIC_CASES);
-    assert.equal(selectGraphBenchCases([], 'all').length, GRAPH_BENCH_CASES.length + GRAPH_BENCH_SLIDER_CASES.length + GRAPH_BENCH_STATIC_CASES.length);
+    assert.equal(selectGraphBenchCases([], 'view'), GRAPH_BENCH_VIEW_CASES);
+    assert.equal(selectGraphBenchCases([], 'all').length,
+      GRAPH_BENCH_CASES.length + GRAPH_BENCH_SLIDER_CASES.length + GRAPH_BENCH_STATIC_CASES.length + GRAPH_BENCH_VIEW_CASES.length);
+  });
+
+  it('gives every scenario a pan case and a zoom case of the view', () => {
+    assert.equal(GRAPH_BENCH_VIEW_CASES.length, 2 * GRAPH_BENCH_SLIDER_SCENARIOS.length);
+    for (const scenario of GRAPH_BENCH_SLIDER_SCENARIOS) {
+      const cases = GRAPH_BENCH_VIEW_CASES.filter((entry) => entry.scenario === scenario.id);
+      assert.deepEqual(cases.map((entry) => entry.gesture), ['view-pan', 'view-zoom'], scenario.id);
+      assert.deepEqual(cases.map((entry) => entry.id), [`view-${scenario.id}-pan`, `view-${scenario.id}-zoom`], scenario.id);
+    }
   });
 
   it('gives every slider scenario a drag case and a play case with the slider row first', () => {

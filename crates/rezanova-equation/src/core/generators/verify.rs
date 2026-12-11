@@ -198,6 +198,12 @@ fn sample_between(store: &mut ExpressionStore, lo: &Endpoint, hi: &Endpoint) -> 
             };
             let a = id_of(store, l)?;
             let b = id_of(store, h)?;
+            // A one-point interval [c, c] is how a point is written beside intervals ({0} ∪ [1, ∞) is [0, 0] and
+            // [1, ∞)); normalization admits equal ends only closed, so its one member, c, is the sample. Refining
+            // between c and c never ended (W1a). Ids are interned, so equal values have one id.
+            if a == b {
+                return Ok(a);
+            }
             let q = rational_between(store, a, b)?;
             store.number(q)
         }
@@ -330,8 +336,8 @@ pub fn verify_generator_outcome(
             }
         }
         SolutionSet::Intervals { intervals: ivs, .. } => {
-            // Normalized ends are distinct values in TypeScript (`i.lo !== i.hi` always holds), so every interval
-            // is sampled.
+            // Every interval is sampled (a one-point interval [c, c] at c, see `sample_between`). TypeScript's
+            // `i.lo !== i.hi` compared objects, so it sampled [c, c] like any interval and divided by zero (W1a).
             for i in ivs {
                 let s = sample_between(store, &i.lo, &i.hi)?;
                 if !all_hold(store, &atoms, &x, s)? {
@@ -388,7 +394,7 @@ fn evidence(store: &mut ExpressionStore, check: &Check<'_>, set: &SolutionSet) -
                     let id = id_of(store, v)?;
                     check.satisfies_problem(store, id, Label::ClosedEndpoint)?;
                 }
-                // Normalized ends are distinct values in TypeScript, so every interval is sampled.
+                // Every interval is sampled (a one-point interval [c, c] at c, see `sample_between`).
                 let s = sample_between(store, &i.lo, &i.hi)?;
                 check.satisfies_problem(store, s, Label::IntervalSample)?;
             }
