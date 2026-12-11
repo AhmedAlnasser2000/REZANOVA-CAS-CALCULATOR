@@ -1,12 +1,14 @@
 //! Exact arithmetic over ℤ and ℚ, dense polynomials, gcds, resultants, factorization and linear algebra (mirrors
 //! `core/algebra/`).
 
+pub mod bigfloat;
 pub mod domain;
 pub mod factor;
 pub mod finite_field;
 pub mod hensel;
 pub mod integer;
 pub mod linear;
+pub mod lll;
 pub mod modular;
 pub mod polynomial;
 pub mod polynomial_division;
