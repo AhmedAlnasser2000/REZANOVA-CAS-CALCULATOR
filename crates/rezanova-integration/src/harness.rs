@@ -32,6 +32,7 @@ pub mod port4_g3r;
 pub mod port4_g4;
 pub mod port4_g5;
 pub mod port4_g7;
+pub mod port4_g8;
 
 use alloc::format;
 use alloc::string::{String, ToString};

@@ -105,7 +105,7 @@ New modules in `crates/rezanova-equation/src/core/algebra/`:
   - columns fed gradually from both ends, each LLL followed by the certified cut;
   - lifting from the smallest p^a the columns need (any exponent, through the moduli p^⌈a/2^i⌉), with the exponent doubled when more is needed, accounting for lc(f);
   - a test as soon as the basis is a 0/1 partition: each part's lc(f)·∏fᵢ mod pᵃ, in symmetric representation, made primitive and tried by exact division, with lifting continuing if a part fails.
-  
+
   As built, the bound on every CLD coefficient of a true factor is n·‖f‖₁, derived in `van_hoeij.rs` (§4.1); the paper's sharper per-coefficient bounds wait for its sources.
 - **`factor.rs`:**
   - a cache of square-free factorizations within one context;

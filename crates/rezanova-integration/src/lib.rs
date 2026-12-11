@@ -35,6 +35,17 @@
 //! - L12 [`reduced_hyper`] (PORT4 G7): class orders of divisors on reduced hyperelliptic curves through Cantor's
 //!   and the balanced arithmetic, every place transported and every function kept as a principal witness;
 //! - L12 [`reduced_pell`] (PORT4 G7): the order of c·(∞⁺ − ∞⁻) on a reduced split curve from the least Pell unit;
+//! - L10 [`alg_model`] (PORT4 G8): Q(x) values in TypeScript's form, LCM chains, x → 1/u, and a function field's
+//!   integral models on both charts, admitted by transport;
+//! - L11 [`alg_order`] (PORT4 G8): orders of an integral model (multiplication tables, traces checked by Newton's
+//!   identities, the trace form, the discriminant); [`alg_conditions`] (PORT4 G8): a construction's conditions with
+//!   TypeScript's provenance paths, and powers of functions;
+//! - L12 [`alg_basis`] (PORT4 G8): integral closures by Round 2, TypeScript's rounds and attempts step for step (residue
+//!   fields, trace kernels, radical and idealizer Hermite forms);
+//! - L13 [`alg_space`] (PORT4 G8): the constants as the functions regular on both charts (one system over Q);
+//! - L14 [`alg_constants`] (PORT4 G8): the exact constant field of every height of a tower over Q(x) (primitive
+//!   element, its minimal polynomial by TypeScript's descent, the number field, the parent's constants, conditions;
+//!   degree-one levels transported), seeds screened at a rational point;
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -132,10 +143,16 @@
 extern crate alloc;
 
 pub mod admission;
+pub mod alg_basis;
+pub mod alg_conditions;
+pub mod alg_constants;
 pub mod alg_derivative;
 pub mod alg_embed;
 pub mod alg_factor;
 pub mod alg_matrix;
+pub mod alg_model;
+pub mod alg_order;
+pub mod alg_space;
 pub mod algebraic;
 pub mod balanced;
 pub mod cantor;
