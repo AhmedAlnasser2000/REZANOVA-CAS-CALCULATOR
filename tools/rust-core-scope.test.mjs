@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ALWAYS_SCRIPTS, EXTERNAL_INPUTS, classifyStep, crateGraph, crateTouches, parseArgs, scopeStep, withDependents } from './rust-core-scope.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const graph = crateGraph(root);
+const has = (name) => graph.has(name);
+
+test('an isolated crate runs alone with its own wrapper, a shared crate runs its dependents', () => {
+  if (has('rezanova-integration')) {
+    const scope = withDependents(graph, ['rezanova-integration']);
+    assert.ok(scope.has('rezanova-integration'));
+    assert.ok(!scope.has('rezanova-equation') && !scope.has('rezanova-input') && !scope.has('rezanova-bigint'));
+    for (const name of scope) assert.ok(name.startsWith('rezanova-integration'), name);
+  }
+  if (has('rezanova-input')) {
+    const scope = withDependents(graph, ['rezanova-input']);
+    for (const name of ['rezanova-input', 'rezanova-input-wasm', 'rezanova-integration']) if (has(name)) assert.ok(scope.has(name), name);
+    assert.ok(!scope.has('rezanova-equation'));
+  }
+  assert.deepEqual([...withDependents(graph, ['rezanova-bigint'])].sort(), [...graph.keys()].filter((n) => n !== 'rezanova-contract').sort());
+});
+
+test('changed files map to crates, workspace files to every crate, other files to none', () => {
+  const t = (files) => crateTouches(graph, files);
+  assert.deepEqual([...t(['crates/rezanova-integration/src/pell.rs']).crates], ['rezanova-integration']);
+  assert.equal(t(['crates/rezanova-integration/src/pell.rs']).all, false);
+  for (const file of ['crates/Cargo.lock', 'crates/Cargo.toml', 'crates/rust-toolchain.toml', 'tools/run-rust-core.mjs', 'tools/rust-core-scope.mjs']) {
+    assert.equal(t([file]).all, true, file);
+  }
+  for (const file of ['crates/README.md', 'docs/architecture/calculus/integration-port4-spec.md', 'src/App.tsx', '.memory/decisions.md']) {
+    const touch = t([file]);
+    assert.equal(touch.all, false, file);
+    assert.equal(touch.crates.size, 0, file);
+  }
+  if (has('rezanova-spike')) assert.deepEqual([...t(['benchmarks/spike1/cases.json']).crates], ['rezanova-spike']);
+  if (has('rezanova-input')) assert.deepEqual([...t(['tools/equation-parity/corpus.json']).crates], ['rezanova-input']);
+});
+
+test('steps are narrowed to the scope, skipped outside it, and unknown ones always run', () => {
+  const scope = new Set(['rezanova-integration', 'rezanova-integration-wasm']);
+  const step = (args, command = 'cargo') => ['name', command, args, '/crates'];
+  assert.deepEqual(scopeStep(step(['clippy', '--workspace', '--', '-D', 'warnings']), scope)[2], ['clippy', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '--', '-D', 'warnings']);
+  assert.deepEqual(scopeStep(step(['test', '-p', 'rezanova-bigint', '-p', 'rezanova-integration', '--features', 'rezanova-bigint/limb32']), scope)[2], ['test', '-p', 'rezanova-integration', '--features', 'rezanova-bigint/limb32']);
+  assert.equal(scopeStep(step(['test', '--release', '-p', 'rezanova-bigint', '--', '--include-ignored']), scope), null);
+  assert.equal(scopeStep(step(['tools/spike1/wasm-parity.mjs', '/x/release/rezanova_spike.wasm'], 'node'), scope), null);
+  assert.ok(scopeStep(step(['tools/integration-port/wasm-parity.mjs', '--product', '/x/release/rezanova_integration_wasm.wasm'], 'node'), scope));
+  assert.ok(scopeStep(step(['fmt', '--all', '--check']), scope));
+  assert.ok(scopeStep(step(['--version'], 'rustc'), scope));
+  assert.equal(classifyStep(step(['tools/something-new.mjs'], 'node')).kind, 'unknown');
+  assert.ok(scopeStep(step(['tools/something-new.mjs'], 'node'), scope));
+  assert.equal(scopeStep(step(['test', '--workspace']), new Set()), null);
+});
+
+test('options', () => {
+  assert.deepEqual(parseArgs([]), { all: false, print: false, base: null });
+  assert.deepEqual(parseArgs(['--all', '--print-scope', '--base', 'abc']), { all: true, print: true, base: 'abc' });
+  assert.throws(() => parseArgs(['--everything']));
+});
+
+/** Every `.rs` file of a crate, with the crate's package name. */
+function rustFiles() {
+  const out = [];
+  for (const [name, { dir }] of graph) {
+    const walk = (d) => {
+      for (const entry of readdirSync(d)) {
+        const full = path.join(d, entry);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (entry.endsWith('.rs')) out.push([name, full]);
+      }
+    };
+    walk(path.join(root, 'crates', dir));
+  }
+  return out;
+}
+
+test('guard: every file outside crates/ that a crate reads is listed in EXTERNAL_INPUTS', () => {
+  const crateDirsSet = new Set([...graph.values()].map(({ dir }) => dir));
+  const missing = [];
+  for (const [name, file] of rustFiles()) {
+    for (const [, tail] of readFileSync(file, 'utf8').matchAll(/(?:\.\.\/)+([A-Za-z0-9_][^"{}\s)]*)/gu)) {
+      const top = tail.split('/')[0];
+      if (crateDirsSet.has(top) || top === 'src' || top === 'tests' || top === 'crates' || !tail.includes('/')) continue;
+      const covered = Object.entries(EXTERNAL_INPUTS).some(([prefix, owners]) => owners.includes(name) && (tail === prefix || (prefix.endsWith('/') && tail.startsWith(prefix))));
+      if (!covered) missing.push(`${path.relative(root, file)} reads ${tail}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('guard: every script the runner calls is classified', () => {
+  const runner = readFileSync(path.join(root, 'tools/run-rust-core.mjs'), 'utf8');
+  const scripts = [...new Set([...runner.matchAll(/'(tools\/[A-Za-z0-9_./-]+\.mjs)'/gu)].map((m) => m[1]))];
+  const unclassified = scripts.filter((s) => !ALWAYS_SCRIPTS.includes(s) && !EXTERNAL_INPUTS[s]);
+  assert.deepEqual(unclassified, []);
+});
