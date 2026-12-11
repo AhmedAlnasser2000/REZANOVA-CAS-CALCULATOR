@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) written and revised against the twelve papers the user brought, for the outside review.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its W2c section waits for Lee's thesis (decision 28).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -84,6 +84,24 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 23. **Wired into the library, CAD's projection, the one-parameter cells and the zero-product split** (user: "Library + the product split too"). The projection's and the cells' bases are factored into irreducibles, so factors of degree ≤ 2 get closed forms where "k-th root" bounds stand today. The zero-product split factors a polynomial in the target and the parameters that is not written as a product. Every recorded vector whose output changes is listed for the user's approval.
 24. **A handoff to Gemini first** (user: "Yes, handoff first (Recommended)"), evaluated against its sources before anything is built; the user brings any paper that cannot be accessed.
 25. **Built natively** (user: "Build natively (Recommended)"): Equation's own code on its own types. Integration's Lecerf factorizer (its PORT3 G1) is read in its specification as a design reference only; nothing is copied.
+
+**User, 2026-12-11, on Gemini's review of W2c** (evaluation: `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/review-evaluation.md`):
+
+26. **Three or more variables: the hybrid, with Lecerf 2007 as a fallback** (user: "Hybrid + Lecerf 2007 fallback"). This replaces decision 22's route for three or more variables:
+    - a two-variable image factored by Lecerf 2010, then the other variables lifted by Wang's EEZ (after Lee 2013, as the review proposes);
+    - measured against EEZ from a one-variable image, as decision 22 measures Lecerf against EEZ;
+    - Lecerf 2007's deterministic Algorithm 1 kept as a certified fallback for dense inputs. Its change of variables makes sparse inputs dense, so it never runs first.
+
+    Two variables stay as decided: Lecerf 2010 against EEZ.
+27. **Multivariate deflation is added as a shortcut** (user: "Deflation only (Recommended)"): F = G(x₁^q₁, …) is factored through G, and each factor of G is factored again after the substitution. Newton-polytope irreducibility tests and convex-dense factorization (Berthomieu and Lecerf 2012) are deferred to a later gate.
+28. **Lee's thesis first** (user: "I'll bring it (Recommended)"): M. Lee, *Factorization of multivariate polynomials*, PhD thesis, TU Kaiserslautern, 2013. The hybrid's leading-coefficient step is designed from it before this spec's W2c section is written.
+
+The evaluation's other outcomes need no decision, since they follow the review's checked answers:
+- Lecerf 2010 lifts modulo one word prime and takes its kernel there; rational lifting happens only when the polynomial factors, for the recombined groups.
+- BHKS's Newton-polygon check runs at the precision Lecerf already needs, and nothing is lifted further.
+- The factorizer gets a fixed absolute work cap per call, set by measurement; a stop on it keeps today's path.
+- EEZ's modulus uses the multivariate Mahler bound.
+- The review's quadratic closed-form correction is already handled in `cad/region.rs`, and its curtain detection already in `cad/decompose.rs`.
 
 ## 3. W2a: the factoring base
 
