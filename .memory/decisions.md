@@ -4489,3 +4489,8 @@
   - **A modular gcd in K[y] is measured first** (user: "Measure first (Recommended)"): plain Euclid first, a modular gcd only if the profile shows the gcd dominates, with the user's approval then.
   - **The reduction of the defining polynomial, a multimodular resultant and composed sums are deferred unless measured** (user: "Defer unless measured (Recommended)").
   - **A root search stops once deg g roots are proven** (user: "Adopt, re-pin later (Recommended)"), on today's one-generator path too; outputs byte for byte, work pins re-pinned with approval.
+- 2026-12-11 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2b, on the results (`docs/architecture/equation/w2-spec.md` decisions 18–21 and §5.4; `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2b-number-fields/measurement.md`):
+  - **The relative van Hoeij is the default method over number fields** (user: "Relative van Hoeij (Recommended)"): it was faster on 24 of 31 stress polynomials, by up to 636 times, and lighter on the recorded runs. Trager stays a tested option.
+  - **The work pins are re-pinned** (user: "Re-pin (Recommended)"): all 23,018 recorded outputs are unchanged; polynomial 23,482,619 and responses 91,057,814,628 units.
+  - **W2b's benchmark cases are added** (user: "All three (Recommended)"); the first was already w2-numfield-002, so w2-numfield-004 and w2-numfield-005 are new, and both pass.
+  - **L² stays off by default** (user: "Keep it off by default (Recommended)").

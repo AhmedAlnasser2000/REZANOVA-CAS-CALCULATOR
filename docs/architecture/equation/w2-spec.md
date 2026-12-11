@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned and approved by the user (2026-12-11; decisions 11–17); its design reviewed by Gemini and evaluated, with the user's decisions (§5); profiling next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned, reviewed and built, with the user's decisions on its results (decisions 11–21, §5); its pull request next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -70,6 +70,13 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b planned
 15. **A modular gcd in K[y] is measured first** (user: "Measure first"): plain Euclid in K[y] is built and profiled; a modular gcd (Langemyr–McCallum, Encarnación) comes only if the gcd dominates, with the user's approval then.
 16. **The reduction of the defining polynomial, a multimodular resultant and composed sums are deferred unless measured** (user: "Defer unless measured"); composed sums stay W4's.
 17. **A root search stops once deg g roots are proven** (user: "Adopt, re-pin later"), on today's one-generator path too. Outputs stay byte for byte; the changed work pins are listed for the user's approval.
+
+**User, 2026-12-11, on W2b's results (§5.4):**
+
+18. **The relative van Hoeij is the default method over number fields** (user: "Relative van Hoeij (Recommended)"); Trager's method stays a tested option.
+19. **The work pins are re-pinned** (user: "Re-pin (Recommended)"): every recorded output is unchanged, and only work moved.
+20. **W2b's benchmark cases are added** (user: "All three (Recommended)"). The first proposed case was already in the benchmark (w2-numfield-002), so two are new: w2-numfield-004 and w2-numfield-005.
+21. **L² stays off by default** (user: "Keep it off by default (Recommended)").
 
 ## 3. W2a: the factoring base
 
@@ -239,7 +246,7 @@ Handoff: [w2b-number-fields-handoff.md](w2b-number-fields-handoff.md). Gemini's 
   - **The fix:** every CLD and every rebuilt factor is multiplied by M′(r_a) mod p^a, because M′(θ′)·O_K ⊆ ℤ[θ′] (Euler's lemma). It needs no maximal order and no integer factoring.
 - **The lattice is kept small:**
   - the CLD columns are windowed through the reduced basis of 𝔭^a, as W2a scales its columns;
-  - the kept vectors are projected back to ℤ^r after each cut.
+  - the kept vectors may be projected back to ℤ^r after each cut (built as W2a: columns kept; §5.2).
 - **Two of the review's claims were corrected:** Dedekind's cubic as a denominator case, and the converse of the primitive-element gcd test (`review-evaluation.md` §3).
 - **The sources the user brought were read:** Belabas 2004, BHKS 2009, and Encarnación 1995 (`review-evaluation.md` §5). They correct the review in five places:
   - **Which method wins where is reversed.** Belabas expects Trager's method to be faster when deg f is small against d, and uses it when 3·deg f < d. His relative method wins on Φₙ(X + Y) over small fields. Decision 11's measurement settles it.
@@ -254,7 +261,7 @@ Handoff: [w2b-number-fields-handoff.md](w2b-number-fields-handoff.md). Gemini's 
 Notation: K = ℚ(θ). M ∈ ℤ[z] is the monic integral minimal polynomial of θ′ = ℓθ, where ℓ is the leading coefficient of θ's primitive minimal polynomial. d = [K:ℚ] and n = deg f.
 
 **`number_field.rs`:** K's arithmetic, lifted from `decision/number_field_zeros.rs`:
-- elements as integer polynomials in θ with one common denominator;
+- elements as polynomials in θ with rational coefficients (as today's code), with θ kept as given;
 - the inverse, and division, Euclid's gcd and square-free part in K[y];
 - the norm Res_z(M, F) by exact evaluation and interpolation.
 
@@ -279,14 +286,14 @@ Every γᵢ = Pᵢ(θ) is checked exactly: M divides mᵢ(Pᵢ), and Pᵢ(θ)'s 
 3. **The CLDs:** each is multiplied by M′(r_a). Each coordinate in the power basis of ℤ[θ′] is at most B_coord = n·‖M‖₁·Σₛ‖f^σₛ‖₁ ≤ d·n·‖M‖₁·B₁(f, M), derived by Lagrange interpolation over the embeddings (`review-evaluation.md` Q3).
 4. **The lattice:**
    - B, an LLL-reduced basis of 𝔭^a ∩ ℤ[θ′], and the integer matrix A = p^a·B⁻¹;
-   - one or two CLDs per step, windowed to w bits;
+   - each CLD coefficient j gives d columns, one per coordinate u: the residues c·A₀ᵤ mod p^a, scaled as W2a scales its columns (bound Gᵤ = B_coord·Σ_k \|A_{k,u}\|);
    - the cut bound r + Σᵤ E_u², with E_u = ⌈2^w·B_coord·Σⱼ\|A_{j,u}\|/p^a⌉ + r/2;
-   - the kept vectors projected back to ℤ^r and re-based.
+   - the columns are kept, as in W2a; projecting back to ℤ^r (Belabas's Strategy A) was not needed at these sizes and is left for measurement.
 5. **The rebuild:** each part's product is multiplied by M′(r_a)·lc(f)(r_a), and each coefficient is recovered by rounding against B. Each candidate is proved by exact division in K[y]. A failed rebuild at a low precision proves nothing.
 
 **`factor_over_k`:** square-free decomposition, then `Factoring.nf: NfMethod { Trager, RelativeVanHoeij }`, the default set by measurement (decision 11).
 
-**The zeros:** several generators go to one field through the primitive element. f ∈ K[y] then takes route (a) or route (b), whichever is measured faster:
+**The zeros:** several generators go to one field through the primitive element. As built, f ∈ K[y] takes route (a); route (b) is left open (§5.5):
 - **(a) Today's route:** the norm factored over ℚ, gcds in K[y].
 - **(b) Factor first:** factor over K. Each irreducible g gives h, the square-free part of N(g), which is irreducible over ℚ, so no factoring is needed.
 
@@ -302,4 +309,54 @@ Every γᵢ = Pᵢ(θ) is checked exactly: M divides mᵢ(Pᵢ), and Pᵢ(θ)'s 
 - A modular gcd in K[y] (decision 15).
 - A reduction of the defining polynomial, and a multimodular resultant (decision 16).
 - Composed sums (W4).
+
+### 5.4 Results
+
+W2b was built on `claude/w2b-number-fields`. The dossier is `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2b-number-fields/`.
+
+**What was built** (in `crates/rezanova-equation/src/core/`):
+
+| Module | What it does |
+| --- | --- |
+| `algebra/number_field.rs` | K = ℚ[z]/(m): field operations, K[y] division, Euclid's gcd, Yun's square-free decomposition, the shift f(y + c), the norm by resultants at points and interpolation |
+| `algebra/trager.rs` | Trager's method, the shift certified square-free modulo a word prime |
+| `algebra/relative_van_hoeij.rs` | The relative van Hoeij: degree-one primes with Musser's degree sets, lifting through r_a, CLDs times M′(r_a), W2a's lattice and cut, the rebuild by rounding against 𝔭^a's reduced basis times M′(r_a)·D, proof by exact division |
+| `algebra/number_field_factor.rs` | `factor_over_k`: square-free parts, then the method in `Factoring.nf` |
+| `decision/primitive_element.rs` | The tower (decision 14), every image checked exactly and by disks |
+| `decision/number_field_zeros.rs` | The one-field splitter shared by one and several generators, with the exact-count stop (decision 17) |
+
+**Measured** (`tests/number_field_measure.rs`, `measure-report.md` in the dossier):
+- **31 stress polynomials:**
+  - Swinnerton-Dyer polynomials over subfields;
+  - Belabas's Φₙ(y + θ) over ℚ(√2), ℚ(∛3), ℚ(ζ₅) and ℚ(ζ₇);
+  - (y − θ)(y + θ) over ℚ(2^(1/16)).
+- **Both methods give the same factors on every one.**
+- **The relative van Hoeij is faster on 24 of 31,** by up to 636 times: S₄ over ℚ(√2, √3, √5) takes 7.1·10⁶ units against Trager's 4.5·10⁹.
+- **Trager is faster on small polynomials over larger fields:** (y − θ)(y + θ) over ℚ(2^(1/16)), and Φ₈ and Φ₁₂ over ℚ(√2) and ℚ(ζ₇). This is Belabas's own observation.
+- **L² inside the relative van Hoeij:** 3% less total work, better on 10 of 31, about the same native time (decision 21).
+
+**The recorded runs:**
+- **Every one of the 23,018 vectors gives byte for byte the same output** as main's, with either method.
+- **Work** (decision 19, re-pinned with the relative van Hoeij):
+
+  | Pin | Main | W2b |
+  | --- | --- | --- |
+  | Base | 599,495,158 | unchanged |
+  | Polynomial | 23,601,759 | 23,482,619 |
+  | Responses | 91,189,800,136 | 91,057,814,628 |
+
+- **Searches with several generators:** 365 searches, from 154.7M units to 34.9M. L417 over ℂ saves 57M per run.
+- **The primitive element is now most of that cost,** and some small searches cost slightly more than the tensor norm did (up to 0.23M units each).
+
+**The benchmark** (decision 20):
+- w2-numfield-004 (complex) and w2-numfield-005 are added; both pass.
+- Every other grade holds.
+
+### 5.5 Open
+
+- **Route (b) for the zeros** (factor over K first, then the norm of each factor) is not built; route (a) is what runs.
+- **Two of the three assignment shortcuts are not built:** a factor over ℚ, and a linear factor. The exact-count stop is built.
+- **A cache of the primitive element within one run** would remove the repeated tower in searches that recur.
+- **Belabas's Strategy B** (decreasing p-adic precision), and the projection of Strategy A, are left for measurement.
+- **CAD's fibers** still use the tensor-product norm (W2e or W3).
 

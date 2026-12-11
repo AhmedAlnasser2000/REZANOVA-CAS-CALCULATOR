@@ -19,6 +19,7 @@ use rezanova_equation::core::algebra::factor::Factoring;
 use rezanova_equation::core::algebra::number_field::{K, KPoly, NumberField};
 use rezanova_equation::core::algebra::number_field_factor::{NfMethod, factor_over_k};
 use rezanova_equation::core::algebra::rational::{Rational, rational};
+use rezanova_equation::core::algebra::van_hoeij::LllKind;
 use rezanova_equation::core::execution::Ctx;
 
 fn ints(v: &[i64]) -> Vec<BigInt> {
@@ -111,10 +112,11 @@ struct Case {
     build: Build,
 }
 
-fn run(case: &Case, method: NfMethod, budget: u64) -> Option<(u64, f64, Vec<usize>)> {
+fn run(case: &Case, method: NfMethod, lll: LllKind, budget: u64) -> Option<(u64, f64, Vec<usize>)> {
     let mut ctx = Ctx::new(budget, u64::MAX / 4);
     ctx.set_factoring(Factoring {
         nf: method,
+        lll,
         ..Factoring::default()
     });
     let k = NumberField::from_integer(&mut ctx, &ints(&case.field)).expect("a field");
@@ -196,11 +198,12 @@ fn measure_number_field_methods() {
     });
     let budget = 20_000_000_000u64;
     let mut out = String::from(
-        "# W2b: the number-field methods, measured\n\n| Polynomial | Trager: work | Trager: s | Relative van Hoeij: work | Relative van Hoeij: s | Factor degrees |\n| --- | --- | --- | --- | --- | --- |\n",
+        "# W2b: the number-field methods, measured\n\n| Polynomial | Trager: work | Trager: s | Relative van Hoeij: work | Relative van Hoeij: s | Relative van Hoeij with L²: work | With L²: s | Factor degrees |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n",
     );
     for case in &cases {
-        let t = run(case, NfMethod::Trager, budget);
-        let h = run(case, NfMethod::RelativeVanHoeij, budget);
+        let t = run(case, NfMethod::Trager, LllKind::Integral, budget);
+        let h = run(case, NfMethod::RelativeVanHoeij, LllKind::Integral, budget);
+        let l = run(case, NfMethod::RelativeVanHoeij, LllKind::Float, budget);
         if let (Some(a), Some(b)) = (&t, &h) {
             assert_eq!(a.2, b.2, "{}: the methods agree", case.name);
         }
@@ -210,11 +213,19 @@ fn measure_number_field_methods() {
         };
         let (tw, ts) = cell(&t);
         let (hw, hs) = cell(&h);
+        let (lw, ls) = cell(&l);
+        if let (Some(a), Some(b)) = (&t, &l) {
+            assert_eq!(a.2, b.2, "{}: L² agrees", case.name);
+        }
         let degrees = t
             .as_ref()
             .or(h.as_ref())
             .map_or(String::from("—"), |r| format!("{:?}", r.2));
-        let _ = writeln!(out, "| {} | {tw} | {ts} | {hw} | {hs} | {degrees} |", case.name);
+        let _ = writeln!(
+            out,
+            "| {} | {tw} | {ts} | {hw} | {hs} | {lw} | {ls} | {degrees} |",
+            case.name
+        );
     }
     if let Ok(path) = std::env::var("REZANOVA_MEASURE_REPORT") {
         std::fs::write(path, &out).expect("the report is writable");

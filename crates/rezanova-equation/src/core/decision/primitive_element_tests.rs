@@ -169,3 +169,24 @@ fn a_generator_and_its_conjugate() {
     );
     assert!(n <= 2);
 }
+
+#[test]
+fn a_first_multiplier_that_is_not_primitive() {
+    // √2 and √3 − √2: with c = 1, θ = √2 + (√3 − √2) = √3 has degree 2, so χ = (t² − 3)² is not square-free and
+    // the tower moves to c = −1.
+    let mut s = store();
+    let sqrt2 = roots(&mut s, &[-2, 0, 1])[1].clone();
+    let sqrt3 = roots(&mut s, &[-3, 0, 1])[1].clone();
+    let difference = crate::core::algebraic::arithmetic::subtract(&mut s.ctx, &sqrt3, &sqrt2).expect("√3 − √2");
+    assert_eq!(difference.poly(), &p(&[1, 0, -10, 0, 1])[..]);
+    let pe = primitive_element(&mut s, &[sqrt2.clone(), difference.clone()]).expect("a primitive element");
+    assert_eq!(pe.field.degree(), 4);
+    let n = agree(
+        move |s| {
+            let one = int(s, 1);
+            vec![value(&sqrt2), value(&difference), one]
+        },
+        EvaluationDomain::Real,
+    );
+    assert!(n <= 2);
+}

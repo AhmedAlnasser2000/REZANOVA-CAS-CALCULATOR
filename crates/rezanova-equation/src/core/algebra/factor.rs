@@ -61,7 +61,7 @@ impl Default for Factoring {
         Factoring {
             threshold: DEFAULT_THRESHOLD,
             lll: LllKind::Integral,
-            nf: NfMethod::Trager,
+            nf: NfMethod::RelativeVanHoeij,
         }
     }
 }

@@ -236,3 +236,18 @@ fn the_norm_of_a_linear_polynomial_is_the_minimal_polynomial() {
     let expected: Vec<Rational> = [-1i64, 2, 1].iter().map(|&x| q(&mut ctx, x, 1)).collect();
     assert_eq!(n, expected);
 }
+
+#[test]
+fn phi5_over_sqrt5_needs_the_lattice_and_the_multiplier() {
+    // Φ₅ = (y² + ((1 − √5)/2)·y + 1)(y² + ((1 + √5)/2)·y + 1) over ℚ(√5), θ = √5: the factors' coefficients lie in
+    // O_K but not in ℤ[√5], and modulo a prime above p ≡ 1 (mod 5) Φ₅ has four linear factors, so the true factors
+    // are found by the lattice, whose CLDs need the multiplier M′(θ′) (the review's C1).
+    let factors = both(&[-5, 0, 1], |ctx, k| kp(ctx, k, &[&[1], &[1], &[1], &[1], &[1]]));
+    let mut ctx = ctx_with(NfMethod::Trager);
+    let half = q(&mut ctx, 1, 2);
+    let minus_half = q(&mut ctx, -1, 2);
+    let one = elt(&mut ctx, &[1]);
+    let a: KPoly = vec![one.clone(), vec![half.clone(), minus_half], one.clone()];
+    let b: KPoly = vec![one.clone(), vec![half.clone(), half], one];
+    assert_eq!(factors, canonical(vec![(a, 1), (b, 1)]));
+}
