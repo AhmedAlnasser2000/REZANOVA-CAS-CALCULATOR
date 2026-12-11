@@ -37,6 +37,7 @@ impl Rational {
 }
 
 /// `n/d` in lowest terms.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn rational(ctx: &mut Ctx, n: BigInt, d: BigInt) -> Res<Rational> {
     ctx.tick(2)?;
     demand(!d.is_zero(), Code::DivisionByZero, "rational denominator")?;
@@ -51,24 +52,28 @@ pub fn rational(ctx: &mut Ctx, n: BigInt, d: BigInt) -> Res<Rational> {
 }
 
 /// An integer as a rational.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_from_integer(ctx: &mut Ctx, n: &BigInt) -> Res<Rational> {
     ctx.allocate(2)?;
     Ok(Rational::integer(n.clone()))
 }
 
 /// Whether `a` is zero.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_is_zero(ctx: &mut Ctx, a: &Rational) -> Res<bool> {
     ctx.tick(1)?;
     Ok(a.num.is_zero())
 }
 
 /// Equality.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_equal(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<bool> {
     ctx.tick(2)?;
     Ok(a == b)
 }
 
 /// `−a`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_negate(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
     ctx.tick(1)?;
     ctx.allocate(2)?;
@@ -79,6 +84,7 @@ pub fn r_negate(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
 }
 
 /// `a + b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_add(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
     ctx.tick(2)?;
     if a.den == b.den {
@@ -93,12 +99,14 @@ pub fn r_add(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
 }
 
 /// `a − b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_subtract(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
     let nb = r_negate(ctx, b)?;
     r_add(ctx, a, &nb)
 }
 
 /// `a · b`, cross-cancelling before multiplying.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_multiply(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
     ctx.tick(2)?;
     if a.num.is_zero() || b.num.is_zero() {
@@ -117,6 +125,7 @@ pub fn r_multiply(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
 }
 
 /// `1/a`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_inverse(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
     ctx.tick(1)?;
     demand(!a.num.is_zero(), Code::DivisionByZero, "rational inverse")?;
@@ -135,12 +144,14 @@ pub fn r_inverse(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
 }
 
 /// `a / b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_divide(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
     let inv = r_inverse(ctx, b)?;
     r_multiply(ctx, a, &inv)
 }
 
 /// Comparison.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_compare(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Ordering> {
     ctx.tick(2)?;
     let x = imul(ctx, &a.num, &b.den)?;
@@ -150,6 +161,7 @@ pub fn r_compare(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Ordering> {
 }
 
 /// `numerator / 2^k` in lowest terms (`k ≥ 0`).
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_dyadic(ctx: &mut Ctx, numerator: &BigInt, k: u64) -> Res<Rational> {
     ctx.tick(1)?;
     if numerator.is_zero() {
@@ -164,18 +176,21 @@ pub fn r_dyadic(ctx: &mut Ctx, numerator: &BigInt, k: u64) -> Res<Rational> {
 }
 
 /// Whether `a` is an integer.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_is_integer(ctx: &mut Ctx, a: &Rational) -> Res<bool> {
     ctx.tick(1)?;
     Ok(a.den.is_one())
 }
 
 /// The sign of `a`: −1, 0 or 1.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_sign(ctx: &mut Ctx, a: &Rational) -> Res<i32> {
     ctx.tick(1)?;
     Ok(a.num.signum())
 }
 
 /// `|a|`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn r_abs(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
     ctx.tick(1)?;
     if a.num.is_negative() {

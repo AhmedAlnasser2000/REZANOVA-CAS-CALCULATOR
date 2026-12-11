@@ -9,6 +9,7 @@ use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::execution::{Code, Ctx, Res, demand};
 
+#[cfg_attr(feature = "profile", track_caller)]
 fn check_division<D: Domain>(ctx: &mut Ctx, lhs: &[D::E], b: &[D::E], q: &[D::E], r: &[D::E]) -> Res<()> {
     let qb = poly::mul::<D>(ctx, q, b)?;
     let back = poly::add::<D>(ctx, &qb, r)?;
@@ -30,6 +31,7 @@ pub type QuotRem<E> = (Vec<E>, Vec<E>);
 pub type PseudoQuotRem<E> = (Vec<E>, Vec<E>, E);
 
 /// Division with remainder over a field: `a = q·b + r`, `deg r < deg b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn divide_with_remainder<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<QuotRem<D::E>> {
     demand(
         D::IS_FIELD,
@@ -69,6 +71,7 @@ pub fn divide_with_remainder<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -
 }
 
 /// Pseudo-division: `lc(b)^(deg a − deg b + 1)·a = q·b + r`, `deg r < deg b`. Returns `(q, r, multiplier)`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn pseudo_divide<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<PseudoQuotRem<D::E>> {
     demand(!b.is_empty(), Code::DivisionByZero, "pseudo-division")?;
     let (da, db) = (poly::degree(a), poly::degree(b));
@@ -105,6 +108,7 @@ pub fn pseudo_divide<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Ps
 }
 
 /// The exact quotient `a / b`; a nonzero remainder is `NonexactDivision`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn exact_quotient<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     demand(!b.is_empty(), Code::DivisionByZero, "exact polynomial division")?;
     let db = b.len() - 1;
@@ -141,6 +145,7 @@ pub fn exact_quotient<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<V
 }
 
 /// Whether `b` (nonzero) divides `a` exactly.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn divides<D: Domain>(ctx: &mut Ctx, b: &[D::E], a: &[D::E]) -> Res<bool> {
     match exact_quotient::<D>(ctx, a, b) {
         Ok(_) => Ok(true),
@@ -150,6 +155,7 @@ pub fn divides<D: Domain>(ctx: &mut Ctx, b: &[D::E], a: &[D::E]) -> Res<bool> {
 }
 
 /// Non-negative integer content of a ℤ[x] polynomial; `content(0) = 0`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn integer_content(ctx: &mut Ctx, a: &[BigInt]) -> Res<BigInt> {
     ctx.tick(1)?;
     let mut g = BigInt::ZERO;
@@ -163,6 +169,7 @@ pub fn integer_content(ctx: &mut Ctx, a: &[BigInt]) -> Res<BigInt> {
 }
 
 /// The primitive part with a positive leading coefficient; zero stays zero.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn primitive_part(ctx: &mut Ctx, a: &[BigInt]) -> Res<Vec<BigInt>> {
     let g = integer_content(ctx, a)?;
     if g.is_zero() {
@@ -177,6 +184,7 @@ pub fn primitive_part(ctx: &mut Ctx, a: &[BigInt]) -> Res<Vec<BigInt>> {
 }
 
 /// `a = content · primitive` with a primitive ℤ[x] part of positive leading coefficient; zero gives `(0, 0)`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn rational_to_primitive(ctx: &mut Ctx, a: &[Rational]) -> Res<(Rational, Vec<BigInt>)> {
     ctx.tick(1)?;
     if a.is_empty() {
@@ -206,6 +214,7 @@ pub fn rational_to_primitive(ctx: &mut Ctx, a: &[Rational]) -> Res<(Rational, Ve
 }
 
 /// A ℤ[x] polynomial as a ℚ[x] polynomial.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn integer_to_rational(ctx: &mut Ctx, a: &[BigInt]) -> Res<Vec<Rational>> {
     ctx.tick(1)?;
     let mut out = Vec::with_capacity(a.len());
@@ -216,6 +225,7 @@ pub fn integer_to_rational(ctx: &mut Ctx, a: &[BigInt]) -> Res<Vec<Rational>> {
 }
 
 /// The monic associate over a field; zero stays zero.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn monic<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
     demand(D::IS_FIELD, Code::DomainMismatch, "monic needs a field")?;
     if a.is_empty() {

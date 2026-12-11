@@ -17,6 +17,7 @@ const KARATSUBA_THRESHOLD: usize = 24;
 /// Below this many coefficients on either side, products are schoolbook (TypeScript's crossover).
 pub(crate) const KRONECKER_THRESHOLD: usize = 4;
 
+#[cfg_attr(feature = "profile", track_caller)]
 pub(crate) fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len() + b.len() - 1;
     ctx.allocate(n as u64)?;
@@ -37,6 +38,7 @@ pub(crate) fn schoolbook<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Re
 /// Integer products by Kronecker substitution: pack each polynomial into one integer at `2^K` per slot, multiply
 /// once, and unpack signed digits (every product coefficient is below `2^(K−2)` in absolute value, so each
 /// slot's digit in `(−2^(K−1), 2^(K−1))` is unique; the final remainder must be zero).
+#[cfg_attr(feature = "profile", track_caller)]
 pub(crate) fn kronecker(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
     let n = a.len() + b.len() - 1;
     let top = |v: &[BigInt]| v.iter().map(|c| c.abs()).max().unwrap_or(BigInt::ZERO);
@@ -78,7 +80,9 @@ pub(crate) fn kronecker(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<Bi
 }
 
 /// ℚ[x] products: `a = A/la`, `b = B/lb` with integer `A`, `B`, so `a·b = (A·B)/(la·lb)`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub(crate) fn rational_kronecker(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) -> Res<Vec<Rational>> {
+    #[cfg_attr(feature = "profile", track_caller)]
     fn scale(ctx: &mut Ctx, v: &[Rational]) -> Res<(BigInt, Vec<BigInt>)> {
         let mut l = BigInt::ONE;
         for c in v {
@@ -114,6 +118,7 @@ pub(crate) fn rational_kronecker(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) 
 }
 
 /// A polynomial from coefficients: charged, checked, trailing zeros removed.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn make<D: Domain>(ctx: &mut Ctx, mut coefficients: Vec<D::E>) -> Res<Vec<D::E>> {
     ctx.allocate(coefficients.len() as u64 + 1)?;
     for c in &coefficients {
@@ -145,6 +150,7 @@ pub fn leading<E: Clone>(a: &[E]) -> Res<E> {
 }
 
 /// Equality.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn equal<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<bool> {
     ctx.tick(2)?;
     if a.len() != b.len() {
@@ -159,6 +165,7 @@ pub fn equal<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<bool> {
 }
 
 /// `a + b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn add<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     ctx.tick(2)?;
     let n = a.len().max(b.len());
@@ -177,6 +184,7 @@ pub fn add<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
 }
 
 /// `a − b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn sub<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     ctx.tick(2)?;
     let n = a.len().max(b.len());
@@ -195,6 +203,7 @@ pub fn sub<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
 }
 
 /// `−a`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn neg<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
     ctx.tick(1)?;
     let mut out = Vec::with_capacity(a.len());
@@ -205,6 +214,7 @@ pub fn neg<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
 }
 
 /// `a · c` for a scalar `c`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn scale<D: Domain>(ctx: &mut Ctx, a: &[D::E], c: &D::E) -> Res<Vec<D::E>> {
     ctx.tick(1)?;
     D::assert(ctx, c)?;
@@ -216,6 +226,7 @@ pub fn scale<D: Domain>(ctx: &mut Ctx, a: &[D::E], c: &D::E) -> Res<Vec<D::E>> {
 }
 
 /// Exact division of every coefficient by a scalar.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn divide_scalar<D: Domain>(ctx: &mut Ctx, a: &[D::E], c: &D::E) -> Res<Vec<D::E>> {
     ctx.tick(1)?;
     D::assert(ctx, c)?;
@@ -227,6 +238,7 @@ pub fn divide_scalar<D: Domain>(ctx: &mut Ctx, a: &[D::E], c: &D::E) -> Res<Vec<
 }
 
 /// `a · b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn mul<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     ctx.tick(2)?;
     let raw = D::multiply_arrays(ctx, a, b)?;
@@ -234,6 +246,7 @@ pub fn mul<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
 }
 
 /// `a^e`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn power<D: Domain>(ctx: &mut Ctx, a: &[D::E], e: u64) -> Res<Vec<D::E>> {
     let one = D::from_int(ctx, &BigInt::ONE)?;
     let mut result = make::<D>(ctx, vec![one])?;
@@ -253,6 +266,7 @@ pub fn power<D: Domain>(ctx: &mut Ctx, a: &[D::E], e: u64) -> Res<Vec<D::E>> {
 }
 
 /// `c·x^k`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn monomial<D: Domain>(ctx: &mut Ctx, c: D::E, k: usize) -> Res<Vec<D::E>> {
     ctx.allocate(k as u64 + 1)?;
     let zero = D::from_int(ctx, &BigInt::ZERO)?;
@@ -262,6 +276,7 @@ pub fn monomial<D: Domain>(ctx: &mut Ctx, c: D::E, k: usize) -> Res<Vec<D::E>> {
 }
 
 /// The derivative.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn derivative<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
     ctx.tick(1)?;
     let mut out = Vec::with_capacity(a.len().saturating_sub(1));
@@ -275,6 +290,7 @@ pub fn derivative<D: Domain>(ctx: &mut Ctx, a: &[D::E]) -> Res<Vec<D::E>> {
 /// Raw coefficient products in a domain without a substitution method: schoolbook below
 /// `KARATSUBA_THRESHOLD` coefficients on either side, else Karatsuba (TypeScript's `multiplyArrays` for any domain
 /// other than ℤ and ℚ). Results may carry trailing zeros.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn multiply_arrays_generic<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     if a.is_empty() || b.is_empty() {
         return Ok(Vec::new());
@@ -311,6 +327,7 @@ pub fn multiply_arrays_generic<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E])
     Ok(out)
 }
 
+#[cfg_attr(feature = "profile", track_caller)]
 fn add_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len().max(b.len());
     ctx.allocate(n as u64)?;
@@ -327,6 +344,7 @@ fn add_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>
     Ok(out)
 }
 
+#[cfg_attr(feature = "profile", track_caller)]
 fn sub_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>> {
     let n = a.len().max(b.len());
     ctx.allocate(n as u64)?;
@@ -344,22 +362,26 @@ fn sub_arrays<D: Domain>(ctx: &mut Ctx, a: &[D::E], b: &[D::E]) -> Res<Vec<D::E>
 }
 
 /// The constant polynomial `c`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn constant<D: Domain>(ctx: &mut Ctx, c: D::E) -> Res<Vec<D::E>> {
     make::<D>(ctx, vec![c])
 }
 
 /// The polynomial 1.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn one<D: Domain>(ctx: &mut Ctx) -> Res<Vec<D::E>> {
     let c = D::from_int(ctx, &BigInt::ONE)?;
     make::<D>(ctx, vec![c])
 }
 
 /// The zero polynomial.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn zero<D: Domain>(ctx: &mut Ctx) -> Res<Vec<D::E>> {
     make::<D>(ctx, Vec::new())
 }
 
 /// A polynomial from integer coefficients (TypeScript's `fromIntegers`).
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn from_integers<D: Domain>(ctx: &mut Ctx, coefficients: &[BigInt]) -> Res<Vec<D::E>> {
     let mut out = Vec::with_capacity(coefficients.len());
     for c in coefficients {
@@ -369,6 +391,7 @@ pub fn from_integers<D: Domain>(ctx: &mut Ctx, coefficients: &[BigInt]) -> Res<V
 }
 
 /// `a · x^k`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn shift<D: Domain>(ctx: &mut Ctx, a: &[D::E], k: usize) -> Res<Vec<D::E>> {
     ctx.tick(1)?;
     if a.is_empty() {
@@ -382,6 +405,7 @@ pub fn shift<D: Domain>(ctx: &mut Ctx, a: &[D::E], k: usize) -> Res<Vec<D::E>> {
 }
 
 /// Horner evaluation at a domain element.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn evaluate<D: Domain>(ctx: &mut Ctx, a: &[D::E], x: &D::E) -> Res<D::E> {
     ctx.tick(1)?;
     D::assert(ctx, x)?;

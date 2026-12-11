@@ -16,6 +16,7 @@ pub struct Gaussian {
 }
 
 /// `a + b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn g_add(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
     Ok(Gaussian {
         re: iadd(ctx, &a.re, &b.re)?,
@@ -24,6 +25,7 @@ pub fn g_add(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
 }
 
 /// `a − b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn g_sub(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
     Ok(Gaussian {
         re: isub(ctx, &a.re, &b.re)?,
@@ -32,6 +34,7 @@ pub fn g_sub(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
 }
 
 /// `a · b`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn g_mul(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
     let rr = imul(ctx, &a.re, &b.re)?;
     let ii = imul(ctx, &a.im, &b.im)?;
@@ -44,6 +47,7 @@ pub fn g_mul(ctx: &mut Ctx, a: &Gaussian, b: &Gaussian) -> Res<Gaussian> {
 }
 
 /// `|a|²`.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn g_norm(ctx: &mut Ctx, a: &Gaussian) -> Res<BigInt> {
     let rr = imul(ctx, &a.re, &a.re)?;
     let ii = imul(ctx, &a.im, &a.im)?;
@@ -54,6 +58,7 @@ pub fn g_norm(ctx: &mut Ctx, a: &Gaussian) -> Res<BigInt> {
 pub type Fixed = Gaussian;
 
 /// `a · b` in fixed point (floored shifts, as JavaScript's `>>` on BigInt).
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn fx_mul(ctx: &mut Ctx, a: &Fixed, b: &Fixed, precision: u64) -> Res<Fixed> {
     let p = g_mul(ctx, a, b)?;
     Ok(Fixed {
@@ -64,6 +69,7 @@ pub fn fx_mul(ctx: &mut Ctx, a: &Fixed, b: &Fixed, precision: u64) -> Res<Fixed>
 
 /// `a / b` in fixed point (truncated quotients, as JavaScript's BigInt division); `None` when `b` is zero at this
 /// precision.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn fx_div(ctx: &mut Ctx, a: &Fixed, b: &Fixed, precision: u64) -> Res<Option<Fixed>> {
     let den = g_norm(ctx, b)?;
     if den.is_zero() {
@@ -89,6 +95,7 @@ pub fn fx_abs_bound(a: &Fixed) -> BigInt {
 }
 
 /// `p(z)` and `p′(z)` in fixed point by Horner; the coefficients are integers.
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn fx_evaluate(ctx: &mut Ctx, coefficients: &[BigInt], z: &Fixed, precision: u64) -> Res<(Fixed, Fixed)> {
     demand(!coefficients.is_empty(), Code::InvalidInput, "evaluation of zero")?;
     let zero = || Fixed {
@@ -112,6 +119,7 @@ pub fn fx_evaluate(ctx: &mut Ctx, coefficients: &[BigInt], z: &Fixed, precision:
 }
 
 /// The Taylor shift `F(t) → F(Z + t)` for a Gaussian integer `Z` (O(n²) Gaussian operations).
+#[cfg_attr(feature = "profile", track_caller)]
 pub fn gaussian_taylor_shift(ctx: &mut Ctx, coefficients: &[Gaussian], shift: &Gaussian) -> Res<Vec<Gaussian>> {
     let mut a = coefficients.to_vec();
     let n = a.len();

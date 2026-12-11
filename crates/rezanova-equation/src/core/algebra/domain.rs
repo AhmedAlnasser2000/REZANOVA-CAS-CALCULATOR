@@ -20,26 +20,37 @@ pub trait Domain {
     /// Zero.
     fn zero() -> Self::E;
     /// Charges the membership check TypeScript performs.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn assert(ctx: &mut Ctx, a: &Self::E) -> Res<()>;
     /// An integer as an element.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<Self::E>;
     /// Zero test.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn is_zero(ctx: &mut Ctx, a: &Self::E) -> Res<bool>;
     /// Equality.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn equal(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<bool>;
     /// `a + b`.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn add(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
     /// `a − b`.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn sub(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
     /// `−a`.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn neg(ctx: &mut Ctx, a: &Self::E) -> Res<Self::E>;
     /// `a · b`.
+    #[cfg_attr(feature = "profile", track_caller)]
     fn mul(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
     /// Exact quotient (`NonexactDivision` when it does not divide).
+    #[cfg_attr(feature = "profile", track_caller)]
     fn exact_div(ctx: &mut Ctx, a: &Self::E, b: &Self::E) -> Res<Self::E>;
     /// Multiplicative inverse (fields only).
+    #[cfg_attr(feature = "profile", track_caller)]
     fn inverse(ctx: &mut Ctx, a: &Self::E) -> Res<Self::E>;
     /// Raw product of coefficient vectors (may carry trailing zeros).
+    #[cfg_attr(feature = "profile", track_caller)]
     fn multiply_arrays(ctx: &mut Ctx, a: &[Self::E], b: &[Self::E]) -> Res<Vec<Self::E>>;
 }
 
@@ -54,34 +65,43 @@ impl Domain for ZZ {
     fn zero() -> BigInt {
         BigInt::ZERO
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn assert(ctx: &mut Ctx, _: &BigInt) -> Res<()> {
         ctx.tick(1)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<BigInt> {
         ctx.tick(1)?;
         Ok(n.clone())
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn is_zero(ctx: &mut Ctx, a: &BigInt) -> Res<bool> {
         ctx.tick(1)?;
         Ok(a.is_zero())
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn equal(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<bool> {
         ctx.tick(1)?;
         Ok(a == b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn add(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
         iadd(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn sub(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
         isub(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn neg(ctx: &mut Ctx, a: &BigInt) -> Res<BigInt> {
         ctx.tick(1)?;
         Ok(-a)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn mul(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
         imul(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn exact_div(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
         iexact(ctx, a, b)
     }
@@ -91,6 +111,7 @@ impl Domain for ZZ {
             reason: "the integers are not a field",
         })
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn multiply_arrays(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt]) -> Res<Vec<BigInt>> {
         if a.is_empty() || b.is_empty() {
             return Ok(Vec::new());
@@ -108,36 +129,47 @@ impl Domain for QQ {
     fn zero() -> Rational {
         Rational::integer(BigInt::ZERO)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn assert(ctx: &mut Ctx, _: &Rational) -> Res<()> {
         ctx.tick(1)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn from_int(ctx: &mut Ctx, n: &BigInt) -> Res<Rational> {
         r_from_integer(ctx, n)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn is_zero(ctx: &mut Ctx, a: &Rational) -> Res<bool> {
         r_is_zero(ctx, a)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn equal(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<bool> {
         r_equal(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn add(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         r_add(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn sub(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         r_subtract(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn neg(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
         r_negate(ctx, a)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn mul(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         r_multiply(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn exact_div(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Rational> {
         r_divide(ctx, a, b)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn inverse(ctx: &mut Ctx, a: &Rational) -> Res<Rational> {
         r_inverse(ctx, a)
     }
+    #[cfg_attr(feature = "profile", track_caller)]
     fn multiply_arrays(ctx: &mut Ctx, a: &[Rational], b: &[Rational]) -> Res<Vec<Rational>> {
         if a.is_empty() || b.is_empty() {
             return Ok(Vec::new());

@@ -4,11 +4,11 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::{Domain, ZZ};
 use crate::core::algebra::finite_field::{Fp, fp_ext_gcd, fp_mul, fp_scale};
-use crate::core::algebra::integer::{imul, irem};
+use crate::core::algebra::integer::{iexact, imul, irem};
 use crate::core::execution::{Code, Ctx, Res, demand};
 
 /// Polynomials over ℤ/m as ascending residues in `[0, m)`.
-type Zm = Vec<BigInt>;
+pub(crate) type Zm = Vec<BigInt>;
 
 fn trim(mut a: Zm) -> Zm {
     while a.last().is_some_and(BigInt::is_zero) {
@@ -17,7 +17,7 @@ fn trim(mut a: Zm) -> Zm {
     a
 }
 
-fn reduce(ctx: &mut Ctx, a: &[BigInt], m: &BigInt) -> Res<Zm> {
+pub(crate) fn reduce(ctx: &mut Ctx, a: &[BigInt], m: &BigInt) -> Res<Zm> {
     let mut out = Vec::with_capacity(a.len());
     for c in a {
         let r = irem(ctx, c, m)?;
@@ -52,13 +52,13 @@ fn sub(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
     reduce(ctx, &diff, m)
 }
 
-fn mul(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
+pub(crate) fn mul(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<Zm> {
     let p = ZZ::multiply_arrays(ctx, a, b)?;
     reduce(ctx, &p, m)
 }
 
 /// Division by a monic divisor over ℤ/m.
-fn div_rem_monic(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<(Zm, Zm)> {
+pub(crate) fn div_rem_monic(ctx: &mut Ctx, a: &[BigInt], b: &[BigInt], m: &BigInt) -> Res<(Zm, Zm)> {
     demand(
         b.last().is_some_and(BigInt::is_one),
         Code::InvalidInput,
@@ -100,10 +100,11 @@ struct State {
 }
 
 /// One quadratic Hensel step (von zur Gathen–Gerhard, Algorithm 15.10): from `f ≡ g·h`, `s·g + t·h ≡ 1` (mod m),
-/// `h` monic, to the same identities modulo `m²`.
-fn hensel_step(ctx: &mut Ctx, f: &[BigInt], st: &State) -> Res<State> {
+/// `h` monic, to the same identities modulo `m²`, or modulo `next` when it is given (a divisor of `m²`: every
+/// identity modulo `m²` holds modulo it, and the step's ring operations commute with reducing).
+fn hensel_step(ctx: &mut Ctx, f: &[BigInt], st: &State, next: Option<&BigInt>) -> Res<State> {
     let mm = imul(ctx, &st.m, &st.m)?;
-    let m = &mm;
+    let m = next.unwrap_or(&mm);
     let fr = reduce(ctx, f, m)?;
     let gh = mul(ctx, &st.g, &st.h, m)?;
     let e = sub(ctx, &fr, &gh, m)?;
@@ -130,7 +131,7 @@ fn hensel_step(ctx: &mut Ctx, f: &[BigInt], st: &State) -> Res<State> {
         h: h2,
         s: s2,
         t: t2,
-        m: mm,
+        m: m.clone(),
     })
 }
 
@@ -141,9 +142,66 @@ fn to_big(a: &[u64]) -> Zm {
 /// Lifts monic modular factors of `f` (`lc(f)·∏ fᵢ ≡ f mod p`, pairwise coprime) to monic factors modulo
 /// `M = p^(2^j)`, checked: `lc(f)·∏ Fᵢ ≡ f (mod M)`.
 pub fn hensel_lift(ctx: &mut Ctx, f: &[BigInt], factors: &[Fp], p: u64, big_m: &BigInt) -> Res<Vec<Zm>> {
+    lift_checked(ctx, f, factors, p, big_m, None)
+}
+
+/// As [`hensel_lift`], to `M = p^a` for any `a ≥ 1` (W2a): through the moduli `p^⌈a/2^i⌉`, each dividing the square
+/// of the one before, so the last step lands on `p^a` instead of the next `p^(2^j)`. Returns the factors and `M`.
+pub fn hensel_lift_exponent(ctx: &mut Ctx, f: &[BigInt], factors: &[Fp], p: u64, a: u64) -> Res<(Vec<Zm>, BigInt)> {
+    demand(a >= 1, Code::InvalidInput, "a lift exponent of at least 1")?;
+    let mut exponents = vec![a];
+    while let Some(&e) = exponents.last()
+        && e > 1
+    {
+        exponents.push(e.div_ceil(2));
+    }
+    exponents.reverse();
+    let base = BigInt::from(p);
+    let mut chain = Vec::with_capacity(exponents.len());
+    let mut previous = (1u64, base.clone());
+    for &e in &exponents {
+        // p^e = (p^e')² or (p^e')²/p from the previous exponent e' = ⌊e/2⌋ or ⌈e/2⌉.
+        let m = if e == 1 {
+            base.clone()
+        } else {
+            let square = imul(ctx, &previous.1, &previous.1)?;
+            if 2 * previous.0 == e {
+                square
+            } else {
+                iexact(ctx, &square, &base)?
+            }
+        };
+        previous = (e, m.clone());
+        chain.push(m);
+    }
+    let big_m = chain.last().cloned().unwrap_or(base);
+    let lifted = lift_checked(ctx, f, factors, p, &big_m, Some(&chain[1..]))?;
+    Ok((lifted, big_m))
+}
+
+/// The smallest exponent `a` with `p^a > bound`.
+pub fn lift_exponent(ctx: &mut Ctx, p: u64, bound: &BigInt) -> Res<u64> {
+    let base = BigInt::from(p);
+    let mut m = base.clone();
+    let mut a = 1;
+    while &m <= bound {
+        m = imul(ctx, &m, &base)?;
+        a += 1;
+    }
+    Ok(a)
+}
+
+fn lift_checked(
+    ctx: &mut Ctx,
+    f: &[BigInt],
+    factors: &[Fp],
+    p: u64,
+    big_m: &BigInt,
+    chain: Option<&[BigInt]>,
+) -> Res<Vec<Zm>> {
     demand(!factors.is_empty(), Code::InvalidInput, "no modular factors")?;
     let fr = reduce(ctx, f, big_m)?;
-    let lifted = lift_tree(ctx, &fr, factors, p, big_m)?;
+    let lifted = lift_tree(ctx, &fr, factors, p, big_m, chain)?;
     let lc = &f[f.len() - 1];
     let mut product = reduce(ctx, std::slice::from_ref(lc), big_m)?;
     for x in &lifted {
@@ -154,7 +212,14 @@ pub fn hensel_lift(ctx: &mut Ctx, f: &[BigInt], factors: &[Fp], p: u64, big_m: &
     Ok(lifted)
 }
 
-fn lift_tree(ctx: &mut Ctx, f: &[BigInt], factors: &[Fp], p: u64, big_m: &BigInt) -> Res<Vec<Zm>> {
+fn lift_tree(
+    ctx: &mut Ctx,
+    f: &[BigInt],
+    factors: &[Fp],
+    p: u64,
+    big_m: &BigInt,
+    chain: Option<&[BigInt]>,
+) -> Res<Vec<Zm>> {
     ctx.tick(1)?;
     let lc = f[f.len() - 1].clone();
     if factors.len() == 1 {
@@ -186,12 +251,22 @@ fn lift_tree(ctx: &mut Ctx, f: &[BigInt], factors: &[Fp], p: u64, big_m: &BigInt
         t: to_big(&tp),
         m: BigInt::from(p),
     };
-    while &st.m < big_m {
-        st = hensel_step(ctx, f, &st)?;
+    match chain {
+        // Today's moduli p^(2^j), squared at each step.
+        None => {
+            while &st.m < big_m {
+                st = hensel_step(ctx, f, &st, None)?;
+            }
+        }
+        Some(moduli) => {
+            for next in moduli {
+                st = hensel_step(ctx, f, &st, Some(next))?;
+            }
+        }
     }
     demand(&st.m == big_m, Code::InvalidInput, "lift modulus must be p^(2^j)")?;
-    let mut out = lift_tree(ctx, &st.g, left, p, big_m)?;
-    out.extend(lift_tree(ctx, &st.h, right, p, big_m)?);
+    let mut out = lift_tree(ctx, &st.g, left, p, big_m, chain)?;
+    out.extend(lift_tree(ctx, &st.h, right, p, big_m, chain)?);
     Ok(out)
 }
 
@@ -217,3 +292,7 @@ pub fn lift_modulus(ctx: &mut Ctx, p: u64, bound: &BigInt) -> Res<BigInt> {
     }
     Ok(m)
 }
+
+#[cfg(test)]
+#[path = "hensel_tests.rs"]
+mod tests;
