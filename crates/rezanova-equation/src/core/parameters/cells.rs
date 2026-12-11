@@ -92,6 +92,18 @@ pub fn projection(ctx: &mut Ctx, atoms: &[ParamAtom]) -> Res<Projection> {
         polys.push(content(ctx, &b)?);
         let pp = primitive(ctx, &b)?;
         if deg_x(&pp) > 0 {
+            #[cfg(feature = "profile")]
+            {
+                let mut terms = Vec::new();
+                for (i, c) in pp.iter().enumerate() {
+                    for (j, q) in c.iter().enumerate() {
+                        if !q.num.is_zero() {
+                            terms.push((vec![i, j], q.clone()));
+                        }
+                    }
+                }
+                crate::core::profile::shape("cells", 0, &terms);
+            }
             prims.push(pp);
         }
     }

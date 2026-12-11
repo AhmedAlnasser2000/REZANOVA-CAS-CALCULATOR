@@ -38,11 +38,18 @@ pub fn product_factors(store: &mut ExpressionStore, problem: &RelationProblem) -
     } else {
         None
     };
+    let mut vars = vec![x.clone()];
+    vars.extend(problem.parameters.iter().cloned());
+    #[cfg(feature = "profile")]
+    if let Some(s) = side
+        && !matches!(store.node(s), Node::Mul(_))
+        && vars.len() >= 2
+    {
+        profile_side(store, s, &vars);
+    }
     let Some(Node::Mul(args)) = side.map(|s| store.node(s).clone()) else {
         return Ok(None);
     };
-    let mut vars = vec![x.clone()];
-    vars.extend(problem.parameters.iter().cloned());
     let mut factors = Vec::new();
     for raw in args {
         // A power of a factor vanishes with the factor; a number factor never vanishes.
@@ -65,6 +72,32 @@ pub fn product_factors(store: &mut ExpressionStore, problem: &RelationProblem) -
         factors.push(base);
     }
     Ok(if factors.len() >= 2 { Some(factors) } else { None })
+}
+
+/// W2c's profile: a side not written as a product, read as a polynomial in the target and the parameters on a
+/// separate context (the run's own context and work are put back untouched; reading adds no nodes).
+#[cfg(feature = "profile")]
+fn profile_side(store: &mut ExpressionStore, side: ExprId, vars: &[String]) {
+    let own = std::mem::replace(
+        &mut store.ctx,
+        crate::core::execution::Ctx::new(u64::MAX / 4, u64::MAX / 4),
+    );
+    crate::core::profile::observe(true);
+    let read = fraction_of(store, side, vars);
+    crate::core::profile::observe(false);
+    store.ctx = own;
+    let Ok(Some(f)) = read else { return };
+    if !f.den.terms.keys().all(|k| exps(k).iter().all(|d| *d == 0)) {
+        return;
+    }
+    let mut terms = Vec::new();
+    for (k, q) in f.num.terms.iter() {
+        let e: Vec<usize> = exps(k).iter().map(|&d| d.max(0) as usize).collect();
+        terms.push((e, q.clone()));
+    }
+    if terms.iter().any(|(e, _)| e[0] > 0) {
+        crate::core::profile::shape("product", 0, &terms);
+    }
 }
 
 fn polynomial(store: &mut ExpressionStore, e: ExprId, vars: &[String]) -> Res<bool> {

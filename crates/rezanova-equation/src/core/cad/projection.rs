@@ -83,6 +83,8 @@ pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: O
                 pp = RPoly::List(pp.list()[shift..].to_vec());
             }
             if degree(&pp) > 0 {
+                #[cfg(feature = "profile")]
+                crate::core::profile::shape_int("cad", k - 1, &crate::core::cad::recursive::terms(&pp, k));
                 prims.push(pp);
             }
         }
