@@ -154,6 +154,23 @@ pub fn problem_atoms(store: &mut ExpressionStore, problem: &RelationProblem) -> 
 
 /// Distinct zeros of a nonzero polynomial in the domain (exact values).
 pub fn zeros_of(store: &mut ExpressionStore, p: &LeafPoly, domain: EvaluationDomain) -> Res<Vec<ExactValue>> {
+    #[cfg(feature = "profile")]
+    {
+        let LeafPoly::Algebraic(c) = p else {
+            return zeros_of_inner(store, p, domain);
+        };
+        let start = store.ctx.usage().0;
+        crate::core::profile::algebraic_begin(c);
+        let out = zeros_of_inner(store, p, domain);
+        let zeros = out.as_ref().map_or(0, Vec::len);
+        crate::core::profile::algebraic_end(zeros, store.ctx.usage().0 - start);
+        out
+    }
+    #[cfg(not(feature = "profile"))]
+    zeros_of_inner(store, p, domain)
+}
+
+fn zeros_of_inner(store: &mut ExpressionStore, p: &LeafPoly, domain: EvaluationDomain) -> Res<Vec<ExactValue>> {
     demand(!p.is_zero(), Code::InvalidInput, "zeros of the zero polynomial")?;
     // One algebraic coefficient value (a specialized parameter): exact splitting in ℚ(γ)[y], no Liouville bound.
     if let LeafPoly::Algebraic(c) = p
@@ -161,24 +178,50 @@ pub fn zeros_of(store: &mut ExpressionStore, p: &LeafPoly, domain: EvaluationDom
     {
         return Ok(split);
     }
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
     let rational = match p {
         LeafPoly::Rational(c) => c.clone(),
-        LeafPoly::Algebraic(c) => norm_polynomial(store, c)?,
+        LeafPoly::Algebraic(c) => {
+            #[cfg(feature = "profile")]
+            crate::core::profile::algebraic_path("tensor");
+            norm_polynomial(store, c)?
+        }
     };
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("norm", store.ctx.usage().0 - w);
     if poly::degree(&rational) <= 0 {
         return Ok(Vec::new());
     }
     let mut out = Vec::new();
-    for (factor, _) in factor_q(&mut store.ctx, &rational)?.factors {
-        for root in store.roots.roots(&mut store.ctx, &factor)? {
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
+    let factors = factor_q(&mut store.ctx, &rational)?.factors;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("factor", store.ctx.usage().0 - w);
+    for (factor, _) in factors {
+        #[cfg(feature = "profile")]
+        let w = store.ctx.usage().0;
+        let roots = store.roots.roots(&mut store.ctx, &factor)?;
+        #[cfg(feature = "profile")]
+        crate::core::profile::algebraic_phase("roots", store.ctx.usage().0 - w);
+        for root in roots {
             if domain == EvaluationDomain::Real && !matches!(root, RootOf::Real(_)) {
                 continue;
             }
             let v = normalize_value(root);
-            if let LeafPoly::Algebraic(c) = p
-                && !vanishes_at(&mut store.ctx, c, &v)?
-            {
-                continue;
+            if let LeafPoly::Algebraic(c) = p {
+                #[cfg(feature = "profile")]
+                let w = store.ctx.usage().0;
+                let vanishes = vanishes_at(&mut store.ctx, c, &v)?;
+                #[cfg(feature = "profile")]
+                {
+                    crate::core::profile::algebraic_phase("assign", store.ctx.usage().0 - w);
+                    crate::core::profile::algebraic_roots(1, 1);
+                }
+                if !vanishes {
+                    continue;
+                }
             }
             out.push(v);
         }

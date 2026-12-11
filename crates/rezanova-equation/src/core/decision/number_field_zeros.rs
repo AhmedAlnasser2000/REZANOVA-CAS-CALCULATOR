@@ -193,6 +193,8 @@ pub fn number_field_zeros(
     if keys.len() != 1 {
         return Ok(None);
     }
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_path("one generator");
     let gamma = ExactValue::Algebraic(generators[0].clone());
     let ctx = &mut store.ctx;
     let m = {
@@ -229,10 +231,19 @@ pub fn number_field_zeros(
         coefficient_disks.insert((key, w), cs.clone());
         Ok(cs)
     };
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
     let norm = norm_polynomial(store, coefficients)?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("norm", store.ctx.usage().0 - w);
     let mut out: Vec<ExactValue> = Vec::new();
     let mut next_key = 0usize;
-    for (factor, _) in factor_q(&mut store.ctx, &norm)?.factors {
+    #[cfg(feature = "profile")]
+    let w = store.ctx.usage().0;
+    let factors = factor_q(&mut store.ctx, &norm)?.factors;
+    #[cfg(feature = "profile")]
+    crate::core::profile::algebraic_phase("factor", store.ctx.usage().0 - w);
+    for (factor, _) in factors {
         let ctx = &mut store.ctx;
         let h = integer_to_rational(ctx, &factor)?;
         let mut big_h: KPoly = Vec::with_capacity(h.len());
@@ -242,10 +253,16 @@ pub fn number_field_zeros(
         if big_h.len() <= 1 {
             continue;
         }
+        #[cfg(feature = "profile")]
+        let w = ctx.usage().0;
         let big_g = field.gcd(ctx, &f, &big_h)?;
+        #[cfg(feature = "profile")]
+        crate::core::profile::algebraic_phase("gcd", ctx.usage().0 - w);
         if big_g.len() <= 1 {
             continue;
         }
+        #[cfg(feature = "profile")]
+        let w = store.ctx.usage().0;
         let roots: Vec<ExactValue> = store
             .roots
             .roots(&mut store.ctx, &factor)?
@@ -254,10 +271,18 @@ pub fn number_field_zeros(
             .map(normalize_value)
             .collect();
         let ctx = &mut store.ctx;
+        #[cfg(feature = "profile")]
+        crate::core::profile::algebraic_phase("roots", ctx.usage().0 - w);
         if big_g.len() == big_h.len() {
+            #[cfg(feature = "profile")]
+            crate::core::profile::algebraic_roots(roots.len(), 0);
             out.extend(roots);
             continue;
         }
+        #[cfg(feature = "profile")]
+        crate::core::profile::algebraic_roots(roots.len(), roots.len());
+        #[cfg(feature = "profile")]
+        let w = ctx.usage().0;
         let (quotient, rest) = field.divide(ctx, &big_h, &big_g)?;
         demand(rest.is_empty(), Code::VerificationFailed, "gcd divides the factor")?;
         let (q_key, g_key) = (next_key, next_key + 1);
@@ -283,6 +308,8 @@ pub fn number_field_zeros(
                 w *= 2;
             }
         }
+        #[cfg(feature = "profile")]
+        crate::core::profile::algebraic_phase("assign", ctx.usage().0 - w);
     }
     Ok(Some(out))
 }

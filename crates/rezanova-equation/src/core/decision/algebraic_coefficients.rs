@@ -104,6 +104,8 @@ pub fn norm_polynomial(store: &mut ExpressionStore, coefficients: &[ExactValue])
         }
     }
     let ctx = &mut store.ctx;
+    #[cfg(feature = "profile")]
+    let start = ctx.usage().0;
     let mut order: Vec<String> = generators.keys().cloned().collect();
     order.sort_by(|a, b| js_compare(a, b));
     let dims: Vec<usize> = order
@@ -183,6 +185,8 @@ pub fn norm_polynomial(store: &mut ExpressionStore, coefficients: &[ExactValue])
         Code::VerificationFailed,
         "norm degree",
     )?;
+    #[cfg(feature = "profile")]
+    crate::core::profile::norm(n, size, ctx.usage().0 - start);
     Ok(norm)
 }
 
@@ -462,6 +466,20 @@ fn liouville_threshold(ctx: &mut Ctx, coefficients: &[ExactValue], point: &Exact
 /// f(point) as a certified disk that excludes zero, or None when f(point) = 0 exactly (the disk fell below the
 /// Liouville threshold); refining doubles the precision.
 fn decide_value(ctx: &mut Ctx, coefficients: &[ExactValue], point: &ExactValue) -> Res<Option<Disk>> {
+    #[cfg(feature = "profile")]
+    {
+        let start = ctx.usage().0;
+        let out = decide_value_inner(ctx, coefficients, point);
+        if let Ok(d) = &out {
+            crate::core::profile::liouville(ctx.usage().0 - start, d.is_none());
+        }
+        out
+    }
+    #[cfg(not(feature = "profile"))]
+    decide_value_inner(ctx, coefficients, point)
+}
+
+fn decide_value_inner(ctx: &mut Ctx, coefficients: &[ExactValue], point: &ExactValue) -> Res<Option<Disk>> {
     let mut threshold: Option<Rational> = None;
     let mut w: u64 = 16;
     loop {

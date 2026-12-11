@@ -19,4 +19,5 @@ Branch `claude/w2b-number-fields`, made from `main` at `acbce604` (W2a, #104).
 
 1. `f04c94ce` 1/n: W2a marked merged; W2b's plan and the user's decisions recorded (`docs/architecture/equation/w2-spec.md` decisions 11–13).
 2. `8f939b13` 2/n: the handoff for the number-field gate's outside review (`docs/architecture/equation/w2b-number-fields-handoff.md`).
-3. 3/n: Gemini's review, its evaluation with the papers the user brought, decisions 14–17 and the spec's §5.
+3. `4f103247` 3/n: Gemini's review, its evaluation with the papers the user brought, decisions 14–17 and the spec's §5.
+4. 4/n: the profile of the zeros of polynomials with algebraic coefficients (test-only `profile` hooks, `tests/profile.rs::profile_algebraic_coefficients`).
