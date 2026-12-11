@@ -20,8 +20,9 @@
 //   port4-g2b.jsonl, `kind` 23), and PORT4 G3's finite-field and reduced-curve vectors (port4-g3.jsonl, `kind` 24;
 //   port4-g3r.jsonl, `kind` 25), PORT4 G4's number-field presentation and splitting vectors (port4-g4.jsonl,
 //   `kind` 26; port4-g4r.jsonl, `kind` 27), PORT4 G5's Cantor and balanced divisor vectors (port4-g5.jsonl,
-//   `kind` 28) and G5b's Pell vectors (port4-g5b.jsonl, `kind` 29), and PORT4 G7's finite-field Cantor, balanced,
-//   Pell and class-order vectors (port4-g7.jsonl, `kind` 30).
+//   `kind` 28) and G5b's Pell vectors (port4-g5b.jsonl, `kind` 29), PORT4 G7's finite-field Cantor, balanced,
+//   Pell and class-order vectors (port4-g7.jsonl, `kind` 30), and PORT4 G8's function-field vectors (port4-g8.jsonl,
+//   `kind` 31; port4-g8r.jsonl, `kind` 32).
 // The module imports its memory (the shared loader's convention, PORT4 G1); this gives it one with the loader's
 // maximum for Integration, 1 GiB, and a preview listener.
 // With --product, it checks the product module instead (built without `harness`, the module the app loads): it
@@ -247,8 +248,10 @@ for (const [kind, file, key] of [[26, 'port4-g4.jsonl', 'port4-g4 '], [27, 'port
 }
 
 // PORT4 G5's vectors: Cantor's and the balanced divisor arithmetic (`kind` 28) and the bounded Pell solver (`kind` 29);
-// PORT4 G7's over finite fields, with the class orders (`kind` 30); identical, better, both stop.
-for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b '], [30, 'port4-g7.jsonl', 'port4-g7 ']]) {
+// PORT4 G7's over finite fields, with the class orders (`kind` 30); PORT4 G8's function fields over Q(x) (`kind` 31,
+// the recorded ones `kind` 32); identical, better, both stop.
+for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b '], [30, 'port4-g7.jsonl', 'port4-g7 '],
+  [31, 'port4-g8.jsonl', 'port4-g8 '], [32, 'port4-g8r.jsonl', 'port4-g8r ']]) {
   const started = performance.now();
   const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, file), 'utf8')), kind);
   const ms = performance.now() - started;

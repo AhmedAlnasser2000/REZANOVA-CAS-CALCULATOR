@@ -54,6 +54,11 @@ pub trait AlgebraicBase: Field + Clone + Debug {
         monic: &Poly<Self::E>,
         evidence: &Self::Evidence,
     ) -> Res<()>;
+    /// The image of `a` under the base's reciprocal automorphism x → 1/x (PORT4 G8's infinity chart); only Q(x) has
+    /// one.
+    fn reciprocal(&self, _ctx: &mut Ctx, _a: &Self::E) -> Res<Self::E> {
+        fail(Code::DomainMismatch, "reciprocal substitution of the base")
+    }
 }
 
 impl AlgebraicBase for RationalField {
@@ -186,6 +191,31 @@ impl AlgebraicBase for RationalFunctions {
             "irreducible algebraic relation",
         )
     }
+    /// n(1/x)/d(1/x) = x^(deg d − deg n)·rev(n)/rev(d), each side reversed against its own degree.
+    fn reciprocal(&self, ctx: &mut Ctx, a: &Element) -> Res<Element> {
+        self.tower.check(ctx, 1, a)?;
+        if a.num.is_zero() {
+            return Ok(a.clone());
+        }
+        let r = self.tower.ring(1);
+        let degree = |p: &crate::zmv::ZPoly| p.terms().first().map_or(0, |t| t.powers[0]);
+        let (nd, dd) = (degree(&a.num), degree(&a.den));
+        let reverse = |ctx: &mut Ctx, p: &crate::zmv::ZPoly, top: u64, shift: u64| -> Res<crate::zmv::ZPoly> {
+            ctx.allocate(p.terms().len() as u64)?;
+            let terms = p
+                .terms()
+                .iter()
+                .map(|t| crate::multivariate::Term {
+                    powers: vec![top - t.powers[0] + shift],
+                    coefficient: t.coefficient.clone(),
+                })
+                .collect();
+            r.make(ctx, terms)
+        };
+        let n = reverse(ctx, &a.num, nd, dd.saturating_sub(nd))?;
+        let d = reverse(ctx, &a.den, dd, nd.saturating_sub(dd))?;
+        self.tower.make(ctx, 1, n, d)
+    }
 }
 
 /// An element of a tower: a base value at height 0, a reduced representative above.
@@ -210,6 +240,9 @@ pub enum Irreducibility<E, V> {
     /// Admitted by construction (PORT4 G4, owner decision 2026-12-10): the relation is the characteristic polynomial
     /// of a primitive element of a certified field (level one only).
     Presented(Box<Presented<E, V>>),
+    /// Admitted by transport (PORT4 G8, owner decision 2026-12-11): the relation is a certified level-one relation moved
+    /// by an automorphism of the base and scaled (level one only).
+    Transported(Box<Transported<E, V>>),
     /// Unit tests only, until G2b brings Trager's factorization: a relation over an algebraic level that the test
     /// builds irreducible.
     #[cfg(test)]
@@ -230,7 +263,21 @@ pub struct Presented<E, V> {
     pub inverse: Vec<Vec<E>>,
 }
 
-/// One level of a tower: K_h = K_{h−1}[α_h]/(m_h).
+/// A level admitted by transport (PORT4 G8, an integral model's field): m is a certified relation of a level one over
+/// the same base, σ the base's identity or its reciprocal automorphism x → 1/x, s a nonzero base value, and the relation
+/// is m̃(T) = sⁿ·σ(m)(T/s), coefficient by coefficient m̃ᵢ = σ(mᵢ)·sⁿ⁻ⁱ. σ is a field automorphism and T → T/s an
+/// isomorphism of polynomial rings, so m̃ is irreducible exactly when m is. Nothing is factored.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Transported<E, V> {
+    /// The certified level (checked with this one, its own evidence included).
+    pub source: Level<E, V>,
+    /// Whether σ is x → 1/x (else the identity).
+    pub reciprocal: bool,
+    /// s.
+    pub scale: E,
+}
+
+/// One level of a tower: K_h = K_{h−1}\[α_h\]/(m_h).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Level<E, V> {
     /// The generator's name.
@@ -436,6 +483,30 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         )
     }
 
+    /// Extends the tower of height 0 by `relation`, admitted by transport (see [`Transported`]) and checked with
+    /// `check` along with the rest of the level (the source's own evidence included).
+    pub fn extend_transported(
+        &mut self,
+        ctx: &mut Ctx,
+        variable: &str,
+        relation: Poly<Alg<B::E>>,
+        transported: Transported<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        demand(
+            self.levels.is_empty(),
+            Code::DomainMismatch,
+            "transported level at height one",
+        )?;
+        self.extend_proven(
+            ctx,
+            variable,
+            relation,
+            Irreducibility::Transported(Box::new(transported)),
+            check,
+        )
+    }
+
     /// Checks every level's construction evidence (TypeScript's `verifyAlgebraicConstructionWithin`), without
     /// factoring; Trager's evidence is refused here and checked by [`AlgebraicTower::verify_with`].
     pub fn verify(&self, ctx: &mut Ctx) -> Res<()> {
@@ -499,6 +570,7 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
                 check(ctx, self, h, &level.modulus, evidence)?;
             }
             Irreducibility::Presented(evidence) => self.check_presented(ctx, h, &level.modulus, evidence, check)?,
+            Irreducibility::Transported(evidence) => self.check_transported(ctx, h, &level.modulus, evidence, check)?,
             #[cfg(test)]
             Irreducibility::Assumed => demand(h > 1, Code::VerificationFailed, "assumed irreducibility above Q")?,
         }
@@ -513,6 +585,47 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
 }
 
 impl<B: AlgebraicBase> AlgebraicTower<B> {
+    /// Checks a [`Transported`] level: the source certified as a level one, s nonzero, m̃ᵢ = σ(mᵢ)·sⁿ⁻ⁱ.
+    fn check_transported(
+        &self,
+        ctx: &mut Ctx,
+        h: usize,
+        modulus: &Poly<Alg<B::E>>,
+        evidence: &Transported<B::E, B::Evidence>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        demand(h == 1, Code::VerificationFailed, "transported level at height one")?;
+        self.check_level(ctx, 1, &evidence.source, check)?;
+        let source = &evidence.source.modulus;
+        demand(
+            !self.base.is_zero(&evidence.scale) && source.degree() == modulus.degree(),
+            Code::VerificationFailed,
+            "transported relation degree",
+        )?;
+        let n = source.coefficients().len();
+        let mut power = self.base.one();
+        for i in (0..n).rev() {
+            let (Alg::Base(m), Alg::Base(target)) = (&source.coefficients()[i], &modulus.coefficients()[i]) else {
+                return fail(Code::VerificationFailed, "transported relation coefficient");
+            };
+            let moved = if evidence.reciprocal {
+                self.base.reciprocal(ctx, m)?
+            } else {
+                m.clone()
+            };
+            let expected = self.base.mul(ctx, &moved, &power)?;
+            demand(
+                self.base.sub(ctx, &expected, target).map(|d| self.base.is_zero(&d))?,
+                Code::VerificationFailed,
+                "transported relation coefficient",
+            )?;
+            if i > 0 {
+                power = self.base.mul(ctx, &power, &evidence.scale)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Checks a [`Presented`] level: K certified, θ from the combination, A·B = I, χ(θ) = 0.
     fn check_presented(
         &self,
