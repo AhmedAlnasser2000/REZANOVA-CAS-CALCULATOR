@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Lecerf 2010's bivariate factorization over ℤ, run modulo one word prime (W2c, `docs/architecture/equation/
 //! w2-spec.md` §6.2.1; Lecerf, *AAECC* 21 (2010), Algorithms 1, 3 and 4; the modular kernel by
 //! `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2c-several-variables/review-evaluation.md` A1).
@@ -91,7 +94,7 @@ fn newton_bound(maxx: &[Option<i64>], y: i64) -> Option<i64> {
 }
 
 /// The reduced echelon basis of the kernel of `rows` (each of length s) over F_p.
-fn kernel_rref(ctx: &mut Ctx, rows: &[Vec<u64>], s: usize, p: u64) -> Res<Vec<Vec<u64>>> {
+pub(crate) fn kernel_rref(ctx: &mut Ctx, rows: &[Vec<u64>], s: usize, p: u64) -> Res<Vec<Vec<u64>>> {
     let mut m: Vec<Vec<u64>> = rows.to_vec();
     let mut pivots: Vec<usize> = Vec::new();
     let mut r = 0;
@@ -159,7 +162,7 @@ fn kernel_rref(ctx: &mut Ctx, rows: &[Vec<u64>], s: usize, p: u64) -> Res<Vec<Ve
 }
 
 /// The groups of a 0/1 basis whose supports partition {0…s − 1}, or `None`.
-fn partition(basis: &[Vec<u64>], s: usize) -> Option<Vec<Vec<usize>>> {
+pub(crate) fn partition(basis: &[Vec<u64>], s: usize) -> Option<Vec<Vec<usize>>> {
     let mut seen = vec![false; s];
     let mut groups = Vec::with_capacity(basis.len());
     for v in basis {

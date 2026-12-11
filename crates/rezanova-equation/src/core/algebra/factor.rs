@@ -14,6 +14,7 @@
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::{QQ, ZZ};
+use crate::core::algebra::factor_multivariate::{Bivariate, Several};
 use crate::core::algebra::finite_field::{
     fp_distinct_degree, fp_factor_square_free, fp_from_big, fp_is_square_free, fp_monic,
 };
@@ -46,6 +47,10 @@ pub struct Factoring {
     pub lll: LllKind,
     /// How polynomials over a number field are factored (W2b).
     pub nf: NfMethod,
+    /// How polynomials in two variables are factored (W2c).
+    pub mv2: Bivariate,
+    /// How polynomials in three or more variables are factored (W2c).
+    pub mvn: Several,
 }
 
 /// The default threshold: the largest count in any recorded run (18, L417 over ℂ), so every recorded run keeps
@@ -62,6 +67,8 @@ impl Default for Factoring {
             threshold: DEFAULT_THRESHOLD,
             lll: LllKind::Integral,
             nf: NfMethod::RelativeVanHoeij,
+            mv2: Bivariate::Lecerf,
+            mvn: Several::Hybrid,
         }
     }
 }

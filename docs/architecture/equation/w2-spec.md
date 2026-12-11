@@ -513,3 +513,15 @@ It never runs first, because the change makes sparse inputs dense. Under the cap
   10. the methods forced to each other (answers identical).
 - **The recorded vectors:** every changed output listed and approved; the work pins re-pinned with approval.
 - **Playwright** on the Equation page for the new cases and a few changed outputs.
+
+### 6.5 The build, and where it differs from §6.2
+
+The factorizers are in `crates/rezanova-equation/src/core/algebra/`: `factor_multivariate.rs` (`factor_zx`), `lecerf.rs`, `wang_eez.rs`, `hybrid.rs`, `lecerf2007.rs`, with `mv_hensel.rs` (lifting modulo p^k with known leading coefficients), `mv_recombine.rs` (the prime, the lift-and-prove step, the subset fallback), `bivariate_series.rs` and `multivariate.rs`. `Factoring` gains `mv2` (`Bivariate::{Lecerf, Eez}`) and `mvn` (`Several::{Hybrid, Eez}`); their defaults (Lecerf, Hybrid) stand until the measurement. `Ctx::capped` is the absolute cap (A3): a stop on the cap gives `None` and is cleared, a stop of the context's own budget is kept.
+
+Where the build differs from §6.2, with the reason:
+- **Lecerf 2010, step 7:** a bad prime is followed by the next prime, never by the kernel over ℚ. Bad primes divide a nonzero minor of the fixed rational system, so they are finitely many; the kernel over ℚ was not needed.
+- **EEZ, step 4:** a point whose image has a content δ ≠ 1 is skipped rather than handled by Wang's three steps (speed only; such a point stays usable by the fallback).
+- **EEZ, step 7:** Javadi and Monagan's substitution xᵢ ↦ x + cᵢxᵢ is not built; after the subsets the fallback is Lecerf 2007, as for the hybrid.
+- **The hybrid, step 2:** Kaltofen's step also gives up (multiplier l) when s(y, 0) is not primitive or lc_y(s) is not an integer, so that the basis lifts with integer leading coefficients.
+- **Lecerf 2007, step 4:** the groups are rebuilt by `mv_hensel` with κ = lc_y imposed on every group (F times κ^(t − 1)) and proven by exact division, instead of a lifting over ℚ to (z)^(deg + 1). After 16 bad primes it stops with a verification failure, which would mean a bug, not an unlucky input.
+- **A square-free certificate before Yun** (new): F primitive in v is square-free when an image in v of full degree is square-free (a repeated factor keeps its positive degree in the image); up to eight images are tried before Yun. Yun's subresultant gcd cost 100M of 101M work units on a product of three factors in four variables; the certificate costs a few univariate gcds.

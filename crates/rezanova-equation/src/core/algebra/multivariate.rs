@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Helpers for factoring in several variables (W2c, `docs/architecture/equation/w2-spec.md` §6.2): evaluation,
 //! shifts and truncation in one variable, symmetric residues, conversion to and from one variable, contents in any
 //! variable, deflation, exact square roots and a coefficient bound for divisors. Every polynomial keeps its level n;
@@ -335,9 +338,12 @@ pub fn total_degree(a: &RPoly, n: usize) -> usize {
         .unwrap_or(0)
 }
 
+/// A point: (variable, value) pairs.
+pub type Point = Vec<(usize, BigInt)>;
+
 /// Deterministic evaluation points for the given variables, zero coordinates first: all points of max-norm 0, then
 /// 1, then 2, …, each shell in a fixed order. At most `count` points are returned.
-pub fn points(vars: &[usize], count: usize) -> Vec<Vec<(usize, BigInt)>> {
+pub fn points(vars: &[usize], count: usize) -> Vec<Point> {
     let mut out = Vec::new();
     if vars.is_empty() {
         out.push(Vec::new());

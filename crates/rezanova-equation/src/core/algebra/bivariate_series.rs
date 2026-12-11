@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomials in y with power-series coefficients in x, over F_p or ℚ (W2c, `docs/architecture/equation/w2-spec.md`
 //! §6.2.1): multiplication truncated at a precision in x, derivatives, series inverses, division by a polynomial
 //! whose leading coefficient is a unit of K[[x]], and multifactor Hensel lifting of a monic factorization of F(0, y)
