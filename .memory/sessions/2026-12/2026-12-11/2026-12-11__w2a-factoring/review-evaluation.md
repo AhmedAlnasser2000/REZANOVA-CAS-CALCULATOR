@@ -78,3 +78,12 @@ Date: 2026-12-11. Input: Gemini's review of `docs/architecture/equation/w2a-fact
 3. P. Q. Nguyen, D. Stehlé, "An LLL algorithm with quadratic complexity", SIAM J. Comput. 39(3), 2009: the precision theorem.
 4. K. Belabas, M. van Hoeij, J. Klüners, A. Steel, "Factoring polynomials over global fields", J. Théor. Nombres Bordeaux 21(1), 2009 (arXiv math/0409510): the CLD bounds, as a second source.
 5. M. van Hoeij, "Factoring polynomials and the knapsack problem", J. Number Theory 95, 2002: the M₁₂,₅ and M₁₂,₆ polynomials, for later.
+
+## 6. As built (2026-12-11)
+
+- **Q1 (the variant):** Hart–van Hoeij–Novocin's CLDs, columns from both ends, a partition tested after every column, lifting lazy. Without the paper, the CLD bound is our own, n·‖f‖₁, proved in `van_hoeij.rs` (specification §4.1). It has no 2ⁿ factor, which the first draft (n·2ⁿ·‖f‖₂) had.
+- **Q2 (the correctness argument):** as evaluated. A partition is accepted only when every rebuilt part divides f exactly; a part that does not rebuild is rebuilt once at the Mignotte-type precision, and is too fine if it fails there.
+- **Q3 and Q4 (the LLLs):** both built. The exact LLL was faster on every polynomial measured, so it is the default; L² stays off by default (user).
+- **Q5 (the threshold and pre-steps):** R = 18 keeps every recorded run's path; ten primes with Musser's degree sets and deflation run above it. Linear factors are stripped by van Hoeij's singleton sweep, which removes every lifted factor that is a true factor on its own (the linear ones among them), each proved by exact division; no separate step was built.
+- **Q9 (L430 first):** done. Its degree-400 factorization now finishes; the run stops in real-root isolation, outside W2a.
+- **One thing the review did not foresee:** lifting only to p^(2^j) can double the precision needed (3,328 bits for about 1,670 on L430's polynomial). Lifting to exactly p^a fixed it.

@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); its design reviewed by Gemini and evaluated, with the user's decisions; building.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); its design reviewed by Gemini and evaluated, with the user's decisions; built and checked, with the user's decisions on its results (§4); its pull request next.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -52,6 +52,12 @@ Date: 2026-12-11. Status: **W2a planned and approved by the user (2026-12-11); i
 6. **The cheap pre-steps run only when r is large.** Today's three primes come first. Only when they give r > R does the factorizer sample up to ten primes with Musser's degree sets, deflate f(x) = g(xᵏ) and strip linear factors. Every run that factors today keeps its path, work and pins.
 7. **A factorization cache within one run is part of W2a.** Every recorded run that repeats a factorization changes its work count; those pins are listed and re-pinned with the user's approval.
 
+**User, 2026-12-11, on the results (§4):**
+
+8. **The cache's work pins are re-pinned:** every recorded vector's output is unchanged, and only work moved.
+9. **Three benchmark cases are added:** x¹²⁰ − 1 = 0, S₅·S₃ = 0 (its answer a weaker form) and S₆(x) = 0 (a fail on the canonical result's node limit, an open question outside W2a).
+10. **L² stays, off by default.** The exact integral LLL is the default. L² is measured again in W2b and removed later only with the user's approval.
+
 ## 3. W2a: the factoring base
 
 ### 3.1 The profile (the slow-runs plan: W2 profiles the run it claims at its start)
@@ -68,7 +74,7 @@ Details: `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2a-factoring/profile.
 
 New modules in `crates/rezanova-equation/src/core/algebra/`:
 - **The exact integral LLL** (de Weger; Cohen, Algorithm 2.6.7).
-  - It keeps the Gram determinants d_k and the scaled λ as integers; δ = 3/4 unless a closer δ measures faster; no deep insertions.
+  - It keeps the Gram determinants d_k and the scaled λ as integers; δ = 0.99 (as built); no deep insertions.
   - Its cut test is exact and free: ‖b_k*‖² = d_k/d_{k−1}.
 - **A multiprecision float of our own:** a BigInt mantissa and an exponent, rounded to nearest, with an outward-rounded interval form. No hardware floats, so it is the same natively and in WebAssembly.
 - **L²** (Nguyen–Stehlé) on that float, at the paper's precision for the dimension plus a margin.
@@ -77,10 +83,10 @@ New modules in `crates/rezanova-equation/src/core/algebra/`:
 - **van Hoeij's recombination,** in Hart–van Hoeij–Novocin's form, as a "knapsack recombiner" that W2b reuses:
   - the coefficients of the logarithmic derivative (CLDs) of f·fᵢ′/fᵢ mod pᵃ for the lifted factors fᵢ;
   - columns fed gradually from both ends, each LLL followed by the certified cut;
-  - lifting in doubling steps from a small precision that accounts for lc(f);
+  - lifting from the smallest p^a the columns need (any exponent, through the moduli p^⌈a/2^i⌉), with the exponent doubled when more is needed, accounting for lc(f);
   - a test as soon as the basis is a 0/1 partition: each part's lc(f)·∏fᵢ mod pᵃ, in symmetric representation, made primitive and tried by exact division, with lifting continuing if a part fails.
   
-  The paper's CLD bounds and column order are written from the paper once it is read (the user is bringing it).
+  As built, the bound on every CLD coefficient of a true factor is n·‖f‖₁, derived in `van_hoeij.rs` (§4.1); the paper's sharper per-coefficient bounds wait for its sources.
 - **`factor.rs`:**
   - a cache of square-free factorizations within one context;
   - today's three primes; if their best r ≤ R, today's path exactly;
@@ -118,4 +124,83 @@ New modules in `crates/rezanova-equation/src/core/algebra/`:
 
 ## 4. Results
 
-(W2a: to be written when built.)
+W2a was built on `claude/w2a-factoring` (commits 5/n–14/n), with the dossier `.memory/sessions/2026-12/2026-12-11/2026-12-11__w2a-factoring/`.
+
+### 4.1 What was built
+
+New modules in `crates/rezanova-equation/src/core/algebra/`, each with its tests:
+
+| Module | What it does |
+| --- | --- |
+| `bigfloat.rs` | A multiprecision float (BigInt mantissa, exponent), rounded in a chosen direction, and outward-rounded intervals |
+| `lll.rs` | The exact integral LLL (Cohen 2.6.7), δ = 0.99, with the Gram determinants d_k |
+| `lll_float.rs` | L² (Nguyen–Stehlé) on that float, at 2d + 64 bits, δ̄ = 0.995, η̄ = 0.505 |
+| `lattice_cut.rs` | The cut: exact from the d_k, or certified by interval Gram–Schmidt with the exact fallback |
+| `van_hoeij.rs` | Hart–van Hoeij–Novocin's recombination: CLDs, columns from both ends, LLL and cut after each, every partition proved by exact division |
+| `hensel.rs` (extended) | Lifting to any p^a through p^⌈a/2^i⌉; today's p^(2^j) chain and its charges unchanged |
+| `factor.rs` (extended) | `Factoring {threshold, lll}`, the large path, the cache |
+
+**The CLD bound (derived for W2a).** For a true factor g with roots α, (f/g)·g′ = Σ f/(x − α). The k-th coefficient of f/(x − α) is Σ_{i>k} fᵢα^(i−k−1) = −Σ_{i≤k} fᵢα^(i−k−1), at most ‖f‖₁ for |α| ≤ 1 by the first form and for |α| ≥ 1 by the second. So every coefficient is at most n·‖f‖₁: no 2ⁿ factor, unlike the Mignotte-type bound.
+
+**The large path** (more than R modular factors at today's three primes):
+1. Deflation f(x) = g(x^q) for the smallest prime q dividing the exponents' gcd.
+2. Ten suitable primes with Musser's degree sets: only degrees 0 and n left proves irreducibility.
+3. Zassenhaus at the best prime if r ≤ R, else van Hoeij, whose first step (the singleton sweep) removes every lifted factor that is a true factor on its own, the linear ones among them (decision 6's stripping of linear factors).
+
+**The settings:**
+- **R = 18,** the largest modular factor count in any recorded run (L417 over ℂ), so every recorded run keeps today's path. The measured crossover is lower, between r = 8 and 16 (§4.2).
+- **The exact integral LLL is the default;** L² is a tested option (user, decision 10).
+
+### 4.2 Measurements
+
+`tests/factoring_measure.rs`, optimised (`vectors` profile), 64-bit digits, the page's work budget 2·10¹⁰. Work is the meter's units; times are native, never graded.
+
+(The table is written from the measurement run; until then see the dossier's earlier `measure.md` notes.)
+
+- **Zassenhaus wins below about r = 8** (S₃, S₄, and S₄·S₃·(x² + 3)); van Hoeij wins from r = 16 (S₅, x¹²⁰ − 1) and is the only one to finish S₆ and S₇.
+- **The exact LLL beats L²** on every polynomial measured, so it is the default.
+
+### 4.3 L430 over ℂ
+
+- **Its degree-400 factorization now finishes:** today's primes give r = 70, ten primes r = 40, and van Hoeij finishes in **6.1·10⁹ units**, where Zassenhaus stopped unfinished after 1.6·10¹⁰.
+- **One fix came from tracing it:** lifting only to p^(2^j) had taken the precision to 3,328 bits for a need of about 1,670 (p ≈ 2²⁶). Lifting to exactly p^a brought the factorization within the budget.
+- **The run still stops on the work budget:** factoring is now 31% of the run, and real-root isolation 47%. It stays parked for W4 (ANewDsc) or W5 (the trig dispatch). Details: the dossier's `profile.md`.
+
+### 4.4 Pins and benchmark
+
+- **Every recorded vector's output is unchanged:** all 23,018 (base, polynomial, responses) byte for byte against main.
+- **The cache lowered work** on 4,112 vectors and raised it by 12–16 units on 53 (a missed lookup). The three work pins were re-pinned (user, decision 8):
+
+  | Pin | Main | W2a |
+  | --- | --- | --- |
+  | Base | 637,784,815 | 599,495,158 |
+  | Polynomial | 44,005,939 | 23,601,759 |
+  | Responses | 93,253,224,282 | 91,189,800,136 |
+
+- **Three benchmark cases** (user, decision 9):
+
+  | Case | Grade | W2a | Main |
+  | --- | --- | --- | --- |
+  | x¹²⁰ − 1 = 0 | pass | 0.07 s | 2.1 s |
+  | S₅·S₃ = 0 (degree 40) | weaker form, all 40 roots correct | 4.4 s | 238 s |
+  | S₆(x) = 0 (degree 64) | fail: the canonical result's 10,000-node limit | factored in 3.3 s | stopped (288 s) |
+
+### 4.5 Mutations
+
+| Mutation | Caught by |
+| --- | --- |
+| Lovász's condition weakened | The LLL property tests (2 fail) |
+| A cut with a wrong bound | The van Hoeij and large-path tests (5 fail) |
+| A partition accepted without exact division | The van Hoeij and large-path tests (4 fail) |
+| The threshold set to 0 | The outputs pins (work changes; every output stays the same) |
+| L²'s precision lowered | At 8 bits the larger knapsack lattice fails; at 16 bits only the precision test fails, because the exact check still finds the basis reduced: precision affects speed and termination, never an answer |
+
+Two mutations first showed as hangs. The factoring tests now run on a finite work budget, so a reduction or recombination that never ends fails.
+
+### 4.6 Open
+
+- The canonical result's node limit (S₆), outside W2a.
+- L430 over ℂ, parked for W4 or W5.
+- R: lowering it towards the measured crossover changes recorded runs' paths.
+- Gemini's sources, still unread: Hart–van Hoeij–Novocin's sharper bounds may lower the precision further.
+- L², measured again in W2b.
