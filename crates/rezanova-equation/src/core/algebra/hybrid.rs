@@ -201,7 +201,7 @@ fn attempt(ctx: &mut Ctx, n: usize, y: usize, lift_vars: &[usize], img: &Image) 
 }
 
 /// (m, pᵢ) with m·pᵢ a multiple of lc_x(Fᵢ) and ∏(m·pᵢ) = m^(r − 1)·l; (l, 1) when Kaltofen's step does not apply.
-fn kaltofen(
+pub(crate) fn kaltofen(
     ctx: &mut Ctx,
     l: &RPoly,
     n: usize,

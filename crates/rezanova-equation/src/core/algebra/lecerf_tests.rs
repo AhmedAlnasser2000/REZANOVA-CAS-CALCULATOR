@@ -93,3 +93,28 @@ fn many_fibre_factors_recombine() {
     let b = poly(&mut c, 2, &[(1, &[0, 1]), (-1, &[1, 0])]);
     check(&[a, b], 2);
 }
+
+#[test]
+fn a_wrong_partition_is_refused_by_the_exact_product() {
+    // F = (y² − x − 1)(y + x + 2): the fibre y² − 1 and y + 2 gives three linear factors, and only the grouping of
+    // y − 1 with y + 1 is a factor over ℚ. Any other partition must fail the exact product (a bad prime's kernel).
+    let mut c = Ctx::unbounded();
+    let a = crate::core::algebra::multivariate_text::parse(&mut c, 2, "y^2 - x - 1");
+    let b = crate::core::algebra::multivariate_text::parse(&mut c, 2, "y + x + 2");
+    let f = multiply(&mut c, &a, &b, 2).unwrap();
+    let f0 = to_uni(&eval_var(&mut c, &f, 2, 1, &BigInt::ZERO).unwrap(), 2, 2);
+    let pp = primitive_part(&mut c, &f0).unwrap();
+    let fibre = factor_square_free_z(&mut c, &pp).unwrap();
+    assert_eq!(fibre.len(), 3);
+    let two = BigInt::from(2);
+    let lin = fibre.iter().position(|u| u[0] == two).expect("y + 2");
+    let others: Vec<usize> = (0..3).filter(|&i| i != lin).collect();
+    let g = grid(&f);
+    let wrong = vec![vec![lin, others[0]], vec![others[1]]];
+    assert!(rebuild(&mut c, &f, &g, &fibre, &wrong, 2).unwrap().is_none());
+    let right = vec![others.clone(), vec![lin]];
+    assert_eq!(
+        rebuild(&mut c, &f, &g, &fibre, &right, 2).unwrap().map(|v| v.len()),
+        Some(2)
+    );
+}

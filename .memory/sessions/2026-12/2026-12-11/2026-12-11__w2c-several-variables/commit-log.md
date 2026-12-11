@@ -31,4 +31,6 @@ Branch `claude/w2c-several-variables`, made from `main` at `803b5f73` (W2b, #107
 12. `e44b5ca6` 12/n: the multivariate helpers walk the recursive tree and charge per node; the changed outputs listed (`changed-vectors.md`).
 13. `690c22da` 13/n: W2c's code rebuilds polynomials with `build` and `reorder` (sorted terms) instead of CAD's `from_terms` and `permute`; `main_variable` reads the leading coefficient directly; `recursive::add` borrows coefficients (same charges). Speed only.
 14. `193be4aa` 14/n: the measurement (`measurement.md`) and the user's decisions 29–32: EEZ for two variables, the hybrid for more, the cap at 10⁸ work units, the changed runs approved; the defaults set.
-15. 15/n: the 72 approved response vectors re-recorded from Rust's referee-mode output and the responses' work pin re-pinned (decision 32).
+15. `c0a3f3d3` 15/n: the 72 approved response vectors re-recorded from Rust's referee-mode output and the responses' work pin re-pinned (decision 32).
+16. `c29c8057` 16/n: records (journal, current state) and the work-budget test.
+17. 17/n: the mutations (11 of 12 caught; `verification.md`) with four targeted tests; `kaltofen` opened to the crate for its test; the budget test's clippy finding fixed.

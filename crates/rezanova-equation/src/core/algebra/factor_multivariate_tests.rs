@@ -388,6 +388,9 @@ fn fateman_small() {
     );
 }
 
+/// A case for the work budget: name, level, factors, the methods, the measured work.
+type BudgetCase<'a> = (&'a str, usize, &'a [&'a str], Bivariate, Several, u64);
+
 /// Each method within twice its measured work (`measurement.md`, commit 13/n), so that a step whose loss a proven
 /// fallback would hide (Wang's leading coefficients, Kaltofen's, the hybrid's point conditions, the square-free
 /// certificate) is still caught: without it the fallback answers correctly, but past this budget.
@@ -400,21 +403,123 @@ fn methods_stay_within_twice_their_measured_work() {
     ];
     let four = ["x*y + z*w + 1", "x^2 - y*z + w^2 - 2", "x*w^2 + y^2*z - x + 3"];
     let bivariate = ["x^2 + x*y + y^3 + 1", "x^2 - x*y^2 + 3", "x*y^2 + y + 2*x^3 - 1"];
-    let cases: [(&str, usize, &[&str], Bivariate, Several, u64); 6] = [
+    let cases: [BudgetCase; 6] = [
         ("Wang's shape, EEZ", 3, &wang, Bivariate::Eez, Several::Eez, 1_331_409),
-        ("Wang's shape, hybrid", 3, &wang, Bivariate::Eez, Several::Hybrid, 1_195_952),
+        (
+            "Wang's shape, hybrid",
+            3,
+            &wang,
+            Bivariate::Eez,
+            Several::Hybrid,
+            1_195_952,
+        ),
         ("four variables, EEZ", 4, &four, Bivariate::Eez, Several::Eez, 931_421),
-        ("four variables, hybrid", 4, &four, Bivariate::Eez, Several::Hybrid, 444_793),
-        ("two variables, EEZ", 2, &bivariate, Bivariate::Eez, Several::Hybrid, 184_978),
-        ("two variables, Lecerf", 2, &bivariate, Bivariate::Lecerf, Several::Hybrid, 814_706),
+        (
+            "four variables, hybrid",
+            4,
+            &four,
+            Bivariate::Eez,
+            Several::Hybrid,
+            444_793,
+        ),
+        (
+            "two variables, EEZ",
+            2,
+            &bivariate,
+            Bivariate::Eez,
+            Several::Hybrid,
+            184_978,
+        ),
+        (
+            "two variables, Lecerf",
+            2,
+            &bivariate,
+            Bivariate::Lecerf,
+            Several::Hybrid,
+            814_706,
+        ),
     ];
     for (name, n, pieces, mv2, mvn, measured) in cases {
         let mut c = Ctx::unbounded();
         let fs: Vec<RPoly> = pieces.iter().map(|p| parse(&mut c, n, p)).collect();
         let f = product(&mut c, &fs, n).unwrap();
         let mut budget = Ctx::new(2 * measured, u64::MAX);
-        budget.set_factoring(Factoring { mv2, mvn, ..Factoring::default() });
+        budget.set_factoring(Factoring {
+            mv2,
+            mvn,
+            ..Factoring::default()
+        });
         let got = factor_zx(&mut budget, &f, n).unwrap_or_else(|e| panic!("{name}: {e:?} within {}", 2 * measured));
         assert_eq!(got.factors.len(), pieces.len(), "{name}");
+    }
+}
+
+#[test]
+fn the_proof_refuses_a_candidate_that_does_not_divide() {
+    let mut c = Ctx::unbounded();
+    let a = parse(&mut c, 3, "x^2*y + z + 1");
+    let b = parse(&mut c, 3, "x + y*z - 2");
+    let f = multiply(&mut c, &a, &b, 3).unwrap();
+    let stranger = parse(&mut c, 3, "x + y + z");
+    assert!(
+        prove(&mut c, &f, &[stranger, a.clone(), b.clone()], 3)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(prove(&mut c, &f, &[a, b], 3).unwrap().map(|v| v.len()), Some(2));
+}
+
+#[test]
+fn the_product_split_refuses_a_factor_free_of_the_target() {
+    use crate::core::parameters::product::product_factors;
+    use crate::core::representation::relation::Domain;
+    use crate::core::test_support::{problem_in, store};
+    // a·x² − a = a(x − 1)(x + 1): the content a is refused, as for a written product.
+    let mut s = store();
+    let p = problem_in(
+        &mut s,
+        r#"["Equal", ["Subtract", ["Multiply", "a", ["Power", "x", 2]], "a"], 0]"#,
+        Domain::Real,
+        &["x"],
+    );
+    assert!(product_factors(&mut s, &p).unwrap().is_none());
+    // x² − a² = (x − a)(x + a): split.
+    let mut s = store();
+    let p = problem_in(
+        &mut s,
+        r#"["Equal", ["Subtract", ["Power", "x", 2], ["Power", "a", 2]], 0]"#,
+        Domain::Real,
+        &["x"],
+    );
+    assert_eq!(product_factors(&mut s, &p).unwrap().map(|v| v.len()), Some(2));
+}
+
+#[test]
+fn kaltofen_finds_each_factors_leading_coefficient() {
+    // Main x₃ = z, partner x₂ = y, x₁ = x lifted: l = (y + x + 1)(y − x + 2)(y + 2x − 1)(2y + x + 3). At x = 0 the four
+    // leading coefficients are distinct linear factors in y, so Kaltofen's step recovers each Lᵢ, and the multiplier
+    // is a constant instead of the whole l.
+    let mut c = Ctx::unbounded();
+    let ls = ["y + x + 1", "y - x + 2", "y + 2*x - 1", "2*y + x + 3"];
+    let rs = ["y - 2", "x + 3", "x*y + 1", "y + 1"];
+    let mut fs = Vec::new();
+    let mut lcs = Vec::new();
+    for (l, r) in ls.iter().zip(&rs) {
+        fs.push(parse(&mut c, 3, &format!("({l})*z + {r}")));
+        lcs.push(parse(&mut c, 3, l));
+    }
+    let g = product(&mut c, &fs, 3).unwrap();
+    let l = crate::core::algebra::mv_recombine::lc_n(&g);
+    let mut images = Vec::new();
+    for f in &fs {
+        images.push(crate::core::algebra::multivariate::eval_var(&mut c, f, 3, 1, &BigInt::ZERO).unwrap());
+    }
+    let (m, ps) = crate::core::algebra::hybrid::kaltofen(&mut c, &l, 3, 2, &[1], &images).unwrap();
+    assert!(
+        crate::core::algebra::multivariate::is_constant(&m, 3),
+        "the multiplier is a constant"
+    );
+    for (p, want) in ps.iter().zip(&lcs) {
+        assert_eq!(canonical(&mut c, p, 3).unwrap(), canonical(&mut c, want, 3).unwrap());
     }
 }
