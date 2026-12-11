@@ -318,7 +318,7 @@ fn hybrid_without_kaltofen() {
 }
 
 #[test]
-#[ignore = "Fateman's degree-40 product: measured in tests/multivariate_measure.rs"]
+#[ignore = "heavy unoptimised: runs optimised in the vectors lane (tools/run-rust-core.mjs)"]
 fn fateman() {
     let mut c = Ctx::unbounded();
     let f = parse(&mut c, 3, "((1 + x + y + z)^20 + 1)*((1 + x + y + z)^20 + 2)");
@@ -386,4 +386,35 @@ fn fateman_small() {
         got.factors.len(),
         c.usage().0
     );
+}
+
+/// Each method within twice its measured work (`measurement.md`, commit 13/n), so that a step whose loss a proven
+/// fallback would hide (Wang's leading coefficients, Kaltofen's, the hybrid's point conditions, the square-free
+/// certificate) is still caught: without it the fallback answers correctly, but past this budget.
+#[test]
+fn methods_stay_within_twice_their_measured_work() {
+    let wang = [
+        "2*y*z*x^2 + (y + z)*x + 3",
+        "2*z*(y + z)^2*(y - z)*x^3 + z*x^2 + y - 1",
+        "x + y*z - 2",
+    ];
+    let four = ["x*y + z*w + 1", "x^2 - y*z + w^2 - 2", "x*w^2 + y^2*z - x + 3"];
+    let bivariate = ["x^2 + x*y + y^3 + 1", "x^2 - x*y^2 + 3", "x*y^2 + y + 2*x^3 - 1"];
+    let cases: [(&str, usize, &[&str], Bivariate, Several, u64); 6] = [
+        ("Wang's shape, EEZ", 3, &wang, Bivariate::Eez, Several::Eez, 1_331_409),
+        ("Wang's shape, hybrid", 3, &wang, Bivariate::Eez, Several::Hybrid, 1_195_952),
+        ("four variables, EEZ", 4, &four, Bivariate::Eez, Several::Eez, 931_421),
+        ("four variables, hybrid", 4, &four, Bivariate::Eez, Several::Hybrid, 444_793),
+        ("two variables, EEZ", 2, &bivariate, Bivariate::Eez, Several::Hybrid, 184_978),
+        ("two variables, Lecerf", 2, &bivariate, Bivariate::Lecerf, Several::Hybrid, 814_706),
+    ];
+    for (name, n, pieces, mv2, mvn, measured) in cases {
+        let mut c = Ctx::unbounded();
+        let fs: Vec<RPoly> = pieces.iter().map(|p| parse(&mut c, n, p)).collect();
+        let f = product(&mut c, &fs, n).unwrap();
+        let mut budget = Ctx::new(2 * measured, u64::MAX);
+        budget.set_factoring(Factoring { mv2, mvn, ..Factoring::default() });
+        let got = factor_zx(&mut budget, &f, n).unwrap_or_else(|e| panic!("{name}: {e:?} within {}", 2 * measured));
+        assert_eq!(got.factors.len(), pieces.len(), "{name}");
+    }
 }
