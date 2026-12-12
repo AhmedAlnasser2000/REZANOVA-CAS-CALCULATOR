@@ -24,4 +24,5 @@
 9. `ecef11c7` 9/n: the verifier's ranked legal orders (sotd), its own refinement cache, `CadSettings`, bound-variable orders within quantifier blocks (`cad_problem_in`); decisions 49–50; the responses' work pin re-pinned (`pins.md`).
 10. `f3ef2f5b` 10/n: known zeros (sections' own basis elements and nullified ones), `CadSettings::known_zeros`, a unit test against the setting off; the responses' work pin re-pinned.
 11. `b90103d7` 11/n: clippy's argument limit on `sector` (10/n was committed with a clippy failure the chained command did not stop on): the parent cell's sample, signs and nullified basis elements travel as one `Parent`. No behaviour change.
-12. 12/n: sectors first and sectors only at bound levels (`CadSettings::sectors_first`, `sectors_only`), with unit tests against both off; pins unchanged.
+12. `7695da84` 12/n: sectors first and sectors only at bound levels (`CadSettings::sectors_first`, `sectors_only`), with unit tests against both off; pins unchanged.
+13. 13/n: direct isolation over ℚ(θ) for sectors-only stacks (`cad/field_roots.rs`, `CadSettings::field_sectors`), gcds by specialized subresultants (`recursive::subresultant_prs`); decision 51, the verifier lifting sectors only where the solver does (`CadSettings::verifier_sectors`); unit tests; case 8 solves and verifies; pins unchanged.

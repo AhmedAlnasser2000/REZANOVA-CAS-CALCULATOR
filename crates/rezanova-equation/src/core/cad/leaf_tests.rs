@@ -474,3 +474,57 @@ fn sectors_only_gives_the_same_truths() {
         }
     }
 }
+
+/// W2d (spec §7.2.1): sectors only with the fibres' roots isolated over ℚ(θ) give the truths of the norm route and of
+/// lifting every cell, at every free cell, over algebraic free samples (±√2 below, with a double root over each).
+#[test]
+fn field_sectors_give_the_same_truths() {
+    let on = crate::core::cad::CadSettings::default();
+    let norm = crate::core::cad::CadSettings {
+        field_sectors: false,
+        ..on
+    };
+    let every = crate::core::cad::CadSettings {
+        sectors_first: false,
+        sectors_only: false,
+        field_sectors: false,
+        ..on
+    };
+    let cases: &[(&[&str], &[&str])] = &[
+        (
+            &[r#"["ForAll","y",["GreaterEqual",["Add",["Power","y",2],["Multiply","x","y"],["Rational",1,2]],0]]"#],
+            &["x"],
+        ),
+        (
+            &[r#"["Exists","y",["Less",["Add",["Power","y",2],["Multiply","x","y"],["Rational",1,2]],0]]"#],
+            &["x"],
+        ),
+        (
+            &[
+                r#"["ForAll","y",["ForAll","z",["GreaterEqual",["Add",["Power","y",2],["Power","z",2],["Multiply","x","y","z"],["Power","x",2]],2]]]"#,
+            ],
+            &["x"],
+        ),
+        (
+            &[
+                r#"["Exists","y",["Exists","z",["Less",["Add",["Power","y",2],["Power","z",2],["Multiply",-1,"x","y"],["Power","x",2]],["Add","z",2]]]]"#,
+            ],
+            &["x"],
+        ),
+    ];
+    for (rows, targets) in cases {
+        let a = leaf_truths(rows, targets, on);
+        assert!(
+            a.iter()
+                .any(|(s, _)| s.iter().any(|v| matches!(v, ExactValue::Algebraic(_)))),
+            "{rows:?}"
+        );
+        for settings in [norm, every] {
+            let b = leaf_truths(rows, targets, settings);
+            assert_eq!(a.len(), b.len(), "{rows:?}");
+            for ((_, ta), (_, tb)) in a.iter().zip(&b) {
+                assert_eq!(ta, tb, "{rows:?}");
+            }
+        }
+    }
+}

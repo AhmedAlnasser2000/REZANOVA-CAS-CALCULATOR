@@ -6,6 +6,7 @@ pub mod cases;
 pub mod decompose;
 pub mod feasible;
 pub mod fiber;
+pub mod field_roots;
 pub mod locate;
 pub mod projection;
 pub mod recursive;
@@ -37,6 +38,12 @@ pub struct CadSettings {
     /// Bound levels lift their sectors only when the full-dimensional cells decide the formula (true), or every
     /// cell (false, before W2d); spec §7.2.3.
     pub sectors_only: bool,
+    /// Where bound levels lift sectors only over a sample with one algebraic coordinate θ, the fibres' roots are
+    /// isolated over ℚ(θ) directly, with no norm (true), or as every other fibre (false, before W2d); spec §7.2.1.
+    pub field_sectors: bool,
+    /// The verifier's second decomposition lifts sectors only, stopping at the first deciding cell, where the
+    /// solver's would (true, decision 51), or every cell of a bound level (false, before decision 51); spec §7.2.3.
+    pub verifier_sectors: bool,
 }
 
 impl Default for CadSettings {
@@ -51,6 +58,8 @@ impl Default for CadSettings {
             known_zeros: true,
             sectors_first: true,
             sectors_only: true,
+            field_sectors: true,
+            verifier_sectors: true,
         }
     }
 }

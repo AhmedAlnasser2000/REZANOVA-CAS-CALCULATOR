@@ -14,7 +14,9 @@
 //! re-derivation, not a proof: one sample per cell of a decomposition built from the rows' polynomials. Where no
 //! other legal order exists (one free name and quantifier blocks of one variable), the second decomposition repeats
 //! the solver's order: it re-checks the lifting and the signs, not the order. The verifier refines on a cache of its
-//! own, apart from the solver's.
+//! own, apart from the solver's. Where the solver's decomposition lifts sectors only at bound levels (a closed formula
+//! under ∀, an open one under ∃), so does the second decomposition (decision 51): it re-derives the answer in another
+//! order but trusts that rule, which unit tests compare with full lifting, rather than re-checking it.
 //!
 //! The dynamic failure texts of TypeScript ("… at a sample (detail)", "… is never <kind>") keep their static prefix
 //! here (spec §14, port notes).

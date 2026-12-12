@@ -303,6 +303,8 @@ fn bound_levels_by_sectors_give_the_same_answers() {
     let off = CadSettings {
         sectors_first: false,
         sectors_only: false,
+        field_sectors: false,
+        verifier_sectors: false,
         ..on
     };
     for key in [
@@ -320,7 +322,34 @@ fn bound_levels_by_sectors_give_the_same_answers() {
             s.ctx.set_cad(settings);
             let o = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{key}: {e:?}"));
             answers.push(describe(&mut s, &o));
+            // Decision 51: each verifier accepts the answer, its second decomposition lifting sectors only or every
+            // cell of a bound level.
+            for verifier in [on, off] {
+                s.ctx.set_cad(verifier);
+                verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+            }
         }
         assert_eq!(answers[0], answers[1], "{key}");
     }
+}
+
+/// Decision 51: a verifier whose second decomposition lifts sectors only (an open formula under ∃, a closed one under
+/// ∀) still rejects a wrong region and a wrong truth value.
+#[test]
+fn a_verifier_lifting_sectors_only_rejects_wrong_answers() {
+    let mut r = solve(r"\exists y: x^2+y^2<1 | auto | real");
+    let (lo, hi) = (q(&mut r.s, -2, 1), q(&mut r.s, 1, 1));
+    let wide = r.with_set(SolutionSet::Intervals {
+        variables: vec!["x".into()],
+        intervals: vec![Interval {
+            lo,
+            hi,
+            lo_closed: false,
+            hi_closed: false,
+        }],
+    });
+    rejects(r.verify(&wide), &["does not satisfy", "another variable order"]);
+    let mut t = solve(r"\exists x: x^2<0 |  | real");
+    let wrong = t.with_set(SolutionSet::Truth(true));
+    rejects(t.verify(&wrong), &["truth differs"]);
 }

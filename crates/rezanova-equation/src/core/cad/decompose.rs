@@ -16,9 +16,10 @@ use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RootOf, bisect_real, compare_real};
 use crate::core::cad::fiber::{fiber_roots, lazard_polynomial, sign_at};
+use crate::core::cad::field_roots::sector_samples_over;
 use crate::core::cad::projection::{Projection, project};
 use crate::core::cad::recursive::{RPoly, content, degree, is_zero, pseudo_remainder, true_level};
-use crate::core::execution::{Code, Ctx, EqError, Res, demand};
+use crate::core::execution::{Code, Ctx, EqError, Res, demand, measured};
 use crate::core::generators::samples::simplest_between;
 use crate::core::js_sort::js_sort_by;
 use crate::core::representation::evaluate::{ExactValue, as_root};
@@ -396,6 +397,28 @@ fn sector(
     lift_cell(store, l, k, point, Vec::new(), &s)
 }
 
+/// W2d (spec §7.2.1): a bound level decided by its sectors alone, given their rational samples: ∀ (every sector
+/// true) or ∃ (some sector true), stopping once decided.
+fn bound_over(
+    store: &mut ExpressionStore,
+    l: &Lifter,
+    k: usize,
+    parent: &Parent,
+    points: Vec<Rational>,
+) -> Result<bool, Lift> {
+    let quantifiers = l.problem.quantifiers.as_deref().unwrap_or(&[]);
+    let stop = quantifiers[k - l.free - 1] == Quantifier::Exists;
+    for x in points {
+        let mut point = parent.sample.to_vec();
+        point.push(ExactValue::Rational(x));
+        let s = signs_at(store, l, k, &point, parent.signs, &[], parent.nullified)?;
+        if lift_cell(store, l, k, point, Vec::new(), &s)?.truth == Some(stop) {
+            return Ok(stop);
+        }
+    }
+    Ok(!stop)
+}
+
 fn section(store: &mut ExpressionStore, l: &Lifter, k: usize, parent: &Parent, r: &Root) -> Result<CadCell, Lift> {
     let (sample, signs, nullified) = (parent.sample, parent.signs, parent.nullified);
     let mut point = sample.to_vec();
@@ -443,6 +466,28 @@ fn lift_cell(
         .enumerate()
         .filter(|(i, _)| !constrained || projection.equational.as_ref().is_some_and(|e| e.contains(i)))
         .collect();
+    if k > l.free && l.sectors_only && !constrained && store.ctx.cad().field_sectors {
+        let polys: Vec<&RPoly> = basis.iter().map(|(_, f)| *f).collect();
+        if let Some(points) = measured!(
+            "field_sectors",
+            store.ctx,
+            sector_samples_over(&mut store.ctx, k, &sample, &polys)
+        )? {
+            let parent = Parent {
+                sample: &sample,
+                signs,
+                nullified: &[],
+            };
+            let truth = bound_over(store, l, k, &parent, points)?;
+            return Ok(CadCell {
+                level,
+                sample: sample.clone(),
+                sections,
+                truth: Some(truth),
+                children: None,
+            });
+        }
+    }
     // The fibres, merged into one ascending list of roots, each with the polynomials it is a root of.
     let mut roots: Vec<Root> = Vec::new();
     // The basis elements nullified over this cell: zero on the whole stack.
@@ -524,10 +569,10 @@ fn lift_cell(
         let mut value = !stop;
         // W2d (spec §7.2.3): sectors (rational samples) before sections, or sectors only; the verifier's full lifting
         // keeps every cell in order.
-        let order: Vec<usize> = if l.full {
-            (0..count).collect()
-        } else if l.sectors_only {
+        let order: Vec<usize> = if l.sectors_only {
             (0..count).step_by(2).collect()
+        } else if l.full {
+            (0..count).collect()
         } else if store.ctx.cad().sectors_first {
             (0..count).step_by(2).chain((1..count).step_by(2)).collect()
         } else {
@@ -536,7 +581,7 @@ fn lift_cell(
         for i in order {
             if lift(store, i)?.truth == Some(stop) {
                 value = stop;
-                if !l.full {
+                if !l.full || l.sectors_only {
                     break;
                 }
             }
@@ -612,7 +657,8 @@ fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> 
 
 /// The cylindrical decomposition of ℝⁿ, partial where the truth is fixed early. With quantifiers, the cells of the
 /// free levels carry the quantified formula's truth. `full` lifts every cell to full dimension, without early truth
-/// or an equational constraint (a second derivation) (`decompose`).
+/// or an equational constraint (a second derivation) (`decompose`); its bound levels lift sectors only where the
+/// solver's would (W2d decision 51, `CadSettings::verifier_sectors`).
 /// W2d profile section (feature `profile` only): the work of `decompose`.
 pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
     #[cfg(feature = "profile")]
@@ -648,7 +694,9 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
             divisors: &divisors,
             free,
             full,
-            sectors_only: !full && store.ctx.cad().sectors_only && sectors_decide(problem, &levels, free),
+            sectors_only: (!full || store.ctx.cad().verifier_sectors)
+                && store.ctx.cad().sectors_only
+                && sectors_decide(problem, &levels, free),
         };
         let signs: Vec<Option<i32>> = levels
             .iter()

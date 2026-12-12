@@ -142,6 +142,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
 
 49. **Work-only re-pins are approved as W2d's steps land** (user: "Approve work-only re-pins (Recommended)"): whenever every recorded output is unchanged (the referee checks pass), work and allocation pins are re-pinned, each step's totals before and after listed in the dossier's `pins.md`. Any output change still comes to the user first.
 50. **Where only one legal order exists, the reuse is written in this spec (§7.2.5) and the verifier's documentation, not on each answer** (user: "In the spec and verifier docs (Recommended)"). The CAD verifier passes or fails and writes no proof record, so a per-answer note would change recorded outputs; this replaces decision 40's "the proof record says so". The CAD verifier itself stays in W2d (decision 39); only its proof-strength upgrade was deferred.
+51. **The verifier's second decomposition lifts sectors only wherever the solver's would** (user: "Sectors only too (Recommended)"), stopping at the first deciding cell, instead of lifting every cell of a bound level (§7.2.3's earlier "neither change applies in `full` mode"). The verifier still re-derives the answer in another legal order, with its own projection and cells. The sectors-only rule is no longer re-checked by the verifier itself. It is a theorem (McCallum 1993; Strzeboński 2000), and unit tests and mutations compare it with full lifting. Measured on case 8 (IMO 2006 P3): with full lifting the verifier stops at 19.7·10⁹ units; with sectors only, the case solves and verifies in about 10 s (§7.2.3).
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -703,6 +704,26 @@ A cell whose sample has algebraic coordinates α = (α₁, …, α_{k−1}) gets
 
 Whether a root keeps a relative form (its block over K) to skip that factoring is for the measurement (§7.3).
 
+**Built (13/n): direct isolation for sectors-only stacks.** A bound level that lifts sectors only (§7.2.3) needs one rational in each sector, not the roots themselves. Over a sample whose polynomials depend on one algebraic coordinate θ once the rational coordinates are substituted, its sector samples come from `cad/field_roots.rs`, with no norm and no minimal polynomials:
+- **Fibres:** each basis fibre becomes a polynomial in (z, x) = (x_j, x_k) over ℤ, with leading terms in x that vanish at θ dropped (exact: reduction modulo θ's minimal polynomial). A fibre that vanishes identically (nullified) sends the stack back to the norm route, where the Lazard evaluation is.
+- **Gcds over K by specialized subresultants,** not Euclid in K[x]. Euclid in K[x] (inverses of leading coefficients) was measured first. On case 8 it spent 2·10¹⁰ units in three square-free reductions, its rational coefficients swelling.
+  - **The subresultant PRS** of a and b runs over ℤ[z], with no inverses (`recursive::subresultant_prs`).
+  - **Specialization:** subresultants commute with z ↦ θ while the degrees are kept. Over a field, the gcd's degree is the least j whose principal subresultant coefficient is not 0, and the gcd is then S_j.
+  - **When the PRS is normal** (each degree one less than the last, from b on), S_j is its element of degree j. The gcd is then the element of least degree whose leading coefficient does not vanish at θ. A PRS that is not normal sends the stack back to the norm route.
+- **Coprime parts:**
+  1. each fibre is made square-free by its gcd with its derivative;
+  2. it is then divided by the square-free part of its gcd with the earlier fibres' product, so the parts' roots are the fibres' distinct roots, each once.
+- **Isolation and merging:**
+  - each part is isolated over K (Descartes on Möbius transforms; exact zero tests in K);
+  - overlapping intervals of different parts are narrowed until they are disjoint, which ends because their roots differ;
+  - the samples are a rational below the first root, one strictly between each two neighbours and one above the last.
+- **Why it is sound:** every sector of the stack gets a sample. A sample on a section would be harmless too, since any point's truth is computed exactly, but none is produced.
+- **The setting:** `CadSettings::field_sectors`.
+- **Tests:** unit tests check the samples against known roots (a double root, and a root shared by two fibres) and the route's refusals. Free cells' truths over ±√2 samples match the norm route and full lifting.
+- **Results:**
+  - recorded outputs and work pins are unchanged (no recorded run reaches the route);
+  - case 8's solver now finishes. Its remaining cost was the verifier's full lifting, settled by decision 51 (§7.2.3).
+
 #### 7.2.2 Signs (no decision needed; outputs unchanged)
 
 **Known zeros:**
@@ -750,7 +771,7 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
   - the rule: only sectors are lifted at the bound levels;
   - why it is sound: a nonempty open set meets a full-dimensional cell, which is a sector at every bound level, has a rational sample there, and is sign-invariant over the free sample (McCallum 1993; Strzeboński 2000; the papers are to be read).
   - In IMO P3, F ≤ M·Q² is closed under ∀. At M's algebraic section the bound fibres still have coefficients in ℚ(√2); the tower does not grow.
-- **Neither change applies in `full` mode** (the verifier's quantified pass), which checks them.
+- **In `full` mode** (the verifier's quantified pass), every cell of a bound level was lifted at first, so that the verifier re-checked both changes. Since decision 51, the verifier's second decomposition lifts sectors only, and stops at the first deciding cell, wherever the solver's would (`CadSettings::verifier_sectors`). Elsewhere it still lifts every cell in order.
 - **Built (12/n):**
   - **Eligibility:** the bound variables form one block, and every atom with a bound variable is ≤, ≥ or = under ∀, or <, > or ≠ under ∃.
   - **Settings:** `CadSettings::sectors_first` and `sectors_only`.
@@ -781,6 +802,7 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
   - **gmods** waits for its paper (the upload was another one).
 - **One ranked full attempt.** An order that stops is not evidence; a finished one that disagrees is a failure.
 - **Where only one legal order exists** (one free name and quantifier blocks of one variable), the second decomposition repeats the solver's order: it re-checks the lifting and the signs, not the order. This is written here and in the verifier's documentation, not on each answer (decision 50).
+- **Sectors only at bound levels** wherever the solver lifts sectors only (decision 51, §7.2.3): the second decomposition still re-derives the answer in another order, but trusts the sectors-only rule rather than re-checking it.
 - **The verifier refines on a cache of its own;** the solver's narrowed intervals are set aside and given back after.
 - **Settings:** `CadSettings::ranked_orders` and `separate_caches` (on by default; off gives the behaviour before W2d).
 - **Built (9/n):**
