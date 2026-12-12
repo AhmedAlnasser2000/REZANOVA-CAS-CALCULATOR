@@ -19,4 +19,5 @@
 4. `460082f6` 4/n: review B of the handoff (`review-b.md`, verbatim) and the evaluation of both reviews (`review-evaluation.md`), with a correction of mine: the verifier checks samples, it does not prove set equality.
 5. `96157e38` 5/n: decisions 38–45 and spec §7 (W2d's design); the papers the user brought, read and recorded in the evaluation; the reviewers named; roadmaps (W2, W3, Now).
 6. `540f6402` 6/n: Gate 0 instrumentation (feature `profile` only): exclusive sections, sign kinds and precisions, fibre captures with replay and W2b's field build, homogeneity flags, the verifier-order experiment; `tests/cad_measure.rs`.
-7. 7/n: budget-stopped signs labelled; the Gate 0 report (`gate0.md`, raw reports).
+7. `58b66183` 7/n: budget-stopped signs labelled; the Gate 0 report (`gate0.md`, raw reports).
+8. 8/n: decisions 46–48 and spec §7.2.6 (the tower).

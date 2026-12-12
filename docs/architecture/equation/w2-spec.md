@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–45, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–48, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -28,7 +28,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
-| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–45, §7; was W2e, moved first by the profile) |
+| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–48, §7; was W2e, moved first by the profile) |
 | W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
 
 **Rules carried over:**
@@ -127,6 +127,16 @@ The evaluation's other outcomes need no decision, since they follow the review's
 43. **The modular nonzero filter is decided at Gate 0** (user: "Decide at Gate 0 (Recommended)"), by counting enclosures that keep 0 for nonzero values.
 44. **Gate 0 first** (user: "Gate 0 first (Recommended)"): exclusive work counts, replayable captures of the worst fibres and the reviews' quick experiments, before any new path is built.
 45. **Decision 38 stands after Iwane, Yanami, Anai and Yokoyama (SNC 2009), and Gate 0 measures the field's swell** (user: "Keep 38; Gate 0 measures swell (Recommended)"). That paper reports that the primitive-element representation "frequently suffered from overwhelming coefficient swells", and uses a tower with dynamic evaluation instead. Gate 0 measures W2b's field build on the stress cases' deepest cells (the bit sizes of the field's polynomial and of each coordinate, and the work) before any lifting code. If swell dominates, the tower with dynamic evaluation comes back as a decision.
+
+**User, 2026-12-12, after Gate 0** (`.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/gate0.md`):
+
+46. **Cells with two or more algebraic coordinates are lifted in a tower with dynamic evaluation** (user: "Tower + dynamic evaluation (Recommended)").
+    - **Why:** W2b's combined field could not be built within 5·10⁹ units for the heaviest cells of six stress cases; the build itself is the cost (decision 45's trigger).
+    - **The tower:** each coordinate stays a root of its own section polynomial over the coordinates below (Iwane, Yanami, Anai and Yokoyama, SNC 2009). Computation is modulo that triangular system; a zero divisor splits it, and the isolating intervals pick the branch.
+    - **Cells with one algebraic coordinate** use its field ℚ(α), which costs nothing to build.
+    - **Measurement:** the tower is built after the cheaper wins and measured against the norm.
+47. **The modular nonzero filter is not built** (user: "Don't build it (Recommended)"). No nonzero sign in the 23,296 recorded runs or the stress cases needed more than 32 bits. It is reopened if a later profile shows hard nonzero signs.
+48. **Region cones and weighted homogeneity stay deferred** (user: "Keep both deferred (Recommended)"). No daily run needs them; the 54 homogeneous region runs are parameter scalings that already finish.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -651,7 +661,9 @@ Two outside reviews of the [handoff](w2d-cad-speed-handoff.md): review A (GPT As
 
 ### 7.2 The design
 
-#### 7.2.1 Fibres over a lazy field (decision 38)
+#### 7.2.1 Fibres over a lazy field (decision 38; one algebraic coordinate, decision 46)
+
+This subsection applies as written to cells whose sample has **one** algebraic coordinate α, where K = ℚ(α) is built from α's minimal polynomial directly. Cells with two or more go to the tower (§7.2.6, decision 46); W2b's primitive element is not used in lifting.
 
 A cell whose sample has algebraic coordinates α = (α₁, …, α_{k−1}) gets a field K = ℚ(θ) ⊇ ℚ(α) only when one of its children is lifted. That is, never for a level-n cell, and never for a cell whose truth is already fixed.
 - **K is W2b's tower:** `decision/primitive_element.rs::primitive_element`, with arithmetic and gcds in `algebra/number_field.rs`.
@@ -714,7 +726,7 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 - **The signed resultant:** at a linear section, sgn q(−B/A) = sgn(res(A·x + B, q))·sgn(A)^deg q, when projection supplied the exact expression. In K, the value is computed directly.
 - **A local Sturm–Tarski query:** the sign variations of the signed remainder sequence of (h, h′·q), at l minus at r, give sgn q(β). Signed remainders only, since pseudo-remainders can flip signs.
 - **Adaptive precision** from 64 bits, doubling, with `algebraic/refine.rs::quadratic` on every path. Refinements are cached by exact root identity, separately for the solver and the verifier.
-- **The modular nonzero filter** waits for decision 43: a nonzero residue modulo a word prime q, with q not dividing μ's leading coefficient or any denominator, proves the value nonzero; a zero residue proves nothing.
+- **The modular nonzero filter is not built** (decision 47): no measured nonzero sign needed more than 32 bits.
 
 #### 7.2.3 Bound levels (decision 41)
 
@@ -739,7 +751,7 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 
 **When every atom has even degree,** the v < 0 case equals the v > 0 case after ṽ ↦ −ṽ, and is dropped. IMO P3 then needs the cases c = 1 and c = 0.
 
-**Outputs are unchanged** (truth values only). Region cones (free variables) and weighted homogeneity wait for Gate 0's counts.
+**Outputs are unchanged** (truth values only). Region cones (free variables) and weighted homogeneity stay deferred (decision 48).
 
 #### 7.2.5 The verifier (decisions 39 and 40)
 
@@ -748,6 +760,44 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 - **One ranked full attempt.** An order that stops is not evidence; a finished one that disagrees is a failure.
 - **Where only one legal order exists,** the second decomposition reuses it and the proof record says so.
 - **The verifier's text says "re-derived".** Any recorded output that changes is listed for approval.
+
+#### 7.2.6 Cells with two or more algebraic coordinates: the tower (decision 46)
+
+**Why.** Gate 0's heaviest fibres lie over two algebraic coordinates. Today each coordinate keeps only its minimal polynomial over ℚ, which loses its tie to the coordinates below.
+- **In case 1:** α₂ has degree 24 over ℚ, but it is a root of a level-2 section polynomial f₂(α₁, x₂) of small degree in x₂. ℚ(α₁, α₂) then has degree at most 8·deg f₂.
+- **Today's tensor norm** multiplies the minimal polynomials' degrees, 8·24 = 192, and isolates the real roots of a polynomial of that degree.
+- **W2b's field** recovers the smaller degree, but by factoring α₂'s minimal polynomial over ℚ(α₁), and Gate 0 measured that as the cost.
+
+**The tower.** A sample (α₁, …, α_{k−1}) with algebraic coordinates carries a triangular system T = (t₁(x₁), t₂(x₁, x₂), …), one polynomial for each algebraic coordinate:
+- **The first** is its minimal polynomial over ℚ.
+- **Each next** is the square-free block over the tower below whose root it is, taken from the section that made it. It need not be irreducible over the tower below.
+- **Rational coordinates** are substituted and take no place in T.
+- **The isolating intervals** of the coordinates stay with T.
+
+**Operations (dynamic evaluation; Della Dora, Dicrescenzo and Duval 1985; Iwane et al. 2009):**
+- **Elements** are polynomials reduced modulo T, each variable below its polynomial's degree.
+- **A zero test of an element e at α,** by recursion down the tower: g = gcd(t_j, e) over the tower below, as polynomials in x_j.
+  - If g is constant, e is invertible modulo t_j, so e(α) ≠ 0.
+  - Otherwise α_j is a root of g exactly when g changes sign across α_j's isolator. g divides the square-free t_j, so its roots are simple; the endpoint signs are nonzero values over the tower below.
+  - If α_j is a root of g, e(α) = 0, and t_j is replaced by g (a split). Otherwise t_j is replaced by t_j/g, and e is invertible modulo it.
+  - Either way T stays a valid description of α, and it only shrinks.
+- **Leading coefficients** in every gcd over the tower are tested the same way. A zero divisor met there splits T the same way, and the branch holding α is kept.
+- **The sign of a nonzero element:** interval evaluation over the coordinates' isolators, refined until it excludes 0; this terminates because the value is nonzero.
+
+**Fibres over the tower** follow §7.2.1 with K replaced by T:
+- **Linear fibres:** a·xₖ + b, with a's zero test as above, gives the root −b/a, and T grows by a·xₖ + b.
+- **Otherwise:**
+  1. a square-free decomposition and gcd splitting over T;
+  2. each block h is isolated either by its norm over T, N(h) = res_{x₁}(t₁, … res_{x_{k−1}}(t_{k−1}, h)), with endpoint signs, or directly;
+  3. a root of block h extends T by h.
+- **N(h) has degree deg h·∏ deg_{x_j} t_j,** the degree over ℚ that T describes, not the product of the minimal polynomials' degrees.
+- **The endpoint test is correct as in §7.2.1:** the roots of h(α, ·) are roots of N(h), and an isolator of N(h) holds at most one of them, which is simple.
+
+**Minimal polynomials only on demand.** A coordinate's minimal polynomial over ℚ is needed only where an exact value leaves the decomposition (answers, the verifier's comparisons). It is then the irreducible factor of N(h) that changes sign on the isolator.
+- **Top-level samples** are never parents, so their signs are taken through T. Whether their exact values are ever needed is settled in the build, from the code that reads them.
+- **The data model:** cells keep T beside today's exact values, which are made lazily. How this joins the decomposition's data model is decided in the build; outputs are unchanged.
+
+**Measurement:** the tower path and today's tensor norm are both kept behind a setting until measured on the eight cases and the recorded runs.
 
 ### 7.3 Gate 0 (decision 44)
 
@@ -775,7 +825,12 @@ Measurement only, under feature `profile`:
   - linear-constraint substitution (virtual substitution's degree-1 case, decision 36);
   - TTICAD and local projections;
   - a proof-strength verifier, and review B's certificate verifier (samples, stack completeness, delineability).
-- **Deferred unless measured:** the triangular tower (Strzeboński–Tsigaridas 2012) with dynamic evaluation (Iwane et al. 2009), back as a decision if Gate 0 shows swell (decision 45). Thom encodings are not planned.
+- **Deferred:**
+  - Strzeboński–Tsigaridas 2012's isolation in multiple extensions (the tower of decision 46 uses norms and Descartes over T instead);
+  - region cones and weighted homogeneity (decision 48);
+  - the modular nonzero filter (decision 47).
+
+  Thom encodings are not planned.
 
 ### 7.5 Tests and measurement (planned)
 

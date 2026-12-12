@@ -4529,3 +4529,8 @@
   - **Gate 0 first** (user: "Gate 0 first (Recommended)").
   - **Decision 38 stands after Iwane et al. 2009; Gate 0 measures the field's swell** (user: "Keep 38; Gate 0 measures swell (Recommended)").
   - **Reviewers:** review A from GPT Astra 6.3, review B from Gemini (user).
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d after Gate 0 (`docs/architecture/equation/w2-spec.md` decisions 46–48, §7.2.6; `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/gate0.md`):
+  - **Cells with two or more algebraic coordinates are lifted in a tower with dynamic evaluation** (user: "Tower + dynamic evaluation (Recommended)"): W2b's field could not be built within 5·10⁹ units for the heaviest cells of six stress cases; cells with one algebraic coordinate use its field.
+  - **The modular nonzero filter is not built** (user: "Don't build it (Recommended)"): no measured nonzero sign needed more than 32 bits.
+  - **Region cones and weighted homogeneity stay deferred** (user: "Keep both deferred (Recommended)").
+
