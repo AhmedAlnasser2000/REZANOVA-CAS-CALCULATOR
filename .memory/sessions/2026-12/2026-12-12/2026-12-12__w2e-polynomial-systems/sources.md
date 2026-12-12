@@ -41,7 +41,7 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | not brought; its theorem is read as Theorem 2.4 of 17, and Parisse cites its Theorem 7.1 |
 | 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
 | 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | **to bring (decision 74)**; its trace lifting is read second-hand in Noro's notes (batch 8) |
-| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | **to bring (decision 74)** |
+| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | held (batch 10: the IACR ePrint 2010/641 version, read; its cover theorem is checked against Lu–Wang–Xiao–Zheng 2025) |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
 
@@ -110,3 +110,7 @@ Today a positive-dimensional system is solved only when its lex basis is already
 Gao–Volny–Wang (35) is still to bring.
 
 **Batch 9** (2026-12-12) brought arXiv:2202.05742v3 as a candidate for 35. It is not Gao–Volny–Wang. It is Verron, "On the computation of Gröbner bases for matrix-weighted homogeneous systems" (2024), which cites Gao–Volny–Wang as "Math. Comp. 85, 449–465, doi:10.1090/mcom/2969". 35 is still to bring.
+
+**Batch 10** (2026-12-12) brought 35 in its earlier version: Gao, Volny, Wang, "A new algorithm for computing Gröbner bases" (IACR ePrint 2010/641). Its Theorem 2.3(c) is the cover criterion. It also brought Lu, Wang, Xiao, Zheng, "Signature-based standard basis algorithm under the framework of GVW algorithm" (J. Symbolic Comput. 127, 2025), which restates the theorem as Gao et al. 2016's Theorem 2.4.
+
+Decision 74's three sources are now read: 19 and 35 directly, and 18 second-hand in Noro's notes.

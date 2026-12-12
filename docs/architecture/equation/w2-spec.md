@@ -1162,4 +1162,49 @@ Positive dimension has one case, Cyclic-4.
 - **Positive dimension:**
   - Cyclic-4 is two curves, and its ideal is not radical (six embedded points).
   - Proving a real piece empty waits for W3 (decision 75).
-- **Next:** the user brings F4, Traverso and Gao–Volny–Wang (decision 74). §8's design is written after they are read.
+- **Then:** the user brought F4, Gao–Volny–Wang (its 2010 ePrint version) and Noro's lecture notes, which cover Traverso's trace lifting and Noro–Yokoyama's modular RUR (the dossier's `literature-notes.md`, batches 8–10). The design follows in §8.6.
+
+### 8.6 Design (draft for the user's approval; nothing built)
+
+**What proves a zero-dimensional answer.** One rule replaces the cofactor-tracked basis, the verifier's Hermite recount and the inverted RUR:
+1. **The RUR in its rational form** (xᵢ = Qᵢ(t)/m′(t)):
+   - m is square-free (gcd(m, m′) = 1);
+   - every input, and t − ℓ(x), vanishes when substituted, as remainders mod m in ℤ[t] (Parisse 2021, Theorem 2).
+
+   This proves I′ ⊆ ⟨S⟩, so the system has at least deg m solutions.
+2. **An upper bound dim ℚ[x]/I ≤ deg m,** proven one of two ways:
+   - **(a) No solutions at infinity:** the homogenized inputs modulo one prime have Hilbert polynomial deg m (§8.5; in the suite, the Katsura family).
+   - **(b) Otherwise:** a grevlex basis of I certified by the cover criterion (decision 72). Its pairs are rebuilt over ℚ from their signatures by regular top-reductions, and every J-pair is covered (Gao–Volny–Wang, Theorem 2.3). Its number of standard monomials must equal deg m.
+
+   Then I′ = ⟨S⟩: exactly deg m solutions, all simple.
+3. **Real solutions are the real roots of m,** with no signature needed.
+4. **Claimed coordinates are matched by minimal polynomials.** Factor m over ℚ. For each factor m_k, the coordinate's minimal polynomial is the square-free primitive part of res_t(m_k, m′·X − Qᵥ). One polynomial comparison plus one disk test per point replaces `same_root`.
+5. **When the system is not radical or not in shape position** (deg m < D, or no separating form found), today's route stays. It counts with the Hermite form over the certified basis, takes the RUR of the radical (Rouillier, Proposition 5.2), and counts real solutions by Descartes' rule on the trace form's characteristic polynomial rebuilt from primes.
+
+**The build, in decision 67's order.** After each step, the cases it targets are re-run and compared with `gate0.jsonl`.
+
+1. **The verifier's arithmetic.**
+   - Substitution and matching in the rational form (items 1 and 4).
+   - The homogenized check (item 2a), with a homogeneous basis modulo the verifier's own prime.
+   - For systems with solutions at infinity, the tracked cofactors stay until step 3.
+   - Targets: Katsura-5, Noon-4, Reimer-4, Chandra-6 and Cyclic-5 over ℂ; also Noon-3, Chandra-5, Eco-7 and Cyclic-5.
+2. **The linear algebra, modulo primes.** For each word prime from a fixed list (the same in both builds), permissible for the basis:
+   - M_t from the basis modulo p;
+   - m_p by Berlekamp–Massey from the vector e₁, accepted only when deg m_p = D_p, with dense Krylov or Hessenberg as the fallback (Faugère–Mou; Dumas–Pernet–Wan);
+   - the numerators from the Hankel systems;
+   - the separating form searched modulo the first prime (a = 0, 1, 2, …);
+   - rebuilt over ℚ by the Chinese remainder theorem and MQRR, primes set aside by Abbott–Bigatti–Robbiano's tuple ordering, and then certified by items 1–2.
+   - Eliminants come from the resultants of item 4, not from D + 1 determinants.
+   - The fallback's trace form uses Rouillier's O(D³) formulas, or a spanning tree with sparse products for the traces of the basis monomials.
+   - Targets: Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus and Eco-8.
+3. **The basis.**
+   - A signature algorithm modulo each prime (decision 73): Gao–Volny–Wang in the g2 order, which processed the fewest J-pairs in its Table 3.2. Reductions are batched F4-style, and how to do that efficiently is left open by Gao–Volny–Wang (§5).
+   - The solver uses the basis modulo primes only.
+   - The certificate of item 2b rebuilds it over ℚ. It replaces the tracked cofactors, both in the solver's route and in the verifier, which repeats the rebuild and the cover check itself.
+   - Targets: Katsura-8, Cyclic-7, ipp; also Katsura-7, D1 and Cyclic-6; and the cofactor costs of Heart, Boon and Eco-8.
+4. **Positive dimension (decision 75).** Over ℂ, Gianni–Trager–Zacharias splitting, with the independent variables read from the basis's leading terms. Real emptiness that is hard is refused until W3. Its design is written before that step, after Kredel–Weispfenning (source 30), which is still unread, is decided on.
+
+**Deterministic and exact throughout:**
+- primes, separating forms and Krylov vectors come from fixed sequences;
+- every result is proven over ℚ by items 1–2 or by the fallback;
+- a failed check never yields an answer, only more primes, the fallback, or a typed stop.
