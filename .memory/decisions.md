@@ -4513,3 +4513,9 @@
   - **Three or more variables: Lee's hybrid by default** (user: "Hybrid (Recommended)").
   - **The cap at the wiring points is 10⁸ work units** (user: "10^8 units (Recommended)").
   - **The 18 changed recorded runs are approved and re-recorded, with the responses' work pin** (user: "Approve and re-record (Recommended)").
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2's next gate, from the profile (`docs/architecture/equation/w2-spec.md` decisions 33–37; `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/profile.md`):
+  - **CAD speed comes next and is renamed W2d; F4 with the Gröbner walk becomes W2e** (user: "option 1 but since we are changing gate order like we are starting e before d then e becomes d and d becomes e to avoid ambiguity in history"). Gröbner bases cost at most 2,275 work units in any recorded run or benchmark case; six of the user's October CAD cases and IMO 2006 P3 still stop.
+  - **A handoff to Gemini first** (user: "Yes, handoff first (Recommended)"); the user reads or brings any paper that cannot be opened.
+  - **Fibres over ℚ(α), by W2b's number-field factoring, are part of W2d** (user: "Add it to W2d (Recommended)"): the largest measured cost.
+  - **Virtual substitution moves to W3** (user: "Move it to W3 (Recommended)").
+  - **All eight stress cases enter the benchmark** (user: "All as benchmark cases"): IMO 2006 P3 with its published answer; the seven regions with written answers checked by the verifier and QEPCAD B.

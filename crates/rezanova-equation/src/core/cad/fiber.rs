@@ -173,7 +173,30 @@ fn root_value(r: &RealRoot) -> ExactValue {
 
 /// The distinct real roots of f(α, xₖ), ascending, or `None` when it vanishes identically (`fiberRoots`'s
 /// 'nullified'). α holds at least k − 1 real coordinates.
+/// W2 planning profile (feature `profile` only): the inclusive work of `fiber_roots`, over sample points with an
+/// algebraic coordinate ("fiber_algebraic") or rational ones only ("fiber_rational").
 pub fn fiber_roots(
+    store: &mut ExpressionStore,
+    f: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+) -> Res<Option<Vec<ExactValue>>> {
+    let start = store.ctx.usage().0;
+    let r = fiber_roots_profiled(store, f, k, alpha);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section(
+        if alpha.iter().any(|v| !matches!(v, ExactValue::Rational(_))) {
+            "fiber_algebraic"
+        } else {
+            "fiber_rational"
+        },
+        store.ctx.usage().0 - start,
+    );
+    let _ = start;
+    r
+}
+
+fn fiber_roots_profiled(
     store: &mut ExpressionStore,
     f: &RPoly,
     k: usize,

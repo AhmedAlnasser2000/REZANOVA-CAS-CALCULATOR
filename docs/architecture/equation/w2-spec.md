@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c planned (decisions 22–25), profiled, and its [handoff](w2c-several-variables-handoff.md) revised against the twelve papers the user brought, and reviewed by Gemini (decisions 26–28); its design is §6, written after Lee's thesis (decision 28); built, measured and wired (decisions 29–32, §6.5); its gates, mutations and the page checked, with six benchmark cases proposed (§6.6).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37); its handoff to Gemini comes first.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -18,7 +18,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 - native factorization: several variables (a dense factorizer, Lecerf or Wang's EEZ, and Monagan–Tuncer, chosen by measurement), number fields (Trager plus Belabas's relative van Hoeij), LLL recombination;
 - multi-modular F4 with the Gröbner walk and exact checks;
 - Strzeboński's exact zero test;
-- homogeneity by cases, verifier orders, virtual substitution;
+- homogeneity by cases, verifier orders, virtual substitution (moved to W3, decision 36);
 - it claims L430 over ℂ with W5, profiled first.
 
 **The gates, in the proposed order** (revisited after each gate's profile):
@@ -27,9 +27,9 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | --- | --- |
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
-| **W2c** | Several variables: Lecerf 2010 and Wang's EEZ for two, Lee's hybrid and EEZ for more, kept by measurement, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (decisions 22, 26; §6) |
-| W2d | Multi-modular F4 with the Gröbner walk |
-| W2e | CAD speed: the exact zero test, homogeneity by cases, verifier orders, virtual substitution |
+| W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
+| **W2d** | CAD speed: fibres over ℚ(α), the exact zero test, nonzero signs, verifier orders, homogeneity by cases (decisions 33–37; was W2e, moved first by the profile) |
+| W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
 
 **Rules carried over:**
 - exact only;
@@ -108,6 +108,14 @@ The evaluation's other outcomes need no decision, since they follow the review's
 - EEZ's modulus uses the multivariate Mahler bound.
 - The review's quadratic closed-form correction is already handled in `cad/region.rs`, and its curtain detection already in `cad/decompose.rs`.
 
+
+**User, 2026-12-12, on the next gate** (the profile: `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/profile.md`):
+
+33. **CAD speed comes next and takes the name W2d; F4 with the Gröbner walk becomes W2e** (user: "option 1 but since we are changing gate order like we are starting e before d then e becomes d and d becomes e to avoid ambiguity in history"). Gröbner bases cost at most 2,275 work units in any recorded run or benchmark case, while six of the user's October CAD cases and IMO 2006 P3 still stop at the page's 2·10¹⁰ units.
+34. **A handoff to Gemini first** (user: "Yes, handoff first (Recommended)"); the user reads or brings any paper that cannot be opened here.
+35. **Fibres over ℚ(α) are part of W2d** (user: "Add it to W2d (Recommended)"): the largest measured cost (up to 19.9·10⁹ units) is the fibre over an algebraic sample point by the tensor-product norm; W2b left it open (§5.5).
+36. **Virtual substitution moves to W3** (user: "Move it to W3 (Recommended)"): none of the measured stops needs it; it sits in front of W3's quantifier-elimination stack.
+37. **All eight stress cases enter the benchmark** (user: "All as benchmark cases"): IMO 2006 P3 with its published answer M ≥ 9√2/32; the seven three-variable regions with written answers, checked by the engine's verifier and by QEPCAD B (cross-check only, never a referee).
 ## 3. W2a: the factoring base
 
 ### 3.1 The profile (the slow-runs plan: W2 profiles the run it claims at its start)

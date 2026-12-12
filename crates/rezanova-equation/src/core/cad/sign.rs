@@ -171,7 +171,25 @@ fn liouville_bits(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<Bi
 }
 
 /// The sign of `a` (level n) at a real point whose coordinate `j − 1` is `xⱼ`'s value (at least n coordinates).
+/// W2 planning profile (feature `profile` only): the inclusive work of `sign_at_point`, by the sign found ("sign_zero"
+/// for a zero, "sign_nonzero" otherwise).
 pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<i32> {
+    let start = ctx.usage().0;
+    let r = sign_at_point_profiled(ctx, a, n, point);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section(
+        if matches!(r, Ok(0)) {
+            "sign_zero"
+        } else {
+            "sign_nonzero"
+        },
+        ctx.usage().0 - start,
+    );
+    let _ = start;
+    r
+}
+
+fn sign_at_point_profiled(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<i32> {
     demand(point.len() >= n, Code::InvalidInput, "too few coordinates")?;
     // Rational coordinates first, exactly (a positive scaling keeps the sign).
     let mut p = a.clone();

@@ -242,7 +242,7 @@ Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handof
 
   Regular chains are not built as a second framework; adding them for a class A cannot handle would be a new decision.
 - **Quantifier-elimination stack:**
-  1. virtual substitution (Weispfenning, Košta) in front, for quantified variables of degree ≤ 2, in the decomposition-speed work;
+  1. virtual substitution (Weispfenning, Košta) in front, for quantified variables of degree ≤ 2 (in W3, with real quantifier elimination; W2 decision 36, 2026-12-12);
   2. CAD (Lazard projection with equational constraints) stays the canonical engine for region answers;
   3. one single-cell construction core inside Equation, used by CAlC-1 (satisfiability and True/False statements, Nalbach–Kremer) and by NuCAD (parametric quantifier elimination, Nalbach–Ábrahám arXiv 2508.00505). There is no CAlC-2;
   4. later, set covering inside CAlC-1 (arXiv 2601.14424);
