@@ -208,6 +208,12 @@ The evaluation's other outcomes need no decision, since they follow the review's
 77. **The homogenized check moves from step 1 to step 3** (user: "Move it to step 3 (Recommended)"). It needs a basis modulo a prime, and Gate 0 shows it would save almost nothing in step 1: Katsura's tracked basis is at most 4% of its verifier's work. Step 3's signature algorithm modulo primes will compute that basis too, so no Buchberger modulo p is written twice.
    - Step 1 is now the rational-form substitution and separating check, and matching by minimal polynomials from resultants.
 
+**User, 2026-12-12, during step 1** (§8.7):
+
+78. **Claimed points are matched through the eliminants' irreducible factors, not resultants** (user: "Eliminant factors (Recommended)"). This amends §8.6 item 4.
+    - Both are exact. Every coordinate of a solution is a root of its eliminant (Stickelberger), so the factor a claimed coordinate's disk singles out must be its minimal polynomial.
+    - **Measured:** the resultant version ended 5 of the 6 verifier stops, and on Chandra-6 one resultant alone cost 1.36·10¹⁰ units. The eliminant version ends all 6. It costs more on Cyclic-5 over ℂ (9.2·10⁹ against 5.4·10⁹) and Noon-4 (1.25·10¹⁰ against 1.07·10¹⁰).
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1170,7 +1176,7 @@ Positive dimension has one case, Cyclic-4.
   - Proving a real piece empty waits for W3 (decision 75).
 - **Then:** the user brought F4, Gao–Volny–Wang (its 2010 ePrint version) and Noro's lecture notes, which cover Traverso's trace lifting and Noro–Yokoyama's modular RUR (the dossier's `literature-notes.md`, batches 8–10). The design follows in §8.6.
 
-### 8.6 Design (draft for the user's approval; nothing built)
+### 8.6 Design (approved, decision 76; amended by decisions 77 and 78)
 
 **What proves a zero-dimensional answer.** One rule replaces the cofactor-tracked basis, the verifier's Hermite recount and the inverted RUR:
 1. **The RUR in its rational form** (xᵢ = Qᵢ(t)/m′(t)):
@@ -1184,14 +1190,14 @@ Positive dimension has one case, Cyclic-4.
 
    Then I′ = ⟨S⟩: exactly deg m solutions, all simple.
 3. **Real solutions are the real roots of m,** with no signature needed.
-4. **Claimed coordinates are matched by minimal polynomials.** Factor m over ℚ. For each factor m_k, the coordinate's minimal polynomial is the square-free primitive part of res_t(m_k, m′·X − Qᵥ). One polynomial comparison plus one disk test per point replaces `same_root`.
+4. **Claimed coordinates are matched by minimal polynomials.** Every coordinate of a solution is a root of its eliminant χᵥ (Stickelberger). Certified disks single out one root of χᵥ for Qᵥ(τ)/m′(τ), and one for the claimed value, whose polynomial must be that root's irreducible factor. One key per point replaces `same_root`. Decision 78 amended this item; it first read "the square-free primitive part of res_t(m_k, m′·X − Qᵥ)", and that resultant measured too costly on Chandra-6.
 5. **When the system is not radical or not in shape position** (deg m < D, or no separating form found), today's route stays. It counts with the Hermite form over the certified basis, takes the RUR of the radical (Rouillier, Proposition 5.2), and counts real solutions by Descartes' rule on the trace form's characteristic polynomial rebuilt from primes.
 
 **The build, in decision 67's order.** After each step, the cases it targets are re-run and compared with `gate0.jsonl`.
 
 1. **The verifier's arithmetic.**
    - Substitution and matching in the rational form (items 1 and 4).
-   - The homogenized check (item 2a), with a homogeneous basis modulo the verifier's own prime.
+   - The homogenized check (item 2a), with a homogeneous basis modulo the verifier's own prime. Decision 77 moved it to step 3.
    - For systems with solutions at infinity, the tracked cofactors stay until step 3.
    - Targets: Katsura-5, Noon-4, Reimer-4, Chandra-6 and Cyclic-5 over ℂ; also Noon-3, Chandra-5, Eco-7 and Cyclic-5.
 2. **The linear algebra, modulo primes.** For each word prime from a fixed list (the same in both builds), permissible for the basis:
@@ -1200,7 +1206,7 @@ Positive dimension has one case, Cyclic-4.
    - the numerators from the Hankel systems;
    - the separating form searched modulo the first prime (a = 0, 1, 2, …);
    - rebuilt over ℚ by the Chinese remainder theorem and MQRR, primes set aside by Abbott–Bigatti–Robbiano's tuple ordering, and then certified by items 1–2.
-   - Eliminants come from the resultants of item 4, not from D + 1 determinants.
+   - Item 4's eliminants are the characteristic polynomials of the coordinates' multiplication matrices (decision 78). This step computes them modulo primes like m, not over ℚ. It first read "from the resultants of item 4".
    - The fallback's trace form uses Rouillier's O(D³) formulas, or a spanning tree with sparse products for the traces of the basis monomials.
    - Targets: Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus and Eco-8.
 3. **The basis.**
@@ -1214,3 +1220,22 @@ Positive dimension has one case, Cyclic-4.
 - primes, separating forms and Krylov vectors come from fixed sequences;
 - every result is proven over ℚ by items 1–2 or by the fallback;
 - a failed check never yields an answer, only more primes, the fallback, or a typed stop.
+
+### 8.7 Step 1, as built (decisions 76–78)
+
+**Built** (`systems/verify_zero_dim.rs`):
+- The verifier keeps the RUR as gᵥ/g₁ and never inverts g₁ modulo f.
+- The separating check and the substitution are multiplied through by powers of g₁.
+- Claimed points are matched through the eliminants' factors (item 4 as amended).
+- The cofactor-tracked basis and the Hermite form are unchanged until step 3.
+
+**Measured** on the ten cases step 1 targets (the dossier's `step1.md`):
+- **All six verifier stops of Gate 0 end:**
+  - Noon-4, Reimer-4 and Cyclic-5 over ℂ are solved;
+  - Katsura-5 and Chandra-6 verify, then meet the answer document's 10,000-node limit, which Chandra-5 already met.
+- **The runs that already finished** use 1.3–40 times less work.
+- **Recorded outputs:** the vectors' pins are byte-identical, since no recorded vector reaches this path.
+
+**Next walls:**
+- the RUR's characteristic polynomials and matrix powers (Noon-4, 30% each in the solver and the verifier): step 2;
+- the disk isolation of points among the eliminants' roots (Cyclic-5 over ℂ, 35% each): step 2 replaces the solver's matching first.

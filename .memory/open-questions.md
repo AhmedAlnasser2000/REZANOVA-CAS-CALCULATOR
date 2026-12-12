@@ -205,6 +205,6 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **What W2e builds** is open until Gate 0: the zero-dimensional points, their verifier, F4 with the walk, or positive-dimensional systems that are not triangular.
 - 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e after Gate 0 (spec decisions 65–71, §8.4):
   - **What W2e builds** is settled (decision 65): all four, in the order verifier, linear algebra, basis, positive dimension.
-  - **The design draft (spec §8.6) waits for the user's approval.** Its sources are read (decision 74: F4, Gao–Volny–Wang's ePrint version, and Traverso second-hand in Noro's notes). Still open:
+  - **The design (spec §8.6) is approved; step 1 is built (§8.7).** Katsura-5, Chandra-5 and Chandra-6 now verify but meet the answer document's 10,000-node limit (the open question about that limit, above). Playwright for the newly solved cases is due before the pull request. Still open:
     - how the signature algorithm modulo primes is matched and rebuilt over ℚ;
     - how to split positive-dimensional systems that are not triangular over ℂ (Gianni–Trager–Zacharias with independent sets is the nearest; Kredel–Weispfenning, source 30, is unread).
