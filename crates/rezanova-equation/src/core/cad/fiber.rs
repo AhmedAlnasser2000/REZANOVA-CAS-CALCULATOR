@@ -25,7 +25,7 @@ use crate::core::cad::recursive::{
     RPoly, coefficients_below, constant, degree, degrees, derivative_in, is_zero, permute, raise, resultant,
     substitute, true_level,
 };
-use crate::core::cad::sign::{Value, sign_at_point};
+use crate::core::cad::sign::{Value, sign_at_point, sign_within};
 use crate::core::decision::algebraic_coefficients::norm_polynomial;
 use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::js_sort::js_sort_by;
@@ -52,8 +52,33 @@ pub fn sign_at(ctx: &mut Ctx, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<
     sign_at_point(ctx, a, m, &values(alpha)?)
 }
 
+/// W2d (spec §7.2.2, decision 53): the sign of a level-m polynomial at α, exactly. With `CadSettings::exact_zeros`
+/// and an algebraic coordinate, enclosures of up to 64 bits decide a nonzero sign; past that the value is tested for
+/// zero exactly ([`vanishes_exactly`], with the sample's tower when known), and a value that is not zero is refined
+/// until decided, which ends. Liouville's bound is not reached on this path.
+pub fn sign_exact(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    m: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
+) -> Res<i32> {
+    if store.ctx.cad().exact_zeros && alpha[..m].iter().any(|v| !matches!(v, ExactValue::Rational(_))) {
+        let point = values(&alpha[..m])?;
+        if let Some(s) = sign_within(&mut store.ctx, a, m, &point, 64)? {
+            return Ok(s);
+        }
+        if vanishes_exactly(store, a, m, alpha, tower)? {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("signs_exact_zero", 0, true);
+            return Ok(0);
+        }
+    }
+    sign_at(&mut store.ctx, a, m, alpha)
+}
+
 fn vanishes_at(store: &mut ExpressionStore, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<bool> {
-    Ok(sign_at(&mut store.ctx, a, m, alpha)? == 0)
+    Ok(sign_exact(store, a, m, alpha, None)? == 0)
 }
 
 /// Whether f(α, xₖ) vanishes identically: every coefficient in xₖ vanishes at α (`nullified`).
@@ -471,9 +496,13 @@ fn filter(
                 continue;
             }
         }
+        // The exact test on a itself would compute this very fibre: Liouville's bound stays here, the counted
+        // fallback (spec §7.2.2).
         let mut p = alpha[..k - 1].to_vec();
         p.push(v.clone());
         if sign_at(&mut store.ctx, a, k, &p)? == 0 {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("sign_liouville_fallback", 0, true);
             out.push(v);
         }
     }

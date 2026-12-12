@@ -21,7 +21,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::integer::{igcd, isqrt};
 use crate::core::algebra::rational::{Rational, r_multiply, rational};
 use crate::core::cad::decompose::{CadCell, Decomposition};
-use crate::core::cad::fiber::{fiber_roots_in, sign_at};
+use crate::core::cad::fiber::{fiber_roots_in, sign_at, sign_exact};
 use crate::core::cad::recursive::{
     RPoly, coefficient, constant, degree, divide, multiply, negate, scale, subtract, terms, to_expression, true_level,
 };
@@ -222,7 +222,7 @@ fn section_bound(
         .map(|i| coefficient(&def.poly, i, k))
         .collect();
     let mut top = c.len() - 1;
-    while top > 0 && sign_at(&mut store.ctx, &c[top], k - 1, &parent.sample)? == 0 {
+    while top > 0 && sign_exact(store, &c[top], k - 1, &parent.sample, None)? == 0 {
         top -= 1;
     }
     let m = k - 1;

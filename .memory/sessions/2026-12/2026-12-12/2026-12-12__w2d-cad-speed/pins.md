@@ -25,3 +25,5 @@ Each W2d step that leaves every recorded output unchanged (the referee checks pa
 | 15/n | base, polynomial | unchanged | unchanged | — |
 | 16/n: exact zero decisions | responses | 91,050,925,816 work, 1,517,092,930 allocation, fnv1a64:3c562c64382458bb | 91,051,162,148 work, 1,517,230,964 allocation, fnv1a64:1cb46adc28a6eae8 | +236,332 work (+0.0003%), +138,034 allocation |
 | 16/n | base, polynomial | unchanged | unchanged | — |
+| 17/n: the remaining zero tests exact; Liouville only as the filter's counted fallback | responses | 91,051,162,148 work, 1,517,230,964 allocation, fnv1a64:1cb46adc28a6eae8 | 91,051,391,916 work, 1,517,375,646 allocation, fnv1a64:26fb492cf8d3b8e8 | +229,768 work (+0.00025%), +144,682 allocation |
+| 17/n | base, polynomial | unchanged | unchanged | — |

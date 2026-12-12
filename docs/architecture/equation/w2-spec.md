@@ -768,6 +768,13 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
   - **cases 1 and 3:** their decompositions now finish (1.4·10⁸ and 4.7·10⁹ units). Both then stop in describing the answer, as case 4 does (§7.4, decision 54);
   - **recorded runs:** outputs are unchanged; the responses' work rises by 236,332 units (+0.0003%), since an exact fibre test is sometimes dearer than refining a small zero. Re-pinned and checked with both digit sizes (`pins.md`).
 
+**Built (17/n): adaptive precision, and Liouville's bound as the counted fallback** (decision 53):
+- **Precision:** signs start at 32 bits and double. The plan's "from 64 bits" was changed by measurement: Gate 0 found every nonzero sign decided at 32 bits, so a higher start only adds cost.
+- **Refinement:** every refinement path already uses quadratic interval refinement (SIGNREFINE1's default).
+- **The other zero tests take the exact route** (`fiber::sign_exact`): the nullified-fibre test on coefficients, and the region builder's leading-coefficient test. Only the fibre filter's own test keeps Liouville's bound, since an exact test there would compute the same fibre; it is counted (`sign_liouville_fallback`).
+- **Results:** zero signs fall from 51 to 29 in case 1 and from 431 to 253 in case 3, with total work about the same. Recorded outputs are unchanged; the responses' work rises by 229,768 units (+0.00025%), re-pinned with both digit sizes.
+- **Why it is kept:** a zero refined to Liouville's bound has no useful cost limit (one sign took 8.4·10⁹ units in case 1). The exact test's cost is that of a fibre.
+
 **Hard nonzero signs:**
 - **The signed resultant:** at a linear section, sgn q(−B/A) = sgn(res(A·x + B, q))·sgn(A)^deg q, when projection supplied the exact expression. In K, the value is computed directly.
 - **A local Sturm–Tarski query:** the sign variations of the signed remainder sequence of (h, h′·q), at l minus at r, give sgn q(β). Signed remainders only, since pseudo-remainders can flip signs.
