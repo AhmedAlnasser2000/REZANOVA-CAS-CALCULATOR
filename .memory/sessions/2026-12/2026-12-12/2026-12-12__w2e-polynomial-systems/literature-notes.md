@@ -276,6 +276,7 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
   - LM(G) = LM(Gₚ) for one prime p not dividing a denominator of the input,
 
   then I = ⟨G⟩. Here Gₚ is a Gröbner basis of Iₚ, the input reduced mod p.
+  - **Correction (after Gemini's review, `review-evaluation.md`): this holds for homogeneous input only.** For inhomogeneous input it is false: I = ⟨y − 2x, y − 7x − 1⟩ with G = {1} and p = 5 meets every hypothesis. The proof's step from the leading monomials to the homogenized ideal modulo p fails when solutions go to infinity modulo p.
   - Arnold (source 16) proved it for homogeneous ideals. This paper proves it for any global ordering and inhomogeneous input, through weighted homogenization and Hilbert functions. Our grevlex is global.
   - **So ⟨G⟩ ⊆ I needs no cofactors.** It follows from one basis computed mod p, with the same leading monomials.
   - **This bears directly on Gate 0's candidate D.** Our verifier proves ⟨G⟩ ⊆ I with a basis that tracks every input's cofactor. That basis is 130 times the plain one on Heart (99% of the run) and 226 times on Boon (93%), and it is where Eco-8 stops.
@@ -602,3 +603,10 @@ The user closed the reading with this batch (decision 71): "last batch. tell me 
 4. **Q4, matching:** in the rational form. A claimed coordinate's minimal polynomial m_c is tested as m′^(deg m_c)·m_c(Qᵥ/m′) mod m, or mod a factor of m.
 5. **Fallbacks:** when I is not radical, or no prime tried gives shape position, today's route stays (the Hermite count, the tracked basis), made faster by Rouillier's O(D³) formulas.
 6. **Q5:** unchanged by this batch, apart from Basu's survey for ℝ.
+
+## Correction after the review (2026-12-12)
+
+Gemini's review found that the handoff's §6.2 certificate is unsound (`review-evaluation.md`). The cause is Theorem 2.4 above, which holds for homogeneous input only.
+- **For inhomogeneous input,** a count is proven by substitution plus a homogeneous check: the homogenized inputs modulo p must have Hilbert polynomial D.
+- **That check covers only systems without solutions at infinity,** which in our suite means the Katsura family.
+- **The batch 7 synthesis** ("the final picture", item 2) is withdrawn for every other system.
