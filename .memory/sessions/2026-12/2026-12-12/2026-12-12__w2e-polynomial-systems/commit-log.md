@@ -44,4 +44,5 @@
 19. `cf8f13b0` 19/n: decisions 72–75 after the review (spec §8.5): the cover criterion for systems with solutions at infinity, a signature algorithm modulo each prime, F4, Traverso and Gao–Volny–Wang read first, real emptiness deferred to W3.
 20. `7a217679` 20/n: notes on batch 8 (F4, Noro's lecture notes, Hashemi–Kapur, Bodrato–Zanoni); source 19 read, 18 and 4 read second-hand in Noro's notes; 35 still to bring.
 21. `2e0565f4` 21/n: batch 9, arXiv:2202.05742v3 (Verron): not Gao–Volny–Wang; 35 still to bring.
-22. 22/n: batch 10, Gao–Volny–Wang (ePrint 2010/641, the cover criterion) and Lu–Wang–Xiao–Zheng 2025; spec §8.6, the design draft.
+22. `eb6e482c` 22/n: batch 10, Gao–Volny–Wang (ePrint 2010/641, the cover criterion) and Lu–Wang–Xiao–Zheng 2025; spec §8.6, the design draft.
+23. 23/n: the journal, current state and open questions for 22/n.
