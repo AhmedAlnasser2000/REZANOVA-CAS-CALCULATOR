@@ -233,7 +233,17 @@ fn insert(g: &mut Vec<Poly>, pairs: &mut Vec<Pair>, h: Poly) {
 }
 
 /// A reduced Gröbner basis of the inputs (monic, sorted by decreasing leading monomial).
+/// Scratch profile wrapper (W2d planning): the inclusive work of `groebner`.
 pub fn groebner(ctx: &mut Ctx, order: Order, inputs: &[Poly]) -> Res<Vec<Poly>> {
+    let start = ctx.usage().0;
+    let r = groebner_profiled(ctx, order, inputs);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section("groebner", ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn groebner_profiled(ctx: &mut Ctx, order: Order, inputs: &[Poly]) -> Res<Vec<Poly>> {
     let mut g: Vec<Poly> = Vec::new();
     let mut pairs: Vec<Pair> = Vec::new();
     for input in inputs {
@@ -358,7 +368,17 @@ fn s_polynomial_tracked(ctx: &mut Ctx, order: Order, f: &Tracked, g: &Tracked) -
 }
 
 /// A reduced Gröbner basis of the inputs with cofactors when `track` is set (`groebner(…, track)`).
+/// Scratch profile wrapper (W2d planning): the inclusive work of `groebner_tracked`.
 pub fn groebner_tracked(ctx: &mut Ctx, order: Order, inputs: &[Poly], track: bool) -> Res<Vec<Tracked>> {
+    let start = ctx.usage().0;
+    let r = groebner_tracked_profiled(ctx, order, inputs, track);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section("groebner_tracked", ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn groebner_tracked_profiled(ctx: &mut Ctx, order: Order, inputs: &[Poly], track: bool) -> Res<Vec<Tracked>> {
     let mut g: Vec<Tracked> = Vec::new();
     let mut leads: Vec<Poly> = Vec::new();
     let mut pairs: Vec<Pair> = Vec::new();

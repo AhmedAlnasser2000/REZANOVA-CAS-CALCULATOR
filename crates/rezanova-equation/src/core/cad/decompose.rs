@@ -462,7 +462,17 @@ fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> 
 /// The cylindrical decomposition of ℝⁿ, partial where the truth is fixed early. With quantifiers, the cells of the
 /// free levels carry the quantified formula's truth. `full` lifts every cell to full dimension, without early truth
 /// or an equational constraint (a second derivation) (`decompose`).
+/// Scratch profile wrapper (W2d planning): the inclusive work of `decompose`.
 pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
+    let start = store.ctx.usage().0;
+    let r = decompose_profiled(store, problem, full);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section("cad_decompose", store.ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
     let n = problem.n;
     let bound = problem.quantifiers.as_ref().map_or(0, Vec::len);
     demand(

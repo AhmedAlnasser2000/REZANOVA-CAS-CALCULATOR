@@ -61,6 +61,8 @@ pub struct Profile {
     pub liouville: Vec<(u64, bool)>,
     /// W2c: every polynomial in several variables met where a multivariate factorizer would be wired, in order.
     pub shapes: Vec<ShapeRecord>,
+    /// W2d planning (scratch): calls and inclusive work by section.
+    pub sections: BTreeMap<&'static str, (u64, u64)>,
 }
 
 /// W2c: one polynomial at a wiring point of the multivariate factorizer: "cad" (a primitive part in Lazard's
@@ -481,4 +483,17 @@ pub fn take() -> Profile {
     OPEN.with(|o| o.borrow_mut().clear());
     OPEN_ALGEBRAIC.with(|o| o.borrow_mut().clear());
     PROFILE.with(|p| std::mem::take(&mut *p.borrow_mut()))
+}
+
+/// W2d planning (scratch): one call of a section took `units` of work, inclusive.
+pub fn section(name: &'static str, units: u64) {
+    if OBSERVING.with(|o| *o.borrow()) {
+        return;
+    }
+    PROFILE.with(|p| {
+        let mut p = p.borrow_mut();
+        let e = p.sections.entry(name).or_default();
+        e.0 += 1;
+        e.1 += units;
+    });
 }

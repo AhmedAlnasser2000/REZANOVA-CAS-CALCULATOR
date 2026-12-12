@@ -544,3 +544,146 @@ fn profile_multivariate_shapes() {
     }
     println!("{out}");
 }
+
+/// W2d planning (scratch): inclusive work in the systems route (Gröbner bases, the zero-dimensional points, the
+/// verifiers) and in CAD (projection, decomposition, verification, Liouville's zero decisions), over every recorded
+/// vector and the benchmark. Chooses between W2d (F4) and W2e (CAD speed). A measurement, never a test of any result.
+#[test]
+#[ignore = "a measurement, run on request with the profile feature"]
+fn profile_systems_and_cad_sections() {
+    use std::collections::BTreeMap;
+    let files = [
+        ("base", include_str!("vectors/base.tsv")),
+        ("polynomial", include_str!("vectors/polynomial.tsv")),
+        ("responses", include_str!("vectors/responses.tsv")),
+    ];
+    struct Lane {
+        runs: usize,
+        total: u64,
+        sections: BTreeMap<&'static str, (u64, u64, u64)>,
+        liouville: (u64, u64, u64),
+    }
+    let mut lanes: Vec<(String, Lane)> = Vec::new();
+    let mut per_run: Vec<(String, u64, BTreeMap<&'static str, u64>, u64)> = Vec::new();
+    let mut tally = |key: String, p: profile::Profile, lane: &mut Lane| {
+        lane.runs += 1;
+        let total: u64 = p.work_by_file.values().sum();
+        lane.total += total;
+        let mut mine = BTreeMap::new();
+        for (name, (calls, work)) in &p.sections {
+            let e = lane.sections.entry(name).or_default();
+            e.0 += calls;
+            e.1 += work;
+            e.2 += 1;
+            mine.insert(*name, *work);
+        }
+        let lw: u64 = p.liouville.iter().map(|x| x.0).sum();
+        lane.liouville.0 += p.liouville.len() as u64;
+        lane.liouville.1 += lw;
+        lane.liouville.2 += p.liouville.iter().filter(|x| x.1).count() as u64;
+        per_run.push((key, total, mine, lw));
+    };
+    for (name, text) in files {
+        let mut lane = Lane {
+            runs: 0,
+            total: 0,
+            sections: BTreeMap::new(),
+            liouville: (0, 0, 0),
+        };
+        for line in text.lines().filter(|l| !l.is_empty()) {
+            let _ = profile::take();
+            let _ = rezanova_equation::harness::run_line(line);
+            let key = format!("{name}:{}", line.split('\t').next().unwrap_or("?"));
+            tally(key, profile::take(), &mut lane);
+        }
+        lanes.push((name.to_string(), lane));
+    }
+    let requests: BTreeMap<String, Json> = include_str!("../../../benchmarks/equation/requests.jsonl")
+        .lines()
+        .filter(|l| !l.is_empty())
+        .map(|l| {
+            let j = parse(l).expect("a request line is JSON");
+            (j.get("id").and_then(Json::as_str).unwrap_or("").to_string(), j)
+        })
+        .collect();
+    let mut lane = Lane {
+        runs: 0,
+        total: 0,
+        sections: BTreeMap::new(),
+        liouville: (0, 0, 0),
+    };
+    for line in include_str!("../../../benchmarks/equation/cases.jsonl")
+        .lines()
+        .filter(|l| !l.is_empty())
+    {
+        let case = parse(line).expect("a case line is JSON");
+        let id = case.get("id").and_then(Json::as_str).unwrap_or("").to_string();
+        if case.get("parked").is_some() || case.get("lane").and_then(Json::as_str) == Some("weekly") {
+            continue;
+        }
+        let Some(request) = requests.get(&id).and_then(|s| s.get("request")) else {
+            continue;
+        };
+        let _ = profile::take();
+        let _ = execute_equation(request, &mut |_| {});
+        tally(format!("benchmark:{id}"), profile::take(), &mut lane);
+    }
+    lanes.push((String::from("benchmark"), lane));
+
+    let mut out = String::from("# W2d planning profile: the systems route and CAD\n\n");
+    for (name, lane) in &lanes {
+        let _ = writeln!(
+            out,
+            "## {name}\n\n{} runs, {} work units in all.\n\n| Section | Runs reaching it | Calls | Inclusive work | Share |\n| --- | --- | --- | --- | --- |",
+            lane.runs, lane.total
+        );
+        for (s, (calls, work, runs)) in &lane.sections {
+            let _ = writeln!(
+                out,
+                "| {s} | {runs} | {calls} | {work} | {:.3}% |",
+                *work as f64 * 100.0 / lane.total.max(1) as f64
+            );
+        }
+        let _ = writeln!(
+            out,
+            "| liouville | — | {} ({} zero) | {} | {:.3}% |\n",
+            lane.liouville.0,
+            lane.liouville.2,
+            lane.liouville.1,
+            lane.liouville.1 as f64 * 100.0 / lane.total.max(1) as f64
+        );
+    }
+    for key in [
+        "groebner",
+        "groebner_tracked",
+        "zero_dim_points",
+        "systems_verify",
+        "cad_decompose",
+        "cad_verify",
+    ] {
+        let mut v: Vec<&(String, u64, BTreeMap<&'static str, u64>, u64)> =
+            per_run.iter().filter(|r| r.2.contains_key(key)).collect();
+        v.sort_by_key(|r| std::cmp::Reverse(r.2[key]));
+        let _ = writeln!(
+            out,
+            "## Heaviest runs in {key}\n\n| Run | {key} | Run's work |\n| --- | --- | --- |"
+        );
+        for r in v.iter().take(12) {
+            let _ = writeln!(out, "| {} | {} | {} |", r.0, r.2[key], r.1);
+        }
+        out.push('\n');
+    }
+    let mut v: Vec<&(String, u64, BTreeMap<&'static str, u64>, u64)> = per_run.iter().filter(|r| r.3 > 0).collect();
+    v.sort_by_key(|r| std::cmp::Reverse(r.3));
+    let _ = writeln!(
+        out,
+        "## Heaviest runs in Liouville's zero decisions\n\n| Run | Liouville | Run's work |\n| --- | --- | --- |"
+    );
+    for r in v.iter().take(12) {
+        let _ = writeln!(out, "| {} | {} | {} |", r.0, r.3, r.1);
+    }
+    if let Ok(path) = std::env::var("REZANOVA_PROFILE_REPORT") {
+        std::fs::write(path, &out).expect("the report is writable");
+    }
+    println!("{out}");
+}

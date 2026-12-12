@@ -510,7 +510,21 @@ fn at_rational_point(
 }
 
 /// The decomposition verifier (`verifyCadOutcome`).
+/// Scratch profile wrapper (W2d planning): the inclusive work of `verify_cad_outcome`.
 pub fn verify_cad_outcome(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+) -> Res<()> {
+    let start = store.ctx.usage().0;
+    let r = verify_cad_outcome_profiled(store, problem, outcome);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section("cad_verify", store.ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn verify_cad_outcome_profiled(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,

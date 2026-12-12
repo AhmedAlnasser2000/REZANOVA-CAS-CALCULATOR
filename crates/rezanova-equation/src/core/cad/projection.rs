@@ -64,7 +64,17 @@ fn sort_into_levels(ctx: &mut Ctx, polys: &[(RPoly, usize)], n: usize) -> Res<Ve
 
 /// Lazard's projection of the inputs (polynomials of level ≤ n), optionally with an equational constraint of level
 /// n (`project`).
+/// Scratch profile wrapper (W2d planning): the inclusive work of `project`.
 pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: Option<&RPoly>) -> Res<Projection> {
+    let start = ctx.usage().0;
+    let r = project_profiled(ctx, inputs, n, constraint);
+    #[cfg(feature = "profile")]
+    crate::core::profile::section("cad_project", ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn project_profiled(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: Option<&RPoly>) -> Res<Projection> {
     let mut pending = sort_into_levels(ctx, inputs, n)?;
     let mut basis: Vec<Vec<RPoly>> = vec![Vec::new(); n];
     let mut equational = None;
