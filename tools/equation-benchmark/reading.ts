@@ -24,6 +24,9 @@ import { DEFAULT_EQUATION_LIMITS, type EquationRequest } from '../../src/lib/new
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const CASES = path.join(root, 'benchmarks/equation/cases.jsonl');
 export const REQUESTS = path.join(root, 'benchmarks/equation/requests.jsonl');
+/** W2e's stress suite (w2-spec.md §8.2): measured by Gate 0, in no graded lane until the build (decision 62). */
+export const STRESS = path.join(root, 'benchmarks/equation/w2e-stress.jsonl');
+export const STRESS_REQUESTS = path.join(root, 'benchmarks/equation/w2e-stress-requests.jsonl');
 
 export interface BenchmarkCase { id: string; rows: string[]; domain: 'real' | 'complex'; targets?: string[] }
 export type StoredRequest = { id: string; request: EquationRequest } | { id: string; refused: string[] };

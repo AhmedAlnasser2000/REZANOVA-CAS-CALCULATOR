@@ -171,6 +171,13 @@ The evaluation's other outcomes need no decision, since they follow the review's
 60. **Positive-dimensional systems that are not triangular** (Cyclic-4 is refused today) enter the suite, graded gap. Whether W2e closes them is decided at Gate 0 (user: "Measure, decide at Gate 0 (Recommended)").
 61. **A handoff for outside review comes after Gate 0** (user: "Handoff after Gate 0 (Recommended)"). It is written with Gate 0's numbers. The user sends it out, and I evaluate the reviews against the literature before any build.
 
+**User, 2026-12-12, building the suite** (the sources the user brought: the msolve paper and PHCpack's ACM TOMS article; the environment's network widened to PHC's pages and msolve-examples by the user):
+
+58a. **Decision 58 kept as written** (user: "Only MIT/paper sources"): application systems come only from MIT listings or papers the user brings, never from PHC's GPL-3 database file. msolve-examples has no licence, so its Henrion systems are left out until the user brings Henrion's paper. The five application systems are PolynomialTestSystems.jl's (MIT): boon, heart, ipp, d1, bacillus.
+62. **The suite is in no graded lane until W2e's build** (user: "We won't put them in a lane before we build or extend current machinery because I believe they will be tremendously faster"). It lives in `benchmarks/equation/w2e-stress.jsonl` with its page-read requests (`w2e-stress-requests.jsonl`). Gate 0 and later measurements compare against the recorded baseline (the dossier's `baseline.jsonl`) instead of re-running it (user).
+63. **ipp is referenced by its real count** (user: "Reference 10 real (Recommended)"). The listing's 32 complex and PHC's 48 are for the mechanism's exact data. With the listing's 8-digit coefficients the system has 64 complex solutions (msolve and Singular agree; 64 is its mixed volume). Its 10 real solutions agree everywhere.
+64. **Complex twins** (user: "A few complex twins (Recommended)") for Katsura-4, Cyclic-5, Eco-6, Noon-3, Reimer-3, Chandra-4, boon and heart, graded later on their complex counts.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1074,6 +1081,19 @@ The shares are of each run's work, by profile section: the verifier (`systems_ve
   - a finite answer's number of points is checked against the reference count;
   - a stop is a gap.
 - **The user approves the suite** before the pull request.
+
+**As built (1/n–3/n):**
+- **37 cases** in `benchmarks/equation/w2e-stress.jsonl`, written by `tools/equation-benchmark/families.mjs --suite`, with requests read as the page reads them (`requests.ts --suite`). They are:
+  - Katsura 3–8, Cyclic 4–7, Eco 5–8, Noon 3–5, Reimer 3–5 and Chandra 4–7;
+  - boon, heart, ipp, d1 and bacillus;
+  - 8 complex twins (decision 64).
+- **Counts:** msolve and Singular agree on every complex count (28 zero-dimensional systems) and on the 10 real counts Singular's Hermite count finished. Each published count matches; ipp is the one explained exception (decision 63).
+- **The baseline** (the dossier's `baseline.md` and `baseline.jsonl`, raw logs in `raw/`) records every run on today's engine: outcome, points, work, time and every profile section. The suite's requests are byte-identical to the runs'.
+  - **On today's engine:** 18 runs give the expected number of points; 17 stop at the work limit; Cyclic-4 is refused; Chandra-5 over ℝ is verified but rejected by the canonical result's 10,000-node limit.
+  - **Where the stops spend their work:**
+    - the verifier for the middle sizes (Katsura-5 93%, Reimer-4 97%, Chandra-6 75%);
+    - computing the points next (Katsura-6 99%, Noon-5 and Reimer-5 ~100%, bacillus 98%);
+    - Buchberger itself at the largest (Katsura-7 68%, Katsura-8 100%, Cyclic-7 100%, ipp 100%, d1 59%).
 
 ### 8.3 Gate 0 (decision 57)
 

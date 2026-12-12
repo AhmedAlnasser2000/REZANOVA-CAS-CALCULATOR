@@ -1,0 +1,88 @@
+
+running 1 test
+=== boon: 4.88 s, work 91492977; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 145713
+    groebner_tracked: 1 calls, 32885053
+    roots_factor: 1696 calls, 28033
+    roots_isolate: 1696 calls, 367444
+    systems_decide: 1 calls, 1159265
+    systems_verify: 1 calls, 87869461
+    zero_dim_points: 1 calls, 1013454
+    file rezanova-equation/src/core/systems/groebner.rs: 85688079 (93.7%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1557674 (1.7%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 843815 (0.9%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 610917 (0.7%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 583139 (0.6%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 506854 (0.6%)
+    file rezanova-equation/src/core/algebraic/arithmetic.rs: 426198 (0.5%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 399057 (0.4%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 343798 (0.4%)
+    file rezanova-equation/src/core/algebra/linear.rs: 186556 (0.2%)
+    text: (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.915441, -0.915441, -0.402452, -0.402452) ⏎   w: the smallest real root of 361w^4 - 361w^2 + 49 = 0 ⏎   x: the smallest real root of 361x^4 - 361x^2 + 49 = 0 ⏎   y: the 2nd smallest real root of 361y^4 - 361y^2 + 49 = 0 ⏎   z: the 2nd smallest real root of 361z^4 - 361z^2 + 49 = 0 ⏎ (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.402452, -0.402452, -0.915
+=== heart: 11.85 s, work 895225363; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 5991503
+    groebner_tracked: 1 calls, 778934118
+    roots_factor: 64 calls, 18769
+    roots_isolate: 64 calls, 11952
+    systems_decide: 1 calls, 6917482
+    systems_verify: 1 calls, 887206292
+    zero_dim_points: 1 calls, 925913
+    file rezanova-equation/src/core/systems/groebner.rs: 890442647 (99.5%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 2245023 (0.3%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 854884 (0.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 554607 (0.1%)
+    file rezanova-equation/src/core/algebra/linear.rs: 231494 (0.0%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 148420 (0.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 138405 (0.0%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 81107 (0.0%)
+    file rezanova-equation/src/core/parameters/mpoly.rs: 74148 (0.0%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 70229 (0.0%)
+    text: (s, t, u, v, w, x, y, z) ≈ (-0.352910, -0.188763, 1.165246, -0.955135, 0.267510, 0.643073, -0.010533, -1.612850) ⏎   s: the smallest real root of 4884963968513428854606371900213643673781265907200480400s^4 + 5292108165472691934430891584720261487748186817919924800s^3 + 7607758965351540429469248891125213848499921211303000540s^2 + 3344540814766172804747974732805870857786192638384054840s + 38964248202891
+test scratch_w2d has been running for over 60 seconds
+=== ipp: 59.73 s, work 19999585141; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 19999497699
+    systems_decide: 1 calls, 19999497699
+    file rezanova-equation/src/core/systems/groebner.rs: 19999497699 (100.0%)
+    file rezanova-equation/src/core/parameters/mpoly.rs: 60452 (0.0%)
+    file rezanova-equation/src/core/representation/expression/mod.rs: 12522 (0.0%)
+    file rezanova-equation/src/core/representation/mathjson.rs: 5624 (0.0%)
+    file rezanova-equation/src/service/input.rs: 4644 (0.0%)
+    file rezanova-equation/src/core/representation/digest.rs: 3076 (0.0%)
+    file rezanova-equation/src/core/cad/recursive.rs: 710 (0.0%)
+    file rezanova-equation/src/core/algebra/recursive.rs: 401 (0.0%)
+    file rezanova-equation/src/core/decision/real_set.rs: 11 (0.0%)
+    file rezanova-equation/src/core/representation/relation.rs: 2 (0.0%)
+    text: Stopped: the work limit was reached.
+=== d1: 109.85 s, work 19999992393; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 11795786261
+    systems_decide: 1 calls, 19999960914
+    zero_dim_points: 1 calls, 8204173499
+    file rezanova-equation/src/core/systems/groebner.rs: 12101771785 (60.5%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 7898189129 (39.5%)
+    file rezanova-equation/src/core/parameters/mpoly.rs: 21491 (0.0%)
+    file rezanova-equation/src/core/representation/expression/mod.rs: 4859 (0.0%)
+    file rezanova-equation/src/core/representation/mathjson.rs: 1654 (0.0%)
+    file rezanova-equation/src/service/input.rs: 1417 (0.0%)
+    file rezanova-equation/src/core/representation/digest.rs: 1358 (0.0%)
+    file rezanova-equation/src/core/cad/recursive.rs: 460 (0.0%)
+    file rezanova-equation/src/core/algebra/recursive.rs: 227 (0.0%)
+    file rezanova-equation/src/core/decision/real_set.rs: 11 (0.0%)
+    text: Stopped: the work limit was reached.
+=== bacillus: 201.93 s, work 19999998781; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 453770557
+    systems_decide: 1 calls, 19999931143
+    zero_dim_points: 1 calls, 19546159704
+    file rezanova-equation/src/core/systems/zero_dim.rs: 19490364625 (97.5%)
+    file rezanova-equation/src/core/systems/groebner.rs: 509566518 (2.5%)
+    file rezanova-equation/src/core/parameters/mpoly.rs: 47160 (0.0%)
+    file rezanova-equation/src/core/representation/expression/mod.rs: 9806 (0.0%)
+    file rezanova-equation/src/core/representation/mathjson.rs: 4094 (0.0%)
+    file rezanova-equation/src/service/input.rs: 3203 (0.0%)
+    file rezanova-equation/src/core/representation/digest.rs: 2367 (0.0%)
+    file rezanova-equation/src/core/cad/recursive.rs: 640 (0.0%)
+    file rezanova-equation/src/core/algebra/recursive.rs: 355 (0.0%)
+    file rezanova-equation/src/core/decision/real_set.rs: 11 (0.0%)
+    text: Stopped: the work limit was reached.
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 388.25s
+

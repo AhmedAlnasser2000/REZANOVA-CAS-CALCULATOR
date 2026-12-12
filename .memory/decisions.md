@@ -4580,3 +4580,9 @@
   - **References** (user: "Published + 2 tools (Recommended)"): published solution counts, confirmed by Singular and msolve as black boxes, never referees.
   - **Positive-dimensional systems that are not triangular** (Cyclic-4, refused today) enter the suite, graded gap; whether W2e closes them is decided at Gate 0 (user: "Measure, decide at Gate 0 (Recommended)").
   - **An outside review after Gate 0** (user: "Handoff after Gate 0 (Recommended)").
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e's suite (`docs/architecture/equation/w2-spec.md` decisions 58a, 62–64):
+  - **Decision 58 kept as written** (user: "Only MIT/paper sources"): the five application systems are PolynomialTestSystems.jl's (MIT); msolve-examples (no licence) and PHC's database (GPL-3) give no equations.
+  - **No graded lane until the build** (user: "We won't put them in a lane before we build or extend current machinery because I believe they will be tremendously faster"). The suite is `benchmarks/equation/w2e-stress.jsonl`, and later measurements compare against the recorded baseline instead of re-running it (user: "record the values of the runs … so when we measure we don't rerun them always").
+  - **ipp by its real count 10** (user: "Reference 10 real (Recommended)"): with the listing's rounded coefficients the system has 64 complex solutions (msolve and Singular).
+  - **Complex twins for eight cases** (user: "A few complex twins (Recommended)").
+  - **The user widened the Default environment's network** to `homepages.math.uic.edu` and `gitlab.lip6.fr` (approved prompt).

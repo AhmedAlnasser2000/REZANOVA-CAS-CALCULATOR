@@ -5,6 +5,8 @@
 //   node tools/equation-benchmark/families.mjs                 prints each system's rows, one JSON line per system
 //   node tools/equation-benchmark/families.mjs --singular DIR  writes one Singular program per system into DIR
 //   node tools/equation-benchmark/families.mjs --msolve DIR    writes one msolve input file per system into DIR
+//   node tools/equation-benchmark/families.mjs --suite         writes benchmarks/equation/w2e-stress.jsonl (decisions
+//                                                               62–64; then `requests.ts --suite` reads it as the page)
 //
 // The definitions (with their original papers):
 // - Katsura-n: Katsura, Fukuda, Inawashiro, Fujiki and Gebauer, Cell Biophysics 11 (1987) 309–319; n + 1 unknowns
@@ -353,8 +355,66 @@ export function systems() {
   return out;
 }
 
+/**
+ * Each system's counts (complex, real): msolve and Singular agree on every complex count, and on every real count
+ * Singular finished (`.memory/sessions/2026-12/2026-12-12/2026-12-12__w2e-polynomial-systems/baseline.md`), with the
+ * published count where one exists. Cyclic-4 is positive-dimensional.
+ */
+export const REFERENCES = {
+  'katsura-3': [8, 6], 'katsura-4': [16, 12], 'katsura-5': [32, 16], 'katsura-6': [64, 32], 'katsura-7': [128, 44],
+  'katsura-8': [256, 84], 'cyclic-5': [70, 10], 'cyclic-6': [156, 24], 'cyclic-7': [924, 56], 'eco-5': [8, 4],
+  'eco-6': [16, 4], 'eco-7': [32, 8], 'eco-8': [64, 8], 'noon-3': [21, 7], 'noon-4': [73, 15], 'noon-5': [233, 11],
+  'reimer-3': [12, 4], 'reimer-4': [36, 8], 'reimer-5': [144, 24], 'chandra-4': [8, 8], 'chandra-5': [16, 16],
+  'chandra-6': [32, 32], 'chandra-7': [64, 64], boon: [8, 8], heart: [4, 2], ipp: [64, 10], d1: [48, 16],
+  bacillus: [44, 12],
+};
+/** Where each count is published (decision 59); the rest are the tools' agreed counts. */
+const PUBLISHED = {
+  katsura: '2ⁿ complex: Katsura et al. 1987; msolve (ISSAC 2021) Table 1 for n = 9–14; PHC (ACM TOMS 1999) Table VII: katsura5 = 32',
+  cyclic: 'PHC Table VI: 70, 156, 924 for n = 5, 6, 7 (Björck and Fröberg 1991; Backelin and Fröberg 1991); Cyclic-4 is positive-dimensional',
+  eco: 'PHC Table VI: 8, 16, 32, 64 for n = 5–8 (Morgan 1987)',
+  noon: 'PHC Table VII: 21, 73, 233 for n = 3–5 (Noonburg 1989)',
+  reimer: 'PHC Table VII: 144 for n = 5 (Traverso 1993); n = 3, 4 by the tools only',
+  chandra: 'mixed volume 2ⁿ⁻¹ (PolynomialTestSystems.jl); the counts by the tools',
+  application: 'PolynomialTestSystems.jl (MIT) and PHC Tables VI–VII; ipp: the published 32 (complex) and 48 are for the mechanism\'s exact data, its real count 10 is the reference (decision 63)',
+};
+/** The complex twins (decision 64): the smallest member of each family and the applications that finish. */
+export const TWINS = ['katsura-4', 'cyclic-5', 'eco-6', 'noon-3', 'reimer-3', 'chandra-4', 'boon', 'heart'];
+
+/** The suite's cases: every system over ℝ, the twins over ℂ too. */
+export function suite() {
+  const out = [];
+  const add = (s, domain) => {
+    const ref = REFERENCES[s.id];
+    out.push({
+      id: `w2e-${s.id}${domain === 'complex' ? '-c' : ''}`,
+      rows: s.polys.map(p => latexRow(p, s.names)),
+      domain,
+      targets: s.names,
+      family: s.family,
+      ...(ref ? { count: { complex: ref[0], real: ref[1] } } : { positiveDimensional: true }),
+      source: s.source
+        ? `${s.source}; listed in PolynomialTestSystems.jl (MIT)${s.id === 'ipp'
+          ? '. The listing\'s 32 complex and PHC\'s 48 are for the mechanism\'s exact data; with the listing\'s 8-digit coefficients the system has 64 (msolve, Singular), and the published real count 10 is the reference (decision 63)'
+          : ''}`
+        : PUBLISHED[s.family],
+    });
+  };
+  const all = systems();
+  for (const s of all) add(s, 'real');
+  for (const id of TWINS) add(all.find(s => s.id === id), 'complex');
+  return out;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [mode, dir] = process.argv.slice(2);
+  if (mode === '--suite') {
+    const file = path.join(path.dirname(new URL(import.meta.url).pathname), '../../benchmarks/equation/w2e-stress.jsonl');
+    const cases = suite();
+    writeFileSync(file, cases.map(c => JSON.stringify(c)).join('\n') + '\n');
+    process.stdout.write(`w2e stress suite: ${cases.length} cases written\n`);
+    process.exit(0);
+  }
   for (const s of systems()) {
     if (mode === '--singular' || mode === '--msolve') {
       mkdirSync(dir, { recursive: true });
