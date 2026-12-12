@@ -50,6 +50,10 @@ pub struct CadSettings {
     /// (decision 52): on case 8, the only such case measured, the split's v = 0 cases made the run stop. The
     /// verifier's second decomposition never splits.
     pub homogeneity: bool,
+    /// Fibres over two or more algebraic coordinates take their norm over the sample's tower of section polynomials
+    /// where that predicts a smaller degree (true), or always over the coordinates' minimal polynomials (false,
+    /// before W2d); spec §7.2.6, decision 46.
+    pub tower: bool,
 }
 
 impl Default for CadSettings {
@@ -67,6 +71,7 @@ impl Default for CadSettings {
             field_sectors: true,
             verifier_sectors: true,
             homogeneity: false,
+            tower: true,
         }
     }
 }

@@ -860,6 +860,18 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 
 **Measurement:** the tower path and today's tensor norm are both kept behind a setting until measured on the eight cases and the recorded runs.
 
+**Built (15/n): the norm over the tower.** The measured gain is the norm's degree, so that is what the build takes. Dynamic evaluation, gcd splitting and cells keeping T are not built.
+- **The tower:** each cell's sample carries, for each algebraic coordinate, the section polynomial of least degree whose root it is (`lift_cell`, and the region builder's merge checks).
+- **The norm:** a fibre over two or more algebraic coordinates takes N = res_{x₁}(t₁, … res_{x_{k−1}}(t_{k−1}, a)) (`fiber.rs::tower_norm`), eliminating each coordinate the running polynomial depends on, from the top down.
+- **Soundness:** N vanishes at every root of a(α, ·) without any leading-coefficient condition. Under the specialization φ (x₍<ⱼ₎ = α₍<ⱼ₎, xₖ = β), φ(res_{xⱼ}(tⱼ, Gⱼ)) is either a nonzero multiple of res(φtⱼ, φGⱼ), which vanishes at the common root αⱼ, or zero when both leading coefficients vanish. The candidates are then kept or dropped exactly, as before, and each root keeps its minimal polynomial (an irreducible factor of N), so the data model is unchanged.
+- **Which norm:** the tower's, where deg a·∏ deg_{xⱼ} tⱼ is below the minimal polynomials' deg a·∏ [ℚ(αⱼ):ℚ]. Independent coordinates (√2, √3) can make the tower's larger, and both routes give the same exact roots, so this picks the cost only. A norm that vanishes identically falls back.
+- **The setting:** `CadSettings::tower` (on).
+- **Tests:** on (√2, 2^{1/4}) with tower (x² − 2, y² − x), the tower norm of z² − y − x has degree 8 (16 by minimal polynomials) and the same roots.
+- **Results:**
+  - the stress cases' norm isolation falls from 1.86·10¹⁰ to 1.7·10⁷ units in case 3, and from 1.0·10¹⁰ to 1.2·10⁷ in case 4; both still stop, for other reasons (below and §7.4);
+  - recorded outputs are unchanged, and the responses' work falls by 2,592,574 units (−0.003%), re-pinned and checked with both digit sizes (`pins.md`).
+- **What stops cases 1 and 3 now:** exact zero signs at the equational constraint's sections (`signs_section_query`, refined to Liouville's bound), the exact zero decisions of §7.2.2, not yet built.
+
 ### 7.3 Gate 0 (decision 44)
 
 Measurement only, under feature `profile`:
@@ -892,6 +904,7 @@ Measurement only, under feature `profile`:
   - the modular nonzero filter (decision 47).
 
   Thom encodings are not planned.
+- **Found in the build (15/n), outside CAD lifting:** case 4 (a region in x, y, z) now decomposes in about 10⁸ units, but describing its answer stops at the budget. Merging adjacent cells checks a written bound's closed form, a radical expression such as (2x − 2√(1 − x⁴ + x²))/(2 + 2x²), by evaluating it exactly at a neighbouring cell's algebraic sample (`region.rs::bound_at`): 443 evaluations take 1.99·10¹⁰ units. The check is about the formula as written, so a fibre root cannot replace it. A cheaper exact check (for example certified enclosures that separate unequal values, with an exact test only for equal ones) is for the gate that owns answer presentation.
 
 ### 7.5 Tests and measurement (planned)
 

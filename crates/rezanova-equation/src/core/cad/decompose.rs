@@ -15,7 +15,7 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RootOf, bisect_real, compare_real};
-use crate::core::cad::fiber::{fiber_roots, lazard_polynomial, sign_at};
+use crate::core::cad::fiber::{fiber_roots_in, lazard_polynomial, sign_at};
 use crate::core::cad::field_roots::sector_samples_over;
 use crate::core::cad::projection::{Projection, project};
 use crate::core::cad::recursive::{RPoly, content, degree, is_zero, pseudo_remainder, true_level};
@@ -370,6 +370,15 @@ struct Parent<'a> {
     sample: &'a [ExactValue],
     signs: &'a [Option<i32>],
     nullified: &'a [usize],
+    /// For each coordinate, the section polynomial whose root it is, or `None` for a rational one (W2d §7.2.6).
+    tower: &'a [Option<RPoly>],
+}
+
+/// The parent's tower with one more coordinate.
+fn extended(tower: &[Option<RPoly>], next: Option<RPoly>) -> Vec<Option<RPoly>> {
+    let mut t = tower.to_vec();
+    t.push(next);
+    t
 }
 
 fn sector(
@@ -394,7 +403,7 @@ fn sector(
         });
     }
     let s = signs_at(store, l, k, &point, signs, &[], nullified)?;
-    lift_cell(store, l, k, point, Vec::new(), &s)
+    lift_cell(store, l, k, point, Vec::new(), &s, extended(parent.tower, None))
 }
 
 /// W2d (spec §7.2.1): a bound level decided by its sectors alone, given their rational samples: ∀ (every sector
@@ -412,7 +421,7 @@ fn bound_over(
         let mut point = parent.sample.to_vec();
         point.push(ExactValue::Rational(x));
         let s = signs_at(store, l, k, &point, parent.signs, &[], parent.nullified)?;
-        if lift_cell(store, l, k, point, Vec::new(), &s)?.truth == Some(stop) {
+        if lift_cell(store, l, k, point, Vec::new(), &s, extended(parent.tower, None))?.truth == Some(stop) {
             return Ok(stop);
         }
     }
@@ -426,7 +435,21 @@ fn section(store: &mut ExpressionStore, l: &Lifter, k: usize, parent: &Parent, r
     let mut zero = r.zeros.clone();
     zero.extend_from_slice(nullified);
     let s = signs_at(store, l, k, &point, signs, &r.sections, &zero)?;
-    lift_cell(store, l, k, point, r.sections.clone(), &s)
+    // The coordinate's tower polynomial: a section polynomial of least degree.
+    let least = r
+        .sections
+        .iter()
+        .min_by_key(|s| degree(&s.poly))
+        .map(|s| s.poly.clone());
+    lift_cell(
+        store,
+        l,
+        k,
+        point,
+        r.sections.clone(),
+        &s,
+        extended(parent.tower, least),
+    )
 }
 
 fn lift_cell(
@@ -436,6 +459,7 @@ fn lift_cell(
     sample: Vec<ExactValue>,
     sections: Vec<Section>,
     signs: &[Option<i32>],
+    tower: Vec<Option<RPoly>>,
 ) -> Result<CadCell, Lift> {
     let problem = l.problem;
     let projection = l.projection;
@@ -477,6 +501,7 @@ fn lift_cell(
                 sample: &sample,
                 signs,
                 nullified: &[],
+                tower: &tower,
             };
             let truth = bound_over(store, l, k, &parent, points)?;
             return Ok(CadCell {
@@ -495,7 +520,7 @@ fn lift_cell(
     for (index, f) in basis {
         let mut poly = f.clone();
         let mut lazard = false;
-        let mut fibre = fiber_roots(store, f, k, &sample)?;
+        let mut fibre = fiber_roots_in(store, f, k, &sample, Some(&tower))?;
         if fibre.is_none() {
             if constrained {
                 return Err(Lift::Nullified);
@@ -503,7 +528,7 @@ fn lift_cell(
             poly = lazard_polynomial(store, f, k, &sample)?.0;
             lazard = true;
             nullified.push(index);
-            fibre = fiber_roots(store, &poly, k, &sample)?;
+            fibre = fiber_roots_in(store, &poly, k, &sample, Some(&tower))?;
             demand(
                 fibre.is_some(),
                 Code::VerificationFailed,
@@ -552,6 +577,7 @@ fn lift_cell(
         sample: &sample,
         signs,
         nullified: &nullified,
+        tower: &tower,
     };
     let lift = |store: &mut ExpressionStore, i: usize| -> Result<CadCell, Lift> {
         if i.is_multiple_of(2) {
@@ -715,7 +741,7 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
                 _ => None,
             })
             .collect();
-        let root = lift_cell(store, &l, 0, Vec::new(), Vec::new(), &signs)?;
+        let root = lift_cell(store, &l, 0, Vec::new(), Vec::new(), &signs, Vec::new())?;
         Ok(Decomposition {
             n,
             free,
