@@ -335,16 +335,23 @@ struct Root {
     zeros: Vec<usize>,
 }
 
+/// What a stack's cells inherit from the cell below: its sample, its atoms' signs, and the level's basis elements
+/// nullified over it.
+struct Parent<'a> {
+    sample: &'a [ExactValue],
+    signs: &'a [Option<i32>],
+    nullified: &'a [usize],
+}
+
 fn sector(
     store: &mut ExpressionStore,
     l: &Lifter,
     k: usize,
-    sample: &[ExactValue],
-    signs: &[Option<i32>],
+    parent: &Parent,
     constrained: bool,
-    nullified: &[usize],
     (a, b): (Option<&ExactValue>, Option<&ExactValue>),
 ) -> Result<CadCell, Lift> {
+    let (sample, signs, nullified) = (parent.sample, parent.signs, parent.nullified);
     let mut point = sample.to_vec();
     point.push(ExactValue::Rational(sector_sample(&mut store.ctx, a, b)?));
     // Off the sections of an equational constraint the formula is false.
@@ -361,15 +368,8 @@ fn sector(
     lift_cell(store, l, k, point, Vec::new(), &s)
 }
 
-fn section(
-    store: &mut ExpressionStore,
-    l: &Lifter,
-    k: usize,
-    sample: &[ExactValue],
-    signs: &[Option<i32>],
-    nullified: &[usize],
-    r: &Root,
-) -> Result<CadCell, Lift> {
+fn section(store: &mut ExpressionStore, l: &Lifter, k: usize, parent: &Parent, r: &Root) -> Result<CadCell, Lift> {
+    let (sample, signs, nullified) = (parent.sample, parent.signs, parent.nullified);
     let mut point = sample.to_vec();
     point.push(r.value.clone());
     let mut zero = r.zeros.clone();
@@ -475,13 +475,18 @@ fn lift_cell(
     store.ctx.allocate(2 * roots.len() as u64 + 1)?;
     // The stack, in order: sector, section, …, sector (lifted on demand, so a bound level can stop early).
     let count = 2 * roots.len() + 1;
+    let parent = Parent {
+        sample: &sample,
+        signs,
+        nullified: &nullified,
+    };
     let lift = |store: &mut ExpressionStore, i: usize| -> Result<CadCell, Lift> {
         if i.is_multiple_of(2) {
             let a = if i == 0 { None } else { Some(&roots[i / 2 - 1].value) };
             let b = roots.get(i / 2).map(|r| &r.value);
-            sector(store, l, k, &sample, signs, constrained, &nullified, (a, b))
+            sector(store, l, k, &parent, constrained, (a, b))
         } else {
-            section(store, l, k, &sample, signs, &nullified, &roots[i / 2])
+            section(store, l, k, &parent, &roots[i / 2])
         }
     };
     if k > l.free {
