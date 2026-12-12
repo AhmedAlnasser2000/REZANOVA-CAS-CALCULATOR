@@ -46,8 +46,8 @@ The handoff is written only after every source here has been read (user, 2026-12
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
 | 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | to bring |
-| 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (fetched from arXiv) |
-| 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (fetched from arXiv) |
+| 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (batch 3, read) |
+| 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (batch 3, read) |
 | 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | to bring |
 
 ## Q4. Matching claimed coordinates to the RUR's roots
@@ -81,3 +81,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **Fetched from arXiv** (2026-12-12, after the user allowed arxiv.org): 8, 9, 13, 20 and 21. HAL's document links redirect to inria.hal.science, which the network does not allow, so 1 (Rouillier's RR-3426, HAL `inria-00073264`) still needs bringing.
 
 **Batch 2** (2026-12-12) brought 25, 28 and 29. It also brought two sources not on the list: Li, Moreno Maza, Schost, "Fast arithmetic for triangular sets: from theory to practice" (J. Symbolic Comput. 44, 2009), and Bächler, Gerdt, Lange-Hegermann, Robertz, "Algorithmic Thomas decomposition of algebraic and differential systems" (arXiv:1108.0817).
+
+**Batch 3** (2026-12-12) brought the published versions of 20 and 21. It also brought three sources not on the list: Faugère's F5 report (version 1.2 of the ISSAC 2002 paper); Dönch, "Characterization of relative Gröbner bases" (J. Symbolic Comput. 55, 2013); and Kim, Paek, Kim, Byon, "An algorithm for computing Gröbner basis and the complexity evaluation" (arXiv:1507.03217). Of the arXiv fetches, 8, 9 and 13 are still to read.

@@ -172,3 +172,90 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
 - **To ask:**
   - which of the three suits answers that must list every point, over ℂ and over ℝ;
   - whether regular GCDs over our W2d lazy fields (dynamic evaluation, the D5 principle) carry over directly.
+
+## Batch 3 (2026-12-12): Gröbner bases with signatures
+
+### 21. Eder, Faugère, "A survey on signature-based algorithms for computing Gröbner bases" (J. Symbolic Comput. 80, 2017; read in full)
+
+- **One framework, RB (§7, after Eder–Roune 2013), covers every known signature algorithm** (F5, F5C, G2V, GVW, AP, SB and others). It is set by three choices:
+  - the module order: position over term, degree then position, or Schreyer's order (`lt-pot`);
+  - the rewrite order: `add` (the newest element) or `rat` (the smallest signature-to-lead-term ratio);
+  - the order of the pairs: increasing signature.
+- **The two criteria:**
+  - the syzygy criterion: a signature divisible by a known syzygy's signature, the Koszul ones included (Lemma 6.1);
+  - the singular criterion: keep one element per signature (Lemma 6.2).
+- **What the choices give:**
+  - `rat` gives the minimal signature basis (Corollary 7.3);
+  - for a regular sequence under position over term, no S-pair reduces to zero (Corollary 7.1).
+- **How they relate to Buchberger's criteria** (§12): the chain criterion is contained in the rewrite criterion; the product criterion is not always (Eder 2014).
+- **With linear algebra** (§13: F4/5, F4-RB): rows are sorted by signature and eliminated **without row swaps**, which rules out part of Faugère–Lachartre's elimination (an open problem, §15).
+- **Experiments** (§14): Singular, over 𝔽₃₂₀₀₃, counting operations rather than time.
+  - Schreyer's order needs the fewest reductions and operations, and the module order matters most.
+  - `add` and `rat` come out nearly equal on large inputs.
+  - Affine inputs reduce to zero more often under position over term.
+- **For us:**
+  - **Every result is over a finite field.** Over ℚ, signatures would sit inside the modular algorithm of decision 66, with the exact check after.
+  - Signature algorithms can carry the full module representation, so each basis element comes with its cofactors in terms of the inputs (G2V; GVW's strong Gröbner bases, §11.5; Sun–Wang 2011c recover them from signature–polynomial pairs). That is the certificate our verifier rebuilds in `groebner_tracked`. Gate 0 measured it at 130 times the plain basis on Heart and 226 times on Boon. **Question for the handoff (Q2):** can a signature run give the cofactors more cheaply than tracking every reduction, or is there a cheaper certificate of ⟨G⟩ = ⟨F⟩?
+
+### 20. Roune, Stillman, "Practical Gröbner basis computation" (ISSAC 2012; read in full)
+
+- **The algorithm:** SB, which is RB with `rat`. The number of S-pairs it reduces is fixed by the final basis and the initial module of syzygies (Theorem 6).
+- **What makes an implementation fast:**
+  - **divisor queries:** kd-trees with divmasks; a plain monomial list is 10 to 100 times slower, or never finishes;
+  - **the S-pair queue:** an "S-pair triangle" that stores one integer per pair;
+  - **terms during reduction:** a hashed geobucket, heap or tournament tree;
+  - **signature comparisons:** done on stored integers ranking the signature-to-lead-term ratios;
+  - **"base divisor" criteria:** they eliminate up to 71% of pairs before the signature criterion runs.
+- **Timings modulo 101 (Table 1), with their plain Buchberger "A" for comparison:**
+
+| Case | Magma | FGb | Singular | SB | "A" |
+| --- | --- | --- | --- | --- | --- |
+| Katsura-10 | 0.5 s | 1.9 s | 7.6 s | 2.8 s | 22.9 s |
+| Katsura-11 | 3.5 s | 13.2 s | 63.1 s | 18.4 s | 253 s |
+
+  On hcyclic8, Macaulay2's F4 takes 12.5 s and SB 111.5 s.
+- **Conclusion:** on inputs where reduction dominates, F4-style reduction is what makes Magma and FGb fast. Good monomial data structures win where there are many variables and a large basis (yang1, mayr42).
+- **For us:** Gate 0 did not count S-pairs, zero reductions or divisor queries in our Buchberger. The first measurement of the basis build should, so that "criteria", "data structures" and "linear algebra" can be told apart before choosing.
+
+### (Not on the list) Faugère, "A new efficient algorithm for computing Gröbner bases without reduction to zero (F5)" (report version 1.2 of the ISSAC 2002 paper; read in full)
+
+- **The method:**
+  - **Incremental:** bases of (fₘ), then (fₘ₋₁, fₘ), and so on.
+  - **Each polynomial carries a signature,** the leading term of its representation.
+  - **Two criteria:** the "new criterion" (a signature divisible by a leading term of the previous basis, so the trivial syzygies fᵢfⱼ − fⱼfᵢ) and the rewritten criterion.
+- **No reduction to zero for a regular sequence** (Corollary 3). The proofs are sketched. The survey (§10) records that the termination argument (Theorem 2) was wrong and was repaired only in 2012–2014 (Galkin; Pan et al.; Eder–Roune).
+- **Timings:** homogeneous input, small primes. It is about ten times faster than F4 on Katsura; only a little faster on Cyclic; poor on overdetermined systems.
+- **For us:** the original F5 is the precursor. The survey's RB formulation is the one to build from, if any.
+
+### (Not on the list) Dönch, "Characterization of relative Gröbner bases" (J. Symbolic Comput. 55, 2013; read in full)
+
+- **The setting:** relative Gröbner bases, taken with respect to two term orders, for dimension polynomials of difference-differential modules.
+- **What it adds:**
+  - symmetry in the two orders (Lemma 8);
+  - preservation under a change of orders that keeps every leading term (Theorem 10), the analogue of the walk's lemma (Collart–Kalkbrener–Mall, Lemma 2.2);
+  - a characterization through a possibly non-Noetherian monoid ring (Theorem 12);
+  - an example where Zhou–Winkler's method does not terminate and no relative basis exists (Example 14).
+- **For us:** nothing to build. It only confirms that the walk rests on that cone lemma (source 22, still to bring).
+
+### (Not on the list) Kim, Paek, Kim, Byon, "An algorithm for computing Gröbner basis and the complexity evaluation" (arXiv:1507.03217, 2015; read in full)
+
+- **The proposal:** among the possible reducers of a leading term, pick the one whose multiplied second term is smallest. It claims a cost of order m·n·N(D,n)⁴ against n·N(D,n)⁵ for Buchberger and F5B.
+- **Why it adds little:**
+  - The counts are step tallies with a coarse bound, and there are no experiments.
+  - The new reduction drops F5B's conditions on the reducer (signature, syzygy and rewritten checks), on which F5B's correctness rests.
+  - A reducer may legitimately be chosen by another rule only among the reducers the signatures allow (survey, Property 13.2 (c), which notes the cost in extra S-pairs).
+- **For us:** a reducer-choice rule affects speed only, never answers, so it would not break the ground rules. But nothing here shows it helps. Not a basis for the build.
+
+### What batch 3 settles for the handoff
+
+- **Q3 (F4 or modular Buchberger) is a question about one prime.** Every timing read so far is modulo a small prime. Over ℚ, any of these runs inside decision 66's multi-modular algorithm with its exact check. What is left to choose is what runs per prime:
+  - Buchberger with Gebauer–Möller (today's);
+  - a signature algorithm (SB or RB with `rat` and Schreyer's order);
+  - F4-style linear algebra, with or without signatures.
+
+  Separately, there are the data structures (divmasks, kd-trees, heaps or geobuckets).
+- **To ask:**
+  - which of these suits affine systems over ℚ of our size (Katsura-8, Cyclic-7, ipp, D1), given the modular frame;
+  - whether signatures pay off once Gate 0's other walls are gone;
+  - and, for Q2, whether a signature run's representations can replace the verifier's tracked cofactors.
+- **Still needed for Q3:** F4 itself (19), Traverso's trace (18), and the modular papers (14–17).
