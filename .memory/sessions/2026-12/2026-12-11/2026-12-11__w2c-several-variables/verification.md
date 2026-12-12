@@ -16,6 +16,7 @@
 ## Gates (backend)
 
 - **`npm run test:rust-core`** (scoped: rezanova-equation, rezanova-equation-wasm, rezanova-spike; 23 steps) on commit 15/n's code: passed. Format, clippy on four targets (64- and 32-bit digits, WebAssembly plain and SIMD), the tests on both digit sizes, the optimised vectors and benchmark on both digit sizes, both WebAssembly builds with the spike's and the Equation module's parity.
+- **`npm run test:rust-core` again on 18/n** (`b246907e`; 16/n–18/n changed tests, one visibility and the benchmark files): passed, every step (format; clippy on 64- and 32-bit digits and both WebAssembly targets; the tests on both digit sizes; the optimised vectors (7 of 7) and benchmark on both digit sizes; both WebAssembly builds with the spike's and the Equation module's parity, product exports and harness).
 - **The vectors lane** after re-recording: 7 of 7 tests pass; base, polynomial and route vectors and their pins unchanged; responses tally unchanged (5,693 exact).
 - **The benchmark lane:** grades unchanged.
 - **Library tests:** 359 pass after the bad-prime test (both feature sets clean under clippy; format clean).
