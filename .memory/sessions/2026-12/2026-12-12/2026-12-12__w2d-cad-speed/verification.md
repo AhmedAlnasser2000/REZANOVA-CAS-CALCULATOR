@@ -48,3 +48,26 @@ A first run left Solve for as the page chose it (x alone, with y and z as parame
 | w2-cadspeed-007 | x, y, z | y and z as stacked radical fractions in x on −1 < x < 0, 0 ≤ x ≤ 1, 1 < x < r₁, and the point x = r₁; "Verified exactly" | 44.9 s (8,528,151,401, as native) |
 
 **The region cards** read "Every cell was checked exactly at a sample point, and a second decomposition in another variable order agrees." No answer overlaps or is clipped. The long case split of case 2 stays inside its card, checked in crops of the full-page screenshot. "Conditions used", Copy LaTeX and Copy text are shown as on every answer. The preview server stopped with each run.
+
+## Gates (AGENTS.md, workspace-scoped)
+
+Run on the code as at 17/n. The records commits after it change no code.
+
+| Lane | Result |
+| --- | --- |
+| `cargo test --lib cad` | 42 passed |
+| `cargo fmt --check`, clippy with and without `profile` | clean |
+| `npm run test:rust-core` (scoped, 23 steps) | passed: 378 tests; recorded vectors with 64- and 32-bit digits; both WebAssembly builds, 5,693 responses exact and 2 by meaning, the digest equal to the pin |
+| `npm run test:affected` (unit) | passed: 5 files, 16 tests (`new-equation-blocked`, `feature-probe-registry`, `new-equation/runtime`, `runtime-probes/registry`, `page-reading`); Integration's file not run |
+| `npm run build` | passed |
+| `npm run test:equation-benchmark` | passed: 363 cases valid; both WebAssembly builds give the pinned grades on 278 cases, 0 differ |
+| `npm run test:equation-engine` | passed: both builds 5,695 responses by meaning, with the schema-7 validator's approval; Chromium, 5,695 responses through fresh workers |
+| `npm run test:memory-protocol`, `npm run test:file-sizes` | passed |
+| Weekly benchmark lane (`REZANOVA_BENCHMARK_WEEKLY=1`, `benchmark_grades_hold`) | first run failed on three grade changes only (008 gap to pass; 006 and 007 gap to review); re-pinned by decision 56 from that run's grades. The re-run on the new pins had not finished when the pull request was opened; its result is recorded at the next gate (user) |
+
+**Not run:** Integration's lanes and files, Notebook, the crusher cases, and the parked slow runs (`--skip slow`, exact test names).
+
+**Cases 6 and 7, checked numerically** against the hand answers in `benchmarks/equation/cases.jsonl` (floating point, away from boundaries):
+- **Case 6:** 199,785 (point, root) pairs on the surface within the disc. For each, the page's case split (the root's index among the real roots of z³ − 3xz + 2y in z) agreed with "z > x or yz < 0".
+- **Case 7:** 363,906 points on both branches of the curve, plus the isolated point x = r₁, where y = r₂ and z = (3 − √5)/2.
+- **Disagreements:** none in either case.

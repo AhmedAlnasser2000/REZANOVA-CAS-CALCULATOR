@@ -198,4 +198,4 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Which gate fixes describing CAD answers:** cases 1, 3 and 4 decompose but stop while merging cells, where written radical bounds are evaluated exactly at algebraic samples (1.5–2.0·10¹⁰ units). A cheaper exact merge check (certified enclosures for unequal values, exact tests for equal ones) belongs to the gate that owns answer presentation (decision 54); which gate, and when, is open.
   - **Case 7's verifier:** 99.9% of its 8.5·10⁹ units is the verifier's check of the answer's ends at the second decomposition's samples; no W2d item targets it.
   - **The homogeneity split** stays built but off (decision 52) until a problem measures a gain.
-  - **W2d's benchmark grades:** the weekly lane's new grades for the eight stress cases go to the user for review with the pull request.
+  - **W2d's benchmark grades:** settled by decision 56 (re-pinned as graded). The forms of cases 2, 5, 6 and 7 stay pending until answer description is built.

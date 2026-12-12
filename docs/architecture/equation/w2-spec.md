@@ -147,6 +147,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
 53. **All of §7.2.2's adopted sign items are built in W2d** (user: "All adopted sign items"), each measured, before the tests, mutations and PR: exact zero decisions, adaptive precision, the stack sign sweep, signed resultants and the local Sturm–Tarski query.
 54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation. Asked again once cases 1 and 3 stopped there too (16/n), the user kept it ("Keep for later gate").
 55. **The stack sign sweep, signed resultants and the local Sturm–Tarski query are not built** (user: "Skip both, record why (Recommended)"). After exact zeros and the tower (16/n, 17/n), signs cost under 2% of every stress case that runs to the end. The sweep's signs cost at most 0.3%, and nonzero signs at constraint sections at most 1.8% (case 2: 37M of 2.06·10⁹ units, whose work is 83% answer description and 16% verifier). They are reopened if a later profile shows sign-heavy runs.
+56. **The stress cases' benchmark grades are re-pinned as graded** (user: "Re-pin; 6, 7 stay review (Recommended)"). `w2-cadspeed-008` goes from gap to pass: its text is the expected M ∈ [9√2/32, ∞). `w2-cadspeed-006` and `007` go from gap to review at rung 3, pinned as 002 and 005 were. Their answers are verified exactly, and a numeric spot check against the hand answers found no disagreement (6: 199,785 points, 7: 363,906). Their forms are pending, so all four are classified when answer description is built (decision 54).
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -956,3 +957,56 @@ Measurement only, under feature `profile`:
   - a warm cache across runs;
   - the norm path forced (answers identical).
 - **Playwright** on the Equation page for the cases that now finish.
+
+### 7.6 Results
+
+W2d was built on `claude/w2-next-gate` (commits 9/n–17/n). The dossier is `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/`.
+
+**What was built** (in `crates/rezanova-equation/src/core/cad/`, each behind a `CadSettings` field):
+- **The verifier's orders** (9/n, decisions 39, 40, 49): legal orders within quantifier blocks, ranked by sotd, one attempt, with its own refinement cache.
+- **Known zeros** (10/n): a section's own basis elements and nullified ones are zero without a sign computation.
+- **Sectors first and sectors only at bound levels** (12/n, decision 41).
+- **Direct isolation over ℚ(θ)** for sectors-only stacks over one algebraic coordinate (13/n, `field_roots.rs`): Descartes on Möbius transforms with exact zero tests in K, and gcds from the subresultant PRS over ℤ[z] specialized at θ. The verifier lifts sectors only where the solver does (decision 51).
+- **The homogeneity split** (14/n, `homogeneous.rs`), off by default (decision 52).
+- **The norm over the tower** of section polynomials (15/n, `fiber.rs::tower_norm`), in lifting and in the region builder's merge checks.
+- **Exact zero decisions** (16/n–17/n): enclosures of up to 64 bits, then the fibre over the sample's tower compared exactly. Liouville's bound remains only in the fibre filter, counted.
+- **Not built:** the stack sign sweep and the signed-resultant and Sturm–Tarski queries (decision 55); the modular filter (decision 47).
+
+**The stress cases** (`tests/cad_measure.rs`, the dossier's `stress-final.md`; Gate 0's numbers in `gate0-stress.md`):
+
+| Case | At Gate 0 | After the build |
+| --- | --- | --- |
+| 1 | stopped | stopped; decomposes in 1.4·10⁸, then describing the answer (decision 54) |
+| 2 | solved, 7.40·10⁹ | solved, 2.06·10⁹ |
+| 3 | stopped | stopped; decomposes in 4.7·10⁹, then describing the answer |
+| 4 | stopped | stopped; decomposes in 10⁸, then describing the answer |
+| 5 | solved, 1.86·10¹⁰ | solved, 11.6·10⁶ |
+| 6 | stopped | solved, 32.9·10⁶ |
+| 7 | stopped | solved, 8.53·10⁹ (99.9% the verifier's check of the answer's ends) |
+| 8 (IMO 2006 P3) | stopped | solved and verified, 4.63·10⁸: M ∈ [9√2/32, ∞) |
+
+**The recorded runs:**
+- **Every output is unchanged**, natively and in both WebAssembly builds, with both digit sizes. The responses' tally holds (5,693 exact, 2 by meaning).
+- **Work pin of the responses** (decision 49, the dossier's `pins.md`): from 91,055,990,854 units to 91,051,391,916. The base and polynomial pins are unchanged.
+
+**The benchmark** (decision 56): case 8 passes, cases 6 and 7 move from gap to review (rung 3), and every other grade holds. Both WebAssembly builds give the pinned grades on their 278 cases.
+
+**Mutations:** ten, all caught (the dossier's `verification.md`). One of them, a fibre root at or below the coordinate counted as it, survived at first. The zero test's unit test now has that case.
+- **The plan's list (§7.5) predates the build.** The sweep and the hard-sign queries have no code to mutate (decision 55).
+- **Sections still take the norm route,** now with the tower, and its candidate filter is unchanged. So the plan's block-assignment and conjugate mutations have no new code either.
+- **The ten cover what was built.**
+
+**Visual:** the five cases that finish, on the real Equation page (production build, Chromium), each "Verified exactly":
+- case 8: 10.6 s;
+- case 5: 0.8 s;
+- case 6: 1.6 s;
+- case 2: 21.3 s;
+- case 7: 44.9 s.
+
+### 7.7 Open
+
+- **Describing CAD answers** (cases 1, 3 and 4; decision 54): the gate that owns answer presentation.
+- **Case 7's verifier:** almost all its work is the check of the answer's ends at the second decomposition's samples.
+- **The forms of cases 2, 5, 6 and 7** are pending; they are classified with answer description (decision 56).
+- **The homogeneity split** stays off until a problem measures a gain (decision 52).
+- **The parked slow runs were not run** (until SLOWRUNS1).

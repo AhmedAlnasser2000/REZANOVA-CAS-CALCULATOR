@@ -4546,3 +4546,8 @@
 - 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d during the build (`docs/architecture/equation/w2-spec.md` decisions 54–55):
   - **Decision 54 reconfirmed** (user: "Keep for later gate") after cases 1 and 3 also stopped in describing the answer.
   - **The stack sign sweep, signed resultants and the Sturm–Tarski query are not built** (user: "Skip both, record why (Recommended)"): after exact zeros and the tower, signs cost under 2% of every stress case (sweep ≤ 0.3%, nonzero section signs ≤ 1.8%); reopened if a later profile shows sign-heavy runs.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d before the pull request (`docs/architecture/equation/w2-spec.md` decision 56):
+  - **The stress cases' benchmark grades are re-pinned as graded** (user: "Re-pin; 6, 7 stay review (Recommended)").
+    - `w2-cadspeed-008` (IMO 2006 P3): gap to pass. The page's text is the expected M ∈ [9√2/32, ∞).
+    - `w2-cadspeed-006` and `007`: gap to review at rung 3, pinned the way 002 and 005 were. Their answers are verified exactly and agree with the hand answers at sample points.
+  - **Their forms are pending:** all four are classified when answer description is built (decision 54).

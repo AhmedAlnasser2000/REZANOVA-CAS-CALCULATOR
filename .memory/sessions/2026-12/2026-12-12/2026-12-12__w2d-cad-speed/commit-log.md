@@ -32,4 +32,7 @@
 17. `982b4288` 17/n: the remaining CAD zero tests (nullified coefficients, region leading coefficients) through the exact test (`fiber::sign_exact`); Liouville's bound only in the fibre filter, counted; the responses' work pin re-pinned.
 18. `74b8b908` 18/n: decision 55 (the sweep and the signed-resultant/Sturm–Tarski queries not built, by measurement); decision 54 reconfirmed.
 19. `7bf51f33` 19/n: mutation checks (ten of ten caught), the zero test's missing case, `verification.md`.
-20. 20/n: the eight stress cases after the build (`stress-final.md`).
+20. `b50b6945` 20/n: the eight stress cases after the build (`stress-final.md`).
+21. `cab3a633` 21/n: Playwright evidence on the real Equation page (`verification.md`, `screenshots/`).
+22. `4af33333` 22/n: open questions (describing CAD answers, case 7's verifier, the homogeneity split).
+23. 23/n: decision 56 (the stress cases' grades re-pinned), `grades.tsv` and `report.md` from the weekly lane, spec §7.6–7.7, the gates in `verification.md`.
