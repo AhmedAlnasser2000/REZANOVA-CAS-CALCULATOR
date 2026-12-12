@@ -4569,3 +4569,14 @@
     - `w2-cadspeed-008` (IMO 2006 P3): gap to pass. The page's text is the expected M ∈ [9√2/32, ∞).
     - `w2-cadspeed-006` and `007`: gap to review at rung 3, pinned the way 002 and 005 were. Their answers are verified exactly and agree with the hand answers at sample points.
   - **Their forms are pending:** all four are classified when answer description is built (decision 54).
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e planning (`docs/architecture/equation/w2-spec.md` decisions 57–61, §8):
+  - **W2e becomes "polynomial systems", and its build is decided by Gate 0** (user: "Decided by Gate 0 (Recommended)").
+    - The order: a public stress suite, then a Gate 0 profile of it, then the build chosen from the numbers.
+    - Multi-modular F4 with the Gröbner walk stays a candidate.
+    - **Why:** a probe of classic systems showed Gröbner bases at most 4% of any solved system's work and 0.2% of every system that stopped (Katsura-5, Cyclic-5 over ℂ). The cost is the zero-dimensional points and above all their verifier.
+  - **The suite's sources** (user: "Classic families", "Application systems"):
+    - the classic families (Katsura, Cyclic, Eco, Noon, Reimer, Chandra, Henrion), generated from their definitions at rising n;
+    - application systems with rational coefficients from Verschelde's PHCpack database and the PoSSo suite, each transcribed from its original paper (no GPL-3 data file in the repository).
+  - **References** (user: "Published + 2 tools (Recommended)"): published solution counts, confirmed by Singular and msolve as black boxes, never referees.
+  - **Positive-dimensional systems that are not triangular** (Cyclic-4, refused today) enter the suite, graded gap; whether W2e closes them is decided at Gate 0 (user: "Measure, decide at Gate 0 (Recommended)").
+  - **An outside review after Gate 0** (user: "Handoff after Gate 0 (Recommended)").

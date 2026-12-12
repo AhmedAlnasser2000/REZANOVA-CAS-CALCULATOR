@@ -199,3 +199,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Case 7's verifier:** 99.9% of its 8.5·10⁹ units is the verifier's check of the answer's ends at the second decomposition's samples; no W2d item targets it.
   - **The homogeneity split** stays built but off (decision 52) until a problem measures a gain.
   - **W2d's benchmark grades:** settled by decision 56 (re-pinned as graded). The forms of cases 2, 5, 6 and 7 stay pending until answer description is built.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e (`docs/architecture/equation/w2-spec.md` decisions 57–61, §8):
+  - **The application systems' sources:** PHCpack is GPL-3, and PolynomialTestSystems.jl is listed as MIT but derives from Verschelde's database. Each chosen system is transcribed from its original paper. Systems whose paper cannot be read here wait until the user brings it.
+  - **Singular and msolve join the cross-check tools,** as black boxes only. msolve is installed from Ubuntu's archive in the container that runs the cross-check, not in CI.
+  - **What W2e builds** is open until Gate 0: the zero-dimensional points, their verifier, F4 with the walk, or positive-dimensional systems that are not triangular.

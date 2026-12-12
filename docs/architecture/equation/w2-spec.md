@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–50, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). W2d, CAD speed, merged (#110, 2026-12-12; decisions 33–56, §7). The next gate is W2e, polynomial systems: a public stress suite first, then a measurement (Gate 0) that decides what it builds (decisions 57–61, §8).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -28,8 +28,8 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
-| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–50, §7; was W2e, moved first by the profile) |
-| W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
+| W2d ✔ | CAD speed: direct isolation over ℚ(θ), the norm over a tower, exact zero decisions, sectors-only and sectors-first lifting at bound levels, ranked verifier orders; the homogeneity split built but off (merged, #110; decisions 33–56, §7) |
+| **W2e** | Polynomial systems: a public stress suite, then the build that Gate 0 justifies; multi-modular F4 with the Gröbner walk stays a candidate (decisions 57–61, §8; planned as F4, decision 33) |
 
 **Rules carried over:**
 - exact only;
@@ -148,6 +148,28 @@ The evaluation's other outcomes need no decision, since they follow the review's
 54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation. Asked again once cases 1 and 3 stopped there too (16/n), the user kept it ("Keep for later gate").
 55. **The stack sign sweep, signed resultants and the local Sturm–Tarski query are not built** (user: "Skip both, record why (Recommended)"). After exact zeros and the tower (16/n, 17/n), signs cost under 2% of every stress case that runs to the end. The sweep's signs cost at most 0.3%, and nonzero signs at constraint sections at most 1.8% (case 2: 37M of 2.06·10⁹ units, whose work is 83% answer description and 16% verifier). They are reopened if a later profile shows sign-heavy runs.
 56. **The stress cases' benchmark grades are re-pinned as graded** (user: "Re-pin; 6, 7 stay review (Recommended)"). `w2-cadspeed-008` goes from gap to pass: its text is the expected M ∈ [9√2/32, ∞). `w2-cadspeed-006` and `007` go from gap to review at rung 3, pinned as 002 and 005 were. Their answers are verified exactly, and a numeric spot check against the hand answers found no disagreement (6: 199,785 points, 7: 363,906). Their forms are pending, so all four are classified when answer description is built (decision 54).
+
+**User, 2026-12-12, planning W2e** (after W2d's merge; a probe of classic systems measured the systems route, §8.1):
+
+57. **W2e becomes "polynomial systems", and its build is decided by Gate 0** (user: "Decided by Gate 0 (Recommended)"). It goes in this order:
+    1. a stress suite;
+    2. a Gate 0 profile of that suite;
+    3. the build chosen from the numbers.
+
+    Multi-modular F4 with the Gröbner walk stays a candidate. It is built only if Gate 0 shows Gröbner cost. In the probe, Gröbner bases took at most 4% of any solved system's work, and at most 0.2% of every system that stopped.
+58. **The suite's sources** (user: "Classic families", "Application systems"):
+    - **The classic families** are generated from their definitions at rising n: Katsura, Cyclic, Eco, Noon, Reimer, Chandra and Henrion.
+    - **The application systems** come from Verschelde's PHCpack database and the PoSSo suite, limited to those with rational coefficients.
+      - Each is transcribed from its original paper, which is cited.
+      - Each transcription is checked against PolynomialTestSystems.jl (MIT) and PHCpack's listing.
+      - No GPL-3 data file enters the repository.
+    - **Left out:** the CAD/QE sets (the Bath CAD Example Bank, SMT-LIB's nonlinear real arithmetic) and ODEbase belong to W3.
+59. **The suite's references** (user: "Published + 2 tools (Recommended)"):
+    - **The reference:** each case's published solution count, complex and, where published, real.
+    - **The confirmation:** Singular and msolve, run as black boxes through their public commands.
+    - **Neither tool is a referee.** A disagreement is read by hand, as with QEPCAD B in W1b and W2d.
+60. **Positive-dimensional systems that are not triangular** (Cyclic-4 is refused today) enter the suite, graded gap. Whether W2e closes them is decided at Gate 0 (user: "Measure, decide at Gate 0 (Recommended)").
+61. **A handoff for outside review comes after Gate 0** (user: "Handoff after Gate 0 (Recommended)"). It is written with Gate 0's numbers. The user sends it out, and I evaluate the reviews against the literature before any build.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -989,7 +1011,7 @@ W2d was built on `claude/w2-next-gate` (commits 9/n–17/n). The dossier is `.me
 - **Every output is unchanged**, natively and in both WebAssembly builds, with both digit sizes. The responses' tally holds (5,693 exact, 2 by meaning).
 - **Work pin of the responses** (decision 49, the dossier's `pins.md`): from 91,055,990,854 units to 91,051,391,916. The base and polynomial pins are unchanged.
 
-**The benchmark** (decision 56): case 8 passes, cases 6 and 7 move from gap to review (rung 3), and every other grade holds. Both WebAssembly builds give the pinned grades on their 278 cases.
+**The benchmark** (decision 56): case 8 passes, cases 6 and 7 move from gap to review (rung 3), and every other grade holds. Both WebAssembly builds give the pinned grades on their 278 cases. The weekly lane's re-run on the new pins passed after the pull request was opened (1,034 s; recorded at W2e's start, as the user asked).
 
 **Mutations:** ten, all caught (the dossier's `verification.md`). One of them, a fibre root at or below the coordinate counted as it, survived at first. The zero test's unit test now has that case.
 - **The plan's list (§7.5) predates the build.** The sweep and the hard-sign queries have no code to mutate (decision 55).
@@ -1010,3 +1032,51 @@ W2d was built on `claude/w2-next-gate` (commits 9/n–17/n). The dossier is `.me
 - **The forms of cases 2, 5, 6 and 7** are pending; they are classified with answer description (decision 56).
 - **The homogeneity split** stays off until a problem measures a gain (decision 52).
 - **The parked slow runs were not run** (until SLOWRUNS1).
+
+## 8. W2e: polynomial systems
+
+W2e is planned on `claude/w2-next-gate`. Its dossier is `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2e-polynomial-systems/`.
+
+### 8.1 Why the gate changed (the probe)
+
+The roadmap's W2 row has multi-modular F4 with the Gröbner walk, and decision 33 moved it here after CAD speed. Before planning it, classic systems were run through the engine with the page's limits (the dossier's `probe.md`).
+
+The shares are of each run's work, by profile section: the verifier (`systems_verify`), computing the points (`zero_dim_points`), and both Gröbner calls (`groebner` and `groebner_tracked`, the latter inside the verifier).
+
+| System | Outcome | Verifier | Points | Gröbner bases |
+| --- | --- | --- | --- | --- |
+| Katsura-3 | solved, 0.15 s, 2.8·10⁶ units | 30% | 29% | 3.2% |
+| Katsura-4 | solved, 2.9 s, 1.2·10⁸ | 75% | 18% | 1.3% |
+| Katsura-5 | stopped at 2·10¹⁰ | 93% | 6.5% | 0.2% |
+| Cyclic-5 over ℂ | stopped at 2·10¹⁰ | 77% | 23% | 0.04% |
+| Cyclic-5 over ℝ | solved, 52 s, 3.4·10⁹ | 60% | 40% | 0.2% |
+| Dense quadratics, 3 variables | solved, 0.15 s, 2.5·10⁶ | 34% | 29% | 3.9% |
+| Dense quadratics, 4 variables | no real solution, 3.4 s, 4.9·10⁸ | 96% | 4% | 0.9% |
+| Cyclic-4; a non-triangular positive-dimensional system | refused | — | — | — |
+
+**Where the work goes:**
+- **Not the Gröbner basis.** Buchberger's algorithm took at most 4% of any solved system's work, and at most 0.2% of every system that stopped.
+- **The zero-dimensional pipeline** (`systems/zero_dim.rs`): the multiplication matrices, the traces, the Hermite form, the rational univariate representation and the isolation.
+- **Above all, its verifier** (`systems/verify_nonlinear.rs`, `systems/verify_zero_dim.rs`), which does three things:
+  - recomputes the basis with cofactors;
+  - recounts the points by the Hermite form's rank and signature;
+  - checks the points in their number field.
+
+**What is missing:** positive-dimensional systems that are not triangular are refused outright. That is a capability, not a speed.
+
+### 8.2 The stress suite (decisions 58–60)
+
+- **The classic families** are generated from their definitions, at rising n, past the point where each stops today: Katsura, Cyclic, Eco, Noon, Reimer, Chandra and Henrion.
+- **The application systems** have rational coefficients and published counts. Each is transcribed from its original paper.
+- **Reference counts** are the published ones, confirmed by Singular and msolve as black boxes.
+- **Grading:**
+  - the weekly lane, with `form: pending`;
+  - a finite answer's number of points is checked against the reference count;
+  - a stop is a gap.
+- **The user approves the suite** before the pull request.
+
+### 8.3 Gate 0 (decision 57)
+
+- **Exclusive profile sections** cover the points' steps and the verifier's steps.
+- **The measurement** runs over the suite and every recorded systems run. Beside the work in each section, it records the quotient's dimension, the matrix sizes, the coefficient sizes, and the Gröbner work at the largest n each family reaches.
+- **The report** goes to the dossier's `gate0.md`. The user then decides the build and the handoff's questions (decision 61).
