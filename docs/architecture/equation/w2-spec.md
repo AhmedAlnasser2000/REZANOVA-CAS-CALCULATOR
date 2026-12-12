@@ -1239,6 +1239,7 @@ Positive dimension has one case, Cyclic-4.
    - The certificate of item 2b rebuilds it over ℚ. It replaces the tracked cofactors, both in the solver's route and in the verifier, which repeats the rebuild and the cover check itself.
    - Targets: Katsura-8, Cyclic-7, ipp; also Katsura-7, D1 and Cyclic-6; and the cofactor costs of Heart, Boon and Eco-8.
 4. **Positive dimension (decision 75).** Over ℂ, Gianni–Trager–Zacharias splitting, with the independent variables read from the basis's leading terms. Real emptiness that is hard is refused until W3. Its design is written before that step, after Kredel–Weispfenning (source 30), which is still unread, is decided on.
+5. **Fast exact real-root isolation (decision 82),** after step 3. Its technique is chosen after reading, and the user decides before it is built. Targets: Reimer-5, Chandra-7, Bacillus.
 
 **Deterministic and exact throughout:**
 - primes, separating forms and Krylov vectors come from fixed sequences;
@@ -1263,3 +1264,29 @@ Positive dimension has one case, Cyclic-4.
 **Next walls:**
 - the RUR's characteristic polynomials and matrix powers (Noon-4, 30% each in the solver and the verifier): step 2;
 - the disk isolation of points among the eliminants' roots (Cyclic-5 over ℂ, 35% each): step 2 replaces the solver's matching first.
+
+### 8.8 Step 2, as built (decisions 79–83)
+
+**Built** (the dossier's `step2.md` lists every part):
+- **`systems/modular_rur.rs`:** the representation and the eliminants from primes:
+  - sparse multiplication matrices, the trace vector and Krylov power sums;
+  - Newton's identities for f, Rouillier's formula for the gᵥ, Berlekamp–Massey for each eliminant;
+  - rebuilt by the Chinese remainder theorem and maximal-quotient reconstruction, kept once one more prime agrees.
+- **`systems/rur_check.rs`:** the exact checks, in the solver and again in the verifier:
+  - degree and gcd;
+  - the separating identity;
+  - every input substituted in integers by a multivariate Horner scheme, with one exact division per equation;
+  - each eliminant by membership.
+- **The claim (decision 79):** in the proof log's in-memory slot.
+- **Systems outside shape position** keep the route over ℚ (decision 80).
+- **Matching** refines each root once per width, with gᵥ(τ)/g₁(τ) in certified fixed point.
+- **The three-minute measurement ceiling** (decision 81), in the `profile` feature only.
+
+**Measured:** all 37 stress cases, under the ceiling and the page's work limit.
+- **22 solved within three minutes,** against 13 at Gate 0. Noon-4, Noon-5, Reimer-4 and Cyclic-5 over ℂ are newly solved, and Noon-5 needs 9.7·10⁹ units.
+- **4 verified but over the answer document's 10,000-node limit** (Katsura-5, Katsura-6, Chandra-5, Chandra-6): decision 83.
+- **10 still stopped:**
+  - in the basis, for step 3: Katsura-7, Katsura-8, Cyclic-6, Cyclic-7, ipp, D1, Eco-8;
+  - in real-root isolation, for the new step (decision 82): Reimer-5, Chandra-7, Bacillus.
+- **Cyclic-4** (positive dimension) is for step 4.
+- **Recorded outputs and pins are unchanged:** no recorded vector reaches this route.

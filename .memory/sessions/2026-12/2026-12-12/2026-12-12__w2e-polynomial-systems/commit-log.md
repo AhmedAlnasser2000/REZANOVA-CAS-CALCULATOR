@@ -59,8 +59,9 @@
    - **Matching** evaluates at twice the width's bits in fixed point; Katsura-5's matching is back below its exact-disk cost.
    - **Two tests:** a claim refused only by gcd(f, g₁) = 1, and distinct eliminants for x² = 2, y = x + 1. All eleven step-2 mutations are now caught.
    - **Vectors lane** under both digit sizes: all pass with byte-identical pins, so nothing is re-pinned.
-28. 28/n (checkpoint, step 2 in progress): decisions 82–83, after the stress suite ran under the three-minute ceiling:
+28. `7cb24a02` 28/n (checkpoint, step 2 in progress): decisions 82–83, after the stress suite ran under the three-minute ceiling:
    - **Decision 82:** a new W2e step for fast exact real-root isolation, after step 3, for Reimer-5, Chandra-7 and Bacillus.
    - **Decision 83:** answers over the answer document's 10,000-node limit are deferred to a later wave.
 
-   The substitution check now evaluates each equation by a multivariate Horner scheme with every monomial computed once. Noon-5 is solved: 11 real points (published: 11), 30.7 s, 9.7·10⁹ units. Thirteen step-2 mutations, all caught.
+   The substitution check now evaluates each equation by a multivariate Horner scheme with every monomial computed once. Noon-5 is solved: 11 real points (published: 11), 30.7 s, 9.7·10⁹ units. Twelve step-2 mutations, all caught. The commit message says thirteen; twelve were run, M1–M12, as `step2.md` lists.
+29. 29/n: step 2 complete (`step2.md`, `raw/step2.jsonl`, spec §8.8). The whole stress suite under the three-minute ceiling: 22 of 37 solved, 4 over the node limit (decision 83), 7 stopped in the basis (step 3), 3 in real-root isolation (decision 82), Cyclic-4 for step 4. Spec §8.6's build gains step 5, fast exact real-root isolation.
