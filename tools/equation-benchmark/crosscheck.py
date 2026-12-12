@@ -325,7 +325,7 @@ def msolve_counts(out):
     (the distinct complex solutions) and the number of real points isolated."""
     import ast
     import re
-    text = re.sub(r'-?\d+\s*/\s*2\^-?\d+', '0', out.strip().rstrip(':'))
+    text = re.sub(r'-?\d+\s*/\s*\d+(?:\^-?\d+)?', '0', out.strip().rstrip(':'))  # fractions and dyadic bounds
     try:
         v = ast.literal_eval(text)
     except (ValueError, SyntaxError):

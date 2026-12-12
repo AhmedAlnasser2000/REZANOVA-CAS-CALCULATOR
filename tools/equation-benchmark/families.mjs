@@ -18,11 +18,15 @@
 // - Chandra-n: Chandrasekhar's H-equation discretized (Gonzalez-Vega 1995; Moré 1990), c = 0.51234 = 25617/50000;
 //   2n·h_i − c·h_i·(1 + Σ_{j=1..n−1} i/(i+j)·h_j) − 2n = 0 for i = 1..n.
 // The same definitions are in PolynomialTestSystems.jl (MIT) and match msolve's own test inputs.
+//
+// The application systems (decision 58, user: equations only from MIT listings or papers the user brings) are
+// transcribed from PolynomialTestSystems.jl (MIT, © 2018 Sascha Timme), with their original papers cited below; decimal
+// coefficients are exact decimals (0.7 = 7/10). The unknowns are renamed to the page's letters in their listed order.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** Unknowns, in the page's reading: single letters, never e or i. */
-export const LETTERS = ['x', 'y', 'z', 'w', 'v', 'u', 't', 's', 'r', 'q', 'p'];
+export const LETTERS = ['x', 'y', 'z', 'w', 'v', 'u', 't', 's', 'r', 'q', 'p', 'n', 'm', 'k', 'h', 'g', 'c', 'b', 'a'];
 
 const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
 /** A rational as [numerator, denominator] in lowest terms, denominator positive. */
@@ -164,6 +168,127 @@ function chandra(n) {
   return eqs;
 }
 
+/**
+ * A polynomial from text: + − * / ^, parentheses, decimal numbers (with an exponent) and names; a number followed by a
+ * name multiplies (`30.0sigmaB`). `names` maps each source name to its index; division only by a number.
+ */
+export function parse(text, names) {
+  const n = Object.keys(names).length;
+  const tokens = text.match(/\d+\.?\d*(?:[eE][-+]?\d+)?|[A-Za-z][A-Za-z0-9_]*|[-+*/^()]/g);
+  if (tokens.join('') !== text.replace(/\s+/g, '')) throw new Error(`unreadable: ${text}`);
+  let i = 0;
+  const peek = () => tokens[i];
+  const decimal = t => {
+    const [mant, exp = '0'] = t.toLowerCase().split('e');
+    const [whole, frac = ''] = mant.split('.');
+    const e = Number(exp) - frac.length;
+    const digits = BigInt(whole + frac);
+    return e >= 0 ? q(digits * 10n ** BigInt(e)) : q(digits, 10n ** BigInt(-e));
+  };
+  const atom = () => {
+    const t = tokens[i++];
+    if (t === '(') { const v = sumOf(); if (tokens[i++] !== ')') throw new Error(`a missing ) in ${text}`); return v; }
+    if (/^\d/.test(t)) {
+      const c = Poly.constant(n, decimal(t));
+      return peek() && /^[A-Za-z(]/.test(peek()) ? c.mul(power()) : c;
+    }
+    if (!(t in names)) throw new Error(`an unknown name ${t}`);
+    return variable(n, names[t]);
+  };
+  const power = () => {
+    let b = atom();
+    if (peek() === '^') {
+      i++;
+      const e = Number(tokens[i++]);
+      let r = Poly.constant(n, q(1));
+      for (let k = 0; k < e; k++) r = r.mul(b);
+      b = r;
+    }
+    return b;
+  };
+  const unary = () => (peek() === '-' ? (i++, unary().scale(q(-1))) : peek() === '+' ? (i++, unary()) : power());
+  const product = () => {
+    let v = unary();
+    while (peek() === '*' || peek() === '/') {
+      const op = tokens[i++];
+      const r = unary();
+      if (op === '*') v = v.mul(r);
+      else {
+        const c = r.terms.get(new Array(n).fill(0).join(','));
+        if (r.terms.size !== 1 || !c) throw new Error(`a division by a non-constant in ${text}`);
+        v = v.scale(q(c[1], c[0]));
+      }
+    }
+    return v;
+  };
+  const sumOf = () => {
+    let v = product();
+    while (peek() === '+' || peek() === '-') v = tokens[i++] === '+' ? v.add(product()) : v.add(product().scale(q(-1)));
+    return v;
+  };
+  const v = sumOf();
+  if (i !== tokens.length) throw new Error(`trailing input in ${text}`);
+  return v;
+}
+
+/**
+ * The application systems (PolynomialTestSystems.jl, MIT), with their original papers and the listing's counts
+ * (complex, real) where it gives them. Each system's names are its listing's unknowns, in order.
+ */
+export const APPLICATIONS = {
+  boon: {
+    source: 'S. Boon, sci.math.num-analysis (1992); Van Hentenryck, McAllester and Kapur, SIAM J. Numer. Anal. 34 (1997) 797–827',
+    listed: { complex: 8, real: 8 },
+    names: ['s1', 'g1', 's2', 'g2', 'C1', 'C2'],
+    equations: ['s1^2+g1^2-1', 's2^2+g2^2-1', 'C1*g1^3+C2*g2^3-1.2', 'C1*s1^3+C2*s2^3-1.2',
+      'C1*g1^2*s1+C2*g2^2*s2-0.7', 'C1*g1*s1^2+C2*g2*s2^2-0.7'],
+  },
+  heart: {
+    source: 'Nelsen and Hodgkin, IEEE Trans. Biomed. Eng. 28 (1981) 817–823; Morgan and Sommese, Appl. Math. Comput. 29 (1989) 123–160',
+    listed: { complex: 4, real: 2 },
+    names: ['a', 'b', 'c', 'd', 't', 'u', 'v', 'w'],
+    equations: ['a+b-0.63254', 'c+d+1.34534', 't*a+u*b-v*c-w*d+0.8365348', 'v*a+w*b+t*c+u*d-1.7345334',
+      'a*t^2-a*v^2-2*c*t*v+b*u^2-b*w^2-2*d*u*w-1.352352', 'c*t^2-c*v^2+2*a*t*v+d*u^2-d*w^2+2*b*u*w+0.843453',
+      'a*t^3-3*a*t*v^2+c*v^3-3*c*v*t^2+b*u^3-3*b*u*w^2+d*w^3-3*d*w*u^2+0.9563453',
+      'c*t^3-3*c*t*v^2-a*v^3+3*a*v*t^2+d*u^3-3*d*u*w^2-b*w^3+3*b*w*u^2-1.2342523'],
+  },
+  ipp: {
+    source: 'Morgan and Sommese, Appl. Math. Comput. 24 (1987) 115–138 (the six-revolute-joint problem)',
+    listed: { complex: 32, real: 10 },
+    names: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8'],
+    equations: ['x1^2+x2^2-1', 'x3^2+x4^2-1', 'x5^2+x6^2-1', 'x7^2+x8^2-1',
+      '(-2.4915068E-01*x1*x3+1.6091354E+00*x1*x4+2.7942343E-01*x2*x3+1.4348016E+00*x2*x4)+(4.0026384E-01*x5*x8-8.0052768E-01*x6*x7+7.4052388E-02*x1-8.3050031E-02*x2)-(3.8615961E-01*x3-7.5526603E-01*x4+5.0420168E-01*x5-1.0916287E+00*x6+4.0026384E-01*x8)+4.920729E-02',
+      '(1.2501635E-01*x1*x3-6.8660736E-01*x1*x4-1.1922812E-01*x2*x3-7.1994047E-01*x2*x4)-(4.3241927E-01*x5*x7-8.6483855E-01*x6*x8-3.715727E-02*x1+3.5436896E-02*x2)+8.5383482E-02*x3-3.9251967E-02*x5-4.3241927E-01*x7+1.387301E-02',
+      '(-6.3555007E-01*x1*x3-1.1571992E-01*x1*x4-6.6640448E-01*x2*x3)+(1.1036211E-01*x2*x4+2.9070203E-01*x5*x7+1.2587767E+00*x5*x8)-(6.2938836E-01*x6*x7+5.8140406E-01*x6*x8+1.9594662E-01*x1)-(1.2280342E+00*x2-7.9034221E-02*x4+2.6387877E-02*x5)-5.713143E-02*x6-1.1628081E+00*x7+1.2587767E+00*x8+2.162575E+00',
+      '(1.4894773E+00*x1*x3+2.3062341E-01*x1*x4+1.3281073E+00*x2*x3)-(2.5864503E-01*x2*x4+1.165172E+00*x5*x7-2.6908494E-01*x5*x8)+(5.3816987E-01*x6*x7+5.8258598E-01*x6*x8-2.0816985E-01*x1)+(2.686832E+00*x2-6.9910317E-01*x3+3.5744413E-01*x4)+1.2499117E+00*x5+1.467736E+00*x6+1.165172E+00*x7+1.10763397E+00*x8-6.9686809E-01'],
+  },
+  d1: {
+    source: 'Hong and Stahl, Computing 53 (1995) 322–335 (benchmark D1)',
+    listed: { complex: 48, real: 16 },
+    names: ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9', 'x10', 'x11', 'x12'],
+    equations: ['x1^2+x2^2-1', 'x3^2+x4^2-1', 'x5^2+x6^2-1', 'x7^2+x8^2-1', 'x9^2+x10^2-1', 'x11^2+x12^2-1',
+      '3*x3+2*x5+x7-3.9701', '3*x1*x4+2*x1*x6+x1*x8-1.7172', '3*x2*x4+2*x2*x6+x2*x8-4.0616',
+      'x3*x9+x5*x9+x7*x9-1.9791', 'x2*x4*x9+x2*x6*x9+x2*x8*x9+x1*x10-1.9115',
+      '-x3*x10*x11-x5*x10*x11-x7*x10*x11+x4*x12+x6*x12+x8*x12-0.4077'],
+  },
+  bacillus: {
+    source: 'Narula, Kuchina, Lee, Fujita and Süel, PLoS Comput. Biol. 12 (2016) e1005267 (B. subtilis σB stress response)',
+    listed: { complex: 44 },
+    names: ['w', 'w2', 'w2v', 'v', 'w2v2', 'vP', 'sigmaB', 'w2sigmaB', 'vPp', 'phos'],
+    equations: [
+      '(-1*0.7*w+-2*3600.0*(w^2/2)+2*18.0*w2)*(0.2+sigmaB)+4.0*0.4*(1+30.0sigmaB)',
+      '-1*0.7*w2+3600.0*(w^2/2)+-1*18.0*w2+-1*3600.0*w2*v+18.0w2v+36.0w2v+-1*3600.0*w2*sigmaB+18.0w2sigmaB',
+      '-1*0.7*w2v+3600.0*w2*v+-1*18.0*w2v+-1*3600.0*w2v*v+18.0w2v2+-1*36.0*w2v+36.0w2v2+1800.0*w2sigmaB*v+-1*1800.0*w2v*sigmaB',
+      '(-1*0.7*v+-1*3600.0*w2*v+18.0w2v+-1*3600.0*w2v*v+18.0w2v2+-1*1800.0*w2sigmaB*v+1800.0*w2v*sigmaB+180.0vPp)*(0.2+sigmaB)+4.5*0.4*(1+30.0sigmaB)',
+      '-1*0.7*w2v2+3600.0*w2v*v+-1*18.0*w2v2+-1*36.0*w2v2',
+      '-1*0.7*vP+36.0w2v+36.0w2v2+-1*3600.0*vP*phos+18.0vPp',
+      '(-1*0.7*sigmaB+-1*3600.0*w2*sigmaB+18.0w2sigmaB+1800.0*w2sigmaB*v+-1*1800.0*w2v*sigmaB)*(0.2+sigmaB)+0.4*(1+30.0sigmaB)',
+      '-1*0.7*w2sigmaB+3600.0*w2*sigmaB+-1*18.0*w2sigmaB+-1*1800.0*w2sigmaB*v+1800.0*w2v*sigmaB',
+      '-1*0.7*vPp+3600.0*vP*phos+-1*18.0*vPp+-1*180.0*vPp',
+      '(phos+vPp)-2.0'],
+  },
+};
+
 /** Each family with its unknown count and the n of the suite (decision 58; rising past today's stops). */
 export const FAMILIES = {
   katsura: { make: katsura, unknowns: n => n + 1, sizes: [3, 4, 5, 6, 7, 8] },
@@ -219,6 +344,11 @@ export function systems() {
     const names = LETTERS.slice(0, f.unknowns(n));
     if (names.length < f.unknowns(n)) throw new Error(`${family}-${n}: too many unknowns`);
     out.push({ id: `${family}-${n}`, family, n, names, polys: f.make(n) });
+  }
+  for (const [id, a] of Object.entries(APPLICATIONS)) {
+    const index = Object.fromEntries(a.names.map((x, k) => [x, k]));
+    out.push({ id, family: 'application', n: a.names.length, names: LETTERS.slice(0, a.names.length),
+      polys: a.equations.map(e => parse(e, index)), source: a.source, listed: a.listed });
   }
   return out;
 }
