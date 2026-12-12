@@ -453,3 +453,48 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
   - Without a bound, MQRR decides when to try the exact check and saves up to half the primes on unbalanced coefficients.
   - Bad primes are filtered by majority vote (Idrees–Pfister–Steidel; Hofstadler–Levandovskyy), or partly by Abbott–Bigatti–Robbiano's ordering of leading-term tuples, or tolerated (Böhm–Decker–Fieker–Pfister, source 36).
 - **To ask:** which combination keeps the number of primes and the cost of the check lowest at Gate 0's sizes, given that the check (Theorem 2.4, or the cover criterion) is what decides the answer.
+
+## Batch 6 (2026-12-12): coefficient sizes and duality
+
+### 6. Dahan, Schost, "Sharp estimates for triangular sets" (ISSAC 2004; read in full)
+
+- **The setting:** a zero-dimensional V over ℚ, or over K(Y) for parameters, whose lex basis is a triangular set T₁, …, T_n.
+- **Theorem 1 (over ℚ):** the height of T_ℓ grows **quadratically** in V's intrinsic size, roughly h(V)·#V plus (#V)². Previous bounds were exponential. The rational form N_ℓ = D_ℓ·T_ℓ mod (T₁, …, T_{ℓ−1}) grows **linearly**, where D_ℓ is the product of ∂Tᵢ/∂Xᵢ. The same holds over K(Y) for degrees (Theorem 2).
+- **The univariate case is the RUR's:** if X₁ separates, Tᵢ = Xᵢ − Pᵢ(X₁) has coefficients of size about h(V)·#V. **Qᵢ = Pᵢ·T₁′ mod T₁** has coefficients of size about h(V) alone. That is Rouillier's and Kronecker's rational form, "dramatic reductions in bit-size" (citing Alonso et al. and Rouillier).
+- **Measured:** P19's T_ℓ have numerators of 1,444–1,467 digits, against 94–117 for N_ℓ. Hawes is 1,560 digits against 78–118. Bershenko and J1J2J3 also shrink.
+- **How to compute N_ℓ without T_ℓ:** compute modulo p, Hensel-lift, and stop once N_ℓ reconstructs (Conclusion).
+- **This is the theory behind Gate 0's candidate A.** The verifier inverts the RUR to rᵥ = gᵥ·g′⁻¹ mod f, which is the Pᵢ form. Its coefficients were 13–17 times the solver's gᵥ/g′ (Reimer-4 133 → 2,253 bits; Katsura-5 110 → 1,411; Noon-3 77 → 785), which fits a quadratic size against a linear one.
+- **For the handoff (Q1 and Q4):** keep every computation in the gᵥ/g′ form, including substitution and coordinate matching. This is now backed by a theorem, not only by Gate 0's numbers.
+
+### 5. Bostan, Salvy, Schost, "Fast algorithms for zero-dimensional polynomial systems using duality" (AAECC 14, 2003; read in full)
+
+- **Minimal polynomial** (Theorem 1): use the dual of A = k[X]/I as an A-module (u∘ℓ: v ↦ ℓ(uv), the transposed product, Lemma 1). Run Berlekamp–Massey on the sequence ℓ(uⁱ). The cost is O(δD²) from the multiplication matrix of u, or O(2ⁿ δ^(1/2) D²) from the whole multiplication table (Shoup's baby-step/giant-step "power projection", Proposition 5).
+- **Parametrization** (Theorem 2, Proposition 3): xⱼ = G_{u, xⱼ∘ℓ}(u) / G_{u,ℓ}(u), where G_{u,ℓ} is m_u·Σℓ(uⁱ)/U^(i+1). It works for **any** linear form ℓ with G_{u,ℓ} coprime to m_u, which generalizes Rouillier's formulas. Rouillier's are the trace case, which needs no extra hypothesis.
+  - Outside the radical case, the formulas need the characteristic to exceed I's exponent, and m_u to have the degree of a generic element's minimal polynomial.
+  - The cost is O(δD² + nD²) from the matrices of u and the xⱼ, or O(n2ⁿδ^(1/2)D²) from the table.
+- **What is random, and how it is certified:** only the choice of ℓ (Zippel–Schwartz bound δ/|Γ|). An output of degree δ = D is correct; otherwise one checks m_u(u) = 0. In the radical case the output can be checked directly (§3.1).
+- **Results** (Magma, 𝔽₉₀₀₁):
+  - Cyclic-7 (D = 962): the Gröbner basis takes 309 s, the matrices plus power projection 63 s, the table version 100 s.
+  - With D = 1,296–1,728, power projection takes 700–1,220 s naively, against 164–370 s with baby steps and giant steps (but the table costs 24–1,330 s).
+- **For us (Q1):**
+  - Our RUR forms traces of v·tⁱ from powers of M_t; this paper needs only the forms ℓ(uⁱ) and (xⱼ∘ℓ)(uⁱ).
+  - It is the same Krylov/Wiedemann core as Faugère–Mou (source 8), with sizes per prime, or over ℚ through multi-modular computation.
+  - Using the trace keeps it deterministic, as Rouillier's is.
+
+### (Not on the list) Dehghani Darmian, Hashemi, "Parametric FGLM algorithm" (J. Symbolic Comput. 82, 2017; read the algorithmic part in full, the benchmarks skimmed)
+
+- **What it does:** converts a zero-dimensional comprehensive Gröbner basis (bases valid under parameter conditions: null set N, non-null set W) to the target order. The output is branches (N_i, W_i, G_i) covering the parameter space.
+- **How:**
+  - FGLM with a linear-dependency test on normal forms (Algorithm 2, LDS), which splits on whether coefficient polynomials vanish.
+  - A Gaussian-elimination system for parametric matrices that avoids computing comprehensive systems (GES, Algorithm 3).
+  - Minimal-polynomial systems of parametric matrices (MPS, Algorithm 4).
+  - The branches' conditions are checked for consistency, a radical-membership test.
+- **Results:** in Maple, faster than computing comprehensive systems with Kapur et al.'s algorithm on its benchmarks. For example, a minimal-polynomial system with 26 branches takes 8.2 s, where the comprehensive-system route does not finish in 180 s.
+- **For us:** this concerns systems with parameters, the "cases with conditions" form of our `ParamCase` answers. It is the zero-dimensional companion to the Thomas decomposition (batch 2). It is exact, with branching decided by exact zero tests. It belongs to the positive-dimensional and parametric question (Q5), not to the W2e walls.
+
+### What batch 6 settles for the handoff
+
+- **Q1 and Q4:**
+  - Dahan–Schost proves what Gate 0 measured: the inverted parametrization is quadratically larger than the rational one. **The verifier should never invert g′.**
+  - Bostan–Salvy–Schost gives the parametrization from linear forms on powers of one element. Deterministic with the trace, Las Vegas with a random form, and the degree certifies it.
+- **To ask:** at Gate 0's sizes, does power projection with baby and giant steps beat our D + 1 determinants? Does it beat Wiedemann on the sparse matrix (source 8), given that we need the trace form for Hermite's signature anyway?

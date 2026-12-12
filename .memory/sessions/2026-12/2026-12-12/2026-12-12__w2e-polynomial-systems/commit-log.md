@@ -37,4 +37,5 @@
 12. `83aa6804` 12/n: notes on batch 3 (Gröbner bases with signatures): the Eder–Faugère survey, Roune–Stillman, Faugère's F5 report, Dönch, and Kim et al.
 13. `2a011d98` 13/n: notes on batch 4 (modular methods and their checks): Idrees–Pfister–Steidel (source 17), Hofstadler–Levandovskyy, Moreno Maza's abstract, Suzuki, and Ma. Theorem 2.4 and the signature cover criterion become the two candidate certificates for the second question.
 14. `35012011` 14/n: notes on sources 8, 9 and 13, fetched from arXiv: Faugère–Mou (Sparse FGLM), Dumas–Pernet–Wan (characteristic polynomials), and Berthomieu–Neiger–Safey El Din (the Hermite form of a polynomial matrix). These give three published replacements for the quotient's O(D⁴) determinants.
-15. 15/n: notes on batch 5 (rational reconstruction and good primes): Wang–Guy–Davenport (11), Monagan (10), Pauer 2007, and Abbott–Bigatti–Robbiano. Sources 35 (Gao–Volny–Wang) and 36 (Böhm–Decker–Fieker–Pfister) are added at the user's request.
+15. `e53177ff` 15/n: notes on batch 5 (rational reconstruction and good primes): Wang–Guy–Davenport (11), Monagan (10), Pauer 2007, and Abbott–Bigatti–Robbiano. Sources 35 (Gao–Volny–Wang) and 36 (Böhm–Decker–Fieker–Pfister) are added at the user's request.
+16. 16/n: notes on batch 6 (coefficient sizes and duality): Dahan–Schost (6), Bostan–Salvy–Schost (5), and parametric FGLM.

@@ -21,8 +21,8 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 2 | P. Pedersen, M.-F. Roy, A. Szpirglas, "Counting real zeros in the multivariate case", *Computational Algebraic Geometry*, Progress in Math. 109, Birkhäuser (1993) 203–224 | Hermite's quadratic form from traces; our real count | to bring |
 | 3 | S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed. (the free updated edition on M.-F. Roy's page) | The chapters on Hermite's quadratic form, the characteristic polynomial (Berkowitz) and zero-dimensional systems (the univariate representation) | to bring |
 | 4 | M. Noro, K. Yokoyama, "A modular method to compute the rational univariate representation of zero-dimensional ideals", J. Symbolic Comput. 28 (1999) 243–263 | A modular RUR with its correctness check: decision 66's design | to bring |
-| 5 | A. Bostan, B. Salvy, É. Schost, "Fast algorithms for zero-dimensional polynomial systems using duality", AAECC 14 (2003) 239–272 | Traces and power projections without dense matrix powers | to bring |
-| 6 | X. Dahan, É. Schost, "Sharp estimates for triangular sets", ISSAC 2004, 103–110 | Coefficient sizes of the representations; why gᵥ/g′ is smaller than the inverted form | to bring |
+| 5 | A. Bostan, B. Salvy, É. Schost, "Fast algorithms for zero-dimensional polynomial systems using duality", AAECC 14 (2003) 239–272 | Traces and power projections without dense matrix powers | held (batch 6, read) |
+| 6 | X. Dahan, É. Schost, "Sharp estimates for triangular sets", ISSAC 2004, 103–110 | Coefficient sizes of the representations; why gᵥ/g′ is smaller than the inverted form | held (batch 6, read) |
 | 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | to bring |
 | 8 | J.-C. Faugère, C. Mou, "Sparse FGLM algorithms", J. Symbolic Comput. 80 (2017) 538–569 (arXiv:1304.1238) | Minimal polynomials of sparse multiplication matrices (Wiedemann), the RUR's f | held (fetched from arXiv, read) |
 | 9 | J.-G. Dumas, C. Pernet, Z. Wan, "Efficient computation of the characteristic polynomial", ISSAC 2005, 140–147 (arXiv:cs/0501074) | Characteristic polynomials over ℤ and modulo primes; Hessenberg and Krylov methods | held (fetched from arXiv, read) |
@@ -91,3 +91,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **35 and 36 added** (user, 2026-12-12: "yes add both"), as the batch-4 notes suggested.
 
 **Batch 5** (2026-12-12) brought 10 and 11, and again the arXiv version of 13, which is identical to the file already read. It also brought two sources not on the list: Pauer, "Gröbner bases with coefficients in rings" (J. Symbolic Comput. 42, 2007), and Abbott, Bigatti, Robbiano, "Ideals modulo a prime" (arXiv:1801.06112v3).
+
+**Batch 6** (2026-12-12) brought 5 and 6, and again the arXiv versions of 8 and 9 (identical to the files already read). It also brought one source not on the list: Dehghani Darmian, Hashemi, "Parametric FGLM algorithm" (J. Symbolic Comput. 82, 2017).
