@@ -30,4 +30,6 @@
 15. `5ca09a7b` 15/n: the norm over the sample's tower of section polynomials (`fiber.rs::tower_norm`, `CadSettings::tower`), threaded through lifting and the region builder's merge checks; profile sections for describing regions; unit tests; the responses' work pin re-pinned; the case-4 finding in spec §7.4.
 16. `cafd4b69` 16/n: decisions 53–54; exact zero decisions (`sign::sign_within`, `fiber::vanishes_exactly`, `CadSettings::exact_zeros`), the tower passed to signs; unit tests; the responses' work pin re-pinned.
 17. `982b4288` 17/n: the remaining CAD zero tests (nullified coefficients, region leading coefficients) through the exact test (`fiber::sign_exact`); Liouville's bound only in the fibre filter, counted; the responses' work pin re-pinned.
-18. 18/n: decision 55 (the sweep and the signed-resultant/Sturm–Tarski queries not built, by measurement); decision 54 reconfirmed.
+18. `74b8b908` 18/n: decision 55 (the sweep and the signed-resultant/Sturm–Tarski queries not built, by measurement); decision 54 reconfirmed.
+19. `7bf51f33` 19/n: mutation checks (ten of ten caught), the zero test's missing case, `verification.md`.
+20. 20/n: the eight stress cases after the build (`stress-final.md`).
