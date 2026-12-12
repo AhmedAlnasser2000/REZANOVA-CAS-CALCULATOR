@@ -112,7 +112,7 @@ impl Cache {
 
 /// The image of C's generator under a recorded embedding: the identity's is C′'s generator; an extension's is the
 /// image of α¹, or of the root of a degree-one relation.
-fn image(
+pub(crate) fn image(
     c: &mut Ctx,
     source: &CurveSetting<'_>,
     target: &AlgebraicTower<RationalField>,
