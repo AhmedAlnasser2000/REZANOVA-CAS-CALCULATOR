@@ -108,3 +108,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 - Bodrato, Zanoni, "Intervals, syzygies, numerical Gröbner bases: a mixed study" (CASC 2006).
 
 Gao–Volny–Wang (35) is still to bring.
+
+**Batch 9** (2026-12-12) brought arXiv:2202.05742v3 as a candidate for 35. It is not Gao–Volny–Wang. It is Verron, "On the computation of Gröbner bases for matrix-weighted homogeneous systems" (2024), which cites Gao–Volny–Wang as "Math. Comp. 85, 449–465, doi:10.1090/mcom/2969". 35 is still to bring.

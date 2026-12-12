@@ -699,3 +699,11 @@ The user brought four sources for decision 74 ("not sure if all of them are corr
   - substitution with deg m equal to that number proves I′ = ⟨S⟩;
   - G₀ modulo any permissible prime is a basis modulo p (Corollary 11.21), so the RUR modulo p comes from G₀ directly.
 - **A sound way to certify G₀, now fully sourced:** F4 over ℚ, with each matrix solved modulo primes and checked exactly by substitution (Faugère §3.3; Noro §10.5.3). The result is a basis by F4's correctness (Theorem 2.2), with no prime assumed. It is a different route from decision 72's cover criterion, whose paper is still unread.
+
+## Batch 9 (2026-12-12): not the paper asked for
+
+### (Not on the list) Verron, "On the computation of Gröbner bases for matrix-weighted homogeneous systems" (arXiv:2202.05742v3, 2024; abstract, introduction and algorithm outline read)
+
+- **The user brought it as a candidate for Gao–Volny–Wang (35). It is not that paper;** it cites it.
+- **What it does:** Matrix-F5 (signatures over Macaulay matrices, after Bardet–Faugère–Salvy) adapted to systems that are homogeneous for several weight systems at once. It offers a dedicated algorithm, a reduction to the multihomogeneous case, and sparse-Matrix-F5. It adds a signature criterion that drops whole matrices (Proposition 4.9).
+- **For us:** our systems are not weighted homogeneous. Matrix-F5 is one form a "signature algorithm with F4-style reductions" (decision 73) could take. Nothing to build from this paper.
