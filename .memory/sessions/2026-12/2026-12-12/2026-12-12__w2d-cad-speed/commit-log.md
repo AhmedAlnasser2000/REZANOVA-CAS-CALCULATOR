@@ -14,4 +14,5 @@
 
 0. `c589034b` 0/n: the profile meters (inclusive work by section, feature `profile` only) and the systems-and-CAD measurement, taken to choose the next gate.
 1. `00d672d0` 1/n: records (W2c's close-out; decisions 33–37; the gates renamed, W2d CAD speed and W2e F4; virtual substitution to W3) and the dossier's profile; the sign and fibre meters.
-2. 2/n: the eight CAD stress cases in the benchmark (decision 37; `w2-cadspeed-001`–`008`, weekly lane: six gaps, two finished at rung 3 for review), QEPCAD B cross-checks with verdicts read by hand (agreement checked algebraically and at sample points), and the Gemini handoff (`docs/architecture/equation/w2d-cad-speed-handoff.md`).
+2. `667a0da5` 2/n: the eight CAD stress cases in the benchmark (decision 37; `w2-cadspeed-001`–`008`, weekly lane: six gaps, two finished at rung 3 for review), QEPCAD B cross-checks with verdicts read by hand (agreement checked algebraically and at sample points), and the Gemini handoff (`docs/architecture/equation/w2d-cad-speed-handoff.md`).
+3. 3/n: review A of the handoff (`review-a.md`, verbatim) and its evaluation (`review-evaluation.md`); case 8's equality point corrected; the unconfirmed "Strzeboński exact zero test" attribution annotated in the spec and roadmaps. Review B still to come.

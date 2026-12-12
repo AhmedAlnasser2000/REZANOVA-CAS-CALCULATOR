@@ -17,7 +17,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 **The roadmap's W2 row:**
 - native factorization: several variables (a dense factorizer, Lecerf or Wang's EEZ, and Monagan–Tuncer, chosen by measurement), number fields (Trager plus Belabas's relative van Hoeij), LLL recombination;
 - multi-modular F4 with the Gröbner walk and exact checks;
-- Strzeboński's exact zero test;
+- an exact zero test for the decomposition's signs (the roadmap attributed it to Strzeboński; W2d's review A found no such named test, so it is designed under its own name, `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/review-evaluation.md`);
 - homogeneity by cases, verifier orders, virtual substitution (moved to W3, decision 36);
 - it claims L430 over ℂ with W5, profiled first.
 
