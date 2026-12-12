@@ -95,5 +95,9 @@ Under the three-minute ceiling: 22 of 37 cases solved, all within it, against 13
   12. Horner dropping terms.
 
   Mutations 8 and 11 survived until their tests were added.
-- **Vectors lane under 64-bit and 32-bit digits:** the run on the final code was still going at commit 29/n; its result is recorded in the commit after it. On the code before the Horner change, both passed with byte-identical pins, so nothing was re-pinned.
+- **Vectors lane under 64-bit and 32-bit digits** (`--profile vectors --lib --test vectors --test benchmark -- --ignored --skip slow_`), on the final code (29/n):
+  - 64-bit: 4 lib, 1 benchmark and 7 vectors tests passed (vectors 193 s);
+  - 32-bit (`--features limb32`): the same 12 passed (vectors 203 s);
+  - pins byte-identical, so nothing was re-pinned.
+- **`npm run test:equation-benchmark`:** 363 cases valid and read as stored; both WebAssembly builds (plain and SIMD) give 278 cases with 0 differing from the pinned grades.
 - **Playwright on the Equation page for the newly solved cases:** not run yet. It is due before the pull request.
