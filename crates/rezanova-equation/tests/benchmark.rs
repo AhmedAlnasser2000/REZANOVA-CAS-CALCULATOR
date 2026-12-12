@@ -14,6 +14,9 @@
 //! - **review**: any other answer. It is never a pass: the user reads it and it becomes an alternative, a weaker form
 //!   or a wrong answer.
 //!
+//! A case with a solution count (`count`, W2e: w2-spec.md §8.2) must have exactly that many points in a finite answer,
+//! and none in an empty one, in its domain; any other number is a fail, whatever the text.
+//!
 //! Cases whose answer schema 7 cannot write yet (`form: pending`) are graded on the rung only. Time is reported, never
 //! graded. The grades are pinned in `benchmarks/equation/grades.tsv`: any change, better or worse, fails until the
 //! pin is reviewed.
@@ -90,14 +93,40 @@ fn rung(document: &Json) -> u8 {
     }
 }
 
-/// A case's grade from the rung its answer reached and the page's text.
-fn grade(case: &Json, got: u8, text: &str) -> &'static str {
+/// The number of points of a finite answer (0 for an empty one); `None` for any other answer.
+fn point_count(document: &Json) -> Option<usize> {
+    let outcome = document.get("primary")?.get("outcome")?;
+    match outcome.get("kind").and_then(Json::as_str)? {
+        "empty" => Some(0),
+        "solved" => {
+            let set = outcome.get("set")?;
+            (set.get("kind").and_then(Json::as_str) == Some("finite"))
+                .then(|| set.get("points").and_then(Json::as_array).map_or(0, |p| p.len()))
+        }
+        _ => None,
+    }
+}
+
+/// A case's grade from the rung its answer reached, the number of its points and the page's text.
+fn grade(case: &Json, got: u8, points: Option<usize>, text: &str) -> &'static str {
     let reference = case.get("rung").and_then(Json::as_f64).unwrap_or(1.0) as u8;
     if got == 6 {
         return "fail";
     }
     if got == 5 {
         return if reference == 5 { "pass" } else { "gap" };
+    }
+    if let Some(count) = case.get("count") {
+        let key = if case.get("domain").and_then(Json::as_str) == Some("complex") {
+            "complex"
+        } else {
+            "real"
+        };
+        let expected = count.get(key).and_then(Json::as_f64).map(|c| c as usize);
+        // A counted case's answer is a finite set of exactly that many points (an empty set when the count is 0).
+        if points.is_none() || points != expected {
+            return "fail";
+        }
     }
     if strings(case.get("wrong")).iter().any(|w| w == text) {
         return "fail";
@@ -198,7 +227,7 @@ fn grade_all() -> Vec<Graded> {
             .unwrap_or_default();
         out.push(Graded {
             id,
-            grade: grade(&case, got, &text),
+            grade: grade(&case, got, point_count(document), &text),
             rung: got,
             text,
             ms,

@@ -2,15 +2,20 @@
 # SPDX-License-Identifier: MIT
 """W1b: the benchmark's cross-check by other systems (docs/architecture/equation/w1-spec.md §4).
 
-Each case is put to Giac/Xcas, SymPy, Maxima, PARI/GP and QEPCAD B, each run as a separate program through its public
-commands only: no tool's code is copied, linked or inspected, and their answers are recorded as data. A tool is never
-the referee. The case's own answer is derived by hand, and a disagreement goes on the user's review list. Grades never
-depend on this file, and CI does not run it.
+Each case is put to Giac/Xcas, SymPy, Maxima, PARI/GP and QEPCAD B, and polynomial systems also to Singular and msolve
+(W2e, docs/architecture/equation/w2-spec.md decision 59), each run as a separate program through its public commands
+only: no tool's code is copied, linked or inspected, and their answers are recorded as data. A tool is never the
+referee. The case's own answer is derived by hand (for the W2e stress suite: the published solution count), and a
+disagreement goes on the user's review list. Grades never depend on this file, and CI does not run it.
 
-    python3 tools/equation-benchmark/crosscheck.py [--sympy-python PATH] [--only ID-PREFIX] [--embed]
+    python3 tools/equation-benchmark/crosscheck.py [--sympy-python PATH] [--only ID-PREFIX] [--tools a,b] [--embed]
 
---only runs the tools on the cases whose id starts with the prefix and keeps every other line of the file; --embed runs
-no tool and only refreshes the verdicts from crosscheck-verdicts.tsv.
+--only runs the tools on the cases whose id starts with the prefix and keeps every other line of the file; --tools
+runs only the named tools on them (their other lines are kept as they are); --embed runs no tool and only refreshes the
+verdicts from crosscheck-verdicts.tsv. Singular and msolve report counts only. Singular gives the dimension, the
+quotient's dimension (solutions with multiplicity) and the distinct real solutions (the Hermite form's signature);
+msolve gives the distinct complex solutions (its parametrization's degree) and the real ones it isolates. The two
+complex counts agree exactly when every solution is simple.
 
 writes benchmarks/equation/crosscheck.jsonl, one line per case and tool:
 {id, tool, version, input, output, seconds, status, verdict, note}. status is ok, timeout, error or not-attempted (the
@@ -31,6 +36,8 @@ from fractions import Fraction
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BENCH = os.path.join(ROOT, 'benchmarks', 'equation')
 TIMEOUT = 60
+TIMEOUTS = {'singular': 900, 'msolve': 900}  # the W2e stress suite's systems
+TOOLS = ('giac', 'sympy', 'maxima', 'pari', 'qepcad', 'singular', 'msolve')
 RELATIONS = {'Equal': '=', 'NotEqual': '!=', 'Less': '<', 'LessEqual': '<=', 'Greater': '>', 'GreaterEqual': '>='}
 NAMES = {  # MathJSON function heads in each dialect
     'sympy': {'Sqrt': 'sqrt', 'Abs': 'Abs', 'Exp': 'exp', 'Ln': 'log', 'Sin': 'sin', 'Cos': 'cos', 'Tan': 'tan',
@@ -39,13 +46,13 @@ NAMES = {  # MathJSON function heads in each dialect
              'LambertW': 'LambertW', 'Floor': 'floor'},
     'maxima': {'Sqrt': 'sqrt', 'Abs': 'abs', 'Exp': 'exp', 'Ln': 'log', 'Sin': 'sin', 'Cos': 'cos', 'Tan': 'tan',
                'LambertW': 'lambert_w', 'Floor': 'floor'},
-    'pari': {}, 'qepcad': {},
+    'pari': {}, 'qepcad': {}, 'singular': {}, 'msolve': {},
 }
 CONSTANTS = {
     'sympy': {'Pi': 'pi', 'ExponentialE': 'E', 'ImaginaryUnit': 'I'},
     'giac': {'Pi': 'pi', 'ExponentialE': 'e', 'ImaginaryUnit': 'i'},
     'maxima': {'Pi': '%pi', 'ExponentialE': '%e', 'ImaginaryUnit': '%i'},
-    'pari': {}, 'qepcad': {},
+    'pari': {}, 'qepcad': {}, 'singular': {}, 'msolve': {},
 }
 
 
@@ -103,6 +110,76 @@ def expr(j, d):
     if head in NAMES[d]:
         return f"{NAMES[d][head]}({', '.join(expr(a, d) for a in args)})"
     raise Untranslatable(head)
+
+
+def polynomial(j):
+    """MathJSON as an expanded polynomial over Q: {exponent tuple as sorted (name, power) pairs: Fraction}."""
+    if isinstance(j, dict) and 'num' in j:
+        return {(): Fraction(j['num'])}
+    if isinstance(j, (int, float)):
+        return {(): Fraction(str(j))}
+    if isinstance(j, str):
+        if j in ('Pi', 'ExponentialE', 'ImaginaryUnit'):
+            raise Untranslatable(j)
+        return {((j, 1),): Fraction(1)}
+    head, args = j[0], j[1:]
+    def add(a, b):
+        out = dict(a)
+        for k, c in b.items():
+            out[k] = out.get(k, 0) + c
+            if out[k] == 0:
+                del out[k]
+        return out
+    def mul(a, b):
+        out = {}
+        for ka, ca in a.items():
+            for kb, cb in b.items():
+                e = dict(ka)
+                for v, k in kb:
+                    e[v] = e.get(v, 0) + k
+                key = tuple(sorted(e.items()))
+                out[key] = out.get(key, 0) + ca * cb
+                if out[key] == 0:
+                    del out[key]
+        return out
+    if head == 'Add':
+        out = {}
+        for a in args:
+            out = add(out, polynomial(a))
+        return out
+    if head == 'Negate':
+        return {k: -c for k, c in polynomial(args[0]).items()}
+    if head == 'Multiply':
+        out = {(): Fraction(1)}
+        for a in args:
+            out = mul(out, polynomial(a))
+        return out
+    if head == 'Power':
+        e = args[1]
+        if not (isinstance(e, dict) and 'num' in e and Fraction(e['num']).denominator == 1 and Fraction(e['num']) >= 0):
+            raise Untranslatable('a power that is not a whole number')
+        out, base = {(): Fraction(1)}, polynomial(args[0])
+        for _ in range(Fraction(e['num']).numerator):
+            out = mul(out, base)
+        return out
+    if head == 'Divide':
+        d = polynomial(args[1])
+        if list(d) != [()]:
+            raise Untranslatable('a division by a non-constant')
+        return {k: c / d[()] for k, c in polynomial(args[0]).items()}
+    raise Untranslatable(head)
+
+
+def polynomial_text(p):
+    """An expanded polynomial as `21/5*x*y^2-1` (Singular's and msolve's input)."""
+    parts = []
+    for k, c in sorted(p.items(), key=lambda kc: (-sum(e for _, e in kc[0]), kc[0])):
+        mono = '*'.join(v if e == 1 else f'{v}^{e}' for v, e in k)
+        mag = abs(c)
+        coef = str(mag.numerator) if mag.denominator == 1 else f'{mag.numerator}/{mag.denominator}'
+        body = mono if mono and mag == 1 else f'{coef}*{mono}' if mono else coef
+        parts.append(('-' if c < 0 else '+' if parts else '') + body)
+    return ''.join(parts) or '0'
 
 
 def relation(j, d):
@@ -172,6 +249,16 @@ def program(tool, case, request):
         roots = 'polrootsreal(P)' if domain == 'real' else 'polroots(P)'
         return (f'P = subst({p}, {v}, x);\nprint(factor(P));\nprint({roots});\n'
                 'F = factor(P)[,1]; for(i = 1, #F, if(poldegree(F[i]) > 2 && poldegree(F[i]) <= 11, print(polgalois(F[i]))));\n')
+    if tool in ('singular', 'msolve'):
+        if assume or params or any(r[0] != 'Equal' for r in goal_json):
+            raise Untranslatable('not a system of polynomial equations without parameters')
+        polys = [polynomial_text({k: c for k, c in polynomial(['Add', r[1], ['Negate', r[2]]]).items()}) for r in goal_json]
+        if tool == 'msolve':
+            return f"{','.join(targets)}\n0\n" + ',\n'.join(polys) + '\n'
+        return (f"LIB \"rootsmr.lib\";\nring R = 0, ({','.join(targets)}), dp;\noption(redSB);\n"
+                f"ideal I = {', '.join(polys)};\nideal G = std(I);\nprint(\"dim \" + string(dim(G)));\n"
+                "if (dim(G) == 0) {\n  print(\"vdim \" + string(vdim(G)));\n"
+                "  print(\"real \" + string(nrRootsDeterm(G)));\n}\nquit;\n")
     if tool == 'qepcad':
         if domain != 'real' or assume:
             raise Untranslatable('a complex domain or an assumption')
@@ -194,11 +281,14 @@ def run(tool, prog, sympy_python):
             'maxima': ['maxima', '--very-quiet', f'--batch={path}'],
             'pari': ['gp', '-q', '-f', '--default', 'colors=no', path],
             'qepcad': ['qepcad', '+N20000000'],
+            'singular': ['Singular', '-q', path],
+            'msolve': ['msolve', '-P', '1', '-f', path],
         }[tool]
         stdin = open(path, encoding='utf-8') if tool == 'qepcad' else subprocess.DEVNULL
         start = time.monotonic()
         try:
-            p = subprocess.run(cmd, stdin=stdin, capture_output=True, text=True, timeout=TIMEOUT, cwd=tmp)
+            p = subprocess.run(cmd, stdin=stdin, capture_output=True, text=True, timeout=TIMEOUTS.get(tool, TIMEOUT),
+                               cwd=tmp)
             status = 'ok' if p.returncode == 0 else 'error'
             out = p.stdout + p.stderr
         except subprocess.TimeoutExpired:
@@ -217,6 +307,10 @@ def clean(tool, out):
         lines = [l for l in lines if l.strip() and 'help system' not in l and 'CL-INFO' not in l
                  and not l.strip().startswith(('(Details', 'batch(', 'read and interpret', 'print(', 'display2d', 'linel', 'load(', '/tmp/', '"/tmp/'))
                  and not l.startswith('Warning: SIMPLE-WARNING')]
+    if tool == 'msolve':
+        return msolve_counts(out)
+    if tool == 'singular':
+        lines = [l for l in lines if l.split(' ')[0] in ('dim', 'vdim', 'real')] or lines[-3:]
     if tool == 'qepcad':
         if 'An equivalent quantifier-free formula:' in out:
             tail = out.split('An equivalent quantifier-free formula:', 1)[1]
@@ -224,6 +318,23 @@ def clean(tool, out):
         else:
             lines = [l for l in lines if 'Error' in l][:3] or ['no formula']
     return '\n'.join(l for l in lines if l.strip()).strip()
+
+
+def msolve_counts(out):
+    """msolve's answer (-P 1) as counts: [-1] none, [1, n, -1, []] positive dimension, else the parametrization's degree
+    (the distinct complex solutions) and the number of real points isolated."""
+    import ast
+    import re
+    text = re.sub(r'-?\d+\s*/\s*2\^-?\d+', '0', out.strip().rstrip(':'))
+    try:
+        v = ast.literal_eval(text)
+    except (ValueError, SyntaxError):
+        return out.strip()[-300:]
+    if v == [-1]:
+        return 'dim -1\ncomplex 0\nreal 0'
+    if v[0] != 0 or (v[1][0] == 1 and v[1][2] == -1):
+        return 'dim positive'
+    return f'dim 0\ncomplex {v[1][2]}\nreal {len(v[2][1])}'
 
 
 def versions(sympy_python):
@@ -240,6 +351,8 @@ def versions(sympy_python):
         'maxima': 'Maxima ' + package('maxima'),
         'pari': 'PARI/GP ' + package('pari-gp'),
         'qepcad': 'QEPCAD B ' + package('qepcad'),
+        'singular': 'Singular ' + package('singular'),
+        'msolve': 'msolve ' + package('msolve'),
     }
 
 
@@ -269,11 +382,13 @@ def main():
                 f.write(json.dumps(o, ensure_ascii=False) + '\n')
         return
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+    tools = tuple(sys.argv[sys.argv.index('--tools') + 1].split(',')) if '--tools' in sys.argv else TOOLS
     ids = {c['id'] for c in cases}
     tool_versions = versions(sympy_python)
-    out = [o for o in old if only and not o['id'].startswith(only) and o['id'] in ids]
+    selected = lambda o: (not only or o['id'].startswith(only)) and o['tool'] in tools
+    out = [o for o in old if (only or '--tools' in sys.argv) and not selected(o) and o['id'] in ids]
     for case in (c for c in cases if not only or c['id'].startswith(only)):
-        for tool in ('giac', 'sympy', 'maxima', 'pari', 'qepcad'):
+        for tool in tools:
             try:
                 prog = program(tool, case, requests.get(case['id']))
             except Untranslatable as e:
@@ -288,7 +403,7 @@ def main():
                         'note': note})
             print(f"{case['id']:18} {tool:7} {status:8} {seconds:7.3f}s  {text[:90]!r}", flush=True)
     order = {c['id']: i for i, c in enumerate(cases)}
-    out.sort(key=lambda o: (order.get(o['id'], 1 << 30), ('giac', 'sympy', 'maxima', 'pari', 'qepcad').index(o['tool'])))
+    out.sort(key=lambda o: (order.get(o['id'], 1 << 30), TOOLS.index(o['tool'])))
     with open(path_out, 'w', encoding='utf-8') as f:
         for o in out:
             f.write(json.dumps(o, ensure_ascii=False) + '\n')

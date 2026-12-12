@@ -5,7 +5,8 @@
 //
 // benchmarks/equation/cases.jsonl: every field present and typed, ids unique, the rung between 1 and 5, the answer
 // written as the rung says (rung 2 is "No solution", rung 4 an approximate value), a schema-7 case with its expected
-// text, a pending case with its written answer; requests.jsonl and grades.tsv list the same cases in the same order.
+// text, a pending case with its written answer, a solution count (W2e, w2-spec.md §8.2) of whole numbers; requests.jsonl
+// and grades.tsv list the same cases in the same order.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ const dir = path.join(root, 'benchmarks/equation');
 const WAVES = new Set(['phase1', 'W2', 'W3', 'W4', 'W5', 'W6']);
 const GROUPS = new Set(['A', 'parked']);
 const FIELDS = new Set(['id', 'rows', 'domain', 'targets', 'family', 'wave', 'rung', 'form', 'expected', 'answer',
-  'alternatives', 'weaker', 'wrong', 'derivation', 'source', 'group', 'parked', 'crosscheck', 'proposed', 'lane']);
+  'alternatives', 'weaker', 'wrong', 'derivation', 'source', 'group', 'parked', 'crosscheck', 'proposed', 'lane', 'count']);
 
 export function validate(casesText, requestsText, gradesText) {
   const problems = [];
@@ -43,6 +44,13 @@ export function validate(casesText, requestsText, gradesText) {
     if (c.parked !== undefined && typeof c.parked?.vector !== 'string') bad('parked: {vector}');
     if (c.lane !== undefined && c.lane !== 'weekly') bad('lane: weekly, or absent (every pull request)');
     if (c.proposed !== undefined && (typeof c.proposed !== 'string' || !c.proposed)) bad('proposed: a note');
+    if (c.count !== undefined) {
+      const whole = v => Number.isInteger(v) && v >= 0;
+      if (typeof c.count !== 'object' || c.count === null || !whole(c.count.complex)) bad('count: {complex, real?}, whole numbers');
+      else if (c.count.real !== undefined && (!whole(c.count.real) || c.count.real > c.count.complex)) bad('count.real: a whole number, at most count.complex');
+      else if (c.domain === 'real' && c.count.real === undefined) bad('a real case with a count gives count.real');
+      for (const k of Object.keys(c.count ?? {})) if (k !== 'complex' && k !== 'real') bad(`count: unknown field ${k}`);
+    }
     if (c.group === 'parked') {
       if (c.form !== 'pending' || typeof c.answer !== 'string') bad('a parked case carries its written answer until it first runs');
       if (typeof c.parked?.recorded !== 'string') bad('a parked case carries its recorded answer');
