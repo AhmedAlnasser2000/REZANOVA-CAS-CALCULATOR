@@ -189,3 +189,8 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **The sources Gemini cited** are still unread (this session's network allows no research hosts); the user is bringing them. Hart–van Hoeij–Novocin's per-coefficient CLD bounds and column schedule may lower the lifting precision further.
   - **L² is measured again in W2b** and removed only with the user's approval (user, 2026-12-11).
   - **Long root-of polynomials in answers** (seen on `w2-fact-013`, S₅·S₃ = 0): each answer line scrolls horizontally on its own (about 3,300 px in a 760 px card), so a degree-32 polynomial must be scrolled to read. Nothing is clipped; a presentation question for the U waves (naming a repeated polynomial once, or wrapping).
+- 2026-12-11 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] Left open by W2c (several variables, `docs/architecture/equation/w2-spec.md` §6.7):
+  - **W2c's benchmark cases** (`w2-mvfact-001`–`005`, `w2-cad-003`): proposed with the pull request; the user approves or changes them there.
+  - **Radicals of a negated product:** the factored (x² + a)² − 5(x² + a) + 4 = 0 answers √(−4(a − 1))/2 where √(1 − a) is simpler (`w2-mvfact-004`, weaker form). The simplifier's (W5, SIMPLIFY-DESIGN1), not the factorizer's.
+  - **Wang 1978's fifteen polynomials** are not in W2c's tests (the paper's table was not available); the user may bring it.
+  - **The parked slow runs' recorded outputs may go stale where W2c applies** (closed forms where a root-of stood): SLOWRUNS1 checks them.

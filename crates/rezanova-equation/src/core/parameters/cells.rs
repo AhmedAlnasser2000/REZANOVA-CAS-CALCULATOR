@@ -80,6 +80,53 @@ pub struct Projection {
     pub polys: Vec<P>,
 }
 
+/// W2c: the irreducible factors over ℚ of a primitive part (integer coefficients, positive degree in x), each in
+/// `bivariate::primitive`'s canonical form; past the cap, the part itself as before.
+fn irreducible_x(ctx: &mut Ctx, pp: &[P]) -> Res<Vec<BPoly>> {
+    // As a level-2 polynomial over ℤ: x₁ = p, x₂ = x.
+    let mut list = Vec::new();
+    for (i, c) in pp.iter().enumerate() {
+        for (j, q) in c.iter().enumerate() {
+            if !q.num.is_zero() {
+                demand(
+                    q.den.is_one(),
+                    Code::VerificationFailed,
+                    "a primitive part with a denominator",
+                )?;
+                list.push((vec![j, i], q.num.clone()));
+            }
+        }
+    }
+    let r = crate::core::algebra::multivariate::build(ctx, list, 2)?;
+    let Some(f) = crate::core::algebra::factor_multivariate::factor_capped(ctx, &r, 2)? else {
+        return Ok(vec![pp.to_vec()]);
+    };
+    if f.factors.len() < 2 {
+        return Ok(vec![pp.to_vec()]);
+    }
+    let mut out = Vec::with_capacity(f.factors.len());
+    for (g, _) in f.factors {
+        let mut b: BPoly = Vec::new();
+        for (e, c) in crate::core::algebra::recursive::terms(&g, 2) {
+            let (j, i) = (e[0], e[1]);
+            if b.len() <= i {
+                b.resize(i + 1, Vec::new());
+            }
+            if b[i].len() <= j {
+                b[i].resize(j + 1, Rational::integer(BigInt::ZERO));
+            }
+            b[i][j] = rational(ctx, c, BigInt::ONE)?;
+        }
+        demand(
+            deg_x(&b) > 0,
+            Code::VerificationFailed,
+            "a factor of a primitive part free of x",
+        )?;
+        out.push(primitive(ctx, &b)?);
+    }
+    Ok(out)
+}
+
 /// The projection of the atoms (`projection`).
 pub fn projection(ctx: &mut Ctx, atoms: &[ParamAtom]) -> Res<Projection> {
     let mut polys: Vec<P> = Vec::new();
@@ -92,7 +139,19 @@ pub fn projection(ctx: &mut Ctx, atoms: &[ParamAtom]) -> Res<Projection> {
         polys.push(content(ctx, &b)?);
         let pp = primitive(ctx, &b)?;
         if deg_x(&pp) > 0 {
-            prims.push(pp);
+            #[cfg(feature = "profile")]
+            {
+                let mut terms = Vec::new();
+                for (i, c) in pp.iter().enumerate() {
+                    for (j, q) in c.iter().enumerate() {
+                        if !q.num.is_zero() {
+                            terms.push((vec![i, j], q.clone()));
+                        }
+                    }
+                }
+                crate::core::profile::shape("cells", 0, &terms);
+            }
+            prims.extend(irreducible_x(ctx, &pp)?);
         }
     }
     let basis = coprime_basis(ctx, &prims)?;

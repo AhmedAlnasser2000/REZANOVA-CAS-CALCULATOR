@@ -199,6 +199,25 @@ impl Ctx {
         self.allocate(limbs)
     }
 
+    /// Runs `f` with at most `cap` further units of work (W2c's absolute cap, `review-evaluation.md` A3). A work stop
+    /// caused by the cap is cleared and gives `None`, so the caller keeps its other path on the budget left; a stop
+    /// of the context's own budgets is kept and returned.
+    pub fn capped<T>(&mut self, cap: u64, f: impl FnOnce(&mut Ctx) -> Res<T>) -> Res<Option<T>> {
+        let outer = self.work_budget;
+        let limit = self.work.saturating_add(cap).min(outer);
+        self.work_budget = limit;
+        let r = f(self);
+        self.work_budget = outer;
+        match r {
+            Ok(v) => Ok(Some(v)),
+            Err(e) if e.code == Code::Resource(Stop::Work) && limit < outer && self.stopped == Some(Stop::Work) => {
+                self.stopped = None;
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
+    }
+
     /// Chooses how isolating intervals are narrowed (tests and measurements; the default is quadratic).
     pub fn set_refinement(&mut self, r: Refinement) {
         self.refinement = r;

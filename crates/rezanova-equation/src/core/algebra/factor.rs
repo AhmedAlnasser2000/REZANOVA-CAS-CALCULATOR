@@ -14,6 +14,7 @@
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::{QQ, ZZ};
+use crate::core::algebra::factor_multivariate::{Bivariate, Several};
 use crate::core::algebra::finite_field::{
     fp_distinct_degree, fp_factor_square_free, fp_from_big, fp_is_square_free, fp_monic,
 };
@@ -46,11 +47,22 @@ pub struct Factoring {
     pub lll: LllKind,
     /// How polynomials over a number field are factored (W2b).
     pub nf: NfMethod,
+    /// How polynomials in two variables are factored (W2c; EEZ by measurement, user decision 29).
+    pub mv2: Bivariate,
+    /// How polynomials in three or more variables are factored (W2c; the hybrid by measurement, user decision 30).
+    pub mvn: Several,
+    /// The absolute work cap of one factorization in several variables where the engine uses it (W2c,
+    /// `review-evaluation.md` A3): past it the caller keeps today's path.
+    pub mv_cap: u64,
 }
 
 /// The default threshold: the largest count in any recorded run (18, L417 over ℂ), so every recorded run keeps
 /// today's path (w2-spec.md §4 gives the measured crossover).
 pub const DEFAULT_THRESHOLD: usize = 18;
+
+/// The cap of one factorization in several variables at the wiring points: 10⁸ work units, about a second natively
+/// (W2c, user decision 31, from `measurement.md`).
+pub const DEFAULT_MV_CAP: u64 = 100_000_000;
 
 impl Default for Factoring {
     fn default() -> Factoring {
@@ -62,6 +74,9 @@ impl Default for Factoring {
             threshold: DEFAULT_THRESHOLD,
             lll: LllKind::Integral,
             nf: NfMethod::RelativeVanHoeij,
+            mv2: Bivariate::Eez,
+            mvn: Several::Hybrid,
+            mv_cap: DEFAULT_MV_CAP,
         }
     }
 }

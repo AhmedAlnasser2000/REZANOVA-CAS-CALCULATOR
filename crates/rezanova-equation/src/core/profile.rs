@@ -59,6 +59,32 @@ pub struct Profile {
     /// W2b: every exact zero decision by certified disks and Liouville's bound (`decide_value`): its work and whether
     /// the value was zero (the costly case, refined down to the bound).
     pub liouville: Vec<(u64, bool)>,
+    /// W2c: every polynomial in several variables met where a multivariate factorizer would be wired, in order.
+    pub shapes: Vec<ShapeRecord>,
+}
+
+/// W2c: one polynomial at a wiring point of the multivariate factorizer: "cad" (a primitive part in Lazard's
+/// projection), "cells" (a primitive part in the one-parameter cells) or "product" (a polynomial side the zero-product
+/// split sees, in the target and the parameters, not written as a product).
+#[derive(Clone, Debug, Default)]
+pub struct ShapeRecord {
+    /// The wiring point.
+    pub site: &'static str,
+    /// The partial degrees of the variables present, the main variable first.
+    pub degrees: Vec<usize>,
+    /// The total degree.
+    pub total: usize,
+    /// The number of terms.
+    pub terms: usize,
+    /// The largest bit length of a coefficient's numerator or denominator.
+    pub bits: u64,
+    /// The number of irreducible factors over ℚ of a univariate image in the main variable, at the first of eight
+    /// points that keeps the degree with a square-free image (observed on a separate context). It bounds the
+    /// polynomial's own number of factors of positive degree in the main variable; 1 proves it irreducible. None when
+    /// no point qualified.
+    pub image_factors: Option<usize>,
+    /// The terms as text, to count distinct polynomials.
+    pub key: String,
 }
 
 /// W2b: one search for the zeros of a polynomial with algebraic coefficients (`decision/univariate.rs::zeros_of`).
@@ -327,6 +353,127 @@ pub fn liouville(work: u64, zero: bool) {
         return;
     }
     PROFILE.with(|p| p.borrow_mut().liouville.push((work, zero)));
+}
+
+/// W2c: marks work charged from now on as the profile's own observation (true) or the run's again (false).
+pub fn observe(on: bool) {
+    OBSERVING.with(|o| *o.borrow_mut() = on);
+}
+
+/// W2c: a polynomial met at a wiring point, as terms over ℤ (exponents per variable) with `main` its main variable.
+pub fn shape_int(site: &'static str, main: usize, terms: &[(Vec<usize>, BigInt)]) {
+    if OBSERVING.with(|o| *o.borrow()) {
+        return;
+    }
+    OBSERVING.with(|o| *o.borrow_mut() = true);
+    let mut ctx = Ctx::new(u64::MAX / 4, u64::MAX / 4);
+    let rational: Option<Vec<(Vec<usize>, crate::core::algebra::rational::Rational)>> = terms
+        .iter()
+        .map(|(e, c)| {
+            crate::core::algebra::rational::r_from_integer(&mut ctx, c)
+                .ok()
+                .map(|q| (e.clone(), q))
+        })
+        .collect();
+    OBSERVING.with(|o| *o.borrow_mut() = false);
+    if let Some(rational) = rational {
+        shape(site, main, &rational);
+    }
+}
+
+/// W2c: a polynomial met at a wiring point, as terms over ℚ (exponents per variable) with `main` its main variable.
+/// Its shape and a univariate image's factor count are observed on a separate context.
+pub fn shape(site: &'static str, main: usize, terms: &[(Vec<usize>, crate::core::algebra::rational::Rational)]) {
+    if OBSERVING.with(|o| *o.borrow()) || terms.is_empty() {
+        return;
+    }
+    let width = terms.iter().map(|(e, _)| e.len()).max().unwrap_or(0);
+    let mut partial = vec![0usize; width];
+    let mut total = 0usize;
+    let mut bits = 0u64;
+    for (e, c) in terms {
+        for (i, &k) in e.iter().enumerate() {
+            partial[i] = partial[i].max(k);
+        }
+        total = total.max(e.iter().sum());
+        bits = bits.max(c.num.bit_len()).max(c.den.bit_len());
+    }
+    let mut degrees = vec![partial.get(main).copied().unwrap_or(0)];
+    degrees.extend(
+        partial
+            .iter()
+            .enumerate()
+            .filter(|&(i, &d)| i != main && d > 0)
+            .map(|(_, &d)| d),
+    );
+    let mut key: Vec<String> = terms
+        .iter()
+        .map(|(e, c)| format!("{e:?}:{}/{}", c.num, c.den))
+        .collect();
+    key.sort();
+    OBSERVING.with(|o| *o.borrow_mut() = true);
+    let image_factors = observe_image(main, width, terms).ok().flatten();
+    OBSERVING.with(|o| *o.borrow_mut() = false);
+    PROFILE.with(|p| {
+        p.borrow_mut().shapes.push(ShapeRecord {
+            site,
+            degrees,
+            total,
+            terms: terms.len(),
+            bits,
+            image_factors,
+            key: key.join(" "),
+        })
+    });
+}
+
+/// The factor count over ℚ of the image in the main variable at the first of eight points (the other variables set
+/// to 2 + 3a + 5i) that keeps the main degree and gives a square-free image.
+fn observe_image(
+    main: usize,
+    width: usize,
+    terms: &[(Vec<usize>, crate::core::algebra::rational::Rational)],
+) -> Res<Option<usize>> {
+    use crate::core::algebra::rational::{r_add, r_multiply, rational};
+    let mut ctx = Ctx::new(u64::MAX / 4, u64::MAX / 4);
+    let d = terms
+        .iter()
+        .map(|(e, _)| e.get(main).copied().unwrap_or(0))
+        .max()
+        .unwrap_or(0);
+    if d == 0 {
+        return Ok(None);
+    }
+    for a in 0..8u64 {
+        let mut values = Vec::with_capacity(width);
+        for i in 0..width as u64 {
+            values.push(rational(&mut ctx, BigInt::from(2 + 3 * a + 5 * i), BigInt::ONE)?);
+        }
+        let zero = rational(&mut ctx, BigInt::ZERO, BigInt::ONE)?;
+        let mut image = vec![zero; d + 1];
+        for (e, c) in terms {
+            let mut t = c.clone();
+            for (i, &k) in e.iter().enumerate() {
+                if i == main {
+                    continue;
+                }
+                for _ in 0..k {
+                    t = r_multiply(&mut ctx, &t, &values[i])?;
+                }
+            }
+            let m = e.get(main).copied().unwrap_or(0);
+            image[m] = r_add(&mut ctx, &image[m], &t)?;
+        }
+        if image[d].num.is_zero() {
+            continue;
+        }
+        let f = crate::core::algebra::factor::factor_q(&mut ctx, &image)?;
+        if f.factors.iter().any(|(_, m)| *m > 1) {
+            continue;
+        }
+        return Ok(Some(f.factors.iter().filter(|(g, _)| g.len() > 1).count()));
+    }
+    Ok(None)
 }
 
 /// Returns this thread's records and clears them.

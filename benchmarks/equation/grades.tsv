@@ -347,3 +347,9 @@ w2-fact-012	fail	6
 w2-fact-013	weaker form	3
 w2-numfield-004	pass	1
 w2-numfield-005	pass	1
+w2-mvfact-001	pass	1
+w2-mvfact-002	pass	1
+w2-mvfact-003	pass	1
+w2-mvfact-004	weaker form	1
+w2-mvfact-005	pass	1
+w2-cad-003	pass	1

@@ -14,6 +14,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::core::algebra::factor_multivariate::factor_capped;
 use crate::core::cad::recursive::{
     RPoly, canonical, content, coprime_basis, degree, discriminant, gcd, is_zero, key, lc, primitive, resultant, tc,
     true_level, variable,
@@ -83,7 +84,14 @@ pub fn project(ctx: &mut Ctx, inputs: &[(RPoly, usize)], n: usize, constraint: O
                 pp = RPoly::List(pp.list()[shift..].to_vec());
             }
             if degree(&pp) > 0 {
-                prims.push(pp);
+                #[cfg(feature = "profile")]
+                crate::core::profile::shape_int("cad", k - 1, &crate::core::cad::recursive::terms(&pp, k));
+                // W2c: the irreducible factors, so that those of degree ≤ 2 in xₖ get closed forms and the
+                // resultants are taken of smaller polynomials; past the cap, the primitive part as before.
+                match factor_capped(ctx, &pp, k)? {
+                    Some(f) if f.factors.len() > 1 => prims.extend(f.factors.into_iter().map(|(g, _)| g)),
+                    _ => prims.push(pp),
+                }
             }
         }
         let b = coprime_basis(ctx, &prims, k)?;
