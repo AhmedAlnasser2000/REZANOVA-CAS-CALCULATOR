@@ -658,9 +658,19 @@ fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> 
 /// The cylindrical decomposition of ℝⁿ, partial where the truth is fixed early. With quantifiers, the cells of the
 /// free levels carry the quantified formula's truth. `full` lifts every cell to full dimension, without early truth
 /// or an equational constraint (a second derivation) (`decompose`); its bound levels lift sectors only where the
-/// solver's would (W2d decision 51, `CadSettings::verifier_sectors`).
+/// solver's would (W2d decision 51, `CadSettings::verifier_sectors`). Without `full`, a problem homogeneous in bound
+/// variables is first split on them when `CadSettings::homogeneity` is on (`homogeneous::split`, W2d decisions 42
+/// and 52; off by default).
 /// W2d profile section (feature `profile` only): the work of `decompose`.
 pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
+    // W2d (spec §7.2.4): one variable fewer where the bound variables' homogeneity allows; not in the second
+    // derivation, which re-checks it.
+    if !full
+        && store.ctx.cad().homogeneity
+        && let Some(p) = crate::core::cad::homogeneous::split(&mut store.ctx, problem)?
+    {
+        return decompose(store, &p, full);
+    }
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;

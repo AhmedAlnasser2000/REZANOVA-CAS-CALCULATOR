@@ -20,3 +20,4 @@ Each W2d step that leaves every recorded output unchanged (the referee checks pa
 | 10/n | base, polynomial | unchanged | unchanged | — |
 | 12/n: sectors first and sectors only at bound levels | base, polynomial, responses | — | unchanged | — |
 | 13/n: direct isolation over ℚ(θ); the verifier lifting sectors only (decision 51) | base, polynomial, responses | — | unchanged | — |
+| 14/n: the homogeneity split, off by default (decision 52; also checked on) | base, polynomial, responses | — | unchanged | — |

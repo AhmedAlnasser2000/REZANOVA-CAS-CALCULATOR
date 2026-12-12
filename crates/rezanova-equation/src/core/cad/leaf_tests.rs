@@ -356,6 +356,33 @@ fn merges_across_lazard_only_critical_points_in_three_variables() {
 
 // ---- W2d: known zeros (spec §7.2.2) ----
 
+/// The relation problem of MathJSON rows with the given targets, on a store with the given settings.
+fn rows_problem(
+    rows: &[&str],
+    targets: &[&str],
+    settings: crate::core::cad::CadSettings,
+) -> (ExpressionStore, crate::core::representation::relation::RelationProblem) {
+    let mut s = store();
+    s.ctx.set_cad(settings);
+    let mut relations = Vec::new();
+    let mut formulas = Vec::new();
+    for row in rows {
+        let j = parse(row).unwrap_or_else(|e| panic!("{row}: {}", e.message));
+        let f = read_formula(&mut s, &j)
+            .unwrap()
+            .unwrap_or_else(|e| panic!("{row}: {e:?}"));
+        match canonical_formula(&mut s, &f, false).unwrap() {
+            Formula::Rel(r) => relations.push(r),
+            other => formulas.push(other),
+        }
+    }
+    let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+    let mut input = ProblemInput::new(Domain::Real, relations, names);
+    input.formulas = formulas;
+    let problem = relation_problem(&mut s, input).unwrap();
+    (s, problem)
+}
+
 /// The decomposition's leaves as (sample, truth), with the given settings.
 fn leaf_truths(
     rows: &[&str],
@@ -526,5 +553,91 @@ fn field_sectors_give_the_same_truths() {
                 assert_eq!(ta, tb, "{rows:?}");
             }
         }
+    }
+}
+
+/// W2d (spec §7.2.4, decision 42): a problem homogeneous in bound variables of its innermost block is split on the
+/// outermost of them, and its answer, verified, is the answer without the split. The split applies to each case below.
+#[test]
+fn the_homogeneity_split_gives_the_same_answers() {
+    use crate::core::decide::{decide_equation, verify_equation_outcome};
+    // Off by default (decision 52).
+    let off = crate::core::cad::CadSettings::default();
+    let on = crate::core::cad::CadSettings {
+        homogeneity: true,
+        ..off
+    };
+    // (row, targets, the answer)
+    let cases: &[(&str, &[&str], &str)] = &[
+        // Even degree 2 in {a, b}: the case a = −1 is dropped.
+        (
+            r#"["ForAll","a",["ForAll","b",["LessEqual",["Multiply","a","b"],["Multiply","m",["Add",["Power","a",2],["Power","b",2]]]]]]"#,
+            &["m"],
+            "[1/2, +inf)",
+        ),
+        // Odd degree 1 in {y}: the cases y = 1, −1 and 0.
+        (
+            r#"["ForAll","y",["GreaterEqual",["Multiply","x","y"],0]]"#,
+            &["x"],
+            "{0}",
+        ),
+        (
+            r#"["Exists","y",["Greater",["Multiply",["Add","x",1],["Power","y",2]],0]]"#,
+            &["x"],
+            "(-1, +inf)",
+        ),
+        (
+            r#"["Exists","y",["Exists","z",["Less",["Add",["Power","y",2],["Multiply","x","y","z"],["Power","z",2]],0]]]"#,
+            &["x"],
+            "(-inf, -2) ∪ (2, +inf)",
+        ),
+        (
+            r#"["ForAll","y",["GreaterEqual",["Multiply",["Power","y",3],["Subtract","x",1]],0]]"#,
+            &["x"],
+            "{1}",
+        ),
+        // The innermost block only: {b} under ∃, inside ∀a.
+        (
+            r#"["ForAll","a",["Exists","b",["GreaterEqual",["Multiply","a","b"],0]]]"#,
+            &[],
+            "True",
+        ),
+    ];
+    for (row, targets, expected) in cases {
+        let (mut s, problem) = rows_problem(&[row], targets, on);
+        let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+        let cp = cad_problem(&mut s, &problem, &names).unwrap().expect("polynomial");
+        let split = crate::core::cad::homogeneous::split(&mut s.ctx, &cp).unwrap();
+        assert!(split.is_some_and(|p| p.n == cp.n - 1), "{row}");
+        let mut answers = Vec::new();
+        for settings in [on, off] {
+            let (mut s, problem) = rows_problem(&[row], targets, settings);
+            let o = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{row}: {e:?}"));
+            verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{row}: {e:?}"));
+            answers.push(crate::core::test_support::describe(&mut s, &o));
+        }
+        assert_eq!(answers[0], answers[1], "{row}");
+        assert_eq!(answers[0], *expected, "{row}");
+    }
+}
+
+/// The split does not apply without homogeneity in the innermost block, nor without quantifiers.
+#[test]
+fn the_homogeneity_split_steps_aside() {
+    let on = crate::core::cad::CadSettings::default();
+    for (row, targets) in [
+        (
+            r#"["ForAll","y",["Greater",["Add",["Power","y",2],["Multiply","x","y"],1],0]]"#,
+            &["x"][..],
+        ),
+        (r#"["Less",["Add",["Power","x",2],["Power","y",2]],1]"#, &["x", "y"][..]),
+    ] {
+        let (mut s, problem) = rows_problem(&[row], targets, on);
+        let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+        let cp = cad_problem(&mut s, &problem, &names).unwrap().expect("polynomial");
+        assert!(
+            crate::core::cad::homogeneous::split(&mut s.ctx, &cp).unwrap().is_none(),
+            "{row}"
+        );
     }
 }

@@ -7,6 +7,7 @@ pub mod decompose;
 pub mod feasible;
 pub mod fiber;
 pub mod field_roots;
+pub mod homogeneous;
 pub mod locate;
 pub mod projection;
 pub mod recursive;
@@ -44,6 +45,11 @@ pub struct CadSettings {
     /// The verifier's second decomposition lifts sectors only, stopping at the first deciding cell, where the
     /// solver's would (true, decision 51), or every cell of a bound level (false, before decision 51); spec §7.2.3.
     pub verifier_sectors: bool,
+    /// The solver's decompositions split a problem homogeneous in bound variables of its innermost block on the
+    /// outermost of them (true), or decompose it as given (false); spec §7.2.4, decisions 42 and 52. Off by default
+    /// (decision 52): on case 8, the only such case measured, the split's v = 0 cases made the run stop. The
+    /// verifier's second decomposition never splits.
+    pub homogeneity: bool,
 }
 
 impl Default for CadSettings {
@@ -60,6 +66,7 @@ impl Default for CadSettings {
             sectors_only: true,
             field_sectors: true,
             verifier_sectors: true,
+            homogeneity: false,
         }
     }
 }

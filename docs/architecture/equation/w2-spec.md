@@ -143,6 +143,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
 49. **Work-only re-pins are approved as W2d's steps land** (user: "Approve work-only re-pins (Recommended)"): whenever every recorded output is unchanged (the referee checks pass), work and allocation pins are re-pinned, each step's totals before and after listed in the dossier's `pins.md`. Any output change still comes to the user first.
 50. **Where only one legal order exists, the reuse is written in this spec (§7.2.5) and the verifier's documentation, not on each answer** (user: "In the spec and verifier docs (Recommended)"). The CAD verifier passes or fails and writes no proof record, so a per-answer note would change recorded outputs; this replaces decision 40's "the proof record says so". The CAD verifier itself stays in W2d (decision 39); only its proof-strength upgrade was deferred.
 51. **The verifier's second decomposition lifts sectors only wherever the solver's would** (user: "Sectors only too (Recommended)"), stopping at the first deciding cell, instead of lifting every cell of a bound level (§7.2.3's earlier "neither change applies in `full` mode"). The verifier still re-derives the answer in another legal order, with its own projection and cells. The sectors-only rule is no longer re-checked by the verifier itself. It is a theorem (McCallum 1993; Strzeboński 2000), and unit tests and mutations compare it with full lifting. Measured on case 8 (IMO 2006 P3): with full lifting the verifier stops at 19.7·10⁹ units; with sectors only, the case solves and verifies in about 10 s (§7.2.3).
+52. **The homogeneity split is built but off by default** (user: "Built, off by default (Recommended)"), behind `CadSettings::homogeneity`, with its unit tests (§7.2.4). As decided in 42, with the v = 0 cases, it made case 8, the only bound-homogeneous case measured, stop at 2·10¹⁰ units instead of solving in 10 s. Without the v = 0 cases, which is sound where the formula is closed under ∀ or open under ∃, it saved 2%. It is switched on only if a later problem measures a gain.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -792,6 +793,17 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 **When every atom has even degree,** the v < 0 case equals the v > 0 case after ṽ ↦ −ṽ, and is dropped. IMO P3 then needs the cases c = 1 and c = 0.
 
 **Outputs are unchanged** (truth values only). Region cones (free variables) and weighted homogeneity stay deferred (decision 48).
+
+**Built (14/n), off by default (decision 52):**
+- **The code:** `cad/homogeneous.rs`, called at the start of the solver's decompositions (not the verifier's second one, which re-checks it).
+- **S:** the largest subset of the innermost block in which every atom is homogeneous. The pivot is its outermost variable, and the cases are joined inside the block's quantifiers.
+- **Tests:** unit tests compare six verified answers with the split on and off (even and odd degrees, ∀ and ∃, two blocks), and check where it does not apply.
+- **Measured on case 8** (IMO 2006 P3, the only bound-homogeneous case in the benchmark and recorded runs):
+  - without the split, it solves in 10.1 s (4.63·10⁸ units);
+  - with it as decided, it stops at 2·10¹⁰. The v = 0 cases' polynomials meet the main case's in the projection, whose cost rises from 1.5·10⁸ to 4.6·10⁹, and the field gcds take 1.5·10¹⁰;
+  - without the v = 0 cases (sound where the formula is closed under ∀ or open under ∃, as v ≠ 0 is dense), it solves in 9.45 s (4.53·10⁸, 2% less).
+- **Why the gain is small:** the plain CAD already exploits homogeneity. Projecting a polynomial homogeneous in the bound variables gives homogeneous polynomials, which factor into powers of a variable and polynomials in the free ones.
+- **Recorded outputs and work pins** are unchanged, with the split on and off.
 
 #### 7.2.5 The verifier (decisions 39 and 40)
 
