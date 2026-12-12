@@ -38,7 +38,7 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 14 | F. Winkler, "A p-adic approach to the computation of Gröbner bases", J. Symbolic Comput. 6 (1988) 287–304 | Lucky primes and lifting | to bring |
 | 15 | F. Pauer, "On lucky ideals for Gröbner basis computations", J. Symbolic Comput. 14 (1992) 471–482 | When a modular basis certifies the rational one | to bring |
 | 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | to bring |
-| 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | to bring |
+| 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
 | 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | to bring |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
@@ -83,3 +83,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **Batch 2** (2026-12-12) brought 25, 28 and 29. It also brought two sources not on the list: Li, Moreno Maza, Schost, "Fast arithmetic for triangular sets: from theory to practice" (J. Symbolic Comput. 44, 2009), and Bächler, Gerdt, Lange-Hegermann, Robertz, "Algorithmic Thomas decomposition of algebraic and differential systems" (arXiv:1108.0817).
 
 **Batch 3** (2026-12-12) brought the published versions of 20 and 21. It also brought three sources not on the list: Faugère's F5 report (version 1.2 of the ISSAC 2002 paper); Dönch, "Characterization of relative Gröbner bases" (J. Symbolic Comput. 55, 2013); and Kim, Paek, Kim, Byon, "An algorithm for computing Gröbner basis and the complexity evaluation" (arXiv:1507.03217). Of the arXiv fetches, 8, 9 and 13 are still to read.
+
+**Batch 4** (2026-12-12) brought 17. It also brought four sources not on the list: Hofstadler, Levandovskyy, "Modular algorithms for computing Gröbner bases in free algebras" (arXiv:2502.11606); Moreno Maza, "Modular algorithms for computing triangular decompositions of polynomial systems" (invited-talk abstract); Suzuki, "Computing Gröbner bases within linear algebra and its implementation" (ISSAC 2009 poster); and Ma, "A new type of Gröbner basis and its complexity" (arXiv:2202.09493). The notes suggest two additions, for the user to decide: Gao–Volny–Wang (Math. Comp. 85, 2016) and Böhm–Decker–Fieker–Pfister (Math. Comp. 84, 2015).

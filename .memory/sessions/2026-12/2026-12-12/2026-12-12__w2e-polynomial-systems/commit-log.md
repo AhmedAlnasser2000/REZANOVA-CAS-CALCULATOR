@@ -33,3 +33,6 @@
 8. `a71e3b03` 8/n: notes on batch 1 (`literature-notes.md`): Decker–Greuel–Pfister, Lecerf, Rouillier–Roy–Safey El Din, Safey El Din–Schost, and Bernasconi et al.
 9. `62062f78` 9/n: sources 8, 9, 13, 20 and 21, fetched from arXiv. Source 1 still has to be brought, since HAL's files are served from a blocked host.
 10. `0ab2d271` 10/n: notes on batch 2 (triangular decompositions): Lazard 1991, Gianni–Trager–Zacharias, Chen–Moreno Maza 2012, Li–Moreno Maza–Schost, and the Thomas decomposition.
+11. `3775a9f2` 11/n: the commit log through 10/n.
+12. `83aa6804` 12/n: notes on batch 3 (Gröbner bases with signatures): the Eder–Faugère survey, Roune–Stillman, Faugère's F5 report, Dönch, and Kim et al.
+13. 13/n: notes on batch 4 (modular methods and their checks): Idrees–Pfister–Steidel (source 17), Hofstadler–Levandovskyy, Moreno Maza's abstract, Suzuki, and Ma. Theorem 2.4 and the signature cover criterion become the two candidate certificates for the second question.

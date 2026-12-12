@@ -259,3 +259,89 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
   - whether signatures pay off once Gate 0's other walls are gone;
   - and, for Q2, whether a signature run's representations can replace the verifier's tracked cofactors.
 - **Still needed for Q3:** F4 itself (19), Traverso's trace (18), and the modular papers (14–17).
+
+## Batch 4 (2026-12-12): modular methods and their checks
+
+### 17. Idrees, Pfister, Steidel, "Parallelization of modular algorithms" (arXiv:1005.5663v2; J. Symbolic Comput. 46, 2011; read in full)
+
+- **modStd** (Singular's `modstd.lib`):
+  - compute bases modulo several primes;
+  - keep the primes whose leading monomials agree with the majority (`deleteUnluckyPrimesSB`);
+  - lift by the Chinese remainder theorem and the Farey (rational reconstruction) map;
+  - run a cheap test modulo a fresh prime (`pTestSB`);
+  - then run the exact check over ℚ, adding primes until it passes.
+- **Theorem 2.4 is the key result:** if
+  - G ⊆ ℚ[X] is a Gröbner basis of ⟨G⟩,
+  - I ⊆ ⟨G⟩, and
+  - LM(G) = LM(Gₚ) for one prime p not dividing a denominator of the input,
+
+  then I = ⟨G⟩. Here Gₚ is a Gröbner basis of Iₚ, the input reduced mod p.
+  - Arnold (source 16) proved it for homogeneous ideals. This paper proves it for any global ordering and inhomogeneous input, through weighted homogenization and Hilbert functions. Our grevlex is global.
+  - **So ⟨G⟩ ⊆ I needs no cofactors.** It follows from one basis computed mod p, with the same leading monomials.
+  - **This bears directly on Gate 0's candidate D.** Our verifier proves ⟨G⟩ ⊆ I with a basis that tracks every input's cofactor. That basis is 130 times the plain one on Heart (99% of the run) and 226 times on Boon (93%), and it is where Eco-8 stops.
+- **Cost of the exact check** (Tables 1–2, Singular 3-1-2):
+  - Homogenized Cyclic-7 takes 3,436 s with the check and 52 s without. The check is "G is a Gröbner basis of ⟨G⟩" (S-pairs over ℚ) plus "I ⊆ ⟨G⟩".
+  - Cyclic-8 is 8,271 s against 7,929 s without it.
+  - Plain `std` runs out of memory on Cyclic-8. On Paris-ilias13 it takes 37,734 s against 1,159 s for modStd.
+- **Without the check, the result can be wrong.** A footnote shows Magma V2.16 returning a wrong basis for Cyclic-5 with the constant replaced by a product of all primes below 2³². This supports decision 66's exact check.
+- **Zero-dimensional associated primes** (§3):
+  - Take a random linear form r. Its minimal polynomial F is computed modulo primes and lifted, then checked exactly: F(r) ∈ I and no proper factor of F(r) is in I.
+  - Lemma 3.6 shows three routes to F are the same: elimination (Eisenbud–Huneke–Vasconcelos), the shape lemma (Gianni–Trager–Zacharias), and the characteristic polynomial of multiplication by r (Monico). The last is our RUR's f.
+  - The radical uses Seidenberg's lemma, here via Krick–Logar (Proposition 3.3).
+  - The authors find the expensive step is the check F(r) ∈ I. Expanding F(r) as a polynomial is costly; evaluating it in the quotient by Horner with the multiplication matrix is an option to raise.
+- **Fit:**
+  - Choosing primes by majority vote, and the fresh-prime test, decide only which candidate goes to the check. The exact check decides the answer, so this fits decision 66.
+  - **For the handoff (Q2):** is "Gröbner basis of ⟨G⟩, inputs reduce to zero, leading monomials equal to one basis mod p" the cheaper certificate we want? What does each part cost at our sizes? Theorem 2.4 removes the cofactors, but the S-pair check over ℚ remains, and here it dominates.
+
+### (Not on the list) Hofstadler, Levandovskyy, "Modular algorithms for computing Gröbner bases in free algebras" (arXiv:2502.11606, 2025; read in full)
+
+- **The setting:** noncommutative, where bases can be infinite and lucky primes may not exist at all (Example 22, Theorem 23). So the classical modStd fails there. They make it work with signatures:
+  - compute the reduced strong Gröbner basis up to a signature σ modulo primes, matching elements across primes by signature;
+  - define σ-lucky primes, of which only finitely many fail (Corollary 28);
+  - choose primes by weighted majority vote;
+  - reconstruct by the Chinese remainder theorem and the Farey map.
+- **The check, which carries over to the commutative case and matters to us:**
+  - **The cover criterion** (Gao–Volny–Wang; Theorem 36) decides that a candidate is a strong Gröbner basis from leading data alone, with no polynomial arithmetic.
+  - **Proposition 39:** a candidate of polynomials with their signatures is the reduced signature basis if and only if two things hold. It satisfies the cover criterion, and each signature µ, reduced regularly by the candidate, gives back its polynomial up to a constant.
+  - So the arithmetic of the check grows **linearly** with the size of the basis, against quadratically many S-pair reductions for Buchberger's criterion. It also proves membership in the input ideal without storing cofactors.
+- **Results:** checking the cover criterion took under a second; the signature–polynomial correspondence took the rest. The check was under 15% of the run except becker-niermann (32%).
+- **For the handoff (Q2 and Q3):**
+  - A signature basis computed modulo primes and checked this way over ℚ could replace both the tracked cofactors and Buchberger's criterion in the verifier.
+  - The commutative source of the cover criterion is Gao–Volny–Wang (Math. Comp. 85, 2016), not on our list.
+  - Ask: does a signature run per prime (Q3), checked by the cover criterion over ℚ (Q2), beat plain Buchberger per prime with Theorem 2.4's check, at our sizes?
+
+### (Not on the list) Moreno Maza, "Modular algorithms for computing triangular decompositions of polynomial systems" (invited-talk abstract; read in full)
+
+- **The modular method** (Dahan, Moreno Maza, Schost, Wu, Xie, ISSAC 2005): decompose modulo a prime; convert to the canonical equiprojectable decomposition; lift it with Schost's techniques. It controls coefficient swell but not swell in the number of terms.
+- **Where term swell comes from:** extraneous factors in iterated resultants (the Poisson formula: only the last factor is meaningful). The fix is the normalized chain, computed by evaluation and rational reconstruction (Chen–Moreno Maza 2012, batch 2).
+- **New work:** a modular Intersect for one-dimensional quasi-components (Brandt et al., CASC 2023), with deterministic and probabilistic variants.
+- **For dimension zero:** Lazard's Lextriangular applied to a lex Gröbner basis gives the triangular decomposition at negligible cost (Moreno Maza–Rioboo 1995).
+- **For us:** this confirms that the Q5 candidates (regular chains) have modular versions. It adds nothing to build in dimension zero.
+
+### (Not on the list) Suzuki, "Computing Gröbner bases within linear algebra and its implementation" (ISSAC 2009 poster; read in full)
+
+- **The idea:** compute the basis as sparse linear algebra, with no explicit S-polynomials or reductions, choosing the term order as it goes. It is written in PARI/GP.
+- **Results:** 1.5–9 s on toy systems with three unknowns, by the author's account slower than existing systems.
+- **For us:** nothing to build.
+
+### (Not on the list) Ma, "A new type of Gröbner basis and its complexity" (arXiv:2202.09493, 2022; read in full)
+
+- **The method:** treat the least unknown x₁ as a parameter and compute over K[x₁], with pseudo-divisions. This gives a pseudo-eliminant.
+- **Splitting the pseudo-eliminant:**
+  - The part coprime to every multiplier is a true factor of the eliminant (Theorem 4.5).
+  - The rest is handled over K[x₁]/(q), which may have zero divisors (Algorithm 5.7, Theorem 5.10).
+  - The result is a decomposition I = (I + ⟨d⟩) ∩ ⋂ (I + ⟨θ_q⟩) (Theorem 6.7).
+- **The claim:** O(m log² m log log m) word operations per S-polynomial against O(m⁶ log² m) for Buchberger's equivalent. This is per S-polynomial; there is no whole-algorithm bound, no implementation and no timings.
+- **For us:** exact and deterministic, and close in spirit to dynamic evaluation (D5) over K[x₁]/(q). Too unproven to build on.
+
+### What batch 4 settles for the handoff
+
+- **Q2 now has two concrete candidates for the certificate of ⟨G⟩ = I without cofactors:**
+  1. **Theorem 2.4 (Arnold; Idrees–Pfister–Steidel).** Needs: G is a Gröbner basis of ⟨G⟩ (S-pairs over ℚ), the inputs reduce to zero by G, and LM(G) equals the leading monomials of one basis computed modulo a prime.
+  2. **The signature check** (cover criterion and Proposition 39). Needs: leading data, and one regular reduction per basis element over ℚ. It requires a signature basis.
+
+  Both are proven and deterministic, and both fit the ground rules.
+- **Decision 66's frame is the published one:** majority vote on leading monomials, Farey reconstruction, a fresh-prime pre-test, then the exact check.
+- **Sources to add** (the user decides):
+  - Gao, Volny, Wang, "A new framework for computing Gröbner bases" (Math. Comp. 85, 2016), the cover criterion;
+  - Böhm, Decker, Fieker, Pfister, "The use of bad primes in rational reconstruction" (Math. Comp. 84, 2015).
