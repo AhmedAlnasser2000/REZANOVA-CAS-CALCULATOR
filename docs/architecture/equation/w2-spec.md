@@ -1100,3 +1100,14 @@ The shares are of each run's work, by profile section: the verifier (`systems_ve
 - **Exclusive profile sections** cover the points' steps and the verifier's steps.
 - **The measurement** runs over the suite and every recorded systems run. Beside the work in each section, it records the quotient's dimension, the matrix sizes, the coefficient sizes, and the Gröbner work at the largest n each family reaches.
 - **The report** goes to the dossier's `gate0.md`. The user then decides the build and the handoff's questions (decision 61).
+
+**As measured (4/n–5/n, 2026-12-12).** The sections and `tests/systems_measure.rs` change no work: all 37 suite runs used exactly the baseline's work. The user asked for the stopped cases; the 20 runs that end were measured too. The report is the W2e dossier's `gate0.md`. Every stop has one of three walls:
+
+1. **The solver's Gröbner basis:** Katsura-8, Cyclic-7 and ipp. It is also 68% of Katsura-7 and 59% of D1 before they stop further on.
+2. **The quotient's dense linear algebra over ℚ, of order D⁴:** eight stops (Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus). The steps are the Hermite form built from every basis monomial's matrix, characteristic polynomials by D + 1 determinants, and the powers of M_t. D reaches 233; where D is small, bases reach 2,113 bits.
+3. **The verifier:** six stops (Katsura-5, Noon-4, Reimer-4, Chandra-6, Eco-8, Cyclic-5 over ℂ).
+   - Its RUR is inverted mod f, with coefficients up to 17 times the solver's bits.
+   - `same_root` evaluates each coordinate's minimal polynomial there.
+   - Its cofactor-tracked basis costs 23–226 times the plain one where it matters (99% of Heart's work).
+
+Positive dimension has one case, Cyclic-4.
