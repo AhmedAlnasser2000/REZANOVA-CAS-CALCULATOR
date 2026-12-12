@@ -39,6 +39,7 @@ pub struct Substitution {
     f: Vec<BigInt>,
     powers: Vec<Vec<Vec<BigInt>>>,
     g1_powers: Vec<Vec<BigInt>>,
+    monomials: std::collections::BTreeMap<(Vec<u64>, usize), Vec<BigInt>>,
 }
 
 impl Substitution {
@@ -59,6 +60,7 @@ impl Substitution {
             powers: scaled.iter().map(|gv| vec![one.clone(), gv.clone()]).collect(),
             g: scaled,
             g1_powers: vec![one],
+            monomials: std::collections::BTreeMap::new(),
             g1,
             f,
         })
@@ -71,37 +73,85 @@ impl Substitution {
         for t in e {
             den = lcm(ctx, &den, &t.c.den)?;
         }
-        let mut sum: Vec<BigInt> = Vec::new();
-        for term in e {
-            ctx.tick(1)?;
-            let q = iexact(ctx, &den, &term.c.den)?;
-            let mut product = vec![imul(ctx, &term.c.num, &q)?];
-            let mut degree = 0usize;
-            for (v, k) in term.e.iter().enumerate() {
-                if *k == 0 {
-                    continue;
-                }
-                let k = *k as usize;
-                degree += k;
-                while self.powers[v].len() <= k {
-                    let last = self.powers[v].last().expect("a power").clone();
-                    let next = poly::mul::<ZZ>(ctx, &last, &self.g[v])?;
-                    self.powers[v].push(next);
-                }
-                product = poly::mul::<ZZ>(ctx, &product, &self.powers[v][k])?;
-            }
-            let rest = delta - degree;
-            if rest > 0 {
-                while self.g1_powers.len() <= rest {
-                    let last = self.g1_powers.last().expect("a power").clone();
-                    let next = poly::mul::<ZZ>(ctx, &last, &self.g1)?;
-                    self.g1_powers.push(next);
-                }
-                product = poly::mul::<ZZ>(ctx, &product, &self.g1_powers[rest])?;
-            }
-            sum = poly::add::<ZZ>(ctx, &sum, &product)?;
+        let mut terms = Vec::with_capacity(e.len());
+        for t in e {
+            let q = iexact(ctx, &den, &t.c.den)?;
+            terms.push((t.e.clone(), imul(ctx, &t.c.num, &q)?));
         }
+        let sum = self.horner(ctx, terms, delta)?;
         measured!("rur_remainder", ctx, divides(ctx, &sum, &self.f))
+    }
+
+    /// The homogenized sum of `terms` (each of total degree at most δ), by a multivariate Horner scheme: the variable
+    /// that the most terms share is factored out, x·A + B, so a product with gᵥ is paid once for all the terms that
+    /// share it. Terms no variable is shared by are monomials, each kept once computed.
+    fn horner(&mut self, ctx: &mut Ctx, terms: Vec<(Vec<u64>, BigInt)>, delta: usize) -> Res<Vec<BigInt>> {
+        ctx.tick(1)?;
+        let width = self.g.len();
+        let mut counts = vec![0usize; width];
+        for (e, _) in &terms {
+            for (v, k) in e.iter().enumerate() {
+                counts[v] += usize::from(*k > 0);
+            }
+        }
+        let (best, most) = counts
+            .iter()
+            .enumerate()
+            .fold((0, 0), |(b, m), (v, c)| if *c > m { (v, *c) } else { (b, m) });
+        if most <= 1 {
+            let mut sum: Vec<BigInt> = Vec::new();
+            for (e, c) in terms {
+                let degree = e.iter().sum::<u64>() as usize;
+                let m = self.monomial(ctx, &e, delta - degree)?;
+                let scaled = poly::scale::<ZZ>(ctx, &m, &c)?;
+                sum = poly::add::<ZZ>(ctx, &sum, &scaled)?;
+            }
+            return Ok(sum);
+        }
+        let (mut with, mut without) = (Vec::new(), Vec::new());
+        for (mut e, c) in terms {
+            if e[best] > 0 {
+                e[best] -= 1;
+                with.push((e, c));
+            } else {
+                without.push((e, c));
+            }
+        }
+        let inner = self.horner(ctx, with, delta - 1)?;
+        let factored = poly::mul::<ZZ>(ctx, &self.g[best].clone(), &inner)?;
+        let rest = self.horner(ctx, without, delta)?;
+        poly::add::<ZZ>(ctx, &factored, &rest)
+    }
+
+    /// ∏ gᵥ^eᵥ · g₁^r, computed once.
+    fn monomial(&mut self, ctx: &mut Ctx, e: &[u64], r: usize) -> Res<Vec<BigInt>> {
+        let key = (e.to_vec(), r);
+        if let Some(m) = self.monomials.get(&key) {
+            return Ok(m.clone());
+        }
+        let mut product = vec![BigInt::ONE];
+        for (v, k) in e.iter().enumerate() {
+            if *k == 0 {
+                continue;
+            }
+            let k = *k as usize;
+            while self.powers[v].len() <= k {
+                let last = self.powers[v].last().expect("a power").clone();
+                let next = poly::mul::<ZZ>(ctx, &last, &self.g[v])?;
+                self.powers[v].push(next);
+            }
+            product = poly::mul::<ZZ>(ctx, &product, &self.powers[v][k])?;
+        }
+        if r > 0 {
+            while self.g1_powers.len() <= r {
+                let last = self.g1_powers.last().expect("a power").clone();
+                let next = poly::mul::<ZZ>(ctx, &last, &self.g1)?;
+                self.g1_powers.push(next);
+            }
+            product = poly::mul::<ZZ>(ctx, &product, &self.g1_powers[r])?;
+        }
+        self.monomials.insert(key, product.clone());
+        Ok(product)
     }
 }
 

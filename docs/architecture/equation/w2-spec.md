@@ -228,6 +228,15 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **The cut:** a wall-clock deadline that only the `profile` feature reads (`profile::set_deadline`, checked in `Ctx::tick`). The app's WebAssembly crate never builds that feature.
     - **The app** keeps its deterministic work limit, 2·10¹⁰ units, so answers stay identical everywhere.
     - **Grading:** a case counts as solved only if it finishes within three minutes. A case that cannot, with the machinery W2e builds, is deferred to the slow lane, or to the machinery and wave its wall needs, named per case.
+82. **A new W2e step: fast exact real-root isolation** (user: "Add a W2e step (Recommended)"), built after step 3.
+    - **Why:** under the three-minute ceiling, Reimer-5, Chandra-7 and Bacillus stop in real-root isolation of univariate polynomials of degree 44–144 with large coefficients. Today's method is Vincent–Collins–Akritas bisection with exact Taylor shifts (75–86% of their work), cross-checked by a Sturm count.
+    - **Before building:** the technique is chosen after reading and brought to the user (e.g. Descartes' rule with fast Taylor shifts, as in ANewDsc).
+    - **Until then** the three cases are graded gaps.
+    - **The cost:** the routine is shared by the whole engine, so its work pins move everywhere.
+83. **Answers over the answer document's node limit are deferred to a later wave** (user: "Option 1", with the question where the limit comes from). Katsura-5, Katsura-6, Chandra-5 and Chandra-6 find and verify all their solutions in under three minutes, then exceed `CANONICAL_RESULT_MAX_NODES` = 10,000.
+    - **The limit** is the shared answer-contract bound, defined in TypeScript (`src/lib/result-contract/limits.ts`, the original) and mirrored in Rust (`crates/rezanova-contract/src/limits.rs`), next to depth 64 and 640 KB.
+    - **Changing it** means both sides together, a product decision.
+    - **The lasting fix** is a compact answer form (the representation once, each point a root of it), for the later wave on large algebraic answers. The S₆(x) open question since W2a meets the same limit.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 

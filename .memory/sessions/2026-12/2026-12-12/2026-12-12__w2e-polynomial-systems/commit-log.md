@@ -54,8 +54,13 @@
    - **The claim** travels in the proof log's in-memory slot.
 
    Matching refines each root once per width, in fixed point. The substitution check runs in integers with one exact division per equation. Eight new tests. Not yet done: the measurement of the step-2 targets, the vectors lane and its work pins (with the user's approval), mutations, and the records.
-27. 27/n (checkpoint, step 2 in progress):
+27. `93f4c6f4` 27/n (checkpoint, step 2 in progress):
    - **Decision 81:** each slow stress case gets a three-minute ceiling, in measurements and tests only, never in the app (`profile::set_deadline`, read only by the `profile` feature; `GATE0_SECONDS` in `tests/systems_measure.rs`, whose lines are now written as each case ends).
    - **Matching** evaluates at twice the width's bits in fixed point; Katsura-5's matching is back below its exact-disk cost.
    - **Two tests:** a claim refused only by gcd(f, g₁) = 1, and distinct eliminants for x² = 2, y = x + 1. All eleven step-2 mutations are now caught.
    - **Vectors lane** under both digit sizes: all pass with byte-identical pins, so nothing is re-pinned.
+28. 28/n (checkpoint, step 2 in progress): decisions 82–83, after the stress suite ran under the three-minute ceiling:
+   - **Decision 82:** a new W2e step for fast exact real-root isolation, after step 3, for Reimer-5, Chandra-7 and Bacillus.
+   - **Decision 83:** answers over the answer document's 10,000-node limit are deferred to a later wave.
+
+   The substitution check now evaluates each equation by a multivariate Horner scheme with every monomial computed once. Noon-5 is solved: 11 real points (published: 11), 30.7 s, 9.7·10⁹ units. Thirteen step-2 mutations, all caught.
