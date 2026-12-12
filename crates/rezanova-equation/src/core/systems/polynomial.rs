@@ -28,6 +28,7 @@ use crate::core::representation::relation::{
 use crate::core::representation::solution_set::{
     Endpoint, EquationOutcome, PointValue, SolutionSet, finite_set, value_expression,
 };
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
@@ -136,11 +137,12 @@ fn is_one(g: &[Poly]) -> bool {
 
 /// A system of polynomial equations without parameters (`decidePolynomialSystem`).
 /// W2d profile section (feature `profile` only): the work of `decide_polynomial_system`.
+/// W2e step 2: with the zero-dimensional route's proven representation, when it took the modular route (decision 79).
 pub fn decide_polynomial_system(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
-) -> Res<SystemResult> {
+) -> Res<(SystemResult, Option<RurClaim>)> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
@@ -155,17 +157,20 @@ fn decide_polynomial_system_profiled(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
-) -> Res<SystemResult> {
+) -> Res<(SystemResult, Option<RurClaim>)> {
     let n = problem.targets.len();
     let targets = &problem.targets;
     let (plain, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
     let none = finite_set(targets, Vec::new())?;
     let g = groebner(&mut store.ctx, Order::Grevlex, &plain)?;
     if is_one(&g) {
-        return Ok(SystemResult::Cases(vec![ParamCase {
-            conditions: Vec::new(),
-            set: none,
-        }]));
+        return Ok((
+            SystemResult::Cases(vec![ParamCase {
+                conditions: Vec::new(),
+                set: none,
+            }]),
+            None,
+        ));
     }
     if quotient(&mut store.ctx, Order::Grevlex, &g, n)?.is_some() {
         let h = if width == n {
@@ -174,24 +179,34 @@ fn decide_polynomial_system_profiled(
             groebner(&mut store.ctx, Order::Grevlex, &extended)?
         };
         if is_one(&h) {
-            return Ok(SystemResult::Cases(vec![ParamCase {
-                conditions: Vec::new(),
-                set: none,
-            }]));
+            return Ok((
+                SystemResult::Cases(vec![ParamCase {
+                    conditions: Vec::new(),
+                    set: none,
+                }]),
+                None,
+            ));
         }
         let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &h, width)? else {
-            return Ok(SystemResult::Refused(format!(
-                "{}: an exclusion made a finite system infinite",
-                owners::SYSTEMS
-            )));
+            return Ok((
+                SystemResult::Refused(format!(
+                    "{}: an exclusion made a finite system infinite",
+                    owners::SYSTEMS
+                )),
+                None,
+            ));
         };
-        let r = zero_dimensional_points(store, &q, problem.domain, n)?;
-        return Ok(SystemResult::Cases(vec![ParamCase {
-            conditions: Vec::new(),
-            set: finite_set(targets, r.points)?,
-        }]));
+        let inputs = if width == n { &plain } else { &extended };
+        let r = zero_dimensional_points(store, &q, inputs, problem.domain, n)?;
+        return Ok((
+            SystemResult::Cases(vec![ParamCase {
+                conditions: Vec::new(),
+                set: finite_set(targets, r.points)?,
+            }]),
+            r.claim,
+        ));
     }
-    triangular(store, problem, atoms)
+    Ok((triangular(store, problem, atoms)?, None))
 }
 
 fn refuse(detail: &str) -> SystemResult {

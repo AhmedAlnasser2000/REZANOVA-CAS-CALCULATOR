@@ -4,7 +4,9 @@
 pub mod eliminate;
 pub mod groebner;
 pub mod linear;
+pub mod modular_rur;
 pub mod polynomial;
+pub mod rur_check;
 pub mod solve;
 pub mod verify;
 pub mod verify_nonlinear;

@@ -293,7 +293,8 @@ struct FixedDisk {
     r: BigInt,
 }
 
-fn floor_div(n: &BigInt, d: &BigInt) -> BigInt {
+/// ⌊n/d⌋ for d > 0.
+pub(crate) fn floor_div(n: &BigInt, d: &BigInt) -> BigInt {
     if !n.is_negative() {
         n / d
     } else {
@@ -301,7 +302,8 @@ fn floor_div(n: &BigInt, d: &BigInt) -> BigInt {
     }
 }
 
-fn ceil_div(n: &BigInt, d: &BigInt) -> BigInt {
+/// ⌈n/d⌉ for d > 0.
+pub(crate) fn ceil_div(n: &BigInt, d: &BigInt) -> BigInt {
     -floor_div(&-n, d)
 }
 

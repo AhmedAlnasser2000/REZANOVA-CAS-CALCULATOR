@@ -18,21 +18,24 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::QQ;
 use crate::core::algebra::factor::factor_q;
+use crate::core::algebra::integer::imul;
 use crate::core::algebra::linear::determinant;
 use crate::core::algebra::polynomial as poly;
 use crate::core::algebra::polynomial_division::exact_quotient;
 use crate::core::algebra::polynomial_gcd::gcd_q;
 use crate::core::algebra::rational::{
-    Rational, r_abs, r_add, r_compare, r_divide, r_is_zero, r_multiply, r_negate, r_subtract, rational,
+    Rational, r_abs, r_add, r_compare, r_divide, r_dyadic, r_is_zero, r_multiply, r_negate, r_subtract, rational,
 };
 use crate::core::algebraic::root_of::RootOf;
-use crate::core::decision::algebraic_coefficients::{Disk, disk_add, disk_multiply, disk_of};
+use crate::core::decision::algebraic_coefficients::{Disk, ceil_div, disk_add, disk_multiply, disk_of, floor_div};
 use crate::core::decision::radical_forms::attach_form;
 use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue, normalize_value};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{Point, PointValue};
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::{Order, Poly, Term, reduce};
+use crate::core::systems::modular_rur::modular_rur;
 
 /// A square rational matrix.
 pub type Matrix = Vec<Vec<Rational>>;
@@ -52,7 +55,8 @@ pub struct Quotient {
     pub n: usize,
 }
 
-fn key(e: &[u64]) -> String {
+/// A monomial's key in `Quotient::index`.
+pub(crate) fn key(e: &[u64]) -> String {
     e.iter().map(u64::to_string).collect::<Vec<_>>().join(",")
 }
 
@@ -447,6 +451,55 @@ pub fn disk_poly(ctx: &mut Ctx, f: &[Rational], z: &Disk) -> Res<Disk> {
     Ok(acc)
 }
 
+/// W2e step 2: a disk holding f(z) for every z in the disk, by Horner's scheme in fixed point with units of 2^−`w`,
+/// each rounding absorbed into the radius (as `algebraic_coefficients::disk_value` does for its sign decisions). Exact
+/// disk arithmetic lets the centre's size grow with every step of Horner's scheme; here it stays near `w` bits.
+pub fn disk_poly_fixed(ctx: &mut Ctx, f: &[Rational], z: &Disk, w: u64) -> Res<Disk> {
+    let unit = BigInt::ONE.shl(w);
+    let two = BigInt::from(2);
+    let fixed = |ctx: &mut Ctx, q: &Rational| -> Res<(BigInt, BigInt)> {
+        let n = imul(ctx, &q.num, &unit)?;
+        let exact = q.den.is_one();
+        Ok((floor_div(&n, &q.den), if exact { BigInt::ZERO } else { BigInt::ONE }))
+    };
+    let (xr, _) = fixed(ctx, &z.re)?;
+    let (xi, _) = fixed(ctx, &z.im)?;
+    let xrad = &ceil_div(&imul(ctx, &z.r.num, &unit)?, &z.r.den) + &two;
+    let xs = &xr.abs() + &xi.abs();
+    let Some(last) = f.last() else {
+        return Ok(Disk {
+            re: zero(ctx)?,
+            im: zero(ctx)?,
+            r: zero(ctx)?,
+        });
+    };
+    let (mut re, mut rad) = fixed(ctx, last)?;
+    let mut im = BigInt::ZERO;
+    for c in f[..f.len() - 1].iter().rev() {
+        ctx.tick(1)?;
+        let (cr, crad) = fixed(ctx, c)?;
+        let p1 = imul(ctx, &re, &xr)?;
+        let p2 = imul(ctx, &im, &xi)?;
+        let nre = floor_div(&(&p1 - &p2), &unit);
+        let p1 = imul(ctx, &re, &xi)?;
+        let p2 = imul(ctx, &im, &xr)?;
+        let nim = floor_div(&(&p1 + &p2), &unit);
+        let size = &re.abs() + &im.abs();
+        let t1 = imul(ctx, &size, &xrad)?;
+        let t2 = imul(ctx, &xs, &rad)?;
+        let t3 = imul(ctx, &rad, &xrad)?;
+        let nrad = &ceil_div(&(&(&t1 + &t2) + &t3), &unit) + &two;
+        re = &nre + &cr;
+        im = nim;
+        rad = &nrad + &crad;
+    }
+    Ok(Disk {
+        re: r_dyadic(ctx, &re, w)?,
+        im: r_dyadic(ctx, &im, w)?,
+        r: r_dyadic(ctx, &rad, w)?,
+    })
+}
+
 /// Whether two disks may meet (their bounding squares do) (`meets`).
 pub fn meets(ctx: &mut Ctx, a: &Disk, b: &Disk) -> Res<bool> {
     let d = r_subtract(ctx, &a.re, &b.re)?;
@@ -541,21 +594,25 @@ pub struct ZeroDimResult {
     pub complex_count: usize,
     /// Distinct real solutions.
     pub real_count: i64,
+    /// W2e step 2: the representation the points came from, proven, for the verifier to check (decision 79); `None`
+    /// on the route over ℚ.
+    pub claim: Option<RurClaim>,
 }
 
 /// All solutions of a zero-dimensional system (over ℝ: the real ones), projected to the first `keep` coordinates
-/// (later ones are auxiliary) (`zeroDimensionalPoints`).
+/// (later ones are auxiliary) (`zeroDimensionalPoints`). `inputs` generate the ideal of `q`.
 /// W2d profile section (feature `profile` only): the work of `zero_dimensional_points`.
 pub fn zero_dimensional_points(
     store: &mut ExpressionStore,
     q: &Quotient,
+    inputs: &[Poly],
     domain: EvaluationDomain,
     keep: usize,
 ) -> Res<ZeroDimResult> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
-    let r = zero_dimensional_points_profiled(store, q, domain, keep);
+    let r = zero_dimensional_points_profiled(store, q, inputs, domain, keep);
     #[cfg(feature = "profile")]
     crate::core::profile::close("zero_dim_points", store.ctx.usage().0 - start);
     let _ = start;
@@ -565,12 +622,18 @@ pub fn zero_dimensional_points(
 fn zero_dimensional_points_profiled(
     store: &mut ExpressionStore,
     q: &Quotient,
+    inputs: &[Poly],
     domain: EvaluationDomain,
     keep: usize,
 ) -> Res<ZeroDimResult> {
     // W2e Gate 0 sections (feature `profile` only): each step of the points, apart from the verifier's own.
     #[cfg(feature = "profile")]
     note_quotient("solver", q);
+    // W2e step 2: in shape position, the representation is rebuilt from primes and proven (spec §8.6, decision 80).
+    let claim = measured!("zd_modular", store.ctx, modular_rur(&mut store.ctx, q, inputs, keep))?;
+    if let Some(claim) = claim {
+        return shape_points(store, claim, domain, keep);
+    }
     let n = q.n;
     let vars = measured!("zd_multiplication", store.ctx, {
         (|| -> Res<Vec<Matrix>> {
@@ -592,6 +655,7 @@ fn zero_dimensional_points_profiled(
             points: Vec::new(),
             complex_count: rank,
             real_count,
+            claim: None,
         });
     }
     let (u, g1, gv) = measured!("zd_rur", store.ctx, {
@@ -627,56 +691,192 @@ fn zero_dimensional_points_profiled(
         )?);
     }
     let taus = measured!("zd_roots", store.ctx, roots_of(store, &u.f, domain))?;
-    let points = measured!("zd_match", store.ctx, {
-        (|| -> Res<Vec<Vec<PointValue>>> {
-            let mut points = Vec::new();
-            for tau in taus {
-                let mut point: Vec<PointValue> = Vec::with_capacity(keep);
-                for v in 0..keep {
-                    let mut bits: u64 = 16;
-                    let chosen = loop {
-                        store.ctx.tick(1)?;
-                        let ctx = &mut store.ctx;
-                        let w = rational(ctx, BigInt::ONE, BigInt::ONE.shl(bits))?;
-                        bits *= 2;
-                        let z = disk_of(ctx, &tau, &w)?;
-                        let at = disk_poly(ctx, &g1, &z)?;
-                        let Some(den) = disk_inverse(ctx, &at)? else {
-                            continue;
-                        };
-                        let num = disk_poly(ctx, &gv[v], &z)?;
-                        let value = disk_multiply(ctx, &num, &den)?;
-                        let mut hits = Vec::new();
-                        for c in &candidates[v] {
-                            let dc = disk_of(ctx, c, &w)?;
-                            if meets(ctx, &dc, &value)? {
-                                hits.push(c.clone());
-                            }
-                        }
-                        demand(
-                            !hits.is_empty(),
-                            Code::VerificationFailed,
-                            "a coordinate matches no root of its eliminant",
-                        )?;
-                        if hits.len() == 1 {
-                            break hits.remove(0);
-                        }
-                    };
-                    point.push(match chosen {
-                        ExactValue::Algebraic(_) => {
-                            measured!("zd_forms", store.ctx, attach_form(store, &PointValue::from(chosen)))?
-                        }
-                        ExactValue::Rational(_) => PointValue::from(chosen),
-                    });
-                }
-                points.push(point);
-            }
-            Ok(points)
-        })()
-    })?;
+    let points = measured!("zd_match", store.ctx, match_points(store, &taus, &candidates, &g1, &gv))?;
     Ok(ZeroDimResult {
         points,
         complex_count: rank,
         real_count,
+        claim: None,
     })
+}
+
+/// The points of a proven representation: the roots of f (over ℝ, the real ones), each coordinate the root of its
+/// eliminant that gᵥ(τ)/g₁(τ) singles out.
+fn shape_points(
+    store: &mut ExpressionStore,
+    claim: RurClaim,
+    domain: EvaluationDomain,
+    keep: usize,
+) -> Res<ZeroDimResult> {
+    let complex_count = claim.f.len().saturating_sub(1);
+    let (taus, real) = measured!("zd_roots", store.ctx, roots_counted(store, &claim.f, domain))?;
+    let real_count = real as i64;
+    if domain == EvaluationDomain::Real && real_count == 0 {
+        return Ok(ZeroDimResult {
+            points: Vec::new(),
+            complex_count,
+            real_count,
+            claim: Some(claim),
+        });
+    }
+    let mut candidates = Vec::with_capacity(keep);
+    for chi in &claim.eliminants[..keep] {
+        candidates.push(measured!(
+            "zd_eliminant_roots",
+            store.ctx,
+            roots_of(store, chi, EvaluationDomain::Complex)
+        )?);
+    }
+    let points = measured!(
+        "zd_match",
+        store.ctx,
+        match_points(store, &taus, &candidates, &claim.g1, &claim.g[..keep])
+    )?;
+    Ok(ZeroDimResult {
+        points,
+        complex_count,
+        real_count,
+        claim: Some(claim),
+    })
+}
+
+/// The roots of f (real only over ℝ), and how many of all its roots are real.
+fn roots_counted(
+    store: &mut ExpressionStore,
+    f: &[Rational],
+    domain: EvaluationDomain,
+) -> Res<(Vec<ExactValue>, usize)> {
+    let mut out = Vec::new();
+    let mut real = 0;
+    store.ctx.tick(1)?;
+    if poly::degree(f) <= 0 {
+        return Ok((out, real));
+    }
+    for (factor, _) in factor_q(&mut store.ctx, f)?.factors {
+        for r in store.roots.roots(&mut store.ctx, &factor)? {
+            let is_real = matches!(r, RootOf::Real(_));
+            real += usize::from(is_real);
+            if domain == EvaluationDomain::Complex || is_real {
+                out.push(normalize_value(r));
+            }
+        }
+    }
+    Ok((out, real))
+}
+
+/// W2e step 2: the certified disks of fixed values at the widths 2⁻ᵇ (b = 16, 32, …), each refined once and kept,
+/// so matching D points against the same roots refines each root once per width, not once per point.
+pub struct Disks<'a> {
+    values: &'a [ExactValue],
+    levels: BTreeMap<u64, Vec<Disk>>,
+}
+
+impl<'a> Disks<'a> {
+    /// No disk refined yet.
+    pub fn new(values: &'a [ExactValue]) -> Disks<'a> {
+        Disks {
+            values,
+            levels: BTreeMap::new(),
+        }
+    }
+
+    /// Every value's disk at width `w` = 2^−`bits`.
+    pub fn at(&mut self, ctx: &mut Ctx, bits: u64, w: &Rational) -> Res<&[Disk]> {
+        if !self.levels.contains_key(&bits) {
+            let mut out = Vec::with_capacity(self.values.len());
+            for x in self.values {
+                out.push(disk_of(ctx, x, w)?);
+            }
+            self.levels.insert(bits, out);
+        }
+        Ok(&self.levels[&bits])
+    }
+}
+
+/// W2e step 2: a root τ of f, with its disk and the disk of 1/g₁(τ) at each width, computed once per width and
+/// shared by every coordinate.
+pub struct AtRoot<'a> {
+    tau: &'a ExactValue,
+    g1: &'a [Rational],
+    levels: BTreeMap<u64, (Disk, Option<Disk>)>,
+}
+
+impl<'a> AtRoot<'a> {
+    /// Nothing computed yet.
+    pub fn new(tau: &'a ExactValue, g1: &'a [Rational]) -> AtRoot<'a> {
+        AtRoot {
+            tau,
+            g1,
+            levels: BTreeMap::new(),
+        }
+    }
+
+    /// A disk holding gᵥ(τ)/g₁(τ) at width `w` = 2^−`bits`, or `None` while the disk of g₁(τ) may hold 0.
+    pub fn value(&mut self, ctx: &mut Ctx, bits: u64, w: &Rational, gv: &[Rational]) -> Res<Option<Disk>> {
+        let fixed = bits + 16 + u64::from(usize::BITS - self.g1.len().leading_zeros());
+        if !self.levels.contains_key(&bits) {
+            let z = disk_of(ctx, self.tau, w)?;
+            let at = disk_poly_fixed(ctx, self.g1, &z, fixed)?;
+            let inverse = disk_inverse(ctx, &at)?;
+            self.levels.insert(bits, (z, inverse));
+        }
+        let (z, inverse) = &self.levels[&bits];
+        let Some(inverse) = inverse else {
+            return Ok(None);
+        };
+        let num = disk_poly_fixed(ctx, gv, z, fixed)?;
+        Ok(Some(disk_multiply(ctx, &num, inverse)?))
+    }
+}
+
+/// Each root τ's point: per coordinate, the one eliminant root whose certified disk meets gᵥ(τ)/g₁(τ)'s.
+fn match_points(
+    store: &mut ExpressionStore,
+    taus: &[ExactValue],
+    candidates: &[Vec<ExactValue>],
+    g1: &[Rational],
+    gv: &[Vec<Rational>],
+) -> Res<Vec<Vec<PointValue>>> {
+    let keep = gv.len();
+    let mut disks: Vec<Disks> = candidates.iter().map(|c| Disks::new(c)).collect();
+    let mut points = Vec::new();
+    for tau in taus {
+        let mut at = AtRoot::new(tau, g1);
+        let mut point: Vec<PointValue> = Vec::with_capacity(keep);
+        for v in 0..keep {
+            let mut bits: u64 = 16;
+            let chosen = loop {
+                store.ctx.tick(1)?;
+                let ctx = &mut store.ctx;
+                let w = rational(ctx, BigInt::ONE, BigInt::ONE.shl(bits))?;
+                let level = bits;
+                bits *= 2;
+                let Some(value) = at.value(ctx, level, &w, &gv[v])? else {
+                    continue;
+                };
+                let mut hits = Vec::new();
+                for (i, dc) in disks[v].at(ctx, level, &w)?.iter().enumerate() {
+                    if meets(ctx, dc, &value)? {
+                        hits.push(i);
+                    }
+                }
+                demand(
+                    !hits.is_empty(),
+                    Code::VerificationFailed,
+                    "a coordinate matches no root of its eliminant",
+                )?;
+                if hits.len() == 1 {
+                    break candidates[v][hits[0]].clone();
+                }
+            };
+            point.push(match chosen {
+                ExactValue::Algebraic(_) => {
+                    measured!("zd_forms", store.ctx, attach_form(store, &PointValue::from(chosen)))?
+                }
+                ExactValue::Rational(_) => PointValue::from(chosen),
+            });
+        }
+        points.push(point);
+    }
+    Ok(points)
 }

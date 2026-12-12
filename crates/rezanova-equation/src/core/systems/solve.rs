@@ -15,6 +15,7 @@ use crate::core::parameters::tree::SEMIALGEBRAIC;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::eliminate::decide_by_elimination;
 use crate::core::systems::linear::{decide_linear, is_linear};
 use crate::core::systems::polynomial::{SystemResult, decide_polynomial_system};
@@ -88,9 +89,10 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
                 owners::SYSTEMS
             )));
         }
-        return Ok(match decide_polynomial_system(store, problem, &atoms)? {
+        let (result, claim) = decide_polynomial_system(store, problem, &atoms)?;
+        return Ok(match result {
             SystemResult::Refused(r) => incomplete(r),
-            SystemResult::Cases(cases) => case_outcome(store, problem, &cases)?,
+            SystemResult::Cases(cases) => with_claim(case_outcome(store, problem, &cases)?, claim),
         });
     }
     let cases = decide_linear(store, problem, &vars, &atoms)?;
@@ -122,4 +124,13 @@ pub fn targets_in_kernel(store: &mut ExpressionStore, problem: &RelationProblem)
         }
     }
     Ok(false)
+}
+
+/// W2e step 2 (decision 79): the zero-dimensional route's proven representation, kept with the outcome for the
+/// verifier (in memory only).
+fn with_claim(mut outcome: EquationOutcome, claim: Option<RurClaim>) -> EquationOutcome {
+    if let (EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof }, Some(c)) = (&mut outcome, claim) {
+        proof.rur = Some(std::sync::Arc::new(c));
+    }
+    outcome
 }

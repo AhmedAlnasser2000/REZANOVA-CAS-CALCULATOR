@@ -214,6 +214,14 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - Both are exact. Every coordinate of a solution is a root of its eliminant (Stickelberger), so the factor a claimed coordinate's disk singles out must be its minimal polynomial.
     - **Measured:** the resultant version ended 5 of the 6 verifier stops, and on Chandra-6 one resultant alone cost 1.36·10¹⁰ units. The eliminant version ends all 6. It costs more on Cyclic-5 over ℂ (9.2·10⁹ against 5.4·10⁹) and Noon-4 (1.25·10¹⁰ against 1.07·10¹⁰).
 
+**User, 2026-12-12, before step 2** (§8.6 step 2):
+
+79. **The verifier checks the solver's representation as a claim instead of recomputing it** (user: "Check the solver's RUR", after asking what the difference was). This is the plan of the handoff's §6.4, which the review agreed with.
+    - **The claim:** f, g₁, the gᵥ, the separating form and the eliminants travel with the outcome in a new slot of its proof log (`ProofLog::rur`). The slot is in memory only and never enters the answer document.
+    - **The verifier** proves the claim against its own certified basis: deg f = D, gcd(f, g₁) = 1, the separating identity, and every input substituted. Each eliminant is proven by membership: χ(xᵥ) reduces to 0.
+    - **Both options are equally safe,** since every check is exact. The choice halves the modular work.
+80. **Systems outside shape position keep today's route over ℚ** (user: "Keep today's ℚ route (Recommended)"). This covers systems that are not radical, or where no separating form is found at the primes tried. Every suite case Gate 0 measured is radical and in shape position. Design item 5's modular trace form waits for a measured case.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

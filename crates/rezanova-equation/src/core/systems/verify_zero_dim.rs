@@ -27,18 +27,19 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::domain::QQ;
 use crate::core::algebra::polynomial as poly;
-use crate::core::algebra::polynomial_division::{divide_with_remainder, integer_to_rational};
+use crate::core::algebra::polynomial_division::integer_to_rational;
 use crate::core::algebra::polynomial_gcd::gcd_q;
 use crate::core::algebra::rational::{Rational, r_negate, rational};
-use crate::core::decision::algebraic_coefficients::{Disk, disk_multiply, disk_of};
+use crate::core::decision::algebraic_coefficients::{Disk, disk_of};
 use crate::core::execution::{Code, Ctx, EqError, Res, measured};
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{Point, PointValue};
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::Poly;
-use crate::core::systems::zero_dim::{
-    Matrix, charpoly, disk_inverse, disk_poly, meets, roots_of, square_free_part, univariate,
-};
+use crate::core::systems::modular_rur::NormalColumns;
+use crate::core::systems::rur_check::{Substitution, eliminant_vanishes, modulo, prove_rur};
+use crate::core::systems::zero_dim::{AtRoot, Disks, Matrix, charpoly, meets, roots_of, square_free_part, univariate};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -126,10 +127,9 @@ pub fn verify_points_in_number_field(
     }
     let satisfied = measured!("v_substitute", store.ctx, {
         (|| -> Res<bool> {
+            let mut s = Substitution::new(&mut store.ctx, &g, &g1, &f)?;
             for eq in extended {
-                let at = substitute(&mut store.ctx, eq, &g, &g1, &f)?;
-                store.ctx.tick(1)?;
-                if !at.is_empty() {
+                if !s.vanishes(&mut store.ctx, eq)? {
                     return Ok(false);
                 }
             }
@@ -149,35 +149,88 @@ pub fn verify_points_in_number_field(
             for m in &vars[..n] {
                 let chi = charpoly(&mut store.ctx, m)?;
                 let sf = square_free_part(&mut store.ctx, &chi)?;
-                let roots = roots_of(store, &sf, EvaluationDomain::Complex)?;
-                let mut factors = Vec::with_capacity(roots.len());
-                for r in &roots {
-                    let ctx = &mut store.ctx;
-                    let raw = factor_of(ctx, r)?;
-                    factors.push(monic(ctx, &raw)?);
-                }
-                out.push(Eliminant { roots, factors });
+                out.push(eliminant(store, &sf)?);
             }
             Ok(out)
         })()
     })?;
+    match_claimed(store, &taus, &eliminants, &g1, &g, points)
+}
+
+/// W2e step 2 (decision 79): the same evidence from the solver's claimed representation, proven against this
+/// verifier's quotient of dimension `d` instead of recomputed. Its eliminants are proven by membership.
+#[allow(clippy::too_many_arguments)]
+pub fn verify_points_with_claim(
+    store: &mut ExpressionStore,
+    domain: EvaluationDomain,
+    claim: &RurClaim,
+    d: usize,
+    nc: &NormalColumns,
+    extended: &[Poly],
+    points: &[Point],
+    n: usize,
+) -> Res<bool> {
+    if let Some(reason) = measured!("v_claim", store.ctx, prove_rur(&mut store.ctx, claim, d, extended))? {
+        return fail(reason);
+    }
+    let taus = measured!("v_roots", store.ctx, roots_of(store, &claim.f, domain))?;
+    if taus.len() != points.len() {
+        return fail("the number of points differs from the number of solutions");
+    }
+    if points.iter().any(|p| p[..n].iter().any(|v| exact(v).is_none())) {
+        return Ok(false);
+    }
+    if claim.eliminants.len() < n {
+        return fail("the representation lacks an eliminant");
+    }
+    let eliminants = measured!("v_eliminant", store.ctx, {
+        (|| -> Res<Vec<Eliminant>> {
+            let mut out = Vec::with_capacity(n);
+            for (v, chi) in claim.eliminants[..n].iter().enumerate() {
+                if !eliminant_vanishes(&mut store.ctx, nc, v, chi)? {
+                    return fail("an eliminant does not vanish at the solutions");
+                }
+                out.push(eliminant(store, chi)?);
+            }
+            Ok(out)
+        })()
+    })?;
+    match_claimed(store, &taus, &eliminants, &claim.g1, &claim.g, points)
+}
+
+/// An eliminant's roots over ℂ, each with its monic irreducible factor.
+fn eliminant(store: &mut ExpressionStore, sf: &[Rational]) -> Res<Eliminant> {
+    let roots = roots_of(store, sf, EvaluationDomain::Complex)?;
+    let mut factors = Vec::with_capacity(roots.len());
+    for r in &roots {
+        let ctx = &mut store.ctx;
+        let raw = factor_of(ctx, r)?;
+        factors.push(monic(ctx, &raw)?);
+    }
+    Ok(Eliminant { roots, factors })
+}
+
+/// Each claimed point is the point of exactly one root τ, distinct points of distinct roots.
+fn match_claimed(
+    store: &mut ExpressionStore,
+    taus: &[ExactValue],
+    eliminants: &[Eliminant],
+    g1: &[Rational],
+    g: &[Vec<Rational>],
+    points: &[Point],
+) -> Res<bool> {
     let matched = measured!("v_match", store.ctx, {
         (|| -> Res<bool> {
-            // Each root τ's point, as the roots of the eliminants its coordinates single out.
+            // Each root τ's point, as the roots of the eliminants its coordinates single out. Every root's disk is
+            // refined once per width (W2e step 2).
+            let mut disks: Vec<Disks> = eliminants.iter().map(|e| Disks::new(&e.roots)).collect();
             let mut by_key: BTreeMap<Vec<usize>, usize> = BTreeMap::new();
             for (i, tau) in taus.iter().enumerate() {
-                let mut key = Vec::with_capacity(n);
-                for (v, e) in eliminants.iter().enumerate() {
+                let mut at = AtRoot::new(tau, g1);
+                let mut key = Vec::with_capacity(eliminants.len());
+                for (v, roots) in disks.iter_mut().enumerate() {
                     let ctx = &mut store.ctx;
-                    key.push(pick(ctx, &e.roots, &mut |ctx, w| {
-                        let z = disk_of(ctx, tau, w)?;
-                        let den = disk_poly(ctx, &g1, &z)?;
-                        let Some(inverse) = disk_inverse(ctx, &den)? else {
-                            return Ok(None);
-                        };
-                        let num = disk_poly(ctx, &g[v], &z)?;
-                        Ok(Some(disk_multiply(ctx, &num, &inverse)?))
-                    })?);
+                    key.push(pick(ctx, roots, &mut |ctx, bits, w| at.value(ctx, bits, w, &g[v]))?);
                 }
                 by_key.insert(key, i);
             }
@@ -187,8 +240,8 @@ pub fn verify_points_in_number_field(
             // Each claimed point, likewise; its coordinates must be those roots exactly.
             let mut used = vec![false; taus.len()];
             for p in points {
-                let mut key = Vec::with_capacity(n);
-                for (v, e) in eliminants.iter().enumerate() {
+                let mut key = Vec::with_capacity(eliminants.len());
+                for (v, (e, roots)) in eliminants.iter().zip(disks.iter_mut()).enumerate() {
                     let value = exact(&p[v]).expect("an exact coordinate");
                     let ctx = &mut store.ctx;
                     let raw = factor_of(ctx, &value)?;
@@ -196,7 +249,7 @@ pub fn verify_points_in_number_field(
                     let Some(k) = measured!("v_same_root", store.ctx, {
                         (|| -> Res<Option<usize>> {
                             let ctx = &mut store.ctx;
-                            let k = pick(ctx, &e.roots, &mut |ctx, w| Ok(Some(disk_of(ctx, &value, w)?)))?;
+                            let k = pick(ctx, roots, &mut |ctx, _, w| Ok(Some(disk_of(ctx, &value, w)?)))?;
                             Ok(poly::equal::<QQ>(ctx, &e.factors[k], &m)?.then_some(k))
                         })()
                     })?
@@ -222,58 +275,10 @@ pub fn verify_points_in_number_field(
     Ok(true)
 }
 
-/// p mod f.
-fn modulo(ctx: &mut Ctx, p: &[Rational], f: &[Rational]) -> Res<Vec<Rational>> {
-    Ok(divide_with_remainder::<QQ>(ctx, p, f)?.1)
-}
-
 /// The monic associate of a nonzero polynomial.
 fn monic(ctx: &mut Ctx, p: &[Rational]) -> Res<Vec<Rational>> {
     let lc = poly::leading(p)?;
     poly::divide_scalar::<QQ>(ctx, p, &lc)
-}
-
-/// g₁^δ·e(g/g₁) mod f: the equation e (total degree δ) at the coordinates gᵥ/g₁, multiplied through by g₁^δ so
-/// that no inverse is needed.
-fn substitute(ctx: &mut Ctx, e: &Poly, g: &[Vec<Rational>], g1: &[Rational], f: &[Rational]) -> Res<Vec<Rational>> {
-    let delta = e.iter().map(|t| t.e.iter().sum::<u64>()).max().unwrap_or(0) as usize;
-    let mut powers: Vec<Vec<Vec<Rational>>> = Vec::with_capacity(g.len());
-    for gv in g {
-        powers.push(vec![poly::one::<QQ>(ctx)?, gv.clone()]);
-    }
-    let mut g1_powers = vec![poly::one::<QQ>(ctx)?];
-    let mut sum = poly::zero::<QQ>(ctx)?;
-    for term in e {
-        ctx.tick(1)?;
-        let mut product = poly::constant::<QQ>(ctx, term.c.clone())?;
-        let mut degree = 0usize;
-        for (v, k) in term.e.iter().enumerate() {
-            if *k == 0 {
-                continue;
-            }
-            let k = *k as usize;
-            degree += k;
-            while powers[v].len() <= k {
-                let last = powers[v].last().expect("a power").clone();
-                let next = poly::mul::<QQ>(ctx, &last, &g[v])?;
-                powers[v].push(modulo(ctx, &next, f)?);
-            }
-            let m = poly::mul::<QQ>(ctx, &product, &powers[v][k])?;
-            product = modulo(ctx, &m, f)?;
-        }
-        let rest = delta - degree;
-        if rest > 0 {
-            while g1_powers.len() <= rest {
-                let last = g1_powers.last().expect("a power").clone();
-                let next = poly::mul::<QQ>(ctx, &last, g1)?;
-                g1_powers.push(modulo(ctx, &next, f)?);
-            }
-            let m = poly::mul::<QQ>(ctx, &product, &g1_powers[rest])?;
-            product = modulo(ctx, &m, f)?;
-        }
-        sum = poly::add::<QQ>(ctx, &sum, &product)?;
-    }
-    modulo(ctx, &sum, f)
 }
 
 /// The irreducible polynomial over ℚ that an exact value is a root of (`factorOf`).
@@ -288,22 +293,22 @@ fn factor_of(ctx: &mut Ctx, value: &ExactValue) -> Res<Vec<Rational>> {
     }
 }
 
-type DiskAt<'a> = dyn FnMut(&mut Ctx, &Rational) -> Res<Option<Disk>> + 'a;
+type DiskAt<'a> = dyn FnMut(&mut Ctx, u64, &Rational) -> Res<Option<Disk>> + 'a;
 
 /// The one root whose certified disk meets the target's, refining both until exactly one does.
-fn pick(ctx: &mut Ctx, roots: &[ExactValue], disk: &mut DiskAt) -> Res<usize> {
+fn pick(ctx: &mut Ctx, roots: &mut Disks, disk: &mut DiskAt) -> Res<usize> {
     let mut bits: u64 = 16;
     loop {
         ctx.tick(1)?;
         let w = rational(ctx, BigInt::ONE, BigInt::ONE.shl(bits))?;
+        let level = bits;
         bits *= 2;
-        let Some(z) = disk(ctx, &w)? else {
+        let Some(z) = disk(ctx, level, &w)? else {
             continue;
         };
         let mut hits = Vec::new();
-        for (i, x) in roots.iter().enumerate() {
-            let dx = disk_of(ctx, x, &w)?;
-            if meets(ctx, &dx, &z)? {
+        for (i, dx) in roots.at(ctx, level, &w)?.iter().enumerate() {
+            if meets(ctx, dx, &z)? {
                 hits.push(i);
             }
         }

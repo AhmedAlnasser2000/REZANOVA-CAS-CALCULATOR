@@ -657,3 +657,79 @@ fn the_number_field_check_refutes_a_near_miss_and_a_point_claimed_twice() {
     let r = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &twice, 2);
     rejects(r.map(|_| ()), &["does not satisfy"]);
 }
+
+#[test]
+fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim() {
+    // W2e step 2 (decisions 79, 80): a radical system in shape position takes the modular route; its outcome carries
+    // the representation, which the verifier proves against its own quotient instead of recomputing. Each kind of
+    // tampered claim is refused.
+    use std::sync::Arc;
+
+    use crate::core::algebra::rational::r_add;
+    use crate::core::representation::transform::RurClaim;
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
+    let claim = solved(&p.outcome).1.rur.clone().expect("a claimed representation");
+    assert_eq!(claim.f.len(), 5, "four simple solutions");
+    let outcome = p.outcome.clone();
+    p.verify(&outcome).unwrap();
+    let with = |p: &Setup, c: RurClaim| {
+        let mut proof = solved(&p.outcome).1.clone();
+        proof.rur = Some(Arc::new(c));
+        EquationOutcome::Solved {
+            set: solved(&p.outcome).0.clone(),
+            proof: Box::new(proof),
+        }
+    };
+    let one = rational(&mut p.s.ctx, BigInt::ONE, BigInt::ONE).unwrap();
+    // f moved by one in its constant term.
+    let mut c = (*claim).clone();
+    c.f[0] = r_add(&mut p.s.ctx, &c.f[0], &one).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating", "does not satisfy", "denominator meets"]);
+    // y's numerator given as x's.
+    let mut c = (*claim).clone();
+    c.g[1] = c.g[0].clone();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating", "does not satisfy"]);
+    // Another separating form with the same points: only the separating identity can refuse it.
+    let mut c = (*claim).clone();
+    c.cs[1] = r_add(&mut p.s.ctx, &c.cs[1], &one).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating element is not reproduced"]);
+    // A representation of degree 5 for a quotient of dimension 4.
+    let mut c = (*claim).clone();
+    c.f.insert(0, one.clone());
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["degree is not the dimension"]);
+    // x's eliminant (X−1)(X−2), which misses x = −1 and x = −2.
+    let mut c = (*claim).clone();
+    let r = |s: &mut Setup, n: i64| rational(&mut s.s.ctx, BigInt::from(n), BigInt::ONE).unwrap();
+    c.eliminants[0] = vec![r(&mut p, 2), r(&mut p, -3), r(&mut p, 1)];
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["eliminant does not vanish"]);
+    // No eliminants at all.
+    let mut c = (*claim).clone();
+    c.eliminants.clear();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["lacks an eliminant"]);
+    // Another system's representation (x² + y² = 3, xy = 1).
+    let other =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],3],["Equal",["Multiply","x","y"],1]]"#);
+    let c = (*solved(&other.outcome).1.rur.clone().expect("a claim")).clone();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["does not satisfy"]);
+}
+
+#[test]
+fn a_system_with_a_double_solution_takes_the_route_over_q() {
+    // W2e step 2 (decision 80): x² = 0, y = 1 is not radical, so no χ_t is square-free and the route over ℚ (Hermite
+    // count, its own representation) answers, with no claim for the verifier.
+    let (r, text) = run_in(
+        r#"["And",["Equal",["Power","x",2],0],["Equal","y",1]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(text, "{(0, 1)}");
+    assert!(solved(&r.outcome).1.rur.is_none());
+}

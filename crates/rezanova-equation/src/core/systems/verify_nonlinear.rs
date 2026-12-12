@@ -29,9 +29,11 @@ use crate::core::representation::relation::{
 use crate::core::representation::solution_set::{
     EquationOutcome, Point, PointValue, SolutionSet, finite_set, normalize_set, value_expression,
 };
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::{Order, check_cofactors, groebner_tracked, is_groebner, reduce};
+use crate::core::systems::modular_rur::normal_columns;
 use crate::core::systems::polynomial::system_polys;
-use crate::core::systems::verify_zero_dim::verify_points_in_number_field;
+use crate::core::systems::verify_zero_dim::{verify_points_in_number_field, verify_points_with_claim};
 use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
@@ -44,16 +46,18 @@ fn fail<T>(reason: &'static str) -> Res<T> {
 /// Completeness of a finite answer; whether the claimed points were also proven solutions (in one number field)
 /// (`verifyPolynomialCertificate`).
 /// W2d profile section (feature `profile` only): the work of `verify_polynomial_certificate`.
+/// W2e step 2 (decision 79): with the solver's `claim`, the representation is checked, not recomputed.
 pub fn verify_polynomial_certificate(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
     set: &SolutionSet,
+    claim: Option<&RurClaim>,
 ) -> Res<bool> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
-    let r = verify_polynomial_certificate_profiled(store, problem, atoms, set);
+    let r = verify_polynomial_certificate_profiled(store, problem, atoms, set, claim);
     #[cfg(feature = "profile")]
     crate::core::profile::close("systems_verify", store.ctx.usage().0 - start);
     let _ = start;
@@ -65,6 +69,7 @@ fn verify_polynomial_certificate_profiled(
     problem: &RelationProblem,
     atoms: &[ParamAtom],
     set: &SolutionSet,
+    claim: Option<&RurClaim>,
 ) -> Res<bool> {
     let n = problem.targets.len();
     let (_, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
@@ -114,6 +119,16 @@ fn verify_polynomial_certificate_profiled(
     };
     #[cfg(feature = "profile")]
     crate::core::systems::zero_dim::note_quotient("verifier", &q);
+    if let Some(claim) = claim {
+        // W2e step 2: the solver's representation, proven here against this basis's quotient.
+        let nc = measured!("v_columns", store.ctx, normal_columns(&mut store.ctx, &q))?;
+        let d = q.basis.len();
+        return measured!(
+            "v_points",
+            store.ctx,
+            verify_points_with_claim(store, problem.domain, claim, d, &nc, &extended, points, n)
+        );
+    }
     let vars = measured!("v_multiplication", store.ctx, {
         (|| -> Res<Vec<_>> {
             let mut vars = Vec::with_capacity(width);

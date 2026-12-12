@@ -47,4 +47,10 @@
 22. `eb6e482c` 22/n: batch 10, Gao–Volny–Wang (ePrint 2010/641, the cover criterion) and Lu–Wang–Xiao–Zheng 2025; spec §8.6, the design draft.
 23. `caab9ccf` 23/n: the journal, current state and open questions for 22/n.
 24. `c3dfeecb` 24/n (checkpoint, step 1 in progress): decisions 76–77; the verifier keeps the RUR in its rational form (substitution and the separating check multiplied through by powers of g₁, no inverse), and matches claimed points by the roots of each coordinate's eliminant, whose factor must be the claimed coordinate's polynomial. Two new tests; seven mutations caught. Not yet done: the second measurement, the vectors lane, and re-pinning the work pins (with the user's approval).
-25. 25/n: step 1 complete (`step1.md`, `raw/step1.jsonl`, `raw/step1-resultants.jsonl`; spec §8.7). Decision 78 (matching through the eliminants' factors) amends §8.6 item 4. The second measurement: all six verifier stops of Gate 0 end. The vectors lane passed under both digit sizes with byte-identical pins, so nothing is re-pinned.
+25. `60fc486e` 25/n: step 1 complete (`step1.md`, `raw/step1.jsonl`, `raw/step1-resultants.jsonl`; spec §8.7). Decision 78 (matching through the eliminants' factors) amends §8.6 item 4. The second measurement: all six verifier stops of Gate 0 end. The vectors lane passed under both digit sizes with byte-identical pins, so nothing is re-pinned.
+26. 26/n (checkpoint, step 2 in progress): decisions 79–80. The modular route:
+   - **Rebuilt from primes:** the representation and the eliminants (`systems/modular_rur.rs`: sparse multiplication matrices modulo word primes, traces, Newton's identities, Berlekamp–Massey, and rational reconstruction with one more prime agreeing).
+   - **Proven exactly** in the solver and again in the verifier (`systems/rur_check.rs`).
+   - **The claim** travels in the proof log's in-memory slot.
+
+   Matching refines each root once per width, in fixed point. The substitution check runs in integers with one exact division per equation. Eight new tests. Not yet done: the measurement of the step-2 targets, the vectors lane and its work pins (with the user's approval), mutations, and the records.

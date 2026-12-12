@@ -516,7 +516,7 @@ fn zero_dim(out: &mut Out) {
                 out.emit(&label, &s, "infinite".into());
                 continue;
             };
-            let r = zero_dimensional_points(&mut s, &q, domain, keep).unwrap();
+            let r = zero_dimensional_points(&mut s, &q, &inputs, domain, keep).unwrap();
             let mut pts = Vec::new();
             for p in &r.points {
                 let mut each = Vec::new();
