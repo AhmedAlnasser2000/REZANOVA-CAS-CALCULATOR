@@ -178,6 +178,18 @@ The evaluation's other outcomes need no decision, since they follow the review's
 63. **ipp is referenced by its real count** (user: "Reference 10 real (Recommended)"). The listing's 32 complex and PHC's 48 are for the mechanism's exact data. With the listing's 8-digit coefficients the system has 64 complex solutions (msolve and Singular agree; 64 is its mixed volume). Its 10 real solutions agree everywhere.
 64. **Complex twins** (user: "A few complex twins (Recommended)") for Katsura-4, Cyclic-5, Eco-6, Noon-3, Reimer-3, Chandra-4, boon and heart, graded later on their complex counts.
 
+**User, 2026-12-12, after Gate 0** (§8.3; the dossier's `gate0.md`):
+
+65. **W2e builds all four** (user: "Verifier", "Linear algebra", "Gröbner basis", "Positive dimension"):
+    - the verifier's arithmetic (the RUR kept as gᵥ/g′, substitution and matching in that form, a cheaper membership certificate than cofactors);
+    - the quotient's linear algebra (the Hermite form, characteristic polynomials and the RUR without order-D⁴ dense work);
+    - the Gröbner basis (F4 or multi-modular Buchberger, with the walk where an order change is needed);
+    - positive-dimensional systems that are not triangular (Cyclic-4).
+66. **Multi-modular arithmetic is allowed, with an exact check** (user: "Yes, exact check (Recommended)"). Images modulo several primes are rebuilt by the Chinese remainder theorem and rational reconstruction. An exact check over ℚ then decides; nothing is assumed from the images. This is new machinery, approved for W2e.
+67. **The order is verifier, then linear algebra, then basis** (user: "Verifier → algebra → basis (Recommended)"). Positive dimension comes last, as the one item the order leaves out. After each step, only the cases it targets are re-run, compared with `gate0.jsonl`, and the next wall recorded.
+68. **The handoff asks four questions** (user): the trace form and the RUR; a cheaper certificate; F4 against multi-modular Buchberger; coordinate matching.
+69. **The handoff is written only after every source it rests on has been read** (user: "The gemeni handoff should be after you read all the sources"). Sources out of this environment's reach are listed for the user, who brings them ("Any resource you wasn't able to access I will bring").
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

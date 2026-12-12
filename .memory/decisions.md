@@ -4586,3 +4586,9 @@
   - **ipp by its real count 10** (user: "Reference 10 real (Recommended)"): with the listing's rounded coefficients the system has 64 complex solutions (msolve and Singular).
   - **Complex twins for eight cases** (user: "A few complex twins (Recommended)").
   - **The user widened the Default environment's network** to `homepages.math.uic.edu` and `gitlab.lip6.fr` (approved prompt).
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **W2e builds all four after Gate 0** (user): the verifier's arithmetic, the quotient's linear algebra, the Gröbner basis, and positive dimension (spec decision 65).
+  - **Multi-modular arithmetic with an exact check over ℚ** (user: "Yes, exact check (Recommended)"; decision 66).
+  - **Order: verifier, then linear algebra, then basis** (user: "Verifier → algebra → basis (Recommended)"), positive dimension last; each step measured against `gate0.jsonl` on the cases it targets (decision 67).
+  - **The handoff's four questions** (user): the trace form and RUR, a cheaper certificate, F4 against modular Buchberger, coordinate matching (decision 68).
+  - **The handoff waits until every source has been read** (user: "The gemeni handoff should be after you read all the sources"); the user brings what this environment cannot reach (decision 69).
