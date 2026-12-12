@@ -22,7 +22,7 @@ use crate::core::algebraic::complex_roots::{
 };
 use crate::core::algebraic::real_roots::{compare_rational, evaluate_at, isolate_real_roots, roots_in_interval_bound};
 use crate::core::algebraic::refine::{self, value_scaled};
-use crate::core::execution::{Code, Ctx, Refined, Refinement, Res, demand};
+use crate::core::execution::{Code, Ctx, Refined, Refinement, Res, demand, measured};
 
 /// A real algebraic number: its minimal polynomial and an isolating interval; a rational number has a linear
 /// polynomial and `lo = hi`.
@@ -122,8 +122,8 @@ pub fn real_roots(ctx: &mut Ctx, q: &[Rational]) -> Res<Vec<(RealRoot, u64)>> {
     if poly::degree(&q) == 0 {
         return Ok(out);
     }
-    for (factor, multiplicity) in factor_q(ctx, &q)?.factors {
-        for (lo, hi) in isolate_real_roots(ctx, &factor)? {
+    for (factor, multiplicity) in measured!("roots_factor", ctx, factor_q(ctx, &q))?.factors {
+        for (lo, hi) in measured!("roots_isolate", ctx, isolate_real_roots(ctx, &factor))? {
             out.push((make_real(ctx, factor.clone(), lo, hi)?, multiplicity));
         }
     }

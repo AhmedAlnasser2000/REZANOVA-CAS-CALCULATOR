@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use crate::core::cad::decompose::{CadAtom, CadFormula, CadProblem, Op, Quantifier};
 use crate::core::cad::recursive::{from_mpoly, key};
 use crate::core::decision::rules::domain_bases;
-use crate::core::execution::Res;
+use crate::core::execution::{Code, Res, demand};
 use crate::core::parameters::mpoly::{fraction_of, multiply};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::formula::formula_roots;
@@ -171,7 +171,59 @@ pub fn cad_problem(
     problem: &RelationProblem,
     variables: &[String],
 ) -> Res<Option<CadProblem>> {
-    let (bound, matrices) = prenex(store, problem, variables)?;
+    cad_problem_in(store, problem, variables, None)
+}
+
+/// The quantifiers of the problem's bound variables, outermost first, as [`cad_problem`] orders them.
+pub fn bound_quantifiers(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    variables: &[String],
+) -> Res<Vec<Quantifier>> {
+    Ok(prenex(store, problem, variables)?
+        .0
+        .into_iter()
+        .map(|(q, _)| q)
+        .collect())
+}
+
+/// The blocks of equal quantifiers: the block index of each bound variable, outermost first.
+pub fn quantifier_blocks(quantifiers: &[Quantifier]) -> Vec<usize> {
+    let mut out = Vec::with_capacity(quantifiers.len());
+    let mut block = 0;
+    for (i, q) in quantifiers.iter().enumerate() {
+        if i > 0 && *q != quantifiers[i - 1] {
+            block += 1;
+        }
+        out.push(block);
+    }
+    out
+}
+
+/// [`cad_problem`] with the bound variables in the order `bound` (indices into [`cad_problem`]'s order), which may
+/// only permute variables within a block of equal quantifiers: a reordering across blocks would change the statement.
+pub fn cad_problem_in(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    variables: &[String],
+    bound_order: Option<&[usize]>,
+) -> Res<Option<CadProblem>> {
+    let (mut bound, matrices) = prenex(store, problem, variables)?;
+    if let Some(order) = bound_order {
+        let blocks = quantifier_blocks(&bound.iter().map(|(q, _)| *q).collect::<Vec<_>>());
+        let mut seen = vec![false; bound.len()];
+        let legal = order.len() == bound.len()
+            && order
+                .iter()
+                .enumerate()
+                .all(|(i, &j)| j < bound.len() && !std::mem::replace(&mut seen[j], true) && blocks[j] == blocks[i]);
+        demand(
+            legal,
+            Code::InvalidInput,
+            "a bound-variable order must permute within quantifier blocks",
+        )?;
+        bound = order.iter().map(|&j| bound[j].clone()).collect();
+    }
     let all: Vec<String> = variables
         .iter()
         .cloned()

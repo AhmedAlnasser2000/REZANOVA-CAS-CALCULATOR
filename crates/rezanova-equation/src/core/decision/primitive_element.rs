@@ -37,7 +37,7 @@ use super::algebraic_coefficients::disk_of as disk_of_value;
 use super::number_field_zeros::{Fixed, excludes_zero, fixed_disk, fixed_of, horner};
 
 /// One field ℚ(θ) holding every generator, and each generator as a polynomial in θ.
-pub(super) struct Primitive {
+pub(crate) struct Primitive {
     /// ℚ(θ).
     pub field: NumberField,
     /// θ's value.
@@ -88,7 +88,7 @@ fn multiplier(i: u64) -> i64 {
 }
 
 /// A primitive element for the distinct generators `gens` (at least one).
-pub(super) fn primitive_element(store: &mut ExpressionStore, gens: &[RootOf]) -> Res<Primitive> {
+pub(crate) fn primitive_element(store: &mut ExpressionStore, gens: &[RootOf]) -> Res<Primitive> {
     demand(
         !gens.is_empty(),
         Code::InvalidInput,

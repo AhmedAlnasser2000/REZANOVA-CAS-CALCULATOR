@@ -171,7 +171,94 @@ fn liouville_bits(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<Bi
 }
 
 /// The sign of `a` (level n) at a real point whose coordinate `j − 1` is `xⱼ`'s value (at least n coordinates).
+/// W2d profile section (feature `profile` only): the work of `sign_at_point`, by the sign found ("sign_zero"
+/// for a zero, "sign_nonzero" otherwise, "sign_stopped" when the budget stopped it).
 pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<i32> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
+    let start = ctx.usage().0;
+    let r = sign_at_point_profiled(ctx, a, n, point);
+    #[cfg(feature = "profile")]
+    {
+        let work = ctx.usage().0 - start;
+        crate::core::profile::close(
+            match &r {
+                Ok((0, _)) => "sign_zero",
+                Ok(_) => "sign_nonzero",
+                Err(_) => "sign_stopped",
+            },
+            work,
+        );
+        // W2d Gate 0: the precision a sign was decided at (0 when exact by substitution).
+        if let Ok((s, w)) = &r {
+            crate::core::profile::count(
+                match (s, w) {
+                    (0, 0) | (1 | -1, 0) => "precision_exact",
+                    (0, _) => "precision_zero_liouville",
+                    (_, 32) => "precision_nonzero_32",
+                    (_, 64) => "precision_nonzero_64",
+                    (_, 128) => "precision_nonzero_128",
+                    (_, 256) => "precision_nonzero_256",
+                    _ => "precision_nonzero_512_up",
+                },
+                work,
+                false,
+            );
+        }
+    }
+    let _ = start;
+    r.map(|(s, _)| s)
+}
+
+/// W2d (spec §7.2.2): the sign of `a` at the point when enclosures of at most `max_bits` bits decide it (an enclosure
+/// that excludes 0, or exact substitution), `None` otherwise: no zero is concluded, and Liouville's bound is not used.
+pub fn sign_within(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value], max_bits: u64) -> Res<Option<i32>> {
+    demand(point.len() >= n, Code::InvalidInput, "too few coordinates")?;
+    let mut p = a.clone();
+    let degs = degrees(&p, n);
+    for j in 1..=n {
+        if degs[j - 1] > 0
+            && let Value::Rational(q) = &point[j - 1]
+        {
+            p = substitute(ctx, &p, n, j, q)?;
+        }
+    }
+    let (level, t) = true_level(&p, n);
+    if level == 0 {
+        return Ok(Some(match t {
+            RPoly::Int(v) => v.signum(),
+            RPoly::List(_) => 0,
+        }));
+    }
+    if is_zero(&p) {
+        return Ok(Some(0));
+    }
+    let used = degrees(&p, n);
+    let mut w: u64 = 32;
+    while w <= max_bits {
+        ctx.tick(1)?;
+        let mut boxes = Vec::with_capacity(n);
+        for (j, v) in point[..n].iter().enumerate() {
+            boxes.push(if used[j] > 0 {
+                Some(coordinate_box(ctx, v, w)?)
+            } else {
+                None
+            });
+        }
+        let e = evaluate_box(ctx, &p, n, &boxes, w)?;
+        if e.lo.is_positive() {
+            return Ok(Some(1));
+        }
+        if e.hi.is_negative() {
+            return Ok(Some(-1));
+        }
+        w *= 2;
+    }
+    Ok(None)
+}
+
+/// The sign, with the precision it was decided at (0 when no enclosure was needed).
+fn sign_at_point_profiled(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<(i32, u64)> {
     demand(point.len() >= n, Code::InvalidInput, "too few coordinates")?;
     // Rational coordinates first, exactly (a positive scaling keeps the sign).
     let mut p = a.clone();
@@ -185,13 +272,16 @@ pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res
     }
     let (level, t) = true_level(&p, n);
     if level == 0 {
-        return Ok(match t {
-            RPoly::Int(v) => v.signum(),
-            RPoly::List(_) => 0,
-        });
+        return Ok((
+            match t {
+                RPoly::Int(v) => v.signum(),
+                RPoly::List(_) => 0,
+            },
+            0,
+        ));
     }
     if is_zero(&p) {
-        return Ok(0);
+        return Ok((0, 0));
     }
     let mut threshold: Option<BigInt> = None;
     let used = degrees(&p, n);
@@ -208,10 +298,10 @@ pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res
         }
         let e = evaluate_box(ctx, &p, n, &boxes, w)?;
         if e.lo.is_positive() {
-            return Ok(1);
+            return Ok((1, w));
         }
         if e.hi.is_negative() {
-            return Ok(-1);
+            return Ok((-1, w));
         }
         if threshold.is_none() {
             threshold = Some(liouville_bits(ctx, &p, n, point)?);
@@ -224,7 +314,7 @@ pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res
         if wb > th {
             let gap = (&wb - &th).to_u64().unwrap_or(u64::MAX);
             if size < BigInt::ONE.shl(gap) {
-                return Ok(0);
+                return Ok((0, w));
             }
         }
         w = w.checked_mul(2).ok_or(EqError {

@@ -43,7 +43,24 @@ fn fail<T>(reason: &'static str) -> Res<T> {
 
 /// Completeness of a finite answer; whether the claimed points were also proven solutions (in one number field)
 /// (`verifyPolynomialCertificate`).
+/// W2d profile section (feature `profile` only): the work of `verify_polynomial_certificate`.
 pub fn verify_polynomial_certificate(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    atoms: &[ParamAtom],
+    set: &SolutionSet,
+) -> Res<bool> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
+    let start = store.ctx.usage().0;
+    let r = verify_polynomial_certificate_profiled(store, problem, atoms, set);
+    #[cfg(feature = "profile")]
+    crate::core::profile::close("systems_verify", store.ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn verify_polynomial_certificate_profiled(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],

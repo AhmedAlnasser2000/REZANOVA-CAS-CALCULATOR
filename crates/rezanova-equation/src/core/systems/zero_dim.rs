@@ -521,7 +521,24 @@ pub struct ZeroDimResult {
 
 /// All solutions of a zero-dimensional system (over ℝ: the real ones), projected to the first `keep` coordinates
 /// (later ones are auxiliary) (`zeroDimensionalPoints`).
+/// W2d profile section (feature `profile` only): the work of `zero_dimensional_points`.
 pub fn zero_dimensional_points(
+    store: &mut ExpressionStore,
+    q: &Quotient,
+    domain: EvaluationDomain,
+    keep: usize,
+) -> Res<ZeroDimResult> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
+    let start = store.ctx.usage().0;
+    let r = zero_dimensional_points_profiled(store, q, domain, keep);
+    #[cfg(feature = "profile")]
+    crate::core::profile::close("zero_dim_points", store.ctx.usage().0 - start);
+    let _ = start;
+    r
+}
+
+fn zero_dimensional_points_profiled(
     store: &mut ExpressionStore,
     q: &Quotient,
     domain: EvaluationDomain,

@@ -505,3 +505,13 @@ adv-system-002	maxima	7808742b756e	partial	solutions over ℂ; there is no real 
 adv-system-003	giac	4f53cda18c2b	disagree	says no solution; (0, 0) is one
 adv-system-003	sympy	614c02dd3afe	partial	x = ±iy over ℂ; the real solution is (0, 0) only
 adv-system-003	maxima	c9864e49436d	partial	x = c, y = ±ic over ℂ; the real solution is (0, 0) only
+w2-cadspeed-001	qepcad	7045c13908e0	agree	the same formula: substituting z = (1 − xy)/(x + y) gives the quartic and the cubic (checked by hand, and at 19,996 rational points)
+w2-cadspeed-002	qepcad	e3c63c8af6b3	agree	the same formula: the ball with z² substituted, and z > (x² − y²)/y split on the sign of y (checked by hand)
+w2-cadspeed-003	qepcad	dd263641cbf3	agree	the same set, the origin included (checked at 20,000 rational points on the graph)
+w2-cadspeed-004	qepcad	91da7224df85	agree	an equivalent case split (no disagreement at 100,000 rational points)
+w2-cadspeed-005	giac	cedb1d81c0fc	partial	one point of the set, (0.25, 1.1254, 0.5314); no description of the set
+w2-cadspeed-005	sympy	1452a7ca8ec1	cannot	an error
+w2-cadspeed-005	qepcad	ffd6382d8adf	agree	the expanded torus equation with x > 0, y > 0, z > xy (checked by hand)
+w2-cadspeed-006	qepcad	29860dcaabce	agree	yz < 0 becomes y > 0 and z < 0, the other half implied by z > x on the surface within the disc (checked by hand, and at 100,000 rational points)
+w2-cadspeed-007	qepcad	06c8f021807d	agree	an equivalent formula on the curve (no disagreement at 229,208 points of the curve, floating point, away from the boundaries)
+w2-cadspeed-008	qepcad	8919be8814ac	agree	M > 0 and 512M² ≥ 81, i.e. M ≥ 9√2/32

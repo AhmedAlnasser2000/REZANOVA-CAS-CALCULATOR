@@ -293,3 +293,63 @@ fn a_dropped_cell_a_moved_bound_a_wrong_closed_end_and_an_extra_cell_are_rejecte
     let o = r.with_set(region(extra));
     rejects(r.verify(&o), &["does not satisfy"]);
 }
+
+/// W2d (spec §7.2.3): sectors first, and sectors only where the full-dimensional cells decide, give the same answers
+/// as lifting every cell in order.
+#[test]
+fn bound_levels_by_sectors_give_the_same_answers() {
+    use crate::core::cad::CadSettings;
+    let on = CadSettings::default();
+    let off = CadSettings {
+        sectors_first: false,
+        sectors_only: false,
+        field_sectors: false,
+        verifier_sectors: false,
+        ..on
+    };
+    for key in [
+        r"\forall x: x^2+ax+1>0 | auto | real",
+        r"\exists y: x^2+y^2<1 | auto | real",
+        r"\exists x: x^2+bx+1=0 | auto | real",
+        r"\forall y: \left(x-y\right)^2\ge0 | auto | real",
+        r"\exists x,\forall y: y^2\ge a+x^2 | auto | real",
+        r"\forall x,\exists y: y>x^2 |  | real",
+        r"\exists x,\forall y: y>x |  | real",
+    ] {
+        let mut answers = Vec::new();
+        for settings in [on, off] {
+            let (mut s, problem, _) = lowered(key);
+            s.ctx.set_cad(settings);
+            let o = decide_equation(&mut s, &problem).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+            answers.push(describe(&mut s, &o));
+            // Decision 51: each verifier accepts the answer, its second decomposition lifting sectors only or every
+            // cell of a bound level.
+            for verifier in [on, off] {
+                s.ctx.set_cad(verifier);
+                verify_equation_outcome(&mut s, &problem, &o).unwrap_or_else(|e| panic!("{key}: {e:?}"));
+            }
+        }
+        assert_eq!(answers[0], answers[1], "{key}");
+    }
+}
+
+/// Decision 51: a verifier whose second decomposition lifts sectors only (an open formula under ∃, a closed one under
+/// ∀) still rejects a wrong region and a wrong truth value.
+#[test]
+fn a_verifier_lifting_sectors_only_rejects_wrong_answers() {
+    let mut r = solve(r"\exists y: x^2+y^2<1 | auto | real");
+    let (lo, hi) = (q(&mut r.s, -2, 1), q(&mut r.s, 1, 1));
+    let wide = r.with_set(SolutionSet::Intervals {
+        variables: vec!["x".into()],
+        intervals: vec![Interval {
+            lo,
+            hi,
+            lo_closed: false,
+            hi_closed: false,
+        }],
+    });
+    rejects(r.verify(&wide), &["does not satisfy", "another variable order"]);
+    let mut t = solve(r"\exists x: x^2<0 |  | real");
+    let wrong = t.with_set(SolutionSet::Truth(true));
+    rejects(t.verify(&wrong), &["truth differs"]);
+}

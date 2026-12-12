@@ -21,12 +21,12 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::integer::{igcd, isqrt};
 use crate::core::algebra::rational::{Rational, r_multiply, rational};
 use crate::core::cad::decompose::{CadCell, Decomposition};
-use crate::core::cad::fiber::{fiber_roots, sign_at};
+use crate::core::cad::fiber::{fiber_roots_in, sign_at, sign_exact};
 use crate::core::cad::recursive::{
     RPoly, coefficient, constant, degree, divide, multiply, negate, scale, subtract, terms, to_expression, true_level,
 };
 use crate::core::decision::radical_forms::attach_form;
-use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::representation::evaluate::{Evaluation, EvaluationDomain, ExactValue, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::solution_set::{
@@ -222,7 +222,7 @@ fn section_bound(
         .map(|i| coefficient(&def.poly, i, k))
         .collect();
     let mut top = c.len() - 1;
-    while top > 0 && sign_at(&mut store.ctx, &c[top], k - 1, &parent.sample)? == 0 {
+    while top > 0 && sign_exact(store, &c[top], k - 1, &parent.sample, None)? == 0 {
         top -= 1;
     }
     let m = k - 1;
@@ -294,7 +294,16 @@ fn section_bound(
 /// The description of the formula over a cell (`describe`). `fixed` maps outer variables fixed by a section to their
 /// value (a constant, or a closed form in the variables before them), substituted into deeper bounds; `numeric` counts
 /// the leading outer variables fixed to constants.
-fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fixed, numeric: usize) -> Res<Desc> {
+/// `tower`: the cell sample's tower (W2d §7.2.6), each coordinate's section polynomial of least degree, or `None`
+/// for a rational one, as the decomposition lifted it.
+fn describe(
+    store: &mut ExpressionStore,
+    b: &Builder,
+    cell: &CadCell,
+    fixed: &Fixed,
+    numeric: usize,
+    tower: &[Option<RPoly>],
+) -> Res<Desc> {
     store.ctx.tick(1)?;
     if let Some(t) = cell.truth {
         return Ok(if t { Desc::All } else { Desc::None });
@@ -303,7 +312,11 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
     let mut bounds: Vec<Option<Bound>> = Vec::with_capacity(stack.len());
     for (i, c) in stack.iter().enumerate() {
         bounds.push(if i % 2 == 1 {
-            Some(section_bound(store, b, cell, c, fixed, numeric)?)
+            Some(measured!(
+                "cad_region_bound",
+                store.ctx,
+                section_bound(store, b, cell, c, fixed, numeric)
+            )?)
         } else {
             None
         });
@@ -323,12 +336,20 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
                     _ => None,
                 }
             };
+            let below = child_tower(tower, c);
             let desc = match at {
-                None => describe(store, b, c, fixed, if constant { numeric + 1 } else { numeric })?,
+                None => describe(store, b, c, fixed, if constant { numeric + 1 } else { numeric }, &below)?,
                 Some(at) => {
                     let mut inner = fixed.clone();
                     inner.insert(x.clone(), at);
-                    describe(store, b, c, &inner, if constant { numeric + 1 } else { numeric })?
+                    describe(
+                        store,
+                        b,
+                        c,
+                        &inner,
+                        if constant { numeric + 1 } else { numeric },
+                        &below,
+                    )?
                 }
             };
             pieces.push(Piece {
@@ -341,7 +362,7 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
                 point: true,
             });
         } else {
-            let desc = describe(store, b, c, fixed, numeric)?;
+            let desc = describe(store, b, c, fixed, numeric, &child_tower(tower, c))?;
             pieces.push(Piece {
                 level: c.level,
                 lo: if i == 0 { None } else { bounds[i - 1].clone() },
@@ -353,7 +374,19 @@ fn describe(store: &mut ExpressionStore, b: &Builder, cell: &CadCell, fixed: &Fi
             });
         }
     }
-    merge(store, b, stack, &pieces)
+    merge(store, b, stack, &pieces, tower)
+}
+
+/// A child cell's tower: its parent's, and its own section polynomial of least degree (`None` for a sector).
+fn child_tower(tower: &[Option<RPoly>], c: &CadCell) -> Vec<Option<RPoly>> {
+    let mut t = tower.to_vec();
+    t.push(
+        c.sections
+            .iter()
+            .min_by_key(|s| degree(&s.poly))
+            .map(|s| s.poly.clone()),
+    );
+    t
 }
 
 // ---- merging ----
@@ -365,7 +398,13 @@ struct At {
 
 /// A bound's exact value at a point (coordinates of the outer variables), or its symbolic key when some are free
 /// (`boundAt`).
-fn bound_at(store: &mut ExpressionStore, b: &Builder, bound: &Bound, point: &[Option<ExactValue>]) -> Res<Option<At>> {
+fn bound_at(
+    store: &mut ExpressionStore,
+    b: &Builder,
+    bound: &Bound,
+    point: &[Option<ExactValue>],
+    tower: &[Option<RPoly>],
+) -> Res<Option<At>> {
     let k = bound.level;
     let known = &point[..(k - 1).min(point.len())];
     let v = &bound.value;
@@ -384,7 +423,12 @@ fn bound_at(store: &mut ExpressionStore, b: &Builder, bound: &Bound, point: &[Op
                 env.insert(b.names[i].clone(), e);
             }
             let id = store.substitute(closed, &env)?;
-            return Ok(match evaluate_exact(store, id, EvaluationDomain::Real)? {
+            let evaluated = measured!(
+                "cad_region_closed",
+                store.ctx,
+                evaluate_exact(store, id, EvaluationDomain::Real)
+            )?;
+            return Ok(match evaluated {
                 Evaluation::Exact(value) => {
                     let key = value_key(store, &PointValue::from(value.clone()))?;
                     Some(At {
@@ -396,7 +440,8 @@ fn bound_at(store: &mut ExpressionStore, b: &Builder, bound: &Bound, point: &[Op
             });
         }
         let coordinates: Vec<ExactValue> = known.iter().map(|c| c.clone().expect("known")).collect();
-        let Some(roots) = fiber_roots(store, &bound.poly, k, &coordinates)? else {
+        let below = tower.get(..k - 1);
+        let Some(roots) = fiber_roots_in(store, &bound.poly, k, &coordinates, below)? else {
             return Ok(None);
         };
         if bound.index > roots.len() {
@@ -436,7 +481,14 @@ fn bound_at(store: &mut ExpressionStore, b: &Builder, bound: &Bound, point: &[Op
 }
 
 /// A canonical key of a description evaluated at a point (`None` when it is not defined there) (`descAt`).
-fn desc_at(store: &mut ExpressionStore, b: &Builder, desc: &Desc, point: &[Option<ExactValue>]) -> Res<Option<String>> {
+/// `tower` runs parallel to `point` (W2d §7.2.6; `None` where no section polynomial is known).
+fn desc_at(
+    store: &mut ExpressionStore,
+    b: &Builder,
+    desc: &Desc,
+    point: &[Option<ExactValue>],
+    tower: &[Option<RPoly>],
+) -> Res<Option<String>> {
     let pieces = match desc {
         Desc::All => return Ok(Some("all".to_string())),
         Desc::None => return Ok(Some("none".to_string())),
@@ -449,14 +501,14 @@ fn desc_at(store: &mut ExpressionStore, b: &Builder, desc: &Desc, point: &[Optio
             return Ok(None);
         }
         let lo = match &p.lo {
-            Some(x) => bound_at(store, b, x, point)?,
+            Some(x) => bound_at(store, b, x, point, tower)?,
             None => Some(At {
                 exact: None,
                 key: "-inf".to_string(),
             }),
         };
         let hi = match &p.hi {
-            Some(x) => bound_at(store, b, x, point)?,
+            Some(x) => bound_at(store, b, x, point, tower)?,
             None => Some(At {
                 exact: None,
                 key: "+inf".to_string(),
@@ -482,7 +534,10 @@ fn desc_at(store: &mut ExpressionStore, b: &Builder, desc: &Desc, point: &[Optio
                 deeper.push(Some(x.clone()));
             }
         }
-        let Some(inner) = desc_at(store, b, &p.desc, &deeper)? else {
+        // A deeper coordinate's section polynomial is not tracked here: its tower entry is left out.
+        let mut deeper_tower: Vec<Option<RPoly>> = tower[..head.len().min(tower.len())].to_vec();
+        deeper_tower.resize(deeper.len(), None);
+        let Some(inner) = desc_at(store, b, &p.desc, &deeper, &deeper_tower)? else {
             return Ok(None);
         };
         if inner == "none" {
@@ -509,11 +564,13 @@ fn holds_at(
     stack: &[CadCell],
     pieces: &[Piece],
     desc: &Desc,
-    section: usize,
+    (section, tower): (usize, &[Option<RPoly>]),
 ) -> Res<bool> {
     // A section without points stays a boundary: merging it would only widen the written interval.
     let point: Vec<Option<ExactValue>> = stack[section].sample.iter().cloned().map(Some).collect();
-    let own = desc_at(store, b, &pieces[section].desc, &point)?;
+    let mut tower = child_tower(tower, &stack[section]);
+    tower.resize(point.len(), None);
+    let own = desc_at(store, b, &pieces[section].desc, &point, &tower)?;
     let keep = pieces[section].level <= b.keep_empty;
     let Some(own) = own else {
         return Ok(false);
@@ -521,7 +578,7 @@ fn holds_at(
     if own == "none" && !keep {
         return Ok(false);
     }
-    Ok(desc_at(store, b, desc, &point)?.as_deref() == Some(own.as_str()))
+    Ok(desc_at(store, b, desc, &point, &tower)?.as_deref() == Some(own.as_str()))
 }
 
 fn same(store: &mut ExpressionStore, x: &Desc, y: &Desc) -> Res<bool> {
@@ -539,7 +596,13 @@ struct Group {
 }
 
 /// Merge the pieces of a stack whose descriptions agree (see the module comment), dropping empty ones (`merge`).
-fn merge(store: &mut ExpressionStore, b: &Builder, stack: &[CadCell], pieces: &[Piece]) -> Res<Desc> {
+fn merge(
+    store: &mut ExpressionStore,
+    b: &Builder,
+    stack: &[CadCell],
+    pieces: &[Piece],
+    tower: &[Option<RPoly>],
+) -> Res<Desc> {
     let mut groups: Vec<Group> = vec![Group {
         from: 0,
         to: 0,
@@ -550,8 +613,17 @@ fn merge(store: &mut ExpressionStore, b: &Builder, stack: &[CadCell], pieces: &[
         let next = &pieces[i + 1].desc;
         let section = &pieces[i].desc;
         let last = groups.len() - 1;
-        let left = groups[last].to == i - 1 && holds_at(store, b, stack, pieces, &groups[last].desc, i)?;
-        let right = holds_at(store, b, stack, pieces, next, i)?;
+        let left = groups[last].to == i - 1
+            && measured!(
+                "cad_region_merge",
+                store.ctx,
+                holds_at(store, b, stack, pieces, &groups[last].desc, (i, tower))
+            )?;
+        let right = measured!(
+            "cad_region_merge",
+            store.ctx,
+            holds_at(store, b, stack, pieces, next, (i, tower))
+        )?;
         if left && same(store, &groups[last].desc, next)? {
             groups[last].to = i + 1;
         } else if left {
@@ -701,7 +773,7 @@ pub fn describe_decomposition(
 ) -> Res<Desc> {
     demand(names.len() == d.free, Code::InvalidInput, "one variable per level")?;
     let b = Builder { names, keep_empty };
-    describe(store, &b, &d.root, &Fixed::new(), 0)
+    describe(store, &b, &d.root, &Fixed::new(), 0, &[])
 }
 
 /// The decomposition's true region as a solution set over `variables` (x₁ … xₙ); `None` when it is empty
@@ -728,7 +800,7 @@ pub fn region_set(store: &mut ExpressionStore, d: &Decomposition, variables: &[S
         names: variables,
         keep_empty: 0,
     };
-    let desc = describe(store, &b, &d.root, &Fixed::new(), 0)?;
+    let desc = describe(store, &b, &d.root, &Fixed::new(), 0, &[])?;
     let list = match &desc {
         Desc::None => return Ok(None),
         Desc::All => vec![RegionCell {
