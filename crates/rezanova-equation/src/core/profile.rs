@@ -74,6 +74,21 @@ pub struct Profile {
     /// W2d Gate 0: the verifier's legal orders tried on their own contexts: the order, its work, whether it finished,
     /// its projection's sotd and number of polynomials.
     pub orders: Vec<(String, u64, bool, u64, usize)>,
+    /// W2e Gate 0: every pass over a zero-dimensional quotient, in order, as far as each got.
+    pub systems: Vec<SystemsRecord>,
+}
+
+/// W2e Gate 0: one pass over a zero-dimensional quotient: "solver" (`zero_dimensional_points`) or "verifier"
+/// (`verify_polynomial_certificate`). Values are noted as the pass reaches them, so a stopped pass shows how far it
+/// got: "width" (variables, an exclusion's included), "basis" (the Gröbner basis's polynomials), "basis_terms",
+/// "basis_bits" (the largest bit length of a numerator or denominator in it), "d" (the normal set's size),
+/// "matrix_bits", "hermite_bits", "rank", "real" (the signature), "eliminant_degree", "eliminant_bits" and "rur_bits".
+#[derive(Clone, Debug, Default)]
+pub struct SystemsRecord {
+    /// "solver" or "verifier".
+    pub site: &'static str,
+    /// The values noted, by key.
+    pub values: BTreeMap<&'static str, u64>,
 }
 
 /// W2d Gate 0: how many of the heaviest fibres a profile keeps.
@@ -587,6 +602,40 @@ pub fn close(name: &'static str, units: u64) {
         e.1 += units;
         *p.exclusive.entry(name).or_default() += units.saturating_sub(children);
     });
+}
+
+/// W2e Gate 0: a pass over a zero-dimensional quotient begins at `site`.
+pub fn systems_begin(site: &'static str) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        p.borrow_mut().systems.push(SystemsRecord {
+            site,
+            values: BTreeMap::new(),
+        })
+    });
+}
+
+/// W2e Gate 0: a value of the current pass over a zero-dimensional quotient.
+pub fn systems_note(key: &'static str, value: u64) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        if let Some(r) = p.borrow_mut().systems.last_mut() {
+            r.values.insert(key, value);
+        }
+    });
+}
+
+/// W2e Gate 0: the largest bit length of a numerator or denominator among `values` (0 for none).
+pub fn bits<'a>(values: impl IntoIterator<Item = &'a crate::core::algebra::rational::Rational>) -> u64 {
+    values
+        .into_iter()
+        .map(|c| c.num.bit_len().max(c.den.bit_len()))
+        .max()
+        .unwrap_or(0)
 }
 
 /// W2d Gate 0: one event under `key`, with its work and whether it is flagged.

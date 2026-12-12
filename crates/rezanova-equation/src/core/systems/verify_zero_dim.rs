@@ -27,7 +27,7 @@ use crate::core::algebra::polynomial_division::{divide_with_remainder, integer_t
 use crate::core::algebra::polynomial_gcd::extended_gcd_q;
 use crate::core::algebra::rational::{Rational, r_negate, rational};
 use crate::core::decision::algebraic_coefficients::{Disk, disk_of};
-use crate::core::execution::{Code, Ctx, EqError, Res};
+use crate::core::execution::{Code, Ctx, EqError, Res, measured};
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{Point, PointValue};
@@ -63,73 +63,123 @@ pub fn verify_points_in_number_field(
     if rank == 0 || points.iter().any(|p| p[..n].iter().any(|v| exact(v).is_none())) {
         return Ok(false);
     }
-    let ctx = &mut store.ctx;
-    let u = univariate(ctx, vars, rank)?;
-    let f = u.f.clone();
-    let g1 = u.g(ctx, None)?;
-    let inverse = extended_gcd_q(ctx, &g1, &f)?;
-    ctx.tick(1)?;
-    if poly::degree(&inverse.gcd) != 0 {
+    // W2e Gate 0 sections (feature `profile` only).
+    let rur = measured!("v_rur", store.ctx, {
+        (|| -> Res<Option<_>> {
+            let ctx = &mut store.ctx;
+            let u = univariate(ctx, vars, rank)?;
+            let f = u.f.clone();
+            let g1 = u.g(ctx, None)?;
+            let inverse = extended_gcd_q(ctx, &g1, &f)?;
+            ctx.tick(1)?;
+            if poly::degree(&inverse.gcd) != 0 {
+                return Ok(None);
+            }
+            let mut r = Vec::with_capacity(vars.len());
+            for m in vars {
+                let gm = u.g(ctx, Some(m))?;
+                let p = poly::mul::<QQ>(ctx, &gm, &inverse.s)?;
+                r.push(modulo(ctx, &p, &f)?);
+            }
+            Ok(Some((u, f, r)))
+        })()
+    })?;
+    let Some((u, f, r)) = rur else {
         return Ok(false);
+    };
+    #[cfg(feature = "profile")]
+    {
+        use crate::core::profile::{bits, systems_note};
+        systems_note("eliminant_degree", f.len().saturating_sub(1) as u64);
+        systems_note("eliminant_bits", bits(&f));
+        systems_note("rur_bits", bits(r.iter().flatten()));
     }
-    let mut r = Vec::with_capacity(vars.len());
-    for m in vars {
-        let gm = u.g(ctx, Some(m))?;
-        let p = poly::mul::<QQ>(ctx, &gm, &inverse.s)?;
-        r.push(modulo(ctx, &p, &f)?);
-    }
-    let mut t = poly::zero::<QQ>(ctx)?;
-    for (v, rv) in r.iter().enumerate() {
-        let s = poly::scale::<QQ>(ctx, rv, &u.cs[v])?;
-        t = poly::add::<QQ>(ctx, &t, &s)?;
-    }
-    let left = modulo(ctx, &t, &f)?;
-    let z = rational(ctx, BigInt::ZERO, BigInt::ONE)?;
-    let o = rational(ctx, BigInt::ONE, BigInt::ONE)?;
-    let x = poly::make::<QQ>(ctx, vec![z, o])?;
-    let right = modulo(ctx, &x, &f)?;
-    if !poly::equal::<QQ>(ctx, &left, &right)? {
+    let reproduced = measured!("v_separating", store.ctx, {
+        (|| -> Res<bool> {
+            let ctx = &mut store.ctx;
+            let mut t = poly::zero::<QQ>(ctx)?;
+            for (v, rv) in r.iter().enumerate() {
+                let s = poly::scale::<QQ>(ctx, rv, &u.cs[v])?;
+                t = poly::add::<QQ>(ctx, &t, &s)?;
+            }
+            let left = modulo(ctx, &t, &f)?;
+            let z = rational(ctx, BigInt::ZERO, BigInt::ONE)?;
+            let o = rational(ctx, BigInt::ONE, BigInt::ONE)?;
+            let x = poly::make::<QQ>(ctx, vec![z, o])?;
+            let right = modulo(ctx, &x, &f)?;
+            poly::equal::<QQ>(ctx, &left, &right)
+        })()
+    })?;
+    if !reproduced {
         return fail("the separating element is not reproduced");
     }
-    for eq in extended {
-        let at = evaluate_at(ctx, eq, &r, &f)?;
-        ctx.tick(1)?;
-        if !at.is_empty() {
-            return fail("a solution of the representation does not satisfy the system");
-        }
+    let satisfied = measured!("v_substitute", store.ctx, {
+        (|| -> Res<bool> {
+            for eq in extended {
+                let at = evaluate_at(&mut store.ctx, eq, &r, &f)?;
+                store.ctx.tick(1)?;
+                if !at.is_empty() {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        })()
+    })?;
+    if !satisfied {
+        return fail("a solution of the representation does not satisfy the system");
     }
-    let mut taus = Vec::new();
-    for tau in roots_of(store, &f, domain)? {
-        let factor = factor_of(&mut store.ctx, &tau)?;
-        taus.push((tau, factor));
-    }
+    let taus = measured!("v_roots", store.ctx, {
+        (|| -> Res<Vec<_>> {
+            let mut taus = Vec::new();
+            for tau in roots_of(store, &f, domain)? {
+                let factor = factor_of(&mut store.ctx, &tau)?;
+                taus.push((tau, factor));
+            }
+            Ok(taus)
+        })()
+    })?;
     if taus.len() != points.len() {
         return fail("the number of points differs from the number of solutions");
     }
-    let mut used = BTreeSet::new();
-    for p in points {
-        let mut k = None;
-        for (i, (tau, factor)) in taus.iter().enumerate() {
-            if used.contains(&i) {
-                continue;
-            }
-            let mut all = true;
-            for (j, v) in p[..n].iter().enumerate() {
-                let value = exact(v).expect("an exact coordinate");
-                if !same_root(store, &value, &r[j], tau, factor, &f)? {
-                    all = false;
-                    break;
+    let matched = measured!("v_match", store.ctx, {
+        (|| -> Res<bool> {
+            let mut used = BTreeSet::new();
+            for p in points {
+                let mut k = None;
+                for (i, (tau, factor)) in taus.iter().enumerate() {
+                    if used.contains(&i) {
+                        continue;
+                    }
+                    let mut all = true;
+                    for (j, v) in p[..n].iter().enumerate() {
+                        let value = exact(v).expect("an exact coordinate");
+                        let same = measured!(
+                            "v_same_root",
+                            store.ctx,
+                            same_root(store, &value, &r[j], tau, factor, &f)
+                        )?;
+                        #[cfg(feature = "profile")]
+                        crate::core::profile::count("v_same_root differs", 0, !same);
+                        if !same {
+                            all = false;
+                            break;
+                        }
+                    }
+                    if all {
+                        k = Some(i);
+                        break;
+                    }
                 }
+                let Some(k) = k else {
+                    return Ok(false);
+                };
+                used.insert(k);
             }
-            if all {
-                k = Some(i);
-                break;
-            }
-        }
-        let Some(k) = k else {
-            return fail("a claimed point does not satisfy the system");
-        };
-        used.insert(k);
+            Ok(true)
+        })()
+    })?;
+    if !matched {
+        return fail("a claimed point does not satisfy the system");
     }
     Ok(true)
 }

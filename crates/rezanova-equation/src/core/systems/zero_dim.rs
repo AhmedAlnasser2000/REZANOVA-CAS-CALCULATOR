@@ -28,7 +28,7 @@ use crate::core::algebra::rational::{
 use crate::core::algebraic::root_of::RootOf;
 use crate::core::decision::algebraic_coefficients::{Disk, disk_add, disk_multiply, disk_of};
 use crate::core::decision::radical_forms::attach_form;
-use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue, normalize_value};
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::solution_set::{Point, PointValue};
@@ -98,6 +98,29 @@ pub fn quotient(ctx: &mut Ctx, order: Order, g: &[Poly], n: usize) -> Res<Option
         order,
         n,
     }))
+}
+
+/// W2e Gate 0 (feature `profile` only): a pass over `q` begins at `site`, with the quotient's shape.
+#[cfg(feature = "profile")]
+pub(crate) fn note_quotient(site: &'static str, q: &Quotient) {
+    use crate::core::profile::{bits, systems_begin, systems_note};
+    systems_begin(site);
+    systems_note("width", q.n as u64);
+    systems_note("basis", q.g.len() as u64);
+    systems_note("basis_terms", q.g.iter().map(|p| p.len() as u64).sum());
+    systems_note("basis_bits", bits(q.g.iter().flatten().map(|t| &t.c)));
+    systems_note("d", q.basis.len() as u64);
+}
+
+/// W2e Gate 0 (feature `profile` only): the multiplication matrices' and the Hermite form's largest bit lengths, the
+/// rank and the signature.
+#[cfg(feature = "profile")]
+pub(crate) fn note_forms(vars: &[Matrix], h: &Matrix, rank: usize, real: i64) {
+    use crate::core::profile::{bits, systems_note};
+    systems_note("matrix_bits", bits(vars.iter().flatten().flatten()));
+    systems_note("hermite_bits", bits(h.iter().flatten()));
+    systems_note("rank", rank as u64);
+    systems_note("real", real.max(0) as u64);
 }
 
 fn coordinates(ctx: &mut Ctx, q: &Quotient, e: Vec<u64>) -> Res<Vec<Rational>> {
@@ -544,15 +567,25 @@ fn zero_dimensional_points_profiled(
     domain: EvaluationDomain,
     keep: usize,
 ) -> Res<ZeroDimResult> {
+    // W2e Gate 0 sections (feature `profile` only): each step of the points, apart from the verifier's own.
+    #[cfg(feature = "profile")]
+    note_quotient("solver", q);
     let n = q.n;
-    let mut vars = Vec::with_capacity(n);
-    for v in 0..n {
-        let unit: Vec<u64> = (0..n).map(|i| u64::from(i == v)).collect();
-        vars.push(multiplication(&mut store.ctx, q, &unit)?);
-    }
-    let h = hermite(&mut store.ctx, q, &vars)?;
-    let (rank, positive, negative) = rank_signature(&mut store.ctx, &h)?;
+    let vars = measured!("zd_multiplication", store.ctx, {
+        (|| -> Res<Vec<Matrix>> {
+            let mut vars = Vec::with_capacity(n);
+            for v in 0..n {
+                let unit: Vec<u64> = (0..n).map(|i| u64::from(i == v)).collect();
+                vars.push(multiplication(&mut store.ctx, q, &unit)?);
+            }
+            Ok(vars)
+        })()
+    })?;
+    let h = measured!("zd_hermite", store.ctx, hermite(&mut store.ctx, q, &vars))?;
+    let (rank, positive, negative) = measured!("zd_signature", store.ctx, rank_signature(&mut store.ctx, &h))?;
     let real_count = positive as i64 - negative as i64;
+    #[cfg(feature = "profile")]
+    note_forms(&vars, &h, rank, real_count);
     if rank == 0 || (domain == EvaluationDomain::Real && real_count == 0) {
         return Ok(ZeroDimResult {
             points: Vec::new(),
@@ -560,58 +593,86 @@ fn zero_dimensional_points_profiled(
             real_count,
         });
     }
-    let u = univariate(&mut store.ctx, &vars, rank)?;
-    let g1 = u.g(&mut store.ctx, None)?;
-    let mut gv = Vec::with_capacity(keep);
-    for m in &vars[..keep] {
-        gv.push(u.g(&mut store.ctx, Some(m))?);
+    let (u, g1, gv) = measured!("zd_rur", store.ctx, {
+        (|| -> Res<_> {
+            let u = univariate(&mut store.ctx, &vars, rank)?;
+            let g1 = u.g(&mut store.ctx, None)?;
+            let mut gv = Vec::with_capacity(keep);
+            for m in &vars[..keep] {
+                gv.push(u.g(&mut store.ctx, Some(m))?);
+            }
+            Ok((u, g1, gv))
+        })()
+    })?;
+    #[cfg(feature = "profile")]
+    {
+        use crate::core::profile::{bits, systems_note};
+        systems_note("eliminant_degree", u.f.len().saturating_sub(1) as u64);
+        systems_note("eliminant_bits", bits(&u.f));
+        systems_note("rur_bits", bits(g1.iter().chain(gv.iter().flatten())));
     }
     let mut candidates = Vec::with_capacity(keep);
     for m in &vars[..keep] {
-        let chi = charpoly(&mut store.ctx, m)?;
-        let sf = square_free_part(&mut store.ctx, &chi)?;
-        candidates.push(roots_of(store, &sf, EvaluationDomain::Complex)?);
+        let sf = measured!("zd_eliminant", store.ctx, {
+            (|| -> Res<Vec<Rational>> {
+                let chi = charpoly(&mut store.ctx, m)?;
+                square_free_part(&mut store.ctx, &chi)
+            })()
+        })?;
+        candidates.push(measured!(
+            "zd_eliminant_roots",
+            store.ctx,
+            roots_of(store, &sf, EvaluationDomain::Complex)
+        )?);
     }
-    let mut points = Vec::new();
-    for tau in roots_of(store, &u.f, domain)? {
-        let mut point: Vec<PointValue> = Vec::with_capacity(keep);
-        for v in 0..keep {
-            let mut bits: u64 = 16;
-            let chosen = loop {
-                store.ctx.tick(1)?;
-                let ctx = &mut store.ctx;
-                let w = rational(ctx, BigInt::ONE, BigInt::ONE.shl(bits))?;
-                bits *= 2;
-                let z = disk_of(ctx, &tau, &w)?;
-                let at = disk_poly(ctx, &g1, &z)?;
-                let Some(den) = disk_inverse(ctx, &at)? else {
-                    continue;
-                };
-                let num = disk_poly(ctx, &gv[v], &z)?;
-                let value = disk_multiply(ctx, &num, &den)?;
-                let mut hits = Vec::new();
-                for c in &candidates[v] {
-                    let dc = disk_of(ctx, c, &w)?;
-                    if meets(ctx, &dc, &value)? {
-                        hits.push(c.clone());
-                    }
+    let taus = measured!("zd_roots", store.ctx, roots_of(store, &u.f, domain))?;
+    let points = measured!("zd_match", store.ctx, {
+        (|| -> Res<Vec<Vec<PointValue>>> {
+            let mut points = Vec::new();
+            for tau in taus {
+                let mut point: Vec<PointValue> = Vec::with_capacity(keep);
+                for v in 0..keep {
+                    let mut bits: u64 = 16;
+                    let chosen = loop {
+                        store.ctx.tick(1)?;
+                        let ctx = &mut store.ctx;
+                        let w = rational(ctx, BigInt::ONE, BigInt::ONE.shl(bits))?;
+                        bits *= 2;
+                        let z = disk_of(ctx, &tau, &w)?;
+                        let at = disk_poly(ctx, &g1, &z)?;
+                        let Some(den) = disk_inverse(ctx, &at)? else {
+                            continue;
+                        };
+                        let num = disk_poly(ctx, &gv[v], &z)?;
+                        let value = disk_multiply(ctx, &num, &den)?;
+                        let mut hits = Vec::new();
+                        for c in &candidates[v] {
+                            let dc = disk_of(ctx, c, &w)?;
+                            if meets(ctx, &dc, &value)? {
+                                hits.push(c.clone());
+                            }
+                        }
+                        demand(
+                            !hits.is_empty(),
+                            Code::VerificationFailed,
+                            "a coordinate matches no root of its eliminant",
+                        )?;
+                        if hits.len() == 1 {
+                            break hits.remove(0);
+                        }
+                    };
+                    point.push(match chosen {
+                        ExactValue::Algebraic(_) => {
+                            measured!("zd_forms", store.ctx, attach_form(store, &PointValue::from(chosen)))?
+                        }
+                        ExactValue::Rational(_) => PointValue::from(chosen),
+                    });
                 }
-                demand(
-                    !hits.is_empty(),
-                    Code::VerificationFailed,
-                    "a coordinate matches no root of its eliminant",
-                )?;
-                if hits.len() == 1 {
-                    break hits.remove(0);
-                }
-            };
-            point.push(match chosen {
-                ExactValue::Algebraic(_) => attach_form(store, &PointValue::from(chosen))?,
-                ExactValue::Rational(_) => PointValue::from(chosen),
-            });
-        }
-        points.push(point);
-    }
+                points.push(point);
+            }
+            Ok(points)
+        })()
+    })?;
     Ok(ZeroDimResult {
         points,
         complex_count: rank,

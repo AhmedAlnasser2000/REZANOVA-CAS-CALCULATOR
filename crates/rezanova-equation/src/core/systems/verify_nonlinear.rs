@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{Rational, rational};
-use crate::core::execution::{Code, EqError, Res};
+use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::numeric::identity::{isolated_leaves, quick_sign, vanishes_by_identity};
 use crate::core::parameters::product::Decide;
 use crate::core::parameters::specialize::{ParamAtom, canonical};
@@ -68,17 +68,35 @@ fn verify_polynomial_certificate_profiled(
 ) -> Res<bool> {
     let n = problem.targets.len();
     let (_, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
+    // W2e Gate 0 sections (feature `profile` only): each step of the verifier, apart from the solver's own.
     let g = groebner_tracked(&mut store.ctx, Order::Grevlex, &extended, true)?;
-    for t in &g {
-        check_cofactors(&mut store.ctx, Order::Grevlex, &extended, t)?;
-    }
+    measured!("v_cofactors", store.ctx, {
+        (|| -> Res<()> {
+            for t in &g {
+                check_cofactors(&mut store.ctx, Order::Grevlex, &extended, t)?;
+            }
+            Ok(())
+        })()
+    })?;
     let polys: Vec<_> = g.iter().map(|t| t.p.clone()).collect();
-    for f in &extended {
-        if !reduce(&mut store.ctx, Order::Grevlex, f, &polys)?.is_empty() {
-            return fail("an equation does not reduce to zero by the basis");
-        }
+    let reduced = measured!("v_reduce", store.ctx, {
+        (|| -> Res<bool> {
+            for f in &extended {
+                if !reduce(&mut store.ctx, Order::Grevlex, f, &polys)?.is_empty() {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        })()
+    })?;
+    if !reduced {
+        return fail("an equation does not reduce to zero by the basis");
     }
-    if !is_groebner(&mut store.ctx, Order::Grevlex, &polys)? {
+    if !measured!(
+        "v_buchberger",
+        store.ctx,
+        is_groebner(&mut store.ctx, Order::Grevlex, &polys)
+    )? {
         return fail("the basis fails Buchberger’s criterion");
     }
     let SolutionSet::Finite { points, .. } = set else {
@@ -94,13 +112,22 @@ fn verify_polynomial_certificate_profiled(
     let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &polys, width)? else {
         return fail("a finite answer for an infinite system");
     };
-    let mut vars = Vec::with_capacity(width);
-    for v in 0..width {
-        let unit: Vec<u64> = (0..width).map(|i| u64::from(i == v)).collect();
-        vars.push(multiplication(&mut store.ctx, &q, &unit)?);
-    }
-    let h = hermite(&mut store.ctx, &q, &vars)?;
-    let (rank, positive, negative) = rank_signature(&mut store.ctx, &h)?;
+    #[cfg(feature = "profile")]
+    crate::core::systems::zero_dim::note_quotient("verifier", &q);
+    let vars = measured!("v_multiplication", store.ctx, {
+        (|| -> Res<Vec<_>> {
+            let mut vars = Vec::with_capacity(width);
+            for v in 0..width {
+                let unit: Vec<u64> = (0..width).map(|i| u64::from(i == v)).collect();
+                vars.push(multiplication(&mut store.ctx, &q, &unit)?);
+            }
+            Ok(vars)
+        })()
+    })?;
+    let h = measured!("v_hermite", store.ctx, hermite(&mut store.ctx, &q, &vars))?;
+    let (rank, positive, negative) = measured!("v_signature", store.ctx, rank_signature(&mut store.ctx, &h))?;
+    #[cfg(feature = "profile")]
+    crate::core::systems::zero_dim::note_forms(&vars, &h, rank, positive as i64 - negative as i64);
     let count = if problem.domain == Domain::Real {
         positive as i64 - negative as i64
     } else {
@@ -109,7 +136,11 @@ fn verify_polynomial_certificate_profiled(
     if claimed as i64 != count {
         return fail("the number of points differs from the number of solutions");
     }
-    verify_points_in_number_field(store, problem.domain, &vars, rank, &extended, points, n)
+    measured!(
+        "v_points",
+        store.ctx,
+        verify_points_in_number_field(store, problem.domain, &vars, rank, &extended, points, n)
+    )
 }
 
 /// The sign of a value at a point: exact where possible; a value built from certified numerics is 0 only by identity.
