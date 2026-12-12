@@ -1,6 +1,7 @@
 use super::*;
 use crate::execution::Limits;
 use crate::poly::PolyRing;
+use alloc::vec;
 use rezanova_bigint::BigInt;
 
 fn ctx() -> Ctx {

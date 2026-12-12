@@ -88,7 +88,7 @@ impl<E> Shape<'_, E> {
         })
     }
 
-    fn pell(&self, x: &pell::Decision<E>) -> R<Value> {
+    pub(crate) fn pell(&self, x: &pell::Decision<E>) -> R<Value> {
         let or = |p: &Option<Poly<E>>| -> R<Value> {
             match p {
                 Some(p) => self.p(p),
@@ -139,7 +139,7 @@ impl<E> Shape<'_, E> {
         ]))
     }
 
-    fn p(&self, p: &Poly<E>) -> R<Value> {
+    pub(crate) fn p(&self, p: &Poly<E>) -> R<Value> {
         let mut cs = Vec::with_capacity(p.coefficients().len());
         for c in p.coefficients() {
             cs.push((self.value)(c)?);
@@ -147,7 +147,7 @@ impl<E> Shape<'_, E> {
         Ok(Value::Array(cs))
     }
 
-    fn pair(&self, x: &CantorPair<E>) -> R<Value> {
+    pub(crate) fn pair(&self, x: &CantorPair<E>) -> R<Value> {
         Ok(object([
             ("u", self.p(&x.u)?),
             ("v", self.p(&x.v)?),
@@ -155,7 +155,7 @@ impl<E> Shape<'_, E> {
         ]))
     }
 
-    fn bezout(&self, b: &Bezout<E>) -> R<Value> {
+    pub(crate) fn bezout(&self, b: &Bezout<E>) -> R<Value> {
         Ok(object([
             ("g", self.p(&b.gcd)?),
             ("s", self.p(&b.s)?),
@@ -175,7 +175,7 @@ impl<E> Shape<'_, E> {
         ]))
     }
 
-    fn cantor_addition(&self, a: &cantor::Addition<E>) -> R<Value> {
+    pub(crate) fn cantor_addition(&self, a: &cantor::Addition<E>) -> R<Value> {
         let mut reductions = Vec::with_capacity(a.reductions.len());
         for r in &a.reductions {
             reductions.push(object([
@@ -224,7 +224,7 @@ impl<E> Shape<'_, E> {
         Ok(Value::Array(out))
     }
 
-    fn divisor(&self, d: &BalancedDivisor<E>) -> R<Value> {
+    pub(crate) fn divisor(&self, d: &BalancedDivisor<E>) -> R<Value> {
         Ok(object([
             ("pair", self.pair(&d.pair)?),
             ("n", Value::Str(d.n.to_string_decimal())),
@@ -248,7 +248,7 @@ impl<E> Shape<'_, E> {
         ]))
     }
 
-    fn normalization(&self, n: &Normalization<E>) -> R<Value> {
+    pub(crate) fn normalization(&self, n: &Normalization<E>) -> R<Value> {
         let flips = |fs: &[Flip<E>]| -> R<Value> {
             let mut out = Vec::with_capacity(fs.len());
             for f in fs {
@@ -265,7 +265,7 @@ impl<E> Shape<'_, E> {
         ]))
     }
 
-    fn balanced_addition(&self, a: &balanced::Addition<E>) -> R<Value> {
+    pub(crate) fn balanced_addition(&self, a: &balanced::Addition<E>) -> R<Value> {
         Ok(object([
             ("composition", self.composition(&a.composition)?),
             ("normalization", self.normalization(&a.normalization)?),
