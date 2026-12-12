@@ -22,4 +22,14 @@
    - `tests/systems_measure.rs` (ignored), which runs the stress suite's cases and compares work with the baseline instead of re-running it.
 
    Work is unchanged, and the recorded vectors match the referee.
-5. 5/n: Gate 0's report (`gate0.md`, `gate0.jsonl`, `raw/gate0-sections.md`): the 17 stopped cases and the 20 runs that end. Every stop has one of three walls: the Gröbner basis, the quotient's linear algebra over ℚ, or the verifier. Spec §8.3, journal and current state follow.
+5. `afddf271` 5/n: Gate 0's report (`gate0.md`, `gate0.jsonl`, `raw/gate0-sections.md`): the 17 stopped cases and the 20 runs that end. Every stop has one of three walls: the Gröbner basis, the quotient's linear algebra over ℚ, or the verifier. Spec §8.3, journal and current state follow.
+6. `32c29ba9` 6/n: decisions 65–69, the user's choices after Gate 0:
+   - all four builds, in the order verifier, linear algebra, basis, positive dimension;
+   - multi-modular arithmetic with an exact check;
+   - the handoff's four questions, written only after every source is read.
+
+   The reading list is `sources.md`.
+7. `fcb58ea6` 7/n: decision 70, the handoff's fifth question (positive-dimensional systems that are not triangular), and its sources, 25–34.
+8. `a71e3b03` 8/n: notes on batch 1 (`literature-notes.md`): Decker–Greuel–Pfister, Lecerf, Rouillier–Roy–Safey El Din, Safey El Din–Schost, and Bernasconi et al.
+9. `62062f78` 9/n: sources 8, 9, 13, 20 and 21, fetched from arXiv. Source 1 still has to be brought, since HAL's files are served from a blocked host.
+10. `0ab2d271` 10/n: notes on batch 2 (triangular decompositions): Lazard 1991, Gianni–Trager–Zacharias, Chen–Moreno Maza 2012, Li–Moreno Maza–Schost, and the Thomas decomposition.
