@@ -21,7 +21,9 @@ use alloc::vec::Vec;
 
 use rezanova_bigint::BigInt;
 
-use crate::algebraic::{Alg, AlgebraicBase, AlgebraicField, AlgebraicTower, Irreducibility, RationalFunctions};
+use crate::algebraic::{
+    Alg, AlgebraicBase, AlgebraicField, AlgebraicTower, Deferred, Irreducibility, RationalFunctions,
+};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, RationalField, Ring};
 use crate::mv_factor::{RationalFactorEvidence, factor_rational_evidence, verify_rational_factorization};
@@ -603,8 +605,11 @@ pub fn check_level<B: TragerBase>(
     tower: &AlgebraicTower<B>,
     h: usize,
     modulus: &P<B::E>,
-    f: &Factorization<B>,
+    evidence: Deferred<'_, B::E, B::Evidence>,
 ) -> Res<()> {
+    let Deferred::Trager(f) = evidence else {
+        return fail(Code::Unsupported, "regular extension needs its base change's check");
+    };
     verify_factorization(ctx, tower, h - 1, modulus, f)?;
     demand(
         f.factors.len() == 1 && f.factors[0].1 == 1 && f.factors[0].0 == *modulus,

@@ -1,4 +1,5 @@
 use super::*;
+use crate::field::Ring;
 use crate::reduced_curve::fixture::{ctx, view};
 
 #[test]

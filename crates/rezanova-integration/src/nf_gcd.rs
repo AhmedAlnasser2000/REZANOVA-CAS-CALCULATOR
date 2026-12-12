@@ -136,6 +136,17 @@ pub fn produce_number_field_gcd(
     b: &Poly<Alg<Rational>>,
 ) -> Res<NumberFieldGcd> {
     ctx.producer("produce_number_field_gcd")?;
+    modular_gcd(ctx, r, a, b)
+}
+
+/// The modular GCD as arithmetic, allowed during replay like Euclid's: its value is unique and the quotients are
+/// exact, so nothing it returns is a search's choice (PORT4 G9's curve fields reduce their fractions with it).
+pub(crate) fn modular_gcd(
+    ctx: &mut Ctx,
+    r: &NumberFieldRing<'_>,
+    a: &Poly<Alg<Rational>>,
+    b: &Poly<Alg<Rational>>,
+) -> Res<NumberFieldGcd> {
     check_inputs(r, &[a, b])?;
     let k = r.base;
     if a.is_zero() || b.is_zero() || a.degree() == 0 || b.degree() == 0 {

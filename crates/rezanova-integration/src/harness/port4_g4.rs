@@ -360,12 +360,12 @@ fn generic<B: PresentBase>(base: B, v: &Value, kind: &str, tally: &mut Tally, de
     }
 }
 
-fn fp_index(c: &mut Ctx, f: &Fq, e: &FqE) -> R<String> {
+pub(crate) fn fp_index(c: &mut Ctx, f: &Fq, e: &FqE) -> R<String> {
     let i = f.index(c, e).map_err(|e| e.to_string())?;
     crate::integer::itext(c, &i).map_err(|e| e.to_string())
 }
 
-fn fp_poly(c: &mut Ctx, f: &Fq, p: &Poly<FqE>) -> R<Vec<String>> {
+pub(crate) fn fp_poly(c: &mut Ctx, f: &Fq, p: &Poly<FqE>) -> R<Vec<String>> {
     p.coefficients().iter().map(|e| fp_index(c, f, e)).collect()
 }
 

@@ -243,6 +243,12 @@ pub enum Irreducibility<E, V> {
     /// Admitted by transport (PORT4 G8, owner decision 2026-12-11): the relation is a certified level-one relation moved
     /// by an automorphism of the base and scaled (level one only).
     Transported(Box<Transported<E, V>>),
+    /// Admitted by regularity (PORT4 G9, owner decision 2026-12-11), a base change's two levels: at height one a
+    /// number field's relation over Q as constants of Q(x), irreducible over Q(x) because Q is algebraically closed in
+    /// Q(x) (Gauss); above it a curve's relation over C(x) moved along an embedding of its certified exact constant
+    /// field C into C′, irreducible over C′(x) because the function field is regular over C (Trager 1984, ch. 3,
+    /// Thm 1). The check needs the sources, so it is the caller's, as Trager's evidence is ([`Deferred::Regular`]).
+    Regular,
     /// Unit tests only, until G2b brings Trager's factorization: a relation over an algebraic level that the test
     /// builds irreducible.
     #[cfg(test)]
@@ -294,14 +300,23 @@ pub struct Level<E, V> {
     pub separable: Bezout<Alg<E>>,
 }
 
-/// A check of Trager's irreducibility evidence for level h over the tower's field of height h − 1 (supplied by
-/// `alg_factor`, which sits above this module).
+/// Irreducibility evidence that only a module above this one can check.
+#[derive(Clone, Copy, Debug)]
+pub enum Deferred<'e, E, V> {
+    /// Trager's factorization over the level below (checked by `alg_factor`).
+    Trager(&'e AlgebraicFactorization<Alg<E>, V>),
+    /// A level admitted by regularity (checked by `alg_base_change`, which holds the source curve).
+    Regular,
+}
+
+/// A check of deferred irreducibility evidence for level h over the tower's field of height h − 1 (supplied by
+/// `alg_factor` for Trager's evidence, and by `alg_base_change` for a base change's regular level).
 pub type TragerCheck<'a, B> = &'a mut dyn FnMut(
     &mut Ctx,
     &AlgebraicTower<B>,
     usize,
     &Poly<Alg<<B as Ring>::E>>,
-    &AlgebraicFactorization<Alg<<B as Ring>::E>, <B as AlgebraicBase>::Evidence>,
+    Deferred<'_, <B as Ring>::E, <B as AlgebraicBase>::Evidence>,
 ) -> Res<()>;
 
 /// A tower of algebraic extensions over a base field.
@@ -507,6 +522,18 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
         )
     }
 
+    /// Extends the tower by `relation`, admitted by regularity (see [`Irreducibility::Regular`]) and checked with
+    /// `check`, which must accept the regular level (the base change's own check).
+    pub fn extend_regular(
+        &mut self,
+        ctx: &mut Ctx,
+        variable: &str,
+        relation: Poly<Alg<B::E>>,
+        check: TragerCheck<'_, B>,
+    ) -> Res<()> {
+        self.extend_proven(ctx, variable, relation, Irreducibility::Regular, check)
+    }
+
     /// Checks every level's construction evidence (TypeScript's `verifyAlgebraicConstructionWithin`), without
     /// factoring; Trager's evidence is refused here and checked by [`AlgebraicTower::verify_with`].
     pub fn verify(&self, ctx: &mut Ctx) -> Res<()> {
@@ -567,8 +594,9 @@ impl<B: AlgebraicBase> AlgebraicTower<B> {
             }
             Irreducibility::Trager(evidence) => {
                 demand(h > 1, Code::VerificationFailed, "Trager irreducibility above the base")?;
-                check(ctx, self, h, &level.modulus, evidence)?;
+                check(ctx, self, h, &level.modulus, Deferred::Trager(evidence))?;
             }
+            Irreducibility::Regular => check(ctx, self, h, &level.modulus, Deferred::Regular)?,
             Irreducibility::Presented(evidence) => self.check_presented(ctx, h, &level.modulus, evidence, check)?,
             Irreducibility::Transported(evidence) => self.check_transported(ctx, h, &level.modulus, evidence, check)?,
             #[cfg(test)]
@@ -734,9 +762,12 @@ fn no_trager<B: AlgebraicBase>(
     _: &AlgebraicTower<B>,
     _: usize,
     _: &Poly<Alg<B::E>>,
-    _: &AlgebraicFactorization<Alg<B::E>, B::Evidence>,
+    evidence: Deferred<'_, B::E, B::Evidence>,
 ) -> Res<()> {
-    fail(Code::Unsupported, "Trager evidence needs alg_factor's check")
+    match evidence {
+        Deferred::Trager(_) => fail(Code::Unsupported, "Trager evidence needs alg_factor's check"),
+        Deferred::Regular => fail(Code::Unsupported, "regular extension needs its base change's check"),
+    }
 }
 
 /// A relation's leading coefficient and its monic form.

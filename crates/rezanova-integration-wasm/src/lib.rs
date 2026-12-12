@@ -31,9 +31,12 @@
 //! or its recorded reduced-curve vectors (`kind` 25), PORT4 G4's number-field presentation vectors (`kind` 26) or its
 //! recorded ones (`kind` 27), PORT4 G5's Cantor and balanced divisor vectors (`kind` 28) or G5b's Pell vectors (`kind`
 //! 29), PORT4 G7's finite-field Cantor, balanced, Pell and class-order vectors (`kind` 30), PORT4 G8's function-field
-//! vectors (`kind` 31) or its recorded ones (`kind` 32), each with its identical, better, both-stop and deferred counts; the output is the number of vectors checked (for `kind` 21, the identical and better counts; for `kind`
-//! 22, the identical, better, both-stop and deferred counts), or the first mismatch. Without the feature
-//! nothing refers to the harness, so the product module carries none of it.
+//! vectors (`kind` 31) or its recorded ones (`kind` 32), PORT4 G9's curve vectors over their exact constants (`kind` 33)
+//! or its recorded ones (`kind` 34), PORT4 G10's places, divisors, Riemann–Roch and hyperelliptic class vectors (`kind`
+//! 35) or its recorded ones (`kind` 36), each with its identical, better, both-stop and deferred counts; the output is
+//! the number of vectors checked (for `kind` 21, the identical and better counts; for `kind` 22, the identical, better,
+//! both-stop and deferred counts), or the first mismatch. Without the feature nothing refers to the harness, so the
+//! product module carries none of it.
 //!
 //! Status: 0 ok, 1 input not UTF-8, 2 a vector mismatch (harness only), 3 an unknown vector kind (harness only).
 //! Every walk of the integrand is a loop over flat arrays, so no input depth overflows the stack, and a failed
@@ -109,7 +112,7 @@ pub const OK: u32 = 0;
 pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
-/// Status (harness): the vector kind is not 1 to 29.
+/// Status (harness): the vector kind is not 1 to 36.
 pub const UNKNOWN_KIND: u32 = 3;
 
 /// Answers a page request's bytes: the status and the output (the response). The early answer goes to `on_preview`.
@@ -153,6 +156,8 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::port4_g5::replay_port4_g5;
     use rezanova_integration::harness::port4_g7::replay_port4_g7;
     use rezanova_integration::harness::port4_g8::replay_port4_g8;
+    use rezanova_integration::harness::port4_g9::replay_port4_g9;
+    use rezanova_integration::harness::port4_g10::replay_port4_g10;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -229,7 +234,19 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
                 Err(e) => (MISMATCH, e.into_bytes()),
             };
         }
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 32".to_vec()),
+        33 | 34 => {
+            return match replay_port4_g9(text) {
+                Ok(tally) => (OK, tally.summary().into_bytes()),
+                Err(e) => (MISMATCH, e.into_bytes()),
+            };
+        }
+        35 | 36 => {
+            return match replay_port4_g10(text) {
+                Ok(tally) => (OK, tally.summary().into_bytes()),
+                Err(e) => (MISMATCH, e.into_bytes()),
+            };
+        }
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 36".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -554,6 +571,10 @@ mod tests {
         assert_eq!(vectors_bytes(30, b""), (OK, b"0 0 0".to_vec()));
         assert_eq!(vectors_bytes(31, b""), (OK, b"0 0 0".to_vec()));
         assert_eq!(vectors_bytes(32, b""), (OK, b"0 0 0".to_vec()));
-        assert_eq!(vectors_bytes(33, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(33, b""), (OK, b"0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(34, b""), (OK, b"0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(35, b""), (OK, b"0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(36, b""), (OK, b"0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(37, b"").0, UNKNOWN_KIND);
     }
 }
