@@ -1,0 +1,18 @@
+# W2d: work pins moved by each step (decision 49)
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+Each W2d step that leaves every recorded output unchanged (the referee checks pass) re-pins work and allocation, with the user's standing approval (`docs/architecture/equation/w2-spec.md` decision 49). Totals are work, allocation and the digest of every output with its usage, from `tests/vectors/*-outputs.txt`. Each new pin is checked with both digit sizes.
+
+| Step | Pin | Before | After | Change |
+| --- | --- | --- | --- | --- |
+| 9/n: ranked verifier orders, separate verifier cache | responses | 91,055,990,854 work, 1,522,109,905 allocation, fnv1a64:33d24660a5a2f7f5 | 91,065,561,536 work, 1,524,876,698 allocation, fnv1a64:1dedcb1eecd29342 | +9,570,682 work (+0.011%), +2,766,793 allocation |
+| 9/n | base, polynomial | unchanged | unchanged | — |

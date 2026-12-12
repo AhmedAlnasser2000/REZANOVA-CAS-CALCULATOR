@@ -4,9 +4,17 @@
 //! 1. Every claimed cell is non-empty and inside the solutions: at one sample point of it, chosen from its own ends
 //!    (outer coordinates first), the original rows hold — decided by exact evaluation of the rows themselves, not of
 //!    the polynomials the decomposition worked with.
-//! 2. Nothing is missing or extra: an independent decomposition in another variable order (the unknowns reversed) has
-//!    cells on which the rows' truth is constant; at each cell's sample the claimed answer must contain the point
-//!    exactly when the rows hold there.
+//! 2. Nothing is missing or extra: an independent decomposition in another variable order has cells on which the
+//!    rows' truth is constant; at each cell's sample the claimed answer must contain the point exactly when the rows
+//!    hold there.
+//!
+//! W2d (`docs/architecture/equation/w2-spec.md` §7.2.5, decisions 39, 40 and 50): the other order is the legal one
+//! (free names in any order, bound variables only within their quantifier block) whose first projection has the least
+//! sotd, other than the solver's; before W2d it was the free names reversed (a setting keeps that). This is a check by
+//! re-derivation, not a proof: one sample per cell of a decomposition built from the rows' polynomials. Where no
+//! other legal order exists (one free name and quantifier blocks of one variable), the second decomposition repeats
+//! the solver's order: it re-checks the lifting and the signs, not the order. The verifier refines on a cache of its
+//! own, apart from the solver's.
 //!
 //! The dynamic failure texts of TypeScript ("… at a sample (detail)", "… is never <kind>") keep their static prefix
 //! here (spec §14, port notes).
@@ -17,8 +25,8 @@ use std::collections::BTreeMap;
 use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::rational;
-use crate::core::cad::atoms::cad_problem;
-use crate::core::cad::decompose::{CadCell, decompose, sector_sample};
+use crate::core::cad::atoms::{bound_quantifiers, cad_problem, cad_problem_in, quantifier_blocks};
+use crate::core::cad::decompose::{CadCell, Quantifier, decompose, first_projection, sector_sample, sotd};
 use crate::core::cad::fiber::fiber_roots;
 use crate::core::cad::locate::locate;
 use crate::core::cad::recursive::from_mpoly;
@@ -531,6 +539,21 @@ fn verify_cad_outcome_profiled(
     problem: &RelationProblem,
     outcome: &EquationOutcome,
 ) -> Res<()> {
+    // The verifier refines on a cache of its own: the solver's narrowed intervals are set aside and given back after.
+    if !store.ctx.cad().separate_caches {
+        return verify_cad_outcome_inner(store, problem, outcome);
+    }
+    let solver = std::mem::take(&mut store.ctx.refined);
+    let r = verify_cad_outcome_inner(store, problem, outcome);
+    store.ctx.refined = solver;
+    r
+}
+
+fn verify_cad_outcome_inner(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    outcome: &EquationOutcome,
+) -> Res<()> {
     assert_outcome(outcome)?;
     let (set, proof) = match outcome {
         EquationOutcome::Solved { set, proof } => (Some(set), proof),
@@ -550,15 +573,28 @@ fn verify_cad_outcome_profiled(
     // Coordinates: the parameters, then the unknowns.
     let mut names = problem.parameters.clone();
     names.extend(problem.targets.iter().cloned());
-    // A decomposition in the reversed variable order (with quantifiers: lifted in full, every cell, no early truth).
-    let order: Vec<String> = names.iter().rev().cloned().collect();
-    let Some(p) = cad_problem(store, problem, &order)? else {
-        return fail("the problem is not polynomial");
-    };
+    // A decomposition in another legal order (with quantifiers: lifted in full, every cell, no early truth).
     #[cfg(feature = "profile")]
     if crate::core::profile::try_orders() {
         try_every_order(store, problem, &names, quantified);
     }
+    let chosen = if store.ctx.cad().ranked_orders {
+        measured!(
+            "cad_verify_order",
+            store.ctx,
+            second_order(store, problem, &names, quantified)
+        )?
+    } else {
+        let quantifiers = bound_quantifiers(store, problem, &names)?;
+        Order {
+            free: names.iter().rev().cloned().collect(),
+            bound: (0..quantifiers.len()).collect(),
+        }
+    };
+    let order: Vec<String> = chosen.free.clone();
+    let Some(p) = cad_problem_in(store, problem, &order, Some(&chosen.bound))? else {
+        return fail("the problem is not polynomial");
+    };
     let second = measured!("cad_verify_second", store.ctx, decompose(store, &p, quantified))?;
     if let SolutionSet::Truth(value) = claimed {
         if n != 0 || second.free != 0 || value != (second.root.truth == Some(true)) {
@@ -634,40 +670,202 @@ fn verify_cad_outcome_profiled(
     )
 }
 
-/// W2d Gate 0 (measurements only): the second decomposition in every order of the free variables, each on its own
-/// context with the page's work budget, as an observation; the run's context then hands out root identities above
-/// theirs.
-#[cfg(feature = "profile")]
-fn try_every_order(store: &mut ExpressionStore, problem: &RelationProblem, names: &[String], quantified: bool) {
-    fn permutations(list: &[String]) -> Vec<Vec<String>> {
-        if list.len() <= 1 {
-            return vec![list.to_vec()];
+/// One order of a decomposition: the free names in order, and the bound variables' order (indices into
+/// `cad_problem`'s order, permuted only within blocks of equal quantifiers).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Order {
+    /// The free names, outermost first.
+    pub free: Vec<String>,
+    /// The bound variables' order.
+    pub bound: Vec<usize>,
+}
+
+/// The permutations of 0…n − 1 in lexicographic order, at most `cap` of them.
+fn permutations(n: usize, cap: usize) -> Vec<Vec<usize>> {
+    fn walk(prefix: &mut Vec<usize>, used: &mut [bool], cap: usize, out: &mut Vec<Vec<usize>>) {
+        if out.len() >= cap {
+            return;
         }
-        let mut out = Vec::new();
-        for i in 0..list.len() {
-            let mut rest = list.to_vec();
-            let first = rest.remove(i);
-            for mut p in permutations(&rest) {
-                p.insert(0, first.clone());
-                out.push(p);
+        if prefix.len() == used.len() {
+            out.push(prefix.clone());
+            return;
+        }
+        for i in 0..used.len() {
+            if !used[i] {
+                used[i] = true;
+                prefix.push(i);
+                walk(prefix, used, cap, out);
+                prefix.pop();
+                used[i] = false;
             }
         }
-        out
     }
-    for order in permutations(names) {
+    let mut out = Vec::new();
+    walk(&mut Vec::new(), &mut vec![false; n], cap, &mut out);
+    out
+}
+
+/// The legal orders of a decomposition (spec §7.2.5): the free names in any order, and each block of equal
+/// quantifiers in any order; the solver's order (the names as given, the blocks as `cad_problem` makes them) first.
+/// At most `cap` orders, in a fixed enumeration.
+pub fn legal_orders(names: &[String], quantifiers: &[Quantifier], cap: usize) -> Vec<Order> {
+    let blocks = quantifier_blocks(quantifiers);
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for (i, b) in blocks.iter().enumerate() {
+        if groups.len() <= *b {
+            groups.push(Vec::new());
+        }
+        groups[*b].push(i);
+    }
+    // The bound orders: the product of each block's permutations.
+    let mut bound: Vec<Vec<usize>> = vec![Vec::new()];
+    for g in &groups {
+        let mut next = Vec::new();
+        for prefix in &bound {
+            for p in permutations(g.len(), cap) {
+                let mut b = prefix.clone();
+                b.extend(p.iter().map(|&i| g[i]));
+                next.push(b);
+                if next.len() >= cap {
+                    break;
+                }
+            }
+            if next.len() >= cap {
+                break;
+            }
+        }
+        bound = next;
+    }
+    let mut out = Vec::new();
+    'all: for f in permutations(names.len(), cap) {
+        for b in &bound {
+            out.push(Order {
+                free: f.iter().map(|&i| names[i].clone()).collect(),
+                bound: b.clone(),
+            });
+            if out.len() >= cap {
+                break 'all;
+            }
+        }
+    }
+    out
+}
+
+/// At most this many legal orders other than the solver's are ranked (all of them for four free names or fewer).
+const RANKED_ORDERS: usize = 24;
+
+/// The second decomposition's order (spec §7.2.5, decisions 39 and 40): among the legal orders other than the
+/// solver's, the one whose first projection has the least sotd, then the fewest polynomials, then the first in the
+/// enumeration (with more than [`RANKED_ORDERS`] candidates, those first and the free names reversed). The solver's own
+/// order when it is the only legal one: the check then repeats the solver's order. A heuristic chooses only speed:
+/// every order decomposes the same rows.
+fn second_order(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    names: &[String],
+    quantified: bool,
+) -> Res<Order> {
+    let quantifiers = bound_quantifiers(store, problem, names)?;
+    let mut orders = legal_orders(names, &quantifiers, RANKED_ORDERS + 1);
+    let solver = orders.remove(0);
+    let reversed = Order {
+        free: names.iter().rev().cloned().collect(),
+        bound: solver.bound.clone(),
+    };
+    if reversed != solver && !orders.contains(&reversed) {
+        orders.push(reversed);
+    }
+    let mut best: Option<((u64, usize), Order)> = None;
+    for o in orders {
+        store.ctx.tick(1)?;
+        let Some(q) = cad_problem_in(store, problem, &o.free, Some(&o.bound))? else {
+            continue;
+        };
+        let projection = first_projection(store, &q, quantified)?;
+        let key = (sotd(&projection), projection.basis.iter().map(Vec::len).sum::<usize>());
+        if best.as_ref().is_none_or(|(k, _)| key < *k) {
+            best = Some((key, o));
+        }
+    }
+    Ok(best.map_or(solver, |(_, o)| o))
+}
+
+/// W2d Gate 0 (measurements only): the second decomposition in every legal order, each on its own context with the
+/// page's work budget, as an observation, with the order's sotd and the number of its projection's polynomials; the
+/// run's context then hands out root identities above theirs.
+#[cfg(feature = "profile")]
+fn try_every_order(store: &mut ExpressionStore, problem: &RelationProblem, names: &[String], quantified: bool) {
+    let Ok(quantifiers) = bound_quantifiers(store, problem, names) else {
+        return;
+    };
+    for order in legal_orders(names, &quantifiers, 720) {
         let mut fresh = crate::core::execution::Ctx::new(20_000_000_000, u64::MAX / 4);
         fresh.skip_root_ids_to(store.ctx.root_ids());
         let saved = std::mem::replace(&mut store.ctx, fresh);
-        let finished = crate::core::profile::observing_in(|| -> Res<bool> {
-            let Some(q) = cad_problem(store, problem, &order)? else {
-                return Ok(false);
+        let r = crate::core::profile::observing_in(|| -> Res<(bool, u64, usize)> {
+            let Some(q) = cad_problem_in(store, problem, &order.free, Some(&order.bound))? else {
+                return Ok((false, 0, 0));
             };
-            decompose(store, &q, quantified).map(|_| true)
+            let projection = first_projection(store, &q, quantified)?;
+            let measure = (sotd(&projection), projection.basis.iter().map(Vec::len).sum());
+            let finished = decompose(store, &q, quantified).is_ok();
+            Ok((finished, measure.0, measure.1))
         });
         let work = store.ctx.usage().0;
         let ids = store.ctx.root_ids();
         store.ctx = saved;
         store.ctx.skip_root_ids_to(ids);
-        crate::core::profile::order_tried(order.join(","), work, finished.unwrap_or(false));
+        let (finished, sotd, polys) = r.unwrap_or((false, 0, 0));
+        let label = format!("{} | {:?}", order.free.join(","), order.bound);
+        crate::core::profile::order_tried(label, work, finished, sotd, polys);
+    }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::{Order, legal_orders};
+    use crate::core::cad::decompose::Quantifier;
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn every_order_of_the_free_names_with_the_solvers_first() {
+        let orders = legal_orders(&names(&["x", "y", "z"]), &[], 100);
+        assert_eq!(orders.len(), 6);
+        assert_eq!(orders[0].free, names(&["x", "y", "z"]));
+        assert_eq!(orders[1].free, names(&["x", "z", "y"]));
+        assert_eq!(orders[5].free, names(&["z", "y", "x"]));
+        assert!(orders.iter().all(|o| o.bound.is_empty()));
+    }
+
+    #[test]
+    fn bound_variables_move_only_within_their_block() {
+        use Quantifier::{Exists, Forall};
+        let orders = legal_orders(&names(&["m"]), &[Forall, Forall, Exists, Forall], 100);
+        // Blocks {0, 1}, {2}, {3}: two orders, the solver's first.
+        assert_eq!(
+            orders,
+            vec![
+                Order {
+                    free: names(&["m"]),
+                    bound: vec![0, 1, 2, 3]
+                },
+                Order {
+                    free: names(&["m"]),
+                    bound: vec![1, 0, 2, 3]
+                },
+            ]
+        );
+        // One free name and blocks of one variable: the solver's order only.
+        assert_eq!(legal_orders(&names(&["a"]), &[Forall, Exists], 100).len(), 1);
+    }
+
+    #[test]
+    fn the_enumeration_stops_at_the_cap() {
+        let orders = legal_orders(&names(&["a", "b", "c", "d", "e"]), &[], 25);
+        assert_eq!(orders.len(), 25);
+        assert_eq!(orders[0].free, names(&["a", "b", "c", "d", "e"]));
     }
 }

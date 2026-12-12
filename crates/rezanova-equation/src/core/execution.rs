@@ -111,6 +111,8 @@ pub struct Ctx {
     /// W2a: the factorizations over ℚ made in this context, by the polynomial's coefficients (user decision
     /// 2026-12-11). A repeated factorization is read back instead of made again.
     pub(crate) factor_cache: BTreeMap<Vec<(BigInt, BigInt)>, Factorization>,
+    /// W2d: the decomposition's settings.
+    cad: crate::core::cad::CadSettings,
 }
 
 impl Ctx {
@@ -129,6 +131,7 @@ impl Ctx {
             pi_cache: BTreeMap::new(),
             factoring: Factoring::default(),
             factor_cache: BTreeMap::new(),
+            cad: crate::core::cad::CadSettings::default(),
         }
     }
 
@@ -254,6 +257,16 @@ impl Ctx {
     /// How factoring over ℤ recombines.
     pub fn factoring(&self) -> Factoring {
         self.factoring
+    }
+
+    /// Chooses the decomposition's settings (tests and measurements; the defaults are the user's decisions).
+    pub fn set_cad(&mut self, c: crate::core::cad::CadSettings) {
+        self.cad = c;
+    }
+
+    /// The decomposition's settings.
+    pub fn cad(&self) -> crate::core::cad::CadSettings {
+        self.cad
     }
 
     pub(crate) fn count_refinement_step(&mut self) {

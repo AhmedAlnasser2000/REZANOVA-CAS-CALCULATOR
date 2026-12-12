@@ -18,3 +18,27 @@ pub mod verify;
 mod leaf_tests;
 #[cfg(test)]
 mod suite_tests;
+
+/// W2d: the decomposition's settings (`docs/architecture/equation/w2-spec.md` §7). Each new path stays a setting,
+/// with the earlier one kept for measurement; the defaults are the user's decisions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CadSettings {
+    /// The verifier's second decomposition: the legal order other than the solver's with the least sotd (true,
+    /// decisions 39 and 40), or the free names reversed (false, before W2d).
+    pub ranked_orders: bool,
+    /// The verifier refines on a cache of its own (true), or shares the solver's (false, before W2d).
+    pub separate_caches: bool,
+}
+
+impl Default for CadSettings {
+    fn default() -> CadSettings {
+        #[cfg(feature = "profile")]
+        if let Some(c) = crate::core::profile::cad_override() {
+            return c;
+        }
+        CadSettings {
+            ranked_orders: true,
+            separate_caches: true,
+        }
+    }
+}

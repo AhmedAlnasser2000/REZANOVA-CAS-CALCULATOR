@@ -473,6 +473,34 @@ fn lift_cell(
     })
 }
 
+/// The projection a decomposition of `problem` starts from (`full` as in [`decompose`]): with the equational
+/// constraint's reduction where [`decompose`] would first try it. Used to rank variable orders.
+pub fn first_projection(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Projection> {
+    let n = problem.n;
+    let free = n - problem.quantifiers.as_ref().map_or(0, Vec::len);
+    let inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
+    let constraint = if n >= 2 && free == n && !full {
+        choose_constraint(&mut store.ctx, problem)?
+    } else {
+        None
+    };
+    project(&mut store.ctx, &inputs, n, constraint.as_ref())
+}
+
+/// Dolzmann, Seidl and Sturm's sotd of a projection: the sum of the total degrees of every monomial of every
+/// polynomial in every level's set (ISSAC 2004).
+pub fn sotd(projection: &Projection) -> u64 {
+    let mut total = 0u64;
+    for (k, set) in projection.basis.iter().enumerate() {
+        for p in set {
+            for (e, _) in crate::core::cad::recursive::terms(p, k + 1) {
+                total += e.iter().sum::<usize>() as u64;
+            }
+        }
+    }
+    total
+}
+
 /// The constraint to use: the equation of lowest degree in xₙ among the candidates of level n, primitive in xₙ
 /// (`chooseConstraint`).
 fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> {

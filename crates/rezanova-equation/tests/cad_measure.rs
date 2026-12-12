@@ -117,7 +117,7 @@ fn gate0_stress_cases() {
             .and_then(|r| r.get("request"))
             .unwrap_or_else(|| panic!("no request for {id}"));
         let _ = profile::take();
-        profile::set_try_orders(orders && (5..=7).contains(&i));
+        profile::set_try_orders(orders && (5..=8).contains(&i));
         let start = Instant::now();
         let response = execute_equation(request, &mut |_| {});
         let seconds = start.elapsed().as_secs_f64();
@@ -160,10 +160,10 @@ fn gate0_stress_cases() {
             let _ = writeln!(
                 out,
                 "\n**Every order of the second decomposition** (own context, page budget, cold caches):\n\n\
-                 | Order | Work | Finished |\n| --- | --- | --- |"
+                 | Order (free; bound) | Work | Finished | sotd | Projection polynomials |\n| --- | --- | --- | --- | --- |"
             );
-            for (order, work, finished) in &p.orders {
-                let _ = writeln!(out, "| {order} | {work} | {finished} |");
+            for (order, work, finished, sotd, polys) in &p.orders {
+                let _ = writeln!(out, "| {order} | {work} | {finished} | {sotd} | {polys} |");
             }
         }
         out.push('\n');

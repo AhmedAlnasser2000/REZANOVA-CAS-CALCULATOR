@@ -71,8 +71,9 @@ pub struct Profile {
     pub fibres: Vec<FibreCapture>,
     /// W2d Gate 0: the homogeneity of every decomposition's atoms, in order.
     pub homogeneity: Vec<Homogeneity>,
-    /// W2d Gate 0: the verifier's legal orders tried on their own contexts: the order, its work, whether it finished.
-    pub orders: Vec<(String, u64, bool)>,
+    /// W2d Gate 0: the verifier's legal orders tried on their own contexts: the order, its work, whether it finished,
+    /// its projection's sotd and number of polynomials.
+    pub orders: Vec<(String, u64, bool, u64, usize)>,
 }
 
 /// W2d Gate 0: how many of the heaviest fibres a profile keeps.
@@ -168,6 +169,8 @@ thread_local! {
     static STACK: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
     /// W2d Gate 0: whether the verifier tries every legal order on its own context.
     static TRY_ORDERS: RefCell<bool> = const { RefCell::new(false) };
+    /// W2d: decomposition settings every new context of this thread takes instead of the default.
+    static CAD: RefCell<Option<crate::core::cad::CadSettings>> = const { RefCell::new(None) };
     /// Factoring settings every new context of this thread takes instead of the default (measurements only).
     static FACTORING: RefCell<Option<crate::core::algebra::factor::Factoring>> = const { RefCell::new(None) };
 }
@@ -176,6 +179,16 @@ thread_local! {
 /// measured with other factoring settings.
 pub fn set_factoring_override(f: Option<crate::core::algebra::factor::Factoring>) {
     FACTORING.with(|o| *o.borrow_mut() = f);
+}
+
+/// W2d: makes every new context on this thread use `c` for the decomposition (or the default again with `None`).
+pub fn set_cad_override(c: Option<crate::core::cad::CadSettings>) {
+    CAD.with(|o| *o.borrow_mut() = c);
+}
+
+/// The decomposition override, if any.
+pub fn cad_override() -> Option<crate::core::cad::CadSettings> {
+    CAD.with(|o| *o.borrow())
 }
 
 /// The override, if any.
@@ -724,8 +737,8 @@ pub fn try_orders() -> bool {
 }
 
 /// W2d Gate 0: the verifier tried `order` on its own context.
-pub fn order_tried(order: String, work: u64, finished: bool) {
-    PROFILE.with(|p| p.borrow_mut().orders.push((order, work, finished)));
+pub fn order_tried(order: String, work: u64, finished: bool, sotd: u64, polys: usize) {
+    PROFILE.with(|p| p.borrow_mut().orders.push((order, work, finished, sotd, polys)));
 }
 
 /// W2d Gate 0: the shape of W2b's field for the algebraic coordinates of a sample point (decision 45).

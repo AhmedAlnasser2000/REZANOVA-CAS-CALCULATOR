@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–48, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–50, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -28,7 +28,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
-| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–48, §7; was W2e, moved first by the profile) |
+| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–50, §7; was W2e, moved first by the profile) |
 | W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
 
 **Rules carried over:**
@@ -137,6 +137,11 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **Measurement:** the tower is built after the cheaper wins and measured against the norm.
 47. **The modular nonzero filter is not built** (user: "Don't build it (Recommended)"). No nonzero sign in the 23,296 recorded runs or the stress cases needed more than 32 bits. It is reopened if a later profile shows hard nonzero signs.
 48. **Region cones and weighted homogeneity stay deferred** (user: "Keep both deferred (Recommended)"). No daily run needs them; the 54 homogeneous region runs are parameter scalings that already finish.
+
+**User, 2026-12-12, during the build:**
+
+49. **Work-only re-pins are approved as W2d's steps land** (user: "Approve work-only re-pins (Recommended)"): whenever every recorded output is unchanged (the referee checks pass), work and allocation pins are re-pinned, each step's totals before and after listed in the dossier's `pins.md`. Any output change still comes to the user first.
+50. **Where only one legal order exists, the reuse is written in this spec (§7.2.5) and the verifier's documentation, not on each answer** (user: "In the spec and verifier docs (Recommended)"). The CAD verifier passes or fails and writes no proof record, so a per-answer note would change recorded outputs; this replaces decision 40's "the proof record says so". The CAD verifier itself stays in W2d (decision 39); only its proof-strength upgrade was deferred.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -756,10 +761,18 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 #### 7.2.5 The verifier (decisions 39 and 40)
 
 - **Legal orders only:** the free variables first, then the quantifier blocks in order, with permutations within a block, and a whole tuple different from the solver's.
-- **Ranking:** gmods (del Río–England, CASC 2022) and Brown's measure, with sotd measured beside them. Brown's measure eliminates first the variable of lowest degree, breaking ties by the total degree of the terms that contain it, then by their number.
+- **Ranking: sotd of the order's first projection** (with the constraint's reduction where the decomposition would use it), then the projection's number of polynomials, then the enumeration's order. At most 24 orders besides the solver's are ranked, plus the free names reversed.
+  - **Measured on cases 5–7** (`gate0.md`): sotd picks the cheapest order other than the solver's in all three (y, x, z: 11.3M, 2.4M and 6.8M units, against 11.2·10⁹, 2.1·10⁹ and stopped for the reversed order).
+  - **Brown's measure** ties in case 6, where one tie-break picks the two bad orders.
+  - **gmods** waits for its paper (the upload was another one).
 - **One ranked full attempt.** An order that stops is not evidence; a finished one that disagrees is a failure.
-- **Where only one legal order exists,** the second decomposition reuses it and the proof record says so.
-- **The verifier's text says "re-derived".** Any recorded output that changes is listed for approval.
+- **Where only one legal order exists** (one free name and quantifier blocks of one variable), the second decomposition repeats the solver's order: it re-checks the lifting and the signs, not the order. This is written here and in the verifier's documentation, not on each answer (decision 50).
+- **The verifier refines on a cache of its own;** the solver's narrowed intervals are set aside and given back after.
+- **Settings:** `CadSettings::ranked_orders` and `separate_caches` (on by default; off gives the behaviour before W2d).
+- **Built (9/n):**
+  - cases 5, 6 and 7 now solve and verify, in 0.5 s, 0.9 s and 35 s, with 2.8·10⁷, 3.5·10⁷ and 8.5·10⁹ units;
+  - case 7's remaining work is the check of the answer's ends at the second decomposition's samples;
+  - recorded outputs are unchanged; the responses' work pin moved by +0.011% (`pins.md`).
 
 #### 7.2.6 Cells with two or more algebraic coordinates: the tower (decision 46)
 

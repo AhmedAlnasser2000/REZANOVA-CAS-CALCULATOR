@@ -4533,4 +4533,7 @@
   - **Cells with two or more algebraic coordinates are lifted in a tower with dynamic evaluation** (user: "Tower + dynamic evaluation (Recommended)"): W2b's field could not be built within 5·10⁹ units for the heaviest cells of six stress cases; cells with one algebraic coordinate use its field.
   - **The modular nonzero filter is not built** (user: "Don't build it (Recommended)"): no measured nonzero sign needed more than 32 bits.
   - **Region cones and weighted homogeneity stay deferred** (user: "Keep both deferred (Recommended)").
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d during the build (`docs/architecture/equation/w2-spec.md` decisions 49–50):
+  - **Work-only re-pins approved as W2d's steps land** (user: "Approve work-only re-pins (Recommended)"): outputs unchanged, every step's totals in the dossier's `pins.md`; output changes still come to the user.
+  - **A reused verifier order is written in the spec and the verifier's documentation, not on each answer** (user: "In the spec and verifier docs (Recommended)"); it replaces decision 40's "proof record" wording. The CAD verifier itself stays in W2d; only its proof-strength upgrade was deferred.
 
