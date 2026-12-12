@@ -172,7 +172,7 @@ fn liouville_bits(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<Bi
 
 /// The sign of `a` (level n) at a real point whose coordinate `j − 1` is `xⱼ`'s value (at least n coordinates).
 /// W2d profile section (feature `profile` only): the work of `sign_at_point`, by the sign found ("sign_zero"
-/// for a zero, "sign_nonzero" otherwise).
+/// for a zero, "sign_nonzero" otherwise, "sign_stopped" when the budget stopped it).
 pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res<i32> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
@@ -182,10 +182,10 @@ pub fn sign_at_point(ctx: &mut Ctx, a: &RPoly, n: usize, point: &[Value]) -> Res
     {
         let work = ctx.usage().0 - start;
         crate::core::profile::close(
-            if matches!(r, Ok((0, _))) {
-                "sign_zero"
-            } else {
-                "sign_nonzero"
+            match &r {
+                Ok((0, _)) => "sign_zero",
+                Ok(_) => "sign_nonzero",
+                Err(_) => "sign_stopped",
             },
             work,
         );

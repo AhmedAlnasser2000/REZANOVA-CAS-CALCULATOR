@@ -17,4 +17,6 @@
 2. `667a0da5` 2/n: the eight CAD stress cases in the benchmark (decision 37; `w2-cadspeed-001`–`008`, weekly lane: six gaps, two finished at rung 3 for review), QEPCAD B cross-checks with verdicts read by hand (agreement checked algebraically and at sample points), and the Gemini handoff (`docs/architecture/equation/w2d-cad-speed-handoff.md`).
 3. `42f2fef0` 3/n: review A of the handoff (`review-a.md`, verbatim) and its evaluation (`review-evaluation.md`); case 8's equality point corrected; the unconfirmed "Strzeboński exact zero test" attribution annotated in the spec and roadmaps. Review B still to come.
 4. `460082f6` 4/n: review B of the handoff (`review-b.md`, verbatim) and the evaluation of both reviews (`review-evaluation.md`), with a correction of mine: the verifier checks samples, it does not prove set equality.
-5. 5/n: decisions 38–45 and spec §7 (W2d's design); the papers the user brought, read and recorded in the evaluation; the reviewers named; roadmaps (W2, W3, Now).
+5. `96157e38` 5/n: decisions 38–45 and spec §7 (W2d's design); the papers the user brought, read and recorded in the evaluation; the reviewers named; roadmaps (W2, W3, Now).
+6. `540f6402` 6/n: Gate 0 instrumentation (feature `profile` only): exclusive sections, sign kinds and precisions, fibre captures with replay and W2b's field build, homogeneity flags, the verifier-order experiment; `tests/cad_measure.rs`.
+7. 7/n: budget-stopped signs labelled; the Gate 0 report (`gate0.md`, raw reports).
