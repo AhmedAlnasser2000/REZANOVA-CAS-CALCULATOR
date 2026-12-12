@@ -399,3 +399,57 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
 
   All three are exact. The first two fit the ground rules as they stand. The third does once its fallback is the current route.
 - **To ask:** which one suits D ≤ ~250 with coefficients of hundreds to thousands of bits (Gate 0's shapes), and how each interacts with the RUR's gᵥ and with the Hermite form's traces.
+
+## Batch 5 (2026-12-12): rational reconstruction and good primes
+
+### 11. Wang, Guy, Davenport, "P-adic reconstruction of rational numbers" (SIGSAM Bull. 16(2), 1982; read in full, 2 pages)
+
+- **RATCONVERT(c, m):** run the extended Euclidean algorithm on (m, c) and stop at the first remainder below √(m/2). The answer is v₃/v₂ if |v₂| < √(m/2), and otherwise none exists.
+- **The proof is by continued fractions.** If a/b ≡ c (mod m) with |a|, |b| < √(m/2), then d/b lies within 1/(2b²) of c/m, so it is a convergent (Hardy–Wright, Theorem 184) and the iteration reaches it. That representation is unique.
+- **A fix found later** (Collins–Encarnacion, recalled by Monagan, Remark 2): the output must also be checked for gcd(n, d) = 1, equivalently gcd(d, m) = 1. Otherwise an invalid fraction can come out, for example m = 12, u = 5.
+- **For us:** this is the classical reconstruction behind decision 66. Under a proven bound it is deterministic.
+
+### 10. Monagan, "Maximal quotient rational reconstruction: an almost optimal algorithm for rational reconstruction" (ISSAC 2004; read in full)
+
+- **The general bound:** Wang's method with N = D = √(m/2) needs m > 2·max(|n|, d)². Any method with bounds N and D needs m > 2ND (Theorem 1, Wang–Guy–Davenport).
+- **MQRR:** output rᵢ/tᵢ at the **largest** quotient q_{i+1} of the Euclidean run.
+  - It rests on m/3 < q_{i+1}·|tᵢ|·rᵢ ≤ m (Lemma 1). That quotient is unique once |n|d < √m / 3 (Lemma 2).
+  - With a threshold T = 2^c·log₂ m (c = 20 in Maple), it succeeds with high probability once m is a few bits longer than 2|n|d, and fails with high probability before that.
+  - When numerators and denominators differ in size, this needs up to half the primes Wang's method needs. On numbers of the same size it saves little.
+- **The success probabilities are heuristic** (the distribution of the largest quotient, Lemma 3, Tables 3–4). So MQRR decides only **when to try** the exact check; the check decides the answer. That fits decision 66.
+- **Results:** Magma's fast reconstruction (half-gcd) takes 1–9 s on 50,000–200,000-digit moduli, against 6–98 s in Maple 9.
+- **For us:** Gate 0's coefficients are unbalanced. The RUR's gᵥ/g′ against its inverted form, and the eliminants, run to hundreds to thousands of bits. So the number of primes depends on |n|d rather than on max(|n|, d)². Our bigint crate already has a digit-level Lehmer and a half-gcd (decision records 2b), which can serve the Euclidean run.
+
+### (Not on the list) Pauer, "Gröbner bases with coefficients in rings" (J. Symbolic Comput. 42, 2007; read in full)
+
+- **What it covers:** a tutorial definition of Gröbner bases over a commutative Noetherian ring R in which linear equations can be solved. It uses Trinks's ideal-of-leading-coefficients definition, rather than Buchberger's 1984 "strong" one.
+  - Division (Proposition 2), the S-polynomial criterion through syzygies of leading coefficients (Proposition 9), and the algorithm (Proposition 10).
+  - Reduced bases, unique once canonical generators and remainders are fixed in R (Definition 17, Proposition 19).
+  - Over a PID, pairwise S-polynomials suffice.
+- **For us:** background to source 15 (Pauer 1992, lucky ideals: bases over ℤ and ℤ_p decide which primes are lucky). Nothing to build.
+
+### (Not on the list) Abbott, Bigatti, Robbiano, "Ideals modulo a prime" (arXiv:1801.06112v3, 2019; read in full)
+
+- **Good primes:** p is σ-good for I if it divides no denominator of I's **reduced** σ-basis G_σ.
+- **For a good prime:**
+  - π_p(G_σ) is the reduced basis of the ideal it generates, with the same leading terms. Normal forms commute with reduction mod p (Theorem 2.1).
+  - Reducing any generators F gives ⟨π_p(F)⟩ ⊆ I_(p), with equality when G_σ = F·M over ℤ_δ (Theorem 2.2).
+- **A universal denominator ∆(I)** (the lcm over the finite Gröbner fan) makes "I mod p" independent of the order. It can be enormous: over 10^379,530 for a four-unknown example with nearly 37,000 cones.
+- **Pauer-lucky for prim(F) implies good** (Proposition 3.1). The converse fails, for example 7 in Example 3.8.
+- **Pauer-lucky for prim(G_σ) is equivalent to good** (Corollary 3.1). Arnold's homogeneous result is recalled: Pauer-lucky ⇔ Hilbert-lucky and good (Remark 3.3).
+- **Detecting bad primes deterministically** (Theorem 4.1, Corollary 4.2):
+  - Order the tuples of minimal leading terms lexicographically by σ.
+  - A prime good for σ but bad for τ gives a tuple strictly **before** the true one.
+  - So whenever a prime's tuple precedes another's, that prime is bad for certain. But no rule shows that the "best tuple seen" is good (Example 4.7).
+  - Separately, a strictly smaller ideal gives a tuple strictly **after** (Corollary 4.1). So the two ways a prime fails push the tuple in opposite directions.
+- **For us:**
+  - **Decision 66's prime selection can be partly deterministic:** drop the primes whose tuples are provably bad, instead of a bare majority vote. The exact check still decides the answer.
+  - The paper also cites Abbott, "Fault-tolerant modular reconstruction of rational numbers" (J. Symbolic Comput. 80, 2017), on reconstruction despite undetected bad primes. Not added; noted in case the reviews raise it.
+
+### What batch 5 settles for the handoff
+
+- **Reconstruction (decision 66):**
+  - Wang–Guy–Davenport with a proven bound is deterministic.
+  - Without a bound, MQRR decides when to try the exact check and saves up to half the primes on unbalanced coefficients.
+  - Bad primes are filtered by majority vote (Idrees–Pfister–Steidel; Hofstadler–Levandovskyy), or partly by Abbott–Bigatti–Robbiano's ordering of leading-term tuples, or tolerated (Böhm–Decker–Fieker–Pfister, source 36).
+- **To ask:** which combination keeps the number of primes and the cost of the check lowest at Gate 0's sizes, given that the check (Theorem 2.4, or the cover criterion) is what decides the answer.

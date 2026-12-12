@@ -26,10 +26,11 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | to bring |
 | 8 | J.-C. Faugère, C. Mou, "Sparse FGLM algorithms", J. Symbolic Comput. 80 (2017) 538–569 (arXiv:1304.1238) | Minimal polynomials of sparse multiplication matrices (Wiedemann), the RUR's f | held (fetched from arXiv, read) |
 | 9 | J.-G. Dumas, C. Pernet, Z. Wan, "Efficient computation of the characteristic polynomial", ISSAC 2005, 140–147 (arXiv:cs/0501074) | Characteristic polynomials over ℤ and modulo primes; Hessenberg and Krylov methods | held (fetched from arXiv, read) |
-| 10 | M. Monagan, "Maximal quotient rational reconstruction: an almost optimal algorithm for rational reconstruction", ISSAC 2004, 243–249 | Rational reconstruction (decision 66) | to bring |
-| 11 | P. S. Wang, M. J. T. Guy, J. H. Davenport, "P-adic reconstruction of rational numbers", SIGSAM Bull. 16(2) (1982) 2–3 | The classical rational reconstruction | to bring |
+| 10 | M. Monagan, "Maximal quotient rational reconstruction: an almost optimal algorithm for rational reconstruction", ISSAC 2004, 243–249 | Rational reconstruction (decision 66) | held (batch 5, read) |
+| 11 | P. S. Wang, M. J. T. Guy, J. H. Davenport, "P-adic reconstruction of rational numbers", SIGSAM Bull. 16(2) (1982) 2–3 | The classical rational reconstruction | held (batch 5, read) |
 | 12 | J. Berthomieu, C. Eder, M. Safey El Din, "msolve: a library for solving polynomial systems", ISSAC 2021 (arXiv:2104.03572) | The whole modular pipeline we measure against | held |
 | 13 | J. Berthomieu, V. Neiger, M. Safey El Din, "Faster change of order algorithm for Gröbner bases under shape and stability assumptions", ISSAC 2022 (arXiv:2202.09226) | msolve's change of order and parametrization | held (fetched from arXiv, read) |
+| 36 | J. Böhm, W. Decker, C. Fieker, G. Pfister, "The use of bad primes in rational reconstruction", Math. Comp. 84 (2015) 3013–3027 | Rational reconstruction when some primes are bad (decision 66) | to bring |
 
 ## Q2. A cheaper membership certificate than tracked cofactors
 
@@ -40,6 +41,7 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | to bring |
 | 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
 | 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | to bring |
+| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | to bring |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
 
@@ -85,3 +87,7 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **Batch 3** (2026-12-12) brought the published versions of 20 and 21. It also brought three sources not on the list: Faugère's F5 report (version 1.2 of the ISSAC 2002 paper); Dönch, "Characterization of relative Gröbner bases" (J. Symbolic Comput. 55, 2013); and Kim, Paek, Kim, Byon, "An algorithm for computing Gröbner basis and the complexity evaluation" (arXiv:1507.03217). 8, 9 and 13 (fetched from arXiv) were read after batch 4.
 
 **Batch 4** (2026-12-12) brought 17. It also brought four sources not on the list: Hofstadler, Levandovskyy, "Modular algorithms for computing Gröbner bases in free algebras" (arXiv:2502.11606); Moreno Maza, "Modular algorithms for computing triangular decompositions of polynomial systems" (invited-talk abstract); Suzuki, "Computing Gröbner bases within linear algebra and its implementation" (ISSAC 2009 poster); and Ma, "A new type of Gröbner basis and its complexity" (arXiv:2202.09493). The notes suggest two additions, for the user to decide: Gao–Volny–Wang (Math. Comp. 85, 2016) and Böhm–Decker–Fieker–Pfister (Math. Comp. 84, 2015).
+
+**35 and 36 added** (user, 2026-12-12: "yes add both"), as the batch-4 notes suggested.
+
+**Batch 5** (2026-12-12) brought 10 and 11, and again the arXiv version of 13, which is identical to the file already read. It also brought two sources not on the list: Pauer, "Gröbner bases with coefficients in rings" (J. Symbolic Comput. 42, 2007), and Abbott, Bigatti, Robbiano, "Ideals modulo a prime" (arXiv:1801.06112v3).
