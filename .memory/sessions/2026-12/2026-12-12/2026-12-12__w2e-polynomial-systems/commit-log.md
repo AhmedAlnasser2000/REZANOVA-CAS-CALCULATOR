@@ -45,4 +45,5 @@
 20. `7a217679` 20/n: notes on batch 8 (F4, Noro's lecture notes, Hashemi–Kapur, Bodrato–Zanoni); source 19 read, 18 and 4 read second-hand in Noro's notes; 35 still to bring.
 21. `2e0565f4` 21/n: batch 9, arXiv:2202.05742v3 (Verron): not Gao–Volny–Wang; 35 still to bring.
 22. `eb6e482c` 22/n: batch 10, Gao–Volny–Wang (ePrint 2010/641, the cover criterion) and Lu–Wang–Xiao–Zheng 2025; spec §8.6, the design draft.
-23. 23/n: the journal, current state and open questions for 22/n.
+23. `caab9ccf` 23/n: the journal, current state and open questions for 22/n.
+24. 24/n (checkpoint, step 1 in progress): decisions 76–77; the verifier keeps the RUR in its rational form (substitution and the separating check multiplied through by powers of g₁, no inverse), and matches claimed points by the roots of each coordinate's eliminant, whose factor must be the claimed coordinate's polynomial. Two new tests; seven mutations caught. Not yet done: the second measurement, the vectors lane, and re-pinning the work pins (with the user's approval).

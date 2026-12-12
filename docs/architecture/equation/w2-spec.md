@@ -202,6 +202,12 @@ The evaluation's other outcomes need no decision, since they follow the review's
 74. **The three sources the review names are read before §8's design is written** (user: "Read all three first"): Faugère's F4 (19), Traverso's Gröbner trace (18) and Gao–Volny–Wang (35). The user brings them; none is reachable here (Gao–Volny–Wang is not on arXiv).
 75. **Proving that a positive-dimensional piece has no real point is deferred to W3** (user: "Defer to W3 (Recommended)"). W2e decomposes over ℂ and handles the easy real cases. A piece whose real emptiness is hard gets a typed refusal until then.
 
+**User, 2026-12-12, approving the design** (§8.6):
+
+76. **§8.6 is the W2e design** (user: "yes start. ask me where neded"). The build starts at step 1.
+77. **The homogenized check moves from step 1 to step 3** (user: "Move it to step 3 (Recommended)"). It needs a basis modulo a prime, and Gate 0 shows it would save almost nothing in step 1: Katsura's tracked basis is at most 4% of its verifier's work. Step 3's signature algorithm modulo primes will compute that basis too, so no Buchberger modulo p is written twice.
+   - Step 1 is now the rational-form substitution and separating check, and matching by minimal polynomials from resultants.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

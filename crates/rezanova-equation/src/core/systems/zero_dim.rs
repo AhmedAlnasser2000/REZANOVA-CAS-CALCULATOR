@@ -402,7 +402,8 @@ pub fn roots_of(store: &mut ExpressionStore, f: &[Rational], domain: EvaluationD
 
 // ---- certified disks ----
 
-fn disk_inverse(ctx: &mut Ctx, d: &Disk) -> Res<Option<Disk>> {
+/// A disk holding 1/z for every z in the disk, or `None` when the disk may contain 0.
+pub fn disk_inverse(ctx: &mut Ctx, d: &Disk) -> Res<Option<Disk>> {
     // |1/z − 1/c| ≤ r/(|c|(|c| − r)) with |c| bounded below by max(|re|, |im|).
     let are = r_abs(ctx, &d.re)?;
     let aim = r_abs(ctx, &d.im)?;

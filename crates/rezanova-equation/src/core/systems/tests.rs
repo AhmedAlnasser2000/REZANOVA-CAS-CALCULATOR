@@ -567,3 +567,93 @@ fn the_number_field_check_rejects_a_mixed_point_a_conjugate_and_a_missing_point(
     let o = r.with_set(finite(points[1..].to_vec()));
     rejects(r.verify(&o), &["number of points"]);
 }
+
+#[test]
+fn the_number_field_check_refutes_a_representation_whose_points_miss_the_system() {
+    // W2e step 1: substituting the rational form g₁^δ·e(g/g₁) mod f is what proves the representation's points are
+    // solutions. A tampered multiplication matrix (y acting as x) gives a representation whose points are not.
+    use crate::core::representation::evaluate::EvaluationDomain;
+    use crate::core::systems::groebner::{Order, Term, groebner, normalize};
+    use crate::core::systems::verify_zero_dim::verify_points_in_number_field;
+    use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
+    let SolutionSet::Finite { points, .. } = solved(&p.outcome).0.clone() else {
+        panic!("not finite")
+    };
+    let ctx = &mut p.s.ctx;
+    let mut term = |c: i64, e: [u64; 2]| Term {
+        c: rational(ctx, BigInt::from(c), BigInt::ONE).unwrap(),
+        e: e.to_vec(),
+    };
+    let f1 = [term(1, [2, 0]), term(1, [0, 2]), term(-5, [0, 0])];
+    let f2 = [term(1, [1, 1]), term(-2, [0, 0])];
+    let extended = vec![
+        normalize(ctx, Order::Grevlex, &f1).unwrap(),
+        normalize(ctx, Order::Grevlex, &f2).unwrap(),
+    ];
+    let g = groebner(ctx, Order::Grevlex, &extended).unwrap();
+    let q = quotient(ctx, Order::Grevlex, &g, 2).unwrap().expect("zero-dimensional");
+    let x = multiplication(ctx, &q, &[1, 0]).unwrap();
+    let y = multiplication(ctx, &q, &[0, 1]).unwrap();
+    let h = hermite(ctx, &q, &[x.clone(), y.clone()]).unwrap();
+    let (rank, _, _) = rank_signature(ctx, &h).unwrap();
+    assert_eq!(rank, 4);
+    let real = EvaluationDomain::Real;
+    let ok = verify_points_in_number_field(&mut p.s, real, &[x.clone(), y], rank, &extended, &points, 2);
+    assert!(matches!(ok, Ok(true)), "{ok:?}");
+    let tampered = verify_points_in_number_field(&mut p.s, real, &[x.clone(), x], rank, &extended, &points, 2);
+    rejects(tampered.map(|_| ()), &["representation does not satisfy"]);
+}
+
+#[test]
+fn the_number_field_check_refutes_a_near_miss_and_a_point_claimed_twice() {
+    // W2e step 1: a claimed coordinate is the eliminant's root its disk singles out only when its defining polynomial
+    // is that root's factor, so a rational within 10⁻⁹ of an irrational coordinate is refused; and two claimed points
+    // cannot use one solution.
+    use crate::core::representation::evaluate::EvaluationDomain;
+    use crate::core::systems::groebner::{Order, Term, groebner, normalize};
+    use crate::core::systems::verify_zero_dim::verify_points_in_number_field;
+    use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],3],["Equal",["Multiply","x","y"],1]]"#);
+    let SolutionSet::Finite { points, .. } = solved(&p.outcome).0.clone() else {
+        panic!("not finite")
+    };
+    let ctx = &mut p.s.ctx;
+    let mut term = |c: i64, e: [u64; 2]| Term {
+        c: rational(ctx, BigInt::from(c), BigInt::ONE).unwrap(),
+        e: e.to_vec(),
+    };
+    let f1 = [term(1, [2, 0]), term(1, [0, 2]), term(-3, [0, 0])];
+    let f2 = [term(1, [1, 1]), term(-1, [0, 0])];
+    let extended = vec![
+        normalize(ctx, Order::Grevlex, &f1).unwrap(),
+        normalize(ctx, Order::Grevlex, &f2).unwrap(),
+    ];
+    let g = groebner(ctx, Order::Grevlex, &extended).unwrap();
+    let q = quotient(ctx, Order::Grevlex, &g, 2).unwrap().expect("zero-dimensional");
+    let vars = vec![
+        multiplication(ctx, &q, &[1, 0]).unwrap(),
+        multiplication(ctx, &q, &[0, 1]).unwrap(),
+    ];
+    let h = hermite(ctx, &q, &vars).unwrap();
+    let (rank, _, _) = rank_signature(ctx, &h).unwrap();
+    assert_eq!(rank, 4);
+    let real = EvaluationDomain::Real;
+    let ok = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &points, 2);
+    assert!(matches!(ok, Ok(true)), "{ok:?}");
+    // The first coordinate of the first point, replaced by its 9-digit decimal: a rational, not the root.
+    let decimal = digits(&points[0][0]);
+    assert!(decimal.contains('.'), "{decimal}");
+    let scaled: i64 = decimal.replace('.', "").parse().expect("a decimal");
+    let near = rational(&mut p.s.ctx, BigInt::from(scaled), BigInt::from(1_000_000_000i64)).unwrap();
+    let mut tampered = points.clone();
+    tampered[0][0] = PointValue::Rational(near);
+    let r = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &tampered, 2);
+    rejects(r.map(|_| ()), &["does not satisfy", "meets no root"]);
+    let mut twice = points.clone();
+    twice[1] = points[0].clone();
+    let r = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &twice, 2);
+    rejects(r.map(|_| ()), &["does not satisfy"]);
+}

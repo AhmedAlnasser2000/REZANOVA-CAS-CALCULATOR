@@ -4602,3 +4602,6 @@
   - **The basis modulo each prime follows the certificate:** a signature algorithm with F4-style reductions (user: "Follow the certificate (Recommended)"; decision 73).
   - **F4, Traverso and Gao–Volny–Wang are read before §8's design is written** (user: "Read all three first"; decision 74).
   - **Proving a positive-dimensional piece has no real point is deferred to W3,** with a typed refusal until then (user: "Defer to W3 (Recommended)"; decision 75).
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **Spec §8.6 is the W2e design** (user: "yes start. ask me where neded"; spec decision 76).
+  - **The homogenized check moves to step 3** (user: "Move it to step 3 (Recommended)"; decision 77). Step 1 is the verifier's rational-form substitution and matching by minimal polynomials.
