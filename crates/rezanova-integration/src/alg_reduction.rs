@@ -75,7 +75,7 @@ pub fn reduce_scalar(
     target.make(ctx, &numerator, &denominator)
 }
 
-fn reduce_rows(
+pub(crate) fn reduce_rows(
     ctx: &mut Ctx,
     s: &CurveSetting<'_>,
     number: &NumberReduction,

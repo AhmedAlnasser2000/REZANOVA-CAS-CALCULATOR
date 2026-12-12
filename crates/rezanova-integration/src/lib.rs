@@ -87,6 +87,14 @@
 //! - L30 [`alg_genus_zero`] (PORT4 G11): genus zero: a parameter over the smallest field found (degree one, odd degree,
 //!   or the anticanonical divisor's place of degree ≤ 2), the hybrid integration with logs grouped by residue, exactness
 //!   on rational presentations and PORT1's root-log primitives on a curve;
+//! - L31 [`alg_specialize`] (PORT4 G12): divisors specialized at a good reduction (each place's ideal reduced, its
+//!   base prime square-free, the special places' valuations and the ideal's complete factorization);
+//! - L32 [`alg_torsion_order`] (PORT4 G12): the only order a torsion divisor can have, from Katz's primes (the first
+//!   prime's reduced order, two screens of [m]D̄ = 0 and [m/ℓ]D̄ ≠ 0; Mazur over Q in genus one);
+//!   [`alg_class_double`] (PORT4 G12): whether N·D is principal over C by doubling with Hess's reduction along an
+//!   anchor at infinity (one Riemann–Roch space of bounded degree per step), with the factored witness;
+//! - L33 [`alg_torsion`] (PORT4 G12): torsion on any curve (Katz's primes, then the doubling at the candidate);
+//!   [`alg_hyper_torsion`] (PORT4 G12): torsion on hyperelliptic models by Cantor's and the balanced arithmetic;
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -186,6 +194,7 @@ extern crate alloc;
 pub mod admission;
 pub mod alg_base_change;
 pub mod alg_basis;
+pub mod alg_class_double;
 pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
@@ -200,6 +209,7 @@ pub mod alg_geometry;
 pub mod alg_hermite;
 pub mod alg_hess;
 pub mod alg_hyper_class;
+pub mod alg_hyper_torsion;
 pub mod alg_ideal;
 pub mod alg_infinity;
 pub mod alg_lattice;
@@ -216,6 +226,9 @@ pub mod alg_residue;
 pub mod alg_residue_split;
 pub mod alg_rr;
 pub mod alg_space;
+pub mod alg_specialize;
+pub mod alg_torsion;
+pub mod alg_torsion_order;
 pub mod alg_valuation;
 pub mod algebraic;
 pub mod balanced;
