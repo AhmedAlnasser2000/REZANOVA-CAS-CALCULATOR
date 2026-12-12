@@ -28,6 +28,9 @@ pub struct CadSettings {
     pub ranked_orders: bool,
     /// The verifier refines on a cache of its own (true), or shares the solver's (false, before W2d).
     pub separate_caches: bool,
+    /// Known zeros (spec §7.2.2): an atom divided by a basis element whose root the sample is, or one nullified over
+    /// the parent cell, is zero there without a sign evaluation (true), or every sign is evaluated (false, before W2d).
+    pub known_zeros: bool,
 }
 
 impl Default for CadSettings {
@@ -39,6 +42,7 @@ impl Default for CadSettings {
         CadSettings {
             ranked_orders: true,
             separate_caches: true,
+            known_zeros: true,
         }
     }
 }

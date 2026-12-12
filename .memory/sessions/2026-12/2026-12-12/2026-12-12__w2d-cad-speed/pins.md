@@ -16,3 +16,5 @@ Each W2d step that leaves every recorded output unchanged (the referee checks pa
 | --- | --- | --- | --- | --- |
 | 9/n: ranked verifier orders, separate verifier cache | responses | 91,055,990,854 work, 1,522,109,905 allocation, fnv1a64:33d24660a5a2f7f5 | 91,065,561,536 work, 1,524,876,698 allocation, fnv1a64:1dedcb1eecd29342 | +9,570,682 work (+0.011%), +2,766,793 allocation |
 | 9/n | base, polynomial | unchanged | unchanged | — |
+| 10/n: known zeros | responses | 91,065,561,536 work, 1,524,876,698 allocation, fnv1a64:1dedcb1eecd29342 | 91,053,518,390 work, 1,518,635,188 allocation, fnv1a64:194b7cd8dd435566 | −12,043,146 work (−0.013%), −6,241,510 allocation |
+| 10/n | base, polynomial | unchanged | unchanged | — |

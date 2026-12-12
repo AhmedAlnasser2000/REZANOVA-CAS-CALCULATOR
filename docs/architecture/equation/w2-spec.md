@@ -711,6 +711,15 @@ Whether a root keeps a relative form (its block over K) to skip that factoring i
 
 Truth uses the original polynomials: the Lazard evaluation gives only the sections (McCallum–Parusiński–Paunescu 2019, Definition 2.6 and Remark 2.8).
 
+**Built (10/n):**
+- **The table:** each atom's dividing basis elements are found once per projection (the basis elements are primitive and irreducible, so b divides a exactly when b's pseudo-remainder of a vanishes).
+- **The rule:** an atom is zero, with no sign evaluation, at a section of one of them, or on the stack over a cell where one of them is nullified.
+- **Results:**
+  - case 2 solves in 3.9·10⁹ units (7.4·10⁹ before);
+  - case 5 drops to 11.7M (28.5M);
+  - recorded outputs are unchanged, and the responses' work falls by 12M (`pins.md`).
+- **The setting:** `CadSettings::known_zeros`.
+
 **The stack sign sweep.**
 - **Setup:** each basis polynomial g at level k that is tracked in the stack (all of them, except at a top level reduced by the equational constraint) has all of its real roots among the stack's sections, with multiplicities from the square-free blocks.
 - **The sweep:**

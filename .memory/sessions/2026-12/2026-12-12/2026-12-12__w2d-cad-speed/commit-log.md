@@ -21,4 +21,5 @@
 6. `540f6402` 6/n: Gate 0 instrumentation (feature `profile` only): exclusive sections, sign kinds and precisions, fibre captures with replay and W2b's field build, homogeneity flags, the verifier-order experiment; `tests/cad_measure.rs`.
 7. `58b66183` 7/n: budget-stopped signs labelled; the Gate 0 report (`gate0.md`, raw reports).
 8. `525b4d58` 8/n: decisions 46–48 and spec §7.2.6 (the tower).
-9. 9/n: the verifier's ranked legal orders (sotd), its own refinement cache, `CadSettings`, bound-variable orders within quantifier blocks (`cad_problem_in`); decisions 49–50; the responses' work pin re-pinned (`pins.md`).
+9. `ecef11c7` 9/n: the verifier's ranked legal orders (sotd), its own refinement cache, `CadSettings`, bound-variable orders within quantifier blocks (`cad_problem_in`); decisions 49–50; the responses' work pin re-pinned (`pins.md`).
+10. 10/n: known zeros (sections' own basis elements and nullified ones), `CadSettings::known_zeros`, a unit test against the setting off; the responses' work pin re-pinned.

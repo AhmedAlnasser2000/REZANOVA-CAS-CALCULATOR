@@ -353,3 +353,90 @@ fn merges_across_lazard_only_critical_points_in_three_variables() {
         )
     );
 }
+
+// ---- W2d: known zeros (spec §7.2.2) ----
+
+/// The decomposition's leaves as (sample, truth), with the given settings.
+fn leaf_truths(
+    rows: &[&str],
+    targets: &[&str],
+    settings: crate::core::cad::CadSettings,
+) -> Vec<(Vec<ExactValue>, Option<bool>)> {
+    let mut s = store();
+    s.ctx.set_cad(settings);
+    let mut relations = Vec::new();
+    let mut formulas = Vec::new();
+    for row in rows {
+        let j = parse(row).unwrap_or_else(|e| panic!("{row}: {}", e.message));
+        let f = read_formula(&mut s, &j)
+            .unwrap()
+            .unwrap_or_else(|e| panic!("{row}: {e:?}"));
+        match canonical_formula(&mut s, &f, false).unwrap() {
+            Formula::Rel(r) => relations.push(r),
+            other => formulas.push(other),
+        }
+    }
+    let names: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+    let mut input = ProblemInput::new(Domain::Real, relations, names.clone());
+    input.formulas = formulas;
+    let problem = relation_problem(&mut s, input).unwrap();
+    let cp = cad_problem(&mut s, &problem, &names).unwrap().expect("polynomial");
+    let d = decompose(&mut s, &cp, false).unwrap();
+    leaves(&d.root).iter().map(|c| (c.sample.clone(), c.truth)).collect()
+}
+
+#[test]
+fn known_zeros_give_the_same_decomposition() {
+    let on = crate::core::cad::CadSettings::default();
+    let off = crate::core::cad::CadSettings {
+        known_zeros: false,
+        ..on
+    };
+    let cases: &[(&[&str], &[&str])] = &[
+        // An atom divided by the equational constraint: zero at every section the constraint lifts.
+        (
+            &[
+                r#"["Equal",["Add",["Power","x",2],["Power","y",2]],1]"#,
+                r#"["GreaterEqual",["Multiply","y",["Subtract",["Add",["Power","x",2],["Power","y",2]],1]],0]"#,
+            ],
+            &["x", "y"],
+        ),
+        // A product of basis elements: zero at each one's sections.
+        (
+            &[
+                r#"["Greater",["Multiply",["Subtract","y",["Power","x",2]],["Add","y","x"]],0]"#,
+                r#"["Less",["Add",["Power","x",2],["Power","y",2]],4]"#,
+            ],
+            &["x", "y"],
+        ),
+        // A polynomial nullified over x = y = 0 (xz − y): zero on that whole stack.
+        (
+            &[
+                r#"["GreaterEqual",["Subtract",["Multiply","x","z"],"y"],0]"#,
+                r#"["Less",["Add",["Power","x",2],["Power","y",2],["Power","z",2]],1]"#,
+            ],
+            &["x", "y", "z"],
+        ),
+    ];
+    for (rows, targets) in cases {
+        let a = leaf_truths(rows, targets, on);
+        let b = leaf_truths(rows, targets, off);
+        assert_eq!(a.len(), b.len(), "{rows:?}");
+        for ((sa, ta), (sb, tb)) in a.iter().zip(&b) {
+            assert_eq!(ta, tb, "{rows:?}");
+            // The same values: root identities (refinement-cache keys) may differ.
+            let text = |v: &Vec<ExactValue>| {
+                let t = format!("{v:?}");
+                let mut out = String::new();
+                let mut rest = t.as_str();
+                while let Some(i) = rest.find("id: ") {
+                    out.push_str(&rest[..i]);
+                    rest = &rest[i + 4..];
+                    rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+                }
+                out + rest
+            };
+            assert_eq!(text(sa), text(sb), "{rows:?}");
+        }
+    }
+}

@@ -17,7 +17,7 @@ use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RootOf, bisect_real, compare_real};
 use crate::core::cad::fiber::{fiber_roots, lazard_polynomial, sign_at};
 use crate::core::cad::projection::{Projection, project};
-use crate::core::cad::recursive::{RPoly, content, degree, true_level};
+use crate::core::cad::recursive::{RPoly, content, degree, is_zero, pseudo_remainder, true_level};
 use crate::core::execution::{Code, Ctx, EqError, Res, demand};
 use crate::core::generators::samples::simplest_between;
 use crate::core::js_sort::js_sort_by;
@@ -240,12 +240,36 @@ struct Lifter<'a> {
     problem: &'a CadProblem,
     projection: &'a Projection,
     levels: &'a [(usize, RPoly)],
+    /// W2d known zeros: for each atom, the indices of the basis elements of its level that divide it.
+    divisors: &'a [Vec<usize>],
     free: usize,
     full: bool,
 }
 
+/// W2d known zeros (spec §7.2.2): for each atom of level k ≥ 1, the level-k basis elements that divide it. The basis
+/// elements are primitive and irreducible with positive degree in xₖ, so b divides a exactly when b's
+/// pseudo-remainder of a vanishes. Empty without the setting.
+fn known_divisors(ctx: &mut Ctx, levels: &[(usize, RPoly)], projection: &Projection) -> Res<Vec<Vec<usize>>> {
+    let mut out = Vec::with_capacity(levels.len());
+    for (k, a) in levels {
+        let mut list = Vec::new();
+        if *k >= 1 && ctx.cad().known_zeros {
+            for (j, b) in projection.basis[k - 1].iter().enumerate() {
+                ctx.tick(1)?;
+                if degree(b) <= degree(a) && is_zero(&pseudo_remainder(ctx, a, b, *k)?) {
+                    list.push(j);
+                }
+            }
+        }
+        out.push(list);
+    }
+    Ok(out)
+}
+
 /// The signs of the atoms of exactly this level at a sample (others copied from the parent) (`signsAt`). `sections`
-/// are the sample's own (none at a sector); the profile alone reads them.
+/// are the sample's own (none at a sector; the profile alone reads them). `zero` holds the indices of the level's
+/// basis elements known to vanish at the sample (W2d): those whose root the sample is, and those nullified over the
+/// parent cell. An atom one of them divides is zero there, with no sign evaluation.
 fn signs_at(
     store: &mut ExpressionStore,
     l: &Lifter,
@@ -253,10 +277,17 @@ fn signs_at(
     sample: &[ExactValue],
     parent: &[Option<i32>],
     sections: &[Section],
+    zero: &[usize],
 ) -> Res<Vec<Option<i32>>> {
     let _ = sections;
     let mut out = Vec::with_capacity(parent.len());
     for (i, s) in parent.iter().enumerate() {
+        if l.levels[i].0 == level && l.divisors[i].iter().any(|j| zero.contains(j)) {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("signs_known_zero", 0, true);
+            out.push(Some(0));
+            continue;
+        }
         out.push(if l.levels[i].0 == level {
             #[cfg(feature = "profile")]
             let start = store.ctx.usage().0;
@@ -300,6 +331,8 @@ fn sign_kind(l: &Lifter, level: usize, sections: &[Section], a: &RPoly) -> &'sta
 struct Root {
     value: ExactValue,
     sections: Vec<Section>,
+    /// The basis elements (indices into the level's basis) whose root this is (Lazard evaluations left out).
+    zeros: Vec<usize>,
 }
 
 fn sector(
@@ -309,6 +342,7 @@ fn sector(
     sample: &[ExactValue],
     signs: &[Option<i32>],
     constrained: bool,
+    nullified: &[usize],
     (a, b): (Option<&ExactValue>, Option<&ExactValue>),
 ) -> Result<CadCell, Lift> {
     let mut point = sample.to_vec();
@@ -323,7 +357,7 @@ fn sector(
             children: None,
         });
     }
-    let s = signs_at(store, l, k, &point, signs, &[])?;
+    let s = signs_at(store, l, k, &point, signs, &[], nullified)?;
     lift_cell(store, l, k, point, Vec::new(), &s)
 }
 
@@ -333,11 +367,14 @@ fn section(
     k: usize,
     sample: &[ExactValue],
     signs: &[Option<i32>],
+    nullified: &[usize],
     r: &Root,
 ) -> Result<CadCell, Lift> {
     let mut point = sample.to_vec();
     point.push(r.value.clone());
-    let s = signs_at(store, l, k, &point, signs, &r.sections)?;
+    let mut zero = r.zeros.clone();
+    zero.extend_from_slice(nullified);
+    let s = signs_at(store, l, k, &point, signs, &r.sections, &zero)?;
     lift_cell(store, l, k, point, r.sections.clone(), &s)
 }
 
@@ -373,15 +410,16 @@ fn lift_cell(
         "a formula undecided at full dimension",
     )?;
     let constrained = k == problem.n && projection.equational.is_some();
-    let basis: Vec<&RPoly> = projection.basis[k - 1]
+    let basis: Vec<(usize, &RPoly)> = projection.basis[k - 1]
         .iter()
         .enumerate()
         .filter(|(i, _)| !constrained || projection.equational.as_ref().is_some_and(|e| e.contains(i)))
-        .map(|(_, f)| f)
         .collect();
     // The fibres, merged into one ascending list of roots, each with the polynomials it is a root of.
     let mut roots: Vec<Root> = Vec::new();
-    for f in basis {
+    // The basis elements nullified over this cell: zero on the whole stack.
+    let mut nullified: Vec<usize> = Vec::new();
+    for (index, f) in basis {
         let mut poly = f.clone();
         let mut lazard = false;
         let mut fibre = fiber_roots(store, f, k, &sample)?;
@@ -391,6 +429,7 @@ fn lift_cell(
             }
             poly = lazard_polynomial(store, f, k, &sample)?.0;
             lazard = true;
+            nullified.push(index);
             fibre = fiber_roots(store, &poly, k, &sample)?;
             demand(
                 fibre.is_some(),
@@ -415,10 +454,16 @@ fn lift_cell(
                 }
             }
             match at {
-                Some(j) => roots[j].sections.push(s),
+                Some(j) => {
+                    roots[j].sections.push(s);
+                    if !lazard {
+                        roots[j].zeros.push(index);
+                    }
+                }
                 None => roots.push(Root {
                     value,
                     sections: vec![s],
+                    zeros: if lazard { Vec::new() } else { vec![index] },
                 }),
             }
         }
@@ -434,9 +479,9 @@ fn lift_cell(
         if i.is_multiple_of(2) {
             let a = if i == 0 { None } else { Some(&roots[i / 2 - 1].value) };
             let b = roots.get(i / 2).map(|r| &r.value);
-            sector(store, l, k, &sample, signs, constrained, (a, b))
+            sector(store, l, k, &sample, signs, constrained, &nullified, (a, b))
         } else {
-            section(store, l, k, &sample, signs, &roots[i / 2])
+            section(store, l, k, &sample, signs, &nullified, &roots[i / 2])
         }
     };
     if k > l.free {
@@ -551,10 +596,12 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
     let inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
     let attempt = |store: &mut ExpressionStore, constraint: Option<&RPoly>| -> Result<Decomposition, Lift> {
         let projection = project(&mut store.ctx, &inputs, n, constraint)?;
+        let divisors = known_divisors(&mut store.ctx, &levels, &projection)?;
         let l = Lifter {
             problem,
             projection: &projection,
             levels: &levels,
+            divisors: &divisors,
             free,
             full,
         };
