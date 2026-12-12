@@ -29,3 +29,22 @@ Each mutation was applied alone and the named tests were run. The file was then 
 | 8 | The tower norm skips eliminating a coordinate | caught | `the_tower_norm_finds_the_same_roots`, `the_tower_norm_has_the_towers_degree` |
 | 9 | Exact zeros: a fibre root at or below the coordinate counts as it | caught (after the added case) | `vanishes_exactly_decides_zeros` |
 | 10 | Verifier orders cross quantifier blocks | caught | `bound_variables_move_only_within_their_block` |
+
+## Visual evidence (ui; Playwright, AGENTS.md's visual-output rule)
+
+The five stress cases that now finish, on the real Equation page:
+- **The setup:** production build (`npm run build`), `vite preview`, Chromium at 1280 × 900. Each row was set through the page's math field, and Solve for was the benchmark's targets: every parameter the page offered was moved to Solve for, giving x, y and z for the regions and M for case 8.
+- **The spec:** a scratch spec (`e2e/scratch-w2d.spec.ts`, not committed), run with traces off.
+- **The screenshots:** in `screenshots/` here, each with the "Verified exactly" card open.
+
+A first run left Solve for as the page chose it (x alone, with y and z as parameters). That is a different problem, which the page answered "Not solved yet: inequalities inside a system are coming in a later update". It is not counted here.
+
+| Case | Solve for | What the page shows | Browser time (page's work count) |
+| --- | --- | --- | --- |
+| w2-cadspeed-008 (IMO 2006 P3) | M | M ∈ [9√2/32, ∞) as a stacked fraction; "Verified exactly: Every endpoint and every interval was checked exactly against the original rows." | 10.6 s (462,838,482, as native) |
+| w2-cadspeed-005 | x, y, z | two cells with z = r₄ and four named roots with their equations; "Verified exactly" | 0.8 s |
+| w2-cadspeed-006 | x, y, z | a case split over x with radical bounds √(2 − x²), √(x³) and named roots; "Verified exactly" | 1.6 s |
+| w2-cadspeed-002 | x, y, z | a long case split (17 named roots) with z = ±√(4x² − y⁴ − x⁴ − 2x²y² − 4y²); "Verified exactly" | 21.3 s (2,064,532,764, as native) |
+| w2-cadspeed-007 | x, y, z | y and z as stacked radical fractions in x on −1 < x < 0, 0 ≤ x ≤ 1, 1 < x < r₁, and the point x = r₁; "Verified exactly" | 44.9 s (8,528,151,401, as native) |
+
+**The region cards** read "Every cell was checked exactly at a sample point, and a second decomposition in another variable order agrees." No answer overlaps or is clipped. The long case split of case 2 stays inside its card, checked in crops of the full-page screenshot. "Conditions used", Copy LaTeX and Copy text are shown as on every answer. The preview server stopped with each run.
