@@ -58,3 +58,20 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 24 | A. Kobel, F. Rouillier, M. Sagraloff, "Computing real roots of real polynomials … and now for real!" (arXiv:1605.00410) | Isolation used with the RUR in practice | held |
 
 Number 1 (Rouillier 1999) also serves Q4.
+
+## Q5. Positive-dimensional systems that are not triangular (decision 70)
+
+Today a positive-dimensional system is solved only when its lex basis is already triangular: one polynomial in the last free targets, with the others linear in it. Anything else is refused, Cyclic-4 among them. The question is how to split such a system into pieces that the parametric answer can describe, exactly, over ℂ and over ℝ.
+
+| # | Source | Why | Status |
+| --- | --- | --- | --- |
+| 25 | D. Lazard, "A new method for solving algebraic systems of positive dimension", Discrete Appl. Math. 33 (1991) 147–160 | Triangular decomposition of positive-dimensional systems | to bring |
+| 26 | M. Kalkbrener, "A generalized Euclidean algorithm for computing triangular representations of algebraic varieties", J. Symbolic Comput. 15 (1993) 143–167 | Regular chains by a generalized Euclid | to bring |
+| 27 | P. Aubry, D. Lazard, M. Moreno Maza, "On the theories of triangular sets", J. Symbolic Comput. 28 (1999) 105–124 | Which triangular sets describe a variety exactly | to bring |
+| 28 | C. Chen, M. Moreno Maza, "Algorithms for computing triangular decomposition of polynomial systems", J. Symbolic Comput. 47 (2012) 610–642 | Maple's RegularChains decomposition, as implemented | to bring |
+| 29 | P. Gianni, B. Trager, G. Zacharias, "Gröbner bases and primary decomposition of polynomial ideals", J. Symbolic Comput. 6 (1988) 149–167 | Decomposition through Gröbner bases, the route nearest today's code | to bring |
+| 30 | H. Kredel, V. Weispfenning, "Computing dimension and independent sets for polynomial ideals", J. Symbolic Comput. 6 (1988) 231–247 | Dimension and the free unknowns from leading terms | to bring |
+| 31 | W. Decker, G.-M. Greuel, G. Pfister, "Primary decomposition: algorithms and comparisons", *Algorithmic Algebra and Number Theory*, Springer (1999) 187–220 | The methods compared, with Singular's experience | to bring |
+| 32 | G. Lecerf, "Computing the equidimensional decomposition of an algebraic closed set by means of lifting fibers", J. Complexity 19 (2003) 564–596 | Equidimensional decomposition without full primary decomposition | to bring |
+| 33 | F. Rouillier, M.-F. Roy, M. Safey El Din, "Finding at least one point in each connected component of a real algebraic set defined by a single equation", J. Complexity 16 (2000) 716–750 | Over ℝ: deciding that a real component is not empty | to bring |
+| 34 | M. Safey El Din, É. Schost, "Polar varieties and computation of one point in each connected component of a smooth real algebraic set", ISSAC 2003, 224–231 | The same, by polar varieties | to bring |

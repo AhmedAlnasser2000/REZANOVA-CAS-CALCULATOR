@@ -4592,3 +4592,5 @@
   - **Order: verifier, then linear algebra, then basis** (user: "Verifier → algebra → basis (Recommended)"), positive dimension last; each step measured against `gate0.jsonl` on the cases it targets (decision 67).
   - **The handoff's four questions** (user): the trace form and RUR, a cheaper certificate, F4 against modular Buchberger, coordinate matching (decision 68).
   - **The handoff waits until every source has been read** (user: "The gemeni handoff should be after you read all the sources"); the user brings what this environment cannot reach (decision 69).
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live]
+  - **The handoff asks a fifth question, on positive-dimensional systems that are not triangular** (user: "Yess ask me for it regarding the fifth question"; spec decision 70). Its ten sources join the dossier's `sources.md`, and the user brings them.

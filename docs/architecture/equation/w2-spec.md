@@ -189,6 +189,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
 67. **The order is verifier, then linear algebra, then basis** (user: "Verifier → algebra → basis (Recommended)"). Positive dimension comes last, as the one item the order leaves out. After each step, only the cases it targets are re-run, compared with `gate0.jsonl`, and the next wall recorded.
 68. **The handoff asks four questions** (user): the trace form and the RUR; a cheaper certificate; F4 against multi-modular Buchberger; coordinate matching.
 69. **The handoff is written only after every source it rests on has been read** (user: "The gemeni handoff should be after you read all the sources"). Sources out of this environment's reach are listed for the user, who brings them ("Any resource you wasn't able to access I will bring").
+70. **The handoff asks a fifth question: positive-dimensional systems that are not triangular** (user: "Yess ask me for it regarding the fifth question"). It asks how to split such a system into pieces that the parametric answer can describe, exactly, over ℂ and over ℝ. Its ten sources join the reading list.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
