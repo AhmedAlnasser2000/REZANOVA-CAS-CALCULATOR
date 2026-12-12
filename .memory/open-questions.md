@@ -194,3 +194,8 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Radicals of a negated product:** the factored (x² + a)² − 5(x² + a) + 4 = 0 answers √(−4(a − 1))/2 where √(1 − a) is simpler (`w2-mvfact-004`, weaker form). The simplifier's (W5, SIMPLIFY-DESIGN1), not the factorizer's.
   - **Wang 1978's fifteen polynomials** are not in W2c's tests (the paper's table was not available); the user may bring it.
   - **The parked slow runs' recorded outputs may go stale where W2c applies** (closed forms where a root-of stood): SLOWRUNS1 checks them.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d (`docs/architecture/equation/w2-spec.md` §7.4, decisions 52 and 54):
+  - **Which gate fixes describing CAD answers:** cases 1, 3 and 4 decompose but stop while merging cells, where written radical bounds are evaluated exactly at algebraic samples (1.5–2.0·10¹⁰ units). A cheaper exact merge check (certified enclosures for unequal values, exact tests for equal ones) belongs to the gate that owns answer presentation (decision 54); which gate, and when, is open.
+  - **Case 7's verifier:** 99.9% of its 8.5·10⁹ units is the verifier's check of the answer's ends at the second decomposition's samples; no W2d item targets it.
+  - **The homogeneity split** stays built but off (decision 52) until a problem measures a gain.
+  - **W2d's benchmark grades:** the weekly lane's new grades for the eight stress cases go to the user for review with the pull request.
