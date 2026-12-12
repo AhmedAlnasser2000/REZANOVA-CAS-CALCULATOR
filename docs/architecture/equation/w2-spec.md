@@ -144,6 +144,8 @@ The evaluation's other outcomes need no decision, since they follow the review's
 50. **Where only one legal order exists, the reuse is written in this spec (§7.2.5) and the verifier's documentation, not on each answer** (user: "In the spec and verifier docs (Recommended)"). The CAD verifier passes or fails and writes no proof record, so a per-answer note would change recorded outputs; this replaces decision 40's "the proof record says so". The CAD verifier itself stays in W2d (decision 39); only its proof-strength upgrade was deferred.
 51. **The verifier's second decomposition lifts sectors only wherever the solver's would** (user: "Sectors only too (Recommended)"), stopping at the first deciding cell, instead of lifting every cell of a bound level (§7.2.3's earlier "neither change applies in `full` mode"). The verifier still re-derives the answer in another legal order, with its own projection and cells. The sectors-only rule is no longer re-checked by the verifier itself. It is a theorem (McCallum 1993; Strzeboński 2000), and unit tests and mutations compare it with full lifting. Measured on case 8 (IMO 2006 P3): with full lifting the verifier stops at 19.7·10⁹ units; with sectors only, the case solves and verifies in about 10 s (§7.2.3).
 52. **The homogeneity split is built but off by default** (user: "Built, off by default (Recommended)"), behind `CadSettings::homogeneity`, with its unit tests (§7.2.4). As decided in 42, with the v = 0 cases, it made case 8, the only bound-homogeneous case measured, stop at 2·10¹⁰ units instead of solving in 10 s. Without the v = 0 cases, which is sound where the formula is closed under ∀ or open under ∃, it saved 2%. It is switched on only if a later problem measures a gain.
+53. **All of §7.2.2's adopted sign items are built in W2d** (user: "All adopted sign items"), each measured, before the tests, mutations and PR: exact zero decisions, adaptive precision, the stack sign sweep, signed resultants and the local Sturm–Tarski query.
+54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -758,6 +760,14 @@ Truth uses the original polynomials: the Lazard evaluation gives only the sectio
 
 No Liouville threshold is needed. Liouville's bound stays only as a counted fallback, for a value no exact test covers.
 
+**Built (16/n): exact zero decisions** (decision 53; `CadSettings::exact_zeros`):
+- **The rule:** an atom's sign at a sample with an algebraic coordinate is first sought with enclosures of up to 64 bits (`sign::sign_within`), which decide every nonzero sign Gate 0 saw. Past that, the value is tested for zero exactly (`fiber::vanishes_exactly`). With the rational coordinates substituted, let x_j be the highest variable the polynomial depends on. The value is zero exactly when the fibre over α₍<ⱼ₎ vanishes identically, or α_j is one of its real roots: the fibre is computed with the sample's tower (§7.2.6) and compared with α_j exactly. A value that is not zero is then refined until its enclosure excludes 0, which ends, so Liouville's bound is not reached on this path.
+- **This is the specialization form of the gcd test above.** The fibre's roots, compared exactly, stand in for the gcd over the field.
+- **Tests:** on the circle x² + y² = 4, xy − 2 vanishes at (±√2, ±√2), a zero no enclosure decides. The decomposition and the verified answer are the same with the setting off, and the test itself is checked directly.
+- **Results:**
+  - **cases 1 and 3:** their decompositions now finish (1.4·10⁸ and 4.7·10⁹ units). Both then stop in describing the answer, as case 4 does (§7.4, decision 54);
+  - **recorded runs:** outputs are unchanged; the responses' work rises by 236,332 units (+0.0003%), since an exact fibre test is sometimes dearer than refining a small zero. Re-pinned and checked with both digit sizes (`pins.md`).
+
 **Hard nonzero signs:**
 - **The signed resultant:** at a linear section, sgn q(−B/A) = sgn(res(A·x + B, q))·sgn(A)^deg q, when projection supplied the exact expression. In K, the value is computed directly.
 - **A local Sturm–Tarski query:** the sign variations of the signed remainder sequence of (h, h′·q), at l minus at r, give sgn q(β). Signed remainders only, since pseudo-remainders can flip signs.
@@ -904,7 +914,7 @@ Measurement only, under feature `profile`:
   - the modular nonzero filter (decision 47).
 
   Thom encodings are not planned.
-- **Found in the build (15/n), outside CAD lifting:** case 4 (a region in x, y, z) now decomposes in about 10⁸ units, but describing its answer stops at the budget. Merging adjacent cells checks a written bound's closed form, a radical expression such as (2x − 2√(1 − x⁴ + x²))/(2 + 2x²), by evaluating it exactly at a neighbouring cell's algebraic sample (`region.rs::bound_at`): 443 evaluations take 1.99·10¹⁰ units. The check is about the formula as written, so a fibre root cannot replace it. A cheaper exact check (for example certified enclosures that separate unequal values, with an exact test only for equal ones) is for the gate that owns answer presentation.
+- **Found in the build (15/n–16/n), outside CAD lifting (decision 54: a later gate):** cases 1, 3 and 4 now decompose (1.4·10⁸, 4.7·10⁹ and 10⁸ units), but describing their answers stops at the budget (case 1: 127 evaluations, 1.99·10¹⁰ units; case 3: 101, 1.5·10¹⁰). In case 4, merging adjacent cells checks a written bound's closed form, a radical expression such as (2x − 2√(1 − x⁴ + x²))/(2 + 2x²), by evaluating it exactly at a neighbouring cell's algebraic sample (`region.rs::bound_at`): 443 evaluations take 1.99·10¹⁰ units. The check is about the formula as written, so a fibre root cannot replace it. A cheaper exact check (for example certified enclosures that separate unequal values, with an exact test only for equal ones) is for the gate that owns answer presentation.
 
 ### 7.5 Tests and measurement (planned)
 

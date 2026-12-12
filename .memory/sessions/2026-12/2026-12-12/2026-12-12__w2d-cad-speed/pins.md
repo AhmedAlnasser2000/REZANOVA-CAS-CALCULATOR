@@ -23,3 +23,5 @@ Each W2d step that leaves every recorded output unchanged (the referee checks pa
 | 14/n: the homogeneity split, off by default (decision 52; also checked on) | base, polynomial, responses | — | unchanged | — |
 | 15/n: the norm over the tower (lifting and the region builder's merge checks) | responses | 91,053,518,390 work, 1,518,635,188 allocation, fnv1a64:194b7cd8dd435566 | 91,050,925,816 work, 1,517,092,930 allocation, fnv1a64:3c562c64382458bb | −2,592,574 work (−0.003%), −1,542,258 allocation |
 | 15/n | base, polynomial | unchanged | unchanged | — |
+| 16/n: exact zero decisions | responses | 91,050,925,816 work, 1,517,092,930 allocation, fnv1a64:3c562c64382458bb | 91,051,162,148 work, 1,517,230,964 allocation, fnv1a64:1cb46adc28a6eae8 | +236,332 work (+0.0003%), +138,034 allocation |
+| 16/n | base, polynomial | unchanged | unchanged | — |

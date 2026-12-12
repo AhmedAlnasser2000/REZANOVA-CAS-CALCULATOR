@@ -244,6 +244,43 @@ fn tower_norm(
     Ok(if n.iter().any(|v| !v.is_zero()) { Some(n) } else { None })
 }
 
+/// W2d (spec §7.2.2): whether a (level k) vanishes at the first k coordinates of α, decided exactly. With the
+/// rational coordinates substituted, let xⱼ be the highest variable a still depends on (αⱼ algebraic, or a is a
+/// constant). Then a(α) = 0 exactly when a(α₁ … αⱼ₋₁, ·) vanishes identically, or αⱼ is one of its real roots,
+/// which [`fiber_roots_in`] gives exactly (with the sample's tower, when known) and which are compared with αⱼ
+/// exactly (equal values have the same minimal polynomial).
+pub fn vanishes_exactly(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
+) -> Res<bool> {
+    let mut p = a.clone();
+    let degs = degrees(&p, k);
+    for j in 1..=k {
+        if degs[j - 1] > 0
+            && let ExactValue::Rational(q) = &alpha[j - 1]
+        {
+            p = substitute(&mut store.ctx, &p, k, j, q)?;
+        }
+    }
+    let (j, q) = true_level(&p, k);
+    if j == 0 {
+        return Ok(is_zero(&q));
+    }
+    let below = tower.map(|t| &t[..(j - 1).min(t.len())]);
+    let Some(roots) = fiber_roots_in(store, &q, j, alpha, below)? else {
+        return Ok(true);
+    };
+    for r in &roots {
+        if crate::core::cad::decompose::compare_exact(&mut store.ctx, r, &alpha[j - 1])? == Ordering::Equal {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// f's coefficient values in xₖ at α, exactly, trimmed so the last is nonzero (`coefficientValues`).
 fn coefficient_values(ctx: &mut Ctx, f: &RPoly, k: usize, alpha: &[ExactValue]) -> Res<Vec<ExactValue>> {
     fn value_of(ctx: &mut Ctx, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<ExactValue> {

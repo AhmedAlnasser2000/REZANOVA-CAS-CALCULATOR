@@ -641,3 +641,57 @@ fn the_homogeneity_split_steps_aside() {
         );
     }
 }
+
+/// W2d (spec §7.2.2, decision 53): signs tested for zero exactly give the decomposition and the answer of signs
+/// refined to Liouville's bound. On the circle x² + y² = 4 (the equational constraint, the only polynomial lifted at
+/// the top level), xy − 2 vanishes at the algebraic samples (±√2, ±√2), a zero no enclosure decides.
+#[test]
+fn exact_zero_signs_give_the_same_decomposition() {
+    use crate::core::decide::{decide_equation, verify_equation_outcome};
+    let on = crate::core::cad::CadSettings::default();
+    let off = crate::core::cad::CadSettings {
+        exact_zeros: false,
+        ..on
+    };
+    let rows: &[&str] = &[
+        r#"["Equal",["Add",["Power","x",2],["Power","y",2]],4]"#,
+        r#"["GreaterEqual",["Subtract",["Multiply","x","y"],2],0]"#,
+    ];
+    let a = leaf_truths(rows, &["x", "y"], on);
+    let b = leaf_truths(rows, &["x", "y"], off);
+    assert_eq!(a.len(), b.len());
+    for ((sa, ta), (sb, tb)) in a.iter().zip(&b) {
+        assert_eq!(ta, tb);
+        assert_eq!(sa.len(), sb.len());
+    }
+    assert_eq!(a.iter().filter(|(_, t)| *t == Some(true)).count(), 2);
+    let mut answers = Vec::new();
+    for settings in [on, off] {
+        let (mut s, problem) = rows_problem(rows, &["x", "y"], settings);
+        let o = decide_equation(&mut s, &problem).unwrap();
+        verify_equation_outcome(&mut s, &problem, &o).unwrap();
+        answers.push(crate::core::test_support::describe(&mut s, &o));
+    }
+    assert_eq!(answers[0], answers[1]);
+}
+
+/// The exact zero test itself: xy − 2 vanishes at (√2, √2) and not at (√2, −√2); x² − 2 vanishes at x = √2 whatever
+/// y is (the test reaches the highest coordinate the polynomial depends on).
+#[test]
+fn vanishes_exactly_decides_zeros() {
+    use crate::core::cad::fiber::vanishes_exactly;
+    let mut s = store();
+    let x2 = p(&mut s.ctx, 1, &[&[1, 2], &[-2, 0]]);
+    let sqrt2 = fiber_roots(&mut s, &x2, 1, &[]).unwrap().unwrap().pop().unwrap();
+    let y2 = p(&mut s.ctx, 2, &[&[1, 0, 2], &[-2, 0, 0]]);
+    let ys = fiber_roots(&mut s, &y2, 2, std::slice::from_ref(&sqrt2))
+        .unwrap()
+        .unwrap();
+    let xy = p(&mut s.ctx, 2, &[&[1, 1, 1], &[-2, 0, 0]]);
+    let tower = [Some(x2.clone()), Some(y2.clone())];
+    let at = |y: &ExactValue| vec![sqrt2.clone(), y.clone()];
+    assert!(!vanishes_exactly(&mut s, &xy, 2, &at(&ys[0]), Some(&tower)).unwrap());
+    assert!(vanishes_exactly(&mut s, &xy, 2, &at(&ys[1]), Some(&tower)).unwrap());
+    let x2_at_level2 = p(&mut s.ctx, 2, &[&[1, 2, 0], &[-2, 0, 0]]);
+    assert!(vanishes_exactly(&mut s, &x2_at_level2, 2, &at(&ys[0]), None).unwrap());
+}

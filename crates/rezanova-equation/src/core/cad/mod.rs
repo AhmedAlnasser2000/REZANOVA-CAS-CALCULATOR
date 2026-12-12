@@ -54,6 +54,9 @@ pub struct CadSettings {
     /// where that predicts a smaller degree (true), or always over the coordinates' minimal polynomials (false,
     /// before W2d); spec §7.2.6, decision 46.
     pub tower: bool,
+    /// An atom's sign at an algebraic sample that 64-bit enclosures leave open is tested for zero exactly (true), or
+    /// refined to Liouville's bound (false, before W2d); spec §7.2.2, decision 53.
+    pub exact_zeros: bool,
 }
 
 impl Default for CadSettings {
@@ -72,6 +75,7 @@ impl Default for CadSettings {
             verifier_sectors: true,
             homogeneity: false,
             tower: true,
+            exact_zeros: true,
         }
     }
 }

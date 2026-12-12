@@ -15,10 +15,11 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RootOf, bisect_real, compare_real};
-use crate::core::cad::fiber::{fiber_roots_in, lazard_polynomial, sign_at};
+use crate::core::cad::fiber::{fiber_roots_in, lazard_polynomial, sign_at, values, vanishes_exactly};
 use crate::core::cad::field_roots::sector_samples_over;
 use crate::core::cad::projection::{Projection, project};
 use crate::core::cad::recursive::{RPoly, content, degree, is_zero, pseudo_remainder, true_level};
+use crate::core::cad::sign::sign_within;
 use crate::core::execution::{Code, Ctx, EqError, Res, demand, measured};
 use crate::core::generators::samples::simplest_between;
 use crate::core::js_sort::js_sort_by;
@@ -303,7 +304,7 @@ fn signs_at(
     store: &mut ExpressionStore,
     l: &Lifter,
     level: usize,
-    sample: &[ExactValue],
+    (sample, tower): (&[ExactValue], &[Option<RPoly>]),
     parent: &[Option<i32>],
     sections: &[Section],
     zero: &[usize],
@@ -320,7 +321,7 @@ fn signs_at(
         out.push(if l.levels[i].0 == level {
             #[cfg(feature = "profile")]
             let start = store.ctx.usage().0;
-            let v = sign_at(&mut store.ctx, &l.levels[i].1, level, sample)?;
+            let v = exact_sign(store, &l.levels[i].1, level, sample, tower)?;
             #[cfg(feature = "profile")]
             crate::core::profile::count(
                 sign_kind(l, level, sections, &l.levels[i].1),
@@ -333,6 +334,31 @@ fn signs_at(
         });
     }
     Ok(out)
+}
+
+/// W2d (spec §7.2.2, decision 53): an atom's sign at a sample, exactly. Enclosures of up to 64 bits decide a nonzero
+/// sign; past that, the value is tested for zero exactly ([`vanishes_exactly`], the sample's tower), and a value that
+/// is not zero is refined until its enclosure excludes 0, which ends. Liouville's bound is no longer reached on this
+/// path. With `CadSettings::exact_zeros` off, every sign is refined as before.
+fn exact_sign(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    level: usize,
+    sample: &[ExactValue],
+    tower: &[Option<RPoly>],
+) -> Res<i32> {
+    if store.ctx.cad().exact_zeros && sample[..level].iter().any(|v| !matches!(v, ExactValue::Rational(_))) {
+        let point = values(&sample[..level])?;
+        if let Some(s) = sign_within(&mut store.ctx, a, level, &point, 64)? {
+            return Ok(s);
+        }
+        if vanishes_exactly(store, a, level, sample, Some(tower))? {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("signs_exact_zero", 0, true);
+            return Ok(0);
+        }
+    }
+    sign_at(&mut store.ctx, a, level, sample)
 }
 
 /// W2d Gate 0: what the planned sign rules would make of an atom's sign at a sample: a sector's sign (the stack
@@ -402,8 +428,9 @@ fn sector(
             children: None,
         });
     }
-    let s = signs_at(store, l, k, &point, signs, &[], nullified)?;
-    lift_cell(store, l, k, point, Vec::new(), &s, extended(parent.tower, None))
+    let tower = extended(parent.tower, None);
+    let s = signs_at(store, l, k, (&point, &tower), signs, &[], nullified)?;
+    lift_cell(store, l, k, point, Vec::new(), &s, tower)
 }
 
 /// W2d (spec §7.2.1): a bound level decided by its sectors alone, given their rational samples: ∀ (every sector
@@ -420,8 +447,9 @@ fn bound_over(
     for x in points {
         let mut point = parent.sample.to_vec();
         point.push(ExactValue::Rational(x));
-        let s = signs_at(store, l, k, &point, parent.signs, &[], parent.nullified)?;
-        if lift_cell(store, l, k, point, Vec::new(), &s, extended(parent.tower, None))?.truth == Some(stop) {
+        let tower = extended(parent.tower, None);
+        let s = signs_at(store, l, k, (&point, &tower), parent.signs, &[], parent.nullified)?;
+        if lift_cell(store, l, k, point, Vec::new(), &s, tower)?.truth == Some(stop) {
             return Ok(stop);
         }
     }
@@ -434,22 +462,15 @@ fn section(store: &mut ExpressionStore, l: &Lifter, k: usize, parent: &Parent, r
     point.push(r.value.clone());
     let mut zero = r.zeros.clone();
     zero.extend_from_slice(nullified);
-    let s = signs_at(store, l, k, &point, signs, &r.sections, &zero)?;
     // The coordinate's tower polynomial: a section polynomial of least degree.
     let least = r
         .sections
         .iter()
         .min_by_key(|s| degree(&s.poly))
         .map(|s| s.poly.clone());
-    lift_cell(
-        store,
-        l,
-        k,
-        point,
-        r.sections.clone(),
-        &s,
-        extended(parent.tower, least),
-    )
+    let tower = extended(parent.tower, least);
+    let s = signs_at(store, l, k, (&point, &tower), signs, &r.sections, &zero)?;
+    lift_cell(store, l, k, point, r.sections.clone(), &s, tower)
 }
 
 fn lift_cell(
