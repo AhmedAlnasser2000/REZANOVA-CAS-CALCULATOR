@@ -161,7 +161,7 @@ pub(crate) fn enc_natives(c: &mut Ctx, k: &AlgebraicField<'_, RationalFunctions>
     algs(c, k.tower, k.h, xs)
 }
 
-fn enc_bezout(c: &mut Ctx, k: &Constants<'_>, b: &Bezout<CurveConstant>) -> Res<Value> {
+pub(crate) fn enc_bezout(c: &mut Ctx, k: &Constants<'_>, b: &Bezout<CurveConstant>) -> Res<Value> {
     Ok(obj(alloc::vec![
         ("gcd", enc_cpoly(c, k, &b.gcd)?),
         ("s", enc_cpoly(c, k, &b.s)?),
@@ -169,7 +169,7 @@ fn enc_bezout(c: &mut Ctx, k: &Constants<'_>, b: &Bezout<CurveConstant>) -> Res<
     ]))
 }
 
-fn enc_inverse<E>(
+pub(crate) fn enc_inverse<E>(
     c: &mut Ctx,
     matrix: &[Vec<E>],
     inverse: &[Vec<E>],
@@ -301,7 +301,7 @@ pub(crate) fn enc_space(c: &mut Ctx, k: &Constants<'_>, h: &HessSpace<CurveConst
     ]))
 }
 
-fn enc_factorization(c: &mut Ctx, k: &Constants<'_>, f: &Factorization<RationalField>) -> Res<Value> {
+pub(crate) fn enc_factorization(c: &mut Ctx, k: &Constants<'_>, f: &Factorization<RationalField>) -> Res<Value> {
     let mut factors = Vec::with_capacity(f.factors.len());
     for (p, m) in &f.factors {
         factors.push(Value::Array(alloc::vec![

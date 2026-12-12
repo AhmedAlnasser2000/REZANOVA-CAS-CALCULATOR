@@ -11,7 +11,7 @@
 //! The adopted checks run on the way: ideal products' and inverses' norms multiply (monic determinants), and every
 //! certified curve's discriminants agree with G8's by transitivity (the norm from C\[x\] to Q\[x\], monic).
 
-mod codec;
+pub(crate) mod codec;
 
 use alloc::boxed::Box;
 use alloc::collections::BTreeMap;
@@ -43,7 +43,7 @@ use crate::rational_function::FractionField;
 use codec::*;
 
 /// A certified curve, owned (its setting borrows it).
-struct Certified {
+pub(crate) struct Certified {
     tower: AlgebraicTower<RationalFunctions>,
     constants: ConstantField,
     curve: AlgebraicCurve,
@@ -64,10 +64,10 @@ impl Certified {
 
 /// Certified curves and base changes by tower text and scope, and the transitivity checks their certifications passed.
 #[derive(Default)]
-struct Cache {
+pub(crate) struct Cache {
     curves: BTreeMap<(String, bool), Box<Certified>>,
     changes: BTreeMap<(String, bool), Box<BaseChange>>,
-    checked: usize,
+    pub(crate) checked: usize,
 }
 
 fn certify(tower_value: &Value, scope: Scope) -> Res<Certified> {
@@ -139,7 +139,7 @@ fn image(
     }
 }
 
-fn changed<'c>(cache: &'c mut Cache, spec: &Value, scope: Scope) -> Res<(&'c Certified, &'c BaseChange)> {
+pub(crate) fn changed<'c>(cache: &'c mut Cache, spec: &Value, scope: Scope) -> Res<(&'c Certified, &'c BaseChange)> {
     let key = (text(spec), scope == Scope::Inside);
     let tower = spec.get("tower").ok_or_else(|| Error {
         code: Code::InvalidInput,
@@ -305,7 +305,7 @@ fn one(v: &Value, tally: &mut Tally, cache: &mut Cache) -> R<()> {
     Ok(())
 }
 
-fn work(v: &Value) -> Res<Ctx> {
+pub(crate) fn work(v: &Value) -> Res<Ctx> {
     let l = limits(v).map_err(|e| Error {
         code: Code::InvalidInput,
         reason: e,
@@ -313,25 +313,25 @@ fn work(v: &Value) -> Res<Ctx> {
     Ok(Ctx::new(l))
 }
 
-fn missing(key: &str) -> Error {
+pub(crate) fn missing(key: &str) -> Error {
     Error {
         code: Code::InvalidInput,
         reason: format!("no {key}"),
     }
 }
 
-fn field<'v>(v: &'v Value, key: &str) -> Res<&'v Value> {
+pub(crate) fn field<'v>(v: &'v Value, key: &str) -> Res<&'v Value> {
     v.get(key).ok_or_else(|| missing(key))
 }
 
-fn flag(v: &Value, key: &str) -> Res<bool> {
+pub(crate) fn flag(v: &Value, key: &str) -> Res<bool> {
     match v.get(key) {
         Some(Value::Bool(b)) => Ok(*b),
         _ => Err(missing(key)),
     }
 }
 
-fn size(v: &Value, key: &str) -> Res<usize> {
+pub(crate) fn size(v: &Value, key: &str) -> Res<usize> {
     v.get(key)
         .and_then(Value::as_int)
         .and_then(|n| usize::try_from(n).ok())
@@ -359,7 +359,7 @@ fn lattice_of(
     Ok((var, l))
 }
 
-fn nf_of(part: &Value) -> Res<AlgebraicTower<RationalField>> {
+pub(crate) fn nf_of(part: &Value) -> Res<AlgebraicTower<RationalField>> {
     q_tower(field(part, "nf")?).map_err(|e| Error {
         code: Code::InvalidInput,
         reason: e,
@@ -570,7 +570,7 @@ fn curve_kind(v: &Value, kind: &str, scope: Scope, cache: &mut Cache, c: &mut Ct
 }
 
 /// A vector's curve: a native one by its tower, or a base-changed one by its change.
-fn with_curve<T>(
+pub(crate) fn with_curve<T>(
     v: &Value,
     scope: Scope,
     cache: &mut Cache,

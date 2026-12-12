@@ -25,6 +25,7 @@ pub mod g5b;
 pub mod g5c;
 pub mod g6;
 pub(crate) mod hyper_shape;
+pub mod port4_g10;
 pub mod port4_g2a;
 pub mod port4_g2b;
 pub mod port4_g3;

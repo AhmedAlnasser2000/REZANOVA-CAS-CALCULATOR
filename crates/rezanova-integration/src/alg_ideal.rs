@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 use crate::alg_curve::{CurveConstant, CurveField, CurveOrder, CurveRules, CurveScalar, CurveSetting};
 use crate::alg_lattice::{self, Intersection, Lattice, Preimage};
 use crate::alg_matrix::Matrix;
-use crate::execution::{Code, Ctx, Res, demand};
+use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
 use crate::poly::Poly;
 
@@ -453,6 +453,147 @@ pub fn power_basis(
 /// Polynomial coordinates as fractions (TypeScript's `polynomialCurveIdealVector`).
 pub fn polynomial_vector(f: &CurveField<'_>, vector: &[Poly<CurveConstant>]) -> Vec<CurveScalar> {
     vector.iter().map(|p| f.from_poly(p.clone())).collect()
+}
+
+// ---- Powers (PORT4 G10; TypeScript's `algebraic-ideal-power`). ----
+
+/// One bit of a binary power: the multiplication when the bit is set, the squaring while bits remain.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PowerStep {
+    /// value · base, when the bit is set.
+    pub multiply: Option<IdealProduct>,
+    /// base · base, while bits remain.
+    pub square: Option<IdealProduct>,
+}
+
+/// Iᵏ for any integer k (TypeScript's `CurveIdealPower`): negative exponents through the inverse first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IdealPower {
+    /// I.
+    pub input: CurveIdeal,
+    /// k.
+    pub exponent: i64,
+    /// The order, the start of the product.
+    pub unit: CurveIdeal,
+    /// I⁻¹, when k < 0.
+    pub inverse: Option<IdealInverse>,
+    /// The bits, lowest first.
+    pub steps: Vec<PowerStep>,
+    /// Iᵏ.
+    pub result: CurveIdeal,
+}
+
+/// Iᵏ by binary powering (TypeScript's `powerCurveIdeal`).
+pub fn power_ideal(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    orders: Orders<'_>,
+    input: &CurveIdeal,
+    exponent: i64,
+) -> Res<IdealPower> {
+    let unit = unit_ideal(ctx, s, orders, input.infinity)?;
+    let inverse = if exponent < 0 {
+        Some(invert_ideal(ctx, s, orders, input)?)
+    } else {
+        None
+    };
+    let mut base = inverse.as_ref().map_or_else(|| input.clone(), |i| i.result.clone());
+    let mut value = unit.clone();
+    let mut n = exponent.unsigned_abs();
+    let mut steps = Vec::new();
+    while n > 0 {
+        let multiply = if n % 2 == 1 {
+            Some(multiply_ideals(ctx, s, orders, &value, &base)?)
+        } else {
+            None
+        };
+        if let Some(m) = &multiply {
+            value = m.result.clone();
+        }
+        n /= 2;
+        let square = if n > 0 {
+            Some(multiply_ideals(ctx, s, orders, &base, &base)?)
+        } else {
+            None
+        };
+        if let Some(q) = &square {
+            base = q.result.clone();
+        }
+        ctx.allocate(3)?;
+        steps.push(PowerStep { multiply, square });
+    }
+    Ok(IdealPower {
+        input: input.clone(),
+        exponent,
+        unit,
+        inverse,
+        steps,
+        result: value,
+    })
+}
+
+/// TypeScript's `verifyCurveIdealPower`.
+pub fn verify_power(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    orders: Orders<'_>,
+    input: &CurveIdeal,
+    exponent: i64,
+    proof: &IdealPower,
+) -> Res<()> {
+    demand(
+        equal_ideals(ctx, s, &proof.input, input)?
+            && proof.exponent == exponent
+            && proof.inverse.is_some() == (exponent < 0),
+        Code::VerificationFailed,
+        "ideal power exact request/sign",
+    )?;
+    let f = s.chart_of(proof.unit.infinity);
+    let n = proof.unit.lattice.dimension;
+    let identity: Matrix<CurveScalar> = (0..n)
+        .map(|i| (0..n).map(|j| if i == j { f.one() } else { f.zero() }).collect())
+        .collect();
+    reconstruct_ideal(ctx, s, orders, proof.unit.infinity, &identity, &proof.unit.lattice)?;
+    if let Some(inverse) = &proof.inverse {
+        verify_inverse(ctx, s, orders, input, inverse)?;
+    }
+    let mut base = proof
+        .inverse
+        .as_ref()
+        .map_or_else(|| input.clone(), |i| i.result.clone());
+    let mut value = proof.unit.clone();
+    let mut n = exponent.unsigned_abs();
+    let mut index = 0;
+    while n > 0 {
+        let Some(step) = proof.steps.get(index) else {
+            return fail(Code::VerificationFailed, "ideal power bit coverage");
+        };
+        index += 1;
+        demand(
+            step.multiply.is_some() == (n % 2 == 1),
+            Code::VerificationFailed,
+            "ideal power multiply bit",
+        )?;
+        if let Some(m) = &step.multiply {
+            verify_product(ctx, s, orders, &value, &base, m)?;
+            value = m.result.clone();
+        }
+        n /= 2;
+        demand(
+            step.square.is_some() == (n > 0),
+            Code::VerificationFailed,
+            "ideal power square coverage",
+        )?;
+        if let Some(q) = &step.square {
+            verify_product(ctx, s, orders, &base, &base, q)?;
+            base = q.result.clone();
+        }
+    }
+    demand(
+        index == proof.steps.len() && value == proof.result,
+        Code::VerificationFailed,
+        "ideal power complete result",
+    )
 }
 
 #[cfg(test)]

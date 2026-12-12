@@ -59,6 +59,20 @@
 //! - L17 [`alg_base_change`] (PORT4 G9): the curve over a larger constant field C′, its two levels admitted as regular
 //!   extensions, its orders transported;
 //! - L18 [`alg_quotient`] (PORT4 G9): values of a base change brought back over C through the relative field C′/C;
+//! - L19 [`alg_place`] (PORT4 G10): the places over a base prime of C\[x\] or C\[u\] (the residue algebra factored by
+//!   Trager, each residue field, the residue map's kernel and the place ideal), Σ e·f = n checked;
+//! - L20 [`alg_valuation`] (PORT4 G10): polynomial orders with their Bézout certificates and valuations at places
+//!   (norms, powers of the place ideal until non-membership);
+//! - L21 [`alg_divisor`] (PORT4 G10): divisors combined by place equality, their sums and multiples, and principal
+//!   divisors (the norm and denominator factored over C, every support prime decomposed, degree zero checked);
+//! - L22 [`alg_rr`] (PORT4 G10): Riemann–Roch spaces of divisors by G9's Hess reduction, coordinates, the constant
+//!   projection and principality (both rules); [`alg_local`] (PORT4 G10): local parameters, uniformizers and local
+//!   expansions to a given precision;
+//! - L23 [`alg_geometry`] (PORT4 G10): the canonical divisor and the genus, the curve's geometry (L(0) = C) and factored
+//!   functions;
+//! - L24 [`alg_reduction`] (PORT4 G10): good reduction at a prime (number reductions, reduced orders, maximality, the
+//!   model, matching genus) and place integral models; [`alg_hyper_class`] (PORT4 G10): divisor classes on
+//!   hyperelliptic curves over their constants (Cantor on odd models, balanced on even models, Pell at infinity);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -162,18 +176,26 @@ pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
 pub mod alg_derivative;
+pub mod alg_divisor;
 pub mod alg_embed;
 pub mod alg_factor;
+pub mod alg_geometry;
 pub mod alg_hess;
+pub mod alg_hyper_class;
 pub mod alg_ideal;
 pub mod alg_lattice;
+pub mod alg_local;
 pub mod alg_matrix;
 pub mod alg_model;
 pub mod alg_models;
 pub mod alg_order;
+pub mod alg_place;
 pub mod alg_quotient;
+pub mod alg_reduction;
 pub mod alg_residue;
+pub mod alg_rr;
 pub mod alg_space;
+pub mod alg_valuation;
 pub mod algebraic;
 pub mod balanced;
 pub mod cantor;

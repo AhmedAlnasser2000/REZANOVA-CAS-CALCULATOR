@@ -248,7 +248,7 @@ fn inverse(c: &mut Ctx, f: &RationalFunctions, matrix: &Matrix<Element>, inverse
     ]))
 }
 
-fn solution<E>(c: &mut Ctx, s: &LinearSolution<E>, enc: &dyn Fn(&mut Ctx, &E) -> Res<Value>) -> Res<Value> {
+pub(crate) fn solution<E>(c: &mut Ctx, s: &LinearSolution<E>, enc: &dyn Fn(&mut Ctx, &E) -> Res<Value>) -> Res<Value> {
     let rows = |c: &mut Ctx, m: &[Vec<E>]| -> Res<Value> {
         let mut out = Vec::with_capacity(m.len());
         for r in m {

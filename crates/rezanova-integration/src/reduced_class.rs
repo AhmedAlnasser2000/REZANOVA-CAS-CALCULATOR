@@ -435,7 +435,7 @@ pub fn verify_jacobian_bound(ctx: &mut Ctx, size: &BigInt, genus: &BigInt, proof
     )
 }
 
-fn is_factor_prime(ctx: &mut Ctx, p: &BigInt) -> Res<bool> {
+pub(crate) fn is_factor_prime(ctx: &mut Ctx, p: &BigInt) -> Res<bool> {
     if p < &BigInt::from(2u64) {
         return Ok(false);
     }

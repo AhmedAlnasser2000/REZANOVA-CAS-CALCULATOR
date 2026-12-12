@@ -22,8 +22,9 @@
 //   `kind` 26; port4-g4r.jsonl, `kind` 27), PORT4 G5's Cantor and balanced divisor vectors (port4-g5.jsonl,
 //   `kind` 28) and G5b's Pell vectors (port4-g5b.jsonl, `kind` 29), PORT4 G7's finite-field Cantor, balanced,
 //   Pell and class-order vectors (port4-g7.jsonl, `kind` 30), and PORT4 G8's function-field vectors (port4-g8.jsonl,
-//   `kind` 31; port4-g8r.jsonl, `kind` 32), and PORT4 G9's curves over their exact constants (port4-g9.jsonl, `kind` 33;
-//   port4-g9r.jsonl, `kind` 34).
+//   `kind` 31; port4-g8r.jsonl, `kind` 32), PORT4 G9's curves over their exact constants (port4-g9.jsonl, `kind` 33;
+//   port4-g9r.jsonl, `kind` 34), and PORT4 G10's places, divisors, Riemann–Roch and hyperelliptic classes
+//   (port4-g10.jsonl, `kind` 35; port4-g10r.jsonl, `kind` 36).
 // The module imports its memory (the shared loader's convention, PORT4 G1); this gives it one with the loader's
 // maximum for Integration, 1 GiB, and a preview listener.
 // With --product, it checks the product module instead (built without `harness`, the module the app loads): it
@@ -108,7 +109,7 @@ if (product) {
   const answered = response.document?.outcomeKind === 'success' && previews.length === 1;
   // The harness's own messages must not be in the module: the linker left the test support out.
   const bytes = wasmBytes.toString('latin1');
-  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 29', 'the early answer is not the document'].filter(t => bytes.includes(t));
+  const harnessText = ['unknown vector operation', 'the vector kind is not 1 to 36', 'the early answer is not the document'].filter(t => bytes.includes(t));
   if (JSON.stringify(exports) !== JSON.stringify(PRODUCT_EXPORTS) || JSON.stringify(imports) !== JSON.stringify(PRODUCT_IMPORTS) || !answered || harnessText.length > 0) {
     console.error(`Integration product module: exports ${exports.join(', ')}; imports ${imports.join(', ')}; answered ${answered}; harness text ${harnessText.join(', ') || 'none'}`);
     process.exit(1);
@@ -251,10 +252,11 @@ for (const [kind, file, key] of [[26, 'port4-g4.jsonl', 'port4-g4 '], [27, 'port
 // PORT4 G5's vectors: Cantor's and the balanced divisor arithmetic (`kind` 28) and the bounded Pell solver (`kind` 29);
 // PORT4 G7's over finite fields, with the class orders (`kind` 30); PORT4 G8's function fields over Q(x) (`kind` 31,
 // the recorded ones `kind` 32); PORT4 G9's curves over their exact constants (`kind` 33, the recorded ones `kind` 34);
+// PORT4 G10's places, divisors, Riemann–Roch and hyperelliptic classes (`kind` 35, the recorded ones `kind` 36);
 // identical, better, both stop.
 for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b '], [30, 'port4-g7.jsonl', 'port4-g7 '],
   [31, 'port4-g8.jsonl', 'port4-g8 '], [32, 'port4-g8r.jsonl', 'port4-g8r '], [33, 'port4-g9.jsonl', 'port4-g9 '],
-  [34, 'port4-g9r.jsonl', 'port4-g9r ']]) {
+  [34, 'port4-g9r.jsonl', 'port4-g9r '], [35, 'port4-g10.jsonl', 'port4-g10 '], [36, 'port4-g10r.jsonl', 'port4-g10r ']]) {
   const started = performance.now();
   const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, file), 'utf8')), kind);
   const ms = performance.now() - started;
