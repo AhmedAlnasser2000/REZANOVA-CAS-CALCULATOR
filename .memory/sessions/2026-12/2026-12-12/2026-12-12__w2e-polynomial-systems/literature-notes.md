@@ -345,3 +345,57 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
 - **Sources to add** (the user decides):
   - Gao, Volny, Wang, "A new framework for computing Gröbner bases" (Math. Comp. 85, 2016), the cover criterion;
   - Böhm, Decker, Fieker, Pfister, "The use of bad primes in rational reconstruction" (Math. Comp. 84, 2015).
+
+## The arXiv fetches (2026-12-12): the quotient's linear algebra
+
+### 8. Faugère, Mou, "Sparse FGLM algorithms" (arXiv:1304.1238; J. Symbolic Comput. 80, 2017; read in full)
+
+- **The multiplication matrices are sparse even for dense input.** Most columns are unit vectors. For generic systems the share of nonzero entries in T₁ shrinks like √(6/(nπ))/d (Corollary 6.10), and building T₁ is free (Theorem 6.2).
+- **Shape position, probabilistic (Algorithm 2):**
+  - Berlekamp–Massey on the sequence ⟨r, T₁ⁱe⟩ for i < 2D gives a factor f̃₁ of the eliminant.
+  - **If deg f̃₁ = D, then f̃₁ is the eliminant and the ideal is in shape position. The degree certifies it.** Otherwise the algorithm reports failure; it is never wrong.
+  - The other coordinates come from D × D Hankel systems built from the same sequence.
+  - Cost O(D(N₁ + n log D)) against FGLM's O(nD³), where N₁ is the number of nonzero entries of T₁.
+- **Deterministic version** (Algorithm 3, Theorem 3.6): run Wiedemann with the unit vectors, piece the factors together by the Chinese remainder theorem, and return the lex basis of √I. Cost O(D(N₁ + D(log D log log D + n))).
+- **General position:** Berlekamp–Massey–Sakata (Algorithm 4); it can fail, and failure is detected. The top-level Algorithm 5 is deterministic: it tries these in turn and falls back to FGLM.
+- **Results:** implemented in C over ℚ and finite fields. Random13 (D = 8,192) changes order in 193.5 s, against 10,757 s in Magma and 19,820 s in Singular.
+- **For us (Gate 0's candidate B, Q1):**
+  - Our eliminant is a characteristic polynomial from D + 1 determinants, and the Hermite form costs O(D⁴).
+  - For a separating t with deg = D, a Wiedemann sequence of M_t gives the same f in O(D·N) per prime or over ℚ. The degree check certifies it.
+  - **For the handoff:** does this carry over to the RUR's gᵥ (the traces of v·tⁱ come from the same Krylov vectors)? Ask for the coefficient sizes over ℚ, against multi-modular computation.
+
+### 9. Dumas, Pernet, Wan, "Efficient computation of the characteristic polynomial" (arXiv:cs/0501074; ISSAC 2005; read in full)
+
+- **Over a finite field:**
+  - LU-Krylov (Algorithm 2.2, Theorem 2.1) takes O(n³) operations by recursion on invariant subspaces. The random vector affects only speed, not the result.
+  - The improved Keller-Gehrig branching algorithm takes O(n^ω log n).
+  - Keller-Gehrig's third algorithm takes O(n^ω) for generic matrices and is faster than LU-Krylov from order about 1,500.
+- **Over ℤ, deterministic:** a proven bound on the coefficients of the characteristic polynomial (Lemma 4.1: about (n/2)·log₂ n + log₂(B²) + 1.67 bits) fixes enough primes for the Chinese remainder theorem. No final check is needed, because the bound proves it.
+- **Over ℤ, faster but Monte Carlo:** early termination (stop when the coefficients stop changing) is about 27% faster. The CIA algorithm (integer minimal polynomial, its factors, then multiplicities from one prime) is "quasi-Las-Vegas".
+- **Results:** a dense integer matrix of order 400 takes 92 s deterministically, against 70 s in Magma and 74,970 s in Maple.
+- **For us:**
+  - Our characteristic polynomials over ℚ (the RUR's f, the eliminants) are D + 1 determinants plus interpolation, O(D⁴).
+  - The deterministic multi-modular route, with the bound, fits the ground rules **without** a separate exact check. Early termination does not fit, unless it is followed by a check.
+  - Our matrices have rational entries; clearing denominators scales the bound.
+
+### 13. Berthomieu, Neiger, Safey El Din, "Faster change of order algorithm for Gröbner bases under shape and stability assumptions" (arXiv:2202.09226; ISSAC 2022; read in full, 10 pages)
+
+- **The setting:** the ideal is in shape position, and its grevlex leading terms are "stable" (checkable from those terms, Lemma 2.2). Then the multiplication matrix by y can be read from the grevlex basis.
+- **The method:**
+  - The t basis elements whose leading term y divides form a t × t matrix P over K[y]. It is a compressed y·I − M (Corollary 5.4; Theorem 5.2 builds P from a border basis in general).
+  - **The Hermite normal form of P contains the lex basis** {h(y), xᵢ − gᵢ(y)} (Theorem 4.1).
+  - Cost Õ(t^(ω−1) D), against O(tD²) for Sparse-FGLM.
+  - Shape position can be read from the degrees in a kernel basis, with a fallback to a slower method otherwise.
+- **Results** (single-threaded, modulo a 30-bit prime): up to about five times faster than msolve's Sparse-FGLM on large instances. Change of order falls to about 10% of the solve, from 25–40%.
+- **Over ℚ:** msolve runs F4 with a *tracer* modulo the first prime: it learns which rows reduce to zero and skips them modulo the other primes (Traverso's idea, source 18). Then it applies the Chinese remainder theorem.
+- **For us (Q1):** shape position and stability are what a generic linear change of coordinates gives; we already choose a separating element from a fixed family. Ask whether, at our sizes (D up to a few hundred), this pays over Sparse-FGLM, or over the trace route of Q1.
+
+### What the fetches settle for the handoff
+
+- **Q1 (the quotient's linear algebra) now has three published replacements for our O(D⁴) determinants:**
+  1. Wiedemann on the sparse multiplication matrix (Faugère–Mou), certified by the degree;
+  2. LU-Krylov per prime, with Chinese remaindering under a proven coefficient bound (Dumas–Pernet–Wan), deterministic with no check;
+  3. the polynomial-matrix Hermite form (Berthomieu–Neiger–Safey El Din), under conditions that can be checked.
+
+  All three are exact. The first two fit the ground rules as they stand. The third does once its fallback is the current route.
+- **To ask:** which one suits D ≤ ~250 with coefficients of hundreds to thousands of bits (Gate 0's shapes), and how each interacts with the RUR's gᵥ and with the Hermite form's traces.

@@ -35,4 +35,5 @@
 10. `0ab2d271` 10/n: notes on batch 2 (triangular decompositions): Lazard 1991, Gianni–Trager–Zacharias, Chen–Moreno Maza 2012, Li–Moreno Maza–Schost, and the Thomas decomposition.
 11. `3775a9f2` 11/n: the commit log through 10/n.
 12. `83aa6804` 12/n: notes on batch 3 (Gröbner bases with signatures): the Eder–Faugère survey, Roune–Stillman, Faugère's F5 report, Dönch, and Kim et al.
-13. 13/n: notes on batch 4 (modular methods and their checks): Idrees–Pfister–Steidel (source 17), Hofstadler–Levandovskyy, Moreno Maza's abstract, Suzuki, and Ma. Theorem 2.4 and the signature cover criterion become the two candidate certificates for the second question.
+13. `2a011d98` 13/n: notes on batch 4 (modular methods and their checks): Idrees–Pfister–Steidel (source 17), Hofstadler–Levandovskyy, Moreno Maza's abstract, Suzuki, and Ma. Theorem 2.4 and the signature cover criterion become the two candidate certificates for the second question.
+14. 14/n: notes on sources 8, 9 and 13, fetched from arXiv: Faugère–Mou (Sparse FGLM), Dumas–Pernet–Wan (characteristic polynomials), and Berthomieu–Neiger–Safey El Din (the Hermite form of a polynomial matrix). These give three published replacements for the quotient's O(D⁴) determinants.
