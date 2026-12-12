@@ -203,3 +203,10 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **The application systems' sources:** PHCpack is GPL-3, and PolynomialTestSystems.jl is listed as MIT but derives from Verschelde's database. Each chosen system is transcribed from its original paper. Systems whose paper cannot be read here wait until the user brings it.
   - **Singular and msolve join the cross-check tools,** as black boxes only. msolve is installed from Ubuntu's archive in the container that runs the cross-check, not in CI.
   - **What W2e builds** is open until Gate 0: the zero-dimensional points, their verifier, F4 with the walk, or positive-dimensional systems that are not triangular.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e after Gate 0 (spec decisions 65–71, §8.4):
+  - **What W2e builds** is settled (decision 65): all four, in the order verifier, linear algebra, basis, positive dimension.
+  - **The design waits for the outside review** of `docs/architecture/equation/w2e-polynomial-systems-handoff.md`. Its open points:
+    - whether the certificate in its §6.2 is sound;
+    - the per-prime methods;
+    - the fallback outside shape position;
+    - how to split positive-dimensional systems that are not triangular.

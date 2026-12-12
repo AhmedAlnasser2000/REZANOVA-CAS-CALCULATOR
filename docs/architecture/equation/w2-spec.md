@@ -190,6 +190,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
 68. **The handoff asks four questions** (user): the trace form and the RUR; a cheaper certificate; F4 against multi-modular Buchberger; coordinate matching.
 69. **The handoff is written only after every source it rests on has been read** (user: "The gemeni handoff should be after you read all the sources"). Sources out of this environment's reach are listed for the user, who brings them ("Any resource you wasn't able to access I will bring").
 70. **The handoff asks a fifth question: positive-dimensional systems that are not triangular** (user: "Yess ask me for it regarding the fifth question"). It asks how to split such a system into pieces that the parametric answer can describe, exactly, over ℂ and over ℝ. Its ten sources join the reading list.
+71. **The reading is closed after seven batches** (user: "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant"). This amends decision 69. Fifteen listed sources were never brought: 2, 3, 4, 7, 14, 15, 16, 18, 19, 22, 26, 27, 30, 35 and 36. The handoff lists them as unread, so the review can say which matter (the dossier's `sources.md`). The handoff is `w2e-polynomial-systems-handoff.md`.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1124,3 +1125,14 @@ The shares are of each run's work, by profile section: the verifier (`systems_ve
    - Its cofactor-tracked basis costs 23–226 times the plain one where it matters (99% of Heart's work).
 
 Positive dimension has one case, Cyclic-4.
+
+### 8.4 The reading and the handoff (decisions 61, 68–71)
+
+- **The reading** (6/n–17/n): the user brought the sources in seven batches; this environment reaches few paper hosts. 21 of the 36 listed sources and 16 others were read. The notes are the dossier's `literature-notes.md`, and the statuses are in `sources.md`. The user closed the reading after batch 7 (decision 71).
+- **The handoff** is `w2e-polynomial-systems-handoff.md`. It asks the five questions with Gate 0's numbers, and a sixth for anything else.
+- **Its draft direction** (handoff §6) is the reading's main finding, for the review to check:
+  - zero-dimensional systems in shape position are solved modulo primes, with no basis and no D × D matrix over ℚ;
+  - the RUR is rebuilt in its rational form xᵢ = Qᵢ(t)/m′(t);
+  - it is certified over ℚ by substituting into the inputs in that form (Parisse 2021), together with Theorem 2.4 of Idrees–Pfister–Steidel at one prime where the system is in shape position;
+  - today's route stays as the fallback, made faster by Rouillier's O(D³) formulas.
+- **Next:** the user sends the handoff out. The reviews are evaluated against the literature (decision 61), and this section's design is written from them.

@@ -11,46 +11,46 @@
 - attribution_basis: live
 
 
-The handoff is written only after every source here has been read (user, 2026-12-12). This environment reaches no paper host: arXiv, HAL, publishers and archives are all refused by the network proxy. The repository's environment allows arxiv.org, but this session cannot move to it. The user brings every source marked "to bring". Status: **held** (in this session's uploads) or **to bring**.
+The handoff is written only after every source here has been read (user, 2026-12-12). This environment reaches no paper host: arXiv, HAL, publishers and archives are all refused by the network proxy. The repository's environment allows arxiv.org, but this session cannot move to it. The user brought sources in seven batches, then closed the reading (decision 71). Status: **held** (in this session's uploads) or **not brought**.
 
 ## Q1. The trace form, characteristic polynomials and the RUR (the quotient's linear algebra)
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 1 | F. Rouillier, "Solving zero-dimensional systems through the rational univariate representation", AAECC 9(5) (1999) 433–461 (also Inria report RR-3426, 1998, on HAL) | The RUR we implement; traces from the multiplication matrices | to bring |
-| 2 | P. Pedersen, M.-F. Roy, A. Szpirglas, "Counting real zeros in the multivariate case", *Computational Algebraic Geometry*, Progress in Math. 109, Birkhäuser (1993) 203–224 | Hermite's quadratic form from traces; our real count | to bring |
-| 3 | S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed. (the free updated edition on M.-F. Roy's page) | The chapters on Hermite's quadratic form, the characteristic polynomial (Berkowitz) and zero-dimensional systems (the univariate representation) | to bring |
-| 4 | M. Noro, K. Yokoyama, "A modular method to compute the rational univariate representation of zero-dimensional ideals", J. Symbolic Comput. 28 (1999) 243–263 | A modular RUR with its correctness check: decision 66's design | to bring |
+| 1 | F. Rouillier, "Solving zero-dimensional systems through the rational univariate representation", AAECC 9(5) (1999) 433–461 (also Inria report RR-3426, 1998, on HAL) | The RUR we implement; traces from the multiplication matrices | held (batch 7, read) |
+| 2 | P. Pedersen, M.-F. Roy, A. Szpirglas, "Counting real zeros in the multivariate case", *Computational Algebraic Geometry*, Progress in Math. 109, Birkhäuser (1993) 203–224 | Hermite's quadratic form from traces; our real count | not brought; its main theorem is read in Cox 2020 (batch 7) |
+| 3 | S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed. (the free updated edition on M.-F. Roy's page) | The chapters on Hermite's quadratic form, the characteristic polynomial (Berkowitz) and zero-dimensional systems (the univariate representation) | not brought; covered only by Basu's 2014 survey (batch 7) |
+| 4 | M. Noro, K. Yokoyama, "A modular method to compute the rational univariate representation of zero-dimensional ideals", J. Symbolic Comput. 28 (1999) 243–263 | A modular RUR with its correctness check: decision 66's design | not brought |
 | 5 | A. Bostan, B. Salvy, É. Schost, "Fast algorithms for zero-dimensional polynomial systems using duality", AAECC 14 (2003) 239–272 | Traces and power projections without dense matrix powers | held (batch 6, read) |
 | 6 | X. Dahan, É. Schost, "Sharp estimates for triangular sets", ISSAC 2004, 103–110 | Coefficient sizes of the representations; why gᵥ/g′ is smaller than the inverted form | held (batch 6, read) |
-| 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | to bring |
+| 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | not brought |
 | 8 | J.-C. Faugère, C. Mou, "Sparse FGLM algorithms", J. Symbolic Comput. 80 (2017) 538–569 (arXiv:1304.1238) | Minimal polynomials of sparse multiplication matrices (Wiedemann), the RUR's f | held (fetched from arXiv, read) |
 | 9 | J.-G. Dumas, C. Pernet, Z. Wan, "Efficient computation of the characteristic polynomial", ISSAC 2005, 140–147 (arXiv:cs/0501074) | Characteristic polynomials over ℤ and modulo primes; Hessenberg and Krylov methods | held (fetched from arXiv, read) |
 | 10 | M. Monagan, "Maximal quotient rational reconstruction: an almost optimal algorithm for rational reconstruction", ISSAC 2004, 243–249 | Rational reconstruction (decision 66) | held (batch 5, read) |
 | 11 | P. S. Wang, M. J. T. Guy, J. H. Davenport, "P-adic reconstruction of rational numbers", SIGSAM Bull. 16(2) (1982) 2–3 | The classical rational reconstruction | held (batch 5, read) |
 | 12 | J. Berthomieu, C. Eder, M. Safey El Din, "msolve: a library for solving polynomial systems", ISSAC 2021 (arXiv:2104.03572) | The whole modular pipeline we measure against | held |
 | 13 | J. Berthomieu, V. Neiger, M. Safey El Din, "Faster change of order algorithm for Gröbner bases under shape and stability assumptions", ISSAC 2022 (arXiv:2202.09226) | msolve's change of order and parametrization | held (fetched from arXiv, read) |
-| 36 | J. Böhm, W. Decker, C. Fieker, G. Pfister, "The use of bad primes in rational reconstruction", Math. Comp. 84 (2015) 3013–3027 | Rational reconstruction when some primes are bad (decision 66) | to bring |
+| 36 | J. Böhm, W. Decker, C. Fieker, G. Pfister, "The use of bad primes in rational reconstruction", Math. Comp. 84 (2015) 3013–3027 | Rational reconstruction when some primes are bad (decision 66) | not brought |
 
 ## Q2. A cheaper membership certificate than tracked cofactors
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 14 | F. Winkler, "A p-adic approach to the computation of Gröbner bases", J. Symbolic Comput. 6 (1988) 287–304 | Lucky primes and lifting | to bring |
-| 15 | F. Pauer, "On lucky ideals for Gröbner basis computations", J. Symbolic Comput. 14 (1992) 471–482 | When a modular basis certifies the rational one | to bring |
-| 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | to bring |
+| 14 | F. Winkler, "A p-adic approach to the computation of Gröbner bases", J. Symbolic Comput. 6 (1988) 287–304 | Lucky primes and lifting | not brought |
+| 15 | F. Pauer, "On lucky ideals for Gröbner basis computations", J. Symbolic Comput. 14 (1992) 471–482 | When a modular basis certifies the rational one | not brought |
+| 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | not brought; its theorem is read as Theorem 2.4 of 17, and Parisse cites its Theorem 7.1 |
 | 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
-| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | to bring |
-| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | to bring |
+| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | not brought |
+| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | not brought; its criterion is read in Hofstadler–Levandovskyy (batch 4) |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | to bring |
+| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | not brought |
 | 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (batch 3, read) |
 | 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (batch 3, read) |
-| 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | to bring |
+| 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | not brought |
 
 ## Q4. Matching claimed coordinates to the RUR's roots
 
@@ -68,11 +68,11 @@ Today a positive-dimensional system is solved only when its lex basis is already
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
 | 25 | D. Lazard, "A new method for solving algebraic systems of positive dimension", Discrete Appl. Math. 33 (1991) 147–160 | Triangular decomposition of positive-dimensional systems | held (batch 2, read) |
-| 26 | M. Kalkbrener, "A generalized Euclidean algorithm for computing triangular representations of algebraic varieties", J. Symbolic Comput. 15 (1993) 143–167 | Regular chains by a generalized Euclid | to bring |
-| 27 | P. Aubry, D. Lazard, M. Moreno Maza, "On the theories of triangular sets", J. Symbolic Comput. 28 (1999) 105–124 | Which triangular sets describe a variety exactly | to bring |
+| 26 | M. Kalkbrener, "A generalized Euclidean algorithm for computing triangular representations of algebraic varieties", J. Symbolic Comput. 15 (1993) 143–167 | Regular chains by a generalized Euclid | not brought |
+| 27 | P. Aubry, D. Lazard, M. Moreno Maza, "On the theories of triangular sets", J. Symbolic Comput. 28 (1999) 105–124 | Which triangular sets describe a variety exactly | not brought |
 | 28 | C. Chen, M. Moreno Maza, "Algorithms for computing triangular decomposition of polynomial systems", J. Symbolic Comput. 47 (2012) 610–642 | Maple's RegularChains decomposition, as implemented | held (batch 2, read) |
 | 29 | P. Gianni, B. Trager, G. Zacharias, "Gröbner bases and primary decomposition of polynomial ideals", J. Symbolic Comput. 6 (1988) 149–167 | Decomposition through Gröbner bases, the route nearest today's code | held (batch 2, read) |
-| 30 | H. Kredel, V. Weispfenning, "Computing dimension and independent sets for polynomial ideals", J. Symbolic Comput. 6 (1988) 231–247 | Dimension and the free unknowns from leading terms | to bring |
+| 30 | H. Kredel, V. Weispfenning, "Computing dimension and independent sets for polynomial ideals", J. Symbolic Comput. 6 (1988) 231–247 | Dimension and the free unknowns from leading terms | not brought |
 | 31 | W. Decker, G.-M. Greuel, G. Pfister, "Primary decomposition: algorithms and comparisons", *Algorithmic Algebra and Number Theory*, Springer (1999) 187–220 | The methods compared, with Singular's experience | held (batch 1, read) |
 | 32 | G. Lecerf, "Computing the equidimensional decomposition of an algebraic closed set by means of lifting fibers", J. Complexity 19 (2003) 564–596 | Equidimensional decomposition without full primary decomposition | held (batch 1, read) |
 | 33 | F. Rouillier, M.-F. Roy, M. Safey El Din, "Finding at least one point in each connected component of a real algebraic set defined by a single equation", J. Complexity 16 (2000) 716–750 | Over ℝ: deciding that a real component is not empty | held (batch 1, read) |
@@ -93,3 +93,9 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **Batch 5** (2026-12-12) brought 10 and 11, and again the arXiv version of 13, which is identical to the file already read. It also brought two sources not on the list: Pauer, "Gröbner bases with coefficients in rings" (J. Symbolic Comput. 42, 2007), and Abbott, Bigatti, Robbiano, "Ideals modulo a prime" (arXiv:1801.06112v3).
 
 **Batch 6** (2026-12-12) brought 5 and 6, and again the arXiv versions of 8 and 9 (identical to the files already read). It also brought one source not on the list: Dehghani Darmian, Hashemi, "Parametric FGLM algorithm" (J. Symbolic Comput. 82, 2017).
+
+**Batch 7** (2026-12-12, the last) brought 1 (Rouillier's RR-3426, read from page images). It also brought three sources not on the list: Parisse, "Certifying a probabilistic parallel modular algorithm for rational univariate representation" (arXiv:2106.10912v3); Cox, "Stickelberger and the eigenvalue theorem" (arXiv:2007.12573v3); and Basu, "Algorithms in real algebraic geometry: a survey" (arXiv:1409.1534v1).
+
+**The reading is closed** (user, 2026-12-12: "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant"; decision 71, which amends decision 69). Never brought: 2, 3, 4, 7, 14, 15, 16, 18, 19, 22, 26, 27, 30, 35 and 36.
+- 2, 3, 16 and 35 are covered in part by other sources, as their rows say.
+- The handoff lists every one of them as unread, so the review can say which matter.

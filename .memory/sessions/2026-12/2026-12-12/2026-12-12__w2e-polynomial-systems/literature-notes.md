@@ -498,3 +498,107 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
   - Dahan–Schost proves what Gate 0 measured: the inverted parametrization is quadratically larger than the rational one. **The verifier should never invert g′.**
   - Bostan–Salvy–Schost gives the parametrization from linear forms on powers of one element. Deterministic with the trace, Las Vegas with a random form, and the degree certifies it.
 - **To ask:** at Gate 0's sizes, does power projection with baby and giant steps beat our D + 1 determinants? Does it beat Wiedemann on the sparse matrix (source 8), given that we need the trace form for Hermite's signature anyway?
+
+## Batch 7 (2026-12-12): the RUR, its certificate and the trace form (the last batch)
+
+The user closed the reading with this batch (decision 71): "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant".
+
+### 1. Rouillier, "Solving zero-dimensional systems through the rational univariate representation" (Inria report RR-3426, 1998; read in full from page images, since its text layer does not extract)
+
+- **The representation:** for a separating t, χ_t is the characteristic polynomial of M_t, and g_t(v, T) = Σ_α µ(α)·v(α)·Π_{β≠α} (T − t(β)). The coordinates are xᵢ = g_t(xᵢ, T)/g_t(1, T) at the roots of χ_t's square-free part. Every g_t(v, T) is a combination of Trace(v·tⁱ) with the Horner polynomials Hⱼ(T) of χ_t, so all of it comes from traces.
+- **The algorithms (§4), given the multiplication table** (the normal forms of every product ωᵢωⱼ of basis monomials):
+  - **χ_t by Newton sums:** Nᵢ = Trace(tⁱ) = ⟨coords(tⁱ), Vtr(1)⟩, with coords(tⁱ) = M_t·coords(tⁱ⁻¹). That is D matrix–vector products, O(D³), plus Newton's identities. Here Vtr(1) = (Trace(ω₁), …, Trace(ω_D)).
+  - **The trace form:** Q₁[i, j] = Trace(ωᵢωⱼ) = ⟨NF(ωᵢωⱼ), Vtr(1)⟩, from the table.
+  - **The g's:** through the Horner polynomials, with Vtr(v) = M_vᵀ·Vtr(1).
+  - **Cost:** O(D³ + nD²) operations with a known separating element (Proposition 4.1), O(nD⁵) when candidates are searched (Proposition 4.2). Intermediate sizes do not exceed the output's (Remark 4.1).
+- **Measured (Figure 1):** the RUR's coefficients are 5–25% of the lex basis's.
+- **Multiplicities** (Proposition 5.3): µ(α) = g_t(1, t(α))/χ̄_t′(t(α)). The RUR of √I comes from the square-free part (Proposition 5.2).
+- **Real roots only:** Compute-RUR-Real separates only the real roots, checked by Hermite's signature (Theorem 5.1).
+- **A modular separating element (§6):**
+  - for a prime p > nd² that is compatible with G, φ_p(G) is a Gröbner basis and normal forms commute with reduction (Theorem 6.2);
+  - #V_ℚ ≥ #V_p, and when they are equal, an element that separates modulo p separates over ℚ (Proposition 6.1);
+  - only finitely many primes fail (Proposition 6.2). The algorithm is Compute-RUR-Rat.
+- **For us (Q1):**
+  - Our `systems/zero_dim.rs` computes these formulas with full matrices over ℚ. `charpoly` takes D + 1 Bareiss determinants and interpolates (line 228). `hermite` builds a full matrix for every basis monomial, then takes D² trace products (line 353). `univariate` keeps every full power of M_t (line 504). Each is O(D⁴), and each candidate separating element costs another characteristic polynomial.
+  - **Rouillier's own algorithms are O(D³).** So Gate 0's candidate B is first an implementation factor of D, before any change of method.
+  - **One gap:** Rouillier takes the multiplication table as given. Our quotient builds only the n matrices M_{xᵢ}. Building Vtr(1), or the table, from them is a cost of its own (the handoff's Q1).
+  - §6 is decision 66's separating element: chosen modulo a prime, with an exact condition for carrying it over to ℚ.
+
+### (Not on the list) Parisse, "Certifying a probabilistic parallel modular algorithm for rational univariate representation" (arXiv:2106.10912v3, 2021; read in full)
+
+- **The pipeline (Giac):** modulo 30-bit primes in parallel:
+  - a grevlex basis (F4, with the reductions learnt on the first prime);
+  - the minimal polynomial of the separating form by Berlekamp–Massey;
+  - the numerators Qᵢ from Hankel linear systems;
+  - then the Chinese remainder theorem and Farey reconstruction of the RUR in its rational form xᵢ = Qᵢ(t)/m′(t). The separating form is the same for every prime.
+- **The certificate (§2.5, Theorem 2):**
+  - Substitute xᵢ = Qᵢ/m′ into every input. To stay in ℤ[t], multiply an input of total degree δ by m′^δ, then reduce mod m; every remainder must be 0.
+  - **Cost:** O(δ²·d·N·l) up to logarithms, memory O(δ²·d·N), where d = D, N is the number of primes and l the input's number of monomials.
+  - **Completeness when I is radical,** by Arnold's Theorem 7.1. Add t and t − ℓ(x) to the system. Then S = {xᵢ − Qᵢ·m′⁻¹ mod m, m(t)} is a lex Gröbner basis over ℚ (its S-polynomials reduce to zero), and the substitution shows that the inputs lie in ⟨S⟩.
+  - When I is not radical, the points found are solutions, but nothing proves that none is missing.
+- **Results:**
+  - Certification time tracks N·d·Σδ² (a log–log regression with R² = 0.984). Benchmarks run Katsura 9–14, Noon 7–8, Henrion 6–7, Eco 10 and others.
+  - Katsura-10 takes 20 s on one thread.
+  - Bad primes are rare: one in 1,352 for Noon-7, five in 4,060 for Noon-8.
+- **The author's conclusion:** an efficient Las Vegas RUR for radical ideals; "the question of an efficient deterministic algorithm is still open, it may be impossible".
+  - For us, fixed primes make the run deterministic and identical everywhere (rule 2).
+  - A failed check adds primes or falls back.
+- **For us (Q2), the main finding of the reading:**
+  1. **The substitution is in the rational form,** with no inverse of m′. That is Dahan–Schost's small form (batch 6) and Gate 0's candidate A.
+  2. **With Theorem 2.4 (Idrees–Pfister–Steidel's statement of Arnold's result, batch 4), the radical assumption can be checked instead of assumed.** Our reading, for the reviewer to check:
+     - S's leading monomials x₁, …, x_n, t^D are pairwise coprime, so S is a Gröbner basis of ⟨S⟩ by Buchberger's first criterion, with no S-pair arithmetic.
+     - The substitution gives I′ ⊆ ⟨S⟩, where I′ = I + ⟨t − ℓ(x)⟩.
+     - Take one prime p that divides no input denominator. Suppose I′_p is in shape position, with deg m_p = dim 𝔽_p[x]/I_p = deg m. Then LM(S) equals the leading monomials of I′_p's reduced lex basis.
+     - Theorem 2.4 then gives I′ = ⟨S⟩: exactly deg m points, all simple.
+     - If the condition fails (I is not radical, or no prime tried gives shape position), nothing is concluded and the route falls back.
+  3. **What this certificate does not need:** a Gröbner basis over ℚ, cofactors, the S-pair check over ℚ (Cyclic-7's 3,436 s in Idrees–Pfister–Steidel), the Hermite recount, or an inverse mod m.
+  4. **The real count needs no signature when the certificate holds.** ℓ has rational coefficients, so the real roots of m are exactly the real points.
+
+### (Not on the list) Cox, "Stickelberger and the eigenvalue theorem" (arXiv:2007.12573v3, 2020; read in full)
+
+- **Stickelberger's theorem:** m_f has the single eigenvalue f(a) on each local algebra A_a. So χ_{m_f} = Π (T − f(a))^{µ(a)}, and Tr(m_f) = Σ µ(a)·f(a) (Corollary 4.2).
+- **History:**
+  - the trace formula descends from Stickelberger's 1897 theorem on traces in number fields, through Scheja and Storch's 1988 textbook (Lemma 94.6);
+  - it was rediscovered in 1991 by Pedersen, Roy and Szpirglas (source 2) and by Becker and Wörmann.
+- **Corollary 5.2:** the trace form Q_A(α) = Tr(m_{α²}) has type (r₁ + r₂, r₂), so its signature is the number of real solutions.
+- **Theorem 5.3:** with a polynomial h, σ(Q_{A,h}) = #{h > 0} − #{h < 0} over the real solutions.
+- **For us:**
+  - This is the theorem our real count rests on, with a short proof: source 2's main result, which was not brought.
+  - Theorem 5.3 is the sign count that a system with a side condition would use.
+  - Nothing new to build; it is the handoff's citation.
+
+### (Not on the list) Basu, "Algorithms in real algebraic geometry: a survey" (arXiv:1409.1534v1, 2014; §§1–2 read in full, §§3–5 skimmed)
+
+- **§2 covers:**
+  - Tarski–Seidenberg;
+  - the critical-points method: a point in every connected component in singly exponential time, through deformations to smooth bounded hypersurfaces with finitely many critical points;
+  - univariate representations and Thom encodings of real algebraic points;
+  - sign determination from Tarski queries, which in several variables are Hermite's quadratic forms;
+  - quantifier elimination by blocks;
+  - roadmaps for connectivity.
+- **§§3–5:** topological invariants (Betti numbers, the Euler–Poincaré characteristic), sums of squares and semidefinite programming (numerical), and hardness.
+- **For us (Q5 over ℝ):**
+  - Deciding whether a positive-dimensional real set is empty, or finding a point in each connected component, is the critical-points method of sources 33 and 34 (batch 1).
+  - Sign conditions at those points are Tarski queries from the trace form (Cox, Theorem 5.3).
+  - Roadmaps (connectivity) are beyond W2e.
+- **Source 3** (Basu–Pollack–Roy's book) is covered only by this survey. The book's chapters on Berkowitz's characteristic polynomial and on univariate representations were not read.
+
+### What batch 7 settles for the handoff (the final picture)
+
+1. **Q1, the linear algebra:**
+   - Rouillier's own algorithms are O(D³ + nD²) given the multiplication table; ours are O(D⁴) with full matrices.
+   - Modulo a prime, coefficient size does not matter, and the reconstructed rational form is small (Dahan–Schost).
+   - So the linear algebra moves modulo primes:
+     - sparse: Wiedemann or Berlekamp–Massey (Faugère–Mou, Bostan–Salvy–Schost);
+     - or dense O(D³): Krylov or Hessenberg (Dumas–Pernet–Wan).
+   - The numerators come from Hankel systems (Parisse, Faugère–Mou) or traces (Rouillier).
+   - In the certified case there is no D × D work over ℚ.
+2. **Q2, the certificate:** Parisse's substitution in the rational form, plus Theorem 2.4 at one prime in shape position.
+   - It replaces the tracked basis, the Hermite recount and the inverse.
+   - The exact work left over ℚ is O(δ²·D·N·l).
+3. **Q3, the basis:**
+   - In the certified case, no basis over ℚ is needed, only bases modulo primes. So the question becomes what runs per prime: Buchberger with a learnt trace (Traverso, Parisse's F4 with learning), F4 or signatures.
+   - Zero dimension needs no walk: grevlex, then the multiplication matrix, then the RUR.
+4. **Q4, matching:** in the rational form. A claimed coordinate's minimal polynomial m_c is tested as m′^(deg m_c)·m_c(Qᵥ/m′) mod m, or mod a factor of m.
+5. **Fallbacks:** when I is not radical, or no prime tried gives shape position, today's route stays (the Hermite count, the tracked basis), made faster by Rouillier's O(D³) formulas.
+6. **Q5:** unchanged by this batch, apart from Basu's survey for ℝ.
