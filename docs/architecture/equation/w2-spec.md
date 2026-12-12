@@ -222,6 +222,13 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **Both options are equally safe,** since every check is exact. The choice halves the modular work.
 80. **Systems outside shape position keep today's route over ℚ** (user: "Keep today's ℚ route (Recommended)"). This covers systems that are not radical, or where no separating form is found at the primes tried. Every suite case Gate 0 measured is radical and in shape position. Design item 5's modular trace form waits for a measured case.
 
+**User, 2026-12-12, during step 2:**
+
+81. **Each slow stress case gets a three-minute ceiling, in measurements and tests only, never in the app** (user: "give each of these slow cases a 3 min ceiling if it is viable mathematically, otherwise we deffer them to slow cases lane or when a new machinery solves their issue in W2 or later WAVES"; "Measurement & targets (Recommended)"; "the 3 min ceiling is only for measurements and tests, never for APP!").
+    - **The cut:** a wall-clock deadline that only the `profile` feature reads (`profile::set_deadline`, checked in `Ctx::tick`). The app's WebAssembly crate never builds that feature.
+    - **The app** keeps its deterministic work limit, 2·10¹⁰ units, so answers stay identical everywhere.
+    - **Grading:** a case counts as solved only if it finishes within three minutes. A case that cannot, with the machinery W2e builds, is deferred to the slow lane, or to the machinery and wave its wall needs, named per case.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

@@ -813,7 +813,8 @@ impl<'a> AtRoot<'a> {
 
     /// A disk holding gᵥ(τ)/g₁(τ) at width `w` = 2^−`bits`, or `None` while the disk of g₁(τ) may hold 0.
     pub fn value(&mut self, ctx: &mut Ctx, bits: u64, w: &Rational, gv: &[Rational]) -> Res<Option<Disk>> {
-        let fixed = bits + 16 + u64::from(usize::BITS - self.g1.len().leading_zeros());
+        // Twice the width's bits: fixed point works in absolute units, and g₁(τ) is small where roots cluster.
+        let fixed = 2 * bits + 16 + u64::from(usize::BITS - self.g1.len().leading_zeros());
         if !self.levels.contains_key(&bits) {
             let z = disk_of(ctx, self.tau, w)?;
             let at = disk_poly_fixed(ctx, self.g1, &z, fixed)?;

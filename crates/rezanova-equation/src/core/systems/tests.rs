@@ -4,6 +4,7 @@
 
 use rezanova_bigint::BigInt;
 
+use crate::core::algebra::domain::QQ;
 use crate::core::algebra::rational::rational;
 use crate::core::algebraic::root_of::{RootOf, real_decimal};
 use crate::core::decide::{decide_equation, verify_equation_outcome};
@@ -697,6 +698,16 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
     c.cs[1] = r_add(&mut p.s.ctx, &c.cs[1], &one).unwrap();
     let o = with(&p, c);
     rejects(p.verify(&o), &["separating element is not reproduced"]);
+    // g and g₁ both times f: the identities hold trivially modulo f, and only gcd(f, g₁) = 1 refuses it.
+    let mut c = (*claim).clone();
+    let ctx = &mut p.s.ctx;
+    c.g =
+        c.g.iter()
+            .map(|gv| crate::core::algebra::polynomial::mul::<QQ>(ctx, gv, &claim.f).unwrap())
+            .collect();
+    c.g1 = crate::core::algebra::polynomial::mul::<QQ>(ctx, &c.g1, &claim.f).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["denominator meets"]);
     // A representation of degree 5 for a quotient of dimension 4.
     let mut c = (*claim).clone();
     c.f.insert(0, one.clone());
@@ -718,7 +729,7 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
         setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],3],["Equal",["Multiply","x","y"],1]]"#);
     let c = (*solved(&other.outcome).1.rur.clone().expect("a claim")).clone();
     let o = with(&p, c);
-    rejects(p.verify(&o), &["does not satisfy"]);
+    rejects(p.verify(&o), &["representation does not satisfy"]);
 }
 
 #[test]
@@ -732,4 +743,22 @@ fn a_system_with_a_double_solution_takes_the_route_over_q() {
     );
     assert_eq!(text, "{(0, 1)}");
     assert!(solved(&r.outcome).1.rur.is_none());
+}
+
+#[test]
+fn the_modular_route_gives_each_coordinate_its_own_eliminant() {
+    // W2e step 2: x = ±√2, y = 1 ± √2. The eliminants are x² − 2 and y² − 2y − 1, each the minimal polynomial of
+    // its own coordinate's power sums.
+    let (r, text) = run_in(
+        r#"["And",["Equal",["Power","x",2],2],["Equal","y",["Add","x",1]]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(text, "{(≈-1.414214, ≈-0.414214), (≈1.414214, ≈2.414214)}");
+    let claim = solved(&r.outcome).1.rur.clone().expect("a claimed representation");
+    let mut s = store();
+    let q = |s: &mut ExpressionStore, n: i64| rational(&mut s.ctx, BigInt::from(n), BigInt::ONE).unwrap();
+    let x = vec![q(&mut s, -2), q(&mut s, 0), q(&mut s, 1)];
+    let y = vec![q(&mut s, -1), q(&mut s, -2), q(&mut s, 1)];
+    assert_eq!(claim.eliminants, vec![x, y]);
 }

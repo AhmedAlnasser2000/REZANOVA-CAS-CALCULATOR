@@ -12,7 +12,7 @@
 //! The records are kept per thread; [`take`] returns and clears them. Without the feature nothing here is compiled,
 //! and with it no result and no work count changes: the profile only observes.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 use rezanova_bigint::BigInt;
@@ -188,6 +188,45 @@ thread_local! {
     static CAD: RefCell<Option<crate::core::cad::CadSettings>> = const { RefCell::new(None) };
     /// Factoring settings every new context of this thread takes instead of the default (measurements only).
     static FACTORING: RefCell<Option<crate::core::algebra::factor::Factoring>> = const { RefCell::new(None) };
+    /// W2e (decision 81): a wall-clock cut for measurements, never in the product: when it comes, the work charged
+    /// since the clock was last read, and whether it came.
+    static DEADLINE: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+    static SINCE_CLOCK: Cell<u64> = const { Cell::new(0) };
+    static CUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// W2e (decision 81): every context on this thread stops once `deadline` has passed (or never again with `None`), as
+/// if its work had run out. A measurement's ceiling only: the product never builds the `profile` feature.
+pub fn set_deadline(deadline: Option<std::time::Instant>) {
+    DEADLINE.set(deadline);
+    SINCE_CLOCK.set(0);
+    CUT.set(false);
+}
+
+/// Whether the deadline stopped the run since it was set.
+pub fn was_cut() -> bool {
+    CUT.get()
+}
+
+/// Whether the deadline has passed; the clock is read once per 2²⁰ units charged.
+pub fn past_deadline(units: u64) -> bool {
+    let Some(deadline) = DEADLINE.get() else {
+        return false;
+    };
+    if CUT.get() {
+        return true;
+    }
+    let since = SINCE_CLOCK.get() + units;
+    if since < 1 << 20 {
+        SINCE_CLOCK.set(since);
+        return false;
+    }
+    SINCE_CLOCK.set(0);
+    if std::time::Instant::now() >= deadline {
+        CUT.set(true);
+        return true;
+    }
+    false
 }
 
 /// Makes every new context on this thread use `f` (or the default again with `None`), so a whole service run can be

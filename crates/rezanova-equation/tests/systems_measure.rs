@@ -14,8 +14,9 @@
 //!
 //! `GATE0_ONLY` (suite ids, comma-separated) chooses the cases instead; `GATE0_WORK` raises the work limit (a
 //! measurement of how far a case needs, never the page's answer); `GATE0_BASELINE` names another baseline file;
-//! `GATE0_REPORT` writes the report and `GATE0_JSONL` one JSON line per case. The reports are measurements, never tests
-//! of any result.
+//! `GATE0_REPORT` writes the report and `GATE0_JSONL` one JSON line per case, as each case ends. `GATE0_SECONDS` cuts
+//! each case at that much wall-clock time (W2e decision 81: the stress suite's three-minute ceiling), through a
+//! deadline only the `profile` feature reads. The reports are measurements, never tests of any result.
 
 #![cfg(feature = "profile")]
 
@@ -182,8 +183,13 @@ fn gate0_suite() {
         .ok()
         .map(|o| o.split(',').map(str::to_string).collect());
     let work = std::env::var("GATE0_WORK").ok();
+    // W2e (decision 81): GATE0_SECONDS cuts each case at that much wall-clock time (a measurement's ceiling only).
+    let seconds_cap: Option<u64> = std::env::var("GATE0_SECONDS").ok().and_then(|s| s.parse().ok());
+    let jsonl = std::env::var("GATE0_JSONL").ok();
+    if let Some(path) = &jsonl {
+        std::fs::write(path, "").expect("the JSON lines are writable");
+    }
     let mut out = String::from("# W2e Gate 0: the stress suite\n\n");
-    let mut lines = Vec::new();
     for line in REQUESTS.lines().filter(|l| !l.is_empty()) {
         let line = match &work {
             Some(w) => line.replace(PAGE_WORK, &format!("\"work\":{w}")),
@@ -201,11 +207,18 @@ fn gate0_suite() {
         let request = j.get("request").unwrap_or_else(|| panic!("no request for {id}"));
         let _ = profile::take();
         let start = Instant::now();
+        profile::set_deadline(seconds_cap.map(|s| start + std::time::Duration::from_secs(s)));
         let response = execute_equation(request, &mut |_| {});
+        let cut = profile::was_cut();
+        profile::set_deadline(None);
         let seconds = start.elapsed().as_secs_f64();
         let p = profile::take();
         let total: u64 = p.work_by_file.values().sum();
         let (kind, points) = outcome(&response);
+        let kind = match (cut, seconds_cap) {
+            (true, Some(s)) => format!("cut at {s} s"),
+            _ => kind,
+        };
         let recorded = match baseline.get(&id) {
             Some((o, w)) if *w == total && work.is_none() => format!("equal to the baseline's ({o})"),
             Some((o, w)) => format!("baseline {o}, {w}"),
@@ -227,10 +240,15 @@ fn gate0_suite() {
             out.push('\n');
         }
         println!("{id}: {kind}, {seconds:.1} s, work {total} ({recorded})");
-        lines.push(json_line(&id, &kind, points, seconds, total, &p));
-    }
-    if let Ok(path) = std::env::var("GATE0_JSONL") {
-        std::fs::write(path, lines.join("\n") + "\n").expect("the JSON lines are writable");
+        let line = json_line(&id, &kind, points, seconds, total, &p);
+        if let Some(path) = &jsonl {
+            use std::io::Write as _;
+            let mut file = std::fs::OpenOptions::new()
+                .append(true)
+                .open(path)
+                .expect("the JSON lines are writable");
+            writeln!(file, "{line}").expect("the JSON lines are writable");
+        }
     }
     if let Ok(path) = std::env::var("GATE0_REPORT") {
         std::fs::write(path, &out).expect("the report is writable");
