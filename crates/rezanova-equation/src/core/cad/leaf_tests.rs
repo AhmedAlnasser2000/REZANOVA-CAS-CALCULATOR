@@ -676,7 +676,7 @@ fn exact_zero_signs_give_the_same_decomposition() {
 }
 
 /// The exact zero test itself: xy − 2 vanishes at (√2, √2) and not at (√2, −√2); x² − 2 vanishes at x = √2 whatever
-/// y is (the test reaches the highest coordinate the polynomial depends on).
+/// y is (the test reaches the highest coordinate the polynomial depends on); y − 1 vanishes at neither.
 #[test]
 fn vanishes_exactly_decides_zeros() {
     use crate::core::cad::fiber::vanishes_exactly;
@@ -694,4 +694,8 @@ fn vanishes_exactly_decides_zeros() {
     assert!(vanishes_exactly(&mut s, &xy, 2, &at(&ys[1]), Some(&tower)).unwrap());
     let x2_at_level2 = p(&mut s.ctx, 2, &[&[1, 2, 0], &[-2, 0, 0]]);
     assert!(vanishes_exactly(&mut s, &x2_at_level2, 2, &at(&ys[0]), None).unwrap());
+    // A fibre root on either side of the coordinate is not it: y − 1 has the root 1, below √2 and above −√2.
+    let y1 = p(&mut s.ctx, 2, &[&[1, 0, 1], &[-1, 0, 0]]);
+    assert!(!vanishes_exactly(&mut s, &y1, 2, &at(&ys[1]), Some(&tower)).unwrap());
+    assert!(!vanishes_exactly(&mut s, &y1, 2, &at(&ys[0]), Some(&tower)).unwrap());
 }
