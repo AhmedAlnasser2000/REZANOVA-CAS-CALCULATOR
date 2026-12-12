@@ -145,7 +145,8 @@ The evaluation's other outcomes need no decision, since they follow the review's
 51. **The verifier's second decomposition lifts sectors only wherever the solver's would** (user: "Sectors only too (Recommended)"), stopping at the first deciding cell, instead of lifting every cell of a bound level (§7.2.3's earlier "neither change applies in `full` mode"). The verifier still re-derives the answer in another legal order, with its own projection and cells. The sectors-only rule is no longer re-checked by the verifier itself. It is a theorem (McCallum 1993; Strzeboński 2000), and unit tests and mutations compare it with full lifting. Measured on case 8 (IMO 2006 P3): with full lifting the verifier stops at 19.7·10⁹ units; with sectors only, the case solves and verifies in about 10 s (§7.2.3).
 52. **The homogeneity split is built but off by default** (user: "Built, off by default (Recommended)"), behind `CadSettings::homogeneity`, with its unit tests (§7.2.4). As decided in 42, with the v = 0 cases, it made case 8, the only bound-homogeneous case measured, stop at 2·10¹⁰ units instead of solving in 10 s. Without the v = 0 cases, which is sound where the formula is closed under ∀ or open under ∃, it saved 2%. It is switched on only if a later problem measures a gain.
 53. **All of §7.2.2's adopted sign items are built in W2d** (user: "All adopted sign items"), each measured, before the tests, mutations and PR: exact zero decisions, adaptive precision, the stack sign sweep, signed resultants and the local Sturm–Tarski query.
-54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation.
+54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation. Asked again once cases 1 and 3 stopped there too (16/n), the user kept it ("Keep for later gate").
+55. **The stack sign sweep, signed resultants and the local Sturm–Tarski query are not built** (user: "Skip both, record why (Recommended)"). After exact zeros and the tower (16/n, 17/n), signs cost under 2% of every stress case that runs to the end. The sweep's signs cost at most 0.3%, and nonzero signs at constraint sections at most 1.8% (case 2: 37M of 2.06·10⁹ units, whose work is 83% answer description and 16% verifier). They are reopened if a later profile shows sign-heavy runs.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -744,7 +745,7 @@ Truth uses the original polynomials: the Lazard evaluation gives only the sectio
   - recorded outputs are unchanged, and the responses' work falls by 12M (`pins.md`).
 - **The setting:** `CadSettings::known_zeros`.
 
-**The stack sign sweep.**
+**The stack sign sweep** (not built, decision 55).
 - **Setup:** each basis polynomial g at level k that is tracked in the stack (all of them, except at a top level reduced by the equational constraint) has all of its real roots among the stack's sections, with multiplicities from the square-free blocks.
 - **The sweep:**
   1. g's sign on the rightmost sector is the sign of its first nonvanishing coefficient at α. That is the leading coefficient, whose sign is known from lower levels, unless the leading coefficient vanishes at α; then the fibre computation decides it exactly in K.
@@ -775,7 +776,7 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
 - **Results:** zero signs fall from 51 to 29 in case 1 and from 431 to 253 in case 3, with total work about the same. Recorded outputs are unchanged; the responses' work rises by 229,768 units (+0.00025%), re-pinned with both digit sizes.
 - **Why it is kept:** a zero refined to Liouville's bound has no useful cost limit (one sign took 8.4·10⁹ units in case 1). The exact test's cost is that of a fibre.
 
-**Hard nonzero signs:**
+**Hard nonzero signs** (the signed resultant and the Sturm–Tarski query are not built, decision 55):
 - **The signed resultant:** at a linear section, sgn q(−B/A) = sgn(res(A·x + B, q))·sgn(A)^deg q, when projection supplied the exact expression. In K, the value is computed directly.
 - **A local Sturm–Tarski query:** the sign variations of the signed remainder sequence of (h, h′·q), at l minus at r, give sgn q(β). Signed remainders only, since pseudo-remainders can flip signs.
 - **Adaptive precision** from 64 bits, doubling, with `algebraic/refine.rs::quadratic` on every path. Refinements are cached by exact root identity, separately for the solver and the verifier.
