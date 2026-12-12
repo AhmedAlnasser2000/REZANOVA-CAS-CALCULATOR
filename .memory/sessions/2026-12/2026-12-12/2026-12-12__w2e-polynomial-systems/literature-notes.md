@@ -610,3 +610,92 @@ Gemini's review found that the handoff's §6.2 certificate is unsound (`review-e
 - **For inhomogeneous input,** a count is proven by substitution plus a homogeneous check: the homogenized inputs modulo p must have Hilbert polynomial D.
 - **That check covers only systems without solutions at infinity,** which in our suite means the Katsura family.
 - **The batch 7 synthesis** ("the final picture", item 2) is withdrawn for every other system.
+
+## Batch 8 (2026-12-12, after the review): F4, Noro's lecture notes, and two more
+
+The user brought four sources for decision 74 ("not sure if all of them are correct but they maybe useful").
+- **F4 (19)** is the paper asked for.
+- **Noro's lecture notes** cover Traverso's trace lifting (18) second-hand, and Noro–Yokoyama's modular RUR (4) with its proofs.
+- **Hashemi–Kapur and Bodrato–Zanoni** are new.
+- **Gao–Volny–Wang (35)** was not among them.
+
+### 19. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)" (J. Pure Appl. Algebra 139, 1999; read in full)
+
+- **The algorithm (§2.3–2.4):**
+  - select a set of critical pairs: the normal strategy takes every pair of minimal total degree (§2.5);
+  - symbolic preprocessing collects the reducers for every term that occurs, linear in its output (Remark 2.3);
+  - the polynomials become the rows of a matrix over the terms, which is put in row echelon form. The rows whose leading terms are new join the basis.
+  - `Simplify` replaces a product m·f by a row of an earlier matrix with the same leading term. In 95% of cases this gives a variable times an earlier row (Remark 2.6).
+  - The Gebauer–Möller criteria are kept unchanged.
+- **Correctness:** Theorem 2.2 (the result is a Gröbner basis of the input ideal, and every element lies in it); Theorem 2.4 (with `Simplify`). With one pair per step it is Buchberger's algorithm (Remark 2.5).
+- **Inhomogeneous input:** truncated bases have no degree structure (Theorem 2.5 is false without homogeneity). The normal strategy still works best. Homogenizing adds solutions at infinity: Cyclic-9 runs 3.2 times slower homogenized.
+- **Linear algebra (§3):**
+  - modulo p: structured Gaussian elimination by default, with Wiedemann and Lanczos discussed;
+  - over ℤ: the rank is found modulo p first, a nonsingular square block is extracted, and the system is solved p-adically (Dixon, Theorem 3.1; O(n³ log²(nB)));
+  - many right-hand sides favour multi-modular solving.
+- **Results (Pentium Pro 200 MHz, 1999):**
+  - modulo p: Katsura-7 0.8 s, Katsura-8 4.1 s, Cyclic-7 4.6 s, Cyclic-8 1 min 55 s;
+  - over ℤ: Katsura-8 23 s, Cyclic-7 39.7 s, Cyclic-8 24 min.
+  - The cost over ℤ is roughly the modular time times the output's coefficient size (§4.2).
+- **A footnote on Rouillier's PoSSo version:** it "uses a prime p to avoid syzygies… checks that the result was correct", and "sometimes does not detect bad primes".
+- **For us (Q3):**
+  - F4 is not a signature algorithm; F5 adds the criterion (Eder–Faugère survey, batch 3).
+  - Running F4 over ℚ with each matrix solved modulo primes and checked exactly is a sound way to compute a basis over ℚ, as Noro's notes describe.
+
+### (Not on the list) Noro, 計算機代数入門 (Introduction to computer algebra; lecture notes, 2005, in Japanese; chapters 10–11 and the RUR in §9.3 read in full, the rest skimmed)
+
+- **§10.3 Trace lifting** (Traverso, ISSAC '88, the notes' reference [43]; Algorithms 10.12–10.14):
+  - Buchberger runs over ℚ, but each S-polynomial is first reduced modulo p. When that is 0, the rational reduction is skipped.
+  - Every element produced is a rational normal form of S-polynomials, so G ⊆ I by construction.
+  - The result is then tested: G is a Gröbner basis (S-pairs over ℚ), and every input reduces to 0.
+  - The trade: the cost of reducing useless pairs over ℚ is replaced by a basis modulo p plus the two tests. Unlucky primes are finitely many, so the loop ends.
+- **§10.4 Homogenized trace lifting** (Algorithm 10.16): guess on the homogenized input, dehomogenize, then test. It is cheaper to test after dehomogenizing, since redundant elements drop out.
+  - Example 10.15: coefficients peak at 1,489 bits with homogenization against 10,258,121 bits with the sugar strategy alone.
+- **§10.5.3 F4 over ℚ with modular linear algebra:**
+  - choose independent rows and a nonsingular square block modulo p;
+  - solve modularly (Chinese remainders, or Hensel as in Algorithm 11.30);
+  - **check exactly by substituting the result into every row of the matrix.**
+  - The check proves that the result equals the rational row echelon form, and so that it lies in the span of the matrix's polynomials. It is worth it when the solution's coefficients are small next to det(A″).
+  - Table 10.1 (one hard system): Buchberger 264,710 s, F4 with homogenization 32,880 s, F4 without 39,970 s.
+- **§11.2 Modular change of ordering** (Noro–Yokoyama, source 4 and [33]):
+  - **Algorithm 11.9:** take the terms of each element of the target basis computed modulo p, and solve for rational coefficients with Σ c_t·NF(t, G₀) = 0, where G₀ is a known basis over ℚ.
+  - **Definitions:**
+    - p is *compatible* with F when φ_p(Id(F) ∩ ℤ[X]) = Id(φ_p(F));
+    - *permissible* for G when p divides no leading coefficient of G;
+    - a *p-compatible candidate* is G ⊆ Id(F) ∩ ℤ[X], with p permissible and φ_p(G) a basis of Id(φ_p(F)).
+  - **Theorem 11.20:** a known Gröbner basis over ℚ with p permissible, whose image lies in Id(φ_p(F)), makes p compatible.
+  - **Theorem 11.22:** p compatible, and G a p-compatible candidate ⇒ G is a Gröbner basis of Id(F). **No basis test and no membership test.**
+  - **Theorem 11.28:** Algorithm 11.9's output is such a candidate.
+  - **Why the reviewed flaw does not arise here:** the candidate's elements are proven members of I, by construction from normal forms modulo a known basis over ℚ. The flawed Theorem 2.4 instead assumes I ⊆ ⟨G⟩ and infers the rest from one prime.
+- **§9.3, the RUR** (Proposition 9.36): the basis {m′·xᵢ − gᵢ(z), m(z)}. The notes say gᵢ's coefficients stay near m's size in practice, and that the RUR can be computed by modular change of ordering in time near the output's size [34].
+- **§11.3 Timings** (Pentium II 300 MHz):
+  - the modular RUR from a known DRL basis: Katsura-8 1,209 s, Cyclic-7 1,643 s, Katsura-7 69 s, Cyclic-6 4.6 s;
+  - "quick test" of the separating element modulo p: Katsura-8 26 s;
+  - the RUR's coefficients are about 1/60 of the lex basis's for Katsura-7;
+  - change of ordering by linear algebra (LA) beats trace lifting by far: Katsura-7 6,813 s against 1.6·10⁵ s.
+
+### (Not on the list) Hashemi, Kapur, "A new algorithm for Gröbner bases conversion" (J. Symbolic Comput., 2024, accepted manuscript; read in full except the later examples)
+
+- **Conversion for ideals of any dimension:**
+  - the "truncated part" of each source-basis element keeps the terms that may lead in the target order;
+  - an extended Buchberger algorithm on the truncated parts records G-coefficients;
+  - lifting them gives members of I;
+  - repeat until the leading terms stabilize (Theorem 3.9, a variant of Buchberger's criterion; Theorems 4.4–4.5).
+- **Results (Maple 17):**
+  - usually one iteration;
+  - Maple's `Walk` is faster on almost every example (§4.1, item 6); the new algorithm wins on a few, for example 18.8 s against `Walk`'s 106.7 s.
+- **For us:** a simpler alternative to the Gröbner walk, for positive dimension only (Q5). Zero dimension needs no order change (the review's answer to Q3). Nothing to build now.
+
+### (Not on the list) Bodrato, Zanoni, "Intervals, syzygies, numerical Gröbner bases: a mixed study" (CASC 2006; read the method)
+
+- **What it does:** Buchberger with floating-point coefficients carried as two precisions plus an interval. Zero tests are decided from the computation's syzygies and user-set thresholds.
+- **For us:** numerical and heuristic, so ground rules 1 and 5 exclude it. Nothing to build.
+
+### What batch 8 settles
+
+- **Why Theorem 2.4 fails, in Noro's terms:** a sound modular method needs the candidate's elements to be proven members of I. Then, given compatibility, nothing more is needed (Theorem 11.22). Substitution proves only the other inclusion, I ⊆ ⟨S⟩.
+- **So the count of an affine system is proven by a certified basis over ℚ.** Once G₀ is proven to be a basis of I:
+  - dim ℚ[x]/I is G₀'s number of standard monomials;
+  - substitution with deg m equal to that number proves I′ = ⟨S⟩;
+  - G₀ modulo any permissible prime is a basis modulo p (Corollary 11.21), so the RUR modulo p comes from G₀ directly.
+- **A sound way to certify G₀, now fully sourced:** F4 over ℚ, with each matrix solved modulo primes and checked exactly by substitution (Faugère §3.3; Noro §10.5.3). The result is a basis by F4's correctness (Theorem 2.2), with no prime assumed. It is a different route from decision 72's cover criterion, whose paper is still unread.

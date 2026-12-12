@@ -20,7 +20,7 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 1 | F. Rouillier, "Solving zero-dimensional systems through the rational univariate representation", AAECC 9(5) (1999) 433–461 (also Inria report RR-3426, 1998, on HAL) | The RUR we implement; traces from the multiplication matrices | held (batch 7, read) |
 | 2 | P. Pedersen, M.-F. Roy, A. Szpirglas, "Counting real zeros in the multivariate case", *Computational Algebraic Geometry*, Progress in Math. 109, Birkhäuser (1993) 203–224 | Hermite's quadratic form from traces; our real count | not brought; its main theorem is read in Cox 2020 (batch 7) |
 | 3 | S. Basu, R. Pollack, M.-F. Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed. (the free updated edition on M.-F. Roy's page) | The chapters on Hermite's quadratic form, the characteristic polynomial (Berkowitz) and zero-dimensional systems (the univariate representation) | not brought; covered only by Basu's 2014 survey (batch 7) |
-| 4 | M. Noro, K. Yokoyama, "A modular method to compute the rational univariate representation of zero-dimensional ideals", J. Symbolic Comput. 28 (1999) 243–263 | A modular RUR with its correctness check: decision 66's design | not brought |
+| 4 | M. Noro, K. Yokoyama, "A modular method to compute the rational univariate representation of zero-dimensional ideals", J. Symbolic Comput. 28 (1999) 243–263 | A modular RUR with its correctness check: decision 66's design | not brought; its method and proofs are read in Noro's notes, chapter 11 (batch 8) |
 | 5 | A. Bostan, B. Salvy, É. Schost, "Fast algorithms for zero-dimensional polynomial systems using duality", AAECC 14 (2003) 239–272 | Traces and power projections without dense matrix powers | held (batch 6, read) |
 | 6 | X. Dahan, É. Schost, "Sharp estimates for triangular sets", ISSAC 2004, 103–110 | Coefficient sizes of the representations; why gᵥ/g′ is smaller than the inverted form | held (batch 6, read) |
 | 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | not brought |
@@ -40,14 +40,14 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 15 | F. Pauer, "On lucky ideals for Gröbner basis computations", J. Symbolic Comput. 14 (1992) 471–482 | When a modular basis certifies the rational one | not brought |
 | 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | not brought; its theorem is read as Theorem 2.4 of 17, and Parisse cites its Theorem 7.1 |
 | 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
-| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | **to bring (decision 74)** |
+| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | **to bring (decision 74)**; its trace lifting is read second-hand in Noro's notes (batch 8) |
 | 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | **to bring (decision 74)** |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | **to bring (decision 74)** |
+| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | held (batch 8, read) |
 | 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (batch 3, read) |
 | 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (batch 3, read) |
 | 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | not brought |
@@ -101,3 +101,10 @@ Today a positive-dimensional system is solved only when its lex basis is already
 - The handoff lists every one of them as unread, so the review can say which matter.
 
 **After Gemini's review** (decision 74; user, 2026-12-12: "Read all three first"): 18, 19 and 35 are to be brought and read before spec §8's design is written. Gao–Volny–Wang is not on arXiv (searched 2026-12-12).
+
+**Batch 8** (2026-12-12, after the review) brought 19 (F4). It also brought three sources not on the list:
+- Noro, 計算機代数入門 (lecture notes, 2005), whose chapters 10–11 give Traverso's trace lifting (18) and Noro–Yokoyama's modular RUR (4) with proofs;
+- Hashemi, Kapur, "A new algorithm for Gröbner bases conversion" (J. Symbolic Comput., 2024);
+- Bodrato, Zanoni, "Intervals, syzygies, numerical Gröbner bases: a mixed study" (CASC 2006).
+
+Gao–Volny–Wang (35) is still to bring.

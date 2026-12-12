@@ -41,4 +41,5 @@
 16. `3b6ecb1e` 16/n: notes on batch 6 (coefficient sizes and duality): Dahan–Schost (6), Bostan–Salvy–Schost (5), and parametric FGLM.
 17. `382eaeb1` 17/n: notes on batch 7, the last (Rouillier's RR-3426, Parisse 2021, Cox 2020, Basu's survey); the reading closed (decision 71); the handoff `docs/architecture/equation/w2e-polynomial-systems-handoff.md`; spec §8.4.
 18. `b409d838` 18/n: Gemini's review (`gemini-review.md`) and its evaluation (`review-evaluation.md`, probes in `raw/review-probes.md`): the handoff's certificate is unsound (Theorem 2.4 fails for inhomogeneous input); the homogenized check covers only Katsura; the literature notes corrected.
-19. 19/n: decisions 72–75 after the review (spec §8.5): the cover criterion for systems with solutions at infinity, a signature algorithm modulo each prime, F4, Traverso and Gao–Volny–Wang read first, real emptiness deferred to W3.
+19. `cf8f13b0` 19/n: decisions 72–75 after the review (spec §8.5): the cover criterion for systems with solutions at infinity, a signature algorithm modulo each prime, F4, Traverso and Gao–Volny–Wang read first, real emptiness deferred to W3.
+20. 20/n: notes on batch 8 (F4, Noro's lecture notes, Hashemi–Kapur, Bodrato–Zanoni); source 19 read, 18 and 4 read second-hand in Noro's notes; 35 still to bring.
