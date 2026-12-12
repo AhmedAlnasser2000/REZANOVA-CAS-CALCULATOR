@@ -18,3 +18,4 @@ Each W2d step that leaves every recorded output unchanged (the referee checks pa
 | 9/n | base, polynomial | unchanged | unchanged | — |
 | 10/n: known zeros | responses | 91,065,561,536 work, 1,524,876,698 allocation, fnv1a64:1dedcb1eecd29342 | 91,053,518,390 work, 1,518,635,188 allocation, fnv1a64:194b7cd8dd435566 | −12,043,146 work (−0.013%), −6,241,510 allocation |
 | 10/n | base, polynomial | unchanged | unchanged | — |
+| 12/n: sectors first and sectors only at bound levels | base, polynomial, responses | — | unchanged | — |

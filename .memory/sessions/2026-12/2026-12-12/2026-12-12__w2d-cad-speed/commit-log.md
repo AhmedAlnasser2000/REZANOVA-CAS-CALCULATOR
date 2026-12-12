@@ -23,4 +23,5 @@
 8. `525b4d58` 8/n: decisions 46–48 and spec §7.2.6 (the tower).
 9. `ecef11c7` 9/n: the verifier's ranked legal orders (sotd), its own refinement cache, `CadSettings`, bound-variable orders within quantifier blocks (`cad_problem_in`); decisions 49–50; the responses' work pin re-pinned (`pins.md`).
 10. `f3ef2f5b` 10/n: known zeros (sections' own basis elements and nullified ones), `CadSettings::known_zeros`, a unit test against the setting off; the responses' work pin re-pinned.
-11. 11/n: clippy's argument limit on `sector` (10/n was committed with a clippy failure the chained command did not stop on): the parent cell's sample, signs and nullified basis elements travel as one `Parent`. No behaviour change.
+11. `b90103d7` 11/n: clippy's argument limit on `sector` (10/n was committed with a clippy failure the chained command did not stop on): the parent cell's sample, signs and nullified basis elements travel as one `Parent`. No behaviour change.
+12. 12/n: sectors first and sectors only at bound levels (`CadSettings::sectors_first`, `sectors_only`), with unit tests against both off; pins unchanged.

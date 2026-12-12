@@ -440,3 +440,37 @@ fn known_zeros_give_the_same_decomposition() {
         }
     }
 }
+
+/// W2d (spec §7.2.3): a closed formula under ∀ (homogeneous, ab ≤ m(a² + b²)) and an open one under ∃ decided by
+/// sectors only give the truths of lifting every cell, at every free cell.
+#[test]
+fn sectors_only_gives_the_same_truths() {
+    let on = crate::core::cad::CadSettings::default();
+    let off = crate::core::cad::CadSettings {
+        sectors_first: false,
+        sectors_only: false,
+        ..on
+    };
+    let cases: &[(&[&str], &[&str])] = &[
+        (
+            &[
+                r#"["ForAll","a",["ForAll","b",["LessEqual",["Multiply","a","b"],["Multiply","m",["Add",["Power","a",2],["Power","b",2]]]]]]"#,
+            ],
+            &["m"],
+        ),
+        (
+            &[
+                r#"["Exists","y",["Exists","z",["Less",["Add",["Power","y",2],["Power","z",2],["Multiply","x","y","z"]],["Subtract",1,"x"]]]]"#,
+            ],
+            &["x"],
+        ),
+    ];
+    for (rows, targets) in cases {
+        let a = leaf_truths(rows, targets, on);
+        let b = leaf_truths(rows, targets, off);
+        assert_eq!(a.len(), b.len(), "{rows:?}");
+        for ((_, ta), (_, tb)) in a.iter().zip(&b) {
+            assert_eq!(ta, tb, "{rows:?}");
+        }
+    }
+}

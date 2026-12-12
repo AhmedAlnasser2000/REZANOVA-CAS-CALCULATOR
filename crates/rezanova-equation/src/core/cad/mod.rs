@@ -31,6 +31,12 @@ pub struct CadSettings {
     /// Known zeros (spec §7.2.2): an atom divided by a basis element whose root the sample is, or one nullified over
     /// the parent cell, is zero there without a sign evaluation (true), or every sign is evaluated (false, before W2d).
     pub known_zeros: bool,
+    /// Bound levels lift their sectors (rational samples) before their sections (true), or in order (false, before
+    /// W2d); spec §7.2.3.
+    pub sectors_first: bool,
+    /// Bound levels lift their sectors only when the full-dimensional cells decide the formula (true), or every
+    /// cell (false, before W2d); spec §7.2.3.
+    pub sectors_only: bool,
 }
 
 impl Default for CadSettings {
@@ -43,6 +49,8 @@ impl Default for CadSettings {
             ranked_orders: true,
             separate_caches: true,
             known_zeros: true,
+            sectors_first: true,
+            sectors_only: true,
         }
     }
 }

@@ -244,6 +244,34 @@ struct Lifter<'a> {
     divisors: &'a [Vec<usize>],
     free: usize,
     full: bool,
+    /// W2d (spec §7.2.3): bound levels lift their sectors only.
+    sectors_only: bool,
+}
+
+/// W2d (spec §7.2.3): whether the full-dimensional cells decide the bound variables' formula: they form one block,
+/// and every atom with a bound variable is non-strict (≤, ≥, =) under ∀ or strict (<, >, ≠) under ∃. Over a free
+/// sample the formula's set in the bound variables is then closed (∀) or open (∃): an open set that is not empty
+/// meets a cell that is a sector at every bound level, and the cells are sign-invariant there, so its sample decides.
+fn sectors_decide(problem: &CadProblem, levels: &[(usize, RPoly)], free: usize) -> bool {
+    let Some(first) = problem.quantifiers.as_deref().and_then(<[Quantifier]>::first).copied() else {
+        return false;
+    };
+    if problem
+        .quantifiers
+        .as_deref()
+        .is_some_and(|q| q.iter().any(|x| *x != first))
+    {
+        return false;
+    }
+    problem
+        .atoms
+        .iter()
+        .zip(levels)
+        .filter(|(_, (k, _))| *k > free)
+        .all(|(a, _)| match first {
+            Quantifier::Forall => matches!(a.op, Op::Le | Op::Ge | Op::Eq),
+            Quantifier::Exists => matches!(a.op, Op::Lt | Op::Gt | Op::Ne),
+        })
 }
 
 /// W2d known zeros (spec §7.2.2): for each atom of level k ≥ 1, the level-k basis elements that divide it. The basis
@@ -494,7 +522,18 @@ fn lift_cell(
         let quantifiers = problem.quantifiers.as_deref().unwrap_or(&[]);
         let stop = quantifiers[k - l.free - 1] == Quantifier::Exists;
         let mut value = !stop;
-        for i in 0..count {
+        // W2d (spec §7.2.3): sectors (rational samples) before sections, or sectors only; the verifier's full lifting
+        // keeps every cell in order.
+        let order: Vec<usize> = if l.full {
+            (0..count).collect()
+        } else if l.sectors_only {
+            (0..count).step_by(2).collect()
+        } else if store.ctx.cad().sectors_first {
+            (0..count).step_by(2).chain((1..count).step_by(2)).collect()
+        } else {
+            (0..count).collect()
+        };
+        for i in order {
             if lift(store, i)?.truth == Some(stop) {
                 value = stop;
                 if !l.full {
@@ -609,6 +648,7 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
             divisors: &divisors,
             free,
             full,
+            sectors_only: !full && store.ctx.cad().sectors_only && sectors_decide(problem, &levels, free),
         };
         let signs: Vec<Option<i32>> = levels
             .iter()

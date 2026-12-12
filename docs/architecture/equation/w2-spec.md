@@ -751,6 +751,11 @@ No Liouville threshold is needed. Liouville's bound stays only as a counted fall
   - why it is sound: a nonempty open set meets a full-dimensional cell, which is a sector at every bound level, has a rational sample there, and is sign-invariant over the free sample (McCallum 1993; Strzeboński 2000; the papers are to be read).
   - In IMO P3, F ≤ M·Q² is closed under ∀. At M's algebraic section the bound fibres still have coefficients in ℚ(√2); the tower does not grow.
 - **Neither change applies in `full` mode** (the verifier's quantified pass), which checks them.
+- **Built (12/n):**
+  - **Eligibility:** the bound variables form one block, and every atom with a bound variable is ≤, ≥ or = under ∀, or <, > or ≠ under ∃.
+  - **Settings:** `CadSettings::sectors_first` and `sectors_only`.
+  - **Tests:** unit tests compare the answers and the free cells' truths with both settings off.
+  - **Results:** the recorded pins do not move. Case 8 still stops: 97% of its work is now the isolation of norms of degree 120 (degree-10 fibres over M's degree-12 sections). Its sectors-only stacks need the roots' isolating intervals only, so direct isolation over ℚ(M) comes next (§7.2.1).
 
 #### 7.2.4 Homogeneity for bound variables (decision 42)
 
