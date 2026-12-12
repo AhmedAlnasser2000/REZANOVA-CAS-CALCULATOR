@@ -40,14 +40,14 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 15 | F. Pauer, "On lucky ideals for Gröbner basis computations", J. Symbolic Comput. 14 (1992) 471–482 | When a modular basis certifies the rational one | not brought |
 | 16 | E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 | Modular bases and their final checks | not brought; its theorem is read as Theorem 2.4 of 17, and Parisse cites its Theorem 7.1 |
 | 17 | N. Idrees, G. Pfister, S. Steidel, "Parallelization of modular algorithms", J. Symbolic Comput. 46 (2011) 672–684 | Singular's `modStd` and its verification tests (used in the suite's cross-checks) | held (batch 4, read) |
-| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | not brought |
-| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | not brought; its criterion is read in Hofstadler–Levandovskyy (batch 4) |
+| 18 | C. Traverso, "Gröbner trace algorithms", ISSAC '88, LNCS 358 (1989) 125–138 | Traces of a run, replayed modulo primes | **to bring (decision 74)** |
+| 35 | S. Gao, F. Volny IV, M. Wang, "A new framework for computing Gröbner bases", Math. Comp. 85 (2016) 449–465 | The cover criterion: checking a signature basis without S-pair reductions | **to bring (decision 74)** |
 
 ## Q3. F4 against multi-modular Buchberger (and the walk)
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | not brought |
+| 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | **to bring (decision 74)** |
 | 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (batch 3, read) |
 | 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (batch 3, read) |
 | 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | not brought |
@@ -99,3 +99,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **The reading is closed** (user, 2026-12-12: "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant"; decision 71, which amends decision 69). Never brought: 2, 3, 4, 7, 14, 15, 16, 18, 19, 22, 26, 27, 30, 35 and 36.
 - 2, 3, 16 and 35 are covered in part by other sources, as their rows say.
 - The handoff lists every one of them as unread, so the review can say which matter.
+
+**After Gemini's review** (decision 74; user, 2026-12-12: "Read all three first"): 18, 19 and 35 are to be brought and read before spec §8's design is written. Gao–Volny–Wang is not on arXiv (searched 2026-12-12).

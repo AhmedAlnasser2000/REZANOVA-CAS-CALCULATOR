@@ -192,6 +192,16 @@ The evaluation's other outcomes need no decision, since they follow the review's
 70. **The handoff asks a fifth question: positive-dimensional systems that are not triangular** (user: "Yess ask me for it regarding the fifth question"). It asks how to split such a system into pieces that the parametric answer can describe, exactly, over ℂ and over ℝ. Its ten sources join the reading list.
 71. **The reading is closed after seven batches** (user: "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant"). This amends decision 69. Fifteen listed sources were never brought: 2, 3, 4, 7, 14, 15, 16, 18, 19, 22, 26, 27, 30, 35 and 36. The handoff lists them as unread, so the review can say which matter (the dossier's `sources.md`). The handoff is `w2e-polynomial-systems-handoff.md`.
 
+**User, 2026-12-12, after Gemini's review** (the dossier's `gemini-review.md` and `review-evaluation.md`; §8.5):
+
+72. **The certificate for systems with solutions at infinity is Gao–Volny–Wang's cover criterion on a signature basis** (user: "Cover criterion (Recommended)").
+    - The handoff's own certificate (its §6.2) is withdrawn: Theorem 2.4 of Idrees–Pfister–Steidel fails for inhomogeneous input.
+    - Systems without solutions at infinity use substitution plus the homogenized check: one homogeneous basis modulo p, whose Hilbert polynomial must be D. In the suite that is the Katsura family.
+    - Every other zero-dimensional system uses substitution plus the cover criterion.
+73. **The basis modulo each prime follows the certificate** (user: "Follow the certificate (Recommended)"). Since decision 72 chose the cover criterion, it is a signature algorithm with F4-style reductions.
+74. **The three sources the review names are read before §8's design is written** (user: "Read all three first"): Faugère's F4 (19), Traverso's Gröbner trace (18) and Gao–Volny–Wang (35). The user brings them; none is reachable here (Gao–Volny–Wang is not on arXiv).
+75. **Proving that a positive-dimensional piece has no real point is deferred to W3** (user: "Defer to W3 (Recommended)"). W2e decomposes over ℂ and handles the easy real cases. A piece whose real emptiness is hard gets a typed refusal until then.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1135,4 +1145,21 @@ Positive dimension has one case, Cyclic-4.
   - the RUR is rebuilt in its rational form xᵢ = Qᵢ(t)/m′(t);
   - it is certified over ℚ by substituting into the inputs in that form (Parisse 2021), together with Theorem 2.4 of Idrees–Pfister–Steidel at one prime where the system is in shape position;
   - today's route stays as the fallback, made faster by Rouillier's O(D³) formulas.
-- **Next:** the user sends the handoff out. The reviews are evaluated against the literature (decision 61), and this section's design is written from them.
+- **Next:** the user sent the handoff to Gemini; §8.5 has the outcome.
+
+### 8.5 The review (decisions 72–75)
+
+**Gemini's review** is the dossier's `gemini-review.md`, and its evaluation is `review-evaluation.md`. Its claims were checked in Singular, against the papers read, and by reasoning.
+
+- **The handoff's certificate was unsound.** Theorem 2.4 of Idrees–Pfister–Steidel fails for inhomogeneous input; two counterexamples are in the evaluation.
+- **The homogenized check is sound,** but it covers only systems with no solutions at infinity. In the suite that is the Katsura family, 6 of the 28 zero-dimensional systems.
+- **For the rest,** the certificate is the cover criterion on a signature basis (decision 72). The basis modulo each prime is a signature algorithm with F4-style reductions (decision 73).
+- **Unchanged by the review:**
+  - the verifier's arithmetic in the rational form, with matching by minimal polynomials from resultants;
+  - the linear algebra modulo primes (Wiedemann checked by the degree, dense Krylov as the fallback);
+  - Descartes' rule for the fallback's real count;
+  - MQRR, with the exact check deciding, and Abbott–Bigatti–Robbiano's tuple ordering for primes.
+- **Positive dimension:**
+  - Cyclic-4 is two curves, and its ideal is not radical (six embedded points).
+  - Proving a real piece empty waits for W3 (decision 75).
+- **Next:** the user brings F4, Traverso and Gao–Volny–Wang (decision 74). §8's design is written after they are read.
