@@ -24,12 +24,12 @@ The handoff is written only after every source here has been read (user, 2026-12
 | 5 | A. Bostan, B. Salvy, É. Schost, "Fast algorithms for zero-dimensional polynomial systems using duality", AAECC 14 (2003) 239–272 | Traces and power projections without dense matrix powers | to bring |
 | 6 | X. Dahan, É. Schost, "Sharp estimates for triangular sets", ISSAC 2004, 103–110 | Coefficient sizes of the representations; why gᵥ/g′ is smaller than the inverted form | to bring |
 | 7 | J.-C. Faugère, P. Gianni, D. Lazard, T. Mora, "Efficient computation of zero-dimensional Gröbner bases by change of ordering", J. Symbolic Comput. 16 (1993) 329–344 | FGLM: the multiplication matrices from normal forms | to bring |
-| 8 | J.-C. Faugère, C. Mou, "Sparse FGLM algorithms", J. Symbolic Comput. 80 (2017) 538–569 (arXiv:1304.1238) | Minimal polynomials of sparse multiplication matrices (Wiedemann), the RUR's f | to bring |
-| 9 | J.-G. Dumas, C. Pernet, Z. Wan, "Efficient computation of the characteristic polynomial", ISSAC 2005, 140–147 (arXiv:cs/0501074) | Characteristic polynomials over ℤ and modulo primes; Hessenberg and Krylov methods | to bring |
+| 8 | J.-C. Faugère, C. Mou, "Sparse FGLM algorithms", J. Symbolic Comput. 80 (2017) 538–569 (arXiv:1304.1238) | Minimal polynomials of sparse multiplication matrices (Wiedemann), the RUR's f | held (fetched from arXiv) |
+| 9 | J.-G. Dumas, C. Pernet, Z. Wan, "Efficient computation of the characteristic polynomial", ISSAC 2005, 140–147 (arXiv:cs/0501074) | Characteristic polynomials over ℤ and modulo primes; Hessenberg and Krylov methods | held (fetched from arXiv) |
 | 10 | M. Monagan, "Maximal quotient rational reconstruction: an almost optimal algorithm for rational reconstruction", ISSAC 2004, 243–249 | Rational reconstruction (decision 66) | to bring |
 | 11 | P. S. Wang, M. J. T. Guy, J. H. Davenport, "P-adic reconstruction of rational numbers", SIGSAM Bull. 16(2) (1982) 2–3 | The classical rational reconstruction | to bring |
 | 12 | J. Berthomieu, C. Eder, M. Safey El Din, "msolve: a library for solving polynomial systems", ISSAC 2021 (arXiv:2104.03572) | The whole modular pipeline we measure against | held |
-| 13 | J. Berthomieu, V. Neiger, M. Safey El Din, "Faster change of order algorithm for Gröbner bases under shape and stability assumptions", ISSAC 2022 (arXiv:2202.09226) | msolve's change of order and parametrization | to bring |
+| 13 | J. Berthomieu, V. Neiger, M. Safey El Din, "Faster change of order algorithm for Gröbner bases under shape and stability assumptions", ISSAC 2022 (arXiv:2202.09226) | msolve's change of order and parametrization | held (fetched from arXiv) |
 
 ## Q2. A cheaper membership certificate than tracked cofactors
 
@@ -46,8 +46,8 @@ The handoff is written only after every source here has been read (user, 2026-12
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
 | 19 | J.-C. Faugère, "A new efficient algorithm for computing Gröbner bases (F4)", J. Pure Appl. Algebra 139 (1999) 61–88 | F4 | to bring |
-| 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | to bring |
-| 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | to bring |
+| 20 | B. H. Roune, M. Stillman, "Practical Gröbner basis computation", ISSAC 2012 (arXiv:1206.6940) | Implementation choices measured | held (fetched from arXiv) |
+| 21 | C. Eder, J.-C. Faugère, "A survey on signature-based algorithms for computing Gröbner bases", J. Symbolic Comput. 80 (2017) 719–784 (arXiv:1404.1774) | F5 and signatures against F4 | held (fetched from arXiv) |
 | 22 | S. Collart, M. Kalkbrener, D. Mall, "Converting bases with the Gröbner walk", J. Symbolic Comput. 24 (1997) 465–469 | The walk (decision 33's candidate) | to bring |
 
 ## Q4. Matching claimed coordinates to the RUR's roots
@@ -77,3 +77,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 | 34 | M. Safey El Din, É. Schost, "Polar varieties and computation of one point in each connected component of a smooth real algebraic set", ISSAC 2003, 224–231 | The same, by polar varieties | held (batch 1, read) |
 
 **Batch 1** (2026-12-12) also brought Bernasconi, Mayr, Mnuk, Raab, "Computing the dimension of a polynomial ideal" (TU München, 2002), which is not on the list. It is theoretical (dimension in polynomial space); the practical method is source 30, still to bring. arxiv.org and hal.science were added to the Default environment (user, 2026-12-12).
+
+**Fetched from arXiv** (2026-12-12, after the user allowed arxiv.org): 8, 9, 13, 20 and 21. HAL's document links redirect to inria.hal.science, which the network does not allow, so 1 (Rouillier's RR-3426, HAL `inria-00073264`) still needs bringing.
