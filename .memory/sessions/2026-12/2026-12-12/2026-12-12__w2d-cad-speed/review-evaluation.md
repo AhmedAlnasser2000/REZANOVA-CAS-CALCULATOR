@@ -13,10 +13,10 @@
 ## Summary
 
 Date: 2026-12-12. Two outside reviews of `docs/architecture/equation/w2d-cad-speed-handoff.md` were brought by the user, from Gemini and from GPT Astra 6.3:
-- **Review A:** `review-a.md`.
-- **Review B:** `review-b.md`, "Austere Review".
+- **Review A:** `review-a.md`, from GPT Astra 6.3.
+- **Review B:** `review-b.md`, "Austere Review", from Gemini.
 
-Which reviewer wrote which is to be confirmed by the user. Both are kept verbatim.
+The user named the reviewers. Both reviews are kept verbatim.
 
 **How they were checked:**
 - **Exactly:** every algebraic claim that can be computed, in SymPy 1.14.0 (a scratch environment, a cross-check tool only).
@@ -219,48 +219,69 @@ This confirms review A's rule: the Lazard evaluation gives the sections; the ori
 - **The definition of sotd** (A).
 - **"Strzeboński's exact zero test"** (A, B; annotated in 3/n).
 
-## Papers for the user, by priority
+## Papers brought by the user afterwards
 
-Already read from earlier uploads: Strzeboński–Tsigaridas 2011 (arXiv v2) and McCallum–Parusiński–Paunescu 2019 (Definition 2.6, Remark 2.8).
+**Already in hand from earlier uploads:**
+- Strzeboński–Tsigaridas 2011 (arXiv v2);
+- McCallum–Parusiński–Paunescu 2019 (Definition 2.6, Remark 2.8).
 
-1. **A. Strzeboński, J. Symbolic Comput. 41 (2006)**, "Cylindrical algebraic decomposition using validated numerics": the exact-fallback design both reviews describe.
-2. **G. E. Collins, H. Hong, J. Symbolic Comput. 12 (1991)**, partial CAD: trial evaluation and the order of cells (ours is close; to confirm sectors first).
-3. **H. Iwane, H. Yanami, H. Anai, SNC 2011**, §4.2 (Lemma 3), §§5.1–5.3, Lemma 5: avoiding algebraic work in lifting. The SNC 2009 paper with K. Yokoyama is optional.
-4. **Sectors only:**
+**Brought on 2026-12-12:**
+1. **J. H. Davenport, A. Nair, G. Sankaran, A. K. Uncu, ISSAC 2023** (arXiv 2302.05813v2), "Lazard-style CAD and equational constraints". This answers review A's question about our reduced constraint projection.
+   - **What today's code does** (`cad/projection.rs`): it projects the top level by P_L(E) ∪ {res(e, g)}, citing Nair, Davenport and Sankaran 2019. When a constraint factor nullifies, it recomputes with the full projection.
+   - **Off curtains:** Theorem 3.3 (stated for the Brown–McCallum projection; footnote 4 says Nair's thesis, Chapter 4, proves it for Lazard's) makes every non-constraint polynomial sign-invariant on the constraint's sections.
+   - **On curtains:**
+     - P_L(E) is in the reduced projection, so the decomposition below is lex-least invariant for it. Each element of E is therefore Lazard-delineable there, with a constant valuation on each cell (McCallum–Parusiński–Paunescu, Definition 2.10).
+     - So a curtain shows at every sample of its cell, and checking samples is complete.
+     - The fallback, the full Lazard projection, is valid by McCallum–Parusiński–Paunescu.
+   - **No change is needed.**
+   - **Recorded for W3:**
+     - at point curtains, lifting by f_α·g_α keeps the reduction (Theorem 4.1);
+     - several constraints need a recursive operator and re-projection over curtains (§5). This supports moving review B's lower-level constraints to W3.
+2. **H. Iwane, H. Yanami, H. Anai, K. Yokoyama, SNC 2009** (the paper review B cites for swell). §2.3–2.4 says successive (tower) representation is "superior to representation by primitive elements, since the latter is frequently suffered from overwhelming coefficient swells". It uses dynamic evaluation instead:
+   - arithmetic modulo a radical ideal, not necessarily maximal;
+   - a zero divisor splits the ideal, and the isolating intervals choose the branch.
+
+   The claim is qualitative; its tables compare whole systems. **Decision 45:** decision 38 stands, and Gate 0 measures the swell.
+3. **A. Strzeboński, E. P. Tsigaridas, ISSAC 2011, the published version:** the same Theorems 8, 10 and 11, Remark 6, and Tables 1–4 as the arXiv copy.
+4. **arXiv 1607.00264v2:** the arXiv copy of McCallum–Parusiński–Paunescu.
+5. **arXiv 2410.23948v1:** "Transformers to predict the applicability of symbolic integration routines" (Barket, Shafiq, England, Gerhard). It is not about CAD. The ordering paper this list asked for is Pickering, del Río Almajano, England and Cohen, J. Symbolic Comput. 123 (2024); I believe its arXiv number is 2304.12154, not checked.
+
+## Papers still wanted, by priority
+
+1. **A. Strzeboński, J. Symbolic Comput. 41 (2006)**, "Cylindrical algebraic decomposition using validated numerics".
+2. **G. E. Collins, H. Hong, J. Symbolic Comput. 12 (1991)**, partial CAD.
+3. **Sectors only:**
    - S. McCallum, The Computer Journal 36(5) (1993);
    - A. Strzeboński, J. Symbolic Comput. 29(3) (2000);
-   - D. J. Wilson, R. J. Bradford, J. H. Davenport, M. England, Math. Comput. Sci. 8(2) (2014), Definition 4 and Algorithm 3.
-5. **J. H. Davenport, A. Nair, G. Sankaran, A. K. Uncu, ISSAC 2023** (arXiv 2302.05813), Theorems 3.3 and 4.1: our reduced constraint projection on nullified cells.
-6. **Ranking:**
-   - L. Pickering, T. del Río Almajano, M. England, K. Cohen, J. Symbolic Comput. 123 (2024), Tables 8–10;
+   - D. J. Wilson, R. J. Bradford, J. H. Davenport, M. England, Math. Comput. Sci. 8(2) (2014).
+4. **Ranking:**
+   - Pickering et al., J. Symbolic Comput. 123 (2024);
    - T. del Río, M. England, CASC 2022.
-7. **C. W. Brown, MOTS 2002.1**, §§2.3 and 6.2, and H. Baker's thesis §7.1.2: the cost of primitive elements, and QEPCAD B's sample points.
-8. **M. England, R. Bradford, J. H. Davenport, J. Symbolic Comput. 100 (2020)**: several and implicit constraints (needed only if item 3 of B's proposals stays in W2d).
-9. **A. Strzeboński, E. P. Tsigaridas, ISSAC 2012:** needed only if the tower route is chosen.
+5. **H. Iwane, H. Yanami, H. Anai, SNC 2011:** the sequel to item 2 above.
+6. **C. W. Brown, MOTS 2002.1**, §§2.3 and 6.2, and H. Baker's thesis §7.1.2.
 
 Optional:
-- Brown–Davenport, ISSAC 2007;
-- Dolzmann–Seidl–Sturm 2004 §2.1;
-- Abbott's quadratic interval refinement;
-- England et al., ICMS 2014.
+- England–Bradford–Davenport 2020 (W3);
+- Strzeboński–Tsigaridas 2012 (only if the tower returns);
+- Brown–Davenport 2007;
+- Dolzmann–Seidl–Sturm 2004;
+- Abbott's quadratic interval refinement.
 
-## Decisions for the user
+## Decisions taken (user, 2026-12-12; `docs/architecture/equation/w2-spec.md` decisions 38–45)
 
-1. **The lifting route:**
-   - the parent's field, built lazily;
-   - square-free decomposition with gcd splitting;
-   - the linear short-circuit;
-   - direct isolation and the repaired norm both built, chosen by measurement;
-   - the tower deferred.
-2. **The verifier:**
-   - its strength: keep re-derivation and say so, or make it a proof (rows XOR answer, or the answer's polynomials in the projection);
-   - the policy where only one legal order exists;
-   - one ranked attempt.
-3. **B's lifting additions:**
-   - sectors only, and sectors first, in W2d;
-   - lower-level and implicit constraints, and linear-constraint substitution, in W3.
-4. **Homogeneity's scope:**
-   - bound variables now, with the even-degree branch merge;
-   - region answers as cones, and weighted homogeneity, later.
-5. **The modular nonzero filter:** now, or decided at Gate 0.
-6. **Gate 0 first** (exclusive work counts and replayable fibre captures) and the reviews' quick experiments, before any new path.
+38. **The lifting route:**
+    - the parent's field, built lazily;
+    - square-free decomposition with gcd splitting;
+    - the linear short-circuit;
+    - direct isolation and the repaired norm both built, chosen by measurement;
+    - the tower deferred.
+39. **The verifier:**
+    - it keeps re-derivation strength and says so;
+    - legal ranked orders, one attempt;
+    - the proof route and the certificate verifier for a later gate.
+40. **Where only one legal order exists,** the same order is reused and recorded.
+41. **Bound levels:** sectors only, and sectors first, in W2d. Lower-level and implicit constraints, and linear-constraint substitution, go to W3.
+42. **Homogeneity:** bound variables now. Region cones and weighted homogeneity are decided from Gate 0's counts.
+43. **The modular nonzero filter:** decided at Gate 0.
+44. **Gate 0 first.**
+45. **Decision 38 stands after Iwane et al. 2009,** and Gate 0 measures the swell.

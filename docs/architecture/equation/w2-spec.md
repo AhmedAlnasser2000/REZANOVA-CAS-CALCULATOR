@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37); its handoff to Gemini comes first.** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–45, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -28,7 +28,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
-| **W2d** | CAD speed: fibres over ℚ(α), the exact zero test, nonzero signs, verifier orders, homogeneity by cases (decisions 33–37; was W2e, moved first by the profile) |
+| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–45, §7; was W2e, moved first by the profile) |
 | W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
 
 **Rules carried over:**
@@ -116,6 +116,20 @@ The evaluation's other outcomes need no decision, since they follow the review's
 35. **Fibres over ℚ(α) are part of W2d** (user: "Add it to W2d (Recommended)"): the largest measured cost (up to 19.9·10⁹ units) is the fibre over an algebraic sample point by the tensor-product norm; W2b left it open (§5.5).
 36. **Virtual substitution moves to W3** (user: "Move it to W3 (Recommended)"): none of the measured stops needs it; it sits in front of W3's quantifier-elimination stack.
 37. **All eight stress cases enter the benchmark** (user: "All as benchmark cases"): IMO 2006 P3 with its published answer M ≥ 9√2/32; the seven three-variable regions with written answers, checked by the engine's verifier and by QEPCAD B (cross-check only, never a referee).
+
+**User, 2026-12-12, on W2d's design** (after two outside reviews of the [handoff](w2d-cad-speed-handoff.md): review A from GPT Astra 6.3, review B from Gemini; both verbatim with one evaluation in `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/`):
+
+38. **The lifting route: a lazy field, both isolators, chosen by measurement** (user: "Lazy field, measured (Recommended)"). The parent's number field is built only when a child is lifted over a cell with algebraic coordinates; fibres get a square-free decomposition with gcd splitting, never a general factorization; degree-1 fibres are solved directly; direct isolation over the field and the norm of each square-free block are both built, the default set by measurement. The triangular tower without a primitive element (Strzeboński–Tsigaridas 2012) is deferred.
+39. **The verifier keeps re-derivation strength and says so** (user: "Keep it, label it (Recommended)"). Its second decomposition uses legal orders only (quantifier blocks respected, a distinct whole tuple), ranked cheaply, in one full attempt. A proof-strength verifier (the rows XOR the answer, or the answer's polynomials in the second projection) and review B's certificate verifier are recorded for a later gate.
+40. **Where only one legal order exists, the second decomposition reuses it and the proof record says so** (user: "Same order, recorded (Recommended)"); no output or grade changes.
+41. **Bound levels lift sectors only for closed formulas under ∀ and open ones under ∃, and sectors first otherwise** (user: "Sectors only (Recommended), Sectors first (Recommended)"). Equational-constraint lifting at lower levels with implicit constraints, and linear-constraint substitution, go to W3.
+42. **Homogeneity for bound variables now; region cones and weighted homogeneity decided from Gate 0's counts** (user: "Bound now; count, decide later (Recommended)"). Either can be added later without discarding W2d's work.
+43. **The modular nonzero filter is decided at Gate 0** (user: "Decide at Gate 0 (Recommended)"), by counting enclosures that keep 0 for nonzero values.
+44. **Gate 0 first** (user: "Gate 0 first (Recommended)"): exclusive work counts, replayable captures of the worst fibres and the reviews' quick experiments, before any new path is built.
+45. **Decision 38 stands after Iwane, Yanami, Anai and Yokoyama (SNC 2009), and Gate 0 measures the field's swell** (user: "Keep 38; Gate 0 measures swell (Recommended)"). That paper reports that the primitive-element representation "frequently suffered from overwhelming coefficient swells", and uses a tower with dynamic evaluation instead. Gate 0 measures W2b's field build on the stress cases' deepest cells (the bit sizes of the field's polynomial and of each coordinate, and the work) before any lifting code. If swell dominates, the tower with dynamic evaluation comes back as a decision.
+
+The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
+
 ## 3. W2a: the factoring base
 
 ### 3.1 The profile (the slow-runs plan: W2 profiles the run it claims at its start)
@@ -592,3 +606,206 @@ W2c was built on `claude/w2c-several-variables`. The dossier is `.memory/session
 - **The parked slow runs were not run** (they stay parked until SLOWRUNS1, as above). Their recorded outputs may go stale where W2c applies; SLOWRUNS1 checks them.
 - **√(−4(a − 1))/2 for √(1 − a):** the radical's simplification is the simplifier's (W5, SIMPLIFY-DESIGN1), not the factorizer's.
 - **Monagan–Tuncer** (sparse inputs with many variables) waits until W2d or W5 meets them (decision 22).
+
+## 7. W2d: CAD speed
+
+The profile (`.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/profile.md`) put the stopping cases' work in four places:
+- fibres over algebraic sample points (the tensor norm, its isolation and the candidates' filter);
+- zero signs refined to Liouville's bound;
+- the verifier's second decomposition;
+- nonzero signs at high precision.
+
+### 7.1 The reviews' outcome
+
+Two outside reviews of the [handoff](w2d-cad-speed-handoff.md): review A (GPT Astra 6.3) and review B (Gemini). Both are kept verbatim, with one evaluation, in `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/`. The evaluation checked them exactly, against our code, by reasoning, and against two papers in hand (Strzeboński–Tsigaridas 2011, arXiv 1101.4369v2; McCallum–Parusiński–Paunescu 2019).
+
+**Corrections to the handoff:**
+- **The verifier is not a proof.** Step 2 checks one sample per cell of a second decomposition built from the rows' polynomials. With early truth, one padded point stands for a whole cylinder. An answer wrong inside a cell, away from its sample, passes. This is re-derivation strength, as the module says (decision 39).
+- **The top level already lifts only the equational constraint's sections,** and its sectors are false (`cad/decompose.rs`). The handoff's §3 omitted this.
+- **"Quantifiers lifted in full, every cell, no early truth" holds only for quantified problems.** Quantifier-free problems get early truth and the constraint reduction in the verifier too (`decompose(store, &p, quantified)`). The draft's §6.4 item 3 ("the full lifting, every cell") would have removed that, so it is withdrawn.
+- **Trial evaluation and simple sector samples are already in place:**
+  - every cell evaluates the formula three-valued with the signs known so far;
+  - bound levels stop at the first deciding cell;
+  - `sector_sample` takes integers outside the roots and `simplest_between` inside.
+- **The draft's homogeneity had a parity error.** Scaling by 1/|v| > 0 flips no sign, for any degree.
+- **A separation bound is not a starting precision.**
+- **sotd was misdefined.** It sums the total degrees of the monomials of every projection set.
+- **"Strzeboński's exact zero test" is not a named method.** Strzeboński 2006 is validated numerics with an exact fallback.
+- **Case 8's equality point gave the minimum.** It was corrected in the benchmark.
+
+**Papers brought by the user afterwards** (read in full where cited):
+- **Davenport, Nair, Sankaran and Uncu, ISSAC 2023** (arXiv 2302.05813v2), "Lazard-style CAD and equational constraints": it confirms today's top-level constraint projection, P_L(E) ∪ {res(e, g)}.
+  - **Off curtains:** Theorem 3.3 (Brown–McCallum form; the Lazard form is Nair's thesis, Chapter 4) makes every g sign-invariant on the sections of E.
+  - **On curtains:** E's lex-least valuation is constant on the cells, which makes it Lazard-delineable (McCallum–Parusiński–Paunescu, Definition 2.10). So a curtain shows at every sample of its cell, and our fallback to the full projection (valid by McCallum–Parusiński–Paunescu) is sound.
+  - **Further results, recorded for W3 (§7.4):**
+    - at point curtains, lifting by f_α·g_α keeps the reduction (Theorem 4.1);
+    - several constraints need a recursive operator and re-projection over curtains (§5).
+- **Iwane, Yanami, Anai and Yokoyama, SNC 2009:** successive (tower) representation with dynamic evaluation, against primitive elements' swell (decision 45).
+- **Strzeboński–Tsigaridas, ISSAC 2011, the published version:** the same theorems, remark and tables as the arXiv copy.
+- **Not CAD:** arXiv 2410.23948 (machine learning for symbolic integration). The ordering paper (Pickering et al. 2024) is still to come.
+
+**From Strzeboński–Tsigaridas 2011:**
+- **Bounds:** the norm method costs Õ_B(N¹⁰) (Theorem 8), Sturm Õ_B(N⁸) (Theorem 10), and Sagraloff's modified Descartes Õ_B(N⁷) (Theorem 11).
+- **Timings (§5):** the norm is faster at low extension degree, and direct isolation as the degree grows.
+- **So the crossover is measured** on our own fibres (decision 38).
+
+### 7.2 The design
+
+#### 7.2.1 Fibres over a lazy field (decision 38)
+
+A cell whose sample has algebraic coordinates α = (α₁, …, α_{k−1}) gets a field K = ℚ(θ) ⊇ ℚ(α) only when one of its children is lifted. That is, never for a level-n cell, and never for a cell whose truth is already fixed.
+- **K is W2b's tower:** `decision/primitive_element.rs::primitive_element`, with arithmetic and gcds in `algebra/number_field.rs`.
+- **The fibre f(α, xₖ)** has its coefficients reduced in K. If every coefficient is 0, the fibre is nullified, and the Lazard evaluation gives its sections, as today.
+- **Degree 1, a·xₖ + b with a ≠ 0** (decided exactly in K): the root is −b/a ∈ K.
+- **Higher degree:**
+  1. a square-free decomposition over K (`NumberField::square_free`);
+  2. then gcd splitting across the level's basis polynomials into pairwise coprime blocks. Each block records the basis polynomials it divides, with their multiplicities.
+- **The blocks' roots are distinct,** so ordering roots of different blocks by refinement always terminates, with no zero test. A root shared by two basis polynomials is found structurally, by their gcd over K. Today it is found by an exact comparison.
+
+**Isolation of a block h ∈ K[xₖ]:**
+- **(a) The repaired norm.**
+  - Steps:
+    1. N(h) = res_θ(μ, h) ∈ ℚ[xₖ];
+    2. the real roots of its square-free part are isolated (`real_roots_z`);
+    3. an isolator (l, r) is kept exactly when h(l) and h(r) differ in sign.
+  - Correct because:
+    - every root of h is a root of N(h);
+    - an isolator of one root of N(h) holds at most one root of h, and that root is simple since h is square-free, so h changes sign across it;
+    - l and r are not roots of N(h), hence not of h, so their signs are nonzero and decided by refinement.
+
+  This is Strzeboński–Tsigaridas 2011, §3.2.
+- **(b) Direct isolation over K.**
+  - Descartes's rule on the Möbius transform (1 + u)^d·h((l + r·u)/(1 + u)), whose coefficients are elements of K.
+  - Each coefficient's sign: exactly 0 if it reduces to 0 in K; otherwise refined until certain, which terminates because the value is nonzero.
+  - The starting interval comes from a Cauchy bound on enclosures of the coefficients.
+
+**Each root becomes today's exact value** (its minimal polynomial over ℚ, with an isolating interval), so the decomposition's data model is unchanged:
+- **the minimal polynomial** is the irreducible factor over ℤ of the block's norm that changes sign on the isolator;
+- **the norm** has degree deg h·[K:ℚ], far below today's tensor norm;
+- **W2a's van Hoeij** factors it.
+
+Whether a root keeps a relative form (its block over K) to skip that factoring is for the measurement (§7.3).
+
+#### 7.2.2 Signs (no decision needed; outputs unchanged)
+
+**Known zeros:**
+- at a section's sample, every basis polynomial recorded on the section is 0;
+- on a nullified cylinder, the nullified polynomial is 0 at every sample.
+
+Truth uses the original polynomials: the Lazard evaluation gives only the sections (McCallum–Parusiński–Paunescu 2019, Definition 2.6 and Remark 2.8).
+
+**The stack sign sweep.**
+- **Setup:** each basis polynomial g at level k that is tracked in the stack (all of them, except at a top level reduced by the equational constraint) has all of its real roots among the stack's sections, with multiplicities from the square-free blocks.
+- **The sweep:**
+  1. g's sign on the rightmost sector is the sign of its first nonvanishing coefficient at α. That is the leading coefficient, whose sign is known from lower levels, unless the leading coefficient vanishes at α; then the fibre computation decides it exactly in K.
+  2. Moving left, the sign is 0 at a root of g, and it flips across a root of odd multiplicity.
+  3. On the leftmost sector the result must equal (−1)^deg·sgn(lc). This is a built-in check, since complex roots come in pairs.
+- **Soundness:** by continuity of g on each sector.
+- **An atom's sign** is the product of the signs of its irreducible factors (basis polynomials, recorded at projection) and its constant.
+
+**Exact zero decisions where the sweep does not reach.** These are a non-constraint polynomial q at a constraint's section β, the verifier's rows, and leading coefficients.
+- β is a root of a square-free block h over K, with an isolator.
+- Take g = gcd(h, q(α, ·)) over K. Then q(α, β) = 0 exactly when g has a root in β's isolator, which is a sign change of g there (g divides a square-free h, so its roots are simple).
+- Otherwise the value is nonzero, and refinement decides its sign.
+
+No Liouville threshold is needed. Liouville's bound stays only as a counted fallback, for a value no exact test covers.
+
+**Hard nonzero signs:**
+- **The signed resultant:** at a linear section, sgn q(−B/A) = sgn(res(A·x + B, q))·sgn(A)^deg q, when projection supplied the exact expression. In K, the value is computed directly.
+- **A local Sturm–Tarski query:** the sign variations of the signed remainder sequence of (h, h′·q), at l minus at r, give sgn q(β). Signed remainders only, since pseudo-remainders can flip signs.
+- **Adaptive precision** from 64 bits, doubling, with `algebraic/refine.rs::quadratic` on every path. Refinements are cached by exact root identity, separately for the solver and the verifier.
+- **The modular nonzero filter** waits for decision 43: a nonzero residue modulo a word prime q, with q not dividing μ's leading coefficient or any denominator, proves the value nonzero; a zero residue proves nothing.
+
+#### 7.2.3 Bound levels (decision 41)
+
+- **Sectors first:** a bound level's stack is tried at its sectors (rational samples) before its sections, and stops at the first deciding cell. This is sound, since ∀ and ∃ range over a finite set of cells.
+- **Sectors only:**
+  - the case: below a free cell, the bound block's formula (after negation normal form) is closed (≤, ≥, = joined by ∧, ∨) under ∀, or open (<, >, ≠) under ∃;
+  - the rule: only sectors are lifted at the bound levels;
+  - why it is sound: a nonempty open set meets a full-dimensional cell, which is a sector at every bound level, has a rational sample there, and is sign-invariant over the free sample (McCallum 1993; Strzeboński 2000; the papers are to be read).
+  - In IMO P3, F ≤ M·Q² is closed under ∀. At M's algebraic section the bound fibres still have coefficients in ℚ(√2); the tower does not grow.
+- **Neither change applies in `full` mode** (the verifier's quantified pass), which checks them.
+
+#### 7.2.4 Homogeneity for bound variables (decision 42)
+
+**When it applies:** every atom is homogeneous of some degree dᵢ in a set S of variables, and every variable of S is bound.
+
+**The split** is made on the outermost variable v of S; the other variables of S must be bound at or after v's block. Three cases:
+- **v > 0 and v < 0:** every variable of S is scaled by 1/|v|. Since |v|^dᵢ > 0, no atom's sign changes, for any of the six relations, and v becomes 1 or −1.
+- **v = 0:** substituted, and the split recurses on S ∖ {v}.
+- **Combining:** the cases are joined by ∧ for ∀ and by ∨ for ∃.
+
+**Proof:** for fixed v ≠ 0, ṽⱼ ↦ |v|·ṽⱼ is a bijection of ℝ through the later quantifiers.
+
+**When every atom has even degree,** the v < 0 case equals the v > 0 case after ṽ ↦ −ṽ, and is dropped. IMO P3 then needs the cases c = 1 and c = 0.
+
+**Outputs are unchanged** (truth values only). Region cones (free variables) and weighted homogeneity wait for Gate 0's counts.
+
+#### 7.2.5 The verifier (decisions 39 and 40)
+
+- **Legal orders only:** the free variables first, then the quantifier blocks in order, with permutations within a block, and a whole tuple different from the solver's.
+- **Ranking:** gmods (del Río–England, CASC 2022) and Brown's measure, with sotd measured beside them. Brown's measure eliminates first the variable of lowest degree, breaking ties by the total degree of the terms that contain it, then by their number.
+- **One ranked full attempt.** An order that stops is not evidence; a finished one that disagrees is a failure.
+- **Where only one legal order exists,** the second decomposition reuses it and the proof record says so.
+- **The verifier's text says "re-derived".** Any recorded output that changes is listed for approval.
+
+### 7.3 Gate 0 (decision 44)
+
+Measurement only, under feature `profile`:
+- **Exclusive work counts:** a stack of open sections, so each section's work excludes its children's.
+- **New sections:**
+  - the norm (`eliminate`), the norm's isolation, factoring, and the candidates' filter;
+  - `sign_at_point`, split by kind of zero: the section's own polynomial, another basis polynomial, a non-basis atom, a nullified cylinder;
+  - the verifier's two steps.
+- **Replayable captures** of each stress case's worst fibres (as JSON fixtures for `tests/cad_measure.rs`).
+- **The field's swell** (decision 45): W2b's field build on the stress cases' deepest cells (the bit sizes of the field's polynomial and of each coordinate, and the work).
+- **How often the constraint's curtain falls back** to the full projection (`Lift::Nullified`).
+- **Experiments:**
+  - every legal verifier order for cases 5–7;
+  - the share of exact sample signs that known zeros and the sweep would remove;
+  - the number of enclosures that keep 0 for a nonzero value (decision 43);
+  - the benchmark and recorded cases that region cones or weighted homogeneity would help (decision 42).
+- **The report:** the dossier's `gate0.md`. The build order follows its counts.
+
+### 7.4 Recorded for later
+
+- **W3:**
+  - equational-constraint lifting at lower levels, with implicit constraints (England–Bradford–Davenport 2020; Davenport–Nair–Sankaran–Uncu 2023 §5);
+  - point curtains of the constraint lifted by f_α·g_α instead of falling back (Davenport–Nair–Sankaran–Uncu 2023, Theorem 4.1);
+  - linear-constraint substitution (virtual substitution's degree-1 case, decision 36);
+  - TTICAD and local projections;
+  - a proof-strength verifier, and review B's certificate verifier (samples, stack completeness, delineability).
+- **Deferred unless measured:** the triangular tower (Strzeboński–Tsigaridas 2012) with dynamic evaluation (Iwane et al. 2009), back as a decision if Gate 0 shows swell (decision 45). Thom encodings are not planned.
+
+### 7.5 Tests and measurement (planned)
+
+- **Unit tests, with exact checks:**
+  - fibres over K against the tensor norm (random and constructed samples: repeated roots, nullified, linear);
+  - known zeros;
+  - exact zero decisions against Liouville refinement;
+  - the sweep against `sign_at_point`;
+  - the signed resultant;
+  - Sturm–Tarski;
+  - sectors only and sectors first against full stacks;
+  - the homogeneity split against the unsplit decision;
+  - legal orders.
+- **Measurement** (`tests/cad_measure.rs`, ignored): the eight stress cases and every recorded CAD run, old path against new, in work and native time.
+- **Recorded vectors:** outputs are expected unchanged, and any change is listed for approval. The work pins are re-pinned with approval, under both digit sizes.
+- **Mutations** (from the plan and both reviews), each on a finite budget:
+  - a known zero taken for a nonzero;
+  - a field zero test skipped;
+  - a root assigned to the wrong block;
+  - an even multiplicity dropped;
+  - overlapping roots merged;
+  - the wrong conjugate selected;
+  - a square-free quotient treated as a field;
+  - a leading sign erased;
+  - a Lazard residual used for truth;
+  - sectors only on an open ∀ formula;
+  - sectors first stopping an ∃ on a false cell;
+  - a homogeneity pivot that is not outermost;
+  - the charts merged for an odd atom;
+  - a verifier order crossing quantifier blocks;
+  - a warm cache across runs;
+  - the norm path forced (answers identical).
+- **Playwright** on the Equation page for the cases that now finish.

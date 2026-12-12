@@ -12,7 +12,7 @@
 
 ## Provenance
 
-Brought by the user on 2026-12-12, one of two outside reviews of `docs/architecture/equation/w2d-cad-speed-handoff.md` (the user named Gemini and GPT Astra 6.3 as the reviewers; which one wrote this review is to be confirmed). Kept verbatim below; the evaluation of both reviews is `review-evaluation.md`, and the second review is `review-b.md`.
+Brought by the user on 2026-12-12, one of two outside reviews of `docs/architecture/equation/w2d-cad-speed-handoff.md` (by GPT Astra 6.3, as the user confirmed). Kept verbatim below; the evaluation of both reviews is `review-evaluation.md`, and the second review is `review-b.md`.
 
 ---
 

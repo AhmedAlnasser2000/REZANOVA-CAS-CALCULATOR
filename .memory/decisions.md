@@ -4519,3 +4519,13 @@
   - **Fibres over ℚ(α), by W2b's number-field factoring, are part of W2d** (user: "Add it to W2d (Recommended)"): the largest measured cost.
   - **Virtual substitution moves to W3** (user: "Move it to W3 (Recommended)").
   - **All eight stress cases enter the benchmark** (user: "All as benchmark cases"): IMO 2006 P3 with its published answer; the seven regions with written answers checked by the verifier and QEPCAD B.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2d's design, after two outside reviews (`docs/architecture/equation/w2-spec.md` decisions 38–45, §7; `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2d-cad-speed/review-evaluation.md`):
+  - **A lazy field, both isolators, chosen by measurement** (user: "Lazy field, measured (Recommended)"); the triangular tower deferred.
+  - **The verifier keeps re-derivation strength and says so** (user: "Keep it, label it (Recommended)"): legal ranked orders, one attempt; the proof route and the certificate verifier for later.
+  - **Where only one legal order exists, it is reused and recorded** (user: "Same order, recorded (Recommended)").
+  - **Sectors only and sectors first at bound levels in W2d** (user: "Sectors only (Recommended), Sectors first (Recommended)"); lower-level and implicit constraints and linear substitution to W3.
+  - **Homogeneity for bound variables now; region cones and weighted homogeneity decided from Gate 0's counts** (user: "Bound now; count, decide later (Recommended)").
+  - **The modular nonzero filter decided at Gate 0** (user: "Decide at Gate 0 (Recommended)").
+  - **Gate 0 first** (user: "Gate 0 first (Recommended)").
+  - **Decision 38 stands after Iwane et al. 2009; Gate 0 measures the field's swell** (user: "Keep 38; Gate 0 measures swell (Recommended)").
+  - **Reviewers:** review A from GPT Astra 6.3, review B from Gemini (user).
