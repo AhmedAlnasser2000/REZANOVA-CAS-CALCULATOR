@@ -65,11 +65,11 @@ Today a positive-dimensional system is solved only when its lex basis is already
 
 | # | Source | Why | Status |
 | --- | --- | --- | --- |
-| 25 | D. Lazard, "A new method for solving algebraic systems of positive dimension", Discrete Appl. Math. 33 (1991) 147–160 | Triangular decomposition of positive-dimensional systems | to bring |
+| 25 | D. Lazard, "A new method for solving algebraic systems of positive dimension", Discrete Appl. Math. 33 (1991) 147–160 | Triangular decomposition of positive-dimensional systems | held (batch 2, read) |
 | 26 | M. Kalkbrener, "A generalized Euclidean algorithm for computing triangular representations of algebraic varieties", J. Symbolic Comput. 15 (1993) 143–167 | Regular chains by a generalized Euclid | to bring |
 | 27 | P. Aubry, D. Lazard, M. Moreno Maza, "On the theories of triangular sets", J. Symbolic Comput. 28 (1999) 105–124 | Which triangular sets describe a variety exactly | to bring |
-| 28 | C. Chen, M. Moreno Maza, "Algorithms for computing triangular decomposition of polynomial systems", J. Symbolic Comput. 47 (2012) 610–642 | Maple's RegularChains decomposition, as implemented | to bring |
-| 29 | P. Gianni, B. Trager, G. Zacharias, "Gröbner bases and primary decomposition of polynomial ideals", J. Symbolic Comput. 6 (1988) 149–167 | Decomposition through Gröbner bases, the route nearest today's code | to bring |
+| 28 | C. Chen, M. Moreno Maza, "Algorithms for computing triangular decomposition of polynomial systems", J. Symbolic Comput. 47 (2012) 610–642 | Maple's RegularChains decomposition, as implemented | held (batch 2, read) |
+| 29 | P. Gianni, B. Trager, G. Zacharias, "Gröbner bases and primary decomposition of polynomial ideals", J. Symbolic Comput. 6 (1988) 149–167 | Decomposition through Gröbner bases, the route nearest today's code | held (batch 2, read) |
 | 30 | H. Kredel, V. Weispfenning, "Computing dimension and independent sets for polynomial ideals", J. Symbolic Comput. 6 (1988) 231–247 | Dimension and the free unknowns from leading terms | to bring |
 | 31 | W. Decker, G.-M. Greuel, G. Pfister, "Primary decomposition: algorithms and comparisons", *Algorithmic Algebra and Number Theory*, Springer (1999) 187–220 | The methods compared, with Singular's experience | held (batch 1, read) |
 | 32 | G. Lecerf, "Computing the equidimensional decomposition of an algebraic closed set by means of lifting fibers", J. Complexity 19 (2003) 564–596 | Equidimensional decomposition without full primary decomposition | held (batch 1, read) |
@@ -79,3 +79,5 @@ Today a positive-dimensional system is solved only when its lex basis is already
 **Batch 1** (2026-12-12) also brought Bernasconi, Mayr, Mnuk, Raab, "Computing the dimension of a polynomial ideal" (TU München, 2002), which is not on the list. It is theoretical (dimension in polynomial space); the practical method is source 30, still to bring. arxiv.org and hal.science were added to the Default environment (user, 2026-12-12).
 
 **Fetched from arXiv** (2026-12-12, after the user allowed arxiv.org): 8, 9, 13, 20 and 21. HAL's document links redirect to inria.hal.science, which the network does not allow, so 1 (Rouillier's RR-3426, HAL `inria-00073264`) still needs bringing.
+
+**Batch 2** (2026-12-12) brought 25, 28 and 29. It also brought two sources not on the list: Li, Moreno Maza, Schost, "Fast arithmetic for triangular sets: from theory to practice" (J. Symbolic Comput. 44, 2009), and Bächler, Gerdt, Lange-Hegermann, Robertz, "Algorithmic Thomas decomposition of algebraic and differential systems" (arXiv:1108.0817).

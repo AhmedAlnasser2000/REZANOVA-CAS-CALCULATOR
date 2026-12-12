@@ -80,3 +80,95 @@ The sources the user brings, in seven batches of five (user, 2026-12-12), are re
 
   Over ℝ, the distance function (33) is deterministic; polar varieties (34) need a certificate for their coordinate change.
 - **Q1 and Q4:** two independent sources (Lecerf's Kronecker parametrization; the RUR's ARUR) describe the derivative form gᵥ/f′ as the natural one. Our verifier's inverted form is the one with large coefficients (Gate 0: up to 17 times the bits).
+
+## Batch 2 (2026-12-12): triangular decompositions
+
+### 25. Lazard, "A new method for solving algebraic systems of positive dimension" (Discrete Appl. Math. 33, 1991; read in full)
+
+- **Representation:**
+  - **Triangular sets** (Definition 3.2): weakly triangular, reduced, normalized, square-free and primitive. Variables are algebraic (the main variable of some fᵢ) or transcendental (free).
+  - **Prime ideals** correspond one to one with towers, each described by a unique triangular set (Proposition 3.3). The ideal is T : H^∞, with H the product of the leading coefficients (Proposition 3.4).
+  - **The quasi-component** is W(T) = V(T) ∖ V(H) (Definition 4.2). **Every algebraic set is a finite union of quasi-components,** irredundantly and uniquely into irreducible ones for a fixed variable order (Theorem 4.3).
+- **It is a good parametrization of the answer:** choose transcendental variables freely, away from the zeros of the leading coefficients, and algebraic ones as roots of their polynomial (§4). That is the shape of our parametric solution sets (free parameters, values, constraints), generalized to several nonlinear levels.
+- **Computation:** incremental (intersect, augment), with the D5 principle. It splits when a zero-divisor appears, with subresultant gcds modulo a triangular set. There is no coordinate change and no factoring in extensions. Redundant components are removed by an inclusion test (Procedure 7).
+- **Limits:** not implemented, no proofs, complexity unknown, procedures "far from optimized" (§6).
+- **Fit:** exact and deterministic.
+
+### 29. Gianni, Trager, Zacharias, "Gröbner bases and primary decomposition of polynomial ideals" (J. Symbolic Comput. 6, 1988; read in full)
+
+- **Tools:**
+  - block orders give contractions (Proposition 3.1);
+  - intersections, quotients and saturations come from one extra variable (Corollary 3.2);
+  - I·K[x] ∩ R[x] is the saturation by the product of a basis's leading coefficients (Proposition 3.7, Corollary 3.8 and the remark after it).
+- **Zero-dimensional:**
+  - **Dimension zero is read from leading terms** (Proposition 5.2, Corollaries 5.3–5.4).
+  - **Primality is decided on a lex basis** (Propositions 5.8–5.9): every gᵢ must be irreducible modulo the lower part.
+  - **A deterministic decomposition by factoring modulo the lower primes** (Proposition 6.1, algorithm ZPD), with no coordinate change.
+  - **"General position" is the shape lemma** (Definition 7.2). Algorithm ZPDF changes coordinates at random and checks the result (Corollary 7.3), retrying on failure, so it is Las Vegas; ZPD remains as the deterministic fallback.
+- **Positive dimension** (§8, field case):
+  - I = (I : s) ∩ (I, s) with s a power of the leading coefficients' product (Lemma 8.1, Proposition 8.2).
+  - All computations stay over fields such as K(xᵢ) (Corollary 8.4, remark).
+  - (I, s) has lower dimension, and one recurses on it. This is Decker–Greuel–Pfister's Lemma 4 at its source.
+- **Radicals** commute with the reduction (§9). In dimension zero over a perfect field, Seidenberg's lemma gives √I = (I, g₁, …, gₙ), with gᵢ the square-free part of the univariate fᵢ(xᵢ) ∈ I. That is an alternative to our Hermite rank for distinct-solution counts, and needs eliminants.
+- **Fit:** deterministic (ZPD), or Las Vegas with a check (ZPDF). Both fit the rules if the coordinate changes come from a fixed, checked sequence. It needs factoring over finitely generated fields (W2b, W2c).
+
+### 28. Chen, Moreno Maza, "Algorithms for computing triangular decomposition of polynomial systems" (J. Symbolic Comput. 47, 2012; read in full)
+
+- **Two kinds of decomposition** (§3):
+  - **Kalkbrener:** V(F) = ⋃ of the closures of W(Tᵢ), the generic zeros.
+  - **Lazard–Wu:** V(F) = ⋃ W(Tᵢ), every point.
+
+  **An exact solution set needs Lazard–Wu.**
+- **Regular chains:**
+  - The initial of each polynomial is regular modulo the saturated ideal below it.
+  - sat(T) is unmixed of dimension d, the number of free variables (Proposition 5).
+  - Membership in sat(T) is prem(p, T) = 0 (Proposition 1, after Aubry–Lazard–Moreno Maza): no Gröbner basis is needed.
+  - Regularity is a nonzero iterated resultant (Proposition 4).
+- **Regular GCDs from one subresultant chain:**
+  - Subresultants specialize well, corner cases included (Theorems 4–5).
+  - The first subresultant whose principal coefficient is regular is a regular gcd (Theorem 6).
+  - **The recycling theorem** (Theorem 7): Intersect(p, T) needs the subresultant chain of p and t only once.
+- **Expression swell** (§6):
+  - Iterated resultants carry large powers of the initials' resultants (Theorem 8, a Poisson product formula).
+  - The normalized chain T̃ (initials 1) gives only the useful part. It is computed by evaluation and rational interpolation with the Bézout bound (Propositions 10–11).
+  - The result is up to 50 times smaller and about 1,000 times faster (§6.5, over 𝔽_p).
+- **Algorithms** (Appendix A): Triangularize (incremental), Intersect, Regularize, RegularGcd, IntersectFree, IntersectAlgebraic, CleanChain, Extend.
+- **Experiments** (Appendix B, Maple's RegularChains):
+  - the Kalkbrener decomposition beats Gröbner plex bases on positive-dimensional systems;
+  - Lazard–Wu is slower but complete;
+  - outputs are far smaller than Gröbner bases.
+- **Fit:** exact, deterministic, no factoring needed (D5). **The natural Q5 candidate for "describe every point".**
+
+### (Not on the list) Li, Moreno Maza, Schost, "Fast arithmetic for triangular sets: from theory to practice" (J. Symbolic Comput. 44, 2009; read in full)
+
+- **Multiplication modulo a zero-dimensional monic triangular set:**
+  - multiply, then reduce by Cook–Sieveking–Kung (precomputed power-series inverses of the reversed Tᵢ, by Newton iteration);
+  - cost K·4ⁿ·δ_T·log δ_T·log log δ_T, against 2ⁿ·δ_T² for the plain recursive method (Theorem 1);
+  - quasi-linear when every Tᵢ is univariate (Theorem 2, deformation).
+- **Practice** (§4): the fast method pays from degree about 150 in one variable, but from 3–5 in the higher variables. It is far faster than Magma, Maple and AXIOM over 𝔽_p.
+- **For us:**
+  - The verifier's substitution and `same_root` reduce modulo the same f again and again. Precomputing f's reversed inverse and using fast division would serve every such reduction (Gate 0: Horner steps modulo f dominate `same_root`).
+  - Tower arithmetic (W2b, W2d) could use the same idea.
+  - Over ℚ the cost is coefficient growth, so this matters most in a modular setting (decision 66).
+
+### (Not on the list) Bächler, Gerdt, Lange-Hegermann, Robertz, "Algorithmic Thomas decomposition of algebraic and differential systems" (arXiv:1108.0817, 2011; algebraic part read in full, differential part read for what it changes)
+
+- **Simple systems** (Definition 2.2): triangular, with initials nonzero and every polynomial square-free on every solution of the lower part. Equations and inequations are both allowed.
+- **A Thomas decomposition** is a **disjoint** decomposition into simple systems (Definition 2.4). Over each solution of the lower part, the number of complex roots is constant: the fibration structure (§2.3).
+- **The algorithm** (Algorithm 2.25) works through Reduce, InitSplit, ResSplit, ResSplitGCD, ResSplitDivide and ResSplitSquareFree, all on subresultants. It has a selection strategy (Definition 2.22) and a termination proof.
+- **Example 2.5** splits ax² + bx + c = 0 into four cases. That is exactly the "cases with conditions" form our parametric answers (`ParamCase`) already use.
+- **Benchmarks** (§4.5): RegularChains is generally faster in positive dimension, which the authors attribute to strict square-freeness. Factoring over ℚ is vital: AT2, with factoring off, is much slower.
+- **Fit:** exact and deterministic. Its strength is a **disjoint**, case-by-case answer with inequations handled natively (our exclusions today add an extra variable instead); its cost is the strict square-freeness splits.
+
+### What batch 2 settles for the handoff
+
+- **Q5 has three exact families at our scale:**
+  1. Gröbner splitting by independent sets (Gianni–Trager–Zacharias: deterministic, near today's code);
+  2. Lazard–Wu regular chains (Lazard 1991; Chen–Moreno Maza 2012: factorization-free, implemented and fast);
+  3. the Thomas decomposition (disjoint cases, closest to our `ParamCase` answers).
+
+  Lifting fibers (Lecerf) stay a Monte Carlo speed path at most.
+- **Over ℝ,** every family describes complex points. Which real parts exist needs real root counting along the fibers, which is CAD-like (W3) or critical points (Rouillier–Roy–Safey El Din).
+- **To ask:**
+  - which of the three suits answers that must list every point, over ℂ and over ℝ;
+  - whether regular GCDs over our W2d lazy fields (dynamic evaluation, the D5 principle) carry over directly.
