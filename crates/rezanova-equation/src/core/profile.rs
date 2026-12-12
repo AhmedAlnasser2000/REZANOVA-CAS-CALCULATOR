@@ -61,8 +61,51 @@ pub struct Profile {
     pub liouville: Vec<(u64, bool)>,
     /// W2c: every polynomial in several variables met where a multivariate factorizer would be wired, in order.
     pub shapes: Vec<ShapeRecord>,
-    /// W2d planning (scratch): calls and inclusive work by section.
+    /// W2d: calls and inclusive work by section.
     pub sections: BTreeMap<&'static str, (u64, u64)>,
+    /// W2d Gate 0: exclusive work by section (a section's work less that of the sections opened inside it).
+    pub exclusive: BTreeMap<&'static str, u64>,
+    /// W2d Gate 0: counted events by key: calls, work, and how many were flagged (a key's own meaning).
+    pub counts: BTreeMap<&'static str, (u64, u64, u64)>,
+    /// W2d Gate 0: the heaviest fibres over sample points with an algebraic coordinate (at most [`FIBRES_KEPT`]).
+    pub fibres: Vec<FibreCapture>,
+    /// W2d Gate 0: the homogeneity of every decomposition's atoms, in order.
+    pub homogeneity: Vec<Homogeneity>,
+    /// W2d Gate 0: the verifier's legal orders tried on their own contexts: the order, its work, whether it finished.
+    pub orders: Vec<(String, u64, bool)>,
+}
+
+/// W2d Gate 0: how many of the heaviest fibres a profile keeps.
+pub const FIBRES_KEPT: usize = 12;
+
+/// W2d Gate 0: one fibre over a sample point with an algebraic coordinate, kept for replay.
+#[derive(Clone, Debug)]
+pub struct FibreCapture {
+    /// Its inclusive work in the run.
+    pub work: u64,
+    /// The level-k polynomial.
+    pub f: crate::core::cad::recursive::RPoly,
+    /// Its level.
+    pub k: usize,
+    /// The sample point's k − 1 coordinates.
+    pub alpha: Vec<crate::core::representation::evaluate::ExactValue>,
+}
+
+/// W2d Gate 0: whether a decomposition's atoms are homogeneous (each atom's monomials of one degree in a set S of
+/// variables, and some atom of positive degree in S).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Homogeneity {
+    /// The number of variables.
+    pub n: usize,
+    /// The number of free variables (the first ones).
+    pub free: usize,
+    /// The largest set of bound variables the atoms are homogeneous in (0 for none).
+    pub bound: usize,
+    /// The largest set of free variables (at least two) the atoms are homogeneous in (0 for none).
+    pub free_set: usize,
+    /// Whether the atoms are weighted-homogeneous in the bound variables with weights in 1…4, not all equal, when
+    /// they are not homogeneous in them.
+    pub weighted: bool,
 }
 
 /// W2c: one polynomial at a wiring point of the multivariate factorizer: "cad" (a primitive part in Lazard's
@@ -121,6 +164,10 @@ thread_local! {
     static OPEN_ALGEBRAIC: RefCell<Vec<AlgebraicRecord>> = const { RefCell::new(Vec::new()) };
     /// Set while the profile observes on its own context, so that work is not tallied as the run's.
     static OBSERVING: RefCell<bool> = const { RefCell::new(false) };
+    /// W2d Gate 0: the open sections' children's inclusive work, innermost last.
+    static STACK: RefCell<Vec<u64>> = const { RefCell::new(Vec::new()) };
+    /// W2d Gate 0: whether the verifier tries every legal order on its own context.
+    static TRY_ORDERS: RefCell<bool> = const { RefCell::new(false) };
     /// Factoring settings every new context of this thread takes instead of the default (measurements only).
     static FACTORING: RefCell<Option<crate::core::algebra::factor::Factoring>> = const { RefCell::new(None) };
 }
@@ -482,18 +529,292 @@ fn observe_image(
 pub fn take() -> Profile {
     OPEN.with(|o| o.borrow_mut().clear());
     OPEN_ALGEBRAIC.with(|o| o.borrow_mut().clear());
+    STACK.with(|s| s.borrow_mut().clear());
     PROFILE.with(|p| std::mem::take(&mut *p.borrow_mut()))
 }
 
-/// W2d planning (scratch): one call of a section took `units` of work, inclusive.
-pub fn section(name: &'static str, units: u64) {
-    if OBSERVING.with(|o| *o.borrow()) {
+fn observing() -> bool {
+    OBSERVING.with(|o| *o.borrow())
+}
+
+/// Runs `f` as an observation: nothing it does is tallied as the run's (nests).
+pub fn observing_in<T>(f: impl FnOnce() -> T) -> T {
+    let before = OBSERVING.with(|o| std::mem::replace(&mut *o.borrow_mut(), true));
+    let r = f();
+    OBSERVING.with(|o| *o.borrow_mut() = before);
+    r
+}
+
+/// W2d Gate 0: a section opens; [`close`] must follow with the same observation state.
+pub fn open() {
+    if observing() {
         return;
     }
+    STACK.with(|s| s.borrow_mut().push(0));
+}
+
+/// W2d: the innermost open section closes after `units` of work, inclusive: its calls and inclusive work, and its
+/// exclusive work (less its children's), are recorded under `name`.
+pub fn close(name: &'static str, units: u64) {
+    if observing() {
+        return;
+    }
+    let children = STACK.with(|s| {
+        let mut s = s.borrow_mut();
+        let c = s.pop().unwrap_or(0);
+        if let Some(top) = s.last_mut() {
+            *top += units;
+        }
+        c
+    });
     PROFILE.with(|p| {
         let mut p = p.borrow_mut();
         let e = p.sections.entry(name).or_default();
         e.0 += 1;
         e.1 += units;
+        *p.exclusive.entry(name).or_default() += units.saturating_sub(children);
     });
+}
+
+/// W2d Gate 0: one event under `key`, with its work and whether it is flagged.
+pub fn count(key: &'static str, work: u64, flagged: bool) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        let mut p = p.borrow_mut();
+        let e = p.counts.entry(key).or_default();
+        e.0 += 1;
+        e.1 += work;
+        e.2 += u64::from(flagged);
+    });
+}
+
+/// W2d Gate 0: a fibre over a sample point with an algebraic coordinate took `work`; the heaviest are kept.
+pub fn fibre(
+    work: u64,
+    f: &crate::core::cad::recursive::RPoly,
+    k: usize,
+    alpha: &[crate::core::representation::evaluate::ExactValue],
+) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        let mut p = p.borrow_mut();
+        if p.fibres.len() >= FIBRES_KEPT && p.fibres.last().is_some_and(|x| x.work >= work) {
+            return;
+        }
+        p.fibres.push(FibreCapture {
+            work,
+            f: f.clone(),
+            k,
+            alpha: alpha.to_vec(),
+        });
+        p.fibres.sort_by_key(|x| std::cmp::Reverse(x.work));
+        p.fibres.truncate(FIBRES_KEPT);
+    });
+}
+
+/// The exponent vectors of each atom (level n), the variables numbered from 0.
+fn exponents(atoms: &[&crate::core::cad::recursive::RPoly], n: usize) -> Vec<Vec<Vec<usize>>> {
+    atoms
+        .iter()
+        .map(|a| {
+            crate::core::cad::recursive::terms(a, n)
+                .into_iter()
+                .map(|(e, _)| e)
+                .collect()
+        })
+        .collect()
+}
+
+/// Whether every atom is homogeneous for the weights `w` (index → weight, 0 outside the set), and some atom has
+/// positive weighted degree.
+fn homogeneous(atoms: &[Vec<Vec<usize>>], w: &[usize]) -> bool {
+    let mut positive = false;
+    for monomials in atoms {
+        let mut degree = None;
+        for e in monomials {
+            let d: usize = e.iter().zip(w).map(|(a, b)| a * b).sum();
+            match degree {
+                None => degree = Some(d),
+                Some(x) if x != d => return false,
+                _ => {}
+            }
+        }
+        positive |= degree.is_some_and(|d| d > 0);
+    }
+    positive
+}
+
+/// The largest subset (by size, at least `min`) of `vars` the atoms are homogeneous in, 0 for none.
+fn largest_set(atoms: &[Vec<Vec<usize>>], n: usize, vars: &[usize], min: usize) -> usize {
+    if vars.len() > 8 {
+        return 0;
+    }
+    let mut best = 0;
+    for mask in 1u32..(1 << vars.len()) {
+        let size = mask.count_ones() as usize;
+        if size < min || size <= best {
+            continue;
+        }
+        let mut w = vec![0; n];
+        for (i, v) in vars.iter().enumerate() {
+            if mask & (1 << i) != 0 {
+                w[*v] = 1;
+            }
+        }
+        if homogeneous(atoms, &w) {
+            best = size;
+        }
+    }
+    best
+}
+
+/// W2d Gate 0: a decomposition of the atoms `atoms` (level n, the first `free` variables free) begins.
+pub fn homogeneity(atoms: &[&crate::core::cad::recursive::RPoly], n: usize, free: usize) {
+    if observing() {
+        return;
+    }
+    let e = exponents(atoms, n);
+    let bound_vars: Vec<usize> = (free..n).collect();
+    let free_vars: Vec<usize> = (0..free).collect();
+    let bound = largest_set(&e, n, &bound_vars, 1);
+    let free_set = largest_set(&e, n, &free_vars, 2);
+    let mut weighted = false;
+    if bound < bound_vars.len() && (2..=5).contains(&bound_vars.len()) {
+        let m = bound_vars.len();
+        'search: for code in 0..4usize.pow(m as u32) {
+            let mut w = vec![0; n];
+            let mut c = code;
+            for v in &bound_vars {
+                w[*v] = c % 4 + 1;
+                c /= 4;
+            }
+            let first = w[bound_vars[0]];
+            if bound_vars.iter().all(|v| w[*v] == first) {
+                continue;
+            }
+            if homogeneous(&e, &w) {
+                weighted = true;
+                break 'search;
+            }
+        }
+    }
+    PROFILE.with(|p| {
+        p.borrow_mut().homogeneity.push(Homogeneity {
+            n,
+            free,
+            bound,
+            free_set,
+            weighted,
+        })
+    });
+}
+
+/// W2d Gate 0: makes the verifier try every legal order on its own context (measurements only).
+pub fn set_try_orders(on: bool) {
+    TRY_ORDERS.with(|t| *t.borrow_mut() = on);
+}
+
+/// Whether the verifier tries every legal order.
+pub fn try_orders() -> bool {
+    TRY_ORDERS.with(|t| *t.borrow())
+}
+
+/// W2d Gate 0: the verifier tried `order` on its own context.
+pub fn order_tried(order: String, work: u64, finished: bool) {
+    PROFILE.with(|p| p.borrow_mut().orders.push((order, work, finished)));
+}
+
+/// W2d Gate 0: the shape of W2b's field for the algebraic coordinates of a sample point (decision 45).
+#[derive(Clone, Debug, Default)]
+pub struct FieldShape {
+    /// The distinct algebraic coordinates.
+    pub generators: usize,
+    /// Their degrees over ℚ.
+    pub degrees: Vec<usize>,
+    /// [ℚ(θ):ℚ].
+    pub degree: usize,
+    /// The largest bit length of a numerator or denominator in θ's minimal polynomial.
+    pub defining_bits: u64,
+    /// The largest bit length of a numerator or denominator in a coordinate's image in θ.
+    pub image_bits: u64,
+    /// The work the build took on its own context.
+    pub work: u64,
+    /// Whether it finished within the context's budget.
+    pub finished: bool,
+}
+
+fn bits_of(list: &[crate::core::algebra::rational::Rational]) -> u64 {
+    list.iter()
+        .map(|q| {
+            crate::core::algebra::integer::bit_length(&q.num).max(crate::core::algebra::integer::bit_length(&q.den))
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// W2d Gate 0: builds W2b's field for the algebraic coordinates of `alpha` on its own context (`work` units at
+/// most), as an observation.
+pub fn field_shape(alpha: &[crate::core::representation::evaluate::ExactValue], work: u64) -> FieldShape {
+    use crate::core::algebraic::root_of::RootOf;
+    use crate::core::representation::evaluate::ExactValue;
+    let mut gens: Vec<RootOf> = Vec::new();
+    for v in alpha {
+        if let ExactValue::Algebraic(r) = v
+            && !gens.iter().any(|g| g.poly() == r.poly())
+        {
+            gens.push(r.clone());
+        }
+    }
+    let mut shape = FieldShape {
+        generators: gens.len(),
+        degrees: gens.iter().map(|g| g.poly().len() - 1).collect(),
+        ..FieldShape::default()
+    };
+    if gens.is_empty() {
+        return shape;
+    }
+    observing_in(|| {
+        let mut ctx = Ctx::new(work, u64::MAX / 4);
+        ctx.skip_root_ids_to(top_root_id(alpha));
+        let mut store = crate::core::representation::expression::ExpressionStore::new(ctx);
+        let r = crate::core::decision::primitive_element::primitive_element(&mut store, &gens);
+        shape.work = store.ctx.usage().0;
+        if let Ok(p) = r {
+            shape.finished = true;
+            shape.degree = p.field.m.len() - 1;
+            shape.defining_bits = bits_of(&p.field.m);
+            shape.image_bits = p.images.iter().map(|i| bits_of(i)).max().unwrap_or(0);
+        }
+    });
+    shape
+}
+
+/// W2d Gate 0: today's fibre of a captured case again, on its own context (`work` units at most), as an
+/// observation: its work and whether it finished.
+pub fn replay_fibre(c: &FibreCapture, work: u64) -> (u64, bool) {
+    observing_in(|| {
+        let mut ctx = Ctx::new(work, u64::MAX / 4);
+        ctx.skip_root_ids_to(top_root_id(&c.alpha));
+        let mut store = crate::core::representation::expression::ExpressionStore::new(ctx);
+        let r = crate::core::cad::fiber::fiber_roots(&mut store, &c.f, c.k, &c.alpha);
+        (store.ctx.usage().0, r.is_ok())
+    })
+}
+
+/// The largest root identity among a point's algebraic coordinates.
+fn top_root_id(alpha: &[crate::core::representation::evaluate::ExactValue]) -> u64 {
+    use crate::core::algebraic::root_of::RootOf;
+    use crate::core::representation::evaluate::ExactValue;
+    alpha
+        .iter()
+        .map(|v| match v {
+            ExactValue::Algebraic(RootOf::Real(r)) => r.id,
+            _ => 0,
+        })
+        .max()
+        .unwrap_or(0)
 }

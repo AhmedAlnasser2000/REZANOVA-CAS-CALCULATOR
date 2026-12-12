@@ -22,7 +22,7 @@ use crate::core::cad::decompose::{CadCell, decompose, sector_sample};
 use crate::core::cad::fiber::fiber_roots;
 use crate::core::cad::locate::locate;
 use crate::core::cad::recursive::from_mpoly;
-use crate::core::execution::{Code, EqError, Res};
+use crate::core::execution::{Code, EqError, Res, measured};
 use crate::core::parameters::mpoly::fraction_of;
 use crate::core::parameters::specialize::instantiate;
 use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
@@ -510,16 +510,18 @@ fn at_rational_point(
 }
 
 /// The decomposition verifier (`verifyCadOutcome`).
-/// Scratch profile wrapper (W2d planning): the inclusive work of `verify_cad_outcome`.
+/// W2d profile section (feature `profile` only): the work of `verify_cad_outcome`.
 pub fn verify_cad_outcome(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     outcome: &EquationOutcome,
 ) -> Res<()> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
     let start = store.ctx.usage().0;
     let r = verify_cad_outcome_profiled(store, problem, outcome);
     #[cfg(feature = "profile")]
-    crate::core::profile::section("cad_verify", store.ctx.usage().0 - start);
+    crate::core::profile::close("cad_verify", store.ctx.usage().0 - start);
     let _ = start;
     r
 }
@@ -553,7 +555,11 @@ fn verify_cad_outcome_profiled(
     let Some(p) = cad_problem(store, problem, &order)? else {
         return fail("the problem is not polynomial");
     };
-    let second = decompose(store, &p, quantified)?;
+    #[cfg(feature = "profile")]
+    if crate::core::profile::try_orders() {
+        try_every_order(store, problem, &names, quantified);
+    }
+    let second = measured!("cad_verify_second", store.ctx, decompose(store, &p, quantified))?;
     if let SolutionSet::Truth(value) = claimed {
         if n != 0 || second.free != 0 || value != (second.root.truth == Some(true)) {
             return fail("the statement's truth differs from a second decomposition");
@@ -569,27 +575,34 @@ fn verify_cad_outcome_profiled(
     } else {
         Vec::new()
     };
-    for pt in &samples {
-        store.ctx.tick(1)?;
-        let holds = if !quantified {
-            rows_hold(store, problem, pt)?
-        } else if pt.iter().all(|v| matches!(v, ExactValue::Rational(_))) {
-            let fixed = at_rational_point(store, problem, pt)?;
-            match cad_problem(store, &fixed, &[])? {
-                Some(q) => decompose(store, &q, false)?.root.truth == Some(true),
-                None => return fail("a sample statement is not polynomial"),
+    measured!(
+        "cad_verify_samples",
+        store.ctx,
+        (|| -> Res<()> {
+            for pt in &samples {
+                store.ctx.tick(1)?;
+                let holds = if !quantified {
+                    rows_hold(store, problem, pt)?
+                } else if pt.iter().all(|v| matches!(v, ExactValue::Rational(_))) {
+                    let fixed = at_rational_point(store, problem, pt)?;
+                    match cad_problem(store, &fixed, &[])? {
+                        Some(q) => decompose(store, &q, false)?.root.truth == Some(true),
+                        None => return fail("a sample statement is not polynomial"),
+                    }
+                } else {
+                    let at: Vec<ExactValue> = order
+                        .iter()
+                        .map(|t| pt[index(&problem.targets, t).expect("a target")].clone())
+                        .collect();
+                    locate(store, &second, &at)?.1
+                };
+                if !holds {
+                    return fail("a claimed cell does not satisfy the rows at its sample");
+                }
             }
-        } else {
-            let at: Vec<ExactValue> = order
-                .iter()
-                .map(|t| pt[index(&problem.targets, t).expect("a target")].clone())
-                .collect();
-            locate(store, &second, &at)?.1
-        };
-        if !holds {
-            return fail("a claimed cell does not satisfy the rows at its sample");
-        }
-    }
+            Ok(())
+        })()
+    )?;
     // 2. The second decomposition agrees at every one of its cells.
     let zero = ExactValue::Rational(rational(&mut store.ctx, BigInt::ZERO, BigInt::ONE)?);
     let start = if matches!(claimed, SolutionSet::CaseTree(_)) {
@@ -597,20 +610,64 @@ fn verify_cad_outcome_profiled(
     } else {
         problem.parameters.len()
     };
-    for leaf in leaves(&second.root) {
-        store.ctx.tick(1)?;
-        let mut sample = leaf.sample.clone();
-        sample.extend(std::iter::repeat_n(
-            zero.clone(),
-            second.free.saturating_sub(leaf.level),
-        ));
-        let point: Vec<ExactValue> = names
-            .iter()
-            .map(|t| sample[index(&order, t).expect("a name")].clone())
-            .collect();
-        if contains(store, problem, &claimed, &point, &names, start)? != (leaf.truth == Some(true)) {
-            return fail("the answer differs from a decomposition in another variable order");
+    measured!(
+        "cad_verify_cells",
+        store.ctx,
+        (|| -> Res<()> {
+            for leaf in leaves(&second.root) {
+                store.ctx.tick(1)?;
+                let mut sample = leaf.sample.clone();
+                sample.extend(std::iter::repeat_n(
+                    zero.clone(),
+                    second.free.saturating_sub(leaf.level),
+                ));
+                let point: Vec<ExactValue> = names
+                    .iter()
+                    .map(|t| sample[index(&order, t).expect("a name")].clone())
+                    .collect();
+                if contains(store, problem, &claimed, &point, &names, start)? != (leaf.truth == Some(true)) {
+                    return fail("the answer differs from a decomposition in another variable order");
+                }
+            }
+            Ok(())
+        })()
+    )
+}
+
+/// W2d Gate 0 (measurements only): the second decomposition in every order of the free variables, each on its own
+/// context with the page's work budget, as an observation; the run's context then hands out root identities above
+/// theirs.
+#[cfg(feature = "profile")]
+fn try_every_order(store: &mut ExpressionStore, problem: &RelationProblem, names: &[String], quantified: bool) {
+    fn permutations(list: &[String]) -> Vec<Vec<String>> {
+        if list.len() <= 1 {
+            return vec![list.to_vec()];
         }
+        let mut out = Vec::new();
+        for i in 0..list.len() {
+            let mut rest = list.to_vec();
+            let first = rest.remove(i);
+            for mut p in permutations(&rest) {
+                p.insert(0, first.clone());
+                out.push(p);
+            }
+        }
+        out
     }
-    Ok(())
+    for order in permutations(names) {
+        let mut fresh = crate::core::execution::Ctx::new(20_000_000_000, u64::MAX / 4);
+        fresh.skip_root_ids_to(store.ctx.root_ids());
+        let saved = std::mem::replace(&mut store.ctx, fresh);
+        let finished = crate::core::profile::observing_in(|| -> Res<bool> {
+            let Some(q) = cad_problem(store, problem, &order)? else {
+                return Ok(false);
+            };
+            decompose(store, &q, quantified).map(|_| true)
+        });
+        let work = store.ctx.usage().0;
+        let ids = store.ctx.root_ids();
+        store.ctx = saved;
+        store.ctx.skip_root_ids_to(ids);
+        crate::core::profile::order_tried(order.join(","), work, finished.unwrap_or(false));
+    }
 }

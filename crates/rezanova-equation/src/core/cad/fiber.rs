@@ -27,7 +27,7 @@ use crate::core::cad::recursive::{
 };
 use crate::core::cad::sign::{Value, sign_at_point};
 use crate::core::decision::algebraic_coefficients::norm_polynomial;
-use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::js_sort::js_sort_by;
 use crate::core::representation::evaluate::{ExactValue, add_values, multiply_values, normalize_value};
 use crate::core::representation::expression::ExpressionStore;
@@ -173,7 +173,7 @@ fn root_value(r: &RealRoot) -> ExactValue {
 
 /// The distinct real roots of f(α, xₖ), ascending, or `None` when it vanishes identically (`fiberRoots`'s
 /// 'nullified'). α holds at least k − 1 real coordinates.
-/// W2 planning profile (feature `profile` only): the inclusive work of `fiber_roots`, over sample points with an
+/// W2d profile section (feature `profile` only): the work of `fiber_roots`, over sample points with an
 /// algebraic coordinate ("fiber_algebraic") or rational ones only ("fiber_rational").
 pub fn fiber_roots(
     store: &mut ExpressionStore,
@@ -181,17 +181,19 @@ pub fn fiber_roots(
     k: usize,
     alpha: &[ExactValue],
 ) -> Res<Option<Vec<ExactValue>>> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
     let start = store.ctx.usage().0;
     let r = fiber_roots_profiled(store, f, k, alpha);
     #[cfg(feature = "profile")]
-    crate::core::profile::section(
-        if alpha.iter().any(|v| !matches!(v, ExactValue::Rational(_))) {
-            "fiber_algebraic"
-        } else {
-            "fiber_rational"
-        },
-        store.ctx.usage().0 - start,
-    );
+    {
+        let work = store.ctx.usage().0 - start;
+        let algebraic = alpha[..k - 1].iter().any(|v| !matches!(v, ExactValue::Rational(_)));
+        crate::core::profile::close(if algebraic { "fiber_algebraic" } else { "fiber_rational" }, work);
+        if algebraic {
+            crate::core::profile::fibre(work, f, k, &alpha[..k - 1]);
+        }
+    }
     let _ = start;
     r
 }
@@ -239,46 +241,69 @@ fn fiber_roots_profiled(
     if degree(&a) <= 0 {
         return Ok(Some(Vec::new()));
     }
-    let mut norm = a.clone();
-    for &j in algebraic.iter().rev() {
-        store.ctx.tick(1)?;
-        let ExactValue::Algebraic(RootOf::Real(r)) = &alpha[j - 1] else {
-            unreachable!("an algebraic coordinate");
-        };
-        let m = r.poly.clone();
-        norm = eliminate(&mut store.ctx, &norm, k, j, &m)?;
-    }
-    let n = univariate(&norm, k)?;
+    let n = measured!(
+        "fiber_norm",
+        store.ctx,
+        (|| -> Res<Vec<BigInt>> {
+            let mut norm = a.clone();
+            for &j in algebraic.iter().rev() {
+                store.ctx.tick(1)?;
+                let ExactValue::Algebraic(RootOf::Real(r)) = &alpha[j - 1] else {
+                    unreachable!("an algebraic coordinate");
+                };
+                let m = r.poly.clone();
+                norm = eliminate(&mut store.ctx, &norm, k, j, &m)?;
+            }
+            univariate(&norm, k)
+        })()
+    )?;
     let candidates: Vec<RealRoot> = if n.iter().any(|v| !v.is_zero()) {
         if n.len() <= 1 {
             Vec::new()
         } else {
             let p = poly::make::<ZZ>(&mut store.ctx, n)?;
-            real_roots_z(&mut store.ctx, &p)?.into_iter().map(|(r, _)| r).collect()
+            measured!("fiber_isolate", store.ctx, real_roots_z(&mut store.ctx, &p))?
+                .into_iter()
+                .map(|(r, _)| r)
+                .collect()
         }
     } else {
         let vals = coefficient_values(&mut store.ctx, &a, k, alpha)?;
         if vals.len() <= 1 {
             Vec::new()
         } else {
-            let q = norm_polynomial(store, &vals)?;
-            real_roots(&mut store.ctx, &q)?.into_iter().map(|(r, _)| r).collect()
+            let q = measured!("fiber_norm_field", store.ctx, norm_polynomial(store, &vals))?;
+            measured!("fiber_isolate", store.ctx, real_roots(&mut store.ctx, &q))?
+                .into_iter()
+                .map(|(r, _)| r)
+                .collect()
         }
     };
     // Isolating intervals made pairwise disjoint: each then holds exactly one real root of the norm, and no root of the
     // norm (so none of f(α, ·)) lies on an end. A sign change of f(α, ·) across a candidate's interval then proves the
     // candidate is a root (an odd-multiplicity one) without a zero test; only the others need the exact test.
-    let sorted = separate(&mut store.ctx, candidates)?;
+    let sorted = measured!("fiber_separate", store.ctx, separate(&mut store.ctx, candidates))?;
+    measured!("fiber_filter", store.ctx, filter(store, &a, k, alpha, &sorted)).map(Some)
+}
+
+/// The candidates that are roots of a(α, ·): a sign change across the interval, or an exact zero test.
+fn filter(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    sorted: &[RealRoot],
+) -> Res<Vec<ExactValue>> {
     let mut out = Vec::new();
     let base = values(&alpha[..k - 1])?;
-    for r in &sorted {
+    for r in sorted {
         store.ctx.tick(1)?;
         let v = root_value(r);
         if matches!(v, ExactValue::Algebraic(_)) {
             let at = |ctx: &mut Ctx, y: &Rational| {
                 let mut p = base.clone();
                 p.push(Value::Rational(y.clone()));
-                sign_at_point(ctx, &a, k, &p)
+                sign_at_point(ctx, a, k, &p)
             };
             let lo = at(&mut store.ctx, &r.lo)?;
             let hi = at(&mut store.ctx, &r.hi)?;
@@ -289,11 +314,11 @@ fn fiber_roots_profiled(
         }
         let mut p = alpha[..k - 1].to_vec();
         p.push(v.clone());
-        if sign_at(&mut store.ctx, &a, k, &p)? == 0 {
+        if sign_at(&mut store.ctx, a, k, &p)? == 0 {
             out.push(v);
         }
     }
-    Ok(Some(out))
+    Ok(out)
 }
 
 /// Real roots in ascending order with isolating intervals refined until neighbours are strictly apart (`separate`).

@@ -132,6 +132,19 @@ impl Ctx {
         }
     }
 
+    /// W2d Gate 0 (measurements only): the last root identity handed out.
+    #[cfg(feature = "profile")]
+    pub fn root_ids(&self) -> u64 {
+        self.next_root_id
+    }
+
+    /// W2d Gate 0 (measurements only): new root identities start above `id`, so values made on another context keep
+    /// identities of their own here.
+    #[cfg(feature = "profile")]
+    pub fn skip_root_ids_to(&mut self, id: u64) {
+        self.next_root_id = self.next_root_id.max(id);
+    }
+
     /// A context whose budgets are never reached (benchmarks and tests); it still meters every operation.
     pub fn unbounded() -> Ctx {
         Ctx::new(u64::MAX, u64::MAX)
@@ -253,3 +266,20 @@ impl Ctx {
         self.next_root_id
     }
 }
+
+/// W2d Gate 0: evaluates `body` (an expression, often a `Res`) and, with the `profile` feature only, records its work
+/// on `ctx` as one call of the section `name` (exclusive of sections opened inside it). Without the feature it is
+/// just `body`.
+macro_rules! measured {
+    ($name:literal, $ctx:expr, $body:expr) => {{
+        #[cfg(feature = "profile")]
+        crate::core::profile::open();
+        #[cfg(feature = "profile")]
+        let start = $ctx.usage().0;
+        let r = $body;
+        #[cfg(feature = "profile")]
+        crate::core::profile::close($name, $ctx.usage().0 - start);
+        r
+    }};
+}
+pub(crate) use measured;

@@ -135,16 +135,18 @@ fn is_one(g: &[Poly]) -> bool {
 }
 
 /// A system of polynomial equations without parameters (`decidePolynomialSystem`).
-/// Scratch profile wrapper (W2d planning): the inclusive work of `decide_polynomial_system`.
+/// W2d profile section (feature `profile` only): the work of `decide_polynomial_system`.
 pub fn decide_polynomial_system(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
 ) -> Res<SystemResult> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
     let start = store.ctx.usage().0;
     let r = decide_polynomial_system_profiled(store, problem, atoms);
     #[cfg(feature = "profile")]
-    crate::core::profile::section("systems_decide", store.ctx.usage().0 - start);
+    crate::core::profile::close("systems_decide", store.ctx.usage().0 - start);
     let _ = start;
     r
 }

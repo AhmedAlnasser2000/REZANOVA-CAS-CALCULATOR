@@ -545,9 +545,10 @@ fn profile_multivariate_shapes() {
     println!("{out}");
 }
 
-/// W2d planning (scratch): inclusive work in the systems route (Gröbner bases, the zero-dimensional points, the
-/// verifiers) and in CAD (projection, decomposition, verification, Liouville's zero decisions), over every recorded
-/// vector and the benchmark. Chooses between W2d (F4) and W2e (CAD speed). A measurement, never a test of any result.
+/// W2d planning: inclusive work in the systems route (Gröbner bases, the zero-dimensional points, the verifiers) and
+/// in CAD (projection, decomposition, verification, Liouville's zero decisions), over every recorded vector and the
+/// benchmark. It chose the next gate: CAD speed (W2d) before F4 (W2e), decision 33. A measurement, never a test of
+/// any result.
 #[test]
 #[ignore = "a measurement, run on request with the profile feature"]
 fn profile_systems_and_cad_sections() {

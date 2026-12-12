@@ -244,23 +244,57 @@ struct Lifter<'a> {
     full: bool,
 }
 
-/// The signs of the atoms of exactly this level at a sample (others copied from the parent) (`signsAt`).
+/// The signs of the atoms of exactly this level at a sample (others copied from the parent) (`signsAt`). `sections`
+/// are the sample's own (none at a sector); the profile alone reads them.
 fn signs_at(
     store: &mut ExpressionStore,
     l: &Lifter,
     level: usize,
     sample: &[ExactValue],
     parent: &[Option<i32>],
+    sections: &[Section],
 ) -> Res<Vec<Option<i32>>> {
+    let _ = sections;
     let mut out = Vec::with_capacity(parent.len());
     for (i, s) in parent.iter().enumerate() {
         out.push(if l.levels[i].0 == level {
-            Some(sign_at(&mut store.ctx, &l.levels[i].1, level, sample)?)
+            #[cfg(feature = "profile")]
+            let start = store.ctx.usage().0;
+            let v = sign_at(&mut store.ctx, &l.levels[i].1, level, sample)?;
+            #[cfg(feature = "profile")]
+            crate::core::profile::count(
+                sign_kind(l, level, sections, &l.levels[i].1),
+                store.ctx.usage().0 - start,
+                v == 0,
+            );
+            Some(v)
         } else {
             *s
         });
     }
     Ok(out)
+}
+
+/// W2d Gate 0: what the planned sign rules would make of an atom's sign at a sample: a sector's sign (the stack
+/// sweep's), a zero known from the section's own polynomials, a section's sign the sweep gives, or one that stays a
+/// query (at a top level reduced by an equational constraint, whose other polynomials are not lifted).
+#[cfg(feature = "profile")]
+fn sign_kind(l: &Lifter, level: usize, sections: &[Section], a: &RPoly) -> &'static str {
+    if sections.is_empty() {
+        return "signs_sector";
+    }
+    let known = crate::core::profile::observing_in(|| {
+        let mut ctx = Ctx::new(1_000_000_000, u64::MAX / 4);
+        sections.iter().any(|s| {
+            !s.lazard && crate::core::cad::recursive::gcd(&mut ctx, a, &s.poly, level).is_ok_and(|g| degree(&g) > 0)
+        })
+    });
+    let constrained = level == l.problem.n && l.projection.equational.is_some();
+    match (known, constrained) {
+        (true, _) => "signs_section_known",
+        (false, true) => "signs_section_query",
+        (false, false) => "signs_section_sweep",
+    }
 }
 
 struct Root {
@@ -289,7 +323,7 @@ fn sector(
             children: None,
         });
     }
-    let s = signs_at(store, l, k, &point, signs)?;
+    let s = signs_at(store, l, k, &point, signs, &[])?;
     lift_cell(store, l, k, point, Vec::new(), &s)
 }
 
@@ -303,7 +337,7 @@ fn section(
 ) -> Result<CadCell, Lift> {
     let mut point = sample.to_vec();
     point.push(r.value.clone());
-    let s = signs_at(store, l, k, &point, signs)?;
+    let s = signs_at(store, l, k, &point, signs, &r.sections)?;
     lift_cell(store, l, k, point, r.sections.clone(), &s)
 }
 
@@ -462,12 +496,14 @@ fn choose_constraint(ctx: &mut Ctx, problem: &CadProblem) -> Res<Option<RPoly>> 
 /// The cylindrical decomposition of ℝⁿ, partial where the truth is fixed early. With quantifiers, the cells of the
 /// free levels carry the quantified formula's truth. `full` lifts every cell to full dimension, without early truth
 /// or an equational constraint (a second derivation) (`decompose`).
-/// Scratch profile wrapper (W2d planning): the inclusive work of `decompose`.
+/// W2d profile section (feature `profile` only): the work of `decompose`.
 pub fn decompose(store: &mut ExpressionStore, problem: &CadProblem, full: bool) -> Res<Decomposition> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
     let start = store.ctx.usage().0;
     let r = decompose_profiled(store, problem, full);
     #[cfg(feature = "profile")]
-    crate::core::profile::section("cad_decompose", store.ctx.usage().0 - start);
+    crate::core::profile::close("cad_decompose", store.ctx.usage().0 - start);
     let _ = start;
     r
 }
@@ -482,6 +518,8 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
     )?;
     let free = n - bound;
     let levels: Vec<(usize, RPoly)> = problem.atoms.iter().map(|a| true_level(&a.poly, n)).collect();
+    #[cfg(feature = "profile")]
+    crate::core::profile::homogeneity(&problem.atoms.iter().map(|a| &a.poly).collect::<Vec<_>>(), n, free);
     let inputs: Vec<(RPoly, usize)> = problem.atoms.iter().map(|a| (a.poly.clone(), n)).collect();
     let attempt = |store: &mut ExpressionStore, constraint: Option<&RPoly>| -> Result<Decomposition, Lift> {
         let projection = project(&mut store.ctx, &inputs, n, constraint)?;
@@ -525,6 +563,10 @@ fn decompose_profiled(store: &mut ExpressionStore, problem: &CadProblem, full: b
         Ok(d) => Ok(d),
         Err(Lift::Error(e)) => Err(e),
         // A curtain: the constraint vanishes identically over a cell, where the reduced projection is not valid.
-        Err(Lift::Nullified) => unwrap(attempt(store, None)),
+        Err(Lift::Nullified) => {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("constraint_curtain_fallback", 0, true);
+            unwrap(attempt(store, None))
+        }
     }
 }
