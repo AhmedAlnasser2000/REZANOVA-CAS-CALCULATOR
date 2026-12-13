@@ -687,6 +687,55 @@ pub fn decide_balanced_principality(
     Ok(ClassPrincipality { principal, reduction })
 }
 
+// ---- N times a class (PORT4 G12). ----
+
+/// N·[D] from D's Cantor class: the reduced pair times N (G5's binary multiple); the factors are D's to the power N
+/// and the multiple's, so div(Π) = N·D − class(N·D) and N·D is principal iff the pair is (1, 0).
+pub fn multiply_cantor_class(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    model: &RamifiedModel<'_>,
+    class: &CantorDivisorClass,
+    n: &BigInt,
+) -> Res<(CantorPair<CurveConstant>, Vec<WitnessFactor>)> {
+    let multiple = model.domain.multiply(ctx, &class.pair, n)?;
+    let mut factors = Vec::with_capacity(class.factors.len());
+    for (value, exponent) in &class.factors {
+        let e = imul(ctx, exponent, n)?;
+        append(ctx, s, &mut factors, value.clone(), e, &CANTOR)?;
+    }
+    factors.extend(cantor_multiple_factors(ctx, s, &model.model.basis.y, &multiple)?);
+    Ok((multiple.result, factors))
+}
+
+/// N·[D] from D's balanced class, as [`multiply_cantor_class`]; N·D is principal iff the result is neutral.
+pub fn multiply_balanced_class(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    source: &BalancedCurveModel<'_>,
+    class: &BalancedDivisorClass,
+    n: &BigInt,
+) -> Res<(BalancedDivisor<CurveConstant>, Vec<WitnessFactor>, bool)> {
+    let multiple = source.domain.multiply(ctx, &class.result, n)?;
+    let mut factors = Vec::with_capacity(class.factors.len());
+    for (value, exponent) in &class.factors {
+        let e = imul(ctx, exponent, n)?;
+        append(ctx, s, &mut factors, value.clone(), e, &BALANCED)?;
+    }
+    let formal = balanced::multiple_functions(ctx, &multiple)?;
+    append_formal(
+        ctx,
+        s,
+        &source.model.model.basis.y,
+        &mut factors,
+        &formal,
+        &BigInt::from(1i64),
+    )?;
+    let neutral = balanced::neutral(ctx, source.domain.ring(), source.domain.model())?;
+    let principal = multiple.result == neutral;
+    Ok((multiple.result, factors, principal))
+}
+
 // ---- Pell units and c·(∞⁺ − ∞⁻). ----
 
 /// A Pell unit p + q·y as a function (TypeScript's `HyperellipticPellUnit`).

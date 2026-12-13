@@ -73,6 +73,32 @@
 //! - L24 [`alg_reduction`] (PORT4 G10): good reduction at a prime (number reductions, reduced orders, maximality, the
 //!   model, matching genus) and place integral models; [`alg_hyper_class`] (PORT4 G10): divisor classes on
 //!   hyperelliptic curves over their constants (Cantor on odd models, balanced on even models, Pell at infinity);
+//! - L25 [`alg_differential`] (PORT4 G11): differentials f·dx (div f + div dx), the primitive's pole bound and the
+//!   complete list of places where f·dx can have poles; [`alg_hermite`] (PORT4 G11): Trager's integral-basis Hermite
+//!   reduction, its congruence split by the factor common with E (one inverse) and the rest (strongly connected blocks);
+//! - L26 [`alg_infinity`] (PORT4 G11): Schultz's reduction at infinity on the normal basis, layer by layer, with its
+//!   obstruction witness; the reduction to simple poles; exactness decided by it;
+//! - L27 [`alg_diff_residue`] (PORT4 G11): residues by evaluation at places, the residue polynomial, the residue
+//!   theorem and Trager's resultant as a characteristic polynomial on O/pO;
+//! - L28 [`alg_residue_split`] (PORT4 G11): residues over their splitting field and their rational relations, with the
+//!   degree-zero divisors that the torsion gates decide;
+//! - L29 [`alg_primitive`] (PORT4 G11): constant and root extensions, trace-log and native primitives, their
+//!   derivatives in the constant quotient and the elementary evidence;
+//! - L30 [`alg_genus_zero`] (PORT4 G11): genus zero: a parameter over the smallest field found (degree one, odd degree,
+//!   or the anticanonical divisor's place of degree ≤ 2), the hybrid integration with logs grouped by residue, exactness
+//!   on rational presentations and PORT1's root-log primitives on a curve;
+//! - L31 [`alg_specialize`] (PORT4 G12): divisors specialized at a good reduction (each place's ideal reduced, its
+//!   base prime square-free, the special places' valuations and the ideal's complete factorization);
+//! - L32 [`alg_torsion_order`] (PORT4 G12): the only order a torsion divisor can have, from Katz's primes (the first
+//!   prime's reduced order, two screens of [m]D̄ = 0 and [m/ℓ]D̄ ≠ 0; Mazur over Q in genus one);
+//!   [`alg_class_double`] (PORT4 G12): whether N·D is principal over C by doubling with Hess's reduction along an
+//!   anchor at infinity (one Riemann–Roch space of bounded degree per step), with the factored witness;
+//! - L33 [`alg_torsion`] (PORT4 G12): torsion on any curve (Katz's primes, then the doubling at the candidate);
+//!   [`alg_hyper_torsion`] (PORT4 G12): torsion on hyperelliptic models by Cantor's and the balanced arithmetic;
+//! - L34 [`alg_log_term`] (PORT4 G13): the logarithmic part: the residue divisors screened on shared primes, each
+//!   torsion decided by its route, the witnesses expanded and scaled, the weights, the descent from C′ to C;
+//! - L35 [`alg_decision`] (PORT4 G13): whether ∫h dx is elementary, in one decision (genus zero; simple poles
+//!   directly, else the reduction; the log part; a nonzero holomorphic remainder or the answer checked back);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -172,29 +198,43 @@ extern crate alloc;
 pub mod admission;
 pub mod alg_base_change;
 pub mod alg_basis;
+pub mod alg_class_double;
 pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
+pub mod alg_decision;
 pub mod alg_derivative;
+pub mod alg_diff_residue;
+pub mod alg_differential;
 pub mod alg_divisor;
 pub mod alg_embed;
 pub mod alg_factor;
+pub mod alg_genus_zero;
 pub mod alg_geometry;
+pub mod alg_hermite;
 pub mod alg_hess;
 pub mod alg_hyper_class;
+pub mod alg_hyper_torsion;
 pub mod alg_ideal;
+pub mod alg_infinity;
 pub mod alg_lattice;
 pub mod alg_local;
+pub mod alg_log_term;
 pub mod alg_matrix;
 pub mod alg_model;
 pub mod alg_models;
 pub mod alg_order;
 pub mod alg_place;
+pub mod alg_primitive;
 pub mod alg_quotient;
 pub mod alg_reduction;
 pub mod alg_residue;
+pub mod alg_residue_split;
 pub mod alg_rr;
 pub mod alg_space;
+pub mod alg_specialize;
+pub mod alg_torsion;
+pub mod alg_torsion_order;
 pub mod alg_valuation;
 pub mod algebraic;
 pub mod balanced;

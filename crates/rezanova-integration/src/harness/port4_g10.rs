@@ -14,7 +14,7 @@
 //! identity on every principal divisor, the genus from the two discriminants on every canonical divisor, Hess's weight
 //! identity on every Riemann–Roch space.
 
-mod codec;
+pub(crate) mod codec;
 mod hyper;
 
 use alloc::boxed::Box;
