@@ -401,7 +401,7 @@ pub fn verify_line(
         "(H) separable",
     )?;
     let h = restrict(ctx, &g, direction)?;
-    verify_bivariate(ctx, &MvRing::new(RationalField, 2), &h, seeds, lifted, count)
+    verify_bivariate(ctx, &MvRing::new(RationalField, 2), &h, seeds, lifted, count, None)
 }
 
 #[cfg(test)]

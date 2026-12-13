@@ -405,4 +405,4 @@ pub fn summary(proof: &AlgebraicDecision) -> Option<(Alg<Element>, usize)> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -99,6 +99,16 @@
 //!   torsion decided by its route, the witnesses expanded and scaled, the weights, the descent from C′ to C;
 //! - L35 [`alg_decision`] (PORT4 G13): whether ∫h dx is elementary, in one decision (genus zero; simple poles
 //!   directly, else the reduction; the log part; a nonzero holomorphic remainder or the answer checked back);
+//! - L3 [`irreducible`] (PORT4 G15a): shorter irreducibility certificates over Z (degree patterns, the large-prime
+//!   factor witness with Pratt's prime certificates) and Rabin's test;
+//! - L36 [`alg_proof`] (PORT4 G15a): an answer's log part over K\[β\]/(r), checked by multiplication and
+//!   differentiation (C inside K, every inverse, F multiplied back);
+//! - L37 [`alg_maximal`] (PORT4 G15a): maximality certificates of the chart orders (the discriminant's squarefree
+//!   blocks; per block the radical by a projection identity and the idealizer by a left inverse, all modulo the block);
+//! - L38 [`alg_obstruction`] (PORT4 G15a): holomorphy through the codifferents, and the infinity obstruction (a
+//!   normal basis and one inconsistent linear system);
+//! - L39 [`alg_certificate`] (PORT4 G15a): the self-contained proof of an algebraic answer and its check with every
+//!   producer refused; the irreducibility shortcuts applied when it is built;
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -198,6 +208,7 @@ extern crate alloc;
 pub mod admission;
 pub mod alg_base_change;
 pub mod alg_basis;
+pub mod alg_certificate;
 pub mod alg_class_double;
 pub mod alg_conditions;
 pub mod alg_constants;
@@ -221,11 +232,14 @@ pub mod alg_lattice;
 pub mod alg_local;
 pub mod alg_log_term;
 pub mod alg_matrix;
+pub mod alg_maximal;
 pub mod alg_model;
 pub mod alg_models;
+pub mod alg_obstruction;
 pub mod alg_order;
 pub mod alg_place;
 pub mod alg_primitive;
+pub mod alg_proof;
 pub mod alg_quotient;
 pub mod alg_reduction;
 pub mod alg_residue;
@@ -271,6 +285,7 @@ pub mod hyper_decision;
 pub mod hyper_domain;
 pub mod integer;
 pub mod integer_roots;
+pub mod irreducible;
 pub mod knapsack;
 pub mod lattice;
 pub mod lecerf;

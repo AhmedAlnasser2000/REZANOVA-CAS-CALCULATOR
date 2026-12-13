@@ -164,18 +164,29 @@ fn the_bivariate_verifier_checks_lifts_and_the_kernel() {
     let f = r.mul(c, &g, &a).unwrap();
     let s = seeds(c, &f);
     let result = bivariate(c, &r, &f, &s).unwrap();
-    verify_bivariate(c, &r, &f, &s, &result.lifted, 2).unwrap();
-    // Claiming one factor (or three) contradicts the kernel's dimension.
-    for wrong in [1, 3] {
-        let e = verify_bivariate(c, &r, &f, &s, &result.lifted, wrong).unwrap_err();
-        assert_eq!(e.code, Code::VerificationFailed);
+    for witness in [None, Some(&result.witness)] {
+        verify_bivariate(c, &r, &f, &s, &result.lifted, 2, witness).unwrap();
+        // Claiming one factor (or three) contradicts the kernel's dimension (or the witness's size).
+        for wrong in [1, 3] {
+            let e = verify_bivariate(c, &r, &f, &s, &result.lifted, wrong, witness).unwrap_err();
+            assert_eq!(e.code, Code::VerificationFailed);
+        }
+        // A tampered lift breaks the product identity.
+        let mut lifted = result.lifted.clone();
+        let bump = mv(c, &r, &[(1, &[0, 1])]);
+        lifted[0] = r.add(c, &lifted[0], &bump).unwrap();
+        assert_eq!(
+            verify_bivariate(c, &r, &f, &s, &lifted, 2, witness).unwrap_err().code,
+            Code::VerificationFailed
+        );
     }
-    // A tampered lift breaks the product identity.
-    let mut lifted = result.lifted.clone();
-    let bump = mv(c, &r, &[(1, &[0, 1])]);
-    lifted[0] = r.add(c, &lifted[0], &bump).unwrap();
-    assert_eq!(
-        verify_bivariate(c, &r, &f, &s, &lifted, 2).unwrap_err().code,
-        Code::VerificationFailed
-    );
+    // The witness is checked with every producer refused; a forged inverse is refused.
+    let replay = &mut ctx();
+    replay.forbid_producers();
+    verify_bivariate(replay, &r, &f, &s, &result.lifted, 2, Some(&result.witness)).unwrap();
+    let mut forged = result.witness.clone();
+    if let Some(row) = forged.inverse.first_mut() {
+        row[0] = Rational::integer(BigInt::from(7));
+    }
+    assert!(forged == result.witness || verify_bivariate(c, &r, &f, &s, &result.lifted, 2, Some(&forged)).is_err());
 }

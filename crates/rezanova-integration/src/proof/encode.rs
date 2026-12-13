@@ -329,12 +329,68 @@ fn certificate(c: &Certificate) -> N {
         lattice,
     ])
 }
-/// A certified univariate factorization over Z.
-pub fn certified(c: &Certified) -> N {
+/// A rank witness: its rows, columns and the minor's inverse.
+pub fn rank_witness(w: &crate::lecerf::RankWitness) -> N {
+    list(alloc::vec![nums(&w.rows), nums(&w.columns), qmatrix(&w.inverse)])
+}
+fn residues(p: &Poly<u64>) -> N {
+    list(p.coefficients().iter().map(|&x| num(x)).collect())
+}
+fn pratt(w: &crate::irreducible::Pratt) -> N {
     list(alloc::vec![
-        list(c.factors.iter().map(|f| ints(f)).collect()),
-        c.certificate.as_ref().map_or_else(null, certificate)
+        int(w.base.clone()),
+        list(
+            w.factors
+                .iter()
+                .map(|(q, e, sub)| list(alloc::vec![
+                    int(q.clone()),
+                    num(*e),
+                    sub.as_ref().map_or_else(null, pratt)
+                ]))
+                .collect()
+        )
     ])
+}
+fn shortcut(s: &crate::irreducible::Shortcut) -> N {
+    use crate::irreducible::Shortcut;
+    let patterns = |ps: &[crate::irreducible::Pattern]| {
+        list(
+            ps.iter()
+                .map(|p| {
+                    list(alloc::vec![
+                        num(p.prime),
+                        list(p.factors.iter().map(residues).collect())
+                    ])
+                })
+                .collect(),
+        )
+    };
+    match s {
+        Shortcut::Patterns(ps) => list(alloc::vec![text("patterns"), patterns(ps)]),
+        Shortcut::Witness {
+            patterns: ps,
+            bound,
+            point,
+            prime,
+            pratt: w,
+        } => list(alloc::vec![
+            text("witness"),
+            patterns(ps),
+            rational(bound),
+            int(point.clone()),
+            int(prime.clone()),
+            w.as_ref().map_or_else(null, pratt)
+        ]),
+    }
+}
+/// A certified univariate factorization over Z (with a shortcut in place of the evidence when it has one).
+pub fn certified(c: &Certified) -> N {
+    let evidence = match (&c.certificate, &c.shortcut) {
+        (_, Some(s)) => shortcut(s),
+        (Some(z), None) => certificate(z),
+        (None, None) => null(),
+    };
+    list(alloc::vec![list(c.factors.iter().map(|f| ints(f)).collect()), evidence])
 }
 /// The arity of a multivariate polynomial (0 when zero).
 fn arity_of(p: &Mv<Rational>) -> usize {
@@ -348,11 +404,17 @@ pub fn factored(f: &Factored) -> N {
     let evidence = match &f.evidence {
         Evidence::Linear => list(alloc::vec![text("linear")]),
         Evidence::Univariate(c) => list(alloc::vec![text("univariate"), certified(c)]),
-        Evidence::Bivariate { point, image, lifted } => list(alloc::vec![
+        Evidence::Bivariate {
+            point,
+            image,
+            lifted,
+            witness,
+        } => list(alloc::vec![
             text("bivariate"),
             ints(point),
             certified(image),
-            mvs(lifted)
+            mvs(lifted),
+            rank_witness(witness)
         ]),
         Evidence::Line {
             slopes,
