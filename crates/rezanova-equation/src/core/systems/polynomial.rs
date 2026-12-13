@@ -31,7 +31,7 @@ use crate::core::representation::solution_set::{
 use crate::core::representation::transform::RurClaim;
 use crate::core::systems::cover::certified_basis;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
-use crate::core::systems::positive::decompose_system;
+use crate::core::systems::positive::{SplitClaim, decompose_system};
 use crate::core::systems::signature::Step;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
@@ -151,6 +151,8 @@ pub struct SystemClaims {
     /// W2e step 3 (decisions 85, 86): the recipe that certified the basis of the system the verifier checks (the
     /// equations with the exclusions' extra unknowns).
     pub recipe: Option<Vec<Step>>,
+    /// W2e step 4 (decisions 88, 95): a decomposed answer's split claim.
+    pub split: Option<SplitClaim>,
 }
 
 /// W2e step 3 (decision 86): the reduced grevlex basis, certified from a signature run modulo a prime when one
@@ -201,7 +203,11 @@ fn decide_polynomial_system_profiled(
                 conditions: Vec::new(),
                 set: none,
             }]),
-            SystemClaims { rur: None, recipe },
+            SystemClaims {
+                rur: None,
+                recipe,
+                split: None,
+            },
         ));
     }
     if quotient(&mut store.ctx, Order::Grevlex, &g, n)?.is_some() {
@@ -216,7 +222,11 @@ fn decide_polynomial_system_profiled(
                     conditions: Vec::new(),
                     set: none,
                 }]),
-                SystemClaims { rur: None, recipe },
+                SystemClaims {
+                    rur: None,
+                    recipe,
+                    split: None,
+                },
             ));
         }
         let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &h, width)? else {
@@ -235,7 +245,11 @@ fn decide_polynomial_system_profiled(
                 conditions: Vec::new(),
                 set: finite_set(targets, r.points)?,
             }]),
-            SystemClaims { rur: r.claim, recipe },
+            SystemClaims {
+                rur: r.claim,
+                recipe,
+                split: None,
+            },
         ));
     }
     let today = triangular(store, problem, atoms)?;
@@ -243,6 +257,24 @@ fn decide_polynomial_system_profiled(
         return Ok((today, SystemClaims::default()));
     }
     // W2e step 4 (spec §8.10): where today's route refuses, the decomposition into pieces.
+    let (nes, exclusions) = exclusions_of(store, targets, atoms)?;
+    let (r, split) = decompose_system(store, targets, problem.domain, &plain, &nes, &exclusions)?;
+    Ok((
+        r,
+        SystemClaims {
+            split,
+            ..SystemClaims::default()
+        },
+    ))
+}
+
+/// The ≠ atoms as polynomials in target indices and as conditions over the target names (W2e step 4).
+pub fn exclusions_of(
+    store: &mut ExpressionStore,
+    targets: &[String],
+    atoms: &[ParamAtom],
+) -> Res<(Vec<Poly>, Vec<Condition>)> {
+    let n = targets.len();
     let mut nes = Vec::new();
     let mut exclusions = Vec::new();
     for a in atoms.iter().filter(|a| a.op == Op::Ne) {
@@ -253,8 +285,7 @@ fn decide_polynomial_system_profiled(
         ));
         nes.push(p);
     }
-    let r = decompose_system(store, targets, problem.domain, &plain, &nes, &exclusions)?;
-    Ok((r, SystemClaims::default()))
+    Ok((nes, exclusions))
 }
 
 fn refuse(detail: &str) -> SystemResult {

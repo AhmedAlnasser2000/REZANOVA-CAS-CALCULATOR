@@ -525,6 +525,31 @@ pub fn certified_basis_in(
     Ok(None)
 }
 
+/// W2e step 4d (decision 95): the reduced basis of `inputs` in `order`, rebuilt over ℚ from a recipe and certified by
+/// the cover check, as the verifier does in grevlex (decision 85). `Err` names why the recipe does not certify.
+pub fn certify_recipe(
+    ctx: &mut Ctx,
+    inputs: &[Vec<Term>],
+    width: usize,
+    order: TermOrder,
+    steps: &[Step],
+) -> Res<Result<Vec<Vec<Term>>, Failure>> {
+    let Some(k) = Packing::with_order(width, order) else {
+        return Ok(Err("the system is too wide for the recipe"));
+    };
+    if inputs.iter().flatten().any(|t| k.pack(&t.e).is_none()) {
+        return Ok(Err("an exponent overflows"));
+    }
+    let certified = match rebuild(ctx, k, inputs, steps)? {
+        Ok(c) => c,
+        Err(reason) => return Ok(Err(reason)),
+    };
+    Ok(match reduced_over_q(ctx, &k, &certified.minimal)? {
+        Some(b) => Ok(b),
+        None => Err("an exponent overflows"),
+    })
+}
+
 #[cfg(test)]
 #[path = "cover_tests.rs"]
 mod tests;

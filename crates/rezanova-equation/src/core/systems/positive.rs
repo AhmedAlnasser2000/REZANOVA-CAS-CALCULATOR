@@ -28,6 +28,7 @@ use crate::core::systems::decompose::{split, unpermute};
 use crate::core::systems::gated::{Gated, gated_pieces};
 use crate::core::systems::groebner::{Order, Poly, Term};
 use crate::core::systems::polynomial::{SystemResult, basis_or_buchberger, is_unit};
+use crate::core::systems::signature::Step;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
 /// Parts a walk may produce before it refuses (each costs bases; the work limit bounds them too).
@@ -59,22 +60,66 @@ impl Part {
     }
 }
 
+/// One node of the walk, in the order the solver visits them (a stack, children pushed in reverse), for the verifier
+/// (W2e step 4d, decisions 88, 95).
+#[derive(Clone, Debug)]
+pub enum Node {
+    /// The system's basis is {1}.
+    Unit,
+    /// The system is finite.
+    Finite,
+    /// A split: the order (the first `d` dependent), the factors hᵢ (in `order`'s indices, in U only), the recipe of
+    /// the elimination basis of I + ⟨1 − t·∏hᵢ⟩ (empty without factors), and the recipe of J's lex basis (from the
+    /// elimination basis's t-free part, or from I itself without factors).
+    Split {
+        /// The split's variable order.
+        order: Vec<usize>,
+        /// The number of dependent targets.
+        d: usize,
+        /// The factors hᵢ.
+        factors: Vec<Poly>,
+        /// The elimination basis's recipe.
+        elimination: Vec<Step>,
+        /// J's lex basis's recipe.
+        lex: Vec<Step>,
+    },
+}
+
+/// The decomposition's claim: the walk's nodes, and which parts (in walk order) were dropped as contained.
+#[derive(Clone, Debug, Default)]
+pub struct SplitClaim {
+    /// The nodes, in visiting order.
+    pub nodes: Vec<Node>,
+    /// The dropped parts' indices among the parts the walk produced (unit systems produce none).
+    pub dropped: Vec<usize>,
+}
+
 /// The walk (step 1 above). `None` when a split cannot be made (a basis does not certify) or there are too many parts.
-pub fn parts(store: &mut ExpressionStore, inputs: &[Poly], n: usize) -> Res<Option<Vec<Part>>> {
+pub fn parts(store: &mut ExpressionStore, inputs: &[Poly], n: usize) -> Res<Option<(Vec<Part>, Vec<Node>)>> {
     let mut out = Vec::new();
+    let mut nodes = Vec::new();
     let mut stack = vec![inputs.to_vec()];
     while let Some(system) = stack.pop() {
         let g = basis_or_buchberger(&mut store.ctx, &system, n)?;
         if is_unit(&g) {
+            nodes.push(Node::Unit);
             continue;
         }
         if quotient(&mut store.ctx, Order::Grevlex, &g, n)?.is_some() {
+            nodes.push(Node::Finite);
             out.push(Part::Finite(system));
         } else {
             let Some(s) = split(&mut store.ctx, &g, &system, n)? else {
                 return Ok(None);
             };
             let d = n - s.free.mask.count_ones() as usize;
+            nodes.push(Node::Split {
+                order: s.free.order.clone(),
+                d,
+                factors: s.factors.clone(),
+                elimination: s.piece.elimination,
+                lex: s.piece.lex.1,
+            });
             out.push(Part::Piece {
                 order: s.free.order.clone(),
                 d,
@@ -90,7 +135,7 @@ pub fn parts(store: &mut ExpressionStore, inputs: &[Poly], n: usize) -> Res<Opti
             return Ok(None);
         }
     }
-    Ok(Some(out))
+    Ok(Some((out, nodes)))
 }
 
 /// `p` with one more variable, last and absent.
@@ -125,7 +170,7 @@ pub fn in_radical(store: &mut ExpressionStore, inputs: &[Poly], g: &[Term], n: u
 }
 
 /// True when V(inner) ⊆ V(outer): every generator of `outer` lies in the radical of `inner`.
-fn contained(store: &mut ExpressionStore, inner: &Part, outer: &Part, n: usize) -> Res<bool> {
+pub fn contained(store: &mut ExpressionStore, inner: &Part, outer: &Part, n: usize) -> Res<bool> {
     let inputs = inner.generators();
     for g in outer.generators() {
         if !in_radical(store, &inputs, &g, n)? {
@@ -137,7 +182,7 @@ fn contained(store: &mut ExpressionStore, inner: &Part, outer: &Part, n: usize) 
 
 /// Drops (step 2 above): a finite part inside a piece, and a piece inside another piece (of two equal ones, the later
 /// goes).
-pub fn drop_contained(store: &mut ExpressionStore, parts: Vec<Part>, n: usize) -> Res<Vec<Part>> {
+pub fn drop_contained(store: &mut ExpressionStore, parts: Vec<Part>, n: usize) -> Res<(Vec<Part>, Vec<usize>)> {
     let mut keep = vec![true; parts.len()];
     for i in 0..parts.len() {
         for j in 0..parts.len() {
@@ -154,12 +199,14 @@ pub fn drop_contained(store: &mut ExpressionStore, parts: Vec<Part>, n: usize) -
             }
         }
     }
-    Ok(parts
+    let dropped = (0..parts.len()).filter(|i| !keep[*i]).collect();
+    let kept = parts
         .into_iter()
         .zip(keep)
         .filter(|(_, k)| *k)
         .map(|(p, _)| p)
-        .collect())
+        .collect();
+    Ok((kept, dropped))
 }
 
 /// The exclusions as extra unknowns: inputs widened to n + k, and u_k·g_k − 1 for each ≠ polynomial g_k.
@@ -194,7 +241,7 @@ fn with_exclusions(store: &mut ExpressionStore, inputs: &[Poly], nes: &[Poly], n
 
 /// The points of a finite part, with the exclusions (`nes`, ≠ polynomials in target indices). `None` when an
 /// exclusion leaves a system that is not finite (it never should).
-fn finite_points(
+pub fn finite_points(
     store: &mut ExpressionStore,
     inputs: &[Poly],
     nes: &[Poly],
@@ -221,16 +268,36 @@ pub fn decompose_system(
     inputs: &[Poly],
     nes: &[Poly],
     exclusions: &[Condition],
+) -> Res<(SystemResult, Option<SplitClaim>)> {
+    let n = targets.len();
+    let Some((all, nodes)) = parts(store, inputs, n)? else {
+        return Ok((
+            refuse("a positive-dimensional system whose split did not certify"),
+            None,
+        ));
+    };
+    let (kept, dropped) = drop_contained(store, all, n)?;
+    let r = assemble(store, targets, domain, &kept, nes, exclusions)?;
+    Ok((r, Some(SplitClaim { nodes, dropped })))
+}
+
+fn refuse(detail: &str) -> SystemResult {
+    SystemResult::Refused(format!("{}: {detail} (follow-up ledger)", owners::SYSTEMS))
+}
+
+/// The answer from the kept parts: each piece by the gated route, each finite part's points (step 3 above).
+pub fn assemble(
+    store: &mut ExpressionStore,
+    targets: &[String],
+    domain: Domain,
+    kept: &[Part],
+    nes: &[Poly],
+    exclusions: &[Condition],
 ) -> Res<SystemResult> {
     let n = targets.len();
-    let refuse = |detail: &str| SystemResult::Refused(format!("{}: {detail} (follow-up ledger)", owners::SYSTEMS));
-    let Some(all) = parts(store, inputs, n)? else {
-        return Ok(refuse("a positive-dimensional system whose split did not certify"));
-    };
-    let kept = drop_contained(store, all, n)?;
     let mut sets = Vec::new();
     let mut points: Vec<Point> = Vec::new();
-    for part in &kept {
+    for part in kept {
         match part {
             Part::Piece { order, d, lex } => match gated_pieces(store, targets, domain, lex, order, *d, exclusions)? {
                 Gated::Pieces(p) => sets.extend(p),
@@ -271,3 +338,7 @@ pub fn decompose_system(
         set,
     }]))
 }
+
+#[cfg(test)]
+#[path = "positive_tests.rs"]
+mod tests;

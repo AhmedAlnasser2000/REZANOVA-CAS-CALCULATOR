@@ -21,11 +21,13 @@ use std::collections::BTreeMap;
 
 use rezanova_bigint::BigInt;
 
+use crate::core::algebra::rational::r_sign;
 use crate::core::decide::decide_equation;
 use crate::core::decision::rational_form::owners;
 use crate::core::execution::Res;
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::solve::decide_parametric_problem;
+use crate::core::representation::evaluate::{Evaluation, ExactValue, evaluate_exact};
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{
     Condition, ConditionKind, Domain, Op, ProblemInput, Relation, relation_problem,
@@ -77,6 +79,34 @@ fn substituted(store: &mut ExpressionStore, c: &Condition, env: &BTreeMap<String
         c.other = Some(store.substitute(o, env)?);
     }
     Ok(c)
+}
+
+/// A condition with no free symbol, decided: `Some(true)` holds, `Some(false)` fails, `None` when it involves a symbol
+/// or is not exactly a rational number.
+fn decided(store: &mut ExpressionStore, c: &Condition, domain: Domain) -> Res<Option<bool>> {
+    let mut roots = vec![c.expr];
+    roots.extend(c.other);
+    if !store.free_symbols(&roots)?.is_empty() {
+        return Ok(None);
+    }
+    let id = match c.other {
+        Some(o) => {
+            let minus = store.neg(o)?;
+            store.add(&[c.expr, minus])?
+        }
+        None => c.expr,
+    };
+    let Evaluation::Exact(ExactValue::Rational(q)) = evaluate_exact(store, id, domain)? else {
+        return Ok(None);
+    };
+    let sign = r_sign(&mut store.ctx, &q)?;
+    Ok(Some(match c.kind {
+        ConditionKind::Nonzero | ConditionKind::NotEqual => sign != 0,
+        ConditionKind::Equal => sign == 0,
+        ConditionKind::Positive => sign > 0,
+        ConditionKind::Nonnegative => sign >= 0,
+        ConditionKind::InDomain => return Ok(None),
+    }))
 }
 
 /// The gate's cases for one group: `Ok(None)` for an empty group (the target is free), `Err` with a refusal.
@@ -219,9 +249,22 @@ pub fn gated_pieces(
             values[j] = br.values[i];
         }
         let env: BTreeMap<String, ExprId> = targets.iter().cloned().zip(values.iter().copied()).collect();
-        let mut constraints = br.conditions;
+        let mut all = br.conditions;
         for c in exclusions {
-            constraints.push(substituted(store, c, &env)?);
+            all.push(substituted(store, c, &env)?);
+        }
+        // Constant conditions are decided: a true one is dropped, and a false one removes the branch.
+        let mut constraints = Vec::with_capacity(all.len());
+        let mut empty = false;
+        for c in all {
+            match decided(store, &c, domain)? {
+                Some(true) => {}
+                Some(false) => empty = true,
+                None => constraints.push(c),
+            }
+        }
+        if empty {
+            continue;
         }
         let mut free: Vec<usize> = br.free.iter().map(|&i| order[i]).collect();
         free.sort_unstable();

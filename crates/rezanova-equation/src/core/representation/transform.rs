@@ -146,6 +146,8 @@ pub struct ProofLog {
     /// W2e step 3 (decisions 85, 86): the recipe of the signature run that certified the system's basis, which the
     /// verifier follows over ℚ; in memory only.
     pub recipe: Option<std::sync::Arc<Vec<crate::core::systems::signature::Step>>>,
+    /// W2e step 4 (decisions 88, 95): a decomposed answer's split claim, which the verifier replays; in memory only.
+    pub split: Option<std::sync::Arc<crate::core::systems::positive::SplitClaim>>,
 }
 
 /// A step: its record and its output problems.
@@ -221,6 +223,7 @@ impl ProofLogBuilder {
             records: self.records.clone(),
             rur: None,
             recipe: None,
+            split: None,
         }
     }
 }

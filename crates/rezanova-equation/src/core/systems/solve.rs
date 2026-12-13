@@ -131,6 +131,7 @@ fn with_claim(mut outcome: EquationOutcome, claims: SystemClaims) -> EquationOut
     if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
         proof.rur = claims.rur.map(std::sync::Arc::new);
         proof.recipe = claims.recipe.map(std::sync::Arc::new);
+        proof.split = claims.split.map(std::sync::Arc::new);
     }
     outcome
 }

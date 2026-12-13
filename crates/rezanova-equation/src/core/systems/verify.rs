@@ -36,6 +36,7 @@ use crate::core::systems::solve::{decide_system, targets_in_kernel};
 use crate::core::systems::verify_nonlinear::{
     holds_at, verify_elimination_samples, verify_infinite_samples, verify_polynomial_certificate,
 };
+use crate::core::systems::verify_split::verify_split;
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -100,6 +101,10 @@ pub fn verify_system_outcome(
             Some(s) => s.clone(),
             None => finite_set(&problem.targets, Vec::new())?,
         };
+        // W2e step 4d (decisions 88, 95): a decomposed answer is proven by its split certificate.
+        if let Some(claim) = proof.split.as_deref() {
+            return verify_split(store, problem, &atoms, &s, claim);
+        }
         if let SolutionSet::Finite { points, .. } = &s {
             for (i, p) in points.iter().enumerate() {
                 for q in &points[..i] {
