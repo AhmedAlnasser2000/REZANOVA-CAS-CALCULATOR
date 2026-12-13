@@ -2,7 +2,7 @@
 
 Wave 0 of the Equation plan (`docs/architecture/equation/equation-phase2-roadmap.md`).
 
-- `rezanova-bigint/`: our own arbitrary-precision integers, the only math shared between workspaces ([W0A-1 specification](../docs/architecture/equation/w0a1-bigint1-spec.md)).
+- `rezanova-bigint/`: our own arbitrary-precision integers, the only math shared between workspaces ([W0A-1 specification](../docs/architecture/equation/w0a1-bigint1-spec.md)). The only crate published to crates.io (CRATES-BIGINT1): its README is its public documentation, its `LICENSE` must stay a copy of the root one (`npm run test:license-headers`), and CI also tests it on its declared minimum Rust, 1.88. Its owner runs `cargo publish`.
 - `rezanova-bigint-check/`: raw WebAssembly exports used only to compare the WebAssembly build with JavaScript's BigInt.
 - `rezanova-contract/`: result-contract data with no maths: JSON read and written as JavaScript does, the schema-7 document builder within the shared size bounds, and the stored problem's check ([W0C-1 specification](../docs/architecture/equation/w0c1-port-spec.md)).
 - `rezanova-display/`: what the app shows, with no maths: the Equation LaTeX and plain-text printer and the canonical LaTeX of Equation math, byte for byte as `src/lib/display/` (W0C-1 PORT2b). Its printer cases come from `tools/equation-port/printer-cases.ts`.

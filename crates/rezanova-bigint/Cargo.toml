@@ -1,13 +1,19 @@
 [package]
 name = "rezanova-bigint"
 version = "0.1.0"
-description = "REZANOVA's own arbitrary-precision integers (Wave 0, step 1)."
+description = "Arbitrary-precision signed integers in safe Rust, with no dependencies and no_std support, and identical results on every platform, WebAssembly included."
 authors.workspace = true
 edition.workspace = true
+rust-version = "1.88"
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
-publish.workspace = true
+readme = "README.md"
+keywords = ["bigint", "arbitrary-precision", "integer", "math", "no-std"]
+categories = ["mathematics", "algorithms", "no-std"]
+include = ["/src/**/*.rs", "/tests/**/*.rs", "/README.md", "/LICENSE", "/NOTICE"]
+# The only crate of the workspace published to crates.io; its owner publishes it.
+publish = ["crates-io"]
 
 [features]
 # Forces 32-bit digits on a 64-bit host, so the WebAssembly digit size is tested natively.

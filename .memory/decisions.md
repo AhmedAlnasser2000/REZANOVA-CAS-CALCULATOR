@@ -4679,3 +4679,10 @@
   - **Contributions ("Apache default"):** they come in under Apache 2.0 by its section 5; no DCO or CLA for now.
   - **Defaults he approved with the plan:** the official Apache text unchanged, the year 2026, one commit and one pull request, and `website/THIRD-PARTY-LICENSE.txt` becomes the Apache text with the notice.
   - **Later steps, each on its own yes:** a new release, a new Zenodo version, and `rezanova-bigint` on crates.io, which he publishes himself. Patreon funding (`FUNDING.yml`) is on hold.
+- 2026-12-14 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] CRATES-BIGINT1 (owner decisions): `rezanova-bigint` is prepared for crates.io, and the owner publishes it himself with `cargo publish`; no GitHub release or tag goes with it.
+  - **Version 0.1.0.** He first chose 1.0.0, then 0.1.0 once told that 1.0.0 would make the hidden `tiers` module and the `cost` module's figures part of a stability promise. `tiers` stays public and hidden from the docs.
+  - **Listing:** the description "Arbitrary-precision signed integers in safe Rust, with no dependencies and no_std support, and identical results on every platform, WebAssembly included."; keywords `bigint`, `arbitrary-precision`, `integer`, `math`, `no-std`; categories `mathematics`, `algorithms`, `no-std`; the homepage stays rezanova-cas.com.
+  - **Public text has no gate names:** wave and gate names (W0, W0A-1 and so on) are Equation's naming and do not appear in the crate's public docs or listing (his correction). Comments on internal code are unchanged.
+  - **README:** one README, which is also the docs.rs front page, so its example runs as a doctest.
+  - **Minimum Rust 1.88, tested in CI;** the pinned toolchain is unchanged.
+  - **License files:** copies in the crate's folder, with a check against the root `LICENSE`, not symlinks (which break on Windows checkouts).

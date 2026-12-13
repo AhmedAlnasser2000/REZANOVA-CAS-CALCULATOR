@@ -6,7 +6,14 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { checkFileText, headerLines, requiresHeader, validateLicenseHeaders } from './license-headers-core.mjs';
+import {
+  checkCrateLicenseFiles,
+  checkFileText,
+  headerLines,
+  publishesCrate,
+  requiresHeader,
+  validateLicenseHeaders,
+} from './license-headers-core.mjs';
 
 const TS = headerLines('src/a.ts').join('\n');
 const PY = headerLines('tools/a.py').join('\n');
@@ -53,6 +60,35 @@ describe('license headers', () => {
     assert.equal(requiresHeader('src/a.css'), false);
     assert.deepEqual(checkFileText('website/a.astro', 'no header'), []);
     assert.deepEqual(checkFileText('prototypes/a.ts', 'export {};\n'), []);
+  });
+
+  it('tells a published crate from an unpublished one', () => {
+    assert.equal(publishesCrate('[package]\nname = "a"\npublish = ["crates-io"]\n'), true);
+    assert.equal(publishesCrate('[package]\npublish = true\n'), true);
+    assert.equal(publishesCrate('[package]\npublish = false\n'), false);
+    assert.equal(publishesCrate('[package]\npublish.workspace = true\n'), false);
+    assert.equal(publishesCrate('[package]\nname = "a"\n'), false);
+  });
+
+  it('needs a published crate to ship LICENSE and NOTICE, its LICENSE equal to the root one', () => {
+    const texts = {
+      LICENSE: 'Apache License\nVersion 2.0\n',
+      'crates/a/Cargo.toml': '[package]\npublish = ["crates-io"]\n',
+      'crates/a/LICENSE': 'Apache License\r\nVersion 2.0\r\n',
+      'crates/a/NOTICE': 'a\n',
+      'crates/b/Cargo.toml': '[package]\npublish.workspace = true\n',
+    };
+    const read = (repoPath) => texts[repoPath] ?? '';
+    assert.deepEqual(checkCrateLicenseFiles(Object.keys(texts), read), []);
+
+    const changed = { ...texts, 'crates/a/LICENSE': 'Apache License\nVersion 2.1\n' };
+    assert.match(
+      checkCrateLicenseFiles(Object.keys(changed), (p) => changed[p] ?? '')[0],
+      /crates\/a\/LICENSE differs from the root LICENSE/u,
+    );
+
+    const missing = Object.keys(texts).filter((p) => p !== 'crates/a/NOTICE');
+    assert.match(checkCrateLicenseFiles(missing, read)[0], /crates\/a is published to crates\.io but has no NOTICE/u);
   });
 
   it('lists every problem in a repository', () => {

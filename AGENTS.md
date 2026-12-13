@@ -148,6 +148,7 @@
 - **Code files** are the tracked `.ts`, `.tsx`, `.mts`, `.cts`, `.rs`, `.js`, `.mjs`, `.cjs`, `.jsx` and `.py` files outside `.memory/`, `playground/` and `prototypes/`. CSS, Astro, JSON and shell files take no header.
 - **Third-party files keep their own license and header**, and come into the repository only with the owner's approval, as ITF1788's test cases did (`docs/architecture/graphing/k1-core-spec.md`). A third-party code file is listed in `THIRD_PARTY_FILES` (`tools/license-headers-core.mjs`), and its upstream NOTICE, if it has one, is carried in `NOTICE`.
 - `npm run test:license-headers` enforces this in `test:gate` and CI: it fails on an MIT header, a missing header, or a header that is not at the top.
+- **A crate published to crates.io** (only `rezanova-bigint`, CRATES-BIGINT1) ships a copy of the root `LICENSE` and its own `NOTICE` in its folder, because cargo packs only that folder; the same check fails when the copy differs from the root or either file is missing.
 
 ## Architecture Drift Guardrails
 - Do not turn cleanup, slimming, deduplication, or glue extraction into a new architecture unless the milestone explicitly asks for it.

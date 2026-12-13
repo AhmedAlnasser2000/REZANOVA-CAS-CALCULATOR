@@ -122,7 +122,7 @@ fn ext_mag(tier: GcdTier, a: &[Limb], b: &[Limb], mut force: bool) -> (Vec<Limb>
     (u, s, t)
 }
 
-/// Where Euclid's remainder sequence crossed a bound ([`BigInt::ext_gcd_until`], W0A-9 BIGINT4).
+/// Where Euclid's remainder sequence crossed a bound ([`BigInt::ext_gcd_until`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EuclidStop {
     /// rₖ₋₁, at least the bound whenever k ≥ 2.
@@ -217,7 +217,7 @@ impl BigInt {
     }
 
     /// Euclid's remainder sequence r₀ = |self|, r₁ = |other|, rᵢ₊₁ = rᵢ₋₁ mod rᵢ, stopped at the first k ≥ 1 with
-    /// rₖ < `bound` (W0A-9 BIGINT4), with Euclid's own cofactors (s₀, t₀) = (1, 0), (s₁, t₁) = (0, 1),
+    /// rₖ < `bound`, with Euclid's own cofactors (s₀, t₀) = (1, 0), (s₁, t₁) = (0, 1),
     /// sᵢ₊₁ = sᵢ₋₁ − qᵢ·sᵢ, tᵢ₊₁ = tᵢ₋₁ − qᵢ·tᵢ, each negated only when its input is negative, so that
     /// s·self + t·other = rₖ. `None` when `bound ≤ 0`. Every tier returns the same result.
     ///
