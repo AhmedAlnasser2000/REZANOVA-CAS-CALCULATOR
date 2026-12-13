@@ -262,6 +262,16 @@ The evaluation's other outcomes need no decision, since they follow the review's
 89. **The certified machinery is extended to lex and block orders** (user: "Extend the certified machinery"). Step 3's signature run, rebuild over ℚ and cover check work in any term order, so every basis step 4 uses is certified the same way and equals Buchberger's.
 90. **Spec §8.10 is step 4's design** (user: "Approve and build (Recommended)"). It is built in its order: term orders, dimension, the split, the verifier, tests.
 
+**User, 2026-12-13, during step 4** (§8.10):
+
+91. **Every dependent target goes through the parameters gate, and W2e's progress goes out for review** (user: "Option 1 but write a handoff for what we achieved so far in w2e and the decision we took till now so we seek suggestions and superior machinery if needed").
+    - **The gap it closes.** §8.10 assumed that each piece's lex basis, after factoring, has today's triangular form: every dependent target but the last is linear in itself. Probes found natural pieces where that fails and factoring cannot help, both refused today:
+      - a circle at two heights, x² + y² = 1 and z² = 1 in x, y, z (x is not linear);
+      - xz = y and y² = z (x = y/z: linear, but with a coefficient).
+    - **The route:** from the last dependent target back, the elements of the piece's lex basis whose lowest variable is that target are solved for it by the parameters gate, with the free targets and the targets after it as parameters. Their values are substituted into the earlier ones, as today's route does for the last target. This amends §8.10 items 4 and 6.
+    - **Today's route runs first,** so every answer it gives today is unchanged.
+    - **The handoff** (`w2e-progress-handoff.md`) reports steps 1–3 and 4a, decisions 57–91, the step-4 design and the remaining walls. It asks for better machinery where it exists. The build continues meanwhile; the reviews are evaluated against the literature before anything changes (as with decision 61).
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1340,7 +1350,7 @@ Positive dimension has one case, Cyclic-4.
 - Eleven of fourteen planted bugs caught; the three survivors are explained in `step3.md`.
 - Recorded outputs and pins are unchanged under both digit sizes.
 
-### 8.10 Step 4 design: positive dimension (approved, decision 90; with decisions 75, 87–89)
+### 8.10 Step 4 design: positive dimension (approved, decision 90; with decisions 75, 87–89; amended by decision 91)
 
 **Sources:** Kredel–Weispfenning (source 30, read; dossier batch 11) and Gianni–Trager–Zacharias (source 29, §§3, 6, 8).
 
@@ -1357,9 +1367,10 @@ Positive dimension has one case, Cyclic-4.
    - The certified basis G of I in the block order (X∖U) ≫ U, with lex on X∖U, read over ℚ(U), is a zero-dimensional basis.
    - **h is the product of its leading coefficients in ℚ[U].** Then I : h^∞ = I·ℚ(U)[X∖U] ∩ ℚ[X], the piece of dimension dim I.
    - **The rest, I + ⟨h⟩,** has lower dimension or holds hidden components (Kredel–Weispfenning, Example 2.7). It goes through the whole procedure again, as a finite system (the zero-dimensional route of steps 1–3) or a positive-dimensional one.
-4. **Pieces until triangular (decision 87).**
-   - A piece over ℚ(U) whose lex basis is not triangular (not every dependent has one element linear in itself) is split by factoring its last eliminant over ℚ(U) with W2c's multivariate factoring (Gianni–Trager–Zacharias, §6, algorithm ZPD, with no change of coordinates). Each factor's piece is certified again.
-   - **Recursion ends** when each piece is triangular.
+4. **Pieces until triangular (decision 87; amended by decision 91).**
+   - **Each piece is written by the gated triangular route (decision 91).** From the last dependent target back, the elements of the piece's lex basis whose lowest variable is that target are solved for it by the parameters gate. The free targets and the later targets are its parameters, and the values are substituted into the earlier targets. Today's form (each earlier target linear with a constant coefficient) is the special case the gate solves at once.
+   - **Factoring is not built first.** As designed, a piece whose lex basis is not triangular was to be split by factoring its last eliminant over ℚ(U) with W2c's multivariate factoring (Gianni–Trager–Zacharias, §6, algorithm ZPD, with no change of coordinates). The gate already solves any last eliminant, and the earlier targets now go through it too, so factoring is added only for a measured case that needs it.
+   - **Recursion ends** when each piece is written, or refused with its reason.
    - **Redundant parts are dropped:** a lower-dimensional piece or point that lies in another piece, proven by membership (the other piece's generators reduce to zero by its basis, or the point satisfies them exactly). Cyclic-4's six embedded points go this way.
 5. **The answer:** the union of the pieces' triangular answers, mapped back to the targets' order. Over ℝ, a piece whose real emptiness is hard to prove gets a typed refusal until W3 (decision 75).
 6. **The verifier (decision 88).** The claim carries each split (I, h, the pieces J, the rest R = I + ⟨h⟩) with every basis's recipe (decision 85). The verifier:
@@ -1367,11 +1378,23 @@ Positive dimension has one case, Cyclic-4.
    - **soundness:** checks that each input reduces to zero by each piece's basis, so V(J) ⊆ V(I);
    - **completeness:** checks that h^k·g reduces to zero by I's certified basis for each generator g of each J. Then J ⊆ I : h^∞, so V(I) ⊆ V(J) ∪ V(R). This applies down the recursion; the finite leaves are verified as in steps 1–3;
    - checks each dropped part's containment;
-   - re-runs the triangular route on each piece's certified basis, to check the formulas shown.
+   - re-runs the gated triangular route (decision 91) on each piece's certified basis, to check the formulas shown.
 7. **Build order:**
    1. term orders in the certified machinery;
    2. dimension and DIMREC;
    3. the split, the pieces and redundancy;
    4. the claim and the verifier;
    5. tests, measurement, mutations, records.
-8. **Targets:** Cyclic-4 (two curves). New unit cases: Kredel–Weispfenning's Example 1.4 (a plane and a line) and Example 2.7 (a hidden component), a curve with an isolated point, and today's triangular cases unchanged.
+8. **Targets:** Cyclic-4 (two curves). New unit cases: Kredel–Weispfenning's Example 1.4 (a plane and a line) and Example 2.7 (a hidden component), a curve with an isolated point, and today's triangular cases unchanged. Decision 91 adds the circle at two heights (x² + y² = 1, z² = 1) and xz = y, y² = z.
+
+**Checked before the build** (scratch probes, 2026-12-13):
+- **Cyclic-4.** The free target is d. The lex basis's leading coefficients in ℚ[d] give h = d(d⁴ − 1).
+  - The piece is J = I : h^∞ = ⟨a + c, b + d, c²d² − 1⟩, computed with one extra variable in a block order, every basis certified.
+  - Today's route solves J exactly: two curves, (∓1/d, −d, ±1/d, d) for d ≠ 0.
+  - The rest R = I + ⟨h⟩ has d⁴ = 1 and is finite. Its points lie on the curves and are dropped by containment.
+- **The circle at two heights, and xz = y with y² = z,** are refused today. The parameters gate already solves each dependent target's equations with the later targets as parameters, for example x² + y² = 1 for x, or xz = y with xy = 1 for x.
+- **The gate refuses some groups:** xy = 0 with xz = 0 for x, with y and z as parameters. So today's route refuses Kredel–Weispfenning's Example 1.4 too, and the target list's "a plane and a line" is a new case, not one of today's. The split handles it before any gate. By hand: U = {y, z}, h = yz, the piece is ⟨x⟩, and the rest's axes reduce to the line y = z = 0.
+
+### 8.11 The progress handoff (decision 91)
+
+`w2e-progress-handoff.md` reports what W2e has built (steps 1–3 and 4a), the decisions so far, step 4's design as amended, and the walls that remain. It asks for better machinery where it exists: the decomposition and its certificate, the gated route's conditions, saturation, fast real-root isolation, the representation at large D, and ipp's rebuild. The user sends it out; the reviews are evaluated against the literature before anything changes.

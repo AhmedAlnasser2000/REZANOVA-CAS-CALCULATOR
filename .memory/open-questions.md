@@ -208,3 +208,9 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **The design (spec §8.6) is approved; steps 1–3 are built (§8.7–§8.9).** Katsura-5, Katsura-6, Chandra-5, Chandra-6 and D1 verify but meet the answer document's 10,000-node limit (the open question about that limit, above). Decision 83 defers them to a later wave; a compact answer form is the lasting fix. Katsura-7, Reimer-5, Chandra-7 and Bacillus wait for the real-root isolation step (decision 82). Katsura-8 and Cyclic-7 stop in step 2's representation at D = 256 and 924, and ipp in its rebuild over ℚ (1.5·10¹¹ units); no step is planned for them yet. Full primary decomposition (every primary component with primality proven, embedded ones and multiplicities) is recorded for later, if a feature needs it (decision 87). Playwright for the newly solved cases is due before the pull request. Still open:
     - how the signature algorithm modulo primes is matched and rebuilt over ℚ;
     - how to split positive-dimensional systems that are not triangular over ℂ (Gianni–Trager–Zacharias with independent sets is the nearest; Kredel–Weispfenning, source 30, is unread).
+  - **2026-12-13: step 4 is designed** (§8.10, decisions 87–91; Kredel–Weispfenning read). Open, and asked in `docs/architecture/equation/w2e-progress-handoff.md` (Q1–Q8):
+    - whether §8.10's split is the best machinery, or regular chains or the Thomas decomposition would serve better;
+    - how to decide the gated route's conditions after substitution exactly, and groups the parameters gate refuses;
+    - the split certificate's soundness;
+    - step 5's real-root isolation, the representation at D = 256 and 924, and ipp's rebuild over ℚ.
+  - **Full primary decomposition** is recorded for later (decision 87), if a feature needs the components themselves.
