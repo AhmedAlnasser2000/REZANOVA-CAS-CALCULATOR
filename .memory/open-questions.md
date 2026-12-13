@@ -224,3 +224,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
       - eliminants without their own Krylov sequences;
       - ipp by the homogenized certificate of Arnold 2003.
     - **The parameters gate's verifier** re-decides each case at a sample instead of re-proving the case's invariance. This is Wave 0 machinery, and decision 91 leans on it.
+    - **Step 4's known limits** (§8.14):
+      - a finite part only partly on a piece keeps all its points;
+      - values are not simplified (z⁻¹·z², for W5);
+      - radical values and conditions are untidy.

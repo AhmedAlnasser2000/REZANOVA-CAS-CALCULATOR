@@ -1463,3 +1463,40 @@ Gemini's review of the progress handoff is the dossier's `gemini-review-2.md`, a
    - the twisted cubic in the latest-targets order;
    - every branch of the papers' Example 6.1 / 5.1, F = {ax − b, by − a, cx² − y, cy² − x}, against the published system.
 
+### 8.14 Step 4, as built (decisions 87–96)
+
+**Built** (the dossier's `step4.md` lists every part). Today's triangular route runs first, and the decomposition runs only where it refuses, so its answers are unchanged.
+- **`systems/decompose.rs`:**
+  - dimension and the maximal strongly independent sets, by DIMREC over the certified grevlex basis's leading monomials;
+  - the free targets by the degree rule (decision 93). A better-scoring candidate that grevlex does not show is tested by its own lex basis, at most four times; that is how the twisted cubic gets x.
+  - the split: the distinct irreducible factors hᵢ of the lex basis's leading coefficients in ℚ[U], and J = I : h^∞ from the certified basis of I + ⟨1 − t·∏hᵢ⟩.
+- **`systems/positive.rs`:** the walk, where each rest I + ⟨hᵢ⟩ and each degenerate system J ∪ {h} is a new system; finite parts by steps 1–3; drops into closed pieces by radical membership; the union.
+- **`systems/gated.rs`:** every dependent target through the parameters gate, or the plain solver where its group has no later variable (decision 91). Later values are substituted, a target taking every value becomes its branch's free parameter (decision 92), and constant conditions are decided.
+- **`systems/comprehensive.rs`:** Kapur–Sun–Wang's step for a target with several equations (§8.13, decisions 94, 96), from the certified block basis of its group with every later element. Where h ≠ 0, one equation replaces the group; each non-constant h adds the degenerate system J ∪ {h}.
+- **`systems/verify_split.rs`:** the split certificate (decisions 88, 95). The verifier replays the solver's walk (`ProofLog::split`, in memory only) on inputs it builds itself:
+  - it certifies every elimination, lex and comprehensive basis from its recipe (`cover::certify_recipe`);
+  - it requires {1} for unit systems;
+  - it proves each drop by radical membership;
+  - it requires the answer the certified parts give, and checks rational pieces against the equations identically.
+
+**Measured:**
+- **Cyclic-4 over ℝ** (`w2e-cyclic-4`): solved as its two curves, with 2.4·10⁵ work units in milliseconds. It had been refused since the baseline.
+- **New unit cases**, each solved and verified:
+  - the curve and line of xz = y, y² = z;
+  - Kredel–Weispfenning's Example 1.4;
+  - the circle at two heights (ℝ and ℂ);
+  - x² = y² = ½ with z free;
+  - the twisted cubic;
+  - the three lines, by a comprehensive step;
+  - the twisted cubic with the isolated point (1, 0, 0).
+- **Kredel–Weispfenning's Example 2.7** is solved by today's route, unchanged.
+- **Thirteen of fourteen planted bugs are caught.** The survivor, the soundness identity, sits behind the answer comparison as defence in depth.
+- **Eleven tampered claims, a stray point and a hidden finite part** are refused.
+
+**Known limits:**
+- a finite part only partly on a piece keeps all its points (exact, but a point may repeat);
+- values are not simplified (z⁻¹·z²: W5);
+- radical values and conditions are exact but untidy;
+- the parameters gate's own verifier, from Wave 0, specializes at samples (an open question from the second review);
+- over ℝ, a gate that cannot decide gives a typed refusal (decision 75).
+

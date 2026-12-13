@@ -1,0 +1,17 @@
+M1 verifier accepts any drop -> SURVIVED
+M2 verifier skips the unit check -> SURVIVED
+M3 verifier skips the answer comparison -> caught by the_verifier_refuses_a_missing_or_extra_piece
+M4 solver drops into pieces with holes -> caught by several_equations_in_one_target_by_a_comprehensive_system
+M5 comprehensive step takes the largest degree -> caught by several_equations_in_one_target_by_a_comprehensive_system
+M7 ties go to the earliest targets -> caught by cyclic_4_splits_into_its_two_curves_and_finite_rests, cyclic_4_is_its_two_curves_over_r_and_c, several_equations_in_one_target_by_a_comprehensive_system
+M8 only grevlex-strong sets -> caught by the_degree_rule_frees_x_for_the_twisted_cubic, a_curve_and_a_line_in_different_free_targets, the_degree_rule_writes_the_twisted_cubic_in_x
+M9 radical membership always true -> caught by exclusions_apply_to_every_piece_and_constant_ones_are_decided, a_curve_and_a_line_in_different_free_targets, the_verifier_refuses_a_missing_or_extra_piece, the_split_certificate_refuses_tampered_claims
+M10 constant false conditions kept as true -> caught by several_equations_in_one_target_by_a_comprehensive_system
+M11 verifier skips the soundness identity -> SURVIVED
+M12 factors left out of h -> caught by cyclic_4_splits_into_its_two_curves_and_finite_rests, a_curve_and_a_line_in_different_free_targets, exclusions_apply_to_every_piece_and_constant_ones_are_decided, cyclic_4_is_its_two_curves_over_r_and_c
+M13 verifier pushes rests in another order -> caught by a_curve_and_a_line_in_different_free_targets, cyclic_4_is_its_two_curves_over_r_and_c
+M14 elimination without the t-free filter -> caught by cyclic_4_splits_into_its_two_curves_and_finite_rests, example_1_4_splits_into_the_plane_and_the_rest, a_curve_and_a_line_in_different_free_targets, cyclic_4_is_its_two_curves_over_r_and_c, exclusions_apply_to_every_piece_and_constant_ones_are_decided, the_verifier_refuses_a_missing_or_extra_piece, the_split_certificate_refuses_tampered_claims
+# Rerun after the curve-with-point tests (47/n), and M6 with its anchor fixed:
+M1 verifier accepts any drop -> caught by hiding_a_finite_part_is_refused
+M2 verifier skips the unit check -> caught by hiding_a_finite_part_is_refused
+M6 gate not told h != 0 -> caught by several_equations_in_one_target_by_a_comprehensive_system

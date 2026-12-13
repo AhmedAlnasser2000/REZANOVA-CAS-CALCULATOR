@@ -229,3 +229,67 @@ fn the_verifier_refuses_a_missing_or_extra_piece() {
     }
     assert!(verify_equation_outcome(&mut r.s, &r.problem, &missing).is_err());
 }
+
+/// The twisted cubic with the isolated point (1, 0, 0): (y − x², z − x³) ∩ (x − 1, y, z), as the products of their
+/// generators.
+fn curve_and_point() -> String {
+    let curve = [
+        r#"["Add","y",["Multiply",-1,["Power","x",2]]]"#,
+        r#"["Add","z",["Multiply",-1,["Power","x",3]]]"#,
+    ];
+    let point = [r#"["Add","x",-1]"#, r#""y""#, r#""z""#];
+    let mut rows = Vec::new();
+    for f in curve {
+        for g in point {
+            rows.push(format!(r#"["Equal",["Multiply",{f},{g}],0]"#));
+        }
+    }
+    format!(r#"["And",{}]"#, rows.join(","))
+}
+
+#[test]
+fn a_curve_with_an_isolated_point() {
+    // The finite rest holds (1, 0, 0) and (1, 1, 1); the second lies on the curve, but the part is not wholly inside
+    // it, so both stay (a union may repeat a point).
+    assert_eq!(
+        solved(&curve_and_point(), &["x", "y", "z"], Domain::Real),
+        r#"{(1, 0, 0), (1, 1, 1)} ∪ {("x", ["Power","x",2], ["Power","x",3]) : x free}"#
+    );
+}
+
+/// The curve-and-point outcome with its finite points removed from the answer and the claim changed by `f`
+/// consistently; the verifier must refuse it.
+fn point_hidden(f: impl Fn(&mut SplitClaim, usize)) {
+    let json = curve_and_point();
+    let mut r = run(&json, &["x", "y", "z"], Domain::Real);
+    let EquationOutcome::Solved { set, proof } = &mut r.outcome else {
+        panic!("not solved");
+    };
+    let SolutionSet::Union(members) = set else {
+        panic!("not a union");
+    };
+    members.retain(|m| !matches!(m, SolutionSet::Finite { .. }));
+    let mut claim = proof.split.as_deref().expect("a split claim").clone();
+    // The finite part's index among the parts (split and finite nodes, in walk order).
+    let finite = claim
+        .nodes
+        .iter()
+        .filter(|n| !matches!(n, Node::Unit))
+        .position(|n| matches!(n, Node::Finite))
+        .expect("a finite part");
+    f(&mut claim, finite);
+    proof.split = Some(Arc::new(claim));
+    assert!(verify_equation_outcome(&mut r.s, &r.problem, &r.outcome).is_err());
+}
+
+#[test]
+fn hiding_a_finite_part_is_refused() {
+    // Claimed dropped, though (1, 0, 0) lies on no kept piece.
+    point_hidden(|c, i| c.dropped.push(i));
+    // Claimed inconsistent, though it has solutions.
+    point_hidden(|c, _| {
+        if let Some(n) = c.nodes.iter_mut().find(|n| matches!(n, Node::Finite)) {
+            *n = Node::Unit;
+        }
+    });
+}
