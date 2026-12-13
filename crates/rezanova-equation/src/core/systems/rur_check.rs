@@ -155,6 +155,99 @@ impl Substitution {
     }
 }
 
+/// W2e step 3 (spec §8.6 item 4, without the quotient's columns): once the count is certified, the solutions are
+/// exactly the representation's points, so an eliminant χ vanishes at every solution's coordinate xᵥ exactly when
+/// g₁^δ·χ(gᵥ/g₁) ≡ 0 (mod f). That is decided by Horner's scheme reduced modulo f at every step, over ℤ: with F = f
+/// made primitive (leading coefficient L) and gᵥ, g₁ scaled by one common denominator, the pair
+/// (A, P) = s·(Σ_{i≥k} χᵢ·gᵥ^{i−k}·g₁^{δ−i}, g₁^{δ−k+1}) mod f, for one integer s, steps down as
+/// A ← prem(A·gᵥ) + χ_{k−1}·L^{D−1}·P and P ← prem(P·g₁), where prem multiplies by exactly L^{D−1}; the pair's common
+/// content is divided out at each step. The cost is O(δ·D²) integer products.
+pub fn eliminant_substitutes(ctx: &mut Ctx, claim: &RurClaim, v: usize, chi: &[Rational]) -> Res<bool> {
+    if chi.len() < 2 || v >= claim.g.len() || claim.f.len() < 2 {
+        return Ok(false);
+    }
+    measured!("rur_eliminant", ctx, {
+        (|| -> Res<bool> {
+            let f = primitive(ctx, &claim.f)?;
+            let d = f.len() - 1;
+            let mut common = BigInt::ONE;
+            for c in claim.g[v].iter().chain(&claim.g1) {
+                common = lcm(ctx, &common, &c.den)?;
+            }
+            let gv = times(ctx, &claim.g[v], &common)?;
+            let g1 = times(ctx, &claim.g1, &common)?;
+            let x = primitive(ctx, chi)?;
+            let delta = x.len() - 1;
+            let mut lift = BigInt::ONE;
+            for _ in 1..d {
+                lift = imul(ctx, &lift, &f[d])?;
+            }
+            let mut a = vec![x[delta].clone()];
+            let mut p = g1.clone();
+            for k in (0..delta).rev() {
+                let ag = poly::mul::<ZZ>(ctx, &a, &gv)?;
+                let mut next = prem(ctx, &ag, &f)?;
+                let xl = imul(ctx, &x[k], &lift)?;
+                let term = poly::scale::<ZZ>(ctx, &p, &xl)?;
+                next = poly::add::<ZZ>(ctx, &next, &term)?;
+                let pg = poly::mul::<ZZ>(ctx, &p, &g1)?;
+                p = prem(ctx, &pg, &f)?;
+                a = next;
+                let mut g = BigInt::ZERO;
+                for c in a.iter().chain(&p) {
+                    if !c.is_zero() {
+                        g = if g.is_zero() { c.abs() } else { igcd(ctx, &g, c)? };
+                        if g.is_one() {
+                            break;
+                        }
+                    }
+                }
+                if !g.is_zero() && !g.is_one() {
+                    for c in a.iter_mut().chain(p.iter_mut()) {
+                        if !c.is_zero() {
+                            *c = iexact(ctx, c, &g)?;
+                        }
+                    }
+                }
+            }
+            Ok(a.iter().all(BigInt::is_zero))
+        })()
+    })
+}
+
+/// L^{D−1}·q mod F for deg q ≤ 2D − 2 (L = lc F, D = deg F ≥ 1): pseudo-division run from degree 2D − 2 down, so the
+/// factor is exactly L^{D−1} whatever q's degree.
+fn prem(ctx: &mut Ctx, q: &[BigInt], f: &[BigInt]) -> Res<Vec<BigInt>> {
+    let d = f.len() - 1;
+    let top = 2 * d - 1;
+    let mut r: Vec<BigInt> = q.to_vec();
+    r.resize(top.max(d), BigInt::ZERO);
+    let lead = &f[d];
+    for i in (d..top).rev() {
+        ctx.tick(r.len() as u64)?;
+        let c = r[i].clone();
+        for x in r.iter_mut().take(i + 1) {
+            if !x.is_zero() {
+                *x = imul(ctx, x, lead)?;
+            }
+        }
+        if !c.is_zero() {
+            for (j, fj) in f.iter().enumerate() {
+                if !fj.is_zero() {
+                    let m = imul(ctx, &c, fj)?;
+                    r[i - d + j] = isub(ctx, &r[i - d + j], &m)?;
+                }
+            }
+        }
+        r.pop();
+    }
+    r.truncate(d);
+    while r.last().is_some_and(BigInt::is_zero) {
+        r.pop();
+    }
+    Ok(r)
+}
+
 /// lcm(a, b) for positive integers.
 fn lcm(ctx: &mut Ctx, a: &BigInt, b: &BigInt) -> Res<BigInt> {
     if b.is_one() {

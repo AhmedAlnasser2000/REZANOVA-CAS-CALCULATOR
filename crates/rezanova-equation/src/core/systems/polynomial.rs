@@ -16,7 +16,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{r_negate, rational};
 use crate::core::decision::rational_form::owners;
-use crate::core::execution::Res;
+use crate::core::execution::{Res, measured};
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::mpoly::{MPoly, exps};
 use crate::core::parameters::solve::decide_parametric_problem;
@@ -30,6 +30,7 @@ use crate::core::representation::solution_set::{
 };
 use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
+use crate::core::systems::signature_route::signature_points;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
 /// A system's cases, or why there are none.
@@ -162,6 +163,22 @@ fn decide_polynomial_system_profiled(
     let targets = &problem.targets;
     let (plain, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
     let none = finite_set(targets, Vec::new())?;
+    // W2e step 3: zero-dimensional systems first take the route with no basis over ℚ (spec §8.6).
+    let inputs = if width == n { &plain } else { &extended };
+    let routed = measured!(
+        "zd_signature",
+        store.ctx,
+        signature_points(store, &plain, inputs, n, width, problem.domain)
+    )?;
+    if let Some(r) = routed {
+        return Ok((
+            SystemResult::Cases(vec![ParamCase {
+                conditions: Vec::new(),
+                set: finite_set(targets, r.points)?,
+            }]),
+            r.claim,
+        ));
+    }
     let g = groebner(&mut store.ctx, Order::Grevlex, &plain)?;
     if is_one(&g) {
         return Ok((

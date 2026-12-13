@@ -33,7 +33,9 @@ use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::{Order, check_cofactors, groebner_tracked, is_groebner, reduce};
 use crate::core::systems::modular_rur::normal_columns;
 use crate::core::systems::polynomial::system_polys;
-use crate::core::systems::verify_zero_dim::{verify_points_in_number_field, verify_points_with_claim};
+use crate::core::systems::verify_zero_dim::{
+    verify_counted_claim, verify_points_in_number_field, verify_points_with_claim,
+};
 use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
@@ -73,6 +75,16 @@ fn verify_polynomial_certificate_profiled(
 ) -> Res<bool> {
     let n = problem.targets.len();
     let (_, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
+    // W2e step 3: a claim counted without a basis over ℚ is checked without one (decision 85).
+    if let Some(claim) = claim
+        && let Some(count) = &claim.count
+    {
+        return measured!(
+            "v_counted",
+            store.ctx,
+            verify_counted_claim(store, problem.domain, claim, count, &extended, width, set, n)
+        );
+    }
     // W2e Gate 0 sections (feature `profile` only): each step of the verifier, apart from the solver's own.
     let g = groebner_tracked(&mut store.ctx, Order::Grevlex, &extended, true)?;
     measured!("v_cofactors", store.ctx, {
@@ -126,7 +138,7 @@ fn verify_polynomial_certificate_profiled(
         return measured!(
             "v_points",
             store.ctx,
-            verify_points_with_claim(store, problem.domain, claim, d, &nc, &extended, points, n)
+            verify_points_with_claim(store, problem.domain, claim, d, Some(&nc), &extended, points, n)
         );
     }
     let vars = measured!("v_multiplication", store.ctx, {

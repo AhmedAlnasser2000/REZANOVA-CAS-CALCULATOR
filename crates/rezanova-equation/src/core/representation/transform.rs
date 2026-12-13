@@ -130,6 +130,19 @@ pub struct RurClaim {
     /// Each target coordinate's eliminant: a monic square-free polynomial vanishing at that coordinate of every
     /// solution.
     pub eliminants: Vec<Vec<Rational>>,
+    /// W2e step 3: how the number of solutions is certified without a basis over ℚ (spec §8.6 item 2); `None` when
+    /// the claim came from the quotient over ℚ (step 2), whose basis the verifier recomputes.
+    pub count: Option<CountCertificate>,
+}
+
+/// W2e step 3 (spec §8.6 item 2): the certificate of dim ℚ[x]/I ≤ deg f that a claim carries.
+#[derive(Clone, Debug)]
+pub enum CountCertificate {
+    /// Item 2a: the homogenized bound, which the verifier recomputes from the system.
+    Homogenized,
+    /// Item 2b: the recipe of the solver's signature run, which the verifier follows over ℚ before checking the
+    /// cover criterion itself (decision 85).
+    Recipe(Vec<crate::core::systems::signature::Step>),
 }
 
 /// A proof log: the root state, every state by hash (in insertion order) and the records.

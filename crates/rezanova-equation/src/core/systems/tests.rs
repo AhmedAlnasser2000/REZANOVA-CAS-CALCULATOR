@@ -662,8 +662,9 @@ fn the_number_field_check_refutes_a_near_miss_and_a_point_claimed_twice() {
 #[test]
 fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim() {
     // W2e step 2 (decisions 79, 80): a radical system in shape position takes the modular route; its outcome carries
-    // the representation, which the verifier proves against its own quotient instead of recomputing. Each kind of
-    // tampered claim is refused.
+    // the representation, which the verifier proves instead of recomputing. Each kind of tampered claim is refused.
+    // Since step 3 the claim also carries its count: this system has no solutions at infinity, so the homogenized
+    // bound, which the verifier recomputes.
     use std::sync::Arc;
 
     use crate::core::algebra::rational::r_add;
@@ -672,6 +673,10 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
         setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
     let claim = solved(&p.outcome).1.rur.clone().expect("a claimed representation");
     assert_eq!(claim.f.len(), 5, "four simple solutions");
+    assert!(matches!(
+        claim.count,
+        Some(crate::core::representation::transform::CountCertificate::Homogenized)
+    ));
     let outcome = p.outcome.clone();
     p.verify(&outcome).unwrap();
     let with = |p: &Setup, c: RurClaim| {
@@ -712,7 +717,10 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
     let mut c = (*claim).clone();
     c.f.insert(0, one.clone());
     let o = with(&p, c);
-    rejects(p.verify(&o), &["degree is not the dimension"]);
+    rejects(
+        p.verify(&o),
+        &["degree is not the dimension", "homogenized bound does not hold"],
+    );
     // x's eliminant (X−1)(X−2), which misses x = −1 and x = −2.
     let mut c = (*claim).clone();
     let r = |s: &mut Setup, n: i64| rational(&mut s.s.ctx, BigInt::from(n), BigInt::ONE).unwrap();
@@ -730,6 +738,55 @@ fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim
     let c = (*solved(&other.outcome).1.rur.clone().expect("a claim")).clone();
     let o = with(&p, c);
     rejects(p.verify(&o), &["representation does not satisfy"]);
+}
+
+#[test]
+fn a_system_with_a_solution_at_infinity_carries_its_recipe_and_the_verifier_follows_it() {
+    // W2e step 3 (decisions 72, 85): xy = 2, x² = 4 has (2, 1) and (−2, −1), and (0 : 1 : 0) at infinity, so the
+    // homogenized bound does not apply. The count comes from the cover certificate over ℚ, and the claim carries the
+    // signature run's recipe, which the verifier follows. Tampered recipes and certificates are refused.
+    use std::sync::Arc;
+
+    use crate::core::representation::transform::{CountCertificate, RurClaim};
+    use crate::core::systems::signature::{Outcome, Step};
+    let mut p = setup(r#"["And",["Equal",["Multiply","x","y"],2],["Equal",["Power","x",2],4]]"#);
+    assert_eq!(p.text(), "{(-2, -1), (2, 1)}");
+    let claim = solved(&p.outcome).1.rur.clone().expect("a claimed representation");
+    let Some(CountCertificate::Recipe(steps)) = claim.count.clone() else {
+        panic!("expected a recipe: {:?}", claim.count);
+    };
+    let outcome = p.outcome.clone();
+    p.verify(&outcome).unwrap();
+    let with = |p: &Setup, count: CountCertificate| {
+        let mut c: RurClaim = (*claim).clone();
+        c.count = Some(count);
+        let mut proof = solved(&p.outcome).1.clone();
+        proof.rur = Some(Arc::new(c));
+        EquationOutcome::Solved {
+            set: solved(&p.outcome).0.clone(),
+            proof: Box::new(proof),
+        }
+    };
+    // The last step dropped: a J-pair is left uncovered (or an input's signature is missing).
+    let mut s: Vec<Step> = steps.clone();
+    s.pop();
+    let o = with(&p, CountCertificate::Recipe(s));
+    rejects(p.verify(&o), &["not covered", "signature is missing", "count differs"]);
+    // An element called a syzygy.
+    let mut s = steps.clone();
+    let last = s
+        .iter()
+        .rposition(|x| x.outcome == Outcome::Element)
+        .expect("an element");
+    s[last].outcome = Outcome::Syzygy;
+    let o = with(&p, CountCertificate::Recipe(s));
+    rejects(p.verify(&o), &["does not reduce to zero"]);
+    // No recipe at all.
+    let o = with(&p, CountCertificate::Recipe(Vec::new()));
+    rejects(p.verify(&o), &["signature is missing"]);
+    // The homogenized bound claimed instead.
+    let o = with(&p, CountCertificate::Homogenized);
+    rejects(p.verify(&o), &["homogenized bound does not hold"]);
 }
 
 #[test]

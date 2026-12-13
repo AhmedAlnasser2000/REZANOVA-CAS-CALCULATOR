@@ -700,6 +700,16 @@ fn zero_dimensional_points_profiled(
     })
 }
 
+/// W2e step 3: the points of a representation proven and counted by the route with no basis over ℚ.
+pub(crate) fn points_of_claim(
+    store: &mut ExpressionStore,
+    claim: RurClaim,
+    domain: EvaluationDomain,
+    keep: usize,
+) -> Res<ZeroDimResult> {
+    shape_points(store, claim, domain, keep)
+}
+
 /// The points of a proven representation: the roots of f (over ℝ, the real ones), each coordinate the root of its
 /// eliminant that gᵥ(τ)/g₁(τ) singles out.
 fn shape_points(
