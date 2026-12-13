@@ -145,3 +145,17 @@ Chandra-7's eliminants are as bad (Cauchy 2⁴³²–2⁴⁶⁸, against 2¹⁴�
   - Reimer-4: 6.67·10⁷ → 3.17·10⁷;
   - D1: 1.39·10¹⁰ → 5.13·10⁹.
 - **Other checks:** the WebAssembly benchmark validates 363 cases, and 0 of 278 differ in both the plain and SIMD builds. The vectors lane passes 12 of 12 under both digit sizes.
+
+## Playwright on the Equation page (decision 98; AGENTS.md's visual verification)
+
+These ran in Chromium on the built app (`npm run build`, then `vite preview`), with a scratch spec (`e2e/scratch-w2e.spec.ts`, not committed). The screenshots are in the session scratchpad.
+
+| Case | Time on the page | Card | Answer |
+| --- | --- | --- | --- |
+| Cyclic-4 | 0.2 s | Verified exactly | its two curves: w = ±1/z, x = −z, y = ∓1/z with z ≠ 0 |
+| Cyclic-6 | 8.4 s | Verified exactly | 24 points |
+| Eco-8 | 3.4 s | Verified exactly | 8 points: one rational, (−49, −1/7, …, −1/7), the rest roots of degree-15 polynomials |
+| Reimer-5 | 17.6 s | Verified exactly | 24 points, roots of degree-36 and degree-24 polynomials |
+
+- **Long polynomials:** each answer row scrolls sideways inside the card (`.ne-math`, `overflow-x: auto`, the existing design), so nothing is cut off. Rows, the verified line, conditions and the copy buttons render without other overflow.
+- **A changed recorded run, S4** (√x + √(x+1) + √(x+2) = 5): the copied LaTeX now ends "in (0, 16)" (it was "(0, 25177/2048)"). The copied text and the rows on screen are unchanged.
