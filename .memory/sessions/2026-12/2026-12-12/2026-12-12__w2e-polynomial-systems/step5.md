@@ -166,3 +166,10 @@ These ran in Chromium on the built app (`npm run build`, then `vite preview`), w
 - **The five that changed:** `cad-small`, `cad-small-zero`, `cad-medium`, `cad-heavy` and `cad-heavy-zero` differ only in the roots' `lo`/`hi`. Their polynomials, root counts and signs are identical.
 - **Re-recorded:** the five lines of `benchmarks/spike1/expected.json` take Rust's output. The spike parity test passes at every size (`SPIKE_PARITY_ALL=1`).
 - **Still open:** AGENTS.md's wording, to be discussed with the user at the end of this gate.
+
+## Pre-PR checks (AGENTS.md, workspace-scoped)
+
+- **`npm run test:rust-core`:** passed. The scope is `rezanova-equation`, `rezanova-equation-wasm` and `rezanova-spike`: 23 steps in 1,189 s, including both WebAssembly builds matching the native pins. The first run stopped at the spike's CAD parity, which is decision 103.
+- **Affected TypeScript tests:** `src/lib/new-equation/runtime.test.ts` and `src/lib/modes/runtime-probes/registry.test.ts`, 10 tests, passed. Vitest's affected list also named `src/lib/calculus/new-integration/runtime.test.ts`. It was not run: it is an Integration test file, and W2e does not touch Integration (AGENTS.md).
+- **`npm run test:equation-engine`:** passed. Both builds give 5,695 responses by meaning with the schema-7 validator's approval, and the browser check runs them through real workers.
+- **Earlier in this step:** the vectors lane (12 of 12, both digit sizes), the WebAssembly benchmark (0 of 278 differ in both builds), Playwright, the memory protocol and the file sizes.
