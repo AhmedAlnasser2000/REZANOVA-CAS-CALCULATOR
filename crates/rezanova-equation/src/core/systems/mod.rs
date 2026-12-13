@@ -4,11 +4,13 @@
 pub mod cover;
 pub mod decompose;
 pub mod eliminate;
+pub mod gated;
 pub mod groebner;
 pub mod linear;
 pub mod modular_rur;
 pub mod monomial;
 pub mod polynomial;
+pub mod positive;
 pub mod rur_check;
 pub mod signature;
 pub mod solve;

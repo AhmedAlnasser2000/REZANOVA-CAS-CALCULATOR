@@ -31,6 +31,7 @@ use crate::core::representation::solution_set::{
 use crate::core::representation::transform::RurClaim;
 use crate::core::systems::cover::certified_basis;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
+use crate::core::systems::positive::decompose_system;
 use crate::core::systems::signature::Step;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
@@ -137,6 +138,11 @@ fn is_one(g: &[Poly]) -> bool {
     g.len() == 1 && g[0].len() == 1 && g[0][0].e.iter().all(|v| *v == 0)
 }
 
+/// True for the basis {1} (the unit ideal).
+pub fn is_unit(g: &[Poly]) -> bool {
+    is_one(g)
+}
+
 /// What a decided system leaves the verifier (in memory only).
 #[derive(Clone, Debug, Default)]
 pub struct SystemClaims {
@@ -154,6 +160,11 @@ fn basis(ctx: &mut Ctx, inputs: &[Poly], width: usize) -> Res<(Vec<Poly>, Option
         return Ok((b, Some(steps)));
     }
     Ok((groebner(ctx, Order::Grevlex, inputs)?, None))
+}
+
+/// The reduced grevlex basis, certified where a prime certifies, else by Buchberger's algorithm (W2e step 4).
+pub fn basis_or_buchberger(ctx: &mut Ctx, inputs: &[Poly], width: usize) -> Res<Vec<Poly>> {
+    Ok(basis(ctx, inputs, width)?.0)
 }
 
 /// A system of polynomial equations without parameters (`decidePolynomialSystem`).
@@ -227,7 +238,23 @@ fn decide_polynomial_system_profiled(
             SystemClaims { rur: r.claim, recipe },
         ));
     }
-    Ok((triangular(store, problem, atoms)?, SystemClaims::default()))
+    let today = triangular(store, problem, atoms)?;
+    if !matches!(today, SystemResult::Refused(_)) {
+        return Ok((today, SystemClaims::default()));
+    }
+    // W2e step 4 (spec §8.10): where today's route refuses, the decomposition into pieces.
+    let mut nes = Vec::new();
+    let mut exclusions = Vec::new();
+    for a in atoms.iter().filter(|a| a.op == Op::Ne) {
+        let p = to_poly(&a.poly, n, n, Order::Lex, None);
+        exclusions.push(Condition::unary(
+            ConditionKind::Nonzero,
+            poly_expression(store, &p, targets)?,
+        ));
+        nes.push(p);
+    }
+    let r = decompose_system(store, targets, problem.domain, &plain, &nes, &exclusions)?;
+    Ok((r, SystemClaims::default()))
 }
 
 fn refuse(detail: &str) -> SystemResult {
