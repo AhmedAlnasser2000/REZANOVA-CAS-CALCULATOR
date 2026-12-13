@@ -2,6 +2,7 @@
 //! eliminating solvers with their verifiers.
 
 pub mod cover;
+pub mod decompose;
 pub mod eliminate;
 pub mod groebner;
 pub mod linear;
