@@ -130,3 +130,18 @@ Chandra-7's eliminants are as bad (Cauchy 2⁴³²–2⁴⁶⁸, against 2¹⁴�
 - **M3 and M5 survived together:** the left-end and right-end root checks covered each other. The left-end check was removed.
 - **M2 (no tiling) and M6 (a count above 1) survived:** no test presented a gap, an overlap or an interval claimed at 2. The new test `gaps_overlaps_and_counts_above_one_are_refused` covers all three.
 - **After 54/n:** 13 of 13 caught.
+
+## The whole suite after step 5 (`raw/step5.jsonl`; page limits, three-minute ceiling)
+
+- **26 solved** (24 after step 3, 25 after step 4 with Cyclic-4). Reimer-5 is new.
+- **8 verified but over the 10,000-node answer limit** (decision 83). Katsura-7, Chandra-7 and Bacillus join Katsura-5, Katsura-6, Chandra-5, Chandra-6 and D1.
+- **3 stopped:**
+  - Katsura-8 and Cyclic-7 in step 2's representation (D = 256 and 924);
+  - ipp in its rebuild over ℚ.
+- **No case does more work for the same outcome** than at step 3 (`raw/step3.jsonl`).
+- **The largest savings:**
+  - Katsura-6: 4.71·10⁹ → 4.94·10⁸;
+  - Chandra-6: 1.05·10⁹ → 1.51·10⁸;
+  - Reimer-4: 6.67·10⁷ → 3.17·10⁷;
+  - D1: 1.39·10¹⁰ → 5.13·10⁹.
+- **Other checks:** the WebAssembly benchmark validates 363 cases, and 0 of 278 differ in both the plain and SIMD builds. The vectors lane passes 12 of 12 under both digit sizes.

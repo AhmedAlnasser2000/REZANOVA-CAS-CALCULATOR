@@ -98,3 +98,4 @@
 52. 52/n: the work pins re-pinned (base layers 5.99·10⁸ → 1.04·10⁸ units; decisions 2.35·10⁷ → 2.27·10⁷; responses 9.1051·10¹⁰ → 9.0991·10¹⁰). Spec §8.15 (step 5 as built) and the dossier's `step5.md` record what was built and measured.
 53. 53/n: current state and journal for step 5.
 54. 54/n: planted bugs (`raw/step5-mutations.txt`). The certificate check's duplicate left-end root test is removed, and a new test refuses a gap, an overlap and an interval claimed at count 2. 13 of 13 caught.
+56. 56/n: the whole suite after step 5 (`raw/step5.jsonl`): 26 solved, 8 over the node limit, 3 stopped, and no case with more work for the same outcome. The WebAssembly benchmark shows 0 of 278 differing in both builds. Spec §8.15 and `step5.md` updated.

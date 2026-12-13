@@ -1557,6 +1557,12 @@ Once those three were fixed, Descartes' method itself was 0.6–4% of each run, 
 - **Reimer-5:** solved, 24 points, 9.6·10⁹ units, 15.0 s. It had stopped at the baseline and after every step.
 - **Katsura-7 (1.3·10¹⁰, 73 s), Chandra-7 (3.4·10⁹, 11 s) and Bacillus (1.9·10⁹, 7.4 s):** verified, but each answer exceeds the 10,000-node document limit (decision 83).
 - **The certificate check** costs about twice the subdivision: 1.2–7.5% of these runs.
+- **The whole suite:**
+  - 26 solved, 8 verified but over the node limit, and 3 stopped (Katsura-8 and Cyclic-7 in the representation; ipp in its rebuild over ℚ);
+  - no case does more work for the same outcome than after step 3;
+  - Katsura-6 and Chandra-6 fall 10- and 7-fold.
+- **The WebAssembly benchmark:** 0 of 278 differ in both builds.
+- **Planted bugs:** 13 of 13 caught, after removing a duplicate endpoint check and adding a test for gaps, overlaps and counts above 1.
 
 **Recorded vectors** (decision 102; the dossier's `step5-changed-vectors.md`):
 - **Re-recorded:** 72 responses (37 runs), 18 decisions and 78 base vectors. Each was checked to differ only in the interval or disk around the same number.
