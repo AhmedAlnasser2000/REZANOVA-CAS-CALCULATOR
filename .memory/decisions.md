@@ -4625,3 +4625,4 @@
   - **Step 4 decomposes only until each piece is triangular** (user: "option 1 and record option 2 for later if needed"; spec decision 87). Full primary decomposition is recorded for later.
   - **The verifier proves a decomposed answer by a split certificate** (user: "A split certificate (Recommended)"; spec decision 88).
   - **The certified machinery is extended to lex and block orders** (user: "Extend the certified machinery"; spec decision 89).
+  - **Spec §8.10 is step 4's design** (user: "Approve and build (Recommended)"; spec decision 90).

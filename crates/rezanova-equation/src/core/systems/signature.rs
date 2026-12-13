@@ -22,7 +22,7 @@ use std::collections::BinaryHeap;
 use crate::core::algebra::modular::inv_mod;
 use crate::core::execution::{Ctx, Res};
 use crate::core::systems::groebner::Term;
-use crate::core::systems::monomial::{Mono, MonoMap, Packing};
+use crate::core::systems::monomial::{Key, Mono, MonoMap, Packing};
 
 /// A signature t·Eᵢ, with its g2 key t·lm(gᵢ).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -45,9 +45,9 @@ impl Sig {
         }
     }
 
-    /// The g2 order.
-    pub fn order(&self, other: &Sig) -> Ordering {
-        self.key.cmp(&other.key).then(self.i.cmp(&other.i))
+    /// The g2 order, over the packing's term order.
+    pub fn order(&self, k: &Packing, other: &Sig) -> Ordering {
+        k.cmp(self.key, other.key).then(self.i.cmp(&other.i))
     }
 
     /// m·self, or `None` when an exponent overflows.
@@ -116,7 +116,8 @@ pub struct Leads {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Overflow;
 
-/// A candidate: its signature, the leading monomial of its v before reduction, and its source.
+/// A candidate: its signature, the leading monomial of its v before reduction, and its source, with the order's
+/// keys of the signature and of lm(v) (so that the queue orders candidates without the packing).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cand {
     /// Signature.
@@ -125,13 +126,31 @@ pub struct Cand {
     pub lmv: Mono,
     /// Source.
     pub source: Source,
+    /// The key of the signature's g2 monomial.
+    pub skey: Key,
+    /// The key of lm(v).
+    pub lkey: Key,
+}
+
+impl Cand {
+    /// A candidate, with its keys under `k`'s order.
+    pub fn new(k: &Packing, sig: Sig, lmv: Mono, source: Source) -> Cand {
+        Cand {
+            sig,
+            lmv,
+            source,
+            skey: k.key(sig.key),
+            lkey: k.key(lmv),
+        }
+    }
 }
 
 impl Ord for Cand {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.sig
-            .order(&other.sig)
-            .then(self.lmv.cmp(&other.lmv))
+        self.skey
+            .cmp(&other.skey)
+            .then(self.sig.i.cmp(&other.sig.i))
+            .then(self.lkey.cmp(&other.lkey))
             .then(self.source.cmp(&other.source))
     }
 }
@@ -198,7 +217,7 @@ impl Leads {
                 continue;
             }
             let t = self.k.quotient(sig.t, s.t);
-            if self.k.mul(t, self.lms[j]).is_some_and(|m| m < lmv) {
+            if self.k.mul(t, self.lms[j]).is_some_and(|m| self.k.cmp(m, lmv) == Ordering::Less) {
                 return (true, work);
             }
         }
@@ -213,7 +232,7 @@ impl Leads {
         let (tj, tk) = (p.quotient(t, self.lms[j]), p.quotient(t, self.lms[k]));
         let sj = self.sigs[j].times(p, tj).ok_or(Overflow)?;
         let sk = self.sigs[k].times(p, tk).ok_or(Overflow)?;
-        let (sig, of, m) = match sj.order(&sk) {
+        let (sig, of, m) = match sj.order(p, &sk) {
             Ordering::Greater => (sj, j, tj),
             Ordering::Less => (sk, k, tk),
             Ordering::Equal if same => return Ok(None),
@@ -222,11 +241,7 @@ impl Leads {
                 (sj, of, m)
             }
         };
-        Ok(Some(Cand {
-            sig,
-            lmv: t,
-            source: Source::Multiple { of: of as u32, t: m },
-        }))
+        Ok(Some(Cand::new(p, sig, t, Source::Multiple { of: of as u32, t: m })))
     }
 
     /// The signature of the principal syzygy v_k·u_j − v_j·u_k, when it is known from leading data. `Err(Overflow)` when an
@@ -234,7 +249,7 @@ impl Leads {
     pub fn principal(&self, j: usize, k: usize, same: bool) -> Result<Option<Sig>, Overflow> {
         let a = self.sigs[j].times(&self.k, self.lms[k]).ok_or(Overflow)?;
         let b = self.sigs[k].times(&self.k, self.lms[j]).ok_or(Overflow)?;
-        Ok(match a.order(&b) {
+        Ok(match a.order(&self.k, &b) {
             Ordering::Greater => Some(a),
             Ordering::Less => Some(b),
             Ordering::Equal if same => None,
@@ -296,11 +311,12 @@ fn run(ctx: &mut Ctx, k: Packing, inputs: &[ModPoly], p: u64) -> Res<Result<ModR
     let mut steps = Vec::new();
     let mut queue: BinaryHeap<Reverse<Cand>> = BinaryHeap::new();
     for (i, g) in inputs.iter().enumerate() {
-        queue.push(Reverse(Cand {
-            sig: Sig::unit(i as u32, g[0].0),
-            lmv: g[0].0,
-            source: Source::Input(i as u32),
-        }));
+        queue.push(Reverse(Cand::new(
+            &k,
+            Sig::unit(i as u32, g[0].0),
+            g[0].0,
+            Source::Input(i as u32),
+        )));
     }
     while let Some(Reverse(c)) = queue.pop() {
         ctx.tick(1)?;
@@ -414,7 +430,7 @@ fn regular_reducer(
         }
         let t = k.quotient(m, lm);
         let s = e.sig.times(k, t).ok_or(Stop::Overflow)?;
-        match s.order(sig) {
+        match s.order(k, sig) {
             Ordering::Less => return Ok(Some((j, t, false))),
             Ordering::Equal if top && equal.is_none() && lcu != c * e.lcu % p => equal = Some((j, t, true)),
             _ => {}
@@ -434,14 +450,14 @@ fn reduce(
     mut lcu: u64,
 ) -> Res<Result<(ModPoly, u64), Stop>> {
     let mut acc: MonoMap<u64> = MonoMap::default();
-    let mut heap: BinaryHeap<Mono> = BinaryHeap::with_capacity(v.len());
+    let mut heap: BinaryHeap<(Key, Mono)> = BinaryHeap::with_capacity(v.len());
     for (m, c) in v {
         acc.insert(m, c);
-        heap.push(m);
+        heap.push((k.key(m), m));
     }
     let mut out = Vec::new();
     let mut top = true;
-    while let Some(m) = heap.pop() {
+    while let Some((_, m)) = heap.pop() {
         let c = acc.remove(&m).unwrap_or(0);
         if c == 0 {
             continue;
@@ -464,7 +480,7 @@ fn reduce(
             };
             let sub = c * a % p;
             let entry = acc.entry(mm).or_insert_with(|| {
-                heap.push(mm);
+                heap.push((k.key(mm), mm));
                 0
             });
             *entry = (*entry + p - sub) % p;
@@ -479,6 +495,17 @@ fn reduce(
 /// An input over ℚ modulo p, or `None` when p divides a denominator or the leading coefficient (p is not permissible),
 /// or an exponent does not fit the packing.
 pub fn input_mod(ctx: &mut Ctx, k: &Packing, f: &[Term], p: u64) -> Res<Option<ModPoly>> {
+    let mut packed = Vec::with_capacity(f.len());
+    for t in f {
+        let Some(m) = k.pack(&t.e) else {
+            return Ok(None);
+        };
+        packed.push(m);
+    }
+    // The leading term in the packing's order, whatever order `f` is sorted in.
+    let Some(lead) = (0..packed.len()).max_by(|&a, &b| k.cmp(packed[a], packed[b])) else {
+        return Ok(None);
+    };
     let mut out = Vec::with_capacity(f.len());
     for (idx, t) in f.iter().enumerate() {
         ctx.tick(1 + (t.c.num.bit_len() + t.c.den.bit_len()) / 64)?;
@@ -488,32 +515,30 @@ pub fn input_mod(ctx: &mut Ctx, k: &Packing, f: &[Term], p: u64) -> Res<Option<M
         }
         let num = t.c.num.rem_euclid_u64(p).unwrap_or(0) * inv_mod(den, p)? % p;
         if num == 0 {
-            if idx == 0 {
+            if idx == lead {
                 return Ok(None);
             }
             continue;
         }
-        let Some(m) = k.pack(&t.e) else {
-            return Ok(None);
-        };
-        out.push((m, num));
+        out.push((packed[idx], num));
     }
+    out.sort_by(|a, b| k.cmp(b.0, a.0));
     Ok((!out.is_empty()).then_some(out))
 }
 
 /// Full reduction of `v` by `basis` (monic, any order), with no signatures; `None` when an exponent overflows.
 pub fn normal_form(ctx: &mut Ctx, k: &Packing, p: u64, basis: &[ModPoly], v: &[(Mono, u64)]) -> Res<Option<ModPoly>> {
     let mut acc: MonoMap<u64> = MonoMap::default();
-    let mut heap: BinaryHeap<Mono> = BinaryHeap::with_capacity(v.len());
+    let mut heap: BinaryHeap<(Key, Mono)> = BinaryHeap::with_capacity(v.len());
     for &(m, c) in v {
         let e = acc.entry(m).or_insert_with(|| {
-            heap.push(m);
+            heap.push((k.key(m), m));
             0
         });
         *e = (*e + c) % p;
     }
     let mut out = Vec::new();
-    while let Some(m) = heap.pop() {
+    while let Some((_, m)) = heap.pop() {
         let c = acc.remove(&m).unwrap_or(0);
         if c == 0 {
             continue;
@@ -531,7 +556,7 @@ pub fn normal_form(ctx: &mut Ctx, k: &Packing, p: u64, basis: &[ModPoly], v: &[(
             };
             let sub = c * a % p;
             let e = acc.entry(mm).or_insert_with(|| {
-                heap.push(mm);
+                heap.push((k.key(mm), mm));
                 0
             });
             *e = (*e + p - sub) % p;
@@ -544,7 +569,7 @@ pub fn normal_form(ctx: &mut Ctx, k: &Packing, p: u64, basis: &[ModPoly], v: &[(
 /// overflows.
 pub fn reduced_basis(ctx: &mut Ctx, k: &Packing, run: &ModRun) -> Res<Option<Vec<ModPoly>>> {
     let mut order: Vec<usize> = (0..run.elements.len()).collect();
-    order.sort_by(|&a, &b| run.elements[a].v[0].0.cmp(&run.elements[b].v[0].0).then(a.cmp(&b)));
+    order.sort_by(|&a, &b| k.cmp(run.elements[a].v[0].0, run.elements[b].v[0].0).then(a.cmp(&b)));
     let mut minimal: Vec<&ModPoly> = Vec::new();
     for &i in &order {
         let lm = run.elements[i].v[0].0;
@@ -568,7 +593,7 @@ pub fn reduced_basis(ctx: &mut Ctx, k: &Packing, run: &ModRun) -> Res<Option<Vec
         r.extend(tail);
         reduced.push(r);
     }
-    reduced.sort_by(|a, b| b[0].0.cmp(&a[0].0));
+    reduced.sort_by(|a, b| k.cmp(b[0].0, a[0].0));
     Ok(Some(reduced))
 }
 

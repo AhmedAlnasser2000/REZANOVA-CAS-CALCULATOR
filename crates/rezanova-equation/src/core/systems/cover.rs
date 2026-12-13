@@ -24,8 +24,8 @@ use crate::core::algebra::integer::{iexact, igcd, imul, isub};
 use crate::core::algebra::modular::word_prime;
 use crate::core::algebra::rational::{Rational, r_multiply, r_subtract, rational};
 use crate::core::execution::{Ctx, Res, measured};
-use crate::core::systems::groebner::{Order, Term, compare_monomials};
-use crate::core::systems::monomial::{Mono, MonoMap, Packing};
+use crate::core::systems::groebner::Term;
+use crate::core::systems::monomial::{Key, Mono, MonoMap, Packing, TermOrder};
 use crate::core::systems::signature::{
     Leads, Outcome, Overflow, Sig, Source, Step, input_mod, normal_set, signature_basis,
 };
@@ -89,6 +89,8 @@ fn integer_input(ctx: &mut Ctx, k: &Packing, f: &[Term]) -> Res<Option<(IntPoly,
     for (_, a) in &mut out {
         *a = iexact(ctx, a, &content)?;
     }
+    out.retain(|(_, a)| !a.is_zero());
+    out.sort_by(|a, b| k.cmp(b.0, a.0));
     Ok(Some((out, rational(ctx, den, content)?)))
 }
 
@@ -126,7 +128,7 @@ fn regular_reducer(
         let Some(s) = e.sig.times(k, t) else {
             return Ok(Err("an exponent overflows"));
         };
-        match s.order(sig) {
+        match s.order(k, sig) {
             std::cmp::Ordering::Less => return Ok(Ok(Some((j, t, false)))),
             std::cmp::Ordering::Equal if top && equal.is_none() => {
                 // lc(u) after the step: a·lcu − b·lcu_j with a = ℓ/g, b = c/g; zero exactly when c/ℓ = lcu/lcu_j.
@@ -165,15 +167,15 @@ fn reduce(
     mut lcu: Rational,
 ) -> Res<Result<(IntPoly, Rational), Failure>> {
     let mut acc: MonoMap<BigInt> = MonoMap::default();
-    let mut heap: BinaryHeap<Mono> = BinaryHeap::with_capacity(v.len());
+    let mut heap: BinaryHeap<(Key, Mono)> = BinaryHeap::with_capacity(v.len());
     for (m, c) in v {
         acc.insert(m, c);
-        heap.push(m);
+        heap.push((k.key(m), m));
     }
     let mut out: IntPoly = Vec::new();
     let mut top = true;
     let mut scaled = 0usize;
-    while let Some(m) = heap.pop() {
+    while let Some((_, m)) = heap.pop() {
         let Some(c) = acc.remove(&m) else { continue };
         if c.is_zero() {
             continue;
@@ -210,7 +212,7 @@ fn reduce(
             };
             let sub = imul(ctx, &b, x)?;
             let entry = acc.entry(mm).or_insert_with(|| {
-                heap.push(mm);
+                heap.push((k.key(mm), mm));
                 BigInt::ZERO
             });
             *entry = isub(ctx, entry, &sub)?;
@@ -354,7 +356,7 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
         }
     }
     let mut order: Vec<usize> = (0..pairs.len()).collect();
-    order.sort_by(|&a, &b| pairs[a].v[0].0.cmp(&pairs[b].v[0].0).then(a.cmp(&b)));
+    order.sort_by(|&a, &b| k.cmp(pairs[a].v[0].0, pairs[b].v[0].0).then(a.cmp(&b)));
     let mut lms: Vec<Mono> = Vec::new();
     let mut minimal = Vec::new();
     for i in order {
@@ -405,7 +407,10 @@ pub fn reduced_over_q(ctx: &mut Ctx, k: &Packing, minimal: &[Vec<(Mono, BigInt)>
         }
         out.push(terms);
     }
-    out.sort_by(|a, b| compare_monomials(Order::Grevlex, &b[0].e, &a[0].e));
+    out.sort_by(|a, b| {
+        let (x, y) = (k.pack(&a[0].e).expect("packed"), k.pack(&b[0].e).expect("packed"));
+        k.cmp(y, x)
+    });
     Ok(Some(out))
 }
 
@@ -418,14 +423,14 @@ fn reduce_plain(
     v: &[(Mono, BigInt)],
 ) -> Res<Option<(BigInt, IntPoly)>> {
     let mut acc: MonoMap<BigInt> = MonoMap::default();
-    let mut heap: BinaryHeap<Mono> = BinaryHeap::with_capacity(v.len());
+    let mut heap: BinaryHeap<(Key, Mono)> = BinaryHeap::with_capacity(v.len());
     for (m, c) in v {
         acc.insert(*m, c.clone());
-        heap.push(*m);
+        heap.push((k.key(*m), *m));
     }
     let mut out: IntPoly = Vec::new();
     let mut scale = BigInt::ONE;
-    while let Some(m) = heap.pop() {
+    while let Some((_, m)) = heap.pop() {
         let Some(c) = acc.remove(&m) else { continue };
         if c.is_zero() {
             continue;
@@ -452,7 +457,7 @@ fn reduce_plain(
             };
             let sub = imul(ctx, &b, x)?;
             let entry = acc.entry(mm).or_insert_with(|| {
-                heap.push(mm);
+                heap.push((k.key(mm), mm));
                 BigInt::ZERO
             });
             *entry = isub(ctx, entry, &sub)?;
@@ -470,7 +475,18 @@ pub type CertifiedBasis = (Vec<Vec<Term>>, Vec<Step>);
 /// certified basis reduced. The reduced basis of an ideal is unique, so this is exactly what Buchberger's algorithm
 /// (`groebner::groebner`) returns. `None` when no prime certifies (the caller keeps Buchberger's algorithm).
 pub fn certified_basis(ctx: &mut Ctx, inputs: &[Vec<Term>], width: usize) -> Res<Option<CertifiedBasis>> {
-    let Some(k) = Packing::new(width) else {
+    certified_basis_in(ctx, inputs, width, TermOrder::Grevlex)
+}
+
+/// `certified_basis` in another term order (decision 89): the reduced basis in `order`, its terms and elements sorted
+/// in that order.
+pub fn certified_basis_in(
+    ctx: &mut Ctx,
+    inputs: &[Vec<Term>],
+    width: usize,
+    order: TermOrder,
+) -> Res<Option<CertifiedBasis>> {
+    let Some(k) = Packing::with_order(width, order) else {
         return Ok(None);
     };
     if inputs.is_empty() || inputs.iter().flatten().any(|t| k.pack(&t.e).is_none()) {

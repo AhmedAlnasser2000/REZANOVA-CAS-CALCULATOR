@@ -260,6 +260,7 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **The claim carries the pieces of each split by h.** The verifier checks that each piece contains the inputs (its points are solutions), and that h^k times each piece's generators reduces to zero by the certified basis of I.
     - **Together these prove V(I) ⊆ V(pieces) ∪ V(I + ⟨h⟩).** The proof is exact, with no re-derivation.
 89. **The certified machinery is extended to lex and block orders** (user: "Extend the certified machinery"). Step 3's signature run, rebuild over ℚ and cover check work in any term order, so every basis step 4 uses is certified the same way and equals Buchberger's.
+90. **Spec §8.10 is step 4's design** (user: "Approve and build (Recommended)"). It is built in its order: term orders, dimension, the split, the verifier, tests.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1339,7 +1340,7 @@ Positive dimension has one case, Cyclic-4.
 - Eleven of fourteen planted bugs caught; the three survivors are explained in `step3.md`.
 - Recorded outputs and pins are unchanged under both digit sizes.
 
-### 8.10 Step 4 design: positive dimension (proposed; decisions 75, 87–89)
+### 8.10 Step 4 design: positive dimension (approved, decision 90; with decisions 75, 87–89)
 
 **Sources:** Kredel–Weispfenning (source 30, read; dossier batch 11) and Gianni–Trager–Zacharias (source 29, §§3, 6, 8).
 

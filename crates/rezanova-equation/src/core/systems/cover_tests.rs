@@ -2,12 +2,12 @@
 
 use rezanova_bigint::BigInt;
 
-use super::{certified_basis, rebuild};
+use super::{certified_basis, certified_basis_in, rebuild};
 use crate::core::algebra::modular::word_prime;
 use crate::core::algebra::rational::Rational;
 use crate::core::execution::Ctx;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner, normalize};
-use crate::core::systems::monomial::{Mono, Packing};
+use crate::core::systems::monomial::{Mono, Packing, TermOrder};
 use crate::core::systems::signature::tests::{cyclic4, katsura3, poly};
 use crate::core::systems::signature::{ModRun, Outcome, Source, Step, input_mod, signature_basis};
 use crate::core::test_support::TEST_BUDGET;
@@ -261,5 +261,41 @@ fn principal_syzygies_whose_leading_terms_cancel_are_not_kept() {
     for (inputs, n) in systems {
         let (basis, _) = certified_basis(&mut c, &inputs, n).unwrap().expect("a prime certifies");
         assert_eq!(basis, groebner(&mut c, Order::Grevlex, &inputs).unwrap());
+    }
+}
+
+#[test]
+fn certified_bases_in_lex_and_block_orders() {
+    // Decision 89: the same machinery in lex gives Buchberger's lex basis, and a block order eliminating all but the
+    // last variable gives the same eliminant in it.
+    let mut c = ctx();
+    let over = vec![
+        poly(&mut c, &[(1, &[2, 0]), (-1, &[0, 1])]),
+        poly(&mut c, &[(1, &[1, 1]), (-1, &[0, 0])]),
+        poly(&mut c, &[(1, &[0, 2]), (-1, &[1, 0])]),
+    ];
+    // x² + y² + z² − 1, x − y², y − z²: six points, a lex basis with a degree-8 eliminant.
+    let sphere = vec![
+        poly(&mut c, &[(1, &[2, 0, 0]), (1, &[0, 2, 0]), (1, &[0, 0, 2]), (-1, &[0, 0, 0])]),
+        poly(&mut c, &[(1, &[1, 0, 0]), (-1, &[0, 2, 0])]),
+        poly(&mut c, &[(1, &[0, 1, 0]), (-1, &[0, 0, 2])]),
+    ];
+    // The plane x = 0 and the line y = z = 0 (Kredel–Weispfenning, Example 1.4): positive-dimensional.
+    let plane_line = vec![poly(&mut c, &[(1, &[1, 1, 0])]), poly(&mut c, &[(1, &[1, 0, 1])])];
+    for (inputs, n) in [(over, 2), (sphere, 3), (plane_line, 3)] {
+        let (lex, _) = certified_basis_in(&mut c, &inputs, n, TermOrder::Lex).unwrap().expect("a prime certifies");
+        // The reference basis by Buchberger's algorithm, with no work limit (a test oracle only).
+        let mut oracle = Ctx::new(u64::MAX / 4, u64::MAX / 4);
+        assert_eq!(lex, groebner(&mut oracle, Order::Lex, &inputs).unwrap());
+        let (block, _) = certified_basis_in(&mut c, &inputs, n, TermOrder::Block(n - 1))
+            .unwrap()
+            .expect("a prime certifies");
+        let last = |b: &Vec<Poly>| -> Vec<Poly> {
+            b.iter()
+                .filter(|f| f.iter().all(|t| t.e[..n - 1].iter().all(|x| *x == 0)))
+                .cloned()
+                .collect()
+        };
+        assert_eq!(last(&block), last(&lex), "the eliminant in the last variable");
     }
 }

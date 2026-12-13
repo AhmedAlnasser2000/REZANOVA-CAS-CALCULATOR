@@ -9,10 +9,28 @@
 //!   exponent is the larger monomial, and that variable sits in the higher field.
 //!
 //! Widths whose exponents do not fit are refused (`None`), and the caller keeps the route over ℚ.
+//!
+//! W2e step 4 (decision 89): a packing carries its term order. Grevlex compares as above; lex and block orders
+//! compare by a key built from the word (`Packing::key`), and every comparison of the signature run and the rebuild
+//! goes through `Packing::cmp`.
 
 use std::cmp::Ordering;
 
-/// A packing of n variables.
+/// A term order on the packed variables (x₀ first).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TermOrder {
+    /// Graded reverse lexicographic.
+    Grevlex,
+    /// Lexicographic, x₀ > x₁ > ….
+    Lex,
+    /// Grevlex on x₀…x_{f−1}, then grevlex on the rest: an elimination order for the first f variables.
+    Block(usize),
+}
+
+/// A sort key: a monomial's key under a term order, larger for the larger monomial.
+pub type Key = (u32, u128, u32, u128);
+
+/// A packing of n variables, with its term order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Packing {
     /// Variables.
@@ -21,12 +39,20 @@ pub struct Packing {
     pub bits: u32,
     /// The guard bits.
     pub guards: u128,
+    /// The term order.
+    pub order: TermOrder,
 }
 
 impl Packing {
-    /// The packing of `n` variables, or `None` when no field of at least 4 bits fits.
+    /// The packing of `n` variables in grevlex, or `None` when no field of at least 4 bits fits.
     pub fn new(n: usize) -> Option<Packing> {
-        if n == 0 {
+        Packing::with_order(n, TermOrder::Grevlex)
+    }
+
+    /// The packing of `n` variables in `order`, or `None` when no field of at least 4 bits fits (or a block is
+    /// empty).
+    pub fn with_order(n: usize, order: TermOrder) -> Option<Packing> {
+        if n == 0 || matches!(order, TermOrder::Block(f) if f == 0 || f >= n) {
             return None;
         }
         let bits = (128 / n as u32).min(16);
@@ -37,7 +63,46 @@ impl Packing {
         for v in 0..n {
             guards |= 1u128 << (v as u32 * bits + bits - 1);
         }
-        Some(Packing { n, bits, guards })
+        Some(Packing { n, bits, guards, order })
+    }
+
+    /// The bits of variables lo..hi.
+    fn mask(&self, lo: usize, hi: usize) -> u128 {
+        let mut m = 0u128;
+        for v in lo..hi {
+            m |= ((1u128 << self.bits) - 1) << (v as u32 * self.bits);
+        }
+        m
+    }
+
+    /// The monomial's key under the packing's order.
+    pub fn key(&self, m: Mono) -> Key {
+        match self.order {
+            TermOrder::Grevlex => (m.d, !m.w, 0, 0),
+            TermOrder::Lex => {
+                // Fields reversed, so x₀ is the most significant.
+                let mask = (1u128 << self.bits) - 1;
+                let mut r = 0u128;
+                for v in 0..self.n {
+                    let x = (m.w >> (v as u32 * self.bits)) & mask;
+                    r |= x << ((self.n - 1 - v) as u32 * self.bits);
+                }
+                (0, r, 0, 0)
+            }
+            TermOrder::Block(f) => {
+                let (a, b) = (m.w & self.mask(0, f), m.w & self.mask(f, self.n));
+                let da: u32 = (0..f).map(|v| self.exponent(m, v) as u32).sum();
+                (da, !a, m.d - da, !b)
+            }
+        }
+    }
+
+    /// a against b in the packing's order.
+    pub fn cmp(&self, a: Mono, b: Mono) -> Ordering {
+        match self.order {
+            TermOrder::Grevlex => a.cmp(&b),
+            _ => self.key(a).cmp(&self.key(b)),
+        }
     }
 
     /// The largest exponent a field holds.
@@ -202,6 +267,27 @@ pub type MonoMap<V> = std::collections::HashMap<Mono, V, std::hash::BuildHasherD
 mod tests {
     use super::*;
     use crate::core::systems::groebner::{Order, compare_monomials};
+
+    #[test]
+    fn lex_and_block_orders_compare_as_their_definitions() {
+        let lex = Packing::with_order(3, TermOrder::Lex).expect("fits");
+        let block = Packing::with_order(3, TermOrder::Block(2)).expect("fits");
+        let grevlex = |a: &[u64], b: &[u64]| compare_monomials(Order::Grevlex, a, b);
+        let all: Vec<Vec<u64>> = (0..4)
+            .flat_map(|a| (0..4).flat_map(move |b| (0..4).map(move |c| vec![a, b, c])))
+            .collect();
+        for x in &all {
+            for y in &all {
+                let (a, b) = (lex.pack(x).expect("fits"), lex.pack(y).expect("fits"));
+                assert_eq!(lex.cmp(a, b), compare_monomials(Order::Lex, x, y), "lex {x:?} {y:?}");
+                let expected = grevlex(&x[..2], &y[..2]).then_with(|| grevlex(&x[2..], &y[2..]));
+                assert_eq!(block.cmp(a, b), expected, "block {x:?} {y:?}");
+                assert_eq!(lex.cmp(a, b) == Ordering::Equal, x == y);
+            }
+        }
+        assert!(Packing::with_order(3, TermOrder::Block(0)).is_none());
+        assert!(Packing::with_order(3, TermOrder::Block(3)).is_none());
+    }
 
     #[test]
     fn packed_monomials_multiply_divide_and_order_as_grevlex() {
