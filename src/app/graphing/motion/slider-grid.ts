@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The values a slider can hold. A slider without a typed step moves on the finest decimal grid that is
 // no coarser than one pixel of its track, so its readout is exactly its value; a typed step replaces the grid.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * New Equation's solver rows and the checks before solving (W0B-1 WIRING1 moved them here from the Compute Engine
  * reader, unchanged). A relation row holds the MathJSON the Equation core reads (`readRelations`, `readFormula`), its

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { z } from 'zod';
 import { checkSpecialExpression } from './special-schema';
 import { CANONICAL_RESULT_TABLE_MAX_HEADERS, CANONICAL_RESULT_TABLE_MAX_ROWS } from '../limits';

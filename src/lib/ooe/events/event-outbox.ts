@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { OoeEventCompartmentId } from './compartment-labels';
 
 export const DEFAULT_OOE_EVENT_LIMIT = 300;

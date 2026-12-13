@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! The arithmetic operations on intervals: each bound is one exactly rounded operation on bounds of the inputs

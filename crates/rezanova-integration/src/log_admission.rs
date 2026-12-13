@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT3 G2b): admitting t = log a(x) over Q(x) (port of `buildLogarithm` and the logarithmic branch of
 //! `verifyAdmission` in `core/differential-admission.ts`).
 //!

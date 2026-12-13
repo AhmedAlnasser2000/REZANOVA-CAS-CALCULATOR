@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete L(0) from certified full constants and complete finite/infinity
  * orders. This is a distinct certificate, not a shortened legacy Hess proof. */
 import {demand, type ExecutionContext} from './execution';

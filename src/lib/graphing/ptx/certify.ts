@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxLevel, PtxPoint } from './types';
 
 // Honest readouts: a number shows only the significant digits its error bound

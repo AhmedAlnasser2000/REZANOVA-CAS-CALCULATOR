@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { z } from 'zod';
 import type { CanonicalAnswerDocument, CanonicalResultDocument, CanonicalResultPrimary } from '../../../types/calculator/canonical-result-current';
 import { inspectJsonCompatibleStructuredValue } from '../structured-value';

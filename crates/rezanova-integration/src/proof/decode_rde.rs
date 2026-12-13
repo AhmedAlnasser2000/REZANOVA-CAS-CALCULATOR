@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Reading the relations, the recursive RDE and admission back from proof trees (PORT3 G5c): the inverse of
 //! [`super::encode_rde`], each piece at the height its position fixes ([`super::decode`]).
 //!

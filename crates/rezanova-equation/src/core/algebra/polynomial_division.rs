@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomial division, contents and primitive parts (port of `algebra/polynomial-division.ts`). Every result is
 //! checked by multiplying back, as in TypeScript.
 

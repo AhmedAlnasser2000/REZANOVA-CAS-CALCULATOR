@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export const NEW_INTEGRATION_PAGE_WORKSPACE_KIND = 'new-integration' as const;
 export const NEW_EQUATION_PAGE_WORKSPACE_KIND = 'new-equation' as const;
 export const SETTINGS_PAGE_WORKSPACE_KIND = 'settings' as const;

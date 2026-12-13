@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: L², Nguyen and Stehlé's floating-point LLL (*SIAM J. Comput.* 39(3), 2009), on our own multiprecision

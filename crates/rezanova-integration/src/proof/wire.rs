@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The wire primitives of Rust's proof formats: canonical by construction, and decoded within bounds.
 //!
 //! - **Counts and lengths:** minimal LEB128 varints.

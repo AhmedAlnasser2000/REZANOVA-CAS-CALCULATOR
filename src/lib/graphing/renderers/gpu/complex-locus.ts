@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphInequalityComparator } from '../../contracts';
 import type { GraphGpuComplexProgramV1 } from '../../contracts/gpu-types';
 import { translateGraphComplexMapping } from './complex-program';

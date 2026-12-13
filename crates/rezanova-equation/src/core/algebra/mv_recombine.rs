@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! What Wang's EEZ and Lee's hybrid share (W2c, `docs/architecture/equation/w2-spec.md` §6.2.2–§6.2.3): the prime

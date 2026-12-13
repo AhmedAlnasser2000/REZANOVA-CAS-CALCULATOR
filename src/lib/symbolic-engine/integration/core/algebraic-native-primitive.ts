@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Identity relative traces over the certified actual constants. Nontrivial
  * constant extensions keep the original all-embedding trace representation. */
 import {demand, type ExecutionContext} from './execution';

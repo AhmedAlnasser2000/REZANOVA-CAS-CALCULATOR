@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The lossless surface tree (math input language spec §11).
 //!
 //! It keeps what was written, not what it means: a juxtaposition stays a list of adjacent items for the binder to

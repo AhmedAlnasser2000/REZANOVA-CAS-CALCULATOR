@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the registered domains over number fields: the TypeScript tests' Q(√2) cases and the admission
 //! failures.
 use super::*;

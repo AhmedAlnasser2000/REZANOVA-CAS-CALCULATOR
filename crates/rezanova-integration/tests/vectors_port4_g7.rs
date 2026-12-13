@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G7 vectors (`vectors/port4-g7.jsonl`, written by `tools/integration-port/vectors-port4-g7.mjs`): Cantor's
 //! and the balanced arithmetic, the bounded Pell solver and the class orders over finite fields, every proof object
 //! and function factor compared exactly with TypeScript's answers.

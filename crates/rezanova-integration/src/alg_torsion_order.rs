@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L32 (PORT4 G12): the only order a degree-zero divisor of the curve over C can have, from its reductions at good

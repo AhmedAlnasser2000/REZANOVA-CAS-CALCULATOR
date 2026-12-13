@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT2 G4): the readable form of an exponential antiderivative, beside its exact answer (which never changes).
 //!
 //! A log term in t = e^g whose argument has number coefficients, Σ_{q(a)=0} a·log S(a, t) with S ∈ Q[a][t], is

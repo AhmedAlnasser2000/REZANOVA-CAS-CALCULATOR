@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Finite balanced least-order replay with no BSGS or factorization search. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';

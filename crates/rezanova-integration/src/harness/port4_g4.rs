@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G4's vectors (`tests/vectors/port4-g4.jsonl` and `port4-g4r.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g4.mjs` from G0's capture, the G4 referee and TypeScript solving G0's 47 saved
 //! problems once with every gate boundary of G4–G12 recorded): coordinates, primitive presentations over Q and Q(x),

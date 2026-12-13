@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G3 differential vectors: TypeScript's own answers, as G0's capture run recorded them from the frozen
 // kernel's tests (no TypeScript runs here), for curves over finite fields. crates/rezanova-integration/tests/
 // vectors_port4_g3.rs replays them in Rust. From the repository root:

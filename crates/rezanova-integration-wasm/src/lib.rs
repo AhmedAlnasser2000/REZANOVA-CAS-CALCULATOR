@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-integration-wasm`: Integration's WebAssembly boundary (PORT1 G5; PORT4 G1, `integration-port4-spec.md`),

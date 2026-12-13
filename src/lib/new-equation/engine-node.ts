@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0C-2 PARITY1: New Equation's Rust engine in Node, for tests, goldens and tools. It runs the same module the app runs

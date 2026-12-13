@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';
 import GraphWorkspacePage from './GraphWorkspacePage';

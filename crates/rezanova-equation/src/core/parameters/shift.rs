@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The shift test (port of `core/parameters/shift.ts`, W0C-1 PORT4): polynomial decomposition with a linear inner
 //! component, P = f∘(x + s). For a polynomial equation P(x) = 0 of degree n ≥ 3 whose coefficients carry several
 //! parameters, with a rational leading coefficient aₙ, the substitution x = t − s with s = aₙ₋₁/(n·aₙ) removes the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { MathJsonValidationFailure } from '../display/printer/math-json';
 
 export const CANONICAL_RESULT_MAX_NODES = 10_000;

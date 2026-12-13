@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // GRAPH-KERNEL1 K1, gate G7a: the value of a formula at one point, computed exactly from its MathJSON.
 //
 // This is the check of the tape writer. It shares nothing with it: not the compiled plan, not the tape, not the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G1's differential vectors (`tools/integration-port/vectors-factor-g1.ts`): the sparse helpers of
 //! multivariate factorization, the modular ring, rational reconstruction, TypeScript's choice of a point, a prime
 //! and the modular factors, and (G1b) the factors in TypeScript's order, replayed in Rust and printed as the

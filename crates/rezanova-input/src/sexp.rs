@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A compact, unambiguous text form of the surface tree, for tests and reports (not an input format).
 //!
 //! - Symbols print as written, with a style prefix when not italic (`rm:e`, `op:sin`, `it:mass` for an italic word),

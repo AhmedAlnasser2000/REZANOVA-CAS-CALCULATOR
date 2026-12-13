@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Private positive-characteristic polynomial mechanics. Coefficient quotients
  * may have zero divisors; every division checks an actual unit inverse. */
 import {demand, type ExecutionContext} from './execution';

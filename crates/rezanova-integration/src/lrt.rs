@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (G2): the Lazard–Rioboo–Trager logarithmic part (port of `core/lrt-reduction.ts`).
 //!
 //! For a proper residual A/D with D square-free, the residues are the roots of R(a) = res_x(D, A − a·D′). For each

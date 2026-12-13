@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useMemo, useState } from 'react';
 import type { GraphSurfaceStateV5, GraphViewportV1 } from '../../lib/graphing';
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator/workspace-instance-types';

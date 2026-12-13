@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! In-token markers: data stored inside one token's own LaTeX, so it survives editing, moving, copy and paste, undo
 //! and round trips (spec §11; units spec §13 and §16). MathLive 0.108.3 keeps `\htmlData{<data>}{<body>}` intact.
 //!

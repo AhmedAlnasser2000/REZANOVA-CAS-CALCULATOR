@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The identity checks of a non-elementarity certificate. This file is the whole replay path's mathematics for
 //! non-elementary results: it never runs Hermite reduction, a resultant, a GCD, a Risch solver, a linear solver or a
 //! unit analysis (a test reads this source to keep it that way). Every gcd, resultant and decomposition is proved by

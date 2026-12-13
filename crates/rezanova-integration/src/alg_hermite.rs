@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L25 (PORT4 G11): Trager's integral-basis Hermite reduction of f·dx on a curve over its exact constants (port of

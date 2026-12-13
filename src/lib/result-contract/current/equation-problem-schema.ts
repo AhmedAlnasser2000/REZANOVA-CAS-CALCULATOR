@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The stored problem of an Equation answer (W0B-2 CONTRACT1, docs/architecture/equation/w0b2-contract1-spec.md §3):

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { DifferentialElement as E } from './differential-field';
 import type { MultivariatePolynomial, MultivariateRing } from './multivariate-polynomial';
 import type { MultivariateGcd } from './multivariate-gcd';

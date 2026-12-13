@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L1: the integers modulo m and rational reconstruction (PORT3 G1a; port of `FactorModularRing` in
 //! `core/factorization-modular.ts` and of `core/modular-rational-reconstruction.ts`).
 //!

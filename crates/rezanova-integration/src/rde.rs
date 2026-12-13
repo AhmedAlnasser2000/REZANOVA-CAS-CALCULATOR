@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2b): the rational Risch differential equation y′ + a·y = b over Q(x) (port of `core/rational-rde.ts`
 //! with `rde-algebra.ts`, `rde-denominator.ts` and `rde-polynomial.ts`).
 //!

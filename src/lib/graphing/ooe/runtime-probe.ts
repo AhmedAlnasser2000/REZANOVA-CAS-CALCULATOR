@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { validateGraphSampleResult, type GraphSampleRequestV6 } from '../contracts';
 import { runGraphSampleWithOoe, type GraphSampleOoeOptions } from './pilot';
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // What the Equation page's side panel shows (W0B-1 WIRING1 part 1b; user decisions 2026-12-06): the Names panel's

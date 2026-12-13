@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * Integration's engine configuration for the shared loader (Integration PORT4 G1; integration-port4-spec.md, G1).
  * New Integration's page runs `rint_solve` through it.

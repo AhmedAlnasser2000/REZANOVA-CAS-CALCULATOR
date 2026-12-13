@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real Lambert W solutions (port of `generators/lambert.ts`).
 //!
 //! u·eᵘ = K over ℝ: K > 0 → W₀(K); K = 0 → 0; −1/e < K < 0 → W₀(K) and W₋₁(K); K = −1/e → −1; K < −1/e → none.

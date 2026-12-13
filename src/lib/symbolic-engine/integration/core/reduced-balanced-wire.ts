@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Composition codec; outer good-reduction evidence supplies curve authority. */
 import {demand} from './execution';
 import type {PositiveWireContext} from './positive-wire';

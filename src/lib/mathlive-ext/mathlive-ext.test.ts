@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The pure parts of the MathLive extension package (W0A-5 part 5a). The behaviour in a real MathLive field is

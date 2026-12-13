@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type {ExecutionContext} from '../execution';
 import {DifferentialField, type DifferentialElement as E} from '../differential-field';
 import {CertifiedTowerView} from '../recursive-certified-tower';

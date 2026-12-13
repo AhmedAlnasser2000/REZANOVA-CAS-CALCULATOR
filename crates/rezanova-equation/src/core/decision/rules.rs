@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Transform rules of the polynomial decision slice, each with a checker that re-derives its step from the input
 //! state (port of `decision/rules.ts`).
 //!

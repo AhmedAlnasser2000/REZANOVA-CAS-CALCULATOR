@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ExecutionContext as C } from '../execution';
 import type { exponentialSetup } from './exponential-rational-fixtures';
 type S = ReturnType<typeof exponentialSetup>;

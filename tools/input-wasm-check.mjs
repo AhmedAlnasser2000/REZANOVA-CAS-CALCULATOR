@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Checks the input language's WebAssembly module (W0A-4 INPUT1 part 4c-1, rezanova-input-wasm) in Node with

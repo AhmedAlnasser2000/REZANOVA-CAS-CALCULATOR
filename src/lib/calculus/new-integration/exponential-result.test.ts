@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { exponentialSetup } from '../../symbolic-engine/integration/core/__tests__/exponential-rational-fixtures';
 import { bounds } from '../../symbolic-engine/integration/core/differential-test-support';

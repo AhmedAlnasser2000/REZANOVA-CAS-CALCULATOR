@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete bounded polynomial-unit recognition by formal continued fractions.
  * A bounded negative is not a non-torsion or integration decision. */
 import {demand, type ExecutionContext} from './execution';

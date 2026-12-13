@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Pure summaries for the Graph benchmark harness: no browser, no clock.
 // Times are milliseconds on the page's performance clock.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Test-only operand generator shared by the multiplication tiers' tests.
 
 use alloc::vec::Vec;

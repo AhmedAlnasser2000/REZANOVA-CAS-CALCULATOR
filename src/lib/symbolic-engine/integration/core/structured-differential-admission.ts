@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete structure-theorem admission for certified tagged Q(x) exp/log towers. */
 import {demand, type ExecutionContext} from './execution';
 import {assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E, type DifferentialBounds} from './differential-field';

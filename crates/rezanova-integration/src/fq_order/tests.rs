@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the finite-field class orders: the TypeScript tests' cases (orders 1, 2, 3 and 4 in genus one, a
 //! prime Jacobian of order 17 in genus two over F_3 checked against an independent point count, order 29 in genus
 //! two over F_7 and F_11, the balanced group of y² = x⁴ + 1 over F_5), forged proofs refused, and the hashed

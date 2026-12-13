@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2b: a relative van Hoeij algorithm over a number field K = ℚ(θ), after Belabas (J. Symbolic Comput. 37, 2004)

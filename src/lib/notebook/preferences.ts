@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export const NOTEBOOK_AUTOSAVE_SECONDS_OPTIONS = [0.5, 0.75, 1.5, 3] as const;
 export const NOTEBOOK_PERIODIC_VERSION_MINUTES_OPTIONS = [5, 10, 15, 30] as const;
 export const NOTEBOOK_RETAINED_VERSION_OPTIONS = [25, 50, 100] as const;

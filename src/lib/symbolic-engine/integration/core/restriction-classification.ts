@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact finite text state for the existing full-path classification rules. */
 import {demand,type ExecutionContext} from './execution';
 import type {DifferentialField} from './differential-field';

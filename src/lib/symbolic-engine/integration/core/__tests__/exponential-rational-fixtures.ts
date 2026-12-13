@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type {ExecutionContext} from '../execution';
 import { setup, bounds } from '../differential-test-support';
 import { buildExponential } from '../differential-admission';

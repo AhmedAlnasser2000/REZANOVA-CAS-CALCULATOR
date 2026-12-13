@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The hash-consed expression graph of Equation's core (port of `representation/expression.ts`).
 //!
 //! Every node is interned, so structurally equal expressions are one id and shared subexpressions cost memory once.

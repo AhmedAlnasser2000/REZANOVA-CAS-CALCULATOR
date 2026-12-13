@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Metered integer operations (port of `algebra/integer.ts`): each charges the size-based cost model, then runs.
 
 use rezanova_bigint::{BigInt, cost};

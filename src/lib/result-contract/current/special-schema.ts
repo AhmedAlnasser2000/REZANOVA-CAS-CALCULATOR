@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { CANONICAL_SPECIAL_FUNCTION_ARITIES } from '../../../types/calculator/canonical-result-special';
 import { checkMath, InvalidResult, keys, record } from './math';
 

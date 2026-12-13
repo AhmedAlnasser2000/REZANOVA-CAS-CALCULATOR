@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Captures G2 THEME1's scenes (tools/theme-screenshots/scenes.mjs) from a running build of the app, in Chromium
 // (Playwright) or in the system WebKitGTK (webkitgtk.py under a virtual display), as PNGs plus element boxes.
 //

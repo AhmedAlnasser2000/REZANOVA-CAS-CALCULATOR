@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Shared evidence schemas; existing rational-RDE version-1 keys stay unchanged. */
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';

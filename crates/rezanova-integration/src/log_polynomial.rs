@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G2b): the polynomial part of a logarithmic integrand (port of `core/logarithmic-rational-polynomial.ts`).
 //!
 //! For t = log a with t′ = η = a′/a and p = Σ p_i·t^i ∈ Q(x)[t] of degree m > 0, the top coefficient is integrated by

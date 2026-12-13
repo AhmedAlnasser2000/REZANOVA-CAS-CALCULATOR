@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { memo, type RefObject } from 'react';
 import type { GraphItemSpecV1, GraphPiecewiseConditionEvidenceV1, GraphViewportV1 } from '../../lib/graphing';
 import { GraphExpressionRow, type GraphExpressionRowProps } from './GraphExpressionRow';

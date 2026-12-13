@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The binder-text rule (port of `binderTextProblem`, `src/lib/input-language/text.ts`): maths opens with `\(` and
 //! closes with `\)`, never nested and never empty; prose holds no `\`, `_`, `^`, `{` or `}`. Characters are code
 //! points, and "empty" maths holds only what JavaScript's `String.prototype.trim` removes.

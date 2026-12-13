@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ScientificNotationStyle, Settings, NumericNotationMode } from '../../../types/calculator';
 
 const NEAR_ZERO_EPSILON = 1e-10;

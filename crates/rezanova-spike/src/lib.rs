@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-spike`: the W0A-2 SPIKE1 harness (not shipped). It reads the spike cases, runs the

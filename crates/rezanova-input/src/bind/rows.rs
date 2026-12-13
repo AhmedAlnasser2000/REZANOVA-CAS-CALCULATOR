@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Binding a math tree: names, meanings, built-ins, the visible defaults of spec §6 and §8, and local variables.
 
 use alloc::boxed::Box;

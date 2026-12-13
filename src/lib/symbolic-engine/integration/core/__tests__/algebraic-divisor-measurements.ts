@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { base, bounds, fresh, quadratic } from './algebraic-support';
 import { measureOperation } from './algebraic-measurements';
 import type { ExactField } from '../field';

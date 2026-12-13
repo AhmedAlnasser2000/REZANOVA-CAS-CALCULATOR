@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The engine loader in a real browser (W0C-1 PORT1): `npm run test:equation-engine` builds the modules first.

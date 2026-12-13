@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT4 G2b): small exact matrices over a field (port of `core/algebraic-matrix.ts`; owner decision, 2026-12-09:
 //! Gauss–Jordan over the field, checked exactly).
 //!

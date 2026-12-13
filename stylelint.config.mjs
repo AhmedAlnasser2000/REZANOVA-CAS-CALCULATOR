@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * Stylesheet lint (TOOLCHAIN1, 2026-12-04). The recommended set only: invalid CSS, duplicates, unknown properties,
  * selectors and units. The theme token contract's colour rules are not here: one gate counts raw colours, gradients,

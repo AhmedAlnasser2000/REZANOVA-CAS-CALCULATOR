@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import * as I from './interval-math';
 import type { GraphInterval, GraphIntervalValue } from './interval-math';
 import type { CompiledGraphExpressionPlan } from './types';

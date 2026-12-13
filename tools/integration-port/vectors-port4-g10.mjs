@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G10 differential vectors: TypeScript's own answers for places, valuations, divisors, principal divisors,
 // Riemann–Roch on divisors, local parameters and expansions, canonical divisors, curve geometry, good reduction and
 // place integral models, and the hyperelliptic class routes (Cantor, balanced, Pell, infinity principality), from three

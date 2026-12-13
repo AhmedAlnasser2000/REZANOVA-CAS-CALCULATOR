@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Composed stored evidence. Each source wrapper supplies its own complete
  * pole authority; shared-data references never replace these checks. */
 import type {AlgebraicCurveView} from './algebraic-curve';

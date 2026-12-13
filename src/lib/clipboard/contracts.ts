@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ModeId, SerializableMathJson } from '../../types/calculator';
 
 export const MATH_CLIPBOARD_SCHEMA = 'calcwiz.math-clipboard';

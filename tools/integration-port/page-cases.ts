@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Integration PORT4 G1: TypeScript's page answers for the switch-over's parity check. Every source of PORT1's corpus
 // (corpus.json), PORT2's (corpus-exponential.json) and the reading step's edge cases (corpus-page.json) is answered once
 // by page-one.ts, each in its own process, four at a time; a case still running after 3 minutes (the owner's ceiling) is

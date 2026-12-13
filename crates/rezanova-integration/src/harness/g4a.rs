@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G4a's differential vectors (`tools/integration-port/vectors-g4.ts`): the transcendental decision's pieces at
 //! one level (residues, the polynomial and Laurent reductions, the conditions, the bridge) and the hyperexponential
 //! decision, replayed in Rust and printed in the flat canonical form. Each tower is rebuilt by the admission route each

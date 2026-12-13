@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3a's differential vectors (`tools/integration-port/vectors-g3a.ts`): tower arithmetic (sums, products,
 //! polynomial GCDs over a tower field, derivatives), replayed on the flat tower ([`crate::tower`]) and printed in the
 //! flat canonical form. A case where TypeScript reached the owner's 3-minute ceiling (`stop:ceiling`) carries no

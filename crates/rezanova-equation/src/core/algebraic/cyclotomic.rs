@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Cyclotomic polynomials and Euler's totient, for exact roots of unity (port of `algebraic/cyclotomic.ts`).
 //!
 //! Φₘ for square-free m = p₁⋯pₖ is built by Φ_{mp}(x) = Φₘ(xᵖ)/Φₘ(x) (p ∤ m), and Φₙ(x) = Φ_{rad n}(x^{n/rad n}).

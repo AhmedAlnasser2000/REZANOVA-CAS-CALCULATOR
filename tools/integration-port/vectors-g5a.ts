@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G5a: TypeScript's evidence for the inputs of the G3 vectors (g3b1.tsv's poles, constants, relations,
 // memberships and resonances; g3b2a.tsv's reductions; g3b2b.tsv's recursive RDE answers; g3c.tsv's admissions), in the
 // canonical text of `evidence-text.ts`, which Rust's evidence must reproduce byte for byte (`harness/g5a.rs`).

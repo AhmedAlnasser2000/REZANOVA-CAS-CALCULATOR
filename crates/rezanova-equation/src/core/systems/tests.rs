@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! TypeScript's `systems/linear.test.ts`, `systems/nonlinear.test.ts` and `systems/verify-zero-dim.test.ts`, ported
 //! with their cases and expected answers (W0C-1 PORT4). Not ported: the wire round trips (`representation/wire` is
 //! test-only in TypeScript) and the cancellation stops (Rust cancels by terminating the worker).

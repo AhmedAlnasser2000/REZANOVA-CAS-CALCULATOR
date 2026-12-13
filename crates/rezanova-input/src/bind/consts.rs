@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Constants and sets: by glyph or by meaning token, the default meanings with their switches, number sets, and
 //! the token edits switches make.
 

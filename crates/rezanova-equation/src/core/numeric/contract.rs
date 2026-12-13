@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Box contraction for systems (port of `core/numeric/contract.ts`, W0C-1 PORT4).
 //!
 //! HC4 revise: for one equation f = 0 over a box, a forward pass computes every node's certified range

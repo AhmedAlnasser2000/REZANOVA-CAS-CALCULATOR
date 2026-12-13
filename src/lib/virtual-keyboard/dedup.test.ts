@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import type { KeyboardPageSpec } from '../../types/calculator';
 import { KEYBOARD_PAGE_SPECS } from './catalog';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The problem checker's binder rules (part 4b-2b; the page features plan §1, groups 1, 3, 5 and 7) and the angle
 //! rules of spec §15, each firing once and staying quiet once, and the forms part 4b-1 left pending. Pinned and
 //! checked as in `binding.rs`.

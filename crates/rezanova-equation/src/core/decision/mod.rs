@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The polynomial decision (port of `core/decision/`): a univariate polynomial or rational problem over ℝ or ℂ is
 //! rewritten by checked transform rules into polynomial form and decided exactly, with a replayable proof log; the
 //! verifier re-derives every outcome independently.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxCurve } from './curves';
 import { ptxRealExtrema, ptxRealRoots, ptxRealZeroStretches, type PtxFinderOptions } from './features';
 import { ptxEnclosureProduct, ptxEnclosureSum, ptxExactEnclosure, ptxProvePlaneZero, ptxProveRealExtremum, ptxProveRealZero } from './prove';

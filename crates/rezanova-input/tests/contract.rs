@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The bound-problem contract (part 4c-1, spec §14): pinned documents, the rows document read strictly, every
 //! position in UTF-16 checked against the binder's byte ranges, and the corpus's contract digest, which the
 //! WebAssembly module must reproduce byte for byte (`tools/input-wasm-check.mjs` reads `tests/data/`).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2 G2 differential vectors, written by `tools/integration-port/vectors-exp-g2.ts` from the frozen TypeScript
 //! kernel and recomputed by Rust byte for byte: for each corpus integrand of one exponential family, Hermite reduction
 //! in t (the special power, the field part, the Laurent part and the residual), then the residual's monic residue

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand} from './execution';
 import type {ReducedCurveView} from './reduced-curve';
 import {PositiveWireContext} from './positive-wire';

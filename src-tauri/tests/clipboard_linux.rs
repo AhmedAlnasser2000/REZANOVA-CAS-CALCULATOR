@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 #[cfg(target_os = "linux")]
 #[test]
 fn tauri_clipboard_preserves_canonical_text_beside_html() {

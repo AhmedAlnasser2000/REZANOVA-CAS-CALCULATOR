@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { type ReducedCurveView, type ReducedCurveValue, reducedOrderCoordinates } from './reduced-curve';
 import { assertReducedPlace, equalReducedPlaces, decomposeReducedPlaces, verifyReducedPlaceDecomposition, type ReducedPlace, type ReducedPlaceDecomposition } from './reduced-place';

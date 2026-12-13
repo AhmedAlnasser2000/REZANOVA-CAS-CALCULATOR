@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import type { RowInput } from '../../lib/input-language/contract';
 import { localBinding } from '../../lib/new-equation/testing/local-binding';

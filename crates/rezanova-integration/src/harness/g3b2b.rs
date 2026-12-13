@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3b2b's differential vectors (`tools/integration-port/vectors-g3b2.ts`): the recursive RDE's degree bound and
 //! polynomial solutions, the homogeneous and parametric families, limited integration and their compact variants,
 //! replayed on the flat tower and printed in the flat canonical form. A case where TypeScript reached the owner's

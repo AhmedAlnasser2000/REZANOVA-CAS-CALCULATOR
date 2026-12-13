@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2 (PORT4 G3): polynomial arithmetic over a finite field (port of `core/positive-polynomial.ts`'s Bezout and
 //! powers, and the irreducibility evidence of `core/positive-extension.ts`).
 //!

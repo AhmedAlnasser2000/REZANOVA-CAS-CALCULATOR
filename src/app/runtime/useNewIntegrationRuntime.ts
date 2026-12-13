@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { runIntegrationJob } from '../../lib/calculus/new-integration/runtime';
 import { integrationError } from '../../lib/calculus/new-integration/error';

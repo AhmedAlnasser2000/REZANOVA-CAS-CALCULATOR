@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Regenerate optimized scenery and logo from the included source assets.
 import sharp from 'sharp';
 import { copyFile } from 'node:fs/promises';

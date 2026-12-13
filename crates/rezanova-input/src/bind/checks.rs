@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The problem checker's binder rules beyond reading (the page features plan §1): the row's shape (group 1),
 //! names across the problem (group 3), the problem as a whole (group 5) and pasted LaTeX (group 7). Each is a
 //! fixed, deterministic rule; each fix is an edit of the user's own LaTeX, rows to add or remove, or a jump.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete class transport with native factored functions, including closed
  * places over the actual constant field. No torsion classification is assumed. */
 import {demand, type ExecutionContext} from './execution';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT1 G4: every corpus answer has a readable form (option A's familiar main line) that passes the derivative
 //! check, and the coverage stays at least what it was measured at (no silent fallback to root sums).
 

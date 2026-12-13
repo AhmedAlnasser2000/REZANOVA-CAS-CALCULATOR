@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Log-linear constants q₀ + Σ cᵢ·ln rᵢ with rational q₀, cᵢ and rational rᵢ > 0 (port of
 //! `generators/constants.ts`).
 //!

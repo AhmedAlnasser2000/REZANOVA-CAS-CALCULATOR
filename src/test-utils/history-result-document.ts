@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalResultDocument, HistoryEntry } from '../types/calculator';
 import type { CanonicalResultSemanticMetadata } from '../types/calculator/canonical-result-common';
 import { fixtureMath } from './canonical-result-current-fixture';

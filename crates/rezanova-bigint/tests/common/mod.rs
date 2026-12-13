@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Test support: a fixed-seed generator (SplitMix64) and value shapes aimed at digit boundaries.
 //! Our own code; no outside test crates.
 

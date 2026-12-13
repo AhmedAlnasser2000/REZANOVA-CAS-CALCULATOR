@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for Cantor's arithmetic over Q: the TypeScript tests' cases, and independently known orders (checked by
 //! exact computation in G5's reading: Gemini's elliptic points; Müller–Reitsma 2023, Example 5.3, on the corrected
 //! curve).

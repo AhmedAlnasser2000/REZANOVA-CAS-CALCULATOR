@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT3 G4b): the transcendental decision over a certified tower of logarithms and exponentials (port of the
 //! producer of `core/transcendental-decision.ts`, rule `recursive-exp-log-liouville-v1`): whether ∫ f has an elementary
 //! antiderivative over Q(x)(t_1)…(t_k), and if so, one.

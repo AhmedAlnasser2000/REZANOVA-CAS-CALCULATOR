@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Families of zeros (port of `periodic/families.ts`).
 //!
 //! - An affine family {r + P·k : k ∈ ℤ} (P > 0) is a residue r modulo P; a set of residues is kept canonical (minimal

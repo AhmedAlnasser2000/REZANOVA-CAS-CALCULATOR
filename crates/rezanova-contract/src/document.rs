@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Schema-7 result documents (`src/lib/result-contract/current/`), built as TypeScript's builders build them so the
 //! texts compare byte for byte. W0C-1 PORT1 has the error document; PORT2b adds the builder the answer documents use.
 //!

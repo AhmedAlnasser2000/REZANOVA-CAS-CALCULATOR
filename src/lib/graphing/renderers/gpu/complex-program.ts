@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Translates a structured complex mapping (MathJSON in z) into a GPU program:
 // one op list consumed by the GLSL emitter and a float32 reference
 // interpreter. Semantics mirror `equation/complex/numeric-evaluator.ts`

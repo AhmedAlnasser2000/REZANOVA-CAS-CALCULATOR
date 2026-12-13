@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete negative evidence with geometric subsidiaries. Positive version-3
  * evidence lives in algebraic-native-wire; legacy replay remains separate. */
 import {demand, type ExecutionContext} from './execution';

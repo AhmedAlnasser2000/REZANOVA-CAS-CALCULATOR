@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Composition only; the outer good-reduction artifact supplies its complete
  * field/model/specialization authority before processing this evidence. */
 import {demand} from './execution';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G2a): limited integration over Q(x) (port of `core/rational-limited-integration.ts`): the constants
 //! c_j for which f + Σ c_j·w_j has an antiderivative in Q(x), with that antiderivative.
 //!

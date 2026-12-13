@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: multivariate factorization over Q (PORT3 G1; port of `core/factorization-multivariate.ts`).
 //!
 //! The factors are found by Lecerf's deterministic recombination ([`crate::lecerf`]) and returned in TypeScript's

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The controlled error document (port of `src/lib/new-equation/error.ts`).
 
 use rezanova_contract::document::{DEFAULT_ERROR_TITLE, error_document};

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete possible pole support, deliberately separate from complete zero
  * support and from the legacy principal-divisor/differential certificates. */
 import {demand, type ExecutionContext} from './execution';

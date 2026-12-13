@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G4 differential vectors: runs the frozen TypeScript kernel's transcendental decision and its pieces, and writes
 // the results in the flat canonical form, which crates/rezanova-integration/tests/vectors_g4a.rs and vectors_g4b.rs
 // reproduce in Rust byte for byte. From the repository root (the third argument lists the operations):

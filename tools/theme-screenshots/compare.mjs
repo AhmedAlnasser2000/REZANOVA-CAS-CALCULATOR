@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Compares two captures of G2 THEME1's scenes pixel by pixel with CIEDE2000, per engine (tools/theme-screenshots).
 //
 //   npm run theme:compare -- --before before --after after [--engine chromium|webkitgtk|both]

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxPlaneFunction, PtxPolynomialRoot, PtxRealFunction, PtxSolverPort } from './solver-port';
 import type { PtxLevel, PtxWindow } from './types';
 

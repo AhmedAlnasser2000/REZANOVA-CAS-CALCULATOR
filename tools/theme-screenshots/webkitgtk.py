@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Ahmed Faisal Alnasser
+
 """Captures the theme scenes in the system WebKitGTK 4.1, the engine the Linux desktop app runs in (G2 THEME1).
 
 Run by tools/theme-screenshots/capture.mjs under a virtual display:

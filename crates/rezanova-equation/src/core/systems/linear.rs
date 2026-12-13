@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Linear systems in the targets, with coefficients in ℚ or ℚ[p…] (port of `core/systems/linear.ts`, W0C-1 PORT4).
 //!
 //! Gauss–Jordan elimination without division: a pivot row r on column c turns every other row j into

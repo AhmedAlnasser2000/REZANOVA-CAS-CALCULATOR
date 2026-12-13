@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Formal univariate Hermite arithmetic over any exact characteristic-zero coefficient field.
  * Coefficients are constants for this formal differentiation. Selected-derivation
  * authority belongs to the caller's checked constant-field/parametrization proof. */

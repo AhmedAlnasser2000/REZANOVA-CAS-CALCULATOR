@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G2b): d/dx on towers of algebraic extensions of Q(x) (port of `core/algebraic-derivative.ts`).
 //!
 //! On the base, Q's derivative is zero and Q(x)'s is d/dx. A level's generator α (with m(α) = 0, m monic and

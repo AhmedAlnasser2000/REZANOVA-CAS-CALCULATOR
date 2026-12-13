@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5c tampered-copy comparison, written by `tools/integration-port/tamper-g5c.ts` from the frozen TypeScript
 //! kernel (`vectors/g5c.tsv`): on a seeded sample of at most 16 values per evidence case of g5a.tsv and g5b.tsv (owner
 //! decision, 2026-12-08), each value changed alone in TypeScript's evidence and in Rust's proof tree, Rust's verifiers

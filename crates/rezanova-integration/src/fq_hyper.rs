@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G7): registered Cantor and balanced domains over finite fields, and the bounded Pell entry over them
 //! (ports of `core/positive-cantor.ts`, `core/positive-balanced-cantor.ts` and `core/positive-pell.ts`).
 //!

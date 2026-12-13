@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The Equation read model (port of `src/lib/symbolic-engine/equation/result-read.ts`): a document read back into core
 //! values in a given store. Root binders are matched exactly: a real binder must isolate exactly one real root of its
 //! (minimal) polynomial between its rational bounds; a complex binder must carry the canonical isolation disk of one

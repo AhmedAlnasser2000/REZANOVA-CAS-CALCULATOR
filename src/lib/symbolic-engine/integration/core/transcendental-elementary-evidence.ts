@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Positive primitive authority is independent of integration search history. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialElement as E, DifferentialBounds} from './differential-field';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The counting allocator's peak measurement. Alone in its own test binary: tests in one binary run on parallel
 //! threads, and another test's allocations would blur the counts.
 

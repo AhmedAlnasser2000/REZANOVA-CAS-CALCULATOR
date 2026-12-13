@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // TEST CODE ONLY: the problem reader's binding on the calling thread, for Node and jsdom tests (they have no workers).

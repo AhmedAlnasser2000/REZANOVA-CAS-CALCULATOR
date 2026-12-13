@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The CSS features G2 THEME1's engine probe checks (docs/architecture/app-shell/theme-token-contract.md §5). Each
 // check is a JavaScript expression run in a blank page of the engine; `caniuse` names the caniuse-lite feature that
 // says whether the web build's browserslist target supports it, where caniuse-lite has one; `g2` marks what G2 uses.

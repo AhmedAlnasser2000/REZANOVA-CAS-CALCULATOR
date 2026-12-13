@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Resultants and the subresultant gcd (port of `algebra/subresultant.ts`): Cohen's Algorithms 3.3.7 and 3.3.1,
 //! polynomial cost in the degrees, no determinant expansion.
 

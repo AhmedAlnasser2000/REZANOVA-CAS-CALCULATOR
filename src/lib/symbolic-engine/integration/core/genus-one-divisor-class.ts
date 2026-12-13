@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete Picard transport by a quotient of two Riemann–Roch spaces. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';

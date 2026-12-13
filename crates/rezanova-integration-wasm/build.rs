@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Integration's module build identity (PORT4 G1, on the shared loader's convention of W0C-1): the FNV-1a 64 hash of

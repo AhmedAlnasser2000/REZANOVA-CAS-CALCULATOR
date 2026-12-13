@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * W1b: the benchmark's requests, read as the Equation page reads them (docs/architecture/equation/w1-spec.md §4).
  *

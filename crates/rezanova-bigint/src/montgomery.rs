@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Montgomery arithmetic for odd moduli (Montgomery, "Modular multiplication without trial division",
 //! Mathematics of Computation 44, 1985), with the CIOS product of Koç, Acar and Kaliski (IEEE Micro 16(3), 1996),
 //! and modular exponentiation for any positive modulus.

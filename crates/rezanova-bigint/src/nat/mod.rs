@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Magnitude kernels on little-endian digit slices.
 //!
 //! Inputs are *normalized* (no zero digit at the top; zero is the empty slice) unless a function says otherwise,

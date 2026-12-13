@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The bound-problem contract (W0A-4 INPUT1 part 4c-1, spec §14): rows in, the bound problem out, both as
 //! versioned JSON, for the WebAssembly boundary and every later consumer (the page, the engine, History).
 //!

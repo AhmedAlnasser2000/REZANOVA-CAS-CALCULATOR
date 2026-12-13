@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 

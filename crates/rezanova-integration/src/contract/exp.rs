@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The contract's exponential outcomes (PORT2 G5), in the TypeScript adapter's record order
 //! (`src/lib/calculus/new-integration/rust-records.ts`):
 //! - `exponential-antiderivative`: `variable`, `argument` (g), `integrand`, `basis`, `restrictions` (over the

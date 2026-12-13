@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The three timed kernels (W0A-2 SPIKE1): a case is prepared once (inputs parsed into engine values) and then run
 //! with a fresh metered context each time, producing a canonical JSON text.
 

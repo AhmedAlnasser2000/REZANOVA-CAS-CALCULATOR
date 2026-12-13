@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { KEYBOARD_PAGE_SPECS } from '../virtual-keyboard/catalog';
 import type {
   CapabilityId,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Complex decisions of slice 4 (part B; port of `periodic/complex.ts`): equations and ≠ conditions in one complex
 //! target with exp, log, principal powers and trig, as exact sets — points, affine families a + ω·k and families in
 //! several integer parameters.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact reasoning about real angles θ = a + Σ nⱼ·arcⱼ(cⱼ) + q·π through the unit point W = e^{iθ} of the angle part,
 //! which is algebraic (port of `representation/angles.ts`).
 //!

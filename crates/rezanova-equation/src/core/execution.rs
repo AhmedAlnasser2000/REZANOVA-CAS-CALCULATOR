@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The execution context: the only ways a computation stops early are the typed resource stops (port of
 //! `core/execution.ts`). There is deliberately no degree, depth, size, branch or count limit: cost is charged in
 //! work and allocation units, and integer operations are charged from the size-based cost model before they run.

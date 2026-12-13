@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Graph benchmark harness (non-gating). Measures gesture responsiveness for
 // Calcwiz and the local Equation.io mirror on identical cases.
 //

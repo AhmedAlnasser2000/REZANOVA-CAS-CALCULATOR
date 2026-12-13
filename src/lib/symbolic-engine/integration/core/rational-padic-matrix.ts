@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Deterministic Dixon inversion of a certified nonsingular rational block.
  * Authority is the exact inverse identity; no modular search flag is trusted. */
 import {demand, type ExecutionContext} from './execution';

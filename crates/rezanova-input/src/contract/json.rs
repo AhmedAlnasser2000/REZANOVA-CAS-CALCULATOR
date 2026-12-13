@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! JSON for the contract, our own (no outside crates): a writer that escapes strings, and a strict reader that
 //! rejects what JSON does not allow, duplicate keys, trailing data and nesting deeper than [`MAX_JSON_DEPTH`].
 

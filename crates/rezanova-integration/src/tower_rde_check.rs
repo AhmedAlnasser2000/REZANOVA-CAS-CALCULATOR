@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G5a): the independent verifier of the recursive Risch differential equation and recursive limited
 //! integration (ports of `verifyRecursiveHomogeneousReductionFrames`, `verifyRecursiveParametricRdeFrames`,
 //! `verifyRecursiveLimitedIntegrationFrames`, `verifyRecursiveDegreeBoundFrames`,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Sweeps with a fixed xorshift seed (our own generator, no crates):
 //! - token soup: random fragments must read or give a typed error with a valid span, never panic, and whatever reads
 //!   must survive the round trip;

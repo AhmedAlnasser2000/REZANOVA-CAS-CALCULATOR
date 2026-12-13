@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::types::{
     OoeCheckpointPolicy, OoeChunkingPolicy, OoeMaterializationPolicy, OoeNode, OoeNodeId, OoePlan,
     OoeResourcePolicy, OoeSolverMode, OoeStreamingPolicy,

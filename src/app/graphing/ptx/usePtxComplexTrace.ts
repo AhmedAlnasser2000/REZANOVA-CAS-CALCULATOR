@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GraphDocumentV4, GraphViewportV1 } from '../../../lib/graphing';
 import { complexPlaneRootAt, type GraphComplexPlaneItem } from '../graph-complex-plane';

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: the large path (more primes with degree sets, deflation, the singleton sweep, then Zassenhaus or van Hoeij)

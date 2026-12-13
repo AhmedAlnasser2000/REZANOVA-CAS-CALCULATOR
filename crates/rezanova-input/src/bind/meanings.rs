@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The meaning registry (spec §15; user decision 2026-12-03: the spec's set plus named constants without values).
 //! A meaning is stored in its token (`\htmlData{sym=<id>}{…}`). Function meanings are the built-in registry's ids;
 //! the entries here are constants, sets and the plain name. Values come with the units wave.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0C-2 PARITY1: New Equation's engine in the app, W0C-1's shared loader with Equation's configuration

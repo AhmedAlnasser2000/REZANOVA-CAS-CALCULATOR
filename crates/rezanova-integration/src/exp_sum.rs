@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2b): the Laurent part of an integrand in Q(x)(t), t = e^g, integrated term by term (port of
 //! `extractExponentialLaurent` in `core/exponential-rational-decision.ts` and of `core/exponential-sum-*.ts`).
 //!

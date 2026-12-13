@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import contractDoc from '../../../docs/architecture/surface-protocol/hostless-v1-contract.md?raw';
 import boundaryAudit from '../../../docs/architecture/surface-protocol/surface-protocol-boundary-audit.md?raw';

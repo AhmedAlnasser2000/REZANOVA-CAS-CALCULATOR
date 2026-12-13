@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useRef } from 'react';
 import { persistCalculatorMemorySnapshot } from '../../lib/app-state/persistence';
 import type { CalculatorMemorySnapshot, Settings } from '../../types/calculator';

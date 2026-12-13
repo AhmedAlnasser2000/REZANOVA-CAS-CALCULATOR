@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: the positive integer roots of a polynomial over Q (PORT3 G2a), as TypeScript's `positiveIntegerRoots` returns
 //! them (ascending), found by deterministic p-adic lifting instead of its Sturm bisection (owner's choice, 2026-12-05):
 //! Loos's method (SIAM J. Comput. 12, 1983) as proved by Harvey and Hittmeir (Res. Number Theory 8, 2022, App. A),

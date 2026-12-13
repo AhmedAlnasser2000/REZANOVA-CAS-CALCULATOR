@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G6's canonical answer records of tower integrals (`tools/integration-port/records-tower.ts`; PORT-DESIGN1 §5;
 //! owner decisions 2026-12-09: tower problems stay in the tests). For each case of the tower corpus, Rust forms the
 //! integrand, decides it and verifies the decision under the product's limits (`contract::DEFAULT_LIMITS`), and writes

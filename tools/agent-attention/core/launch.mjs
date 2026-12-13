@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 

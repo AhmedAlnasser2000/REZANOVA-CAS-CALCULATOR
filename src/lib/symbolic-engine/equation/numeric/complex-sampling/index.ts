@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * Complex sampling for Graphing: numeric evaluation, principal-branch diagnostics and seed-grid Newton candidates.
  * TEMPORARY, MUST BE REPLACED LATER. This is the old Equation engine's numeric complex code, moved here unchanged

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // W0C-1 PORT1 (spec §6–§7): the shared loader's worker side against Equation's real engine modules, in Node
 // (`npm run test:equation-engine`, after tools/equation-port/build-engine.mjs). The pool's worker handling is
 // covered by src/lib/wasm-engine/pool.test.ts and in a real browser by tools/equation-port/browser/.

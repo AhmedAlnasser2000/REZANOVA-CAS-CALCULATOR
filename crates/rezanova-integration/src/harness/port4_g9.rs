@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G9's vectors (`tests/vectors/port4-g9.jsonl` and `port4-g9r.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g9.mjs` from G0's capture, the G9 referee and TypeScript's recorded solves of
 //! G0's 47 saved problems): lattices over C\[x\], ideals, Riemann–Roch spaces, residue algebras, coefficient systems,

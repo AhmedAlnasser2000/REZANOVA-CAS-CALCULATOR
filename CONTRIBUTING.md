@@ -2,7 +2,9 @@
 
 Thanks for your interest in Calcwiz Desktop.
 
-Calcwiz is an early Linux-first CAS-style calculator. It is MIT-licensed and open to contributions, but it is not yet a full general CAS and public claims should stay aligned with implemented behavior.
+Calcwiz is an early Linux-first CAS-style calculator. It is licensed under the Apache License 2.0 and open to contributions, but it is not yet a full general CAS and public claims should stay aligned with implemented behavior.
+
+Contributions come in under the same license: as section 5 of the Apache License 2.0 says, anything you submit for inclusion is licensed under its terms, unless you state otherwise in writing. New code files start with the project's license header (see `AGENTS.md`).
 
 ## Workflow
 

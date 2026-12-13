@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GraphDocumentV4 } from '../../lib/graphing';
 import type { GraphWorkspaceSessionStateV7 } from './graph-workspace-session';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G2b's differential vectors (`tools/integration-port/vectors-g2b.ts`): the logarithmic admission and the
 //! one-level logarithmic decision, replayed in Rust and printed as the TypeScript exporter prints them. Where
 //! TypeScript reached the owner's 3-minute ceiling (`stop:ceiling`), Rust decides the case and its checker must accept

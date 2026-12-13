@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Native good-reduction correspondence for odd-degree Cantor class orders. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';

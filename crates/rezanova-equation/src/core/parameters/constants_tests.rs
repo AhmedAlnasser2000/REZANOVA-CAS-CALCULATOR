@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the constants route: the TypeScript suite's cases and expected answers (`parameters/constants.test.ts`),
 //! with mpmath's reference digits (polyroots at 30 digits). TypeScript's wire round trip has no Rust counterpart (Rust
 //! replays through the document, which the response vectors check), and the Rust context has no cancellation hook.

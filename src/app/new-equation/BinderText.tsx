@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import { MathStatic } from '../../components/MathStatic';
 import { splitBinderText } from '../../lib/input-language/text';

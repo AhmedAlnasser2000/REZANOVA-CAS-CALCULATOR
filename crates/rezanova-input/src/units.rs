@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The reserved unit formats (units spec §5, §7 and §13): the unit record and the kind table, fixed now so the
 //! parser, the surface tree and the contract agree before the units wave fills in the registry and its meaning.
 //! Nothing here converts or checks dimensions.

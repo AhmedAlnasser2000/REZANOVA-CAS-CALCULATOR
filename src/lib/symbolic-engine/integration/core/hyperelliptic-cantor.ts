@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Registered characteristic-zero Mumford arithmetic for ramified models. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';

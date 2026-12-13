@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A source check for Tauri commands (DEPS-SECURITY1 gate 5).
 //!
 //! Tauri runs a synchronous `#[tauri::command]` on the main thread. A dialog

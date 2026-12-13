@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The binder's warning and hint rules, the ones a user may hide (W0B-1 WIRING1 part 1b; user decision 2026-12-05:

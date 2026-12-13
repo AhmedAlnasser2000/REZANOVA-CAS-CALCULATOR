@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of absolute values and radicals: the TypeScript suite's cases and expected answers (`constraints.test.ts`),
 //! each decided through the router, verified independently and described exactly; and the real radical normal forms.
 

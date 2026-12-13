@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G3's vectors (`tests/vectors/port4-g3.jsonl`, written by `tools/integration-port/vectors-port4-g3.mjs` from
 //! G0's capture of the frozen TypeScript kernel's tests): curves over finite fields, each call replayed under the
 //! captured limits and compared with TypeScript's answer (or its failure, code and reason) with the outcomes of

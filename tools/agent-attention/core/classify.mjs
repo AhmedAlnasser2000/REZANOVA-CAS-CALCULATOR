@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import path from 'node:path';
 
 // An agent flags a blocking message by ending it with a line such as

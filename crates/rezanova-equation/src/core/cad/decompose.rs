@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Cylindrical algebraic decomposition (port of `core/cad/decompose.ts`, W0C-1 PORT4): projection (`projection.rs`),
 //! then lifting from the line upwards. Over each cell of ℝ^(k−1), with sample α, the fibres of the level-k basis at α
 //! (`fiber.rs`) split the cylinder into sections (the roots, exact algebraic samples) and sectors (simple rational

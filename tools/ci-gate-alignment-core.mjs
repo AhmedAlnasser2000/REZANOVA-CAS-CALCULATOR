@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { INTEGRATION_HEAVY_TESTS, INTEGRATION_SLOW_TESTS } from './integration-heavy-tests.mjs';
@@ -15,6 +18,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:ooe-boundaries',
   'npm run test:compartments-boundaries',
   'npm run test:file-sizes',
+  // LICENSE-APACHE1: every code file starts with the Apache-2.0 header (AGENTS.md, License Header Policy).
+  'npm run test:license-headers',
   'npm run test:colour-literals',
   // GRAPH-KERNEL1 K1 G7a: the corpus file is what tools/graph-kernel/corpus.ts writes from today's formulas and evaluator.
   'npm run test:graph-kernel-corpus',

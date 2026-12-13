@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L16 (PORT4 G9): fractional ideals of a curve's chart orders (port of `core/algebraic-fractional-ideal.ts`).
 //!
 //! An ideal is a lattice in the order's basis coordinates over C\[x\] (or C\[u\] at infinity), stable under the order:

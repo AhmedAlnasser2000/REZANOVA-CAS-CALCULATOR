@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Pure-data MathJSON reader and writer for the subset the app produces (port of `representation/mathjson.ts`).
 //! Input is plain JSON (`rezanova_contract::json`). An unknown head or constant is the typed `unsupported` result
 //! naming it; malformed input is `invalid`. Nesting depth costs only budget (explicit stack). [`read_formula`] reads

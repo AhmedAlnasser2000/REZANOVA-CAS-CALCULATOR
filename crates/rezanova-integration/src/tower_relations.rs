@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3b1): the Q-linear relations between elements of a tower field and logarithmic derivatives (ports of
 //! `core/recursive-logarithmic-descent.ts`, `core/recursive-logarithmic-relations.ts`,
 //! `core/recursive-logarithmic-membership.ts` and `core/recursive-hyperexponential-resonance.ts`).

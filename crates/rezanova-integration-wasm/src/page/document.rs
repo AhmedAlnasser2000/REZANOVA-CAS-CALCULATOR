@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! The page's answer documents (Integration PORT4 G1): TypeScript's `projectResultRecord` (`rust-records.ts`), which

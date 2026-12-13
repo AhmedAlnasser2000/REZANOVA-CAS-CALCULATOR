@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Version-2 structure admission and tower snapshots; legacy version-1 checks remain separate. */
 import {demand, type ExecutionContext} from './execution';
 import {checkArtifactBounds, inspectExactArtifact} from './artifact-bounds';

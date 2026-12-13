@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useState } from 'react';
 import { getSelectedGuideExample } from '../../lib/guide/examples';
 import { getGuideArticle } from '../../lib/guide/content';

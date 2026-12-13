@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L16 (PORT4 G9): residue algebras of a curve's orders, coefficient systems and L(0) (port of
 //! `core/algebraic-residue-algebra.ts`, `core/algebraic-coefficient-system.ts` and `core/algebraic-global-functions.ts`).
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** New Gate B wire edge lists use canonical decimal indices. Mathematical
  * atoms remain separate structured graph nodes; only adjacency storage changes. */
 import {demand,type ExecutionContext} from './execution';

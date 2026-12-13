@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Existing rational entry points and version-1 Hermite certificate representation. */
 import type {ExecutionContext} from './execution';
 import type {Rational} from './rational';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G5b: TypeScript's evidence for the transcendental decisions of g4b.tsv (every level from the top: Hermite's
 // parts and field-part derivative, the residues, the remainder with its logarithms' derivative, the polynomial or
 // Laurent reduction with each subsidiary family's evidence, the embedding, the antiderivative and its derivative, the

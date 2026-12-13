@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The fast multiplication tiers (W0A-3 BIGINT2 part 2a) through the public API: every tier forced at the top of a
 //! product against the schoolbook basecase, at each crossover and one digit either side and across the shapes the
 //! dispatcher distinguishes; the dispatcher itself on the same inputs; squaring; signs; algebraic identities; and the

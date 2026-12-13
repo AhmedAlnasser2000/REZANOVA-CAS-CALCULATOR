@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G4a): the transcendental decision's conditions (ports of `core/transcendental-conditions.ts` and
 //! `core/restriction-classification.ts`).
 //!

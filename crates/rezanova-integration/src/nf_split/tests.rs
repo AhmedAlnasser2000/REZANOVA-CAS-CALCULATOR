@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for G4's number-field modules on small cases with known answers (TypeScript's answers on the recorded
 //! cases are the vector tests').
 use super::*;

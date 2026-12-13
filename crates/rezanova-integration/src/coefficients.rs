@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3a): linear systems over a tower field descended to linear systems over Q (port of
 //! `core/recursive-coefficient-system.ts`): the constant solutions c ∈ Q^n of Σ_j a_ij·c_j = b_i with the a_ij and b_i
 //! in the field of height h.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // mod typed as a function (GRAPH-MODROUND1 gate 2, user decision 2026-12-05).
 // Compute Engine reads \bmod only between two operands, and the math field
 // turns the typed letters "mod" into \bmod, so typing mod(x,3) gives

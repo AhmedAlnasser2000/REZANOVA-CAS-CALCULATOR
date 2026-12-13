@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Declaration rows (spec §4): a keyword, a MathLive field, and for `var` and `param` an optional `where` field.
 //! Part 4a reads their structure only; what the names mean (kinds, collisions, the two passes) is the binder's.
 //!

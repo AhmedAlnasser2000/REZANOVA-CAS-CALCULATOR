@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 import type { CanonicalMathValue } from '../../../types/calculator/canonical-result-common';
 import type { CanonicalResultDocument } from '../../../types/calculator/canonical-result-current';

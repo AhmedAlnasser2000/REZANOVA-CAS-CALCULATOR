@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2e step 4 (spec §8.10, §8.13): positive-dimensional systems that today's triangular route refuses, decomposed

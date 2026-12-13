@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! One parameter p: exact cells (port of `core/parameters/cells.ts`, W0C-1 PORT4).
 //!
 //! Over ℝ the projection — contents in p, leading coefficients, discriminants and pairwise resultants of a coprime

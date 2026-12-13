@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The prototype's rows and what a switch or fix does to them (W0A-5 part 5b). A fix is the binder's own (contract

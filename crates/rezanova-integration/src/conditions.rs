@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3b1): the conditions a tower decision carries (port of `core/recursive-conditions.ts` with
 //! `core/differential-coefficient-order.ts`): every denominator that must not vanish where the answer is used, at
 //! every coefficient of every level, and every logarithm's argument.

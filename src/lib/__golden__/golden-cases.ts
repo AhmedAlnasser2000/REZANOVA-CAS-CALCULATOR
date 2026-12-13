@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ResultOrigin } from '../../types/calculator';
 import type { GraphAnalysisRequestV1 } from '../graphing/contracts';
 

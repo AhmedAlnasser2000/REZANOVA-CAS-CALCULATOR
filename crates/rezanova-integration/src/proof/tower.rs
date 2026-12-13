@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5c: proofs of PORT3's answers, in the tree format ([`super::tree`]; owner decisions, 2026-12-08: one tree
 //! format; self-contained towers).
 //!

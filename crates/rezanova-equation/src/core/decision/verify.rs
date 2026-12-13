@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent check of a slice-1 outcome against its problem (port of `decision/verify.ts`):
 //! - the proof log replays (hashes, continuity, bookkeeping, measures, rule checkers);
 //! - it has one leaf, already in final polynomial form;

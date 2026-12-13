@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: lattice reduction over the integers and van Hoeij's knapsack recombination (PORT3 G1b), for univariate
 //! factorization over Q with more than 10 modular factors, as FLINT does (Hart, van Hoeij and Novocin, ISSAC 2011).
 //!

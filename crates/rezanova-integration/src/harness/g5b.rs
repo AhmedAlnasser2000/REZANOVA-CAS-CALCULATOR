@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5b's evidence vectors (`tools/integration-port/vectors-g5b.ts`): for the transcendental decisions of
 //! g4b.tsv, Rust's evidence tree (G5c, [`crate::proof::encode_answers`]) printed in `evidence-text.ts`'s canonical text
 //! must equal TypeScript's byte for byte (Rust's own certificates print `*` on both sides), and the

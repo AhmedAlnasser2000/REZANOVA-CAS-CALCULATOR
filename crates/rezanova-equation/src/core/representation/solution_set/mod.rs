@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Outcomes and solution sets of the Equation core (port of `representation/solution-set.ts`).
 //!
 //! An outcome is all-or-nothing: `Solved` carries the complete set, `Empty` carries a proof, and every other kind

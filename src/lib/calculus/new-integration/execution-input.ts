@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import type { DifferentialField, DifferentialElement as E } from '../../symbolic-engine/integration/core/differential-field';
 import { buildExponential } from '../../symbolic-engine/integration/core/differential-admission';

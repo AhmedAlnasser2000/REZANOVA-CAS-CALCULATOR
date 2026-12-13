@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import * as THREE from 'three';
 import { GRAPH_GPU_FIELD_LIMITS, type GraphGpuRealProgramV1, type GraphGpuSurfaceGridV1 } from '../../contracts';
 import { graphSurfaceContourStep } from '../../sampling/surface-contours';

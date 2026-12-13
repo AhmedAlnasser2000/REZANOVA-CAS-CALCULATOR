@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The periodic layer (mirrors `core/periodic/`): the rectangular parts of complex closed forms (W0C-1 PORT2b), and
 //! the periodic and complex families with their rules, inversion and verifiers (W0C-1 PORT3).
 

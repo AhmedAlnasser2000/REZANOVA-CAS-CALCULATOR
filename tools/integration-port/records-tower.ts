@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G6: the canonical answer records of tower integrals (PORT-DESIGN1 §5; owner decisions 2026-12-09: tower
 // problems stay in the tests). The frozen TypeScript kernel is the referee: for every case of corpus-tower.json it
 // forms the integrand, decides it (integrateTranscendental) and verifies the decision (verifyTranscendentalDecision), in

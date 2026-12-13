@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the periodic substrate: the TypeScript suite's cases (`periodic/substrate.test.ts`): certified trig
 //! enclosures against mpmath (40 digits), exact trig values and folds, exact angles, and the periodic sets' canonical
 //! form. TypeScript's outcome wire has no Rust counterpart (Rust replays through the document).

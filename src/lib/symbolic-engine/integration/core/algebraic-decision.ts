@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { DecisionCandidate } from './decision-candidate';
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialBounds } from './differential-field';

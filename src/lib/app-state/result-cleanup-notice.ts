@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 const KEY = 'rezanova.result-cleanup-notice.v1';
 type Counts = {history: number; memory: number};
 let pending: Counts = {history: 0, memory: 0};

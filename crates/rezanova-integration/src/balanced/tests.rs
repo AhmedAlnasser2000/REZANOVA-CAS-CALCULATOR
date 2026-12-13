@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the balanced arithmetic over Q: the TypeScript tests' cases, and independently known orders (G5's
 //! reading: Müller–Reitsma 2023's genus-3 point of order 91; Gemini's genus-3 Pellian curve, whose ∞⁺ − ∞⁻ has order
 //! 5, checked by its least Pell unit).

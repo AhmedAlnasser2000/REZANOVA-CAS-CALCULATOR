@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L8 (PORT4 G2b): factorization over a tower's field by Trager's norms, and the levels over algebraic fields that
 //! need it (ports of `core/algebraic-factorization.ts` and of `constructAlgebraicExtension` above height zero).
 //!

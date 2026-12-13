@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0A-5 MATHLIVE1 part 5b: the overlay prototype on real MathLive, with readings from the input language's binder.

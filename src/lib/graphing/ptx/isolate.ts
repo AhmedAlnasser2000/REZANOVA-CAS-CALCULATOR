@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxRealFunction } from './solver-port';
 
 // Every zero of a real function in [lo, hi], isolated with interval arithmetic

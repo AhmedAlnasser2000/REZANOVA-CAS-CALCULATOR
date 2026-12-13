@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L12 (PORT4 G7): the class order of c·(∞⁺ − ∞⁻) on a reduced split hyperelliptic curve through the Pell
 //! equation (port of `core/reduced-infinity-pell-order.ts`).
 //!

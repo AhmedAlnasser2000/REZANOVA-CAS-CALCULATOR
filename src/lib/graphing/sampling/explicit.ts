@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphSamplingLimitsV2, GraphViewportV1 } from '../contracts';
 import { createGraphExpressionEvaluator, createGraphIntervalEvaluator } from '../evaluator';
 import type {

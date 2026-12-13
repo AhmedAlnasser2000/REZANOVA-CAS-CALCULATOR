@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 3 (spec §8.6 step 3; decisions 72, 73, 84, 85): a strong Gröbner basis of the module
 //! M = {(u, v) ∈ Rᵐ × R : u·g = v} modulo a word prime, by Gao–Volny–Wang (IACR ePrint 2010/641, Figure 3.1) in their
 //! g2 order: x^α·Eᵢ is compared by x^α·lm(gᵢ) in grevlex, then by i (Schreyer's order).

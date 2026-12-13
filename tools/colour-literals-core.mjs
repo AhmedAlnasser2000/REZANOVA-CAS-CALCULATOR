@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The colours-and-paint ratchet (G2 THEME1; theme token contract §2 rule 1 and §5): raw colours, gradients, shadows
 // and blurs belong in the theme files only (src/styles/themes/). Every other source file has a count of each that may
 // only go down (tools/colour-literal-baseline.json); a file not in the baseline must have none. Theme tokens used

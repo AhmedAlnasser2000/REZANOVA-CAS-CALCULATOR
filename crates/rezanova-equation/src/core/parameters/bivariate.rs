@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomials in ℚ[p][x] for the one-parameter cells (port of `core/parameters/bivariate.ts`, W0C-1 PORT4): ascending
 //! coefficients in x, each a polynomial in p over ℚ. Trimmed: the last coefficient is nonzero; zero is empty.
 //!

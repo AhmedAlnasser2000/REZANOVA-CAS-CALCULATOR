@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export type Locale = 'en' | 'ar';
 export const repository = 'https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR';
 export const links = {
@@ -28,7 +31,7 @@ export const content = {
     issues: 'Known limits',
     scroll: 'Set sail',
     waveLabel: 'The waves, as a graph',
-    footerLicense: 'Open source · MIT',
+    footerLicense: 'Open source · Apache-2.0',
     motto: 'Curiosity computes.',
     close: 'Close',
     launchTitle: 'Open REZANOVA in your browser',
@@ -89,7 +92,7 @@ export const content = {
     issues: 'الحدود المعروفة',
     scroll: 'أبحِر',
     waveLabel: 'الأمواج على هيئة رسم بياني',
-    footerLicense: 'مفتوح المصدر · MIT',
+    footerLicense: 'مفتوح المصدر · Apache-2.0',
     motto: 'الفضول يفتح الآفاق.',
     close: 'إغلاق',
     launchTitle: 'افتح REZANOVA في متصفحك',

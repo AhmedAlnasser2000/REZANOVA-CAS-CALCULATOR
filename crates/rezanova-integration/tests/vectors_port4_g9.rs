@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G9 vectors (`vectors/port4-g9.jsonl` from G0's capture and the G9 referee, `vectors/port4-g9r.jsonl` from
 //! TypeScript's recorded solves of the 47 saved problems; written by `tools/integration-port/vectors-port4-g9.mjs`):
 //! lattices over C[x], ideals, Riemann–Roch spaces, residue algebras, coefficient systems, models, curves, base

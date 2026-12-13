@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Division by a Newton reciprocal and Barrett quotients, for the largest divisors (where the transform makes
 //! multiplication nearly linear). The reciprocal `μ = ⌊B^(2n)/b⌋` of a normalized `n`-digit divisor is built by
 //! precision doubling: the reciprocal of `b`'s top half, scaled, refined by one Newton step

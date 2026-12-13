@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3b1): exact valuations at a prime of a tower level, the integer resonance of a simple normal pole, and
 //! the rational constant of an element (ports of `core/recursive-rde-poles.ts`, `core/recursive-integer-roots.ts`
 //! and `core/recursive-constant-extraction.ts`).

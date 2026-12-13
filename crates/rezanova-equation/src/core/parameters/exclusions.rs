@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exclusion splitting (port of `core/parameters/exclusions.ts`, W0C-1 PORT4): one equation E(x) = 0 of degree ≤ 2 in
 //! the target with several parameters, together with exclusions αx + β ≠ 0 (α a nonzero rational, β a polynomial in
 //! the parameters; denominators of the input), is decided completely (user decision, 2026-10-15: the full case list).

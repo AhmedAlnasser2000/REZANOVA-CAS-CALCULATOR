@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Positive-characteristic quotient arithmetic. Reducible moduli remain rings. */
 import {demand, type ExecutionContext} from './execution';
 import {FactorPrimeField, modularBezout, verifyModularBezout, type FactorModularPolynomial} from './factorization-modular';

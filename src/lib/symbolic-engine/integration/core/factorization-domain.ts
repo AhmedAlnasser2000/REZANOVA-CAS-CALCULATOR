@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { AlgebraError, demand, type ExecutionContext } from './execution';
 import { rationalField as Q, type ExactField } from './field';
 import { DifferentialField, assertDifferentialFieldOwner } from './differential-field';

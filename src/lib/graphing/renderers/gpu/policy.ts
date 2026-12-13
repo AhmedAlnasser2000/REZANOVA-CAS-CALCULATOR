@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphViewportV1 } from '../../contracts';
 
 // Pure GPU renderer policies: float32 precision guard and adaptive render

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A relation problem as a formula over ℚ[x₁ … xₙ] (port of `core/cad/atoms.ts`, W0C-1 PORT4): `variables[j − 1]` is
 //! xⱼ, so the first variable is the base of the decomposition. Each relation e op 0 with e = n/d becomes n op 0 (= and
 //! ≠) or n·d op 0 (orders), and every base b of a non-positive power adds num(b) ≠ 0 as a conjunct (the natural

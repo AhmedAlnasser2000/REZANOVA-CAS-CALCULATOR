@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G1 differential vectors, written by `tools/integration-port/vectors-factor-g1.ts` from the frozen
 //! TypeScript kernel and recomputed by Rust byte for byte (`vectors/factor-g1.tsv`): specialization points, shifts and
 //! specializations, division by leading terms, the square-free decomposition in the outer variable, contents and

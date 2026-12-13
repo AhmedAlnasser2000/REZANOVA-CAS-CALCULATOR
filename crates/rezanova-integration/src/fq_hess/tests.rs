@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::*;
 use crate::field::Ring;
 use crate::reduced_curve::fixture::{ctx, view};

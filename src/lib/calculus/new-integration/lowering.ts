@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ComputeEngine } from '@cortex-js/compute-engine';
 import { AlgebraError, demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import { FormalPrimitiveDomain, type QPolynomial, type QRationalFunction } from '../../symbolic-engine/integration/core/formal-primitive';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, test } from '@playwright/test';
 import { build } from 'esbuild';
 import { compileGraphExpression } from '../src/lib/graphing/evaluator';

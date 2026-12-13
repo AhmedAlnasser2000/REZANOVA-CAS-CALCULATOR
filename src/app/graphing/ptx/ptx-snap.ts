@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxDot } from './usePtxPointsOfInterest';
 
 /** Dots hold a trace only while it is on them: the lock radius is the dot's own size, never a pull from afar. */

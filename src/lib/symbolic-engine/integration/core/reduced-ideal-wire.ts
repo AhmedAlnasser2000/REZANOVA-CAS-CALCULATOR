@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand} from './execution';
 import {PositiveWireContext} from './positive-wire';
 import {reconstructReducedIdeal,verifyReducedIdealProduct,verifyReducedIdealInverse,verifyReducedIdealPower,type ReducedIdeal,type ReducedIdealProduct,type ReducedIdealInverse,type ReducedIdealPower} from './reduced-ideal';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G2a): a tower of number fields modulo a word-size prime, as one simple extension (Ansari and Monagan,
 //! "Computing GCDs of multivariate polynomials over algebraic number fields presented with multiple extensions",
 //! CASC 2023, and their failure analysis, CASC 2025).

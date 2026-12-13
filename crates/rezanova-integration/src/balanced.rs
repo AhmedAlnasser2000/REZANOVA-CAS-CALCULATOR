@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT4 G5a): balanced divisor arithmetic on split even models (ports of `core/balanced-cantor-model.ts` and
 //! `core/balanced-cantor-arithmetic.ts`).
 //!

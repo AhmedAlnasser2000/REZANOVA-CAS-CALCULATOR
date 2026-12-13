@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Readings (visible defaults, shown on Names chips) and diagnostics (problem-checker results), each with fixed
 //! rules and one-click fixes. A fix is a set of edits at byte ranges of the user's own LaTeX plus rows to add or
 //! remove, so text the fix does not touch stays exactly as written (user decision, 2026-12-03).

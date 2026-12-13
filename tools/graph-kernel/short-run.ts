@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // GRAPH-KERNEL1 K1, gate G10: the short run (specification G10).
 //
 //   vite-node tools/graph-kernel/short-run.ts -- --module <kernel.wasm> [--label <text>] [--json <file>] [--dump <folder>]

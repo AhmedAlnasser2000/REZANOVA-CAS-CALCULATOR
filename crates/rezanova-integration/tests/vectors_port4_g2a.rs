@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G2a differential vectors, written by `tools/integration-port/vectors-port4-g2a.mjs` from G0's capture of the
 //! frozen TypeScript kernel's tests (`vectors/port4-g2a.jsonl`): the number-field GCD, the rational modular GCD and
 //! the construction of algebraic extensions over Q and Q(x), replayed under the captured limits. The replay lives in

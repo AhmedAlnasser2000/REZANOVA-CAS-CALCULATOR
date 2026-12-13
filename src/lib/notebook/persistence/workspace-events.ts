@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export const NOTEBOOK_WORKSPACE_FOCUS_EVENT = 'calcwiz:notebook-workspace-focus';
 export const NOTEBOOK_WORKSPACE_CLOSE_EVENT = 'calcwiz:notebook-workspace-close';
 export const NOTEBOOK_WORKSPACE_TITLE_EVENT = 'calcwiz:notebook-workspace-title';

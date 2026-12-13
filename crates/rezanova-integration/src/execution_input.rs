@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G1): the integrand as the decision receives it (port of New Integration's `constructExecutionInput` and
 //! `classifiedFieldInput`, which sit in the TypeScript adapter but are mathematics).
 //!

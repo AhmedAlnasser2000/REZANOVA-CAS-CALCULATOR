@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Uniformizers for covered residues. Complete place decomposition proves
  * v_P(p)=e_P; at an unramified place the base prime itself has order one.
  * The general ideal-basis uniformizer is retained when e_P is larger. */

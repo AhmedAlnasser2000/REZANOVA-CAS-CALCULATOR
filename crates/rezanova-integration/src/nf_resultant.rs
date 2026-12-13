@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (PORT4 G2b): the resultant of two polynomials over a number field, proven by its monic Euclidean remainder
 //! sequence (owner decision, 2026-12-09; port of `core/number-field-modular-resultant.ts`'s answers).
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! One-dimensional sign decomposition (port of `decision/real-set.ts`). Sorted distinct critical points c₁ < … < cₖ
 //! split ℝ into pieces (−∞, c₁), {c₁}, (c₁, c₂), …, {cₖ}, (cₖ, ∞). A predicate that can change truth only at critical
 //! points is constant on each open piece, so it is decided at one exact rational sample per piece. The true pieces are

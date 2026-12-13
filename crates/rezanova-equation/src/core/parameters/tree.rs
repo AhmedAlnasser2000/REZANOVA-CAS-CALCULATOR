@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Several parameters: a case tree of exhaustive sign splits (port of `core/parameters/tree.ts`, W0C-1 PORT4; design
 //! rule 8). Atoms free of the target become conditions (their failure is the empty set). One atom in the target of
 //! degree ≤ 2 is decided by splitting on its leading coefficient (= 0 recurses on the lower degree; over ℝ an order

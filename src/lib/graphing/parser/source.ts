@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphSourceV1 } from '../contracts';
 import { validateGraphSource } from '../contracts';
 import { classifyGraphMathJson } from './classifier';

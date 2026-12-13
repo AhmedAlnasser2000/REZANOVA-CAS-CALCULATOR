@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Formulas (port of `representation/formula.ts`, EQUATION-SEMIALGEBRAIC1): a row may combine relations with ∧, ∨
 //! and ¬ and quantify variables with ∀ and ∃. Negation never survives reading: it is pushed onto the relations
 //! (¬(a < b) is b ≤ a, ¬(a = b) is a ≠ b, De Morgan for ∧ and ∨, ∀ and ∃ exchanged), so a formula is a tree of

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G2b): exact products of polynomials over Q and its simple extensions by Kronecker substitution (owner
 //! decision, 2026-12-09).
 //!

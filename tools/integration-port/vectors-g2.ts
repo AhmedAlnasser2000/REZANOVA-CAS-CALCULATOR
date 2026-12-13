@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT1 G2 differential vectors: runs the frozen TypeScript Integration kernel on tools/integration-port/corpus.json
 // (lowering, normalization, rational candidate) and writes each result as canonical text, which
 // crates/rezanova-integration/tests/vectors_g2.rs reproduces in Rust and compares byte for byte. From the repository root:

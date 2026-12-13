@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // W0A-2 SPIKE1: writes benchmarks/spike1/cases.json, the fixed inputs of the speed spike (SplitMix64, fixed seed).
 // Re-running it reproduces the same file byte for byte.
 import { mkdirSync, writeFileSync } from 'node:fs';

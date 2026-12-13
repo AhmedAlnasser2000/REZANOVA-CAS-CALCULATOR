@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Simple exact sample points between closed forms, shared by the decomposition and abs branching (port of
 //! `generators/samples.ts`).
 

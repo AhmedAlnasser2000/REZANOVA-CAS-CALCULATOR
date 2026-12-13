@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L11 (PORT4 G3): divisor classes on a reduced curve and their orders (port of `core/reduced-class.ts`,
 //! `core/reduced-class-equality.ts` and `core/reduced-divisor-order.ts`; owner decisions, 2026-12-09: TypeScript's
 //! order search ported as it is, a unique class key and a hashed search decided at G7, numbered G6 then; G7 built

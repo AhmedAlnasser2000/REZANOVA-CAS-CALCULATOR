@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useContext, useEffect } from 'react';
 
 import { NotebookTransientLayerContext } from './notebookTransientLayerContext';

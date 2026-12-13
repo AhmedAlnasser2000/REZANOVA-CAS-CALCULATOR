@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Compact positive evidence; exponential/logarithmic admissions stay separate. */
 import {demand, type ExecutionContext} from './execution';
 import {requireImmutableFirstLevelPrimitive} from './primitive-immutability';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the finite-field domains and Pell entry: the TypeScript tests' cases (F_5, F_7, F_11, F_101 and
 //! F_9 = F_3(a), a² = −1), the admission failures with TypeScript's reasons, and the Bézout routine the generic
 //! arithmetic uses against TypeScript's `positiveBezout`.

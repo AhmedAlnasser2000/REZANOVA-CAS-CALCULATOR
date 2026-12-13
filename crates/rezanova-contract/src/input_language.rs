@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The input language's contract checks the stored problem uses (the part of `src/lib/input-language/contract.ts`
 //! that `equation-problem-schema.ts` imports): page rows, symbol kinds, origins and the binder's build identity. Key
 //! order is part of a shape, as TypeScript's `Object.keys(v).join()` comparison makes it.

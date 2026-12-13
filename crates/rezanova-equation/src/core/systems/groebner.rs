@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Sparse multivariate polynomials over ℚ and reduced Gröbner bases by Buchberger's algorithm with the
 //! Gebauer–Möller criteria and the normal selection strategy (port of `systems/groebner.ts`; cofactor tracking, the
 //! cofactor check and Buchberger's criterion in W0C-1 PORT4, beside the untracked path). Terms are kept in decreasing

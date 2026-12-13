@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G11 vectors (`vectors/port4-g11.jsonl` from G0's capture and the G11 referee, `vectors/port4-g11r.jsonl` from
 //! TypeScript's recorded solves of the 47 saved problems; written by `tools/integration-port/vectors-port4-g11.mjs`):
 //! the differential and its pole coverage, the connection and Hermite's reduction, infinity, the reduction to simple

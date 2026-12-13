@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, test } from '@playwright/test';
 
 test.describe('Graph GPU diagnostics @gpu', () => {

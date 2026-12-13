@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Greatest common divisors: binary GCD on single words, Lehmer's algorithm on digit vectors (`nat::lehmer`), Möller's
 //! half-GCD above a measured size (`nat::hgcd`, W0A-3 BIGINT2 part 2b), the extended GCD on the same matrices, and the
 //! modular inverse.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Absolute values by lazy branching (port of `constraints/piecewise.ts`).
 //!
 //! The outermost |vⱼ| of H change form only where some vⱼ changes sign or stops being defined: at the zeros of vⱼ and

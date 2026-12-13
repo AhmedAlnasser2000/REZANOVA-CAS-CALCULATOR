@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L9 (PORT4 G4): number fields over number fields (ports of `core/relative-number-field.ts` and
 //! `core/constant-minimal-polynomial.ts`).
 //!

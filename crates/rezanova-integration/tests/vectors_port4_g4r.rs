@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G4 vectors (`vectors/port4-g4r.jsonl`, written by `tools/integration-port/vectors-port4-g4.mjs`): number-field
 //! presentations over Q and Q(x), coordinates, splitting fields, relative fields, minimal polynomials over a subfield,
 //! reductions modulo a prime, row units and invariants, rebuilt in Rust and compared with TypeScript's answers.

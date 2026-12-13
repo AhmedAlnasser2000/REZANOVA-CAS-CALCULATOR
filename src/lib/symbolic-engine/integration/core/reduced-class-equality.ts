@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand,type ExecutionContext} from './execution';
 import type {ReducedCurveView,ReducedCurveValue} from './reduced-curve';
 import {invertReducedIdeal,verifyReducedIdealInverse,multiplyReducedIdeals,verifyReducedIdealProduct,reducedIdealPowerBasis,type ReducedIdeal,type ReducedIdealInverse,type ReducedIdealProduct} from './reduced-ideal';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete differential reductions with distinct compact paired-rank evidence. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialElement as E, DifferentialBounds} from './differential-field';

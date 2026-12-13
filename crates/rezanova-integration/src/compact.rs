@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2 (PORT3 G3b1): exact rank-block solutions of linear systems over Q (port of `core/compact-rational-linear.ts`
 //! and `core/rational-padic-matrix.ts`), the owner's choice of method (2026-12-07).
 //!

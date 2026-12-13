@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L23 (PORT4 G10): the canonical divisor, the genus and the curve's geometry, and factored functions (ports of

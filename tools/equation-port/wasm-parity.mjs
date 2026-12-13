@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0C-1 PORT1: checks Equation's WebAssembly module (rezanova-equation-wasm) in Node with built-ins only (the rust-core

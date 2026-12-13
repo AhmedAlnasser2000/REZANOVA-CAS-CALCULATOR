@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Whether polynomial conditions on several parameters can hold together over ℝ (port of `core/cad/feasible.ts`,
 //! W0C-1 PORT4), by a partial cylindrical decomposition: true exactly when some cell satisfies them all. This decides
 //! the assumption pruning that sign reasoning alone cannot (conditions coupling several parameters). `None` when a

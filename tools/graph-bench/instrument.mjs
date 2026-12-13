@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Browser-side instrumentation injected before any page script runs. It is
 // renderer-agnostic so the same metrics stay meaningful before and after the
 // GPU moves: SVG geometry rewrites, new complex tiles (`data-tile-bounds`),

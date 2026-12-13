@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Crossover points between the multiplication, division, GCD and conversion tiers, in digits of this build (W0A-3
 //! BIGINT2 parts 2a, 2b and 2c; W0A-7 BIGINT3). There are three sets: the SIMD WebAssembly build, the plain WebAssembly build (and
 //! native `limb32`), and native 64-bit digits.

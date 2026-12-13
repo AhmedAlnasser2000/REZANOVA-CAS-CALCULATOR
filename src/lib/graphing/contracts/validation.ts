@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { z } from 'zod';
 import {
   MATH_JSON_MAX_BYTES,

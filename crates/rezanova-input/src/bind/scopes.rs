@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Local variables: ∀ and ∃, Σ and ∏, ∫ … d⟨x⟩ (∬ and ∭ with two and three), ∮, and lim. A binder whose variable
 //! cannot be read is an error naming the form it needs; its body is still bound, so its names count as used.
 

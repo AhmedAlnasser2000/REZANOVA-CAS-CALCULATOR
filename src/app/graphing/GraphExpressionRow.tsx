@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, Trash2 } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';

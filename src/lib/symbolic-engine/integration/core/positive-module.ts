@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ExecutionContext } from './execution';
 import { arithmeticModuleHermite, verifyArithmeticModuleHermite, type EuclideanPolynomialArithmetic, type ArithmeticModuleEvidence } from './arithmetic-polynomial-module';
 import type { PositivePolynomial, PositivePolynomialRing } from './positive-polynomial';

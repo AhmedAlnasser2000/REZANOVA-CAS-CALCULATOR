@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import { latexToPlainText } from '../../lib/display/math-notation';
 import { splitBinderText } from '../../lib/input-language/text';

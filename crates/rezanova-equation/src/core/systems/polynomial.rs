@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Nonlinear polynomial systems without parameters (port of `core/systems/polynomial.ts`, W0C-1 PORT4).
 //!
 //! - The reduced grevlex Gröbner basis {1}: no solution (over ℂ, hence ℝ).

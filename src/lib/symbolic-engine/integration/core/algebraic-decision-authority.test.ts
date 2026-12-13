@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { beforeAll, describe, it, expect } from 'vitest';
 import { base, fresh, bounds } from './__tests__/algebraic-support';
 import { ExecutionContext } from './execution';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useEffect, useRef, type RefObject } from 'react';
 
 // Light dismiss for small menus and popovers (GRAPHING-UI1), the behaviour of

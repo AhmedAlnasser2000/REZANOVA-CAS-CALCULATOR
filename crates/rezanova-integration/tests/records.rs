@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT1 G5 parity (PORT2 G5 for exponentials): every corpus problem in `vectors/records.tsv` and
 //! `vectors/records-exp.tsv` (written by `tools/integration-port/records.ts` and `records-exp.ts` from the frozen
 //! TypeScript referee) is solved through the contract, and its compared part must equal the referee's record byte for

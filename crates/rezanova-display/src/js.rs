@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The JavaScript behaviours the printers rely on, kept exactly: `BigInt(string)`, `String.prototype.trim`'s white
 //! space, `localeCompare` on symbol names, and `Number(bigint)`.
 

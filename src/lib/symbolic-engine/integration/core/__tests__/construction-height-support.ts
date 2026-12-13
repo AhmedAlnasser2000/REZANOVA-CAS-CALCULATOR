@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {setup,bounds} from '../differential-test-support';
 import {ExecutionContext} from '../execution';
 import {DifferentialField,type DifferentialBounds} from '../differential-field';

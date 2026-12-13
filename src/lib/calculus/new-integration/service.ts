@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ExecutionContext, AlgebraError, demand } from '../../symbolic-engine/integration/core/execution';
 import { produceCompactRationalCandidateWithin, checkCompactRationalCandidateWithin } from '../../symbolic-engine/integration/core/rational-elementary-evidence';
 import { produceCompactExponentialCandidateWithin, checkCompactExponentialCandidateWithin } from '../../symbolic-engine/integration/core/first-level-elementary-evidence';

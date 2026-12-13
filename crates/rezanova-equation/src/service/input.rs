@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! New Equation lowering (port of `service/input.ts`): the solver rows become one relation problem in the core's
 //! store, plus assumptions (rows naming parameters only). Every refusal names its row; nothing is guessed or
 //! partially solved.

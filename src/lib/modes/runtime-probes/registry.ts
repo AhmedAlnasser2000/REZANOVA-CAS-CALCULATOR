@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { LauncherLeafId } from '../../../types/calculator';
 import { INTEGRATION_CAPABILITY, INTEGRATION_HOST, runIntegrationJob } from '../../calculus/new-integration/runtime';
 import { DEFAULT_INTEGRATION_LIMITS } from '../../calculus/new-integration/types';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Composition (mirrors `core/composition/`, W0C-1 PORT3): certified ranges, derivatives, and the composite
 //! families of the closed-form routes.
 

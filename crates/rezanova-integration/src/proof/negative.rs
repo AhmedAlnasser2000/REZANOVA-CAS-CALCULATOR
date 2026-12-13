@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Proof kinds 3 and 4 (PORT2 G3b): a verified proof that an integrand in Q(x)(t) has no elementary antiderivative.
 //!
 //! **The layout,** after the header (`RZNI`, version 1, kind 3 for a nonconstant residue or 4 for a Laurent

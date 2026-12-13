@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3a): factorization of polynomials over a tower field (port of
 //! `core/recursive-polynomial-factorization.ts`), in TypeScript's order.
 //!

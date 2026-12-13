@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Factors whose sign is known, dropped from case conditions (port of `core/parameters/tidy.ts`, W0C-1 PORT4; TIDY1
 //! step 2, `docs/architecture/equation/tidy1-spec.md` §3).
 //!

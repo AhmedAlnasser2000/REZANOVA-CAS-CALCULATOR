@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Narrow Cantor identities. These operations confer no coefficient-field or
  * curve authority; each registered caller must establish its own hypotheses. */
 import {demand, type ExecutionContext} from './execution';

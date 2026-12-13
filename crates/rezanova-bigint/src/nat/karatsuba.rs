@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Karatsuba multiplication and squaring in the subtractive form: with `a = a₀ + a₁·Bʰ` and `b = b₀ + b₁·Bʰ`,
 //! `a·b = z₀ + (z₀ + z₂ − s·|a₀ − a₁|·|b₀ − b₁|)·Bʰ + z₂·B²ʰ`, where `z₀ = a₀b₀`, `z₂ = a₁b₁` and `s` is the sign of
 //! `(a₀ − a₁)(b₀ − b₁)`. Every intermediate is a non-negative magnitude, and temporaries live in one scratch buffer

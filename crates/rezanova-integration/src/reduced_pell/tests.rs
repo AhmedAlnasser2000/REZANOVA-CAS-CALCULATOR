@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the two-infinity Pell order: the TypeScript test's case (y² = x⁴ + 1, its unit x² + y of degree
 //! two), the doubled divisor, forged evidence refused, and the orders against the balanced bridge and G3's
 //! independent divisor-order search.

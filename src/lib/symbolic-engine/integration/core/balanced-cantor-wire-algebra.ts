@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Identical arithmetic proof layouts only; domains retain separate authority. */
 import type {ExecutionContext} from './execution';
 import type {CantorPair, CantorComposition} from './cantor-arithmetic';

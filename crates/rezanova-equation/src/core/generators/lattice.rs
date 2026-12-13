@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Kernels and generator lattices (port of `generators/lattice.ts`).
 //!
 //! A kernel is a maximal target-dependent transcendental node: exp(u), log(v), W(v), abs, trig, a radical or a power

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (G2): the formal root-log primitive (port of `core/formal-primitive.ts`).
 //!
 //! An antiderivative is a rational part plus root-log terms Σ_{q(a)=0} a·log(S(a, x)). Each term keeps:

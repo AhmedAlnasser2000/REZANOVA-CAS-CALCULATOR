@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `Array.prototype.sort` with a comparator, as V8 runs it: the comparator may have effects (it can build expression
 //! nodes and charge work), so the calls are made in V8's order. V8 sorts by TimSort; an array shorter than 64 is one
 //! run, counted from the start (and reversed when strictly descending), then extended by binary insertion. Longer

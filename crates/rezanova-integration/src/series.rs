@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: truncated power series in the inner variables over K[x_0] (PORT3 G1b): the arithmetic of Lecerf's lifting and
 //! recombination, over Q and over word-size prime fields. A series is a polynomial of the ring K[x_0, z_1, …, z_n]
 //! (x_0 outermost) of which only the terms of inner total degree below a precision σ are kept: K[[z]][x_0] modulo

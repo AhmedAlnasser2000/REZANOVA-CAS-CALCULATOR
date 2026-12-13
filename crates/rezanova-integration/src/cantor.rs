@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT4 G5a): Cantor's arithmetic on Mumford pairs over any field (port of `core/cantor-arithmetic.ts`).
 //!
 //! A pair (u, v, q) has u monic, deg v < deg u and the norm quotient q = (h − v²)/u, checked coefficient by

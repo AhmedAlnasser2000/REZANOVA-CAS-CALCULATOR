@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Evidence for nonlinear systems and systems with kernels (port of `core/systems/verify-nonlinear.ts`, W0C-1 PORT4).
 //!
 //! - Finite polynomial answers: the Gröbner basis of the (Rabinowitsch-extended) system is recomputed with cofactors;

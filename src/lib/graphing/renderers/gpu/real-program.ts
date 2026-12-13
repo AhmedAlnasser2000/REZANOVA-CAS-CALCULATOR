@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphGpuRealOpV1, GraphGpuRealProgramV1 } from '../../contracts/gpu-types';
 import { roundHalfEven } from '../../evaluator/remainder';
 import type { CompiledGraphExpressionPlan } from '../../evaluator/types';

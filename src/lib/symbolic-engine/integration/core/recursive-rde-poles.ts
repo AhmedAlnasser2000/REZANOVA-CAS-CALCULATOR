@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact valuations and all integer normal-pole resonances. No trial pole order. */
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialField, DifferentialElement as E, DifferentialBounds } from './differential-field';

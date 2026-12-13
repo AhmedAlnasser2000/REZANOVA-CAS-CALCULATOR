@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT4 G2b): the proof records of the number-field routines, as plain data over any coefficient type, so that
 //! a tower's levels (`algebraic`) can hold Trager's irreducibility evidence while the routines that produce and check
 //! it (`nf_resultant`, `nf_norm`, `alg_factor`) sit above.

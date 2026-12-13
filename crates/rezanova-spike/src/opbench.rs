@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Big-integer operation loops for the spike's digit-size breakdown (`tools/spike1/op-bench.mjs`): the same
 //! operation (multiply, divide, GCD, long-by-short multiply, and from W0A-3 part 2b the extended GCD and decimal
 //! conversion both ways) at fixed operand sizes, timed by the caller in WebAssembly, natively, and against

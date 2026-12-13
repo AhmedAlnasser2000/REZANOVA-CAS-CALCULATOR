@@ -10,7 +10,7 @@ It is cheap now because the public language is still small: README, release note
 
 ## What Exists Today
 
-The repo already states Linux-first direction, MIT licensing, early preview status, no full CAS parity, and independent verification guidance. `REL0` and `REL1` established release guardrails and first Linux bundle proof.
+The repo already states Linux-first direction, Apache-2.0 licensing, early preview status, no full CAS parity, and independent verification guidance. `REL0` and `REL1` established release guardrails and first Linux bundle proof.
 
 ## First Automated Check
 

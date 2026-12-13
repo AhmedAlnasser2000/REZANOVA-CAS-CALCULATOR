@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The answers' evidence as proof trees (PORT3 G5c): the transcendental decision (laid out as the parity vectors print
 //! it, with Rust's own pieces last), the compact elementary proof, the certified tower, and G2b's logarithmic and G4a's
 //! hyperexponential decisions (Rust's own trees: their answers are compared with TypeScript's elsewhere).

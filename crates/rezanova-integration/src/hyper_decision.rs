@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G4a): the hyperexponential decision over Q(x) (port of `core/hyperexponential-decision.ts`, which PORT1's
 //! and PORT2's paths never ran): ∫ b·e^r for b, r ∈ Q(x) with r not constant.
 //!

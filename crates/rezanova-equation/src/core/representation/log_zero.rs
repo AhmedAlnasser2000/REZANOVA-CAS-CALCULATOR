@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact zero tests of sums of logarithms (port of `representation/log-zero.ts`).
 //!
 //! `algebraic_log_is_zero`: a + Σ cⱼ·ln αⱼ with a real algebraic, rational cⱼ and real algebraic αⱼ > 0 is never zero

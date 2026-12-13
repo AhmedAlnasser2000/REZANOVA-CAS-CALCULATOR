@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { spawn } from 'node:child_process';
 
 export const COMPILATION_FALLBACK_MARKER = 'Compilation fallback for';

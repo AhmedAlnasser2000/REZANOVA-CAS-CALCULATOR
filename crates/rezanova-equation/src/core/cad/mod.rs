@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Cylindrical algebraic decomposition (mirrors `core/cad/`): the speed spike's resultants and signs, PORT2a's recursive
 //! polynomials, and PORT4's projection, lifting, regions, parameter cases, quantifiers and verifier.
 

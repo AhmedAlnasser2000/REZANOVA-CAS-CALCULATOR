@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Toom–Cook multiplication: Toom-3 for balanced operands (evaluation at 0, 1, −1, −2, ∞ with Bodrato's
 //! interpolation sequence, "Towards Optimal Toom-Cook Multiplication for Univariate and Multivariate Polynomials in
 //! Characteristic 2 and 0", WAIFI 2007), its squaring, and the unbalanced Toom-32 (3 × 2 pieces; points 0, 1, −1, ∞)

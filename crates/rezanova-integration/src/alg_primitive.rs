@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L29 (PORT4 G11): antiderivatives on a curve over its exact constants (ports of `core/algebraic-primitive.ts`,

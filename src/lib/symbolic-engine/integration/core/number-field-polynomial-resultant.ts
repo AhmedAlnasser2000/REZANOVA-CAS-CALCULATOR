@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Polynomial resultants from complete, degree-preserving exact modular images.
  * The polynomial coefficient domain remains a ring. Brown indexed PRS stays separate. */
 import {demand, type ExecutionContext} from './execution';

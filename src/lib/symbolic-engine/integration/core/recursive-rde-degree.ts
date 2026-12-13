@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete infinity bounds, including the primitive next-coefficient cancellation. */
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialElement as E, DifferentialBounds } from './differential-field';

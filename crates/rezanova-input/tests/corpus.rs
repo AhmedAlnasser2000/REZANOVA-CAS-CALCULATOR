@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The Equation parity corpus (`tools/equation-parity/corpus.json`, 1,540 rows): every row either reads or gives a
 //! typed error, nothing panics, and every row that reads survives the round trip. The error classes are counted and
 //! pinned, so any change in what the reader accepts is a visible, reviewed change. Every row that reads also binds

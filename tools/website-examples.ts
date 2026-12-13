@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Generates the website's pre-computed examples by running the real Equation and Integration engines
 // (run: node node_modules/vite-node/dist/cli.mjs --root . tools/website-examples.ts).
 // Development tool only: the website holds no math code, and this is deliberately not a CI step, so

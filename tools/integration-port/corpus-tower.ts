@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G6: the tower corpus (spec §4; owner decisions 2026-12-09), as data in the flat canonical form:
 // - `g4b:n`: every decision of g4b.tsv (the decisions PORT3's 46 kernel test files make, and G4's generated integrals);
 // - `family:…`: the structured families G4's set lacked: nested logarithms three deep, a logarithm over an exponential

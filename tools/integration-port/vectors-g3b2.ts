@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3b2 and G3c differential vectors: runs the frozen TypeScript kernel's recursive RDE, its parts, limited
 // integration and tower admission, and writes the results in the flat canonical form, which
 // crates/rezanova-integration/tests/vectors_g3b2a.rs, vectors_g3b2b.rs and vectors_g3c.rs reproduce in Rust byte for byte. From the repository root (the third argument lists the operations):

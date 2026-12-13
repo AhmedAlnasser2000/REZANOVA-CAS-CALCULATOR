@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Checked owned quotient evaluation when coordinate denominators are units
  * modulo the base prime. This is distinct from a complete local expansion. */
 import {demand, type ExecutionContext} from './execution';

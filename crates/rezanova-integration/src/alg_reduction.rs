@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L24 (PORT4 G10): good reduction of a curve over its exact constants, and a place's integral model at a good prime

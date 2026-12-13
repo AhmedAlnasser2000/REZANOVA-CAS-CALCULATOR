@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W0A-6 SIGNREFINE1: quadratic interval refinement against the bisection it replaced
 //! (`docs/architecture/equation/w0a6-signrefine1-spec.md` §5). Both must return isolating intervals of the same
 //! root at the requested width; QIR must get there in far fewer steps; exact signs must not change.

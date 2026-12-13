@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { Editor } from '@tiptap/core';
 import { describe, expect, it } from 'vitest';

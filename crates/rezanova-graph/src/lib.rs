@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-graph`: Graphing's numeric kernel (GRAPH-KERNEL1; `docs/architecture/graphing/k1-core-spec.md`).

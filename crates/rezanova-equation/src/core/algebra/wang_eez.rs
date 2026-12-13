@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Wang's EEZ from a univariate image (W2c, `docs/architecture/equation/w2-spec.md` §6.2.2; Wang, *Math. Comp.* 32

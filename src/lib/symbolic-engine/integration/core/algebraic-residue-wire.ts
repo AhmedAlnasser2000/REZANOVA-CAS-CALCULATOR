@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand } from './execution';
 import type { AlgebraicCurveView } from './algebraic-curve';
 import { reconstructConstantBaseChangedCurveWithin } from './algebraic-curve';

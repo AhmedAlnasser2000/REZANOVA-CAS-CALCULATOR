@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3b1: runs TypeScript's compact solver, pole resonances, constant extraction, conditions, logarithmic
 // relations, membership and hyperexponential resonance on a list of cases, one output line per case, in its own
 // process, so that vectors-g3b1.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.

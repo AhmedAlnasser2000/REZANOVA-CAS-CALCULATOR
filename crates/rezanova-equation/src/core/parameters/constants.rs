@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomial and rational problems whose coefficients involve transcendental constants (π, e, ln 2, sin 1, …) and
 //! no parameters (port of `core/parameters/constants.ts`).
 //!

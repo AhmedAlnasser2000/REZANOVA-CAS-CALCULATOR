@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: certified factorization over Q of a primitive, square-free integer polynomial (PORT3 G1b): the univariate
 //! images whose irreducible factors Lecerf's recombination lifts. As FLINT does (Hart, van Hoeij and Novocin, ISSAC
 //! 2011): Zassenhaus's search up to 10 modular factors, with every excluded subset as evidence, and van Hoeij's

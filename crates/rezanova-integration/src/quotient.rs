@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: square-free quotient algebras K[z]/(m) and their traces (port of `core/quotient-algebra.ts` and
 //! `core/quotient-trace.ts`).
 //!

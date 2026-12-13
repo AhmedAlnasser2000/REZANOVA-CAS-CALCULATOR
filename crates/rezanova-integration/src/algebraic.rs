@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT4 G2a): algebraic extensions of Q and Q(x), and towers of them (port of `core/algebraic-field.ts`).
 //!
 //! A tower over a base field K is K ⊂ K(α₁) ⊂ … ⊂ K(α₁, …, α_n). Level h is K_{h−1}[α_h]/(m_h) for a monic m_h over

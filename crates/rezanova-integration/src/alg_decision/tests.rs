@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L35 tests: exact answers (each elementary answer is checked inside by differentiating it back; every decision is
 //! verified).
 

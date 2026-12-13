@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the periodic slice over ℝ and ℂ: the TypeScript suite's cases and expected answers (`periodic.test.ts`),
 //! each decided through the router, verified independently and described exactly.
 

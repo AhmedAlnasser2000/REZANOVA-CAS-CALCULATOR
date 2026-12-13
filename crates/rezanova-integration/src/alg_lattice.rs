@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT4 G9): lattices over K\[x\] inside K(x)ⁿ, for any field K (port of `core/algebraic-curve-lattice.ts`).
 //!
 //! TypeScript keeps two copies of this algorithm: `positive-lattice` over F_q (G3) and `algebraic-curve-lattice` over a

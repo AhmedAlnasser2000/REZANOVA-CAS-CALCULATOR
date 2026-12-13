@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Directed rounding and the early-stopping extended GCD (W0A-9 BIGINT4) through the public API: `shr_round`
 //! against the division modes, `to_f64_scaled` and `to_f64_round` by exact checks on the decoded doubles, and
 //! `ext_gcd_until` against Euclid's sequence in every tier, with its cofactor bounds and rational reconstruction.

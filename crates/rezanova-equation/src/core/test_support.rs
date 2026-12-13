@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Test fixtures for the ported suites (TypeScript's `test-support.ts` and `decision/test-helpers.ts`): a problem read
 //! from MathJSON, decided through the router, verified independently and described exactly as TypeScript's
 //! `describe` writes it. Not used by production code.

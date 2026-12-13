@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete source construction belongs to the Schultz cycle, not hidden setup. */
 import {quadratic, bounds} from './algebraic-support';
 import type {ExecutionContext} from '../execution';

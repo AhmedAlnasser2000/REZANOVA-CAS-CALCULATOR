@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G3b2b, with evidence and replay since G5a): the polynomial solutions of A·P′ + B·P = Σ c_j·C_j over a
 //! tower level (port of `core/recursive-rde-polynomial.ts`): SPDE's steps while A has positive degree, the scalar
 //! equation, and the descending coefficient equations, whose constraints are systems over Q.

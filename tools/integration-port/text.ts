@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Canonical text for PORT1's and PORT2's differential vectors, shared by the exporters and mirrored by the Rust
 // harness (crates/rezanova-integration/src/harness.rs):
 // - a rational is `n` or `n/d`; a polynomial is `[c0 c1 …]` (low to high, `[]` for zero), nested for coefficients

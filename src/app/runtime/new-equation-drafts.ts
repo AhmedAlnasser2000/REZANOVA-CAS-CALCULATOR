@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { OutputStyle } from '../../types/calculator';
 import type { RowInput } from '../../lib/input-language/contract';
 import { DEFAULT_EQUATION_LIMITS, PRESENTATION_STYLES, validEquationLimits, validRowInput, type EquationDraft } from '../../lib/new-equation/types';

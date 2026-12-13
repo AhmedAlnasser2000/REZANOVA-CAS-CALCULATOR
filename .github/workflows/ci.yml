@@ -142,6 +142,9 @@ jobs:
       - name: Validate source file sizes
         run: npm run test:file-sizes
 
+      - name: Validate license headers (Apache-2.0)
+        run: npm run test:license-headers
+
       - name: Validate colour literals (theme tokens)
         run: npm run test:colour-literals
 

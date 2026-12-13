@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphItemPresentationV2 } from '../../lib/graphing';
 import type { graphItemDisplayOptions } from './graph-item-routes';
 import type { GraphAsymptoteMode } from './ptx/usePtxPointsOfInterest';

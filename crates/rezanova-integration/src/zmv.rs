@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2 (PORT3 G3a): flat sparse polynomials over Z, and their GCD without native recursion (owner decisions,
 //! 2026-12-05). Tower elements are fractions of these ([`crate::tower`]): the variables are x and the tower's
 //! generators, which are algebraically independent over Q(x) for a certified transcendental tower, so Z[x, t1…tk] is a

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The division tiers (W0A-3 BIGINT2 part 2b) through the public API: Knuth, Burnikel–Ziegler and the Newton
 //! reciprocal forced at the top against each other and against `q·b + r = a, 0 ≤ r < b`, at each crossover and one
 //! digit either side, for quotients from one digit to several times the divisor; the dispatcher on the same inputs

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Radical elimination by the tower norm (port of `constraints/elimination.ts`).
 //!
 //! With f = N/D in tower form, the norm R(x) = det(multiplication by N on ℚ[x][w]/(tower)) is the product of N over

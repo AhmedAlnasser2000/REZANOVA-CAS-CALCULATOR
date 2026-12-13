@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The canonical LaTeX of Equation math (port of `equationMathLatex`, `src/lib/result-contract/equation-math-latex.ts`,
 //! with `exactSymbolLatex` from `exact-arithmetic-latex.ts`): structural and fully delimited, the `canonicalLatex`
 //! every math value of an Equation document carries. TypeScript's validator rejects any other text, so it must be

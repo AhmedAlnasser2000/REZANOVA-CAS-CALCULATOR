@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G2b differential vectors, written by `tools/integration-port/vectors-g2b.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g2b.tsv`): the admission of t = log a over Q(x) and the one-level
 //! logarithmic decision (Hermite reduction, residues, the polynomial part, the candidate and its conditions), on every

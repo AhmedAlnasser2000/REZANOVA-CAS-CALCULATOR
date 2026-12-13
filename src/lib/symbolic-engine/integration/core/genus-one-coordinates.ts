@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Native inverse correspondences in the derived quadratic coordinate algebra.
  * This is a coordinate representation, never a new capability-labelled field. */
 import {demand, type ExecutionContext} from './execution';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The answer of a decomposition (port of `core/cad/region.ts`, W0C-1 PORT4): ∅, finitely many points, intervals of
 //! one variable, or a cylindrical region in the form of Mathematica's Reduce.
 //!

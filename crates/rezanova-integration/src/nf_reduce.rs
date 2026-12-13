@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L9 (PORT4 G4): number fields modulo a prime, the row unit of the modular GCD's evidence, and a value's trace and
 //! norm (ports of `core/algebraic-number-reduction.ts`, `core/number-field-row-content.ts` and
 //! `core/algebraic-invariants.ts`).

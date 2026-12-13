@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { CONTRACT_GOLDEN_CASES as goldenCases } from '../__golden__/golden-cases';
 import { runGoldenCase, type GoldenExecution } from '../__golden__/golden-execution';

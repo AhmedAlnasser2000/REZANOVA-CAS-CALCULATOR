@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphEvidenceLevel } from '../contracts';
 
 // PTX (point tracing extreme) owns every traced point and point of interest:

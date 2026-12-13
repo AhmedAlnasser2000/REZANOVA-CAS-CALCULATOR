@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Constant-preserving admission is established by complete parent subsidiary decisions. */
 import { demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, type DifferentialField, type DifferentialElement as E, type DifferentialBounds } from './differential-field';

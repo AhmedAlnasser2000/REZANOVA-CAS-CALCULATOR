@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {it,expect,vi} from 'vitest';
 import {ellipticDivisor} from './__tests__/algebraic-divisor-support';
 import {fresh,bounds} from './__tests__/algebraic-support';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphCameraStateV1, GraphVector3V1 } from '../../lib/graphing';
 
 const EPSILON = 1e-9;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { createComplexNumericEvaluator } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import { complex, complexAbs, complexArg } from '../../numeric/complex';
 import { clipGraphComplexBranchRay, graphComplexBranchGeometry } from './complex-branch-geometry';

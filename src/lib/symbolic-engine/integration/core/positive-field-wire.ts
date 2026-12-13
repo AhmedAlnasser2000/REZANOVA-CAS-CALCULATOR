@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Identical finite construction snapshot ritual, independent of algorithms. */
 import {demand} from './execution';
 import {PositivePrimeField, type FiniteField} from './positive-field';

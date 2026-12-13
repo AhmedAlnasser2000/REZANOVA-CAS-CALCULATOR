@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Spec §12's acceptance inputs, and the units spec's unit and uncertainty inputs: the surface tree each one reads
 //! as (part 4a), and its round trip. What the trees mean is checked by the gates that own it:
 //! - bound symbols, origins, chips, notes and diagnostics: part 4b (the binder);

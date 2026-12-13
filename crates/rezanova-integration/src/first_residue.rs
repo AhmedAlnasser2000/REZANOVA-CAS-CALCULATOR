@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2a, generalized over the base in PORT3 G4a): the residues and log terms of a residual in K(t) (port of
 //! `core/first-level-rational-residue.ts`, `-residue-algebra.ts`, `-selection.ts` and the log-term construction of
 //! `-primitive.ts`), K being Q(x) or a tower level ([`crate::differential::RationalBase`]), as TypeScript's modules are

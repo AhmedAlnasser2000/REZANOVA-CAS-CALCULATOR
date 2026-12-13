@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G2b differential vectors: runs the frozen TypeScript kernel's logarithmic admission (`buildLogarithm`) and
 // one-level logarithmic decision (`integrateLogarithmicRational`) and writes them as canonical text (text.ts), which
 // crates/rezanova-integration/tests/vectors_g2b.rs reproduces in Rust byte for byte. From the repository root:

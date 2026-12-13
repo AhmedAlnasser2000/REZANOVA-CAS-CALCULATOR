@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (G2): Hermite reduction over a constant coefficient field (port of `core/constant-rational-hermite.ts` and
 //! `core/hermite-reduction.ts`).
 //!

@@ -29,6 +29,9 @@
 # Unix shell scripts stay LF.
 *.sh text eol=lf
 
+# NOTICE carries ITF1788's NOTICE unchanged; its "=======" underline is not a merge-conflict marker.
+NOTICE text eol=lf conflict-marker-size=32
+
 # Binary assets.
 *.png binary
 *.jpg binary

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact rank-block/kernel certificates, separate from legacy Gauss–Jordan
  * transcripts. Solving uses fraction-free rank selection and Dixon inversion. */
 import {demand, type ExecutionContext} from './execution';

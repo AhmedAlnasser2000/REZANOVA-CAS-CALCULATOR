@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Equation's presentation (mirrors `src/lib/symbolic-engine/equation/presentation/`): display values ([`values`])
 //! and the layout of a document into rows ([`layout`]), with `presentEquation`, the service's `presentAll` and
 //! `presentConditionList`.

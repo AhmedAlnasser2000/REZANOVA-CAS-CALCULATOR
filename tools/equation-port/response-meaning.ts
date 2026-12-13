@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // W0C-1 PORT2b: a Rust response in the product mode (quadratic refinement, correctly rounded floats) against the
 // recorded one (crates/rezanova-equation/tests/vectors/responses.tsv), as tools/equation-port/engine-check.ts (Node) and
 // tools/equation-port/browser/ (Chromium) check it. The native and WebAssembly harness tests prove every root binder

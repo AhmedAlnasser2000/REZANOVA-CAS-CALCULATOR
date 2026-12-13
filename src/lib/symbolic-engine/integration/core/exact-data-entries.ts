@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand, type ExecutionContext} from './execution';
 
 /** Incremental own-data enumeration. Never invokes an untrusted accessor or

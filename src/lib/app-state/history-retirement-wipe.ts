@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The one-time History wipe of EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B (user decision 2026-10-14): when the old
  * Equation workspace and engine were retired, every History entry (all workspaces) is cleared once so the app starts

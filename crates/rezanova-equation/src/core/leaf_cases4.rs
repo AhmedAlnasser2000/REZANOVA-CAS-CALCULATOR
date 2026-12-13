@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4's leaf modules against their record: each case's result and the store's node count afterwards,
 //! which pins the order nodes are created in. The expected lines were printed by the TypeScript modules (`cad/`,
 //! `parameters/bivariate`, `shift`, `tidy`, `systems/zero-dim`, `verify-zero-dim`, `real-restriction`) on the same

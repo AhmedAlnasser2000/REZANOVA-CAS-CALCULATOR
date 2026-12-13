@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The cell of a decomposition that contains a point, and the formula's truth there (port of `core/cad/locate.ts`,
 //! W0C-1 PORT4). At each level the point's coordinate is placed among the stack's sections, each recomputed at the
 //! point itself: the index-th real root of the section's polynomial over (p₁ … p_{k−1}) — the defining polynomials are

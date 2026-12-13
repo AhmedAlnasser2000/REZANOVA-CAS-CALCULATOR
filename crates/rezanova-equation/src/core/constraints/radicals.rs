@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real radicals of the target (port of `constraints/radicals.ts`).
 //!
 //! Semantics (ℝ): v^{p/q} with p/q reduced is (the real q-th root of v)^p, defined for v ≥ 0 when q is even and for

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { loadEnv } from 'vite';
 const env = { ...loadEnv('production', process.cwd(), 'PUBLIC_'), ...process.env };
 if (env.PUBLIC_CALCULATOR_READY === 'false')

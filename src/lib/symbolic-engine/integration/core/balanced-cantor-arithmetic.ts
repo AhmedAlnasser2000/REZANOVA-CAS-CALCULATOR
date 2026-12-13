@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Characteristic-neutral balanced identities; callers certify split models. */
 import {demand, type ExecutionContext} from './execution';
 import {cantorNormQuotient, verifyCantorNormQuotient, cantorCompositionValue, equalCantorPairs,

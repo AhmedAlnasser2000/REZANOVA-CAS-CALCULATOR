@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the closed-form route: the TypeScript suite's cases and expected answers (`generators.test.ts`), each
 //! decided through the router, verified independently and described exactly.
 

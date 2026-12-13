@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Sparse multivariate polynomials over ℚ in a fixed, ordered list of named variables (port of
 //! `parameters/mpoly.ts`). A term is keyed by its exponent vector ("e₁,e₂,…"); zero coefficients are never stored,
 //! and terms keep JavaScript `Map` order. Expressions convert to a fraction n/d without any cancellation.

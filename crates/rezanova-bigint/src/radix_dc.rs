@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decimal conversion by divide and conquer (W0A-3 BIGINT2 part 2b), with the word-at-a-time loops as the basecase.
 //!
 //! Text is handled in chunks of `CHUNK_DIGITS` decimal digits, one machine digit's worth each, in base

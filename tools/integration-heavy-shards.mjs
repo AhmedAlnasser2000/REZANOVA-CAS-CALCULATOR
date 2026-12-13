@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Time-balanced shards for the slow Integration lane (CI-LANES4). Vitest's own sharding gives each shard the same

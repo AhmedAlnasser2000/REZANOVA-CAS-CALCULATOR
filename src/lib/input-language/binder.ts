@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The input language's WebAssembly module (`rezanova-input-wasm`, plain build) behind one interface (W0B-1 WIRING1,

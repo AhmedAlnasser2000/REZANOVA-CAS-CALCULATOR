@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Scalar resultants with exact Sylvester determinant evidence. Brown indexed
  * PRS entry points and scaling certificates remain separate and unchanged. */
 import {demand, type ExecutionContext} from './execution';

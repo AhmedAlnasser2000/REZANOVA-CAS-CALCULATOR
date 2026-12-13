@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { WorkspaceInstanceRuntimeContext } from '../../types/calculator';
 import { runOoeRuntimeJob } from '../ooe/runtime-control/runtime-coordinator';
 import { buildOoeInputRevisionId } from '../ooe/job-launch/job-contract';

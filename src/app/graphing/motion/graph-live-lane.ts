@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The live lane: how a moving value (a dragged or playing slider) reaches the picture without going
 // through the saved document. No timers and no React.
 //

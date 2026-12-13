@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 // A drag handle between two Graph panes (GRAPHING-UI1), after Notebook's

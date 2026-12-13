@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2e step 4d (`docs/architecture/equation/w2-spec.md` §8.10 item 6; decisions 88, 95): the split certificate of a

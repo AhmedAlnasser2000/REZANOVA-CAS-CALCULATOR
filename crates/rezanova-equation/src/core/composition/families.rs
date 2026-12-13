@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Inequalities whose trig kernels share one non-affine argument u = φ(x) (sin eˣ > 1/2, sin √x ≥ 0, sin x² > 0):
 //! `EQUATION-COMPOSITION1` (port of `composition/families.ts`).
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The classic big-integer pitfalls, asserted one by one. The crafted Knuth add-back and q̂ = B − 1 cases live
 //! in the library's own unit tests (`src/nat/div.rs`), where a test-only counter proves the rare paths ran.
 

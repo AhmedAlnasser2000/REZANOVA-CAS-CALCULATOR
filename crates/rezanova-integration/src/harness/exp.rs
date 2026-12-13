@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2's differential vectors, in the canonical text of `tools/integration-port/text.ts`:
 //! - G1: the exponential normalization, the admission of Q(x)(t), the execution input and its derivative
 //!   (`vectors/exp-g1.tsv`), and field laws and admission batches (`vectors/exp-laws.tsv`);

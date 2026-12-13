@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialField, DifferentialBounds } from './differential-field';
 import { FirstLevelRationalDomain, requireFirstLevelField } from './first-level-rational-domain';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {quadratic,bounds} from './algebraic-support';
 import {PolynomialRing} from '../polynomial';
 import {constructAlgebraicExtension,type AlgebraicField} from '../algebraic-field';

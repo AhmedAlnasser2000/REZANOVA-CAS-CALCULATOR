@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import type { HistoryEntry } from '../../types/calculator';
 import { HISTORY_RESULT_NOT_SHOWN, readHistoryResult } from './history-result';

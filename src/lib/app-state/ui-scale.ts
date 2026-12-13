@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // UI scale steps (GRAPHING-UI1). On the desktop the setting is the webview's
 // native zoom, so the whole app scales exactly like browser zoom; in a browser
 // the browser's own zoom does the same. The steps follow browsers' zoom levels.

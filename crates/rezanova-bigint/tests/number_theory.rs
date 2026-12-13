@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! GCD, extended GCD, modular inverse, roots, perfect powers and modular exponentiation.
 
 mod common;

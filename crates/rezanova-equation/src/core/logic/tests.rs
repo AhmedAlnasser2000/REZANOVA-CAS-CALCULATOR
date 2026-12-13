@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! TypeScript's `logic/logic.test.ts`, ported with its cases and expected answers (W0C-1 PORT4). The rows are the
 //! requests TypeScript's LaTeX reader builds (`core/suite_rows.tsv`), read through the Rust row reading. Not ported:
 //! the LaTeX reader's own checks (`parseRow`, `checkRows`), which are TypeScript's, and the wire round trip

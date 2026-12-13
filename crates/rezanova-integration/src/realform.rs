@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (G4): Rioboo's real forms of the logarithmic part (Bronstein, *Symbolic Integration I*, §2.8: LogToReal and
 //! LogToAtan), for the readable answer.
 //!

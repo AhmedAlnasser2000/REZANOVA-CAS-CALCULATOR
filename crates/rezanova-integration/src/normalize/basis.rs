@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The exponential basis (port of `core/exponential-normalization-basis.ts`).
 //!
 //! The arguments a₁…a_k of the integrand's exponentials and the constant 1 are written over one common denominator;

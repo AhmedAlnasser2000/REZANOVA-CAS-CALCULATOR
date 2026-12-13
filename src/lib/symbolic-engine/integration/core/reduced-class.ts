@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand,type ExecutionContext} from './execution';
 import {immutablePositiveEvidence,positivePower} from './positive-field';
 import {reducedOrderCoordinates,type ReducedCurveView,type ReducedCurveValue} from './reduced-curve';

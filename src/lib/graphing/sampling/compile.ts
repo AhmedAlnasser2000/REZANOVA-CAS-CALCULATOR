@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphRelationIR } from '../contracts';
 import { GraphExpressionPlanCache } from '../evaluator';
 import type { GraphExpressionCompileResult } from '../evaluator';

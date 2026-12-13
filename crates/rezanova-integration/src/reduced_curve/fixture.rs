@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A test curve shared by the reduced-curve modules' tests: y² = x³ + 3 over F_7 (genus 1, 13 points over F_7),
 //! with its finite order F_7[x][y] and its order at infinity spanned by 1 and w = y/x² (w² = u(1 + 3u³), u = 1/x).
 

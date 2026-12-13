@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Gaussian integers and fixed-point complex numbers (port of `algebraic/complex.ts`). Fixed-point values only
 //! produce approximations; every claim about roots is certified exactly.
 

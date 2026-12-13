@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: the exact integral LLL (`docs/architecture/equation/w2-spec.md` §3.2): de Weger's fraction-free algorithm,

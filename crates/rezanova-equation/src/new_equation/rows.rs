@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The checks before solving (port of `checkRows` and `isAssumption`, `src/lib/new-equation/rows.ts`; the page's own
 //! helpers there are not the solver's): unreadable rows, order relations over ℂ, quantified names, and assumptions on
 //! names that appear in no other row; and unknowns that appear in no row.

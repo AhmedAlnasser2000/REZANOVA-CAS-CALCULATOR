@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The recorded vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
 //! native tests and the WebAssembly harness build. Each line of a vector file is `name`, `operation`, input JSON and
 //! expected JSON, tab-separated: Equation's own record of its outputs, changed only with the user's approval (W2

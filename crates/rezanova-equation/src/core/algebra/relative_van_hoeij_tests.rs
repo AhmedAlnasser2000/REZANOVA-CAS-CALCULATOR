@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2b: the relative van Hoeij's proof step. Every partition of the modular factors of Φ₁₅ over ℚ(√5) is offered to

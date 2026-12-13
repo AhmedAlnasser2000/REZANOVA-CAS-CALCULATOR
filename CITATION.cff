@@ -5,6 +5,7 @@ type: software
 authors:
   - given-names: "Ahmed Faisal"
     family-names: "Alnasser"
+    orcid: "https://orcid.org/0009-0007-4570-8677"
 abstract: >-
   REZANOVA CAS is an exact computer algebra system with a calculator-first desktop and web app.
   Ahmed Faisal Alnasser is its author: he designed its architecture and engineering rules and chose its
@@ -23,7 +24,7 @@ identifiers:
     description: "Software Heritage: the history up to commit a0a16e63 (2026-12-03)"
 repository-code: "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR"
 url: "https://rezanova-cas.com"
-license: MIT
+license: Apache-2.0
 keywords:
   - computer-algebra-system
   - symbolic-computation

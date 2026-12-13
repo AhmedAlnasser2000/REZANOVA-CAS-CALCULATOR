@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { VirtualKeyboardLayout } from 'mathlive';
 import { buildVirtualKeyboardLayouts } from '../../lib/virtual-keyboard/layouts';
 import { createKeyboardContext } from '../../lib/virtual-keyboard/capabilities';

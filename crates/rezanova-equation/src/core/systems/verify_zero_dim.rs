@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact point evidence for a finite polynomial system inside one number field (port of
 //! `core/systems/verify-zero-dim.ts`, W0C-1 PORT4; NEW-EQUATION-RESPONSIVE1; W2e step 1, spec §8.6).
 //!

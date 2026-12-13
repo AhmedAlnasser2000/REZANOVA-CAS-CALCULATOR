@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // PORT1 G5 (rational) and PORT2 G5 (exponential): the records between today's TypeScript pipeline and Rust's

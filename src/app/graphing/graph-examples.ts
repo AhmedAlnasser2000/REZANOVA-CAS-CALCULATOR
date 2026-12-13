@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphDocumentV4, GraphItemSpecV1, GraphViewportV1 } from '../../lib/graphing';
 import { buildVisibleGraphItem } from './graph-document';
 import type { GraphWorkspaceSessionStateV7 } from './graph-workspace-session';

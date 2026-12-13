@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { ptxCountZerosAndPoles, ptxProveComplexZero, ptxReciprocalExpression, ptxWindingNumber } from './argument-principle';
 import { currentPtxSolverPort as port } from './solver-port-current';

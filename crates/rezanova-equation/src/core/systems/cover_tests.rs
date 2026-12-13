@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 3: the cover certificate over ℚ and the homogenized bound, on honest and tampered recipes.
 
 use rezanova_bigint::BigInt;

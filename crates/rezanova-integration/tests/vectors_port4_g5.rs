@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G5 vectors (`vectors/port4-g5.jsonl`, written by `tools/integration-port/vectors-port4-g5.mjs`): Cantor's
 //! arithmetic on ramified models and the balanced divisor arithmetic on split models, over Q and number fields, every
 //! proof object and function factor compared exactly with TypeScript's answers.

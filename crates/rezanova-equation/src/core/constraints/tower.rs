@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Radical towers (port of `constraints/tower.ts`).
 //!
 //! An expression in x built from rational operations, real radicals and real algebraic constants becomes a fraction

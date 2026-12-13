@@ -140,6 +140,15 @@
 - **Pixels computed while the app runs** from an SVG source (for example a texture computed from an SVG backdrop) are not stored images and are allowed.
 - An automatic check is planned as its own small milestone; until it exists, the rule relies on every agent applying it.
 
+## License Header Policy
+- **REZANOVA is licensed under the Apache License 2.0** (owner decisions, 2026-12-13, LICENSE-APACHE1): `LICENSE` holds the official text and `NOTICE` the notices every redistribution must carry. Versions up to and including v0.3.0 stay under MIT.
+- **Every new code file starts with these two lines**, in the file's comment style (`#` for Python), below a shebang line or a first-line `@vitest-environment` comment when the file has one; copy them exactly, never from an older file that still says MIT:
+  - `// SPDX-License-Identifier: Apache-2.0`
+  - `// Copyright (c) 2026 Ahmed Faisal Alnasser`
+- **Code files** are the tracked `.ts`, `.tsx`, `.mts`, `.cts`, `.rs`, `.js`, `.mjs`, `.cjs`, `.jsx` and `.py` files outside `.memory/`, `playground/` and `prototypes/`. CSS, Astro, JSON and shell files take no header.
+- **Third-party files keep their own license and header**, and come into the repository only with the owner's approval, as ITF1788's test cases did (`docs/architecture/graphing/k1-core-spec.md`). A third-party code file is listed in `THIRD_PARTY_FILES` (`tools/license-headers-core.mjs`), and its upstream NOTICE, if it has one, is carried in `NOTICE`.
+- `npm run test:license-headers` enforces this in `test:gate` and CI: it fails on an MIT header, a missing header, or a header that is not at the top.
+
 ## Architecture Drift Guardrails
 - Do not turn cleanup, slimming, deduplication, or glue extraction into a new architecture unless the milestone explicitly asks for it.
 - Before implementing or widening a nontrivial algorithm, declare the prerequisite infrastructure and logic it depends on, such as representation, symbolic primitives, facts/assumptions, validation, route evidence, readback/presentation, and tests. Those prerequisites must already exist, be built in a prior milestone, or be built in parallel inside the same approved milestone. If a prerequisite is missing, stop and document the gap instead of embedding route-local mini-infrastructure that later algorithms will duplicate.

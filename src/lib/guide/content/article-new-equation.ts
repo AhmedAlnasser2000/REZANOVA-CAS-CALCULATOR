@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GuideArticleDraft } from './builders';
 
 /** EQUATION-ADOPTION1: the New Equation workspace (rows, unknowns, assumptions, styles, keys); EQUATION-SEMIALGEBRAIC1: ∧ ∨ ¬ ∀ ∃, regions. */

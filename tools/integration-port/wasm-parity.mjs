@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // PORT1 G5: checks Integration's WebAssembly module (rezanova-integration-wasm, built with the test-only `harness`

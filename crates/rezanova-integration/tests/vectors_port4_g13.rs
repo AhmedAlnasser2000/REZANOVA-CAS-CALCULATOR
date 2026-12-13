@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G13 vectors (`vectors/port4-g13.jsonl` from G0's capture and the G13 referee, `vectors/port4-g13r.jsonl` from
 //! TypeScript's recorded solves of the 47 saved problems; written by `tools/integration-port/vectors-port4-g13.mjs`):
 //! the algebraic decision through TypeScript's three entry points, rebuilt as Rust's one decision and compared by

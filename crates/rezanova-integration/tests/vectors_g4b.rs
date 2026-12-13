@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G4b differential vectors, written by `tools/integration-port/vectors-g4.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g4b.tsv`): the transcendental decision over certified towers (kind,
 //! stage, obstruction, the parent chain, the antiderivative and the conditions), on every decision PORT3's kernel tests

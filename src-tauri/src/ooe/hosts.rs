@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::{OoeCancellationPolicy, OoeHostId, OoeResultStability, OoeTaskClass, OoeThreadSafety};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

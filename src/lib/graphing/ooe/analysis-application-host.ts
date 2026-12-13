@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { buildCanonicalResultDocument } from '../../result-contract/current';
 import type { OoeRuntimeControlContext } from '../../ooe/runtime-control/runtime-coordinator';
 import type { GraphAnalysisRequestV1, GraphAnalysisResultV1 } from '../contracts';

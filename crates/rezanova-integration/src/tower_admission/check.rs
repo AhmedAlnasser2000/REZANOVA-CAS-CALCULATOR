@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The admission verifiers (PORT3 G5a; ports of `verifyRecursiveAdmissionEvidenceWithin` and
 //! `verifyStructuredAdmissionEvidenceWithin`): the argument's derivative by dual numbers, the criterion (limited
 //! integration, membership, or the structure theorem's system) by its evidence, and the conditions rebuilt.

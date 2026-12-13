@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Integer Taylor shifts (port of `algebraic/shift.ts`).
 
 use rezanova_bigint::BigInt;

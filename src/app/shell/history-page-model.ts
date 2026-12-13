@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { buildHistoryLaunchRows } from '../../components/history-launch-rows';
 import { latexToVisibleText } from '../../lib/display/math-notation';
 import type { SymbolicDisplayPrefs } from '../../lib/display/symbolic-display';

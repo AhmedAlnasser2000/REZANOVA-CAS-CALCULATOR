@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Integration PORT4 G1: New Integration's page answers with Rust, so nothing it loads reaches Integration's TypeScript
 // kernel (src/lib/symbolic-engine/integration/core/). The page's code is followed from its entry points through every
 // import that ships (type-only imports are erased), with TypeScript's own module resolution.

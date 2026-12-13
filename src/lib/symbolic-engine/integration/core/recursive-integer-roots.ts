@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete integer zeros via independent coefficient comparison over Q. */
 import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';

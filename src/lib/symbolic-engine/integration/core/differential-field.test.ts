@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { ExecutionContext } from './execution';
 import { DifferentialField as DF, type DifferentialElement as E } from './differential-field';

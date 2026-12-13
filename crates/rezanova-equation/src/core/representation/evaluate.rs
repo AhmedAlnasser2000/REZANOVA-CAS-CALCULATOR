@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact evaluation of number-only subgraphs (port of `representation/evaluate.ts`). A value is returned only when
 //! it is exactly a rational or an algebraic number; there is never a floating-point answer. Otherwise the result says
 //! why: `free-symbol`, `transcendental` (provably not algebraic, or involves π), `incomplete-implementation` (an

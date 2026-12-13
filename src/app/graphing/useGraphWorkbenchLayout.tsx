@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useRef, useState, type CSSProperties } from 'react';
 import { GRAPH_RAIL_MAX_WIDTH, GRAPH_RAIL_MIN_WIDTH } from '../../lib/graphing';
 import { GraphPaneResizer } from './GraphPaneResizer';

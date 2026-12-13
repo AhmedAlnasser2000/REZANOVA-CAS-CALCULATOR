@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G10's vectors (`tests/vectors/port4-g10.jsonl` and `port4-g10r.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g10.mjs` from G0's capture, the G10 referee and TypeScript's recorded solves of
 //! G0's 47 saved problems): place decompositions, valuations, ideal powers, divisors, principal divisors, Riemann–Roch

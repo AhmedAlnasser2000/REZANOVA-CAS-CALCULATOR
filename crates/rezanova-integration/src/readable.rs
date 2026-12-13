@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (G4): the readable form of a rational antiderivative (option A's familiar main line).
 //!
 //! The canonical answer's root sums are rewritten, factor by factor, as ln|…| and arctan terms wherever each

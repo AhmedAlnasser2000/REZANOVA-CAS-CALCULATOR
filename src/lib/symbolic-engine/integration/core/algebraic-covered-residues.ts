@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** A distinct complete residue certificate with integral-coordinate pole
  * coverage. It does not impersonate a full principal-divisor certificate. */
 import {demand, type ExecutionContext} from './execution';

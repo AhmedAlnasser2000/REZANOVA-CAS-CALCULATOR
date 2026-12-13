@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The bound problem as JSON (`rezanova-input/bound-problem`, version 2; INPUT1 spec §14, W0A-8).
 //!
 //! ```text

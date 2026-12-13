@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact one-dimensional decision with closed-form critical points (port of `generators/closed-form-set.ts`).
 //!
 //! Every relation and condition is an atom F op 0 whose complete real zero set is known in closed form

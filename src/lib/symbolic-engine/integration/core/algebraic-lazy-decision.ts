@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Certified already-simple reduction. General Hermite/infinity machinery is
  * selected before search whenever complete pole coverage lacks this shape. */
 import {demand, type ExecutionContext} from './execution';

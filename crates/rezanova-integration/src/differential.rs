@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT2 G1): differential fields (port of `core/differential-field.ts`, `differential-derivative.ts` and
 //! `differential-coefficient-order.ts` on the exponential path).
 //!

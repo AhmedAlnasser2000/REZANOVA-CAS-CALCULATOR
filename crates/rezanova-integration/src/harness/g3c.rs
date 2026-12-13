@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3c's differential vectors (`tools/integration-port/vectors-g3b2.ts`): recursive and structured admission of a
 //! new level over a certified tower, replayed by Rust's own admissions and printed in the flat canonical form. Each
 //! parent tower is rebuilt by admission as TypeScript's exporter rebuilds it: structured for logarithms and

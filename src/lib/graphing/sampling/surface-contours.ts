@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * Contour spacing for a real surface: a 1/2/5 x 10^n step giving about six
  * bands across the height range. Shared by the CPU contour lines and the GPU

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (G2): the rational decision's candidate (port of `core/rational-decision-internal.ts` and the producing side
 //! of `core/rational-elementary-evidence.ts`).
 //!

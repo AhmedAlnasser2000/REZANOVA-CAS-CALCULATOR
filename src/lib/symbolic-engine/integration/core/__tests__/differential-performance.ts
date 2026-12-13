@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Opt-in serial benchmark; Node 24. Timings never run as unit-test assertions. */
 import { registerHooks } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

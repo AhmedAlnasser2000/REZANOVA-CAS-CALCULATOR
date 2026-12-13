@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { OoeTraceEvent } from '../../ooe/bridge-schema/ooe-bridge';
 import type { OoeJobContextOptions } from '../../ooe/job-launch/job-contract';
 import {

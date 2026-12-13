@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // W0C-2 PARITY1: New Equation's page answers with Rust, so nothing it loads reaches the TypeScript Equation engine
 // (src/lib/symbolic-engine/equation/). The page's code is followed from its entry points through every import that ships
 // (type-only imports are erased), with TypeScript's own module resolution.

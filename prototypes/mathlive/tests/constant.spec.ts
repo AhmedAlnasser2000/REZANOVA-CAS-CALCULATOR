@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0A-8 CONSTANT1 on the prototype: a `constant` row's meaning slot (typed with suggestions, the ▾ list, an unknown

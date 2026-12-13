@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, it } from 'vitest';
 import { rational, rationalAdd, rationalMultiply } from './rational';
 import { context } from './test-support';

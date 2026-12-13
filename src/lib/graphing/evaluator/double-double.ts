@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CompiledGraphExpressionPlan, GraphEvaluationEnvironment } from './types';
 
 // Double-double arithmetic (PTX-ENGINE1, gate E8): a number is the unevaluated

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Sets, regions and point order in the layout (the `set`, `cellCondition`, `region`, `complementary` and `order`
 //! parts of `presentation/layout.ts`).
 

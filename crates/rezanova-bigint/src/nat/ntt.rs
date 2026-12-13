@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Multiplication by an exact three-prime number-theoretic transform with Garner reconstruction.
 //!
 //! Operands are cut into 32-bit pieces (a 64-bit digit gives two). The cyclic convolution of the pieces is computed

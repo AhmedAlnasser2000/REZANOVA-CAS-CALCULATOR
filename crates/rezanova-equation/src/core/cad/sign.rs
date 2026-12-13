@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The exact sign of an integer polynomial at a real algebraic point (port of `cad/sign.ts`). Rational coordinates
 //! are substituted exactly; otherwise the value is enclosed by fixed-point interval Horner evaluation at doubling
 //! precision until the enclosure excludes zero, or until it lies below Liouville's lower bound for nonzero values,

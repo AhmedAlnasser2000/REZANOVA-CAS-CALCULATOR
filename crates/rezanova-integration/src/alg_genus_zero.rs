@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L30 (PORT4 G11): curves of genus zero (ports of `core/genus-zero-parameter.ts`,

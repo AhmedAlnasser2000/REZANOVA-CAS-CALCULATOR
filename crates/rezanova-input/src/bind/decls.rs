@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Declaration rows: pass 1 registers their names (redeclarations, collisions, shadowing); pass 2 binds `let`
 //! values (checked acyclic), guards (checked constant) and `where` clauses; unused declarations are reported last.
 

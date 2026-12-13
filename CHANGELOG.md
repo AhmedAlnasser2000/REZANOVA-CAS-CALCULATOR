@@ -4,6 +4,15 @@ All notable user-facing and release-facing changes should be recorded here.
 
 Calcwiz is in early preview. This changelog is intentionally concise and should not imply full CAS parity.
 
+## Unreleased
+
+### Changed — License
+
+- REZANOVA is now licensed under the **Apache License 2.0** instead of the MIT License. `LICENSE` holds the official text, and the new `NOTICE` file lists the notices every redistribution must carry, including ITF1788's for its test cases.
+- Every code file starts with an Apache-2.0 header naming Ahmed Faisal Alnasser, and `npm run test:license-headers` checks it in CI.
+- `CITATION.cff` gives the author's ORCID iD, and `TRADEMARK.md` states that the R logo and the coast backgrounds were made with AI image tools, with no copyright claimed in them and their use governed by the trademark policy.
+- Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
+
 ## v0.3.0 - 2026-09-07
 
 A large release covering roughly a month of continuous work across nearly every workspace. Entries below are grouped by product area rather than by commit; internal-only architecture and refactor work (canonical result/MathJSON producer migration, display-contract consolidation, regression-corpus tooling) is omitted except where it changed user-visible behavior.

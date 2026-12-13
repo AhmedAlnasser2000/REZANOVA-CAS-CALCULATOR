@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** The identical finite/infinity different mechanics, separate from the
  * choice of complete global-function-space certificate. */
 import {demand, type ExecutionContext} from './execution';

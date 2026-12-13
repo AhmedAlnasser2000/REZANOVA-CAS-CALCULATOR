@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Intervals and periodic sets: endpoints, merging, windows, minimal periods and orbits (part of `representation/solution-set.ts`).
 
 use super::*;

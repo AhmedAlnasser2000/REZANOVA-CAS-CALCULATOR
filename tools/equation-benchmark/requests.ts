@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * W1b: writes or checks benchmarks/equation/requests.jsonl (the reading is in reading.ts).
  *

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Builds Integration's WebAssembly module (`rezanova-integration-wasm`, the product module, in the plain and SIMD
 // builds) for the app and copies both into `src/lib/calculus/new-integration/generated/` (Integration PORT4 G1, the
 // switch-over; docs/architecture/calculus/integration-port4-spec.md). Cargo does nothing when a build is up to date, and

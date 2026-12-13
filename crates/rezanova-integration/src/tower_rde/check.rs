@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The verifiers of the tower RDE's non-recursive pieces (PORT3 G5a; ports of `verifyRecursiveWeakNormalization`,
 //! `verifyRecursiveDenominatorBound`, `verifyRecursivePolynomialEquation` and `verifyRecursiveRdePair`). They never
 //! factor, differentiate or solve: factorizations, derivatives, divisions, valuations and resonances are checked by

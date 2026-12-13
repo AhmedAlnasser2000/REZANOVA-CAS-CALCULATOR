@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // GRAPH-KERNEL1 K1, gate G7a: the corpus of the parity harness (specification §4, G7).
 //
 //   vite-node tools/graph-kernel/corpus.ts            writes crates/rezanova-graph/tests/vectors/corpus/k1-corpus.json

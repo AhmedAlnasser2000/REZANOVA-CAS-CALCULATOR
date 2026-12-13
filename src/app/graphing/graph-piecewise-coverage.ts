@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphPiecewiseConditionEvidenceV1 } from '../../lib/graphing';
 
 // What the piecewise coverage strip and gap note say (GRAPHING-PIECEWISE2):

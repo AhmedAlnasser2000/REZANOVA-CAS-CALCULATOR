@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Complete real zero sets of target-dependent expressions built from rational operations, exp, log, Lambert W,
 //! absolute values and real radicals, as exact closed forms (port of `generators/inversion.ts`): points, and
 //! intervals where the expression vanishes identically.

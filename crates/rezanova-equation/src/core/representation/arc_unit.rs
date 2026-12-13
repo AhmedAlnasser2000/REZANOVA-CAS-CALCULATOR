@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W = e^{iθ} for θ = asin u, acos u or atan u with u real algebraic (port of `representation/arc-unit.ts`), from an
 //! annihilating polynomial built directly: acos: y = (W² + 1)/(2W); asin: y = (W² − 1)/(2iW); atan:
 //! y = (W² − 1)/(i(W² + 1)), giving Gaussian polynomials whose norm is rational. One factorization over ℚ, then the

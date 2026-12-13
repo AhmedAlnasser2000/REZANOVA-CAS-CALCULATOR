@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import type { RowInput } from '../../lib/input-language/contract';
 import type { ProblemReading } from '../../lib/new-equation/problem-reader';

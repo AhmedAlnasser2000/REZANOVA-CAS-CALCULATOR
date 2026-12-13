@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G2a's differential vectors (`tools/integration-port/vectors-g2a.ts`): the Q(x) building blocks (integer roots,
 //! the ordered rational factorization, the RDE with its resonance, limited integration, the parametric RDE and the
 //! logarithmic relations), replayed in Rust and printed as the TypeScript exporter prints them.

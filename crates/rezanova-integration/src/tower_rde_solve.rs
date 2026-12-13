@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G3b2b): the recursive Risch differential equation and recursive limited integration, which call each
 //! other level by level (ports of `core/recursive-rde-degree.ts`, `core/recursive-rde-polynomial.ts`,
 //! `core/recursive-rde.ts`, `core/recursive-limited-integration.ts`, `core/compact-recursive-rde.ts`,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L18 (PORT4 G9): a base change seen from the source curve, through a relative number field (port of
 //! `core/algebraic-constant-quotient.ts`).
 //!

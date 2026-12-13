@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type {ExecutionContext} from './execution';
 import type {TranscendentalDomain} from './transcendental-domain';
 import {differentialValueCodec} from './first-level-rational-primitive-codecs';

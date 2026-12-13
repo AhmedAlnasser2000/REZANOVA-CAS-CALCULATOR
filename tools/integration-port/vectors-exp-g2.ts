@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT2 G2 differential vectors: runs the frozen TypeScript Integration kernel's exponential decision on
 // tools/integration-port/corpus-exponential.json and writes its stages as canonical text (text.ts), which
 // crates/rezanova-integration/tests/vectors_exp_g2.rs reproduces in Rust byte for byte. From the repository root:

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2: square-free decomposition over a field (port of `core/polynomial-square-free.ts`, Musser's algorithm): the
 //! leading scalar and monic, pairwise coprime factors in strictly increasing multiplicity. Over Q one prime image
 //! settles a square-free input first (PORT4 G4b1): its decomposition is the leading coefficient and the monic input,

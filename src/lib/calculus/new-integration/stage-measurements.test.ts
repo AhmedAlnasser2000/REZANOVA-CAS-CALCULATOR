@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {writeFileSync} from 'node:fs';
 import {it,expect} from 'vitest';
 import {startIntegration} from './service';

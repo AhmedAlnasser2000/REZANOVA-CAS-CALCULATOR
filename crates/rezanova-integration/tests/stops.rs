@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Resource stops: every module (PORT1, and PORT2 from G1), run under every budget from zero up to what it needs,
 //! either finishes with the unlimited answer or stops with a typed work or allocation stop; never a panic or another
 //! error, and the context stays stopped afterwards.

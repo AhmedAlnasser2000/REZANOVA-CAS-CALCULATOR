@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L21 (PORT4 G10): divisors and principal divisors (port of `core/algebraic-divisor.ts`).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { complex, type ComplexValue } from '../../numeric/complex';
 
 // Exact polynomials in z with Gaussian-rational coefficients (a/b + (c/d)i,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The normalized JSON of `tools/integration-port/vectors-port4-g10.mjs`, written: G10's records in the tool's key
 //! order (G9's values and records reused). A place is written by its name `{infinity, prime, index}` except inside its
 //! decomposition; a divisor by its entries.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // CIEDE2000 colour difference (Sharma, Wu and Dalal, "The CIEDE2000 Color-Difference Formula: Implementation Notes,
 // Supplementary Test Data, and Mathematical Observations", Color Research & Application 30(1), 2005), and sRGB to
 // CIELAB under D65, for G2 THEME1's perceptual comparison of screenshots. As a guide: below 1 is not perceptible,

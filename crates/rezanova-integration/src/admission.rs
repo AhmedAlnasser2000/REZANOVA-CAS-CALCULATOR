@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT2 G1): admitting t = e^{a(x)} over Q(x) (port of `core/differential-admission.ts`, the exponential part:
 //! `buildExponential`, `verifyAdmission`, `scalarValue`).
 //!

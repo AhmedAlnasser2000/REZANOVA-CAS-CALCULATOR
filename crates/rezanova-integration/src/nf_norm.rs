@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (PORT4 G2b): resultants whose coefficients are polynomials, by exact points, and the norms of Trager's
 //! factorization (ports of `core/number-field-polynomial-resultant.ts` and `core/number-field-polynomial-norm.ts`;
 //! owner decision, 2026-12-09: points with remainder-sequence proofs over Q-based and Q(x)-based fields alike).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Helpers on surface nodes, and the binder's whole-row walks, which keep their own stack (the walker rule).
 
 use alloc::vec;

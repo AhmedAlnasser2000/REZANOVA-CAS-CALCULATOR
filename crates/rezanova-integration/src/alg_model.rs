@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L10 (PORT4 G8): integral models of a function field over Q(x) (port of `core/algebraic-integral-model.ts`).
 //!
 //! A function field F = Q(x)(θ) is given by a level one over Q(x) (an earlier gate's primitive presentation), θ's

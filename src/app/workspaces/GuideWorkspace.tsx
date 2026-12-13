@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { getGuideArticle } from '../../lib/guide/content';
 import type { GuideListEntry } from '../../lib/guide/navigation';
 import type { GuideArticle, GuideRoute, GuideRouteMeta } from '../../types/calculator';

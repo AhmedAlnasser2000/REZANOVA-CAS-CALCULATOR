@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The slow Integration lane (CI-LANES1, widened by CI-LANES2, split by CI-LANES4; user decisions 2026-12-03).
  *

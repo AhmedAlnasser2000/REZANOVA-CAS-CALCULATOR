@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G2a differential vectors: runs the frozen TypeScript kernel's Q(x) building blocks on every input PORT3's kernel
 // tests pass them (corpus-g2a.json, captured by temporary hooks) and on seeded inputs, and writes the results as canonical
 // text, which crates/rezanova-integration/tests/vectors_g2a.rs reproduces in Rust byte for byte. From the repository root:

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Square-free decomposition over ℚ (port of `algebra/square-free.ts`): Yun's algorithm, checked before return.
 
 use rezanova_bigint::BigInt;

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { DEFAULT_INTEGRATION_LIMITS, validIntegrationLimits, type IntegrationDraft } from '../../lib/calculus/new-integration/types';
 /** Version 2 since the switch to Rust (Integration PORT4 G1): drafts carry Rust's two limits. Version 1 drafts (with
  * TypeScript's four) are discarded, never carried forward (owner, 2026-12-09). */

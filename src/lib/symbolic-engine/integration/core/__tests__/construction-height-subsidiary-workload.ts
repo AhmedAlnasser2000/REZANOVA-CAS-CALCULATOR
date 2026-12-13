@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {DifferentialField} from '../differential-field';
 import type {ExecutionContext} from '../execution';
 import {deepCertifiedTower} from './construction-height-support';

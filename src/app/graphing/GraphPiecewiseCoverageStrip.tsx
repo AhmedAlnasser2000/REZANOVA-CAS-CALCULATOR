@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CSSProperties } from 'react';
 import type { GraphPiecewiseConditionEvidenceV1 } from '../../lib/graphing';
 import { graphBoundaryText, graphCoverageSegments, graphIntervalText } from './graph-piecewise-coverage';

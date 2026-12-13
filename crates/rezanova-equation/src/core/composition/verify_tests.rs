@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the composition answers' verifier: the TypeScript suite's tampering and resource cases
 //! (`composition/verify.test.ts`). TypeScript's wire round trip has no Rust counterpart (Rust replays through the
 //! document, which the response vectors check), and the Rust context has no cancellation hook.

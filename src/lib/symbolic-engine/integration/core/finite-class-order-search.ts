@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Only the identical exact BSGS search is shared. A caller must establish its
  * registered group and complete bound; this producer has no replay authority. */
 import {demand, type ExecutionContext} from './execution';

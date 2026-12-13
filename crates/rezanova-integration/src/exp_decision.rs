@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2b): the exponential decision's candidate (port of `produceExponentialRationalCandidateWithin` in
 //! `core/exponential-rational-decision.ts`, with the log terms' derivative of `first-level-rational-primitive.ts`, the
 //! rational embedding of `first-level-rational-bridge.ts` and the conditions of `first-level-rational-conditions.ts`).

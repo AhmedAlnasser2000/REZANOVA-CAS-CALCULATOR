@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ArrowLeftRight, ArrowRightToLine, Check, Infinity as InfinityIcon, Repeat, type LucideIcon } from 'lucide-react';
 import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { GraphSliderPlayV1 } from '../../lib/graphing';

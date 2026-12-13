@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (PORT4 G3): maximality of a reduced curve's chart order (TypeScript's `core/reduced-normality.ts` decides it
 //! prime by prime; owner decision, 2026-12-09: Rust proves it by Trager's corollary).
 //!

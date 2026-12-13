@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** The complete algebraic reduction with geometric principal-multiple
  * subsidiaries and a compact positive boundary. Legacy decisions are intact. */
 import {demand, type ExecutionContext} from './execution';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Certified structure dispatch. A null applicability result is the only
  * reason to try another method; errors and mathematical negatives propagate. */
 import {demand, type ExecutionContext} from './execution';

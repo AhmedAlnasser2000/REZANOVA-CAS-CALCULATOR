@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // A bound tree as the MathJSON the Equation core reads (`readRelations`, `readFormula`), W0B-1 WIRING1

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! TypeScript's `parameters/shift.test.ts` and `parameters/tidy.test.ts`, ported with their cases and expected answers
 //! (W0C-1 PORT4). The shift suite's rows are the requests TypeScript's LaTeX reader builds (`core/suite_rows.tsv`).
 

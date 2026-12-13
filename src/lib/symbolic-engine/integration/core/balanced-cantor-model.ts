@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact polynomial parts at the two split infinite places, in characteristic
  * different from two. Smoothness and coefficient authority belong to callers. */
 import {demand, type ExecutionContext} from './execution';

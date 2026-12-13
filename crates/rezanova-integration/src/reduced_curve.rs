@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G3): a curve reduced modulo a prime, its two chart orders and their ideals (port of
 //! `core/reduced-curve.ts` and `core/reduced-ideal.ts`).
 //!

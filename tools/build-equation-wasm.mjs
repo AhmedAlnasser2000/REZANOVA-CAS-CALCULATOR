@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Builds Equation's WebAssembly module (`rezanova-equation-wasm`, the product module, in the plain and SIMD builds)
 // for the app and copies both into `src/lib/new-equation/generated/` (W0C-2 PARITY1, the switch-over;
 // docs/architecture/equation/w0c2-parity1-spec.md §4). Cargo does nothing when a build is up to date, and a copy is

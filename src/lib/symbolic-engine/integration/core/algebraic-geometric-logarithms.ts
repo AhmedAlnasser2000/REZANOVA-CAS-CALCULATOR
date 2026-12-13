@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete ordered residue-divisor composition, with certified geometric
  * principal multiples and factored logarithms. This is subsidiary evidence;
  * the integration candidate still needs final explicit-target checking. */

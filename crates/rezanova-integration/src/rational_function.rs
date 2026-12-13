@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: rational function fields K(x) over a field K (port of `core/rational-function.ts`).
 //!
 //! Canonical form: numerator and denominator coprime, denominator monic, zero is 0/1. The form is unique, so the

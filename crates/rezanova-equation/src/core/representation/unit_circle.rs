@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Re W = cos θ and Im W = sin θ of a non-real algebraic W on the unit circle, without resultants (port of
 //! `representation/unit-circle.ts`). W's minimal polynomial P (degree d = 2m) is then self-reciprocal, so
 //! W^{−m}·P(W) = Q(W + W⁻¹) with Dickson polynomials: cos θ is a root of C(x) = Q(2x), of degree m, and sin θ a root

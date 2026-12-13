@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {mkdir} from 'node:fs/promises';
 import {expect, test} from '@playwright/test';
 import {DEFAULT_SETTINGS} from '../src/types/calculator';

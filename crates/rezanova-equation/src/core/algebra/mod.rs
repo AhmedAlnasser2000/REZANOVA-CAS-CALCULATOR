@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact arithmetic over ℤ and ℚ, dense polynomials, gcds, resultants, factorization and linear algebra (mirrors
 //! `core/algebra/`).
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! SHA-256 of a string's UTF-8 bytes, as lowercase hex (port of `representation/digest.ts`): the store-independent
 //! digest that orders commutative arguments and names problems.
 

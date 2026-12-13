@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The closed-form route over ℝ (port of `generators/solve.ts`): the rewriting pipeline with its proof log, and the
 //! decision of its leaf. Complex problems go to the complex families of slice 4.
 

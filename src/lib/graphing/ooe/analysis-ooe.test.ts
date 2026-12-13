@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBuiltinOoeHost, getBuiltinOoePlan, validateOoePlan, type OoePlan } from '../../ooe/bridge-schema/ooe-bridge';
 import { clearOoeDiagnostics, getLatestOoeDiagnostics } from '../../ooe/diagnostics/diagnostics-buffer';

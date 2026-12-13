@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, it } from 'vitest';
 import { INTEGRATION_DRAFT_KEY, loadIntegrationDrafts, readIntegrationDraft, saveIntegrationDrafts } from './new-integration-drafts';
 it('restores only validated drafts, titles and limits, never results or jobs', () => {

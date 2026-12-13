@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Complete complex zero sets of target-dependent expressions built from rational operations, exp and log (after
 //! `complex-kernel-normal-form`), as exact closed forms (port of `periodic/complex-zeros.ts`): points, affine families
 //! a + ω·k (k ∈ ℤ) and families in several integer parameters with constraints.

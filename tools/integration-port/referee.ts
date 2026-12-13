@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT1/PORT2 G5 parity records, shared by records.ts (corpus.json) and records-exp.ts (corpus-exponential.json): runs
 // the frozen TypeScript Integration kernel (the referee) per case under the app's limits (TYPESCRIPT_INTEGRATION_LIMITS),
 // in New Integration's own order (lower, normalize, produce, check, project), and writes the problem document Rust

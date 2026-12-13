@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 
 export type { SerializableMathJson } from '../../../types/calculator/math-payload-types';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The shared result-document bounds (port of `src/lib/result-contract/limits.ts`).
 
 /// The most JSON values a document may hold.

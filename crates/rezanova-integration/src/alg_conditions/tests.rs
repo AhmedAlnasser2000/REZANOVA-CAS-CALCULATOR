@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::*;
 use crate::alg_order::tests::{ctx, radical};
 use crate::field::Ring;

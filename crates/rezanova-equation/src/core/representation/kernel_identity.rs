@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact identity tests and normal forms over kernels (port of `representation/kernel-identity.ts`).
 //!
 //! Every exponential e^q of a rational q becomes a power of ε = e^{1/M}, exponentials of other constants share a base

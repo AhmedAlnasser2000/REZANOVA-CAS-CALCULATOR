@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useState } from 'react';
 import type { GraphViewportV1 } from '../../lib/graphing';
 import { isMeasurableGraphPane, isSquareGraphViewport, squareGraphViewport, type GraphPaneSize } from './graph-equal-axes';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Generators (mirrors `core/generators/`, W0C-1 PORT3): the closed-form real slice, with log-linear constants, the
 //! real normal form, lattices of periodic families, Lambert W, inversion, the closed-form set and its verifier.
 
