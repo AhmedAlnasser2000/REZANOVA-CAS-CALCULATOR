@@ -1,17 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! `rezanova-bigint`: REZANOVA's own arbitrary-precision integers (Wave 0, W0A-1 BIGINT1).
-//!
-//! The only math shared between workspaces (user decision, 2026-12-01). No outside crates, no `unsafe`, no
-//! platform floating point in any arithmetic decision. Results are identical on every build; 32-bit digits are
-//! used in WebAssembly and 64-bit digits natively, which changes only speed.
-//!
-//! Step 1 (this crate's first gate): inline small values; schoolbook multiplication; Knuth division with
-//! Möller–Granlund reciprocals; Euclid and Lehmer GCD; extended GCD and modular inverse; Newton roots and perfect
-//! powers; Montgomery modular exponentiation; simple decimal conversion; exactly rounded float conversion; and the
-//! size-based cost model used for deterministic work budgets.
+// Inside REZANOVA, this is the only math shared between workspaces (user decision, 2026-12-01). The crate's public
+// documentation is its README, which crates.io and docs.rs both show; its example runs as a doctest.
 
+#![doc = include_str!("../README.md")]
 #![no_std]
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]

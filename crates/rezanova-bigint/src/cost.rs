@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The size-based cost model for deterministic work budgets (user decision, 2026-12-02).
+//! The size-based cost model for deterministic work budgets.
 //!
 //! Each figure depends only on the operands' bit lengths, measured in 64-bit words (`w(x) = max(1, ⌈bits/64⌉)`),
 //! so 32-bit WebAssembly and 64-bit native builds charge exactly the same amounts and stop at the same point. The

@@ -81,7 +81,7 @@ impl BigInt {
 const MAX_FINITE_BITS: u64 = 0x7FEF_FFFF_FFFF_FFFF;
 
 impl BigInt {
-    /// The `f64` next to `(|self| + δ)·2^exp2`, with the sign of `self`, in direction `dir` (W0A-9 BIGINT4):
+    /// The `f64` next to `(|self| + δ)·2^exp2`, with the sign of `self`, in direction `dir`:
     /// δ = 0 when `sticky` is false; 0 < δ < 1 when it is true (the true magnitude lies strictly between
     /// `|self|·2^exp2` and `(|self| + 1)·2^exp2`). Rounded once, with integer operations only; subnormal results,
     /// overflow (`Down` of a positive value stops at the largest finite double, `Up` goes to +∞, mirrored for

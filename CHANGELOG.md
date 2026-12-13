@@ -13,6 +13,10 @@ Calcwiz is in early preview. This changelog is intentionally concise and should 
 - `CITATION.cff` gives the author's ORCID iD, and `TRADEMARK.md` states that the R logo and the coast backgrounds were made with AI image tools, with no copyright claimed in them and their use governed by the trademark policy.
 - Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
 
+### Added — rezanova-bigint on crates.io
+
+- The `rezanova-bigint` crate (REZANOVA's arbitrary-precision integers) is ready to publish to crates.io as version 0.1.0, with its own README, `LICENSE` and `NOTICE`, and a minimum supported Rust version of 1.88 that CI tests. It is the only crate of the workspace that is published.
+
 ## v0.3.0 - 2026-09-07
 
 A large release covering roughly a month of continuous work across nearly every workspace. Entries below are grouped by product area rather than by commit; internal-only architecture and refactor work (canonical result/MathJSON producer migration, display-contract consolidation, regression-corpus tooling) is omitted except where it changed user-visible behavior.

@@ -11,8 +11,12 @@
 // The check fails on an MIT header anywhere, on a missing header, and on a header that is not at the top.
 // Third-party files keep their own license and header; each one is listed in THIRD_PARTY_FILES with the owner's
 // approval (none are code files today: ITF1788's test file is `.itl`).
+//
+// A crate published to crates.io (CRATES-BIGINT1, owner decisions, 2026-12-14) ships its own `LICENSE` and `NOTICE`,
+// because cargo packs only the files inside the crate's folder. Its `LICENSE` is a copy of the root one, and the check
+// fails when a copy differs from it (line endings aside) or when a published crate lacks either file.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const CODE_FILE = /\.(?:ts|tsx|mts|cts|rs|js|mjs|cjs|jsx|py)$/u;
@@ -77,6 +81,41 @@ export function checkFileText(repoPath, text) {
   return errors;
 }
 
+/** Text with CR LF read as LF, so a Windows checkout compares as a Linux one does. */
+function lf(text) {
+  return text.replace(/\r\n/gu, '\n');
+}
+
+/** Whether a crate manifest's text publishes the crate (a `publish` key that is neither false nor inherited). */
+export function publishesCrate(manifestText) {
+  const line = manifestText.split('\n').find((l) => /^publish\s*[.=]/u.test(l.trim()));
+  if (line === undefined) return false;
+  const value = line.trim();
+  return !/^publish\s*=\s*false\b/u.test(value) && !/^publish\.workspace\b/u.test(value);
+}
+
+/** The problems with the crates' license files (empty when they are fine). */
+export function checkCrateLicenseFiles(files, readText) {
+  const errors = [];
+  const root = readText('LICENSE');
+  for (const repoPath of files) {
+    if (/^crates\/[^/]+\/LICENSE$/u.test(repoPath) && lf(readText(repoPath)) !== lf(root)) {
+      errors.push(`${repoPath} differs from the root LICENSE; copy it again from the root`);
+    }
+  }
+  const tracked = new Set(files);
+  for (const manifest of files) {
+    const crate = /^crates\/([^/]+)\/Cargo\.toml$/u.exec(manifest)?.[1];
+    if (crate === undefined || !publishesCrate(readText(manifest))) continue;
+    for (const name of ['LICENSE', 'NOTICE']) {
+      if (!tracked.has(`crates/${crate}/${name}`)) {
+        errors.push(`crates/${crate} is published to crates.io but has no ${name}; add crates/${crate}/${name}`);
+      }
+    }
+  }
+  return errors;
+}
+
 /** The tracked files, as git lists them. */
 export function trackedFiles(rootDir) {
   return execFileSync('git', ['ls-files', '-z'], { cwd: rootDir, maxBuffer: 64 * 1024 * 1024 })
@@ -89,6 +128,11 @@ export function trackedFiles(rootDir) {
 export function validateLicenseHeaders({ rootDir = process.cwd(), files = trackedFiles(rootDir) } = {}) {
   const errors = [];
   let checked = 0;
+  const readText = (repoPath) => {
+    const file = path.join(rootDir, repoPath);
+    return existsSync(file) ? readFileSync(file, 'utf8') : '';
+  };
+  errors.push(...checkCrateLicenseFiles(files, readText));
   for (const repoPath of files) {
     if (!CODE_FILE.test(repoPath)) continue;
     checked += 1;

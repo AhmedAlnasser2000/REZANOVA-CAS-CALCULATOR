@@ -51,6 +51,15 @@ jobs:
       - name: Check the Rust core
         run: npm run test:rust-core -- --all
 
+      # rezanova-bigint is published to crates.io with rust-version = "1.88" (CRATES-BIGINT1, owner decision
+      # 2026-12-14): its tests also run on that Rust, so the declared version stays true. The pin above is unchanged.
+      - name: Install Rust 1.88 (rezanova-bigint's minimum supported version)
+        run: rustup toolchain install 1.88.0 --profile minimal
+
+      - name: Test rezanova-bigint on Rust 1.88
+        working-directory: crates
+        run: cargo +1.88.0 test -p rezanova-bigint
+
   ci-linux:
     name: ci-linux
     runs-on: ubuntu-24.04
