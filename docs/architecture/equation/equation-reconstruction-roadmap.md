@@ -242,7 +242,7 @@ Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handof
 
   Regular chains are not built as a second framework; adding them for a class A cannot handle would be a new decision.
 - **Quantifier-elimination stack:**
-  1. virtual substitution (Weispfenning, Košta) in front, for quantified variables of degree ≤ 2, in the decomposition-speed work;
+  1. virtual substitution (Weispfenning, Košta) in front, for quantified variables of degree ≤ 2 (in W3, with real quantifier elimination; W2 decision 36, 2026-12-12);
   2. CAD (Lazard projection with equational constraints) stays the canonical engine for region answers;
   3. one single-cell construction core inside Equation, used by CAlC-1 (satisfiability and True/False statements, Nalbach–Kremer) and by NuCAD (parametric quantifier elimination, Nalbach–Ábrahám arXiv 2508.00505). There is no CAlC-2;
   4. later, set covering inside CAlC-1 (arXiv 2601.14424);
@@ -273,7 +273,7 @@ Recorded after an outside review of the [Phase 2 handoff](equation-phase2-handof
   Each case records a reference rung, the strongest known to be achievable. Grades: **pass** (reached the reference rung, verified), **weaker form** (a lower verified rung, complete and correct but less explicit than known possible, such as `RootOf` for x³ − 3x + 1 = 0 where 2cos(2π/9) exists), **gap** (a refusal where more is known possible), **fail** (wrong). For open research cases an honest refusal is the pass. Time is measured and published but never decides a grade.
 - **Olympiad cases become permanent tests.** Each case is timed on the CI runner: up to 10 s per case it runs on every pull request, above that in a weekly run. The line only schedules tests, never limits the engine, and no test fails for being slow: a test fails for a wrong answer, a crash, or a step down the ladder. The weekly run times every case, and the two lists are updated from those timings at stage closeouts. The olympiad tests run in their own CI job. Cases that do not pass yet (IMO 2001 P5, IMO 2006 P3) are tested for "never wrong, never worse", and their expected grade is raised when the engine improves.
 - **Review items accepted** (from the outside review of the handoff):
-  1. an exact zero test for decomposition signs (Strzebonski), replacing bisection to the Liouville bound;
+  1. an exact zero test for decomposition signs, replacing bisection to the Liouville bound (attributed here to Strzebonski; W2d's review, 2026-12-12, found no such named test, and W2d designs it under its own name);
   2. witness certificates: one exact counterexample disproves ∀, one exact witness proves ∃;
   3. homogeneity by cases (one variable set to 1, −1 and 0) and weighted homogeneity;
   4. quantifier elimination over ℂ directly in n complex variables, splitting z = a + bi only when Re, Im, |z| or z̄ appear (C4);

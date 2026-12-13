@@ -22,12 +22,12 @@ use crate::core::algebra::rational::{Rational, rational};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{RealRoot, RootOf, bisect_real, compare_real, real_roots, real_roots_z};
 use crate::core::cad::recursive::{
-    RPoly, coefficients_below, constant, degree, degrees, derivative_in, is_zero, permute, resultant, substitute,
-    true_level,
+    RPoly, coefficients_below, constant, degree, degrees, derivative_in, is_zero, permute, raise, resultant,
+    substitute, true_level,
 };
-use crate::core::cad::sign::{Value, sign_at_point};
+use crate::core::cad::sign::{Value, sign_at_point, sign_within};
 use crate::core::decision::algebraic_coefficients::norm_polynomial;
-use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::execution::{Code, Ctx, Res, demand, measured};
 use crate::core::js_sort::js_sort_by;
 use crate::core::representation::evaluate::{ExactValue, add_values, multiply_values, normalize_value};
 use crate::core::representation::expression::ExpressionStore;
@@ -52,8 +52,33 @@ pub fn sign_at(ctx: &mut Ctx, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<
     sign_at_point(ctx, a, m, &values(alpha)?)
 }
 
+/// W2d (spec §7.2.2, decision 53): the sign of a level-m polynomial at α, exactly. With `CadSettings::exact_zeros`
+/// and an algebraic coordinate, enclosures of up to 64 bits decide a nonzero sign; past that the value is tested for
+/// zero exactly ([`vanishes_exactly`], with the sample's tower when known), and a value that is not zero is refined
+/// until decided, which ends. Liouville's bound is not reached on this path.
+pub fn sign_exact(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    m: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
+) -> Res<i32> {
+    if store.ctx.cad().exact_zeros && alpha[..m].iter().any(|v| !matches!(v, ExactValue::Rational(_))) {
+        let point = values(&alpha[..m])?;
+        if let Some(s) = sign_within(&mut store.ctx, a, m, &point, 64)? {
+            return Ok(s);
+        }
+        if vanishes_exactly(store, a, m, alpha, tower)? {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("signs_exact_zero", 0, true);
+            return Ok(0);
+        }
+    }
+    sign_at(&mut store.ctx, a, m, alpha)
+}
+
 fn vanishes_at(store: &mut ExpressionStore, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<bool> {
-    Ok(sign_at(&mut store.ctx, a, m, alpha)? == 0)
+    Ok(sign_exact(store, a, m, alpha, None)? == 0)
 }
 
 /// Whether f(α, xₖ) vanishes identically: every coefficient in xₖ vanishes at α (`nullified`).
@@ -142,6 +167,145 @@ fn eliminate(ctx: &mut Ctx, a: &RPoly, k: usize, j: usize, m: &[BigInt]) -> Res<
     permute(ctx, &r, k - 1, &back, k)
 }
 
+/// res_{xⱼ}(t, a) for a level-k polynomial a and a level-j polynomial t (in x₁ … xⱼ); level k with xⱼ absent.
+fn eliminate_by(ctx: &mut Ctx, a: &RPoly, k: usize, j: usize, t: &RPoly) -> Res<RPoly> {
+    let to_main: Vec<usize> = (0..k)
+        .map(|i| {
+            if i + 1 == j {
+                k
+            } else if i + 1 < j {
+                i + 1
+            } else {
+                i
+            }
+        })
+        .collect();
+    let moved = permute(ctx, a, k, &to_main, k)?;
+    let raised = raise(t, j, k);
+    let t_moved = permute(ctx, &raised, k, &to_main, k)?;
+    let r = resultant(ctx, &t_moved, &moved, k)?;
+    let back: Vec<usize> = (0..k - 1).map(|i| if i + 1 < j { i + 1 } else { i + 2 }).collect();
+    permute(ctx, &r, k - 1, &back, k)
+}
+
+/// W2d (spec §7.2.6, decision 46): the norm of a (level k, rational coordinates substituted) over the sample's tower,
+/// N = res_{x₁}(t₁, … res_{x_{k−1}}(t_{k−1}, a)), tⱼ the section polynomial whose root αⱼ is (rational coordinates
+/// substituted), eliminating each coordinate the running polynomial depends on, from the top down. Its degree is
+/// deg a·∏ deg_{xⱼ} tⱼ, where the minimal polynomials' norm has deg a·∏ [ℚ(αⱼ):ℚ].
+///
+/// **Every root β of a(α, ·) is a root of N.** Let Gⱼ₋₁ = res_{xⱼ}(tⱼ, Gⱼ), G_{k−1} = a, and φ the specialization
+/// x₁ … xⱼ₋₁ = α₁ … αⱼ₋₁, xₖ = β. If tⱼ's or Gⱼ's leading coefficient in xⱼ survives φ, φ(Gⱼ₋₁) is a nonzero
+/// multiple of res(φtⱼ, φGⱼ), which vanishes since αⱼ is a root of both (by induction, Gⱼ(α₁ … αⱼ, β) = 0);
+/// otherwise the Sylvester matrix's first column vanishes under φ, and φ(Gⱼ₋₁) = 0. The candidates are then kept or
+/// dropped exactly by the filter, as for the minimal polynomials' norm, and each root keeps its minimal polynomial (an
+/// irreducible factor of N).
+///
+/// `None` (the minimal polynomials' norm is taken) when a needed coordinate has no section polynomial, when the
+/// tower does not predict a smaller degree, or when N vanishes identically.
+fn tower_norm(
+    ctx: &mut Ctx,
+    a: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    tower: &[Option<RPoly>],
+) -> Res<Option<Vec<BigInt>>> {
+    // The tower's polynomials with the rational coordinates substituted, for the coordinates needed: those a depends
+    // on, and those each needed polynomial depends on below its own.
+    let mut t: Vec<Option<RPoly>> = vec![None; k];
+    let mut need: Vec<usize> = (1..k).filter(|&j| degrees(a, k)[j - 1] > 0).collect();
+    let direct = need.clone();
+    while let Some(j) = need.pop() {
+        if t[j - 1].is_some() {
+            continue;
+        }
+        let Some(Some(p)) = tower.get(j - 1) else {
+            return Ok(None);
+        };
+        let mut p = p.clone();
+        let degs = degrees(&p, j);
+        for i in 1..j {
+            if degs[i - 1] > 0
+                && let ExactValue::Rational(q) = &alpha[i - 1]
+            {
+                p = substitute(ctx, &p, j, i, q)?;
+            }
+        }
+        if degree(&p) < 1 {
+            return Ok(None);
+        }
+        for (i, d) in degrees(&p, j)[..j - 1].iter().enumerate() {
+            if *d > 0 {
+                need.push(i + 1);
+            }
+        }
+        t[j - 1] = Some(p);
+    }
+    let base = degree(a).max(0) as u128;
+    let by_tower = t
+        .iter()
+        .flatten()
+        .fold(base, |acc, p| acc.saturating_mul(degree(p) as u128));
+    let mut by_minimal = base;
+    for &j in &direct {
+        let ExactValue::Algebraic(RootOf::Real(r)) = &alpha[j - 1] else {
+            return Ok(None);
+        };
+        by_minimal = by_minimal.saturating_mul((r.poly.len() - 1) as u128);
+    }
+    if by_tower >= by_minimal {
+        return Ok(None);
+    }
+    #[cfg(feature = "profile")]
+    crate::core::profile::count("fiber_tower_norm", 0, false);
+    let mut norm = a.clone();
+    for j in (1..k).rev() {
+        if degrees(&norm, k)[j - 1] > 0 {
+            ctx.tick(1)?;
+            let Some(p) = &t[j - 1] else { return Ok(None) };
+            norm = eliminate_by(ctx, &norm, k, j, p)?;
+        }
+    }
+    let n = univariate(&norm, k)?;
+    Ok(if n.iter().any(|v| !v.is_zero()) { Some(n) } else { None })
+}
+
+/// W2d (spec §7.2.2): whether a (level k) vanishes at the first k coordinates of α, decided exactly. With the
+/// rational coordinates substituted, let xⱼ be the highest variable a still depends on (αⱼ algebraic, or a is a
+/// constant). Then a(α) = 0 exactly when a(α₁ … αⱼ₋₁, ·) vanishes identically, or αⱼ is one of its real roots,
+/// which [`fiber_roots_in`] gives exactly (with the sample's tower, when known) and which are compared with αⱼ
+/// exactly (equal values have the same minimal polynomial).
+pub fn vanishes_exactly(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
+) -> Res<bool> {
+    let mut p = a.clone();
+    let degs = degrees(&p, k);
+    for j in 1..=k {
+        if degs[j - 1] > 0
+            && let ExactValue::Rational(q) = &alpha[j - 1]
+        {
+            p = substitute(&mut store.ctx, &p, k, j, q)?;
+        }
+    }
+    let (j, q) = true_level(&p, k);
+    if j == 0 {
+        return Ok(is_zero(&q));
+    }
+    let below = tower.map(|t| &t[..(j - 1).min(t.len())]);
+    let Some(roots) = fiber_roots_in(store, &q, j, alpha, below)? else {
+        return Ok(true);
+    };
+    for r in &roots {
+        if crate::core::cad::decompose::compare_exact(&mut store.ctx, r, &alpha[j - 1])? == Ordering::Equal {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// f's coefficient values in xₖ at α, exactly, trimmed so the last is nonzero (`coefficientValues`).
 fn coefficient_values(ctx: &mut Ctx, f: &RPoly, k: usize, alpha: &[ExactValue]) -> Res<Vec<ExactValue>> {
     fn value_of(ctx: &mut Ctx, a: &RPoly, m: usize, alpha: &[ExactValue]) -> Res<ExactValue> {
@@ -173,11 +337,50 @@ fn root_value(r: &RealRoot) -> ExactValue {
 
 /// The distinct real roots of f(α, xₖ), ascending, or `None` when it vanishes identically (`fiberRoots`'s
 /// 'nullified'). α holds at least k − 1 real coordinates.
+/// W2d profile section (feature `profile` only): the work of `fiber_roots`, over sample points with an
+/// algebraic coordinate ("fiber_algebraic") or rational ones only ("fiber_rational").
 pub fn fiber_roots(
     store: &mut ExpressionStore,
     f: &RPoly,
     k: usize,
     alpha: &[ExactValue],
+) -> Res<Option<Vec<ExactValue>>> {
+    fiber_roots_in(store, f, k, alpha, None)
+}
+
+/// [`fiber_roots`] with the sample's tower (W2d, `docs/architecture/equation/w2-spec.md` §7.2.6): for each coordinate
+/// j < k, the section polynomial (level j) whose root αⱼ is, or `None` for a rational coordinate. The norm is then
+/// taken over the tower where that predicts a smaller degree ([`tower_norm`]).
+pub fn fiber_roots_in(
+    store: &mut ExpressionStore,
+    f: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
+) -> Res<Option<Vec<ExactValue>>> {
+    #[cfg(feature = "profile")]
+    crate::core::profile::open();
+    let start = store.ctx.usage().0;
+    let r = fiber_roots_profiled(store, f, k, alpha, tower);
+    #[cfg(feature = "profile")]
+    {
+        let work = store.ctx.usage().0 - start;
+        let algebraic = alpha[..k - 1].iter().any(|v| !matches!(v, ExactValue::Rational(_)));
+        crate::core::profile::close(if algebraic { "fiber_algebraic" } else { "fiber_rational" }, work);
+        if algebraic {
+            crate::core::profile::fibre(work, f, k, &alpha[..k - 1]);
+        }
+    }
+    let _ = start;
+    r
+}
+
+fn fiber_roots_profiled(
+    store: &mut ExpressionStore,
+    f: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    tower: Option<&[Option<RPoly>]>,
 ) -> Res<Option<Vec<ExactValue>>> {
     let mut a = f.clone();
     let degs = degrees(&a, k);
@@ -216,46 +419,75 @@ pub fn fiber_roots(
     if degree(&a) <= 0 {
         return Ok(Some(Vec::new()));
     }
-    let mut norm = a.clone();
-    for &j in algebraic.iter().rev() {
-        store.ctx.tick(1)?;
-        let ExactValue::Algebraic(RootOf::Real(r)) = &alpha[j - 1] else {
-            unreachable!("an algebraic coordinate");
-        };
-        let m = r.poly.clone();
-        norm = eliminate(&mut store.ctx, &norm, k, j, &m)?;
-    }
-    let n = univariate(&norm, k)?;
+    let n = measured!(
+        "fiber_norm",
+        store.ctx,
+        (|| -> Res<Vec<BigInt>> {
+            if let Some(t) = tower
+                && store.ctx.cad().tower
+                && let Some(n) = tower_norm(&mut store.ctx, &a, k, alpha, t)?
+            {
+                return Ok(n);
+            }
+            let mut norm = a.clone();
+            for &j in algebraic.iter().rev() {
+                store.ctx.tick(1)?;
+                let ExactValue::Algebraic(RootOf::Real(r)) = &alpha[j - 1] else {
+                    unreachable!("an algebraic coordinate");
+                };
+                let m = r.poly.clone();
+                norm = eliminate(&mut store.ctx, &norm, k, j, &m)?;
+            }
+            univariate(&norm, k)
+        })()
+    )?;
     let candidates: Vec<RealRoot> = if n.iter().any(|v| !v.is_zero()) {
         if n.len() <= 1 {
             Vec::new()
         } else {
             let p = poly::make::<ZZ>(&mut store.ctx, n)?;
-            real_roots_z(&mut store.ctx, &p)?.into_iter().map(|(r, _)| r).collect()
+            measured!("fiber_isolate", store.ctx, real_roots_z(&mut store.ctx, &p))?
+                .into_iter()
+                .map(|(r, _)| r)
+                .collect()
         }
     } else {
         let vals = coefficient_values(&mut store.ctx, &a, k, alpha)?;
         if vals.len() <= 1 {
             Vec::new()
         } else {
-            let q = norm_polynomial(store, &vals)?;
-            real_roots(&mut store.ctx, &q)?.into_iter().map(|(r, _)| r).collect()
+            let q = measured!("fiber_norm_field", store.ctx, norm_polynomial(store, &vals))?;
+            measured!("fiber_isolate", store.ctx, real_roots(&mut store.ctx, &q))?
+                .into_iter()
+                .map(|(r, _)| r)
+                .collect()
         }
     };
     // Isolating intervals made pairwise disjoint: each then holds exactly one real root of the norm, and no root of the
     // norm (so none of f(α, ·)) lies on an end. A sign change of f(α, ·) across a candidate's interval then proves the
     // candidate is a root (an odd-multiplicity one) without a zero test; only the others need the exact test.
-    let sorted = separate(&mut store.ctx, candidates)?;
+    let sorted = measured!("fiber_separate", store.ctx, separate(&mut store.ctx, candidates))?;
+    measured!("fiber_filter", store.ctx, filter(store, &a, k, alpha, &sorted)).map(Some)
+}
+
+/// The candidates that are roots of a(α, ·): a sign change across the interval, or an exact zero test.
+fn filter(
+    store: &mut ExpressionStore,
+    a: &RPoly,
+    k: usize,
+    alpha: &[ExactValue],
+    sorted: &[RealRoot],
+) -> Res<Vec<ExactValue>> {
     let mut out = Vec::new();
     let base = values(&alpha[..k - 1])?;
-    for r in &sorted {
+    for r in sorted {
         store.ctx.tick(1)?;
         let v = root_value(r);
         if matches!(v, ExactValue::Algebraic(_)) {
             let at = |ctx: &mut Ctx, y: &Rational| {
                 let mut p = base.clone();
                 p.push(Value::Rational(y.clone()));
-                sign_at_point(ctx, &a, k, &p)
+                sign_at_point(ctx, a, k, &p)
             };
             let lo = at(&mut store.ctx, &r.lo)?;
             let hi = at(&mut store.ctx, &r.hi)?;
@@ -264,13 +496,17 @@ pub fn fiber_roots(
                 continue;
             }
         }
+        // The exact test on a itself would compute this very fibre: Liouville's bound stays here, the counted
+        // fallback (spec §7.2.2).
         let mut p = alpha[..k - 1].to_vec();
         p.push(v.clone());
-        if sign_at(&mut store.ctx, &a, k, &p)? == 0 {
+        if sign_at(&mut store.ctx, a, k, &p)? == 0 {
+            #[cfg(feature = "profile")]
+            crate::core::profile::count("sign_liouville_fallback", 0, true);
             out.push(v);
         }
     }
-    Ok(Some(out))
+    Ok(out)
 }
 
 /// Real roots in ascending order with isolating intervals refined until neighbours are strictly apart (`separate`).
@@ -294,4 +530,77 @@ fn separate(ctx: &mut Ctx, roots: Vec<RealRoot>) -> Res<Vec<RealRoot>> {
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::cad::recursive::from_terms;
+    use crate::core::test_support::store;
+
+    fn poly(ctx: &mut Ctx, terms: &[(i64, &[usize])], n: usize) -> RPoly {
+        let list: Vec<(Vec<usize>, BigInt)> = terms.iter().map(|(c, e)| (e.to_vec(), BigInt::from(*c))).collect();
+        from_terms(ctx, &list, n).unwrap()
+    }
+
+    /// The sample (√2, 2^{1/4}) with its tower (x² − 2, y² − x) and the fibre z² − y − x over it.
+    fn sample(s: &mut ExpressionStore) -> (Vec<ExactValue>, Vec<Option<RPoly>>, RPoly) {
+        let t1 = poly(&mut s.ctx, &[(1, &[2]), (-2, &[0])], 1);
+        let t2 = poly(&mut s.ctx, &[(1, &[0, 2]), (-1, &[1, 0])], 2);
+        let f = poly(&mut s.ctx, &[(1, &[0, 0, 2]), (-1, &[0, 1, 0]), (-1, &[1, 0, 0])], 3);
+        let x = fiber_roots(s, &t1, 1, &[]).unwrap().unwrap().pop().unwrap();
+        let y = fiber_roots(s, &t2, 2, std::slice::from_ref(&x))
+            .unwrap()
+            .unwrap()
+            .pop()
+            .unwrap();
+        (vec![x, y], vec![Some(t1), Some(t2)], f)
+    }
+
+    /// The tower's norm has degree deg f·deg t₁·deg t₂ = 8, below the minimal polynomials' 2·2·4 = 16, and vanishes
+    /// at the fibre's roots.
+    #[test]
+    fn the_tower_norm_has_the_towers_degree() {
+        let mut s = store();
+        let (alpha, tower, f) = sample(&mut s);
+        let ExactValue::Algebraic(RootOf::Real(y)) = &alpha[1] else {
+            panic!("an algebraic y")
+        };
+        assert_eq!(y.poly.len() - 1, 4);
+        let n = tower_norm(&mut s.ctx, &f, 3, &alpha, &tower)
+            .unwrap()
+            .expect("the tower applies");
+        assert_eq!(n.len() - 1, 8);
+        // z² = 2^{1/4} + √2 at the positive root: N(z) = 0 there, so N's real roots include ±√(2^{1/4} + √2).
+        let z = (2f64.powf(0.25) + 2f64.sqrt()).sqrt();
+        let value: f64 = n.iter().rev().fold(0.0, |acc, c| acc * z + c.to_f64());
+        let scale: f64 = n.iter().rev().fold(0.0, |acc, c| acc * z + c.to_f64().abs());
+        assert!(value.abs() < 1e-9 * scale, "{value} against {scale}");
+    }
+
+    /// The fibre's roots are the same, as exact values, by either norm.
+    #[test]
+    fn the_tower_norm_finds_the_same_roots() {
+        let mut s = store();
+        let (alpha, tower, f) = sample(&mut s);
+        let by_tower = fiber_roots_in(&mut s, &f, 3, &alpha, Some(&tower)).unwrap().unwrap();
+        s.ctx.set_cad(crate::core::cad::CadSettings {
+            tower: false,
+            ..Default::default()
+        });
+        let by_minimal = fiber_roots_in(&mut s, &f, 3, &alpha, Some(&tower)).unwrap().unwrap();
+        assert_eq!(by_tower.len(), 2);
+        assert_eq!(by_tower.len(), by_minimal.len());
+        for (a, b) in by_tower.iter().zip(&by_minimal) {
+            assert_eq!(compare_exact_values(&mut s.ctx, a, b), Ordering::Equal);
+        }
+    }
+
+    fn compare_exact_values(ctx: &mut Ctx, a: &ExactValue, b: &ExactValue) -> Ordering {
+        let (ExactValue::Algebraic(RootOf::Real(x)), ExactValue::Algebraic(RootOf::Real(y))) = (a, b) else {
+            panic!("algebraic roots")
+        };
+        assert_eq!(x.poly, y.poly, "the same minimal polynomial");
+        compare_real(ctx, x, y).unwrap()
+    }
 }

@@ -9,7 +9,7 @@ use crate::core::cad::atoms::cad_problem;
 use crate::core::cad::cases::decide_parameters_by_cad;
 use crate::core::cad::decompose::decompose;
 use crate::core::cad::region::region_set;
-use crate::core::execution::Res;
+use crate::core::execution::{Res, measured};
 use crate::core::parameters::exclusions::exclusions_apply;
 use crate::core::parameters::mpoly::degree_in;
 use crate::core::parameters::outer_power::outer_power_plan;
@@ -116,8 +116,10 @@ fn by_cad(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
             proof,
         });
     }
-    Ok(match region_set(store, &d, &problem.targets)? {
-        Some(set) => EquationOutcome::Solved { set, proof },
-        None => EquationOutcome::Empty { proof },
-    })
+    Ok(
+        match measured!("cad_region", store.ctx, region_set(store, &d, &problem.targets))? {
+            Some(set) => EquationOutcome::Solved { set, proof },
+            None => EquationOutcome::Empty { proof },
+        },
+    )
 }

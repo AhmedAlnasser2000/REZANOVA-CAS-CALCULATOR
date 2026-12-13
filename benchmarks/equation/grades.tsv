@@ -353,3 +353,11 @@ w2-mvfact-003	pass	1
 w2-mvfact-004	weaker form	1
 w2-mvfact-005	pass	1
 w2-cad-003	pass	1
+w2-cadspeed-001	gap	5
+w2-cadspeed-002	review	3
+w2-cadspeed-003	gap	5
+w2-cadspeed-004	gap	5
+w2-cadspeed-005	review	3
+w2-cadspeed-006	review	3
+w2-cadspeed-007	review	3
+w2-cadspeed-008	pass	1

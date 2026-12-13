@@ -111,6 +111,8 @@ pub struct Ctx {
     /// W2a: the factorizations over ℚ made in this context, by the polynomial's coefficients (user decision
     /// 2026-12-11). A repeated factorization is read back instead of made again.
     pub(crate) factor_cache: BTreeMap<Vec<(BigInt, BigInt)>, Factorization>,
+    /// W2d: the decomposition's settings.
+    cad: crate::core::cad::CadSettings,
 }
 
 impl Ctx {
@@ -129,7 +131,21 @@ impl Ctx {
             pi_cache: BTreeMap::new(),
             factoring: Factoring::default(),
             factor_cache: BTreeMap::new(),
+            cad: crate::core::cad::CadSettings::default(),
         }
+    }
+
+    /// W2d Gate 0 (measurements only): the last root identity handed out.
+    #[cfg(feature = "profile")]
+    pub fn root_ids(&self) -> u64 {
+        self.next_root_id
+    }
+
+    /// W2d Gate 0 (measurements only): new root identities start above `id`, so values made on another context keep
+    /// identities of their own here.
+    #[cfg(feature = "profile")]
+    pub fn skip_root_ids_to(&mut self, id: u64) {
+        self.next_root_id = self.next_root_id.max(id);
     }
 
     /// A context whose budgets are never reached (benchmarks and tests); it still meters every operation.
@@ -243,6 +259,16 @@ impl Ctx {
         self.factoring
     }
 
+    /// Chooses the decomposition's settings (tests and measurements; the defaults are the user's decisions).
+    pub fn set_cad(&mut self, c: crate::core::cad::CadSettings) {
+        self.cad = c;
+    }
+
+    /// The decomposition's settings.
+    pub fn cad(&self) -> crate::core::cad::CadSettings {
+        self.cad
+    }
+
     pub(crate) fn count_refinement_step(&mut self) {
         self.refinement_steps += 1;
     }
@@ -253,3 +279,20 @@ impl Ctx {
         self.next_root_id
     }
 }
+
+/// W2d Gate 0: evaluates `body` (an expression, often a `Res`) and, with the `profile` feature only, records its work
+/// on `ctx` as one call of the section `name` (exclusive of sections opened inside it). Without the feature it is
+/// just `body`.
+macro_rules! measured {
+    ($name:literal, $ctx:expr, $body:expr) => {{
+        #[cfg(feature = "profile")]
+        crate::core::profile::open();
+        #[cfg(feature = "profile")]
+        let start = $ctx.usage().0;
+        let r = $body;
+        #[cfg(feature = "profile")]
+        crate::core::profile::close($name, $ctx.usage().0 - start);
+        r
+    }};
+}
+pub(crate) use measured;

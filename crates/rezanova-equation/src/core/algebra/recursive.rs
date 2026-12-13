@@ -418,6 +418,32 @@ pub fn gcd(ctx: &mut Ctx, a: &RPoly, b: &RPoly, n: usize) -> Res<RPoly> {
     }
 }
 
+/// The subresultant PRS of a and b in xₙ, deg a ≥ deg b ≥ 0, both nonzero: [a, b, R₂, …, R_t], ending at a remainder
+/// of degree 0 or before a zero pseudo-remainder (Brown's recurrences, as [`gcd`] runs them, without the contents).
+/// Each Rᵢ₊₁ is the subresultant S_{deg Rᵢ − 1}(a, b) up to sign.
+pub fn subresultant_prs(ctx: &mut Ctx, a: &RPoly, b: &RPoly, n: usize) -> Res<Vec<RPoly>> {
+    let mut out = vec![a.clone(), b.clone()];
+    let (mut g, mut h) = (constant(BigInt::ONE, n - 1), constant(BigInt::ONE, n - 1));
+    loop {
+        ctx.tick(1)?;
+        let (aa, bb) = (&out[out.len() - 2], &out[out.len() - 1]);
+        if degree(bb) == 0 {
+            return Ok(out);
+        }
+        let delta = (degree(aa) - degree(bb)) as u64;
+        let r = pseudo_remainder(ctx, aa, bb, n)?;
+        if is_zero(&r) {
+            return Ok(out);
+        }
+        let hd = power(ctx, &h, delta, n - 1)?;
+        let divisor = multiply(ctx, &g, &hd, n - 1)?;
+        let next = divide_by(ctx, &r, &divisor, n)?;
+        g = lc(&out[out.len() - 1]);
+        h = next_h(ctx, &h, &g, delta, n - 1)?;
+        out.push(next);
+    }
+}
+
 /// The resultant in xₙ (level n − 1) by the subresultant PRS; zero when either input is zero.
 pub fn resultant(ctx: &mut Ctx, a: &RPoly, b: &RPoly, n: usize) -> Res<RPoly> {
     if is_zero(a) || is_zero(b) {
