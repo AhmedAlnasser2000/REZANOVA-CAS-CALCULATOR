@@ -276,17 +276,25 @@ fn certified_bases_in_lex_and_block_orders() {
     ];
     // x² + y² + z² − 1, x − y², y − z²: six points, a lex basis with a degree-8 eliminant.
     let sphere = vec![
-        poly(&mut c, &[(1, &[2, 0, 0]), (1, &[0, 2, 0]), (1, &[0, 0, 2]), (-1, &[0, 0, 0])]),
+        poly(
+            &mut c,
+            &[(1, &[2, 0, 0]), (1, &[0, 2, 0]), (1, &[0, 0, 2]), (-1, &[0, 0, 0])],
+        ),
         poly(&mut c, &[(1, &[1, 0, 0]), (-1, &[0, 2, 0])]),
         poly(&mut c, &[(1, &[0, 1, 0]), (-1, &[0, 0, 2])]),
     ];
     // The plane x = 0 and the line y = z = 0 (Kredel–Weispfenning, Example 1.4): positive-dimensional.
     let plane_line = vec![poly(&mut c, &[(1, &[1, 1, 0])]), poly(&mut c, &[(1, &[1, 0, 1])])];
     for (inputs, n) in [(over, 2), (sphere, 3), (plane_line, 3)] {
-        let (lex, _) = certified_basis_in(&mut c, &inputs, n, TermOrder::Lex).unwrap().expect("a prime certifies");
-        // The reference basis by Buchberger's algorithm, with no work limit (a test oracle only).
-        let mut oracle = Ctx::new(u64::MAX / 4, u64::MAX / 4);
-        assert_eq!(lex, groebner(&mut oracle, Order::Lex, &inputs).unwrap());
+        let (lex, _) = certified_basis_in(&mut c, &inputs, n, TermOrder::Lex)
+            .unwrap()
+            .expect("a prime certifies");
+        // Buchberger's algorithm expects its inputs' terms sorted in its order.
+        let sorted: Vec<Poly> = inputs
+            .iter()
+            .map(|f| normalize(&mut c, Order::Lex, f).unwrap())
+            .collect();
+        assert_eq!(lex, groebner(&mut c, Order::Lex, &sorted).unwrap());
         let (block, _) = certified_basis_in(&mut c, &inputs, n, TermOrder::Block(n - 1))
             .unwrap()
             .expect("a prime certifies");

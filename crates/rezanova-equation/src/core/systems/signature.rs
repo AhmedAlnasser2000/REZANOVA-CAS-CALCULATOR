@@ -217,7 +217,11 @@ impl Leads {
                 continue;
             }
             let t = self.k.quotient(sig.t, s.t);
-            if self.k.mul(t, self.lms[j]).is_some_and(|m| self.k.cmp(m, lmv) == Ordering::Less) {
+            if self
+                .k
+                .mul(t, self.lms[j])
+                .is_some_and(|m| self.k.cmp(m, lmv) == Ordering::Less)
+            {
                 return (true, work);
             }
         }
