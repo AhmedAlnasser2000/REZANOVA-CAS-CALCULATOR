@@ -85,3 +85,12 @@
 47. 47/n: step 4 complete (spec §8.14, dossier `step4.md`). New test: the twisted cubic with the isolated point (1, 0, 0), plus a finite part hidden from the claim and the answer together (dropped, or claimed inconsistent). With it, 13 of 14 planted bugs are caught (`raw/step4-mutations.txt`); the soundness identity survives as defence in depth. Cyclic-4 in the suite: solved, 2.4·10⁵ units. Systems tests 70 of 70; the vectors lane 12 of 12 under both digit sizes, pins unchanged; WebAssembly benchmark 0 of 278 differ in both builds.
 48. 48/n: decisions 97 (step 5 in full, with ANewDsc) and 98 (one pull request after step 5); sources for step 5.
 49. 49/n: step 5's reading and measurements before design. Batch 13 notes (Rouillier–Zimmermann, Sagraloff–Mehlhorn; Kobel–Rouillier–Sagraloff's Algorithm 5 confirmed random). Dossier `step5.md`: the four stopped cases spend their isolation in the Sturm cross-check, the complex catalog and VCA from Cauchy's root bound (2⁴⁷⁶ for Reimer-5's f, against Fujiwara's 2¹¹). Throwaway switches show Reimer-5 solved (9.5·10⁹ units, 14.6 s) once the three are removed, with VCA at 0.6% of it. No engine code changes in this commit.
+50. 50/n (checkpoint, step 5): decisions 99–101 and the build.
+    - **Decisions:** ANewDsc dropped from W2e; the root bound is the smaller of Cauchy's and Fujiwara's (a power of two); the Sturm cross-check is replaced by a recheck of the Descartes certificate.
+    - **`algebraic/certificate.rs`:** the subdivision's final intervals and exact roots. They are checked independently, each interval's count recomputed by its own transform (Sagraloff–Mehlhorn's P_I by Horner); the check also covers the tiling, the bound and the endpoint roots.
+    - **`real_roots.rs`:** `fujiwara_bound`, `root_bound` and the certificate wiring.
+    - **The catalog's real roots alone** (`RootCatalog::real_roots`, completed later if asked), and a real root's canonical index from them.
+    - **The systems route and its verifier** isolate only real roots over ℝ, the eliminants included.
+    - **Tests:** five new (`certificate_tests.rs`: the bounds, 240 seeded polynomials against the Sturm count, eleven tampered certificates, the catalog). Library tests pass.
+    - **Measured:** Reimer-5 solved (24 points, 9.6·10⁹ units, 15 s). Katsura-7, Chandra-7 and Bacillus verify, but their answers exceed the node limit.
+    - **Not yet done:** the recorded vectors are re-recorded in the next commit.

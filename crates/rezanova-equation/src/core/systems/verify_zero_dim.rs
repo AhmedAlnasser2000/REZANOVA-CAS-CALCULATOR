@@ -149,7 +149,7 @@ pub fn verify_points_in_number_field(
             for m in &vars[..n] {
                 let chi = charpoly(&mut store.ctx, m)?;
                 let sf = square_free_part(&mut store.ctx, &chi)?;
-                out.push(eliminant(store, &sf)?);
+                out.push(eliminant(store, &sf, domain)?);
             }
             Ok(out)
         })()
@@ -190,7 +190,7 @@ pub fn verify_points_with_claim(
                 if !eliminant_vanishes(&mut store.ctx, nc, v, chi)? {
                     return fail("an eliminant does not vanish at the solutions");
                 }
-                out.push(eliminant(store, chi)?);
+                out.push(eliminant(store, chi, domain)?);
             }
             Ok(out)
         })()
@@ -198,9 +198,10 @@ pub fn verify_points_with_claim(
     match_claimed(store, &taus, &eliminants, &claim.g1, &claim.g, points)
 }
 
-/// An eliminant's roots over ℂ, each with its monic irreducible factor.
-fn eliminant(store: &mut ExpressionStore, sf: &[Rational]) -> Res<Eliminant> {
-    let roots = roots_of(store, sf, EvaluationDomain::Complex)?;
+/// An eliminant's roots (over ℝ the real ones: each coordinate of a real solution is real; W2e step 5), each with
+/// its monic irreducible factor.
+fn eliminant(store: &mut ExpressionStore, sf: &[Rational], domain: EvaluationDomain) -> Res<Eliminant> {
+    let roots = roots_of(store, sf, domain)?;
     let mut factors = Vec::with_capacity(roots.len());
     for r in &roots {
         let ctx = &mut store.ctx;

@@ -378,22 +378,50 @@ pub fn all_roots(ctx: &mut Ctx, q: &[Rational]) -> Res<Vec<(RootOf, u64)>> {
     Ok(out)
 }
 
-/// All roots of one irreducible primitive integer polynomial (the real ones first, ascending as isolated).
-pub fn roots_of_irreducible(ctx: &mut Ctx, factor: &[BigInt]) -> Res<Vec<RootOf>> {
-    let p = poly::make::<crate::core::algebra::domain::ZZ>(ctx, factor.to_vec())?;
-    let intervals = isolate_real_roots(ctx, &p)?;
-    let count = intervals.len();
+/// The real roots of the normalized polynomial `p`, ascending as isolated.
+fn real_part(ctx: &mut Ctx, p: &[BigInt]) -> Res<Vec<RootOf>> {
+    let intervals = measured!("iso_real", ctx, isolate_real_roots(ctx, p))?;
     let mut out = Vec::new();
     for (lo, hi) in intervals {
-        out.push(RootOf::Real(make_real(ctx, p.clone(), lo, hi)?));
+        out.push(RootOf::Real(make_real(ctx, p.to_vec(), lo, hi)?));
     }
-    if poly::degree(&p) as usize > count {
-        for d in isolate_complex_roots(ctx, &p, count)? {
+    Ok(out)
+}
+
+/// Appends the non-real roots of the normalized polynomial `p` to its real roots `out`.
+fn complex_part(ctx: &mut Ctx, p: &[BigInt], out: &mut Vec<RootOf>) -> Res<()> {
+    let count = out.len();
+    if poly::degree(p) as usize > count {
+        for d in measured!("iso_complex", ctx, isolate_complex_roots(ctx, p, count))? {
             if certainly_non_real(&d) {
-                out.push(RootOf::Complex(disk_to_root(ctx, &p, &d)?));
+                out.push(RootOf::Complex(disk_to_root(ctx, p, &d)?));
             }
         }
     }
+    Ok(())
+}
+
+/// All roots of one irreducible primitive integer polynomial (the real ones first, ascending as isolated).
+pub fn roots_of_irreducible(ctx: &mut Ctx, factor: &[BigInt]) -> Res<Vec<RootOf>> {
+    let p = poly::make::<crate::core::algebra::domain::ZZ>(ctx, factor.to_vec())?;
+    let mut out = real_part(ctx, &p)?;
+    complex_part(ctx, &p, &mut out)?;
+    Ok(out)
+}
+
+/// W2e step 5 (decision 97): the real roots of one irreducible primitive integer polynomial alone, the list
+/// `roots_of_irreducible` begins with.
+pub fn real_roots_of_irreducible(ctx: &mut Ctx, factor: &[BigInt]) -> Res<Vec<RootOf>> {
+    let p = poly::make::<crate::core::algebra::domain::ZZ>(ctx, factor.to_vec())?;
+    real_part(ctx, &p)
+}
+
+/// W2e step 5: completes the real roots of `factor`, as `real_roots_of_irreducible` gave them, with its non-real
+/// roots, into the list `roots_of_irreducible` gives.
+pub fn complete_roots(ctx: &mut Ctx, factor: &[BigInt], reals: Vec<RootOf>) -> Res<Vec<RootOf>> {
+    let p = poly::make::<crate::core::algebra::domain::ZZ>(ctx, factor.to_vec())?;
+    let mut out = reals;
+    complex_part(ctx, &p, &mut out)?;
     Ok(out)
 }
 

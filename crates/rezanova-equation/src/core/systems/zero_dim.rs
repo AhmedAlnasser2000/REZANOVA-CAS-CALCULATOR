@@ -387,21 +387,29 @@ pub fn square_free_part(ctx: &mut Ctx, f: &[Rational]) -> Res<Vec<Rational>> {
     poly::divide_scalar::<QQ>(ctx, &s, &lc)
 }
 
-/// All distinct roots (real only over ℝ) of a nonzero polynomial over ℚ (`rootsOf`).
+/// All distinct roots (real only over ℝ) of a nonzero polynomial over ℚ (`rootsOf`). Over ℝ only the real roots
+/// are isolated (W2e step 5, decision 97).
 pub fn roots_of(store: &mut ExpressionStore, f: &[Rational], domain: EvaluationDomain) -> Res<Vec<ExactValue>> {
     let mut out = Vec::new();
     store.ctx.tick(1)?;
     if poly::degree(f) <= 0 {
         return Ok(out);
     }
-    for (factor, _) in factor_q(&mut store.ctx, f)?.factors {
-        for r in store.roots.roots(&mut store.ctx, &factor)? {
-            if domain == EvaluationDomain::Complex || matches!(r, RootOf::Real(_)) {
-                out.push(normalize_value(r));
-            }
+    for (factor, _) in measured!("iso_factor", store.ctx, factor_q(&mut store.ctx, f))?.factors {
+        for r in catalog_roots(store, &factor, domain)? {
+            out.push(normalize_value(r));
         }
     }
     Ok(out)
+}
+
+/// The catalog's roots of an irreducible factor: all of them over ℂ, the real ones alone over ℝ.
+fn catalog_roots(store: &mut ExpressionStore, factor: &[BigInt], domain: EvaluationDomain) -> Res<Vec<RootOf>> {
+    if domain == EvaluationDomain::Complex {
+        store.roots.roots(&mut store.ctx, factor)
+    } else {
+        store.roots.real_roots(&mut store.ctx, factor)
+    }
 }
 
 // ---- certified disks ----
@@ -684,10 +692,11 @@ fn zero_dimensional_points_profiled(
                 square_free_part(&mut store.ctx, &chi)
             })()
         })?;
+        // Over ℝ each coordinate gᵥ(τ)/g₁(τ) of a real τ is real (W2e step 5).
         candidates.push(measured!(
             "zd_eliminant_roots",
             store.ctx,
-            roots_of(store, &sf, EvaluationDomain::Complex)
+            roots_of(store, &sf, domain)
         )?);
     }
     let taus = measured!("zd_roots", store.ctx, roots_of(store, &u.f, domain))?;
@@ -721,10 +730,11 @@ fn shape_points(
     }
     let mut candidates = Vec::with_capacity(keep);
     for chi in &claim.eliminants[..keep] {
+        // Over ℝ each coordinate gᵥ(τ)/g₁(τ) of a real τ is real (W2e step 5).
         candidates.push(measured!(
             "zd_eliminant_roots",
             store.ctx,
-            roots_of(store, chi, EvaluationDomain::Complex)
+            roots_of(store, chi, domain)
         )?);
     }
     let points = measured!(
@@ -740,7 +750,8 @@ fn shape_points(
     })
 }
 
-/// The roots of f (real only over ℝ), and how many of all its roots are real.
+/// The roots of f (real only over ℝ), and how many of all its roots are real. Over ℝ only the real roots are
+/// isolated (W2e step 5, decision 97).
 fn roots_counted(
     store: &mut ExpressionStore,
     f: &[Rational],
@@ -752,8 +763,8 @@ fn roots_counted(
     if poly::degree(f) <= 0 {
         return Ok((out, real));
     }
-    for (factor, _) in factor_q(&mut store.ctx, f)?.factors {
-        for r in store.roots.roots(&mut store.ctx, &factor)? {
+    for (factor, _) in measured!("iso_factor", store.ctx, factor_q(&mut store.ctx, f))?.factors {
+        for r in catalog_roots(store, &factor, domain)? {
             let is_real = matches!(r, RootOf::Real(_));
             real += usize::from(is_real);
             if domain == EvaluationDomain::Complex || is_real {

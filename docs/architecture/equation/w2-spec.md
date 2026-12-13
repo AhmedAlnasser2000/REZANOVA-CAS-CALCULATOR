@@ -302,6 +302,24 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - The technique's detail is designed after reading Sagraloff–Mehlhorn (arXiv:1308.4088, fetched) and Rouillier–Zimmermann 2004 (to be brought by the user), and the user approves it before the build (decision 82).
 98. **One W2e pull request, after step 5** (user: "After step 5 (Recommended)"). Before it opens, Playwright runs on the Equation page for the newly solved cases (Cyclic-6, Eco-8, Cyclic-4), and AGENTS.md is re-read.
 
+**User, 2026-12-13, after step 5's measurements** (§8.15; the dossier's `step5.md`):
+
+99. **ANewDsc is dropped from W2e** (user: "Drop it from W2e (Recommended)"; amends decision 97).
+    - Measured first: once the root bound is tight, plain Descartes isolation is 0.6–4% of each of the four cases. ANewDsc could only speed up that share.
+    - Step 5 is the three exact fixes below plus decision 97's real-only work over ℝ.
+    - ANewDsc stays a candidate for a case whose measurement shows a need.
+100. **The root bound is the smaller of Cauchy's and Fujiwara's** (user: "Smaller of the two (Recommended)").
+    - Fujiwara's bound is rounded up to a power of two. Both are proven bounds.
+    - Isolating intervals, which answer documents carry, change only where Fujiwara's is smaller. The throwaway experiment changed 7 runs (14 responses), 2 decisions and 40 base vectors, with the visible text unchanged in all. They are listed, checked and re-recorded.
+101. **The Sturm cross-check is replaced by a recheck of the Descartes certificate** (user: "Recheck Descartes (Recommended)").
+    - Real isolation records every final interval of its subdivision with its claimed count, 0 or 1.
+    - A separate routine checks the certificate:
+      - it recomputes each interval's count from f;
+      - it checks that the intervals tile the range;
+      - it checks that the bound holds;
+      - it recounts the roots.
+    - Outputs are unchanged. Work pins move wherever real roots are isolated and are re-pinned.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

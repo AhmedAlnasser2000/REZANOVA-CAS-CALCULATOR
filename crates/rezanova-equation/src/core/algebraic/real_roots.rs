@@ -1,5 +1,7 @@
-//! Real root isolation (port of `algebraic/real-roots.ts`): Vincent–Collins–Akritas isolation checked against an
-//! independent Sturm count, exact evaluation at rational points, and Descartes bounds on an interval.
+//! Real root isolation (port of `algebraic/real-roots.ts`): Vincent–Collins–Akritas isolation, exact evaluation at
+//! rational points, and Descartes bounds on an interval. W2e step 5 (`docs/architecture/equation/w2-spec.md` decisions
+//! 100 and 101) starts the subdivision from the smaller of Cauchy's and Fujiwara's root bounds. It checks each
+//! subdivision's certificate independently (`certificate.rs`), in place of TypeScript's Sturm count.
 
 use std::cmp::Ordering;
 
@@ -10,7 +12,8 @@ use crate::core::algebra::integer::{iabs, iadd, idivmod, imul, ipow};
 use crate::core::algebra::polynomial::{self as poly};
 use crate::core::algebra::polynomial_division::{primitive_part, pseudo_divide};
 use crate::core::algebra::rational::{Rational, r_add, r_multiply, r_subtract, rational};
-use crate::core::execution::{Code, Ctx, Res, demand};
+use crate::core::algebraic::certificate::{Certificate, Leaf, check_certificate};
+use crate::core::execution::{Code, Ctx, Res, demand, measured};
 
 /// An isolating interval `(lo, hi)`, or a point when `lo = hi`.
 pub type Interval = (Rational, Rational);
@@ -76,17 +79,51 @@ pub fn cauchy_bound(ctx: &mut Ctx, c: &[BigInt]) -> Res<BigInt> {
     Ok(&(&BigInt::ONE + &q) + &if r.is_zero() { BigInt::ZERO } else { BigInt::ONE })
 }
 
-fn isolate01(ctx: &mut Ctx, p: Vec<BigInt>) -> Res<Vec<(BigInt, u64, bool)>> {
+/// W2e step 5 (decision 100): Fujiwara's bound, rounded up to a power of two. Every complex root z of aₙxⁿ + … + a₀
+/// has |z| ≤ 2·max(|aₙ₋₁/aₙ|, …, |a₁/aₙ|^(1/(n−1)), |a₀/(2aₙ)|^(1/n)). With |a| < 2^bits(a) and |aₙ| ≥ 2^(bits(aₙ)−1),
+/// each term is below 2^tᵢ, tᵢ = ⌈(bits(aₙ₋ᵢ) − bits(aₙ) + 1 − [i = n])/i⌉. So every root lies strictly inside
+/// (−2^(k+1), 2^(k+1)) for k = maxᵢ tᵢ. The exponent is kept at 0 or more.
+pub fn fujiwara_bound(ctx: &mut Ctx, c: &[BigInt]) -> Res<BigInt> {
+    let n = c.len() - 1;
+    let lead = c[n].bit_len() as i64;
+    let mut k = i64::MIN;
+    for i in 1..=n {
+        ctx.tick(1)?;
+        if c[n - i].is_zero() {
+            continue;
+        }
+        let top = c[n - i].bit_len() as i64 - lead + 1 - i64::from(i == n);
+        k = k.max((top + i as i64 - 1).div_euclid(i as i64));
+    }
+    Ok(BigInt::ONE.shl(k.saturating_add(1).max(0) as u64))
+}
+
+/// W2e step 5 (decision 100): the smaller of Cauchy's bound and Fujiwara's. Both are proven: every complex root has a
+/// smaller modulus.
+pub fn root_bound(ctx: &mut Ctx, c: &[BigInt]) -> Res<BigInt> {
+    let cauchy = cauchy_bound(ctx, c)?;
+    let fujiwara = fujiwara_bound(ctx, c)?;
+    Ok(if cauchy <= fujiwara { cauchy } else { fujiwara })
+}
+
+/// A root found in (0, 1): `(a, k, false)` for the isolating interval (a/2ᵏ, (a + 1)/2ᵏ), `(a, k, true)` for the exact
+/// root a/2ᵏ.
+pub(crate) type Found = (BigInt, u64, bool);
+
+/// The isolating intervals (a/2ᵏ, (a + 1)/2ᵏ) of `p`'s roots in (0, 1), or the exact roots a/2ᵏ, in the order found,
+/// and the subdivision's certificate (decision 101): every final interval with its count, and the exact roots.
+pub(crate) fn isolate01(ctx: &mut Ctx, p: Vec<BigInt>) -> Res<(Vec<Found>, Certificate)> {
     let mut out = Vec::new();
+    let mut certificate = Certificate::default();
     let mut stack = vec![(p, BigInt::ZERO, 0u64)];
     while let Some((c, a, k)) = stack.pop() {
         ctx.tick(1)?;
         let v = descartes01(ctx, &c)?;
-        if v == 0 {
-            continue;
-        }
-        if v == 1 {
-            out.push((a, k, false));
+        if v <= 1 {
+            if v == 1 {
+                out.push((a.clone(), k, false));
+            }
+            certificate.leaves.push(Leaf { a, k, count: v });
             continue;
         }
         let left = halve(ctx, &c)?;
@@ -98,15 +135,16 @@ fn isolate01(ctx: &mut Ctx, p: Vec<BigInt>) -> Res<Vec<(BigInt, u64, bool)>> {
         let a21 = &a2 + &BigInt::ONE;
         if sum.is_zero() {
             out.push((a21.clone(), k + 1, true));
+            certificate.exact.push((a21.clone(), k + 1));
         }
         let shifted = taylor_shift1(ctx, &left)?;
         stack.push((shifted, a21, k + 1));
         stack.push((left, a2, k + 1));
     }
-    Ok(out)
+    Ok((out, certificate))
 }
 
-fn scale_x(ctx: &mut Ctx, c: &[BigInt], b: &BigInt) -> Res<Vec<BigInt>> {
+pub(crate) fn scale_x(ctx: &mut Ctx, c: &[BigInt], b: &BigInt) -> Res<Vec<BigInt>> {
     let mut power = BigInt::ONE;
     let mut out = Vec::with_capacity(c.len());
     for v in c {
@@ -123,15 +161,17 @@ pub fn compare_rational(ctx: &mut Ctx, a: &Rational, b: &Rational) -> Res<Orderi
     Ok(x.cmp(&y))
 }
 
-/// Disjoint isolating intervals for the real roots of a square-free `f ∈ ℤ[x]`, ascending, checked against the
-/// Sturm count.
+/// Disjoint isolating intervals for the real roots of a square-free `f ∈ ℤ[x]`, ascending, each subdivision's
+/// certificate checked (decision 101).
 pub fn isolate_real_roots(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Interval>> {
     demand(!f.is_empty(), Code::InvalidInput, "real isolation of zero")?;
     let mut c = f.to_vec();
     let mut intervals: Vec<Interval> = Vec::new();
+    let mut proven = 0;
     if c.len() > 1 && c[0].is_zero() {
         let z = rational(ctx, BigInt::ZERO, BigInt::ONE)?;
         intervals.push((z.clone(), z));
+        proven += 1;
         c = trim_low(&c);
         demand(
             !c[0].is_zero(),
@@ -140,7 +180,7 @@ pub fn isolate_real_roots(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Interval>> {
         )?;
     }
     if c.len() > 1 {
-        let b = cauchy_bound(ctx, &c)?;
+        let b = root_bound(ctx, &c)?;
         for positive in [true, false] {
             let oriented: Vec<BigInt> = if positive {
                 c.clone()
@@ -151,7 +191,9 @@ pub fn isolate_real_roots(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Interval>> {
                     .collect()
             };
             let scaled = scale_x(ctx, &oriented, &b)?;
-            for (a, k, exact) in isolate01(ctx, scaled)? {
+            let (found, certificate) = isolate01(ctx, scaled.clone())?;
+            proven += measured!("iso_check", ctx, check_certificate(ctx, &scaled, &certificate))?;
+            for (a, k, exact) in found {
                 let den = BigInt::ONE.shl(k);
                 let ab = imul(ctx, &a, &b)?;
                 let lo = rational(ctx, ab, den.clone())?;
@@ -187,16 +229,16 @@ pub fn isolate_real_roots(ctx: &mut Ctx, f: &[BigInt]) -> Res<Vec<Interval>> {
             j -= 1;
         }
     }
-    let count = sturm_real_root_count(ctx, f)?;
     demand(
-        keyed.len() == count,
+        keyed.len() == proven,
         Code::VerificationFailed,
-        "real root count differs from the Sturm count",
+        "the real roots differ from the count the certificate proves",
     )?;
     Ok(keyed)
 }
 
-/// The number of distinct real roots by a Sturm sequence of primitive pseudo-remainders.
+/// The number of distinct real roots by a Sturm sequence of primitive pseudo-remainders. Since W2e step 5 it no
+/// longer checks every isolation (decision 101); tests use it as an independent count.
 pub fn sturm_real_root_count(ctx: &mut Ctx, f: &[BigInt]) -> Res<usize> {
     let mut seq: Vec<Vec<BigInt>> = vec![f.to_vec(), poly::derivative::<ZZ>(ctx, f)?];
     while !seq[seq.len() - 1].is_empty() {
