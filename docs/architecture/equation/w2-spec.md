@@ -323,6 +323,10 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - Decision 100's counts came from an experiment that rounded to 2^(k+2).
     - With the tight rounding, 37 recorded runs (72 responses: most also through the page), 18 decisions and 78 base vectors change. Each change is only the isolating interval of the same real root, or the certified disk of the same complex root (6 base vectors' root arithmetic). They are re-recorded (the dossier's `step5-changed-vectors.md`).
     - **Corrected:** the copy button's LaTeX includes the interval. So 19 runs' copy text changes ("in (0, 25177/2048)" becomes "in (0, 16)" for S4), against 4 with the looser rounding. The rows on screen change in none.
+103. **The spike's recorded CAD answers take the engine's new intervals** (user: "Option 2").
+    - `benchmarks/spike1/expected.json`, written by the retired TypeScript engine, differed in 5 of its 6 CAD answers. Only the roots' `lo`/`hi` changed: the same polynomials, root counts and signs.
+    - Those five take Rust's output. AGENTS.md's sentence on spike parity is unchanged.
+    - Its wording is discussed with the user at the end of this gate.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 

@@ -100,3 +100,4 @@
 54. 54/n: planted bugs (`raw/step5-mutations.txt`). The certificate check's duplicate left-end root test is removed, and a new test refuses a gap, an overlap and an interval claimed at count 2. 13 of 13 caught.
 56. 56/n: the whole suite after step 5 (`raw/step5.jsonl`): 26 solved, 8 over the node limit, 3 stopped, and no case with more work for the same outcome. The WebAssembly benchmark shows 0 of 278 differing in both builds. Spec §8.15 and `step5.md` updated.
 57. 57/n: Playwright evidence for decision 98. Cyclic-4, Cyclic-6, Eco-8 and Reimer-5 are solved and verified on the Equation page, and S4's copied LaTeX shows the new interval (`step5.md`).
+58. 58/n: decision 103. The spike's five changed CAD answers (isolating intervals only) are re-recorded from Rust's output, and its parity test passes at every size. AGENTS.md is unchanged; its wording will be discussed at the gate's end.

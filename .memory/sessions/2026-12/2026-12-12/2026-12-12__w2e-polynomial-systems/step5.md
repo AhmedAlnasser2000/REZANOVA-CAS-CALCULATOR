@@ -159,3 +159,10 @@ These ran in Chromium on the built app (`npm run build`, then `vite preview`), w
 
 - **Long polynomials:** each answer row scrolls sideways inside the card (`.ne-math`, `overflow-x: auto`, the existing design), so nothing is cut off. Rows, the verified line, conditions and the copy buttons render without other overflow.
 - **A changed recorded run, S4** (√x + √(x+1) + √(x+2) = 5): the copied LaTeX now ends "in (0, 16)" (it was "(0, 25177/2048)"). The copied text and the rows on screen are unchanged.
+
+## The spike's recorded answers (decision 103)
+
+- **What failed:** the scoped Rust check stopped at `rezanova-spike`'s `cad_matches_typescript`. The spike's CAD kernel writes each real root's isolating interval.
+- **The five that changed:** `cad-small`, `cad-small-zero`, `cad-medium`, `cad-heavy` and `cad-heavy-zero` differ only in the roots' `lo`/`hi`. Their polynomials, root counts and signs are identical.
+- **Re-recorded:** the five lines of `benchmarks/spike1/expected.json` take Rust's output. The spike parity test passes at every size (`SPIKE_PARITY_ALL=1`).
+- **Still open:** AGENTS.md's wording, to be discussed with the user at the end of this gate.
