@@ -110,7 +110,14 @@ pub fn verify_system_outcome(
             }
             // Complete without re-derivation: distinct claimed solutions, as many as the Hermite count of the
             // (certified) basis's solutions, are all of them.
-            if verify_polynomial_certificate(store, problem, &atoms, &s, proof.rur.as_deref())? {
+            if verify_polynomial_certificate(
+                store,
+                problem,
+                &atoms,
+                &s,
+                proof.rur.as_deref(),
+                proof.recipe.as_deref(),
+            )? {
                 return Ok(());
             }
             for p in points {

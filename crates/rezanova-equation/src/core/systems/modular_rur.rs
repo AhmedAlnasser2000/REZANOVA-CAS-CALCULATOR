@@ -83,34 +83,7 @@ pub fn normal_columns(ctx: &mut Ctx, q: &Quotient) -> Res<NormalColumns> {
 
 // ---- arithmetic modulo p ----
 
-/// One multiplication matrix modulo p, as sparse columns.
-pub(crate) type Columns = Vec<Vec<(usize, u64)>>;
-
-/// W2e step 3: a supply of the multiplication matrices modulo successive primes, in the fixed order of `word_prime`.
-pub(crate) trait ColumnSource {
-    /// The next prime whose matrices exist, with them; `None` when the primes run out.
-    fn next(&mut self, ctx: &mut Ctx) -> Res<Option<(u64, Vec<Columns>)>>;
-}
-
-/// The matrices over ℚ, reduced modulo each prime dividing no denominator.
-struct RationalColumns<'a> {
-    nc: &'a NormalColumns,
-    index: usize,
-}
-
-impl ColumnSource for RationalColumns<'_> {
-    fn next(&mut self, ctx: &mut Ctx) -> Res<Option<(u64, Vec<Columns>)>> {
-        loop {
-            let Some(p) = word_prime(ctx, self.index)? else {
-                return Ok(None);
-            };
-            self.index += 1;
-            if let Some(ms) = columns_mod(ctx, self.nc, p)? {
-                return Ok(Some((p, ms)));
-            }
-        }
-    }
-}
+type Columns = Vec<Vec<(usize, u64)>>;
 
 fn residue(ctx: &mut Ctx, q: &Rational, p: u64) -> Res<Option<u64>> {
     ctx.tick(1 + (q.num.bit_len() + q.den.bit_len()) / 64)?;
@@ -307,7 +280,7 @@ struct Images {
 #[allow(clippy::too_many_arguments)]
 fn images(
     ctx: &mut Ctx,
-    d: usize,
+    q: &Quotient,
     ms: &[Columns],
     tau: &[u64],
     one: usize,
@@ -315,6 +288,7 @@ fn images(
     keep: usize,
     p: u64,
 ) -> Res<Option<Images>> {
+    let d = q.basis.len();
     let mt = combine(ctx, ms, cs, p)?;
     let mut rows = Vec::with_capacity(ms.len());
     for m in ms {
@@ -510,38 +484,27 @@ pub fn modular_rur_from(
     keep: usize,
 ) -> Res<Option<RurClaim>> {
     let d = q.basis.len();
-    let mut source = RationalColumns { nc, index: 0 };
-    let mut prove = |ctx: &mut Ctx, claim: &RurClaim| proven(ctx, claim, d, inputs, nc);
-    rur_from_source(ctx, &q.basis, nc.one, q.n, &mut source, keep, &mut prove)
-}
-
-/// The representation rebuilt from the matrices that `source` gives modulo successive primes, over the normal set
-/// `basis` (with 1 at `one`) of a `width`-variable system, kept once `prove` accepts it.
-pub(crate) fn rur_from_source(
-    ctx: &mut Ctx,
-    basis: &[Vec<u64>],
-    one: usize,
-    width: usize,
-    source: &mut dyn ColumnSource,
-    keep: usize,
-    prove: &mut dyn FnMut(&mut Ctx, &RurClaim) -> Res<bool>,
-) -> Res<Option<RurClaim>> {
-    let d = basis.len();
     if d == 0 {
         return Ok(None);
     }
+    let width = q.n;
     // The separating form: the first a whose χ_t is square-free at the first permissible prime, else at the second.
+    let mut index = 0usize;
     let mut chosen = None;
     let mut tried_primes = 0;
     while chosen.is_none() && tried_primes < 2 {
-        let Some((p, ms)) = source.next(ctx)? else {
+        let Some(p) = word_prime(ctx, index)? else {
             return Ok(None);
         };
+        index += 1;
+        let Some(ms) = columns_mod(ctx, nc, p)? else {
+            continue;
+        };
         tried_primes += 1;
-        let tau = traces(ctx, &ms, basis, p)?;
+        let tau = traces(ctx, &ms, &q.basis, p)?;
         for a in 0..FORMS {
             let cs: Vec<u64> = (0..width).map(|v| pow_mod(a, v as u64, p)).collect();
-            if let Some(im) = images(ctx, d, &ms, &tau, one, &cs, keep, p)? {
+            if let Some(im) = images(ctx, q, &ms, &tau, nc.one, &cs, keep, p)? {
                 chosen = Some((a, p, im));
                 break;
             }
@@ -564,12 +527,16 @@ pub(crate) fn rur_from_source(
         let (p, im) = match pending.take() {
             Some(x) => x,
             None => {
-                let Some((p, ms)) = source.next(ctx)? else {
+                let Some(p) = word_prime(ctx, index)? else {
                     return Ok(None);
                 };
+                index += 1;
+                let Some(ms) = columns_mod(ctx, nc, p)? else {
+                    continue;
+                };
                 let cs: Vec<u64> = (0..width).map(|v| pow_mod(a, v as u64, p)).collect();
-                let tau = traces(ctx, &ms, basis, p)?;
-                match images(ctx, d, &ms, &tau, one, &cs, keep, p)? {
+                let tau = traces(ctx, &ms, &q.basis, p)?;
+                match images(ctx, q, &ms, &tau, nc.one, &cs, keep, p)? {
                     Some(im) => (p, im),
                     // χ_t is square-free over ℚ, so this prime divides its discriminant: set it aside.
                     None => continue,
@@ -609,9 +576,8 @@ pub(crate) fn rur_from_source(
             g: gq,
             cs: cs_q.clone(),
             eliminants: eq,
-            count: None,
         };
-        if prove(ctx, &claim)? {
+        if proven(ctx, &claim, d, inputs, nc)? {
             return Ok(Some(claim));
         }
         rounds += 1;

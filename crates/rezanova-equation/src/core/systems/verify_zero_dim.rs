@@ -34,13 +34,11 @@ use crate::core::decision::algebraic_coefficients::{Disk, disk_of};
 use crate::core::execution::{Code, Ctx, EqError, Res, measured};
 use crate::core::representation::evaluate::{EvaluationDomain, ExactValue};
 use crate::core::representation::expression::ExpressionStore;
-use crate::core::representation::solution_set::{Point, PointValue, SolutionSet};
-use crate::core::representation::transform::{CountCertificate, RurClaim};
-use crate::core::systems::cover::{homogenized_bound, rebuild};
+use crate::core::representation::solution_set::{Point, PointValue};
+use crate::core::representation::transform::RurClaim;
 use crate::core::systems::groebner::Poly;
 use crate::core::systems::modular_rur::NormalColumns;
-use crate::core::systems::monomial::Packing;
-use crate::core::systems::rur_check::{Substitution, eliminant_substitutes, eliminant_vanishes, modulo, prove_rur};
+use crate::core::systems::rur_check::{Substitution, eliminant_vanishes, modulo, prove_rur};
 use crate::core::systems::zero_dim::{AtRoot, Disks, Matrix, charpoly, meets, roots_of, square_free_part, univariate};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
@@ -167,7 +165,7 @@ pub fn verify_points_with_claim(
     domain: EvaluationDomain,
     claim: &RurClaim,
     d: usize,
-    nc: Option<&NormalColumns>,
+    nc: &NormalColumns,
     extended: &[Poly],
     points: &[Point],
     n: usize,
@@ -189,12 +187,7 @@ pub fn verify_points_with_claim(
         (|| -> Res<Vec<Eliminant>> {
             let mut out = Vec::with_capacity(n);
             for (v, chi) in claim.eliminants[..n].iter().enumerate() {
-                // W2e step 3: with no columns over ℚ, by substitution (the count is certified first).
-                let holds = match nc {
-                    Some(nc) => eliminant_vanishes(&mut store.ctx, nc, v, chi)?,
-                    None => eliminant_substitutes(&mut store.ctx, claim, v, chi)?,
-                };
-                if !holds {
+                if !eliminant_vanishes(&mut store.ctx, nc, v, chi)? {
                     return fail("an eliminant does not vanish at the solutions");
                 }
                 out.push(eliminant(store, chi)?);
@@ -203,52 +196,6 @@ pub fn verify_points_with_claim(
         })()
     })?;
     match_claimed(store, &taus, &eliminants, &claim.g1, &claim.g, points)
-}
-
-/// W2e step 3 (decision 85): a claim from the route with no basis over ℚ. Its count certificate is checked first,
-/// the homogenized bound recomputed or the solver's recipe followed over ℚ with the cover criterion checked here;
-/// then the representation, its eliminants by substitution, and the claimed points.
-#[allow(clippy::too_many_arguments)]
-pub fn verify_counted_claim(
-    store: &mut ExpressionStore,
-    domain: EvaluationDomain,
-    claim: &RurClaim,
-    count: &CountCertificate,
-    extended: &[Poly],
-    width: usize,
-    set: &SolutionSet,
-    n: usize,
-) -> Res<bool> {
-    let SolutionSet::Finite { points, .. } = set else {
-        return fail("expected a finite set");
-    };
-    let d = claim.f.len().saturating_sub(1);
-    let Some(k) = Packing::new(width) else {
-        return fail("the system is too wide for the certificate");
-    };
-    if d == 0 {
-        return fail("the representation has no solutions to count");
-    }
-    match count {
-        CountCertificate::Homogenized => {
-            let bound = measured!(
-                "v_homogenized",
-                store.ctx,
-                homogenized_bound(&mut store.ctx, extended, width)
-            )?;
-            if bound != Some(d) {
-                return fail("the homogenized bound does not hold");
-            }
-        }
-        CountCertificate::Recipe(steps) => {
-            match measured!("v_rebuild", store.ctx, rebuild(&mut store.ctx, k, extended, steps))? {
-                Ok(c) if c.count == Some(d) => {}
-                Ok(_) => return fail("the certified count differs from the representation's degree"),
-                Err(reason) => return fail(reason),
-            }
-        }
-    }
-    verify_points_with_claim(store, domain, claim, d, None, extended, points, n)
 }
 
 /// An eliminant's roots over ℂ, each with its monic irreducible factor.

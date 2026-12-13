@@ -247,6 +247,11 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **The verifier** redoes every reduction over ℚ and checks the cover criterion itself. A wrong trace can only make it fail, never make it accept.
     - **One modular basis is computed per answer.** The solver has already proven the trace, so the verifier never meets an unlucky prime.
     - Amends §8.6 step 3, where the verifier repeated the whole certificate.
+86. **Step 3 certifies the exact basis rather than avoiding it** (user: "Certified exact basis (Recommended)").
+    - **Why:** the route that used the modular basis only (commit 32/n) stopped on Eco-8, D1 and Cyclic-6 while proving the eliminants. Without the exact basis there are no exact multiplication matrices, and substituting the representation into a degree-D eliminant grows the coefficients at every Horner step. The cover certificate's rebuild over ℚ, once reduced, is the ideal's reduced basis: identical to Buchberger's on every case tested, at a fraction of its cost (Cyclic-6: 2·10⁶ units against Buchberger's stop at 2·10¹⁰; Cyclic-7: 4.8·10⁹ for the rebuild and 1.2·10⁷ for the reduction).
+    - **What:** the modular signature run, its recipe followed over ℚ with the cover criterion checked, then the reduction. It replaces Buchberger's grevlex basis in the solver, which keeps Buchberger only when no prime certifies. In the verifier it replaces the tracked cofactors and Buchberger's criterion, following the solver's recipe (decision 85). Step 2's machinery runs unchanged, eliminants by membership included, and answers stay byte-identical.
+    - **Dropped:** item 2a's homogenized check (decision 77 had moved it to step 3), and the solver's use of the modular basis alone.
+    - Amends §8.6 item 2 and the build's step 3.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1210,7 +1215,7 @@ Positive dimension has one case, Cyclic-4.
   - Proving a real piece empty waits for W3 (decision 75).
 - **Then:** the user brought F4, Gao–Volny–Wang (its 2010 ePrint version) and Noro's lecture notes, which cover Traverso's trace lifting and Noro–Yokoyama's modular RUR (the dossier's `literature-notes.md`, batches 8–10). The design follows in §8.6.
 
-### 8.6 Design (approved, decision 76; amended by decisions 77, 78, 84 and 85)
+### 8.6 Design (approved, decision 76; amended by decisions 77, 78, 84, 85 and 86)
 
 **What proves a zero-dimensional answer.** One rule replaces the cofactor-tracked basis, the verifier's Hermite recount and the inverted RUR:
 1. **The RUR in its rational form** (xᵢ = Qᵢ(t)/m′(t)):
@@ -1245,8 +1250,7 @@ Positive dimension has one case, Cyclic-4.
    - Targets: Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus and Eco-8.
 3. **The basis.**
    - A signature algorithm modulo each prime (decision 73): Gao–Volny–Wang in the g2 order, which processed the fewest J-pairs in its Table 3.2. Reductions are done one at a time, and F4-style batching (left open by Gao–Volny–Wang, §5) waits for a measurement that calls for it (decision 84).
-   - The solver uses the basis modulo primes only.
-   - The certificate of item 2b rebuilds it over ℚ. It replaces the tracked cofactors, both in the solver's route and in the verifier. The verifier follows the solver's trace and repeats the rebuild and the cover check itself (decision 85).
+   - The certificate of item 2b rebuilds it over ℚ, and the rebuilt basis, reduced, is the exact reduced basis (decision 86, which replaced "the solver uses the basis modulo primes only"). It replaces Buchberger's algorithm in the solver and the tracked cofactors in the verifier. The verifier follows the solver's trace and repeats the rebuild and the cover check itself (decision 85).
    - Targets: Katsura-8, Cyclic-7, ipp; also Katsura-7, D1 and Cyclic-6; and the cofactor costs of Heart, Boon and Eco-8.
 4. **Positive dimension (decision 75).** Over ℂ, Gianni–Trager–Zacharias splitting, with the independent variables read from the basis's leading terms. Real emptiness that is hard is refused until W3. Its design is written before that step, after Kredel–Weispfenning (source 30), which is still unread, is decided on.
 5. **Fast exact real-root isolation (decision 82),** after step 3. Its technique is chosen after reading, and the user decides before it is built. Targets: Reimer-5, Chandra-7, Bacillus.

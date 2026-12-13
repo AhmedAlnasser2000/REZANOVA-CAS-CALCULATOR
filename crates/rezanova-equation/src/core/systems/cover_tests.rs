@@ -2,7 +2,7 @@
 
 use rezanova_bigint::BigInt;
 
-use super::{homogenized_bound, rebuild};
+use super::{certified_basis, rebuild};
 use crate::core::algebra::modular::word_prime;
 use crate::core::algebra::rational::Rational;
 use crate::core::execution::Ctx;
@@ -202,24 +202,23 @@ fn tampered_recipes_fail_or_still_certify_the_true_basis() {
 }
 
 #[test]
-fn the_homogenized_bound_holds_without_solutions_at_infinity_only() {
+fn the_certified_basis_is_the_reduced_basis_buchberger_returns() {
+    // Decision 86: the rebuilt basis, reduced, is the ideal's reduced basis over ℚ, so it equals Buchberger's.
     let mut c = ctx();
-    // Katsura-3: eight solutions and none at infinity.
     let k3 = katsura3(&mut c);
-    assert_eq!(homogenized_bound(&mut c, &k3, 4).unwrap(), Some(8));
-    // x² + y² − 1, x² − y² − 1/2: four points, none at infinity (x² = 3/4, y² = 1/4).
-    let circle = vec![
-        poly(&mut c, &[(1, &[2, 0]), (1, &[0, 2]), (-1, &[0, 0])]),
-        poly(&mut c, &[(2, &[2, 0]), (-2, &[0, 2]), (-1, &[0, 0])]),
-    ];
-    assert_eq!(homogenized_bound(&mut c, &circle, 2).unwrap(), Some(4));
-    // xy − 1, x² − 1: two points, and (0 : 1 : 0) at infinity.
-    let hyperbola = vec![
-        poly(&mut c, &[(1, &[1, 1]), (-1, &[0, 0])]),
-        poly(&mut c, &[(1, &[2, 0]), (-1, &[0, 0])]),
-    ];
-    assert_eq!(homogenized_bound(&mut c, &hyperbola, 2).unwrap(), None);
-    // Cyclic-4 is positive-dimensional.
     let c4 = cyclic4(&mut c);
-    assert_eq!(homogenized_bound(&mut c, &c4, 4).unwrap(), None);
+    let over = vec![
+        poly(&mut c, &[(1, &[2, 0]), (-1, &[0, 1])]),
+        poly(&mut c, &[(1, &[1, 1]), (-1, &[0, 0])]),
+        poly(&mut c, &[(1, &[0, 2]), (-1, &[1, 0])]),
+    ];
+    let none = vec![
+        poly(&mut c, &[(1, &[1]), (-1, &[0])]),
+        poly(&mut c, &[(1, &[1]), (-2, &[0])]),
+    ];
+    for (inputs, n) in [(k3, 4), (c4, 4), (over, 2), (none, 1)] {
+        let (basis, steps) = certified_basis(&mut c, &inputs, n).unwrap().expect("a prime certifies");
+        assert_eq!(basis, groebner(&mut c, Order::Grevlex, &inputs).unwrap());
+        assert!(!steps.is_empty());
+    }
 }

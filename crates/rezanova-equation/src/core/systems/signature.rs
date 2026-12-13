@@ -112,6 +112,10 @@ pub struct Leads {
     by_input: Vec<Vec<usize>>,
 }
 
+/// An exponent overflowed its field of the packing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Overflow;
+
 /// A candidate: its signature, the leading monomial of its v before reduction, and its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cand {
@@ -201,14 +205,14 @@ impl Leads {
         (false, work)
     }
 
-    /// The J-pair of elements j and k (`same`: their ratios are equal), or `None` when there is none. `Err(())` when an
+    /// The J-pair of elements j and k (`same`: their ratios are equal), or `None` when there is none. `Err(Overflow)` when an
     /// exponent overflows.
-    pub fn jpair(&self, j: usize, k: usize, same: bool) -> Result<Option<Cand>, ()> {
+    pub fn jpair(&self, j: usize, k: usize, same: bool) -> Result<Option<Cand>, Overflow> {
         let p = &self.k;
         let t = p.lcm(self.lms[j], self.lms[k]);
         let (tj, tk) = (p.quotient(t, self.lms[j]), p.quotient(t, self.lms[k]));
-        let sj = self.sigs[j].times(p, tj).ok_or(())?;
-        let sk = self.sigs[k].times(p, tk).ok_or(())?;
+        let sj = self.sigs[j].times(p, tj).ok_or(Overflow)?;
+        let sk = self.sigs[k].times(p, tk).ok_or(Overflow)?;
         let (sig, of, m) = match sj.order(&sk) {
             Ordering::Greater => (sj, j, tj),
             Ordering::Less => (sk, k, tk),
@@ -225,11 +229,11 @@ impl Leads {
         }))
     }
 
-    /// The signature of the principal syzygy v_k·u_j − v_j·u_k, when it is known from leading data. `Err(())` when an
+    /// The signature of the principal syzygy v_k·u_j − v_j·u_k, when it is known from leading data. `Err(Overflow)` when an
     /// exponent overflows.
-    pub fn principal(&self, j: usize, k: usize, same: bool) -> Result<Option<Sig>, ()> {
-        let a = self.sigs[j].times(&self.k, self.lms[k]).ok_or(())?;
-        let b = self.sigs[k].times(&self.k, self.lms[j]).ok_or(())?;
+    pub fn principal(&self, j: usize, k: usize, same: bool) -> Result<Option<Sig>, Overflow> {
+        let a = self.sigs[j].times(&self.k, self.lms[k]).ok_or(Overflow)?;
+        let b = self.sigs[k].times(&self.k, self.lms[j]).ok_or(Overflow)?;
         Ok(match a.order(&b) {
             Ordering::Greater => Some(a),
             Ordering::Less => Some(b),
@@ -359,13 +363,13 @@ fn run(ctx: &mut Ctx, k: Packing, inputs: &[ModPoly], p: u64) -> Res<Result<ModR
             match leads.principal(j, idx, same) {
                 Ok(Some(s)) => ctx.tick(leads.add_syzygy(s))?,
                 Ok(None) => {}
-                Err(()) => return Ok(Err(Stop::Overflow)),
+                Err(Overflow) => return Ok(Err(Stop::Overflow)),
             }
         }
         for j in 0..idx {
             let jp = match leads.jpair(j, idx, elements[j].lcu == elements[idx].lcu) {
                 Ok(x) => x,
-                Err(()) => return Ok(Err(Stop::Overflow)),
+                Err(Overflow) => return Ok(Err(Stop::Overflow)),
             };
             if let Some(jp) = jp {
                 let (covered, work) = leads.covered(&jp.sig, jp.lmv);

@@ -15,10 +15,9 @@ use crate::core::parameters::tree::SEMIALGEBRAIC;
 use crate::core::representation::expression::{ExprId, ExpressionStore, Node};
 use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
-use crate::core::representation::transform::RurClaim;
 use crate::core::systems::eliminate::decide_by_elimination;
 use crate::core::systems::linear::{decide_linear, is_linear};
-use crate::core::systems::polynomial::{SystemResult, decide_polynomial_system};
+use crate::core::systems::polynomial::{SystemClaims, SystemResult, decide_polynomial_system};
 
 fn incomplete(reason: String) -> EquationOutcome {
     EquationOutcome::IncompleteImplementation(reason)
@@ -89,10 +88,10 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
                 owners::SYSTEMS
             )));
         }
-        let (result, claim) = decide_polynomial_system(store, problem, &atoms)?;
+        let (result, claims) = decide_polynomial_system(store, problem, &atoms)?;
         return Ok(match result {
             SystemResult::Refused(r) => incomplete(r),
-            SystemResult::Cases(cases) => with_claim(case_outcome(store, problem, &cases)?, claim),
+            SystemResult::Cases(cases) => with_claim(case_outcome(store, problem, &cases)?, claims),
         });
     }
     let cases = decide_linear(store, problem, &vars, &atoms)?;
@@ -126,11 +125,12 @@ pub fn targets_in_kernel(store: &mut ExpressionStore, problem: &RelationProblem)
     Ok(false)
 }
 
-/// W2e step 2 (decision 79): the zero-dimensional route's proven representation, kept with the outcome for the
-/// verifier (in memory only).
-fn with_claim(mut outcome: EquationOutcome, claim: Option<RurClaim>) -> EquationOutcome {
-    if let (EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof }, Some(c)) = (&mut outcome, claim) {
-        proof.rur = Some(std::sync::Arc::new(c));
+/// W2e steps 2 and 3 (decisions 79, 85): the zero-dimensional route's proven representation and the recipe of the
+/// certified basis, kept with the outcome for the verifier (in memory only).
+fn with_claim(mut outcome: EquationOutcome, claims: SystemClaims) -> EquationOutcome {
+    if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
+        proof.rur = claims.rur.map(std::sync::Arc::new);
+        proof.recipe = claims.recipe.map(std::sync::Arc::new);
     }
     outcome
 }

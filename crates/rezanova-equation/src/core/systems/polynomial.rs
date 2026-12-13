@@ -16,7 +16,7 @@ use rezanova_bigint::BigInt;
 
 use crate::core::algebra::rational::{r_negate, rational};
 use crate::core::decision::rational_form::owners;
-use crate::core::execution::{Res, measured};
+use crate::core::execution::{Ctx, Res};
 use crate::core::parameters::cells::ParamCase;
 use crate::core::parameters::mpoly::{MPoly, exps};
 use crate::core::parameters::solve::decide_parametric_problem;
@@ -29,8 +29,9 @@ use crate::core::representation::solution_set::{
     Endpoint, EquationOutcome, PointValue, SolutionSet, finite_set, value_expression,
 };
 use crate::core::representation::transform::RurClaim;
+use crate::core::systems::cover::certified_basis;
 use crate::core::systems::groebner::{Order, Poly, Term, groebner};
-use crate::core::systems::signature_route::signature_points;
+use crate::core::systems::signature::Step;
 use crate::core::systems::zero_dim::{quotient, zero_dimensional_points};
 
 /// A system's cases, or why there are none.
@@ -136,14 +137,32 @@ fn is_one(g: &[Poly]) -> bool {
     g.len() == 1 && g[0].len() == 1 && g[0][0].e.iter().all(|v| *v == 0)
 }
 
+/// What a decided system leaves the verifier (in memory only).
+#[derive(Clone, Debug, Default)]
+pub struct SystemClaims {
+    /// W2e step 2 (decision 79): the zero-dimensional route's proven representation, when it took the modular route.
+    pub rur: Option<RurClaim>,
+    /// W2e step 3 (decisions 85, 86): the recipe that certified the basis of the system the verifier checks (the
+    /// equations with the exclusions' extra unknowns).
+    pub recipe: Option<Vec<Step>>,
+}
+
+/// W2e step 3 (decision 86): the reduced grevlex basis, certified from a signature run modulo a prime when one
+/// certifies (with its recipe), else by Buchberger's algorithm. Both give the same basis.
+fn basis(ctx: &mut Ctx, inputs: &[Poly], width: usize) -> Res<(Vec<Poly>, Option<Vec<Step>>)> {
+    if let Some((b, steps)) = certified_basis(ctx, inputs, width)? {
+        return Ok((b, Some(steps)));
+    }
+    Ok((groebner(ctx, Order::Grevlex, inputs)?, None))
+}
+
 /// A system of polynomial equations without parameters (`decidePolynomialSystem`).
 /// W2d profile section (feature `profile` only): the work of `decide_polynomial_system`.
-/// W2e step 2: with the zero-dimensional route's proven representation, when it took the modular route (decision 79).
 pub fn decide_polynomial_system(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
-) -> Res<(SystemResult, Option<RurClaim>)> {
+) -> Res<(SystemResult, SystemClaims)> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
@@ -158,42 +177,27 @@ fn decide_polynomial_system_profiled(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
-) -> Res<(SystemResult, Option<RurClaim>)> {
+) -> Res<(SystemResult, SystemClaims)> {
     let n = problem.targets.len();
     let targets = &problem.targets;
     let (plain, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
     let none = finite_set(targets, Vec::new())?;
-    // W2e step 3: zero-dimensional systems first take the route with no basis over ℚ (spec §8.6).
-    let inputs = if width == n { &plain } else { &extended };
-    let routed = measured!(
-        "zd_signature",
-        store.ctx,
-        signature_points(store, &plain, inputs, n, width, problem.domain)
-    )?;
-    if let Some(r) = routed {
-        return Ok((
-            SystemResult::Cases(vec![ParamCase {
-                conditions: Vec::new(),
-                set: finite_set(targets, r.points)?,
-            }]),
-            r.claim,
-        ));
-    }
-    let g = groebner(&mut store.ctx, Order::Grevlex, &plain)?;
+    let (g, plain_recipe) = basis(&mut store.ctx, &plain, n)?;
     if is_one(&g) {
+        let recipe = if width == n { plain_recipe } else { None };
         return Ok((
             SystemResult::Cases(vec![ParamCase {
                 conditions: Vec::new(),
                 set: none,
             }]),
-            None,
+            SystemClaims { rur: None, recipe },
         ));
     }
     if quotient(&mut store.ctx, Order::Grevlex, &g, n)?.is_some() {
-        let h = if width == n {
-            g
+        let (h, recipe) = if width == n {
+            (g, plain_recipe)
         } else {
-            groebner(&mut store.ctx, Order::Grevlex, &extended)?
+            basis(&mut store.ctx, &extended, width)?
         };
         if is_one(&h) {
             return Ok((
@@ -201,7 +205,7 @@ fn decide_polynomial_system_profiled(
                     conditions: Vec::new(),
                     set: none,
                 }]),
-                None,
+                SystemClaims { rur: None, recipe },
             ));
         }
         let Some(q) = quotient(&mut store.ctx, Order::Grevlex, &h, width)? else {
@@ -210,7 +214,7 @@ fn decide_polynomial_system_profiled(
                     "{}: an exclusion made a finite system infinite",
                     owners::SYSTEMS
                 )),
-                None,
+                SystemClaims::default(),
             ));
         };
         let inputs = if width == n { &plain } else { &extended };
@@ -220,10 +224,10 @@ fn decide_polynomial_system_profiled(
                 conditions: Vec::new(),
                 set: finite_set(targets, r.points)?,
             }]),
-            r.claim,
+            SystemClaims { rur: r.claim, recipe },
         ));
     }
-    Ok((triangular(store, problem, atoms)?, None))
+    Ok((triangular(store, problem, atoms)?, SystemClaims::default()))
 }
 
 fn refuse(detail: &str) -> SystemResult {

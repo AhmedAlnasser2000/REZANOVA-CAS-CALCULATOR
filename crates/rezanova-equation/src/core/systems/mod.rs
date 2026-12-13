@@ -10,7 +10,6 @@ pub mod monomial;
 pub mod polynomial;
 pub mod rur_check;
 pub mod signature;
-pub mod signature_route;
 pub mod solve;
 pub mod verify;
 pub mod verify_nonlinear;

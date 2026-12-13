@@ -30,12 +30,13 @@ use crate::core::representation::solution_set::{
     EquationOutcome, Point, PointValue, SolutionSet, finite_set, normalize_set, value_expression,
 };
 use crate::core::representation::transform::RurClaim;
-use crate::core::systems::groebner::{Order, check_cofactors, groebner_tracked, is_groebner, reduce};
+use crate::core::systems::cover::{rebuild, reduced_over_q};
+use crate::core::systems::groebner::{Order, Poly, check_cofactors, groebner_tracked, is_groebner, reduce};
 use crate::core::systems::modular_rur::normal_columns;
+use crate::core::systems::monomial::Packing;
 use crate::core::systems::polynomial::system_polys;
-use crate::core::systems::verify_zero_dim::{
-    verify_counted_claim, verify_points_in_number_field, verify_points_with_claim,
-};
+use crate::core::systems::signature::Step;
+use crate::core::systems::verify_zero_dim::{verify_points_in_number_field, verify_points_with_claim};
 use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
@@ -49,17 +50,20 @@ fn fail<T>(reason: &'static str) -> Res<T> {
 /// (`verifyPolynomialCertificate`).
 /// W2d profile section (feature `profile` only): the work of `verify_polynomial_certificate`.
 /// W2e step 2 (decision 79): with the solver's `claim`, the representation is checked, not recomputed.
+/// W2e step 3 (decisions 85, 86): with the solver's `recipe`, the basis is rebuilt over ℚ from it and certified by the
+/// cover criterion, in place of the tracked cofactors and Buchberger's criterion.
 pub fn verify_polynomial_certificate(
     store: &mut ExpressionStore,
     problem: &RelationProblem,
     atoms: &[ParamAtom],
     set: &SolutionSet,
     claim: Option<&RurClaim>,
+    recipe: Option<&Vec<Step>>,
 ) -> Res<bool> {
     #[cfg(feature = "profile")]
     crate::core::profile::open();
     let start = store.ctx.usage().0;
-    let r = verify_polynomial_certificate_profiled(store, problem, atoms, set, claim);
+    let r = verify_polynomial_certificate_profiled(store, problem, atoms, set, claim, recipe);
     #[cfg(feature = "profile")]
     crate::core::profile::close("systems_verify", store.ctx.usage().0 - start);
     let _ = start;
@@ -72,25 +76,48 @@ fn verify_polynomial_certificate_profiled(
     atoms: &[ParamAtom],
     set: &SolutionSet,
     claim: Option<&RurClaim>,
+    recipe: Option<&Vec<Step>>,
 ) -> Res<bool> {
     let n = problem.targets.len();
     let (_, extended, width) = system_polys(store, n, atoms, Order::Grevlex)?;
-    // W2e step 3: a claim counted without a basis over ℚ is checked without one (decision 85).
-    if let Some(claim) = claim
-        && let Some(count) = &claim.count
-    {
-        return measured!(
-            "v_counted",
-            store.ctx,
-            verify_counted_claim(store, problem.domain, claim, count, &extended, width, set, n)
-        );
-    }
+    let polys = match recipe {
+        Some(steps) => {
+            let Some(k) = Packing::new(width) else {
+                return fail("the system is too wide for the recipe");
+            };
+            // W2e step 3 sections (feature `profile` only).
+            let certified = match measured!("v_rebuild", store.ctx, rebuild(&mut store.ctx, k, &extended, steps))? {
+                Ok(c) => c,
+                Err(reason) => return fail(reason),
+            };
+            match measured!(
+                "v_reduce_q",
+                store.ctx,
+                reduced_over_q(&mut store.ctx, &k, &certified.minimal)
+            )? {
+                Some(b) => b,
+                None => return fail("an exponent overflows"),
+            }
+        }
+        None => {
+            let Some(b) = tracked_basis(store, &extended)? else {
+                return Ok(false);
+            };
+            b
+        }
+    };
+    finish(store, problem, set, claim, &extended, width, n, polys)
+}
+
+/// The basis with tracked cofactors, checked: each element is its cofactors' combination, each input reduces to zero,
+/// and Buchberger's criterion holds. `None` when an input does not reduce to zero.
+fn tracked_basis(store: &mut ExpressionStore, extended: &[Poly]) -> Res<Option<Vec<Poly>>> {
     // W2e Gate 0 sections (feature `profile` only): each step of the verifier, apart from the solver's own.
-    let g = groebner_tracked(&mut store.ctx, Order::Grevlex, &extended, true)?;
+    let g = groebner_tracked(&mut store.ctx, Order::Grevlex, extended, true)?;
     measured!("v_cofactors", store.ctx, {
         (|| -> Res<()> {
             for t in &g {
-                check_cofactors(&mut store.ctx, Order::Grevlex, &extended, t)?;
+                check_cofactors(&mut store.ctx, Order::Grevlex, extended, t)?;
             }
             Ok(())
         })()
@@ -98,7 +125,7 @@ fn verify_polynomial_certificate_profiled(
     let polys: Vec<_> = g.iter().map(|t| t.p.clone()).collect();
     let reduced = measured!("v_reduce", store.ctx, {
         (|| -> Res<bool> {
-            for f in &extended {
+            for f in extended {
                 if !reduce(&mut store.ctx, Order::Grevlex, f, &polys)?.is_empty() {
                     return Ok(false);
                 }
@@ -116,6 +143,21 @@ fn verify_polynomial_certificate_profiled(
     )? {
         return fail("the basis fails Buchberger’s criterion");
     }
+    Ok(Some(polys))
+}
+
+/// The rest of the certificate, over a certified basis `polys` of `extended`.
+#[allow(clippy::too_many_arguments)]
+fn finish(
+    store: &mut ExpressionStore,
+    problem: &RelationProblem,
+    set: &SolutionSet,
+    claim: Option<&RurClaim>,
+    extended: &[Poly],
+    width: usize,
+    n: usize,
+    polys: Vec<Poly>,
+) -> Res<bool> {
     let SolutionSet::Finite { points, .. } = set else {
         return fail("expected a finite set");
     };
@@ -138,7 +180,7 @@ fn verify_polynomial_certificate_profiled(
         return measured!(
             "v_points",
             store.ctx,
-            verify_points_with_claim(store, problem.domain, claim, d, Some(&nc), &extended, points, n)
+            verify_points_with_claim(store, problem.domain, claim, d, &nc, extended, points, n)
         );
     }
     let vars = measured!("v_multiplication", store.ctx, {
@@ -166,7 +208,7 @@ fn verify_polynomial_certificate_profiled(
     measured!(
         "v_points",
         store.ctx,
-        verify_points_in_number_field(store, problem.domain, &vars, rank, &extended, points, n)
+        verify_points_in_number_field(store, problem.domain, &vars, rank, extended, points, n)
     )
 }
 

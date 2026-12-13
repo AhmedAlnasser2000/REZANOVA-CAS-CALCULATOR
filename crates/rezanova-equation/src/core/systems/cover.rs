@@ -1,4 +1,4 @@
-//! W2e step 3 (spec §8.6 item 2b; decisions 72, 85): the cover certificate over ℚ.
+//! W2e step 3 (spec §8.6 item 2b; decisions 72, 85, 86): the cover certificate over ℚ, and the certified basis.
 //!
 //! The recipe of a signature run modulo p (`signature.rs`) is followed over ℚ: each step's candidate (an input
 //! (Eᵢ, gᵢ), or t times an element already rebuilt) is reduced regularly with exact integer arithmetic. So every
@@ -11,6 +11,10 @@
 //! is checked on every J-pair of the rebuilt elements, with their exact leading data. When it holds, the rebuilt pairs
 //! are a strong Gröbner basis of M, so their v's are a Gröbner basis of the ideal (Proposition 2.2), whatever the
 //! prime and whatever the recipe. A recipe that does not lead there fails here; it never passes a wrong basis.
+//!
+//! Decision 86: the certified basis, reduced, is the ideal's reduced Gröbner basis over ℚ, the one Buchberger's
+//! algorithm returns. It replaces that algorithm in the solver, and the tracked cofactors in the verifier, which
+//! follows the solver's recipe (decision 85).
 
 use std::collections::BinaryHeap;
 
@@ -19,12 +23,16 @@ use rezanova_bigint::BigInt;
 use crate::core::algebra::integer::{iexact, igcd, imul, isub};
 use crate::core::algebra::modular::word_prime;
 use crate::core::algebra::rational::{Rational, r_multiply, r_subtract, rational};
-use crate::core::execution::{Ctx, Res};
+use crate::core::execution::{Ctx, Res, measured};
 use crate::core::systems::groebner::{Order, Term, compare_monomials};
 use crate::core::systems::monomial::{Mono, MonoMap, Packing};
 use crate::core::systems::signature::{
-    Leads, Outcome, Sig, Source, Step, input_mod, normal_set, reduced_basis, signature_basis,
+    Leads, Outcome, Overflow, Sig, Source, Step, input_mod, normal_set, signature_basis,
 };
+
+/// Primes tried before the caller keeps Buchberger's algorithm (a prime whose run is not certified over ℚ is set
+/// aside).
+const PRIMES: usize = 3;
 
 /// An integer polynomial, primitive, terms decreasing.
 type IntPoly = Vec<(Mono, BigInt)>;
@@ -45,6 +53,9 @@ pub struct Certified {
     pub lms: Vec<Mono>,
     /// The dimension of the quotient, when finite.
     pub count: Option<usize>,
+    /// One rebuilt v for each minimal leading monomial (primitive integer polynomials, increasing leading monomial):
+    /// a minimal Gröbner basis of the ideal.
+    pub minimal: Vec<Vec<(Mono, BigInt)>>,
 }
 
 /// Why a recipe failed.
@@ -85,9 +96,13 @@ fn ratio(ctx: &mut Ctx, v: &IntPoly, lcu: &Rational) -> Res<Rational> {
     r_multiply(ctx, &l, &inv)
 }
 
+/// A reducer: the pair, the multiplier, and whether its signature equals the candidate's.
+type Reducer = Option<(usize, Mono, bool)>;
+
 /// A regular reducer of the term c·m (see `signature::regular_reducer`): strict ones first, then at the top one of
 /// equal signature whose use keeps lc(u) nonzero. Returns the pair, the multiplier, and the new lc(u) for an
 /// equal-signature one.
+#[allow(clippy::too_many_arguments)]
 fn regular_reducer(
     ctx: &mut Ctx,
     k: &Packing,
@@ -97,7 +112,7 @@ fn regular_reducer(
     top: bool,
     lcu: &Rational,
     c: &BigInt,
-) -> Res<Result<Option<(usize, Mono, bool)>, Failure>> {
+) -> Res<Result<Reducer, Failure>> {
     let mut equal = None;
     for (j, e) in pairs.iter().enumerate() {
         let lm = e.v[0].0;
@@ -277,7 +292,7 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
                     match leads.principal(j, idx, same) {
                         Ok(Some(s)) => ctx.tick(leads.add_syzygy(s))?,
                         Ok(None) => {}
-                        Err(()) => return Ok(Err("an exponent overflows")),
+                        Err(Overflow) => return Ok(Err("an exponent overflows")),
                     }
                 }
             }
@@ -295,7 +310,7 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
             let same = pairs[j].ratio == pairs[i].ratio;
             let jp = match leads.jpair(j, i, same) {
                 Ok(x) => x,
-                Err(()) => return Ok(Err("an exponent overflows")),
+                Err(Overflow) => return Ok(Err("an exponent overflows")),
             };
             if let Some(jp) = jp {
                 let (covered, work) = leads.covered(&jp.sig, jp.lmv);
@@ -306,79 +321,160 @@ pub fn rebuild(ctx: &mut Ctx, k: Packing, inputs: &[Vec<Term>], steps: &[Step]) 
             }
         }
     }
+    let mut order: Vec<usize> = (0..pairs.len()).collect();
+    order.sort_by(|&a, &b| pairs[a].v[0].0.cmp(&pairs[b].v[0].0).then(a.cmp(&b)));
     let mut lms: Vec<Mono> = Vec::new();
-    let mut all = leads.lms.clone();
-    all.sort();
-    for m in all {
+    let mut minimal = Vec::new();
+    for i in order {
+        let m = pairs[i].v[0].0;
         if !lms.iter().any(|&l| k.divides(l, m)) {
             lms.push(m);
+            minimal.push(std::mem::take(&mut pairs[i].v));
         }
     }
     let count = normal_set(ctx, &k, &lms)?.map(|b| b.len());
-    Ok(Ok(Certified { lms, count }))
+    Ok(Ok(Certified { lms, count, minimal }))
 }
 
-/// Spec §8.6 item 2a: an upper bound on dim ℚ[x]/I from one homogeneous basis modulo a prime, or `None` when the check
-/// does not apply. With h the homogenizing variable, last in grevlex, and J = ⟨fʰ⟩ ⊆ ℚ[x, h]:
-/// - D = dim ℚ[x]/I is the limit of dim ℚ[x]_{≤d}/I_{≤d} = H_{Iʰ}(d), and Jᵈ ⊆ (Iʰ)ᵈ, so D ≤ H_J(d) for d large;
-/// - H_J(d) = (monomials of degree d) − rank of J's Macaulay matrix in degree d, whose integer rank modulo p is at most
-///   its rank over ℚ, so H_J(d) ≤ H_{J mod p}(d) (any p dividing no denominator);
-/// - every element the run builds lies in J mod p, so H_{J mod p}(d) is at most the number of degree-d monomials
-///   outside the ideal of the run's leading monomials;
-/// - when none of those involves h, that number is the count of monomials of degree at most d in x outside the
-///   dehomogenized ideal, which is the finite normal set's size N once d passes its largest degree.
-///
-/// So D ≤ N. Nothing is assumed of the prime, and an incomplete basis only makes N larger. Systems with solutions at
-/// infinity have h in some leading monomial (or N above D) and are refused.
-pub fn homogenized_bound(ctx: &mut Ctx, inputs: &[Vec<Term>], n: usize) -> Res<Option<usize>> {
-    let (Some(kh), Some(k)) = (Packing::new(n + 1), Packing::new(n)) else {
+/// The reduced Gröbner basis over ℚ from a certified minimal one: each element's tail fully reduced by the elements
+/// already reduced, in increasing leading monomial (a tail's terms are below its leading monomial, so their reducers
+/// come earlier), then made monic. Returned by decreasing leading monomial, as `groebner::groebner` returns it.
+pub fn reduced_over_q(ctx: &mut Ctx, k: &Packing, minimal: &[Vec<(Mono, BigInt)>]) -> Res<Option<Vec<Vec<Term>>>> {
+    let mut done: Vec<IntPoly> = Vec::with_capacity(minimal.len());
+    for g in minimal {
+        let Some(tail) = reduce_plain(ctx, k, &done, &g[1..])? else {
+            return Ok(None);
+        };
+        let lead = g[0].1.clone();
+        // Tail and lead share the factor the fraction-free reduction applied: tail = a·(true tail) with lead·a.
+        let (a, tail) = tail;
+        let lead = imul(ctx, &lead, &a)?;
+        let mut r = vec![(g[0].0, lead)];
+        r.extend(tail);
+        let mut content = BigInt::ZERO;
+        for (_, x) in &r {
+            content = igcd(ctx, &content, x)?;
+        }
+        if content != BigInt::ONE && !content.is_zero() {
+            for (_, x) in &mut r {
+                *x = iexact(ctx, x, &content)?;
+            }
+        }
+        done.push(r);
+    }
+    let mut out = Vec::with_capacity(done.len());
+    for g in done.iter().rev() {
+        let mut terms = Vec::with_capacity(g.len());
+        for (m, c) in g {
+            terms.push(Term {
+                e: k.unpack(*m),
+                c: rational(ctx, c.clone(), g[0].1.clone())?,
+            });
+        }
+        out.push(terms);
+    }
+    out.sort_by(|a, b| compare_monomials(Order::Grevlex, &b[0].e, &a[0].e));
+    Ok(Some(out))
+}
+
+/// Full reduction of `v` by `reducers` (no signatures), fraction-free: the result is a·v's normal form for the integer
+/// a returned with it. `None` when an exponent overflows.
+fn reduce_plain(
+    ctx: &mut Ctx,
+    k: &Packing,
+    reducers: &[IntPoly],
+    v: &[(Mono, BigInt)],
+) -> Res<Option<(BigInt, IntPoly)>> {
+    let mut acc: MonoMap<BigInt> = MonoMap::default();
+    let mut heap: BinaryHeap<Mono> = BinaryHeap::with_capacity(v.len());
+    for (m, c) in v {
+        acc.insert(*m, c.clone());
+        heap.push(*m);
+    }
+    let mut out: IntPoly = Vec::new();
+    let mut scale = BigInt::ONE;
+    while let Some(m) = heap.pop() {
+        let Some(c) = acc.remove(&m) else { continue };
+        if c.is_zero() {
+            continue;
+        }
+        ctx.tick(reducers.len() as u64 / 8 + 1)?;
+        let Some(r) = reducers.iter().find(|r| k.divides(r[0].0, m)) else {
+            out.push((m, c));
+            continue;
+        };
+        let t = k.quotient(m, r[0].0);
+        let (a, b) = scalars(ctx, &c, &r[0].1)?;
+        if a != BigInt::ONE {
+            for x in acc.values_mut() {
+                *x = imul(ctx, x, &a)?;
+            }
+            for (_, x) in &mut out {
+                *x = imul(ctx, x, &a)?;
+            }
+            scale = imul(ctx, &scale, &a)?;
+        }
+        for (mr, x) in &r[1..] {
+            let Some(mm) = k.mul(t, *mr) else {
+                return Ok(None);
+            };
+            let sub = imul(ctx, &b, x)?;
+            let entry = acc.entry(mm).or_insert_with(|| {
+                heap.push(mm);
+                BigInt::ZERO
+            });
+            *entry = isub(ctx, entry, &sub)?;
+        }
+    }
+    Ok(Some((scale, out)))
+}
+
+/// A certified reduced basis over ℚ and the recipe that certified it.
+pub type CertifiedBasis = (Vec<Vec<Term>>, Vec<Step>);
+
+/// W2e step 3 (decision 86): the reduced Gröbner basis of `inputs` over ℚ in grevlex (`width` variables), certified,
+/// with the recipe that certified it. Modulo each of the first few primes for which every input is permissible:
+/// the signature run (`signature.rs`), its recipe followed over ℚ with the cover criterion checked (`rebuild`), and the
+/// certified basis reduced. The reduced basis of an ideal is unique, so this is exactly what Buchberger's algorithm
+/// (`groebner::groebner`) returns. `None` when no prime certifies (the caller keeps Buchberger's algorithm).
+pub fn certified_basis(ctx: &mut Ctx, inputs: &[Vec<Term>], width: usize) -> Res<Option<CertifiedBasis>> {
+    let Some(k) = Packing::new(width) else {
         return Ok(None);
     };
+    if inputs.is_empty() || inputs.iter().flatten().any(|t| k.pack(&t.e).is_none()) {
+        return Ok(None);
+    }
     let mut index = 0;
-    let (p, hom) = loop {
+    let mut tried = 0;
+    while tried < PRIMES {
         let Some(p) = word_prime(ctx, index)? else {
             return Ok(None);
         };
         index += 1;
-        let mut hom = Vec::with_capacity(inputs.len());
+        let mut modular = Vec::with_capacity(inputs.len());
         for f in inputs {
-            let degree = f.iter().map(|t| t.e.iter().sum::<u64>()).max().unwrap_or(0);
-            let mut h: Vec<Term> = f
-                .iter()
-                .map(|t| {
-                    let mut e = t.e.clone();
-                    e.push(degree - t.e.iter().sum::<u64>());
-                    Term { e, c: t.c.clone() }
-                })
-                .collect();
-            h.sort_by(|a, b| compare_monomials(Order::Grevlex, &b.e, &a.e));
-            match input_mod(ctx, &kh, &h, p)? {
-                Some(m) => hom.push(m),
+            match input_mod(ctx, &k, f, p)? {
+                Some(m) => modular.push(m),
                 None => break,
             }
         }
-        if hom.len() == inputs.len() {
-            break (p, hom);
+        if modular.len() < inputs.len() {
+            continue;
         }
-    };
-    let Some(run) = signature_basis(ctx, kh, &hom, p)? else {
-        return Ok(None);
-    };
-    let Some(reduced) = reduced_basis(ctx, &kh, &run)? else {
-        return Ok(None);
-    };
-    let mut lms = Vec::with_capacity(reduced.len());
-    for g in &reduced {
-        let e = kh.unpack(g[0].0);
-        if e[n] > 0 {
-            return Ok(None);
-        }
-        let Some(m) = k.pack(&e[..n]) else {
+        tried += 1;
+        // W2e step 3 sections (feature `profile` only).
+        let Some(run) = measured!("sig_basis", ctx, signature_basis(ctx, k, &modular, p))? else {
             return Ok(None);
         };
-        lms.push(m);
+        let Ok(certified) = measured!("sig_rebuild", ctx, rebuild(ctx, k, inputs, &run.steps))? else {
+            continue;
+        };
+        let Some(basis) = measured!("sig_reduce", ctx, reduced_over_q(ctx, &k, &certified.minimal))? else {
+            return Ok(None);
+        };
+        return Ok(Some((basis, run.steps)));
     }
-    Ok(normal_set(ctx, &k, &lms)?.map(|b| b.len()))
+    Ok(None)
 }
 
 #[cfg(test)]
