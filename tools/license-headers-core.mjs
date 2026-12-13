@@ -27,6 +27,11 @@ function marker(repoPath) {
   return repoPath.endsWith('.py') ? '#' : '//';
 }
 
+/** Escapes every character that has a meaning in a regular expression. */
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&');
+}
+
 /** The two header lines for a file, in its comment style. */
 export function headerLines(repoPath, year = 2026) {
   const mark = marker(repoPath);
@@ -54,7 +59,7 @@ export function checkFileText(repoPath, text) {
   let top = 0;
   if (SHEBANG.test(lines[0] ?? '')) top += 1;
   if (ENVIRONMENT_COMMENT.test(lines[top] ?? '')) top += 1;
-  const mark = marker(repoPath).replace(/\//gu, '\\/');
+  const mark = escapeRegExp(marker(repoPath));
   const spdx = new RegExp(`^${mark} SPDX-License-Identifier: Apache-2\\.0$`, 'u');
   const copyright = new RegExp(`^${mark} Copyright \\(c\\) \\d{4} Ahmed Faisal Alnasser$`, 'u');
   if (spdx.test(lines[top] ?? '') && copyright.test(lines[top + 1] ?? '')) return errors;
