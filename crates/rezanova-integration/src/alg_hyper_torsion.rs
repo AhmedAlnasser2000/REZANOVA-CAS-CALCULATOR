@@ -176,6 +176,35 @@ pub fn hyper_torsion(
         return Ok(HyperTorsion::Principal(class));
     }
     let order = torsion_order(ctx, s, curve, divisor)?;
+    finish(ctx, s, model, class, order)
+}
+
+/// [`hyper_torsion`] from screens already taken (G13's shared primes).
+pub fn hyper_torsion_at(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    model: &Model<'_>,
+    divisor: &Divisor,
+    order: TorsionOrder,
+) -> Res<HyperTorsion> {
+    if divisor.degree != 0 {
+        return Ok(HyperTorsion::NonzeroDegree);
+    }
+    let class = class_of(ctx, s, curve, model, divisor)?;
+    if principal_class(ctx, model, &class)? {
+        return Ok(HyperTorsion::Principal(class));
+    }
+    finish(ctx, s, model, class, order)
+}
+
+fn finish(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    model: &Model<'_>,
+    class: Class,
+    order: TorsionOrder,
+) -> Res<HyperTorsion> {
     if order.refuted() || order.outside_mazur(s)? {
         return Ok(HyperTorsion::Refuted(class, order));
     }

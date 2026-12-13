@@ -95,6 +95,10 @@
 //!   anchor at infinity (one Riemann–Roch space of bounded degree per step), with the factored witness;
 //! - L33 [`alg_torsion`] (PORT4 G12): torsion on any curve (Katz's primes, then the doubling at the candidate);
 //!   [`alg_hyper_torsion`] (PORT4 G12): torsion on hyperelliptic models by Cantor's and the balanced arithmetic;
+//! - L34 [`alg_log_term`] (PORT4 G13): the logarithmic part: the residue divisors screened on shared primes, each
+//!   torsion decided by its route, the witnesses expanded and scaled, the weights, the descent from C′ to C;
+//! - L35 [`alg_decision`] (PORT4 G13): whether ∫h dx is elementary, in one decision (genus zero; simple poles
+//!   directly, else the reduction; the log part; a nonzero holomorphic remainder or the answer checked back);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -198,6 +202,7 @@ pub mod alg_class_double;
 pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
+pub mod alg_decision;
 pub mod alg_derivative;
 pub mod alg_diff_residue;
 pub mod alg_differential;
@@ -214,6 +219,7 @@ pub mod alg_ideal;
 pub mod alg_infinity;
 pub mod alg_lattice;
 pub mod alg_local;
+pub mod alg_log_term;
 pub mod alg_matrix;
 pub mod alg_model;
 pub mod alg_models;

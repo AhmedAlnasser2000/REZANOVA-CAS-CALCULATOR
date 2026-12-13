@@ -20,6 +20,7 @@
 
 extern crate alloc;
 
+use alloc::boxed::Box;
 use alloc::rc::Rc;
 use alloc::vec::Vec;
 
@@ -280,6 +281,88 @@ pub fn torsion_order(
         }
     }
     Ok(TorsionOrder { first, screens })
+}
+
+/// Several divisors screened on shared primes (G13, owner decision 4 of 2026-12-12).
+#[derive(Clone, Debug)]
+pub enum SharedScreening {
+    /// Every divisor's screens agree: each one's order and screens, in order.
+    Candidates(Vec<TorsionOrder>),
+    /// The first divisor a screen refutes (screen by screen, divisors in order): its index and its evidence.
+    Refuted(usize, Box<TorsionOrder>),
+}
+
+/// A good, Katz-admissible reduction at which every divisor specializes, and the specializations.
+fn reduce_all(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    divisors: &[SourceDivisor],
+    excluded: &[u64],
+) -> Res<(GoodReduction, Vec<DivisorSpecialization>)> {
+    let mut specializations = Vec::new();
+    let reduction = find_good_reduction(ctx, s, curve, None, excluded, &mut |ctx, r| {
+        let mut out = Vec::with_capacity(divisors.len());
+        for d in divisors {
+            out.push(specialize_divisor(ctx, s, r, d)?);
+        }
+        specializations = out;
+        Ok(())
+    })?;
+    demand(
+        specializations.len() == divisors.len(),
+        Code::VerificationFailed,
+        "complete good divisor specialization",
+    )?;
+    katz_admissible(&reduction)?;
+    Ok((reduction, specializations))
+}
+
+/// [`torsion_order`] for several degree-zero divisors on the same primes: the first prime's orders, then each further
+/// prime screening every divisor in order, stopping at the first refuted divisor.
+pub fn shared_torsion_orders(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    divisors: &[SourceDivisor],
+) -> Res<SharedScreening> {
+    demand(
+        divisors.iter().all(|d| d.degree == 0 && !d.entries.is_empty()),
+        Code::InvalidInput,
+        "nonzero degree-zero torsion orders",
+    )?;
+    let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &[])?;
+    let mut excluded = alloc::vec![reduction.number.prime.characteristic()];
+    let mut orders = Vec::with_capacity(divisors.len());
+    for specialization in specializations {
+        let order = divisor_order(ctx, &reduction.model.view, &specialization.divisor)?;
+        orders.push(TorsionOrder {
+            first: FirstPrime {
+                reduction: reduction.clone(),
+                specialization,
+                order,
+            },
+            screens: Vec::with_capacity(SCREENS),
+        });
+    }
+    for _ in 0..SCREENS {
+        let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &excluded)?;
+        excluded.push(reduction.number.prime.characteristic());
+        for (i, (order, specialization)) in orders.iter_mut().zip(specializations).enumerate() {
+            let view = &reduction.model.view;
+            let (annihilated, smaller) = screen_checks(ctx, view, &specialization.divisor, &order.first.order)?;
+            order.screens.push(Screen {
+                reduction: reduction.clone(),
+                specialization,
+                annihilated,
+                smaller,
+            });
+            if order.refuted() {
+                return Ok(SharedScreening::Refuted(i, Box::new(order.clone())));
+            }
+        }
+    }
+    Ok(SharedScreening::Candidates(orders))
 }
 
 /// Checks a [`TorsionOrder`]: each reduction good and Katz admissible, of distinct characteristics, each

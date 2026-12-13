@@ -59,6 +59,17 @@ pub fn decide_torsion(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurv
         return Ok(Torsion::Zero);
     }
     let order = torsion_order(ctx, s, curve, divisor)?;
+    decide_torsion_at(ctx, s, curve, divisor, order)
+}
+
+/// The decision from screens already taken (G13's shared primes): refuted, outside Mazur's list, or m·D tested.
+pub fn decide_torsion_at(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    divisor: &Divisor,
+    order: TorsionOrder,
+) -> Res<Torsion> {
     if order.refuted() {
         return Ok(Torsion::Refuted(order));
     }
