@@ -96,3 +96,5 @@
     - **Not yet done:** the recorded vectors are re-recorded in the next commit.
 51. 51/n (checkpoint, step 5): decision 102 (Fujiwara's bound rounded tightly, 2^(k+1)), with a correction: the copy button's LaTeX includes the isolating interval. The changed recorded vectors are re-recorded: 72 responses (37 runs), 18 decisions and 78 base vectors (`step5-changed-vectors.md`). Each was checked to differ only in intervals or disks around the same numbers; the rows on screen are unchanged. Base layers, decisions and routes match again. The work pins follow in the next commit.
 52. 52/n: the work pins re-pinned (base layers 5.99·10⁸ → 1.04·10⁸ units; decisions 2.35·10⁷ → 2.27·10⁷; responses 9.1051·10¹⁰ → 9.0991·10¹⁰). Spec §8.15 (step 5 as built) and the dossier's `step5.md` record what was built and measured.
+53. 53/n: current state and journal for step 5.
+54. 54/n: planted bugs (`raw/step5-mutations.txt`). The certificate check's duplicate left-end root test is removed, and a new test refuses a gap, an overlap and an interval claimed at count 2. 13 of 13 caught.

@@ -123,3 +123,10 @@ Chandra-7's eliminants are as bad (Cauchy 2⁴³²–2⁴⁶⁸, against 2¹⁴�
 | Base layers | 599,495,158 | 103,688,480 | 138,483,999 | 58,418,636 |
 | Decisions | 23,482,619 | 22,650,124 | 15,780,483 | 15,328,349 |
 | Responses | 91,051,391,916 | 90,990,674,077 | 1,517,375,646 | 1,484,936,017 |
+
+## Planted bugs (`raw/step5-mutations.txt`)
+
+- **First run:** 10 of 14 caught.
+- **M3 and M5 survived together:** the left-end and right-end root checks covered each other. The left-end check was removed.
+- **M2 (no tiling) and M6 (a count above 1) survived:** no test presented a gap, an overlap or an interval claimed at 2. The new test `gaps_overlaps_and_counts_above_one_are_refused` covers all three.
+- **After 54/n:** 13 of 13 caught.

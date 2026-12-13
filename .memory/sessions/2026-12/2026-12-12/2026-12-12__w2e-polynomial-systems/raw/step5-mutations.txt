@@ -1,0 +1,32 @@
+W2e step 5: planted bugs, each run against the library's tests (cargo test --profile vectors -p rezanova-equation --lib).
+Script: the scratchpad's mutate5.py (not committed); each mutant is restored with git checkout after its run.
+
+First run (at 52/n):
+M1 check skips each interval's count -> caught by tampered_certificates_are_refused
+M2 check skips the tiling -> SURVIVED
+M3 check skips listed endpoint roots -> SURVIVED
+M4 check skips the bound -> caught by tampered_certificates_are_refused
+M5 check skips unlisted endpoint roots -> SURVIVED
+M6 check allows counts above 1 -> SURVIVED
+M7 Fujiwara without the +1 -> caught by fujiwaras_bound_is_tight_where_cauchys_is_not, isolation_agrees_with_the_sturm_count_on_seeded_polynomials, a_ball_and_a_plane_in_three_variables, an_equational_constraint, exact_zero_signs_give_the_same_decomposition, field_sectors_give_the_same_truths (+178)
+M8 Fujiwara one power too small -> caught by fujiwaras_bound_is_tight_where_cauchys_is_not, isolation_agrees_with_the_sturm_count_on_seeded_polynomials, a_ball_and_a_plane_in_three_variables, an_equational_constraint, exact_zero_signs_give_the_same_decomposition, field_sectors_give_the_same_truths (+181)
+M9 the zero root not counted -> caught by a_ball_and_a_plane_in_three_variables, an_equational_constraint, exact_zero_signs_give_the_same_decomposition, gives_points_the_whole_space_and_empty_in_their_own_kinds, isolates_the_fibre_of_a_circle_over_rational_and_algebraic_points, known_zeros_give_the_same_decomposition (+164)
+M10 exact roots not recorded -> caught by the_certificate_proves_the_roots_in_the_unit_interval
+M11 the larger bound -> caught by fujiwaras_bound_is_tight_where_cauchys_is_not
+M12 catalog's real list keeps complex roots -> caught by the_catalog_isolates_real_roots_alone_and_completes_them_later
+M13 systems real-only over C -> caught by port4_leaf_modules_match_the_referee, a_cubic_eliminant_gives_root_coordinates, complex_only_solutions, the_degree_7_system_verifies_in_one_number_field, the_number_field_check_rejects_a_mixed_point_a_conjugate_and_a_missing_point
+M14 verifier eliminants over R only -> caught by port4_leaf_modules_match_the_referee, complex_only_solutions, the_degree_7_system_verifies_in_one_number_field, the_number_field_check_rejects_a_mixed_point_a_conjugate_and_a_missing_point
+
+Findings:
+- M3 and M5 survived together: the left-end and right-end endpoint-root checks each covered every inner endpoint once
+  the intervals tile. The left-end check was removed (54/n); M3 no longer applies.
+- M2 (no tiling check) and M6 (counts above 1 allowed) survived: no test presented a gap, an overlap or a count of 2.
+  New test gaps_overlaps_and_counts_above_one_are_refused (x² + 1 with a gap and an overlap; 400x² − 400x + 101,
+  with no real root but two sign changes, claimed at count 2).
+
+Rerun after 54/n:
+M2 check skips the tiling -> caught by gaps_overlaps_and_counts_above_one_are_refused
+M5 check skips unlisted endpoint roots -> caught by tampered_certificates_are_refused
+M6 check allows counts above 1 -> caught by gaps_overlaps_and_counts_above_one_are_refused
+
+Result: 13 of 13 caught (M3's check removed as a duplicate).
