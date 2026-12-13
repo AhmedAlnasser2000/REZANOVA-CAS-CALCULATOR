@@ -829,3 +829,60 @@ If a rebuilt leading term differs from the one modulo p, the check fails, and mo
 
   Composed with y ∈ {z, 2z}, this gives the three lines.
 
+
+## Batch 13 (2026-12-13): real-root isolation for step 5 (decision 97)
+
+### Rouillier, Zimmermann, "Efficient isolation of polynomial's real roots" (J. Comput. Appl. Math. 162, 2004, 33–50; the user's PDF; read in full)
+
+- **One framework for every Descartes variant:**
+  - the subdivision tree Tree(P) of intervals (k, c) ↦ (c/2ᵏ, (c+1)/2ᵏ);
+  - each node's polynomial P_{k,c}, and the test DesBound = var(T₁R(P_{k,c})), i.e. Descartes' rule after the reversal and the shift by 1.
+  - The variants differ only in how they visit the tree and rebuild P_{k,c}.
+- **REL, the memory-optimal variant:**
+  - each node's polynomial comes from the previous one (Proposition 7: P_{k′,c′} = 2^{−nd}·H_{2^d}·T_{2^d·c′−c}(P_{k,c}));
+  - in the depth-first "<back" order, only shifts by 0 and 1 are ever needed (Proposition 8);
+  - a jump uses HTranslate (Proposition 9).
+- **HYB, the hybrid** (§4):
+  - coefficients are intervals of 53 bits, then doubled up to 1024, then exact;
+  - DesInterv keeps an Error list of nodes whose sign pattern the precision could not settle, and they are redone at the next precision;
+  - Lemma 11 proves termination, and ReduceIfCan keeps the coefficients short.
+- **Experiments:**
+  - cyclic7 (degree 924, 56 real roots): HYB 42 s against REL 189 s;
+  - katsura9 (degree 512): HYB 27 s against REL 49 s.
+- **Fit for us:**
+  - exact in the end (an unsettled sign falls back to exact arithmetic) and deterministic;
+  - our `isolate01` is a REL-like depth-first visit with exact coefficients.
+
+### Sagraloff, Mehlhorn, "Computing real roots of real polynomials" (J. Symbolic Comput. 73, 2016, 46–86; arXiv:1308.4088v2, fetched; read in full)
+
+- **ANewDsc:** Descartes' method combined with Newton iteration and quadratic interval refinement (QIR), on approximate but certified arithmetic. It isolates the real roots of a square-free P ∈ ℝ[x] given by coefficient approximations.
+  - Bit complexity: Õ(n³ + n²τ) for integer polynomials (Theorems 1–3, restated as 31, 32 and 36).
+  - Tree size: O(n·log(nτ)) (Theorem 27); O(k·log(nτ)) for k nonzero coefficients (Theorem 29).
+- **Admissible points** (Definitions 7 and 9, Algorithm Admissible Point, Lemmas 8 and 10, Corollary 11):
+  - m[ε] is the multipoint of 2⌈n/2⌉+1 equidistant points around m;
+  - x* ∈ m[ε] is admissible when |P(x*)| ≥ ¼·max over m[ε];
+  - found by approximate multipoint evaluation at doubling precision (Theorem 5).
+  - They matter **only for the complexity bound**: correctness needs only P ≠ 0 at the subdivision points.
+- **The 0-Test and 1-Test** (§2.4, Lemmas 15 and 19, Corollaries 16–21):
+  - Descartes on the two halves with absolute L-bit approximations of P_{I′} and P_{I″};
+  - L comes from |P(a)|, |P(b)|, |P(m)|, which the admissible points keep large;
+  - a test that succeeds is a proof (sign pattern with every |p̃ᵢ| > 2^{−L}).
+  - Lemma 14: the Descartes count of P_I equals the Bernstein coefficients' sign variations. Theorem 12: the Obreshkoff lens and area bound var from both sides. Theorem 13: var is subadditive over disjoint subintervals.
+- **Newton-Test and Boundary-Test** (§3.2, Lemma 23):
+  - three admissible points ξ₁, ξ₂, ξ₃ at ¼, ½, ¾ of I;
+  - for each pair, the Newton step for a k-fold cluster, solved for its center λ (equation 33);
+  - I′ of width w(I)/N_I around it, accepted when the 0-Test proves both sides root-free;
+  - N_I squares on success (quadratic step) and falls to max(4, √N_I) on a bisection (linear step), as in Abbott's QIR.
+- **Initialization** (§3.1): the paper splits (−2^Γ, 2^Γ) into 2γ+3 pieces only to simplify the analysis, and recommends the plain interval in practice. Γ is a bound on log of the root moduli. A tight Γ is assumed throughout.
+- **Refinement** (§5, Theorem 35): with one root per interval, two-point multipoints and a sign test suffice.
+- **Kobel, Rouillier, Sagraloff (source 24) re-read:** their Algorithm 5, "Find Pseudo-Admissible Point", draws m_j **at random** from a multipoint 2^λ times denser, at precision ρ = 63, 127, …. This is a Las Vegas setting: the result is certain, only the cost is random. A fixed order of points keeps it certain and makes it deterministic, without Lemma 1's probability bound.
+- **Fit for us:**
+  - exact results, since every test that succeeds is a proof;
+  - deterministic once the point choice is fixed;
+  - no heuristic decides an answer.
+  - It is a large piece of new code: approximate Taylor shifts with error control, multipoint evaluation, and the Newton and Boundary tests.
+
+### What batch 13 and the measurements settle (step 5's design, for the user's decision)
+
+- **Measured** (the dossier's `step5.md`): with the root bound tight, plain Descartes is 0.6–4% of each stopped case. The cost was the bound, the Sturm cross-check and the complex catalog, not the Descartes method.
+- **Both papers assume a tight root bound**: Γ in Sagraloff–Mehlhorn, and the initial interval in Rouillier–Zimmermann. Our port starts from Cauchy's bound 1 + max|aᵢ|/|aₙ|. That is 2⁴⁷⁶ for Reimer-5's f, whose roots lie within 2¹¹ by Fujiwara's bound.

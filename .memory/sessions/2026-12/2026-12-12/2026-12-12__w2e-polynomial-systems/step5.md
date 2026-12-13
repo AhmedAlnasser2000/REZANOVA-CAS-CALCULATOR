@@ -1,0 +1,78 @@
+# W2e step 5: fast exact real-root isolation (decisions 82, 97)
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## What was measured before designing (2026-12-13)
+
+**The four cases stopped in isolation** (Katsura-7, Reimer-5, Chandra-7, Bacillus) were run with the page's work limit (2·10¹⁰ units) and the three-minute ceiling: `tests/systems_measure.rs`, `GATE0_ONLY`.
+
+**New profile sections** were added: `iso_factor` (factoring before isolation), `iso_real` (VCA), `iso_sturm` (the Sturm cross-check) and `iso_complex` (the complex catalog). They count only under the `profile` feature.
+
+**The experiments** were throwaway switches, read from the environment and reverted afterwards:
+- `EXP_NO_STURM`: no Sturm cross-check;
+- `EXP_REAL_ONLY`: no complex roots in the catalog;
+- `EXP_FUJI`: Fujiwara's root bound, rounded up to a power of two, in place of Cauchy's.
+
+### 1. Today (the baseline reproduced; exclusive shares)
+
+| Case | Outcome | Sturm check | VCA | Complex catalog | Factoring |
+| --- | --- | --- | --- | --- | --- |
+| Katsura-7 | stopped, 25.0 s | **83.5%** | 0.2% | not reached | 3.0% |
+| Reimer-5 | stopped, 26.3 s | not reached | **74.9%** | — | 3.1% |
+| Chandra-7 | stopped, 17.4 s | **46.8%** | **42.2%** | not reached | 7.7% |
+| Bacillus | stopped, 20.2 s | **80.0%** (eliminants) | 1.8% | 12.3% | 3.5% |
+
+### 2. No Sturm check
+
+| Case | Outcome | Main cost |
+| --- | --- | --- |
+| Katsura-7 | stopped, 61.6 s | complex catalog 80.2% |
+| Reimer-5 | stopped | VCA 74.9% |
+| Chandra-7 | stopped | VCA 86.9% |
+| Bacillus | verified, 7.6·10⁹; answer over the 10,000-node limit (decision 83) | complex catalog 37.4% |
+
+### 3. No Sturm check, real roots only
+
+| Case | Outcome | Main cost |
+| --- | --- | --- |
+| Katsura-7 | verified, 1.33·10¹⁰, 70.8 s; over the node limit | factoring 35.5%, matching 24.3% |
+| Reimer-5 | stopped | VCA 74.9% |
+| Chandra-7 | stopped | VCA 86.9% |
+| Bacillus | verified, 2.4·10⁹, 7.7 s; over the node limit | factoring 36.3% |
+
+### 4. Why VCA is slow: Cauchy's bound
+
+The polynomials were dumped and sized. msolve 0.6.5 was run as a black box, only to time and count; the counts agree with the suite's.
+
+| f | Degree | Coefficient bits | Real roots | log₂ Cauchy | log₂ Fujiwara | msolve |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reimer-5 | 144 | 616 | 24 | 476 | 11 | 0.63 s |
+| Chandra-7 | 64 | 1,873 | 64 | 432 | 14 | 0.12 s |
+| Katsura-7 | 128 | 581 | 44 | 5 | 4 | 0.09 s |
+| Bacillus | 44 | 705 | 12 | 36 | 7 | 0.05 s |
+
+Chandra-7's eliminants are as bad (Cauchy 2⁴³²–2⁴⁶⁸, against 2¹⁴–2¹⁶). VCA walks through about 460 levels that hold no root, while each level's Taylor shift grows the coefficients by n bits.
+
+### 5. Fujiwara's bound, no Sturm check, real roots only
+
+| Case | Outcome | Main cost | VCA |
+| --- | --- | --- | --- |
+| Katsura-7 | verified, 1.22·10¹⁰, 71.1 s; over the node limit | factoring 38.7%, matching 21.6% | 3.1% |
+| **Reimer-5** | **solved, 24 points, 9.47·10⁹, 14.6 s** | representation's substitution 84.2% | 0.6% |
+| Chandra-7 | verified, 3.16·10⁹, 10.2 s; over the node limit | factoring 62.6% | 4.2% |
+| Bacillus | verified, 1.82·10⁹, 6.9 s; over the node limit | factoring 47.2% | 3.3% |
+
+**Conclusion:** with a tight root bound, Descartes isolation costs 0.6–4% of each case. ANewDsc's gain would come from that share alone. The work is in three exact fixes:
+- the root bound;
+- the Sturm cross-check, which alone exceeds 1.6·10¹⁰ on Katsura-7 and Bacillus;
+- the complex catalog over ℝ.
+
+**The isolating intervals reach the answer document** (`result.rs`: a real root's `lo` and `hi`), so a different bound changes recorded documents, though never the number.
