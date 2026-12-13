@@ -1304,3 +1304,29 @@ Positive dimension has one case, Cyclic-4.
   - in real-root isolation, for the new step (decision 82): Reimer-5, Chandra-7, Bacillus.
 - **Cyclic-4** (positive dimension) is for step 4.
 - **Recorded outputs and pins are unchanged:** no recorded vector reaches this route.
+
+### 8.9 Step 3, as built (decisions 84–86)
+
+**Built** (the dossier's `step3.md` lists every part):
+- **`systems/monomial.rs`:** monomials packed in one 128-bit word with guard bits, so products, quotients and divisibility are single word operations.
+- **`systems/signature.rs`:** Gao–Volny–Wang in the g2 order modulo a word prime.
+  - lc(u) is tracked for the equal-signature cases, and only the minimal syzygy signatures are kept.
+  - Reductions are done one at a time (decision 84).
+  - The run's recipe is recorded.
+  - Cyclic-7 processes the 974 candidates of the paper's Table 3.2.
+- **`systems/cover.rs`:** the recipe followed over ℚ, with exact regular reductions and the common content divided out as they go. Then Theorem 2.3(c) is checked on every J-pair. The certified basis is then reduced: it is the ideal's reduced basis, the one Buchberger's algorithm returns.
+- **Decision 86:** this certified exact basis replaces Buchberger's grevlex basis in the solver (kept as the fallback) and the tracked cofactors in the verifier, which follows the solver's recipe (decision 85). Step 2's machinery runs unchanged.
+- **Removed after measurement:** the route with the modular basis alone, the homogenized check and the eliminant substitution. Eco-8, D1 and Cyclic-6 stopped there.
+
+**Measured:** all 37 stress cases, under the three-minute ceiling and the page's work limit.
+- **24 solved** (22 after step 2): Cyclic-6 and Eco-8 are new. Heart and Boon fall from 11 s and 4 s to 0.1 s; Eco-7 from 14 s to 0.9 s.
+- **5 verified but over the 10,000-node answer limit** (decision 83): D1 joins.
+- **4 stopped in real-root isolation** (the new step 5): Katsura-7 joins Reimer-5, Chandra-7 and Bacillus.
+- **2 stopped in step 2's representation at D = 256 and 924** (Katsura-8, Cyclic-7). Their answers would also exceed the node limit.
+- **1 stopped in the rebuild over ℚ** (ipp): 1.5·10¹¹ units of intermediate coefficient swell.
+- **1 refused** (Cyclic-4, step 4).
+
+**Checks:**
+- 20,000 random systems all certified, each equal to Buchberger's basis.
+- Eleven of fourteen planted bugs caught; the three survivors are explained in `step3.md`.
+- Recorded outputs and pins are unchanged under both digit sizes.
