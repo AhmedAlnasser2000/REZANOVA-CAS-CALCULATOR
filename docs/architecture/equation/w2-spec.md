@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). W2d, CAD speed, merged (#110, 2026-12-12; decisions 33–56, §7). The next gate is W2e, polynomial systems: a public stress suite first, then a measurement (Gate 0) that decides what it builds (decisions 57–61, §8).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). W2d, CAD speed, merged (#110, 2026-12-12; decisions 33–56, §7). W2e, polynomial systems, merged (#112, 2026-12-13; decisions 57–106, §8). W2 is complete (decisions 107–109, §9).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -29,7 +29,7 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
 | W2d ✔ | CAD speed: direct isolation over ℚ(θ), the norm over a tower, exact zero decisions, sectors-only and sectors-first lifting at bound levels, ranked verifier orders; the homogeneity split built but off (merged, #110; decisions 33–56, §7) |
-| **W2e** | Polynomial systems: a public stress suite, then the build that Gate 0 justifies; multi-modular F4 with the Gröbner walk stays a candidate (decisions 57–61, §8; planned as F4, decision 33) |
+| W2e ✔ | Polynomial systems: a public stress suite and Gate 0, then the RUR modulo primes, certified signature bases, positive dimension and exact real-root isolation; F4 with the Gröbner walk closed by measurement (merged, #112; decisions 57–106, §8; decision 109) |
 
 **Rules carried over:**
 - exact only;
@@ -332,6 +332,9 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - Its Native-core "Parity" bullet becomes a rule: Equation is never compared with TypeScript, and its recorded vectors are its own outputs, changed only with the user's approval.
 105. **The spike's output checks are removed** (user: "Remove them (Recommended)"): the parity test, the two WebAssembly parity steps and `expected.json`. The spike stays a timing workload. This is in its own pull request after W2e (user: "Their own PR after W2e (Recommended)").
 106. **Equation's recorded vectors stay as its own record** (user: "Keep, reword only (Recommended)"). The TypeScript and "referee" wording leaves their names and comments, in the same follow-up pull request.
+107. **W2 closes with one pull request** (user: "One close-out PR (Recommended)", 2026-12-13, after #112 merged): the close-out records together with decisions 105–106's cleanup (§9).
+108. **L430 over ℂ is profiled once at the close** (user: "Profile it now (Recommended)"), since W2 claims it and step 5 replaced what stopped it in W2a. It still stops (§9.2) and stays parked for W4 and W5.
+109. **F4 with the Gröbner walk is closed by measurement, and W2e's three stopped systems go to SLOWRUNS1** (user: "Close F4, stops to SLOWRUNS1 (Recommended)"). Gate 0 found Gröbner bases a small share of every system, and step 3's certified signature bases replaced the planned F4. Katsura-8, Cyclic-7 and ipp are recorded with their measured causes (§9.3) for SLOWRUNS1, which profiles leftovers and names their owners.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1580,3 +1583,51 @@ Once those three were fixed, Descartes' method itself was 0.6–4% of each run, 
   - base layers: 5.99·10⁸ → 1.04·10⁸ units;
   - decisions: 2.35·10⁷ → 2.27·10⁷;
   - responses: 9.1051·10¹⁰ → 9.0991·10¹⁰.
+
+## 9. W2's close-out (decisions 107–109)
+
+### 9.1 What W2 built
+
+| Gate | PR | Engine code added | Decisions |
+| --- | --- | --- | --- |
+| W2a, the factoring base | #104 | 3.1k lines | 1–10 |
+| W2b, number fields | #107 | 2.5k | 11–21 |
+| W2c, several variables | #108 | 5.4k | 22–32 |
+| W2d, CAD speed | #110 | 3.1k | 33–56 |
+| W2e, polynomial systems | #112 | 6.8k | 57–106 |
+
+About 21,000 lines of engine code, from `git diff` of each merge against its first parent in `crates/rezanova-equation/src`. Recorded answers changed twice, each with the user's approval: in W2c, where 18 runs gained closed forms or splits (§6.6), and in W2e's step 5, where intervals narrowed (decision 102).
+
+### 9.2 Checks at the close (on `main` at `bcfafc28`, #112's merge)
+
+- **The weekly lane** (`REZANOVA_BENCHMARK_WEEKLY=1`, `benchmark_grades_hold`): every grade holds, 819 s.
+- **L430 over ℂ** (decision 108; `tests/profile.rs`, page limits): it still stops on the work budget, after 49.6 s natively.
+  - **Its W2a profile:** factoring 31% and real-root isolation 47%.
+  - **Now:** real-root isolation and its certificate are under 1%. Complex-root isolation is 30%, arithmetic with algebraic numbers 21%, and factoring over ℤ 38%. Its degree-400 and degree-380 factorizations finish.
+  - It stays parked. Complex roots are W4's (contour-proven roots, MPSolve-style isolation with Pellet counting), and the trig reduction u = tan x is W5's.
+- **Main's `ci-linux` on the merge failed in one test:** `src/lib/display/print-hygiene.test.ts`. Its golden recorded an Equation answer whose isolating intervals step 5 narrowed: (−6, 0) and (0, 6) became (−4, 0) and (0, 4) around the same two roots of x² + x − 5. The change is decision 102's. The golden was updated through its own tool (`npm run update:print-hygiene -- --accept --reason …`) in the close-out PR. The W2e checks had missed it: `test:affected` selects tests by import, and this test reaches the engine only at run time.
+
+### 9.3 What W2 leaves, and where it goes
+
+- **F4 with the Gröbner walk:** closed by measurement (decision 109).
+- **W2e's three stopped systems, for SLOWRUNS1** (decision 109):
+  - Katsura-8 and Cyclic-7 stop in step 2's representation, at D = 256 and 924 points. Their answers would also exceed the 10,000-node document limit.
+  - ipp stops in the rebuild over ℚ, after 1.5·10¹¹ units of intermediate coefficient growth.
+- **Answers over the 10,000-node document limit:** 8 of W2e's suite (decision 83, a later wave).
+- **Describing the regions of W2d's stress cases 1, 3 and 4:** the gate that owns answer presentation (decision 54).
+- **Proving that a positive-dimensional piece has no real point:** W3 (decision 75).
+- **Virtual substitution, equational constraints at lower levels and a proof-strength CAD verifier:** W3 (decisions 36, 39 and 41, §7.4).
+- **L430 over ℂ:** parked for W4 and W5 (decision 108).
+- **The parked slow vectors** (`responses-slow.tsv`, 56 runs): recorded before W2. They run in no lane, so W2's approved output changes were never checked against them. SLOWRUNS1 runs them first and brings any interval-only differences to the user, as decision 102 did.
+
+### 9.4 The close-out pull request (decisions 105–107)
+
+- **The spike's output checks are removed:**
+  - `crates/rezanova-spike/tests/parity.rs`, `tools/spike1/wasm-parity.mjs` with the runner it alone used (`tools/spike1/page/wasm-runner.mjs`), and `benchmarks/spike1/expected.json`;
+  - the two "spike WebAssembly parity" steps of `tools/run-rust-core.mjs`, and their entries in `tools/rust-core-scope.mjs`;
+  - `spike-native` now only times, requiring every timed run to repeat its first run's output.
+- **The vectors' wording:** "referee" and "TypeScript" leave the vectors' test names, the replay harness and the Equation port tools.
+  - The tests are now `*_match_their_record`.
+  - The mode the vectors were recorded in is "the recording mode", and its float table is "the recorded values" (`float::with_recorded_values`).
+  - One pinned line changes text only (`responses-slow-tally.txt`: "where the record stopped").
+- **The print-hygiene golden** (§9.2).

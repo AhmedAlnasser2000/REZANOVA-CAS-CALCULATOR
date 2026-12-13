@@ -22,7 +22,7 @@ const createWorker = () => {
 };
 const solveRequest = (targets: string[]) => JSON.stringify({ rows: [{ kind: 'relation', json: ['Equal', ['Power', 'x', 2], 4], symbols: ['x'], signs: ['eq'], source: 0 }], input: [{ math: 'x^2=4' }], targets, domain: 'real', limits: { work: 20_000_000_000, allocation: 1_000_000_000_000 }, digits: 6 });
 const request = solveRequest(['x']);
-/** x as a parameter with no target: the parametric route, which refuses it as TypeScript does ("several target variables"). */
+/** x as a parameter with no target: the parametric route, which refuses it ("several target variables"). */
 const parametric = solveRequest([]);
 
 /** Every response vector through the product pool: what differs (the first few), previews, and the preview order. */

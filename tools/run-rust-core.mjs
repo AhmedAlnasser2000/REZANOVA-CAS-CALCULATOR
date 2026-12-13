@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Runs every check of the Rust core (W0A-1 BIGINT1, W0A-2 SPIKE1, W0A-3 BIGINT2, W0A-4 INPUT1, PORT1, GRAPH-KERNEL1 K1) in order, inside crates/ so its pinned toolchain
 // applies: policy (with the float rule of Graphing's kernel), the module rule of Graphing's kernel, formatting, clippy (64-bit digits, forced 32-bit digits, the WebAssembly target), native tests for
-// both digit sizes (including rezanova-equation's parity with TypeScript on the small and medium spike cases, and
-// rezanova-integration's differential vectors from the TypeScript Integration kernel), the
-// WebAssembly release builds, the comparison with JavaScript's BigInt, the spike's WebAssembly parity, the input
+// both digit sizes (including rezanova-integration's differential vectors from the TypeScript Integration kernel), the
+// WebAssembly release builds, the comparison with JavaScript's BigInt, the input
 // language module's check, Integration's module (PORT1 G5: the product module's exports, then a test-only harness
 // build's parity with TypeScript and native), Equation's module (W0C-1 PORT1: the same, plus the memory stop and a
 // crash typed) and Graphing's module (GRAPH-KERNEL1 K1 G3 to G7a: the product module's exports, its scripted
@@ -60,7 +59,6 @@ const steps = [
   ["Graphing's kernel, large generated sets, optimized (32-bit digits)", 'cargo', ['test', '--release', '-p', 'rezanova-graph', '--features', 'rezanova-bigint/limb32', '--', '--include-ignored'], crates],
   ['WebAssembly build', 'cargo', WASM_BUILD, crates],
   ['WebAssembly vs BigInt', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'plain')], root],
-  ['spike WebAssembly parity', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'plain')], root],
   ['input language module', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'plain')], root],
   ['Integration module, product exports', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'plain')], root],
   ['Integration harness build', 'cargo', HARNESS_BUILD, crates, harness],
@@ -73,7 +71,6 @@ const steps = [
   ['Graphing replays (rounding, intervals, tapes)', node, [GRAPH_PARITY, harnessFile('rezanova_graph_wasm', 'plain')], root],
   ['WebAssembly build (SIMD)', 'cargo', WASM_BUILD, crates, simd],
   ['WebAssembly vs BigInt (SIMD)', node, ['tools/bigint-wasm-check.mjs', wasmFile('rezanova_bigint_check', 'simd')], root],
-  ['spike WebAssembly parity (SIMD)', node, ['tools/spike1/wasm-parity.mjs', wasmFile('rezanova_spike', 'simd')], root],
   ['input language module (SIMD)', node, ['tools/input-wasm-check.mjs', wasmFile('rezanova_input_wasm', 'simd')], root],
   ['Integration module, product exports (SIMD)', node, [PARITY, '--product', wasmFile('rezanova_integration_wasm', 'simd')], root],
   ['Integration harness build (SIMD)', 'cargo', HARNESS_BUILD, crates, harnessSimd],

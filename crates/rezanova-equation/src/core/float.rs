@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 
 use rezanova_bigint::{BigInt, Round};
 
-/// A function this module computes, for the referee's table of V8's own values.
+/// A function this module computes, for the recorded table of V8's own values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Function {
     /// `sin`.
@@ -54,24 +54,24 @@ pub enum Function {
 pub type Call = (Function, u64, u64);
 
 thread_local! {
-    /// The parity harness's table of the referee's own values, by function and argument bits. Empty in the product.
+    /// The vectors harness's table of the recorded values, by function and argument bits. Empty in the product.
     static OVERRIDES: RefCell<BTreeMap<Call, f64>> = const { RefCell::new(BTreeMap::new()) };
 }
 
-/// Runs `f` with the referee's values for these arguments (the parity harness only): a vector replayed with the
-/// referee's guesses must match byte for byte, whatever the referee's platform rounded.
-pub fn with_referee_values<R>(table: BTreeMap<Call, f64>, f: impl FnOnce() -> R) -> R {
+/// Runs `f` with the recorded values for these arguments (the vectors harness only): a vector replayed with the
+/// recorded guesses must match byte for byte, whatever the recording platform rounded.
+pub fn with_recorded_values<R>(table: BTreeMap<Call, f64>, f: impl FnOnce() -> R) -> R {
     OVERRIDES.with(|o| *o.borrow_mut() = table);
     let out = f();
     OVERRIDES.with(|o| o.borrow_mut().clear());
     out
 }
 
-fn referee_value(f: Function, x: f64) -> Option<f64> {
-    referee_value2(f, x, 0)
+fn recorded_value(f: Function, x: f64) -> Option<f64> {
+    recorded_value2(f, x, 0)
 }
 
-fn referee_value2(f: Function, x: f64, y: u64) -> Option<f64> {
+fn recorded_value2(f: Function, x: f64, y: u64) -> Option<f64> {
     OVERRIDES.with(|o| {
         let table = o.borrow();
         if table.is_empty() {
@@ -303,12 +303,12 @@ fn sin_or_cos(x: f64, want_sin: bool) -> f64 {
 
 /// `sin x`, correctly rounded.
 pub fn sin(x: f64) -> f64 {
-    referee_value(Function::Sin, x).unwrap_or_else(|| sin_or_cos(x, true))
+    recorded_value(Function::Sin, x).unwrap_or_else(|| sin_or_cos(x, true))
 }
 
 /// `cos x`, correctly rounded.
 pub fn cos(x: f64) -> f64 {
-    referee_value(Function::Cos, x).unwrap_or_else(|| sin_or_cos(x, false))
+    recorded_value(Function::Cos, x).unwrap_or_else(|| sin_or_cos(x, false))
 }
 
 /// `2·atanh(t)` for `0 ≤ t ≤ 1/3`, at scale `2^-s`.
@@ -332,7 +332,7 @@ fn two_atanh(t: &Ball, s: u64) -> Ball {
 
 /// `log2 x`, correctly rounded (`x > 0` finite; JavaScript's results for the other inputs).
 pub fn log2(x: f64) -> f64 {
-    if let Some(y) = referee_value(Function::Log2, x) {
+    if let Some(y) = recorded_value(Function::Log2, x) {
         return y;
     }
     if x.is_nan() || x < 0.0 {
@@ -381,7 +381,7 @@ fn ln2(s: u64) -> Ball {
 
 /// `2^y`, correctly rounded (JavaScript's `2 ** y`).
 pub fn exp2(y: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Exp2, y) {
+    if let Some(v) = recorded_value(Function::Exp2, y) {
         return v;
     }
     if y.is_nan() {
@@ -460,7 +460,7 @@ fn exp_ball(z: &Ball, s: u64) -> (Ball, i64) {
 
 /// `e^x`, correctly rounded (JavaScript's `Math.exp`).
 pub fn exp(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Exp, x) {
+    if let Some(v) = recorded_value(Function::Exp, x) {
         return v;
     }
     if x.is_nan() {
@@ -490,7 +490,7 @@ pub fn exp(x: f64) -> f64 {
 
 /// `ln x`, correctly rounded (JavaScript's `Math.log`).
 pub fn log(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Log, x) {
+    if let Some(v) = recorded_value(Function::Log, x) {
         return v;
     }
     if x.is_nan() || x < 0.0 {
@@ -529,7 +529,7 @@ fn tan_ball(m: &BigInt, ex: i64, w: u64) -> Option<(Ball, u64)> {
 
 /// `tan x`, correctly rounded (JavaScript's `Math.tan`).
 pub fn tan(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Tan, x) {
+    if let Some(v) = recorded_value(Function::Tan, x) {
         return v;
     }
     if !x.is_finite() {
@@ -617,7 +617,7 @@ fn pi_part(d: u64) -> f64 {
 
 /// `atan x`, correctly rounded (JavaScript's `Math.atan`).
 pub fn atan(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Atan, x) {
+    if let Some(v) = recorded_value(Function::Atan, x) {
         return v;
     }
     if x.is_nan() {
@@ -652,7 +652,7 @@ fn asin_ball(m: &BigInt, ex: i64, s: u64) -> Ball {
 
 /// `asin x`, correctly rounded (JavaScript's `Math.asin`).
 pub fn asin(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Asin, x) {
+    if let Some(v) = recorded_value(Function::Asin, x) {
         return v;
     }
     if x.is_nan() || x.abs() > 1.0 {
@@ -680,7 +680,7 @@ pub fn asin(x: f64) -> f64 {
 
 /// `acos x`, correctly rounded (JavaScript's `Math.acos`): π/2 − asin x.
 pub fn acos(x: f64) -> f64 {
-    if let Some(v) = referee_value(Function::Acos, x) {
+    if let Some(v) = recorded_value(Function::Acos, x) {
         return v;
     }
     if x.is_nan() || x.abs() > 1.0 {
@@ -791,7 +791,7 @@ fn pow_positive(a: f64, y: f64) -> f64 {
 
 /// `x^y` with JavaScript's `Math.pow` semantics, correctly rounded.
 pub fn pow(x: f64, y: f64) -> f64 {
-    if let Some(v) = referee_value2(Function::Pow, x, y.to_bits()) {
+    if let Some(v) = recorded_value2(Function::Pow, x, y.to_bits()) {
         return v;
     }
     if y.is_nan() {
@@ -836,7 +836,7 @@ pub fn pow(x: f64, y: f64) -> f64 {
 
 /// Which of two doubles lies nearer the exact value of `f(x)`: `Less` when `a` does, `Greater` when `b` does, `None`
 /// when they are equal or the arguments are outside the ordinary domain. The parity harness uses it to prove that
-/// a result differing from the referee's platform is the correctly rounded one.
+/// a result differing from the recording platform is the correctly rounded one.
 pub fn nearer(f: Function, x: f64, a: f64, b: f64) -> Option<Ordering> {
     if !x.is_finite() || !a.is_finite() || !b.is_finite() || a == b || x == 0.0 {
         return None;

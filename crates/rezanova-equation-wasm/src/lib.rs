@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn a_refusal_and_an_invalid_request_have_no_preview() {
-        // No unknown chosen: x is a parameter, and the systems gate refuses (as TypeScript does).
+        // No unknown chosen: x is a parameter, and the systems gate refuses.
         let parametric = REQUEST.replace(r#""targets":["x"]"#, r#""targets":[]"#);
         let (status, out, previews) = solve(&parametric);
         assert_eq!(status, OK);

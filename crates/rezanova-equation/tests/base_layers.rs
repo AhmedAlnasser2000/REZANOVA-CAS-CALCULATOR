@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! W0C-1 PORT1: the base layers' new ports on known values (exact identities only). Byte-for-byte parity with
-//! TypeScript is checked by the corpus vectors (`tests/vectors.rs`).
+//! W0C-1 PORT1: the base layers' new ports on known values (exact identities only). The corpus vectors
+//! (`tests/vectors.rs`) check them against their record, byte for byte.
 
 use rezanova_bigint::BigInt;
 use rezanova_equation::core::algebra::integer::{iextgcd, iroot, perfect_power};

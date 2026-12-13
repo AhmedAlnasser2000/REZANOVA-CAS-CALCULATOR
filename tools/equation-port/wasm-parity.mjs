@@ -14,7 +14,7 @@
 //   (`req_out_of_memory` = 1), and a deliberate panic traps as a crash (flag 0).
 // - With --product: the module the app will load exports exactly the product functions, imports only its memory and
 //   the preview listener (`env.req_preview`, PORT2b), holds none of the harness's text, answers a request (its preview
-//   first), answers a refusal (no unknown chosen) as TypeScript does, without a preview, and reports its build identity.
+//   first), answers a refusal (no unknown chosen) as recorded, without a preview, and reports its build identity.
 //
 // Usage: node tools/equation-port/wasm-parity.mjs [--product | --slow] <rezanova_equation_wasm.wasm>
 import { readFileSync } from 'node:fs';
@@ -83,7 +83,7 @@ if (product) {
   const expected = PRODUCT.filter(n => n !== 'memory?');
   if (exports.join() !== expected.join()) fail(`exports ${exports.join()} (expected ${expected.join()})`);
   // Text only the harness has (the engine's own messages say "differs" too, since PORT2b's verifier joined the module).
-  for (const text of ['deliberate crash', "with the referee's floats", 'by meaning']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
+  for (const text of ['deliberate crash', 'with the recorded floats', 'by meaning']) if (bytes.includes(Buffer.from(text))) fail(`the product module holds harness text "${text}"`);
   const { call } = instance(16_384);
   const build = call('req_build');
   if (!/^rezanova-equation \d+\.\d+\.\d+ fnv1a64:[0-9a-f]{16}$/u.test(build.text)) fail(`build identity ${build.text}`);
@@ -95,7 +95,7 @@ if (product) {
   if (answer.previews.length !== 1) fail(`${answer.previews.length} previews`);
   const preview = JSON.parse(answer.previews[0]);
   if (Object.keys(preview).join() !== 'request,presentations,rowNotes,assumptionsComplete' || JSON.stringify(preview.presentations) !== JSON.stringify(response.presentations)) fail(`the preview ${answer.previews[0].slice(0, 400)}`);
-  // No unknown chosen (x is a parameter): the systems gate refuses, as TypeScript does, and a refusal has no preview.
+  // No unknown chosen (x is a parameter): the systems gate refuses, as recorded, and a refusal has no preview.
   const parametric = call('req_solve', request('[]'));
   const refused = parametric.status === 0 ? JSON.parse(parametric.text) : undefined;
   const outcome = refused?.document?.primary?.outcome;

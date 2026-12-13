@@ -1,8 +1,8 @@
-//! `spike-native`: checks every selected spike case against TypeScript's output, then times it with the shared
-//! protocol and prints one JSON result line per case. Usage:
-//! `spike-native [--cases FILE] [--expected FILE] [--case ID]… [--check-only] [--bisection]`, or
+//! `spike-native`: times every selected spike case with the shared protocol and prints one JSON result line per case;
+//! every timed run must give the first run's output. The spike is a timing workload only: its outputs are not compared
+//! with a record (W2 decision 105). Usage: `spike-native [--cases FILE] [--case ID]… [--bisection]`, or
 //! `spike-native --op-bench` for the big-integer digit-size breakdown (one JSON line per operation and size).
-//! `--bisection` narrows isolating intervals by bisection, TypeScript's method (W0A-6 SIGNREFINE1's baseline).
+//! `--bisection` narrows isolating intervals by bisection (W0A-6 SIGNREFINE1's baseline).
 
 use std::process::ExitCode;
 use std::time::Instant;
@@ -72,23 +72,14 @@ fn run() -> Result<(), String> {
         op_bench();
         return Ok(());
     }
-    let (mut cases_path, mut expected_path) = (
-        "../benchmarks/spike1/cases.json".to_string(),
-        "../benchmarks/spike1/expected.json".to_string(),
-    );
-    let (mut only, mut check_only, mut refinement) = (Vec::new(), false, Refinement::default());
+    let mut cases_path = "../benchmarks/spike1/cases.json".to_string();
+    let (mut only, mut refinement) = (Vec::new(), Refinement::default());
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
             "--cases" => cases_path = args.get(i + 1).ok_or("--cases needs a file")?.clone(),
-            "--expected" => expected_path = args.get(i + 1).ok_or("--expected needs a file")?.clone(),
             "--case" => only.push(args.get(i + 1).ok_or("--case needs an id")?.clone()),
-            "--check-only" => {
-                check_only = true;
-                i += 1;
-                continue;
-            }
-            // W0A-6 SIGNREFINE1's baseline: TypeScript's bisection instead of quadratic interval refinement.
+            // W0A-6 SIGNREFINE1's baseline: bisection instead of quadratic interval refinement.
             "--bisection" => {
                 refinement = Refinement::Bisection;
                 i += 1;
@@ -99,8 +90,6 @@ fn run() -> Result<(), String> {
         i += 2;
     }
     let cases = read(&cases_path)?;
-    let expected = read(&expected_path)?;
-    let outputs = expected.get("outputs").ok_or("expected outputs missing")?;
     let list = cases.get("cases").and_then(Json::arr).ok_or("cases missing")?;
     let mut seen = 0;
     for c in list {
@@ -109,23 +98,12 @@ fn run() -> Result<(), String> {
             continue;
         }
         seen += 1;
-        let want = outputs
-            .get(id)
-            .and_then(Json::str)
-            .ok_or_else(|| format!("{id}: no expected output"))?;
         let prepared = prepare(c).map_err(|e| format!("{id}: {e:?}"))?;
         reset_peak();
         let t0 = Instant::now();
-        let got = prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
+        let output = prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
         let first = ms(t0);
         let heap = peak_bytes();
-        if got != want {
-            return Err(format!("{id}: output differs from TypeScript's"));
-        }
-        if check_only {
-            eprintln!("{id}: ok ({first:.1} ms)");
-            continue;
-        }
         let (warm, timed) = tier(first);
         for _ in 0..warm {
             prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
@@ -137,7 +115,7 @@ fn run() -> Result<(), String> {
             last = prepared.run_with(refinement).map_err(|e| format!("{id}: {e:?}"))?;
             times.push(ms(t));
         }
-        if last != want {
+        if last != output {
             return Err(format!("{id}: a timed run changed its output"));
         }
         let s = summarize(&times);

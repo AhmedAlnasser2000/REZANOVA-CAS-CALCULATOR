@@ -120,7 +120,7 @@ fn binders(doc: &Json, floats: Option<&Table>, refinement: Refinement) -> Result
             .collect())
     };
     match floats {
-        Some(table) => float::with_referee_values(table.clone(), read),
+        Some(table) => float::with_recorded_values(table.clone(), read),
         None => read(),
     }
 }
@@ -135,7 +135,7 @@ fn fresh(ctx: &mut Ctx, r: RootOf) -> RootOf {
 
 /// The same response by meaning: equal everywhere but the root binders' regions and the copy text that prints them,
 /// each pair of binders the same algebraic number (an indexed root is fixed by its polynomial and index, which must be
-/// equal). The expected response was written with the referee's floats (`table`) in the referee mode; the response
+/// equal). The expected response was recorded with the recorded floats (`table`) in the recording mode; the response
 /// checked was written with this crate's floats and `refinement`.
 pub(super) fn same_by_meaning(
     expected: &Json,

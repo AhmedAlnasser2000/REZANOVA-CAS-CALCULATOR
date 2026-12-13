@@ -46,7 +46,7 @@ test('steps are narrowed to the scope, skipped outside it, and unknown ones alwa
   assert.deepEqual(scopeStep(step(['clippy', '--workspace', '--', '-D', 'warnings']), scope)[2], ['clippy', '-p', 'rezanova-integration', '-p', 'rezanova-integration-wasm', '--', '-D', 'warnings']);
   assert.deepEqual(scopeStep(step(['test', '-p', 'rezanova-bigint', '-p', 'rezanova-integration', '--features', 'rezanova-bigint/limb32']), scope)[2], ['test', '-p', 'rezanova-integration', '--features', 'rezanova-bigint/limb32']);
   assert.equal(scopeStep(step(['test', '--release', '-p', 'rezanova-bigint', '--', '--include-ignored']), scope), null);
-  assert.equal(scopeStep(step(['tools/spike1/wasm-parity.mjs', '/x/release/rezanova_spike.wasm'], 'node'), scope), null);
+  assert.equal(scopeStep(step(['tools/bigint-wasm-check.mjs', '/x/release/rezanova_bigint_check.wasm'], 'node'), scope), null);
   assert.ok(scopeStep(step(['tools/integration-port/wasm-parity.mjs', '--product', '/x/release/rezanova_integration_wasm.wasm'], 'node'), scope));
   assert.ok(scopeStep(step(['fmt', '--all', '--check']), scope));
   assert.ok(scopeStep(step(['--version'], 'rustc'), scope));

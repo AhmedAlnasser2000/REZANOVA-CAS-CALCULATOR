@@ -111,7 +111,7 @@ pub fn execute_equation(request: &Json, on_preview: &mut dyn FnMut(&Json)) -> Js
     execute_equation_with(request, on_preview, Refinement::Quadratic)
 }
 
-/// `executeEquation`, narrowing roots by `refinement` (bisection is TypeScript's method, the referee mode).
+/// `executeEquation`, narrowing roots by `refinement` (bisection is the recording mode, the method the recorded vectors use).
 pub fn execute_equation_with(request: &Json, on_preview: &mut dyn FnMut(&Json), refinement: Refinement) -> Json {
     let Some(checked) = read_request(request) else {
         return failed(request, INVALID_REQUEST, None, None, None);
