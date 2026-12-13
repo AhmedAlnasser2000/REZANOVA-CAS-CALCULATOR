@@ -1,6 +1,5 @@
-//! The three timed kernels, mirroring `src/lib/symbolic-engine/equation/core/bench/spike1-kernels.ts`: a case is
-//! prepared once (inputs parsed into engine values) and then run with a fresh metered context each time, producing
-//! the same canonical JSON text as TypeScript.
+//! The three timed kernels (W0A-2 SPIKE1): a case is prepared once (inputs parsed into engine values) and then run
+//! with a fresh metered context each time, producing a canonical JSON text.
 
 use std::str::FromStr;
 
@@ -117,7 +116,7 @@ pub fn case_id(c: &Json) -> Result<&str, SpikeError> {
     c.get("id").and_then(Json::str).ok_or_else(|| bad("case id"))
 }
 
-/// Parses a case into engine values (untimed, as in TypeScript).
+/// Parses a case into engine values (untimed).
 pub fn prepare(c: &Json) -> Result<Prepared, SpikeError> {
     let mut setup = Ctx::unbounded();
     match c.get("kernel").and_then(Json::str) {

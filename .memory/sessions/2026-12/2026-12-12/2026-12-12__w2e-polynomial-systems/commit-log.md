@@ -103,3 +103,5 @@
 58. 58/n: decision 103. The spike's five changed CAD answers (isolating intervals only) are re-recorded from Rust's output, and its parity test passes at every size. AGENTS.md is unchanged; its wording will be discussed at the gate's end.
 59. 59/n: the pre-PR checks: the scoped Rust core, the two affected Equation-side TypeScript tests and the engine checks all pass (`step5.md`).
 60. 60/n: decisions 104–106. AGENTS.md drops Equation's TypeScript-parity clauses; the spike's output checks and the vectors' TypeScript wording go in a small pull request after W2e.
+61. Merge of origin/main (Integration PORT4 G11–G13, #111) before the pull request; `.memory/decisions.md` keeps both sides.
+62. The close-out pull request (decisions 105–109): the spike's output checks removed, the vectors' TypeScript wording reworded, the print-hygiene golden updated, and W2's close-out records (spec §9, `closeout.md`).

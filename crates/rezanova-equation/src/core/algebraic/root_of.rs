@@ -177,7 +177,7 @@ pub fn bisect_real(ctx: &mut Ctx, r: &RealRoot) -> Res<RealRoot> {
 
 /// Refines until the interval width is at most `width` (> 0), reusing the narrowest refinement already reached for
 /// the same number object in this context. The result is a new number object, cached under `r`. Bisection in the
-/// referee mode (TypeScript's method); W0A-6's quadratic interval refinement otherwise (`refine.rs`).
+/// recording mode (the method the recorded vectors use); W0A-6's quadratic interval refinement otherwise (`refine.rs`).
 pub fn refine_real(ctx: &mut Ctx, r: &RealRoot, width: &Rational) -> Res<RealRoot> {
     demand(
         width.num.is_positive(),

@@ -1,4 +1,4 @@
-//! PORT3's leaf modules against the TypeScript referee: each case's result (MathJSON) and the store's node count
+//! PORT3's leaf modules against their record: each case's result (MathJSON) and the store's node count
 //! afterwards, which pins the order nodes are created in. The expected lines were printed by the TypeScript modules
 //! (`generators/`, `constraints/`, `composition/`, `periodic/`) on the same calls; the log-linear and Lambert integer
 //! cases are TypeScript's own (`generators/substrate.test.ts`).
@@ -472,7 +472,7 @@ fn rules(out: &mut Out) {
 }
 
 #[test]
-fn leaf_modules_match_the_referee() {
+fn leaf_modules_match_their_record() {
     let mut out = Out(Vec::new());
     eliminations(&mut out);
     compositions(&mut out);
@@ -483,7 +483,7 @@ fn leaf_modules_match_the_referee() {
         .lines()
         .map(|l| (l.split('\t').next().unwrap(), l))
         .collect();
-    assert_eq!(out.0.len(), expected.len(), "every referee case runs");
+    assert_eq!(out.0.len(), expected.len(), "every recorded case runs");
     for got in &out.0 {
         let name = got.split('\t').next().unwrap();
         assert_eq!(got, expected[name], "{name}");

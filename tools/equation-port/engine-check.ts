@@ -2,11 +2,11 @@
 // (`npm run test:equation-engine`, after tools/equation-port/build-engine.mjs). The pool's worker handling is
 // covered by src/lib/wasm-engine/pool.test.ts and in a real browser by tools/equation-port/browser/.
 // PORT2b (spec §12): every response vector (the 1,002 corpus runs in the share and the request checks) goes through
-// the product module in both builds: each document passes TypeScript's schema-7 validator, a preview arrives during
-// the call (before its answer) exactly where the referee gave one, and the response equals the referee's by meaning
+// the product module in both builds: each document passes the app's schema-7 validator, a preview arrives during
+// the call (before its answer) exactly where the record has one, and the response equals the recorded one by meaning
 // (tools/equation-port/response-meaning.ts); a run outside the share answers "Not solved by the Rust engine yet.".
 // PORT3 (spec §13): the share adds the closed-form and constants routes (the slow responses, responses-slow.tsv, run
-// nowhere until their gate). Where TypeScript stopped on its work limit and Rust answered, the answer is "better" (it must be a
+// nowhere until their gate). Where the record stopped on its work limit and Rust answers, the answer is "better" (it must be a
 // success the validator approves).
 // PORT4 (spec §14): every route is Rust's, so every corpus run is a response vector (with INPUT1's group 8 and the
 // certified square systems); nothing answers "not ported yet" any more.
@@ -51,7 +51,7 @@ for (const build of ['plain', 'simd'] as const) {
   // Only the callable names: not the loader's own functions, nor a harness export the workspace does not list.
   assert.throws(() => host.call('alloc', 'x'), /does not offer alloc/u);
   assert.throws(() => host.call('vectors', 'x'), /does not offer vectors/u);
-  console.log(`${build}: ${host.build}; ${vectors.length - betterRuns} responses by meaning and ${betterRuns} better than TypeScript (it stopped), with the schema-7 validator's approval, and ${previews} previews where the referee gave them; other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
+  console.log(`${build}: ${host.build}; ${vectors.length - betterRuns} responses by meaning and ${betterRuns} better than the record (it stopped), with the schema-7 validator's approval, and ${previews} previews where the record has them; other names are refused (${Math.round((Date.now() - started) / 1000)} s)`);
 }
 
 // The memory stop: a maximum 16 pages above the module's minimum.

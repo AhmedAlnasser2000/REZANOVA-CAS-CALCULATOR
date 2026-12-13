@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "acceptedReason": "OLD-CODE-REMOVAL (user-approved 2026-12-04): old Calculus is removed with its two golden cases; the baseline now covers the 15 cases that remain (New Equation, New Integration and Graphing), and only the launcher leaves that open need two successful cases.",
+  "acceptedReason": "W2e step 5 (W2 decisions 100 and 102, user-approved 2026-12-13): Equation's tighter root bound narrows the isolating intervals of x^2 + x - 5's two roots from (-6, 0) and (0, 6) to (-4, 0) and (0, 4); the roots, their exact forms and every printed answer are unchanged.",
   "caseCount": 15,
   "workspaceCounts": {
     "graphing": 1,
@@ -330,7 +330,7 @@
         {
           "path": "canonicalResult.primary.roots[0].lo",
           "kind": "typed-math-leaf",
-          "value": "-6"
+          "value": "-4"
         },
         {
           "path": "canonicalResult.primary.roots[0].hi",
@@ -355,7 +355,7 @@
         {
           "path": "canonicalResult.primary.roots[1].hi",
           "kind": "typed-math-leaf",
-          "value": "6"
+          "value": "4"
         },
         {
           "path": "canonicalResult.primary.roots[1].form",

@@ -1,4 +1,4 @@
-//! PORT4's leaf modules against the TypeScript referee: each case's result and the store's node count afterwards,
+//! PORT4's leaf modules against their record: each case's result and the store's node count afterwards,
 //! which pins the order nodes are created in. The expected lines were printed by the TypeScript modules (`cad/`,
 //! `parameters/bivariate`, `shift`, `tidy`, `systems/zero-dim`, `verify-zero-dim`, `real-restriction`) on the same
 //! calls; the decision procedures the shift and the real restriction take are fixed outcomes on both sides.
@@ -657,7 +657,7 @@ fn real(out: &mut Out) {
 }
 
 #[test]
-fn port4_leaf_modules_match_the_referee() {
+fn port4_leaf_modules_match_their_record() {
     let mut out = Out(Vec::new());
     regions(&mut out);
     feasibility(&mut out);

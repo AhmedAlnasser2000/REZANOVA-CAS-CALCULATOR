@@ -1,5 +1,5 @@
 //! Real and complex algebraic numbers (mirrors `core/algebraic/`). `refine.rs` has no TypeScript twin: it holds
-//! bisection (TypeScript's method, the referee mode) and W0A-6's quadratic interval refinement.
+//! bisection (the recording mode, the method the recorded vectors use) and W0A-6's quadratic interval refinement.
 
 pub mod arithmetic;
 pub mod certificate;

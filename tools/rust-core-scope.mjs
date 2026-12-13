@@ -23,8 +23,6 @@ import { CRATES_DIR, crateDirs, dependencyLines } from './rust-core-policy-core.
 export const EXTERNAL_INPUTS = {
   'benchmarks/spike1/': ['rezanova-spike'],
   'benchmarks/equation/': ['rezanova-equation'],
-  'tools/spike1/wasm-parity.mjs': ['rezanova-spike'],
-  'tools/spike1/page/wasm-runner.mjs': ['rezanova-spike'],
   'tools/equation-parity/corpus.json': ['rezanova-input'],
   'tools/input-wasm-check.mjs': ['rezanova-input-wasm'],
   'tools/bigint-wasm-check.mjs': ['rezanova-bigint-check'],

@@ -1,20 +1,20 @@
-//! The parity vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
+//! The recorded vectors' replay (W0C-1 PORT1, `docs/architecture/equation/w0c1-port-spec.md` §5, §8), shared by the
 //! native tests and the WebAssembly harness build. Each line of a vector file is `name`, `operation`, input JSON and
-//! expected JSON, tab-separated (written by the TypeScript referee, `tools/equation-port/referee.ts` and its recorders,
-//! retired with the TypeScript engine at W0C-2 PARITY1: the vector files are frozen records). Every vector runs in a fresh unbounded context in
-//! the referee mode (bisection), with the same sequence of calls as the referee:
-//! - a polynomial vector runs once with the referee's own float values for its guesses (V8's `Math.sin`, `cos` and
-//!   `log2`, recorded in the vector), and must equal the expected text byte for byte: the port is faithful. It runs
+//! expected JSON, tab-separated: Equation's own record of its outputs, changed only with the user's approval (W2
+//! decisions 104–106). Every vector runs in a fresh unbounded context in the recording mode (bisection), with its calls
+//! in the recorded order:
+//! - a polynomial vector runs once with the recorded float values for its guesses (V8's `Math.sin`, `cos` and
+//!   `log2`, kept in the vector), and must equal the expected text byte for byte. It runs
 //!   again with this crate's correctly rounded floats, and must equal it byte for byte, or by meaning (the complex
 //!   disks aside, everything equal) when one of V8's values was not the correctly rounded one (spec §1, §9);
 //! - a float vector must equal V8's value, or be proven the nearer one to the exact value;
-//! - a decision vector (PORT2a, [`decide`]) runs with the app's default limits: in the referee mode as a polynomial
+//! - a decision vector (PORT2a, [`decide`]) runs with the app's default limits: in the recording mode as a polynomial
 //!   vector does, and once more in the product mode (quadratic refinement), where it must equal the expected outcome
 //!   by meaning: the same everywhere, with every root the same algebraic number;
 //! - a response vector (PORT2b, [`respond`]) runs a whole request as a polynomial vector does, preview included, and
 //!   once more in the product mode, where it must equal the expected response by meaning: every root binder the same
 //!   algebraic number, everything else equal;
-//! - a route vector (PORT2b) must name TypeScript's route, or say the CAD check is needed where TypeScript took CAD,
+//! - a route vector (PORT2b) must name the recorded route, or say the CAD check is needed where the record took CAD,
 //!   a system, a parametric problem or formulas;
 //! - every other vector must equal the expected text byte for byte.
 
@@ -49,7 +49,7 @@ fn eq(e: EqError) -> String {
     format!("{:?}: {}", e.code, e.reason)
 }
 
-fn referee_ctx() -> Ctx {
+fn recording_ctx() -> Ctx {
     let mut ctx = Ctx::unbounded();
     ctx.set_refinement(Refinement::Bisection);
     ctx
@@ -163,7 +163,7 @@ fn polynomial_vector(ctx: &mut Ctx, input: &Json) -> Out {
             complex.push(Json::object(fields));
         }
     }
-    // The root operations the referee chose (those it finishes; spec §9), in its order.
+    // The root operations the record holds (those it finishes; spec §9), in its order.
     let mut arith = Vec::new();
     let ops: Vec<&str> = input
         .get("ops")
@@ -361,7 +361,7 @@ fn function_of(name: &str) -> Option<Function> {
 /// `[function, x bits, y bits, value bits]`), by function and argument bits.
 type Table = std::collections::BTreeMap<float::Call, f64>;
 
-fn referee_values(input: &Json) -> Result<Table, String> {
+fn recorded_values(input: &Json) -> Result<Table, String> {
     let mut table = std::collections::BTreeMap::new();
     for entry in input.get("v8").and_then(Json::as_array).unwrap_or(&[]) {
         let e = entry.as_array().ok_or("a v8 entry")?;
@@ -381,8 +381,8 @@ fn referee_values(input: &Json) -> Result<Table, String> {
     Ok(table)
 }
 
-/// Whether one of the referee's recorded values is not the correctly rounded one.
-fn referee_rounding_differs(table: &Table) -> bool {
+/// Whether one of the recorded float values is not the correctly rounded one.
+fn recorded_rounding_differs(table: &Table) -> bool {
     table.iter().any(|(&(f, x, second), &y)| {
         let x = f64::from_bits(x);
         let ours = match f {
@@ -403,7 +403,7 @@ fn referee_rounding_differs(table: &Table) -> bool {
 }
 
 /// A JSON value with the complex disks' centres and radii blanked and the non-real roots taken as a set (the
-/// by-meaning comparison): TypeScript orders non-real roots by their disks' centres, so a conjugate pair whose
+/// by-meaning comparison): non-real roots are ordered by their disks' centres, so a conjugate pair whose
 /// centres differ only in the last bits can swap places when a guess is rounded differently.
 fn without_disks(v: &Json) -> Json {
     match v {
@@ -437,14 +437,14 @@ fn without_disks(v: &Json) -> Json {
 pub enum Outcome {
     /// Byte for byte.
     Exact,
-    /// A polynomial vector: byte for byte with the referee's floats, and by meaning with this crate's correctly
+    /// A polynomial vector: byte for byte with the recorded floats, and by meaning with this crate's correctly
     /// rounded ones, because one of V8's values was not correctly rounded.
     Meaning,
     /// A float vector where V8's value is not correctly rounded and this crate's is proven nearer.
     V8NotCorrectlyRounded,
-    /// A response vector where TypeScript stopped on its work limit and Rust answered, verified (W0C-1 PORT3).
+    /// A response vector where the record stopped on its work limit and this crate answers, verified (W0C-1 PORT3).
     Better,
-    /// A response vector where TypeScript stopped on its work limit, the referee mode matches byte for byte, and the
+    /// A response vector where the record stopped on its work limit, the recording mode matches byte for byte, and the
     /// product mode, faster, reaches a typed refusal instead: equal to the stop (W0C-1 PORT4, user 2026-12-09).
     RefusedWhereStopped,
 }
@@ -472,7 +472,7 @@ pub fn run_line(line: &str) -> Result<(String, String, (u64, u64)), String> {
         let got = out.map_err(|e| format!("{name}: {e}"))?.to_text();
         return Ok((got, expected.to_string(), ctx.usage()));
     }
-    let mut ctx = referee_ctx();
+    let mut ctx = recording_ctx();
     let got = run(&mut ctx, op, &input).map_err(|e| format!("{name}: {e}"))?.to_text();
     Ok((got, expected.to_string(), ctx.usage()))
 }
@@ -494,53 +494,53 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
     let input = parse(fields.get(2).copied().unwrap_or("")).map_err(|e| format!("{name}: input JSON {}", e.message))?;
     match op {
         "respond" => {
-            let table = referee_values(&input)?;
-            let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
-            if with_referee.0 != with_referee.1
-                && respond::stopped(&with_referee.1)
-                && respond::answered(&with_referee.0)
+            let table = recorded_values(&input)?;
+            let with_recorded = float::with_recorded_values(table.clone(), || run_line(line))?;
+            if with_recorded.0 != with_recorded.1
+                && respond::stopped(&with_recorded.1)
+                && respond::answered(&with_recorded.0)
             {
-                // TypeScript stopped on its work limit and Rust answered, verified: better, in both modes.
+                // The record stopped on its work limit and this crate answered, verified: better, in both modes.
                 let (product, _) =
                     respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
                 return if respond::answered(&product.to_text()) {
                     Ok(Outcome::Better)
                 } else {
                     Err(format!(
-                        "{name}: TypeScript stopped and Rust answered with the referee's floats, but not in the \
+                        "{name}: the record stopped and this crate answered with the recorded floats, but not in the \
                          product mode"
                     ))
                 };
             }
-            if with_referee.0 != with_referee.1 {
+            if with_recorded.0 != with_recorded.1 {
                 return Err(format!(
-                    "with the referee's floats: {}",
-                    differs(&with_referee.1, &with_referee.0)
+                    "with the recorded floats: {}",
+                    differs(&with_recorded.1, &with_recorded.0)
                 ));
             }
-            let expected = parse(&with_referee.1).map_err(|e| e.message)?;
+            let expected = parse(&with_recorded.1).map_err(|e| e.message)?;
             let (product, _) = respond::respond(&input, Refinement::Quadratic).map_err(|e| format!("{name}: {e}"))?;
-            // TypeScript stopped on its work limit and the product mode, faster, reached a typed refusal: equal to the
-            // stop (user, 2026-12-09); the referee mode must still match byte for byte.
+            // The record stopped on its work limit and the product mode, faster, reached a typed refusal: equal to the
+            // stop (user, 2026-12-09); the recording mode must still match byte for byte.
             let refused_where_stopped = if respond::same_by_meaning(&expected, &product, &table, Refinement::Quadratic)?
             {
                 false
-            } else if respond::stopped(&with_referee.1) && respond::refused(&product.to_text()) {
+            } else if respond::stopped(&with_recorded.1) && respond::refused(&product.to_text()) {
                 true
             } else {
                 return Err(format!(
                     "in the product mode, not by meaning: {}",
-                    differs(&with_referee.1, &product.to_text())
+                    differs(&with_recorded.1, &product.to_text())
                 ));
             };
             let (got, _, _) = run_line(line)?;
-            if got == with_referee.1 {
+            if got == with_recorded.1 {
                 Ok(if refused_where_stopped {
                     Outcome::RefusedWhereStopped
                 } else {
                     Outcome::Exact
                 })
-            } else if referee_rounding_differs(&table)
+            } else if recorded_rounding_differs(&table)
                 && respond::same_by_meaning(
                     &expected,
                     &parse(&got).map_err(|e| e.message)?,
@@ -552,7 +552,7 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             } else {
                 Err(format!(
                     "with correctly rounded floats: {}",
-                    differs(&with_referee.1, &got)
+                    differs(&with_recorded.1, &got)
                 ))
             }
         }
@@ -565,12 +565,12 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
             }
         }
         "poly" | "decide" => {
-            let table = referee_values(&input)?;
-            let with_referee = float::with_referee_values(table.clone(), || run_line(line))?;
-            if with_referee.0 != with_referee.1 {
+            let table = recorded_values(&input)?;
+            let with_recorded = float::with_recorded_values(table.clone(), || run_line(line))?;
+            if with_recorded.0 != with_recorded.1 {
                 return Err(format!(
-                    "with the referee's floats: {}",
-                    differs(&with_referee.1, &with_referee.0)
+                    "with the recorded floats: {}",
+                    differs(&with_recorded.1, &with_recorded.0)
                 ));
             }
             let (got, expected, _) = run_line(line)?;
@@ -594,10 +594,10 @@ pub fn check_line(line: &str) -> Result<Outcome, String> {
                 let (pa, pb) = (parse(a).map_err(|e| e.message)?, parse(b).map_err(|e| e.message)?);
                 Ok(without_disks(&pa) == without_disks(&pb))
             };
-            if referee_rounding_differs(&table) && same_meaning(&got, &expected)? {
+            if recorded_rounding_differs(&table) && same_meaning(&got, &expected)? {
                 Ok(Outcome::Meaning)
             } else {
-                let why = if referee_rounding_differs(&table) {
+                let why = if recorded_rounding_differs(&table) {
                     "by meaning"
                 } else {
                     "byte for byte (V8 rounded every guess correctly)"
@@ -643,9 +643,9 @@ pub struct Tally {
     pub meaning: usize,
     /// Float vectors where V8 is not correctly rounded.
     pub v8_not_correctly_rounded: usize,
-    /// Response vectors where TypeScript stopped and Rust answered.
+    /// Response vectors where the record stopped and this crate answered.
     pub better: usize,
-    /// Response vectors where TypeScript stopped and the product mode refused.
+    /// Response vectors where the record stopped and the product mode refused.
     pub refused_where_stopped: usize,
 }
 
@@ -659,13 +659,13 @@ impl Tally {
         let text = if self.better == 0 {
             text
         } else {
-            format!("{text}, {} better than TypeScript (it stopped)", self.better)
+            format!("{text}, {} better than the record (it stopped)", self.better)
         };
         if self.refused_where_stopped == 0 {
             text
         } else {
             format!(
-                "{text}, {} refused in the product mode where TypeScript stopped (equal)",
+                "{text}, {} refused in the product mode where the record stopped (equal)",
                 self.refused_where_stopped
             )
         }
@@ -695,7 +695,7 @@ pub fn replay(text: &str) -> Result<Tally, String> {
 /// What every vector in a file gives with this crate's own floats: the total work and allocation, and the FNV-1a 64
 /// digest of each vector's name, output and usage. It is the same on every platform and digit size (work is counted
 /// in 64-bit words from bit lengths, spec §5), so it proves the same answers everywhere, not only answers that each
-/// match the referee.
+/// match the record.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Outputs {
     /// Total work.

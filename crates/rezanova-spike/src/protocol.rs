@@ -1,5 +1,5 @@
-//! The timing protocol shared with `tools/spike1/protocol.mjs`: the first run is checked against TypeScript's
-//! output (and warms up), then more warm-up runs, then 21, 11 or 5 timed runs for cases whose first run took under
+//! The spike's timing protocol (W0A-2 SPIKE1): the first run warms up and gives the output every timed run must
+//! repeat, then more warm-up runs, then 21, 11 or 5 timed runs for cases whose first run took under
 //! 100 ms, under 1 s, or longer. Reported: median and nearest-rank 95th percentile.
 
 /// Extra warm-up runs and timed runs for a first-run time in milliseconds.
