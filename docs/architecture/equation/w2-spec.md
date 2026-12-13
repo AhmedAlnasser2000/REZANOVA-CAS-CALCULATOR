@@ -1530,3 +1530,38 @@ Gemini's review of the progress handoff is the dossier's `gemini-review-2.md`, a
 - the parameters gate's own verifier, from Wave 0, specializes at samples (an open question from the second review);
 - over ℝ, a gate that cannot decide gives a typed refusal (decision 75).
 
+
+### 8.15 Step 5, as built (decisions 97, 99–102)
+
+**Measured before it was designed** (the dossier's `step5.md`): the four cases stopped in isolation spent it in three things around Descartes' method:
+- Cauchy's root bound, which is 2⁴⁷⁶ for Reimer-5's f where Fujiwara's is 2¹¹;
+- the Sturm cross-check, over 1.6·10¹⁰ units alone on Katsura-7 and Bacillus;
+- the complex catalog over ℝ.
+
+Once those three were fixed, Descartes' method itself was 0.6–4% of each run, so ANewDsc was dropped (decision 99).
+
+**Built:**
+- **`algebraic/real_roots.rs`:**
+  - `fujiwara_bound`: Fujiwara's bound, its a₀ term included, rounded up through bit lengths to 2^(k+1) (decision 102);
+  - `root_bound`: the smaller of it and Cauchy's (decision 100);
+  - the subdivision returns its certificate.
+- **`algebraic/certificate.rs`:** the certificate check that replaces the Sturm count (decision 101). Each final interval of the subdivision is recorded with its claimed count, 0 or 1, together with the midpoints found to be roots. The check, computed afresh from the scaled polynomial p on (0, 1):
+  - no root lies in [1, ∞): p(1) ≠ 0 and p(x + 1) has no sign change, which every valid root bound guarantees;
+  - the intervals tile (0, 1);
+  - each interval's count, recomputed by its own transform, is the claimed one. The transform is Sagraloff–Mehlhorn's P_I = Σ pᵢ·uⁱ·v^(n−i), u = a·x + (a + 1), v = 2ᵏ(x + 1), by Horner's scheme; it is not the subdivision's halvings and shifts;
+  - p vanishes at an inner endpoint exactly where a root is listed (read from P_I's end coefficients).
+- **The root catalog's real roots alone** (`RootCatalog::real_roots`): isolated without the non-real roots, which are added later if anything asks for them. A real root's canonical index is taken among the real roots, which the complete list begins with, so indices are unchanged.
+- **The systems route and its verifier over ℝ** (decision 97): f's real roots and the eliminants' real roots only. Each coordinate gᵥ(τ)/g₁(τ) of a real τ is real, so no complex root of any eliminant is isolated.
+
+**Measured** (page limits, three-minute ceiling):
+- **Reimer-5:** solved, 24 points, 9.6·10⁹ units, 15.0 s. It had stopped at the baseline and after every step.
+- **Katsura-7 (1.3·10¹⁰, 73 s), Chandra-7 (3.4·10⁹, 11 s) and Bacillus (1.9·10⁹, 7.4 s):** verified, but each answer exceeds the 10,000-node document limit (decision 83).
+- **The certificate check** costs about twice the subdivision: 1.2–7.5% of these runs.
+
+**Recorded vectors** (decision 102; the dossier's `step5-changed-vectors.md`):
+- **Re-recorded:** 72 responses (37 runs), 18 decisions and 78 base vectors. Each was checked to differ only in the interval or disk around the same number.
+- **What users see:** the rows on screen are unchanged; the copy LaTeX changes in 19 runs.
+- **Work pins:**
+  - base layers: 5.99·10⁸ → 1.04·10⁸ units;
+  - decisions: 2.35·10⁷ → 2.27·10⁷;
+  - responses: 9.1051·10¹⁰ → 9.0991·10¹⁰.

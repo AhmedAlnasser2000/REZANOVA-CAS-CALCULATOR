@@ -76,3 +76,50 @@ Chandra-7's eliminants are as bad (Cauchy 2⁴³²–2⁴⁶⁸, against 2¹⁴�
 - the complex catalog over ℝ.
 
 **The isolating intervals reach the answer document** (`result.rs`: a real root's `lo` and `hi`), so a different bound changes recorded documents, though never the number.
+
+## Decided (2026-12-13; spec decisions 99–102)
+
+- **99.** ANewDsc is dropped from W2e. Isolation is 0.6–4% of each case once the bound is tight.
+- **100.** The bound is the smaller of Cauchy's and Fujiwara's.
+- **101.** The Sturm cross-check is replaced by a recheck of the Descartes certificate.
+- **102.** Fujiwara's bound is rounded tightly, to 2^(k+1).
+- **Correction:** the copy LaTeX includes the interval, so it changes in 19 runs. The rows on screen change in none.
+
+## Built (commits 50/n–52/n)
+
+- **`core/algebraic/certificate.rs`:** `Leaf`, `Certificate` and `check_certificate`.
+  - The bound by p(x + 1)'s signs.
+  - The tiling.
+  - Each interval's count from Sagraloff–Mehlhorn's P_I, by its own Horner scheme.
+  - The endpoint roots from P_I's end coefficients.
+- **`core/algebraic/real_roots.rs`:** `fujiwara_bound`, `root_bound`, and the subdivision returning its certificate. Isolation checks both orientations' certificates and requires the count they prove. `sturm_real_root_count` stays as the tests' independent count.
+- **`core/algebraic/root_of.rs`:** the root list split into a real part and a complex part. `real_roots_of_irreducible` and `complete_roots` keep the complete list's order of work.
+- **`core/representation/root_identity.rs`:** `RootCatalog::real_roots`, and a real root's canonical index taken from the real roots.
+- **`core/systems/zero_dim.rs` and `verify_zero_dim.rs`:** over ℝ, f's real roots and the eliminants' real roots only, in the solver and the verifier.
+- **Profile sections (feature `profile` only):** `iso_factor`, `iso_real`, `iso_check`, `iso_complex`.
+- **Tests (`certificate_tests.rs`):**
+  - the bounds (x⁹ − 9; x − 32; 3x³ − 10¹²x + 1; x² − 2);
+  - 240 seeded polynomials against the Sturm count;
+  - the certificate of (2x − 1)(3x − 1)(x² + 1)(x + 2);
+  - eleven tampered certificates;
+  - the catalog's real roots and their later completion.
+
+## Measured after the build (page limits, three-minute ceiling)
+
+| Case | Outcome | Units | Time | Certificate check | Descartes |
+| --- | --- | --- | --- | --- | --- |
+| Reimer-5 | **solved, 24 points** | 9.61·10⁹ | 15.0 s | 1.2% | 0.5% |
+| Katsura-7 | verified; over the node limit | 1.29·10¹⁰ | 73.1 s | 5.6% | 2.5% |
+| Chandra-7 | verified; over the node limit | 3.41·10⁹ | 11.1 s | 7.5% | 3.7% |
+| Bacillus | verified; over the node limit | 1.93·10⁹ | 7.4 s | 5.9% | 2.9% |
+
+## Recorded vectors and pins
+
+- **Changed and re-recorded:** 72 responses (37 runs), 18 decisions and 78 base vectors. Listed in `step5-changed-vectors.md`, with how each was checked.
+- **Work pins:**
+
+| Pin | Work, before | Work, after | Allocation, before | Allocation, after |
+| --- | --- | --- | --- | --- |
+| Base layers | 599,495,158 | 103,688,480 | 138,483,999 | 58,418,636 |
+| Decisions | 23,482,619 | 22,650,124 | 15,780,483 | 15,328,349 |
+| Responses | 91,051,391,916 | 90,990,674,077 | 1,517,375,646 | 1,484,936,017 |
