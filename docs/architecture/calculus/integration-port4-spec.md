@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11 and G12 committed; G13 built and verified (reported before its commit); G14–G17 later, comparing results rather than TypeScript's steps (owner, 2026-12-12)** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11–G13 in pull request #111; G14 closed on `claude/port4-g14` (reported before its commit); G15–G17 later, comparing results rather than TypeScript's steps (owner, 2026-12-12)** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -63,7 +63,7 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
   | G11 | Differentials, residues, Hermite and the genus-zero route | 22 | 1,812 |
   | G12 | Genus one and torsion | 19 | 1,255 |
   | G13 | The algebraic decision | 11 | 753 |
-  | G14 | The slow-case fix (Blake's methods; compared with the recorded TypeScript times) | | |
+  | G14 | The slow cases closed (owner, 2026-12-13: closing only; speed work and Blake's methods revisited just before wiring) | — | — |
   | G15 | Verification and Rust proof kinds | | |
   | G16 | The canonical records and the parity report | | |
   | G17 | Smaller residue fields: the Galois group and the trace-only route (owner, 2026-12-13) | | |
@@ -804,9 +804,28 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
 - **Unit tests:** 9 (the decisions: orders 3 and 2 over Q(√−3); order 5 and the holomorphic remainder dx/y in genus two; the Klein quartic, order 7, and the Fermat quartic, order 4, neither hyperelliptic; two log terms of order 3 over a degree-six field; the slow cases' integrals (orders 2, 3 and 1 over a quadratic field, a non-torsion third kind); Schultz's order 29 and the R + 1 pair; an infinity obstruction and genus zero; the log part: forged arguments, weights, exponents, remainders and obstructions refused; a refuted divisor; the scaled argument unique and equal to the expanded witness's) and an ignored per-case timing.
 - **Harness:** `harness/port4_g13.rs` replays by results (the field part up to a constant; failures by code; a TypeScript stop where Rust answers counts as better), runs Rust's verifier on every answer, and holds `answer_text` for the ignored `answers_g13`, `timing_g13` and `report_g13` tests.
 
-### G14–G17
+### G14: the slow cases closed (records)
 
-As in G0's table (G17 added by the owner, 2026-12-13); each planned at its start. **Parity compares results, not TypeScript's steps** (owner, 2026-12-12; G10's Decisions). **The referee runs only the cases that matter** (owner, 2026-12-12): never filler; cases with a known exact answer are checked in Rust.
+- **What G14 was:** the fix of the three slow TypeScript files (`algebraic-torsion-order29`, `algebraic-decision-order29`, `algebraic-decision-divisors`; 17.7, 19.4 and 39.6 minutes per file on CI), by Blake's methods. G0's table gave it no TypeScript files of its own.
+- **Already fixed in Rust by G12–G13's methods** (Katz's primes, doubling with reduction, the one decision), not by Blake's. Every test of the three files has its counterpart among Rust's unit tests; the TypeScript times are the records (never re-run; `.memory/open-questions.md`, CI run 47042458180), the Rust times native and release, each including building the curve and Rust's verifier:
+
+  | Test (file) | TypeScript on CI | Rust |
+  | --- | --- | --- |
+  | The order-29 infinity class (`algebraic-torsion-order29`) | 987 s | 0.80 s (G12) |
+  | Schultz's order-29 integral (`algebraic-decision-order29`) | 1,121–1,263 s | 0.33 s (G13) |
+  | Schultz's rationally dependent residues (`algebraic-decision-divisors`) | 970 s | 0.82 s (G13) |
+  | The non-torsion third kind (`algebraic-decision-divisors`) | 779 s | 0.10 s (G13) |
+  | Orders 2 and 3 (`algebraic-decision-divisors`) | (within the file's 2,033 s) | 0.12 s and 0.18 s (G13) |
+
+  What those tests do beyond the decision (encoding, decoding and replaying the answer) is G15's.
+- **Decisions (owner, 2026-12-13):**
+  1. **G14 only closes the slow cases.** The integrand-driven Pell unit, the faster routes recorded "for G14 or later" (direct p-adic factoring over the field; MaxMin with fast OM, van Hoeij's Puiseux method and Trager's improved loop for integral bases; the codifferent inverse; two-element ideals; modular Popov/Hermite forms; Chen–Du–Kauers's lazy Hermite reduction; Puiseux places) and Blake's parallel integration over radicals and mixed towers are revisited after G16 and the remaining gates (such as the mixed decisions), just before wiring. Measurements so far put Rust's cost in building the curve (G8–G10).
+  2. **TypeScript's slow tests are left alone for good and never made fast** (all of them: the three files and the other slow tests on record): the three files keep their own workflow, "Integration slow cases", by hand only and never run by the port; the raised limits of the other slow tests stay. The decisive difference was already measured in Rust.
+- **No code:** the spec, the roadmap's SLOW-CASES row, the open question and the records.
+
+### G15–G17
+
+As in G0's table (G17 added by the owner, 2026-12-13); each planned at its start. Speed work and Blake's methods are not planned in them (owner, 2026-12-13: revisited just before wiring). **Parity compares results, not TypeScript's steps** (owner, 2026-12-12; G10's Decisions). **The referee runs only the cases that matter** (owner, 2026-12-12): never filler; cases with a known exact answer are checked in Rust.
 
 ## Attribution
 
