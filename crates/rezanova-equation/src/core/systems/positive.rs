@@ -24,6 +24,7 @@ use crate::core::execution::Res;
 use crate::core::representation::expression::ExpressionStore;
 use crate::core::representation::relation::{Condition, Domain};
 use crate::core::representation::solution_set::{Point, SolutionSet, compare_values, finite_set};
+use crate::core::systems::comprehensive::{Reduction, crowded, reduce_group};
 use crate::core::systems::decompose::{split, unpermute};
 use crate::core::systems::gated::{Gated, gated_pieces};
 use crate::core::systems::groebner::{Order, Poly, Term};
@@ -47,6 +48,8 @@ pub enum Part {
         d: usize,
         /// J's certified lex basis, in `order`'s indices.
         lex: Vec<Poly>,
+        /// The targets with several equations, each replaced by one (§8.13).
+        reductions: Vec<Reduction>,
     },
 }
 
@@ -58,6 +61,28 @@ impl Part {
             Part::Piece { order, lex, .. } => lex.iter().map(|g| unpermute(g, order)).collect(),
         }
     }
+
+    /// True for a finite part, or a piece shown as all of V(J): no comprehensive step left a hole where h = 0.
+    pub fn closed(&self) -> bool {
+        match self {
+            Part::Finite(_) => true,
+            Part::Piece { reductions, .. } => reductions.iter().all(|r| r.h.is_none()),
+        }
+    }
+}
+
+/// The systems a piece's comprehensive steps leave (decision 96): J plus each non-constant h, in target indices.
+pub fn degenerate(order: &[usize], lex: &[Poly], reductions: &[Reduction]) -> Vec<Vec<Poly>> {
+    let base: Vec<Poly> = lex.iter().map(|g| unpermute(g, order)).collect();
+    reductions
+        .iter()
+        .filter_map(|r| r.h.as_ref())
+        .map(|h| {
+            let mut system = base.clone();
+            system.push(unpermute(h, order));
+            system
+        })
+        .collect()
 }
 
 /// One node of the walk, in the order the solver visits them (a stack, children pushed in reverse), for the verifier
@@ -82,6 +107,8 @@ pub enum Node {
         elimination: Vec<Step>,
         /// J's lex basis's recipe.
         lex: Vec<Step>,
+        /// The comprehensive steps (§8.13): each crowded target and its block basis's recipe.
+        groups: Vec<(usize, Vec<Step>)>,
     },
 }
 
@@ -113,23 +140,36 @@ pub fn parts(store: &mut ExpressionStore, inputs: &[Poly], n: usize) -> Res<Opti
                 return Ok(None);
             };
             let d = n - s.free.mask.count_ones() as usize;
+            let lex = s.piece.lex.0;
+            let mut reductions = Vec::new();
+            let mut groups = Vec::new();
+            for v in crowded(&lex, d, n) {
+                let Some((r, recipe)) = reduce_group(&mut store.ctx, &lex, v, n)? else {
+                    return Ok(None);
+                };
+                reductions.push(r);
+                groups.push((v, recipe));
+            }
+            for f in s.factors.iter().rev() {
+                let mut next = system.clone();
+                next.push(unpermute(f, &s.free.order));
+                stack.push(next);
+            }
+            stack.extend(degenerate(&s.free.order, &lex, &reductions).into_iter().rev());
             nodes.push(Node::Split {
                 order: s.free.order.clone(),
                 d,
                 factors: s.factors.clone(),
                 elimination: s.piece.elimination,
                 lex: s.piece.lex.1,
+                groups,
             });
             out.push(Part::Piece {
                 order: s.free.order.clone(),
                 d,
-                lex: s.piece.lex.0,
+                lex,
+                reductions,
             });
-            for f in s.factors.iter().rev() {
-                let mut next = system.clone();
-                next.push(unpermute(f, &s.free.order));
-                stack.push(next);
-            }
         }
         if out.len() + stack.len() > PARTS {
             return Ok(None);
@@ -186,7 +226,7 @@ pub fn drop_contained(store: &mut ExpressionStore, parts: Vec<Part>, n: usize) -
     let mut keep = vec![true; parts.len()];
     for i in 0..parts.len() {
         for j in 0..parts.len() {
-            if i == j || !keep[j] || !matches!(parts[j], Part::Piece { .. }) {
+            if i == j || !keep[j] || !matches!(parts[j], Part::Piece { .. }) || !parts[j].closed() {
                 continue;
             }
             // Of two pieces with equal sets, keep the earlier one.
@@ -299,7 +339,12 @@ pub fn assemble(
     let mut points: Vec<Point> = Vec::new();
     for part in kept {
         match part {
-            Part::Piece { order, d, lex } => match gated_pieces(store, targets, domain, lex, order, *d, exclusions)? {
+            Part::Piece {
+                order,
+                d,
+                lex,
+                reductions,
+            } => match gated_pieces(store, targets, domain, lex, order, *d, exclusions, reductions)? {
                 Gated::Pieces(p) => sets.extend(p),
                 Gated::Refused(r) => return Ok(SystemResult::Refused(r)),
             },

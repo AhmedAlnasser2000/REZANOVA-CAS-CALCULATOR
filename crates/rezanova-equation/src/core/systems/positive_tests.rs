@@ -18,6 +18,7 @@ use crate::core::test_support::{describe, problem_in, store};
 
 const CYCLIC_4: &str = r#"["And",["Equal",["Add","x","y","z","w"],0],["Equal",["Add",["Multiply","x","y"],["Multiply","y","z"],["Multiply","z","w"],["Multiply","w","x"]],0],["Equal",["Add",["Multiply","x","y","z"],["Multiply","y","z","w"],["Multiply","z","w","x"],["Multiply","w","x","y"]],0],["Equal",["Multiply","x","y","z","w"],1]]"#;
 const CURVE_AND_LINE: &str = r#"["And",["Equal",["Multiply","x","z"],"y"],["Equal",["Power","y",2],"z"]]"#;
+const THREE_LINES: &str = r#"["And",["Equal",["Multiply",["Add","x",["Multiply",-1,"z"]],["Add","x",["Multiply",-2,"z"]]],0],["Equal",["Multiply",["Add","y",["Multiply",-1,"z"]],["Add","y",["Multiply",-2,"z"]]],0],["Equal",["Multiply",["Add","x",["Multiply",-1,"z"]],["Add","y",["Multiply",-1,"z"]]],0]]"#;
 const PLANE_AND_LINE: &str = r#"["And",["Equal",["Multiply","x","y"],0],["Equal",["Multiply","x","z"],0]]"#;
 
 struct Run {
@@ -135,13 +136,13 @@ fn exclusions_apply_to_every_piece_and_constant_ones_are_decided() {
 }
 
 #[test]
-fn several_equations_in_one_target_wait_for_comprehensive_systems() {
-    // Three lines; x's group has two equations (decision 94, §8.13).
-    let lines = r#"["And",["Equal",["Multiply",["Add","x",["Multiply",-1,"z"]],["Add","x",["Multiply",-2,"z"]]],0],["Equal",["Multiply",["Add","y",["Multiply",-1,"z"]],["Add","y",["Multiply",-2,"z"]]],0],["Equal",["Multiply",["Add","x",["Multiply",-1,"z"]],["Add","y",["Multiply",-1,"z"]]],0]]"#;
-    let text = solved(lines, &["x", "y", "z"], Domain::Real);
-    assert!(
-        text.contains("several equations") && text.contains("decision 94"),
-        "{text}"
+fn several_equations_in_one_target_by_a_comprehensive_system() {
+    // Three lines. x's group has two equations; with y and z as parameters its comprehensive step gives
+    // (y − z)·x − z(y − z) = 0 where y ≠ z, and the degenerate system y = z is solved again (§8.13, decision 96).
+    // The hole at the origin of the first line is covered by the others. (z⁻¹·z² awaits the W5 simplifier.)
+    assert_eq!(
+        solved(THREE_LINES, &["x", "y", "z"], Domain::Real),
+        r#"{(["Multiply",["Power","z",-1],["Power","z",2]], ["Multiply",2,"z"], "z") : z free, nonzero "z"} ∪ {(["Multiply",2,"z"], "z", "z") : z free} ∪ {("z", "z", "z") : z free}"#
     );
 }
 
@@ -187,6 +188,17 @@ fn the_split_certificate_refuses_tampered_claims() {
     refused_when(CURVE_AND_LINE, &["x", "y", "z"], |c| c.dropped = vec![1]);
     // A drop of a part that does not exist.
     refused_when(PLANE_AND_LINE, &["x", "y", "z"], |c| c.dropped.push(99));
+    // A comprehensive step's recipe dropped, and a step claimed for another target.
+    refused_when(THREE_LINES, &["x", "y", "z"], |c| {
+        if let Some(Node::Split { groups, .. }) = c.nodes.first_mut() {
+            groups[0].1.clear();
+        }
+    });
+    refused_when(THREE_LINES, &["x", "y", "z"], |c| {
+        if let Some(Node::Split { groups, .. }) = c.nodes.first_mut() {
+            groups[0].0 += 1;
+        }
+    });
 }
 
 #[test]

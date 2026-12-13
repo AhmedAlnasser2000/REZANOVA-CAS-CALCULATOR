@@ -13,7 +13,9 @@
 //!
 //!    Then V(I) = V(J) ∪ ⋃ V(I + ⟨hᵢ⟩): a point of V(I) where h ≠ 0 satisfies J, and where h = 0 some hᵢ vanishes.
 //!    A system claimed inconsistent must have the basis {1}.
-//! 2. **Each dropped part** must lie in a kept piece, proven by radical membership (`positive::contained`).
+//!    For a piece whose targets have several equations, each comprehensive step's block basis is certified from its
+//!    recipe (§8.13), and each degenerate system J ∪ {h} joins the walk: V(J) = (V(J) ∖ V(h)) ∪ V(J + ⟨h⟩).
+//! 2. **Each dropped part** must lie in a kept closed piece, proven by radical membership (`positive::contained`).
 //! 3. **The answer** must be the one the kept parts give: the gated route on each certified J, and steps 1–3 on each
 //!    finite part (`positive::assemble`).
 //! 4. **Soundness on its own:** every piece whose values are rational functions of its free targets satisfies every
@@ -27,12 +29,13 @@ use crate::core::parameters::specialize::ParamAtom;
 use crate::core::representation::expression::{ExprId, ExpressionStore};
 use crate::core::representation::relation::{Op, RelationProblem};
 use crate::core::representation::solution_set::{SolutionSet, normalize_set, set_key};
+use crate::core::systems::comprehensive::{crowded, replay_group};
 use crate::core::systems::cover::certify_recipe;
 use crate::core::systems::decompose::{elimination_inputs, permute, product, unpermute};
 use crate::core::systems::groebner::{Order, Poly, Term};
 use crate::core::systems::monomial::TermOrder;
 use crate::core::systems::polynomial::{SystemResult, basis_or_buchberger, exclusions_of, is_unit, system_polys};
-use crate::core::systems::positive::{Node, Part, SplitClaim, assemble, contained};
+use crate::core::systems::positive::{Node, Part, SplitClaim, assemble, contained, degenerate};
 
 fn fail<T>(reason: &'static str) -> Res<T> {
     Err(EqError {
@@ -62,6 +65,7 @@ fn replay(store: &mut ExpressionStore, inputs: Vec<Poly>, claim: &SplitClaim, n:
                 factors,
                 elimination,
                 lex,
+                groups,
             } => {
                 let mut seen = vec![false; n];
                 for &j in order {
@@ -103,16 +107,30 @@ fn replay(store: &mut ExpressionStore, inputs: Vec<Poly>, claim: &SplitClaim, n:
                     Ok(b) => b,
                     Err(reason) => return fail(reason),
                 };
-                parts.push(Part::Piece {
-                    order: order.clone(),
-                    d: *d,
-                    lex: j,
-                });
+                // The comprehensive steps (§8.13): exactly the crowded targets, each block basis certified.
+                let targets_crowded = crowded(&j, *d, n);
+                if groups.iter().map(|(v, _)| *v).collect::<Vec<_>>() != targets_crowded {
+                    return fail("the comprehensive steps are not the crowded targets'");
+                }
+                let mut reductions = Vec::with_capacity(groups.len());
+                for (v, recipe) in groups {
+                    let Some(r) = replay_group(&mut store.ctx, &j, *v, n, recipe)? else {
+                        return fail("a comprehensive step does not certify");
+                    };
+                    reductions.push(r);
+                }
                 for f in factors.iter().rev() {
                     let mut next = system.clone();
                     next.push(unpermute(f, order));
                     stack.push(next);
                 }
+                stack.extend(degenerate(order, &j, &reductions).into_iter().rev());
+                parts.push(Part::Piece {
+                    order: order.clone(),
+                    d: *d,
+                    lex: j,
+                    reductions,
+                });
             }
         }
     }
@@ -153,6 +171,7 @@ pub fn verify_split(
             if j != i
                 && !dropped.contains(&j)
                 && matches!(other, Part::Piece { .. })
+                && other.closed()
                 && contained(store, part, other, n)?
             {
                 inside = true;

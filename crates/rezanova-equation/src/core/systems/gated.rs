@@ -14,8 +14,9 @@
 //!   later targets. The later values are substituted into the case's values and conditions. A case where every value
 //!   works makes the target a free parameter of that branch (decision 92). So degenerate fibres are kept, and the
 //!   piece is all of V(J), with no exclusion at h = 0.
-//! - **Refusals.** A group of several equations is refused until comprehensive Gröbner systems are built (decisions
-//!   94, 96; §8.13). The same holds for a value given by a root of degree ≥ 3, and for a gate that does not decide.
+//! - **Several equations** in one target are replaced by one, with its leading coefficient h ≠ 0 kept
+//!   (`comprehensive.rs`; §8.13, decisions 94, 96). The part where h = 0 is a new system of the walk.
+//! - **Refusals:** a value given by a root of degree ≥ 3, and a gate that does not decide.
 
 use std::collections::BTreeMap;
 
@@ -33,6 +34,7 @@ use crate::core::representation::relation::{
     Condition, ConditionKind, Domain, Op, ProblemInput, Relation, relation_problem,
 };
 use crate::core::representation::solution_set::{Endpoint, EquationOutcome, PointValue, SolutionSet, value_expression};
+use crate::core::systems::comprehensive::Reduction;
 use crate::core::systems::groebner::{Poly, Term};
 use crate::core::systems::polynomial::poly_expression;
 
@@ -116,22 +118,37 @@ fn group_cases(
     group: &[&Poly],
     names: &[String],
     v: usize,
+    reductions: &[Reduction],
 ) -> Res<Result<Option<Vec<ParamCase>>, Gated>> {
     if group.is_empty() {
         return Ok(Ok(None));
     }
-    if group.len() > 1 {
-        return Ok(Err(refused(
-            "a target with several equations in a positive-dimensional piece (decision 94)",
-        )));
-    }
-    let mut relations = Vec::with_capacity(group.len());
-    for p in group {
+    // Several equations: the comprehensive system's one equation, with its leading coefficient h ≠ 0 (§8.13).
+    let mut conditions = Vec::new();
+    let equations: Vec<&Poly> = if group.len() > 1 {
+        let Some(r) = reductions.iter().find(|r| r.v == v) else {
+            return Ok(Err(refused(
+                "a target with several equations in a positive-dimensional piece (decision 94)",
+            )));
+        };
+        if let Some(h) = &r.h {
+            conditions.push(Condition::unary(
+                ConditionKind::Nonzero,
+                poly_expression(store, h, names)?,
+            ));
+        }
+        vec![&r.g]
+    } else {
+        group.to_vec()
+    };
+    let mut relations = Vec::with_capacity(equations.len());
+    for p in equations {
         let lhs = poly_expression(store, p, names)?;
         let rhs = store.integer(BigInt::ZERO)?;
         relations.push(Relation { op: Op::Eq, lhs, rhs });
     }
-    let input = ProblemInput::new(domain, relations, vec![names[v].clone()]);
+    let mut input = ProblemInput::new(domain, relations, vec![names[v].clone()]);
+    input.conditions = conditions;
     let sub = relation_problem(store, input)?;
     // A group in its target alone (no later variable) is an ordinary equation.
     let outcome = if sub.parameters.is_empty() {
@@ -159,6 +176,7 @@ fn group_cases(
 /// Step 4c: the closed piece V(J) from J's certified lex basis `lex`, in the split's `order` (target indices; the
 /// first `d` are dependent). `exclusions` are the problem's ≠ conditions over the target names, applied to every
 /// piece.
+#[allow(clippy::too_many_arguments)]
 pub fn gated_pieces(
     store: &mut ExpressionStore,
     targets: &[String],
@@ -167,6 +185,7 @@ pub fn gated_pieces(
     order: &[usize],
     d: usize,
     exclusions: &[Condition],
+    reductions: &[Reduction],
 ) -> Res<Gated> {
     let n = order.len();
     let names: Vec<String> = order.iter().map(|&j| targets[j].clone()).collect();
@@ -180,7 +199,7 @@ pub fn gated_pieces(
     }
     let mut cases = Vec::with_capacity(d);
     for (v, group) in groups.iter().enumerate() {
-        match group_cases(store, domain, group, &names, v)? {
+        match group_cases(store, domain, group, &names, v, reductions)? {
             Ok(c) => cases.push(c),
             Err(refusal) => return Ok(refusal),
         }
