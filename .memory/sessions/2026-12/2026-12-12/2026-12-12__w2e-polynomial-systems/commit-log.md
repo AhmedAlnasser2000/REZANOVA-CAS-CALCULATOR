@@ -94,3 +94,4 @@
     - **Tests:** five new (`certificate_tests.rs`: the bounds, 240 seeded polynomials against the Sturm count, eleven tampered certificates, the catalog). Library tests pass.
     - **Measured:** Reimer-5 solved (24 points, 9.6·10⁹ units, 15 s). Katsura-7, Chandra-7 and Bacillus verify, but their answers exceed the node limit.
     - **Not yet done:** the recorded vectors are re-recorded in the next commit.
+51. 51/n (checkpoint, step 5): decision 102 (Fujiwara's bound rounded tightly, 2^(k+1)), with a correction: the copy button's LaTeX includes the isolating interval. The changed recorded vectors are re-recorded: 72 responses (37 runs), 18 decisions and 78 base vectors (`step5-changed-vectors.md`). Each was checked to differ only in intervals or disks around the same numbers; the rows on screen are unchanged. Base layers, decisions and routes match again. The work pins follow in the next commit.

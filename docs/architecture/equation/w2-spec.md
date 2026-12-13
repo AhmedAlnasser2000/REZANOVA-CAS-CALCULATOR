@@ -319,6 +319,10 @@ The evaluation's other outcomes need no decision, since they follow the review's
       - it checks that the bound holds;
       - it recounts the roots.
     - Outputs are unchanged. Work pins move wherever real roots are isolated and are re-pinned.
+102. **Fujiwara's bound is rounded tightly, to 2^(k+1)** (user: "Tight, 2^(k+1) (Recommended)"; completes decision 100).
+    - Decision 100's counts came from an experiment that rounded to 2^(k+2).
+    - With the tight rounding, 37 recorded runs (72 responses: most also through the page), 18 decisions and 78 base vectors change. Each change is only the isolating interval of the same real root, or the certified disk of the same complex root (6 base vectors' root arithmetic). They are re-recorded (the dossier's `step5-changed-vectors.md`).
+    - **Corrected:** the copy button's LaTeX includes the interval. So 19 runs' copy text changes ("in (0, 25177/2048)" becomes "in (0, 16)" for S4), against 4 with the looser rounding. The rows on screen change in none.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
