@@ -237,6 +237,16 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **The limit** is the shared answer-contract bound, defined in TypeScript (`src/lib/result-contract/limits.ts`, the original) and mirrored in Rust (`crates/rezanova-contract/src/limits.rs`), next to depth 64 and 640 KB.
     - **Changing it** means both sides together, a product decision.
     - **The lasting fix** is a compact answer form (the representation once, each point a root of it), for the later wave on large algebraic answers. The S₆(x) open question since W2a meets the same limit.
+84. **Step 3's modular reductions are done one at a time first** (user: "One at a time first (Recommended)"). Gao–Volny–Wang leave F4-style batching open (§5).
+    - **Data structures:** hashed monomials and divisor masks.
+    - **Batching is built only if** measurement on the targets shows the modular reductions are the wall. The exact rebuild over ℚ is expected to cost more.
+    - **For scale:** Roune–Stillman's signature algorithm needs 2.8 s for Katsura-10 modulo 101 with no batching.
+    - Amends §8.6 step 3.
+85. **The verifier rebuilds the basis over ℚ from the solver's trace** (user: "Solver's trace (Recommended)", after asking the difference). The trace is the list of J-pairs that become basis elements or syzygies, in order.
+    - **It travels with the claim** of decision 79, in memory only.
+    - **The verifier** redoes every reduction over ℚ and checks the cover criterion itself. A wrong trace can only make it fail, never make it accept.
+    - **One modular basis is computed per answer.** The solver has already proven the trace, so the verifier never meets an unlucky prime.
+    - Amends §8.6 step 3, where the verifier repeated the whole certificate.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1200,7 +1210,7 @@ Positive dimension has one case, Cyclic-4.
   - Proving a real piece empty waits for W3 (decision 75).
 - **Then:** the user brought F4, Gao–Volny–Wang (its 2010 ePrint version) and Noro's lecture notes, which cover Traverso's trace lifting and Noro–Yokoyama's modular RUR (the dossier's `literature-notes.md`, batches 8–10). The design follows in §8.6.
 
-### 8.6 Design (approved, decision 76; amended by decisions 77 and 78)
+### 8.6 Design (approved, decision 76; amended by decisions 77, 78, 84 and 85)
 
 **What proves a zero-dimensional answer.** One rule replaces the cofactor-tracked basis, the verifier's Hermite recount and the inverted RUR:
 1. **The RUR in its rational form** (xᵢ = Qᵢ(t)/m′(t)):
@@ -1234,9 +1244,9 @@ Positive dimension has one case, Cyclic-4.
    - The fallback's trace form uses Rouillier's O(D³) formulas, or a spanning tree with sparse products for the traces of the basis monomials.
    - Targets: Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus and Eco-8.
 3. **The basis.**
-   - A signature algorithm modulo each prime (decision 73): Gao–Volny–Wang in the g2 order, which processed the fewest J-pairs in its Table 3.2. Reductions are batched F4-style, and how to do that efficiently is left open by Gao–Volny–Wang (§5).
+   - A signature algorithm modulo each prime (decision 73): Gao–Volny–Wang in the g2 order, which processed the fewest J-pairs in its Table 3.2. Reductions are done one at a time, and F4-style batching (left open by Gao–Volny–Wang, §5) waits for a measurement that calls for it (decision 84).
    - The solver uses the basis modulo primes only.
-   - The certificate of item 2b rebuilds it over ℚ. It replaces the tracked cofactors, both in the solver's route and in the verifier, which repeats the rebuild and the cover check itself.
+   - The certificate of item 2b rebuilds it over ℚ. It replaces the tracked cofactors, both in the solver's route and in the verifier. The verifier follows the solver's trace and repeats the rebuild and the cover check itself (decision 85).
    - Targets: Katsura-8, Cyclic-7, ipp; also Katsura-7, D1 and Cyclic-6; and the cofactor costs of Heart, Boon and Eco-8.
 4. **Positive dimension (decision 75).** Over ℂ, Gianni–Trager–Zacharias splitting, with the independent variables read from the basis's leading terms. Real emptiness that is hard is refused until W3. Its design is written before that step, after Kredel–Weispfenning (source 30), which is still unread, is decided on.
 5. **Fast exact real-root isolation (decision 82),** after step 3. Its technique is chosen after reading, and the user decides before it is built. Targets: Reimer-5, Chandra-7, Bacillus.

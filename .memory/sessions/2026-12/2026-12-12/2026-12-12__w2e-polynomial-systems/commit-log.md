@@ -65,4 +65,5 @@
 
    The substitution check now evaluates each equation by a multivariate Horner scheme with every monomial computed once. Noon-5 is solved: 11 real points (published: 11), 30.7 s, 9.7·10⁹ units. Twelve step-2 mutations, all caught. The commit message says thirteen; twelve were run, M1–M12, as `step2.md` lists.
 29. `cdd4d0ce` 29/n: step 2 complete (`step2.md`, `raw/step2.jsonl`, spec §8.8). The whole stress suite under the three-minute ceiling: 22 of 37 solved, 4 over the node limit (decision 83), 7 stopped in the basis (step 3), 3 in real-root isolation (decision 82), Cyclic-4 for step 4. Spec §8.6's build gains step 5, fast exact real-root isolation.
-30. 30/n: the vectors lane on the final step-2 code, under 64-bit and 32-bit digits (12 of 12 each, pins unchanged), and the WebAssembly benchmark check (plain and SIMD, 0 of 278 differ), recorded in `step2.md`.
+30. `6a24b2a6` 30/n: the vectors lane on the final step-2 code, under 64-bit and 32-bit digits (12 of 12 each, pins unchanged), and the WebAssembly benchmark check (plain and SIMD, 0 of 278 differ), recorded in `step2.md`.
+31. 31/n: decisions 84 (step 3's modular reductions one at a time first) and 85 (the verifier rebuilds over ℚ from the solver's trace); spec §8.6 step 3 amended.
