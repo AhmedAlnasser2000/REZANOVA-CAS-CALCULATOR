@@ -191,15 +191,8 @@ pub fn check_certificate(ctx: &mut Ctx, p: &[BigInt], certificate: &Certificate)
             refuse("a certificate interval's count is wrong")?;
         }
         found += leaf.count;
-        // The left end: 0 is not a root; an inner end is one exactly when listed.
-        let at_left = s[n].is_zero();
-        if left.is_zero() {
-            if at_left {
-                refuse("the polynomial vanishes at 0")?;
-            }
-        } else if at_left != roots.contains_key(left) {
-            refuse("a root at an endpoint is missing or wrong")?;
-        }
+        // Each endpoint is checked once, as the right end of its interval: since the intervals tile, every inner
+        // endpoint is one, 0 was checked above and 1 by the bound. P_I's constant term is 2^(kn)·p(right end).
         reach = left + width;
         let at_right = s[0].is_zero();
         if let Some(seen) = roots.get_mut(&reach) {

@@ -196,6 +196,34 @@ fn tampered_certificates_are_refused() {
 }
 
 #[test]
+fn gaps_overlaps_and_counts_above_one_are_refused() {
+    let leaf = |a: i64, k: u64, count: usize| Leaf {
+        a: BigInt::from(a),
+        k,
+        count,
+    };
+    let certificate = |leaves: Vec<Leaf>| Certificate {
+        leaves,
+        exact: Vec::new(),
+    };
+    // x² + 1 has no root in (0, 1): every interval's count is 0, so only the tiling can catch these.
+    let q = z(&[1, 0, 1]);
+    let quarters = certificate(vec![leaf(0, 2, 0), leaf(1, 2, 0), leaf(2, 2, 0), leaf(3, 2, 0)]);
+    assert_eq!(check(&q, &quarters), Ok(0));
+    let gap = certificate(vec![leaf(0, 2, 0), leaf(1, 2, 0), leaf(3, 2, 0)]);
+    assert_eq!(check(&q, &gap), Err("the certificate intervals do not tile (0, 1)"));
+    let overlap = certificate(vec![leaf(0, 1, 0), leaf(1, 2, 0), leaf(1, 1, 0)]);
+    assert_eq!(check(&q, &overlap), Err("the certificate intervals do not tile (0, 1)"));
+    // 400x² − 400x + 101 has no real root, yet two sign changes on (0, 1): a count of 2 proves nothing.
+    let r = z(&[101, -400, 400]);
+    assert_eq!(
+        check(&r, &certificate(vec![leaf(0, 0, 0)])),
+        Err("a certificate interval's count is wrong")
+    );
+    assert!(check(&r, &certificate(vec![leaf(0, 0, 2)])).is_err());
+}
+
+#[test]
 fn the_catalog_isolates_real_roots_alone_and_completes_them_later() {
     let mut ctx = Ctx::unbounded();
     let mut catalog = RootCatalog::default();
