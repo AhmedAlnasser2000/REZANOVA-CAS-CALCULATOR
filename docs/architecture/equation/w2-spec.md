@@ -327,6 +327,11 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - `benchmarks/spike1/expected.json`, written by the retired TypeScript engine, differed in 5 of its 6 CAD answers. Only the roots' `lo`/`hi` changed: the same polynomials, root counts and signs.
     - Those five take Rust's output. AGENTS.md's sentence on spike parity is unchanged.
     - Its wording is discussed with the user at the end of this gate.
+104. **No parity with TypeScript for Equation** (user: "we finished with typescript so no longer we compare anything to it or even maintain parity at all").
+    - AGENTS.md drops its spike-parity clause.
+    - Its Native-core "Parity" bullet becomes a rule: Equation is never compared with TypeScript, and its recorded vectors are its own outputs, changed only with the user's approval.
+105. **The spike's output checks are removed** (user: "Remove them (Recommended)"): the parity test, the two WebAssembly parity steps and `expected.json`. The spike stays a timing workload. This is in its own pull request after W2e (user: "Their own PR after W2e (Recommended)").
+106. **Equation's recorded vectors stay as its own record** (user: "Keep, reword only (Recommended)"). The TypeScript and "referee" wording leaves their names and comments, in the same follow-up pull request.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
