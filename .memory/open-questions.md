@@ -215,7 +215,7 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - step 5's real-root isolation, the representation at D = 256 and 924, and ipp's rebuild over ℚ.
   - **Full primary decomposition** is recorded for later (decision 87), if a feature needs the components themselves.
   - **2026-12-13, after Gemini's second review** (decisions 92–95; spec §8.12):
-    - **Kapur–Sun–Wang** (ISSAC 2010; J. Symbolic Comput. 52, 2013) is awaited from the user, for decision 94.
+    - **Kapur–Sun–Wang** (ISSAC 2010; J. Symbolic Comput. 52, 2013) was brought and read (batch 12). Its use is §8.13 and decision 96.
     - **Step 5's choices are open:**
       - matching real points without isolating eliminants over ℂ;
       - real-only isolation of f;

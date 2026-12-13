@@ -286,6 +286,14 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - The verifier itself builds the inputs I ∪ {1 − t·h} and certifies that block basis from its recipe. Its t-free elements generate exactly I : h^∞, so no h^k·g reductions are needed, and I ⊆ J follows.
     - **The rest is checked too** (the review's finding; it implements decision 88). The verifier builds R's inputs, I's generators and h, and certifies R's basis from its recipe, which proves R = I + ⟨h⟩.
 
+**User, 2026-12-13, after reading Kapur–Sun–Wang** (§8.13; the dossier's `literature-notes.md`, batch 12):
+
+96. **A comprehensive system's degenerate branches are solved as new systems** (user: "As new systems (Recommended)").
+    - For a target with several equations, Kapur–Sun–Wang's algorithm runs with that target as the only unknown and the later targets as parameters. Its main branch gives one equation for the target where its leading coefficient h ≠ 0, which the parameters gate solves with h ≠ 0 kept.
+    - Each degenerate branch adds its equation hᵢ = 0 to the piece, and the whole decomposition solves it again. No radical ever enters a condition.
+    - The recursion ends because each step adds an equation not in the ideal.
+    - A point the main branch misses comes from a degenerate branch, and stays listed unless it is proven inside a shown piece.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1431,3 +1439,27 @@ Gemini's review of the progress handoff is the dossier's `gemini-review-2.md`, a
   - **ipp could be certified from a homogenized basis rebuilt by the Chinese remainder theorem**, with Arnold's Hilbert-function sandwich. The argument checks out; a measurement comes first.
   - **ANewDsc with a deterministic point choice** is step 5's candidate technique. It needs Sagraloff–Mehlhorn 2016 and Rouillier–Zimmermann 2004.
 - **Recorded as an open question:** the parameters gate's verifier re-decides each case at a sample rather than re-proving the case's invariance. That machinery is from Wave 0, and decision 91 now leans on it.
+
+### 8.13 Comprehensive Gröbner systems for targets with several equations (decisions 94, 96)
+
+**Sources:** Kapur–Sun–Wang, ISSAC 2010 and J. Symbolic Comput. 52 (2013), both read (batch 12).
+
+1. **Where it runs.** In the gated route (§8.10 item 4, decision 91), a dependent target x whose group B_x has several elements is passed to Kapur–Sun–Wang's PGBMain. X is {x}, and the parameters are the free targets and the later dependents.
+2. **One step.**
+   - G is the certified reduced basis of B_x ∪ E in the block order (parameters ≪ x), from step 4a's machinery. G_r is G's parameter-only part. G_m is its element of least degree in x, the one minimal leading power product in a single unknown. h = lc_x(G_m).
+   - **Where G_r ≠ 0:** no x.
+   - **Where G_r = 0 and h ≠ 0:** x solves G_m = 0, by the parameters gate, with h ≠ 0 kept as a condition.
+   - **Where h = 0 (decision 96):** the piece plus h is a new system for the whole decomposition. If G_m is empty, x is free where G_r = 0.
+3. **Consistency.** A branch is dropped only when its emptiness is proven, by one of three exact checks:
+   - its normal form;
+   - in dimension zero, the characteristic polynomial of multiplication by the condition (Proposition 5.3);
+   - otherwise, the Rabinowitsch basis with our certified bases.
+
+   A fixed point may prove consistency (CCheck, with any point). An unproven branch stays: it never changes an answer, it can only be a case that never occurs.
+4. **The verifier** re-derives each branch: it certifies each block basis from its recipe, with inputs it builds itself, recomputes G_r, G_m and h, and checks that the partition covers the parameter space (Kapur–Sun–Wang 2013, §4.1).
+5. **Tests:**
+   - Gemini's three lines;
+   - Kredel–Weispfenning's Example 1.4 if the split leaves a group there;
+   - the twisted cubic in the latest-targets order;
+   - every branch of the papers' Example 6.1 / 5.1, F = {ax − b, by − a, cx² − y, cy² − x}, against the published system.
+

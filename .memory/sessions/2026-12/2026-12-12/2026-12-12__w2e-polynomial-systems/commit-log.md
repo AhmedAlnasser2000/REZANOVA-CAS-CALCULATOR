@@ -77,3 +77,4 @@
 39. 39/n: step 4a complete. The lex and block order tests pass: certified lex bases equal Buchberger's on the unit systems and on 4,995 random systems, and block (x₀…x_{n−2}) ≫ x_{n−1} gives the lex eliminant. Buchberger's lex code expects its inputs sorted in lex, which the first test run did not do.
 40. 40/n: decision 91 (every dependent target through the parameters gate; a progress handoff for outside review). Spec §8.10 is amended (items 4 and 6, the checks run before the build), and §8.11 is new. The handoff is `docs/architecture/equation/w2e-progress-handoff.md`. The step-4 working plan is `step4-plan.md`.
 41. 41/n: Gemini's second review (`gemini-review-2.md`) and its evaluation (`review-2-evaluation.md`, Singular programs in `raw/review-2-probes*.sing`). Decisions 92–95; spec §8.10 amended, and §8.12 added.
+42. 42/n: Kapur–Sun–Wang read (batch 12, both papers the user brought); decision 96; spec §8.13, the design for targets with several equations.
