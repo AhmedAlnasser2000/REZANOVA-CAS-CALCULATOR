@@ -294,6 +294,14 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - The recursion ends because each step adds an equation not in the ideal.
     - A point the main branch misses comes from a degenerate branch, and stays listed unless it is proven inside a shown piece.
 
+**User, 2026-12-13, after step 4** (§8.14):
+
+97. **Step 5 is built in full, ANewDsc included** (user: "Full step 5 with ANewDsc").
+    - It brings the two exact fixes the second review's evaluation confirmed: over ℝ, points are matched without isolating each eliminant over ℂ, and only f's real roots are isolated.
+    - It brings ANewDsc, Sagraloff–Mehlhorn's isolation, with a deterministic choice of admissible points in place of Kobel–Rouillier–Sagraloff's random one.
+    - The technique's detail is designed after reading Sagraloff–Mehlhorn (arXiv:1308.4088, fetched) and Rouillier–Zimmermann 2004 (to be brought by the user), and the user approves it before the build (decision 82).
+98. **One W2e pull request, after step 5** (user: "After step 5 (Recommended)"). Before it opens, Playwright runs on the Equation page for the newly solved cases (Cyclic-6, Eco-8, Cyclic-4), and AGENTS.md is re-read.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base

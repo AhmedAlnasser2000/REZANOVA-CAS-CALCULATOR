@@ -120,3 +120,9 @@ Decision 74's three sources are now read: 19 and 35 directly, and 18 second-hand
 - **Related and open:** D. Kapur, Y. Yang, "An algorithm for computing a minimal comprehensive Gröbner basis of a parametric polynomial system" (arXiv:2003.07957). It builds on Kapur–Sun–Wang, so it is fetched to read meanwhile.
 - **For step 5, if chosen:** M. Sagraloff, K. Mehlhorn, "Computing real roots of real polynomials", J. Symbolic Comput. 73 (2016) 46–86; F. Rouillier, P. Zimmermann, "Efficient isolation of polynomial's real roots", J. Comput. Appl. Math. 162 (2004) 33–50.
 - **For ipp, if chosen:** E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 (source 16).
+
+**For step 5** (decision 97, 2026-12-13):
+- **M. Sagraloff, K. Mehlhorn, "Computing real roots of real polynomials"** (J. Symbolic Comput. 73, 2016, 46–86): fetched from arXiv (1308.4088), to be read.
+- **F. Rouillier, P. Zimmermann, "Efficient isolation of polynomial's real roots"** (J. Comput. Appl. Math. 162, 2004, 33–50): to be brought by the user. HAL's links redirect to inria.hal.science, which this network does not allow.
+- **Source 24, Kobel–Rouillier–Sagraloff** (arXiv:1605.00410): held. Its Algorithm 5 is to be re-read for where it draws at random.
+
