@@ -4,6 +4,7 @@
 
 use rezanova_bigint::BigInt;
 
+use crate::core::algebra::domain::QQ;
 use crate::core::algebra::rational::rational;
 use crate::core::algebraic::root_of::{RootOf, real_decimal};
 use crate::core::decide::{decide_equation, verify_equation_outcome};
@@ -566,4 +567,241 @@ fn the_number_field_check_rejects_a_mixed_point_a_conjugate_and_a_missing_point(
     rejects(r.verify(&o), &["does not satisfy"]);
     let o = r.with_set(finite(points[1..].to_vec()));
     rejects(r.verify(&o), &["number of points"]);
+}
+
+#[test]
+fn the_number_field_check_refutes_a_representation_whose_points_miss_the_system() {
+    // W2e step 1: substituting the rational form g₁^δ·e(g/g₁) mod f is what proves the representation's points are
+    // solutions. A tampered multiplication matrix (y acting as x) gives a representation whose points are not.
+    use crate::core::representation::evaluate::EvaluationDomain;
+    use crate::core::systems::groebner::{Order, Term, groebner, normalize};
+    use crate::core::systems::verify_zero_dim::verify_points_in_number_field;
+    use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
+    let SolutionSet::Finite { points, .. } = solved(&p.outcome).0.clone() else {
+        panic!("not finite")
+    };
+    let ctx = &mut p.s.ctx;
+    let mut term = |c: i64, e: [u64; 2]| Term {
+        c: rational(ctx, BigInt::from(c), BigInt::ONE).unwrap(),
+        e: e.to_vec(),
+    };
+    let f1 = [term(1, [2, 0]), term(1, [0, 2]), term(-5, [0, 0])];
+    let f2 = [term(1, [1, 1]), term(-2, [0, 0])];
+    let extended = vec![
+        normalize(ctx, Order::Grevlex, &f1).unwrap(),
+        normalize(ctx, Order::Grevlex, &f2).unwrap(),
+    ];
+    let g = groebner(ctx, Order::Grevlex, &extended).unwrap();
+    let q = quotient(ctx, Order::Grevlex, &g, 2).unwrap().expect("zero-dimensional");
+    let x = multiplication(ctx, &q, &[1, 0]).unwrap();
+    let y = multiplication(ctx, &q, &[0, 1]).unwrap();
+    let h = hermite(ctx, &q, &[x.clone(), y.clone()]).unwrap();
+    let (rank, _, _) = rank_signature(ctx, &h).unwrap();
+    assert_eq!(rank, 4);
+    let real = EvaluationDomain::Real;
+    let ok = verify_points_in_number_field(&mut p.s, real, &[x.clone(), y], rank, &extended, &points, 2);
+    assert!(matches!(ok, Ok(true)), "{ok:?}");
+    let tampered = verify_points_in_number_field(&mut p.s, real, &[x.clone(), x], rank, &extended, &points, 2);
+    rejects(tampered.map(|_| ()), &["representation does not satisfy"]);
+}
+
+#[test]
+fn the_number_field_check_refutes_a_near_miss_and_a_point_claimed_twice() {
+    // W2e step 1: a claimed coordinate is the eliminant's root its disk singles out only when its defining polynomial
+    // is that root's factor, so a rational within 10⁻⁹ of an irrational coordinate is refused; and two claimed points
+    // cannot use one solution.
+    use crate::core::representation::evaluate::EvaluationDomain;
+    use crate::core::systems::groebner::{Order, Term, groebner, normalize};
+    use crate::core::systems::verify_zero_dim::verify_points_in_number_field;
+    use crate::core::systems::zero_dim::{hermite, multiplication, quotient, rank_signature};
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],3],["Equal",["Multiply","x","y"],1]]"#);
+    let SolutionSet::Finite { points, .. } = solved(&p.outcome).0.clone() else {
+        panic!("not finite")
+    };
+    let ctx = &mut p.s.ctx;
+    let mut term = |c: i64, e: [u64; 2]| Term {
+        c: rational(ctx, BigInt::from(c), BigInt::ONE).unwrap(),
+        e: e.to_vec(),
+    };
+    let f1 = [term(1, [2, 0]), term(1, [0, 2]), term(-3, [0, 0])];
+    let f2 = [term(1, [1, 1]), term(-1, [0, 0])];
+    let extended = vec![
+        normalize(ctx, Order::Grevlex, &f1).unwrap(),
+        normalize(ctx, Order::Grevlex, &f2).unwrap(),
+    ];
+    let g = groebner(ctx, Order::Grevlex, &extended).unwrap();
+    let q = quotient(ctx, Order::Grevlex, &g, 2).unwrap().expect("zero-dimensional");
+    let vars = vec![
+        multiplication(ctx, &q, &[1, 0]).unwrap(),
+        multiplication(ctx, &q, &[0, 1]).unwrap(),
+    ];
+    let h = hermite(ctx, &q, &vars).unwrap();
+    let (rank, _, _) = rank_signature(ctx, &h).unwrap();
+    assert_eq!(rank, 4);
+    let real = EvaluationDomain::Real;
+    let ok = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &points, 2);
+    assert!(matches!(ok, Ok(true)), "{ok:?}");
+    // The first coordinate of the first point, replaced by its 9-digit decimal: a rational, not the root.
+    let decimal = digits(&points[0][0]);
+    assert!(decimal.contains('.'), "{decimal}");
+    let scaled: i64 = decimal.replace('.', "").parse().expect("a decimal");
+    let near = rational(&mut p.s.ctx, BigInt::from(scaled), BigInt::from(1_000_000_000i64)).unwrap();
+    let mut tampered = points.clone();
+    tampered[0][0] = PointValue::Rational(near);
+    let r = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &tampered, 2);
+    rejects(r.map(|_| ()), &["does not satisfy", "meets no root"]);
+    let mut twice = points.clone();
+    twice[1] = points[0].clone();
+    let r = verify_points_in_number_field(&mut p.s, real, &vars, rank, &extended, &twice, 2);
+    rejects(r.map(|_| ()), &["does not satisfy"]);
+}
+
+#[test]
+fn the_modular_route_claims_its_representation_and_the_verifier_proves_the_claim() {
+    // W2e step 2 (decisions 79, 80): a radical system in shape position takes the modular route; its outcome carries
+    // the representation, which the verifier proves against its own quotient instead of recomputing. Each kind of
+    // tampered claim is refused.
+    use std::sync::Arc;
+
+    use crate::core::algebra::rational::r_add;
+    use crate::core::representation::transform::RurClaim;
+    let mut p =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],5],["Equal",["Multiply","x","y"],2]]"#);
+    let claim = solved(&p.outcome).1.rur.clone().expect("a claimed representation");
+    assert_eq!(claim.f.len(), 5, "four simple solutions");
+    let outcome = p.outcome.clone();
+    p.verify(&outcome).unwrap();
+    let with = |p: &Setup, c: RurClaim| {
+        let mut proof = solved(&p.outcome).1.clone();
+        proof.rur = Some(Arc::new(c));
+        EquationOutcome::Solved {
+            set: solved(&p.outcome).0.clone(),
+            proof: Box::new(proof),
+        }
+    };
+    let one = rational(&mut p.s.ctx, BigInt::ONE, BigInt::ONE).unwrap();
+    // f moved by one in its constant term.
+    let mut c = (*claim).clone();
+    c.f[0] = r_add(&mut p.s.ctx, &c.f[0], &one).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating", "does not satisfy", "denominator meets"]);
+    // y's numerator given as x's.
+    let mut c = (*claim).clone();
+    c.g[1] = c.g[0].clone();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating", "does not satisfy"]);
+    // Another separating form with the same points: only the separating identity can refuse it.
+    let mut c = (*claim).clone();
+    c.cs[1] = r_add(&mut p.s.ctx, &c.cs[1], &one).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["separating element is not reproduced"]);
+    // g and g₁ both times f: the identities hold trivially modulo f, and only gcd(f, g₁) = 1 refuses it.
+    let mut c = (*claim).clone();
+    let ctx = &mut p.s.ctx;
+    c.g =
+        c.g.iter()
+            .map(|gv| crate::core::algebra::polynomial::mul::<QQ>(ctx, gv, &claim.f).unwrap())
+            .collect();
+    c.g1 = crate::core::algebra::polynomial::mul::<QQ>(ctx, &c.g1, &claim.f).unwrap();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["denominator meets"]);
+    // A representation of degree 5 for a quotient of dimension 4.
+    let mut c = (*claim).clone();
+    c.f.insert(0, one.clone());
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["degree is not the dimension"]);
+    // x's eliminant (X−1)(X−2), which misses x = −1 and x = −2.
+    let mut c = (*claim).clone();
+    let r = |s: &mut Setup, n: i64| rational(&mut s.s.ctx, BigInt::from(n), BigInt::ONE).unwrap();
+    c.eliminants[0] = vec![r(&mut p, 2), r(&mut p, -3), r(&mut p, 1)];
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["eliminant does not vanish"]);
+    // No eliminants at all.
+    let mut c = (*claim).clone();
+    c.eliminants.clear();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["lacks an eliminant"]);
+    // Another system's representation (x² + y² = 3, xy = 1).
+    let other =
+        setup(r#"["And",["Equal",["Add",["Power","x",2],["Power","y",2]],3],["Equal",["Multiply","x","y"],1]]"#);
+    let c = (*solved(&other.outcome).1.rur.clone().expect("a claim")).clone();
+    let o = with(&p, c);
+    rejects(p.verify(&o), &["representation does not satisfy"]);
+}
+
+#[test]
+fn the_verifier_follows_the_solvers_recipe_and_refuses_tampered_ones() {
+    // W2e step 3 (decisions 85, 86): the solver's basis is certified from a signature run modulo a prime, and its
+    // recipe travels with the outcome. The verifier rebuilds the basis over ℚ from it and checks the cover criterion;
+    // a tampered recipe fails, and with no recipe the tracked cofactors still decide.
+    use std::sync::Arc;
+
+    use crate::core::systems::signature::{Outcome, Step};
+    let mut p = setup(r#"["And",["Equal",["Multiply","x","y"],2],["Equal",["Power","x",2],4]]"#);
+    assert_eq!(p.text(), "{(-2, -1), (2, 1)}");
+    let steps: Vec<Step> = (*solved(&p.outcome).1.recipe.clone().expect("a recipe")).clone();
+    let outcome = p.outcome.clone();
+    p.verify(&outcome).unwrap();
+    let with = |p: &Setup, recipe: Option<Vec<Step>>| {
+        let mut proof = solved(&p.outcome).1.clone();
+        proof.recipe = recipe.map(Arc::new);
+        EquationOutcome::Solved {
+            set: solved(&p.outcome).0.clone(),
+            proof: Box::new(proof),
+        }
+    };
+    // The last step dropped: a J-pair is left uncovered.
+    let mut s = steps.clone();
+    s.pop();
+    let o = with(&p, Some(s));
+    rejects(p.verify(&o), &["not covered", "signature is missing"]);
+    // An element called a syzygy.
+    let mut s = steps.clone();
+    let last = s
+        .iter()
+        .rposition(|x| x.outcome == Outcome::Element)
+        .expect("an element");
+    s[last].outcome = Outcome::Syzygy;
+    let o = with(&p, Some(s));
+    rejects(p.verify(&o), &["does not reduce to zero"]);
+    // No steps at all.
+    let o = with(&p, Some(Vec::new()));
+    rejects(p.verify(&o), &["signature is missing"]);
+    // No recipe: the tracked cofactors decide, and the answer still verifies.
+    let o = with(&p, None);
+    p.verify(&o).unwrap();
+}
+
+#[test]
+fn a_system_with_a_double_solution_takes_the_route_over_q() {
+    // W2e step 2 (decision 80): x² = 0, y = 1 is not radical, so no χ_t is square-free and the route over ℚ (Hermite
+    // count, its own representation) answers, with no claim for the verifier.
+    let (r, text) = run_in(
+        r#"["And",["Equal",["Power","x",2],0],["Equal","y",1]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(text, "{(0, 1)}");
+    assert!(solved(&r.outcome).1.rur.is_none());
+}
+
+#[test]
+fn the_modular_route_gives_each_coordinate_its_own_eliminant() {
+    // W2e step 2: x = ±√2, y = 1 ± √2. The eliminants are x² − 2 and y² − 2y − 1, each the minimal polynomial of
+    // its own coordinate's power sums.
+    let (r, text) = run_in(
+        r#"["And",["Equal",["Power","x",2],2],["Equal","y",["Add","x",1]]]"#,
+        &["x", "y"],
+        Domain::Real,
+    );
+    assert_eq!(text, "{(≈-1.414214, ≈-0.414214), (≈1.414214, ≈2.414214)}");
+    let claim = solved(&r.outcome).1.rur.clone().expect("a claimed representation");
+    let mut s = store();
+    let q = |s: &mut ExpressionStore, n: i64| rational(&mut s.ctx, BigInt::from(n), BigInt::ONE).unwrap();
+    let x = vec![q(&mut s, -2), q(&mut s, 0), q(&mut s, 1)];
+    let y = vec![q(&mut s, -1), q(&mut s, -2), q(&mut s, 1)];
+    assert_eq!(claim.eliminants, vec![x, y]);
 }

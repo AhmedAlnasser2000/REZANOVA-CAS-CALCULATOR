@@ -13,7 +13,8 @@ use crate::core::algebra::polynomial as poly;
 use crate::core::algebra::rational::{Rational, r_add, r_multiply, r_subtract};
 use crate::core::algebraic::real_roots::compare_rational;
 use crate::core::algebraic::root_of::{
-    ComplexRoot, RealRoot, RootOf, compare_real, refine_complex, roots_of_irreducible,
+    ComplexRoot, RealRoot, RootOf, compare_real, complete_roots, real_roots_of_irreducible, refine_complex,
+    roots_of_irreducible,
 };
 use crate::core::execution::{Code, Ctx, EqError, Res, demand};
 
@@ -73,6 +74,8 @@ fn disks_meet(ctx: &mut Ctx, a: &ComplexRoot, b: &ComplexRoot) -> Res<bool> {
 #[derive(Clone, Debug, Default)]
 pub struct RootCatalog {
     roots: BTreeMap<String, Vec<RootOf>>,
+    /// W2e step 5: real roots isolated alone, for polynomials whose non-real roots nothing has asked for yet.
+    reals: BTreeMap<String, Vec<RootOf>>,
     /// A real root's catalog index, by its identity: sorting asks for it again and again.
     real_index: BTreeMap<u64, usize>,
 }
@@ -84,7 +87,10 @@ impl RootCatalog {
         if let Some(list) = self.roots.get(&key) {
             return Ok(list.clone());
         }
-        let list = roots_of_irreducible(ctx, p)?;
+        let list = match self.reals.remove(&key) {
+            Some(reals) => complete_roots(ctx, p, reals)?,
+            None => roots_of_irreducible(ctx, p)?,
+        };
         demand(
             list.len() as isize == poly::degree(p),
             Code::VerificationFailed,
@@ -94,19 +100,42 @@ impl RootCatalog {
         Ok(list)
     }
 
-    /// A root's canonical identity.
+    /// W2e step 5 (decision 97): the catalog's real roots alone, the list `roots` begins with, isolated without the
+    /// non-real ones. Their count rests on the isolation's checked certificate (decision 101).
+    pub fn real_roots(&mut self, ctx: &mut Ctx, p: &[BigInt]) -> Res<Vec<RootOf>> {
+        let key = polynomial_key(p);
+        if let Some(list) = self.roots.get(&key) {
+            return Ok(list.iter().filter(|r| matches!(r, RootOf::Real(_))).cloned().collect());
+        }
+        if let Some(list) = self.reals.get(&key) {
+            return Ok(list.clone());
+        }
+        let list = real_roots_of_irreducible(ctx, p)?;
+        self.reals.insert(key, list.clone());
+        Ok(list)
+    }
+
+    /// A root's canonical identity. A real root's index is among the real roots, which come first in the complete
+    /// list, so the non-real roots are not needed for it (W2e step 5).
     pub fn canonical(&mut self, ctx: &mut Ctx, root: &RootOf) -> Res<CanonicalRoot> {
-        let list = self.roots(ctx, root.poly())?;
-        let index = match root {
-            RootOf::Real(r) => match self.real_index.get(&r.id) {
-                Some(&i) => i,
-                None => {
-                    let i = real_index(ctx, r, &list)?;
-                    self.real_index.insert(r.id, i);
-                    i
-                }
-            },
-            RootOf::Complex(c) => complex_index(ctx, c, &list)?,
+        let (list, index) = match root {
+            RootOf::Real(r) => {
+                let list = self.real_roots(ctx, root.poly())?;
+                let index = match self.real_index.get(&r.id) {
+                    Some(&i) => i,
+                    None => {
+                        let i = real_index(ctx, r, &list)?;
+                        self.real_index.insert(r.id, i);
+                        i
+                    }
+                };
+                (list, index)
+            }
+            RootOf::Complex(c) => {
+                let list = self.roots(ctx, root.poly())?;
+                let index = complex_index(ctx, c, &list)?;
+                (list, index)
+            }
         };
         Ok(CanonicalRoot {
             poly: list[index].poly().to_vec(),

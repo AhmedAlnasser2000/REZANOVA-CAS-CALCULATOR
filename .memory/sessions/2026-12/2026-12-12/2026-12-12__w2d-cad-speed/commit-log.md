@@ -35,4 +35,7 @@
 20. `b50b6945` 20/n: the eight stress cases after the build (`stress-final.md`).
 21. `cab3a633` 21/n: Playwright evidence on the real Equation page (`verification.md`, `screenshots/`).
 22. `4af33333` 22/n: open questions (describing CAD answers, case 7's verifier, the homogeneity split).
-23. 23/n: decision 56 (the stress cases' grades re-pinned), `grades.tsv` and `report.md` from the weekly lane, spec §7.6–7.7, the gates in `verification.md`.
+23. `8a02530a` 23/n: decision 56 (the stress cases' grades re-pinned), `grades.tsv` and `report.md` from the weekly lane, spec §7.6–7.7, the gates in `verification.md`.
+24. `156d99b6`: `main` merged in (Integration's PORT4 G9–G10, #109); `.memory/decisions.md` kept both sides' entries.
+
+**Merged** as #110 (merge commit `8f0ff82e`, 2026-12-12). Close-out records are in W2e's first commit.

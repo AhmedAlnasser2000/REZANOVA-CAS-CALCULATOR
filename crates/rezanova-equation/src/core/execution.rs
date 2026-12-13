@@ -181,6 +181,11 @@ impl Ctx {
         if units > self.work_budget - self.work {
             return self.stop(Stop::Work);
         }
+        // W2e (decision 81): a measurement's wall-clock ceiling (feature `profile` only, never in the product).
+        #[cfg(feature = "profile")]
+        if crate::core::profile::past_deadline(units) {
+            return self.stop(Stop::Work);
+        }
         self.work += units;
         #[cfg(feature = "profile")]
         crate::core::profile::charge(std::panic::Location::caller().file(), units);

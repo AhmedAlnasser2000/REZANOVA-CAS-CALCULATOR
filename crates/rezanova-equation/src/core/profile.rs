@@ -12,7 +12,7 @@
 //! The records are kept per thread; [`take`] returns and clears them. Without the feature nothing here is compiled,
 //! and with it no result and no work count changes: the profile only observes.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 use rezanova_bigint::BigInt;
@@ -74,6 +74,21 @@ pub struct Profile {
     /// W2d Gate 0: the verifier's legal orders tried on their own contexts: the order, its work, whether it finished,
     /// its projection's sotd and number of polynomials.
     pub orders: Vec<(String, u64, bool, u64, usize)>,
+    /// W2e Gate 0: every pass over a zero-dimensional quotient, in order, as far as each got.
+    pub systems: Vec<SystemsRecord>,
+}
+
+/// W2e Gate 0: one pass over a zero-dimensional quotient: "solver" (`zero_dimensional_points`) or "verifier"
+/// (`verify_polynomial_certificate`). Values are noted as the pass reaches them, so a stopped pass shows how far it
+/// got: "width" (variables, an exclusion's included), "basis" (the Gröbner basis's polynomials), "basis_terms",
+/// "basis_bits" (the largest bit length of a numerator or denominator in it), "d" (the normal set's size),
+/// "matrix_bits", "hermite_bits", "rank", "real" (the signature), "eliminant_degree", "eliminant_bits" and "rur_bits".
+#[derive(Clone, Debug, Default)]
+pub struct SystemsRecord {
+    /// "solver" or "verifier".
+    pub site: &'static str,
+    /// The values noted, by key.
+    pub values: BTreeMap<&'static str, u64>,
 }
 
 /// W2d Gate 0: how many of the heaviest fibres a profile keeps.
@@ -173,6 +188,45 @@ thread_local! {
     static CAD: RefCell<Option<crate::core::cad::CadSettings>> = const { RefCell::new(None) };
     /// Factoring settings every new context of this thread takes instead of the default (measurements only).
     static FACTORING: RefCell<Option<crate::core::algebra::factor::Factoring>> = const { RefCell::new(None) };
+    /// W2e (decision 81): a wall-clock cut for measurements, never in the product: when it comes, the work charged
+    /// since the clock was last read, and whether it came.
+    static DEADLINE: Cell<Option<std::time::Instant>> = const { Cell::new(None) };
+    static SINCE_CLOCK: Cell<u64> = const { Cell::new(0) };
+    static CUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// W2e (decision 81): every context on this thread stops once `deadline` has passed (or never again with `None`), as
+/// if its work had run out. A measurement's ceiling only: the product never builds the `profile` feature.
+pub fn set_deadline(deadline: Option<std::time::Instant>) {
+    DEADLINE.set(deadline);
+    SINCE_CLOCK.set(0);
+    CUT.set(false);
+}
+
+/// Whether the deadline stopped the run since it was set.
+pub fn was_cut() -> bool {
+    CUT.get()
+}
+
+/// Whether the deadline has passed; the clock is read once per 2²⁰ units charged.
+pub fn past_deadline(units: u64) -> bool {
+    let Some(deadline) = DEADLINE.get() else {
+        return false;
+    };
+    if CUT.get() {
+        return true;
+    }
+    let since = SINCE_CLOCK.get() + units;
+    if since < 1 << 20 {
+        SINCE_CLOCK.set(since);
+        return false;
+    }
+    SINCE_CLOCK.set(0);
+    if std::time::Instant::now() >= deadline {
+        CUT.set(true);
+        return true;
+    }
+    false
 }
 
 /// Makes every new context on this thread use `f` (or the default again with `None`), so a whole service run can be
@@ -587,6 +641,40 @@ pub fn close(name: &'static str, units: u64) {
         e.1 += units;
         *p.exclusive.entry(name).or_default() += units.saturating_sub(children);
     });
+}
+
+/// W2e Gate 0: a pass over a zero-dimensional quotient begins at `site`.
+pub fn systems_begin(site: &'static str) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        p.borrow_mut().systems.push(SystemsRecord {
+            site,
+            values: BTreeMap::new(),
+        })
+    });
+}
+
+/// W2e Gate 0: a value of the current pass over a zero-dimensional quotient.
+pub fn systems_note(key: &'static str, value: u64) {
+    if observing() {
+        return;
+    }
+    PROFILE.with(|p| {
+        if let Some(r) = p.borrow_mut().systems.last_mut() {
+            r.values.insert(key, value);
+        }
+    });
+}
+
+/// W2e Gate 0: the largest bit length of a numerator or denominator among `values` (0 for none).
+pub fn bits<'a>(values: impl IntoIterator<Item = &'a crate::core::algebra::rational::Rational>) -> u64 {
+    values
+        .into_iter()
+        .map(|c| c.num.bit_len().max(c.den.bit_len()))
+        .max()
+        .unwrap_or(0)
 }
 
 /// W2d Gate 0: one event under `key`, with its work and whether it is flagged.

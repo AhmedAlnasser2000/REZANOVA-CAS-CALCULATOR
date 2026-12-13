@@ -17,7 +17,7 @@ use crate::core::representation::relation::{ConditionKind, Op, RelationProblem};
 use crate::core::representation::solution_set::{EquationOutcome, resource_outcome};
 use crate::core::systems::eliminate::decide_by_elimination;
 use crate::core::systems::linear::{decide_linear, is_linear};
-use crate::core::systems::polynomial::{SystemResult, decide_polynomial_system};
+use crate::core::systems::polynomial::{SystemClaims, SystemResult, decide_polynomial_system};
 
 fn incomplete(reason: String) -> EquationOutcome {
     EquationOutcome::IncompleteImplementation(reason)
@@ -88,9 +88,10 @@ fn system(store: &mut ExpressionStore, problem: &RelationProblem) -> Res<Equatio
                 owners::SYSTEMS
             )));
         }
-        return Ok(match decide_polynomial_system(store, problem, &atoms)? {
+        let (result, claims) = decide_polynomial_system(store, problem, &atoms)?;
+        return Ok(match result {
             SystemResult::Refused(r) => incomplete(r),
-            SystemResult::Cases(cases) => case_outcome(store, problem, &cases)?,
+            SystemResult::Cases(cases) => with_claim(case_outcome(store, problem, &cases)?, claims),
         });
     }
     let cases = decide_linear(store, problem, &vars, &atoms)?;
@@ -122,4 +123,15 @@ pub fn targets_in_kernel(store: &mut ExpressionStore, problem: &RelationProblem)
         }
     }
     Ok(false)
+}
+
+/// W2e steps 2 and 3 (decisions 79, 85): the zero-dimensional route's proven representation and the recipe of the
+/// certified basis, kept with the outcome for the verifier (in memory only).
+fn with_claim(mut outcome: EquationOutcome, claims: SystemClaims) -> EquationOutcome {
+    if let EquationOutcome::Solved { proof, .. } | EquationOutcome::Empty { proof } = &mut outcome {
+        proof.rur = claims.rur.map(std::sync::Arc::new);
+        proof.recipe = claims.recipe.map(std::sync::Arc::new);
+        proof.split = claims.split.map(std::sync::Arc::new);
+    }
+    outcome
 }

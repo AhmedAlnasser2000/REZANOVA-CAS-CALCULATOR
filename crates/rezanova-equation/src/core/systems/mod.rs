@@ -1,13 +1,23 @@
 //! Systems of equations (mirrors `core/systems/`): the speed spike's Gröbner bases, and PORT4's linear, polynomial and
 //! eliminating solvers with their verifiers.
 
+pub mod comprehensive;
+pub mod cover;
+pub mod decompose;
 pub mod eliminate;
+pub mod gated;
 pub mod groebner;
 pub mod linear;
+pub mod modular_rur;
+pub mod monomial;
 pub mod polynomial;
+pub mod positive;
+pub mod rur_check;
+pub mod signature;
 pub mod solve;
 pub mod verify;
 pub mod verify_nonlinear;
+pub mod verify_split;
 pub mod verify_zero_dim;
 pub mod zero_dim;
 

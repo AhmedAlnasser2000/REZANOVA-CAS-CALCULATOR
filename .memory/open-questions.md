@@ -199,3 +199,32 @@ Only currently actionable unresolved decisions or verified live risks belong her
   - **Case 7's verifier:** 99.9% of its 8.5·10⁹ units is the verifier's check of the answer's ends at the second decomposition's samples; no W2d item targets it.
   - **The homogeneity split** stays built but off (decision 52) until a problem measures a gain.
   - **W2d's benchmark grades:** settled by decision 56 (re-pinned as graded). The forms of cases 2, 5, 6 and 7 stay pending until answer description is built.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e (`docs/architecture/equation/w2-spec.md` decisions 57–61, §8):
+  - **The application systems' sources:** PHCpack is GPL-3, and PolynomialTestSystems.jl is listed as MIT but derives from Verschelde's database. Each chosen system is transcribed from its original paper. Systems whose paper cannot be read here wait until the user brings it.
+  - **Singular and msolve join the cross-check tools,** as black boxes only. msolve is installed from Ubuntu's archive in the container that runs the cross-check, not in CI.
+  - **What W2e builds** is open until Gate 0: the zero-dimensional points, their verifier, F4 with the walk, or positive-dimensional systems that are not triangular.
+- 2026-12-12 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] W2e after Gate 0 (spec decisions 65–71, §8.4):
+  - **What W2e builds** is settled (decision 65): all four, in the order verifier, linear algebra, basis, positive dimension.
+  - **The design (spec §8.6) is approved; steps 1–3 are built (§8.7–§8.9).** Katsura-5, Katsura-6, Chandra-5, Chandra-6 and D1 verify but meet the answer document's 10,000-node limit (the open question about that limit, above). Decision 83 defers them to a later wave; a compact answer form is the lasting fix. Katsura-7, Reimer-5, Chandra-7 and Bacillus wait for the real-root isolation step (decision 82). Katsura-8 and Cyclic-7 stop in step 2's representation at D = 256 and 924, and ipp in its rebuild over ℚ (1.5·10¹¹ units); no step is planned for them yet. Full primary decomposition (every primary component with primality proven, embedded ones and multiplicities) is recorded for later, if a feature needs it (decision 87). Playwright for the newly solved cases is due before the pull request. Still open:
+    - how the signature algorithm modulo primes is matched and rebuilt over ℚ;
+    - how to split positive-dimensional systems that are not triangular over ℂ (Gianni–Trager–Zacharias with independent sets is the nearest; Kredel–Weispfenning, source 30, is unread).
+  - **2026-12-13: step 4 is designed** (§8.10, decisions 87–91; Kredel–Weispfenning read). Open, and asked in `docs/architecture/equation/w2e-progress-handoff.md` (Q1–Q8):
+    - whether §8.10's split is the best machinery, or regular chains or the Thomas decomposition would serve better;
+    - how to decide the gated route's conditions after substitution exactly, and groups the parameters gate refuses;
+    - the split certificate's soundness;
+    - step 5's real-root isolation, the representation at D = 256 and 924, and ipp's rebuild over ℚ.
+  - **Full primary decomposition** is recorded for later (decision 87), if a feature needs the components themselves.
+  - **2026-12-13, after Gemini's second review** (decisions 92–95; spec §8.12):
+    - **Kapur–Sun–Wang** (ISSAC 2010; J. Symbolic Comput. 52, 2013) was brought and read (batch 12). Its use is §8.13 and decision 96.
+    - **Step 5's choices are open:**
+      - matching real points without isolating eliminants over ℂ;
+      - real-only isolation of f;
+      - dropping the Sturm cross-check;
+      - ANewDsc (needs Sagraloff–Mehlhorn 2016 and Rouillier–Zimmermann 2004);
+      - eliminants without their own Krylov sequences;
+      - ipp by the homogenized certificate of Arnold 2003.
+    - **The parameters gate's verifier** re-decides each case at a sample instead of re-proving the case's invariance. This is Wave 0 machinery, and decision 91 leans on it.
+    - **Step 4's known limits** (§8.14):
+      - a finite part only partly on a piece keeps all its points;
+      - values are not simplified (z⁻¹·z², for W5);
+      - radical values and conditions are untidy.

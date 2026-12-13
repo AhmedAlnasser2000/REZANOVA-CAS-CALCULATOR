@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 use rezanova_bigint::BigInt;
 
+use crate::core::algebra::rational::Rational;
 use crate::core::execution::{Code, EqError, Res, demand};
 use crate::core::insertion::InsertionMap;
 use crate::core::representation::expression::{ExpressionStore, js_compare};
@@ -113,6 +114,24 @@ pub struct TransformRecord {
     pub obligations: Vec<Obligation>,
 }
 
+/// W2e step 2 (spec §8.6, decision 79): a zero-dimensional system's rational univariate representation, handed by
+/// the solver to the verifier as a claim the verifier proves exactly (`systems::rur_check`). It stays in memory with
+/// the outcome and never enters the answer document.
+#[derive(Clone, Debug)]
+pub struct RurClaim {
+    /// f, monic and square-free, of degree D (ascending coefficients).
+    pub f: Vec<Rational>,
+    /// g₁ = f′, the coordinates' common denominator.
+    pub g1: Vec<Rational>,
+    /// gᵥ for every variable of the system (auxiliary ones included): xᵥ = gᵥ(τ)/g₁(τ) at each root τ of f.
+    pub g: Vec<Vec<Rational>>,
+    /// The separating element t = Σ cᵥ·xᵥ.
+    pub cs: Vec<Rational>,
+    /// Each target coordinate's eliminant: a monic square-free polynomial vanishing at that coordinate of every
+    /// solution.
+    pub eliminants: Vec<Vec<Rational>>,
+}
+
 /// A proof log: the root state, every state by hash (in insertion order) and the records.
 #[derive(Clone, Debug)]
 pub struct ProofLog {
@@ -122,6 +141,13 @@ pub struct ProofLog {
     pub states: InsertionMap<String, RelationProblem>,
     /// The records, in order.
     pub records: Vec<TransformRecord>,
+    /// W2e step 2 (decision 79): a polynomial system's representation, claimed for the verifier; in memory only.
+    pub rur: Option<std::sync::Arc<RurClaim>>,
+    /// W2e step 3 (decisions 85, 86): the recipe of the signature run that certified the system's basis, which the
+    /// verifier follows over ℚ; in memory only.
+    pub recipe: Option<std::sync::Arc<Vec<crate::core::systems::signature::Step>>>,
+    /// W2e step 4 (decisions 88, 95): a decomposed answer's split claim, which the verifier replays; in memory only.
+    pub split: Option<std::sync::Arc<crate::core::systems::positive::SplitClaim>>,
 }
 
 /// A step: its record and its output problems.
@@ -195,6 +221,9 @@ impl ProofLogBuilder {
             root: self.root.clone(),
             states: self.states.clone(),
             records: self.records.clone(),
+            rur: None,
+            recipe: None,
+            split: None,
         }
     }
 }

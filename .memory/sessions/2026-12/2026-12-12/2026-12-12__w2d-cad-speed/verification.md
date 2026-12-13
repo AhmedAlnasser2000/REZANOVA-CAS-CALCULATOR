@@ -63,7 +63,7 @@ Run on the code as at 17/n. The records commits after it change no code.
 | `npm run test:equation-benchmark` | passed: 363 cases valid; both WebAssembly builds give the pinned grades on 278 cases, 0 differ |
 | `npm run test:equation-engine` | passed: both builds 5,695 responses by meaning, with the schema-7 validator's approval; Chromium, 5,695 responses through fresh workers |
 | `npm run test:memory-protocol`, `npm run test:file-sizes` | passed |
-| Weekly benchmark lane (`REZANOVA_BENCHMARK_WEEKLY=1`, `benchmark_grades_hold`) | first run failed on three grade changes only (008 gap to pass; 006 and 007 gap to review); re-pinned by decision 56 from that run's grades. The re-run on the new pins had not finished when the pull request was opened; its result is recorded at the next gate (user) |
+| Weekly benchmark lane (`REZANOVA_BENCHMARK_WEEKLY=1`, `benchmark_grades_hold`) | first run failed on three grade changes only (008 gap to pass; 006 and 007 gap to review); re-pinned by decision 56 from that run's grades. The re-run on the new pins passed (1,034 s) after the pull request was opened; recorded at W2e's start (user) |
 
 **Not run:** Integration's lanes and files, Notebook, the crusher cases, and the parked slow runs (`--skip slow`, exact test names).
 

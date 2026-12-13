@@ -1,0 +1,13 @@
+LIB "elim.lib";
+ring r1 = 0, (x,y,z), lp;
+ideal I1 = x*z - y, y^2 - z;
+"I1 : z^inf (lex x>y>z):"; std(sat(I1, z));
+"I1 + <z>:"; std(I1 + ideal(z));
+ring r3 = 0, (x,y,z,w), lp;
+ideal J = x - y^2, z*y - w;
+"J : z^inf:"; std(sat(J, z));
+"J + <z>:"; std(J + ideal(z));
+ring r5 = 0, (x,y,z), lp;
+ideal T = y - x^2, z - x^3;
+"twisted cubic + <z>:"; std(T + ideal(z));
+quit;

@@ -1,0 +1,404 @@
+
+running 1 test
+=== katsura-3: 0.17 s, work 2837620; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 33261
+    groebner_tracked: 1 calls, 78736
+    roots_factor: 184 calls, 30604
+    roots_isolate: 184 calls, 33804
+    systems_decide: 1 calls, 857253
+    systems_verify: 1 calls, 853212
+    zero_dim_points: 1 calls, 823926
+    file rezanova-equation/src/core/systems/zero_dim.rs: 570135 (20.1%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 384142 (13.5%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 369336 (13.0%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 343185 (12.1%)
+    file rezanova-equation/src/core/systems/groebner.rs: 181642 (6.4%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 165248 (5.8%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 149862 (5.3%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 109865 (3.9%)
+    file rezanova-equation/src/core/algebra/linear.rs: 99563 (3.5%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 92853 (3.3%)
+    points: solved 6
+    text: (w, x, y, z) ≈ (-0.187771, 0.566075, 0.149194, 0.255540) ⏎   w: the smallest real root of 42768w^6 - 16848w^5 - 432w^4 + 904w^3 - 72w^2 - 12w + 1 = 0 ⏎   x: the 3rd smallest real root of 18711x^6 - 55728x^5 + 67743x^4 - 42872x^3 + 14805x^2 - 2616x + 181 = 0 ⏎   y: the 2nd smallest real root of 24948y^6 - 8424y^5 - 1908y^4 + 736y^3 + 24y^2 - 18y + 1 = 0 ⏎   z: the largest real root of 99792z^6 - 77760z^5 +
+=== katsura-4: 3.63 s, work 116598357; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 331465
+    groebner_tracked: 1 calls, 1238615
+    roots_factor: 1124 calls, 98661
+    roots_isolate: 1124 calls, 233436
+    systems_decide: 1 calls, 21473811
+    systems_verify: 1 calls, 88017987
+    zero_dim_points: 1 calls, 21142184
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 57473337 (49.3%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 17705635 (15.2%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 16351315 (14.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 8514647 (7.3%)
+    file rezanova-equation/src/core/algebra/linear.rs: 4747527 (4.1%)
+    file rezanova-equation/src/core/systems/groebner.rs: 2607956 (2.2%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 2386580 (2.0%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 1834388 (1.6%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 1181248 (1.0%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 923514 (0.8%)
+    points: solved 12
+    text: (v, w, x, y, z) ≈ (-0.221390, 0.214478, 0.537102, 0.098093, 0.140269) ⏎   v: the smallest real root of 1667750363136v^12 - 1111833575424v^11 + 203447402496v^10 + 25497378816v^9 - 17763026944v^8 + 2822094848v^7 + 60026112v^6 - 77036672v^5 + 8459760v^4 + 438720v^3 - 111288v^2 + 520v + 327 = 0 ⏎   w: the largest real root of 95548197888w^12 - 138979196928w^11 + 72346190592w^10 - 12154501632w^9 - 24678883
+test scratch_w2d has been running for over 60 seconds
+=== cyclic-5: 58.71 s, work 3583069642; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 738029
+    groebner_tracked: 1 calls, 5900311
+    roots_factor: 309 calls, 14570
+    roots_isolate: 309 calls, 65572
+    systems_decide: 1 calls, 1334508646
+    systems_verify: 1 calls, 2248322996
+    zero_dim_points: 1 calls, 1333769915
+    file rezanova-equation/src/core/algebra/linear.rs: 1405009324 (39.2%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1286046975 (35.9%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 537410148 (15.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 287455746 (8.0%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 49735852 (1.4%)
+    file rezanova-equation/src/core/systems/groebner.rs: 10487629 (0.3%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 5933139 (0.2%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 270324 (0.0%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 163520 (0.0%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 144387 (0.0%)
+    points: solved 10
+    text: (v, w, x, y, z) = ((-3 - √5)/2, (√5 - 3)/2, 1, 1, 1) ⏎ (v, w, x, y, z) = ((-3 - √5)/2, 1, (√5 - 3)/2, 1, 1) ⏎ (v, w, x, y, z) = ((√5 - 3)/2, (-3 - √5)/2, 1, 1, 1) ⏎ (v, w, x, y, z) = ((√5 - 3)/2, 1, (-3 - √5)/2, 1, 1) ⏎ (v, w, x, y, z) = (1, (-3 - √5)/2, 1, 1, (√5 - 3)/2) ⏎ (v, w, x, y, z) = (1, (√5 - 3)/2, 1, 1, (-3 - √5)/2) ⏎ (v, w, x, y, z) = (1, 1, (-3 - √5)/2, (√5 - 3)/2, 1) ⏎ (v, w, x, y, z) = (1, 1, (√5 
+=== eco-5: 0.14 s, work 2508948; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 88699
+    groebner_tracked: 1 calls, 368152
+    roots_factor: 116 calls, 26335
+    roots_isolate: 116 calls, 21012
+    systems_decide: 1 calls, 960452
+    systems_verify: 1 calls, 1115056
+    zero_dim_points: 1 calls, 871671
+    file rezanova-equation/src/core/systems/groebner.rs: 775565 (30.9%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 515762 (20.6%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 305551 (12.2%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 134559 (5.4%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 129022 (5.1%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 108295 (4.3%)
+    file rezanova-equation/src/core/algebra/linear.rs: 107733 (4.3%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 64197 (2.6%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 61469 (2.4%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 50687 (2.0%)
+    points: solved 4
+    text: (v, w, x, y, z) = (-16, -1/4, -1/4, -1/4, -1/4) ⏎ (v, w, x, y, z) ≈ (-5.872472, -0.681144, 0.794800, -1.144170, 0.030515) ⏎   v: the real root of v^3 - 7v^2 - 32v + 256 = 0 ⏎   w: the real root of 16w^3 - 8w^2 - 7w + 4 = 0 ⏎   x: the real root of 16x^3 - 8x^2 + 73x - 61 = 0 ⏎   y: the real root of 16y^3 + 72y^2 + 113y + 59 = 0 ⏎   z: the real root of 16z^3 - 8z^2 + 33z - 1 = 0 ⏎ (v, w, x, y, z) ≈ (-2.724577, -1
+=== eco-6: 1.11 s, work 27926508; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 597059
+    groebner_tracked: 1 calls, 2970800
+    roots_factor: 132 calls, 32330
+    roots_isolate: 132 calls, 24744
+    systems_decide: 1 calls, 10378520
+    systems_verify: 1 calls, 16268547
+    zero_dim_points: 1 calls, 9781267
+    file rezanova-equation/src/core/systems/zero_dim.rs: 9631528 (34.5%)
+    file rezanova-equation/src/core/systems/groebner.rs: 6166660 (22.1%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 3594408 (12.9%)
+    file rezanova-equation/src/core/algebra/linear.rs: 2475597 (8.9%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 2156438 (7.7%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 1897543 (6.8%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 611240 (2.2%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 361469 (1.3%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 208295 (0.7%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 144445 (0.5%)
+    points: solved 4
+    text: (u, v, w, x, y, z) = (-25, -1/5, -1/5, -1/5, -1/5, -1/5) ⏎ (u, v, w, x, y, z) ≈ (-5.733417, -0.872080, -1.133675, -0.499966, 1.386569, 0.119152) ⏎   u: the smallest real root of u^6 + 3u^5 + 3u^4 + 146u^3 + 75u^2 + 1875u + 15625 = 0 ⏎   v: the largest real root of 125v^6 + 75v^5 + 15v^4 + 146v^3 + 15v^2 + 75v + 125 = 0 ⏎   w: the smallest real root of 125w^6 - 675w^5 + 465w^4 + 1166w^3 + 747w^2 + 633w - 8
+=== eco-7: 31.06 s, work 2158032261; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 5782304
+    groebner_tracked: 1 calls, 134557927
+    roots_factor: 382 calls, 94000
+    roots_isolate: 382 calls, 69876
+    systems_decide: 1 calls, 174411024
+    systems_verify: 1 calls, 1974460571
+    zero_dim_points: 1 calls, 168628270
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 1376542648 (63.8%)
+    file rezanova-equation/src/core/systems/groebner.rs: 261613676 (12.1%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 247244074 (11.5%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 161533010 (7.5%)
+    file rezanova-equation/src/core/algebra/linear.rs: 58402670 (2.7%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 25863659 (1.2%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 16559216 (0.8%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 2551151 (0.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 2332238 (0.1%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 1919986 (0.1%)
+    points: solved 8
+    text: (t, u, v, w, x, y, z) = (-36, -1/6, -1/6, -1/6, -1/6, -1/6, -1/6) ⏎ (t, u, v, w, x, y, z) ≈ (-16.176422, -0.370910, -0.066220, -0.520756, 0.654799, -0.854233, 0.157320) ⏎   t: the real root of t^5 - 23t^4 + 360t^3 + 3888t^2 - 93312t + 1679616 = 0 ⏎   u: the real root of 1296u^5 - 432u^4 + 108u^3 + 60u^2 - 23u + 6 = 0 ⏎   v: the real root of 324v^5 - 108v^4 - 162v^3 - 48v^2 + 73v + 5 = 0 ⏎   w: the real root
+=== noon-3: 3.76 s, work 679279022; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 21282
+    groebner_tracked: 1 calls, 30611
+    roots_factor: 40 calls, 9231
+    roots_isolate: 40 calls, 6912
+    systems_decide: 1 calls, 12789999
+    systems_verify: 1 calls, 665921284
+    zero_dim_points: 1 calls, 12768589
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 343651291 (50.6%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 307525084 (45.3%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 13248481 (2.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 7001848 (1.0%)
+    file rezanova-equation/src/core/algebra/linear.rs: 6104278 (0.9%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 603639 (0.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 317248 (0.0%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 202738 (0.0%)
+    file rezanova-equation/src/core/systems/groebner.rs: 188728 (0.0%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 125457 (0.0%)
+    points: solved 7
+    text: (x, y, z) ≈ (-1.294278, -1.294278, -0.444383) ⏎   x: the smallest real root of 200x^4 - 330x^2 + 100x + 121 = 0 ⏎   y: the smallest real root of 200y^4 - 330y^2 + 100y + 121 = 0 ⏎   z: the smallest real root of 220z^4 - 200z^3 - 121z^2 - 220z - 100 = 0 ⏎ (x, y, z) ≈ (-1.294278, -0.444383, -1.294278) ⏎   x: the smallest real root of 200x^4 - 330x^2 + 100x + 121 = 0 ⏎   y: the smallest real root of 220y^4 - 200
+=== reimer-3: 0.32 s, work 6071309; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 62160
+    groebner_tracked: 1 calls, 323113
+    roots_factor: 48 calls, 15079
+    roots_isolate: 48 calls, 9336
+    systems_decide: 1 calls, 2218307
+    systems_verify: 1 calls, 2533180
+    zero_dim_points: 1 calls, 2156073
+    file rezanova-equation/src/core/systems/zero_dim.rs: 2427303 (40.0%)
+    file rezanova-equation/src/core/systems/groebner.rs: 638678 (10.5%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 606626 (10.0%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 551843 (9.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 517752 (8.5%)
+    file rezanova-equation/src/core/algebra/linear.rs: 343015 (5.6%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 237376 (3.9%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 210663 (3.5%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 125392 (2.1%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 110394 (1.8%)
+    points: solved 4
+    text: (x, y, z) ≈ (-0.187423, 0.551379, 0.876864) ⏎   x: the smallest real root of 4096x^12 - 6144x^11 - 1920x^10 + 4096x^9 + 960x^8 + 768x^7 - 2336x^6 + 720x^4 - 384x^3 + 162x^2 - 9 = 0 ⏎   y: the smallest real root of 128y^6 - 192y^5 + 132y^4 - 32y^3 - 12y^2 + 3 = 0 ⏎   z: the 3rd smallest real root of 4096z^12 - 6144z^11 - 1920z^10 + 4096z^9 + 960z^8 + 768z^7 - 2336z^6 + 720z^4 - 384z^3 + 162z^2 - 9 = 0 ⏎ (x
+=== chandra-4: 0.61 s, work 20187868; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 49981
+    groebner_tracked: 1 calls, 80717
+    roots_factor: 256 calls, 84607
+    roots_isolate: 256 calls, 52684
+    systems_decide: 1 calls, 2824511
+    systems_verify: 1 calls, 11911403
+    zero_dim_points: 1 calls, 2774464
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 9340713 (46.3%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 3156521 (15.6%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 1877112 (9.3%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 1179264 (5.8%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 1031953 (5.1%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 954800 (4.7%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 539024 (2.7%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 537422 (2.7%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 282414 (1.4%)
+    file rezanova-equation/src/core/algebra/linear.rs: 276248 (1.4%)
+    points: solved 8
+    text: (w, x, y, z) ≈ (-98.608811, 159.631637, -381.386641, 247.319506) ⏎   w: the smallest real root of 81994730842539067246805412308647212416849576169w^8 + 2225687692070735135792464892828982292262217600000w^7 - 550932478871331503183730806913845421796480000000000w^6 + 5128016596903108443159571964832643584000000000000000w^5 + 238534764935621038906483935370598400000000000000000000w^4 - 650653290343084332733
+=== chandra-5: 14.25 s, work 2308801343; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 305037
+    groebner_tracked: 1 calls, 592150
+    systems_decide: 1 calls, 93975067
+    systems_verify: 1 calls, 2213494731
+    zero_dim_points: 1 calls, 93669868
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1775147123 (76.9%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 366907478 (15.9%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 71128294 (3.1%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 50247187 (2.2%)
+    file rezanova-equation/src/core/algebra/linear.rs: 15278340 (0.7%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 12094682 (0.5%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 5854178 (0.3%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 4911572 (0.2%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 4212622 (0.2%)
+    file rezanova-equation/src/core/systems/groebner.rs: 1969476 (0.1%)
+    points: error -1
+    text: Canonical result rejected: Canonical result exceeds the 10000 node limit.
+=== boon: 5.41 s, work 91492977; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 145713
+    groebner_tracked: 1 calls, 32885053
+    roots_factor: 1696 calls, 28033
+    roots_isolate: 1696 calls, 367444
+    systems_decide: 1 calls, 1159265
+    systems_verify: 1 calls, 87869461
+    zero_dim_points: 1 calls, 1013454
+    file rezanova-equation/src/core/systems/groebner.rs: 85688079 (93.7%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1557674 (1.7%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 843815 (0.9%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 610917 (0.7%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 583139 (0.6%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 506854 (0.6%)
+    file rezanova-equation/src/core/algebraic/arithmetic.rs: 426198 (0.5%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 399057 (0.4%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 343798 (0.4%)
+    file rezanova-equation/src/core/algebra/linear.rs: 186556 (0.2%)
+    points: solved 8
+    text: (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.915441, -0.915441, -0.402452, -0.402452) ⏎   w: the smallest real root of 361w^4 - 361w^2 + 49 = 0 ⏎   x: the smallest real root of 361x^4 - 361x^2 + 49 = 0 ⏎   y: the 2nd smallest real root of 361y^4 - 361y^2 + 49 = 0 ⏎   z: the 2nd smallest real root of 361z^4 - 361z^2 + 49 = 0 ⏎ (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.402452, -0.402452, -0.915
+=== heart: 12.12 s, work 895225363; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 5991503
+    groebner_tracked: 1 calls, 778934118
+    roots_factor: 64 calls, 18769
+    roots_isolate: 64 calls, 11952
+    systems_decide: 1 calls, 6917482
+    systems_verify: 1 calls, 887206292
+    zero_dim_points: 1 calls, 925913
+    file rezanova-equation/src/core/systems/groebner.rs: 890442647 (99.5%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 2245023 (0.3%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 854884 (0.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 554607 (0.1%)
+    file rezanova-equation/src/core/algebra/linear.rs: 231494 (0.0%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 148420 (0.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 138405 (0.0%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 81107 (0.0%)
+    file rezanova-equation/src/core/parameters/mpoly.rs: 74148 (0.0%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 70229 (0.0%)
+    points: solved 2
+    text: (s, t, u, v, w, x, y, z) ≈ (-0.352910, -0.188763, 1.165246, -0.955135, 0.267510, 0.643073, -0.010533, -1.612850) ⏎   s: the smallest real root of 4884963968513428854606371900213643673781265907200480400s^4 + 5292108165472691934430891584720261487748186817919924800s^3 + 7607758965351540429469248891125213848499921211303000540s^2 + 3344540814766172804747974732805870857786192638384054840s + 38964248202891
+=== katsura-4-c: 3.68 s, work 153986390; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 331465
+    groebner_tracked: 1 calls, 1238615
+    roots_factor: 1124 calls, 98661
+    roots_isolate: 1124 calls, 233436
+    systems_decide: 1 calls, 27478154
+    systems_verify: 1 calls, 116982265
+    zero_dim_points: 1 calls, 27146527
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 84315113 (54.8%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 19193951 (12.5%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 17705635 (11.5%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 13765676 (8.9%)
+    file rezanova-equation/src/core/algebra/linear.rs: 4747527 (3.1%)
+    file rezanova-equation/src/core/systems/groebner.rs: 2607956 (1.7%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 2386580 (1.5%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 1834388 (1.2%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 1827378 (1.2%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 1766688 (1.1%)
+    points: solved 16
+    text: (v, w, x, y, z) ≈ (-0.221390, 0.214478, 0.537102, 0.098093, 0.140269) ⏎   v: the smallest real root of 1667750363136v^12 - 1111833575424v^11 + 203447402496v^10 + 25497378816v^9 - 17763026944v^8 + 2822094848v^7 + 60026112v^6 - 77036672v^5 + 8459760v^4 + 438720v^3 - 111288v^2 + 520v + 327 = 0 ⏎   w: the largest real root of 95548197888w^12 - 138979196928w^11 + 72346190592w^10 - 12154501632w^9 - 24678883
+=== cyclic-5-c: 125.32 s, work 19997387379; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 738029
+    groebner_tracked: 1 calls, 5900311
+    roots_factor: 735 calls, 15846
+    roots_isolate: 735 calls, 111725
+    systems_decide: 1 calls, 4520501130
+    systems_verify: 1 calls, 15418463462
+    zero_dim_points: 1 calls, 4519762399
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 12391530594 (62.0%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 4733248890 (23.7%)
+    file rezanova-equation/src/core/algebra/linear.rs: 1405009324 (7.0%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 1341537984 (6.7%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 49750032 (0.2%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 17769537 (0.1%)
+    file rezanova-equation/src/core/algebraic/arithmetic.rs: 12401633 (0.1%)
+    file rezanova-equation/src/core/systems/groebner.rs: 10487629 (0.1%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 9129803 (0.0%)
+    file rezanova-equation/src/core/representation/root_identity.rs: 7874486 (0.0%)
+    points: stopped -1
+    text: Stopped: the work limit was reached.
+=== eco-6-c: 2.88 s, work 64672385; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 597059
+    groebner_tracked: 1 calls, 2970800
+    roots_factor: 131 calls, 32327
+    roots_isolate: 131 calls, 24534
+    systems_decide: 1 calls, 30732359
+    systems_verify: 1 calls, 28309619
+    zero_dim_points: 1 calls, 30135106
+    file rezanova-equation/src/core/systems/zero_dim.rs: 19637307 (30.4%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 15659912 (24.2%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 9453310 (14.6%)
+    file rezanova-equation/src/core/systems/groebner.rs: 6166660 (9.5%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 3602872 (5.6%)
+    file rezanova-equation/src/core/representation/root_identity.rs: 2788403 (4.3%)
+    file rezanova-equation/src/core/algebra/linear.rs: 2475597 (3.8%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 1976695 (3.1%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 620824 (1.0%)
+    file rezanova-equation/src/core/representation/mathjson.rs: 382838 (0.6%)
+    points: solved 16
+    text: (u, v, w, x, y, z) = (-25, -1/5, -1/5, -1/5, -1/5, -1/5) ⏎ (u, v, w, x, y, z) ≈ (-5.733417, -0.872080, -1.133675, -0.499966, 1.386569, 0.119152) ⏎   u: the smallest real root of u^6 + 3u^5 + 3u^4 + 146u^3 + 75u^2 + 1875u + 15625 = 0 ⏎   v: the largest real root of 125v^6 + 75v^5 + 15v^4 + 146v^3 + 15v^2 + 75v + 125 = 0 ⏎   w: the smallest real root of 125w^6 - 675w^5 + 465w^4 + 1166w^3 + 747w^2 + 633w - 8
+=== noon-3-c: 12.22 s, work 1963108708; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 21282
+    groebner_tracked: 1 calls, 30611
+    roots_factor: 48 calls, 11128
+    roots_isolate: 48 calls, 8220
+    systems_decide: 1 calls, 35735331
+    systems_verify: 1 calls, 1926137704
+    zero_dim_points: 1 calls, 35713921
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1567521973 (79.8%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 307525978 (15.7%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 56136321 (2.9%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 23351109 (1.2%)
+    file rezanova-equation/src/core/algebra/linear.rs: 6104278 (0.3%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 607610 (0.0%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 381258 (0.0%)
+    file rezanova-equation/src/core/representation/root_identity.rs: 369933 (0.0%)
+    file rezanova-equation/src/core/algebra/hensel.rs: 202848 (0.0%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 190804 (0.0%)
+    points: solved 21
+    text: (x, y, z) ≈ (-1.294278, -1.294278, -0.444383) ⏎   x: the smallest real root of 200x^4 - 330x^2 + 100x + 121 = 0 ⏎   y: the smallest real root of 200y^4 - 330y^2 + 100y + 121 = 0 ⏎   z: the smallest real root of 220z^4 - 200z^3 - 121z^2 - 220z - 100 = 0 ⏎ (x, y, z) ≈ (-1.294278, -0.444383, -1.294278) ⏎   x: the smallest real root of 200x^4 - 330x^2 + 100x + 121 = 0 ⏎   y: the smallest real root of 220y^4 - 200
+=== reimer-3-c: 0.53 s, work 13718058; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 62160
+    groebner_tracked: 1 calls, 323113
+    roots_factor: 48 calls, 15079
+    roots_isolate: 48 calls, 9336
+    systems_decide: 1 calls, 5396636
+    systems_verify: 1 calls, 4148726
+    zero_dim_points: 1 calls, 5334402
+    file rezanova-equation/src/core/systems/zero_dim.rs: 3904296 (28.5%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 2570534 (18.7%)
+    file rezanova-equation/src/core/representation/root_identity.rs: 2287473 (16.7%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1508543 (11.0%)
+    file rezanova-equation/src/core/systems/groebner.rs: 638678 (4.7%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 606626 (4.4%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 517752 (3.8%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 376176 (2.7%)
+    file rezanova-equation/src/core/algebra/linear.rs: 343015 (2.5%)
+    file rezanova-equation/src/core/algebraic/complex_roots.rs: 210663 (1.5%)
+    points: solved 12
+    text: (x, y, z) ≈ (-0.187423, 0.551379, 0.876864) ⏎   x: the smallest real root of 4096x^12 - 6144x^11 - 1920x^10 + 4096x^9 + 960x^8 + 768x^7 - 2336x^6 + 720x^4 - 384x^3 + 162x^2 - 9 = 0 ⏎   y: the smallest real root of 128y^6 - 192y^5 + 132y^4 - 32y^3 - 12y^2 + 3 = 0 ⏎   z: the 3rd smallest real root of 4096z^12 - 6144z^11 - 1920z^10 + 4096z^9 + 960z^8 + 768z^7 - 2336z^6 + 720z^4 - 384z^3 + 162z^2 - 9 = 0 ⏎ (x
+=== chandra-4-c: 0.61 s, work 20174205; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 49981
+    groebner_tracked: 1 calls, 80717
+    roots_factor: 256 calls, 84607
+    roots_isolate: 256 calls, 52684
+    systems_decide: 1 calls, 2824511
+    systems_verify: 1 calls, 11911403
+    zero_dim_points: 1 calls, 2774464
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 9340713 (46.3%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 3156521 (15.6%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 1877112 (9.3%)
+    file rezanova-equation/src/core/algebra/polynomial_gcd.rs: 1179264 (5.8%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 1031953 (5.1%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 954800 (4.7%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 539024 (2.7%)
+    file rezanova-equation/src/core/algebra/finite_field.rs: 537422 (2.7%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 282414 (1.4%)
+    file rezanova-equation/src/core/algebra/linear.rs: 276248 (1.4%)
+    points: solved 8
+    text: (w, x, y, z) ≈ (-98.608811, 159.631637, -381.386641, 247.319506) ⏎   w: the smallest real root of 81994730842539067246805412308647212416849576169w^8 + 2225687692070735135792464892828982292262217600000w^7 - 550932478871331503183730806913845421796480000000000w^6 + 5128016596903108443159571964832643584000000000000000w^5 + 238534764935621038906483935370598400000000000000000000w^4 - 650653290343084332733
+=== boon-c: 4.77 s, work 91481100; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 145713
+    groebner_tracked: 1 calls, 32885053
+    roots_factor: 1696 calls, 28033
+    roots_isolate: 1696 calls, 367444
+    systems_decide: 1 calls, 1159265
+    systems_verify: 1 calls, 87869461
+    zero_dim_points: 1 calls, 1013454
+    file rezanova-equation/src/core/systems/groebner.rs: 85688079 (93.7%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 1557674 (1.7%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 843815 (0.9%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 610917 (0.7%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 583139 (0.6%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 506854 (0.6%)
+    file rezanova-equation/src/core/algebraic/arithmetic.rs: 426198 (0.5%)
+    file rezanova-equation/src/core/algebra/subresultant.rs: 399057 (0.4%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 343798 (0.4%)
+    file rezanova-equation/src/core/algebra/linear.rs: 186556 (0.2%)
+    points: solved 8
+    text: (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.915441, -0.915441, -0.402452, -0.402452) ⏎   w: the smallest real root of 361w^4 - 361w^2 + 49 = 0 ⏎   x: the smallest real root of 361x^4 - 361x^2 + 49 = 0 ⏎   y: the 2nd smallest real root of 361y^4 - 361y^2 + 49 = 0 ⏎   z: the 2nd smallest real root of 361z^4 - 361z^2 + 49 = 0 ⏎ (u, v, w, x, y, z) ≈ (-19√627/330, -19√627/330, -0.402452, -0.402452, -0.915
+=== heart-c: 13.23 s, work 896957864; liouville 0 calls (0 zero) 0
+    groebner: 1 calls, 5991503
+    groebner_tracked: 1 calls, 778934118
+    roots_factor: 64 calls, 18769
+    roots_isolate: 64 calls, 11952
+    systems_decide: 1 calls, 7343562
+    systems_verify: 1 calls, 888258560
+    zero_dim_points: 1 calls, 1351993
+    file rezanova-equation/src/core/systems/groebner.rs: 890442647 (99.3%)
+    file rezanova-equation/src/core/systems/verify_zero_dim.rs: 3144543 (0.4%)
+    file rezanova-equation/src/core/systems/zero_dim.rs: 1068292 (0.1%)
+    file rezanova-equation/src/core/algebraic/refine.rs: 554607 (0.1%)
+    file rezanova-equation/src/core/decision/algebraic_coefficients.rs: 499889 (0.1%)
+    file rezanova-equation/src/core/algebra/linear.rs: 231494 (0.0%)
+    file rezanova-equation/src/core/algebraic/real_roots.rs: 156212 (0.0%)
+    file rezanova-equation/src/core/decision/rational_form.rs: 126128 (0.0%)
+    file rezanova-equation/src/core/representation/root_identity.rs: 111952 (0.0%)
+    file rezanova-equation/src/core/algebraic/root_of.rs: 89963 (0.0%)
+    points: solved 4
+    text: (s, t, u, v, w, x, y, z) ≈ (-0.352910, -0.188763, 1.165246, -0.955135, 0.267510, 0.643073, -0.010533, -1.612850) ⏎   s: the smallest real root of 4884963968513428854606371900213643673781265907200480400s^4 + 5292108165472691934430891584720261487748186817919924800s^3 + 7607758965351540429469248891125213848499921211303000540s^2 + 3344540814766172804747974732805870857786192638384054840s + 38964248202891
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 294.54s
+

@@ -1,6 +1,6 @@
 # W2: the algebra and CAD speed spine
 
-Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). The next gate is CAD speed, renamed W2d, with F4 moved to W2e (decisions 33–37). Its handoff was reviewed twice; the design is decided (decisions 38–50, §7) and its first step is a measurement (Gate 0).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
+Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged (#107, 2026-12-11; decisions 11–21, §5). W2c merged (#108, 2026-12-12; decisions 22–32, §6). W2d, CAD speed, merged (#110, 2026-12-12; decisions 33–56, §7). The next gate is W2e, polynomial systems: a public stress suite first, then a measurement (Gate 0) that decides what it builds (decisions 57–61, §8).** It is the second Phase 2 wave of the [Phase 2 roadmap](equation-phase2-roadmap.md), after W1 (complete with #100).
 
 ## Attribution
 
@@ -28,8 +28,8 @@ Date: 2026-12-11. Status: **W2a merged (#104, 2026-12-11; §3, §4). W2b merged 
 | W2a ✔ | The factoring base: LLL and van Hoeij's recombination for factoring in one variable over ℤ (merged, #104) |
 | W2b ✔ | Number fields: Trager's norms, Belabas's relative van Hoeij (merged, #107) |
 | W2c ✔ | Several variables: Wang's EEZ for two, Lee's hybrid for more, Lecerf's methods as settings, Lecerf 2007 as a fallback; Monagan–Tuncer deferred (merged, #108; §6) |
-| **W2d** | CAD speed: fibres over ℚ(α) in a lazy field, exact zero decisions, nonzero signs, sectors-only and sectors-first lifting at bound levels, legal verifier orders, homogeneity for bound variables (decisions 33–50, §7; was W2e, moved first by the profile) |
-| W2e | Multi-modular F4 with the Gröbner walk (was W2d; moved after CAD speed, decision 33) |
+| W2d ✔ | CAD speed: direct isolation over ℚ(θ), the norm over a tower, exact zero decisions, sectors-only and sectors-first lifting at bound levels, ranked verifier orders; the homogeneity split built but off (merged, #110; decisions 33–56, §7) |
+| **W2e** | Polynomial systems: a public stress suite, then the build that Gate 0 justifies; multi-modular F4 with the Gröbner walk stays a candidate (decisions 57–61, §8; planned as F4, decision 33) |
 
 **Rules carried over:**
 - exact only;
@@ -148,6 +148,190 @@ The evaluation's other outcomes need no decision, since they follow the review's
 54. **Describing an answer's regions stays as it is in W2d** (user: "Later gate (Recommended)"). Merging cells evaluates written radical bounds exactly at algebraic samples, which stops case 4 (§7.4); the fix belongs to the gate that owns answer presentation. Asked again once cases 1 and 3 stopped there too (16/n), the user kept it ("Keep for later gate").
 55. **The stack sign sweep, signed resultants and the local Sturm–Tarski query are not built** (user: "Skip both, record why (Recommended)"). After exact zeros and the tower (16/n, 17/n), signs cost under 2% of every stress case that runs to the end. The sweep's signs cost at most 0.3%, and nonzero signs at constraint sections at most 1.8% (case 2: 37M of 2.06·10⁹ units, whose work is 83% answer description and 16% verifier). They are reopened if a later profile shows sign-heavy runs.
 56. **The stress cases' benchmark grades are re-pinned as graded** (user: "Re-pin; 6, 7 stay review (Recommended)"). `w2-cadspeed-008` goes from gap to pass: its text is the expected M ∈ [9√2/32, ∞). `w2-cadspeed-006` and `007` go from gap to review at rung 3, pinned as 002 and 005 were. Their answers are verified exactly, and a numeric spot check against the hand answers found no disagreement (6: 199,785 points, 7: 363,906). Their forms are pending, so all four are classified when answer description is built (decision 54).
+
+**User, 2026-12-12, planning W2e** (after W2d's merge; a probe of classic systems measured the systems route, §8.1):
+
+57. **W2e becomes "polynomial systems", and its build is decided by Gate 0** (user: "Decided by Gate 0 (Recommended)"). It goes in this order:
+    1. a stress suite;
+    2. a Gate 0 profile of that suite;
+    3. the build chosen from the numbers.
+
+    Multi-modular F4 with the Gröbner walk stays a candidate. It is built only if Gate 0 shows Gröbner cost. In the probe, Gröbner bases took at most 4% of any solved system's work, and at most 0.2% of every system that stopped.
+58. **The suite's sources** (user: "Classic families", "Application systems"):
+    - **The classic families** are generated from their definitions at rising n: Katsura, Cyclic, Eco, Noon, Reimer, Chandra and Henrion.
+    - **The application systems** come from Verschelde's PHCpack database and the PoSSo suite, limited to those with rational coefficients.
+      - Each is transcribed from its original paper, which is cited.
+      - Each transcription is checked against PolynomialTestSystems.jl (MIT) and PHCpack's listing.
+      - No GPL-3 data file enters the repository.
+    - **Left out:** the CAD/QE sets (the Bath CAD Example Bank, SMT-LIB's nonlinear real arithmetic) and ODEbase belong to W3.
+59. **The suite's references** (user: "Published + 2 tools (Recommended)"):
+    - **The reference:** each case's published solution count, complex and, where published, real.
+    - **The confirmation:** Singular and msolve, run as black boxes through their public commands.
+    - **Neither tool is a referee.** A disagreement is read by hand, as with QEPCAD B in W1b and W2d.
+60. **Positive-dimensional systems that are not triangular** (Cyclic-4 is refused today) enter the suite, graded gap. Whether W2e closes them is decided at Gate 0 (user: "Measure, decide at Gate 0 (Recommended)").
+61. **A handoff for outside review comes after Gate 0** (user: "Handoff after Gate 0 (Recommended)"). It is written with Gate 0's numbers. The user sends it out, and I evaluate the reviews against the literature before any build.
+
+**User, 2026-12-12, building the suite** (the sources the user brought: the msolve paper and PHCpack's ACM TOMS article; the environment's network widened to PHC's pages and msolve-examples by the user):
+
+58a. **Decision 58 kept as written** (user: "Only MIT/paper sources"): application systems come only from MIT listings or papers the user brings, never from PHC's GPL-3 database file. msolve-examples has no licence, so its Henrion systems are left out until the user brings Henrion's paper. The five application systems are PolynomialTestSystems.jl's (MIT): boon, heart, ipp, d1, bacillus.
+62. **The suite is in no graded lane until W2e's build** (user: "We won't put them in a lane before we build or extend current machinery because I believe they will be tremendously faster"). It lives in `benchmarks/equation/w2e-stress.jsonl` with its page-read requests (`w2e-stress-requests.jsonl`). Gate 0 and later measurements compare against the recorded baseline (the dossier's `baseline.jsonl`) instead of re-running it (user).
+63. **ipp is referenced by its real count** (user: "Reference 10 real (Recommended)"). The listing's 32 complex and PHC's 48 are for the mechanism's exact data. With the listing's 8-digit coefficients the system has 64 complex solutions (msolve and Singular agree; 64 is its mixed volume). Its 10 real solutions agree everywhere.
+64. **Complex twins** (user: "A few complex twins (Recommended)") for Katsura-4, Cyclic-5, Eco-6, Noon-3, Reimer-3, Chandra-4, boon and heart, graded later on their complex counts.
+
+**User, 2026-12-12, after Gate 0** (§8.3; the dossier's `gate0.md`):
+
+65. **W2e builds all four** (user: "Verifier", "Linear algebra", "Gröbner basis", "Positive dimension"):
+    - the verifier's arithmetic (the RUR kept as gᵥ/g′, substitution and matching in that form, a cheaper membership certificate than cofactors);
+    - the quotient's linear algebra (the Hermite form, characteristic polynomials and the RUR without order-D⁴ dense work);
+    - the Gröbner basis (F4 or multi-modular Buchberger, with the walk where an order change is needed);
+    - positive-dimensional systems that are not triangular (Cyclic-4).
+66. **Multi-modular arithmetic is allowed, with an exact check** (user: "Yes, exact check (Recommended)"). Images modulo several primes are rebuilt by the Chinese remainder theorem and rational reconstruction. An exact check over ℚ then decides; nothing is assumed from the images. This is new machinery, approved for W2e.
+67. **The order is verifier, then linear algebra, then basis** (user: "Verifier → algebra → basis (Recommended)"). Positive dimension comes last, as the one item the order leaves out. After each step, only the cases it targets are re-run, compared with `gate0.jsonl`, and the next wall recorded.
+68. **The handoff asks four questions** (user): the trace form and the RUR; a cheaper certificate; F4 against multi-modular Buchberger; coordinate matching.
+69. **The handoff is written only after every source it rests on has been read** (user: "The gemeni handoff should be after you read all the sources"). Sources out of this environment's reach are listed for the user, who brings them ("Any resource you wasn't able to access I will bring").
+70. **The handoff asks a fifth question: positive-dimensional systems that are not triangular** (user: "Yess ask me for it regarding the fifth question"). It asks how to split such a system into pieces that the parametric answer can describe, exactly, over ℂ and over ℝ. Its ten sources join the reading list.
+71. **The reading is closed after seven batches** (user: "last batch. tell me the result and final picture for gemeni so we see his suggestions where relevant"). This amends decision 69. Fifteen listed sources were never brought: 2, 3, 4, 7, 14, 15, 16, 18, 19, 22, 26, 27, 30, 35 and 36. The handoff lists them as unread, so the review can say which matter (the dossier's `sources.md`). The handoff is `w2e-polynomial-systems-handoff.md`.
+
+**User, 2026-12-12, after Gemini's review** (the dossier's `gemini-review.md` and `review-evaluation.md`; §8.5):
+
+72. **The certificate for systems with solutions at infinity is Gao–Volny–Wang's cover criterion on a signature basis** (user: "Cover criterion (Recommended)").
+    - The handoff's own certificate (its §6.2) is withdrawn: Theorem 2.4 of Idrees–Pfister–Steidel fails for inhomogeneous input.
+    - Systems without solutions at infinity use substitution plus the homogenized check: one homogeneous basis modulo p, whose Hilbert polynomial must be D. In the suite that is the Katsura family.
+    - Every other zero-dimensional system uses substitution plus the cover criterion.
+73. **The basis modulo each prime follows the certificate** (user: "Follow the certificate (Recommended)"). Since decision 72 chose the cover criterion, it is a signature algorithm with F4-style reductions.
+74. **The three sources the review names are read before §8's design is written** (user: "Read all three first"): Faugère's F4 (19), Traverso's Gröbner trace (18) and Gao–Volny–Wang (35). The user brings them; none is reachable here (Gao–Volny–Wang is not on arXiv).
+75. **Proving that a positive-dimensional piece has no real point is deferred to W3** (user: "Defer to W3 (Recommended)"). W2e decomposes over ℂ and handles the easy real cases. A piece whose real emptiness is hard gets a typed refusal until then.
+
+**User, 2026-12-12, approving the design** (§8.6):
+
+76. **§8.6 is the W2e design** (user: "yes start. ask me where neded"). The build starts at step 1.
+77. **The homogenized check moves from step 1 to step 3** (user: "Move it to step 3 (Recommended)"). It needs a basis modulo a prime, and Gate 0 shows it would save almost nothing in step 1: Katsura's tracked basis is at most 4% of its verifier's work. Step 3's signature algorithm modulo primes will compute that basis too, so no Buchberger modulo p is written twice.
+   - Step 1 is now the rational-form substitution and separating check, and matching by minimal polynomials from resultants.
+
+**User, 2026-12-12, during step 1** (§8.7):
+
+78. **Claimed points are matched through the eliminants' irreducible factors, not resultants** (user: "Eliminant factors (Recommended)"). This amends §8.6 item 4.
+    - Both are exact. Every coordinate of a solution is a root of its eliminant (Stickelberger), so the factor a claimed coordinate's disk singles out must be its minimal polynomial.
+    - **Measured:** the resultant version ended 5 of the 6 verifier stops, and on Chandra-6 one resultant alone cost 1.36·10¹⁰ units. The eliminant version ends all 6. It costs more on Cyclic-5 over ℂ (9.2·10⁹ against 5.4·10⁹) and Noon-4 (1.25·10¹⁰ against 1.07·10¹⁰).
+
+**User, 2026-12-12, before step 2** (§8.6 step 2):
+
+79. **The verifier checks the solver's representation as a claim instead of recomputing it** (user: "Check the solver's RUR", after asking what the difference was). This is the plan of the handoff's §6.4, which the review agreed with.
+    - **The claim:** f, g₁, the gᵥ, the separating form and the eliminants travel with the outcome in a new slot of its proof log (`ProofLog::rur`). The slot is in memory only and never enters the answer document.
+    - **The verifier** proves the claim against its own certified basis: deg f = D, gcd(f, g₁) = 1, the separating identity, and every input substituted. Each eliminant is proven by membership: χ(xᵥ) reduces to 0.
+    - **Both options are equally safe,** since every check is exact. The choice halves the modular work.
+80. **Systems outside shape position keep today's route over ℚ** (user: "Keep today's ℚ route (Recommended)"). This covers systems that are not radical, or where no separating form is found at the primes tried. Every suite case Gate 0 measured is radical and in shape position. Design item 5's modular trace form waits for a measured case.
+
+**User, 2026-12-12, during step 2:**
+
+81. **Each slow stress case gets a three-minute ceiling, in measurements and tests only, never in the app** (user: "give each of these slow cases a 3 min ceiling if it is viable mathematically, otherwise we deffer them to slow cases lane or when a new machinery solves their issue in W2 or later WAVES"; "Measurement & targets (Recommended)"; "the 3 min ceiling is only for measurements and tests, never for APP!").
+    - **The cut:** a wall-clock deadline that only the `profile` feature reads (`profile::set_deadline`, checked in `Ctx::tick`). The app's WebAssembly crate never builds that feature.
+    - **The app** keeps its deterministic work limit, 2·10¹⁰ units, so answers stay identical everywhere.
+    - **Grading:** a case counts as solved only if it finishes within three minutes. A case that cannot, with the machinery W2e builds, is deferred to the slow lane, or to the machinery and wave its wall needs, named per case.
+82. **A new W2e step: fast exact real-root isolation** (user: "Add a W2e step (Recommended)"), built after step 3.
+    - **Why:** under the three-minute ceiling, Reimer-5, Chandra-7 and Bacillus stop in real-root isolation of univariate polynomials of degree 44–144 with large coefficients. Today's method is Vincent–Collins–Akritas bisection with exact Taylor shifts (75–86% of their work), cross-checked by a Sturm count.
+    - **Before building:** the technique is chosen after reading and brought to the user (e.g. Descartes' rule with fast Taylor shifts, as in ANewDsc).
+    - **Until then** the three cases are graded gaps.
+    - **The cost:** the routine is shared by the whole engine, so its work pins move everywhere.
+83. **Answers over the answer document's node limit are deferred to a later wave** (user: "Option 1", with the question where the limit comes from). Katsura-5, Katsura-6, Chandra-5 and Chandra-6 find and verify all their solutions in under three minutes, then exceed `CANONICAL_RESULT_MAX_NODES` = 10,000.
+    - **The limit** is the shared answer-contract bound, defined in TypeScript (`src/lib/result-contract/limits.ts`, the original) and mirrored in Rust (`crates/rezanova-contract/src/limits.rs`), next to depth 64 and 640 KB.
+    - **Changing it** means both sides together, a product decision.
+    - **The lasting fix** is a compact answer form (the representation once, each point a root of it), for the later wave on large algebraic answers. The S₆(x) open question since W2a meets the same limit.
+84. **Step 3's modular reductions are done one at a time first** (user: "One at a time first (Recommended)"). Gao–Volny–Wang leave F4-style batching open (§5).
+    - **Data structures:** hashed monomials and divisor masks.
+    - **Batching is built only if** measurement on the targets shows the modular reductions are the wall. The exact rebuild over ℚ is expected to cost more.
+    - **For scale:** Roune–Stillman's signature algorithm needs 2.8 s for Katsura-10 modulo 101 with no batching.
+    - Amends §8.6 step 3.
+85. **The verifier rebuilds the basis over ℚ from the solver's trace** (user: "Solver's trace (Recommended)", after asking the difference). The trace is the list of J-pairs that become basis elements or syzygies, in order.
+    - **It travels with the claim** of decision 79, in memory only.
+    - **The verifier** redoes every reduction over ℚ and checks the cover criterion itself. A wrong trace can only make it fail, never make it accept.
+    - **One modular basis is computed per answer.** The solver has already proven the trace, so the verifier never meets an unlucky prime.
+    - Amends §8.6 step 3, where the verifier repeated the whole certificate.
+86. **Step 3 certifies the exact basis rather than avoiding it** (user: "Certified exact basis (Recommended)").
+    - **Why:** the route that used the modular basis only (commit 32/n) stopped on Eco-8, D1 and Cyclic-6 while proving the eliminants. Without the exact basis there are no exact multiplication matrices, and substituting the representation into a degree-D eliminant grows the coefficients at every Horner step. The cover certificate's rebuild over ℚ, once reduced, is the ideal's reduced basis: identical to Buchberger's on every case tested, at a fraction of its cost (Cyclic-6: 2·10⁶ units against Buchberger's stop at 2·10¹⁰; Cyclic-7: 4.8·10⁹ for the rebuild and 1.2·10⁷ for the reduction).
+    - **What:** the modular signature run, its recipe followed over ℚ with the cover criterion checked, then the reduction. It replaces Buchberger's grevlex basis in the solver, which keeps Buchberger only when no prime certifies. In the verifier it replaces the tracked cofactors and Buchberger's criterion, following the solver's recipe (decision 85). Step 2's machinery runs unchanged, eliminants by membership included, and answers stay byte-identical.
+    - **Dropped:** item 2a's homogenized check (decision 77 had moved it to step 3), and the solver's use of the modular basis alone.
+    - Amends §8.6 item 2 and the build's step 3.
+87. **Step 4 decomposes a positive-dimensional system only until each piece is triangular** (user: "option 1 and record option 2 for later if needed", after asking the difference).
+    - **The aim is the solution set:** pieces that today's triangular route can write as formulas (free variables, the rest functions of them).
+    - **Skipped:** embedded components, whose points lie on larger pieces, and primality proofs. Cyclic-4 becomes its two curves.
+    - **Full primary decomposition** (every primary component, primality proven, embedded ones and multiplicities) is recorded for later, if a feature needs the components themselves.
+88. **The verifier proves a decomposed answer by a split certificate** (user: "A split certificate (Recommended)").
+    - **The claim carries the pieces of each split by h.** The verifier checks that each piece contains the inputs (its points are solutions), and that h^k times each piece's generators reduces to zero by the certified basis of I.
+    - **Together these prove V(I) ⊆ V(pieces) ∪ V(I + ⟨h⟩).** The proof is exact, with no re-derivation.
+89. **The certified machinery is extended to lex and block orders** (user: "Extend the certified machinery"). Step 3's signature run, rebuild over ℚ and cover check work in any term order, so every basis step 4 uses is certified the same way and equals Buchberger's.
+90. **Spec §8.10 is step 4's design** (user: "Approve and build (Recommended)"). It is built in its order: term orders, dimension, the split, the verifier, tests.
+
+**User, 2026-12-13, during step 4** (§8.10):
+
+91. **Every dependent target goes through the parameters gate, and W2e's progress goes out for review** (user: "Option 1 but write a handoff for what we achieved so far in w2e and the decision we took till now so we seek suggestions and superior machinery if needed").
+    - **The gap it closes.** §8.10 assumed that each piece's lex basis, after factoring, has today's triangular form: every dependent target but the last is linear in itself. Probes found natural pieces where that fails and factoring cannot help, both refused today:
+      - a circle at two heights, x² + y² = 1 and z² = 1 in x, y, z (x is not linear);
+      - xz = y and y² = z (x = y/z: linear, but with a coefficient).
+    - **The route:** from the last dependent target back, the elements of the piece's lex basis whose lowest variable is that target are solved for it by the parameters gate, with the free targets and the targets after it as parameters. Their values are substituted into the earlier ones, as today's route does for the last target. This amends §8.10 items 4 and 6.
+    - **Today's route runs first,** so every answer it gives today is unchanged.
+    - **The handoff** (`w2e-progress-handoff.md`) reports steps 1–3 and 4a, decisions 57–91, the step-4 design and the remaining walls. It asks for better machinery where it exists. The build continues meanwhile; the reviews are evaluated against the literature before anything changes (as with decision 61).
+
+**User, 2026-12-13, after Gemini's second review** (§8.12; the dossier's `review-2-evaluation.md`):
+
+92. **Pieces are closed: whole curves, not curves with holes** (user: "Closed: whole curves (Recommended)", after asking the difference).
+    - Each piece is solved on all of V(J), with the points where h = 0 included, and the rest's parts that lie on it are dropped by proven containment. Cyclic-4 reads as its two curves.
+    - On a degenerate branch, the gate may find that an earlier dependent target takes every value. That target then becomes a free parameter of the branch, as the last target already can today.
+93. **The free targets are chosen by a degree rule** (user: "Degree rule (Recommended)"). Among the maximal independent sets of size dim I, the chosen one minimizes the sum, over the dependent targets, of each one's largest degree in the input equations. Ties go to the latest targets. It only chooses the route, so every answer stays exact. This amends §8.10 item 2. The twisted cubic shows why: with U = {z} it needs a cube root, a split and a three-equation group, and with U = {x} it is y = x², z = x³.
+94. **A target with several equations is solved by comprehensive Gröbner systems** (user: "Comprehensive Gröbner systems"; Kapur–Sun–Wang, ISSAC 2010).
+    - They partition the parameter space into cases, each with a Gröbner basis that stays valid on it, built from block-order bases that step 4a already certifies.
+    - **The paper is brought by the user before this part is designed in detail** (user: "i will bring the paper if you cant access it"); it is not on arXiv.
+    - Until it is built, such a group gets a typed refusal.
+95. **The verifier proves J = I : h^∞ from the elimination basis's recipe** (user: "Elimination recipe (Recommended)"). This amends decision 88's mechanism; the guarantee is unchanged.
+    - The verifier itself builds the inputs I ∪ {1 − t·h} and certifies that block basis from its recipe. Its t-free elements generate exactly I : h^∞, so no h^k·g reductions are needed, and I ⊆ J follows.
+    - **The rest is checked too** (the review's finding; it implements decision 88). The verifier builds R's inputs, I's generators and h, and certifies R's basis from its recipe, which proves R = I + ⟨h⟩.
+
+**User, 2026-12-13, after reading Kapur–Sun–Wang** (§8.13; the dossier's `literature-notes.md`, batch 12):
+
+96. **A comprehensive system's degenerate branches are solved as new systems** (user: "As new systems (Recommended)").
+    - For a target with several equations, Kapur–Sun–Wang's algorithm runs with that target as the only unknown and the later targets as parameters. Its main branch gives one equation for the target where its leading coefficient h ≠ 0, which the parameters gate solves with h ≠ 0 kept.
+    - Each degenerate branch adds its equation hᵢ = 0 to the piece, and the whole decomposition solves it again. No radical ever enters a condition.
+    - The recursion ends because each step adds an equation not in the ideal.
+    - A point the main branch misses comes from a degenerate branch, and stays listed unless it is proven inside a shown piece.
+
+**User, 2026-12-13, after step 4** (§8.14):
+
+97. **Step 5 is built in full, ANewDsc included** (user: "Full step 5 with ANewDsc").
+    - It brings the two exact fixes the second review's evaluation confirmed: over ℝ, points are matched without isolating each eliminant over ℂ, and only f's real roots are isolated.
+    - It brings ANewDsc, Sagraloff–Mehlhorn's isolation, with a deterministic choice of admissible points in place of Kobel–Rouillier–Sagraloff's random one.
+    - The technique's detail is designed after reading Sagraloff–Mehlhorn (arXiv:1308.4088, fetched) and Rouillier–Zimmermann 2004 (to be brought by the user), and the user approves it before the build (decision 82).
+98. **One W2e pull request, after step 5** (user: "After step 5 (Recommended)"). Before it opens, Playwright runs on the Equation page for the newly solved cases (Cyclic-6, Eco-8, Cyclic-4), and AGENTS.md is re-read.
+
+**User, 2026-12-13, after step 5's measurements** (§8.15; the dossier's `step5.md`):
+
+99. **ANewDsc is dropped from W2e** (user: "Drop it from W2e (Recommended)"; amends decision 97).
+    - Measured first: once the root bound is tight, plain Descartes isolation is 0.6–4% of each of the four cases. ANewDsc could only speed up that share.
+    - Step 5 is the three exact fixes below plus decision 97's real-only work over ℝ.
+    - ANewDsc stays a candidate for a case whose measurement shows a need.
+100. **The root bound is the smaller of Cauchy's and Fujiwara's** (user: "Smaller of the two (Recommended)").
+    - Fujiwara's bound is rounded up to a power of two. Both are proven bounds.
+    - Isolating intervals, which answer documents carry, change only where Fujiwara's is smaller. The throwaway experiment changed 7 runs (14 responses), 2 decisions and 40 base vectors, with the visible text unchanged in all. They are listed, checked and re-recorded.
+101. **The Sturm cross-check is replaced by a recheck of the Descartes certificate** (user: "Recheck Descartes (Recommended)").
+    - Real isolation records every final interval of its subdivision with its claimed count, 0 or 1.
+    - A separate routine checks the certificate:
+      - it recomputes each interval's count from f;
+      - it checks that the intervals tile the range;
+      - it checks that the bound holds;
+      - it recounts the roots.
+    - Outputs are unchanged. Work pins move wherever real roots are isolated and are re-pinned.
+102. **Fujiwara's bound is rounded tightly, to 2^(k+1)** (user: "Tight, 2^(k+1) (Recommended)"; completes decision 100).
+    - Decision 100's counts came from an experiment that rounded to 2^(k+2).
+    - With the tight rounding, 37 recorded runs (72 responses: most also through the page), 18 decisions and 78 base vectors change. Each change is only the isolating interval of the same real root, or the certified disk of the same complex root (6 base vectors' root arithmetic). They are re-recorded (the dossier's `step5-changed-vectors.md`).
+    - **Corrected:** the copy button's LaTeX includes the interval. So 19 runs' copy text changes ("in (0, 25177/2048)" becomes "in (0, 16)" for S4), against 4 with the looser rounding. The rows on screen change in none.
+103. **The spike's recorded CAD answers take the engine's new intervals** (user: "Option 2").
+    - `benchmarks/spike1/expected.json`, written by the retired TypeScript engine, differed in 5 of its 6 CAD answers. Only the roots' `lo`/`hi` changed: the same polynomials, root counts and signs.
+    - Those five take Rust's output. AGENTS.md's sentence on spike parity is unchanged.
+    - Its wording is discussed with the user at the end of this gate.
+104. **No parity with TypeScript for Equation** (user: "we finished with typescript so no longer we compare anything to it or even maintain parity at all").
+    - AGENTS.md drops its spike-parity clause.
+    - Its Native-core "Parity" bullet becomes a rule: Equation is never compared with TypeScript, and its recorded vectors are its own outputs, changed only with the user's approval.
+105. **The spike's output checks are removed** (user: "Remove them (Recommended)"): the parity test, the two WebAssembly parity steps and `expected.json`. The spike stays a timing workload. This is in its own pull request after W2e (user: "Their own PR after W2e (Recommended)").
+106. **Equation's recorded vectors stay as its own record** (user: "Keep, reword only (Recommended)"). The TypeScript and "referee" wording leaves their names and comments, in the same follow-up pull request.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -989,7 +1173,7 @@ W2d was built on `claude/w2-next-gate` (commits 9/n–17/n). The dossier is `.me
 - **Every output is unchanged**, natively and in both WebAssembly builds, with both digit sizes. The responses' tally holds (5,693 exact, 2 by meaning).
 - **Work pin of the responses** (decision 49, the dossier's `pins.md`): from 91,055,990,854 units to 91,051,391,916. The base and polynomial pins are unchanged.
 
-**The benchmark** (decision 56): case 8 passes, cases 6 and 7 move from gap to review (rung 3), and every other grade holds. Both WebAssembly builds give the pinned grades on their 278 cases.
+**The benchmark** (decision 56): case 8 passes, cases 6 and 7 move from gap to review (rung 3), and every other grade holds. Both WebAssembly builds give the pinned grades on their 278 cases. The weekly lane's re-run on the new pins passed after the pull request was opened (1,034 s; recorded at W2e's start, as the user asked).
 
 **Mutations:** ten, all caught (the dossier's `verification.md`). One of them, a fibre root at or below the coordinate counted as it, survived at first. The zero test's unit test now has that case.
 - **The plan's list (§7.5) predates the build.** The sweep and the hard-sign queries have no code to mutate (decision 55).
@@ -1010,3 +1194,389 @@ W2d was built on `claude/w2-next-gate` (commits 9/n–17/n). The dossier is `.me
 - **The forms of cases 2, 5, 6 and 7** are pending; they are classified with answer description (decision 56).
 - **The homogeneity split** stays off until a problem measures a gain (decision 52).
 - **The parked slow runs were not run** (until SLOWRUNS1).
+
+## 8. W2e: polynomial systems
+
+W2e is planned on `claude/w2-next-gate`. Its dossier is `.memory/sessions/2026-12/2026-12-12/2026-12-12__w2e-polynomial-systems/`.
+
+### 8.1 Why the gate changed (the probe)
+
+The roadmap's W2 row has multi-modular F4 with the Gröbner walk, and decision 33 moved it here after CAD speed. Before planning it, classic systems were run through the engine with the page's limits (the dossier's `probe.md`).
+
+The shares are of each run's work, by profile section: the verifier (`systems_verify`), computing the points (`zero_dim_points`), and both Gröbner calls (`groebner` and `groebner_tracked`, the latter inside the verifier).
+
+| System | Outcome | Verifier | Points | Gröbner bases |
+| --- | --- | --- | --- | --- |
+| Katsura-3 | solved, 0.15 s, 2.8·10⁶ units | 30% | 29% | 3.2% |
+| Katsura-4 | solved, 2.9 s, 1.2·10⁸ | 75% | 18% | 1.3% |
+| Katsura-5 | stopped at 2·10¹⁰ | 93% | 6.5% | 0.2% |
+| Cyclic-5 over ℂ | stopped at 2·10¹⁰ | 77% | 23% | 0.04% |
+| Cyclic-5 over ℝ | solved, 52 s, 3.4·10⁹ | 60% | 40% | 0.2% |
+| Dense quadratics, 3 variables | solved, 0.15 s, 2.5·10⁶ | 34% | 29% | 3.9% |
+| Dense quadratics, 4 variables | no real solution, 3.4 s, 4.9·10⁸ | 96% | 4% | 0.9% |
+| Cyclic-4; a non-triangular positive-dimensional system | refused | — | — | — |
+
+**Where the work goes:**
+- **Not the Gröbner basis.** Buchberger's algorithm took at most 4% of any solved system's work, and at most 0.2% of every system that stopped.
+- **The zero-dimensional pipeline** (`systems/zero_dim.rs`): the multiplication matrices, the traces, the Hermite form, the rational univariate representation and the isolation.
+- **Above all, its verifier** (`systems/verify_nonlinear.rs`, `systems/verify_zero_dim.rs`), which does three things:
+  - recomputes the basis with cofactors;
+  - recounts the points by the Hermite form's rank and signature;
+  - checks the points in their number field.
+
+**What is missing:** positive-dimensional systems that are not triangular are refused outright. That is a capability, not a speed.
+
+### 8.2 The stress suite (decisions 58–60)
+
+- **The classic families** are generated from their definitions, at rising n, past the point where each stops today: Katsura, Cyclic, Eco, Noon, Reimer, Chandra and Henrion.
+- **The application systems** have rational coefficients and published counts. Each is transcribed from its original paper.
+- **Reference counts** are the published ones, confirmed by Singular and msolve as black boxes.
+- **Grading:**
+  - the weekly lane, with `form: pending`;
+  - a finite answer's number of points is checked against the reference count;
+  - a stop is a gap.
+- **The user approves the suite** before the pull request.
+
+**As built (1/n–3/n):**
+- **37 cases** in `benchmarks/equation/w2e-stress.jsonl`, written by `tools/equation-benchmark/families.mjs --suite`, with requests read as the page reads them (`requests.ts --suite`). They are:
+  - Katsura 3–8, Cyclic 4–7, Eco 5–8, Noon 3–5, Reimer 3–5 and Chandra 4–7;
+  - boon, heart, ipp, d1 and bacillus;
+  - 8 complex twins (decision 64).
+- **Counts:** msolve and Singular agree on every complex count (28 zero-dimensional systems) and on the 10 real counts Singular's Hermite count finished. Each published count matches; ipp is the one explained exception (decision 63).
+- **The baseline** (the dossier's `baseline.md` and `baseline.jsonl`, raw logs in `raw/`) records every run on today's engine: outcome, points, work, time and every profile section. The suite's requests are byte-identical to the runs'.
+  - **On today's engine:** 18 runs give the expected number of points; 17 stop at the work limit; Cyclic-4 is refused; Chandra-5 over ℝ is verified but rejected by the canonical result's 10,000-node limit.
+  - **Where the stops spend their work:**
+    - the verifier for the middle sizes (Katsura-5 93%, Reimer-4 97%, Chandra-6 75%);
+    - computing the points next (Katsura-6 99%, Noon-5 and Reimer-5 ~100%, bacillus 98%);
+    - Buchberger itself at the largest (Katsura-7 68%, Katsura-8 100%, Cyclic-7 100%, ipp 100%, d1 59%).
+
+### 8.3 Gate 0 (decision 57)
+
+- **Exclusive profile sections** cover the points' steps and the verifier's steps.
+- **The measurement** runs over the suite and every recorded systems run. Beside the work in each section, it records the quotient's dimension, the matrix sizes, the coefficient sizes, and the Gröbner work at the largest n each family reaches.
+- **The report** goes to the dossier's `gate0.md`. The user then decides the build and the handoff's questions (decision 61).
+
+**As measured (4/n–5/n, 2026-12-12).** The sections and `tests/systems_measure.rs` change no work: all 37 suite runs used exactly the baseline's work. The user asked for the stopped cases; the 20 runs that end were measured too. The report is the W2e dossier's `gate0.md`. Every stop has one of three walls:
+
+1. **The solver's Gröbner basis:** Katsura-8, Cyclic-7 and ipp. It is also 68% of Katsura-7 and 59% of D1 before they stop further on.
+2. **The quotient's dense linear algebra over ℚ, of order D⁴:** eight stops (Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus). The steps are the Hermite form built from every basis monomial's matrix, characteristic polynomials by D + 1 determinants, and the powers of M_t. D reaches 233; where D is small, bases reach 2,113 bits.
+3. **The verifier:** six stops (Katsura-5, Noon-4, Reimer-4, Chandra-6, Eco-8, Cyclic-5 over ℂ).
+   - Its RUR is inverted mod f, with coefficients up to 17 times the solver's bits.
+   - `same_root` evaluates each coordinate's minimal polynomial there.
+   - Its cofactor-tracked basis costs 23–226 times the plain one where it matters (99% of Heart's work).
+
+Positive dimension has one case, Cyclic-4.
+
+### 8.4 The reading and the handoff (decisions 61, 68–71)
+
+- **The reading** (6/n–17/n): the user brought the sources in seven batches; this environment reaches few paper hosts. 21 of the 36 listed sources and 16 others were read. The notes are the dossier's `literature-notes.md`, and the statuses are in `sources.md`. The user closed the reading after batch 7 (decision 71).
+- **The handoff** is `w2e-polynomial-systems-handoff.md`. It asks the five questions with Gate 0's numbers, and a sixth for anything else.
+- **Its draft direction** (handoff §6) is the reading's main finding, for the review to check:
+  - zero-dimensional systems in shape position are solved modulo primes, with no basis and no D × D matrix over ℚ;
+  - the RUR is rebuilt in its rational form xᵢ = Qᵢ(t)/m′(t);
+  - it is certified over ℚ by substituting into the inputs in that form (Parisse 2021), together with Theorem 2.4 of Idrees–Pfister–Steidel at one prime where the system is in shape position;
+  - today's route stays as the fallback, made faster by Rouillier's O(D³) formulas.
+- **Next:** the user sent the handoff to Gemini; §8.5 has the outcome.
+
+### 8.5 The review (decisions 72–75)
+
+**Gemini's review** is the dossier's `gemini-review.md`, and its evaluation is `review-evaluation.md`. Its claims were checked in Singular, against the papers read, and by reasoning.
+
+- **The handoff's certificate was unsound.** Theorem 2.4 of Idrees–Pfister–Steidel fails for inhomogeneous input; two counterexamples are in the evaluation.
+- **The homogenized check is sound,** but it covers only systems with no solutions at infinity. In the suite that is the Katsura family, 6 of the 28 zero-dimensional systems.
+- **For the rest,** the certificate is the cover criterion on a signature basis (decision 72). The basis modulo each prime is a signature algorithm with F4-style reductions (decision 73).
+- **Unchanged by the review:**
+  - the verifier's arithmetic in the rational form, with matching by minimal polynomials from resultants;
+  - the linear algebra modulo primes (Wiedemann checked by the degree, dense Krylov as the fallback);
+  - Descartes' rule for the fallback's real count;
+  - MQRR, with the exact check deciding, and Abbott–Bigatti–Robbiano's tuple ordering for primes.
+- **Positive dimension:**
+  - Cyclic-4 is two curves, and its ideal is not radical (six embedded points).
+  - Proving a real piece empty waits for W3 (decision 75).
+- **Then:** the user brought F4, Gao–Volny–Wang (its 2010 ePrint version) and Noro's lecture notes, which cover Traverso's trace lifting and Noro–Yokoyama's modular RUR (the dossier's `literature-notes.md`, batches 8–10). The design follows in §8.6.
+
+### 8.6 Design (approved, decision 76; amended by decisions 77, 78, 84, 85 and 86)
+
+**What proves a zero-dimensional answer.** One rule replaces the cofactor-tracked basis, the verifier's Hermite recount and the inverted RUR:
+1. **The RUR in its rational form** (xᵢ = Qᵢ(t)/m′(t)):
+   - m is square-free (gcd(m, m′) = 1);
+   - every input, and t − ℓ(x), vanishes when substituted, as remainders mod m in ℤ[t] (Parisse 2021, Theorem 2).
+
+   This proves I′ ⊆ ⟨S⟩, so the system has at least deg m solutions.
+2. **An upper bound dim ℚ[x]/I ≤ deg m,** proven one of two ways:
+   - **(a) No solutions at infinity:** the homogenized inputs modulo one prime have Hilbert polynomial deg m (§8.5; in the suite, the Katsura family).
+   - **(b) Otherwise:** a grevlex basis of I certified by the cover criterion (decision 72). Its pairs are rebuilt over ℚ from their signatures by regular top-reductions, and every J-pair is covered (Gao–Volny–Wang, Theorem 2.3). Its number of standard monomials must equal deg m.
+
+   Then I′ = ⟨S⟩: exactly deg m solutions, all simple.
+3. **Real solutions are the real roots of m,** with no signature needed.
+4. **Claimed coordinates are matched by minimal polynomials.** Every coordinate of a solution is a root of its eliminant χᵥ (Stickelberger). Certified disks single out one root of χᵥ for Qᵥ(τ)/m′(τ), and one for the claimed value, whose polynomial must be that root's irreducible factor. One key per point replaces `same_root`. Decision 78 amended this item; it first read "the square-free primitive part of res_t(m_k, m′·X − Qᵥ)", and that resultant measured too costly on Chandra-6.
+5. **When the system is not radical or not in shape position** (deg m < D, or no separating form found), today's route stays. It counts with the Hermite form over the certified basis, takes the RUR of the radical (Rouillier, Proposition 5.2), and counts real solutions by Descartes' rule on the trace form's characteristic polynomial rebuilt from primes.
+
+**The build, in decision 67's order.** After each step, the cases it targets are re-run and compared with `gate0.jsonl`.
+
+1. **The verifier's arithmetic.**
+   - Substitution and matching in the rational form (items 1 and 4).
+   - The homogenized check (item 2a), with a homogeneous basis modulo the verifier's own prime. Decision 77 moved it to step 3.
+   - For systems with solutions at infinity, the tracked cofactors stay until step 3.
+   - Targets: Katsura-5, Noon-4, Reimer-4, Chandra-6 and Cyclic-5 over ℂ; also Noon-3, Chandra-5, Eco-7 and Cyclic-5.
+2. **The linear algebra, modulo primes.** For each word prime from a fixed list (the same in both builds), permissible for the basis:
+   - M_t from the basis modulo p;
+   - m_p by Berlekamp–Massey from the vector e₁, accepted only when deg m_p = D_p, with dense Krylov or Hessenberg as the fallback (Faugère–Mou; Dumas–Pernet–Wan);
+   - the numerators from the Hankel systems;
+   - the separating form searched modulo the first prime (a = 0, 1, 2, …);
+   - rebuilt over ℚ by the Chinese remainder theorem and MQRR, primes set aside by Abbott–Bigatti–Robbiano's tuple ordering, and then certified by items 1–2.
+   - Item 4's eliminants are the characteristic polynomials of the coordinates' multiplication matrices (decision 78). This step computes them modulo primes like m, not over ℚ. It first read "from the resultants of item 4".
+   - The fallback's trace form uses Rouillier's O(D³) formulas, or a spanning tree with sparse products for the traces of the basis monomials.
+   - Targets: Katsura-6 and -7, Cyclic-6, Noon-5, Reimer-5, Chandra-7, D1, Bacillus and Eco-8.
+3. **The basis.**
+   - A signature algorithm modulo each prime (decision 73): Gao–Volny–Wang in the g2 order, which processed the fewest J-pairs in its Table 3.2. Reductions are done one at a time, and F4-style batching (left open by Gao–Volny–Wang, §5) waits for a measurement that calls for it (decision 84).
+   - The certificate of item 2b rebuilds it over ℚ, and the rebuilt basis, reduced, is the exact reduced basis (decision 86, which replaced "the solver uses the basis modulo primes only"). It replaces Buchberger's algorithm in the solver and the tracked cofactors in the verifier. The verifier follows the solver's trace and repeats the rebuild and the cover check itself (decision 85).
+   - Targets: Katsura-8, Cyclic-7, ipp; also Katsura-7, D1 and Cyclic-6; and the cofactor costs of Heart, Boon and Eco-8.
+4. **Positive dimension (decision 75).** Over ℂ, Gianni–Trager–Zacharias splitting, with the independent variables read from the basis's leading terms. Real emptiness that is hard is refused until W3. Its design is written before that step, after Kredel–Weispfenning (source 30), which is still unread, is decided on.
+5. **Fast exact real-root isolation (decision 82),** after step 3. Its technique is chosen after reading, and the user decides before it is built. Targets: Reimer-5, Chandra-7, Bacillus.
+
+**Deterministic and exact throughout:**
+- primes, separating forms and Krylov vectors come from fixed sequences;
+- every result is proven over ℚ by items 1–2 or by the fallback;
+- a failed check never yields an answer, only more primes, the fallback, or a typed stop.
+
+### 8.7 Step 1, as built (decisions 76–78)
+
+**Built** (`systems/verify_zero_dim.rs`):
+- The verifier keeps the RUR as gᵥ/g₁ and never inverts g₁ modulo f.
+- The separating check and the substitution are multiplied through by powers of g₁.
+- Claimed points are matched through the eliminants' factors (item 4 as amended).
+- The cofactor-tracked basis and the Hermite form are unchanged until step 3.
+
+**Measured** on the ten cases step 1 targets (the dossier's `step1.md`):
+- **All six verifier stops of Gate 0 end:**
+  - Noon-4, Reimer-4 and Cyclic-5 over ℂ are solved;
+  - Katsura-5 and Chandra-6 verify, then meet the answer document's 10,000-node limit, which Chandra-5 already met.
+- **The runs that already finished** use 1.3–40 times less work.
+- **Recorded outputs:** the vectors' pins are byte-identical, since no recorded vector reaches this path.
+
+**Next walls:**
+- the RUR's characteristic polynomials and matrix powers (Noon-4, 30% each in the solver and the verifier): step 2;
+- the disk isolation of points among the eliminants' roots (Cyclic-5 over ℂ, 35% each): step 2 replaces the solver's matching first.
+
+### 8.8 Step 2, as built (decisions 79–83)
+
+**Built** (the dossier's `step2.md` lists every part):
+- **`systems/modular_rur.rs`:** the representation and the eliminants from primes:
+  - sparse multiplication matrices, the trace vector and Krylov power sums;
+  - Newton's identities for f, Rouillier's formula for the gᵥ, Berlekamp–Massey for each eliminant;
+  - rebuilt by the Chinese remainder theorem and maximal-quotient reconstruction, kept once one more prime agrees.
+- **`systems/rur_check.rs`:** the exact checks, in the solver and again in the verifier:
+  - degree and gcd;
+  - the separating identity;
+  - every input substituted in integers by a multivariate Horner scheme, with one exact division per equation;
+  - each eliminant by membership.
+- **The claim (decision 79):** in the proof log's in-memory slot.
+- **Systems outside shape position** keep the route over ℚ (decision 80).
+- **Matching** refines each root once per width, with gᵥ(τ)/g₁(τ) in certified fixed point.
+- **The three-minute measurement ceiling** (decision 81), in the `profile` feature only.
+
+**Measured:** all 37 stress cases, under the ceiling and the page's work limit.
+- **22 solved within three minutes,** against 13 at Gate 0. Noon-4, Noon-5, Reimer-4 and Cyclic-5 over ℂ are newly solved, and Noon-5 needs 9.7·10⁹ units.
+- **4 verified but over the answer document's 10,000-node limit** (Katsura-5, Katsura-6, Chandra-5, Chandra-6): decision 83.
+- **10 still stopped:**
+  - in the basis, for step 3: Katsura-7, Katsura-8, Cyclic-6, Cyclic-7, ipp, D1, Eco-8;
+  - in real-root isolation, for the new step (decision 82): Reimer-5, Chandra-7, Bacillus.
+- **Cyclic-4** (positive dimension) is for step 4.
+- **Recorded outputs and pins are unchanged:** no recorded vector reaches this route.
+
+### 8.9 Step 3, as built (decisions 84–86)
+
+**Built** (the dossier's `step3.md` lists every part):
+- **`systems/monomial.rs`:** monomials packed in one 128-bit word with guard bits, so products, quotients and divisibility are single word operations.
+- **`systems/signature.rs`:** Gao–Volny–Wang in the g2 order modulo a word prime.
+  - lc(u) is tracked for the equal-signature cases, and only the minimal syzygy signatures are kept.
+  - Reductions are done one at a time (decision 84).
+  - The run's recipe is recorded.
+  - Cyclic-7 processes the 974 candidates of the paper's Table 3.2.
+- **`systems/cover.rs`:** the recipe followed over ℚ, with exact regular reductions and the common content divided out as they go. Then Theorem 2.3(c) is checked on every J-pair. The certified basis is then reduced: it is the ideal's reduced basis, the one Buchberger's algorithm returns.
+- **Decision 86:** this certified exact basis replaces Buchberger's grevlex basis in the solver (kept as the fallback) and the tracked cofactors in the verifier, which follows the solver's recipe (decision 85). Step 2's machinery runs unchanged.
+- **Removed after measurement:** the route with the modular basis alone, the homogenized check and the eliminant substitution. Eco-8, D1 and Cyclic-6 stopped there.
+
+**Measured:** all 37 stress cases, under the three-minute ceiling and the page's work limit.
+- **24 solved** (22 after step 2): Cyclic-6 and Eco-8 are new. Heart and Boon fall from 11 s and 4 s to 0.1 s; Eco-7 from 14 s to 0.9 s.
+- **5 verified but over the 10,000-node answer limit** (decision 83): D1 joins.
+- **4 stopped in real-root isolation** (the new step 5): Katsura-7 joins Reimer-5, Chandra-7 and Bacillus.
+- **2 stopped in step 2's representation at D = 256 and 924** (Katsura-8, Cyclic-7). Their answers would also exceed the node limit.
+- **1 stopped in the rebuild over ℚ** (ipp): 1.5·10¹¹ units of intermediate coefficient swell.
+- **1 refused** (Cyclic-4, step 4).
+
+**Checks:**
+- 20,000 random systems all certified, each equal to Buchberger's basis.
+- Eleven of fourteen planted bugs caught; the three survivors are explained in `step3.md`.
+- Recorded outputs and pins are unchanged under both digit sizes.
+
+### 8.10 Step 4 design: positive dimension (approved, decision 90; with decisions 75, 87–89; amended by decision 91)
+
+**Sources:** Kredel–Weispfenning (source 30, read; dossier batch 11) and Gianni–Trager–Zacharias (source 29, §§3, 6, 8).
+
+**What answers a system with infinitely many solutions.** Its solution set is written as a union of pieces. Each piece is triangular, which today's route can write as formulas: some targets free, each other one a function of them, with the case conditions the parameters gate gives over ℝ.
+
+1. **Certified bases in any order (decision 89).**
+   - `monomial.rs` gains term orders beside grevlex: lex in the targets' order, and block orders (X∖U) ≫ U with grevlex inside each block. Each order compares by a key built from the packed word.
+   - The signature run, the rebuild over ℚ, the cover check and the reduction take the order as a parameter. Gao–Volny–Wang's g2 order is compatible with every term order (Huang, Theorem 3.2).
+   - **Tests:** every order's certified basis equals Buchberger's on the unit systems and on random systems.
+2. **Dimension and the free targets.**
+   - From the certified reduced grevlex basis's leading monomials (Kredel–Weispfenning, Theorem 2.1; Carra-Ferro for a reduced basis in any order), DIMREC enumerates the maximal sets U with no leading monomial in U's variables alone. dim I is the largest |U|.
+   - **U is chosen by a fixed rule (decision 93, amending the first rule):** among the sets of size dim I, the one whose dependent targets have the smallest summed largest degrees in the input equations, with ties going to the latest targets in the targets' order. The first rule, latest targets only, gave the twisted cubic a cube root and a three-equation group.
+3. **The split (Gianni–Trager–Zacharias, Proposition 3.7 and §8).**
+   - The certified basis G of I in the block order (X∖U) ≫ U, with lex on X∖U, read over ℚ(U), is a zero-dimensional basis.
+   - **h is the product of its leading coefficients in ℚ[U].** Then I : h^∞ = I·ℚ(U)[X∖U] ∩ ℚ[X], the piece of dimension dim I.
+   - **The rest, I + ⟨h⟩,** has lower dimension or holds hidden components (Kredel–Weispfenning, Example 2.7). It goes through the whole procedure again, as a finite system (the zero-dimensional route of steps 1–3) or a positive-dimensional one.
+4. **Pieces until triangular (decision 87; amended by decision 91).**
+   - **Each piece is written by the gated triangular route (decision 91).** From the last dependent target back, the elements of the piece's lex basis whose lowest variable is that target are solved for it by the parameters gate. The free targets and the later targets are its parameters, and the values are substituted into the earlier targets. Today's form (each earlier target linear with a constant coefficient) is the special case the gate solves at once.
+   - **Factoring is not built first.** As designed, a piece whose lex basis is not triangular was to be split by factoring its last eliminant over ℚ(U) with W2c's multivariate factoring (Gianni–Trager–Zacharias, §6, algorithm ZPD, with no change of coordinates). The gate already solves any last eliminant, and the earlier targets now go through it too, so factoring is added only for a measured case that needs it.
+   - **Recursion ends** when each piece is written, or refused with its reason.
+   - **Redundant parts are dropped:** a lower-dimensional piece or point that lies in another piece, proven by membership (the other piece's generators reduce to zero by its basis, or the point satisfies them exactly). Cyclic-4's six embedded points go this way.
+5. **The answer:** the union of the pieces' triangular answers, mapped back to the targets' order. Over ℝ, a piece whose real emptiness is hard to prove gets a typed refusal until W3 (decision 75).
+6. **The verifier (decision 88).** The claim carries each split (I, h, the pieces J, the rest R = I + ⟨h⟩) with every basis's recipe (decision 85). The verifier:
+   - certifies each basis from its recipe, in its order;
+   - **the piece (decision 95):** builds the inputs I ∪ {1 − t·h} itself and certifies the elimination basis from its recipe. Its t-free part is J = I : h^∞ exactly, so I ⊆ J (V(J) ⊆ V(I)) and h^k·J ⊆ I. This replaced the first design's h^k·g reductions;
+   - **the rest (decision 95):** builds R's inputs (I's generators and h) itself and certifies R's basis, so R = I + ⟨h⟩. Together, V(I) = V(J) ∪ V(R). This applies down the recursion; the finite leaves are verified as in steps 1–3;
+   - checks each dropped part's containment;
+   - re-runs the gated triangular route (decision 91) on each piece's certified basis, to check the formulas shown.
+7. **Build order:**
+   1. term orders in the certified machinery;
+   2. dimension and DIMREC;
+   3. the split, the pieces and redundancy;
+   4. the claim and the verifier;
+   5. tests, measurement, mutations, records.
+8. **Targets:** Cyclic-4 (two curves). New unit cases: Kredel–Weispfenning's Example 1.4 (a plane and a line) and Example 2.7 (a hidden component), a curve with an isolated point, and today's triangular cases unchanged. Decision 91 adds the circle at two heights (x² + y² = 1, z² = 1) and xz = y, y² = z.
+
+**Checked before the build** (scratch probes, 2026-12-13):
+- **Cyclic-4.** The free target is d. The lex basis's leading coefficients in ℚ[d] give h = d(d⁴ − 1).
+  - The piece is J = I : h^∞ = ⟨a + c, b + d, c²d² − 1⟩, computed with one extra variable in a block order, every basis certified.
+  - Today's route solves J exactly: two curves, (∓1/d, −d, ±1/d, d) for d ≠ 0.
+  - The rest R = I + ⟨h⟩ has d⁴ = 1 and is finite. Its points lie on the curves and are dropped by containment.
+- **The circle at two heights, and xz = y with y² = z,** are refused today. The parameters gate already solves each dependent target's equations with the later targets as parameters, for example x² + y² = 1 for x, or xz = y with xy = 1 for x.
+- **The gate refuses some groups:** xy = 0 with xz = 0 for x, with y and z as parameters. So today's route refuses Kredel–Weispfenning's Example 1.4 too, and the target list's "a plane and a line" is a new case, not one of today's. The split handles it before any gate. By hand: U = {y, z}, h = yz, the piece is ⟨x⟩, and the rest's axes reduce to the line y = z = 0.
+
+### 8.11 The progress handoff (decision 91)
+
+`w2e-progress-handoff.md` reports what W2e has built (steps 1–3 and 4a), the decisions so far, step 4's design as amended, and the walls that remain. It asks for better machinery where it exists: the decomposition and its certificate, the gated route's conditions, saturation, fast real-root isolation, the representation at large D, and ipp's rebuild. The user sends it out; the reviews are evaluated against the literature before anything changes.
+
+### 8.12 The second review (decisions 92–95)
+
+Gemini's review of the progress handoff is the dossier's `gemini-review-2.md`, and its evaluation is `review-2-evaluation.md`. Its computable claims were checked in Singular (`raw/review-2-probes*.sing`) and against our code.
+
+- **Right, and fixed without a decision:**
+  - §6.4 of the handoff never checked the rest R (now rebuilt from I and h by the verifier, decision 95);
+  - the handoff's lex basis for xz = y, y² = z was the saturation's, {y² − z, xz − y, xy − 1}, not the ideal's, {y² − z, xz − y}, whose variety also holds the x-axis;
+  - "lowest variable" means the main variable;
+  - the recursion ends because each rest strictly contains its ideal, not because the dimension drops.
+- **Decided by the user:** closed pieces (92), the degree rule for U (93), comprehensive Gröbner systems for groups of several equations (94), and the elimination recipe as the piece's certificate (95).
+- **For step 5 and later, confirmed in the code, not yet decided:**
+  - **Over ℝ, every eliminant is isolated over ℂ for matching** (89% of Bacillus, 51% of Chandra-7). Descartes' test on the eliminant's factor over the coordinate's interval would identify the root exactly, with the same points.
+  - **Over ℝ, f's complete root catalog, complex roots included, is built** (`roots_counted`). This is likely the bulk of Katsura-7's and Reimer-5's isolation, though not yet measured apart.
+  - **The Sturm cross-check is redundant** once Descartes certifies a square-free f. It is shared machinery, so pins elsewhere would move.
+  - **Each eliminant runs its own Krylov sequence of 2D products** (`modular_rur.rs`), about 2·keep times f's work. This matters little while decision 83 holds Katsura-8 and Cyclic-7.
+  - **ipp could be certified from a homogenized basis rebuilt by the Chinese remainder theorem**, with Arnold's Hilbert-function sandwich. The argument checks out; a measurement comes first.
+  - **ANewDsc with a deterministic point choice** is step 5's candidate technique. It needs Sagraloff–Mehlhorn 2016 and Rouillier–Zimmermann 2004.
+- **Recorded as an open question:** the parameters gate's verifier re-decides each case at a sample rather than re-proving the case's invariance. That machinery is from Wave 0, and decision 91 now leans on it.
+
+### 8.13 Comprehensive Gröbner systems for targets with several equations (decisions 94, 96)
+
+**Sources:** Kapur–Sun–Wang, ISSAC 2010 and J. Symbolic Comput. 52 (2013), both read (batch 12).
+
+1. **Where it runs.** In the gated route (§8.10 item 4, decision 91), a dependent target x whose group B_x has several elements is passed to Kapur–Sun–Wang's PGBMain. X is {x}, and the parameters are the free targets and the later dependents.
+2. **One step.**
+   - G is the certified reduced basis of B_x ∪ E in the block order (parameters ≪ x), from step 4a's machinery. G_r is G's parameter-only part. G_m is its element of least degree in x, the one minimal leading power product in a single unknown. h = lc_x(G_m).
+   - **Where G_r ≠ 0:** no x.
+   - **Where G_r = 0 and h ≠ 0:** x solves G_m = 0, by the parameters gate, with h ≠ 0 kept as a condition.
+   - **Where h = 0 (decision 96):** the piece plus h is a new system for the whole decomposition. If G_m is empty, x is free where G_r = 0.
+3. **Consistency.** A branch is dropped only when its emptiness is proven, by one of three exact checks:
+   - its normal form;
+   - in dimension zero, the characteristic polynomial of multiplication by the condition (Proposition 5.3);
+   - otherwise, the Rabinowitsch basis with our certified bases.
+
+   A fixed point may prove consistency (CCheck, with any point). An unproven branch stays: it never changes an answer, it can only be a case that never occurs.
+4. **The verifier** re-derives each branch: it certifies each block basis from its recipe, with inputs it builds itself, recomputes G_r, G_m and h, and checks that the partition covers the parameter space (Kapur–Sun–Wang 2013, §4.1).
+5. **Tests:**
+   - Gemini's three lines;
+   - Kredel–Weispfenning's Example 1.4 if the split leaves a group there;
+   - the twisted cubic in the latest-targets order;
+   - every branch of the papers' Example 6.1 / 5.1, F = {ax − b, by − a, cx² − y, cy² − x}, against the published system.
+
+### 8.14 Step 4, as built (decisions 87–96)
+
+**Built** (the dossier's `step4.md` lists every part). Today's triangular route runs first, and the decomposition runs only where it refuses, so its answers are unchanged.
+- **`systems/decompose.rs`:**
+  - dimension and the maximal strongly independent sets, by DIMREC over the certified grevlex basis's leading monomials;
+  - the free targets by the degree rule (decision 93). A better-scoring candidate that grevlex does not show is tested by its own lex basis, at most four times; that is how the twisted cubic gets x.
+  - the split: the distinct irreducible factors hᵢ of the lex basis's leading coefficients in ℚ[U], and J = I : h^∞ from the certified basis of I + ⟨1 − t·∏hᵢ⟩.
+- **`systems/positive.rs`:** the walk, where each rest I + ⟨hᵢ⟩ and each degenerate system J ∪ {h} is a new system; finite parts by steps 1–3; drops into closed pieces by radical membership; the union.
+- **`systems/gated.rs`:** every dependent target through the parameters gate, or the plain solver where its group has no later variable (decision 91). Later values are substituted, a target taking every value becomes its branch's free parameter (decision 92), and constant conditions are decided.
+- **`systems/comprehensive.rs`:** Kapur–Sun–Wang's step for a target with several equations (§8.13, decisions 94, 96), from the certified block basis of its group with every later element. Where h ≠ 0, one equation replaces the group; each non-constant h adds the degenerate system J ∪ {h}.
+- **`systems/verify_split.rs`:** the split certificate (decisions 88, 95). The verifier replays the solver's walk (`ProofLog::split`, in memory only) on inputs it builds itself:
+  - it certifies every elimination, lex and comprehensive basis from its recipe (`cover::certify_recipe`);
+  - it requires {1} for unit systems;
+  - it proves each drop by radical membership;
+  - it requires the answer the certified parts give, and checks rational pieces against the equations identically.
+
+**Measured:**
+- **Cyclic-4 over ℝ** (`w2e-cyclic-4`): solved as its two curves, with 2.4·10⁵ work units in milliseconds. It had been refused since the baseline.
+- **New unit cases**, each solved and verified:
+  - the curve and line of xz = y, y² = z;
+  - Kredel–Weispfenning's Example 1.4;
+  - the circle at two heights (ℝ and ℂ);
+  - x² = y² = ½ with z free;
+  - the twisted cubic;
+  - the three lines, by a comprehensive step;
+  - the twisted cubic with the isolated point (1, 0, 0).
+- **Kredel–Weispfenning's Example 2.7** is solved by today's route, unchanged.
+- **Thirteen of fourteen planted bugs are caught.** The survivor, the soundness identity, sits behind the answer comparison as defence in depth.
+- **Eleven tampered claims, a stray point and a hidden finite part** are refused.
+
+**Known limits:**
+- a finite part only partly on a piece keeps all its points (exact, but a point may repeat);
+- values are not simplified (z⁻¹·z²: W5);
+- radical values and conditions are exact but untidy;
+- the parameters gate's own verifier, from Wave 0, specializes at samples (an open question from the second review);
+- over ℝ, a gate that cannot decide gives a typed refusal (decision 75).
+
+
+### 8.15 Step 5, as built (decisions 97, 99–102)
+
+**Measured before it was designed** (the dossier's `step5.md`): the four cases stopped in isolation spent it in three things around Descartes' method:
+- Cauchy's root bound, which is 2⁴⁷⁶ for Reimer-5's f where Fujiwara's is 2¹¹;
+- the Sturm cross-check, over 1.6·10¹⁰ units alone on Katsura-7 and Bacillus;
+- the complex catalog over ℝ.
+
+Once those three were fixed, Descartes' method itself was 0.6–4% of each run, so ANewDsc was dropped (decision 99).
+
+**Built:**
+- **`algebraic/real_roots.rs`:**
+  - `fujiwara_bound`: Fujiwara's bound, its a₀ term included, rounded up through bit lengths to 2^(k+1) (decision 102);
+  - `root_bound`: the smaller of it and Cauchy's (decision 100);
+  - the subdivision returns its certificate.
+- **`algebraic/certificate.rs`:** the certificate check that replaces the Sturm count (decision 101). Each final interval of the subdivision is recorded with its claimed count, 0 or 1, together with the midpoints found to be roots. The check, computed afresh from the scaled polynomial p on (0, 1):
+  - no root lies in [1, ∞): p(1) ≠ 0 and p(x + 1) has no sign change, which every valid root bound guarantees;
+  - the intervals tile (0, 1);
+  - each interval's count, recomputed by its own transform, is the claimed one. The transform is Sagraloff–Mehlhorn's P_I = Σ pᵢ·uⁱ·v^(n−i), u = a·x + (a + 1), v = 2ᵏ(x + 1), by Horner's scheme; it is not the subdivision's halvings and shifts;
+  - p vanishes at an inner endpoint exactly where a root is listed (read from P_I's end coefficients).
+- **The root catalog's real roots alone** (`RootCatalog::real_roots`): isolated without the non-real roots, which are added later if anything asks for them. A real root's canonical index is taken among the real roots, which the complete list begins with, so indices are unchanged.
+- **The systems route and its verifier over ℝ** (decision 97): f's real roots and the eliminants' real roots only. Each coordinate gᵥ(τ)/g₁(τ) of a real τ is real, so no complex root of any eliminant is isolated.
+
+**Measured** (page limits, three-minute ceiling):
+- **Reimer-5:** solved, 24 points, 9.6·10⁹ units, 15.0 s. It had stopped at the baseline and after every step.
+- **Katsura-7 (1.3·10¹⁰, 73 s), Chandra-7 (3.4·10⁹, 11 s) and Bacillus (1.9·10⁹, 7.4 s):** verified, but each answer exceeds the 10,000-node document limit (decision 83).
+- **The certificate check** costs about twice the subdivision: 1.2–7.5% of these runs.
+- **The whole suite:**
+  - 26 solved, 8 verified but over the node limit, and 3 stopped (Katsura-8 and Cyclic-7 in the representation; ipp in its rebuild over ℚ);
+  - no case does more work for the same outcome than after step 3;
+  - Katsura-6 and Chandra-6 fall 10- and 7-fold.
+- **The WebAssembly benchmark:** 0 of 278 differ in both builds.
+- **Planted bugs:** 13 of 13 caught, after removing a duplicate endpoint check and adding a test for gaps, overlaps and counts above 1.
+
+**Recorded vectors** (decision 102; the dossier's `step5-changed-vectors.md`):
+- **Re-recorded:** 72 responses (37 runs), 18 decisions and 78 base vectors. Each was checked to differ only in the interval or disk around the same number.
+- **What users see:** the rows on screen are unchanged; the copy LaTeX changes in 19 runs.
+- **Work pins:**
+  - base layers: 5.99·10⁸ → 1.04·10⁸ units;
+  - decisions: 2.35·10⁷ → 2.27·10⁷;
+  - responses: 9.1051·10¹⁰ → 9.0991·10¹⁰.
