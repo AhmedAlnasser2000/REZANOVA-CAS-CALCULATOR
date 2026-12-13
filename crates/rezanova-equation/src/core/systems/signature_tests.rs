@@ -213,9 +213,16 @@ fn a_prime_dividing_a_leading_coefficient_is_refused() {
     let mut c = ctx();
     let p = word_prime(&mut c, 0).unwrap().unwrap();
     let k = Packing::new(1).unwrap();
-    let f = vec![Term {
-        e: vec![1],
-        c: Rational::integer(BigInt::from(p)),
-    }];
+    // p·x² + x: modulo p its leading term vanishes, so the leading monomials would differ from ℚ's.
+    let f = vec![
+        Term {
+            e: vec![2],
+            c: Rational::integer(BigInt::from(p)),
+        },
+        Term {
+            e: vec![1],
+            c: Rational::integer(BigInt::ONE),
+        },
+    ];
     assert!(input_mod(&mut c, &k, &f, p).unwrap().is_none());
 }

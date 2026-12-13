@@ -222,3 +222,44 @@ fn the_certified_basis_is_the_reduced_basis_buchberger_returns() {
         assert!(!steps.is_empty());
     }
 }
+
+#[test]
+fn principal_syzygies_whose_leading_terms_cancel_are_not_kept() {
+    // Three systems a random search found (among 20,000) where keeping v_k·u_j − v_j·u_k's signature when its two
+    // leading terms cancel would cover a J-pair that is needed, and certify a wrong basis.
+    let mut c = ctx();
+    let systems = vec![
+        (
+            vec![
+                poly(&mut c, &[(1, &[0, 0, 2]), (-1, &[0, 0, 1])]),
+                poly(
+                    &mut c,
+                    &[(2, &[1, 0, 2]), (1, &[2, 0, 0]), (-1, &[0, 0, 2]), (2, &[0, 0, 1])],
+                ),
+                poly(&mut c, &[(2, &[1, 2, 0]), (-3, &[1, 1, 0])]),
+                poly(&mut c, &[(-1, &[1, 2, 0]), (2, &[0, 0, 0])]),
+            ],
+            3,
+        ),
+        (
+            vec![
+                poly(&mut c, &[(-2, &[2, 0]), (-3, &[0, 0])]),
+                poly(&mut c, &[(1, &[2, 0]), (2, &[1, 1]), (-1, &[0, 2])]),
+                poly(&mut c, &[(3, &[0, 2])]),
+            ],
+            2,
+        ),
+        (
+            vec![
+                poly(&mut c, &[(-1, &[2, 1]), (2, &[0, 2]), (-1, &[0, 0])]),
+                poly(&mut c, &[(2, &[2, 0]), (-2, &[1, 0])]),
+                poly(&mut c, &[(2, &[0, 2])]),
+            ],
+            2,
+        ),
+    ];
+    for (inputs, n) in systems {
+        let (basis, _) = certified_basis(&mut c, &inputs, n).unwrap().expect("a prime certifies");
+        assert_eq!(basis, groebner(&mut c, Order::Grevlex, &inputs).unwrap());
+    }
+}
