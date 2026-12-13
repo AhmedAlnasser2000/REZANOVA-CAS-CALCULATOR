@@ -252,6 +252,14 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **What:** the modular signature run, its recipe followed over ℚ with the cover criterion checked, then the reduction. It replaces Buchberger's grevlex basis in the solver, which keeps Buchberger only when no prime certifies. In the verifier it replaces the tracked cofactors and Buchberger's criterion, following the solver's recipe (decision 85). Step 2's machinery runs unchanged, eliminants by membership included, and answers stay byte-identical.
     - **Dropped:** item 2a's homogenized check (decision 77 had moved it to step 3), and the solver's use of the modular basis alone.
     - Amends §8.6 item 2 and the build's step 3.
+87. **Step 4 decomposes a positive-dimensional system only until each piece is triangular** (user: "option 1 and record option 2 for later if needed", after asking the difference).
+    - **The aim is the solution set:** pieces that today's triangular route can write as formulas (free variables, the rest functions of them).
+    - **Skipped:** embedded components, whose points lie on larger pieces, and primality proofs. Cyclic-4 becomes its two curves.
+    - **Full primary decomposition** (every primary component, primality proven, embedded ones and multiplicities) is recorded for later, if a feature needs the components themselves.
+88. **The verifier proves a decomposed answer by a split certificate** (user: "A split certificate (Recommended)").
+    - **The claim carries the pieces of each split by h.** The verifier checks that each piece contains the inputs (its points are solutions), and that h^k times each piece's generators reduces to zero by the certified basis of I.
+    - **Together these prove V(I) ⊆ V(pieces) ∪ V(I + ⟨h⟩).** The proof is exact, with no re-derivation.
+89. **The certified machinery is extended to lex and block orders** (user: "Extend the certified machinery"). Step 3's signature run, rebuild over ℚ and cover check work in any term order, so every basis step 4 uses is certified the same way and equals Buchberger's.
 
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
@@ -1330,3 +1338,39 @@ Positive dimension has one case, Cyclic-4.
 - 20,000 random systems all certified, each equal to Buchberger's basis.
 - Eleven of fourteen planted bugs caught; the three survivors are explained in `step3.md`.
 - Recorded outputs and pins are unchanged under both digit sizes.
+
+### 8.10 Step 4 design: positive dimension (proposed; decisions 75, 87–89)
+
+**Sources:** Kredel–Weispfenning (source 30, read; dossier batch 11) and Gianni–Trager–Zacharias (source 29, §§3, 6, 8).
+
+**What answers a system with infinitely many solutions.** Its solution set is written as a union of pieces. Each piece is triangular, which today's route can write as formulas: some targets free, each other one a function of them, with the case conditions the parameters gate gives over ℝ.
+
+1. **Certified bases in any order (decision 89).**
+   - `monomial.rs` gains term orders beside grevlex: lex in the targets' order, and block orders (X∖U) ≫ U with grevlex inside each block. Each order compares by a key built from the packed word.
+   - The signature run, the rebuild over ℚ, the cover check and the reduction take the order as a parameter. Gao–Volny–Wang's g2 order is compatible with every term order (Huang, Theorem 3.2).
+   - **Tests:** every order's certified basis equals Buchberger's on the unit systems and on random systems.
+2. **Dimension and the free targets.**
+   - From the certified reduced grevlex basis's leading monomials (Kredel–Weispfenning, Theorem 2.1; Carra-Ferro for a reduced basis in any order), DIMREC enumerates the maximal sets U with no leading monomial in U's variables alone. dim I is the largest |U|.
+   - **U is chosen by a fixed rule:** a set of size dim I, preferring the targets latest in the targets' order, so the free targets read as today's.
+3. **The split (Gianni–Trager–Zacharias, Proposition 3.7 and §8).**
+   - The certified basis G of I in the block order (X∖U) ≫ U, with lex on X∖U, read over ℚ(U), is a zero-dimensional basis.
+   - **h is the product of its leading coefficients in ℚ[U].** Then I : h^∞ = I·ℚ(U)[X∖U] ∩ ℚ[X], the piece of dimension dim I.
+   - **The rest, I + ⟨h⟩,** has lower dimension or holds hidden components (Kredel–Weispfenning, Example 2.7). It goes through the whole procedure again, as a finite system (the zero-dimensional route of steps 1–3) or a positive-dimensional one.
+4. **Pieces until triangular (decision 87).**
+   - A piece over ℚ(U) whose lex basis is not triangular (not every dependent has one element linear in itself) is split by factoring its last eliminant over ℚ(U) with W2c's multivariate factoring (Gianni–Trager–Zacharias, §6, algorithm ZPD, with no change of coordinates). Each factor's piece is certified again.
+   - **Recursion ends** when each piece is triangular.
+   - **Redundant parts are dropped:** a lower-dimensional piece or point that lies in another piece, proven by membership (the other piece's generators reduce to zero by its basis, or the point satisfies them exactly). Cyclic-4's six embedded points go this way.
+5. **The answer:** the union of the pieces' triangular answers, mapped back to the targets' order. Over ℝ, a piece whose real emptiness is hard to prove gets a typed refusal until W3 (decision 75).
+6. **The verifier (decision 88).** The claim carries each split (I, h, the pieces J, the rest R = I + ⟨h⟩) with every basis's recipe (decision 85). The verifier:
+   - certifies each basis from its recipe, in its order;
+   - **soundness:** checks that each input reduces to zero by each piece's basis, so V(J) ⊆ V(I);
+   - **completeness:** checks that h^k·g reduces to zero by I's certified basis for each generator g of each J. Then J ⊆ I : h^∞, so V(I) ⊆ V(J) ∪ V(R). This applies down the recursion; the finite leaves are verified as in steps 1–3;
+   - checks each dropped part's containment;
+   - re-runs the triangular route on each piece's certified basis, to check the formulas shown.
+7. **Build order:**
+   1. term orders in the certified machinery;
+   2. dimension and DIMREC;
+   3. the split, the pieces and redundancy;
+   4. the claim and the verifier;
+   5. tests, measurement, mutations, records.
+8. **Targets:** Cyclic-4 (two curves). New unit cases: Kredel–Weispfenning's Example 1.4 (a plane and a line) and Example 2.7 (a hidden component), a curve with an isolated point, and today's triangular cases unchanged.

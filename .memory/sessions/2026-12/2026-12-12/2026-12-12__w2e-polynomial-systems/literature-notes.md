@@ -752,3 +752,21 @@ For a basis computed modulo primes, the cover certificate over ℚ is:
 4. **With the RUR rebuilt from primes,** substitution (I′ ⊆ ⟨S⟩) and deg m = that number prove I′ = ⟨S⟩.
 
 If a rebuilt leading term differs from the one modulo p, the check fails, and more primes or the fallback decide. Nothing is assumed from the primes.
+
+## Batch 11 (2026-12-13): Kredel–Weispfenning
+
+### 30. Kredel, Weispfenning, "Computing dimension and independent sets for polynomial ideals" (J. Symbolic Comput. 6, 1988, 231–247; the user's PDF; read in full)
+
+- **Independence** (§1): S ⊆ X is independent modulo I when K[S] ∩ I = {0}. The dimension of I is the largest such |S| (Lemma 1.3, after Gröbner). Maximal independent sets can differ in size: in Example 1.4, I = (XY, XZ) has {X} and {Y, Z}.
+- **Strong independence** with respect to a term order: no polynomial of I has its head term in T(S) (the terms in S's variables alone).
+- **Theorem 2.1 (any admissible order):** with G a Gröbner basis, S is strongly independent modulo (G) exactly when T(S) ∩ HT(G) = ∅. It needs leading data only.
+- **Theorem 2.3:** for a lex order, the largest S with T(S) ∩ HT(G) = ∅ is maximal independent, and |S| = dim(I). For an arbitrary order it holds when |S| ≥ n − 2.
+  - Remark 2.4(ii): Carra-Ferro (1987, Theorem 3.1) extends it to every admissible order **for a reduced Gröbner basis**, which step 3 now certifies in grevlex.
+  - Corollary 2.5: dim(G) = dim(HT(G)). Corollary 2.6 is Buchberger's zero-dimension test.
+- **Hidden components** (Example 1.6, Example 2.7): a maximal strongly independent set can be strictly smaller than the dimension of another component. In Example 2.7, I = (X) ∩ (X + 1, Y) has only {Y, Z} as maximal set; the component (X+1, Y), of dimension 1 with {Z}, is hidden. So one independent set does not describe every component; a decomposition must recurse (Gianni–Trager–Zacharias, source 29).
+- **Algorithms DIMENSION and DIMREC** (§3): recursive enumeration of all maximal S with T(S) ∩ HT(G) = ∅. They test at most C(n,1) + … + C(n,d+1) subsets, with recursion depth d + 1; for d = 0 only n singletons.
+- **Examples** (§4): Runge–Kutta, Gerdt, Geddes, cyclohexane, Macaulay curves. All take milliseconds on head terms; different orders give different sets but the same d.
+- **For us** (step 4, decision 75):
+  - dim I and the maximal independent sets come from the certified reduced grevlex basis's leading monomials, with no new basis.
+  - A maximal set U of size d makes I·ℚ(U)[X∖U] zero-dimensional: Gianni–Trager–Zacharias's localization.
+  - Lower-dimensional and hidden components need the recursion on I + ⟨h⟩.
