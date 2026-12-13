@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L10 (PORT4 G4): splitting fields of polynomials over a number field (port of `core/number-field-splitting.ts`).
 //!
 //! TypeScript's route, which fixes the answer: map the input into the current absolute field; factor it there

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { SharedDenominator } from './shared-denominator';
 import { verifyRationalUnit, verifyRationalTrace, verifyRationalLogIdentity } from './rational-proof-arithmetic';
 import { rationalField } from './field';

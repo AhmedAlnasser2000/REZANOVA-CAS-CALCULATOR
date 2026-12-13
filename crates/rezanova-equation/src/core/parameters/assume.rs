@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Assumptions (port of `core/parameters/assume.ts`; PORT2b ported the path without assumptions, W0C-1 PORT4 the
 //! rest): relations on the parameters only, entered beside a problem (a > 0 beside x² = a).
 //!

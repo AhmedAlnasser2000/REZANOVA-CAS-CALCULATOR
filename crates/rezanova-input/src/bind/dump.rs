@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A compact text dump of a bound problem, for tests and part 4c's reports.
 //!
 //! ```text

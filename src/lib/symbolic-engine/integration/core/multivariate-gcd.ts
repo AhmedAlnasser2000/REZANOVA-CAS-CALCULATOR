@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { assertMultivariateRing, MultivariateRing, type MultivariatePolynomial as P } from './multivariate-polynomial';
 import {runRecursiveExecution,resumeRecursive,type RecursiveExecution} from './recursive-execution';

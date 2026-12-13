@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G4a): the pieces of the transcendental decision at one level of a certified tower (ports of
 //! `core/transcendental-residue.ts`, `core/transcendental-primitive.ts`, `core/transcendental-bridge.ts`,
 //! `core/transcendental-polynomial.ts` and `core/transcendental-laurent.ts`).

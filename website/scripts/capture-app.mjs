@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Captures real screenshots of the current app for the website and the README.
 // Run from the repository root after `npm run build`, with the app preview on port 4173:
 //   npm run preview:test &   (in the repository root)

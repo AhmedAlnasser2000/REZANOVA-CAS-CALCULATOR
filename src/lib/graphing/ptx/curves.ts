@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphPiecewiseSpecV1, GraphRelationIR } from '../contracts';
 import type { PtxCurvePoint, PtxPlaneFunction, PtxRealFunction } from './solver-port';
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { memo, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { Focus, Grid3X3, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Redo2, Search, Undo2, X } from 'lucide-react';
 import { useLightDismiss } from '../../components/useLightDismiss';

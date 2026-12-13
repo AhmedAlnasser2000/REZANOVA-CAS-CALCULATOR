@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The solver's core, mirroring `src/lib/symbolic-engine/equation/core/`.
 
 pub mod algebra;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L31 (PORT4 G12): divisors of the curve over C specialized at a good reduction (port of

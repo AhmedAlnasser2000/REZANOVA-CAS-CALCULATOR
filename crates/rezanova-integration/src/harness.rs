@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The differential-vector harness (PORT1 G5): the canonical text of `tools/integration-port/text.ts`, read and written
 //! in Rust, and the replay of the G1 and G2 vectors. Test support only: the product WebAssembly module never refers to
 //! it, so the linker leaves it out (`tools/integration-port/wasm-parity.mjs --product` checks the module's bytes).

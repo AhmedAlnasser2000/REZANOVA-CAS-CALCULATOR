@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G5b vectors (`vectors/port4-g5b.jsonl`, written by `tools/integration-port/vectors-port4-g5.mjs`): the
 //! bounded polynomial Pell solver over Q and number fields, every decision compared whole (each step of the continued
 //! fraction included) with TypeScript's answers.

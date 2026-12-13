@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT1 G2 differential vectors: each line of `vectors/g2.tsv` holds a corpus integrand as the TypeScript lowering
 //! produced it (flat post-order nodes, root, supplied restrictions) and the frozen TypeScript kernel's normalization
 //! and rational candidate (written by `tools/integration-port/vectors-g2.ts`). Rust recomputes them, prints them in

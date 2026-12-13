@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Lehmer's GCD on digit vectors (Knuth, TAOCP vol. 2, §4.5.2, Algorithm L), with the cosequence computed on a
 //! window of the top `2·LIMB_BITS − 2` bits and applied to the full numbers digit by digit, without a `BigInt`
 //! allocation per step: each step writes into reused buffers. Cosequence entries stay below `2^(LIMB_BITS − 1)`, so

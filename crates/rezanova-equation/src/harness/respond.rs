@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The Equation response's vectors (W0C-1 PORT2b, `docs/architecture/equation/w0c1-port-spec.md` §12), written by
 //! `tools/equation-port/responses.ts`:
 //! - `respond`: a request answered by [`execute_equation_with`], preview included, written as

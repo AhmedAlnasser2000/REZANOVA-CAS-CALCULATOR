@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact coefficient domains (port of `algebra/domain.ts`): the integers and the rationals, each with the checks and
 //! charges TypeScript's `ZZ` and `QQ` make. Products of coefficient vectors dispatch as `multiplyArrays` does
 //! (`polynomial.rs`).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent evidence for a parameters outcome (port of `core/parameters/verify.ts`, W0C-1 PORT4):
 //! - the proof log is the problem itself (one state, no steps);
 //! - specialization: parameter samples are taken from the cases' own conditions (one parameter: every zero of every

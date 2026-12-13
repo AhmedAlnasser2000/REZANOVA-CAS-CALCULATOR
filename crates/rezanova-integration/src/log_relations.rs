@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G2a): the Q-linear relations between elements of Q(x) and logarithmic derivatives (port of
 //! `core/rational-logarithmic-relations.ts`, the Q(x) base case of the radical logarithmic-derivative procedure):
 //! all (c, e) ∈ Q^n × Q^m with Σ cᵢ·vᵢ = Σ e_j·g_j′/g_j, where g_1, …, g_m are the distinct irreducible factors of the

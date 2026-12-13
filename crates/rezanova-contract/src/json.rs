@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! JSON values read and written exactly as JavaScript's `JSON.parse` and `JSON.stringify` do, for the values the app
 //! exchanges with the solver.
 //!

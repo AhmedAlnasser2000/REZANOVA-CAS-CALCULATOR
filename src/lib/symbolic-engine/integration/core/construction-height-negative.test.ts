@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {describe,it,expect,vi} from 'vitest';
 import {deepCertifiedTower} from './__tests__/construction-height-support';
 import {ExecutionContext} from './execution';

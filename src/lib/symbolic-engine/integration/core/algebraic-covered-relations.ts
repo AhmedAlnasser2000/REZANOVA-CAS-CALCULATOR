@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Separate complete pole-coverage authority; shared splitting, rational
  * relations and logarithm mechanics retain their original exact checks. */
 import type {ExecutionContext} from './execution';

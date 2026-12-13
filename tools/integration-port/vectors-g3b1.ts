@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3b1 differential vectors: runs the frozen TypeScript kernel's compact rational solver, normal pole
 // resonances, constant extraction, conditions, recursive logarithmic relations, membership and hyperexponential
 // resonance, and writes the results in the flat canonical form, which crates/rezanova-integration/tests/vectors_g3b1.rs

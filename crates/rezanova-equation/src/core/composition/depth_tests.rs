@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Depth 3 and depth 25 by the same code: the TypeScript suite's cases (`composition/depth.test.ts`), each decided
 //! through the router, verified independently and described exactly.
 

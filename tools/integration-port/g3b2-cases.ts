@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3b2 and G3c: runs TypeScript's recursive RDE, its parts, limited integration and tower admission on a list of cases, one output line per case, in its own process,
 // so that vectors-g3b2.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.
 //   PORT3_G3B2_CASES=1 node_modules/.bin/vite-node tools/integration-port/g3b2-cases.ts <cases.json> <first index>

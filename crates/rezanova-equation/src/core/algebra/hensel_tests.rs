@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: lifting to any exponent `p^a` gives today's lift reduced modulo `p^a` (monic Hensel lifts of coprime factors

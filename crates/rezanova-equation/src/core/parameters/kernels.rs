@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! One kernel of the target with parameters, over ℝ (port of `core/parameters/kernels.ts`, W0C-1 PORT4):
 //! c₁·f(L) + c₀ op 0 with f ∈ {exp, log, sin, cos, |·|, u^{1/q}}, L = (α·x + β)/δ affine in x, and every coefficient a
 //! polynomial (or quotient) in the parameters.

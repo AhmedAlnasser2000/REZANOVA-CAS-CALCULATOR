@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Compact restriction leaves retain exact inverse ancestor conversions. This
  * changes only the new sequence format; legacy value readers stay unchanged. */
 import {demand,type ExecutionContext} from './execution';

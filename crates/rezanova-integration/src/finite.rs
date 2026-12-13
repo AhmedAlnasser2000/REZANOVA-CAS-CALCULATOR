@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L1: small primes and prime fields F_p, with Berlekamp's factorization of square-free polynomials over F_p
 //! (the prime and modular parts of `core/factorization-modular.ts` and the splitting of
 //! `core/factorization-finite.ts`).

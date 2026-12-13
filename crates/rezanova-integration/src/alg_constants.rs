@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L14 (PORT4 G8): the exact constant field of a function field over Q(x) (port of `core/algebraic-constant-field.ts`).
 //!
 //! For a field K of height h of a tower over Q(x), TypeScript certifies the constant fields of every height from Q(x)

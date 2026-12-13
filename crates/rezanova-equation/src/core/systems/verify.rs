@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent evidence for a system outcome (port of `core/systems/verify.ts`, W0C-1 PORT4):
 //! - the proof is the problem itself;
 //! - every claimed point satisfies every atom exactly (equations vanish, ≠ atoms and natural-domain bases do not);

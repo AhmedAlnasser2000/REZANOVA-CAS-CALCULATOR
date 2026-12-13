@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { MATH_CLIPBOARD_MIME } from './contracts';
 
 export type ClipboardCapabilityAudit = {

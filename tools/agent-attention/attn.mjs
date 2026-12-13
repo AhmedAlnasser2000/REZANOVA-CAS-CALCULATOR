@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // REZANOVA Agent Attention: tells the user when an agent genuinely needs them.
 // Development-side only; the calculator app never imports this.
 import { execFileSync } from 'node:child_process';

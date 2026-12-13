@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Angles (spec §15): ° multiplies by π/180 whatever it is attached to (30°, x°, (x + 5)°); D°M′S″ is one exact
 //! number (−30°15′ = −(30°15′)); a trigonometric argument with no ° is in radians, shown on a chip only for a bare
 //! number (user decision, 2026-12-03); and the checker's degree rules (the page features plan §1, group 1): ° on a

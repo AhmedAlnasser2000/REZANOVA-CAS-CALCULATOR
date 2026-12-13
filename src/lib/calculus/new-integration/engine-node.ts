@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Integration PORT4 G1: New Integration's Rust engine in Node, for tests, goldens and tools. It runs the same module the

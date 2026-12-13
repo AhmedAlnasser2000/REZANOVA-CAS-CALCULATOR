@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The stored problem (port of `storesRows`, `src/lib/new-equation/problem-record.ts`; the page builds the record,
 //! the solver only checks it): whether a record stores exactly the request's rows.
 

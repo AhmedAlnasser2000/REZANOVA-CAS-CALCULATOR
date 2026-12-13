@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The kinds of an Equation row and the edits that switch between them (W0B-1 WIRING1 part 1a; language spec §10):

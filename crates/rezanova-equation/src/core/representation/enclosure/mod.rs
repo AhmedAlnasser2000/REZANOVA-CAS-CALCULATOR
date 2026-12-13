@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified enclosures of real number-only expressions (port of `representation/enclosure.ts`): exact rational
 //! intervals [lo, hi] that contain the true value, at a working precision of `bits`. Endpoints are rounded outward to
 //! dyadic rationals; every series carries a rigorous remainder bound. Widths shrink to zero as `bits` grows, so

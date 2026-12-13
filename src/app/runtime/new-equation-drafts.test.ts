@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { EQUATION_DRAFT_KEY, EQUATION_DRAFT_KEY_V1, blankEquationDraft, loadEquationDrafts, readEquationDraft, saveEquationDrafts } from './new-equation-drafts';
 

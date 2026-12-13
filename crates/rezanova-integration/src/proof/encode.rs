@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The evidence of PORT3's layers as proof trees (PORT3 G5c; [`super::tree`]).
 //!
 //! Each evidence type is a list laid out as the parity vectors print it (`tools/integration-port/evidence-text.ts`),

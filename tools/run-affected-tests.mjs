@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Runs only the unit and UI tests a change affects (owner, 2026-12-10, PORT4 G6; AGENTS.md "Resource-Safe
 // Verification Policy"): Vitest's own impact selection follows the import graph from the files changed since the merge
 // base with origin/main (committed, staged, modified and untracked), so a shared module pulls in every test that imports

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified ranges (port of `core/composition/range.ts`, W0C-1 PORT3): the range of an expression in real variables
 //! over intervals, with extended-real ends (±∞) and open/closed flags, by interval arithmetic over the expression graph.
 //!

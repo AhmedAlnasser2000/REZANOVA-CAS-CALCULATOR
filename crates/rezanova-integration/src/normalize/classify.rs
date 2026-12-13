@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The classification of a normalized integrand (port of `core/exponential-normalization-classification.ts`).
 //!
 //! Each monomial of the reduced fraction is read relative to the denominator's first monomial, which removes

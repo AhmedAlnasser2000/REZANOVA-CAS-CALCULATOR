@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The MathLive prototype pages (W0A-5 MATHLIVE1), served on their own; never part of the app's build.

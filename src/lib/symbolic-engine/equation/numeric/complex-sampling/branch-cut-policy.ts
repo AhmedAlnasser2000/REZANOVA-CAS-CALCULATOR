@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ComputeEngine } from '@cortex-js/compute-engine';
 import { exactScalarIsZero, normalizeExactComplexScalar, parseExactComplexConstantNode } from './exact';
 import { containsTarget, isArrayNode, latexForNode, simplifyNode } from './math-json';

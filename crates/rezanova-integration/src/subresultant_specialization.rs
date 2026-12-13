@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT4 G2b): subresultants specialized at a point (port of `core/subresultant-specialization.ts`).
 //!
 //! The subresultant chain of a, b ∈ K[y][x] is evaluated coefficientwise at y = point, keeping each entry's index and

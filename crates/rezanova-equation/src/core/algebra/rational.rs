@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Canonical reduced rationals (port of `algebra/rational.ts`): positive denominator, gcd 1, zero is 0/1.
 
 use std::cmp::Ordering;

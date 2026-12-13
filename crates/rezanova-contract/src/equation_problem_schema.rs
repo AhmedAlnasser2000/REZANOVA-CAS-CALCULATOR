@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The stored problem of an Equation answer (port of `checkEquationProblem`,
 //! `src/lib/result-contract/current/equation-problem-schema.ts`, W0B-2 CONTRACT1): the request's `problem` is checked
 //! with it before solving (`validEquationRequest`), so the problem a Rust answer stores is one TypeScript accepts.

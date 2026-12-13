@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2: exact linear systems over a field by Gauss–Jordan elimination (port of `core/arithmetic-linear.ts`).
 //!
 //! The reduced row echelon form, the particular solution (free coordinates zero) and the nullspace basis (one

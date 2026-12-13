@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G3c): certified towers and their admission (ports of `core/recursive-certified-tower.ts`,
 //! `core/recursive-differential-admission.ts` and `core/structured-differential-admission.ts`, with the exp/log tower
 //! check of `core/transcendental-domain.ts`).

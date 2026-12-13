@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! The engine module's build identity (W0C-1 PORT1, spec §6): the FNV-1a 64 hash of the sources it is built from (as

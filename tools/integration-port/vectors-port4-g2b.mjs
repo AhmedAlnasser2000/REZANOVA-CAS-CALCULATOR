@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G2b differential vectors: TypeScript's own answers, as G0's capture run recorded them from the frozen
 // kernel's tests (no TypeScript runs here), for factorization over towers (`factorAlgebraicPolynomial[Within]`,
 // `translatePolynomial`), norms (`produceAlgebraicFactorNormWithin`, `algebraicNormPolynomial`,

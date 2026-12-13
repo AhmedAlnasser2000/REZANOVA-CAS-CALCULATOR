@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { requirePositiveField, type PositiveField } from './positive-field';
 import { OwnedValidation } from './owned-validation';

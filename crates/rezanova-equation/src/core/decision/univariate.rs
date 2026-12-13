@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decide a conjunction of polynomial atoms P op 0 in one variable, over ℝ or ℂ (port of `decision/univariate.ts`).
 //! Every relation and condition of a problem becomes one atom; the answer is the exact set of values satisfying all of
 //! them.

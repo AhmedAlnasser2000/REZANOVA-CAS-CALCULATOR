@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT1 G5: the boundary contract (`rezanova-integration/problem` in, `rezanova-integration/result` out).
 //! - **A classic integral** solves end to end: the answer, the familiar form, and a proof that replays against the
 //!   same input with no producer.

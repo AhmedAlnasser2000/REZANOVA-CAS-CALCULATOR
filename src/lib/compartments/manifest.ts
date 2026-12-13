@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export type CompartmentStateSurface = 'ooe' | 'static' | 'future';
 export type CompartmentSurfaceExposureCandidate = 'none' | 'internal-diagnostics' | 'future-surface';
 export type CompartmentDependencyPolicy =

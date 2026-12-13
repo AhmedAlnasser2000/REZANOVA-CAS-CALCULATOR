@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 3 (spec §8.6 item 2b; decisions 72, 85, 86): the cover certificate over ℚ, and the certified basis.
 //!
 //! The recipe of a signature run modulo p (`signature.rs`) is followed over ℚ: each step's candidate (an input

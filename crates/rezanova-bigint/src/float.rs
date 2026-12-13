@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Conversion to and from IEEE 754 binary64, built bit by bit with integer arithmetic only.
 //!
 //! `to_f64` rounds to nearest with ties to even and overflows to ±∞, exactly like JavaScript's `Number(bigint)`.

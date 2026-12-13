@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2b: arithmetic in a number field K = ℚ[z]/(m), m monic and irreducible over ℚ (`docs/architecture/equation/

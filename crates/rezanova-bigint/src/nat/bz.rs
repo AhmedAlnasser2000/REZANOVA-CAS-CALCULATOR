@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Burnikel–Ziegler recursive division ("Fast Recursive Division", MPI-I-98-1-022, 1998): a `2n/n` division is
 //! two `3n/2n` divisions, each one `2(n/2)/(n/2)` division plus a multiplication, so division costs a small
 //! multiple of the fast multiplication's time. The divisor is padded to `n = j·2ᵏ` digits (`j` below the basecase

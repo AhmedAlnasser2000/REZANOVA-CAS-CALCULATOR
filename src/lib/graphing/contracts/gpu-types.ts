@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { z } from 'zod';
 
 // Renderer-neutral contracts for Graph GPU visual evaluation. A field frame

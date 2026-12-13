@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A small strict JSON reader for the spike's own files (no outside crates). Numbers are kept as their text and
 //! read as integers on demand; the spike never needs fractional numbers.
 

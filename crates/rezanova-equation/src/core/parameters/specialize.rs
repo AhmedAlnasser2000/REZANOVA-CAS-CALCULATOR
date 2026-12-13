@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The parameters gate's view of a problem (port of `parameters/specialize.ts`): every relation, condition and
 //! natural-domain base as a polynomial atom P(x, p…) op 0 over ℚ, and the specialization of a problem or a parametric
 //! set at given parameter values. Specializing into several targets calls the systems solver, which is PORT4's: that

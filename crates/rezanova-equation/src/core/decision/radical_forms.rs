@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Radical presentation of algebraic values (port of `decision/radical-forms.ts`). A closed form is attached only when
 //! exact evaluation proves it is the same root; the RootOf stays the identity. Covered: roots of quadratics,
 //! (−b ± √(b² − 4ac))/(2a) or ±√(−c/a) when b = 0, and real roots of binomials a·xⁿ − b, ±(b/a)^(1/n).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {expect, it, vi} from 'vitest';
 import {fresh, base, bounds} from './__tests__/algebraic-support';
 import {normalizedFractionCodec} from './normalized-fraction-wire';

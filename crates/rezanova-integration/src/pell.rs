@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT4 G5b): the bounded polynomial Pell equation over any field (port of
 //! `core/polynomial-pell-arithmetic.ts`).
 //!

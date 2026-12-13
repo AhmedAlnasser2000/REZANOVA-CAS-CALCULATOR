@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 2 (spec §8.6 step 2; decisions 66, 79, 80): the quotient's linear algebra modulo word primes.
 //!
 //! For a zero-dimensional ideal I with normal set B (|B| = D), every quantity of the rational univariate

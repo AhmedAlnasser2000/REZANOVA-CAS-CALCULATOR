@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L11 (PORT4 G7): unique keys of divisor classes on a reduced curve, class sums in that form, and the exact order
 //! of a class by a hashed baby-step giant-step search (Rust only; owner decision, 2026-12-10: the search must give
 //! TypeScript's divisor-order proof, its search multiple included).

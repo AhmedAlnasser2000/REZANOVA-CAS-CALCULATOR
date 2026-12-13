@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 export type RuntimeElapsedPendingStatus = 'computing' | 'stopping';
 
 const MIN_FINAL_RUNTIME_SECONDS = 0.01;

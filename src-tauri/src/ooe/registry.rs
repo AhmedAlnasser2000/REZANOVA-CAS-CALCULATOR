@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::{
     hosts::get_builtin_ooe_host, validate_ooe_plan, OoeCapabilityId, OoeCheckpointPolicy,
     OoeChunkingPolicy, OoeCommitPolicy, OoeComputeTopology, OoeHostId, OoeMaterializationPolicy,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete sidecar construction replay bound to explicit expected native owners. */
 import { demand, type ExecutionContext } from './execution';
 import {checkDifferentialBounds,type DifferentialField,type DifferentialBounds} from './differential-field';

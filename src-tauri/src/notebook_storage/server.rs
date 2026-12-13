@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::{model::is_sha256, NotebookAssetMetadataV1};
 use std::{
     fs::File,

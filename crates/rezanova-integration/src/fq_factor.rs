@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT4 G3): factorization over a finite field (port of `core/positive-factorization.ts`; owner decisions,
 //! 2026-12-09: TypeScript's Berlekamp kernel kept, each kernel vector's values found by deterministic root finding).
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Graphing's mod and round (GRAPH-MODROUND1, user decisions 2026-12-05).
 // mod is the floored remainder a − b·⌊a/b⌋, which takes the sign of b, as in
 // Desmos and Graphest; round takes halves to the even whole number, the IEEE

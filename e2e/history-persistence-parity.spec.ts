@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_SETTINGS, type HistoryEntry } from '../src/types/calculator';
 import type { CanonicalMathValue } from '../src/types/calculator/canonical-result-common';

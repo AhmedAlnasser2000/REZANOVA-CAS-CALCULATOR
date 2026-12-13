@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Reading the answers' evidence back from proof trees (PORT3 G5c): the inverse of [`super::encode_answers`]. A level's
 //! fractions are read flat at the level's height and viewed over the level below, as they were written.
 

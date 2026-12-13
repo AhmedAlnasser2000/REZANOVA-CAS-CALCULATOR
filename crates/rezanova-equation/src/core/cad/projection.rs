@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Lazard's projection (port of `core/cad/projection.ts`, W0C-1 PORT4). From the level-n polynomials of a problem
 //! down to level 1, each level's polynomials are split into contents (sent below) and primitive parts, whose
 //! square-free, pairwise coprime basis B is projected to the leading and trailing coefficients and discriminants of

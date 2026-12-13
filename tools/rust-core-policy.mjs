@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { checkRustCorePolicy } from './rust-core-policy-core.mjs';
 
 const result = checkRustCorePolicy({ rootDir: process.cwd() });

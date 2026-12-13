@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Explicit normalized native values for new formats. Legacy codecs are intact. */
 import type {ExactField} from './field';
 import type {RationalFunctionField} from './rational-function';

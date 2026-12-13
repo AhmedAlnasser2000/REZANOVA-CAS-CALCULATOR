@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real root isolation (port of `algebraic/real-roots.ts`): Vincent–Collins–Akritas isolation, exact evaluation at
 //! rational points, and Descartes bounds on an interval. W2e step 5 (`docs/architecture/equation/w2-spec.md` decisions
 //! 100 and 101) starts the subdivision from the smaller of Cauchy's and Fujiwara's root bounds. It checks each

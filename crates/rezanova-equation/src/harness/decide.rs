@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The polynomial decision's vectors (W0C-1 PORT2a, `docs/architecture/equation/w0c1-port-spec.md` §11): a corpus run's
 //! rows read as `lowerEquation` reads them, decided by `decide_polynomial_problem` with the app's default limits, then
 //! verified; the outcome is written in full as `tools/equation-port/decisions.ts` writes it.

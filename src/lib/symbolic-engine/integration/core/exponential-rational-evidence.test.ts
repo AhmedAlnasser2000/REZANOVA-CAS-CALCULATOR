@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { beforeAll, describe, expect, it, vi, afterEach } from 'vitest';
 import { bounds } from './differential-test-support';
 import { exponentialSetup } from './__tests__/exponential-rational-fixtures';

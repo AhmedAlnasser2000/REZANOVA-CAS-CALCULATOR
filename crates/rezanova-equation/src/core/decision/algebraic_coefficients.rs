@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomials with algebraic coefficients f = Σ cᵢ xⁱ (port of `decision/algebraic-coefficients.ts`).
 //!
 //! Norm: each distinct non-rational coefficient value is a generator with minimal polynomial mₖ; on A = ⊗ ℚ[z]/(mₖ)

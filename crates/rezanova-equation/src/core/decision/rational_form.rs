@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact recognition of an expression as a rational function of one target variable x (port of
 //! `decision/rational-form.ts`). Number-only subexpressions are coefficients; sums, products and integer powers of
 //! x-dependent parts are polynomial arithmetic. Pure rational coefficients use ℚ[x] (gcd cancellation); anything else

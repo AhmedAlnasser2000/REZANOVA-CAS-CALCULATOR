@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Only the identical polynomial identity/branch layout is shared here. */
 import type {ExecutionContext} from './execution';
 import type {CantorPair, CantorAddition, CantorReduction, CantorMultiple, CantorBezout} from './cantor-arithmetic';

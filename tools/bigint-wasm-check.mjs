@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Checks rezanova-bigint's real WebAssembly build (32-bit digits) against JavaScript's BigInt (W0A-1 BIGINT1).
 // Oracles: BigInt's own + − * / % << >> toString() BigInt(string) Number(); for floor and Euclidean division, gcd,
 // the extended GCD (exactly Euclid's pair), roots, perfect powers, modular powers and inverses, plain reference

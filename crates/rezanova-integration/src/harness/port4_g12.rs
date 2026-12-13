@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G12's vectors (`tests/vectors/port4-g12r.jsonl` and `port4-g12.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g12.mjs` from TypeScript's recorded solves of G0's 47 saved problems and the G12
 //! referee): divisor specialization at a good reduction, and torsion on the general, ramified, balanced, infinity,

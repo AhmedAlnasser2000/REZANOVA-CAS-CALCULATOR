@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The play clock: one clock for every playing slider of a page. On each display frame it adds the time
 // since the last frame to each slider's own elapsed time and asks its track where the slider is now.
 // No timers: it runs on display frames and reads the time, so a late frame moves the sliders further.

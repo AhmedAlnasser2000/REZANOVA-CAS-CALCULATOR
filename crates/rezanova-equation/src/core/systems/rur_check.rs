@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 2 (spec §8.6 items 1, 2 and 4; decisions 66 and 79): the exact checks of a rational univariate
 //! representation, run by the solver on what it rebuilt from primes and again by the verifier on the solver's claim.
 //!

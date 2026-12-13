@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Complete factorization over ℚ (port of `algebra/factor.ts`): square-free parts (`square_free.rs`), then
 //! Cantor–Zassenhaus modulo a chosen word prime, Hensel lifting and
 //! Zassenhaus recombination. Every result is reconstructed exactly before return.

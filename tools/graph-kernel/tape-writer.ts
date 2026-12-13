@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // GRAPH-KERNEL1 K1, gate G7a: the tape writer of the parity harness (specification §5: new TypeScript is limited
 // to the harness, in tools/). It turns what today's TypeScript evaluator runs, a compiled postfix plan, into the
 // kernel's tape (contract `rezanova-graph/tape` version 1, register form). It is never part of the app.

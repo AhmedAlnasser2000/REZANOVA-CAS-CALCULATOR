@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete affine paired families over Q(x); no trial-degree search. */
 import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';

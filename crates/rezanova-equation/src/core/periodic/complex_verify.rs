@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent check of a complex outcome of slice 4 (port of `periodic/complex-verify.ts`):
 //! - the proof log replays with the complex rules; one leaf, in final form;
 //! - evidence against the original relations and conditions before anything is re-derived: every point, and the

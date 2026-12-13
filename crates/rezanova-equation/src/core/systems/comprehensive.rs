@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2e step 4c (`docs/architecture/equation/w2-spec.md` §8.13; decisions 94, 96): a dependent target with several

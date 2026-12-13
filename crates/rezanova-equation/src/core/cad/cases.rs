@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Parameters through the decomposition (port of `core/cad/cases.ts`, W0C-1 PORT4; EQUATION-SEMIALGEBRAIC1 PR B): the
 //! parameters are the outer levels and the unknowns the inner ones, so the description of the decomposition reads as
 //! cases over parameter cells — written like Reduce ("If −1 < a < 1 and b > a²:"), merged where one description of the

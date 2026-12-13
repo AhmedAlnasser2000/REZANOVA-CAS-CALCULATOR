@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L17 (PORT4 G9): a curve's constants extended along an embedding C → C′ (port of `core/algebraic-curve-base-change.ts`).
 //!
 //! K′ = K ⊗_C C′ is built as TypeScript builds it: the lift Q(x)(γ) by C′'s minimal polynomial m over Q, then θ by the

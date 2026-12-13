@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The presentation read model of a typed Equation document (port of `presentation/layout.ts`,
 //! EQUATION-PRESENTATION1 part B).
 //!

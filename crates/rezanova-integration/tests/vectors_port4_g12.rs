@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G12 vectors (`vectors/port4-g12r.jsonl` from TypeScript's recorded solves of the 47 saved problems,
 //! `vectors/port4-g12.jsonl` from the G12 referee; written by `tools/integration-port/vectors-port4-g12.mjs`): divisor
 //! specialization at a good reduction and torsion on every route, rebuilt in Rust and compared with TypeScript's results

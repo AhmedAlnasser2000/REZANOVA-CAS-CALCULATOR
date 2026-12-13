@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Dense univariate polynomials over an exact domain (port of `algebra/polynomial.ts`; the domains are in
 //! `domain.rs`). A polynomial is its ascending coefficient vector with no trailing zeros (zero is
 //! empty). Products of ℤ[x] and ℚ[x] polynomials with at least four coefficients each go through Kronecker

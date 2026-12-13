@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphViewportV1 } from '../../lib/graphing';
 
 // Drawing for the Complex pane's own geometry: the Argand plane (grid and

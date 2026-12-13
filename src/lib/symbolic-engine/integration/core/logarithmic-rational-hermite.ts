@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ExecutionContext } from './execution';
 import type { DifferentialElement as E } from './differential-field';
 import { type LogarithmicRationalDomain, assertLogarithmicRationalDomain, type EP } from './logarithmic-rational-domain';

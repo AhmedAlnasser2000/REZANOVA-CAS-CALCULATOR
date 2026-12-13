@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact request indexing for repeated complete subsidiary problems. These
  * keys are private operation-local control, never serialized proof authority. */
 import {demand,type ExecutionContext} from './execution';

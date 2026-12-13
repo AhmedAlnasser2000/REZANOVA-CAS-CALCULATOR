@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2e step 5 (`docs/architecture/equation/w2-spec.md` decision 101): the certificate of a Descartes subdivision of

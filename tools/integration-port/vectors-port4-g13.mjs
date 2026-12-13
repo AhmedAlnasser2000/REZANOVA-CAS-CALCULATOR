@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G13 vectors: TypeScript's own answers to the algebraic decision through its three entry points (the legacy
 // decision and its candidate, the geometric decision, the lazy decision), from three sources (no TypeScript runs here):
 // G0's capture (G13 is gate 12 there, the old numbering), the G13 referee (owner decision 3, 2026-12-12: the 32

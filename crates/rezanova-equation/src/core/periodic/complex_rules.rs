@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Rules of the complex families (slice 4, part B), equivalences over ℂ with principal values (port of
 //! `periodic/complex-rules.ts`):
 //! - `complex-kernel-normal-form` (EQUIVALENT): b^u → exp(u·Log b) for a nonzero constant b and a target-dependent u

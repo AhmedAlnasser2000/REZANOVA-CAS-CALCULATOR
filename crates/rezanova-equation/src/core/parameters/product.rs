@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The zero-product split (port of `core/parameters/product.ts`, W0C-1 PORT4; factor first): P = ∏ Fᵢ = 0 with every
 //! Fᵢ a polynomial in the target and the parameters (defined everywhere) holds exactly when some Fᵢ = 0, so each
 //! factor is decided on its own and the cases combine as a product: conditions concatenated, finite sets united. `None`

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L1 (G4): real quadratic fields Q(√d), and the `RealField` operations the readability algebra needs from Q and
 //! from Q(√d): exact signs, square roots within the field, and the rational components of an element.
 //!

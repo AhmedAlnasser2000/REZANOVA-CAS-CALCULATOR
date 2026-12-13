@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 const PUSHOVER_URL = 'https://api.pushover.net/1/messages.json';
 const TIMEOUT_MS = 5_000;
 

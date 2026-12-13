@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Injective cancellation (`EQUATION-COMPOSITION1`, port of `composition/injective.ts`): a goal a·f(U) + b·f(V) = 0
 //! with constants a, b and the same outer function f becomes a goal on U and V alone, an equivalence on the natural
 //! domain (whose conditions the problem already records):

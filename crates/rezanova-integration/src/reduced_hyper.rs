@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L12 (PORT4 G7): class orders of divisors on reduced hyperelliptic curves through Cantor's and the balanced
 //! arithmetic (ports of `core/reduced-cantor-order.ts`, `core/reduced-balanced-model.ts` and
 //! `core/reduced-balanced-order.ts`).

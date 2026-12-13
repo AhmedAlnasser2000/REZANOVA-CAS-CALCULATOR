@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (G3): independent verification of a rational antiderivative (the Rust counterpart of
 //! `core/primitive-verification-internal.ts` and `core/rational-proof-arithmetic.ts`).
 //!

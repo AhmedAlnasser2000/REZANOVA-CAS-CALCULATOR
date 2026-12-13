@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent evidence for answers with certified numeric roots (port of `core/numeric/cover.ts`, W0C-1 PORT3):
 //! 1. every isolated zero in the answer re-proves its own certificate;
 //! 2. for one equation f = 0 in one variable, optionally bounded by range rows (x ≥ a, x < b with constant bounds),

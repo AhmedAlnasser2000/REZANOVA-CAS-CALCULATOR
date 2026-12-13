@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the class keys: equal keys exactly for equal classes (against Riemann–Roch principality), the key
 //! unchanged by a principal divisor, the keyed divisor order against TypeScript's search on odd and even models
 //! (the key's place at infinity, or finite when infinity has no rational place), the fallback on a curve without

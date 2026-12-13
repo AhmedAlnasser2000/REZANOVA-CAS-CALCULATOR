@@ -23,7 +23,7 @@ The official name is **REZANOVA CAS**. REZANOVA CALCWIZ and REZANOVA WORKBENCH a
 ## Project status
 
 - **Current version:** `0.3.0` (last packaged release); the source tree is far ahead of it.
-- **License:** MIT. **Platforms:** browser, and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
+- **License:** Apache-2.0. **Platforms:** browser, and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
 - **Development is active until 13 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
 
 ### Why REZANOVA was rebuilt
@@ -307,6 +307,8 @@ The source code is archived permanently and independently: on Zenodo ([10.5281/z
 
 ## License and trademarks
 
-REZANOVA is released under the [MIT License](LICENSE). Forks and derivative projects are welcome under that license, provided the copyright and license notices stay intact.
+REZANOVA is released under the [Apache License 2.0](LICENSE). Forks and derivative projects are welcome under that license, provided they keep the copyright and license notices and the [NOTICE](NOTICE) file, and mark the files they change.
+
+Versions up to and including v0.3.0 were released under the MIT License, and those releases stay under it.
 
 **REZANOVA CAS** is the official name. It, together with **REZANOVA**, **REZANOVA CALCWIZ**, **REZANOVA WORKBENCH**, the logos and `rezanova-cas.com`, is a trademark of Ahmed Faisal Alnasser. Forks must use a distinct name and must not suggest official endorsement. See [TRADEMARK.md](TRADEMARK.md), and [CITATION.cff](CITATION.cff) to cite REZANOVA.

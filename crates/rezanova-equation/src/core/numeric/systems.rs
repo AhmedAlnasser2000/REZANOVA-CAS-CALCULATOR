@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified solutions of square systems (port of `core/numeric/systems.ts`, W0C-1 PORT4): n equations in n
 //! unknowns with no exact route, solved by branch and prune over a bounded search box.
 //!

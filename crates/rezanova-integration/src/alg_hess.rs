@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT4 G9): Riemann–Roch spaces by Hess's lattice reduction over any field (port of
 //! `core/algebraic-hess-lattice.ts`; G3's `core/positive-hess.ts` is the same algorithm with the same reasons, so
 //! [`crate::fq_hess`] is this module over F_q).

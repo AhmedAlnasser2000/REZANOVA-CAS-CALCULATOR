@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3b2b differential vectors, written by `tools/integration-port/vectors-g3b2.ts` from the frozen TypeScript
 //! kernel and recomputed by Rust byte for byte (`vectors/g3b2b.tsv`): the recursive RDE's degree bound and polynomial
 //! solutions, the homogeneous and parametric families, limited integration and their compact variants, on every call

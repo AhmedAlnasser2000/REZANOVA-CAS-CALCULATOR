@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Self-contained WebGL2 capability probe for Graph GPU feasibility and the
 // Settings graphics diagnostics readout. `runWebglProbe` is also serialized
 // with `Function.prototype.toString` and injected into Chromium, WebKit, and

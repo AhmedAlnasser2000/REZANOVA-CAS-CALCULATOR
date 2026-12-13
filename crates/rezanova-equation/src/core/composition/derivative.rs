@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The derivative d/dx (port of `core/composition/derivative.ts`, W0C-1 PORT3) over the core's vocabulary, by an
 //! explicit pass over the graph, so depth costs only budget. It is used only where the expression is defined and
 //! differentiable: the range engine cuts the line at domain breakpoints and at the zeros of absolute-value and radical

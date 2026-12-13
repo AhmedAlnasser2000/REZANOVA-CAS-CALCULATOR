@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G2b differential vectors, written by `tools/integration-port/vectors-port4-g2b.mjs` from G0's capture of the
 //! frozen TypeScript kernel's tests (`vectors/port4-g2b.jsonl`): factorization over towers, norms, resultants,
 //! matrices, derivatives and tower checks, replayed under the captured limits. The replay lives in the crate's

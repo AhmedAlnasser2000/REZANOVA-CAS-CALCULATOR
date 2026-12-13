@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The kernel's isolation: only the reviewed New Integration adapters below may import Integration's TypeScript kernel
 // (src/lib/symbolic-engine/integration/core/), and the kernel imports nothing outside itself. It lives here, not in the
 // kernel's folder, so the regular lane (`npm test`, ci-linux) runs it on every change (CI-LANES4).

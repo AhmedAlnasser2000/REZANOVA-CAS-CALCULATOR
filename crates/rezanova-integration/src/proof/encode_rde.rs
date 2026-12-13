@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The evidence of the relations, the recursive RDE and admission as proof trees (PORT3 G5c), laid out as the parity
 //! vectors print them, each list ending with Rust's own certificates when the type has any ([`super::encode`]).
 

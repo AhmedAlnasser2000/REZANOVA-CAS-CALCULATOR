@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Integration PORT4 G1: TypeScript's page service (the referee, frozen) answers one typed integral, in its own process,
 // so page-cases.ts can stop it at the owner's 3-minute ceiling. Prints one JSON line:
 //   {tree, preview, previewFromFinal, document, outcome, stop, failedStage, ms}

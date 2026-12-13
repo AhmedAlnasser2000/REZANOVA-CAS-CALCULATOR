@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G11's vectors (`tests/vectors/port4-g11.jsonl` and `port4-g11r.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g11.mjs` from G0's capture, the G11 referee and TypeScript's recorded solves of
 //! G0's 47 saved problems): the differential and its pole coverage, the connection and Hermite's reduction, infinity,

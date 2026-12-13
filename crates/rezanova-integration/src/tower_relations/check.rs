@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The relations' verifiers (PORT3 G5a; ports of `verifyLogarithmicDescent`,
 //! `verifyRecursiveLogarithmicRelationsWithin`, `verifyRecursiveLogarithmicMembershipWithin` and
 //! `verifyHyperexponentialResonance`). They never factor, solve, differentiate or descend again: each level's evidence

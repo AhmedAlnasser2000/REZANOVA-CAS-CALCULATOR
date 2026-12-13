@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L1: metered big-integer operations. Each charges `rezanova-bigint`'s size-based cost model, then runs
 //! (the TypeScript kernel's `ExecutionContext` integer methods, without its integer-size cap).
 

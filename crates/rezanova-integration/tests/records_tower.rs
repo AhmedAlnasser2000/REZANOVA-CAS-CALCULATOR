@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G6 canonical answer records of tower integrals, written by `tools/integration-port/records-tower.ts` from the
 //! frozen TypeScript kernel (`vectors/records-tower.tsv`, the corpus `tools/integration-port/corpus-tower.json`): Rust's
 //! record equals TypeScript's byte for byte, or TypeScript stopped (its app limits, its 3-minute ceiling or a crash)

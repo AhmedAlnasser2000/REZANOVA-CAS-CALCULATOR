@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The overlay prototype (W0A-5 MATHLIVE1 part 5b): the Equation page's rows on real MathLive, read by the input

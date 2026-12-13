@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G7's vectors (`tests/vectors/port4-g7.jsonl`, written by `tools/integration-port/vectors-port4-g7.mjs` from
 //! G0's capture and the G7 referee): Cantor's arithmetic, the balanced arithmetic, the bounded Pell solver and the
 //! class orders over finite fields. Each vector builds its field (Rabin's evidence for each extension), the curve's

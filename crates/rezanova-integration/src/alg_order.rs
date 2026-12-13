@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L11 (PORT4 G8): orders of an integral model (port of `core/algebraic-order.ts`).
 //!
 //! An order is given by a basis matrix B over the model's base (column j holds the j-th basis element's coordinates in

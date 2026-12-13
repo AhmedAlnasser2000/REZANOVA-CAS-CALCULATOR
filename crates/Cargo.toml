@@ -6,7 +6,7 @@ members = ["rezanova-bigint", "rezanova-bigint-check", "rezanova-contract", "rez
 [workspace.package]
 authors = ["Ahmed Faisal Alnasser"]
 edition = "2024"
-license = "MIT"
+license = "Apache-2.0"
 repository = "https://github.com/AhmedAlnasser2000/REZANOVA-CAS-CALCULATOR"
 homepage = "https://rezanova-cas.com"
 publish = false

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decide a system (port of `core/systems/solve.ts`, W0C-1 PORT4): several target variables, over ℝ or ℂ, possibly
 //! with parameters. Equations and ≠ conditions only (orders inside a system are semialgebraic), except range rows on
 //! single targets in systems with kernels, which bound the certified numeric search (EQUATION-CERTIFIED-NUMERICS1 PR

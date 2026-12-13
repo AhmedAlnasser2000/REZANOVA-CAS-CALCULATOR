@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphViewportV1 } from '../../lib/graphing';
 
 // Equal axes: one unit is the same number of pixels along x and y, so circles

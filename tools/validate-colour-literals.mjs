@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The colours-and-paint ratchet's runner (G2 THEME1; tools/colour-literals-core.mjs).
 //   node tools/validate-colour-literals.mjs                  check (CI)
 //   node tools/validate-colour-literals.mjs --update-baseline lower entries to today's counts (never raises)

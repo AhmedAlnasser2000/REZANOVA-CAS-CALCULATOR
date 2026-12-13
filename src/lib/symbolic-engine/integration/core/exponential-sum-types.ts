@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { DifferentialField, DifferentialElement as E } from './differential-field';
 import type { DerivativeEvidence } from './differential-derivative';
 import type { FormalPrimitiveDomain } from './formal-primitive';

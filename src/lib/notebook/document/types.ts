@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { NotebookWorkspaceTarget } from '../types';
 
 export const NOTEBOOK_RICH_DOCUMENT_VERSION = 14 as const;

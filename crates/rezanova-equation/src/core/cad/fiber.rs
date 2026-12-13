@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The fibre of a level-k polynomial over a sample point α ∈ ℝ^(k−1) of real algebraic coordinates (port of
 //! `core/cad/fiber.ts`, W0C-1 PORT4): the distinct real roots of f(α, xₖ), as exact values with their minimal
 //! polynomials over ℚ.

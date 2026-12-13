@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The truncated transform (W0A-7 BIGINT3; van der Hoeven, "The truncated Fourier transform and applications",
 //! ISSAC 2004): a product of `t` coefficients is convolved on `n = 2^⌈log₂ t⌉` points, but only the first `t` outputs
 //! of the forward transform are computed and only `t` coefficients are recovered, so a size just past a power of two

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Home page copy for the voyage sections, the rebuilt story and the status. English and Arabic are edited together.
 import type { Locale } from './site';
 

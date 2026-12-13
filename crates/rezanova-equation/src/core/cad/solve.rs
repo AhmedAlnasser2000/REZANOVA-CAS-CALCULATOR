@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Deciding by cylindrical algebraic decomposition (port of `core/cad/solve.ts`; PORT2b ported the first guard, W0C-1
 //! PORT4 the rest): real polynomial problems in several unknowns with inequalities or ∨ are decided by a cylindrical
 //! algebraic decomposition in the order of the unknowns, so the answer reads as cells of the first unknown, then of the

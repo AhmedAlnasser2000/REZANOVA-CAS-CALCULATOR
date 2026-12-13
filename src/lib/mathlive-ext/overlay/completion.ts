@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Completion (W0A-5 MATHLIVE1 part 5b; math input language spec §10): a prefix lookup in the declared names, the

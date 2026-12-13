@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decide a polynomial or rational problem whose coefficients carry free parameters (port of
 //! `core/parameters/solve.ts`, W0C-1 PORT4): a case tree whose conditions are exact conditions on the parameters and
 //! whose sets may name the parameters (design rule 8: every pivot on a parameter is a case). One parameter is decided

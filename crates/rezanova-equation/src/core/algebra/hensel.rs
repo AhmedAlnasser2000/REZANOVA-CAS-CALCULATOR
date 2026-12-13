@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Multifactor Hensel lifting through a balanced factor tree (port of `algebra/hensel.ts`).
 
 use rezanova_bigint::BigInt;

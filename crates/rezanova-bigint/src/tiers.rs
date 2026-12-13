@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Diagnostics and tests only (W0A-3 BIGINT2): runs a chosen multiplication, division, GCD or decimal conversion tier
 //! at the top of an operation, so the tiers can be tested at every size and timed against each other by
 //! `tools/bigint-tune.mjs`. No result depends on which tier runs; normal code never calls this.

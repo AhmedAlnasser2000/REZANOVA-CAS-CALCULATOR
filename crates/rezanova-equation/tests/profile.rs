@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: the profile of the slow run W2 claims, L430 over ℂ (the slow-runs plan, user 2026-12-09: each wave profiles

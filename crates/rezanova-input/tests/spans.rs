@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Source positions: every node's range, read on its own, gives that node's tree (positions are ignored by
 //! equality), on the parity corpus and on generated rows. Script-only forms (a lone sign, a relation with no left
 //! side) are checked as script contents instead.

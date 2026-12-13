@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact zero tests for values built from one certified isolated zero z (port of `core/numeric/identity.ts`, W0C-1
 //! PORT4), as a system's coordinates are after exact elimination: x = 2 − e^z, y = z with z the root of
 //! y − sin(2 − eʸ). Substituting such a point into an equation gives h(z); refinement can never prove h(z) = 0, so

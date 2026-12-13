@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * W1b: the benchmark's requests, read as the Equation page reads them (docs/architecture/equation/w1-spec.md §4).
  *
@@ -8,8 +11,8 @@
  *
  * The command line is tools/equation-benchmark/requests.ts; the drift test is benchmark-reading.test.ts.
  *
- * The input module's build identity (`problem.build`) is stored but never compared: it changes with every build of the
- * module, not with the reading.
+ * The input module's build identity (`problem.binder.build`) is stored but never compared: it changes with every build
+ * of the module, not with the reading.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -55,6 +58,8 @@ export async function readRequests(cases: BenchmarkCase[]): Promise<StoredReques
   });
 }
 
-/** A stored line without the input module's build identity. */
+/** A stored line without the input module's build identity (it sits at `problem.binder.build`). */
 export const withoutBuild = (s: StoredRequest): string =>
-  'request' in s ? JSON.stringify({ ...s, request: { ...s.request, problem: s.request.problem && { ...s.request.problem, build: undefined } } }) : JSON.stringify(s);
+  'request' in s
+    ? JSON.stringify({ ...s, request: { ...s.request, problem: s.request.problem && { ...s.request.problem, binder: { ...s.request.problem.binder, build: undefined } } } })
+    : JSON.stringify(s);

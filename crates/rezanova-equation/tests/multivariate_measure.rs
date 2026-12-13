@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2c: the measurements behind `Factoring.mv2`, `Factoring.mvn` and the cap (`docs/architecture/equation/w2-spec.md`

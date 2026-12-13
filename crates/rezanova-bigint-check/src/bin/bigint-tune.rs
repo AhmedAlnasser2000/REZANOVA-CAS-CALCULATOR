@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Native timing of chosen tiers for `tools/bigint-tune.mjs` (W0A-3 BIGINT2). Each argument is a pair
 //! `kind,lower,higher,a_digits,b_digits` (kinds and tier codes as `rezanova_bigint_check::TierCase`). The two tiers
 //! run interleaved in seven rounds of equal-length batches (each batch at least 10 ms), so slow drift of the host

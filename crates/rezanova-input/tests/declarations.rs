@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Declaration rows (spec §4; units spec §3): their structure, their canonical text, and their round trip. What
 //! the names mean (collisions, conflicts between rows, recursive `let`, relations between names in a header) is the
 //! binder's (part 4b): here those rows read, and the tests say which gate rejects them.

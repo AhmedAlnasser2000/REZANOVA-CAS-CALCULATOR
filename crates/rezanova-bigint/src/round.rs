@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Directed rounding (W0A-9 BIGINT4): the [`Round`] directions and a right shift rounded in one of them.

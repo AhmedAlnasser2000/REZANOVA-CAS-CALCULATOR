@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Only failed good-reduction hypotheses may advance deterministic search.
  * Arithmetic exhaustion and evidence failures are never swallowed. */
 export class RejectedAlgebraicReduction extends Error {}

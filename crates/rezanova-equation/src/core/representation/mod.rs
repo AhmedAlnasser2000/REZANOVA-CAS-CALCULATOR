@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The representation layer (port of `core/representation/`): the hash-consed expression store, relations and
 //! problems, MathJSON, transforms and proof logs, solution sets, exact evaluation and enclosures.
 

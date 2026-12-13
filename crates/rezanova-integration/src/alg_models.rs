@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L16 (PORT4 G9): models of a curve over its exact constants (ports of `core/quadratic-curve-presentation.ts`,
 //! `core/elliptic-curve-model.ts`, `core/hyperelliptic-curve-model.ts`, `core/ramified-hyperelliptic-model.ts` and
 //! `core/rational-curve-parametrization.ts`).

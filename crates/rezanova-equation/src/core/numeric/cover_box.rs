@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent evidence for certified system solutions (port of `core/numeric/cover-box.ts`, W0C-1 PORT4):
 //! 1. every isolated point in the answer re-proves its Krawczyk certificate;
 //! 2. for a square system decided wholly by certified numerics (no exact elimination first), an exclusion cover of

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { buildPrintHygieneBaseline } from '../src/lib/__golden__/print-hygiene-baseline';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 3: the signature basis modulo p against the reduced basis over ℚ (Buchberger), reduced modulo p.
 
 use rezanova_bigint::BigInt;

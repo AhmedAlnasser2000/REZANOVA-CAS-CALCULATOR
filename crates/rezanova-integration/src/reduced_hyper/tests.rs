@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the reduced hyperelliptic bridges: the TypeScript tests' cases built directly over F_p (orders 2
 //! and 3 in genus one, inert and degree-two split places, both infinities of a split quartic), each principal
 //! witness checked against the divisor it claims, forged evidence refused, and every order checked against G3's

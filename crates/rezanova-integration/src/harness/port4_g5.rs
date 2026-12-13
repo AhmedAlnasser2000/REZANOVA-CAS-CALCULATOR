@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G5's vectors (`tests/vectors/port4-g5.jsonl`, written by `tools/integration-port/vectors-port4-g5.mjs` from
 //! G0's capture and the G5 referee): Cantor's arithmetic on ramified models y² = h (deg h = 2g + 1) and the balanced
 //! divisor arithmetic on split models (deg h = 2g + 2), over Q and number fields. Each vector builds the curve's

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';
 import type { DifferentialElement as E, DifferentialField } from '../../symbolic-engine/integration/core/differential-field';
 import type { ExponentialClassification, ExponentialExpression as X, ExponentialNormalizationInput } from '../../symbolic-engine/integration/core/exponential-normalization-types';

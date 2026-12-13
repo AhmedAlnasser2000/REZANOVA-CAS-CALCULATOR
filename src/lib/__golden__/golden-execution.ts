@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalRuntimeOutcome, TableResponse } from '../../types/calculator';
 import type { CanonicalResultDocument } from '../result-contract/current';
 import { executeIntegrationWithRust } from '../calculus/new-integration/engine-node';

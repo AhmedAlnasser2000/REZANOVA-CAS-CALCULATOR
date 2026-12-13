@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L11 (PORT4 G8): the conditions an algebraic construction carries, and powers of its functions (ports of
 //! `core/algebraic-conditions.ts` and `core/algebraic-function-power.ts`).
 //!

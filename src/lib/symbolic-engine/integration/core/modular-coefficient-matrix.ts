@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Unit-pivot LU in a private modular quotient ring. No field capability or
  * domain cast is introduced for reducible/nonreduced coefficient algebras. */
 import {demand, type ExecutionContext} from './execution';

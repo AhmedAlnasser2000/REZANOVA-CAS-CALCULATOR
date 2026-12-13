@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Ahmed Faisal Alnasser
 """W1b: automatic help with the cross-check verdicts (docs/architecture/equation/w1-spec.md §4).
 
 Run with a Python that has SymPy (it parses the tools' text; it decides nothing about the equations):

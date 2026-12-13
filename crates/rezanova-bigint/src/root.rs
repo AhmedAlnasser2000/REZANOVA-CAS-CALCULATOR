@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Integer roots by Newton's iteration from above, and perfect powers.
 //!
 //! Newton's iteration `x ← ⌊((k−1)x + ⌊n/x^(k−1)⌋)/k⌋` started above `⌊n^(1/k)⌋` decreases strictly until it reaches

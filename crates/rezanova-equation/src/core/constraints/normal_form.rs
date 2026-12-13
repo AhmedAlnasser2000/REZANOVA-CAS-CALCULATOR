@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `radical-domain`: the natural domain of real radicals of the target (port of `constraints/normal-form.ts`).
 //! u^{p/q} (reduced, q ≥ 2) needs u ≥ 0 when q is even, and u ≠ 0 when p < 0 (EQUIVALENT_UNDER_CONDITIONS). Odd roots
 //! of negative numbers are real.

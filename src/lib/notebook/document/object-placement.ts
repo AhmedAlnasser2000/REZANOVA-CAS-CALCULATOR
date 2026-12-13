@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {
   NOTEBOOK_FLOATING_OBJECT_MIN_WIDTH_PT,
   NOTEBOOK_FLOATING_PAGE_NUMBER_MAX,

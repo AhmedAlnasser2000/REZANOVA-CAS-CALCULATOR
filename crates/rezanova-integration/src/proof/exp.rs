@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Proof kind 2 (PORT2 G3a): a verified exponential antiderivative with its derivative certificate.
 //!
 //! **The layout,** after the header (`RZNI`, version 1, kind 2):

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Text the page shows: diagnostic messages, readings' texts and the titles of switches and fixes (W0B-1 WIRING1 part
 //! 1b). Maths inside such text is wrapped in `\(…\)`, the delimiters LaTeX uses for maths in running text, so the page
 //! renders the maths and prints the prose. Read as LaTeX tokens (a backslash and the next character are one token),

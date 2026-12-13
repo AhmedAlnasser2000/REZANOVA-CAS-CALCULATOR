@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5a evidence vectors, written by `tools/integration-port/vectors-g5a.ts` from the frozen TypeScript kernel
 //! (`vectors/g5a.tsv`): on the inputs of the G3 vectors, Rust's evidence (tower terms; Rust's own certificates left out
 //! on both sides) equals TypeScript's byte for byte, and Rust's verifiers accept it with every producer forbidden.

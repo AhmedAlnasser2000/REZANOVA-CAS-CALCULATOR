@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT3 G3a): towers Q(x)(t_1)…(t_k) of exponential and logarithmic monomials, flat (owner decision,
 //! 2026-12-05).
 //!

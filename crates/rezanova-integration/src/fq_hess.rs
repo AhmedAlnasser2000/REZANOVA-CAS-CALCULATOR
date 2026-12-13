@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G3): Riemann–Roch spaces over a finite field by Hess's lattice reduction (port of
 //! `core/positive-hess.ts`, the shared algorithm of [`crate::alg_hess`] with G3's lattice rules; owner decisions, 2026-12-09: TypeScript's reduction steps repeated exactly, a certificate
 //! checker without replay).

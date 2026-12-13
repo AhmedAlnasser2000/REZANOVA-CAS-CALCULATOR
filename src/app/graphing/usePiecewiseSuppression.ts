@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const PIECEWISE_GRACE_MS = 200;

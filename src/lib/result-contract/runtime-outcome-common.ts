@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { RuntimeAdvisories } from '../../types/calculator';
 import {
   CANONICAL_RESULT_MAX_BYTES,

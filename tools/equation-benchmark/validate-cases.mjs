@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
 // W1b: checks the Equation benchmark's files (docs/architecture/equation/w1-spec.md §4).
 //
 //   node tools/equation-benchmark/validate-cases.mjs

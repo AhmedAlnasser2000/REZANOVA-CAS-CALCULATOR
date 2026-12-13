@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Computes the binder's build identity (W0B-2 CONTRACT1, spec §4): the FNV-1a 64 hash of its sources and the input

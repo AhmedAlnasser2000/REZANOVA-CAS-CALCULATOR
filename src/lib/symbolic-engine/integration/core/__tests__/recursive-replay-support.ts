@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Independent replay tests forbid every search/derivative producer in the tower. */
 import { vi } from 'vitest';
 import { DifferentialField } from '../differential-field';

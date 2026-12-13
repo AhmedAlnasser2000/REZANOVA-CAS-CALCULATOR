@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import type { GraphViewportV1 } from '../../lib/graphing';
 import { isMeasurableGraphPane, isSquareGraphViewport, squareGraphViewport } from './graph-equal-axes';

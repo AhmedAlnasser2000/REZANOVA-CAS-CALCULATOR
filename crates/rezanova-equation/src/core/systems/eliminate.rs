@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Systems with exp, log, trig or radicals of the targets, by elimination (port of `core/systems/eliminate.ts`, W0C-1
 //! PORT4): an equation in which some target v occurs only as c·v (c a nonzero constant, no target elsewhere in the
 //! term) is solved for v = −rest/c and v is substituted everywhere else. Each step is an equivalence. When one target

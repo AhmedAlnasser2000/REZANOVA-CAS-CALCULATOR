@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified isolated real zeros (port of `core/numeric/isolated.ts`, W0C-1 PORT3): the unique zero of f in one
 //! variable x on a rational interval [lo, hi], proven by
 //! - definedness: every domain-sensitive kernel argument stays strictly inside its domain on [lo, hi] (log and even

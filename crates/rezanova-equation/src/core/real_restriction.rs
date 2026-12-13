@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Equations with the constant i in Real mode (port of `core/real-restriction.ts`, W0C-1 PORT4; user decision,
 //! 2026-10-15: Mathematica's semantics, where Real mode restricts the unknown and not the constants): the problem is
 //! decided over ℂ and the answer intersected with ℝ. A point stays when its imaginary part is exactly 0, a family

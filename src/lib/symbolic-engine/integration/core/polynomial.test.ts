@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { exactDivide, extendedGcd, polynomialDivide, polynomialGcd, verifyBezout, verifyDivision } from './polynomial-division';
 import { squareFree, verifySquareFree } from './polynomial-square-free';

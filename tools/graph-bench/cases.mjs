@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Fixed Graph benchmark cases shared by the Calcwiz and Equation.io runners.
 // `calcwiz` is MathLive LaTeX entered into the last expression row;
 // `equationIo` is Equation.io row syntax (complex functions use `w`).

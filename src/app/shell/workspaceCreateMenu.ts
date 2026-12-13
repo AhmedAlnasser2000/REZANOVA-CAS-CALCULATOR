@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The Menu: the tab strip's "+" New workspace menu. Ctrl+K (Cmd+K on macOS) opens it from anywhere, including inside
  * a focused math field, and other surfaces can ask it to open (Notebook's "Open in tool" for an Equation target).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L33 (PORT4 G12): torsion on hyperelliptic models by Cantor's and the balanced arithmetic (TypeScript's

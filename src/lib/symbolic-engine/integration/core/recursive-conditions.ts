@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Ordered native evaluation restrictions, including every coefficient path. */
 import { demand, type ExecutionContext } from './execution';
 import type { DifferentialField, DifferentialElement as E } from './differential-field';

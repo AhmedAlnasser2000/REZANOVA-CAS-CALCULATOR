@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { PtxComplexFunction, PtxSolverPort } from './solver-port';
 
 // Counting zeros and poles of a meromorphic z-map (PTX-ENGINE1, gate E8).

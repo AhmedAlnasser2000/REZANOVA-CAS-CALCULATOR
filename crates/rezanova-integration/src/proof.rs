@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (G3): Rust's own proof formats. Version 1 holds a verified rational antiderivative with its derivative
 //! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate), and since PORT2 G3a a verified
 //! exponential antiderivative (kind 2, [`exp`]) and since G3b a non-elementarity proof (kinds 3 and 4, [`negative`]).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the complex families: the TypeScript suite's cases and expected answers (`complex.test.ts`), each decided
 //! over ℂ in z through the router, verified independently and described exactly; and the complex substrate's exact
 //! zero test, folds, exact evaluation, principal logarithm and enclosures.

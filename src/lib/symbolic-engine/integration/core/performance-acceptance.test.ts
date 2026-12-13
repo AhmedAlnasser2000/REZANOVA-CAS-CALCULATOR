@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {describe, expect, it} from 'vitest';
 import {summarizePerformance, comparePerformanceControls, performanceStages} from './__tests__/performance-acceptance';
 import type {PerformanceEvent, WatchedOperation} from './__tests__/performance-watchdog';

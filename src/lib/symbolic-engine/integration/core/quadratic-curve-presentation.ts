@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Shared completion of the square and complete native basis correspondence.
  * Odd/even/elliptic callers retain their separate registrations and guards. */
 import {demand, type ExecutionContext} from './execution';

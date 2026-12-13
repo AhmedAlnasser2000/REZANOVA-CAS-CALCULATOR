@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Positive integration authority needs the exact primitive, not search history. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialBounds} from './differential-field';

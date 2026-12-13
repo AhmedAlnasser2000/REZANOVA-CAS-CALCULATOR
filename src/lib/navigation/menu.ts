@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ModeId } from '../../types/calculator';
 
 /** The labels of the calculator modes History rows and the Menu's greyed entries still name. */

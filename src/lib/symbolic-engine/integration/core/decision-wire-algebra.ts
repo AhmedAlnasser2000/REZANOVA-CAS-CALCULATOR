@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Fixed-depth, exact-schema codecs for private derivation evidence. No context is serialized. */
 import { demand, type ExecutionContext } from './execution';
 import type { ExactIntegralDomain, ExactRing } from './field';

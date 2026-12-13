@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The two WebAssembly builds of the Rust core (W0A-3 BIGINT2 part 2c): plain, and SIMD (`-C target-feature=+simd128`,
 // built into its own target directory so the two builds do not rebuild each other), plus the Node version guard for
 // timing tools. Results are identical in both builds; the SIMD build only runs some kernels four lanes at a time.

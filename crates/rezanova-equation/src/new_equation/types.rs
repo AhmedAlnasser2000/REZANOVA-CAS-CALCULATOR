@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The request and its check (port of `src/lib/new-equation/types.ts`, the parts the service uses):
 //! `validEquationRequest` with every rule, the stored problem's shape included (user, 2026-12-08), and the request read
 //! into typed rows once it passes.

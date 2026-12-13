@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The built-in function registry (spec §8). Each entry says how it is written, whether it binds by itself (strong)
 //! or only from a meaning token, a declaration or a switch (weak), its arity, and what its pre-subscript,
 //! subscript and superscript slots mean. Its id is also the meaning id a palette template stores in the token

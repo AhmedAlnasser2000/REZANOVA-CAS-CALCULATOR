@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Independent check of a generators-slice outcome (port of `generators/verify.ts`):
 //! - the proof log replays (hashes, continuity, condition bookkeeping, measures, rule checkers);
 //! - one leaf, in final form; re-deciding it gives the same canonical set (or empty);

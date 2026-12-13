@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-input-wasm`: the input language's WebAssembly boundary (W0A-4 INPUT1 part 4c-1; spec §14). Raw exports

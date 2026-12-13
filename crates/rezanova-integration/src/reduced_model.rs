@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L8 (PORT4 G3): the proper smooth model of a reduced curve (port of `core/reduced-model.ts`).
 //!
 //! Both chart orders maximal ([`crate::reduced_normality`]), the relation separable, the charts glued by Laurent

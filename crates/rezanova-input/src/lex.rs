@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! LaTeX tokens, read on demand with their byte spans.
 //!
 //! Math-mode rules: whitespace is insignificant; spacing commands (`\,`, `\quad`, `~`) and display directives

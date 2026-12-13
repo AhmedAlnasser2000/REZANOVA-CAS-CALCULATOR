@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real and complex algebraic numbers (port of `algebraic/root-of.ts`): a minimal polynomial (irreducible,
 //! primitive, positive leading coefficient) with an isolating interval or a certified disk; real and complex roots
 //! through the complete factorization; bisection and refinement; exact comparison, signs and decimals.

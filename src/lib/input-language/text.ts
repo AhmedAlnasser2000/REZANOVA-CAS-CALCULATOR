@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Text the binder writes for the page (W0B-1 WIRING1 part 1b): diagnostic messages, readings' texts and the titles of

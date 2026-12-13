@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact linear algebra over ℚ (port of `algebra/linear.ts`): fraction-free (Bareiss) elimination after clearing
 //! each row's denominators, solutions with their particular part and nullspace basis, inconsistency witnesses, and
 //! determinants. Every returned object is checked against the system before return.

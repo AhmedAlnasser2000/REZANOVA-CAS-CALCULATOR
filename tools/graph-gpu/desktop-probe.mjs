@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Packaged-desktop WebGL2 probe: drives the built Tauri binary through
 // `tauri-driver` + WebKitWebDriver (raw W3C WebDriver over fetch, no client
 // dependency) and injects the shared WebGL2 probe into the WebKitGTK webview.

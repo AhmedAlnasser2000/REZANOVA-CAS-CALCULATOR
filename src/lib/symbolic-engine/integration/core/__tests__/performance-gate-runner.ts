@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {registerHooks} from 'node:module';
 import {writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {dirname,resolve,relative,isAbsolute} from 'node:path';

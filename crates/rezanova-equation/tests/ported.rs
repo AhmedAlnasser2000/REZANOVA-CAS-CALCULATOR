@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests ported from the TypeScript engine's own tests (`execution.test.ts`, `algebra/factor.test.ts`,
 //! `algebraic/real-roots.test.ts`, `cad/algebra.test.ts`), plus checks of the pieces the spike relies on.
 //! Every expected value comes from the TypeScript tests or is derived by hand in the comment beside it.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5a's evidence vectors (`tools/integration-port/vectors-g5a.ts`): for the inputs of the G3 vectors, Rust's
 //! evidence tree (G5c: the proof tree, [`crate::proof::encode`]) printed in `evidence-text.ts`'s canonical text must
 //! equal TypeScript's byte for byte (tower terms; Rust's own certificates print `*` on both sides), and each piece of

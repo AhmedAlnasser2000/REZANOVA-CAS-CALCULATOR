@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G2a/G2b): the shared machinery of the modular number-field routines (moved out of `nf_gcd` in G2b, for
 //! the resultants): polynomials over one prime's image R = F_p[z]/(M) with the monic Euclidean algorithm, Chinese
 //! remaindering in tensor coordinates with MQRR reconstruction, and the conversions between them.

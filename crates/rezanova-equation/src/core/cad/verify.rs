@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Evidence for answers decided by cylindrical decomposition (port of `core/cad/verify.ts`, W0C-1 PORT4;
 //! EQUATION-SEMIALGEBRAIC1), at re-derivation strength:
 //!

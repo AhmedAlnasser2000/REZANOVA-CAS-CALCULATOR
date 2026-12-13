@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L10 (PORT4 G3): Riemann–Roch spaces of divisors on a reduced curve and principality (port of
 //! `core/reduced-riemann-roch.ts`).
 //!

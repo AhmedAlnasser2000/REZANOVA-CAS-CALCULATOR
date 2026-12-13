@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G2b): the one-level logarithmic decision (port of `produceLogarithmicRationalCandidateWithin` in
 //! `core/logarithmic-rational-decision.ts`, on the first-level parts PORT2 ported for exponentials).
 //!

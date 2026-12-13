@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Digits ("limbs") and the single-digit primitives every kernel is built from.
 //!
 //! WebAssembly uses 32-bit digits (its 64-bit multiply has no 128-bit result); native builds use 64-bit digits.

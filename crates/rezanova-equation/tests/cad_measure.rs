@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2d: measurements for CAD speed (`docs/architecture/equation/w2-spec.md` §7.3, Gate 0). They run only with the

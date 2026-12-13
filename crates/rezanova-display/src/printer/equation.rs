@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Visible LaTeX and plain text for Equation math (port of `src/lib/display/printer/equation.ts`,
 //! EQUATION-PRESENTATION1 part B; TIDY1's layout identities).
 //!

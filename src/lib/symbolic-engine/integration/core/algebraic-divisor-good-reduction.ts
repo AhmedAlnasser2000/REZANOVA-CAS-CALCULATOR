@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** The identical good-prime/specialization ritual, shared by typed geometric
  * order methods. The caller retains its separate arithmetic and replay rule. */
 import {demand, type ExecutionContext} from './execution';

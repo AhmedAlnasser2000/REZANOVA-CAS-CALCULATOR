@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! TypeScript's `numeric/systems.test.ts` and `numeric/systems-mixed.test.ts`, ported with their cases and expected
 //! answers (W0C-1 PORT4). The rows are the requests TypeScript's LaTeX reader builds (`core/suite_rows.tsv`).
 //! References: mpmath findroot, polished at 60 digits, truncated to 25.

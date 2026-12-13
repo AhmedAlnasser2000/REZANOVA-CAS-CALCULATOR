@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Private synchronous arithmetic budget, shared by computation and verification. */
 export type AlgebraErrorCode = 'invalid-input' | 'domain-mismatch' | 'division-by-zero'
   | 'nonexact-division' | 'resource-limit' | 'verification-failed';

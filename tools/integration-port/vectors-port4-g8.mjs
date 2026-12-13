@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G8 differential vectors: TypeScript's own answers for function fields over Q(x) (integral models, orders,
 // Round 2 closures, constant spaces and fields, conditions, powers, Hermite forms), from three sources (no TypeScript
 // runs here): G0's capture of the frozen kernel's tests (G8 is gate 7 there, the old numbering), the G8 referee

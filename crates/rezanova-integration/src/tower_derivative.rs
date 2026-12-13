@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G5a): the derivative of a tower element with its evidence, and its independent check (port of
 //! `core/differential-derivative.ts`).
 //!

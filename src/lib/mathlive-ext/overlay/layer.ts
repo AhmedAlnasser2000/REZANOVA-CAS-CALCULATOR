@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The mark layer (W0A-5 MATHLIVE1 part 5b; page features plan §1): underlines drawn above a MathLive field, under the

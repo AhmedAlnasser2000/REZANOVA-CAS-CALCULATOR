@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphAnalysisRequestV1 } from '../contracts';
 import { validateGraphAnalysisResult } from '../analysis/validation';
 import { runGraphAnalyzeWithOoe, type GraphAnalyzeOoeOptions } from './analysis-pilot';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The printer against TypeScript's answers (`equation_cases.json`, written by `tools/equation-port/printer-cases.ts`
 //! from the frozen referee): sums, products, fractions, powers, roots, functions, names, factor order, relation
 //! layout (zero to the right, all-negative flips, a constant split off, isolation), signs, chains and failures.

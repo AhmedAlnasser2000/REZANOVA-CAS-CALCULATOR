@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified bounds of the elementary functions at rational points: exp, log, π, Lambert W, the trigonometric functions and their inverses, roots (part of `representation/enclosure.ts`).
 
 use super::*;

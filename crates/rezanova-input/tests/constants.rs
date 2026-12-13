@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `constant` rows (W0A-8 CONSTANT1; user decisions 2026-12-03 after an outside review): any name may take any
 //! mathematical or physical constant; the checks for one constant under two names, the e-power trap and the quiet
 //! notes; the meaning menu's problem scope; every fix and switch checked by binding its rows again.

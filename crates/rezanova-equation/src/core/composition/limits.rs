@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact limits of a real expression in x at ±∞, or its value at a finite point (by substitution), as a closed form
 //! or ±∞; None when not decided here (∞ − ∞, 0·∞, oscillation) (port of `composition/limits.ts`). Vanishing parts
 //! take their sign from a sample inside the piece where they are continuous and nonzero (domain conditions guarantee

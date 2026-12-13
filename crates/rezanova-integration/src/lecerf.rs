@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: Lecerf's deterministic recombination over Q (PORT3 G1b). Bivariate (Lecerf 2010, AAECC 21, Sec. 1–3):
 //! under (N) — F(x_0, 0) separable of degree deg_{x_0} F, F primitive in Q[z][x_0] — the monic irreducible factors of
 //! F(x_0, 0) are lifted to precision z^(d_z + 1), and the reduced echelon basis of the kernel of the linear map D_F

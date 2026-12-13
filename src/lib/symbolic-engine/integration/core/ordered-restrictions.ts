@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Ordered provenance only. Shared relative paths avoid expanding inherited
  * coefficient occurrences; these nodes never grant mathematical authority. */
 import {demand,type ExecutionContext} from './execution';

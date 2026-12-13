@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Outer-power decomposition (port of `core/parameters/outer-power.ts`, W0C-1 PORT4; polynomial decomposition with the
 //! outer component tⁿ): u(x)ⁿ = b over ℝ, with u rational in the target and b free of it, is decided through u = w for
 //! a fresh parameter w instead of the expanded equation of degree n·deg u:

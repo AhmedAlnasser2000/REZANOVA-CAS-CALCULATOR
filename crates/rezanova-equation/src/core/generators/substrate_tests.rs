@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the closed-form substrate: the TypeScript suite's cases (`generators/substrate.test.ts`), with its
 //! independent references (Python mpmath) and seeded identities. Its log-linear and Lambert-integer cases are in
 //! `core/leaf_cases.rs`; TypeScript's expression wire has no Rust counterpart.

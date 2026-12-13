@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, useMemo, useRef, useState } from 'react';
 import { LocateFixed, Pin, PinOff, X } from 'lucide-react';
 import type {

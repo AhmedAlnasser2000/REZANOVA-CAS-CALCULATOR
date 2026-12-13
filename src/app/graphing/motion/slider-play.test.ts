@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { sliderGridDigits } from './slider-grid';
 import { createSliderPlayTrack, sliderPlayPosition, SLIDER_SWEEP_MS, type SliderPlayStart } from './slider-play';

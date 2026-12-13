@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decimal text: parsing and printing in chunks of one digit's worth of decimal digits, by the word-at-a-time loops
 //! for short values and by divide and conquer above a measured length (`radix_dc`, W0A-3 BIGINT2 part 2b).
 

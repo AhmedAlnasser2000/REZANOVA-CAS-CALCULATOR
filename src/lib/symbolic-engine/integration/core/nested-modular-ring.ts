@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Owned recursive modular quotients. Reduction can introduce zero divisors;
  * neither a source number field nor an invertible element makes this a field. */
 import {demand,type ExecutionContext} from './execution';

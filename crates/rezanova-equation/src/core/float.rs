@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Correctly rounded double-precision functions, our own code on big integers (no TypeScript twin; user decision
 //! 2026-12-07, `docs/architecture/equation/w0c1-port-spec.md` §1).
 //!

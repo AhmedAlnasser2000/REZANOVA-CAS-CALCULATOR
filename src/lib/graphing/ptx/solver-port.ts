@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ComplexValue } from '../../numeric/complex';
 import type { GraphExpressionIR, GraphInequalityComparator, GraphPiecewiseSpecV1, GraphRelationIR, GraphViewportV1 } from '../contracts';
 import type { PtxCurve, PtxCurveSource } from './curves';

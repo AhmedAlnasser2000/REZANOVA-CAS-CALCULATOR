@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Magnitude division: one-digit divisors with a precomputed reciprocal, Knuth's Algorithm D (TAOCP vol. 2, §4.3.1)
 //! with each quotient digit estimated by the Möller–Granlund 3-by-2 division, and the dispatcher over the fast tiers
 //! of W0A-3 BIGINT2 part 2b (Burnikel–Ziegler in `bz`, Newton reciprocal and Barrett in `newton`).

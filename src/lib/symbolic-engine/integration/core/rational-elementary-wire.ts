@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Compact positive format. Full version-one rational replay stays unchanged. */
 import {demand, type ExecutionContext} from './execution';
 import type {FormalPrimitiveDomain, QRationalFunction} from './formal-primitive';

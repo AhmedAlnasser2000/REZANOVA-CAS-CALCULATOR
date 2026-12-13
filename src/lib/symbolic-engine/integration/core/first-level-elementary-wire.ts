@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Version-two positive formats; original reduction formats are unchanged. */
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialField, DifferentialElement as E, DifferentialBounds} from './differential-field';

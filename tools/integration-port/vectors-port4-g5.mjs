@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G5 differential vectors: TypeScript's own answers for Cantor's and the balanced divisor arithmetic over Q and
 // number fields, from two sources (no TypeScript runs here): G0's capture of the frozen kernel's tests (answers kept
 // there) and the G5 referee (TypeScript answering once each case built from the kernel's tests, the papers read for

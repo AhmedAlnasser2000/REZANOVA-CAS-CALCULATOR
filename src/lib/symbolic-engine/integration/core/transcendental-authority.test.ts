@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {describe,expect,it} from 'vitest';
 import {materializeRestrictions,someRestriction} from './ordered-restrictions';
 import {setup,mixed,extend,bounds,fresh} from './__tests__/transcendental-support';

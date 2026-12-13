@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G2a differential vectors: TypeScript's own answers, as G0's capture run recorded them from the frozen
 // kernel's tests (no TypeScript runs here), for the number-field GCD (`produceNumberFieldModularGcd[Within]`), the
 // rational modular GCD (`rationalModularGcd`) and the construction of algebraic extensions

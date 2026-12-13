@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalMathValue } from '../types/calculator/canonical-result-common';
 import type { CanonicalResultDraft } from '../types/calculator/canonical-result-current';
 import type { CurrentCanonicalRuntimeAction, CurrentCanonicalRuntimeResult } from '../types/calculator/canonical-result-runtime';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G3b2a): the parts of the recursive Risch differential equation that do not recurse (ports of
 //! `core/recursive-rde-normalization.ts`, `core/recursive-rde-denominator.ts`, `core/recursive-rde-equation.ts` and
 //! `core/recursive-rde-family.ts`), for y′ + a·y = Σ c_j·f_j over the field of height h ≥ 2.

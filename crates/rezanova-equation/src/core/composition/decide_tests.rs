@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of composition through the router: the TypeScript suite's decision cases and expected answers
 //! (`composition.test.ts`), each decided over ℝ, verified independently and described exactly.
 

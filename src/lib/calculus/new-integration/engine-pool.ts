@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Integration PORT4 G1: New Integration's engine in the app, W0C-1's shared loader with Integration's configuration

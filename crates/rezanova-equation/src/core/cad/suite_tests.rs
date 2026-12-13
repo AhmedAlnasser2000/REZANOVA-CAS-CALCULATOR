@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! TypeScript's `cad/parameters.test.ts`, `cad/quantifiers.test.ts` and `cad/verify.test.ts`, ported with their cases
 //! and expected answers (W0C-1 PORT4). The rows are the requests TypeScript's LaTeX reader builds
 //! (`core/suite_rows.tsv`), read through the Rust row reading. Not ported: the wire round trip (`representation/wire`

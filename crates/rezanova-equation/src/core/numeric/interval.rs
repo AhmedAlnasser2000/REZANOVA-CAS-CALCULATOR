@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Closed rational intervals for the systems solver (port of `core/numeric/interval.ts`, W0C-1 PORT4). Every
 //! operation rounds outward to a multiple of 2^−bits, so the result always contains the exact one; boxes are vectors
 //! of intervals. Floating point appears only in [`approximate_inverse`], whose result is converted exactly to dyadic

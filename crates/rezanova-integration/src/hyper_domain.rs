@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L9 (PORT4 G5a): registered Cantor and balanced domains over number fields (ports of `core/hyperelliptic-cantor.ts`
 //! and `core/hyperelliptic-balanced.ts`), and Mazur's list (`core/elliptic-rational-orders.ts`).
 //!

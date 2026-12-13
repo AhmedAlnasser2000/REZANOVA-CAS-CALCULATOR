@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
@@ -15,7 +18,7 @@ import { automaticTargets } from './lower';
  * crates/rezanova-equation/tests/vectors/responses.tsv, which Rust replays in every lane. This test reads the corpus
  * again and requires the very same requests, so a change in reading is never silent: it replaces seam 1's comparison
  * with the Compute Engine reading, which needed the TypeScript engine's readers. The input module's build identity
- * (`problem.build`) is left out: it changes with every build of the module, not with the reading.
+ * (`problem.binder.build`) is left out: it changes with every build of the module, not with the reading.
  */
 type Case = { id: string; latex: string; targets?: string[]; domains?: ('real' | 'complex')[] };
 const root = path.resolve(import.meta.dirname, '../../../..');
@@ -42,7 +45,8 @@ it('reads every corpus row into the requests both engines answered alike', async
   const slow = new Set(PARKED);
   const cases = (JSON.parse(readFileSync(path.join(root, 'tools/equation-parity/corpus.json'), 'utf8')) as { cases: Case[] }).cases;
   const binder = await nodeBinder();
-  const withoutBuild = (r: EquationRequest) => JSON.stringify({ ...r, problem: r.problem && { ...r.problem, build: undefined } });
+  const withoutBuild = (r: EquationRequest) =>
+    JSON.stringify({ ...r, problem: r.problem && { ...r.problem, binder: { ...r.problem.binder, build: undefined } } });
   let read = 0, blocked = 0;
   const differ: string[] = [];
   for (const c of cases) {

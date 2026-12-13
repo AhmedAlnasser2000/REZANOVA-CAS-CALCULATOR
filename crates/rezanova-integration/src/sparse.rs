@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2: the sparse helpers of multivariate factorization over Q (PORT3 G1a; port of `core/factorization-sparse.ts`,
 //! `core/factorization-sparse-square-free.ts` and `integralSparse` of `core/factorization-conversion.ts`).
 //!

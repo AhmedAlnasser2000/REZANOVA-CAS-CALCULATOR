@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Unit tests for the bounded Pell solver: the TypeScript tests' cases over Q, Platonov 2014's examples (least-unit
 //! degrees recomputed in `.task_tmp/port4-g5/checks/check2.py`), bounded absence, altered evidence and refusals.
 use super::*;

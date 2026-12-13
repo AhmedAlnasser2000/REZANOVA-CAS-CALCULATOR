@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT4 G3): lattices over F_q[x] inside F_q(x)ⁿ (port of `core/positive-lattice.ts`,
 //! `core/positive-local-module.ts`, and the fraction helpers of `core/positive-fraction.ts` and
 //! `core/positive-hess.ts`).

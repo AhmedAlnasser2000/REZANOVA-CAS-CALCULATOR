@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';

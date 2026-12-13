@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 2: the modular helpers against values worked by hand.
 
 use rezanova_bigint::BigInt;

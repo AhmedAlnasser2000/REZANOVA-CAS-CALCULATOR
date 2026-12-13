@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 use super::*;
 use crate::alg_model::{integral_model, verify_integral_model};
 use crate::alg_order::tests::{ctx, poly, radical};

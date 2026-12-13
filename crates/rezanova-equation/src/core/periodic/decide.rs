@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact decision of a one-variable real problem whose atoms have periodic zero families (slice 4; port of
 //! `periodic/decide.ts`).
 //!

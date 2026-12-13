@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L0: the execution context (port of `core/execution.ts`).
 //!
 //! A computation stops early only through a typed resource stop. Work and allocation are the only budgets (owner

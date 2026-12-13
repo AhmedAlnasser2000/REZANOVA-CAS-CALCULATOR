@@ -61,7 +61,7 @@ Manual `workflow_dispatch` with `create_github_release` checked may also create 
 Use honest preview wording:
 
 - early Linux-first preview
-- MIT-licensed
+- Apache-2.0-licensed (v0.3.0 and earlier stay MIT)
 - not full CAS parity
 - verify important mathematical results independently
 - Playground and external-compute experiments are not public release features

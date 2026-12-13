@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified isolation of complex roots (port of `algebraic/complex-roots.ts`): first approximations by Aberth
 //! iteration in double precision (Bini's start from the Newton polygon), then in fixed point, each root certified by
 //! Smale's α-test and the disks proven pairwise disjoint. The double-precision guesses use the correctly rounded

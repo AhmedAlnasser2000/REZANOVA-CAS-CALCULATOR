@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 (PORT4 G3): finite fields F_q, a prime field or a tower of extensions over it (port of
 //! `core/positive-field.ts` and `core/positive-extension.ts`; owner decision, 2026-12-09: word-size primes,
 //! extensions nested as TypeScript nests them).

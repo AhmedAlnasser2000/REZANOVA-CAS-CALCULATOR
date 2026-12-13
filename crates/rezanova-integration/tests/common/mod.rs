@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Shared test helpers over the crate's `harness` module (the canonical vector text).
 #![allow(dead_code)]
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalSpecialFunctionExpression, CanonicalSpecialFunctionName } from '../../types/calculator/canonical-result-special';
 
 const FUNCTION_LATEX: Record<CanonicalSpecialFunctionName, string> = {

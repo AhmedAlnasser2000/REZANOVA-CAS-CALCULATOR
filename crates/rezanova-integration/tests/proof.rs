@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT1 G3: independent verification and proof format v1 over the corpus.
 //! - **Round trips:** every candidate certifies and exports, replays against its own lowered input, and re-encodes to
 //!   the same bytes.

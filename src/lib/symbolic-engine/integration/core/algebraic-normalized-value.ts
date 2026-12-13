@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Native value mechanics are independent of curve/divisor codec contexts. */
 import {demand, type ExecutionContext} from './execution';
 import type {ExactField} from './field';

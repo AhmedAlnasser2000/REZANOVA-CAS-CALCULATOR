@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ChartSpline, Info } from 'lucide-react';
 
 import type { Settings } from '../../../types/calculator';

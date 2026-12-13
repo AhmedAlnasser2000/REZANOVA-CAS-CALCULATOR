@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `trig-domain`: the natural domain of tan and of the inverse sine and cosine of the target (port of
 //! `periodic/normal-form.ts`). tan u needs cos u ≠ 0; asin u and acos u need 1 − u ≥ 0 and 1 + u ≥ 0
 //! (EQUIVALENT_UNDER_CONDITIONS). sin, cos and atan are total.

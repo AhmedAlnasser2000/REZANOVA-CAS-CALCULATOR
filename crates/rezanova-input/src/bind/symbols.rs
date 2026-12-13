@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The symbol table: interned symbols with their kinds, guards, origins and solve-for defaults, and the scopes of
 //! local variables.
 

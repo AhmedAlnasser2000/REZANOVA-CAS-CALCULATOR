@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G4): embeddings between fields of towers (port of `core/algebraic-embedding.ts`).
 //!
 //! An embedding is TypeScript's chain: `identity` (a field into itself), `rational` (the base into a tower's base),

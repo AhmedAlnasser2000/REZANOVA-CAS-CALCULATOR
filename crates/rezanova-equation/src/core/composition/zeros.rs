@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact zeros of a real expression in one variable whose kernels the closed forms of slices 1–4 cannot invert
 //! together (mixed kernels, the variable inside and outside kernels): the complete zero set, or a refusal (port of
 //! `composition/zeros.ts`).

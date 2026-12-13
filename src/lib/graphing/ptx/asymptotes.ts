@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ptxGrowsToward, ptxRealDiscontinuities, type PtxFinderOptions } from './features';
 import type { PtxRealFunction, PtxSolverPort } from './solver-port';
 import type { PtxLevel } from './types';

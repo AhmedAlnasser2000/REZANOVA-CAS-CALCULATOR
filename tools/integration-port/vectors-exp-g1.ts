@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT2 G1 differential vectors: runs the frozen TypeScript Integration kernel on tools/integration-port/corpus-exponential.json
 // (lowering, exponential normalization, admission of Q(x)(t), the execution input and its derivative) and on seeded
 // field elements, and writes the results as canonical text (text.ts), which

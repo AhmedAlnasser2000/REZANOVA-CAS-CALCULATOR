@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A map that iterates in insertion order, as JavaScript's `Map` does (Rust only). TypeScript iterates its maps in
 //! insertion order, and the port must visit entries in that order wherever the visit builds nodes or output: node
 //! creation order is part of the store's state. Updating an existing key keeps its place, as `Map.set` does.

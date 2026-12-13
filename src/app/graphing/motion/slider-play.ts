@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Play: where a slider is after some time of playing. The value is a function of elapsed time, never of
 // how many frames were drawn, so a slow frame moves the slider further instead of slowing the sweep.
 

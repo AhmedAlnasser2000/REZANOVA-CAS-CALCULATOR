@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decimal conversion (W0A-3 BIGINT2 part 2b) through the public API: the word-at-a-time and divide-and-conquer tiers
 //! forced at the top give the same text and the same values, at each crossover and one digit (or chunk) either side
 //! and at several times it; values next to the powers of ten the splits use; texts with leading zeros and long zero

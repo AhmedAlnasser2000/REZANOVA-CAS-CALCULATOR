@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { formatAlert } from './classify.mjs';
 import { sendDesktop } from './notify-desktop.mjs';
 import { sendPushover } from './notify-pushover.mjs';

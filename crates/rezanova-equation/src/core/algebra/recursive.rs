@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Recursive dense polynomials over ℤ (port of `cad/recursive.ts`; the spike ported what projection and sign
 //! evaluation use, PORT2a the rest; moved from `cad/` by W2c so that CAD and the multivariate factorizer share it,
 //! `docs/architecture/equation/w2-spec.md` §6.2). A level-n polynomial lives in ℤ[x₁…xₙ₋₁][xₙ]: level 0 is an integer,

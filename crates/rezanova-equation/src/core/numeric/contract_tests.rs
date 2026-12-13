@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Multivariate ranges, contraction and the Krawczyk test: the TypeScript suite's cases (`contract.test.ts`), with
 //! direct checks of the square-system solver and of certified points (TypeScript checks those through the router,
 //! whose suites come with the routing cycle).

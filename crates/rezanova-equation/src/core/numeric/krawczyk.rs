@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The Krawczyk test for square systems (port of `core/numeric/krawczyk.ts`, W0C-1 PORT4). For F = (f₁ … fₙ) in
 //! x₁ … xₙ on a bounded box X where every kernel of F is defined and continuously differentiable (`domain_needs`),
 //! with m the midpoint, J(X) the certified ranges of the Jacobian over X and Y any real matrix,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The router (port of `core/decide.ts`, W0C-1 PORT2b–PORT4): route a problem to the slice that owns it, in
 //! TypeScript's order and with its own checks, and verify an outcome by the verifier of the slice that owns it.
 //! Problems whose target appears inside exp, log, Lambert W or an exponent, inside an absolute value or a radical

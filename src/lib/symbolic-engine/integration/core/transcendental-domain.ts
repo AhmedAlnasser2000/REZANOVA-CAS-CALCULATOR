@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Registered arithmetic over certified exp/log towers; legacy admission remains separate. */
 import { AlgebraError, demand, type ExecutionContext } from './execution';
 import { assertDifferentialFieldOwner, checkDifferentialBounds, type DifferentialField, type DifferentialElement as E, type DifferentialBounds } from './differential-field';

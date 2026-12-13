@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The WebAssembly engine loader's module side (W0C-1 PORT1; docs/architecture/equation/w0c1-port-spec.md §7). One
  * loader for every workspace, with no maths in it (user decision 2026-12-07): it picks the SIMD or plain build once,

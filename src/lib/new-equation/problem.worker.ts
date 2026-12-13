@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Reads a tab's rows off the main thread (W0B-1 WIRING1): the input binder's WebAssembly module binds them, and the

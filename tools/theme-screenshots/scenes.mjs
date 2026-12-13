@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The screens G2 THEME1 compares before and after (docs/architecture/app-shell/strip-theme-pause-roadmap.md). Each
 // scene opens the built app fresh (empty storage), runs its steps inside the page and is captured at its viewport.
 // Steps are plain JavaScript run as the body of an async function, so the same text drives Chromium (Playwright) and

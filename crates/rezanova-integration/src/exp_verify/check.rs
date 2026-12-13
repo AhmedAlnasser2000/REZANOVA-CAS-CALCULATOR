@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The identity checks of an exponential antiderivative's certificate. This file is the whole replay path's
 //! mathematics for exponential answers: it never computes an inverse, a unit analysis, Hermite reduction, residues or
 //! a Risch solution (a test reads this source to keep it that way). Validating a modulus (monic, square-free),

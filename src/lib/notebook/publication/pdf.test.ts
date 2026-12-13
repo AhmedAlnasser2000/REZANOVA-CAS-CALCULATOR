@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { convertLatexToMarkup } from 'mathlive';
 import { describe, expect, it, vi } from 'vitest';
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real-domain rules of the generators slice (port of `generators/normal-form.ts`).
 //!
 //! Convention (recorded in the spec): over ℝ, a power whose exponent depends on the target is defined only where its

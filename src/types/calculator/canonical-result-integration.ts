@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalMathValue } from './canonical-result-common';
 
 /** All distinct roots are bound once; no individual root or logarithm branch is selected. */

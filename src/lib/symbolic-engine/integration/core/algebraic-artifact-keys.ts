@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Transport-only key sharing for the new Gate B tags. Nested proof codecs and
  * all previously published artifacts keep their exact formats. No tuple or
  * dictionary entry carries mathematical authority. */

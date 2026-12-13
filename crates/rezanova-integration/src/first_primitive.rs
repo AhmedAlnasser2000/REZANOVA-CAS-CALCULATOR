@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2b/G3a, shared with logarithms in PORT3 G2b; the log terms generalized over the base in PORT3 G4a): a
 //! first-level answer's parts shared by the decision and the verifier: the field part with its log terms and each log
 //! term's derivative certificate (port of the per-term evidence of `core/first-level-rational-primitive.ts`), over

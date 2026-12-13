@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** The established rational proof-performance corpus; fixture construction only. */
 export function rationalPerformanceFixtures(): readonly Readonly<{name: string; n: readonly number[]; d: readonly number[]}>[] {
 const fixtures: { name: string; n: number[]; d: number[] }[] = [

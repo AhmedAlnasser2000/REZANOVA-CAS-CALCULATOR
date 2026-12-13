@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // W0C-2 PARITY1: New Equation's page answers with Rust (`req_solve`, crates/rezanova-equation-wasm) through W0C-1's

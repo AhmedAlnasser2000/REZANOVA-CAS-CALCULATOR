@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Snapshot of Compute Engine 0.54.1's standard-library definition names.
 // Includes the installed standard LaTeX dictionary heads To and Superminus.
 // Keeping this lookup data-only avoids loading the full engine in display validation.

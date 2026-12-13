@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! An exact sum of products, rounded once (K1 specification G10): `r₁·a₁ + … + rₙ·aₙ` for short fractions `rᵢ` and

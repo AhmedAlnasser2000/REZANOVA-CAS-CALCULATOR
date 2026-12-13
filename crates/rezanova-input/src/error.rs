@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Typed reading errors. Nothing is ever dropped or guessed: input the reader does not understand stops the row
 //! with one of these, naming the construct and the byte range of the source it came from.
 

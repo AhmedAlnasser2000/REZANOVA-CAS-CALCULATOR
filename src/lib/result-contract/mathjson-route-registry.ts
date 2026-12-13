@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The producers that prove answer MathJSON: New Integration (in the Calculus compartment) and Graphing's analysis. Old
  * Calculus's limits, series, partials and ODE routes left with it (OLD-CODE-REMOVAL, 2026-12-04).

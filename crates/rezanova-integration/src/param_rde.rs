@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G2a): the parametric Risch differential equation over Q(x) (port of `core/rational-parametric-rde.ts`):
 //! all y ∈ Q(x) and constants c_1, …, c_k with y′ + a·y = b + Σ c_j·f_j.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Full registered finite construction, independent of derivative constants. */
 import {demand, type ExecutionContext} from './execution';
 import {checkDifferentialBounds, type DifferentialBounds} from './differential-field';

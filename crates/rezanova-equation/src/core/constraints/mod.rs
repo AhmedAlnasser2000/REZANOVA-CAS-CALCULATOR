@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Constraints (mirrors `core/constraints/`, W0C-1 PORT3): radicals and absolute values of the target, by radical
 //! towers and their elimination norm, the radical chain, and piecewise splitting.
 

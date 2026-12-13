@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {it, expect, vi, afterEach} from 'vitest';
 import {quadratic, fresh, bounds} from './__tests__/algebraic-support';
 import {certifyAlgebraicConstantField} from './algebraic-constant-field';

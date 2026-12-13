@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Möller's half-GCD ("On Schönhage's algorithm and subquadratic integer gcd computation", Math. Comp. 77, 2008),
 //! in GMP's recursive shape: the top halves of `u ≥ v` are reduced recursively, the matrix is applied to the full
 //! numbers, one Euclid step follows, and a second recursive call on the new top parts finishes the reduction to about

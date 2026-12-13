@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The lowered integrand as a vector line's head, shared by PORT2's exporters: name; the integration variable; the
 // nodes (`;`-separated, numbered in normalizationNodes' visiting order, children first and left before right); the
 // root; the supplied restrictions (`root:provenance`, `;`-separated, or `-`); and `=>`. Also returns the exponential

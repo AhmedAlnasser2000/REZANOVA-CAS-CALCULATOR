@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Complete a=0 specialization, with the independent additive constant separated. */
 import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';

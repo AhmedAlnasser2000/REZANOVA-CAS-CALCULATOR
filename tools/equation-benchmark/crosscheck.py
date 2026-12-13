@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Ahmed Faisal Alnasser
 """W1b: the benchmark's cross-check by other systems (docs/architecture/equation/w1-spec.md §4).
 
 Each case is put to Giac/Xcas, SymPy, Maxima, PARI/GP and QEPCAD B, and polynomial systems also to Singular and msolve

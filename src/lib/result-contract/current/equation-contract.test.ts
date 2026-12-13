@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { validateCanonicalResultDocument } from './index';
 import { doc, equationFixtures, iRoot, interval, m, sqrt2 } from './equation-fixtures.test-support';

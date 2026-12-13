@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G3's recorded vectors (`tests/vectors/port4-g3r.jsonl`, written by
 //! `tools/integration-port/vectors-port4-g3r.mjs` from TypeScript solving G0's 47 saved problems once each with G3's
 //! entry points recorded): orders, maximality, models, Hess's spaces, ideals, places, divisors, valuations,

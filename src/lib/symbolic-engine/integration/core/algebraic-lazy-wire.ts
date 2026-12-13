@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Distinct compact simple-pole negatives. Original version-1/2/3 decoders
  * retain their own evidence types and mathematical checks. */
 import {demand, type ExecutionContext} from './execution';

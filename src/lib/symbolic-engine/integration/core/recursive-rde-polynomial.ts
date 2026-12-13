@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Parameter-preserving SPDE and descending polynomial coefficient equations. */
 import { demand, type ExecutionContext } from './execution';
 import { rationalField as Q } from './field';

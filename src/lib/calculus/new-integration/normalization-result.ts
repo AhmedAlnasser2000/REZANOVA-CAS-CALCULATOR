@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { SerializableMathJson as Tree } from '../../../types/calculator';
 import type { CanonicalIntegrationRestriction } from '../../../types/calculator/canonical-result-integration';
 import { demand, type ExecutionContext } from '../../symbolic-engine/integration/core/execution';

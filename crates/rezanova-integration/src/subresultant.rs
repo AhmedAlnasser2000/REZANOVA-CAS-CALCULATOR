@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2: Brown's subresultant PRS with its actual scaling (port of `core/subresultant.ts`).
 //!
 //! These values are not unique up to normalization the way a monic GCD is: the Lazard–Rioboo–Trager step reads the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G2a differential vectors, written by `tools/integration-port/vectors-g2a.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g2a.tsv`): positive integer roots, the rational factorization in
 //! TypeScript's order, the RDE with its resonance branch, limited integration, the parametric RDE and the logarithmic

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3b1): one level of a flat tower as a field, so that PORT1's polynomial algorithms (division, the
 //! extended Euclidean algorithm) run over it, and TypeScript's one-level fractions (`recursiveFraction`,
 //! `recursivePolynomialValue`) over the flat representation.

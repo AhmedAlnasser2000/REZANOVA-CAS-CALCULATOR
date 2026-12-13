@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! A small JSON reader and writer for the boundary documents (`contract`). The crate depends only on
 //! `rezanova-bigint`, so this is our own.
 //!

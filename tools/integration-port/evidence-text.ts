@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G5a: TypeScript's evidence in the canonical text the Rust harness prints (`harness/g5a.rs`): positional
 // `[…]` lists of atoms, elements in the flat canonical form (each through its own field), `-` for null. Only evidence in
 // the tower's own terms is printed; Rust's own certificates (factorizations, systems over Q and their eliminations or

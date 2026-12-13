@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { requireField, type ExactField } from './field';
 import {demand,type ExecutionContext} from './execution';
 import { solveArithmeticLinearSystem, verifyArithmeticLinearSolution, type LinearSystem, type LinearSolution } from './arithmetic-linear';

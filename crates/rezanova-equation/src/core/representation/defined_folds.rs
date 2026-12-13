@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Folds of a defined number-only real value that the canonical builders keep for domain reasons or cannot see by
 //! structure alone (port of `representation/defined-folds.ts`): 0·t → 0 for a defined t; (u^a)^n → u^{a·n}; exp(c·log
 //! A + rest) → A^c·exp(rest) when c is an integer or A > 0; odd symmetry and principal-branch inverses; a function

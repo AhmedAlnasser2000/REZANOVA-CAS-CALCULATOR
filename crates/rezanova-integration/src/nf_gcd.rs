@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L6 (PORT4 G2a, over `nf_prime`): the monic GCD over a number field by modular images, with its certificate (port of
 //! `core/number-field-modular-gcd.ts` and `core/rational-modular-gcd.ts`).
 //!

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // One Equation row (W0B-1 WIRING1 part 1a; language spec §10): a math row, or a declaration row with its keyword, its

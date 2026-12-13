@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G5b evidence vectors, written by `tools/integration-port/vectors-g5b.ts` from the frozen TypeScript kernel
 //! (`vectors/g5b.tsv`): on every transcendental decision of g4b.tsv, Rust's evidence equals TypeScript's byte for byte,
 //! and the decision and its compact proof pass Rust's verifiers with every producer forbidden. On every logarithmic

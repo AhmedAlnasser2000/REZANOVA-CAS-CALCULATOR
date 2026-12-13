@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Display values for Equation answers (port of `presentation/values.ts`, EQUATION-PRESENTATION1 part A).
 //!
 //! - Proven rewrites: a constant subexpression is replaced by a nicer form (k-th root extraction with a rationalized

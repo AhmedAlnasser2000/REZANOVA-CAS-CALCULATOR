@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: the certified cut of van Hoeij's recombination (`docs/architecture/equation/w2-spec.md` §3.2, decision 5).

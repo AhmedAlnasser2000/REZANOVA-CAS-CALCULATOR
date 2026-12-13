@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // A `constant` row's meaning slot (W0A-8 CONSTANT1, on the Equation page since W0B-1 WIRING1): typed with suggestions or

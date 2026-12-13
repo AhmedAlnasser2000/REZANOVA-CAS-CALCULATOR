@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The integer type and its canonical representation.
 //!
 //! Every value that fits an `i64` is stored inline as `Small`; anything larger is `Large` with a sign and a

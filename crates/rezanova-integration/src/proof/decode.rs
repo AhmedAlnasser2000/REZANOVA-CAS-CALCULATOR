@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Reading proof trees back into evidence (PORT3 G5c): the inverse of [`super::encode`].
 //!
 //! Every element is read at the height its position fixes (a tower element's arity is its height), so a proof cannot

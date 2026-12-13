@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Floating-point evaluation for the systems solver's guesses (port of `core/numeric/floats.ts`, W0C-1 PORT4).
 //! Nothing computed here is trusted: a Newton guess only says where to try the exact Krawczyk test. NaN marks a
 //! value outside the domain or a construct without a double counterpart. The elementary functions are

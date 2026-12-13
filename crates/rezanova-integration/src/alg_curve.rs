@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L15 (PORT4 G9): an algebraic curve over its exact constant field (port of `core/algebraic-curve-coordinates.ts` and
 //! `core/algebraic-curve.ts`).
 //!

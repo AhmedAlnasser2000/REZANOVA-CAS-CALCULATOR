@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L22 (PORT4 G10): local parameters, uniformizers and local expansions at places (ports of `core/algebraic-local.ts`

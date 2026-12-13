@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { GRAPH_GPU_FIELD_LIMITS, type GraphGpuProgramV1, type GraphViewportV1 } from '../../contracts';
 import { GRAPH_GPU_COMPLEX_PRELUDE } from './complex-program';
 import { GRAPH_GPU_REAL_PRELUDE } from './real-program';

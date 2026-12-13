@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { test, expect, type Page } from '@playwright/test';
 import { installClipboardCapture, setMathFieldLatex, getMathFieldLatex } from './helpers';
 

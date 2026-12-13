@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The bound-problem contract, version 2 (W0A-4 INPUT1 spec §14; W0A-8 adds `meaning`), as TypeScript types and a

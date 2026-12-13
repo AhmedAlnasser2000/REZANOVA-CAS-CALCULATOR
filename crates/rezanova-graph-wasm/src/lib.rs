@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-graph-wasm`: Graphing's WebAssembly boundary (GRAPH-KERNEL1 K1; `docs/architecture/graphing/k1-core-spec.md`

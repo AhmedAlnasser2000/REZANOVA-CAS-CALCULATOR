@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact arithmetic on algebraic numbers (port of `algebraic/arithmetic.ts`): α ∘ β through a resultant
 //! candidate polynomial (computed by evaluation and exact interpolation), factored, with the unique candidate
 //! inside the image of the operands' regions picked by refinement. Powers, rational scaling, negation and inverses

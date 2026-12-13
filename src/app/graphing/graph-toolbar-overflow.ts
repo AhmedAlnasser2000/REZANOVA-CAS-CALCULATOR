@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Which Graph toolbar controls fit (GRAPHING-UI1). Every control's natural
 // width is measured once, in a hidden row that always shows everything, so
 // what the bar shows never changes what is measured: the level below depends

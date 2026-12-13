@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalResultDocument } from '../../../types/calculator/canonical-result-current';
 /** The page's limits: Rust's two budgets, counted by Rust's meter (Integration PORT4 G1). Rust has no integer-size or
  * degree cap (owner, 2026-12-03). */

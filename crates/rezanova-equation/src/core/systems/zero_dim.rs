@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Zero-dimensional systems (port of `core/systems/zero-dim.ts`, W0C-1 PORT4): the quotient ℚ[x]/I has a finite
 //! monomial basis B (the normal set of a Gröbner basis), multiplication by xᵥ is a matrix Mᵥ on B, and every symmetric
 //! function of the solutions is a trace.

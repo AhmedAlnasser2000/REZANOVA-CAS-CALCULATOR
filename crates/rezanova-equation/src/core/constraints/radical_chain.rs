@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Real zeros of a radical chain by isolating and squaring (port of `constraints/radical-chain.ts`; no algebraic
 //! arithmetic on nested radicals). With r = √A the outermost square root and f = Q·r + P, Q a nonzero rational and P
 //! free of radicals (each radical sits alone inside the next: √(x + √(x + √x)) − 1), f = 0 ⇔ Q²·A − P² = 0 ∧ −P·Q ≥ 0

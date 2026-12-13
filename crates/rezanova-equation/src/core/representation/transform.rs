@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Transform records and the proof log (port of `representation/transform.ts`). Each solving step is recorded with
 //! its equivalence kind, the conditions it adds or removes, and the progress measure that decreased (or the fact that
 //! it reached a fresh state). A verifier, separate from whatever produced the log, replays it: structural checks

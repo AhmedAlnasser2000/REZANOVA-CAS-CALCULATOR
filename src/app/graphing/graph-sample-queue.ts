@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The Graph controller samples one request at a time (GRAPHING-PERF1). What
 // arrives meanwhile waits here. Since GRAPH-MOTION1 nothing waits on a timer:
 // a saved change asks at once for its first picture (the settled quality: the

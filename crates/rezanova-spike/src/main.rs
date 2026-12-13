@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `spike-native`: times every selected spike case with the shared protocol and prints one JSON result line per case;
 //! every timed run must give the first run's output. The spike is a timing workload only: its outputs are not compared
 //! with a record (W2 decision 105). Usage: `spike-native [--cases FILE] [--case ID]… [--bisection]`, or

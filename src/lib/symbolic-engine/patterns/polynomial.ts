@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { exactScalarToNumber, parseExactPolynomial } from '../../algebra/polynomial-core';
 import { isFiniteNumber, isNodeArray } from './guards';
 import { boxLatex } from './latex';

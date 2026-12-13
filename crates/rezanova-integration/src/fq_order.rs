@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (PORT4 G7): exact class orders on hyperelliptic Jacobians over finite fields (ports of
 //! `core/finite-class-order-search.ts`, `core/positive-cantor-order.ts` and `core/positive-balanced-order.ts`).
 //!

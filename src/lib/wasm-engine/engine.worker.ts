@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /// <reference lib="webworker" />
 /**
  * The engine loader's worker (W0C-1 PORT1; spec §7): one engine instance per worker, which the pool discards after one

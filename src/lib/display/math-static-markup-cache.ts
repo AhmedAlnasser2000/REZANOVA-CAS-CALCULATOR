@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { convertLatexToMarkup } from 'mathlive';
 
 export const MATH_STATIC_MARKUP_CACHE_MAX_ENTRIES = 500;

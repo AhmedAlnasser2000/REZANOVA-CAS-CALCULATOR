@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, it, vi } from 'vitest';
 import { setup, bounds } from './differential-test-support';
 import { DifferentialField } from './differential-field';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2 G3a: independent verification and proof kind 2 over the exponential corpus.
 //! - **Round trips:** every elementary candidate certifies and exports, replays against its own lowered input, and
 //!   re-encodes to the same bytes.

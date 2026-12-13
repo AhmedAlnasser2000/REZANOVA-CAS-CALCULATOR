@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2d (`docs/architecture/equation/w2-spec.md` §7.2.1, decision 38): the real roots of a square-free polynomial over

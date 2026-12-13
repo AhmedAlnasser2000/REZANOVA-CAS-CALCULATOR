@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2 G1 differential vectors, written by `tools/integration-port/vectors-exp-g1.ts` from the frozen TypeScript
 //! kernel and recomputed by Rust byte for byte:
 //! - `vectors/exp-g1.tsv`: each exponential corpus integrand's normalization (basis, restrictions, root value,

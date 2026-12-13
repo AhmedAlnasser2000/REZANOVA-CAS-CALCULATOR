@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { decodePolynomial, encodePolynomial, type ExactWire } from './exact-wire';
 import { FormalPrimitiveDomain, type FormalPrimitive, type RootLogTerm } from './formal-primitive';

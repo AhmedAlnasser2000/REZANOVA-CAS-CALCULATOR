@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The engine loader's worker side (W0C-1 PORT1; spec §6–§7): one instance of an engine module in its own memory with
  * the workspace's maximum, called through the raw-export convention `<prefix>_alloc`, `<prefix>_free`,

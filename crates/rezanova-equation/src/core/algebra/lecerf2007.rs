@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Lecerf 2007's Algorithm 1, the certified fallback for several variables (W2c, `docs/architecture/equation/

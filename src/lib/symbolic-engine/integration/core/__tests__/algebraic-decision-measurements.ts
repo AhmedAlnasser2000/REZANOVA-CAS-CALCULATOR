@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { base, quadratic, fresh, bounds } from './algebraic-support';
 import { heightEightHiddenConstantCurve } from './algebraic-divisor-support';
 import { certifyAlgebraicConstantField } from '../algebraic-constant-field';

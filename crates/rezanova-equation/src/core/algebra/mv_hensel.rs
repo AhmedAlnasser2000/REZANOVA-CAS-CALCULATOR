@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Multivariate Hensel lifting with known leading coefficients, modulo p^k (W2c, `docs/architecture/equation/

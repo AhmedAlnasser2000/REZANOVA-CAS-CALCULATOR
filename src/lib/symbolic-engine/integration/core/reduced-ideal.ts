@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import type { PositiveFraction } from './positive-fraction';
 import { positiveLattice, verifyPositiveLattice, positiveLatticeCoordinates, positivePreimage, verifyPositivePreimage, type PositiveLattice, type PositivePreimage } from './positive-lattice';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {EventEmitter} from 'node:events';
 import type {ChildProcess} from 'node:child_process';
 import {it,expect,vi,afterEach} from 'vitest';

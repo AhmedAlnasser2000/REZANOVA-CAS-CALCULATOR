@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Test fixtures only; no product defaults or production imports.
 import { ExecutionContext, type ExecutionLimits } from './execution';
 import { rationalField } from './field';

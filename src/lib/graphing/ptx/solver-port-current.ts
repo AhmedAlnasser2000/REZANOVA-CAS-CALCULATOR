@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { complexAbs } from '../../numeric/complex';
 import type { GraphExpressionIR } from '../contracts';
 import { compileGraphComplexIntervalPlan, compileGraphExpression, createGraphDoubleDoubleEvaluator, createGraphDualEvaluator, createGraphExpressionEvaluator, createGraphIntervalEvaluator, graphTightRange, GraphExpressionPlanCache } from '../evaluator';

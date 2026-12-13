@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G4 differential vectors: TypeScript's own answers for number-field presentations, embeddings and splitting,
 // from three sources (no TypeScript runs here): G0's capture of the frozen kernel's tests (answers kept there), the
 // G4 referee (TypeScript answering once each captured input whose answer G0 kept only as "rich"), and TypeScript

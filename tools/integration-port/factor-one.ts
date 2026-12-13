@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G1b: one TypeScript factorization, in its own process so that vectors-factor-g1.ts can stop it at a wall-clock
 // ceiling (the referee's subset search can run for a very long time on some products). Prints one JSON line:
 // {"leaves": [...]} for a square-free input, {"skip": true} otherwise, or {"error": "<code>"} when the kernel stops.

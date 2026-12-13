@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! `constant` rows (W0A-8 CONSTANT1; user decisions 2026-12-03, after an outside review): a name for a constant of
 //! the meaning registry in the whole problem.
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PoolOutcome } from '../wasm-engine/pool';
 import { equationFailure, runEquationJob, type EquationEngine } from './runtime';

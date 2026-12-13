@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G4b's differential vectors (`tools/integration-port/vectors-g4.ts`): the transcendental decision over a
 //! certified tower, replayed in Rust and printed in the flat canonical form: elementary or not, the stage, the
 //! obstruction, each level's outcome down the parent chain, the antiderivative and the conditions. Each tower is rebuilt

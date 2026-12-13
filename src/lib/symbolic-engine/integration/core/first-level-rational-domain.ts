@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ArithmeticRationalDomain } from './transcendental-domain';
 export { requireFirstLevelField } from './transcendental-domain';
 import { demand, type ExecutionContext } from './execution';

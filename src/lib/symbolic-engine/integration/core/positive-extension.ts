@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { type FiniteField, type PositiveField, positivePower, immutablePositiveEvidence } from './positive-field';
 import { PositivePolynomialRing, positiveBezout, verifyPositiveBezout, type PositivePolynomial, type PositiveBezout } from './positive-polynomial';

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Relations in the complex variable z alone (no x or y) come in two shapes:
 // - a locus: both sides are real-valued (|z-1| = 2, Re(z^2) = 1, |z| < 2),
 //   which is a curve or region in the complex plane;

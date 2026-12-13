@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ExecutionContext } from './execution';
 import type { FormalPrimitive, FormalPrimitiveDomain, QRationalFunction, RootLogTerm } from './formal-primitive';
 import { differentiateRootLogWithin, verifyRootLogDerivativeWithin, differentiatePrimitiveWithin, verifyPrimitiveDerivativeWithin, verifyPrimitiveWithin, type LogDerivativeCertificate, type PrimitiveDerivativeCertificate } from './primitive-verification-internal';

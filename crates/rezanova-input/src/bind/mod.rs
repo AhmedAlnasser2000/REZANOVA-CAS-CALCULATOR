@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The binder (W0A-4 INPUT1 part 4b-1; spec §5–§8, §11, §15): rows to a bound problem.
 //!
 //! - **Pass 1** registers every declaration in any order: redeclarations, names that split into other declared

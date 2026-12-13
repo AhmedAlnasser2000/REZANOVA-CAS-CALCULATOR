@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { PositiveFractionField, type PositiveFraction } from './positive-fraction';
 import type { PositivePolynomial } from './positive-polynomial';

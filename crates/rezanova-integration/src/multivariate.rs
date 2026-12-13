@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2: sparse multivariate polynomials over a field and their GCD (port of `core/multivariate-polynomial.ts` and
 //! `core/multivariate-gcd.ts`).
 //!

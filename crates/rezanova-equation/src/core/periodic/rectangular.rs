@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Complex closed forms through their rectangular parts re + i·im (port of `core/periodic/rectangular.ts`; W0C-1
 //! PORT2b ports the whole file for the display's `complexIsZero`), both real closed forms, so that every decision
 //! about a complex constant reduces to exact real signs (exact evaluation, the angle and log zero tests, then

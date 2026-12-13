@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Exact signs and order of real number-only expressions (port of `representation/real-order.ts`).
 //!
 //! Exact evaluation decides algebraic values. Otherwise certified enclosures are refined (precision doubling) until 0

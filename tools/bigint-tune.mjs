@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // W0A-3 BIGINT2: measures where each multiplication, division, GCD and conversion tier of rezanova-bigint overtakes
 // the one below it, in digits of each build: natively (64-bit digits, `bigint-tune`), and in WebAssembly (32-bit
 // digits) in Node and in Chromium.

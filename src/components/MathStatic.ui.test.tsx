@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { act, render, screen } from '@testing-library/react';
 import { convertLatexToMarkup } from 'mathlive';
 import { afterEach, describe, expect, it, vi } from 'vitest';

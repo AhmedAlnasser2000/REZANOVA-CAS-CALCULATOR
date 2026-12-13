@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3a: runs TypeScript's tower arithmetic on a list of cases, one output line per case, in its own process, so
 // that vectors-g3a.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.
 //   PORT3_TOWER_CASES=1 node_modules/.bin/vite-node tools/integration-port/tower-cases.ts <cases.json> <first index>

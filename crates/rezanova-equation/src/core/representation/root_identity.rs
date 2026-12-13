@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Canonical identity of algebraic numbers (port of `representation/root-identity.ts`): a minimal polynomial plus
 //! the number's index among the roots the deterministic isolation of that polynomial produces. Two roots are the same
 //! number exactly when they share the polynomial and the index, whatever isolating regions they carry.

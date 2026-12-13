@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L33 (PORT4 G12): whether a divisor of the curve over C is torsion, on any curve (TypeScript's

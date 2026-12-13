@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L9 (PORT4 G4): primitive presentations of a tower's field (ports of `core/number-field-presentation.ts` and the
 //! presentation half of `core/algebraic-presentation.ts`).
 //!

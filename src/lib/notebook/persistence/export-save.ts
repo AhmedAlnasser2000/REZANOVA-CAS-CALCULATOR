@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { invoke } from '@tauri-apps/api/core';
 
 const NOTEBOOK_EXPORT_SAVE_CHUNK_BYTES = 1024 * 1024;

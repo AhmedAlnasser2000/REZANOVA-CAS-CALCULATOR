@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {bounds, quadratic} from './algebraic-support';
 import {certifyAlgebraicConstantField} from '../algebraic-constant-field';
 import {certifyAlgebraicCurve} from '../algebraic-curve';

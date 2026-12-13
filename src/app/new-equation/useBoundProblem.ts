@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 import { useEffect, useReducer, useState } from 'react';
 import type { RowInput } from '../../lib/input-language/contract';

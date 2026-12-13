@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** New explicit normalized-value format, separate from legacy fraction codecs. */
 import {demand, type ExecutionContext} from './execution';
 import type {RationalFunction, RationalFunctionField} from './rational-function';

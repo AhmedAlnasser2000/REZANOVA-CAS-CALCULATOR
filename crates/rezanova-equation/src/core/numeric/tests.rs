@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Certified isolated zeros: the TypeScript suite's cases (`isolated.test.ts`). Its wire round trip is not here: the
 //! expression wire (`representation/wire.ts`) carries problems between TypeScript workers and is not ported.
 

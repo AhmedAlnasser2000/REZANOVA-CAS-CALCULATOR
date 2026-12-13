@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 #[cfg(test)]
 mod command_threads;
 pub mod notebook_storage;

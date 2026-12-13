@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3a differential vectors, written by `tools/integration-port/vectors-g3a.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g3a.tsv`): sums, products, polynomial GCDs over tower fields and
 //! derivatives, on every tower operation PORT3's kernel tests perform (captured by temporary hooks) and on structured

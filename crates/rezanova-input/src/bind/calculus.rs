@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Derivatives and differentials (spec §7, §9): Leibniz and partial derivatives (dy/dx, d²y/dx², ∂²u/∂x∂y), d/dx and
 //! ∂_x before what they act on, differentials (M dx + N dy = 0), ∂Ω, ∇, fractional derivatives (D^α), primes and
 //! dots on names and brackets, and the chips and rules that go with them.

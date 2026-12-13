@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The Equation adapter (port of `src/lib/symbolic-engine/equation/result.ts`): projects a core outcome to the current
 //! canonical result.
 //!

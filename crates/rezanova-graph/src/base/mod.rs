@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! What both tiers stand on (K1 specification §5). It imports nothing of [`crate::kernel`] or [`crate::exact`].

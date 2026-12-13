@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { emulateUiScale } from './helpers';
 

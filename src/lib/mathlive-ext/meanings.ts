@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Meanings stored inside tokens (W0A-5 MATHLIVE1 part 5a; math input language spec §15): a letter with a chosen

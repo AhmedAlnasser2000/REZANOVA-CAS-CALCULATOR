@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { ExecutionContext } from './execution';
 import { DifferentialField as DF, type DifferentialBounds } from './differential-field';
 import { rational } from './rational';

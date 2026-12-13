@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The range and derivative substrate: the TypeScript suite's cases (`composition.test.ts`, "range and derivative
 //! substrate"), with its mpmath reference values.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Zeros of f = Σ cᵢ·yⁱ whose non-rational coefficients are all one algebraic number γ, by dynamic evaluation in
 //! K = ℚ(γ) = ℚ[z]/(m) (port of `decision/number-field-zeros.ts`). For each ℚ-irreducible factor h of the norm N(f),
 //! G = gcd(f, h) in K[y] (Euclid; inverses in K by the extended gcd with m). h is square-free, so at a root θ of h

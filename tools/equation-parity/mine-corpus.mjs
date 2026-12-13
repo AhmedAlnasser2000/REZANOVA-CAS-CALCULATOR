@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Developer tool (EQUATION-RECONSTRUCTION-CLOSEOUT1, PR A): the parity corpus.
 // Problems come from two places: the 50-case baseline table of the reconstruction inventory, and every equation-like
 // string literal in the old engine's tests (its tests are a problem corpus only; their expectations are not used).

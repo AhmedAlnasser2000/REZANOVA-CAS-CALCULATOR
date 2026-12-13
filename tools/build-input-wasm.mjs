@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Builds the input binder's WebAssembly module (`rezanova-input-wasm`, the plain build) for the app and copies it to
 // `src/lib/input-language/generated/` (W0B-1 WIRING1 part 1a, docs/architecture/equation/w0b1-wiring1-spec.md §3).
 // Cargo does nothing when the module is up to date, and the copy is skipped when its bytes are unchanged, so running

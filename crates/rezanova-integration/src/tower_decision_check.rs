@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L5 (PORT3 G5b): the transcendental decision's evidence and its independent verifier (ports of
 //! `verifyTranscendentalDecision`, `verifyTranscendentalResidues`, `verifyTranscendentalPolynomialFamily`,
 //! `verifyTranscendentalLaurentFamily`, `verifyTranscendentalPrimitive` and the compact elementary and non-elementary

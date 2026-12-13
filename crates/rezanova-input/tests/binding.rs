@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The binder on spec §12's groups 1 to 6 and 8 at reading level, the units spec's tokens, the §15 defaults and
 //! local variables (parts 4b-1, 4b-2a and 4b-2b). Each case pins the dump of the bound problem: its symbols with
 //! kinds, origins, targets, guards and uses; the bound rows; the readings with their switches; and the diagnostics

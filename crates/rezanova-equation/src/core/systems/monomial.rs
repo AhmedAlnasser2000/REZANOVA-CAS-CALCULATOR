@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! W2e step 3 (spec §8.6 step 3): monomials packed in one 128-bit word, for the signature basis modulo primes
 //! (`signature.rs`) and its exact rebuild (`cover.rs`).
 //!

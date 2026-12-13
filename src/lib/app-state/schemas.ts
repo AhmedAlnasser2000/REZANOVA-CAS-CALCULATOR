@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { z } from 'zod';
 import { normalizeUiScale, UI_SCALE_STEPS, type UiScale } from './ui-scale';
 import type {

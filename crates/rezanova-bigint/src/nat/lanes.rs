@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The few 128-bit lane operations the four-lane transform uses (W0A-3 BIGINT2 part 2c), over 32-bit digits.
 //!
 //! In the SIMD WebAssembly build (`target_feature = "simd128"`) they are `core::arch::wasm32` intrinsics, all safe

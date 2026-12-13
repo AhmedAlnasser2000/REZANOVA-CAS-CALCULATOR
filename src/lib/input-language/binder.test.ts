@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, expect, it } from 'vitest';
 import { BUILD_IDENTITY, instantiateBinder } from './binder';
 import { INPUT_WASM_PATH, nodeBinder } from './binder-node';

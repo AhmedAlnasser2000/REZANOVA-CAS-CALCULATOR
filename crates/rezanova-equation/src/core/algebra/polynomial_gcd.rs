@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Polynomial gcds (port of `algebra/polynomial-gcd.ts`): Brown's modular algorithm in ℤ[x] with the subresultant
 //! PRS (`subresultant.rs`) as its complete fallback, monic gcds in ℚ[x], and the extended gcd in ℚ[x].
 

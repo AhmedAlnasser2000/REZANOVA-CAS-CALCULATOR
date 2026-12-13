@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-bigint`: REZANOVA's own arbitrary-precision integers (Wave 0, W0A-1 BIGINT1).

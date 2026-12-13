@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 const exact = (...values) => values.map((value) => ({ kind: 'exact', value }));
 const prefix = (...values) => values.map((value) => ({ kind: 'prefix', value }));
 

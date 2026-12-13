@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { forwardRef } from 'react';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';

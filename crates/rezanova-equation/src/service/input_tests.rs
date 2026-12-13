@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Reading the rows, the request check, routing, and a document's projection and replay (W0C-1 PORT2b). The
 //! byte-for-byte proof against TypeScript is the response vectors (`tests/vectors.rs`); these pin each rule.
 

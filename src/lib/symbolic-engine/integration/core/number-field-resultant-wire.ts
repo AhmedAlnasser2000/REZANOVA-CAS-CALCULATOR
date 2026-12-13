@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Explicit expected-owner scalar-resultant replay, with complete construction
  * binding. Indexed Brown evidence retains its original separate codecs. */
 import {demand, type ExecutionContext} from './execution';

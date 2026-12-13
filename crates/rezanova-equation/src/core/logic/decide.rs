@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Rows with ∧, ∨ and ¬ (port of `core/logic/decide.ts`, W0C-1 PORT4; EQUATION-SEMIALGEBRAIC1). A formula without
 //! quantifiers is the union of the conjunctions of its disjunctive form: each conjunction, together with the problem's
 //! plain rows, is an ordinary problem decided by its own slice, and the answer is the union of their sets (normalized:

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G11 vectors: TypeScript's own answers for the differential and its pole coverage, the connection and Hermite's
 // reduction, the reduction at infinity and to simple poles, exactness, residues (direct, covered, split, related),
 // trace-log and native primitives with their derivatives, the genus-zero route and exactness on rational

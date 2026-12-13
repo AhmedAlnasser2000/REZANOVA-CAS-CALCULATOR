@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L1: exact rings and fields (port of `core/field.ts`). Every higher algorithm is generic over these traits, which
 //! is how the Rust kernel breaks the TypeScript kernel's foundation import cycle (PORT-DESIGN1 §3).
 //!

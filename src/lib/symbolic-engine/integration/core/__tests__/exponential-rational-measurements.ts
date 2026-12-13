@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Opt-in serial observations. No application limits or timing assertions. */
 import { registerHooks } from 'node:module';
 import { writeFileSync } from 'node:fs';

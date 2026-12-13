@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Registered characteristic-zero balanced arithmetic for split even models.
  * These owners are separate from ramified Cantor and finite-field domains. */
 import {demand, type ExecutionContext} from './execution';

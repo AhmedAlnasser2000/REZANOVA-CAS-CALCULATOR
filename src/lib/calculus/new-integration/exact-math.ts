@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { SerializableMathJson } from '../../../types/calculator';
 import { exactArithmeticLatex } from '../../result-contract/exact-arithmetic-latex';
 import { requireProvenCanonicalMathValue } from '../../result-contract/proven-answer-mathjson';

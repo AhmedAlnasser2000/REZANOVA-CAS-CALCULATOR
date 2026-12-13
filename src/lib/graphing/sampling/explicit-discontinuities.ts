@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphRelationIR, GraphViewportV1 } from '../contracts';
 import { defaultPtxSolverPort, ptxDiscontinuityMarkers, ptxRealDiscontinuities } from '../ptx';
 import type { GraphPointBatchSceneInput } from '../scene';

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // GRAPH-KERNEL1 K1: checks Graphing's WebAssembly module (rezanova-graph-wasm) in Node with built-ins only (the

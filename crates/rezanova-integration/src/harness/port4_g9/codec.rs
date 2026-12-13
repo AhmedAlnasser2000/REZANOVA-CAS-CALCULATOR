@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The normalized JSON of `tools/integration-port/vectors-port4-g9.mjs`, read and written: values over Q, C, C(x),
 //! C(u), K and residue fields, and G9's records in the tool's key order.
 

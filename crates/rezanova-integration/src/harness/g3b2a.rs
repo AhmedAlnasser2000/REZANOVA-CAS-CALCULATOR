@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3b2a's differential vectors (`tools/integration-port/vectors-g3b2.ts`): the recursive RDE's weak
 //! normalization, universal denominator and polynomial equation, replayed on the flat tower and printed in the flat
 //! canonical form. A case where TypeScript reached the owner's 3-minute ceiling (`stop:ceiling`) carries no inputs and is

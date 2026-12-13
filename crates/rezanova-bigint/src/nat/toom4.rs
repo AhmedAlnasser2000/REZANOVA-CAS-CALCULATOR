@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Toom-4 multiplication and squaring (W0A-3 BIGINT3): both operands in four pieces of `k = ⌈a.len()/4⌉` digits,
 //! evaluated at 0, 1, −1, 2, −2, ½ and ∞, where ½ is taken as `8·x(½) = 8x₀ + 4x₁ + 2x₂ + x₃` (the reversed
 //! polynomial at 2), so its product is `64·r(½)`.

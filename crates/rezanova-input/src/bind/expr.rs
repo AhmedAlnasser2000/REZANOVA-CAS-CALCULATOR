@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The bound tree: the surface tree with every name resolved to a symbol, juxtapositions resolved into products,
 //! applications and names, and local variables bound. Operator chains stay as written (relations stay chained);
 //! nothing is evaluated or simplified. Every node keeps the source range it came from.

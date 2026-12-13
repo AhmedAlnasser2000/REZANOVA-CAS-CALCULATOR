@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Lecerf 2010's bivariate factorization over ℤ, run modulo one word prime (W2c, `docs/architecture/equation/

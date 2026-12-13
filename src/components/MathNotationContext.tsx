@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { ReactNode } from 'react';
 import type { MathNotationDisplay } from '../types/calculator';
 import type { SymbolicDisplayPrefs } from '../lib/display/symbolic-display';

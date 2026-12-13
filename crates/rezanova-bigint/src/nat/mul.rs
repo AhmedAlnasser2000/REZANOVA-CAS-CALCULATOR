@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Multiplication and squaring: the schoolbook basecase (step 1) and the dispatcher over the fast tiers (W0A-3
 //! BIGINT2 part 2a): Karatsuba, Toom-3, the unbalanced Toom-32 and Toom-42, block splitting for long-by-short
 //! products, and the three-prime number-theoretic transform, whose butterflies run four lanes at a time in the SIMD

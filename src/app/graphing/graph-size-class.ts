@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useEffect, useState } from 'react';
 
 // Window size classes for the Graph layout (GRAPHING-UI1), Material 3's widths

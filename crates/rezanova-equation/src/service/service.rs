@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The worker-owned entry (port of `service/service.ts`, `executeEquation`): one execution context covers reading the
 //! rows, deciding, verification, projection and presentation. A typed stop while presenting falls back to the plain
 //! presentation. With a preview callback, a decided answer is handed over (laid out, not checked yet) before

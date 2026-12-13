@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact group operations with complete line-intersection evidence. */
 import {demand, type ExecutionContext} from './execution';
 import type {CurveConstant} from './algebraic-curve-coordinates';

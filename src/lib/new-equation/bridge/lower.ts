@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // A bound problem as today's solver input (W0B-1 WIRING1, docs/architecture/equation/w0b1-wiring1-spec.md §3, user

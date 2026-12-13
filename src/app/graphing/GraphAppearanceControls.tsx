@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useLightDismiss } from '../../components/useLightDismiss';
 import {

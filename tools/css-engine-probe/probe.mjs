@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // G2 THEME1's engine probe (theme token contract §5): runs every check in tools/css-engine-probe/features.mjs in
 // Chromium (Playwright) and in the system WebKitGTK 4.1 (the Linux desktop app's engine, through
 // tools/theme-screenshots/webkitgtk.py under xvfb-run), and states for each feature whether the web build's

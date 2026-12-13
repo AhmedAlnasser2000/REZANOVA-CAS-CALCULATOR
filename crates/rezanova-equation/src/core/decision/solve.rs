@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Decide a univariate polynomial or rational problem over ℝ or ℂ (port of `decision/solve.ts`): an exact solution
 //! set or a proven empty set, both with a replayable proof log; otherwise an honest refusal naming the gate that owns
 //! the problem.

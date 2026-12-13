@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { GraphExpressionPlanCache } from '../evaluator';
 import { validateGraphSampleResult } from '../contracts';
 import { runGraphSampleRequest } from '../sampling/request';

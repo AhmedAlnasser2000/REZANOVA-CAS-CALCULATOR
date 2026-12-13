@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: complete factorization of univariate polynomials over Q (the univariate path of `core/factorization-*.ts`).
 //!
 //! Square-free decomposition first; each square-free part is cleared to a primitive integer polynomial, factored

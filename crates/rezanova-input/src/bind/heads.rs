@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Function heads: operator names, meanings in tokens, Γ and ζ before brackets, ₚF_q and declared functions;
 //! applying them to their arguments and script slots; and the switches of a letter before brackets.
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Checks of our MathLive extension package on real MathLive (W0A-5 MATHLIVE1): `npm run test:mathlive-ext`.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { expect, it } from 'vitest';
 import { presentIntegrationMath } from './integration';
 import { ExecutionContext } from '../../symbolic-engine/integration/core/execution';

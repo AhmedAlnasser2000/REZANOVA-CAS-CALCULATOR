@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Construction-bound modular number-field evidence. New graph envelopes keep
  * the complete original readers and mathematical checks for version one. */
 import {demand,type ExecutionContext} from './execution';

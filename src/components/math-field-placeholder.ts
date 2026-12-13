@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // MathLive parses a math-field placeholder as LaTeX, so plain words render as
 // italic math with their spaces removed ("Enteranexpression"). Every math
 // editor takes readable words through `placeholder` and math through

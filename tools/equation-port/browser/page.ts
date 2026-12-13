@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The engine loader in a real browser (W0C-1 PORT1, spec §7): the shared pool with real workers, Equation's product
 // module (plain or SIMD, as the platform allows) and the test-only harness module. `window.engineCheck()` returns
 // what tools/equation-port/browser/tests/engine.spec.ts asserts. PORT2b (spec §12): every response vector runs through

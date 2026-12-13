@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import { checkArtifactBounds, inspectExactArtifact } from './artifact-bounds';
 import type { DifferentialBounds, DifferentialElement as E } from './differential-field';

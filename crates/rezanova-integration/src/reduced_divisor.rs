@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L9 (PORT4 G3): divisors on a reduced curve, valuations and principal divisors (port of `core/reduced-divisor.ts`).
 //!
 //! A divisor is a list of (place, coefficient), equal places merged in first-occurrence order and zero

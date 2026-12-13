@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2 G3b: non-elementarity certificates and proof kinds 3 and 4 over the exponential corpus.
 //! - **Round trips:** every non-elementary candidate (24 nonconstant residues, 5 Laurent coefficients) certifies and
 //!   exports, replays against its own lowered input, and re-encodes to the same bytes.

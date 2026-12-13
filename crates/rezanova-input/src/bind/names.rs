@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Name keys, and splitting runs of adjacent letters into declared names (spec §5–§6).
 //!
 //! A name is a sequence of parts: letters and Greek letters, each with its style class (bold, calligraphic and

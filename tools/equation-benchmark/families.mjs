@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
 // W2e: the classic polynomial-system families of the stress suite (docs/architecture/equation/w2-spec.md §8.2,
 // decision 58), generated from their definitions so every case can be regenerated and checked.
 //

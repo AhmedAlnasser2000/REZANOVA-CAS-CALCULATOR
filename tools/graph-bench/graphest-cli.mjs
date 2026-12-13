@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Graphest, measured through its command-line renderer (GRAPH-E0). Graphest has
 // no sliders, so each slider scenario is drawn as a still graph with a = 1 and
 // timed to its finished picture; a second run with a short time limit saves

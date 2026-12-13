@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L2 (G4): exact real-root counting by Sturm sequences, over any real field (Q or Q(√d)).
 //!
 //! The sequence is p, p′, then each negated remainder; the number of distinct real roots is the number of sign

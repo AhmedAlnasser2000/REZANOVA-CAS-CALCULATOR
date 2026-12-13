@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { migrateNotebookDocumentV9 } from './migrate-v9';
 import type { NotebookRichDocument } from './types';
 import type { NotebookRichDocumentV8, NotebookRichDocumentV9 } from './compatibility';

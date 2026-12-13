@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L12 (PORT4 G8): integral closures of an integral model by Round 2 (ports of `core/algebraic-integral-basis.ts` and,
 //! for Q\[x\], `core/polynomial-module.ts`).
 //!

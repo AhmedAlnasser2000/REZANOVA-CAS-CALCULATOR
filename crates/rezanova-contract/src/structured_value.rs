@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The size check of a JSON-compatible value (port of `inspectJsonCompatibleStructuredValue`,
 //! `src/lib/result-contract/structured-value.ts`): values are counted depth first in key order, the root at level 1;
 //! the first value past the node bound, or deeper than the depth bound, refuses it, and then the length of its

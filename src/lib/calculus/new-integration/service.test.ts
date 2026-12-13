@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { describe, it, expect } from 'vitest';
 import { executeIntegration } from './service';
 import { TYPESCRIPT_INTEGRATION_LIMITS as limits } from './types';

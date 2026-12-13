@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Identical reduction wiring with separately typed subsidiary proof codecs. */
 import type {ExecutionContext} from './execution';
 import type {TranscendentalDomain} from './transcendental-domain';

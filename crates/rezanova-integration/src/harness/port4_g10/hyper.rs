@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The hyperelliptic class records of `tools/integration-port/vectors-port4-g10.mjs`, written: Cantor and balanced
 //! transports, classes and principality, the balanced curve model, Pell units and the infinity principality, with
 //! Mumford pairs, balanced divisors and Pell decisions in G5's shapes ([`crate::harness::hyper_shape`]).

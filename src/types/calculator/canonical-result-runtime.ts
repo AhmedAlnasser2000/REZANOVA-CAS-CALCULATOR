@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { CanonicalMathValue } from './canonical-result-common';
 import type { CanonicalResultDocument } from './canonical-result-current';
 import type { TransferTarget } from './execution-types';

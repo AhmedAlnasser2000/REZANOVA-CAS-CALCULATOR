@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G12 vectors: TypeScript's own answers for divisor specialization at a good reduction and for torsion (the
 // general route and the ramified, balanced, infinity, elliptic and genus-one routes), from two sources (no TypeScript
 // runs here): TypeScript's recorded solves of G0's 47 saved problems (G4's recording; G12 is gate 11 there, the old

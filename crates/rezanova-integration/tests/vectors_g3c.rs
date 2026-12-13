@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3c differential vectors, written by `tools/integration-port/vectors-g3b2.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g3c.tsv`): recursive and structured admission of a new level over a
 //! certified tower, on every admission PORT3's kernel tests make (captured by temporary hooks) and generated ones, in

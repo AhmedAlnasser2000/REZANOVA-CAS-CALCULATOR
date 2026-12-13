@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G1 differential vectors: runs the frozen TypeScript Integration kernel's factorization helpers on seeded
 // inputs and writes the results as canonical text, which crates/rezanova-integration/tests/vectors_factor_g1.rs
 // reproduces in Rust byte for byte. From the repository root:

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Bounded compact rank/kernel replay. Legacy linear transcript codecs remain
  * unchanged; no solver or modular inversion is called while decoding. */
 import {demand, type ExecutionContext} from './execution';

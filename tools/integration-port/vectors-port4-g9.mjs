@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G9 differential vectors: TypeScript's own answers for algebraic curves over their exact constants (lattices
 // over C[x], ideals, Riemann–Roch spaces by Hess's reduction, residue algebras, coefficient systems, models, base
 // changes), from three sources (no TypeScript runs here): G0's capture of the frozen kernel's tests (G9 is gate 8 there,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT1 G2, generalized in PORT2 G1): normalization of the integrand (port of `core/exponential-normalization.ts`
 //! and `exponential-normalization-expression.ts`).
 //!

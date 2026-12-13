@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The surface tree back to LaTeX, one canonical spelling per construct, in MathLive's own forms where it has them
 //! (`\le`, `\ne`, `\left(`, `^{\prime}`, `^{\circ}`, `\mathrm{e}`).
 //!

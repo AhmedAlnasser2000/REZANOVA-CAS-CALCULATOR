@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 type PersistenceModule = typeof import('./tauri');
 export { isNativeUiScaleHost, nextUiScale, UI_SCALE_STEPS, type UiScale } from './ui-scale';
 export { acknowledgeResultCleanupNotice, HISTORY_CANONICAL_CLEANUP_NOTICE } from './result-cleanup-notice';

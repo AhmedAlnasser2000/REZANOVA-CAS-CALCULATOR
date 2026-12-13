@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT1 G1 differential vectors: runs the frozen TypeScript Integration kernel on seeded inputs and writes each
 // result as canonical text, which crates/rezanova-integration/tests/vectors.rs prints the same way from Rust and
 // compares byte for byte. Run from the repository root:

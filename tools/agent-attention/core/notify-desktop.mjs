@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { execFile } from 'node:child_process';
 
 export function sendDesktop({ title, message, urgency }, config, execFileImpl = execFile) {

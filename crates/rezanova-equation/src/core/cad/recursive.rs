@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Recursive dense polynomials for cylindrical algebraic decomposition: the arithmetic lives in
 //! `algebra/recursive.rs` (moved there by W2c, `docs/architecture/equation/w2-spec.md` §6.2) and is re-exported here;
 //! this module keeps the conversions from sparse polynomials and to expressions.

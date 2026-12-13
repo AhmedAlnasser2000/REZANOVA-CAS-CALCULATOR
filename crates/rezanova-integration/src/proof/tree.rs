@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The tree format of Rust's tower, logarithmic and hyperexponential proofs (PORT3 G5c; owner decision, 2026-12-08).
 //!
 //! A proof's evidence is a tree of typed pieces: lists, and atoms (nothing, an integer, a rational, text, a

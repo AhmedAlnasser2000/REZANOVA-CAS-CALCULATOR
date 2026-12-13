@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {

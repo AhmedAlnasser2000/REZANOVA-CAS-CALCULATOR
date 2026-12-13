@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2b: factoring over a number field K = ℚ(θ) (`docs/architecture/equation/w2-spec.md` §5): the square-free

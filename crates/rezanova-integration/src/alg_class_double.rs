@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L32 (PORT4 G12): whether N·D is principal on a curve over C, by doubling with reduction (owner decision 2,

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L34 tests: forged components refused, the shared screens, the scaled argument's uniqueness.
 
 use super::*;

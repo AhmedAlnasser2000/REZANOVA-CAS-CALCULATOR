@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The binder's rules, each firing once and staying quiet once (the page features plan's checker groups 2 to 4, and
 //! the binder's own): built-ins and declared functions, number sets, names, derivatives, notation that reads two
 //! ways, sequences, signature matching and brace-less arguments. Pinned and checked as in `binding.rs`.

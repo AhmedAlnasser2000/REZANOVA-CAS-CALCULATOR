@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G4a differential vectors, written by `tools/integration-port/vectors-g4.ts` from the frozen TypeScript kernel
 //! and recomputed by Rust byte for byte (`vectors/g4a.tsv`): the transcendental decision's pieces at one level
 //! (residues, the polynomial and Laurent reductions, the conditions, the bridge) and the hyperexponential decision, on

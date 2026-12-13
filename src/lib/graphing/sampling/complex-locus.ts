@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { createComplexNumericEvaluator } from '../../symbolic-engine/equation/numeric/complex-sampling';
 import type { GraphExpressionIR, GraphRelationIR, GraphStopReason } from '../contracts';
 import { compileGraphComplexPlan } from '../evaluator/complex-plan';

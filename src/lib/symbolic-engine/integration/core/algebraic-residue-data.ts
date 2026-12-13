@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Identical local residue arithmetic for separately checked complete pole
  * presentations. Callers retain their own source/coverage authority. */
 import { demand, type ExecutionContext } from './execution';

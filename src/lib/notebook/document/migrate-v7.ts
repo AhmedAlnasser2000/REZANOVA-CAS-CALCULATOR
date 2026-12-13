@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {
   DEFAULT_NOTEBOOK_HEADER_FOOTER_V10,
   DEFAULT_NOTEBOOK_PAGE_SETUP,

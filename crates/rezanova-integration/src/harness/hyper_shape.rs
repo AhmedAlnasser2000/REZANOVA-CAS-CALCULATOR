@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The answer shapes PORT4's Cantor, balanced and Pell vectors share (G5 over Q and number fields, G7 over finite
 //! fields): Rust's whole answer written in the vector's shape (every proof object with its steps, and its function
 //! factors), each coefficient by the caller's value writer, and the comparison with TypeScript's answer or failure.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { useNewEquationRuntime, type EquationSettings } from './useNewEquationRuntime';
 import { useNewIntegrationRuntime } from './useNewIntegrationRuntime';
 import type { useWorkspaceInstancesRuntime } from './useWorkspaceInstancesRuntime';

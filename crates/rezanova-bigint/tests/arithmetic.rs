@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Addition, subtraction, multiplication, division and shifts: Rust's own `i128` as an independent oracle where
 //! values fit, and algebraic identities everywhere.
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Signed division in three rounding modes, exact division and single-word remainders.
 //!
 //! * truncated: the quotient rounds toward zero and the remainder takes the dividend's sign (JavaScript's BigInt

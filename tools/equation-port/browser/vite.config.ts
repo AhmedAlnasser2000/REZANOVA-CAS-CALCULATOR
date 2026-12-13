@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The engine loader's browser check page (W0C-1 PORT1, spec §7), served on its own; never part of the app's build.

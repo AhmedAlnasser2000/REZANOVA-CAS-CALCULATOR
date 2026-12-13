@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT2 G2a, shared with logarithms in PORT3 G2b): Hermite reduction in t over a differential base (port of
 //! `core/first-level-rational-hermite.ts`).
 //!

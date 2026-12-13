@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! `rezanova-equation-wasm`: Equation's WebAssembly boundary (W0C-1 PORT1; `docs/architecture/equation/w0c1-port-spec.md`

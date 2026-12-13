@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT4 G3 recorded vectors: TypeScript's own answers for G3's entry points that take proof objects (orders,
 // maximality, models, Hess's spaces, ideals, places, divisors, valuations, Riemann–Roch, classes and divisor
 // orders), recorded while TypeScript solved G0's 47 saved problems once each (`.task_tmp/port4-g3/record/`, one

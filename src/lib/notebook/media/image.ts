@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { NotebookSupportedAssetMimeType } from '../persistence/contracts';
 
 export const NOTEBOOK_IMAGE_RASTER_WARNING_BYTES = 25 * 1024 * 1024;

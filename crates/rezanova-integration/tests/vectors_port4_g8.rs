@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G8 vectors (`vectors/port4-g8.jsonl` from G0's capture and the G8 referee, `vectors/port4-g8r.jsonl` from
 //! TypeScript's recorded solves of the 47 saved problems; written by `tools/integration-port/vectors-port4-g8.mjs`):
 //! Hermite forms, integral models, Round 2 closures, constant spaces and constant fields with their conditions,

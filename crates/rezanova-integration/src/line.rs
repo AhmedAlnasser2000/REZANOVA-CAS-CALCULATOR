@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3: Lecerf's line reduction for several inner variables (PORT3 G1b; Lecerf 2007, J. Symb. Comput. 42, Alg. 2,
 //! made deterministic by its certificate; owner's choice, 2026-12-05).
 //!

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Tests of the polynomial decision: the TypeScript suite's cases and expected answers (`decision.test.ts`), each
 //! decided and verified independently.
 

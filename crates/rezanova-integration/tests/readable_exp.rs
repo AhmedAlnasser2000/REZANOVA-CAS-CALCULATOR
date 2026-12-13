@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT2 G4: every exponential corpus answer has a readable form that passes the derivative check, and its coverage
 //! stays at least what it was measured at (no silent fallback to root sums); the non-elementary results' conditions
 //! are flagged too.

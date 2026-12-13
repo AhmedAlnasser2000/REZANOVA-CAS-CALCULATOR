@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G3 differential vectors, written by `tools/integration-port/vectors-port4-g3.mjs` from G0's capture of the
 //! frozen TypeScript kernel's tests (`vectors/port4-g3.jsonl`): curves over finite fields, replayed under the
 //! captured limits. The replay lives in the crate's `harness` module, so the WebAssembly harness build runs the same

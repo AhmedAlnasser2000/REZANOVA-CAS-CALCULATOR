@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // Browser WebGL2 probe for Graph GPU feasibility evidence. Runs the shared
 // probe in Chrome with hardware ANGLE, Chrome with SwiftShader, and
 // Playwright WebKit (an imperfect proxy for the packaged WebKitGTK webview).

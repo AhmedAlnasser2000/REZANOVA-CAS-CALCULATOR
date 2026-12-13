@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand, type ExecutionContext} from './execution';
 import {rationalField as Q, type ExactField} from './field';
 import {isAlgebraicField, type AlgebraicElement, UnsupportedAlgebraicDomain} from './algebraic-field';

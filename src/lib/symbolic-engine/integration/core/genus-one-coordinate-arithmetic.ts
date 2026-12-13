@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Reduced quadratic coordinates. No field registration or capability flag. */
 import {demand, type ExecutionContext} from './execution';
 import {assertGenusOneCoordinates, verifyGenusOneNativeCoordinateWithin, type GenusOneCoordinates, type GenusOneCoordinate} from './genus-one-coordinates';

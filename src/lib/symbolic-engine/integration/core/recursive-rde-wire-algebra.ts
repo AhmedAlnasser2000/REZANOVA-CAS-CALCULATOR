@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Owned codecs for arithmetic evidence. Decode grants no mathematical authority. */
 import {demand,type ExecutionContext} from './execution';
 import {checkDifferentialBounds,type DifferentialBounds} from './differential-field';

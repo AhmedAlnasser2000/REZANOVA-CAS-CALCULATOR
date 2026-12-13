@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! What can start a term: symbols and styled words, numbers, brackets of every kind, fractions, roots, binomials,
 //! accents, text, inline names, placeholders, in-token markers and big operators.
 

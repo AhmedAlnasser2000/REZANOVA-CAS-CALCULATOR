@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Full native construction is part of these named performance cycles. */
 import {bounds, quadratic} from './algebraic-support';
 import type {ExecutionContext} from '../execution';

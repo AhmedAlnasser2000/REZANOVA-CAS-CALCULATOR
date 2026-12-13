@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Dense polynomials over F_p for a word prime p (port of `algebra/finite-field.ts`): ascending residue vectors
 //! without trailing zeros. The equal-degree splitting uses TypeScript's seeded generator bit for bit (including
 //! its one IEEE double multiplication, which is correctly rounded everywhere), so splits and factor order match.

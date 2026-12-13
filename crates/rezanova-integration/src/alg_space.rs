@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L13 (PORT4 G8): the constants of a function field as the functions regular on both charts (port of
 //! `core/algebraic-constant-space.ts`).
 //!

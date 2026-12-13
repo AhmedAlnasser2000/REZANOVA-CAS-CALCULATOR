@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Cross-row inference (spec §7). Before math rows bind, one walk per row (with its own stack) gathers how undeclared
 //! names are used, and the binder registers what that implies, each shown on a chip where it is read:
 //! - a name written with primes or dots is a function; its independent variable is the argument it is written with

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Relation problems (port of `representation/relation.ts`): what is asked, over which domain, about which
 //! variables, under which conditions. Problems are immutable and canonical: `>`/`≥` become `<`/`≤` by swapping
 //! sides, `=`/`≠` sides are ordered by digest, and every list is sorted and deduplicated. The state hash is a SHA-256

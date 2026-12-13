@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G2b's vectors (`tests/vectors/port4-g2b.jsonl`, written by `tools/integration-port/vectors-port4-g2b.mjs`
 //! from G0's capture of the frozen TypeScript kernel's tests): factorization over towers, translation, norms, scalar
 //! and polynomial resultants, evaluation and specialization, small matrices, derivatives and tower checks, each

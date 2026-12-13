@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Periodic inversion steps of the zero finder's goal worklist (port of `periodic/inversion.ts`).
 //!
 //! - One trig kernel f(u) = c: the residues of u modulo f's period, made canonical; an affine u gives affine

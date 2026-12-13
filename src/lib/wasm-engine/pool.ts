@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * The engine loader's main-thread side (W0C-1 PORT1; spec §7): a pool that always keeps one worker loaded and
  * ready. A run takes the ready worker and starts the next one at once, so Stop (terminating the busy worker) never

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G5c: the tampered-copy comparison (owner decisions 2026-12-08: TypeScript tampers a path copy of its
 // evidence; a seeded sample of at most 16 values per case, over all cases). For every evidence case of g5a.tsv and
 // g5b.tsv, one value at a time (an element + 1, a rational + 1, an integer + 1, a flag flipped) is changed in a copy of

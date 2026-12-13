@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (G5): the boundary contract, versioned JSON documents in INPUT1's style (`rezanova-input`'s contract).
 //!
 //! **`rezanova-integration/problem` version 1, the input** (built by the TypeScript adapter from today's lowering):

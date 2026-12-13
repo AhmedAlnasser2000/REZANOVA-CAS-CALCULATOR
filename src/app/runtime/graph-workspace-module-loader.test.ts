@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createWorkspaceInstance } from './workspace-instances';
 import {

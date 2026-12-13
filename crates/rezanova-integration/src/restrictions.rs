@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L4 (PORT3 G3a): ordered restrictions (port of `core/ordered-restrictions.ts`): the provenance of the conditions
 //! an answer carries, as a shared sequence that never has to be expanded.
 //!

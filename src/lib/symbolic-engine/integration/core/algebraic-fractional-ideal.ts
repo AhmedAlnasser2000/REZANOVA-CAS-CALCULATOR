@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { demand, type ExecutionContext } from './execution';
 import type { Polynomial } from './polynomial';
 import { assertAlgebraicCurveOwner, verifyAlgebraicCurveWithin, type AlgebraicCurveView, type AlgebraicCurveOrder } from './algebraic-curve';

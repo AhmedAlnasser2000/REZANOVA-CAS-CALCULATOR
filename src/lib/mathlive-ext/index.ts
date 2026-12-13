@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // Our MathLive extension package (W0A-5 MATHLIVE1; math input language spec §10). It is built on MathLive's public

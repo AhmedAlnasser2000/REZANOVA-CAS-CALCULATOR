@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { GraphGpuShading } from './field-layer';
 
 // Complex-plane shading for GPU domain coloring and the 2x2 component maps.

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G10 vectors (`vectors/port4-g10.jsonl` from G0's capture and the G10 referee, `vectors/port4-g10r.jsonl` from
 //! TypeScript's recorded solves of the 47 saved problems; written by `tools/integration-port/vectors-port4-g10.mjs`):
 //! places, valuations, divisors, principal divisors, Riemann–Roch on divisors, local expansions, canonical divisors,

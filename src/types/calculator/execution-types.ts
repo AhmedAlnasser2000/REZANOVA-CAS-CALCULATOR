@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type { AngleUnit, LimitDirection, LimitTargetKind, ModeId, OutputStyle } from './mode-types';
 export type CalculusResultKind = 'symbolic' | 'numeric-fallback' | 'rule-based-symbolic';
 

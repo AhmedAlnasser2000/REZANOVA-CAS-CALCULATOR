@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { englishLanguage } from './languages/en';
 import {
   SUPPORTED_LANGUAGE_CODES,

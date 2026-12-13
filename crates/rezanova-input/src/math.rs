@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The math-row reader: MathLive LaTeX to the surface tree, by precedence climbing over the levels of
 //! [`Level`] (lowest first): `;`, then `\mid` and `:`, `,`, `\iff`, `\implies`, `\lor`, `\land`, then `\lnot` and
 //! the quantifiers, relation chains, set operators, additive operators, multiplicative operators, prefix signs,

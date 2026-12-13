@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Test helpers: a small JSON reader of our own (no outside crates), the round-trip check, the s-expression of a
 //! source string, and for the binder, rows from a compact form and the check of a bound problem's ranges and fixes.
 

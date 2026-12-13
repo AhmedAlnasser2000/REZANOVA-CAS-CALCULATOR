@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config';
 

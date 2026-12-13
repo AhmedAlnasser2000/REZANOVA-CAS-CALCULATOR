@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L8 (PORT4 G3): the places of a reduced curve over a prime of one chart (port of `core/reduced-place.ts`).
 //!
 //! For a prime p of F_q[x] (or u at infinity), O/pO is an algebra of dimension n over the residue field F_q[ρ]/(p).

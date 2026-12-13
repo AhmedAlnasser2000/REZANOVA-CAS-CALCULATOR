@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // The neighbouring doubles of a number, for outward-rounded interval
 // arithmetic: the graph evaluator's interval backend and PTX's proofs share
 // them. IEEE + − × ÷ and √ are correctly rounded, so stepping one double

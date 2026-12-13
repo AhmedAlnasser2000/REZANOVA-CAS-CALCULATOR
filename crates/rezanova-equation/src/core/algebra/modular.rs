@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Word-sized prime arithmetic (port of `algebra/modular.ts`). Primes stay below 2^26, as in TypeScript, so the
 //! same primes are chosen in the same order and the outputs are identical; products of two residues fit a `u64`.
 

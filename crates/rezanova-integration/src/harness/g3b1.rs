@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT3 G3b1's differential vectors (`tools/integration-port/vectors-g3b1.ts`): the compact rational solver, normal
 //! pole resonances, constant extraction, conditions, recursive logarithmic relations, membership and the
 //! hyperexponential resonance, replayed on the flat tower and printed in the flat canonical form. A case where

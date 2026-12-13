@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Version-3 positive decisions retain native identity and nontrivial traces.
  * Version-1 and version-2 decoding remain in their original checked codecs. */
 import {demand, type ExecutionContext} from './execution';

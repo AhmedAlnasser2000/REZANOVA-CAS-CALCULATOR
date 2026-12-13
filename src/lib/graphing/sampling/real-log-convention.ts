@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /**
  * Real curves read one-argument `log` as log10 (evaluator/evaluate.ts), while
  * the complex evaluator reads it as ln. Complex values of a real curve must use

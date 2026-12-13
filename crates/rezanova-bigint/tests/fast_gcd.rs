@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! The GCD tiers (W0A-3 BIGINT2 part 2b) through the public API: Euclid (step 1's reference), digit-level Lehmer and
 //! the half-GCD, each forced at the top, return the same GCD and exactly the same Bézout pair as step 1's Euclid, at
 //! each crossover and one digit either side, on random operands, operands with a large common factor, unbalanced

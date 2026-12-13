@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! Polynomials in y with power-series coefficients in x, over F_p or ℚ (W2c, `docs/architecture/equation/w2-spec.md`

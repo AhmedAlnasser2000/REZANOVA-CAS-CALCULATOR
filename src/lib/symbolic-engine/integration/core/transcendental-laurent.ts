@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import {demand, type ExecutionContext} from './execution';
 import type {DifferentialElement as E, DifferentialBounds} from './differential-field';
 import {composeDifferentialDerivative as differentiate,verifyComposedDifferentialDerivative as verifyDerivative,type DerivativeEvidence} from './differential-derivative';

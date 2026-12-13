@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G3a differential vectors: runs the frozen TypeScript kernel's tower arithmetic (sums, products, polynomial GCDs
 // over a tower field, derivatives) and writes the results in the flat canonical form, which
 // crates/rezanova-integration/tests/vectors_g3a.rs reproduces in Rust byte for byte. From the repository root:

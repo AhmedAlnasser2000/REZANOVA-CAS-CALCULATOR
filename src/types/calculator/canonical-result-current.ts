@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 import type * as C from './canonical-result-common';
 import type { CanonicalEquationPrimary } from './canonical-result-equation';
 import type { CanonicalResultSpecialFunctionPrimary } from './canonical-result-special';

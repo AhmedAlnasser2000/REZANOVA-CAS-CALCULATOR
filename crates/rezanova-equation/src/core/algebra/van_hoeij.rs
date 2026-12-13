@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! W2a: van Hoeij's recombination with the coefficients of the logarithmic derivative, in the form of Hart, van Hoeij

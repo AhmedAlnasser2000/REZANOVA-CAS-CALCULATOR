@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 // PORT3 G4: runs TypeScript's transcendental decision pieces on a list of cases, one output line per case, in its own
 // process, so that vectors-g4.ts can stop a case at the owner's 3-minute wall-clock ceiling and resume after it.
 //   PORT3_G4_CASES=1 node_modules/.bin/vite-node tools/integration-port/g4-cases.ts <cases.json> <first index>

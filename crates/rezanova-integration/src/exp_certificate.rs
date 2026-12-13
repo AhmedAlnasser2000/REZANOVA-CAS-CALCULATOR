@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L7 (PORT2 G3b): certificates that an integrand in Q(x)(t), t = e^g, has no elementary antiderivative, and their
 //! producer. Owner decision (2026-12-04): a saved non-elementarity proof holds the claim plus its certificates, and
 //! reopening checks identities only ([`check_nonelementary`]).

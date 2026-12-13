@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Serial deep acceptance uses the same parent watchdog as the retained corpus.
  * Mathematical assertions are independent fixtures, never timing assertions. */
 import {ExecutionContext} from '../execution';

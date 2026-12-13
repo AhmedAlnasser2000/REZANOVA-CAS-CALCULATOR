@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 //
 // The binder-range to MathLive-atom map (W0A-5 part 5b), on element info recorded from MathLive 0.111.4.

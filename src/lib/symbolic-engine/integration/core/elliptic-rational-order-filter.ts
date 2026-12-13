@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Smooth finite-prime images eliminate impossible rational torsion orders.
  * These records have no characteristic-zero field capabilities. */
 import {demand, type ExecutionContext} from './execution';

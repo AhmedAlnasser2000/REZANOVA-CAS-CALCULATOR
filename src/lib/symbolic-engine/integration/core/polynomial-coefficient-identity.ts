@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 /** Exact sum-of-products identities, shared without domain capabilities. */
 import {demand, type ExecutionContext} from './execution';
 interface Coefficients<E> {
