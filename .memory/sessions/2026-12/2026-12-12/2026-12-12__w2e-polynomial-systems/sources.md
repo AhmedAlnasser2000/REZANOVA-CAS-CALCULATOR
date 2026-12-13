@@ -114,3 +114,9 @@ Gao–Volny–Wang (35) is still to bring.
 **Batch 10** (2026-12-12) brought 35 in its earlier version: Gao, Volny, Wang, "A new algorithm for computing Gröbner bases" (IACR ePrint 2010/641). Its Theorem 2.3(c) is the cover criterion. It also brought Lu, Wang, Xiao, Zheng, "Signature-based standard basis algorithm under the framework of GVW algorithm" (J. Symbolic Comput. 127, 2025), which restates the theorem as Gao et al. 2016's Theorem 2.4.
 
 Decision 74's three sources are now read: 19 and 35 directly, and 18 second-hand in Noro's notes.
+
+**After Gemini's second review** (2026-12-13; spec §8.12, decision 94): sources asked for, none on arXiv unless stated.
+- **Wanted from the user, for decision 94:** D. Kapur, Y. Sun, D. Wang, "A new algorithm for computing comprehensive Gröbner systems", ISSAC 2010, 29–36; and the journal version "An efficient method for computing comprehensive Gröbner bases", J. Symbolic Comput. 52 (2013) 124–142.
+- **Related and open:** D. Kapur, Y. Yang, "An algorithm for computing a minimal comprehensive Gröbner basis of a parametric polynomial system" (arXiv:2003.07957). It builds on Kapur–Sun–Wang, so it is fetched to read meanwhile.
+- **For step 5, if chosen:** M. Sagraloff, K. Mehlhorn, "Computing real roots of real polynomials", J. Symbolic Comput. 73 (2016) 46–86; F. Rouillier, P. Zimmermann, "Efficient isolation of polynomial's real roots", J. Comput. Appl. Math. 162 (2004) 33–50.
+- **For ipp, if chosen:** E. A. Arnold, "Modular algorithms for computing Gröbner bases", J. Symbolic Comput. 35 (2003) 403–419 (source 16).

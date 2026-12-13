@@ -272,6 +272,20 @@ The evaluation's other outcomes need no decision, since they follow the review's
     - **Today's route runs first,** so every answer it gives today is unchanged.
     - **The handoff** (`w2e-progress-handoff.md`) reports steps 1–3 and 4a, decisions 57–91, the step-4 design and the remaining walls. It asks for better machinery where it exists. The build continues meanwhile; the reviews are evaluated against the literature before anything changes (as with decision 61).
 
+**User, 2026-12-13, after Gemini's second review** (§8.12; the dossier's `review-2-evaluation.md`):
+
+92. **Pieces are closed: whole curves, not curves with holes** (user: "Closed: whole curves (Recommended)", after asking the difference).
+    - Each piece is solved on all of V(J), with the points where h = 0 included, and the rest's parts that lie on it are dropped by proven containment. Cyclic-4 reads as its two curves.
+    - On a degenerate branch, the gate may find that an earlier dependent target takes every value. That target then becomes a free parameter of the branch, as the last target already can today.
+93. **The free targets are chosen by a degree rule** (user: "Degree rule (Recommended)"). Among the maximal independent sets of size dim I, the chosen one minimizes the sum, over the dependent targets, of each one's largest degree in the input equations. Ties go to the latest targets. It only chooses the route, so every answer stays exact. This amends §8.10 item 2. The twisted cubic shows why: with U = {z} it needs a cube root, a split and a three-equation group, and with U = {x} it is y = x², z = x³.
+94. **A target with several equations is solved by comprehensive Gröbner systems** (user: "Comprehensive Gröbner systems"; Kapur–Sun–Wang, ISSAC 2010).
+    - They partition the parameter space into cases, each with a Gröbner basis that stays valid on it, built from block-order bases that step 4a already certifies.
+    - **The paper is brought by the user before this part is designed in detail** (user: "i will bring the paper if you cant access it"); it is not on arXiv.
+    - Until it is built, such a group gets a typed refusal.
+95. **The verifier proves J = I : h^∞ from the elimination basis's recipe** (user: "Elimination recipe (Recommended)"). This amends decision 88's mechanism; the guarantee is unchanged.
+    - The verifier itself builds the inputs I ∪ {1 − t·h} and certifies that block basis from its recipe. Its t-free elements generate exactly I : h^∞, so no h^k·g reductions are needed, and I ⊆ J follows.
+    - **The rest is checked too** (the review's finding; it implements decision 88). The verifier builds R's inputs, I's generators and h, and certifies R's basis from its recipe, which proves R = I + ⟨h⟩.
+
 The evaluation's other outcomes need no decision (both reviews agree, and outputs are unchanged): known zeros carried per cell; exact zero decisions in the field; a stack sign sweep; signed resultants and a local Sturm–Tarski query for hard signs; adaptive precision from 64 bits with quadratic interval refinement; Liouville's bound only as a counted fallback; separate refinement caches for the solver and the verifier.
 
 ## 3. W2a: the factoring base
@@ -1362,7 +1376,7 @@ Positive dimension has one case, Cyclic-4.
    - **Tests:** every order's certified basis equals Buchberger's on the unit systems and on random systems.
 2. **Dimension and the free targets.**
    - From the certified reduced grevlex basis's leading monomials (Kredel–Weispfenning, Theorem 2.1; Carra-Ferro for a reduced basis in any order), DIMREC enumerates the maximal sets U with no leading monomial in U's variables alone. dim I is the largest |U|.
-   - **U is chosen by a fixed rule:** a set of size dim I, preferring the targets latest in the targets' order, so the free targets read as today's.
+   - **U is chosen by a fixed rule (decision 93, amending the first rule):** among the sets of size dim I, the one whose dependent targets have the smallest summed largest degrees in the input equations, with ties going to the latest targets in the targets' order. The first rule, latest targets only, gave the twisted cubic a cube root and a three-equation group.
 3. **The split (Gianni–Trager–Zacharias, Proposition 3.7 and §8).**
    - The certified basis G of I in the block order (X∖U) ≫ U, with lex on X∖U, read over ℚ(U), is a zero-dimensional basis.
    - **h is the product of its leading coefficients in ℚ[U].** Then I : h^∞ = I·ℚ(U)[X∖U] ∩ ℚ[X], the piece of dimension dim I.
@@ -1375,8 +1389,8 @@ Positive dimension has one case, Cyclic-4.
 5. **The answer:** the union of the pieces' triangular answers, mapped back to the targets' order. Over ℝ, a piece whose real emptiness is hard to prove gets a typed refusal until W3 (decision 75).
 6. **The verifier (decision 88).** The claim carries each split (I, h, the pieces J, the rest R = I + ⟨h⟩) with every basis's recipe (decision 85). The verifier:
    - certifies each basis from its recipe, in its order;
-   - **soundness:** checks that each input reduces to zero by each piece's basis, so V(J) ⊆ V(I);
-   - **completeness:** checks that h^k·g reduces to zero by I's certified basis for each generator g of each J. Then J ⊆ I : h^∞, so V(I) ⊆ V(J) ∪ V(R). This applies down the recursion; the finite leaves are verified as in steps 1–3;
+   - **the piece (decision 95):** builds the inputs I ∪ {1 − t·h} itself and certifies the elimination basis from its recipe. Its t-free part is J = I : h^∞ exactly, so I ⊆ J (V(J) ⊆ V(I)) and h^k·J ⊆ I. This replaced the first design's h^k·g reductions;
+   - **the rest (decision 95):** builds R's inputs (I's generators and h) itself and certifies R's basis, so R = I + ⟨h⟩. Together, V(I) = V(J) ∪ V(R). This applies down the recursion; the finite leaves are verified as in steps 1–3;
    - checks each dropped part's containment;
    - re-runs the gated triangular route (decision 91) on each piece's certified basis, to check the formulas shown.
 7. **Build order:**
@@ -1398,3 +1412,22 @@ Positive dimension has one case, Cyclic-4.
 ### 8.11 The progress handoff (decision 91)
 
 `w2e-progress-handoff.md` reports what W2e has built (steps 1–3 and 4a), the decisions so far, step 4's design as amended, and the walls that remain. It asks for better machinery where it exists: the decomposition and its certificate, the gated route's conditions, saturation, fast real-root isolation, the representation at large D, and ipp's rebuild. The user sends it out; the reviews are evaluated against the literature before anything changes.
+
+### 8.12 The second review (decisions 92–95)
+
+Gemini's review of the progress handoff is the dossier's `gemini-review-2.md`, and its evaluation is `review-2-evaluation.md`. Its computable claims were checked in Singular (`raw/review-2-probes*.sing`) and against our code.
+
+- **Right, and fixed without a decision:**
+  - §6.4 of the handoff never checked the rest R (now rebuilt from I and h by the verifier, decision 95);
+  - the handoff's lex basis for xz = y, y² = z was the saturation's, {y² − z, xz − y, xy − 1}, not the ideal's, {y² − z, xz − y}, whose variety also holds the x-axis;
+  - "lowest variable" means the main variable;
+  - the recursion ends because each rest strictly contains its ideal, not because the dimension drops.
+- **Decided by the user:** closed pieces (92), the degree rule for U (93), comprehensive Gröbner systems for groups of several equations (94), and the elimination recipe as the piece's certificate (95).
+- **For step 5 and later, confirmed in the code, not yet decided:**
+  - **Over ℝ, every eliminant is isolated over ℂ for matching** (89% of Bacillus, 51% of Chandra-7). Descartes' test on the eliminant's factor over the coordinate's interval would identify the root exactly, with the same points.
+  - **Over ℝ, f's complete root catalog, complex roots included, is built** (`roots_counted`). This is likely the bulk of Katsura-7's and Reimer-5's isolation, though not yet measured apart.
+  - **The Sturm cross-check is redundant** once Descartes certifies a square-free f. It is shared machinery, so pins elsewhere would move.
+  - **Each eliminant runs its own Krylov sequence of 2D products** (`modular_rur.rs`), about 2·keep times f's work. This matters little while decision 83 holds Katsura-8 and Cyclic-7.
+  - **ipp could be certified from a homogenized basis rebuilt by the Chinese remainder theorem**, with Arnold's Hilbert-function sandwich. The argument checks out; a measurement comes first.
+  - **ANewDsc with a deterministic point choice** is step 5's candidate technique. It needs Sagraloff–Mehlhorn 2016 and Rouillier–Zimmermann 2004.
+- **Recorded as an open question:** the parameters gate's verifier re-decides each case at a sample rather than re-proving the case's invariance. That machinery is from Wave 0, and decision 91 now leans on it.

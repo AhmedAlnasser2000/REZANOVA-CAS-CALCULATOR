@@ -214,3 +214,13 @@ Only currently actionable unresolved decisions or verified live risks belong her
     - the split certificate's soundness;
     - step 5's real-root isolation, the representation at D = 256 and 924, and ipp's rebuild over ℚ.
   - **Full primary decomposition** is recorded for later (decision 87), if a feature needs the components themselves.
+  - **2026-12-13, after Gemini's second review** (decisions 92–95; spec §8.12):
+    - **Kapur–Sun–Wang** (ISSAC 2010; J. Symbolic Comput. 52, 2013) is awaited from the user, for decision 94.
+    - **Step 5's choices are open:**
+      - matching real points without isolating eliminants over ℂ;
+      - real-only isolation of f;
+      - dropping the Sturm cross-check;
+      - ANewDsc (needs Sagraloff–Mehlhorn 2016 and Rouillier–Zimmermann 2004);
+      - eliminants without their own Krylov sequences;
+      - ipp by the homogenized certificate of Arnold 2003.
+    - **The parameters gate's verifier** re-decides each case at a sample instead of re-proving the case's invariance. This is Wave 0 machinery, and decision 91 leans on it.
