@@ -5,7 +5,8 @@
 //! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate), and since PORT2 G3a a verified
 //! exponential antiderivative (kind 2, [`exp`]) and since G3b a non-elementarity proof (kinds 3 and 4, [`negative`]).
 //! PORT3's tower proofs are kinds 5 to 10 ([`tower`]); PORT4 G15a's algebraic proofs kinds 11 and 12 ([`algebraic`],
-//! with [`alg_wire`]); G15b's residue divisors a piece of kind 12 ([`residues`]).
+//! with [`alg_wire`]); G15b's residue divisors a piece of kind 12 ([`residues`]); G15c's non-torsion reason of kind 12
+//! ([`non_torsion`]).
 //!
 //! **The layout:**
 //! - the header: the magic number `RZNI`, then the format version and the kind (varints);
@@ -31,6 +32,7 @@ pub mod encode_answers;
 pub mod encode_rde;
 pub mod exp;
 pub mod negative;
+pub mod non_torsion;
 pub mod residues;
 pub mod tower;
 pub mod tree;

@@ -32,7 +32,7 @@ use alloc::vec::Vec;
 
 use crate::alg_curve::{CurveConstant, CurveOrder, CurveSetting};
 use crate::execution::{Code, Ctx, Res, demand, fail};
-use crate::field::Ring;
+use crate::field::{Field, Ring};
 use crate::poly::{Bezout, Poly, PolyRing, divide, exact_divide, extended_gcd, monic};
 use crate::quotient::verify_bezout;
 use crate::square_free::square_free;
@@ -40,38 +40,38 @@ use crate::square_free::square_free;
 const FAIL: Code = Code::VerificationFailed;
 
 type P = Poly<CurveConstant>;
-/// A matrix over R, by rows.
-pub type PolyMatrix = Vec<Vec<P>>;
+/// A matrix over R, by rows (R = C\[x\] by default; F_q\[x\] for a reduction, PORT4 G15c).
+pub type PolyMatrix<E = CurveConstant> = Vec<Vec<Poly<E>>>;
 type Chart<'a> = PolyRing<crate::alg_curve::Constants<'a>>;
 
 /// One block's certificate (module docs).
 #[derive(Clone, Debug, PartialEq)]
-pub struct Block {
+pub struct Block<E = CurveConstant> {
     /// π, monic.
-    pub modulus: P,
+    pub modulus: Poly<E>,
     /// H.
-    pub radical: PolyMatrix,
+    pub radical: PolyMatrix<E>,
     /// Z.
-    pub cofactor: PolyMatrix,
+    pub cofactor: PolyMatrix<E>,
     /// S.
-    pub section: PolyMatrix,
+    pub section: PolyMatrix<E>,
     /// U.
-    pub retraction: PolyMatrix,
+    pub retraction: PolyMatrix<E>,
     /// L (n × n²).
-    pub left_inverse: PolyMatrix,
+    pub left_inverse: PolyMatrix<E>,
 }
 
 /// The primes to test (module docs).
 #[derive(Clone, Debug, PartialEq)]
-pub enum Primes {
+pub enum Primes<E = CurveConstant> {
     /// The finite chart: κ, the parts sₘ with their multiplicities, and gcd(Q, Q′) = 1.
     Finite {
         /// κ.
-        unit: CurveConstant,
+        unit: E,
         /// (sₘ, m).
-        parts: Vec<(P, u64)>,
+        parts: Vec<(Poly<E>, u64)>,
         /// The Bézout identity of Q and Q′.
-        coprime: Bezout<CurveConstant>,
+        coprime: Bezout<E>,
     },
     /// The infinity chart: only u.
     Infinity,
@@ -79,21 +79,21 @@ pub enum Primes {
 
 /// A maximality certificate.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Maximality {
+pub struct Maximality<E = CurveConstant> {
     /// The primes to test.
-    pub primes: Primes,
+    pub primes: Primes<E>,
     /// The blocks.
-    pub blocks: Vec<Block>,
+    pub blocks: Vec<Block<E>>,
 }
 
 /// The order's trace matrix and multiplication matrices over R.
-pub struct Tables<'o> {
+pub struct Tables<'o, E = CurveConstant> {
     /// T.
-    pub trace: PolyMatrix,
+    pub trace: PolyMatrix<E>,
     /// Mⱼ (entry (i, k): the i-th coordinate of e_k·eⱼ).
-    pub multiplication: &'o [PolyMatrix],
+    pub multiplication: &'o [PolyMatrix<E>],
     /// disc(O).
-    pub discriminant: &'o P,
+    pub discriminant: &'o Poly<E>,
 }
 
 /// An order's tables as polynomial matrices.
@@ -117,7 +117,12 @@ pub fn tables<'o>(s: &CurveSetting<'_>, order: &'o CurveOrder) -> Res<Tables<'o>
 
 // ---- Matrices over R and modulo π. ----
 
-fn product(ctx: &mut Ctx, r: &Chart<'_>, a: &PolyMatrix, b: &PolyMatrix) -> Res<PolyMatrix> {
+fn product<F: Field>(
+    ctx: &mut Ctx,
+    r: &PolyRing<F>,
+    a: &PolyMatrix<F::E>,
+    b: &PolyMatrix<F::E>,
+) -> Res<PolyMatrix<F::E>> {
     let columns = b.first().map_or(0, Vec::len);
     let mut out = Vec::with_capacity(a.len());
     for row in a {
@@ -139,12 +144,18 @@ fn product(ctx: &mut Ctx, r: &Chart<'_>, a: &PolyMatrix, b: &PolyMatrix) -> Res<
     Ok(out)
 }
 
-fn reduce(ctx: &mut Ctx, r: &Chart<'_>, a: &P, pi: &P) -> Res<P> {
+fn reduce<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, a: &Poly<F::E>, pi: &Poly<F::E>) -> Res<Poly<F::E>> {
     Ok(divide(ctx, r, a, pi)?.remainder)
 }
 
 /// Whether a − c·I ≡ 0 (mod π) entrywise (c = 0 or 1).
-fn congruent(ctx: &mut Ctx, r: &Chart<'_>, a: &PolyMatrix, identity: bool, pi: &P) -> Res<bool> {
+fn congruent<F: Field>(
+    ctx: &mut Ctx,
+    r: &PolyRing<F>,
+    a: &PolyMatrix<F::E>,
+    identity: bool,
+    pi: &Poly<F::E>,
+) -> Res<bool> {
     for (i, row) in a.iter().enumerate() {
         for (j, v) in row.iter().enumerate() {
             let mut v = reduce(ctx, r, v, pi)?;
@@ -159,19 +170,19 @@ fn congruent(ctx: &mut Ctx, r: &Chart<'_>, a: &PolyMatrix, identity: bool, pi: &
     Ok(true)
 }
 
-fn square(m: &PolyMatrix, n: usize) -> bool {
+fn square<E>(m: &PolyMatrix<E>, n: usize) -> bool {
     m.len() == n && m.iter().all(|row| row.len() == n)
 }
 
 /// Qⱼ = Z·Mⱼ·H/π for every j, each entry divisible by π (I_π an ideal).
-fn idealizer_matrix(
+fn idealizer_matrix<F: Field>(
     ctx: &mut Ctx,
-    r: &Chart<'_>,
-    t: &Tables<'_>,
-    h: &PolyMatrix,
-    z: &PolyMatrix,
-    pi: &P,
-) -> Res<PolyMatrix> {
+    r: &PolyRing<F>,
+    t: &Tables<'_, F::E>,
+    h: &PolyMatrix<F::E>,
+    z: &PolyMatrix<F::E>,
+    pi: &Poly<F::E>,
+) -> Res<PolyMatrix<F::E>> {
     let n = h.len();
     let mut a = vec![Vec::with_capacity(n); n * n];
     for m in t.multiplication {
@@ -189,7 +200,7 @@ fn idealizer_matrix(
 }
 
 /// Checks one block against the order's tables.
-pub fn verify_block(ctx: &mut Ctx, r: &Chart<'_>, t: &Tables<'_>, b: &Block) -> Res<()> {
+pub fn verify_block<F: Field>(ctx: &mut Ctx, r: &PolyRing<F>, t: &Tables<'_, F::E>, b: &Block<F::E>) -> Res<()> {
     let n = t.trace.len();
     let pi = &b.modulus;
     demand(
@@ -233,11 +244,24 @@ pub fn verify_block(ctx: &mut Ctx, r: &Chart<'_>, t: &Tables<'_>, b: &Block) -> 
 pub fn verify_maximality(ctx: &mut Ctx, s: &CurveSetting<'_>, order: &CurveOrder, proof: &Maximality) -> Res<()> {
     let r = &s.chart_of(order.infinity).ring;
     let t = tables(s, order)?;
+    verify_tables(ctx, r, order.infinity, &t, proof)
+}
+
+/// Checks a maximality certificate against a chart order's tables over any field: C\[x\], or F_q\[x\] for a
+/// reduction modulo a prime of characteristic p > n (PORT4 G15c), where Newton's identities still make the trace
+/// form's kernel the nilradical.
+pub fn verify_tables<F: Field>(
+    ctx: &mut Ctx,
+    r: &PolyRing<F>,
+    infinity: bool,
+    t: &Tables<'_, F::E>,
+    proof: &Maximality<F::E>,
+) -> Res<()> {
     let disc = t.discriminant;
     demand(!disc.is_zero(), FAIL, "maximality: nonzero discriminant")?;
-    match (&proof.primes, order.infinity) {
+    match (&proof.primes, infinity) {
         (Primes::Infinity, true) => {
-            let low = disc.coefficients().iter().take_while(|c| s.c.is_zero(c)).count();
+            let low = disc.coefficients().iter().take_while(|c| r.base.is_zero(c)).count();
             let expected = if low >= 2 { 1 } else { 0 };
             demand(proof.blocks.len() == expected, FAIL, "maximality: the prime u")?;
             if let Some(b) = proof.blocks.first() {
@@ -278,7 +302,7 @@ pub fn verify_maximality(ctx: &mut Ctx, s: &CurveSetting<'_>, order: &CurveOrder
         _ => return fail(FAIL, "maximality chart"),
     }
     for b in &proof.blocks {
-        verify_block(ctx, r, &t, b)?;
+        verify_block(ctx, r, t, b)?;
     }
     Ok(())
 }

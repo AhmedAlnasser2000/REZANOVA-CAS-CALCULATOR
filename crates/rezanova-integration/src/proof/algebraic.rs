@@ -33,6 +33,7 @@ use crate::tower::Element;
 use super::alg_wire::{self as w, matrix, read_matrix};
 use super::decode::{self as d, BAD, each, items, natural, tagged, text};
 use super::encode::{self as e, N, list, num, signed};
+use super::non_torsion::{non_torsion, read_non_torsion};
 use super::tree;
 use super::wire::Bounds;
 
@@ -356,6 +357,7 @@ fn write(proof: &AlgebraicProof) -> Res<(u64, N)> {
             let reason = match reason {
                 Reason::Holomorphic(p) => list(alloc::vec![e::text("holomorphic"), log_part(p)]),
                 Reason::Infinity(o) => list(alloc::vec![e::text("infinity"), obstruction(o)]),
+                Reason::NonTorsion(nt) => list(alloc::vec![e::text("non-torsion"), non_torsion(nt)?]),
             };
             (KIND_ALGEBRAIC_NONELEMENTARY, list(alloc::vec![curve(c), reason]))
         }
@@ -400,6 +402,7 @@ pub fn decode_algebraic(ctx: &mut Ctx, bytes: &[u8], bounds: Bounds) -> Res<Alge
         let reason = match (tag, r.len()) {
             ("holomorphic", 1) => Reason::Holomorphic(read_log_part(ctx, &t, c, &r[0])?),
             ("infinity", 1) => Reason::Infinity(Box::new(read_obstruction(ctx, &t, c, &r[0])?)),
+            ("non-torsion", 1) => Reason::NonTorsion(Box::new(read_non_torsion(ctx, &t, c, &r[0])?)),
             _ => return fail(BAD, "a reason"),
         };
         ProofAnswer::NotElementary(Box::new(curve), reason)

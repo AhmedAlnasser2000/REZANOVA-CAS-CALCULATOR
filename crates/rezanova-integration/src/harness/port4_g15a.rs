@@ -1,7 +1,8 @@
 //! PORT4 G15a's round trips over G13's vectors (owner decision 3 of 2026-12-13): every answer Rust gives that G15a
 //! proves (elementary, a nonzero holomorphic remainder, an infinity obstruction) is proved, exported (checked against
 //! its problem), encoded, replayed with every producer refused and re-encoded to the same bytes; the same bytes are
-//! refused for another problem, and a forged copy of each proof is refused. Non-torsion answers wait for G15c.
+//! refused for another problem, and a forged copy of each proof is refused. Non-torsion answers are proved since
+//! G15c (two primes from G13's refuting screen).
 
 use alloc::collections::BTreeMap;
 use alloc::format;
@@ -31,7 +32,7 @@ pub struct Tally {
     pub holomorphic: usize,
     /// Infinity obstructions proved (kind 12).
     pub infinity: usize,
-    /// Non-torsion answers (G15c).
+    /// Non-torsion answers proved (kind 12, G15c).
     pub non_torsion: usize,
     /// Vectors where Rust gives no answer (a stop on a limit).
     pub no_answer: usize,
@@ -79,6 +80,9 @@ fn forged(c: &mut Ctx, proof: &AlgebraicProof) -> Res<AlgebraicProof> {
             let zero = proof.constants.field.top().zero();
             o.witness.iter_mut().for_each(|w| *w = zero.clone());
         }
+        ProofAnswer::NotElementary(_, Reason::NonTorsion(nt)) => {
+            nt.field_part = k.add(c, &nt.field_part, &x)?;
+        }
     }
     Ok(out)
 }
@@ -98,10 +102,7 @@ fn round_trip(v: &Value, cache: &mut Cache, tally: &mut Tally) -> Res<()> {
             return Ok(());
         };
         match &decision.decision {
-            Decision::NonTorsion(_) => {
-                tally.non_torsion += 1;
-                return Ok(());
-            }
+            Decision::NonTorsion(_) => tally.non_torsion += 1,
             Decision::Holomorphic(..) => tally.holomorphic += 1,
             Decision::Infinity(_) => tally.infinity += 1,
             _ => tally.elementary += 1,
@@ -164,9 +165,6 @@ pub fn proofs_port4_g15a(
             let r = reducer(c, s, curve, &geometry)?;
             let input = native(c, &s.owner, field(&v, "input")?)?;
             let decision = decide(c, s, curve, &geometry, &r, &input)?;
-            if matches!(decision.decision, Decision::NonTorsion(_)) {
-                return Ok(());
-            }
             let proof = prove(c, s, curve, &geometry, &r, &input, &decision.decision)?;
             let question = problem(&proof);
             let bytes = export_algebraic(c, &question, &proof)?;

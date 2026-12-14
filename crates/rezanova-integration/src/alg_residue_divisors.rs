@@ -105,14 +105,16 @@ pub struct Checked {
 
 // ---- C → C′ and the moved tables. ----
 
-struct Map<'a> {
-    c: Nf<'a>,
-    target: Nf<'a>,
-    powers: Vec<E>,
+/// C → C′, γ ↦ ι(γ) (G15c reduces it further at a prime of C′).
+pub(crate) struct Map<'a> {
+    pub(crate) c: Nf<'a>,
+    pub(crate) target: Nf<'a>,
+    /// ι(γ)ⁱ for i below \[C : Q\].
+    pub(crate) powers: Vec<E>,
 }
 
 impl Map<'_> {
-    fn value(&self, ctx: &mut Ctx, v: &CurveConstant) -> Res<E> {
+    pub(crate) fn value(&self, ctx: &mut Ctx, v: &CurveConstant) -> Res<E> {
         let qs = nf_prime::coordinates(&self.c, v)?;
         let mut out = self.target.zero();
         for (q, p) in qs.iter().zip(&self.powers) {
@@ -135,7 +137,7 @@ impl Map<'_> {
     }
 }
 
-fn map<'a>(ctx: &mut Ctx, c: Nf<'a>, target: Nf<'a>, image: &E) -> Res<Map<'a>> {
+pub(crate) fn map<'a>(ctx: &mut Ctx, c: Nf<'a>, target: Nf<'a>, image: &E) -> Res<Map<'a>> {
     target.check(image)?;
     let mu = &c.tower.level(1)?.modulus;
     let d = mu.degree() as usize;

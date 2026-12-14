@@ -50,6 +50,9 @@ pub struct NormalCertificate {
     pub infinity_inverse: Vec<Vec<CurveScalar>>,
 }
 
+/// A matrix over C(x) or C(u), by rows.
+pub type ScalarMatrix = Vec<Vec<CurveScalar>>;
+
 /// The certificate (module docs).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Obstruction {
@@ -215,16 +218,15 @@ fn system(
     Ok((b, a))
 }
 
-/// Checks the bases: F (η in O_fin) polynomial with a polynomial inverse; N (x^(−δᵢ)ηᵢ in O_∞) and its inverse in
-/// C\[u\]_(u).
-pub fn check_normal(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve, o: &NormalCertificate) -> Res<()> {
-    let n = curve.coordinates.degree;
-    demand(
-        o.normal.len() == n && o.weights.len() == n && o.finite_inverse.len() == n && o.infinity_inverse.len() == n,
-        FAIL,
-        "normal basis dimensions",
-    )?;
-    let (f, u) = (&s.scalar, &s.chart);
+/// The normal basis's coordinates: ηᵢ in O_fin's basis (polynomial, checked) and x^(−δᵢ)·ηᵢ in O_∞'s basis (in
+/// C\[u\]_(u), checked), rows by i; G15c reduces them at a prime.
+pub fn normal_matrices(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    o: &NormalCertificate,
+) -> Res<(ScalarMatrix, ScalarMatrix)> {
+    let n = o.normal.len();
     let mut fin = Vec::with_capacity(n);
     let mut inf = Vec::with_capacity(n);
     for (eta, d) in o.normal.iter().zip(&o.weights) {
@@ -241,6 +243,20 @@ pub fn check_normal(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve,
         demand(row.iter().all(|v| local(s, v)), FAIL, "normal basis in O_∞")?;
         inf.push(row);
     }
+    Ok((fin, inf))
+}
+
+/// Checks the bases: F (η in O_fin) polynomial with a polynomial inverse; N (x^(−δᵢ)ηᵢ in O_∞) and its inverse in
+/// C\[u\]_(u).
+pub fn check_normal(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve, o: &NormalCertificate) -> Res<()> {
+    let n = curve.coordinates.degree;
+    demand(
+        o.normal.len() == n && o.weights.len() == n && o.finite_inverse.len() == n && o.infinity_inverse.len() == n,
+        FAIL,
+        "normal basis dimensions",
+    )?;
+    let (f, u) = (&s.scalar, &s.chart);
+    let (fin, inf) = normal_matrices(ctx, s, curve, o)?;
     for (i, row) in fin.iter().enumerate() {
         for j in 0..n {
             let mut acc = f.zero();

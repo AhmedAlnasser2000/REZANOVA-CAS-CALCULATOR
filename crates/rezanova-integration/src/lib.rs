@@ -113,6 +113,15 @@
 //!   unramified poles, ramified places by Kummer–Dedekind), their residues and their ideals by bases;
 //! - L41 [`alg_residue_divisors`] (PORT4 G15b): the residue divisors certified (the poles, C exact, C → C′, the
 //!   components on both charts, the rational relations, degree zero), the input of G15c's non-torsion proof;
+//! - L42 [`alg_katz`] (PORT4 G15c): a prime of C′ (Rabin's evidence, a simple factor: e = 1 < p − 1) and the curve
+//!   reduced there from the proof's own data (both orders' tables, G15a's maximality re-checked over F_q, the normal
+//!   basis kept with its weights: good reduction);
+//! - L43 [`alg_fq_class`] (PORT4 G15c): divisor classes on the reduced curve, certified by memberships and one rank
+//!   (the components specialized, products, Hess's reduction steps along r·(x)∞, N·D̄ principal or not);
+//! - L44 [`alg_fq_chain`] (PORT4 G15c): their producer by linear algebra over F_q (Riemann–Roch spaces as kernels, the
+//!   colon, the components' integral bases by p-adic saturation);
+//! - L45 [`alg_non_torsion`] (PORT4 G15c): kind 12's non-torsion reason (two primes with Katz's injectivity; a torsion
+//!   bound in genus one over fields of degree at most three);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -224,6 +233,8 @@ pub mod alg_differential;
 pub mod alg_divisor;
 pub mod alg_embed;
 pub mod alg_factor;
+pub mod alg_fq_chain;
+pub mod alg_fq_class;
 pub mod alg_genus_zero;
 pub mod alg_geometry;
 pub mod alg_hermite;
@@ -232,6 +243,7 @@ pub mod alg_hyper_class;
 pub mod alg_hyper_torsion;
 pub mod alg_ideal;
 pub mod alg_infinity;
+pub mod alg_katz;
 pub mod alg_lattice;
 pub mod alg_local;
 pub mod alg_log_term;
@@ -239,6 +251,7 @@ pub mod alg_matrix;
 pub mod alg_maximal;
 pub mod alg_model;
 pub mod alg_models;
+pub mod alg_non_torsion;
 pub mod alg_obstruction;
 pub mod alg_order;
 pub mod alg_place;

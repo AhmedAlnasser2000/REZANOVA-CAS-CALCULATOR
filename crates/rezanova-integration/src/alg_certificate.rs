@@ -38,11 +38,12 @@ use crate::alg_lattice::Lattice;
 use crate::alg_log_term::{log_inputs, split_extension};
 use crate::alg_matrix::Matrix;
 use crate::alg_maximal::{Maximality, certify_maximality, verify_maximality};
+use crate::alg_non_torsion::{NonTorsion, Prefer, certify_non_torsion, verify_non_torsion};
 use crate::alg_obstruction::{Obstruction, certify_obstruction, holomorphic, verify_obstruction};
 use crate::alg_primitive::{native_primitive, primitive};
 use crate::alg_proof::{LogPart, ProofConstants, embed, native_log_part, proof_constants, remainder, trace_log_part};
 use crate::algebraic::{Alg, AlgebraicTower, Irreducibility, RationalFunctions};
-use crate::execution::{Code, Ctx, Res, demand, fail};
+use crate::execution::{Code, Ctx, Res, demand};
 use crate::field::RationalField;
 use crate::field::Ring;
 use crate::irreducible::find_shortcut;
@@ -98,16 +99,18 @@ pub struct CurveProof {
 }
 
 /// Why an integral is not elementary.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub enum Reason {
     /// A nonzero holomorphic remainder after the log part.
     Holomorphic(LogPart),
     /// Principal parts at infinity that no function removes.
     Infinity(Box<Obstruction>),
+    /// A residue divisor that is not torsion (PORT4 G15c).
+    NonTorsion(Box<NonTorsion>),
 }
 
 /// The answer.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub enum ProofAnswer {
     /// An antiderivative (kind 11).
     Elementary(LogPart),
@@ -230,6 +233,7 @@ pub fn check_proof(ctx: &mut Ctx, problem: &AlgebraicProblem, proof: &AlgebraicP
                     demand(holomorphic(ctx, &s, &curve, &phi)?, FAIL, "a holomorphic remainder")
                 }
                 Reason::Infinity(o) => verify_obstruction(ctx, &s, &curve, &proof.input, o),
+                Reason::NonTorsion(nt) => verify_non_torsion(ctx, &s, &curve, c, &proof.input, nt),
             }
         }
     }
@@ -273,10 +277,25 @@ pub fn prove(
     ctx: &mut Ctx,
     s: &CurveSetting<'_>,
     curve: &AlgebraicCurve,
+    geometry: &CurveGeometry,
+    reducer: &Reducer,
+    input: &Alg<Element>,
+    decision: &Decision,
+) -> Res<AlgebraicProof> {
+    prove_by(ctx, s, curve, geometry, reducer, input, decision, Prefer::Primes)
+}
+
+/// [`prove`], a non-torsion answer by the preferred route (G15c's harness proves both routes).
+#[allow(clippy::too_many_arguments)]
+pub fn prove_by(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
     _geometry: &CurveGeometry,
     reducer: &Reducer,
     input: &Alg<Element>,
     decision: &Decision,
+    prefer: Prefer,
 ) -> Res<AlgebraicProof> {
     let constants = proof_constants(s)?;
     let answer = {
@@ -295,8 +314,10 @@ pub fn prove(
                 let o = certify_obstruction(ctx, s, curve, reduction, &reducer.normal)?;
                 ProofAnswer::NotElementary(curve_proof(ctx, s, curve)?, Reason::Infinity(Box::new(o)))
             }
-            Decision::NonTorsion(_) => {
-                return fail(Code::Unsupported, "a non-torsion proof (PORT4 G15c)");
+            Decision::NonTorsion(path) => {
+                let c = curve_proof(ctx, s, curve)?;
+                let nt = certify_non_torsion(ctx, s, curve, &c, &reducer.normal, path, prefer)?;
+                ProofAnswer::NotElementary(c, Reason::NonTorsion(Box::new(nt)))
             }
         }
     };
