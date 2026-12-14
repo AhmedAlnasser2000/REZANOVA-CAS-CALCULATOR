@@ -37,6 +37,19 @@ const FAIL: Code = Code::VerificationFailed;
 
 type P = Poly<CurveConstant>;
 
+/// A normal basis with its unimodularity certificates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NormalCertificate {
+    /// ηᵢ.
+    pub normal: Vec<Alg<Element>>,
+    /// δᵢ ≥ 0.
+    pub weights: Vec<u64>,
+    /// The inverse of the η's coordinates in O_fin's basis (rows: ηᵢ), over C\[x\].
+    pub finite_inverse: PolyMatrix,
+    /// The inverse of the x^(−δᵢ)ηᵢ's coordinates in O_∞'s basis, over C\[u\]_(u).
+    pub infinity_inverse: Vec<Vec<CurveScalar>>,
+}
+
 /// The certificate (module docs).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Obstruction {
@@ -48,14 +61,8 @@ pub struct Obstruction {
     pub denominator: P,
     /// gcd(D, D′) = 1.
     pub separable: Bezout<CurveConstant>,
-    /// ηᵢ.
-    pub normal: Vec<Alg<Element>>,
-    /// δᵢ ≥ 0.
-    pub weights: Vec<u64>,
-    /// The inverse of the η's coordinates in O_fin's basis (rows: ηᵢ), over C\[x\].
-    pub finite_inverse: PolyMatrix,
-    /// The inverse of the x^(−δᵢ)ηᵢ's coordinates in O_∞'s basis, over C\[u\]_(u).
-    pub infinity_inverse: Vec<Vec<CurveScalar>>,
+    /// The normal basis.
+    pub normal: NormalCertificate,
     /// c.
     pub witness: Vec<CurveConstant>,
 }
@@ -171,25 +178,25 @@ fn system(
 ) -> Res<(Vec<CurveConstant>, Vec<Vec<CurveConstant>>)> {
     let x = x_power(ctx, s, 1)?;
     let xr = s.owner.mul(ctx, &x, &o.remainder)?;
-    let rho = normal_coordinates(ctx, s, curve, &o.finite_inverse, &xr)?;
+    let rho = normal_coordinates(ctx, s, curve, &o.normal.finite_inverse, &xr)?;
     let mut k0 = 0i64;
-    for (v, d) in rho.iter().zip(&o.weights) {
+    for (v, d) in rho.iter().zip(&o.normal.weights) {
         if let Some(e) = degree(v) {
             k0 = k0.max(e + *d as i64);
         }
     }
     let mut columns = Vec::new();
-    for (eta, d) in o.normal.iter().zip(&o.weights) {
+    for (eta, d) in o.normal.normal.iter().zip(&o.normal.weights) {
         for t in 0..=(k0 - *d as i64).max(-1) {
             let xt = x_power(ctx, s, t)?;
             let g = s.owner.mul(ctx, &xt, eta)?;
             let dg = differentiate(ctx, s.owner.tower, s.owner.h, &g)?.value;
             let xdg = s.owner.mul(ctx, &x, &dg)?;
-            columns.push(normal_coordinates(ctx, s, curve, &o.finite_inverse, &xdg)?);
+            columns.push(normal_coordinates(ctx, s, curve, &o.normal.finite_inverse, &xdg)?);
         }
     }
     let (mut b, mut a) = (Vec::new(), Vec::new());
-    for (i, d) in o.weights.iter().enumerate() {
+    for (i, d) in o.normal.weights.iter().enumerate() {
         let bi = principal(ctx, s, &rho[i], *d)?;
         let mut cols = Vec::with_capacity(columns.len());
         for c in &columns {
@@ -210,7 +217,7 @@ fn system(
 
 /// Checks the bases: F (η in O_fin) polynomial with a polynomial inverse; N (x^(−δᵢ)ηᵢ in O_∞) and its inverse in
 /// C\[u\]_(u).
-fn check_normal(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve, o: &Obstruction) -> Res<()> {
+pub fn check_normal(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve, o: &NormalCertificate) -> Res<()> {
     let n = curve.coordinates.degree;
     demand(
         o.normal.len() == n && o.weights.len() == n && o.finite_inverse.len() == n && o.infinity_inverse.len() == n,
@@ -301,7 +308,7 @@ pub fn verify_obstruction(
         FAIL,
         "obstruction: simple finite poles",
     )?;
-    check_normal(ctx, s, curve, o)?;
+    check_normal(ctx, s, curve, &o.normal)?;
     let (b, a) = system(ctx, s, curve, o)?;
     demand(o.witness.len() == b.len(), FAIL, "obstruction: witness length")?;
     let c = &s.c;
@@ -373,19 +380,13 @@ fn inconsistency(
     fail(FAIL, "obstruction: the system at infinity is consistent")
 }
 
-/// The certificate from G11's reduction that stopped at infinity and the curve's normal basis (producer).
-pub fn certify_obstruction(
+/// The normal basis with its unimodularity certificates (producer).
+pub fn normal_certificate(
     ctx: &mut Ctx,
     s: &CurveSetting<'_>,
     curve: &AlgebraicCurve,
-    reduction: &crate::alg_infinity::DifferentialReduction,
     normal: &crate::alg_infinity::NormalBasis,
-) -> Res<Obstruction> {
-    let hermite = &reduction.hermite;
-    let r = &s.scalar.ring;
-    let d = crate::poly::monic(ctx, r, &hermite.remainder_denominator)?;
-    let dd = r.derivative(ctx, &d)?;
-    let separable = extended_gcd(ctx, r, &d, &dd)?;
+) -> Res<NormalCertificate> {
     let n = curve.coordinates.degree;
     let weights: Vec<u64> = normal.weights.iter().map(|w| *w as u64).collect();
     let f = &s.scalar;
@@ -414,15 +415,33 @@ pub fn certify_obstruction(
         }
         finite_inverse.push(out);
     }
+    Ok(NormalCertificate {
+        normal: normal.basis.clone(),
+        weights,
+        finite_inverse,
+        infinity_inverse: ii,
+    })
+}
+
+/// The certificate from G11's reduction that stopped at infinity and the curve's normal basis (producer).
+pub fn certify_obstruction(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    reduction: &crate::alg_infinity::DifferentialReduction,
+    normal: &crate::alg_infinity::NormalBasis,
+) -> Res<Obstruction> {
+    let hermite = &reduction.hermite;
+    let r = &s.scalar.ring;
+    let d = crate::poly::monic(ctx, r, &hermite.remainder_denominator)?;
+    let dd = r.derivative(ctx, &d)?;
+    let separable = extended_gcd(ctx, r, &d, &dd)?;
     let mut o = Obstruction {
         field_part: hermite.field_part.clone(),
         remainder: hermite.remainder.clone(),
         denominator: d,
         separable,
-        normal: normal.basis.clone(),
-        weights,
-        finite_inverse,
-        infinity_inverse: ii,
+        normal: normal_certificate(ctx, s, curve, normal)?,
         witness: Vec::new(),
     };
     let (b, a) = system(ctx, s, curve, &o)?;

@@ -4,7 +4,8 @@
 //! L7 (G3): Rust's own proof formats. Version 1 holds a verified rational antiderivative with its derivative
 //! certificate (owner decisions, 2026-12-03: compact binary; answer plus certificate), and since PORT2 G3a a verified
 //! exponential antiderivative (kind 2, [`exp`]) and since G3b a non-elementarity proof (kinds 3 and 4, [`negative`]).
-//! PORT3's tower proofs are kinds 5 to 10 ([`tower`]); PORT4 G15a's algebraic proofs kinds 11 and 12 ([`algebraic`]).
+//! PORT3's tower proofs are kinds 5 to 10 ([`tower`]); PORT4 G15a's algebraic proofs kinds 11 and 12 ([`algebraic`],
+//! with [`alg_wire`]); G15b's residue divisors a piece of kind 12 ([`residues`]).
 //!
 //! **The layout:**
 //! - the header: the magic number `RZNI`, then the format version and the kind (varints);
@@ -20,6 +21,7 @@
 //! separately supplied input. It never reruns a producer: no Hermite, no LRT, no inverse computation. Old
 //! TypeScript artifacts are not read; their problems are solved again (PORT-DESIGN1 §5).
 
+pub mod alg_wire;
 pub mod algebraic;
 pub mod decode;
 pub mod decode_answers;
@@ -29,6 +31,7 @@ pub mod encode_answers;
 pub mod encode_rde;
 pub mod exp;
 pub mod negative;
+pub mod residues;
 pub mod tower;
 pub mod tree;
 pub mod wire;

@@ -28,7 +28,8 @@
 //   primitives and genus-zero route (port4-g11.jsonl, `kind` 37; port4-g11r.jsonl, `kind` 38), PORT4 G12's divisor
 //   specialization and torsion (port4-g12.jsonl, `kind` 39; port4-g12r.jsonl, `kind` 40), and PORT4 G13's algebraic
 //   decision (port4-g13.jsonl, `kind` 41; port4-g13r.jsonl, `kind` 42), and PORT4 G15a's proof round trips over the
-//   same files (`kind` 43 and 44: elementary, holomorphic, infinity and non-torsion counts).
+//   same files (`kind` 43 and 44: elementary, holomorphic, infinity and non-torsion counts), and PORT4 G15b's
+//   residue-divisor round trips over them (`kind` 45 and 46: problems, components and divisors).
 // The module imports its memory (the shared loader's convention, PORT4 G1); this gives it one with the loader's
 // maximum for Integration, 1 GiB, and a preview listener.
 // With --product, it checks the product module instead (built without `harness`, the module the app loads): it
@@ -260,19 +261,21 @@ for (const [kind, file, key] of [[26, 'port4-g4.jsonl', 'port4-g4 '], [27, 'port
 // PORT4 G11's differentials, reductions, residues, primitives and genus-zero route (`kind` 37, the recorded ones
 // `kind` 38); PORT4 G12's divisor specialization and torsion (`kind` 39, the recorded ones `kind` 40); PORT4 G13's
 // algebraic decision (`kind` 41, the recorded ones `kind` 42); identical, better, both stop. PORT4 G15a's proof round
-// trips over G13's files (`kind` 43 and 44, keys `port4-g15a` and `port4-g15ar`).
+// trips over G13's files (`kind` 43 and 44, keys `port4-g15a` and `port4-g15ar`); PORT4 G15b's residue divisors
+// (`kind` 45 and 46, keys `port4-g15b` and `port4-g15br`).
 for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b '], [30, 'port4-g7.jsonl', 'port4-g7 '],
   [31, 'port4-g8.jsonl', 'port4-g8 '], [32, 'port4-g8r.jsonl', 'port4-g8r '], [33, 'port4-g9.jsonl', 'port4-g9 '],
   [34, 'port4-g9r.jsonl', 'port4-g9r '], [35, 'port4-g10.jsonl', 'port4-g10 '], [36, 'port4-g10r.jsonl', 'port4-g10r '],
   [37, 'port4-g11.jsonl', 'port4-g11 '], [38, 'port4-g11r.jsonl', 'port4-g11r '], [39, 'port4-g12.jsonl', 'port4-g12 '],
   [40, 'port4-g12r.jsonl', 'port4-g12r '], [41, 'port4-g13.jsonl', 'port4-g13 '], [42, 'port4-g13r.jsonl', 'port4-g13r '],
-  [43, 'port4-g13.jsonl', 'port4-g15a '], [44, 'port4-g13r.jsonl', 'port4-g15ar ']]) {
+  [43, 'port4-g13.jsonl', 'port4-g15a '], [44, 'port4-g13r.jsonl', 'port4-g15ar '],
+  [45, 'port4-g13.jsonl', 'port4-g15b '], [46, 'port4-g13r.jsonl', 'port4-g15br ']]) {
   const started = performance.now();
   const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, file), 'utf8')), kind);
   const ms = performance.now() - started;
   const want = readFileSync(path.join(vectors, 'records-digest.txt'), 'utf8').split('\n').find(l => l.startsWith(key))?.slice(key.length);
   if (status !== 0 || decoder.decode(out) !== want) fail(`${file}: status ${status}: ${decoder.decode(out).slice(0, 600)}, expected ${want}`);
-  else replayed.push(`${file} ${want} (${kind >= 43 ? 'elementary, holomorphic, infinity, non-torsion' : 'identical, better, both stop'}) in ${ms.toFixed(0)} ms`);
+  else replayed.push(`${file} ${want} (${kind >= 45 ? 'problems, components, divisors' : kind >= 43 ? 'elementary, holomorphic, infinity, non-torsion' : 'identical, better, both stop'}) in ${ms.toFixed(0)} ms`);
 }
 
 // Typed outcomes for bad input, and the module still solves afterwards.

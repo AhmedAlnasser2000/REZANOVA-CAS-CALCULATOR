@@ -26,17 +26,13 @@ use crate::alg_proof::{LogPart, ProofConstants, ProofFactor, ProofTerm};
 use crate::algebraic::{Alg, AlgebraicTower, Irreducibility, RationalFunctions};
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::RationalField;
-use crate::nf_proof::{
-    AlgebraicFactorization, FactorRoute, GcdWitness, Norm, PointProof, PolynomialResultant, PolynomialResultantProof,
-    Resultant, ResultantProof, Step, TragerComponent,
-};
-use crate::poly::{Bezout, Poly, PolyRing};
+use crate::poly::{Bezout, Poly};
 use crate::rational_function::Fraction;
 use crate::tower::Element;
-use crate::tower_factor::TowerFactorization;
 
-use super::decode::{self as d, BAD, each, items, natural, optional, seq, tagged, text};
-use super::encode::{self as e, N, list, null, num, signed};
+use super::alg_wire::{self as w, matrix, read_matrix};
+use super::decode::{self as d, BAD, each, items, natural, tagged, text};
+use super::encode::{self as e, N, list, num, signed};
 use super::tree;
 use super::wire::Bounds;
 
@@ -47,74 +43,48 @@ pub const KIND_ALGEBRAIC_NONELEMENTARY: u64 = 12;
 
 type K = AlgebraicTower<RationalFunctions>;
 type C = AlgebraicTower<RationalField>;
-type Fact = AlgebraicFactorization<Alg<Element>, TowerFactorization>;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Values.
+// Values (through [`super::alg_wire`]).
 
 fn alg(a: &Alg<Element>) -> N {
-    match a {
-        Alg::Base(v) => e::el(v),
-        Alg::Ext(p) => list(p.coefficients().iter().map(alg).collect()),
-    }
+    w::alg::<RationalFunctions>(a)
 }
 
 fn kpoly(p: &Poly<Alg<Element>>) -> N {
-    list(p.coefficients().iter().map(alg).collect())
+    w::kpoly::<RationalFunctions>(p)
 }
 
 fn nf(a: &CurveConstant) -> N {
-    match a {
-        Alg::Base(q) => e::rational(q),
-        Alg::Ext(p) => list(p.coefficients().iter().map(nf).collect()),
-    }
+    w::alg::<RationalField>(a)
 }
 
 fn nfpoly(p: &Poly<CurveConstant>) -> N {
-    list(p.coefficients().iter().map(nf).collect())
+    w::kpoly::<RationalField>(p)
 }
 
 fn read_alg(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Alg<Element>> {
-    if h == 0 {
-        return Ok(Alg::Base(d::el(n, 1, "a value of Q(x)")?));
-    }
-    let p = read_kpoly(ctx, t, h - 1, n)?;
-    let a = Alg::Ext(p);
-    t.field(h)?.check(&a)?;
-    Ok(a)
+    w::read_alg(ctx, t, h, n)
 }
 
 fn read_kpoly(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Poly<Alg<Element>>> {
-    let cs = each(n, "a polynomial over K", |x| read_alg(ctx, t, h, x))?;
-    PolyRing::new(t.field(h)?, "z")?.make(ctx, cs)
+    w::read_kpoly(ctx, t, h, n)
 }
 
 fn read_nf(ctx: &mut Ctx, c: &C, h: usize, n: &N) -> Res<CurveConstant> {
-    if h == 0 {
-        return Ok(Alg::Base(d::rational(n, "a rational")?));
-    }
-    let cs = each(n, "a value of C", |x| read_nf(ctx, c, h - 1, x))?;
-    let a = Alg::Ext(PolyRing::new(c.field(h - 1)?, "z")?.make(ctx, cs)?);
-    c.field(h)?.check(&a)?;
-    Ok(a)
+    w::read_alg(ctx, c, h, n)
 }
 
 fn read_nfpoly(ctx: &mut Ctx, c: &C, n: &N) -> Res<Poly<CurveConstant>> {
-    let cs = each(n, "a polynomial over C", |x| read_nf(ctx, c, 1, x))?;
-    PolyRing::new(c.top(), "z")?.make(ctx, cs)
+    w::read_kpoly(ctx, c, 1, n)
 }
 
 fn bezout(b: &Bezout<CurveConstant>) -> N {
-    list(alloc::vec![nfpoly(&b.gcd), nfpoly(&b.s), nfpoly(&b.t)])
+    w::bezout::<RationalField>(b)
 }
 
 fn read_bezout(ctx: &mut Ctx, c: &C, n: &N) -> Res<Bezout<CurveConstant>> {
-    let x = items(n, 3, "a Bézout identity over C")?;
-    Ok(Bezout {
-        gcd: read_nfpoly(ctx, c, &x[0])?,
-        s: read_nfpoly(ctx, c, &x[1])?,
-        t: read_nfpoly(ctx, c, &x[2])?,
-    })
+    w::read_bezout(ctx, c, 1, n)
 }
 
 fn scalar(v: &CurveScalar) -> N {
@@ -134,313 +104,16 @@ fn read_scalar(ctx: &mut Ctx, c: &C, variable: &str, n: &N) -> Res<CurveScalar> 
     Ok(v)
 }
 
-fn matrix<T>(m: &[Vec<T>], f: impl Fn(&T) -> N) -> N {
-    list(m.iter().map(|row| list(row.iter().map(&f).collect())).collect())
-}
-
-fn read_matrix<T>(n: &N, mut f: impl FnMut(&N) -> Res<T>) -> Res<Vec<Vec<T>>> {
-    each(n, "a matrix", |row| each(row, "a matrix row", &mut f))
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Trager's evidence over the tower (heights of the coefficients given).
-
-fn route(r: FactorRoute) -> &'static str {
-    match r {
-        FactorRoute::Linear => "linear",
-        FactorRoute::Base => "base",
-        FactorRoute::Algebraic => "algebraic",
-        FactorRoute::Deflated => "deflated",
-    }
-}
-
-fn gcd_witness(w: &GcdWitness<Alg<Element>>) -> N {
-    match w {
-        GcdWitness::Bezout(b) => list(alloc::vec![e::text("bezout"), kpoly(&b.gcd), kpoly(&b.s), kpoly(&b.t)]),
-        GcdWitness::Modular {
-            quotient_a,
-            quotient_b,
-            prime,
-            trial,
-            images,
-        } => list(alloc::vec![
-            e::text("modular"),
-            kpoly(quotient_a),
-            kpoly(quotient_b),
-            num(*prime),
-            num(*trial),
-            list(
-                images
-                    .iter()
-                    .map(|m| list(m.iter().map(|v| list(v.iter().map(|&x| num(x)).collect())).collect()))
-                    .collect()
-            ),
-        ]),
-    }
-}
-
-fn read_gcd_witness(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<GcdWitness<Alg<Element>>> {
-    const WHAT: &str = "a GCD witness";
-    let (tag, r) = tagged(n, WHAT)?;
-    match (tag, r.len()) {
-        ("bezout", 3) => Ok(GcdWitness::Bezout(Bezout {
-            gcd: read_kpoly(ctx, t, h, &r[0])?,
-            s: read_kpoly(ctx, t, h, &r[1])?,
-            t: read_kpoly(ctx, t, h, &r[2])?,
-        })),
-        ("modular", 5) => {
-            let images = each(&r[4], WHAT, |m| each(m, WHAT, |v| d::naturals(v, WHAT)))?;
-            let Ok(images) = <[Vec<Vec<u64>>; 3]>::try_from(images) else {
-                return fail(BAD, WHAT);
-            };
-            Ok(GcdWitness::Modular {
-                quotient_a: read_kpoly(ctx, t, h, &r[0])?,
-                quotient_b: read_kpoly(ctx, t, h, &r[1])?,
-                prime: natural(&r[2], WHAT)?,
-                trial: natural(&r[3], WHAT)?,
-                images,
-            })
-        }
-        _ => fail(BAD, WHAT),
-    }
-}
-
-fn resultant(r: &Resultant<Alg<Element>>) -> N {
-    let proof = match &r.proof {
-        ResultantProof::Boundary => null(),
-        ResultantProof::Sequence(steps) => list(
-            steps
-                .iter()
-                .map(|s| {
-                    let rest = s
-                        .remainder
-                        .as_ref()
-                        .map_or_else(null, |(c, p)| list(alloc::vec![alg(c), kpoly(p)]));
-                    list(alloc::vec![kpoly(&s.quotient), rest])
-                })
-                .collect(),
-        ),
-    };
-    list(alloc::vec![
-        kpoly(&r.input_a),
-        kpoly(&r.input_b),
-        alg(&r.resultant),
-        proof
-    ])
-}
-
-fn read_resultant(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Resultant<Alg<Element>>> {
-    const WHAT: &str = "a resultant";
-    let x = items(n, 4, WHAT)?;
-    let proof = match optional(&x[3], |s| {
-        each(s, WHAT, |step| {
-            let y = items(step, 2, WHAT)?;
-            let remainder = optional(&y[1], |r| {
-                let z = items(r, 2, WHAT)?;
-                Ok((read_alg(ctx, t, h, &z[0])?, read_kpoly(ctx, t, h, &z[1])?))
-            })?;
-            Ok(Step {
-                quotient: read_kpoly(ctx, t, h, &y[0])?,
-                remainder,
-            })
-        })
-    })? {
-        None => ResultantProof::Boundary,
-        Some(steps) => ResultantProof::Sequence(steps),
-    };
-    Ok(Resultant {
-        input_a: read_kpoly(ctx, t, h, &x[0])?,
-        input_b: read_kpoly(ctx, t, h, &x[1])?,
-        resultant: read_alg(ctx, t, h, &x[2])?,
-        proof,
-    })
-}
-
-fn nested(p: &Poly<Poly<Alg<Element>>>) -> N {
-    list(p.coefficients().iter().map(kpoly).collect())
-}
-
-fn read_nested(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Poly<Poly<Alg<Element>>>> {
-    let cs = each(n, "a polynomial of polynomials", |x| read_kpoly(ctx, t, h, x))?;
-    let inner = PolyRing::new(t.field(h)?, "y")?;
-    PolyRing::new(inner, "t")?.make(ctx, cs)
-}
-
-fn norm(m: &Norm<Alg<Element>>) -> N {
-    let r = &m.resultant;
-    let proof = match &r.proof {
-        PolynomialResultantProof::Boundary => null(),
-        PolynomialResultantProof::Points { bound, points } => list(alloc::vec![
-            num(*bound as u64),
-            list(
-                points
-                    .iter()
-                    .map(|p| list(alloc::vec![e::int(p.point.clone()), resultant(&p.proof)]))
-                    .collect()
-            ),
-        ]),
-    };
-    list(alloc::vec![
-        kpoly(&m.input),
-        kpoly(&m.value),
-        nested(&r.input_a),
-        nested(&r.input_b),
-        kpoly(&r.resultant),
-        proof
-    ])
-}
-
-fn read_norm(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Norm<Alg<Element>>> {
-    const WHAT: &str = "a norm";
-    let x = items(n, 6, WHAT)?;
-    let proof = match optional(&x[5], |p| {
-        let y = items(p, 2, WHAT)?;
-        let points = each(&y[1], WHAT, |q| {
-            let z = items(q, 2, WHAT)?;
-            Ok(PointProof {
-                point: d::integer(&z[0], WHAT)?,
-                proof: read_resultant(ctx, t, h - 1, &z[1])?,
-            })
-        })?;
-        Ok((d::size(&y[0], WHAT)?, points))
-    })? {
-        None => PolynomialResultantProof::Boundary,
-        Some((bound, points)) => PolynomialResultantProof::Points { bound, points },
-    };
-    Ok(Norm {
-        input: read_kpoly(ctx, t, h, &x[0])?,
-        value: read_kpoly(ctx, t, h - 1, &x[1])?,
-        resultant: PolynomialResultant {
-            input_a: read_nested(ctx, t, h - 1, &x[2])?,
-            input_b: read_nested(ctx, t, h - 1, &x[3])?,
-            resultant: read_kpoly(ctx, t, h - 1, &x[4])?,
-            proof,
-        },
-    })
-}
-
-fn factorization(f: &Fact) -> N {
-    let factors = f
-        .factors
-        .iter()
-        .map(|(p, m)| list(alloc::vec![kpoly(p), num(*m)]))
-        .collect();
-    let components = f
-        .components
-        .iter()
-        .map(|c| {
-            list(alloc::vec![
-                kpoly(&c.polynomial),
-                num(c.multiplicity),
-                num(c.shift),
-                norm(&c.norm),
-                gcd_witness(&c.separable),
-                factorization(&c.parent),
-                list(
-                    c.gcds
-                        .iter()
-                        .map(|(g, w)| list(alloc::vec![kpoly(g), gcd_witness(w)]))
-                        .collect()
-                ),
-            ])
-        })
-        .collect();
-    list(alloc::vec![
-        e::text(route(f.route)),
-        alg(&f.unit),
-        list(factors),
-        f.base.as_ref().map_or_else(null, e::tower_factorization),
-        list(components),
-        f.rest.as_deref().map_or_else(null, factorization),
-    ])
-}
-
-fn read_factorization(ctx: &mut Ctx, t: &K, h: usize, n: &N) -> Res<Fact> {
-    const WHAT: &str = "Trager's factorization";
-    let x = items(n, 6, WHAT)?;
-    let route = match text(&x[0], WHAT)? {
-        "linear" => FactorRoute::Linear,
-        "base" => FactorRoute::Base,
-        "algebraic" => FactorRoute::Algebraic,
-        "deflated" => FactorRoute::Deflated,
-        _ => return fail(BAD, WHAT),
-    };
-    let factors = each(&x[2], WHAT, |f| {
-        let y = items(f, 2, WHAT)?;
-        Ok((read_kpoly(ctx, t, h, &y[0])?, natural(&y[1], WHAT)?))
-    })?;
-    let base = optional(&x[3], |b| d::tower_factorization(ctx, b, 1))?;
-    let components = each(&x[4], WHAT, |c| {
-        demand(h >= 1, BAD, WHAT)?;
-        let y = items(c, 7, WHAT)?;
-        Ok(TragerComponent {
-            polynomial: read_kpoly(ctx, t, h, &y[0])?,
-            multiplicity: natural(&y[1], WHAT)?,
-            shift: natural(&y[2], WHAT)?,
-            norm: read_norm(ctx, t, h, &y[3])?,
-            separable: read_gcd_witness(ctx, t, h - 1, &y[4])?,
-            parent: Box::new(read_factorization(ctx, t, h - 1, &y[5])?),
-            gcds: each(&y[6], WHAT, |g| {
-                let z = items(g, 2, WHAT)?;
-                Ok((read_kpoly(ctx, t, h, &z[0])?, read_gcd_witness(ctx, t, h, &z[1])?))
-            })?,
-        })
-    })?;
-    let rest = optional(&x[5], |r| read_factorization(ctx, t, h, r))?.map(Box::new);
-    Ok(AlgebraicFactorization {
-        route,
-        unit: read_alg(ctx, t, h, &x[1])?,
-        factors,
-        base,
-        components,
-        rest,
-    })
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 // The towers.
 
-fn level_evidence(i: &Irreducibility<Element, TowerFactorization>) -> Res<N> {
-    Ok(match i {
-        Irreducibility::Linear => e::text("linear"),
-        Irreducibility::Base(f) => list(alloc::vec![e::text("base"), e::tower_factorization(f)]),
-        Irreducibility::Trager(f) => list(alloc::vec![e::text("trager"), factorization(f)]),
-        _ => return fail(Code::Unsupported, "a problem level admitted by construction"),
-    })
-}
-
 fn tower(t: &K) -> Res<N> {
-    let mut out = Vec::with_capacity(t.height());
-    for l in t.levels() {
-        out.push(list(alloc::vec![
-            e::text(&l.variable),
-            kpoly(&l.relation),
-            level_evidence(&l.irreducible)?,
-        ]));
-    }
-    Ok(list(out))
+    w::tower(t)
 }
 
 fn read_tower(ctx: &mut Ctx, n: &N) -> Res<K> {
-    const WHAT: &str = "a tower level";
     let mut t = AlgebraicTower::new(RationalFunctions::new(ctx)?);
-    for level in seq(n, "the tower")? {
-        let x = items(level, 3, WHAT)?;
-        let variable = String::from(text(&x[0], WHAT)?);
-        let h = t.height();
-        let relation = read_kpoly(ctx, &t, h, &x[1])?;
-        let irreducible = if text(&x[2], WHAT).ok() == Some("linear") {
-            Irreducibility::Linear
-        } else {
-            let (tag, r) = tagged(&x[2], WHAT)?;
-            match (tag, r.len()) {
-                ("base", 1) => Irreducibility::Base(d::tower_factorization(ctx, &r[0], 1)?),
-                ("trager", 1) => Irreducibility::Trager(Box::new(read_factorization(ctx, &t, h, &r[0])?)),
-                _ => return fail(BAD, WHAT),
-            }
-        };
-        t.extend_proven(ctx, &variable, relation, irreducible, &mut check_level)?;
-    }
+    w::read_levels(ctx, &mut t, n)?;
     Ok(t)
 }
 
@@ -630,10 +303,10 @@ fn obstruction(o: &Obstruction) -> N {
         alg(&o.remainder),
         nfpoly(&o.denominator),
         bezout(&o.separable),
-        list(o.normal.iter().map(alg).collect()),
-        list(o.weights.iter().map(|&w| num(w)).collect()),
-        poly_matrix(&o.finite_inverse),
-        matrix(&o.infinity_inverse, scalar),
+        list(o.normal.normal.iter().map(alg).collect()),
+        list(o.normal.weights.iter().map(|&w| num(w)).collect()),
+        poly_matrix(&o.normal.finite_inverse),
+        matrix(&o.normal.infinity_inverse, scalar),
         list(o.witness.iter().map(nf).collect()),
     ])
 }
@@ -647,10 +320,12 @@ fn read_obstruction(ctx: &mut Ctx, t: &K, c: &C, n: &N) -> Res<Obstruction> {
         remainder: read_alg(ctx, t, h, &x[1])?,
         denominator: read_nfpoly(ctx, c, &x[2])?,
         separable: read_bezout(ctx, c, &x[3])?,
-        normal: each(&x[4], WHAT, |v| read_alg(ctx, t, h, v))?,
-        weights: d::naturals(&x[5], WHAT)?,
-        finite_inverse: read_poly_matrix(ctx, c, &x[6])?,
-        infinity_inverse: read_matrix(&x[7], |v| read_scalar(ctx, c, "u", v))?,
+        normal: crate::alg_obstruction::NormalCertificate {
+            normal: each(&x[4], WHAT, |v| read_alg(ctx, t, h, v))?,
+            weights: d::naturals(&x[5], WHAT)?,
+            finite_inverse: read_poly_matrix(ctx, c, &x[6])?,
+            infinity_inverse: read_matrix(&x[7], |v| read_scalar(ctx, c, "u", v))?,
+        },
         witness: each(&x[8], WHAT, |v| read_nf(ctx, c, 1, v))?,
     })
 }

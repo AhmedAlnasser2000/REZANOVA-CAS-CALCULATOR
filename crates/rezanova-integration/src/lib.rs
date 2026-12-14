@@ -109,6 +109,10 @@
 //!   normal basis and one inconsistent linear system);
 //! - L39 [`alg_certificate`] (PORT4 G15a): the self-contained proof of an algebraic answer and its check with every
 //!   producer refused; the irreducibility shortcuts applied when it is built;
+//! - L40 [`alg_places`] (PORT4 G15b): components of residue divisors over C′ (residue classes by idempotents over the
+//!   unramified poles, ramified places by Kummer–Dedekind), their residues and their ideals by bases;
+//! - L41 [`alg_residue_divisors`] (PORT4 G15b): the residue divisors certified (the poles, C exact, C → C′, the
+//!   components on both charts, the rational relations, degree zero), the input of G15c's non-torsion proof;
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -238,11 +242,13 @@ pub mod alg_models;
 pub mod alg_obstruction;
 pub mod alg_order;
 pub mod alg_place;
+pub mod alg_places;
 pub mod alg_primitive;
 pub mod alg_proof;
 pub mod alg_quotient;
 pub mod alg_reduction;
 pub mod alg_residue;
+pub mod alg_residue_divisors;
 pub mod alg_residue_split;
 pub mod alg_rr;
 pub mod alg_space;
