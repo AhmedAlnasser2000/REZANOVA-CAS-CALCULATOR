@@ -31,14 +31,10 @@ fn certified(relation: &[&[i64]], input: &g13::Input) -> (usize, usize) {
         Decision::Elementary(p, _) | Decision::Holomorphic(p, ..) | Decision::NonTorsion(p) => p,
         _ => panic!("no residues"),
     };
-    let target = &path.split.splitting.target;
+    let (split, _, _) = path.split_route().unwrap();
+    let target = &split.splitting.target;
     let gamma = s.c.generator(c).unwrap();
-    let image = path
-        .split
-        .splitting
-        .embedding
-        .map(c, &s.c, &target.top(), &gamma)
-        .unwrap();
+    let image = split.splitting.embedding.map(c, &s.c, &target.top(), &gamma).unwrap();
     let cert = certify_residue_divisors(
         c,
         &s,
@@ -48,7 +44,7 @@ fn certified(relation: &[&[i64]], input: &g13::Input) -> (usize, usize) {
         &path.residues.denominator,
         target,
         &image,
-        &path.split.values,
+        &split.values,
     )
     .unwrap();
     let replay = &mut ctx();

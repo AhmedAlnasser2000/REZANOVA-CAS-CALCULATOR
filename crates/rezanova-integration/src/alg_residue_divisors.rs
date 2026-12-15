@@ -16,6 +16,10 @@
 //! - **The relations:** the components' residues in a Q-basis of their span (the first independent ones, an invertible
 //!   minor of their coordinates with its inverse), every residue's coordinates checked in C′, a common denominator M,
 //!   and per basis element the divisor Σ M·m·(component), of degree zero (checked).
+//! - **Over a rupture field** (PORT4 G16): C′ may be any field L ⊇ C, the classes then given by irreducible
+//!   polynomials over L ([`crate::alg_places`]); every component's value is its residues' normalized trace to L, so
+//!   the divisors are the trace divisors T_ψ of [`crate::alg_rupture`] (over the splitting field the trace is the
+//!   residue itself, and this is the certificate above).
 
 extern crate alloc;
 
@@ -28,7 +32,8 @@ use crate::alg_curve::{AlgebraicCurve, CurveConstant, CurveOrder, CurveSetting};
 use crate::alg_factor::{Factorization, factor, verify_factorization};
 use crate::alg_obstruction::{NormalCertificate, check_normal, normal_certificate};
 use crate::alg_places::{
-    Classes, E, IdealBasis, Moved, Nf, P, Prime, Ring1, V, certify_classes, certify_prime, check_classes, check_prime,
+    Classes, E, IdealBasis, Moved, Nf, P, Prime, Ring1, V, certify_classes, certify_polynomial_classes, certify_prime,
+    check_classes, check_prime,
 };
 use crate::algebraic::{Alg, AlgebraicTower};
 use crate::execution::{Code, Ctx, Res, demand, fail};
@@ -324,7 +329,17 @@ pub fn check_residue_divisors(
         Some(classes) => {
             demand(du.degree() >= 1, FAIL, "classes over a nonconstant D_u")?;
             let modulus = m.poly(ctx, &r, du)?;
-            degrees.extend(check_classes(ctx, &r, &tf, &modulus, &a, &dprime, classes, false)?);
+            degrees.extend(check_classes(
+                ctx,
+                &c.splitting,
+                &r,
+                &tf,
+                &modulus,
+                &a,
+                &dprime,
+                classes,
+                false,
+            )?);
         }
         None => demand(du.degree() == 0, FAIL, "D_u's classes")?,
     }
@@ -365,7 +380,17 @@ pub fn check_residue_divisors(
     match (&c.infinity_classes, &c.infinity_prime) {
         (Some(classes), None) => {
             demand(unramified, FAIL, "classes at an unramified infinity")?;
-            degrees.extend(check_classes(ctx, &ru, &ti, &u, &g, &ru.one(), classes, true)?);
+            degrees.extend(check_classes(
+                ctx,
+                &c.splitting,
+                &ru,
+                &ti,
+                &u,
+                &g,
+                &ru.one(),
+                classes,
+                true,
+            )?);
         }
         (None, Some(p)) => {
             demand(
@@ -446,6 +471,14 @@ pub fn check_residue_divisors(
 
 // ---- The producer. ----
 
+/// The class candidates: residue values in C′ (G15b), or monic irreducible polynomials over a rupture field (G16).
+pub enum Candidates<'v> {
+    /// Values.
+    Values(&'v [E]),
+    /// Polynomials.
+    Polynomials(&'v [P]),
+}
+
 /// The certificate for r with residue values among `values` (in C′ = `splitting`, C embedded by `embedding`), D the
 /// residues' squarefree denominator (producer).
 #[allow(clippy::too_many_arguments)]
@@ -459,6 +492,33 @@ pub fn certify_residue_divisors(
     splitting: &AlgebraicTower<RationalField>,
     image: &E,
     values: &[E],
+) -> Res<ResidueDivisors> {
+    certify_divisors(
+        ctx,
+        s,
+        curve,
+        normal,
+        remainder,
+        denominator,
+        splitting,
+        image,
+        Candidates::Values(values),
+    )
+}
+
+/// The certificate over any field ⊇ C (`splitting`), classes by `candidates` (producer). Over a rupture field the
+/// components' values are the residues' normalized traces, so the divisors are the trace divisors (PORT4 G16).
+#[allow(clippy::too_many_arguments)]
+pub fn certify_divisors(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    normal: &crate::alg_infinity::NormalBasis,
+    remainder: &Alg<Element>,
+    denominator: &Poly<CurveConstant>,
+    splitting: &AlgebraicTower<RationalField>,
+    image: &E,
+    candidates: Candidates<'_>,
 ) -> Res<ResidueDivisors> {
     let cr = &s.scalar.ring;
     let d = monic(ctx, cr, denominator)?;
@@ -479,11 +539,23 @@ pub fn certify_residue_divisors(
     let a = polys(ctx, &r, &m, &numerator)?;
     let g = constants(ctx, &ru, &m, &at_infinity)?;
     let dprime = m.poly(ctx, &r, &dd)?;
-    let mut candidates: Vec<E> = values.to_vec();
-    candidates.push(target.zero());
+    let classes = |ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, modulus: &P, a: &V, d: &P| -> Res<Classes> {
+        match &candidates {
+            Candidates::Values(values) => {
+                let mut c: Vec<E> = values.to_vec();
+                c.push(target.zero());
+                certify_classes(ctx, r, t, modulus, a, d, &c)
+            }
+            Candidates::Polynomials(polys) => {
+                let mut c: Vec<P> = polys.to_vec();
+                c.push(PolyRing::new(target, "t")?.x(ctx)?);
+                certify_polynomial_classes(ctx, splitting, r, t, modulus, a, d, &c)
+            }
+        }
+    };
     let finite_classes = if du.degree() >= 1 {
         let modulus = m.poly(ctx, &r, &du)?;
-        Some(certify_classes(ctx, &r, &tf, &modulus, &a, &dprime, &candidates)?)
+        Some(classes(ctx, &r, &tf, &modulus, &a, &dprime)?)
     } else {
         None
     };
@@ -511,10 +583,7 @@ pub fn certify_residue_divisors(
         .is_some_and(|v| !s.c.is_zero(v));
     let u = ru.x(ctx)?;
     let (infinity_classes, infinity_prime) = if unramified {
-        (
-            Some(certify_classes(ctx, &ru, &ti, &u, &g, &ru.one(), &candidates)?),
-            None,
-        )
+        (Some(classes(ctx, &ru, &ti, &u, &g, &ru.one())?), None)
     } else {
         (
             None,

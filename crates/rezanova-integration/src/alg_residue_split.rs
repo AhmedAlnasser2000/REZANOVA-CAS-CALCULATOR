@@ -20,7 +20,7 @@ use alloc::vec::Vec;
 use crate::alg_base_change::{BaseChange, base_change};
 use crate::alg_basis::Scope;
 use crate::alg_curve::{AlgebraicCurve, CurveSetting};
-use crate::alg_diff_residue::{DifferentialResidues, differential_residues};
+use crate::alg_diff_residue::{DifferentialResidues, Residue, differential_residues};
 use crate::alg_divisor::{Divisor, DivisorEntry, construct_divisor};
 use crate::alg_embed::Embedding;
 use crate::alg_ideal::Orders;
@@ -31,6 +31,7 @@ use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{RationalField, Ring};
 use crate::integer::igcd;
 use crate::linear::{LinearSystem, Outcome, solve_linear_system};
+use crate::nf_relative::NumberField;
 use crate::nf_split::{Splitting, split};
 use crate::rational::Rational;
 use crate::tower::Element;
@@ -73,7 +74,12 @@ impl ResidueSplitting {
     }
 }
 
-fn infinity_places(ctx: &mut Ctx, s: &CurveSetting<'_>, curve: &AlgebraicCurve) -> Res<alg_place::PlaceDecomposition> {
+/// The places at infinity of a curve (the decomposition over u).
+pub(crate) fn infinity_places(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+) -> Res<alg_place::PlaceDecomposition> {
     let u = s.chart.ring.x(ctx)?;
     let orders = Orders {
         finite: &curve.finite,
@@ -91,6 +97,18 @@ pub fn split_residues(
     original: &DifferentialResidues,
 ) -> Res<ResidueSplitting> {
     let splitting = split(ctx, s.constants_tower(), "residue", &original.polynomial)?;
+    split_residues_with(ctx, s, curve, scope, original, splitting)
+}
+
+/// [`split_residues`] with the residue polynomial's splitting field already computed.
+pub fn split_residues_with(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    scope: Scope,
+    original: &DifferentialResidues,
+    splitting: Splitting,
+) -> Res<ResidueSplitting> {
     let target = splitting.target.top();
     let identity = target.degree()? == s.c.degree()?;
     let (change, input, residues) = if identity {
@@ -167,11 +185,10 @@ pub struct ResidueRelations {
     pub divisors: Vec<Divisor>,
 }
 
-fn rational_columns(ctx: &mut Ctx, split: &ResidueSplitting) -> Res<Vec<Vec<Rational>>> {
-    let target = split.splitting.target.top();
-    let mut out = Vec::with_capacity(split.values.len());
-    for v in &split.values {
-        out.push(target.coordinates(ctx, v)?);
+fn rational_columns(ctx: &mut Ctx, field: &NumberField<'_>, values: &[Alg<Rational>]) -> Res<Vec<Vec<Rational>>> {
+    let mut out = Vec::with_capacity(values.len());
+    for v in values {
+        out.push(field.coordinates(ctx, v)?);
     }
     Ok(out)
 }
@@ -191,8 +208,27 @@ fn system(columns: &[&Vec<Rational>], rhs: Option<&Vec<Rational>>, rows: usize) 
 
 /// TypeScript's `combineAlgebraicResiduesWithin`, the divisors on the active curve (`active`, its setting).
 pub fn residue_relations(ctx: &mut Ctx, active: &CurveSetting<'_>, split: &ResidueSplitting) -> Res<ResidueRelations> {
-    let columns = rational_columns(ctx, split)?;
-    let rows = split.splitting.target.top().degree()?;
+    let field = split.splitting.target.top();
+    value_relations(ctx, active, &field, &split.residues.entries, &split.values)
+}
+
+/// The relations of one value per entry (in `field`, height one over Q): Gauss–Jordan's pivots, every value's
+/// coordinates in that basis, their common denominator m and per basis element Σ m·coordinate·P (degree zero) on the
+/// active curve. G11's residues over C′, or G16's normalized traces over a rupture field.
+pub fn value_relations(
+    ctx: &mut Ctx,
+    active: &CurveSetting<'_>,
+    field: &NumberField<'_>,
+    residues: &[Residue],
+    values: &[Alg<Rational>],
+) -> Res<ResidueRelations> {
+    demand(
+        residues.len() == values.len(),
+        Code::VerificationFailed,
+        "one relation value per residue entry",
+    )?;
+    let columns = rational_columns(ctx, field, values)?;
+    let rows = field.degree()?;
     let all: Vec<&Vec<Rational>> = columns.iter().collect();
     let elimination = solve_linear_system(ctx, &RationalField, &system(&all, None, rows))?;
     demand(
@@ -226,7 +262,7 @@ pub fn residue_relations(ctx: &mut Ctx, active: &CurveSetting<'_>, split: &Resid
     let mut divisors = Vec::with_capacity(basis_indices.len());
     for j in 0..basis_indices.len() {
         let mut entries = Vec::with_capacity(coordinates.len());
-        for (e, row) in split.residues.entries.iter().zip(&coordinates) {
+        for (e, row) in residues.iter().zip(&coordinates) {
             let q = &row[j];
             let k = crate::integer::iexact(ctx, &m, q.denominator())?;
             let k = crate::integer::imul(ctx, &k, q.numerator())?;
@@ -258,11 +294,26 @@ pub fn residue_relations(ctx: &mut Ctx, active: &CurveSetting<'_>, split: &Resid
 /// denominator.
 pub fn verify_residue_relations(ctx: &mut Ctx, split: &ResidueSplitting, proof: &ResidueRelations) -> Res<()> {
     let target = split.splitting.target.top();
-    for (value, row) in split.values.iter().zip(&proof.coordinates) {
+    verify_value_relations(ctx, &target, &split.values, proof)
+}
+
+/// [`verify_residue_relations`] for any values in `field` (the divisors are rebuilt by the caller).
+pub fn verify_value_relations(
+    ctx: &mut Ctx,
+    target: &NumberField<'_>,
+    values: &[Alg<Rational>],
+    proof: &ResidueRelations,
+) -> Res<()> {
+    demand(
+        values.len() == proof.coordinates.len(),
+        Code::VerificationFailed,
+        "one coordinate row per value",
+    )?;
+    for (value, row) in values.iter().zip(&proof.coordinates) {
         let mut acc = target.zero();
         for (q, &i) in row.iter().zip(&proof.basis_indices) {
             let k = target.rational(ctx, q)?;
-            let t = target.mul(ctx, &k, &split.values[i])?;
+            let t = target.mul(ctx, &k, &values[i])?;
             acc = target.add(ctx, &acc, &t)?;
         }
         demand(
@@ -271,7 +322,7 @@ pub fn verify_residue_relations(ctx: &mut Ctx, split: &ResidueSplitting, proof: 
             "residue native reconstruction over Q",
         )?;
     }
-    let columns = rational_columns(ctx, split)?;
+    let columns = rational_columns(ctx, target, values)?;
     let rows = target.degree()?;
     let basis: Vec<&Vec<Rational>> = proof.basis_indices.iter().map(|&i| &columns[i]).collect();
     let rank = solve_linear_system(ctx, &RationalField, &system(&basis, None, rows))?;

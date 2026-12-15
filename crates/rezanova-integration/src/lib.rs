@@ -304,6 +304,7 @@ pub mod alg_residue_split;
 pub mod alg_route_c;
 pub mod alg_route_d;
 pub mod alg_rr;
+pub mod alg_rupture;
 pub mod alg_space;
 pub mod alg_specialize;
 pub mod alg_subspace;

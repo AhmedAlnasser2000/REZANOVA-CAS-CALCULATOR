@@ -33,10 +33,10 @@ fn over_y(c: &mut Ctx, s: &CurveSetting<'_>, p: &[i64], q: &[i64]) -> Alg<Elemen
     s.owner.exact_divide(c, &p, &d).unwrap()
 }
 
-type Input = dyn Fn(&mut Ctx, &CurveSetting<'_>) -> Alg<Element>;
+pub(crate) type Input = dyn Fn(&mut Ctx, &CurveSetting<'_>) -> Alg<Element>;
 
 /// The proof's kind (11 or 12), checked in replay mode; a forged copy (another integrand) is refused.
-fn proved(relation: &[&[i64]], input: &Input) -> u8 {
+pub(crate) fn proved(relation: &[&[i64]], input: &Input) -> u8 {
     let c = &mut ctx();
     let t = tower(c, relation);
     let k = certify_constant_field(c, &t, 1, Scope::Outside).unwrap();

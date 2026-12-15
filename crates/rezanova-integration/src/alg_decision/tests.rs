@@ -20,20 +20,20 @@ use rezanova_bigint::BigInt;
 
 /// What a decision showed.
 #[derive(Debug)]
-struct Seen {
-    kind: &'static str,
-    reason: Option<&'static str>,
+pub(crate) struct Seen {
+    pub(crate) kind: &'static str,
+    pub(crate) reason: Option<&'static str>,
     /// The components' orders, sorted.
-    orders: Vec<u64>,
+    pub(crate) orders: Vec<u64>,
     /// The answer's log terms.
-    terms: usize,
-    /// \[C′ : Q\].
-    degree: usize,
+    pub(crate) terms: usize,
+    /// \[C′ : Q\] (the largest rupture field's degree on G16's route).
+    pub(crate) degree: usize,
 }
 
 pub(crate) type Input = dyn Fn(&mut Ctx, &CurveSetting<'_>) -> Alg<Element>;
 
-fn px(c: &mut Ctx, s: &CurveSetting<'_>, cs: &[i64]) -> Alg<Element> {
+pub(crate) fn px(c: &mut Ctx, s: &CurveSetting<'_>, cs: &[i64]) -> Alg<Element> {
     let mut out = Vec::new();
     for &v in cs {
         out.push(s.c.of_integer(c, &BigInt::from(v)).unwrap());
@@ -42,30 +42,30 @@ fn px(c: &mut Ctx, s: &CurveSetting<'_>, cs: &[i64]) -> Alg<Element> {
     poly_native(c, s, &p).unwrap()
 }
 
-fn y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     s.owner.generator(c).unwrap()
 }
 
-fn div(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
+pub(crate) fn div(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
     s.owner.exact_divide(c, a, b).unwrap()
 }
 
-fn mul(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
+pub(crate) fn mul(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
     s.owner.mul(c, a, b).unwrap()
 }
 
-fn add(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
+pub(crate) fn add(c: &mut Ctx, s: &CurveSetting<'_>, a: &Alg<Element>, b: &Alg<Element>) -> Alg<Element> {
     s.owner.add(c, a, b).unwrap()
 }
 
 /// P(x)/(Q(x)·y).
-fn over_y(c: &mut Ctx, s: &CurveSetting<'_>, p: &[i64], q: &[i64]) -> Alg<Element> {
+pub(crate) fn over_y(c: &mut Ctx, s: &CurveSetting<'_>, p: &[i64], q: &[i64]) -> Alg<Element> {
     let (p, q, y) = (px(c, s, p), px(c, s, q), y(c, s));
     let d = mul(c, s, &q, &y);
     div(c, s, &p, &d)
 }
 
-fn decide_on(relation: &[&[i64]], input: &Input) -> Seen {
+pub(crate) fn decide_on(relation: &[&[i64]], input: &Input) -> Seen {
     let c = &mut ctx();
     let t = tower(c, relation);
     let k = certify_constant_field(c, &t, 1, Scope::Outside).unwrap();
@@ -78,14 +78,26 @@ fn decide_on(relation: &[&[i64]], input: &Input) -> Seen {
     verify_decision(c, &s, &curve, &geometry, &r, &h, &proof).unwrap();
     let (kind, reason) = proof.kind();
     let (mut orders, degree) = match &proof.decision {
-        Decision::Elementary(p, _) | Decision::Holomorphic(p, ..) | Decision::NonTorsion(p) => (
-            p.logarithms
-                .components
-                .iter()
-                .map(|x| x.order.to_u64().unwrap())
-                .collect(),
-            p.split.splitting.target.top().degree().unwrap(),
-        ),
+        Decision::Elementary(p, _) | Decision::Holomorphic(p, ..) | Decision::NonTorsion(p) => match &p.route {
+            ResidueRoute::Split(r) => (
+                r.logarithms
+                    .components
+                    .iter()
+                    .map(|x| x.order.to_u64().unwrap())
+                    .collect(),
+                r.split.splitting.target.top().degree().unwrap(),
+            ),
+            ResidueRoute::Rupture(r) => (
+                crate::alg_rupture::components(r)
+                    .map(|x| x.order.to_u64().unwrap())
+                    .collect(),
+                r.fields
+                    .iter()
+                    .map(|f| f.extension.change.constants.top().degree().unwrap())
+                    .max()
+                    .unwrap_or(1),
+            ),
+        },
         _ => (Vec::new(), 1),
     };
     orders.sort_unstable();

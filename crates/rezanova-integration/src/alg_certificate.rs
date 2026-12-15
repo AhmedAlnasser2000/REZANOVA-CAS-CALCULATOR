@@ -17,8 +17,8 @@
 //!   - a nonzero holomorphic remainder: the log part (any weights and arguments), φ = h − its derivative nonzero
 //!     and φ·dx holomorphic ([`crate::alg_obstruction::holomorphic`]);
 //!   - an infinity obstruction ([`crate::alg_obstruction`]).
-//!
-//! A non-torsion residue divisor (PORT4 G15c) has no proof yet.
+//!   - a residue divisor that is not torsion ([`crate::alg_non_torsion`], PORT4 G15c; over a rupture field, a trace
+//!     divisor, PORT4 G16).
 
 extern crate alloc;
 
@@ -35,7 +35,6 @@ use crate::alg_factor::check_level;
 use crate::alg_geometry::CurveGeometry;
 use crate::alg_infinity::Reducer;
 use crate::alg_lattice::Lattice;
-use crate::alg_log_term::{log_inputs, split_extension};
 use crate::alg_matrix::Matrix;
 use crate::alg_maximal::{Maximality, certify_maximality, verify_maximality};
 use crate::alg_non_torsion::{NonTorsion, Prefer, certify_non_torsion, verify_non_torsion};
@@ -265,8 +264,7 @@ fn path_part(
     k: &crate::alg_proof::Embedded<'_>,
     path: &Path,
 ) -> Res<LogPart> {
-    let extension = split_extension(ctx, s, &path.split)?;
-    let (trace, native) = log_inputs(ctx, extension, &path.logarithms)?;
+    let (trace, native) = path.log_inputs(ctx, s)?;
     let base = primitive(ctx, s, curve, &path.field_part, &trace)?;
     let p = native_primitive(ctx, s, base, &native)?;
     native_log_part(ctx, s, k, &p)
@@ -441,4 +439,4 @@ pub fn irreducibility_counts(ctx: &mut Ctx, proof: &AlgebraicProof) -> Res<[usiz
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
