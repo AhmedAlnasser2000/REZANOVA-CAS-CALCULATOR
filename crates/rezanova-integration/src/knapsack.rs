@@ -303,6 +303,7 @@ pub(crate) fn recombine(
                 return Ok(Certified {
                     factors,
                     certificate: Some(z),
+                    shortcut: None,
                 });
             }
             let Some((k, low, high)) = next_window(&mut free, width) else {

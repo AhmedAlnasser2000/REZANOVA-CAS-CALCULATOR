@@ -315,6 +315,17 @@ impl Tower {
     /// D(a) for an element of height h: (D(N)·D − N·D(D)) / D².
     pub fn derive(&self, ctx: &mut Ctx, h: usize, a: &Element) -> Res<Element> {
         ctx.producer("derive")?;
+        self.quotient_rule(ctx, h, a)
+    }
+
+    /// d/dx of an element of Q(x) (height one): x′ = 1 needs no evidence, so this is no producer (PORT4 G15a: the
+    /// algebraic proofs differentiate their answers in replay).
+    pub fn derive_x(&self, ctx: &mut Ctx, a: &Element) -> Res<Element> {
+        demand(self.height() == 1, Code::DomainMismatch, "d/dx on Q(x) alone")?;
+        self.quotient_rule(ctx, 1, a)
+    }
+
+    fn quotient_rule(&self, ctx: &mut Ctx, h: usize, a: &Element) -> Res<Element> {
         let dn = self.derive_poly(ctx, h, &a.num)?;
         if a.den == self.ring(h).one() {
             return Ok(dn);

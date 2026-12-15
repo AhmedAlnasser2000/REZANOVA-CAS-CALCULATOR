@@ -495,14 +495,78 @@ fn certificate(ctx: &mut Ctx, n: &N) -> Res<Certificate> {
         lattice,
     })
 }
+/// A rank witness.
+pub fn rank_witness(n: &N) -> Res<crate::lecerf::RankWitness> {
+    const WHAT: &str = "rank witness";
+    let x = items(n, 3, WHAT)?;
+    Ok(crate::lecerf::RankWitness {
+        rows: sizes(&x[0], WHAT)?,
+        columns: sizes(&x[1], WHAT)?,
+        inverse: qmatrix(&x[2], WHAT)?,
+    })
+}
 /// A certified univariate factorization over Z.
 pub fn certified(ctx: &mut Ctx, n: &N) -> Res<Certified> {
     const WHAT: &str = "certified factorization";
     let x = items(n, 2, WHAT)?;
+    let factors = each(&x[0], WHAT, |f| integers(f, WHAT))?;
+    if let Node::List(ys) = &*x[1]
+        && matches!(ys.first().map(|y| &**y), Some(Node::Text(_)))
+    {
+        return Ok(Certified {
+            factors,
+            certificate: None,
+            shortcut: Some(shortcut(ctx, &x[1])?),
+        });
+    }
     Ok(Certified {
-        factors: each(&x[0], WHAT, |f| integers(f, WHAT))?,
+        factors,
         certificate: optional(&x[1], |c| certificate(ctx, c))?,
+        shortcut: None,
     })
+}
+/// Pratt's certificate.
+fn pratt(n: &N) -> Res<crate::irreducible::Pratt> {
+    const WHAT: &str = "Pratt certificate";
+    let x = items(n, 2, WHAT)?;
+    Ok(crate::irreducible::Pratt {
+        base: integer(&x[0], WHAT)?,
+        factors: each(&x[1], WHAT, |f| {
+            let y = items(f, 3, WHAT)?;
+            Ok((integer(&y[0], WHAT)?, natural(&y[1], WHAT)?, optional(&y[2], pratt)?))
+        })?,
+    })
+}
+/// An irreducibility shortcut.
+fn shortcut(ctx: &mut Ctx, n: &N) -> Res<crate::irreducible::Shortcut> {
+    use crate::irreducible::{Pattern, Shortcut};
+    const WHAT: &str = "irreducibility shortcut";
+    let (tag, r) = tagged(n, WHAT)?;
+    let patterns = |ctx: &mut Ctx, p: &N| -> Res<Vec<Pattern>> {
+        each(p, WHAT, |q| {
+            let y = items(q, 2, WHAT)?;
+            let prime = natural(&y[0], WHAT)?;
+            let ring = PolyRing::new(PrimeField::new(ctx, prime)?, "x")?;
+            Ok(Pattern {
+                prime,
+                factors: each(&y[1], WHAT, |g| {
+                    let cs = naturals(g, WHAT)?;
+                    ring.make(ctx, cs)
+                })?,
+            })
+        })
+    };
+    match (tag, r.len()) {
+        ("patterns", 1) => Ok(Shortcut::Patterns(patterns(ctx, &r[0])?)),
+        ("witness", 5) => Ok(Shortcut::Witness {
+            patterns: patterns(ctx, &r[0])?,
+            bound: rational(&r[1], WHAT)?,
+            point: integer(&r[2], WHAT)?,
+            prime: integer(&r[3], WHAT)?,
+            pratt: optional(&r[4], pratt)?,
+        }),
+        _ => fail(BAD, WHAT),
+    }
 }
 /// Irreducible factors (`arity` variables) with their evidence.
 pub fn factored(ctx: &mut Ctx, n: &N, arity: usize) -> Res<Factored> {
@@ -512,10 +576,11 @@ pub fn factored(ctx: &mut Ctx, n: &N, arity: usize) -> Res<Factored> {
     let evidence = match (tag, r.len()) {
         ("linear", 0) => Evidence::Linear,
         ("univariate", 1) => Evidence::Univariate(certified(ctx, &r[0])?),
-        ("bivariate", 3) => Evidence::Bivariate {
+        ("bivariate", 4) => Evidence::Bivariate {
             point: integers(&r[0], WHAT)?,
             image: certified(ctx, &r[1])?,
             lifted: mvs(ctx, &r[2], arity)?,
+            witness: rank_witness(&r[3])?,
         },
         ("line", 5) => Evidence::Line {
             slopes: integers(&r[0], WHAT)?,

@@ -192,6 +192,8 @@ pub enum Evidence {
         image: Certified,
         /// The lifted factors modulo z^(d_z + 1).
         lifted: Vec<Mv<Rational>>,
+        /// rank D_F ≥ s − (the number of factors), so the checker solves nothing (PORT4 G15a).
+        witness: crate::lecerf::RankWitness,
     },
     /// Several inner variables occur: Lecerf 2007's line reduction (Alg. 2) after the change of variables
     /// z_i → z_i + a_i x_0 + b_i, certified by the line's bivariate certificate.
@@ -283,6 +285,7 @@ pub fn irreducible_factors(
                     point: choice.point,
                     image,
                     lifted: result.lifted,
+                    witness: result.witness,
                 },
             )
         }
@@ -471,7 +474,12 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
                 "univariate factor count",
             )
         }
-        Evidence::Bivariate { point, image, lifted } => {
+        Evidence::Bivariate {
+            point,
+            image,
+            lifted,
+            witness,
+        } => {
             demand(small.arity == 2, Code::VerificationFailed, "bivariate evidence")?;
             let shifted = shift(ctx, &small, &p, point)?;
             let raw = specialize(ctx, &small, &shifted)?;
@@ -481,7 +489,7 @@ pub fn verify_factored(ctx: &mut Ctx, ring: &MvRing<RationalField>, input: &Mv<R
             }
             crate::univariate::verify_certified(ctx, &cs, image)?;
             let seeds = seeds(ctx, image)?;
-            crate::lecerf::verify_bivariate(ctx, &small, &shifted, &seeds, lifted, count)
+            crate::lecerf::verify_bivariate(ctx, &small, &shifted, &seeds, lifted, count, Some(witness))
         }
         Evidence::Line {
             slopes,

@@ -99,6 +99,57 @@
 //!   torsion decided by its route, the witnesses expanded and scaled, the weights, the descent from C′ to C;
 //! - L35 [`alg_decision`] (PORT4 G13): whether ∫h dx is elementary, in one decision (genus zero; simple poles
 //!   directly, else the reduction; the log part; a nonzero holomorphic remainder or the answer checked back);
+//! - L3 [`irreducible`] (PORT4 G15a): shorter irreducibility certificates over Z (degree patterns, the large-prime
+//!   factor witness with Pratt's prime certificates) and Rabin's test;
+//! - L36 [`alg_proof`] (PORT4 G15a): an answer's log part over K\[β\]/(r), checked by multiplication and
+//!   differentiation (C inside K, every inverse, F multiplied back);
+//! - L37 [`alg_maximal`] (PORT4 G15a): maximality certificates of the chart orders (the discriminant's squarefree
+//!   blocks; per block the radical by a projection identity and the idealizer by a left inverse, all modulo the block);
+//! - L38 [`alg_obstruction`] (PORT4 G15a): holomorphy through the codifferents, and the infinity obstruction (a
+//!   normal basis and one inconsistent linear system);
+//! - L39 [`alg_certificate`] (PORT4 G15a): the self-contained proof of an algebraic answer and its check with every
+//!   producer refused; the irreducibility shortcuts applied when it is built;
+//! - L40 [`alg_places`] (PORT4 G15b): components of residue divisors over C′ (residue classes by idempotents over the
+//!   unramified poles, ramified places by Kummer–Dedekind), their residues and their ideals by bases;
+//! - L41 [`alg_residue_divisors`] (PORT4 G15b): the residue divisors certified (the poles, C exact, C → C′, the
+//!   components on both charts, the rational relations, degree zero), the input of G15c's non-torsion proof;
+//! - L42 [`alg_katz`] (PORT4 G15c): a prime of C′ (Rabin's evidence, a simple factor: e = 1 < p − 1) and the curve
+//!   reduced there from the proof's own data (both orders' tables, G15a's maximality re-checked over F_q, the normal
+//!   basis kept with its weights: good reduction);
+//! - L43 [`alg_fq_class`] (PORT4 G15c): divisor classes on the reduced curve, certified by memberships and one rank
+//!   (the components specialized, products, Hess's reduction steps along r·(x)∞, N·D̄ principal or not);
+//! - L44 [`alg_fq_chain`] (PORT4 G15c): their producer by linear algebra over F_q (Riemann–Roch spaces as kernels, the
+//!   colon, the components' integral bases by p-adic saturation);
+//! - L45 [`alg_non_torsion`] (PORT4 G15c): kind 12's non-torsion reason (two primes with Katz's injectivity; a torsion
+//!   bound in genus one over fields of degree at most three);
+//! - L46 [`gr`] (PORT4 G15d): Galois rings GR(p^r, f), the coefficients of the curve modulo 𝔭^r (big-integer
+//!   coordinates; units by Newton's iteration; the Hensel factor checked against the scaled relation);
+//! - L47 [`alg_lift_curve`] (PORT4 G15d): the curve modulo 𝔭^r (C′ → GR with the ψ-trick for p in denominators; the
+//!   η-table over GR\[x\], its weights kept);
+//! - L48 [`alg_subspace`] (PORT4 G15d): Khuri-Makdisi subspaces over GR in systematic form (product by chosen
+//!   products, division by a generating set, one function's image; the add-flip; the end test modulo p^r);
+//! - L49 [`alg_route_c`] (PORT4 G15d): route C, non-torsion from one prime modulo 𝔭^r (each component's point
+//!   certified over C′ by exact membership, n·D by add-flips, the end test; Hensel factors and the level climb);
+//! - L50 [`alg_coleman_model`] (PORT4 G15e): Cai–Keller's good model from η (y, Q, W⁰, r, the connection M⁰ = r·G⁰
+//!   and its residue matrix at ∞), exact over the constant field;
+//! - L51 [`alg_de_rham`] (PORT4 G15e): H¹_dR(U) ⊃ H¹_dR(X) ⊃ H⁰(Ω¹) in Cai–Keller's boxes (residues by the
+//!   projector onto the 0-eigenspace, every root of r at once), the basis and its inverse, exact;
+//! - L52 [`alg_dagger`] (PORT4 G15e): S† and R† modulo p^N over GR as finite sums, and the σ-semilinear Frobenius
+//!   lift by Newton's steps, certified by its two identities;
+//! - L53 [`alg_padic`] (PORT4 G15e): the producer's p-adic numbers p^e·u over GR (zero at a cap, elimination
+//!   pivoting on the least valuation);
+//! - L54 [`alg_reduce`] (PORT4 G15e): Cai–Keller's reduction to the de Rham basis over any field (finite, infinite,
+//!   final) and the exact differential of a finite-sum function;
+//! - L55 [`alg_frobenius`] (PORT4 G15e): the producer's A_σ and correction functions (lift, pullbacks, reduction),
+//!   A_q by σ-twisted products, and characteristic polynomials;
+//! - L56 [`alg_coleman`] (PORT4 G15e): Coleman integrals of degree-zero divisors over unramified extensions of Q_p
+//!   (Frobenius of points, tiny integrals, the orbit formula, one solve per divisor);
+//! - L57 [`alg_moving`] (PORT4 G15e): each component moved into good discs by a function of route C's space
+//!   (the residual's norm checked over C′ and at 𝔭), the factors and their Hensel lifts, the orbits' points;
+//! - L58 [`alg_route_d`] (PORT4 G15e): route D, non-torsion by a certified nonzero Coleman integral (the identity
+//!   F*ω = dF + B·ω checked exactly modulo p^M, Cai–Keller's bounds, the moved points, the integral and its digit);
+//! - L59 [`alg_pairing`] (PORT4 G15e): the residue pairing, route C's second certificate (the class of O(D₀ − F) in
+//!   H¹(X̄, O) on two charts from the end test's own residue, paired with a holomorphic form by Tate's residues);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -198,10 +249,15 @@ extern crate alloc;
 pub mod admission;
 pub mod alg_base_change;
 pub mod alg_basis;
+pub mod alg_certificate;
 pub mod alg_class_double;
+pub mod alg_coleman;
+pub mod alg_coleman_model;
 pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
+pub mod alg_dagger;
+pub mod alg_de_rham;
 pub mod alg_decision;
 pub mod alg_derivative;
 pub mod alg_diff_residue;
@@ -209,6 +265,9 @@ pub mod alg_differential;
 pub mod alg_divisor;
 pub mod alg_embed;
 pub mod alg_factor;
+pub mod alg_fq_chain;
+pub mod alg_fq_class;
+pub mod alg_frobenius;
 pub mod alg_genus_zero;
 pub mod alg_geometry;
 pub mod alg_hermite;
@@ -217,22 +276,37 @@ pub mod alg_hyper_class;
 pub mod alg_hyper_torsion;
 pub mod alg_ideal;
 pub mod alg_infinity;
+pub mod alg_katz;
 pub mod alg_lattice;
+pub mod alg_lift_curve;
 pub mod alg_local;
 pub mod alg_log_term;
 pub mod alg_matrix;
+pub mod alg_maximal;
 pub mod alg_model;
 pub mod alg_models;
+pub mod alg_moving;
+pub mod alg_non_torsion;
+pub mod alg_obstruction;
 pub mod alg_order;
+pub mod alg_padic;
+pub mod alg_pairing;
 pub mod alg_place;
+pub mod alg_places;
 pub mod alg_primitive;
+pub mod alg_proof;
 pub mod alg_quotient;
+pub mod alg_reduce;
 pub mod alg_reduction;
 pub mod alg_residue;
+pub mod alg_residue_divisors;
 pub mod alg_residue_split;
+pub mod alg_route_c;
+pub mod alg_route_d;
 pub mod alg_rr;
 pub mod alg_space;
 pub mod alg_specialize;
+pub mod alg_subspace;
 pub mod alg_torsion;
 pub mod alg_torsion_order;
 pub mod alg_valuation;
@@ -265,12 +339,14 @@ pub mod fq_hyper;
 pub mod fq_lattice;
 pub mod fq_order;
 pub mod fq_poly;
+pub mod gr;
 pub mod harness;
 pub mod hermite;
 pub mod hyper_decision;
 pub mod hyper_domain;
 pub mod integer;
 pub mod integer_roots;
+pub mod irreducible;
 pub mod knapsack;
 pub mod lattice;
 pub mod lecerf;

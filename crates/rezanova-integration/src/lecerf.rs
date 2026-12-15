@@ -101,6 +101,109 @@ pub struct Bivariate {
     pub basis: Vec<Vec<Rational>>,
     /// The irreducible factors over Q.
     pub factors: Vec<Mv<Rational>>,
+    /// rank(D_F) ≥ s − r: the checker's certificate (PORT4 G15a).
+    pub witness: RankWitness,
+}
+
+/// rank M ≥ k for a matrix M: k rows and k columns whose minor has this inverse (PORT4 G15a: the checker multiplies,
+/// it solves nothing).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RankWitness {
+    /// The rows.
+    pub rows: Vec<usize>,
+    /// The columns.
+    pub columns: Vec<usize>,
+    /// The minor's inverse.
+    pub inverse: Vec<Vec<Rational>>,
+}
+
+/// The matrix whose column i has the entries `images[i]` (rows by first occurrence of their keys).
+fn columns_matrix<K: Ord + Clone>(ctx: &mut Ctx, images: &[BTreeMap<K, Rational>]) -> Res<Vec<Vec<Rational>>> {
+    let s = images.len();
+    let mut keys: BTreeMap<K, usize> = BTreeMap::new();
+    for image in images {
+        for k in image.keys() {
+            let next = keys.len();
+            keys.entry(k.clone()).or_insert(next);
+        }
+    }
+    ctx.allocate((keys.len() * s) as u64)?;
+    let mut matrix = vec![vec![Rational::zero(); s]; keys.len()];
+    for (i, image) in images.iter().enumerate() {
+        for (k, v) in image {
+            matrix[keys[k]][i] = v.clone();
+        }
+    }
+    Ok(matrix)
+}
+
+/// A rank witness of M for its rank (producer): Gaussian elimination keeps each pivot's original row.
+pub fn rank_witness(ctx: &mut Ctx, matrix: &[Vec<Rational>]) -> Res<RankWitness> {
+    let q = RationalField;
+    let mut a: Vec<(usize, Vec<Rational>)> = matrix.iter().cloned().enumerate().collect();
+    let columns = matrix.first().map_or(0, Vec::len);
+    let (mut rows, mut cols) = (Vec::new(), Vec::new());
+    for col in 0..columns {
+        let rank = rows.len();
+        let Some(p) = (rank..a.len()).find(|&i| !a[i].1[col].is_zero()) else {
+            continue;
+        };
+        a.swap(rank, p);
+        let inv = q.inverse(ctx, &a[rank].1[col])?;
+        for k in rank + 1..a.len() {
+            if a[k].1[col].is_zero() {
+                continue;
+            }
+            let factor = q.mul(ctx, &a[k].1[col], &inv)?;
+            for j in col..columns {
+                let t = q.mul(ctx, &factor, &a[rank].1[j])?;
+                a[k].1[j] = q.sub(ctx, &a[k].1[j], &t)?;
+            }
+        }
+        rows.push(a[rank].0);
+        cols.push(col);
+    }
+    let minor: Vec<Vec<Rational>> = rows
+        .iter()
+        .map(|&i| cols.iter().map(|&j| matrix[i][j].clone()).collect())
+        .collect();
+    let Some((inverse, _)) = crate::alg_matrix::invert_determinant(ctx, &q, &minor)? else {
+        return fail(Code::VerificationFailed, "rank witness minor");
+    };
+    Ok(RankWitness {
+        rows,
+        columns: cols,
+        inverse,
+    })
+}
+
+/// Checks rank M ≥ k: distinct rows and columns, the minor times the inverse is the identity.
+pub fn verify_rank(ctx: &mut Ctx, matrix: &[Vec<Rational>], k: usize, w: &RankWitness) -> Res<()> {
+    let q = RationalField;
+    let columns = matrix.first().map_or(0, Vec::len);
+    let distinct = |v: &[usize], bound: usize| v.iter().enumerate().all(|(i, a)| *a < bound && !v[..i].contains(a));
+    demand(
+        w.rows.len() == k
+            && w.columns.len() == k
+            && w.inverse.len() == k
+            && w.inverse.iter().all(|row| row.len() == k)
+            && distinct(&w.rows, matrix.len())
+            && distinct(&w.columns, columns),
+        Code::VerificationFailed,
+        "rank witness dimensions",
+    )?;
+    for (i, &r) in w.rows.iter().enumerate() {
+        for j in 0..k {
+            let mut acc = Rational::zero();
+            for (l, &c) in w.columns.iter().enumerate() {
+                let t = q.mul(ctx, &matrix[r][c], &w.inverse[l][j])?;
+                acc = q.add(ctx, &acc, &t)?;
+            }
+            let expected = if i == j { Rational::one() } else { Rational::zero() };
+            demand(acc == expected, Code::VerificationFailed, "rank witness inverse")?;
+        }
+    }
+    Ok(())
 }
 
 /// The fixed parts of D̃ for one F.
@@ -167,20 +270,7 @@ pub fn kernel_basis<K: Ord + Clone>(
     images: &[BTreeMap<K, Rational>],
 ) -> Res<(usize, Vec<Vec<Rational>>)> {
     let s = images.len();
-    let mut keys: BTreeMap<K, usize> = BTreeMap::new();
-    for image in images {
-        for k in image.keys() {
-            let next = keys.len();
-            keys.entry(k.clone()).or_insert(next);
-        }
-    }
-    ctx.allocate((keys.len() * s) as u64)?;
-    let mut matrix = vec![vec![Rational::zero(); s]; keys.len()];
-    for (i, image) in images.iter().enumerate() {
-        for (k, v) in image {
-            matrix[keys[k]][i] = v.clone();
-        }
-    }
+    let matrix = columns_matrix(ctx, images)?;
     let rows = matrix.len();
     let system = LinearSystem {
         columns: s,
@@ -274,12 +364,15 @@ pub fn bivariate(
     let images = bivariate_system(ctx, ring, f, &c, &lifted, dz)?;
     let (rank, basis) = kernel_basis(ctx, &images)?;
     let factors = recover(ctx, ring, f, &c, &lifted, &basis, sigma)?;
+    let matrix = columns_matrix(ctx, &images)?;
+    let witness = rank_witness(ctx, &matrix)?;
     Ok(Bivariate {
         sigma,
         lifted,
         rank,
         basis,
         factors,
+        witness,
     })
 }
 
@@ -359,8 +452,11 @@ fn check_lifts(
 }
 
 /// Verifies that an integral primitive F ∈ Q[x_0, z] satisfying (N) has exactly `count` irreducible factors over
-/// Q: the stored lifts of the monic irreducible factors (`seeds`) of F(x_0, 0) are checked, then D_F is rebuilt from
-/// them and its kernel must have dimension `count` (Prop. 1). Nothing is searched or lifted again.
+/// Q, given `count` nonconstant factors whose product is F: the stored lifts of the monic irreducible factors
+/// (`seeds`) of F(x_0, 0) are checked, then D_F is rebuilt from them and its kernel, of dimension the number of
+/// irreducible factors (Prop. 1), must have dimension `count`. With a rank witness, rank D_F ≥ s − count is checked
+/// by one product and nothing is solved (the given factors make the kernel at least `count`); without one, the
+/// kernel is computed (PORT3). Nothing is searched or lifted again.
 pub fn verify_bivariate(
     ctx: &mut Ctx,
     ring: &MvRing<RationalField>,
@@ -368,6 +464,7 @@ pub fn verify_bivariate(
     seeds: &[Poly<Rational>],
     lifted: &[Mv<Rational>],
     count: usize,
+    witness: Option<&RankWitness>,
 ) -> Res<()> {
     demand(ring.arity == 2, Code::VerificationFailed, "bivariate certificate arity")?;
     let dz = partial_degrees(ctx, 2, f)?[1];
@@ -375,6 +472,15 @@ pub fn verify_bivariate(
     let c = ring.lift(ctx, &lc, 0)?;
     check_lifts(ctx, ring, f, &c, seeds, lifted, dz + 1)?;
     let images = bivariate_system(ctx, ring, f, &c, lifted, dz)?;
+    if let Some(w) = witness {
+        let matrix = columns_matrix(ctx, &images)?;
+        demand(
+            lifted.len() >= count,
+            Code::VerificationFailed,
+            "recombination kernel dimension",
+        )?;
+        return verify_rank(ctx, &matrix, lifted.len() - count, w);
+    }
     let (_, basis) = kernel_basis(ctx, &images)?;
     demand(
         basis.len() == count,

@@ -31,7 +31,7 @@ struct Seen {
     degree: usize,
 }
 
-type Input = dyn Fn(&mut Ctx, &CurveSetting<'_>) -> Alg<Element>;
+pub(crate) type Input = dyn Fn(&mut Ctx, &CurveSetting<'_>) -> Alg<Element>;
 
 fn px(c: &mut Ctx, s: &CurveSetting<'_>, cs: &[i64]) -> Alg<Element> {
     let mut out = Vec::new();
@@ -99,14 +99,14 @@ fn decide_on(relation: &[&[i64]], input: &Input) -> Seen {
     }
 }
 
-const ELLIPTIC: &[&[i64]] = &[&[-1, 0, 0, -1], &[], &[1]];
-const GENUS_TWO: &[&[i64]] = &[&[-1, 0, 0, 0, 0, -1], &[], &[1]];
-const SCHULTZ: &[&[i64]] = &[&[0, 16, -33, 12, -6, -4, -1], &[], &[1]];
-const KLEIN: &[&[i64]] = &[&[0, 1], &[0, 0, 0, 1], &[], &[1]];
-const FERMAT: &[&[i64]] = &[&[-1, 0, 0, 0, 1], &[], &[], &[], &[1]];
-const LEGENDRE: &[&[i64]] = &[&[0, 1, 0, -1], &[], &[1]];
-const MORDELL: &[&[i64]] = &[&[2, 0, 0, -1], &[], &[1]];
-const CONIC: &[&[i64]] = &[&[-1, 0, -1], &[], &[1]];
+pub(crate) const ELLIPTIC: &[&[i64]] = &[&[-1, 0, 0, -1], &[], &[1]];
+pub(crate) const GENUS_TWO: &[&[i64]] = &[&[-1, 0, 0, 0, 0, -1], &[], &[1]];
+pub(crate) const SCHULTZ: &[&[i64]] = &[&[0, 16, -33, 12, -6, -4, -1], &[], &[1]];
+pub(crate) const KLEIN: &[&[i64]] = &[&[0, 1], &[0, 0, 0, 1], &[], &[1]];
+pub(crate) const FERMAT: &[&[i64]] = &[&[-1, 0, 0, 0, 1], &[], &[], &[], &[1]];
+pub(crate) const LEGENDRE: &[&[i64]] = &[&[0, 1, 0, -1], &[], &[1]];
+pub(crate) const MORDELL: &[&[i64]] = &[&[2, 0, 0, -1], &[], &[1]];
+pub(crate) const CONIC: &[&[i64]] = &[&[-1, 0, -1], &[], &[1]];
 
 fn elementary(seen: &Seen, orders: &[u64], degree: usize) {
     assert_eq!((seen.kind, seen.reason), ("elementary", None), "{seen:?}");
@@ -115,7 +115,7 @@ fn elementary(seen: &Seen, orders: &[u64], degree: usize) {
 }
 
 /// −3/(x² + 2x + 4) + (3x³ + 8x² − 2x + 8)/(2x(x² + 2x + 4)y) on y² = x³ + 1 (the outside review's 5(a)).
-fn two_orders(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn two_orders(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let q = px(c, s, &[4, 2, 1]);
     let three = px(c, s, &[-3]);
     let first = div(c, s, &three, &q);
@@ -123,16 +123,16 @@ fn two_orders(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     add(c, s, &first, &second)
 }
 
-fn one_over_xy(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn one_over_xy(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[1], &[0, 1])
 }
 
-fn one_plus_x_over_xy(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn one_plus_x_over_xy(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[1, 1], &[0, 1])
 }
 
 /// y²/(x(x³ + 3y²)) on the Klein quartic.
-fn klein(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn klein(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let y = y(c, s);
     let y2 = mul(c, s, &y, &y);
     let three = px(c, s, &[3]);
@@ -145,7 +145,7 @@ fn klein(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
 }
 
 /// (y² + 1)/(2xy³) on the Fermat quartic.
-fn fermat(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn fermat(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let y = y(c, s);
     let y2 = mul(c, s, &y, &y);
     let one = px(c, s, &[1]);
@@ -156,19 +156,19 @@ fn fermat(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     div(c, s, &n, &d)
 }
 
-fn degree_six(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn degree_six(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[-2, 0, 0, 1], &[4, 0, 0, 1])
 }
 
 /// 1/(2x) on y² = x³ − x (algebraic-decision-divisors, order 2).
-fn order_two(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn order_two(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let one = px(c, s, &[1]);
     let two_x = px(c, s, &[0, 2]);
     div(c, s, &one, &two_x)
 }
 
 /// (y + 1)/(2xy) on y² = x³ + 1 (algebraic-decision-divisors, order 3).
-fn order_three(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn order_three(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let y = y(c, s);
     let one = px(c, s, &[1]);
     let n = add(c, s, &y, &one);
@@ -178,12 +178,12 @@ fn order_three(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
 }
 
 /// 1/((x − 3)y) on y² = x³ − 2 (algebraic-decision-divisors, non-torsion third kind).
-fn third_kind(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn third_kind(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[1], &[-3, 1])
 }
 
 /// (6x³ − 20x² + 8x + 4)/((2x − 1)(x³ − 2x² + 1)y) on y² = x³ + 1 (Schultz's dependent residues).
-fn dependent(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn dependent(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     let a = px(c, s, &[-1, 2]);
     let b = px(c, s, &[1, 0, -2, 1]);
     let q = mul(c, s, &a, &b);
@@ -194,20 +194,20 @@ fn dependent(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
 }
 
 /// (29x² + 18x − 3)/y on Schultz's genus-two curve (algebraic-decision-order29).
-fn order_twenty_nine(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn order_twenty_nine(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[-3, 18, 29], &[1])
 }
 
 /// R + 1: (29x² + 18x − 2)/y.
-fn r_plus_one(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn r_plus_one(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[-2, 18, 29], &[1])
 }
 
-fn x_over_y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn x_over_y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[0, 1], &[1])
 }
 
-fn one_over_y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
+pub(crate) fn one_over_y(c: &mut Ctx, s: &CurveSetting<'_>) -> Alg<Element> {
     over_y(c, s, &[1], &[1])
 }
 

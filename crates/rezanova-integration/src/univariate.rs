@@ -21,7 +21,7 @@ use rezanova_bigint::BigInt;
 use crate::execution::{Code, Ctx, Res, demand};
 use crate::factor::{divide_integral, hensel, next_subset, primitive, product_mod, residue, select_prime, to_finite};
 use crate::field::Ring;
-use crate::finite::{PrimeField, is_small_prime, power_mod};
+use crate::finite::{PrimeField, is_small_prime};
 use crate::integer::{iadd, imul, ipow, isub};
 use crate::knapsack::{Chain, recombine, verify_chain};
 use crate::poly::{Poly, PolyRing, gcd, monic};
@@ -51,8 +51,11 @@ pub struct Certificate {
 pub struct Certified {
     /// The irreducible factors, in the order found.
     pub factors: Vec<Vec<BigInt>>,
-    /// The evidence; `None` for a linear input.
+    /// The evidence; `None` for a linear input or with a shortcut.
     pub certificate: Option<Certificate>,
+    /// A shorter certificate of an irreducible input (PORT4 G15a, owner decision 10 of 2026-12-13), replacing the
+    /// evidence.
+    pub shortcut: Option<crate::irreducible::Shortcut>,
 }
 
 /// The factor bound's recovery threshold 2B², B = 2^n·‖f‖₁ (as `factorRecoveryThreshold`).
@@ -96,6 +99,7 @@ pub fn factor_certified(ctx: &mut Ctx, f: &[BigInt]) -> Res<Certified> {
         return Ok(Certified {
             factors: vec![f.to_vec()],
             certificate: None,
+            shortcut: None,
         });
     }
     let r = select_prime(ctx, f)?;
@@ -155,49 +159,24 @@ pub fn factor_certified(ctx: &mut Ctx, f: &[BigInt]) -> Res<Certified> {
     Ok(Certified {
         factors,
         certificate: Some(certificate),
+        shortcut: None,
     })
 }
 
-/// Rabin's test: a monic `g` of degree n is irreducible over F_p iff x^(p^n) ≡ x (mod g) and
-/// gcd(x^(p^(n/q)) − x, g) = 1 for every prime q dividing n.
-pub fn irreducible_mod_p(ctx: &mut Ctx, r: &PolyRing<PrimeField>, g: &Poly<u64>) -> Res<bool> {
-    let n = g.degree();
-    if n <= 0 || r.leading(g)? != 1 {
-        return Ok(false);
-    }
-    let n = n as usize;
-    let x = r.x(ctx)?;
-    let x = crate::poly::divide(ctx, r, &x, g)?.remainder;
-    let mut powers = vec![x.clone()];
-    for _ in 0..n {
-        let next = power_mod(ctx, r, powers.last().unwrap_or(&x), r.base.prime(), g)?;
-        powers.push(next);
-    }
-    if powers[n] != x {
-        return Ok(false);
-    }
-    let mut m = n;
-    let mut q = 2;
-    while m > 1 {
-        ctx.tick(1)?;
-        if m.is_multiple_of(q) {
-            let difference = r.sub(ctx, &powers[n / q], &x)?;
-            if gcd(ctx, r, &difference, g)?.degree() != 0 {
-                return Ok(false);
-            }
-            while m.is_multiple_of(q) {
-                m /= q;
-            }
-        }
-        q += 1;
-    }
-    Ok(true)
-}
+pub use crate::irreducible::irreducible_mod_p;
 
 /// Checks a certified factorization of `f` without searching.
 pub fn verify_certified(ctx: &mut Ctx, f: &[BigInt], result: &Certified) -> Res<()> {
     let fail = |reason: &str| crate::execution::fail::<()>(Code::VerificationFailed, reason);
     demand(f.len() >= 2, Code::VerificationFailed, "certified factorization input")?;
+    if let Some(shortcut) = &result.shortcut {
+        demand(
+            result.certificate.is_none() && result.factors == [f.to_vec()],
+            Code::VerificationFailed,
+            "a shortcut certifies one irreducible factor",
+        )?;
+        return crate::irreducible::verify_shortcut(ctx, f, shortcut);
+    }
     let Some(z) = &result.certificate else {
         demand(
             f.len() == 2 && result.factors == [f.to_vec()],
