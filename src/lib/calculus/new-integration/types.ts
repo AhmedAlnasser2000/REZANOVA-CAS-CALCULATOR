@@ -5,12 +5,9 @@ import type { CanonicalResultDocument } from '../../../types/calculator/canonica
 /** The page's limits: Rust's two budgets, counted by Rust's meter (Integration PORT4 G1). Rust has no integer-size or
  * degree cap (owner, 2026-12-03). */
 export interface IntegrationLimits { work: number; allocation: number }
-/** Rust's default budgets (`crates/rezanova-integration`'s `DEFAULT_LIMITS`): they stop at the TypeScript defaults'
- * wall-clock times, measured in PORT1 G5. */
+/** Rust's default budgets (`crates/rezanova-integration`'s `DEFAULT_LIMITS`): they stop at the old TypeScript engine's
+ * default wall-clock times, measured in PORT1 G5. */
 export const DEFAULT_INTEGRATION_LIMITS: Readonly<IntegrationLimits> = Object.freeze({work: 38_600_000_000, allocation: 11_600_000_000});
-/** The TypeScript referee's limits (its kernel also caps integer sizes and degrees); the page no longer uses them. */
-export interface TypeScriptIntegrationLimits extends IntegrationLimits { integerBits: number; degree: number }
-export const TYPESCRIPT_INTEGRATION_LIMITS: Readonly<TypeScriptIntegrationLimits> = Object.freeze({work: 20_000_000_000, allocation: 1_000_000_000_000, integerBits: 2048, degree: 256});
 export const MAX_INTEGRATION_SOURCE_BYTES = 64 * 1024;
 export const MAX_INTEGRATION_ARTIFACT_BYTES = 16 * 1024 * 1024;
 export interface IntegrationRequest { source: string; limits: IntegrationLimits }
@@ -49,12 +46,6 @@ export function validIntegrationLimits(v: unknown): v is IntegrationLimits {
   if (!v || typeof v !== 'object') return false;
   const r = v as Record<string, unknown>;
   return Object.keys(r).length === 2 && ['work', 'allocation'].every(k => typeof r[k] === 'number' && Number.isSafeInteger(r[k]) && (r[k] as number) >= 0);
-}
-/** The TypeScript referee's four limits (its service and its version 2 saved files). */
-export function validTypeScriptLimits(v: unknown): v is TypeScriptIntegrationLimits {
-  if (!v || typeof v !== 'object') return false;
-  const r = v as Record<string, unknown>;
-  return Object.keys(r).length === 4 && ['work', 'allocation', 'integerBits', 'degree'].every(k => typeof r[k] === 'number' && Number.isSafeInteger(r[k]) && (r[k] as number) >= (k === 'integerBits' ? 1 : 0));
 }
 export function boundedSource(source: unknown): source is string {
   return typeof source === 'string' && source.length <= MAX_INTEGRATION_SOURCE_BYTES && new TextEncoder().encode(source).length <= MAX_INTEGRATION_SOURCE_BYTES;
