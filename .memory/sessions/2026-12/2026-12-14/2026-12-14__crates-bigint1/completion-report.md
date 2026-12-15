@@ -35,3 +35,6 @@
 ## Follow-Ups
 - The owner merges the pull request, then runs `cargo publish -p rezanova-bigint` from `crates/`, signed in to his own crates.io account. A published version can be yanked but never deleted.
 - A new Zenodo version of the source is a separate step, on his yes.
+
+## Publication check · 2026-12-15 (backend, pass)
+- [agent: codex | model: gpt-6-astra | agent_family: astra | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: codex | recorded_by_agent_model: gpt-6-astra | recorded_by_agent_family: astra | verified_by_agent: codex | verified_by_agent_model: gpt-6-astra | verified_by_agent_family: astra | attribution_basis: mixed] Ahmed published `rezanova-bigint` 0.1.0. Codex verified publication. The remaining GitHub and Zenodo release decisions are separate.
