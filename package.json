@@ -28,6 +28,7 @@
     "ios_saf >= 16.4"
   ],
   "scripts": {
+    "prepare": "node tools/install-git-hooks.mjs",
     "dev": "node tools/build-input-wasm.mjs && node tools/build-integration-wasm.mjs && node tools/build-equation-wasm.mjs && vite --host 0.0.0.0 --port 1420 --strictPort",
     "build": "node tools/build-input-wasm.mjs && node tools/build-integration-wasm.mjs && node tools/build-equation-wasm.mjs && tsc -b && vite build",
     "build:input-wasm": "node tools/build-input-wasm.mjs",
@@ -38,7 +39,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:agent-attention": "node --test tools/agent-attention/agent-attention.test.mjs",
-    "test:memory-protocol": "node --test tools/validate-memory-protocol.test.mjs && node tools/validate-memory-protocol.mjs",
+    "test:memory-protocol": "node --test tools/validate-memory-protocol.test.mjs tools/validate-journal-coverage.test.mjs tools/install-git-hooks.test.mjs && node tools/validate-memory-protocol.mjs && node tools/validate-journal-coverage.mjs",
     "test:codex-agent-workflow": "node --test tools/validate-codex-agent-workflow.test.mjs && node tools/validate-codex-agent-workflow.mjs",
     "test:ci-gate-alignment": "node --test tools/validate-ci-gate-alignment.test.mjs tools/integration-heavy-shards.test.mjs && node tools/validate-ci-gate-alignment.mjs",
     "test:seam-impact-selector": "node --test tools/seam-impact-selector.test.mjs",

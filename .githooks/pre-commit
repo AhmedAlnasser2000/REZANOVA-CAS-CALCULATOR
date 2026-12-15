@@ -1,0 +1,9 @@
+#!/bin/sh
+# The memory check stays green (AGENTS.md, Memory Policy; owner decision, 2026-12-15): a red result
+# refuses the commit. The commit being made counts as one of today's, so its staged changes must hold
+# today's journal entry. Skipping this hook (--no-verify) needs the owner's approval for that case.
+if ! command -v node >/dev/null 2>&1; then
+  echo "memory check: node is not on PATH, so the commit is refused (AGENTS.md, Memory Policy)" >&2
+  exit 1
+fi
+node tools/validate-memory-protocol.mjs && node tools/validate-journal-coverage.mjs --pending-commit
