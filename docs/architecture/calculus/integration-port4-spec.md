@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11–G13 merged (#111); G14–G15e merged (#116); G16 (smaller residue fields, the rupture-field route) on `claude/port4-g16`, reported before its commit; G17 (the finale: parity report and canonical records) next, comparing results rather than TypeScript's steps (owner, 2026-12-12 and 2026-12-15)** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11–G13 merged (#111); G14–G15e merged (#116); G16–G17 merged (#118, `51861952`). PORT4 is complete (2026-12-15); removing the TypeScript engine is INTEGRATION-TS-REMOVAL ([spec](integration-ts-removal-spec.md))** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 

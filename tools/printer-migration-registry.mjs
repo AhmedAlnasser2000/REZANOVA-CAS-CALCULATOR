@@ -127,14 +127,6 @@ export const FALLBACK_REGISTRATIONS = [
     properties: RESULT_PROPERTY_NAMES,
   },
   {
-    id: 'symbolic-integration-result-v1',
-    lane: 'symbolic-integration',
-    owner: 'symbolic-integration',
-    rationale: 'Integration families keep compatibility serializers until the Symbolic Integration profile slice.',
-    matchers: prefix('src/lib/symbolic-engine/integration/'),
-    properties: RESULT_PROPERTY_NAMES,
-  },
-  {
     id: 'symbolic-core-result-v1',
     lane: 'symbolic-core',
     owner: 'symbolic-orchestrator',

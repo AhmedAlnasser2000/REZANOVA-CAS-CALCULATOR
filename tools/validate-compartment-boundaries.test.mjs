@@ -273,7 +273,7 @@ describe('compartment boundary validation', () => {
     const cases = [
       {
         repoPath: 'src/lib/guide/examples.ts',
-        text: "import { runGuarded } from '../symbolic-engine/integration/core/run';\n",
+        text: "import { runGuarded } from '../symbolic-engine/patterns/run';\n",
       },
       {
         repoPath: 'src/lib/guide/navigation.ts',
@@ -297,12 +297,12 @@ describe('compartment boundary validation', () => {
     writeFile(
       rootDir,
       'src/app/runtime/useEquationRuntime.ts',
-      "import { runGuarded } from '../../lib/symbolic-engine/integration/core/run';\n",
+      "import { runGuarded } from '../../lib/symbolic-engine/patterns/run';\n",
     );
 
     assert.throws(
       () => validateCompartmentBoundaries({ rootDir }),
-      /imports private solver district "\.\.\/\.\.\/lib\/symbolic-engine\/integration\/core\/run"/,
+      /imports private solver district "\.\.\/\.\.\/lib\/symbolic-engine\/patterns\/run"/,
     );
   });
 
@@ -386,7 +386,7 @@ describe('compartment boundary validation', () => {
     const cases = [
       {
         repoPath: 'src/app/workspaces/BadEquationWorkspace.tsx',
-        text: "import { runGuardedEquationSolve } from '../../lib/symbolic-engine/integration/core/run';\n",
+        text: "import { runGuardedEquationSolve } from '../../lib/symbolic-engine/patterns/run';\n",
       },
       {
         repoPath: 'src/components/BadSymbolicWidget.tsx',
@@ -394,7 +394,7 @@ describe('compartment boundary validation', () => {
       },
       {
         repoPath: 'src/app/shell/BadCalculusShell.tsx',
-        text: "import { evaluateBodyAt } from '../../lib/symbolic-engine/integration/core/shared';\n",
+        text: "import { evaluateBodyAt } from '../../lib/symbolic-engine/patterns/shared';\n",
       },
     ];
 

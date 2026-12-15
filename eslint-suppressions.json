@@ -86,25 +86,5 @@
     "no-useless-assignment": {
       "count": 1
     }
-  },
-  "src/lib/symbolic-engine/integration/core/algebraic-embedding.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/lib/symbolic-engine/integration/core/arithmetic-polynomial-module.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/lib/symbolic-engine/integration/core/recursive-artifact-graph.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
-  },
-  "src/lib/symbolic-engine/integration/core/stack-codec.ts": {
-    "no-useless-assignment": {
-      "count": 1
-    }
   }
 }
