@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L39 tests: proofs of G13's decisions checked with every producer refused, and forged answers refused.
 
 use super::*;

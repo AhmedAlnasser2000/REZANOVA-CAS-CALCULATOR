@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L43 (PORT4 G15c): divisor classes on a curve reduced at a prime (G15c's [`crate::alg_katz`]), certified by

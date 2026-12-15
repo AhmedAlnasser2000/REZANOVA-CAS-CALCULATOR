@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L3 tests: Abbott's examples, Pratt's certificates, and forged certificates refused.
 
 use super::*;

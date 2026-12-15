@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L51 tests: the de Rham data of y² = x³ + 17 (the prototype's: six monomials, m = 5, the holomorphic form
 //! η₁·dx/r = dx/4y), genus 2 (m = 9) and Balakrishnan–Tuitman's genus-4 superelliptic curve (m = 13: 2g plus six
 //! boundary points less one), and the non-diagonal basis η = (1, y + x).

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15a's round trips over G13's vectors (owner decision 3 of 2026-12-13): every answer Rust gives that G15a
 //! proves (elementary, a nonzero holomorphic remainder, an infinity obstruction) is proved, exported (checked against
 //! its problem), encoded, replayed with every producer refused and re-encoded to the same bytes; the same bytes are

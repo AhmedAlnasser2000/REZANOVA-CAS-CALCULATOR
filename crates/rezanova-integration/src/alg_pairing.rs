@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L59 (PORT4 G15e): the residue pairing, route C's second certificate (owner decision 36 of 2026-12-15: two charts, no

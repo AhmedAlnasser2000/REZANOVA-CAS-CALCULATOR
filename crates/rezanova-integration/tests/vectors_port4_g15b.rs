@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15b: the residue divisors of every G13 problem that reaches its residues (`vectors/port4-g13.jsonl` and
 //! `port4-g13r.jsonl`), certified, checked with every producer refused, encoded, decoded, checked again and
 //! re-encoded to the same bytes; forged copies refused (owner decisions of 2026-12-13/14).

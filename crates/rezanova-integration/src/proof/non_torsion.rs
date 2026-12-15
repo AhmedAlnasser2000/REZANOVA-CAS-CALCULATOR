@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15c: kind 12's non-torsion reason ([`crate::alg_non_torsion`]) as a proof tree.
 //!
 //! **The layout** (lists): g; G15b's residue divisors; j; the route, tagged "primes" (two prime proofs) or "bound"

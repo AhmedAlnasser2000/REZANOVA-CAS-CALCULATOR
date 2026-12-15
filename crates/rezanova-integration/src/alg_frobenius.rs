@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L55 (PORT4 G15e): the Frobenius matrix on H¹_dR(X) and its correction functions (Cai–Keller, arXiv 2610.33970,

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L37 (PORT4 G15a): a certificate that a chart order O over R = C\[x\] (or C\[u\] at u = 0) is maximal, checked by

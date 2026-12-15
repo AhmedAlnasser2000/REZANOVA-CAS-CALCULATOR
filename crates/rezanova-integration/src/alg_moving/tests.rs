@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L57 tests: Hensel lifts of a factorization modulo 7⁶ and their check (forged lifts refused).
 
 use super::*;

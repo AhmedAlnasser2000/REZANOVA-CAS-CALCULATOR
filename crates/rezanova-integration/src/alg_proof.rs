@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L36 (PORT4 G15a): the answer part of an algebraic proof, checked by multiplication and differentiation only (owner

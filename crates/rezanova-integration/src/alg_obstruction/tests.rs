@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L38 tests: x/y on y² = x³ + 1 (a second-kind differential: a double pole at infinity that no function removes) and
 //! the holomorphy of dx/y.
 

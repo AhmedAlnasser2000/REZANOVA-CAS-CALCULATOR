@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L56 tests: Coleman integrals on y² = x³ + 17 against elliptic logarithms (computed independently in scratch):
 //! ∫ dx/4y over (−2, 3) − (−1, 4) is 321500 mod 5⁸ and 1901256 mod 7⁸; over P + σP − 2·(−1, 4) with
 //! P = (1 + √2, y_P) ∈ X(Q₂₅) it is 278785 mod 5⁸ (the orbit formula).

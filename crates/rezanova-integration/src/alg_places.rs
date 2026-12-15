@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L40 (PORT4 G15b): certified components of a residue divisor on the curve over C′, checked by products modulo a

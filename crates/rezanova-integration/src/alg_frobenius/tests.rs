@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L55 tests: Frobenius on H¹_dR against point counts and the prototype — y² = x³ + 17 at 5 (T² + 5) and 7
 //! (T² + 5T + 7), y² = x⁵ − x + 1 at 7 (T⁴ − T³ − 7T + 49), Balakrishnan–Tuitman's genus-4 y³ = f at 7 (the
 //! prototype's degree-8 polynomial), and the semilinear iterate over GR(5^N, 2): A_q = A_σ² with trace −10, det 25.

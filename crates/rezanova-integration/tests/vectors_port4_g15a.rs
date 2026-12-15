@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15a: proofs of Rust's answers to G13's vectors (`vectors/port4-g13.jsonl` and `port4-g13r.jsonl`), each
 //! exported, encoded, replayed with every producer refused and re-encoded to the same bytes, refused for another
 //! problem and as a forged copy (owner decisions of 2026-12-13).

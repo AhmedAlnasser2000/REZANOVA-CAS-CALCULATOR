@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L49 (PORT4 G15d): route C, a residue divisor shown not torsion from one prime modulo 𝔭^r (owner decisions 26–33

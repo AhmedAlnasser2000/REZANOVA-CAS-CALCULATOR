@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15a: proofs of algebraic answers, in the tree format ([`super::tree`]; owner decisions of 2026-12-13: kinds
 //! 11 and 12, the reason inside, today's bounds).
 //!

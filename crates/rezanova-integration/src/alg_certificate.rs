@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L39 (PORT4 G15a): the proof of an algebraic answer, self-contained, and its check, which runs no producer (owner

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L41 tests: G13's integrals' residue divisors certified and checked with every producer refused; forged copies
 //! refused.
 

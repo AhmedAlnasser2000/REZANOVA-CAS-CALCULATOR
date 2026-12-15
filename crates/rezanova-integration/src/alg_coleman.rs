@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L56 (PORT4 G15e): Coleman integrals of a degree-zero divisor supported in good residue discs over unramified

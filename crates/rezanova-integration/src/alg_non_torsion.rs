@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L45 (PORT4 G15c): kind 12's third reason, a residue divisor that is not torsion (owner decisions 19–24 of

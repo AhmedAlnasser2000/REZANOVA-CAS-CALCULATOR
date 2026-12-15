@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L50 (PORT4 G15e): the good model (Q, W⁰, W^∞) of Cai–Keller (arXiv 2610.33970, §3.1; Tuitman, Finite Fields

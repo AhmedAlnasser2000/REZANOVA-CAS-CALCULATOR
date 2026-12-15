@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L47 (PORT4 G15d): the curve modulo 𝔭^r, checked from the proof's own data (owner decisions 26–29 and 31 of

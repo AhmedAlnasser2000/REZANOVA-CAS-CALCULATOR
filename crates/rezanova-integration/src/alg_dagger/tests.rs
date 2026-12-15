@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L52 tests: the lift's identities on y² = x³ + 17 (p = 5, N = 6) and on y² = x³ + t over GR(5⁴, 2) with t² = 2,
 //! where σ(t) = −t makes the lift genuinely semilinear; the finite-sum ring laws.
 

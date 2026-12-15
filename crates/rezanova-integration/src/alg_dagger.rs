@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L52 (PORT4 G15e): S† = K°⟨x, 1/r⟩† and R† = S†\[y\]/(Q) modulo p^N over GR(p^N, f), and the σ-semilinear Frobenius

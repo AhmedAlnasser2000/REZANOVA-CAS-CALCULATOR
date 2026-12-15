@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15a/G15b: values, polynomials and Trager's factorization evidence of algebraic towers as proof trees, for
 //! any base the proofs use (Q(x) and Q), and the towers themselves with their admissions.
 

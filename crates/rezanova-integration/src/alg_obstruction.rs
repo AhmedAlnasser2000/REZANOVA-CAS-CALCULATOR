@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L38 (PORT4 G15a): the certificate that principal parts at infinity cannot be removed (TypeScript's infinity

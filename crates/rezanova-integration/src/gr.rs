@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L46 (PORT4 G15d): the Galois ring GR(p^r, f) = (Z/p^r)\[t\]/(φ̃) (owner decisions 26–27 of 2026-12-14: any level, every

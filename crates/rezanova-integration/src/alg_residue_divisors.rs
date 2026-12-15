@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L41 (PORT4 G15b): the residue divisors of r·dx certified on the curve over C′, the input of G15c's non-torsion

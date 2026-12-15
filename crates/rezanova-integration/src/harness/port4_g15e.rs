@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15e's round trips over G13's vectors (owner decisions 35–41 of 2026-12-15): every non-torsion answer is
 //! proved by route D (a certified nonzero Coleman integral at a degree-one Katz prime), exported (checked against its
 //! problem), encoded, replayed with every producer refused and re-encoded to the same bytes; forged copies are refused:

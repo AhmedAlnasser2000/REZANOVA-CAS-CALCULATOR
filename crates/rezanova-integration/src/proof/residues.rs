@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15b: the residue divisors' certificate ([`crate::alg_residue_divisors`]) as a proof tree, a piece that
 //! G15c's non-torsion proof carries inside kind 12. Its own round trips use the piece kind below, never a proof's.
 //!

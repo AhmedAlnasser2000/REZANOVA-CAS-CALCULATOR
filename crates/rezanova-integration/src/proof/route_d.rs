@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15e: route D ([`crate::alg_route_d`]) as a proof tree.
 //!
 //! **The layout** (lists): the Katz prime (G15c's layout); the level \[W, φ̃, ψ̃\]; M; the move \[the fibre \[a,

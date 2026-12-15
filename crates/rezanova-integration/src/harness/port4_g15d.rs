@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15d's round trips over G13's vectors (owner decisions 26–33 of 2026-12-14): every non-torsion answer is
 //! proved by route C (one Katz prime modulo 𝔭^r, Khuri-Makdisi subspaces over GR(p^r, f)), exported (checked against
 //! its problem), encoded, replayed with every producer refused and re-encoded to the same bytes; forged copies (λ set

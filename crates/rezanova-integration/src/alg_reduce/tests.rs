@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L54 tests: exact reductions over Q checked by the identity ω = df + Σ aᵢωᵢ (forms with poles above r and above
 //! ∞, on y² = x³ + 17 and the genus-4 superelliptic curve), and x²·dx/4y = d(y/6) reduced to zero.
 

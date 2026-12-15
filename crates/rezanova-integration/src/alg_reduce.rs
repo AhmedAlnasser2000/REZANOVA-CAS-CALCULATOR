@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L54 (PORT4 G15e): the reduction of a form to the de Rham basis (Cai–Keller, arXiv 2610.33970, Alg. 5.11 with

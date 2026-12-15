@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! Route C's producer (L49): the points over C′ (their Riemann–Roch space as a kernel, saturated at 𝔭 over any C′,
 //! put in systematic form at 𝔭, with exact membership coefficients), the add-flip program for N·(c_P), and the level
 //! climb r = 2, 3, … until the end test's functional exists.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L42 (PORT4 G15c): a prime 𝔭 of C′ and the curve reduced there, checked from the proof's own data; only the prime is

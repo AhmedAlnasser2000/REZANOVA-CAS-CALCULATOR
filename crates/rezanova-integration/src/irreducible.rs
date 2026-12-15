@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L3 (PORT4 G15a): shorter certificates that a polynomial over Z is irreducible, tried before the full factorization

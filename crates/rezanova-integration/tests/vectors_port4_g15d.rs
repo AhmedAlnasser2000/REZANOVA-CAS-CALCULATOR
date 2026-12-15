@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15d: every non-torsion answer of G13's vectors (`vectors/port4-g13.jsonl` and `port4-g13r.jsonl`) proved by
 //! route C (one Katz prime modulo 𝔭^r), exported, replayed with every producer refused and re-encoded to the same
 //! bytes; forged copies refused (owner decisions 26–33 of 2026-12-14).

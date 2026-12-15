@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L58 (PORT4 G15e): route D, a residue divisor shown not torsion by a certified nonzero Coleman integral of a

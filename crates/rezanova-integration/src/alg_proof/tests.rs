@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L36 tests: G13's answers as log parts, checked by multiplication and differentiation only.
 
 use super::*;

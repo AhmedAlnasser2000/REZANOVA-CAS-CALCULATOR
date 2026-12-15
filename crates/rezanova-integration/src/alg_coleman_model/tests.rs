@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L50 tests: the model of y² = x³ + 17 (r = 4f, M⁰ = diag(0, 2f′), G^∞₋₁ = diag(0, ½)), a genus-2 curve, the
 //! superelliptic y³ = f of Balakrishnan–Tuitman 2020 Ex. 6.3 (r = −27f, exponents ⅓, ⅔ at ∞), and a basis where the
 //! connection is not diagonal (η = (1, y + x)).

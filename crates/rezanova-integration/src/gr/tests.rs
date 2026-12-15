@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L46 tests: the ring laws on small Galois rings, inverses, digits, and the lift check (the first outside review's
 //! counterexample μ̃ = T² − 2 at p = 7).
 

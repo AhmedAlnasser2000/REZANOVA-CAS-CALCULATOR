@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15c's round trips over G13's vectors (owner decisions 19–24 of 2026-12-14): every non-torsion answer is
 //! proved by each route that applies (two primes from G13's refuting screen; the torsion bound in genus one over a
 //! field of degree at most three), exported (checked against its problem), encoded, replayed with every producer

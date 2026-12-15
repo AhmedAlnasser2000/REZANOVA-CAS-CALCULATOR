@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15b's round trips over G13's vectors (owner decisions 11–18 of 2026-12-13/14): every problem whose decision
 //! reaches the residues (elementary with logarithms, a holomorphic remainder, a non-torsion divisor) has its residue
 //! divisors certified, checked with every producer refused, encoded as a piece, decoded, checked again with every

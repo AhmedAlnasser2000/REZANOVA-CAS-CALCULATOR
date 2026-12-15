@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L48 tests: the second outside review's level-2 vectors recomputed (y² = x³ + 17, P = (−2, 3), p = 5, D₀ = 2·(x)∞:
 //! every matrix of the first add-flip, the chain to N = 3, the end test), our start's point L(3(x)∞ − 2P) on both
 //! curves, the torsion divisor on y² = x³ + 1 refused, and forged data refused.

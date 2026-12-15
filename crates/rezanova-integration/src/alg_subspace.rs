@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L48 (PORT4 G15d): Khuri-Makdisi subspaces over GR(p^r, f), checked and produced (owner decision 31 of 2026-12-14;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L57 (PORT4 G15e): the divisor moved into good residue discs over unramified extensions of Q_p (owner decision 39,

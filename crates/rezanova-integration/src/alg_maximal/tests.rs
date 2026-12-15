@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L37 tests: certificates for both charts of several curves, including the outside review's example where one
 //! block's residue ranks differ (y⁴ − 2xy² + 2x² − x: rank 1 modulo x, 2 modulo x − 1), and forged copies refused.
 

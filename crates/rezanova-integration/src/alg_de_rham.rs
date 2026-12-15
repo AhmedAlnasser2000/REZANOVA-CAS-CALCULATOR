@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L51 (PORT4 G15e): a basis of H¹_dR(U) through H¹_dR(X) and the holomorphic forms (Cai–Keller, arXiv 2610.33970,

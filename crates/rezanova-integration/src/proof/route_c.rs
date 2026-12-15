@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! PORT4 G15d: route C ([`crate::alg_route_c`]) as a proof tree.
 //!
 //! **The layout** (lists): the Katz prime (G15c's layout); the level \[r, φ̃ᵣ, ψ̃ᵣ\] (integers, low degree first); r₀;

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 //! L44 (PORT4 G15c): the producer of [`crate::alg_fq_class`]'s chains, on the certificate's own reduced curve and

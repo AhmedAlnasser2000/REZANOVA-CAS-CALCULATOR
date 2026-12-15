@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
 //! L53 tests: valuations, inverses across p, cancellation to zero at the cap, and a solve whose first pivot is
 //! divisible by p.
 
