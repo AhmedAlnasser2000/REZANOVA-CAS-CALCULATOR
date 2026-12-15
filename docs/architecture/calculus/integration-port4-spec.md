@@ -1,6 +1,6 @@
 # PORT4: the fourth Rust slice of Integration (the algebraic side)
 
-Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11–G13 in pull request #111; G14, G15a, G15b, G15c and G15d on `claude/port4-g14` (each reported before its commit); G15e–G17 later, comparing results rather than TypeScript's steps (owner, 2026-12-12)** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
+Date: 2026-12-09. Owner: Claude (Opus 5.5). Status: **G0 and G1 merged (#90); G2–G7 merged (#103); G8 merged (#105); G9 and G10 merged (#109); G11–G13 in pull request #111; G14–G15e on `claude/port4-g14` (each reported before its commit; one pull request, stacked on #111); G16 (smaller residue fields) and G17 (the finale: parity report and canonical records) next on a new branch, comparing results rather than TypeScript's steps (owner, 2026-12-12 and 2026-12-15)** (owner decisions of 2026-12-09 to 2026-12-12). One commit per gate; pull requests by group (§3, Delivery).
 
 PORT4 is the last port slice in the roadmap's [Changes carried within Phase 1](integration-reconstruction-roadmap.md#changes-carried-within-phase-1). It follows the approved [PORT-DESIGN1](integration-port-design1-spec.md) and builds on [PORT1](integration-port1-spec.md), [PORT2](integration-port2-spec.md) and [PORT3](integration-port3-spec.md). Afterwards the TypeScript kernel can leave the app; deleting it is the owner's call.
 
@@ -65,10 +65,10 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
   | G13 | The algebraic decision | 11 | 753 |
   | G14 | The slow cases closed (owner, 2026-12-13: closing only; speed work and Blake's methods revisited just before wiring) | — | — |
   | G15 | Verification and Rust proof kinds | | |
-  | G16 | The canonical records and the parity report | | |
-  | G17 | Smaller residue fields: the Galois group and the trace-only route (owner, 2026-12-13) | | |
+  | G16 | Smaller residue fields: the Galois group and the trace-only route (owner, 2026-12-13; G17 until 2026-12-15) | | |
+  | G17 | The finale: the parity report and the canonical records (G16 until 2026-12-15) | | |
 
-- **Delivery (owner, 2026-12-09):** each gate is committed once verified; the owner gets a full report with results and gains at each group's end, before its pull request: the switch-over alone right after G1, then G2–G7, G8–G10, G11–G13 and G14–G16.
+- **Delivery (owner, 2026-12-09):** each gate is committed once verified; the owner gets a full report with results and gains at each group's end, before its pull request: the switch-over alone right after G1, then G2–G7, G8–G10, G11–G13, G14–G15e (owner, 2026-12-15) and G16–G17.
 
 ### G1: the switch-over (ui)
 
@@ -951,7 +951,11 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
 
 ### G16–G17
 
-G16 and G17 as in G0's table (G17 added by the owner, 2026-12-13); each planned at its start. Speed work and Blake's methods are not planned in them (owner, 2026-12-13: revisited just before wiring; with them, route D's place in the decision, decision 42). **Parity compares results, not TypeScript's steps** (owner, 2026-12-12; G10's Decisions). **The referee runs only the cases that matter** (owner, 2026-12-12): never filler; cases with a known exact answer are checked in Rust.
+**Order (owner, 2026-12-15):** G16 is the smaller residue fields (the Galois group and the trace-only route; G17 until 2026-12-15), G17 the finale (the parity report and the canonical records; G16 until 2026-12-15), so G16's changed answers are frozen once. Each is planned at its start.
+
+- **G17's comparison** is built from TypeScript's recorded answers (TypeScript is frozen since G0, so a rerun would repeat them); TypeScript runs only on cases it never answered on record, if any matter (3-minute ceiling), listed in G17's plan first. No full referee run. Rust's answers are then frozen as the canonical records, and correctness rests on the proofs replay checks and on that canon.
+- **Removing the TypeScript integration engine** is its own milestone after G17, like OLD-CODE-REMOVAL: a dependency map first (kernel files, tests, CI's integration-heavy shards, the slow-cases workflow, the referee and capture tools; the vector files stay as frozen data), nothing deleted without the owner's go.
+- Speed work and Blake's methods are not planned in G16–G17 (owner, 2026-12-13: revisited just before wiring; with them, route D's place in the decision, decision 42). **Parity compares results, not TypeScript's steps** (owner, 2026-12-12; G10's Decisions). **The referee runs only the cases that matter** (owner, 2026-12-12): never filler; cases with a known exact answer are checked in Rust.
 
 ## Attribution
 
