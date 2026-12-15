@@ -149,6 +149,15 @@
   - shown to the owner, and committed only after his approval;
   - marked `attribution_basis: historical-user-confirmed`.
 
+## The Memory Check Stays Green
+- Memory records are paramount (owner decision, 2026-12-15): `npm run test:memory-protocol` must pass before every commit and every push, and a red result is fixed before any other work goes on.
+- No agent commits, pushes or leaves its branch with the check red without the owner's explicit approval for that case; the approval is recorded in `.memory/approvals.md`.
+- The git hooks in `.githooks/` enforce it; `npm install` switches them on (`tools/install-git-hooks.mjs`, npm's `prepare` step; skipped in CI and outside a git work tree):
+  - `pre-commit` runs `tools/validate-memory-protocol.mjs` and the journal check with `--pending-commit`: the commit being made counts as one of today's, so its staged changes must hold today's journal entry;
+  - `pre-push` runs both on the checked-out branch.
+- Skipping a hook (`--no-verify`), switching the hooks off or setting another `core.hooksPath` needs the same approval.
+- CI runs the same check in ci-linux, which `main`'s ruleset requires before a merge.
+
 ## Tracking Policy
 - Durable memory is tracked in git.
 - Temporary task tracking lives under `.task_tmp/` and stays ignored.

@@ -232,7 +232,7 @@ Use these for boundary-sensitive work:
 - `npm run report:compartments`
 - `npm run test:file-sizes`
 - `npm run test:license-headers`
-- `npm run test:memory-protocol` (since 2026-12-15 also journal coverage: every day with a commit on the branch needs a journal entry added by it; `.memory/PROTOCOL.md`, Journal Coverage)
+- `npm run test:memory-protocol` (since 2026-12-15 also journal coverage: every day with a commit on the branch needs a journal entry added by it; `.memory/PROTOCOL.md`, Journal Coverage). It must stay green: no commit, push or branch left red without the owner's approval, enforced by the hooks in `.githooks/` that `npm install` switches on (AGENTS.md, Memory Policy)
 - `git diff --check`
 
 Use focused unit/UI suites for the compartment being changed, then run `npm run lint` and `npm run build` before final code commits that touch runtime, UI, validators, or shared libraries.

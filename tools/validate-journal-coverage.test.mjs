@@ -10,6 +10,7 @@ import {
   commitsByDay,
   describeMissing,
   journalPath,
+  localDay,
   parseArgs,
 } from './validate-journal-coverage.mjs';
 
@@ -138,8 +139,40 @@ test('without origin/main the check is skipped, except in a pull request or with
   assert.throws(() => checkJournalCoverage({ root: '.', base: 'upstream/main', git, env: {} }), /no upstream\/main/);
 });
 
+test('the commit being made counts as today\'s, and only staged entries count', () => {
+  const today = '2026-12-16';
+  const staged = fakeGit({
+    log: [logLine('e1', '2026-12-15', 'G16 planned')],
+    diffs: {
+      [journalPath('2026-12-15')]: entryDiff('2026-12-15', `+- ${PREFIX} G16 planned.`),
+      [journalPath(today)]: entryDiff(today, `+- ${PREFIX} G16a built.`),
+    },
+  });
+  assert.deepEqual(checkJournalCoverage({ root: '.', pendingDay: today, git: staged.git, env: {} }).missing, []);
+  assert.deepEqual(staged.calls[2], ['diff', '--unified=0', '--no-color', '--cached', 'base0', '--', journalPath('2026-12-15')]);
+
+  const none = fakeGit({ log: [] });
+  const result = checkJournalCoverage({ root: '.', pendingDay: today, git: none.git, env: {} });
+  assert.deepEqual(result.missing, [{ day: today, commits: ['(the commit being made)'] }]);
+  assert.match(describeMissing(result.missing), /2026-12-16 \(\.memory\/journal\/2026-12\/2026-12-16\.md\): \(the commit being made\)/);
+
+  const sameDay = fakeGit({ log: [logLine('e2', today, 'G16a')] });
+  assert.deepEqual(
+    checkJournalCoverage({ root: '.', pendingDay: today, git: sameDay.git, env: {} }).missing,
+    [{ day: today, commits: ['(the commit being made)', 'e2 G16a'] }],
+  );
+  assert.throws(() => checkJournalCoverage({ root: '.', head: 'abc', pendingDay: today, git: none.git, env: {} }), /not --head/);
+});
+
+test('the local day pads months and days', () => {
+  assert.equal(localDay(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+  assert.equal(localDay(new Date(2026, 11, 15, 0, 1)), '2026-12-15');
+});
+
 test('options', () => {
   assert.deepEqual(parseArgs([]), {});
+  assert.deepEqual(Object.keys(parseArgs(['--pending-commit'])), ['pendingDay']);
+  assert.match(parseArgs(['--pending-commit']).pendingDay, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(parseArgs(['--base', 'origin/release', '--head', 'abc']), { base: 'origin/release', head: 'abc' });
   assert.throws(() => parseArgs(['--all']), /unknown option --all/);
   assert.throws(() => parseArgs(['--base']), /unknown option --base/);

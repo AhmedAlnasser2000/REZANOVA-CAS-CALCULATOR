@@ -24,5 +24,7 @@
   - `claude/port4-g11` against `main` just before #111's merge: 2026-12-12 and 12-13 reported;
   - `claude/port4-g14` at `e4b3f27f`, before the journal fill: 2026-12-13, 12-14 and 12-15 reported; at its head, after the fill: passed;
   - this branch: passed.
-- Once on the final change: the 17 static gates of `tools/ci-gate-alignment-core.mjs` (`test:memory-protocol` with 35 tests and the new check, `test:codex-agent-workflow`, `test:ci-gate-alignment`, `test:license-headers`, `test:file-sizes` and the rest) passed; eslint on the two new files and `git diff --check` clean. The heavier CI gates (desktop Rust, browser canaries, the Equation engine, the Tauri build, the unit suite) are untouched by this change and run in CI.
-- After the commit, the check on this branch: 2026-12-15 with its entry, passed.
+- `node --test` on the three tool tests: 15 of 15 (the journal check, its pending-commit mode, and the hook installer with its hooks), all with stand-ins for git.
+- Once on the final change (rebuilt on `main` at c23969a9): the 17 static gates of `tools/ci-gate-alignment-core.mjs` passed (`test:memory-protocol` with 40 tests, the journal check and the hooks' tests among them; `test:codex-agent-workflow`, `test:ci-gate-alignment`, `test:license-headers`, `test:file-sizes` and the rest); eslint on the four tool files and `git diff --check` clean. The heavier CI gates (desktop Rust, browser canaries, the Equation engine, the Tauri build, the unit suite) are untouched by this change and run in CI.
+- Planted faults, once: the journal check with `--pending-commit` and nothing staged refused today's commit; a real `git commit` with `current-state.md` set back a day was refused by the pre-commit hook (nothing committed), then the date restored.
+- The hooks switched on in this repository by `node tools/install-git-hooks.mjs` (`core.hooksPath = .githooks`); this branch's own commits went through them.

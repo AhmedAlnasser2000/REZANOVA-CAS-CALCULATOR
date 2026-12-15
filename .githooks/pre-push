@@ -1,0 +1,9 @@
+#!/bin/sh
+# The memory check stays green (AGENTS.md, Memory Policy; owner decision, 2026-12-15): a red result on
+# the checked-out branch refuses the push. Skipping this hook (--no-verify) needs the owner's approval
+# for that case.
+if ! command -v node >/dev/null 2>&1; then
+  echo "memory check: node is not on PATH, so the push is refused (AGENTS.md, Memory Policy)" >&2
+  exit 1
+fi
+node tools/validate-memory-protocol.mjs && node tools/validate-journal-coverage.mjs
