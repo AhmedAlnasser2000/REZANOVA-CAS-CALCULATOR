@@ -265,7 +265,8 @@ for (const [kind, file, key] of [[26, 'port4-g4.jsonl', 'port4-g4 '], [27, 'port
 // algebraic decision (`kind` 41, the recorded ones `kind` 42); identical, better, both stop. PORT4 G15a's proof round
 // trips over G13's files (`kind` 43 and 44, keys `port4-g15a` and `port4-g15ar`); PORT4 G15b's residue divisors
 // (`kind` 45 and 46, keys `port4-g15b` and `port4-g15br`); PORT4 G15c's non-torsion proofs (`kind` 47 and 48, keys
-// `port4-g15c` and `port4-g15cr`); PORT4 G15d's route C (`kind` 49 and 50, keys `port4-g15d` and `port4-g15dr`).
+// `port4-g15c` and `port4-g15cr`); PORT4 G15d's route C (`kind` 49 and 50, keys `port4-g15d` and `port4-g15dr`);
+// PORT4 G15e's route D and the default route C at its prime (`kind` 51 and 52, keys `port4-g15e` and `port4-g15er`).
 for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port4-g5b.jsonl', 'port4-g5b '], [30, 'port4-g7.jsonl', 'port4-g7 '],
   [31, 'port4-g8.jsonl', 'port4-g8 '], [32, 'port4-g8r.jsonl', 'port4-g8r '], [33, 'port4-g9.jsonl', 'port4-g9 '],
   [34, 'port4-g9r.jsonl', 'port4-g9r '], [35, 'port4-g10.jsonl', 'port4-g10 '], [36, 'port4-g10r.jsonl', 'port4-g10r '],
@@ -274,13 +275,14 @@ for (const [kind, file, key] of [[28, 'port4-g5.jsonl', 'port4-g5 '], [29, 'port
   [43, 'port4-g13.jsonl', 'port4-g15a '], [44, 'port4-g13r.jsonl', 'port4-g15ar '],
   [45, 'port4-g13.jsonl', 'port4-g15b '], [46, 'port4-g13r.jsonl', 'port4-g15br '],
   [47, 'port4-g13.jsonl', 'port4-g15c '], [48, 'port4-g13r.jsonl', 'port4-g15cr '],
-  [49, 'port4-g13.jsonl', 'port4-g15d '], [50, 'port4-g13r.jsonl', 'port4-g15dr ']]) {
+  [49, 'port4-g13.jsonl', 'port4-g15d '], [50, 'port4-g13r.jsonl', 'port4-g15dr '],
+  [51, 'port4-g13.jsonl', 'port4-g15e '], [52, 'port4-g13r.jsonl', 'port4-g15er ']]) {
   const started = performance.now();
   const { status, out } = call(encoder.encode(readFileSync(path.join(vectors, file), 'utf8')), kind);
   const ms = performance.now() - started;
   const want = readFileSync(path.join(vectors, 'records-digest.txt'), 'utf8').split('\n').find(l => l.startsWith(key))?.slice(key.length);
   if (status !== 0 || decoder.decode(out) !== want) fail(`${file}: status ${status}: ${decoder.decode(out).slice(0, 600)}, expected ${want}`);
-  else replayed.push(`${file} ${want} (${kind >= 49 ? 'problems, route C' : kind >= 47 ? 'problems, two primes, bound' : kind >= 45 ? 'problems, components, divisors' : kind >= 43 ? 'elementary, holomorphic, infinity, non-torsion' : 'identical, better, both stop'}) in ${ms.toFixed(0)} ms`);
+  else replayed.push(`${file} ${want} (${kind >= 51 ? 'problems, route D, default route C, pairings' : kind >= 49 ? 'problems, route C' : kind >= 47 ? 'problems, two primes, bound' : kind >= 45 ? 'problems, components, divisors' : kind >= 43 ? 'elementary, holomorphic, infinity, non-torsion' : 'identical, better, both stop'}) in ${ms.toFixed(0)} ms`);
 }
 
 // Typed outcomes for bad input, and the module still solves afterwards.

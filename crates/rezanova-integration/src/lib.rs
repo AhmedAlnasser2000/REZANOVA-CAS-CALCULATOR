@@ -130,6 +130,26 @@
 //!   products, division by a generating set, one function's image; the add-flip; the end test modulo p^r);
 //! - L49 [`alg_route_c`] (PORT4 G15d): route C, non-torsion from one prime modulo 𝔭^r (each component's point
 //!   certified over C′ by exact membership, n·D by add-flips, the end test; Hensel factors and the level climb);
+//! - L50 [`alg_coleman_model`] (PORT4 G15e): Cai–Keller's good model from η (y, Q, W⁰, r, the connection M⁰ = r·G⁰
+//!   and its residue matrix at ∞), exact over the constant field;
+//! - L51 [`alg_de_rham`] (PORT4 G15e): H¹_dR(U) ⊃ H¹_dR(X) ⊃ H⁰(Ω¹) in Cai–Keller's boxes (residues by the
+//!   projector onto the 0-eigenspace, every root of r at once), the basis and its inverse, exact;
+//! - L52 [`alg_dagger`] (PORT4 G15e): S† and R† modulo p^N over GR as finite sums, and the σ-semilinear Frobenius
+//!   lift by Newton's steps, certified by its two identities;
+//! - L53 [`alg_padic`] (PORT4 G15e): the producer's p-adic numbers p^e·u over GR (zero at a cap, elimination
+//!   pivoting on the least valuation);
+//! - L54 [`alg_reduce`] (PORT4 G15e): Cai–Keller's reduction to the de Rham basis over any field (finite, infinite,
+//!   final) and the exact differential of a finite-sum function;
+//! - L55 [`alg_frobenius`] (PORT4 G15e): the producer's A_σ and correction functions (lift, pullbacks, reduction),
+//!   A_q by σ-twisted products, and characteristic polynomials;
+//! - L56 [`alg_coleman`] (PORT4 G15e): Coleman integrals of degree-zero divisors over unramified extensions of Q_p
+//!   (Frobenius of points, tiny integrals, the orbit formula, one solve per divisor);
+//! - L57 [`alg_moving`] (PORT4 G15e): each component moved into good discs by a function of route C's space
+//!   (the residual's norm checked over C′ and at 𝔭), the factors and their Hensel lifts, the orbits' points;
+//! - L58 [`alg_route_d`] (PORT4 G15e): route D, non-torsion by a certified nonzero Coleman integral (the identity
+//!   F*ω = dF + B·ω checked exactly modulo p^M, Cai–Keller's bounds, the moved points, the integral and its digit);
+//! - L59 [`alg_pairing`] (PORT4 G15e): the residue pairing, route C's second certificate (the class of O(D₀ − F) in
+//!   H¹(X̄, O) on two charts from the end test's own residue, paired with a holomorphic form by Tate's residues);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -231,9 +251,13 @@ pub mod alg_base_change;
 pub mod alg_basis;
 pub mod alg_certificate;
 pub mod alg_class_double;
+pub mod alg_coleman;
+pub mod alg_coleman_model;
 pub mod alg_conditions;
 pub mod alg_constants;
 pub mod alg_curve;
+pub mod alg_dagger;
+pub mod alg_de_rham;
 pub mod alg_decision;
 pub mod alg_derivative;
 pub mod alg_diff_residue;
@@ -243,6 +267,7 @@ pub mod alg_embed;
 pub mod alg_factor;
 pub mod alg_fq_chain;
 pub mod alg_fq_class;
+pub mod alg_frobenius;
 pub mod alg_genus_zero;
 pub mod alg_geometry;
 pub mod alg_hermite;
@@ -260,19 +285,24 @@ pub mod alg_matrix;
 pub mod alg_maximal;
 pub mod alg_model;
 pub mod alg_models;
+pub mod alg_moving;
 pub mod alg_non_torsion;
 pub mod alg_obstruction;
 pub mod alg_order;
+pub mod alg_padic;
+pub mod alg_pairing;
 pub mod alg_place;
 pub mod alg_places;
 pub mod alg_primitive;
 pub mod alg_proof;
 pub mod alg_quotient;
+pub mod alg_reduce;
 pub mod alg_reduction;
 pub mod alg_residue;
 pub mod alg_residue_divisors;
 pub mod alg_residue_split;
 pub mod alg_route_c;
+pub mod alg_route_d;
 pub mod alg_rr;
 pub mod alg_space;
 pub mod alg_specialize;

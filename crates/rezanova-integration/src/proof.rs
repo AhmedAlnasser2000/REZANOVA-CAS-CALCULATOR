@@ -35,6 +35,7 @@ pub mod negative;
 pub mod non_torsion;
 pub mod residues;
 pub mod route_c;
+pub mod route_d;
 pub mod tower;
 pub mod tree;
 pub mod wire;

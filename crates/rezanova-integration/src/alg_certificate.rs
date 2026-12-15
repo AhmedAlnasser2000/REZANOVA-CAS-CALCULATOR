@@ -282,7 +282,7 @@ pub fn prove(
     input: &Alg<Element>,
     decision: &Decision,
 ) -> Res<AlgebraicProof> {
-    prove_by(ctx, s, curve, geometry, reducer, input, decision, Prefer::Primes)
+    prove_by(ctx, s, curve, geometry, reducer, input, decision, Prefer::Default)
 }
 
 /// [`prove`], a non-torsion answer by the preferred route (G15c's harness proves both routes).

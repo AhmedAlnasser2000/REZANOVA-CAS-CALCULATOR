@@ -18,11 +18,16 @@ fn ctx() -> Ctx {
 
 /// y² = x³ + c over Z/25: η = (1, y), weights (0, 2).
 fn curve(c: &mut Ctx, constant: i64) -> LiftedCurve {
-    let prime = Fq::prime(c, &BigInt::from(5u64)).unwrap();
+    curve_at(c, 5, 2, constant)
+}
+
+/// y² = x³ + c over Z/p^level.
+fn curve_at(c: &mut Ctx, p: u64, level: u32, constant: i64) -> LiftedCurve {
+    let prime = Fq::prime(c, &BigInt::from(p)).unwrap();
     let ring = PolyRing::new(prime.clone(), "beta").unwrap();
     let m = ring.make(c, vec![FqE::W(0), FqE::W(1)]).unwrap();
     let field = Fq::extension_proven(c, &prime, "beta", &m).unwrap();
-    let gr = Gr::new(c, &prime, &field, 2, &[BigInt::ZERO, BigInt::from(1u64)]).unwrap();
+    let gr = Gr::new(c, &prime, &field, level, &[BigInt::ZERO, BigInt::from(1u64)]).unwrap();
     let x = PolyRing::new(gr.clone(), "x").unwrap();
     let e1 = gr.of_integer(c, &BigInt::from(1u64)).unwrap();
     let e0 = gr.zero();
@@ -239,4 +244,63 @@ fn forged_data_is_refused() {
     let mut end = make_end(c, &lc, &model, &wf).unwrap().unwrap();
     end.lambda = vec![FqE::W(0); end.lambda.len()];
     assert!(check_end(c, &lc, &model, &wf, &end).is_err());
+}
+
+/// G15e (owner decision 34): the level climb beyond 2. On y² = x³ + 17 at p = 7, #E(F₇) = 13 = ord D̄ and
+/// v₇(∫_D dx/2y) = 2, so λ first exists at level r = 0 + 2 + 1 = 3: none at level 2, one at level 3.
+#[test]
+fn the_level_climbs_to_three_at_seven() {
+    let c = &mut ctx();
+    for (level, certified) in [(2u32, false), (3, true)] {
+        let lc = curve_at(c, 7, level, 17);
+        let model = Model::new(&lc, 2).unwrap();
+        let w1 = point(c, &lc, -2, 3);
+        let w0 = origin(c, &lc);
+        // +1 → −2 → +2 → −4 → +4 → −8 → +8 → −12 → +12 → −13.
+        let (_, m2) = step(c, &lc, &model, &w1, &w1);
+        let (_, p2) = step(c, &lc, &model, &m2, &w0);
+        let (_, m4) = step(c, &lc, &model, &p2, &p2);
+        let (_, p4) = step(c, &lc, &model, &m4, &w0);
+        let (_, m8) = step(c, &lc, &model, &p4, &p4);
+        let (_, p8) = step(c, &lc, &model, &m8, &w0);
+        let (_, m12) = step(c, &lc, &model, &p8, &p4);
+        let (_, p12) = step(c, &lc, &model, &m12, &w0);
+        let (_, wf) = step(c, &lc, &model, &p12, &w1);
+        let end = make_end(c, &lc, &model, &wf).unwrap();
+        assert_eq!(end.is_some(), certified, "level {level}");
+        if let Some(e) = end {
+            check_end(c, &lc, &model, &wf, &e).unwrap();
+        }
+    }
+}
+
+/// G15e (L59): the residue pairing at route C's level 3 on y² = x³ + 17 at p = 7 is nonzero, with ω̄ = η₁·dx/r̄ = dx/4y.
+/// The chain's value is −13·[2P − 2O] = −26·D; ∫_D dx/4y ≡ 49·5 (mod 7³), so p^(−2)·∫_(−26D) ω ≡ 3 (mod 7): the
+/// pairing is +3: ⟨[f], ω̄⟩ = p^(−(r−1))·∫_([F − D₀]) ω (mod p), with no sign and no Frobenius twist (the outside
+/// review's open point, settled here; Poonen 2001, Lemma 7, at r = 2).
+#[test]
+fn the_pairing_at_level_three() {
+    let c = &mut ctx();
+    let lc = curve_at(c, 7, 3, 17);
+    let model = Model::new(&lc, 2).unwrap();
+    let w1 = point(c, &lc, -2, 3);
+    let w0 = origin(c, &lc);
+    let (_, m2) = step(c, &lc, &model, &w1, &w1);
+    let (_, p2) = step(c, &lc, &model, &m2, &w0);
+    let (_, m4) = step(c, &lc, &model, &p2, &p2);
+    let (_, p4) = step(c, &lc, &model, &m4, &w0);
+    let (_, m8) = step(c, &lc, &model, &p4, &p4);
+    let (_, p8) = step(c, &lc, &model, &m8, &w0);
+    let (_, m12) = step(c, &lc, &model, &p8, &p4);
+    let (_, p12) = step(c, &lc, &model, &m12, &w0);
+    let (_, wf) = step(c, &lc, &model, &p12, &w1);
+    let end = make_end(c, &lc, &model, &wf).unwrap().expect("level 3");
+    let cl = crate::alg_pairing::class(c, &lc, 2, &wf, &end.f0).unwrap();
+    let x = &cl.x;
+    let rbar = x
+        .make(c, vec![FqE::W(68 % 7), FqE::W(0), FqE::W(0), FqE::W(4)])
+        .unwrap();
+    let w = vec![x.zero(), x.one()];
+    let v = crate::alg_pairing::pair(c, &cl, &rbar, &w).unwrap();
+    assert_eq!(v, FqE::W(3), "pairing {v:?}, expected ±3");
 }

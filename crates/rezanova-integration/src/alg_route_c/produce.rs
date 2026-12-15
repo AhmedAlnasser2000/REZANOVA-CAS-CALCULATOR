@@ -116,7 +116,7 @@ fn reduce(ctx: &mut Ctx, lm: &LevelMap<'_>, v: &[E]) -> Res<Vec<FqE>> {
 }
 
 /// Columns spanning the R-lattice (W ∩ R^N) of their C′-span W, by saturation at 𝔭.
-fn saturate(ctx: &mut Ctx, lm: &LevelMap<'_>, red: &Reducer<'_>, mut cols: Vec<Vec<E>>) -> Res<Vec<Vec<E>>> {
+pub(crate) fn saturate(ctx: &mut Ctx, lm: &LevelMap<'_>, red: &Reducer<'_>, mut cols: Vec<Vec<E>>) -> Res<Vec<Vec<E>>> {
     let t = lm.target();
     let p = lm.gr.p();
     let f = lm.gr.field().clone();
@@ -167,23 +167,27 @@ fn saturate(ctx: &mut Ctx, lm: &LevelMap<'_>, red: &Reducer<'_>, mut cols: Vec<V
     }
 }
 
-/// A component's point (module docs).
-#[allow(clippy::too_many_arguments)]
-fn make_point(
+/// L(m·(x)∞ − n·P) over C′ as the kernel of the membership conditions, with what the coefficients need.
+pub(crate) struct MembershipSpace<'a> {
+    /// A basis of the space (vectors of V(m)).
+    pub(crate) kernel: Vec<Vec<E>>,
+    gens: Vec<V>,
+    inverse: Vec<Vec<crate::alg_curve::CurveScalar>>,
+    u: Vec<Vec<P>>,
+    cf: crate::alg_curve::CurveField<'a>,
+}
+
+/// The space (module docs): I(P)ⁿ's Hermite basis H; v ∈ V(m) is in I(P)ⁿ when its coordinates times H⁻¹ are
+/// polynomial (finite) or local at u = 0 (infinity), linear conditions on v.
+pub(crate) fn membership_space<'a>(
     ctx: &mut Ctx,
-    side: &Side<'_>,
-    lm: &LevelMap<'_>,
-    red: &Reducer<'_>,
-    lc: &LiftedCurve,
-    model: &Model,
-    d: &Divisor<'_>,
-    index: usize,
-) -> Res<Point> {
-    let t = lm.target();
-    let comp = &d.components[index];
-    let n = lc.n;
-    let m = model.r0 + comp.degree;
-    let size = dim(lc, m);
+    side: &Side<'a>,
+    comp: &Component,
+    n: usize,
+    m: usize,
+    size: usize,
+) -> Res<MembershipSpace<'a>> {
+    let t = side.x.base;
     let ring = if comp.infinity { &side.u } else { &side.x };
     let table = if comp.infinity { &side.infinity } else { &side.finite };
     let cf = curve_field(&t, if comp.infinity { "u" } else { "x" })?;
@@ -255,6 +259,75 @@ fn make_point(
         .map(|i| columns.iter().map(|c| c[i].clone()).collect())
         .collect();
     let kernel = nullspace(ctx, &t, rows, size)?;
+    Ok(MembershipSpace {
+        kernel,
+        gens,
+        inverse,
+        u,
+        cf,
+    })
+}
+
+/// v's coefficients on the products of n rows (v in the space).
+pub(crate) fn membership_coefficients(
+    ctx: &mut Ctx,
+    side: &Side<'_>,
+    comp: &Component,
+    space: &MembershipSpace<'_>,
+    v: &[E],
+    m: usize,
+) -> Res<Vec<Coefficient>> {
+    let n = side.weights.len();
+    let cf = &space.cf;
+    let w = if comp.infinity {
+        local_coordinates(ctx, side, v, m)?
+    } else {
+        finite_coordinates(ctx, side, v, m)?
+            .into_iter()
+            .map(|p| cf.from_poly(p))
+            .collect()
+    };
+    let mut c = vec![cf.zero(); n];
+    for (k, ck) in c.iter_mut().enumerate() {
+        for (wi, row) in w.iter().zip(&space.inverse) {
+            let x = cf.mul(ctx, wi, &row[k])?;
+            *ck = cf.add(ctx, ck, &x)?;
+        }
+    }
+    let mut out = Vec::with_capacity(space.gens.len());
+    for g in 0..space.gens.len() {
+        let mut acc = cf.zero();
+        for (ck, ur) in c.iter().zip(&space.u) {
+            let x = cf.mul(ctx, ck, &cf.from_poly(ur[g].clone()))?;
+            acc = cf.add(ctx, &acc, &x)?;
+        }
+        out.push(Coefficient {
+            numerator: acc.numerator().clone(),
+            denominator: acc.denominator().clone(),
+        });
+    }
+    Ok(out)
+}
+
+/// A component's point (module docs).
+#[allow(clippy::too_many_arguments)]
+fn make_point(
+    ctx: &mut Ctx,
+    side: &Side<'_>,
+    lm: &LevelMap<'_>,
+    red: &Reducer<'_>,
+    lc: &LiftedCurve,
+    model: &Model,
+    d: &Divisor<'_>,
+    index: usize,
+) -> Res<Point> {
+    let t = lm.target();
+    let comp = &d.components[index];
+    let n = lc.n;
+    let m = model.r0 + comp.degree;
+    let size = dim(lc, m);
+    let space = membership_space(ctx, side, comp, n, m, size)?;
+    let kernel = space.kernel.clone();
     demand(
         kernel.len() == model.point_rank(),
         FAIL,
@@ -311,27 +384,7 @@ fn make_point(
     }
     let mut coefficients = Vec::with_capacity(vectors.len());
     for v in &vectors {
-        let w = coords(ctx, v)?;
-        let mut c = vec![cf.zero(); n];
-        for (k, ck) in c.iter_mut().enumerate() {
-            for (wi, row) in w.iter().zip(&inverse) {
-                let x = cf.mul(ctx, wi, &row[k])?;
-                *ck = cf.add(ctx, ck, &x)?;
-            }
-        }
-        let mut out = Vec::with_capacity(gens.len());
-        for g in 0..gens.len() {
-            let mut acc = cf.zero();
-            for (ck, ur) in c.iter().zip(&u) {
-                let x = cf.mul(ctx, ck, &cf.from_poly(ur[g].clone()))?;
-                acc = cf.add(ctx, &acc, &x)?;
-            }
-            out.push(Coefficient {
-                numerator: acc.numerator().clone(),
-                denominator: acc.denominator().clone(),
-            });
-        }
-        coefficients.push(out);
+        coefficients.push(membership_coefficients(ctx, side, comp, &space, v, m)?);
     }
     Ok(Point {
         component: index,

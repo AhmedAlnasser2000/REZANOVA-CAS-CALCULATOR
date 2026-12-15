@@ -66,6 +66,7 @@ fn steps(proof: &AlgebraicProof) -> usize {
         Route::Primes(a, b) => count(a) + count(b),
         Route::Bound(a) => count(a),
         Route::Lift(l) => l.steps.len(),
+        Route::Coleman(_) => 0,
     }
 }
 
@@ -84,6 +85,7 @@ fn forged(proof: &AlgebraicProof) -> AlgebraicProof {
                 }
             }
             Route::Lift(l) => l.end.lambda.iter_mut().for_each(|v| *v = crate::fq::FqE::W(0)),
+            Route::Coleman(d) => d.form = usize::MAX,
         }
     }
     out

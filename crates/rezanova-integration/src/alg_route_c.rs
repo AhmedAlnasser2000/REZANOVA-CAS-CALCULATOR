@@ -114,19 +114,19 @@ pub struct Divisor<'a> {
 }
 
 /// The curve over C′: both charts' moved tables and the normal basis's coordinates.
-struct Side<'a> {
-    x: Ring1<'a>,
-    u: Ring1<'a>,
-    finite: Moved,
-    infinity: Moved,
+pub struct Side<'a> {
+    pub(crate) x: Ring1<'a>,
+    pub(crate) u: Ring1<'a>,
+    pub(crate) finite: Moved,
+    pub(crate) infinity: Moved,
     /// Rows: ηᵢ in O_fin's coordinates (polynomials).
-    eta: Vec<V>,
+    pub(crate) eta: Vec<V>,
     /// Rows: x^(−δᵢ)·ηᵢ in O_∞'s coordinates, over C′(u).
-    local: Vec<Vec<crate::alg_curve::CurveScalar>>,
-    weights: Vec<u64>,
+    pub(crate) local: Vec<Vec<crate::alg_curve::CurveScalar>>,
+    pub(crate) weights: Vec<u64>,
 }
 
-fn side<'a>(
+pub(crate) fn side<'a>(
     ctx: &mut Ctx,
     s: &CurveSetting<'_>,
     curve: &AlgebraicCurve,
@@ -174,7 +174,7 @@ fn side<'a>(
 }
 
 /// The products of n rows of `basis`, over multisets in increasing order.
-fn generators(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, basis: &[V], n: usize) -> Res<Vec<V>> {
+pub(crate) fn generators(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, basis: &[V], n: usize) -> Res<Vec<V>> {
     let k = basis.len();
     let mut out = Vec::new();
     let mut index = vec![0usize; n];
@@ -203,7 +203,7 @@ fn generators(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, basis: &[V], n: usize) ->
 }
 
 /// v ∈ V(m) (η-major coordinates over C′) as polynomials per ηᵢ.
-fn eta_polys(ctx: &mut Ctx, r: &Ring1<'_>, weights: &[u64], v: &[E], m: usize) -> Res<Vec<P>> {
+pub(crate) fn eta_polys(ctx: &mut Ctx, r: &Ring1<'_>, weights: &[u64], v: &[E], m: usize) -> Res<Vec<P>> {
     let mut out = Vec::with_capacity(weights.len());
     let mut at = 0;
     for d in weights {
@@ -221,13 +221,18 @@ fn eta_polys(ctx: &mut Ctx, r: &Ring1<'_>, weights: &[u64], v: &[E], m: usize) -
 }
 
 /// v's O_fin coordinates.
-fn finite_coordinates(ctx: &mut Ctx, side: &Side<'_>, v: &[E], m: usize) -> Res<V> {
+pub(crate) fn finite_coordinates(ctx: &mut Ctx, side: &Side<'_>, v: &[E], m: usize) -> Res<V> {
     let ps = eta_polys(ctx, &side.x, &side.weights, v, m)?;
     crate::alg_katz::row_times(ctx, &side.x, &ps, &side.eta)
 }
 
 /// u^m·v's O_∞ coordinates, over C′(u).
-fn local_coordinates<'a>(ctx: &mut Ctx, side: &Side<'a>, v: &[E], m: usize) -> Res<Vec<crate::alg_curve::CurveScalar>> {
+pub(crate) fn local_coordinates<'a>(
+    ctx: &mut Ctx,
+    side: &Side<'a>,
+    v: &[E],
+    m: usize,
+) -> Res<Vec<crate::alg_curve::CurveScalar>> {
     let cf = curve_field(&side.u.base, "u")?;
     let mut coords = Vec::with_capacity(side.weights.len());
     let mut at = 0;
@@ -247,6 +252,57 @@ fn local_coordinates<'a>(ctx: &mut Ctx, side: &Side<'a>, v: &[E], m: usize) -> R
         at += len;
     }
     crate::alg_katz::row_times(ctx, &cf, &coords, &side.local)
+}
+
+/// v ∈ V(m) lies in I(P)ⁿ exactly: its coordinates equal Σ c·g over the products g of n rows of I(P)'s basis, the
+/// coefficients polynomial (finite) or local at u = 0 (infinity).
+pub(crate) fn check_membership(
+    ctx: &mut Ctx,
+    side: &Side<'_>,
+    comp: &Component,
+    n: usize,
+    v: &[E],
+    m: usize,
+    cs: &[Coefficient],
+) -> Res<()> {
+    let ring = if comp.infinity { &side.u } else { &side.x };
+    let table = if comp.infinity { &side.infinity } else { &side.finite };
+    let gens = generators(ctx, ring, table, &comp.ideal.basis, n)?;
+    let cf = curve_field(&ring.base, if comp.infinity { "u" } else { "x" })?;
+    demand(cs.len() == gens.len(), FAIL, "a membership's coefficients")?;
+    let target = if comp.infinity {
+        local_coordinates(ctx, side, v, m)?
+    } else {
+        finite_coordinates(ctx, side, v, m)?
+            .into_iter()
+            .map(|p| cf.from_poly(p))
+            .collect()
+    };
+    let mut sum = vec![cf.zero(); n];
+    for (c, g) in cs.iter().zip(&gens) {
+        if comp.infinity {
+            let d0 = c
+                .denominator
+                .coefficients()
+                .first()
+                .cloned()
+                .unwrap_or_else(|| ring.base.zero());
+            demand(!ring.base.is_zero(&d0), FAIL, "a coefficient local at u = 0")?;
+        } else {
+            demand(c.denominator == ring.one(), FAIL, "a polynomial coefficient")?;
+        }
+        let cv = cf.make(ctx, &c.numerator, &c.denominator)?;
+        for (o, gi) in sum.iter_mut().zip(g) {
+            let t = cf.mul(ctx, &cv, &cf.from_poly(gi.clone()))?;
+            *o = cf.add(ctx, o, &t)?;
+        }
+    }
+    demand(target.len() == n, FAIL, "a point's coordinates")?;
+    for (a, b) in sum.iter().zip(&target) {
+        let d = cf.sub(ctx, a, b)?;
+        demand(cf.is_zero(&d), FAIL, "a point's vector in I(P)ⁿ")?;
+    }
+    Ok(())
 }
 
 /// The point's checks over C′ and its systematic form modulo p^r (module docs).
@@ -270,48 +326,9 @@ fn check_point(
         FAIL,
         "a point's rank",
     )?;
-    let ring = if comp.infinity { &side.u } else { &side.x };
-    let table = if comp.infinity { &side.infinity } else { &side.finite };
-    let gens = generators(ctx, ring, table, &comp.ideal.basis, n)?;
-    let cf = curve_field(&ring.base, if comp.infinity { "u" } else { "x" })?;
     for (v, cs) in point.vectors.iter().zip(&point.coefficients) {
-        demand(
-            v.len() == dim(lc, m) && cs.len() == gens.len(),
-            FAIL,
-            "a point's vector",
-        )?;
-        let target = if comp.infinity {
-            local_coordinates(ctx, side, v, m)?
-        } else {
-            finite_coordinates(ctx, side, v, m)?
-                .into_iter()
-                .map(|p| cf.from_poly(p))
-                .collect()
-        };
-        let mut sum = vec![cf.zero(); n];
-        for (c, g) in cs.iter().zip(&gens) {
-            if comp.infinity {
-                let d0 = c
-                    .denominator
-                    .coefficients()
-                    .first()
-                    .cloned()
-                    .unwrap_or_else(|| ring.base.zero());
-                demand(!ring.base.is_zero(&d0), FAIL, "a coefficient local at u = 0")?;
-            } else {
-                demand(c.denominator == ring.one(), FAIL, "a polynomial coefficient")?;
-            }
-            let cv = cf.make(ctx, &c.numerator, &c.denominator)?;
-            for (o, gi) in sum.iter_mut().zip(g) {
-                let t = cf.mul(ctx, &cv, &cf.from_poly(gi.clone()))?;
-                *o = cf.add(ctx, o, &t)?;
-            }
-        }
-        for (a, b) in sum.iter().zip(&target) {
-            let d = cf.sub(ctx, a, b)?;
-            demand(cf.is_zero(&d), FAIL, "a point's vector in I(P)ⁿ")?;
-        }
-        demand(target.len() == n, FAIL, "a point's coordinates")?;
+        demand(v.len() == dim(lc, m), FAIL, "a point's vector")?;
+        check_membership(ctx, side, comp, n, v, m, cs)?;
     }
     // The reductions modulo p^r, embedded in V(2r₀), are the systematic basis.
     let g = &lm.gr;
@@ -493,6 +510,7 @@ pub fn hensel(ctx: &mut Ctx, prime: &crate::fq::Fq, relation: &[BigInt], k: &Kat
 #[path = "alg_route_c/produce.rs"]
 mod produce;
 pub use produce::certify_lift;
+pub(crate) use produce::{membership_coefficients, membership_space, saturate};
 
 #[cfg(test)]
 mod tests;

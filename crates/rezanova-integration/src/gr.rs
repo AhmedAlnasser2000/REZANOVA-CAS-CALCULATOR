@@ -232,6 +232,100 @@ impl Gr {
         let inv = self.inverse(ctx, &d)?;
         self.mul(ctx, &n, &inv)
     }
+
+    /// a(τ) for a polynomial a in t (an element's coordinates), by Horner.
+    fn at(&self, ctx: &mut Ctx, a: &GrE, tau: &GrE) -> Res<GrE> {
+        let mut out = self.zero();
+        for c in a.0.iter().rev() {
+            out = self.mul(ctx, &out, tau)?;
+            let c = self.of_integer(ctx, c)?;
+            out = self.add(ctx, &out, &c)?;
+        }
+        Ok(out)
+    }
+
+    /// The Frobenius automorphism σ of GR (G15e): the ring map with σ(a) ≡ a^p (mod p). It sends t to the unique root
+    /// τ of φ̃ with τ ≡ t^p (mod p), found by Newton's iteration from t^p (φ is separable over F_p, so φ̃′(τ) is a unit
+    /// and each step doubles the precision); the root is checked.
+    pub fn frobenius(&self, ctx: &mut Ctx) -> Res<Frobenius> {
+        let f = self.degree();
+        let t = self.generator(ctx)?;
+        let mut images = Vec::with_capacity(f + 1);
+        images.push(t.clone());
+        if f == 1 {
+            images.push(t);
+            return Ok(Frobenius { images });
+        }
+        let mut dphi = Vec::with_capacity(f);
+        for (i, c) in self.phi.iter().enumerate().skip(1) {
+            dphi.push(imul(ctx, c, &BigInt::from(i as u64))?);
+        }
+        let eval = |ctx: &mut Ctx, cs: &[BigInt], v: &GrE| -> Res<GrE> {
+            let mut out = self.zero();
+            for c in cs.iter().rev() {
+                out = self.mul(ctx, &out, v)?;
+                let c = self.of_integer(ctx, c)?;
+                out = self.add(ctx, &out, &c)?;
+            }
+            Ok(out)
+        };
+        let mut tau = self.power(ctx, &t, self.p)?;
+        let mut precision = 1u32;
+        loop {
+            let value = eval(ctx, &self.phi, &tau)?;
+            if self.is_zero(&value) {
+                break;
+            }
+            demand(precision < self.level, FAIL, "Newton's iteration for σ(t)")?;
+            let slope = eval(ctx, &dphi, &tau)?;
+            let inv = self.inverse(ctx, &slope)?;
+            let step = self.mul(ctx, &value, &inv)?;
+            tau = self.sub(ctx, &tau, &step)?;
+            precision = precision.saturating_mul(2);
+        }
+        images.push(tau);
+        for k in 2..=f {
+            let next = self.at(ctx, &images[k - 1], &images[1])?;
+            images.push(next);
+        }
+        demand(images[f] == images[0], FAIL, "σ^f = 1")?;
+        Ok(Frobenius { images })
+    }
+
+    /// a^e by squaring.
+    pub fn power(&self, ctx: &mut Ctx, a: &GrE, e: u64) -> Res<GrE> {
+        let mut out = self.one();
+        let mut base = a.clone();
+        let mut e = e;
+        while e > 0 {
+            if e & 1 == 1 {
+                out = self.mul(ctx, &out, &base)?;
+            }
+            e >>= 1;
+            if e > 0 {
+                base = self.mul(ctx, &base, &base)?;
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// σ's powers on t: `images[k]` = σ^k(t), k = 0..=f.
+#[derive(Clone, Debug)]
+pub struct Frobenius {
+    images: Vec<GrE>,
+}
+
+impl Frobenius {
+    /// σ^k(a), for any k (taken modulo f).
+    pub fn apply(&self, ctx: &mut Ctx, gr: &Gr, a: &GrE, k: usize) -> Res<GrE> {
+        let f = self.images.len() - 1;
+        let k = k % f;
+        if k == 0 {
+            return Ok(a.clone());
+        }
+        gr.at(ctx, a, &self.images[k])
+    }
 }
 
 impl Ring for Gr {

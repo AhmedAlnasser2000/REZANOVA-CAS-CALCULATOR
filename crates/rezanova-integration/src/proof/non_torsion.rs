@@ -51,21 +51,21 @@ pub(super) fn read_element(f: &Fq, n: &N) -> Res<FqE> {
     Ok(v)
 }
 
-fn poly(p: &FP) -> N {
+pub(super) fn poly(p: &FP) -> N {
     list(p.coefficients().iter().map(element).collect())
 }
 
-fn read_poly(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<FP> {
+pub(super) fn read_poly(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<FP> {
     let cs = each(n, "a polynomial over F_q", |v| read_element(&r.base, v))?;
     let p = r.make(ctx, cs)?;
     Ok(p)
 }
 
-fn polys(ps: &[FP]) -> N {
+pub(super) fn polys(ps: &[FP]) -> N {
     list(ps.iter().map(poly).collect())
 }
 
-fn read_polys(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<Vec<FP>> {
+pub(super) fn read_polys(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<Vec<FP>> {
     each(n, "polynomials over F_q", |v| read_poly(ctx, r, v))
 }
 
@@ -77,11 +77,11 @@ fn read_mat(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<FMat> {
     each(n, "a matrix over F_q", |v| read_polys(ctx, r, v))
 }
 
-fn bezout(b: &Bezout<FqE>) -> N {
+pub(super) fn bezout(b: &Bezout<FqE>) -> N {
     list(alloc::vec![poly(&b.s), poly(&b.t), poly(&b.gcd)])
 }
 
-fn read_bezout(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<Bezout<FqE>> {
+pub(super) fn read_bezout(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<Bezout<FqE>> {
     let x = items(n, 3, "a Bézout identity over F_q")?;
     Ok(Bezout {
         s: read_poly(ctx, r, &x[0])?,
@@ -287,6 +287,7 @@ pub fn non_torsion(nt: &NonTorsion) -> Res<N> {
         Route::Primes(a, b) => list(alloc::vec![e::text("primes"), prime_proof(a), prime_proof(b)]),
         Route::Bound(a) => list(alloc::vec![e::text("bound"), prime_proof(a)]),
         Route::Lift(l) => list(alloc::vec![e::text("lift"), super::route_c::lift(l)]),
+        Route::Coleman(d) => list(alloc::vec![e::text("coleman"), super::route_d::coleman(d)]),
     };
     Ok(list(alloc::vec![
         w::alg::<RationalFunctions>(&nt.field_part),
@@ -311,6 +312,7 @@ pub fn read_non_torsion(ctx: &mut Ctx, t: &K, c: &C, n: &N) -> Res<NonTorsion> {
         ),
         ("bound", 1) => Route::Bound(Box::new(read_prime_proof(ctx, &divisors.splitting, &r[0])?)),
         ("lift", 1) => Route::Lift(Box::new(super::route_c::read_lift(ctx, &divisors.splitting, &r[0])?)),
+        ("coleman", 1) => Route::Coleman(Box::new(super::route_d::read_coleman(ctx, &divisors.splitting, &r[0])?)),
         _ => return fail(BAD, WHAT),
     };
     Ok(NonTorsion {

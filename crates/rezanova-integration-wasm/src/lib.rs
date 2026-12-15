@@ -172,6 +172,7 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::port4_g15b::replay_port4_g15b;
     use rezanova_integration::harness::port4_g15c::replay_port4_g15c;
     use rezanova_integration::harness::port4_g15d::replay_port4_g15d;
+    use rezanova_integration::harness::port4_g15e::replay_port4_g15e;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -302,7 +303,13 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
                 Err(e) => (MISMATCH, e.into_bytes()),
             };
         }
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 50".to_vec()),
+        51 | 52 => {
+            return match replay_port4_g15e(text) {
+                Ok(tally) => (OK, tally.summary().into_bytes()),
+                Err(e) => (MISMATCH, e.into_bytes()),
+            };
+        }
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 52".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -645,6 +652,8 @@ mod tests {
         assert_eq!(vectors_bytes(48, b""), (OK, b"0 0 0".to_vec()));
         assert_eq!(vectors_bytes(49, b""), (OK, b"0 0".to_vec()));
         assert_eq!(vectors_bytes(50, b""), (OK, b"0 0".to_vec()));
-        assert_eq!(vectors_bytes(51, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(51, b""), (OK, b"0 0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(52, b""), (OK, b"0 0 0 0".to_vec()));
+        assert_eq!(vectors_bytes(53, b"").0, UNKNOWN_KIND);
     }
 }

@@ -99,3 +99,40 @@ fn digits_read_the_next_level() {
     );
     assert!(gr.rational(c, &b(1), &b(10)).is_err());
 }
+
+#[test]
+fn frobenius_is_the_lifted_p_power_map() {
+    let c = &mut ctx();
+    // F_9 = F_3[β]/(β² + 1), GR(3⁴, 2): σ(t) = −t exactly (t³ = −t and (−t)² + 1 = 0).
+    let (prime, f) = field(c, 3, &[1, 0, 1]);
+    let gr = Gr::new(c, &prime, &f, 4, &[b(1), b(0), b(1)]).unwrap();
+    let frob = gr.frobenius(c).unwrap();
+    let t = gr.generator(c).unwrap();
+    let image = frob.apply(c, &gr, &t, 1).unwrap();
+    assert_eq!(image, gr.neg(c, &t).unwrap(), "σ(t) = −t");
+    // F_343 = F_7[β]/(β³ − 2) (2 is not a cube mod 7), GR(7⁵, 3): σ(t) = ζt with ζ³ = 1, ζ ≠ 1.
+    let (prime, f) = field(c, 7, &[5, 0, 0, 1]);
+    let modulus = 7i64.pow(5);
+    let gr = Gr::new(c, &prime, &f, 5, &[b(modulus - 2), b(0), b(0), b(1)]).unwrap();
+    let frob = gr.frobenius(c).unwrap();
+    let t = gr.generator(c).unwrap();
+    let s = frob.apply(c, &gr, &t, 1).unwrap();
+    let s3 = gr.power(c, &s, 3).unwrap();
+    assert_eq!(s3, gr.of_integer(c, &b(2)).unwrap(), "σ(t)³ = 2");
+    assert_ne!(s, t, "σ ≠ 1");
+    let t7 = gr.power(c, &t, 7).unwrap();
+    let d = gr.sub(c, &s, &t7).unwrap();
+    assert!(!gr.is_unit(&d), "σ(t) ≡ t⁷ (mod 7)");
+    // A ring map: σ(ab) = σ(a)σ(b), σ(a + b) = σ(a) + σ(b), and σ³ = 1.
+    let a = gr.from_poly(c, &[b(3), b(11), b(-5)]).unwrap();
+    let bb = gr.from_poly(c, &[b(-8), b(2), b(40)]).unwrap();
+    let ab = gr.mul(c, &a, &bb).unwrap();
+    let sa = frob.apply(c, &gr, &a, 1).unwrap();
+    let sb = frob.apply(c, &gr, &bb, 1).unwrap();
+    assert_eq!(frob.apply(c, &gr, &ab, 1).unwrap(), gr.mul(c, &sa, &sb).unwrap());
+    let sum = gr.add(c, &a, &bb).unwrap();
+    assert_eq!(frob.apply(c, &gr, &sum, 1).unwrap(), gr.add(c, &sa, &sb).unwrap());
+    let s2 = frob.apply(c, &gr, &a, 2).unwrap();
+    assert_eq!(frob.apply(c, &gr, &s2, 1).unwrap(), a, "σ³ = 1");
+    assert_eq!(frob.apply(c, &gr, &a, 3).unwrap(), a);
+}

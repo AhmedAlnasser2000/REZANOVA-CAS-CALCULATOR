@@ -36,6 +36,7 @@ pub mod port4_g15a;
 pub mod port4_g15b;
 pub mod port4_g15c;
 pub mod port4_g15d;
+pub mod port4_g15e;
 pub mod port4_g2a;
 pub mod port4_g2b;
 pub mod port4_g3;

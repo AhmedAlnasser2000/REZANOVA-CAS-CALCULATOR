@@ -81,7 +81,7 @@ pub fn dim(lc: &LiftedCurve, m: usize) -> usize {
         .sum()
 }
 
-fn to_polys(ctx: &mut Ctx, lc: &LiftedCurve, v: &[GrE], m: usize) -> Res<Vec<GP>> {
+pub(crate) fn to_polys(ctx: &mut Ctx, lc: &LiftedCurve, v: &[GrE], m: usize) -> Res<Vec<GP>> {
     demand(v.len() == dim(lc, m), FAIL, "a vector of V(m)")?;
     let mut out = Vec::with_capacity(lc.n);
     let mut at = 0;

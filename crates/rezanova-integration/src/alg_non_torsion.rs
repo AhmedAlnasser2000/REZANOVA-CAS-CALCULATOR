@@ -78,6 +78,8 @@ pub enum Route {
     Bound(Box<PrimeProof>),
     /// One prime modulo 𝔭^r (route C).
     Lift(Box<LiftProof>),
+    /// A certified nonzero Coleman integral (route D, G15e).
+    Coleman(Box<crate::alg_route_d::RouteD>),
 }
 
 /// The reason (module docs).
@@ -178,6 +180,19 @@ pub fn verify_non_torsion(
             },
             lp,
         ),
+        Route::Coleman(rd) => crate::alg_route_d::verify_route_d(
+            ctx,
+            &Setting { s, curve, proof },
+            &Divisor {
+                normal: &nt.divisors.normal,
+                splitting: &nt.divisors.splitting,
+                image: &nt.divisors.image,
+                components: &checked.components,
+                counts: &checked.divisors[nt.index],
+            },
+            rd,
+        )
+        .map(|_| ()),
         Route::Bound(p) => {
             let degree = nt.divisors.splitting.top().modulus()?.degree() as usize;
             let Some(e) = torsion_exponent(degree) else {
@@ -305,6 +320,80 @@ fn bound(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize, limit: usize) -> Res<
     fail(Code::Unsupported, "no prime within the search limit")
 }
 
+/// Route D's lift level M and working level W (G15e).
+pub const COLEMAN_LEVELS: (u32, u32) = (10, 24);
+
+/// Route D at the first degree-one Katz prime from n + 1 upward (at most `limit` primes) where it certifies.
+fn coleman(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize, limit: usize) -> Res<Route> {
+    let target = c.divisors.splitting.top();
+    let first = c.curve.coordinates.degree as u64 + 1;
+    let mut p = first.max(3);
+    let mut tried = 0;
+    let st = Setting {
+        s: c.s,
+        curve: c.curve,
+        proof: c.proof,
+    };
+    let d = Divisor {
+        normal: &c.divisors.normal,
+        splitting: &c.divisors.splitting,
+        image: &c.divisors.image,
+        components: &c.checked.components,
+        counts: &c.checked.divisors[index],
+    };
+    let mut first_error = None;
+    while tried < limit {
+        if crate::finite::is_small_prime(ctx, p)? {
+            tried += 1;
+            if let Ok(reductions) = crate::nf_reduce::number_reductions(ctx, &target, &BigInt::from(p)) {
+                for r in &reductions {
+                    let Ok(prime) = katz_prime(ctx, r) else { continue };
+                    if prime.modulus.degree() != 1 {
+                        continue;
+                    }
+                    let (level, working) = COLEMAN_LEVELS;
+                    match crate::alg_route_d::certify_route_d(ctx, &st, &d, &prime, level, working, 4096) {
+                        Ok(rd) => return Ok(Route::Coleman(Box::new(rd))),
+                        Err(e) => {
+                            first_error.get_or_insert(e);
+                        }
+                    }
+                }
+            }
+        }
+        p += 1;
+    }
+    Err(first_error.unwrap_or_else(|| crate::execution::Error {
+        code: Code::Unsupported,
+        reason: "no degree-one prime certifies route D".into(),
+    }))
+}
+
+/// Route C at route D's prime with N = #J(F_p) and the predicted level (owner decisions 38 and 42).
+fn lift_from_coleman(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize) -> Res<Route> {
+    let Route::Coleman(rd) = coleman(ctx, c, index, 24)? else {
+        return fail(FAIL, "route D");
+    };
+    let st = Setting {
+        s: c.s,
+        curve: c.curve,
+        proof: c.proof,
+    };
+    let d = Divisor {
+        normal: &c.divisors.normal,
+        splitting: &c.divisors.splitting,
+        image: &c.divisors.image,
+        components: &c.checked.components,
+        counts: &c.checked.divisors[index],
+    };
+    let out = crate::alg_route_d::evaluate(ctx, &st, &d, &rd)?;
+    let (Some(n), Some(level)) = (out.jacobian, out.level) else {
+        return fail(Code::Unsupported, "#J(F_p) and the level from route D");
+    };
+    let proof = certify_lift(ctx, &st, &d, rd.prime.clone(), &n.abs(), level.max(2).max(LIFT_LEVELS))?;
+    Ok(Route::Lift(Box::new(proof)))
+}
+
 /// Which route the producer takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Prefer {
@@ -314,6 +403,12 @@ pub enum Prefer {
     Bound,
     /// Route C only.
     Lift,
+    /// Route D only (G15e).
+    Coleman,
+    /// The production default (owner decisions 38 and 42 of 2026-12-15): route C at route D's degree-one prime with
+    /// N = #J(F_p) = det(I − A_p) at the level predicted from the integral; else route A from G13's refuting
+    /// screen; else route C at G13's first prime.
+    Default,
 }
 
 /// The levels route C's producer tries (2 to this).
@@ -415,6 +510,10 @@ pub fn certify_non_torsion(
                 .or_else(|_| lift(ctx, &c, index, &path.logarithms.outcome)),
             Prefer::Bound => bound(ctx, &c, index, 24),
             Prefer::Lift => lift(ctx, &c, index, &path.logarithms.outcome),
+            Prefer::Coleman => coleman(ctx, &c, index, 24),
+            Prefer::Default => lift_from_coleman(ctx, &c, index)
+                .or_else(|_| two_primes(ctx, &c, index, &path.logarithms.outcome))
+                .or_else(|_| lift(ctx, &c, index, &path.logarithms.outcome)),
         };
         match route {
             Ok(route) => {
