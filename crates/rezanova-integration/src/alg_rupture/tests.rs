@@ -295,3 +295,144 @@ fn faults_refused() {
     faults(CURVE_B, &[16, 6], &[0, 16, 14, 3], &[-16, -8, 0, 0, 1]);
     faults(CURVE_C, &[32], &[0, 32, 16], &[-32, 0, 0, 0, 1]);
 }
+
+// ---- PORT4 G17's canonical records (`tests/vectors/records-alg.jsonl`), written here once. ----
+
+/// The vector form of a named problem: its tower (one level `a` over Q(x)) and its integrand's coordinates.
+fn problem_line(case: &str, source: &str, relation: &[&[i64]], input: &Input) -> alloc::string::String {
+    use crate::alg_basis::Scope;
+    use crate::alg_constants::certify_constant_field;
+    use crate::alg_curve::tests::tower;
+    use crate::alg_order::tests::ctx;
+    use crate::contract::json::Value;
+    use alloc::string::ToString;
+    let c = &mut ctx();
+    let t = tower(c, relation);
+    let k = certify_constant_field(c, &t, 1, Scope::Outside).unwrap();
+    let s = CurveSetting::new(&t, &k, Scope::Outside).unwrap();
+    let h = input(c, &s);
+    let poly = |cs: &[i64]| {
+        let mut end = cs.len();
+        while end > 0 && cs[end - 1] == 0 {
+            end -= 1;
+        }
+        Value::Object(alloc::vec![
+            (
+                "n".into(),
+                Value::Array(cs[..end].iter().map(|v| Value::Str(v.to_string())).collect())
+            ),
+            ("d".into(), Value::Array(alloc::vec![Value::Str("1".into())])),
+        ])
+    };
+    let level = Value::Object(alloc::vec![
+        ("v".into(), Value::Str("a".into())),
+        ("rel".into(), Value::Array(relation.iter().map(|cs| poly(cs)).collect())),
+    ]);
+    let tower_json = Value::Object(alloc::vec![
+        ("base".into(), Value::Str("Qx".into())),
+        ("levels".into(), Value::Array(alloc::vec![level])),
+    ]);
+    let input_json = crate::harness::port4_g9::codec::enc_native(c, &s.owner, &h).unwrap();
+    crate::harness::port4_g8::text(&Value::Object(alloc::vec![
+        ("case".into(), Value::Str(case.into())),
+        ("source".into(), Value::Str(source.into())),
+        ("tower".into(), tower_json),
+        ("input".into(), input_json),
+    ]))
+}
+
+/// A review vector: its case, curve, and A, B, D of A/D + B/(D·y).
+type Vector<'a> = (&'a str, &'a [&'a [i64]], &'a [i64], &'a [i64], &'a [i64]);
+
+#[test]
+#[ignore = "writes PORT4 G17's canonical records to G17_CANON (run once, release)"]
+fn write_records_alg() {
+    use crate::alg_decision::tests as g13;
+    let named: [(&str, &[&[i64]], &Input); 14] = [
+        ("review 5(a): orders 3 and 2", g13::ELLIPTIC, &g13::two_orders),
+        ("review 5(b): companion, order 5", g13::GENUS_TWO, &g13::one_over_xy),
+        (
+            "review 5(b): holomorphic remainder",
+            g13::GENUS_TWO,
+            &g13::one_plus_x_over_xy,
+        ),
+        ("review 5(c): Klein, order 7", g13::KLEIN, &g13::klein),
+        ("review 5(c): Fermat, order 4", g13::FERMAT, &g13::fermat),
+        ("review 5(d): degree-six residues", g13::ELLIPTIC, &g13::degree_six),
+        ("divisors: order 2", g13::LEGENDRE, &g13::order_two),
+        ("divisors: order 3", g13::ELLIPTIC, &g13::order_three),
+        ("divisors: non-torsion third kind", g13::MORDELL, &g13::third_kind),
+        ("divisors: Schultz's dependent residues", g13::ELLIPTIC, &g13::dependent),
+        ("order29: Schultz's integral", g13::SCHULTZ, &g13::order_twenty_nine),
+        ("order29: R + 1", g13::SCHULTZ, &g13::r_plus_one),
+        ("infinity obstruction", g13::ELLIPTIC, &g13::x_over_y),
+        ("genus zero", g13::CONIC, &g13::one_over_y),
+    ];
+    let review: [Vector<'_>; 6] = [
+        (
+            "G16 (a): S4, elementary",
+            ELLIPTIC,
+            &[0, 0, 12, 0, 0, 18, 0, 0, 9],
+            &[0, 0, 9, 0, 0, 33, 0, 0, 12],
+            &[-2, 0, 0, -2, 0, 0, 8, 0, 0, 8, 0, 0, 2],
+        ),
+        (
+            "G16 (b): S4, not elementary",
+            CURVE_B,
+            &[16, 6],
+            &[0, 16, 14, 3],
+            &[-16, -8, 0, 0, 1],
+        ),
+        (
+            "G16 (c): D4, not elementary",
+            CURVE_C,
+            &[32],
+            &[0, 32, 16],
+            &[-32, 0, 0, 0, 1],
+        ),
+        (
+            "G16 (d): D5, elementary",
+            ELLIPTIC,
+            &[0, 0, 0, 0, 0, -180, 0, 0, -90],
+            &[0, 0, 960, 0, 0, -60, 0, 0, 90, 0, 0, 30],
+            &[-128, 0, 0, 0, 0, 0, -20, 0, 0, 0, 0, 0, 5, 0, 0, 1],
+        ),
+        (
+            "G16 (e): two S4 factors, elementary",
+            CURVE_B,
+            &[-7488, -1440, -2656, -1360, -1292, -376, -178, -52, 26, 44, 16, 4],
+            &[3328, 5056, 7552, 4304, 2160, 1444, 210, 262, 177, 105, 33, 9],
+            &[-2816, -768, -448, -640, -352, -432, -272, -160, -23, 4, 14, 4, 1],
+        ),
+        (
+            "G16 (f): D4, elementary, D1' not torsion",
+            CURVE_F,
+            &[0, 192, 0, 128, 0, 16],
+            &[0, 576, 384, 0, 96, -64, 0, -8],
+            &[-288, 0, 0, 0, 64, 0, 16, 0, 1],
+        ),
+    ];
+    let mut tests = alloc::string::String::new();
+    for (case, relation, input) in named {
+        tests.push_str(&problem_line(case, "g13-tests", relation, input));
+        tests.push('\n');
+    }
+    let mut g16 = alloc::string::String::new();
+    for (case, relation, a, b, d) in review {
+        g16.push_str(&problem_line(case, "g16-review", relation, &move |c, s| {
+            form(c, s, a, b, d)
+        }));
+        g16.push('\n');
+    }
+    let canon = crate::harness::port4_g17::canon_port4_g17(&[
+        ("port4-g13r", include_str!("../../tests/vectors/port4-g13r.jsonl")),
+        ("port4-g13", include_str!("../../tests/vectors/port4-g13.jsonl")),
+        ("g13-tests", &tests),
+        ("g16-review", &g16),
+    ])
+    .unwrap();
+    let path = std::env::var("G17_CANON").expect("G17_CANON: the output path");
+    std::fs::write(&path, &canon).unwrap();
+    std::println!("{} records written to {path}", canon.lines().count());
+    std::println!("{}", crate::harness::port4_g17::replay_port4_g17(&canon).unwrap());
+}

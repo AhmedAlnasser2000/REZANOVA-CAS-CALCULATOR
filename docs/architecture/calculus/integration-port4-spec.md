@@ -66,7 +66,7 @@ Gates are checkpoints, each verified and recorded in the dossier before the next
   | G14 | The slow cases closed (owner, 2026-12-13: closing only; speed work and Blake's methods revisited just before wiring) | — | — |
   | G15 | Verification and Rust proof kinds | | |
   | G16 | Smaller residue fields: the rupture-field route (owner, 2026-12-13 and 2026-12-15; G17 until 2026-12-15; Rust only) | — | — |
-  | G17 | The finale: the parity report and the canonical records (G16 until 2026-12-15) | | |
+  | G17 | The finale: the parity report and the canonical records (G16 until 2026-12-15; Rust only) | — | — |
 
 - **Delivery (owner, 2026-12-09):** each gate is committed once verified; the owner gets a full report with results and gains at each group's end, before its pull request: the switch-over alone right after G1, then G2–G7, G8–G10, G11–G13, G14–G15e (owner, 2026-12-15) and G16–G17.
 
@@ -963,7 +963,35 @@ New Integration's page answers with Rust through W0C-1's shared loader, and no T
 - **Results:** the review's six vectors, each checked exactly beforehand (`.task_tmp/port4-g16/verify/`), decided and verified on the new route (decision and its check, optimized `vectors` profile; unoptimized as CI runs them in brackets): S₄ elementary, field degree 4 against a splitting degree of 24, 1.5 s (23 s); S₄ not elementary, D′₁ the one trace divisor and not torsion, 0.6 s (3.5 s); D₄ not elementary (P_α − P₋α not torsion), degree 4 against 8, 0.7 s (4.0 s); D₄ elementary although D′₁ is not torsion, 4.9 s (7.5 s); D₅ elementary, degree 5 against 10, 9.0 s (49 s); two S₄ factors with a cross-factor relation, one field enough, 32 s (219 s). Against the old route on the same machine (route only): D₄ not elementary 0.28 s against 2.68 s; D₄ elementary 0.68 s against 9.36 s; D₅ 4.4 s against no answer after 25 minutes (its split to degree 10 alone took 74 s); S₄'s degree-24 split stalled after 28 minutes in G4. The screen on degree-one primes: D₅'s first good primes 7, 11 and 13 have residue degree 5 (489 s), the first of degree one 17, 29 and 31 (0.54 s). Proofs of the S₄ and D₄ vectors, kinds 11 and 12 (the latter through the generalized certificate over the rupture field), exported, replayed with every producer refused, re-encoded to the same bytes, and refused for another problem. Every recorded answer is unchanged: G11's and G13's recorded comparisons, G12's vectors, G15a–G15e's vectors (certificate bytes included), the proof, negative-proof and records tests all pass.
 - **Unit tests (`alg_rupture`):** the six vectors; their four proofs; planted faults refused: a class value off its trace, a reducible class polynomial (two classes merged), a dropped class (a missing pole), a coordinate off, and the decision's route tampered (a trace altered; the field list emptied).
 
-### G17 and after
+### G17: the finale, the parity report and the canonical records (backend)
+
+- **What G17 is:** Rust's algebraic answers checked against TypeScript's recorded answers across PORT4 and frozen as the canonical records; from here correctness rests on the proofs replay checks and on this canon (TypeScript is removed in its own milestone).
+- **Decisions (owner, 2026-12-15):** the canon holds every algebraic decision on record: the problems TypeScript answered (G13's captured and recorded files), G13's named test integrals and G16's six review vectors, the lower gates staying pinned by their parity counts (G17-1); each record holds the decision (kind, reason, the answer's field part and its number of log terms) and the proof's length and FNV-1a 64 digest, the bytes rebuilt, not stored (G17-2); TypeScript runs once on G16's six, which it never answered (G17-3); the canon's digest is required natively and from both WebAssembly builds (G17-4); the canon runs at 2⁴⁰ work units, since G16's two linked S₄ factors use about 7.9·10¹⁰ (decision 2.5·10¹⁰, proof 5.4·10¹⁰), four times the referee's 2·10¹⁰; the app's own budget is set at wiring (G17-5); the native test is split into eight parallel parts, since one test took 10½ minutes unoptimized, twice in rust-core (G17-6).
+- **The parity report (results, not TypeScript's steps; every count pinned in `records-digest.txt`):**
+
+  | Gate | Identical | Rust better | Both stop |
+  | --- | ---: | ---: | ---: |
+  | G2a | 1,372 | 2 | 3 |
+  | G2b | 4,101 | 10 | 10 |
+  | G3 (and recorded) | 1,520 + 2,395 | 0 | 0 |
+  | G4 (and recorded) | 399 + 881 | 1 | 1 |
+  | G5, G5b | 137 + 81 | 4 | 2 |
+  | G7 | 143 | 1 | 0 |
+  | G8 (and recorded) | 893 + 730 | 2 | 1 |
+  | G9 (and recorded) | 2,386 + 2,470 | 4 | 0 |
+  | G10 (and recorded) | 1,301 + 789 | 0 | 0 |
+  | G11 (and recorded) | 637 + 248 | 13 | 0 |
+  | G12 (and recorded) | 10 + 18 | 2 | 0 |
+  | G13 (and recorded) | 54 + 35 | 2 | 0 |
+  | G16's six (TypeScript run once each, G17-3) | 0 | 6 | 0 |
+  | **All** | **20,600** | **47** | **17** |
+
+  Never worse: a Rust answer that differs from TypeScript's, or a Rust stop where TypeScript answered, fails its test. G2b's 10 calls that need a later gate stay skipped as pinned. G15a–G15e (proofs, residue divisors, routes A–D) are Rust-only and have no TypeScript counterpart. TypeScript on G16's six stopped every time at its 2,048-bit integer limit (resource-limit, integer-product-bits): S₄ elementary after 142 s, S₄ not elementary 59 s, D₄ not elementary 24 s, D₅ 60 s, two S₄ factors 12 s, D₄ elementary 85 s; Rust answers all six.
+- **The canon (`tests/vectors/records-alg.jsonl`, 51 problems):** the 35 TypeScript recorded (G13's captured file adds none: its 32 problems are among them), 10 of G13's 14 named test integrals (the other four are among the 35) and G16's six; 37 elementary and 14 not (non-torsion, holomorphic remainder, infinity obstruction); proofs 220,727 bytes in all, the largest 73,143 (G16's S₄ not elementary, a non-torsion proof over the rupture field). Pinned `port4-g17 51 37 14 8ffcb07aa09fc931` (problems, elementary, not elementary, the FNV-1a 64 digest of every record). `harness/port4_g17` writes the canon from problem lines (duplicates dropped by the proof's problem) and replays it: each record recomputed, the decision verified, the proof exported, replayed with every producer refused and re-encoded to its bytes, every field unchanged; `tests/records_alg.rs` natively and `rint_vectors` kind 53 in both WebAssembly builds (`wasm-parity.mjs`).
+- **Results:** the canon written once (`write_records_alg`, an ignored test in `alg_rupture`'s tests) and replayed: natively in 94 s optimized, unoptimized in 7.1 minutes as eight parts on four threads (10½ minutes as one test); in the plain WebAssembly build in 156 s, in the SIMD build in 157 s, every earlier kind of `wasm-parity.mjs` unchanged in both. G16's commit leaves every recorded answer, screen and certificate byte of G2–G15e unchanged (their pins pass).
+- **Rust (code lines; each under the cap):** the harness `port4_g17` (187: writer, parts, summary, replay), `tests/records_alg.rs` (49), `rint_vectors` kind 53 in `rezanova-integration-wasm` (522), the writer test in `alg_rupture`'s tests (376 in all); the canon is data (51 lines, 33 KB).
+
+### After G17
 
 **Order (owner, 2026-12-15):** G16 is the smaller residue fields (the Galois group and the trace-only route; G17 until 2026-12-15), G17 the finale (the parity report and the canonical records; G16 until 2026-12-15), so G16's changed answers are frozen once. Each is planned at its start.
 

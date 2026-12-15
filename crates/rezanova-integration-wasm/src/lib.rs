@@ -40,7 +40,9 @@
 //! holomorphic, infinity and non-torsion counts), PORT4 G15b's residue-divisor round trips over the same files (`kind`
 //! 45 and 46, the problems, components and divisors), PORT4 G15c's non-torsion proofs over them (`kind` 47 and 48, the
 //! problems, two-prime proofs and bound proofs), PORT4 G15d's route C over them (`kind` 49 and 50, the problems and
-//! route C proofs), each with its identical, better, both-stop and deferred counts; the output is
+//! route C proofs), PORT4 G15e's route D over them (`kind` 51 and 52), and PORT4 G17's canonical records (`kind` 53,
+//! `records-alg.jsonl`: the problems, elementary and not elementary counts and the canon's digest), each with its
+//! identical, better, both-stop and deferred counts; the output is
 //! the number of vectors checked (for `kind` 21, the identical and better counts; for `kind` 22, the identical, better,
 //! both-stop and deferred counts), or the first mismatch. Without the feature nothing refers to the harness, so the
 //! product module carries none of it.
@@ -119,7 +121,7 @@ pub const OK: u32 = 0;
 pub const NOT_UTF8: u32 = 1;
 /// Status (harness): a vector does not match; the output says which.
 pub const MISMATCH: u32 = 2;
-/// Status (harness): the vector kind is not 1 to 50.
+/// Status (harness): the vector kind is not 1 to 53.
 pub const UNKNOWN_KIND: u32 = 3;
 
 /// Answers a page request's bytes: the status and the output (the response). The early answer goes to `on_preview`.
@@ -173,6 +175,7 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
     use rezanova_integration::harness::port4_g15c::replay_port4_g15c;
     use rezanova_integration::harness::port4_g15d::replay_port4_g15d;
     use rezanova_integration::harness::port4_g15e::replay_port4_g15e;
+    use rezanova_integration::harness::port4_g17::replay_port4_g17;
     use rezanova_integration::harness::{replay_g1, replay_g2};
     let Ok(text) = std::str::from_utf8(input) else {
         return (NOT_UTF8, b"the input is not UTF-8".to_vec());
@@ -309,7 +312,13 @@ pub fn vectors_bytes(kind: u32, input: &[u8]) -> (u32, Vec<u8>) {
                 Err(e) => (MISMATCH, e.into_bytes()),
             };
         }
-        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 52".to_vec()),
+        53 => {
+            return match replay_port4_g17(text) {
+                Ok(summary) => (OK, summary.into_bytes()),
+                Err(e) => (MISMATCH, e.into_bytes()),
+            };
+        }
+        _ => return (UNKNOWN_KIND, b"the vector kind is not 1 to 53".to_vec()),
     };
     match replayed {
         Ok(n) => (OK, n.to_string().into_bytes()),
@@ -654,6 +663,7 @@ mod tests {
         assert_eq!(vectors_bytes(50, b""), (OK, b"0 0".to_vec()));
         assert_eq!(vectors_bytes(51, b""), (OK, b"0 0 0 0".to_vec()));
         assert_eq!(vectors_bytes(52, b""), (OK, b"0 0 0 0".to_vec()));
-        assert_eq!(vectors_bytes(53, b"").0, UNKNOWN_KIND);
+        assert_eq!(vectors_bytes(53, b""), (OK, b"0 0 0 cbf29ce484222325".to_vec()));
+        assert_eq!(vectors_bytes(54, b"").0, UNKNOWN_KIND);
     }
 }
