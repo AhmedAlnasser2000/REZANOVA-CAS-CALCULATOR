@@ -151,3 +151,12 @@
   source: chat-2026-09-28-agent-attention-plan-approval
   canonical_targets: AGENTS.md; tools/agent-attention/; docs/workflow/agent-attention-brief.md
   notes: Decided by questionnaire: notify-only, Claude Code plus Codex CLI, Pushover on the iPhone, re-alert 30 min / stop 2 h, the marker plus AGENTS.md rule, a tmux launcher, user-level hook install. Sound design is deferred at the user's request.
+- approved_at_local: 2026-12-15 +03:00
+  approver: user
+  decision: Approve JOURNAL-COVERAGE1: the memory check fails when a day with a commit on a branch has no journal entry added by that branch, and missing journal entries are filled only after the owner reviews and approves them (historical-user-confirmed).
+  recorded_by_agent: claude
+  recorded_by_agent_model: claude-opus-5-5
+  recorded_by_agent_family: opus-5.5
+  source: chat-2026-12-15-journal-coverage-approval
+  canonical_targets: AGENTS.md; .memory/PROTOCOL.md; tools/validate-journal-coverage.mjs; package.json
+  notes: Decided by questionnaire after Integration PORT4's journal gap (G2a to G15e) was found: its own pull request; the check by commit day rather than by dossier entry; the PORT4 entries drafted in #116 reviewed by him first.

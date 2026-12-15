@@ -38,7 +38,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:agent-attention": "node --test tools/agent-attention/agent-attention.test.mjs",
-    "test:memory-protocol": "node --test tools/validate-memory-protocol.test.mjs && node tools/validate-memory-protocol.mjs",
+    "test:memory-protocol": "node --test tools/validate-memory-protocol.test.mjs tools/validate-journal-coverage.test.mjs && node tools/validate-memory-protocol.mjs && node tools/validate-journal-coverage.mjs",
     "test:codex-agent-workflow": "node --test tools/validate-codex-agent-workflow.test.mjs && node tools/validate-codex-agent-workflow.mjs",
     "test:ci-gate-alignment": "node --test tools/validate-ci-gate-alignment.test.mjs tools/integration-heavy-shards.test.mjs && node tools/validate-ci-gate-alignment.mjs",
     "test:seam-impact-selector": "node --test tools/seam-impact-selector.test.mjs",

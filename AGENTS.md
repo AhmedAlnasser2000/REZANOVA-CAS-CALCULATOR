@@ -11,7 +11,9 @@
 - If any workflow or memory file conflicts with `AGENTS.md`, follow `AGENTS.md` and update the lower-priority file afterward.
 
 ## Memory Policy
-- After finishing any task that changes code, architecture, tooling, UX behavior, or project workflow, append a concise dated note to `.memory/journal/YYYY-MM-DD.md` before sending the final response.
+- After finishing any task that changes code, architecture, tooling, UX behavior, or project workflow, append a concise dated note to `.memory/journal/YYYY-MM/YYYY-MM-DD.md` before sending the final response.
+- **Every day with a commit on a branch needs a journal entry that the branch adds to that day's file** (the commit's author date; owner decision, 2026-12-15). `npm run test:memory-protocol` fails otherwise, in CI too (`.memory/PROTOCOL.md`, Journal Coverage).
+- **Missing journal entries are filled only with the owner's review and approval** (owner decision, 2026-12-15): drafted from the records, each in the journal of the day its work was committed and saying when it was written, shown to the owner, and committed after his approval with `attribution_basis: historical-user-confirmed`.
 - If the task locks in a durable product or engineering decision, also append a dated bullet to `.memory/decisions.md`.
 - If the task leaves an unresolved design or roadmap choice, append a dated bullet to `.memory/open-questions.md`.
 - Durable memory under `.memory/` is expected to be tracked in git; temporary task tracking belongs in `.task_tmp/` and must stay ignored.

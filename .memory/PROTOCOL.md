@@ -135,6 +135,20 @@
   - Store it under `.memory/research/checklists/YYYY-MM/YYYY-MM-DD/` or the active session folder.
   - Checklist must include: `what is achieved now`, `manual app steps`, and `expected results`.
 
+## Journal Coverage
+- Every day with a commit on a branch needs a journal entry that the branch adds to that day's file, `.memory/journal/YYYY-MM/YYYY-MM-DD.md` (owner decision, 2026-12-15). The day is the commit's author date in its own time zone, so rebases and cherry-picks keep it.
+- The check sees days, not tasks: one entry covers its day for the check, and the Write Policy still asks for a note per completed task.
+- `npm run test:memory-protocol` runs the check (`tools/validate-journal-coverage.mjs`) against the merge base with `origin/main`:
+  - an entry is an added top-level line with its agent prefix;
+  - merge commits and bots' commits are not counted;
+  - without `origin/main` the check is skipped with a note, except in a pull request's CI, where it fails;
+  - `--base <ref>` and `--head <ref>` check another range.
+- Missing entries are filled only with the owner's review and approval (owner decision, 2026-12-15):
+  - drafted from the records (decisions, session dossiers and their commit logs, specs, git history), each in the journal of the day its work was committed;
+  - each says when and from what it was written;
+  - shown to the owner, and committed only after his approval;
+  - marked `attribution_basis: historical-user-confirmed`.
+
 ## Tracking Policy
 - Durable memory is tracked in git.
 - Temporary task tracking lives under `.task_tmp/` and stays ignored.
