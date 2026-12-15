@@ -6,7 +6,9 @@
 // Development tool only: the website holds no math code, and this is deliberately not a CI step, so
 // engine changes never break the website build. Rerun it by hand after the engines change.
 // Every example must come out verified; anything else fails the run, so the site never shows an
-// answer the app would not give. Equation answers with Rust (W0C-2 PARITY1): run `npm run build:equation-wasm` first.
+// answer the app would not give. Both answer with Rust (Equation since W0C-2 PARITY1, Integration since PORT4 G1; the
+// TypeScript Integration engine was removed by INTEGRATION-TS-REMOVAL): run `npm run build:equation-wasm` and
+// `npm run build:integration-wasm` first.
 import { execSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,8 +16,8 @@ import { executeEquationWithRust } from '../src/lib/new-equation/engine-node';
 import { autoTargets, equationRows, parseRow } from '../src/lib/new-equation/testing/latex-rows';
 import { DEFAULT_EQUATION_LIMITS } from '../src/lib/new-equation/types';
 import { verificationSummary } from '../src/lib/new-equation/verification';
-import { executeIntegration } from '../src/lib/calculus/new-integration/service';
-import { TYPESCRIPT_INTEGRATION_LIMITS } from '../src/lib/calculus/new-integration/types';
+import { executeIntegrationWithRust } from '../src/lib/calculus/new-integration/engine-node';
+import { DEFAULT_INTEGRATION_LIMITS } from '../src/lib/calculus/new-integration/types';
 import { readIntegrationPresentation } from '../src/lib/result-contract/integration-presentation';
 import type { CanonicalEquationDocument } from '../src/types/calculator/canonical-result-current';
 
@@ -67,7 +69,7 @@ const equation = EQUATIONS.map((example) => {
 
 const integration = INTEGRALS.map((example) => {
   const source = `\\int ${example.integrand}\\,dx`;
-  const response = executeIntegration({ request: { source, limits: { ...TYPESCRIPT_INTEGRATION_LIMITS } } });
+  const response = executeIntegrationWithRust({ request: { source, limits: { ...DEFAULT_INTEGRATION_LIMITS } } });
   if (response.document.outcomeKind !== 'success') fail(`${example.id}: ${response.document.title}`);
   const presentation = readIntegrationPresentation(response.document);
   if (!presentation) fail(`${example.id}: no presentation`);
