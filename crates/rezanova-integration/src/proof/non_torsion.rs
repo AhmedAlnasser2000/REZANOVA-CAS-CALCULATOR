@@ -5,7 +5,8 @@
 //! chain, the exclusions with their indices and Bézout identities), ψ, the Bézout identity of φ and ψ; then the
 //! chain over F_q = F_p\[β\]/(φ): r, the ideals (finite rows, rows at infinity, the source tagged "component",
 //! "product", "start" or "step"), the indices of D⁺, D⁻, E₁·D⁻, f₀, the index of E_N, and the end tagged "principal"
-//! (h) or "empty" (the minor's rows and inverse). An element of F_q is its list of coordinates over F_p.
+//! (h) or "empty" (the minor's rows and inverse). An element of F_q is its list of coordinates over F_p. Route C
+//! ("lift", G15d) is laid out in [`super::route_c`].
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -31,14 +32,14 @@ use super::residues::{read_residue_divisors, residue_divisors};
 type K = AlgebraicTower<RationalFunctions>;
 type C = AlgebraicTower<RationalField>;
 
-fn element(v: &FqE) -> N {
+pub(super) fn element(v: &FqE) -> N {
     match v {
         FqE::W(x) => list(alloc::vec![num(*x)]),
         FqE::V(cs) => list(cs.iter().map(|c| num(*c)).collect()),
     }
 }
 
-fn read_element(f: &Fq, n: &N) -> Res<FqE> {
+pub(super) fn read_element(f: &Fq, n: &N) -> Res<FqE> {
     let cs = each(n, "an element of F_q", |v| natural(v, "a coordinate"))?;
     demand(cs.len() == f.dim(), BAD, "an element of F_q")?;
     let v = if f.dim() == 1 {
@@ -89,7 +90,7 @@ fn read_bezout(ctx: &mut Ctx, r: &PolyRing<Fq>, n: &N) -> Res<Bezout<FqE>> {
     })
 }
 
-fn prime(k: &KatzPrime) -> N {
+pub(super) fn prime(k: &KatzPrime) -> N {
     list(alloc::vec![
         num(k.prime),
         poly(&k.modulus),
@@ -108,7 +109,7 @@ fn prime(k: &KatzPrime) -> N {
     ])
 }
 
-fn read_prime(ctx: &mut Ctx, n: &N) -> Res<(KatzPrime, Fq)> {
+pub(super) fn read_prime(ctx: &mut Ctx, n: &N) -> Res<(KatzPrime, Fq)> {
     const WHAT: &str = "a prime of C′";
     let x = items(n, 5, WHAT)?;
     let p = natural(&x[0], WHAT)?;
@@ -285,6 +286,7 @@ pub fn non_torsion(nt: &NonTorsion) -> Res<N> {
     let route = match &nt.route {
         Route::Primes(a, b) => list(alloc::vec![e::text("primes"), prime_proof(a), prime_proof(b)]),
         Route::Bound(a) => list(alloc::vec![e::text("bound"), prime_proof(a)]),
+        Route::Lift(l) => list(alloc::vec![e::text("lift"), super::route_c::lift(l)]),
     };
     Ok(list(alloc::vec![
         w::alg::<RationalFunctions>(&nt.field_part),
@@ -308,6 +310,7 @@ pub fn read_non_torsion(ctx: &mut Ctx, t: &K, c: &C, n: &N) -> Res<NonTorsion> {
             Box::new(read_prime_proof(ctx, &divisors.splitting, &r[1])?),
         ),
         ("bound", 1) => Route::Bound(Box::new(read_prime_proof(ctx, &divisors.splitting, &r[0])?)),
+        ("lift", 1) => Route::Lift(Box::new(super::route_c::read_lift(ctx, &divisors.splitting, &r[0])?)),
         _ => return fail(BAD, WHAT),
     };
     Ok(NonTorsion {

@@ -65,6 +65,7 @@ fn steps(proof: &AlgebraicProof) -> usize {
     match &nt.route {
         Route::Primes(a, b) => count(a) + count(b),
         Route::Bound(a) => count(a),
+        Route::Lift(l) => l.steps.len(),
     }
 }
 
@@ -82,6 +83,7 @@ fn forged(proof: &AlgebraicProof) -> AlgebraicProof {
                     a.chain.end = crate::alg_fq_class::End::Principal(row.clone());
                 }
             }
+            Route::Lift(l) => l.end.lambda.iter_mut().for_each(|v| *v = crate::fq::FqE::W(0)),
         }
     }
     out

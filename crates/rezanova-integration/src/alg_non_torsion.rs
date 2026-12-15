@@ -18,8 +18,15 @@
 //! Pic⁰ of the curve injects into its points, so a torsion Dⱼ has an order among the element orders of the possible
 //! torsion groups: m ≤ 10 or m = 12 over Q (Mazur, Publ. Math. IHÉS 47 (1977), Thm (7′), p. 35), all dividing 2520;
 //! over quadratic and cubic fields every element order divides 720720 (Derickx, Etropolski, van Hoeij, Morrow,
-//! Zureick-Brown, Algebra & Number Theory 15 (2021), Thm A and Thm 1.3 (Kenku–Momose 1988; Kamienny 1992), p. 2). So
+//! Zureick-Brown, Algebra & Number Theory 15 (2021), Thm A and Thm 1.3, p. 2; over quadratic fields Kenku–Momose,
+//! *Torsion points on elliptic curves defined over quadratic fields*, Nagoya Math. J. 109 (1988), Theorem (0.1) and
+//! its list, pp. 125–126, with Kamienny, *Torsion points on elliptic curves and q-coefficients of modular forms*,
+//! Invent. Math. 109 (1992), Theorem 3.1, p. 223: orders up to 16 and 18). So
 //! N·D̄ⱼ not principal at one prime of good reduction, N the bound, shows Dⱼ not torsion; Katz is not needed.
+//!
+//! **Route C (one prime modulo 𝔭^r, G15d).** N·D̄ⱼ principal at a Katz prime and O(N·Dⱼ) not trivial modulo 𝔭^r
+//! (L49: Khuri-Makdisi subspaces over GR(p^r, f), the end test of L48). The default is route A when G13's screen
+//! refuted and route C otherwise (owner decision 28); the harness proves every route that applies.
 //!
 //! **The producer** takes N and the primes from G13's refuting screen (the first prime's order m; at the screen either
 //! m·D̄ ≠ 0, so N = m is principal at the first and not at the screen, or (m/ℓ)·D̄ = 0, so N = m/ℓ is principal at the
@@ -42,6 +49,7 @@ use crate::alg_katz::{KatzPrime, Reduced, reduce_curve};
 use crate::alg_log_term::LogOutcome;
 use crate::alg_reduction::GoodReduction;
 use crate::alg_residue_divisors::{Checked, ResidueDivisors, certify_residue_divisors, check_residue_divisors};
+use crate::alg_route_c::{Divisor, LiftProof, Setting, certify_lift, verify_lift};
 use crate::algebraic::Alg;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
@@ -68,6 +76,8 @@ pub enum Route {
     Primes(Box<PrimeProof>, Box<PrimeProof>),
     /// N the torsion bound's exponent; N·D̄ⱼ not principal.
     Bound(Box<PrimeProof>),
+    /// One prime modulo 𝔭^r (route C).
+    Lift(Box<LiftProof>),
 }
 
 /// The reason (module docs).
@@ -156,6 +166,18 @@ pub fn verify_non_torsion(
                 "non-torsion: N·D̄ principal at a Katz prime, not at another",
             )
         }
+        Route::Lift(lp) => verify_lift(
+            ctx,
+            &Setting { s, curve, proof },
+            &Divisor {
+                normal: &nt.divisors.normal,
+                splitting: &nt.divisors.splitting,
+                image: &nt.divisors.image,
+                components: &checked.components,
+                counts: &checked.divisors[nt.index],
+            },
+            lp,
+        ),
         Route::Bound(p) => {
             let degree = nt.divisors.splitting.top().modulus()?.degree() as usize;
             let Some(e) = torsion_exponent(degree) else {
@@ -286,10 +308,58 @@ fn bound(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize, limit: usize) -> Res<
 /// Which route the producer takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Prefer {
-    /// Route A from G13's evidence, else route B.
+    /// Route A from G13's refuting screen, else route C (owner decision 28).
     Primes,
     /// Route B only.
     Bound,
+    /// Route C only.
+    Lift,
+}
+
+/// The levels route C's producer tries (2 to this).
+pub const LIFT_LEVELS: u32 = 8;
+
+/// G13's first prime and order for the divisor, from any non-torsion outcome.
+fn first_order(outcome: &LogOutcome) -> Option<&crate::alg_torsion_order::TorsionOrder> {
+    use crate::alg_hyper_torsion::HyperTorsion;
+    use crate::alg_log_term::ComponentTorsion;
+    use crate::alg_torsion::Torsion;
+    match outcome {
+        LogOutcome::Refuted(_, order) => Some(order),
+        LogOutcome::NonTorsion(_, t) => match t.as_ref() {
+            ComponentTorsion::General(Torsion::Refuted(o) | Torsion::Mazur(o) | Torsion::Tested(o, _)) => Some(o),
+            ComponentTorsion::Hyper(HyperTorsion::Refuted(_, o) | HyperTorsion::Tested { order: o, .. }) => Some(o),
+            _ => None,
+        },
+        LogOutcome::Complete { .. } => None,
+    }
+}
+
+/// Route C at G13's first prime with its order.
+fn lift(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize, outcome: &LogOutcome) -> Res<Route> {
+    let Some(order) = first_order(outcome) else {
+        return fail(Code::Unsupported, "route C needs G13's first prime");
+    };
+    let prime = katz_prime(ctx, &order.first.reduction.number)?;
+    let proof = certify_lift(
+        ctx,
+        &Setting {
+            s: c.s,
+            curve: c.curve,
+            proof: c.proof,
+        },
+        &Divisor {
+            normal: &c.divisors.normal,
+            splitting: &c.divisors.splitting,
+            image: &c.divisors.image,
+            components: &c.checked.components,
+            counts: &c.checked.divisors[index],
+        },
+        prime,
+        &order.first.order.order,
+        LIFT_LEVELS,
+    )?;
+    Ok(Route::Lift(Box::new(proof)))
 }
 
 /// The reason for a non-torsion decision's path (producer).
@@ -341,8 +411,10 @@ pub fn certify_non_torsion(
             continue;
         }
         let route = match prefer {
-            Prefer::Primes => two_primes(ctx, &c, index, &path.logarithms.outcome),
+            Prefer::Primes => two_primes(ctx, &c, index, &path.logarithms.outcome)
+                .or_else(|_| lift(ctx, &c, index, &path.logarithms.outcome)),
             Prefer::Bound => bound(ctx, &c, index, 24),
+            Prefer::Lift => lift(ctx, &c, index, &path.logarithms.outcome),
         };
         match route {
             Ok(route) => {

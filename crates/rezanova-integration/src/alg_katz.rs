@@ -21,9 +21,12 @@
 //!   would reduce to 1/u). The reduced pairs stay inverse, so η̄ is a normal basis of the two reduced charts with the
 //!   same weights: the charts glue over the local ring at 𝔭 into a proper flat model whose special fibre is regular
 //!   (maximal orders, F_q perfect: smooth) with L(0) = F_q (one weight zero), and the genus is unchanged. X has good
-//!   reduction at 𝔭: Pic⁰ of the smooth proper model is an abelian scheme (Kass, *Notes on abelian schemes*, 2014,
-//!   Example 1), hence the Néron model of the Jacobian (Bosch–Lütkebohmert–Raynaud, *Néron Models*, Prop. 1.2/8, as
-//!   restated in Akeyr's Leiden notes, Lemma 1.6), and reduction on Pic⁰ is the restriction of line bundles.
+//!   reduction at 𝔭: Pic⁰ of the smooth proper model is a projective abelian scheme (Kleiman, *The Picard scheme*,
+//!   arXiv math/0504020, Exercise 5.23, p. 50, and Remark 5.26, p. 51; Kass, *Notes on abelian schemes*, 2014,
+//!   Example 1), hence the Néron model of the Jacobian (Raynaud, *Spécialisation du foncteur de Picard*, Publ. Math.
+//!   IHÉS 38 (1970), Théorème 8.1.4 (a), p. 65, X regular and κ(s) perfect; Bosch–Lütkebohmert–Raynaud, *Néron
+//!   Models*, Prop. 1.2/8, as restated in Akeyr's Leiden notes, Lemma 1.6), and reduction on Pic⁰ is the restriction
+//!   of line bundles.
 //!
 //! **Arithmetic.** Elements in η-coordinates over F_q\[x\] (the η-table), and at infinity in the basis x^(−δ)·η over
 //! F_q\[u\]: (x^(−δₐ)ηₐ)(x^(−δ_b)η_b) = Σ u^(δₐ+δ_b−δ_c)·T_abc(1/u)·x^(−δ_c)η_c, a polynomial in u because the product lies in

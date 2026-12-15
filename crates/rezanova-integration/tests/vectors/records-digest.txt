@@ -40,3 +40,5 @@ port4-g15b 13 42 9
 port4-g15br 13 42 9
 port4-g15c 4 4 4
 port4-g15cr 4 4 4
+port4-g15d 4 4
+port4-g15dr 4 4

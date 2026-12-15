@@ -122,6 +122,14 @@
 //!   colon, the components' integral bases by p-adic saturation);
 //! - L45 [`alg_non_torsion`] (PORT4 G15c): kind 12's non-torsion reason (two primes with Katz's injectivity; a torsion
 //!   bound in genus one over fields of degree at most three);
+//! - L46 [`gr`] (PORT4 G15d): Galois rings GR(p^r, f), the coefficients of the curve modulo 𝔭^r (big-integer
+//!   coordinates; units by Newton's iteration; the Hensel factor checked against the scaled relation);
+//! - L47 [`alg_lift_curve`] (PORT4 G15d): the curve modulo 𝔭^r (C′ → GR with the ψ-trick for p in denominators; the
+//!   η-table over GR\[x\], its weights kept);
+//! - L48 [`alg_subspace`] (PORT4 G15d): Khuri-Makdisi subspaces over GR in systematic form (product by chosen
+//!   products, division by a generating set, one function's image; the add-flip; the end test modulo p^r);
+//! - L49 [`alg_route_c`] (PORT4 G15d): route C, non-torsion from one prime modulo 𝔭^r (each component's point
+//!   certified over C′ by exact membership, n·D by add-flips, the end test; Hensel factors and the level climb);
 //! - L10 [`reduced_rr`] (PORT4 G3): Riemann–Roch spaces of divisors and principality;
 //! - L9 [`reduced_divisor`] (PORT4 G3): divisors on a reduced curve, valuations at places and principal divisors;
 //! - L8 [`reduced_model`] (PORT4 G3): the smooth model: maximal orders, Laurent gluing, constants as the only
@@ -245,6 +253,7 @@ pub mod alg_ideal;
 pub mod alg_infinity;
 pub mod alg_katz;
 pub mod alg_lattice;
+pub mod alg_lift_curve;
 pub mod alg_local;
 pub mod alg_log_term;
 pub mod alg_matrix;
@@ -263,9 +272,11 @@ pub mod alg_reduction;
 pub mod alg_residue;
 pub mod alg_residue_divisors;
 pub mod alg_residue_split;
+pub mod alg_route_c;
 pub mod alg_rr;
 pub mod alg_space;
 pub mod alg_specialize;
+pub mod alg_subspace;
 pub mod alg_torsion;
 pub mod alg_torsion_order;
 pub mod alg_valuation;
@@ -298,6 +309,7 @@ pub mod fq_hyper;
 pub mod fq_lattice;
 pub mod fq_order;
 pub mod fq_poly;
+pub mod gr;
 pub mod harness;
 pub mod hermite;
 pub mod hyper_decision;

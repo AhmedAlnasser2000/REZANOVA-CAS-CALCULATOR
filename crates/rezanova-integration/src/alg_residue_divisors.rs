@@ -128,7 +128,7 @@ impl Map<'_> {
         Ok(out)
     }
 
-    fn poly(&self, ctx: &mut Ctx, r: &Ring1<'_>, p: &Poly<CurveConstant>) -> Res<P> {
+    pub(crate) fn poly(&self, ctx: &mut Ctx, r: &Ring1<'_>, p: &Poly<CurveConstant>) -> Res<P> {
         let mut out = Vec::with_capacity(p.coefficients().len());
         for c in p.coefficients() {
             out.push(self.value(ctx, c)?);
@@ -161,7 +161,7 @@ pub(crate) fn map<'a>(ctx: &mut Ctx, c: Nf<'a>, target: Nf<'a>, image: &E) -> Re
     Ok(Map { c, target, powers })
 }
 
-fn moved(ctx: &mut Ctx, m: &Map<'_>, r: &Ring1<'_>, s: &CurveSetting<'_>, order: &CurveOrder) -> Res<Moved> {
+pub(crate) fn moved(ctx: &mut Ctx, m: &Map<'_>, r: &Ring1<'_>, s: &CurveSetting<'_>, order: &CurveOrder) -> Res<Moved> {
     let mut multiplication = Vec::with_capacity(order.multiplication.len());
     for t in &order.multiplication {
         let mut out = Vec::with_capacity(t.len());
