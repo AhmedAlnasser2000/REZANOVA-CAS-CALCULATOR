@@ -8,8 +8,9 @@
 //! every result into one number. The native test pins that number (`tests/round-digest.txt`), and the check of the
 //! WebAssembly modules compares theirs with it (`tools/graph-kernel-parity.mjs`). A second replay does the same for
 //! the interval operations with their decorations (G4; `tests/interval-digest.txt`), and a third for tapes: loading,
-//! evaluation, lists and shortening (G5; `tests/tape-digest.txt`), and a fourth for the exact tier's prime fields (X1a;
-//! `tests/x1a-digest.txt`). Each gate's number stays what that gate pinned. Whether the bounds are *right* is
+//! evaluation, lists and shortening (G5; `tests/tape-digest.txt`), a fourth for the exact tier's prime fields (X1a;
+//! `tests/x1a-digest.txt`) and a fifth for its polynomials over Z (X1b; `tests/x1b-digest.txt`). Each gate's number
+//! stays what that gate pinned. Whether the bounds are *right* is
 //! not asked here: the kernel's own tests ask that, against the exact rationals.
 //!
 //! Nothing in the product module refers to this file, so it carries none of it; the export exists only in a build
@@ -21,6 +22,9 @@ use rezanova_graph::base::evaluate::{Value, evaluate};
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::Tape;
 use rezanova_graph::exact::chain::{principal_unsigned, resultant, signed_subresultants};
+use rezanova_graph::exact::crt::{Combine, Moduli, symmetric};
+use rezanova_graph::exact::fastpoly::Fourier;
+use rezanova_graph::exact::fault::Fault;
 use rezanova_graph::exact::field::{Fp31, PrimeField, batch_inverse};
 use rezanova_graph::exact::field62::Fp62;
 use rezanova_graph::exact::ntt::Grid;
@@ -28,6 +32,8 @@ use rezanova_graph::exact::poly;
 use rezanova_graph::exact::primes::{Prime, fourier_primes};
 use rezanova_graph::exact::tft::{self, Tft};
 use rezanova_graph::exact::tile::{TILE, principal_tile};
+use rezanova_graph::exact::zpoly::{self, BigInt, ZPoly};
+use rezanova_graph::exact::{halfgcd, intbasis, route, zchain, zgcd, zsqfree};
 use rezanova_graph::kernel::interval::{Decorated, Decoration, Interval};
 use rezanova_graph::kernel::round::{self, Bounds};
 
@@ -532,6 +538,228 @@ pub fn x1a_digest(count: u32) -> u64 {
         replay.x1a_chains(&f31);
         replay.x1a_chains(&f7);
         replay.x1a_chains(&f62);
+    }
+    replay.digest
+}
+
+// ---- X1b: one variable over Z (X1 specification §2) ----
+//
+// The fifth replay runs X1b on generated polynomials over Z with signed coefficients of up to a few hundred bits:
+// products by Kronecker substitution, contents and norms; the Chinese remainder trees both ways (with the matrix blocks
+// of both directions now and then) and Garner's step; the resultant, the signed principal coefficients and a signed
+// subresultant, and the check prime's fault under a bound too short; the certified gcd (planted common factors, equal
+// leading coefficients) and square-free split (planted repeated factors). At a 31-bit and a 62-bit Fourier prime it runs
+// the fast products, quotients and series inverses, the half-gcd's resultant, the interpolant bases' gcd with its
+// cofactors, and the routes. Integers are folded as their bytes, so the 32-bit-digit build must give the same digest
+// (`tests/x1b-digest.txt`).
+
+impl Replay {
+    /// A signed integer of up to `bits` bits.
+    fn big(&mut self, bits: u64) -> BigInt {
+        let bytes: Vec<u8> = (0..bits.div_ceil(8)).map(|_| self.next() as u8).collect();
+        let x = BigInt::from_le_bytes(self.below(2) == 1, &bytes);
+        x.shr_floor(bits.div_ceil(8) * 8 - bits)
+    }
+
+    /// A polynomial over Z of degree exactly `d`.
+    fn zpoly(&mut self, d: usize, bits: u64) -> ZPoly {
+        let mut a: ZPoly = (0..=d).map(|_| self.big(bits)).collect();
+        while a[d].is_zero() {
+            a[d] = self.big(bits.max(1));
+        }
+        a
+    }
+
+    fn integer(&mut self, x: &BigInt) {
+        let (negative, bytes) = x.to_le_bytes();
+        self.fold(u64::from(negative));
+        self.fold(bytes.len() as u64);
+        for chunk in bytes.chunks(8) {
+            self.fold(chunk.iter().rev().fold(0u64, |v, &b| v << 8 | u64::from(b)));
+        }
+    }
+
+    fn integers(&mut self, a: &[BigInt]) {
+        self.fold(a.len() as u64);
+        for x in a {
+            self.integer(x);
+        }
+    }
+
+    /// Folds a fault, or the value's marker before the caller folds the value.
+    fn outcome<T>(&mut self, r: Result<T, Fault>) -> Option<T> {
+        match r {
+            Ok(v) => {
+                self.fold(1);
+                Some(v)
+            }
+            Err(Fault::CheckPrime) => {
+                self.fold(2);
+                None
+            }
+            Err(Fault::PrimesExhausted) => {
+                self.fold(3);
+                None
+            }
+        }
+    }
+
+    /// Polynomials over Z, the trees and Garner's step.
+    fn x1b_integers(&mut self, round: u32, primes: &[u64]) {
+        let (da, db) = (self.below(8) as usize, self.below(8) as usize);
+        let (ba, bb) = (1 + self.below(300), 1 + self.below(300));
+        let (a, b) = (self.zpoly(da, ba), self.zpoly(db, bb));
+        let product = zpoly::mul(&a, &b);
+        self.integers(&product);
+        let (unit, pp) = zpoly::primitive(&a);
+        self.integer(&unit);
+        self.integers(&pp);
+        self.integer(&zpoly::content(&b));
+        self.integers(&zpoly::derivative(&a));
+        for n in [zpoly::norm1(&a), zpoly::norm_inf(&a), zpoly::norm2_squared(&b)] {
+            self.integer(&n);
+        }
+        // every 25th round a set past the reduction blocks (512 primes), else a short one
+        let k = if round.is_multiple_of(25) {
+            520 + self.below(80) as usize
+        } else {
+            1 + self.below(70) as usize
+        };
+        let moduli = Moduli::new(&primes[..k]);
+        let m = moduli.product().clone();
+        let x = self.big(m.bit_len() + 40);
+        for r in moduli.reduce(&x) {
+            self.fold(r);
+        }
+        let y = symmetric(x.checked_div_rem_euclid(&m).expect("M > 0").1, &m);
+        let back = moduli.reconstruct(&moduli.reduce(&y));
+        self.integer(&back);
+        let split = 1 + self.below(k.min(60) as u64) as usize;
+        if split < k {
+            let (left, right) = (Moduli::new(&primes[..split]), Moduli::new(&primes[split..k]));
+            let step = Combine::new(left.product(), right.product());
+            let xl = symmetric(y.checked_div_rem_euclid(left.product()).expect("> 0").1, left.product());
+            self.integer(&step.apply(&xl, &y));
+        }
+    }
+
+    /// The resultant and the chain over Z, and the check prime's fault.
+    fn x1b_chains(&mut self) {
+        let q = 1 + self.below(5) as usize;
+        let p = q + 1 + self.below(4) as usize;
+        let (bits_p, bits_q) = (1 + self.below(120), 1 + self.below(120));
+        let (a, b) = (self.zpoly(p, bits_p), self.zpoly(q, bits_q));
+        if let Some(r) = self.outcome(zchain::resultant(&a, &b)) {
+            self.integer(&r);
+        }
+        if let Some(s) = self.outcome(zchain::signed_principal_coefficients(&a, &b)) {
+            self.integers(&s);
+        }
+        let j = self.below(q as u64 + 1) as usize;
+        if let Some(s) = self.outcome(zchain::signed_subresultant(&a, &b, j)) {
+            self.integers(&s);
+        }
+        let short = 1 + self.below(20);
+        if let Some(r) = self.outcome(zchain::resultant_assuming_bits(&a, &b, short)) {
+            self.integer(&r);
+        }
+    }
+
+    /// The certified gcd and square-free split.
+    fn x1b_gcds(&mut self) {
+        let dg = 1 + self.below(4) as usize;
+        let g = self.zpoly(dg, 60);
+        let (da, db) = (self.below(5) as usize, self.below(5) as usize);
+        let (mut ca, mut cb) = (self.zpoly(da, 60), self.zpoly(db, 60));
+        if self.below(3) == 0 {
+            let k = self.big(200);
+            if !k.is_zero() {
+                ca[da] = k.clone();
+                cb[db] = k;
+            }
+        }
+        let (a, b) = (zpoly::mul(&ca, &g), zpoly::mul(&cb, &g));
+        if let Some(h) = self.outcome(zgcd::gcd(&a, &b)) {
+            self.integers(&h);
+        }
+        let mut c = vec![self.big(30)];
+        if c[0].is_zero() {
+            c[0] = BigInt::ONE;
+        }
+        for i in 1..=3 {
+            let d = self.below(4) as usize;
+            let fi = self.zpoly(d, 40);
+            for _ in 0..i {
+                c = zpoly::mul(&c, &fi);
+            }
+        }
+        if let Some(split) = self.outcome(zsqfree::square_free(&c)) {
+            self.integer(&split.unit);
+            self.fold(split.factors.len() as u64);
+            for f in &split.factors {
+                self.integers(f);
+            }
+        }
+    }
+
+    /// The fast per-prime algorithms at degrees past their small-size cutoffs, and the routes.
+    fn x1b_fast<F: PrimeField>(&mut self, c: &mut Fourier<F>) {
+        let f = c.field;
+        let n = 60 + self.below(140) as usize;
+        let m = 1 + self.below(n as u64) as usize;
+        let (a, b) = (self.polynomial(&f, n), self.polynomial(&f, m));
+        let product = c.mul(&a, &b);
+        self.residues(&f, &product);
+        let q = c.quotient(&a, &b);
+        self.residues(&f, &q);
+        let k = 1 + self.below(n as u64 + 1) as usize;
+        let inv = c.series_inverse(&a, k);
+        self.residues(&f, &inv);
+        self.fold(f.value(halfgcd::resultant(c, &a, &b)));
+        self.fold(f.value(route::resultant(c, &a, &b)));
+        // a planted common factor for the interpolant bases
+        let dg = 1 + self.below(40) as usize;
+        let g = self.polynomial(&f, dg);
+        let (x, y) = (poly::mul(&f, &a, &g), poly::mul(&f, &b, &g));
+        let (h, cx, cy) = intbasis::gcd_cofactors(c, &x, &y);
+        for v in [&h, &cx, &cy] {
+            self.residues(&f, v);
+        }
+        let (h, cx, cy) = route::gcd_cofactors(c, &y, &x);
+        for v in [&h, &cx, &cy] {
+            self.residues(&f, v);
+        }
+        let mut s = self.polynomial(&f, 0);
+        for i in 1..=3 {
+            let fi = self.below_degree(&f, 6);
+            for _ in 0..i {
+                s = poly::mul(&f, &s, &fi);
+            }
+        }
+        if (s.len() as u64) <= f.modulus() {
+            for h in route::square_free(c, &s) {
+                self.residues(&f, &h);
+            }
+        }
+    }
+}
+
+/// The digest of `count` rounds of the X1b replay.
+pub fn x1b_digest(count: u32) -> u64 {
+    let mut replay = Replay {
+        state: 0x581B_D16E_5700_0001,
+        digest: 0xCBF2_9CE4_8422_2325,
+    };
+    let primes = fourier_primes(31, 11, 600);
+    let (p31, p62) = (fourier_primes(31, 20, 1)[0], fourier_primes(62, 30, 1)[0]);
+    let mut c31 = Fourier::new(Fp31::new(p31 as u32), Prime::new(p31));
+    let mut c62 = Fourier::new(Fp62::new(p62), Prime::new(p62));
+    for round in 0..count {
+        replay.x1b_integers(round, &primes);
+        replay.x1b_chains();
+        replay.x1b_gcds();
+        replay.x1b_fast(&mut c31);
+        replay.x1b_fast(&mut c62);
     }
     replay.digest
 }

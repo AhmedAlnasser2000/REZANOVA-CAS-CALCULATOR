@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-//! The truncated Fourier transform and its inverse (van der Hoeven 2004; in the formulation of Harvey and Roche 2010)
-//! (X1 specification, X1a). A degree-`D` result is evaluated and interpolated at `D + 1` points instead of the next
-//! power of two, so the per-point work of a modular computation is done only where it is needed.
+//! The truncated Fourier transform and its inverse (van der Hoeven, "The truncated Fourier transform and applications",
+//! ISSAC 2004, §§3–4) (X1 specification, X1a; rewritten in X1b for speed, the user's decision of 2026-12-15). A
+//! degree-`D` result is evaluated and interpolated at `D + 1` points instead of the next power of two.
 //!
-//! With `ω` of order `N = 2^k` and `ω_s = ω^{rev_k(s)}`, the transform of `F` (`deg F < l ≤ N`) is
-//! `F̂_s = F(ω_s)`, `s < l`: exactly the first `l` positions of the full transform of [`super::ntt`]. Writing
-//! `F = G(x²) + x·H(x²)`, the relations `F̂_{2s} = Ĝ_s + ω_{2s}·Ĥ_s` and `F̂_{2s+1} = Ĝ_s − ω_{2s}·Ĥ_s` (Harvey–Roche,
-//! eq. 1) give the transform from those of `G` (length `⌈l/2⌉`) and `H` (length `⌊l/2⌋`); for odd `l` the last value
-//! `F̂_{l−1} = Ĝ_{(l−1)/2} + ω_{l−1}·H(ω_{(l−1)/2})` needs one direct evaluation of `H`. The inverse runs the same tree
-//! backwards: inverse butterflies (halving), then the `H` subtree, then the last value corrected, then the `G`
-//! subtree. Both walk the tree with an explicit stack of at most `k + 1` frames: no recursion.
+//! With `n = 2^p ≥ l` and `ω_i = ω^{[i]_p}` (bit reversal), the transform of `(a_0, …, a_{l−1})` is
+//! `(A(ω_0), …, A(ω_{l−1}))`, the first `l` positions of the full transform of [`super::ntt`]; it does not depend on `n`
+//! (his Remark 1), so one table of roots serves every length. **Forward** (his Theorem 1): the in-place "repeated
+//! crossings" `x_{s,u} = x_{s−1,u} + w·x_{s−1,v}`, `x_{s,v} = x_{s−1,u} − w·x_{s−1,v}` (`v = u + m_s`, `m_s = 2^{p−s}`,
+//! `w = ω_{u/m_s}`), computing at stage `s` only the positions up to the end of the `m_s`-block that holds `l − 1`: at
+//! most `lp + n` additions and `(lp + n)/2` products. **Inverse** (his Theorem 2): one known value of each crossing pair
+//! gives the other two; the block holding `l − 1` is solved by halves, the half below `l − 1` by a full inverse of its
+//! power-of-two size — same cost. Recursion depth is `p ≤ log₂ capacity`.
 
 use alloc::vec::Vec;
 
@@ -67,77 +68,97 @@ impl<F: PrimeField> Tft<F> {
     }
 }
 
-/// One node of the recursion tree: the subarray `x[q + i·2^r]`, `i < m`, and how far its work has gone.
-#[derive(Clone, Copy)]
-struct Frame {
-    q: usize,
-    r: u32,
-    m: usize,
-    phase: u8,
-}
-
-/// `H(ω_e)` for the odd entries `x[q + (2i + 1)·2^r]`, `i < count`, read as the coefficients of `H`.
-fn odd_value<F: PrimeField>(f: &F, x: &[F::Elem], q: usize, r: u32, count: usize, at: F::Const) -> F::Elem {
-    let mut v = f.zero();
-    for i in (0..count).rev() {
-        v = f.add(f.mul_const(v, at), x[q + ((2 * i + 1) << r)]);
-    }
-    v
-}
-
-/// The truncated transform in place: `x[s] ← F(ω_s)` for `s < l = x.len() ≤ N`, `F = Σ x_j t^j`.
+/// The forward transform in place: `x[s] ← F(ω_s)` for `s < l = x.len() ≤ N`, `F = Σ x_j t^j`.
 pub fn forward<F: PrimeField>(f: &F, x: &mut [F::Elem], t: &Tft<F>) {
     let l = x.len();
     assert!(l <= t.capacity, "the length is at most the capacity");
     if l <= 1 {
         return;
     }
-    let mut stack: Vec<Frame> = Vec::with_capacity(t.capacity.trailing_zeros() as usize + 2);
-    stack.push(Frame {
-        q: 0,
-        r: 0,
-        m: l,
-        phase: 0,
-    });
-    while let Some(fr) = stack.last_mut() {
-        let Frame { q, r, m, phase } = *fr;
-        if m <= 1 {
-            stack.pop();
-            continue;
+    let n = l.next_power_of_two();
+    let mut buf = x.to_vec();
+    buf.resize(n, f.zero());
+    let mut m = n / 2;
+    let mut prev = n; // the positions computed at the previous stage
+    while m >= 1 {
+        let bound = ((l - 1) / m + 1) * m;
+        for b in (0..prev).step_by(2 * m) {
+            let w = t.roots_c[b / m];
+            if f.tft_cross(&mut buf, b, b + m, m, w, b + m < bound) {
+                continue;
+            }
+            for j in 0..m {
+                let (u, v) = (b + j, b + m + j);
+                let tv = f.mul_const(buf[v], w);
+                let a = buf[u];
+                buf[u] = f.add(a, tv);
+                if v < bound {
+                    buf[v] = f.sub(a, tv);
+                }
+            }
         }
-        let at = |i: usize| q + (i << r);
-        match phase {
-            0 => {
-                fr.phase = 1;
-                stack.push(Frame {
-                    q,
-                    r: r + 1,
-                    m: m.div_ceil(2),
-                    phase: 0,
-                });
+        prev = bound;
+        m /= 2;
+    }
+    x.copy_from_slice(&buf[..l]);
+}
+
+/// The full inverse of the crossings of stages `stop + 1 ..= p` on the aligned block `lo .. lo + size` (a power of two):
+/// from its stage-`p` values back to stage `stop`.
+fn inverse_block<F: PrimeField>(f: &F, x: &mut [F::Elem], t: &Tft<F>, lo: usize, size: usize) {
+    let mut m = 1;
+    while m < size {
+        for b in (lo..lo + size).step_by(2 * m) {
+            let wi = t.roots_inv_c[b / m];
+            if f.tft_uncross(x, b, b + m, m, t.half, wi) {
+                continue;
             }
-            1 => {
-                if m % 2 == 1 {
-                    // F̂_{m−1} = Ĝ_{(m−1)/2} + ω_{m−1}·H(ω_{(m−1)/2}); the odd entries still hold H's coefficients.
-                    let v = odd_value(f, x, q, r, m / 2, t.roots_c[(m - 1) / 2]);
-                    x[at(m - 1)] = f.add(x[at(m - 1)], f.mul_const(v, t.roots_c[m - 1]));
-                }
-                fr.phase = 2;
-                stack.push(Frame {
-                    q: q + (1 << r),
-                    r: r + 1,
-                    m: m / 2,
-                    phase: 0,
-                });
+            for j in 0..m {
+                let (u, v) = (b + j, b + m + j);
+                let (a, c) = (x[u], x[v]);
+                x[u] = f.mul_const(f.add(a, c), t.half);
+                x[v] = f.mul_const(f.mul_const(f.sub(a, c), t.half), wi);
             }
-            _ => {
-                for i in 0..m / 2 {
-                    let (g, h) = (x[at(2 * i)], f.mul_const(x[at(2 * i + 1)], t.roots_c[2 * i]));
-                    x[at(2 * i)] = f.add(g, h);
-                    x[at(2 * i + 1)] = f.sub(g, h);
-                }
-                stack.pop();
-            }
+        }
+        m *= 2;
+    }
+}
+
+/// His recursive step at stage `s` (`m = n >> s`): positions `< l` of the block `k .. k + m` that holds `l − 1` carry
+/// stage-`p` values, positions `≥ l` carry stage-`s` values; afterwards the positions `< l` carry stage-`s` values.
+fn inverse_stage<F: PrimeField>(f: &F, x: &mut [F::Elem], t: &Tft<F>, l: usize, m: usize) {
+    if m == 1 {
+        return;
+    }
+    let h = m / 2;
+    let k = (l - 1) / m * m;
+    let w = t.roots_c[k / h];
+    let wi = t.roots_inv_c[k / h];
+    if (l - 1) >= k + h {
+        // l − 1 in the upper half: the lower half is all values, invert it fully to stage s + 1
+        inverse_block(f, x, t, k, h);
+        // pairs whose partner lies at or beyond l: x_{s,i} = x_{s+1,i} − w·x_{s,i+h}, x_{s+1,i+h} = x_{s,i} − w·x_{s,i+h}
+        for i in (l - h)..(k + h) {
+            let wv = f.mul_const(x[i + h], w);
+            let xs = f.sub(x[i], wv);
+            x[i] = xs;
+            x[i + h] = f.sub(xs, wv);
+        }
+        inverse_stage(f, x, t, l, h);
+        // pairs with both stage-(s + 1) values known: the inverse butterfly
+        for i in k..(l - h) {
+            let (a, c) = (x[i], x[i + h]);
+            x[i] = f.mul_const(f.add(a, c), t.half);
+            x[i + h] = f.mul_const(f.mul_const(f.sub(a, c), t.half), wi);
+        }
+    } else {
+        // l − 1 in the lower half: positions l .. k + h get their stage-(s + 1) values by the forward crossing
+        for i in l..(k + h) {
+            x[i] = f.add(x[i], f.mul_const(x[i + h], w));
+        }
+        inverse_stage(f, x, t, l, h);
+        for i in k..l {
+            x[i] = f.sub(x[i], f.mul_const(x[i + h], w));
         }
     }
 }
@@ -149,55 +170,11 @@ pub fn inverse<F: PrimeField>(f: &F, x: &mut [F::Elem], t: &Tft<F>) {
     if l <= 1 {
         return;
     }
-    let mut stack: Vec<Frame> = Vec::with_capacity(t.capacity.trailing_zeros() as usize + 2);
-    stack.push(Frame {
-        q: 0,
-        r: 0,
-        m: l,
-        phase: 0,
-    });
-    while let Some(fr) = stack.last_mut() {
-        let Frame { q, r, m, phase } = *fr;
-        if m <= 1 {
-            stack.pop();
-            continue;
-        }
-        let at = |i: usize| q + (i << r);
-        match phase {
-            0 => {
-                // (Ĝ_i, Ĥ_i) = ((F̂_{2i} + F̂_{2i+1})/2, (F̂_{2i} − F̂_{2i+1})/(2·ω_{2i}))
-                for i in 0..m / 2 {
-                    let (a, b) = (x[at(2 * i)], x[at(2 * i + 1)]);
-                    x[at(2 * i)] = f.mul_const(f.add(a, b), t.half);
-                    x[at(2 * i + 1)] = f.mul_const(f.mul_const(f.sub(a, b), t.half), t.roots_inv_c[2 * i]);
-                }
-                fr.phase = 1;
-                stack.push(Frame {
-                    q: q + (1 << r),
-                    r: r + 1,
-                    m: m / 2,
-                    phase: 0,
-                });
-            }
-            1 => {
-                if m % 2 == 1 {
-                    // H's coefficients are back in the odd entries: Ĝ_{(m−1)/2} = F̂_{m−1} − ω_{m−1}·H(ω_{(m−1)/2}).
-                    let v = odd_value(f, x, q, r, m / 2, t.roots_c[(m - 1) / 2]);
-                    x[at(m - 1)] = f.sub(x[at(m - 1)], f.mul_const(v, t.roots_c[m - 1]));
-                }
-                fr.phase = 2;
-                stack.push(Frame {
-                    q,
-                    r: r + 1,
-                    m: m.div_ceil(2),
-                    phase: 0,
-                });
-            }
-            _ => {
-                stack.pop();
-            }
-        }
-    }
+    let n = l.next_power_of_two();
+    let mut buf = x.to_vec();
+    buf.resize(n, f.zero()); // the coefficients beyond l are zero: stage-0 values
+    inverse_stage(f, &mut buf, t, l, n);
+    x.copy_from_slice(&buf[..l]);
 }
 
 /// `ω_s`, the point of position `s` (`s < N`).

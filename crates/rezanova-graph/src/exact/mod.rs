@@ -8,14 +8,32 @@
 //! grid ([`ntt`], [`tft`]), polynomials over a field ([`poly`]) and the per-point subresultant sequence ([`chain`],
 //! [`tile`]). In the SIMD build of WebAssembly the 31-bit field's transform and tile run in four lanes with the same
 //! bits.
+//!
+//! X1b, one variable over Z: polynomials over Z ([`zpoly`]), the product and remainder trees of the Chinese remainder
+//! theorem ([`crt`]), integer-only bounds ([`bounds`]), the resultant and subresultant chain ([`zchain`]), the certified
+//! gcd ([`zgcd`]) and square-free split ([`zsqfree`]), with internal faults ([`fault`]). Per prime, fast products and
+//! quotients ([`fastpoly`]), the half-gcd ([`halfgcd`]) and the interpolant bases ([`intbasis`]) take over from the
+//! classical code above the measured crossovers ([`route`]).
 
+pub mod bounds;
 pub mod chain;
+pub mod crt;
+pub mod fastpoly;
+pub mod fault;
 pub mod field;
 pub mod field62;
+pub mod halfgcd;
+pub mod intbasis;
+mod modular;
 pub mod ntt;
 pub mod poly;
 pub mod primes;
+pub mod route;
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 pub mod simd;
 pub mod tft;
 pub mod tile;
+pub mod zchain;
+pub mod zgcd;
+pub mod zpoly;
+pub mod zsqfree;

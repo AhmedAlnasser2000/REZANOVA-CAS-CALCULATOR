@@ -22,8 +22,9 @@
 //! Test builds only (cargo feature `harness`): `rg_round_digest(count) → u64` runs a fixed replay of the kernel's
 //! rounding code and returns the digest of every result bit ([`replay`]; K1 specification G3), and
 //! `rg_interval_digest(count) → u64` does the same for the interval operations and their decorations (G4), and
-//! `rg_tape_digest(count) → u64` for tapes: loading, evaluation, lists and shortening (G5), and `rg_x1a_digest(count)
-//! → u64` for the exact tier's prime fields, transforms, chains and tiles (X1a). The native test pins the
+//! `rg_tape_digest(count) → u64` for tapes: loading, evaluation, lists and shortening (G5), `rg_x1a_digest(count)
+//! → u64` for the exact tier's prime fields, transforms, chains and tiles (X1a), and `rg_x1b_digest(count) → u64` for its
+//! polynomials over Z: the trees, chains, certified gcd and square-free split, and the fast per-prime algorithms (X1b). The native test pins the
 //! digest and `tools/graph-kernel-parity.mjs` compares both WebAssembly builds with it. Nothing in the product module
 //! refers to the replay, so the product module carries none of it.
 //!
@@ -189,6 +190,13 @@ pub extern "C" fn rg_tape_digest(count: u32) -> u64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rg_x1a_digest(count: u32) -> u64 {
     replay::x1a_digest(count)
+}
+
+/// The digest of `count` rounds of the X1b replay of the exact tier's polynomials over Z (harness builds only).
+#[cfg(feature = "harness")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rg_x1b_digest(count: u32) -> u64 {
+    replay::x1b_digest(count)
 }
 
 #[cfg(test)]

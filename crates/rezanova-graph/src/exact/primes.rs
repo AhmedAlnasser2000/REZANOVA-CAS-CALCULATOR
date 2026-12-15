@@ -192,3 +192,55 @@ impl PrimeTable {
         (self.bits, self.k)
     }
 }
+
+/// The primes of a modular computation over Z (X1 specification, X1b): the 31-bit Fourier primes with `2^k | p − 1`,
+/// largest first, then the 62-bit ones when the 31-bit list runs out (the user's decision of 2026-12-15), skipping every
+/// prime that divides a given integer (the product of the leading coefficients, whose primes would lower a degree).
+/// Deterministic: the same inputs see the same primes.
+#[derive(Clone, Debug)]
+pub struct PrimeStream {
+    small: PrimeTable,
+    large: PrimeTable,
+    next_small: usize,
+    next_large: usize,
+}
+
+impl PrimeStream {
+    /// The stream for transforms of length up to `2^k` (`k ≤ 30`).
+    pub fn new(k: u32) -> PrimeStream {
+        PrimeStream {
+            small: PrimeTable::new(31, k),
+            large: PrimeTable::new(62, k.max(1)),
+            next_small: 0,
+            next_large: 0,
+        }
+    }
+
+    /// The next prime not dividing `avoid` (whose residue is computed as needed: `avoid mod p ≠ 0`).
+    pub fn next_avoiding(&mut self, avoid: &rezanova_bigint::BigInt) -> Prime {
+        loop {
+            let p = self.next_any();
+            if avoid.rem_euclid_u64(p.p) != Some(0) {
+                return p;
+            }
+        }
+    }
+
+    fn next_any(&mut self) -> Prime {
+        if let Some(p) = self.small.get(self.next_small) {
+            self.next_small += 1;
+            return p;
+        }
+        let p = self
+            .large
+            .get(self.next_large)
+            .expect("the 62-bit Fourier primes are not exhausted");
+        self.next_large += 1;
+        p
+    }
+}
+
+/// The 2-adicity the transforms of a degree-`n` computation need: products of degree `< 2n + 1` (at least 1).
+pub fn two_adicity_for(n: usize) -> u32 {
+    (2 * n + 1).next_power_of_two().trailing_zeros().max(1)
+}

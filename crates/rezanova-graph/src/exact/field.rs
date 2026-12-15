@@ -92,6 +92,18 @@ pub trait PrimeField: Copy {
         let _ = (t, m, a, b, out);
         None
     }
+    /// The crossing row of the truncated transform: for `j < m`, `(x[u+j], x[v+j]) ← (a + w·c, a − w·c)` with
+    /// `(a, c) = (x[u+j], x[v+j])` (the second only when `both`); `false` when the build has no faster kernel (the
+    /// portable loop then runs; same bits either way).
+    fn tft_cross(&self, x: &mut [Self::Elem], u: usize, v: usize, m: usize, w: Self::Const, both: bool) -> bool {
+        let _ = (x, u, v, m, w, both);
+        false
+    }
+    /// The inverse row: `(x[u+j], x[v+j]) ← ((a + c)·h, (a − c)·h·wi)` for `j < m`; `false` without a faster kernel.
+    fn tft_uncross(&self, x: &mut [Self::Elem], u: usize, v: usize, m: usize, h: Self::Const, wi: Self::Const) -> bool {
+        let _ = (x, u, v, m, h, wi);
+        false
+    }
     /// `1/a`, or `None` for zero (Fermat: `a^(p − 2)`).
     fn inv(&self, a: Self::Elem) -> Option<Self::Elem> {
         if self.is_zero(a) {
@@ -256,6 +268,22 @@ impl PrimeField for Fp31 {
             return false;
         }
         super::simd::ntt_forward(self, a, twiddles);
+        true
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn tft_cross(&self, x: &mut [u32], u: usize, v: usize, m: usize, w: Shoup, both: bool) -> bool {
+        if m < 4 || !m.is_multiple_of(4) {
+            return false;
+        }
+        super::simd::tft_cross(self, x, u, v, m, w, both);
+        true
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    fn tft_uncross(&self, x: &mut [u32], u: usize, v: usize, m: usize, h: Shoup, wi: Shoup) -> bool {
+        if m < 4 || !m.is_multiple_of(4) {
+            return false;
+        }
+        super::simd::tft_uncross(self, x, u, v, m, h, wi);
         true
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]

@@ -21,5 +21,5 @@
 Authored in the user's name with Claude as co-author, in the agent's own worktree (`~/.cache/rezanova-worktrees/graph-x1`). One pull request, branch `claude/graph-x1a` from local `main` `4c154995` (no pull); one commit per gate, each after its results are reported and the user approves; the user merges.
 
 - X1a, prime fields: one commit, on the user's word of 2026-12-15 after its report; not pushed.
-- X1b, one variable over Z: not started.
+- X1b, one variable over Z: one commit, on the user's word of 2026-12-15 after its report; not pushed.
 - X1c, two variables over Z: not started.

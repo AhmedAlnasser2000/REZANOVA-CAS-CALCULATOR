@@ -153,31 +153,43 @@ pub fn gcd<F: PrimeField>(f: &F, a: &[F::Elem], b: &[F::Elem]) -> Vec<F::Elem> {
     monic(f, &x)
 }
 
+/// `(g, a/g, b/g)` with `g = gcd(a, b)` monic.
+pub type GcdCofactors<E> = (Vec<E>, Vec<E>, Vec<E>);
+
 /// Yun's square-free split of `a` (nonzero, `p > deg a`): monic, pairwise coprime, square-free `g_1, g_2, …, g_k` with
-/// `a = lc(a)·g_1·g_2²⋯g_k^k` and `g_k ≠ 1` (Yun 1976, Algorithm (c)). A constant `a` gives the empty list.
+/// `a = lc(a)·g_1·g_2²⋯g_k^k` and `g_k ≠ 1` (Yun 1976, Algorithm (c)). A constant `a` gives the empty list. The gcds
+/// and their cofactors are the classical ones.
 pub fn square_free<F: PrimeField>(f: &F, a: &[F::Elem]) -> Vec<Vec<F::Elem>> {
+    square_free_by(f, a, |x, y| {
+        let g = gcd(f, x, y);
+        let cx = div_exact(f, x, &g).expect("the gcd divides");
+        let cy = div_exact(f, y, &g).expect("the gcd divides");
+        (g, cx, cy)
+    })
+}
+
+/// Yun's split as [`square_free`], each gcd with its cofactors from `step(x, y)` (called with `x ≠ 0` monic, `deg y <
+/// deg x`; it returns `(g, x/g, y/g)`, `g` monic).
+pub fn square_free_by<F, S>(f: &F, a: &[F::Elem], mut step: S) -> Vec<Vec<F::Elem>>
+where
+    F: PrimeField,
+    S: FnMut(&[F::Elem], &[F::Elem]) -> GcdCofactors<F::Elem>,
+{
     let mut a = a.to_vec();
     trim(f, &mut a);
     let n = degree(&a).expect("Yun's split of a nonzero polynomial");
     assert!(f.modulus() > n as u64, "Yun's split needs p > deg");
     let a = monic(f, &a);
     let da = derivative(f, &a);
-    let g = gcd(f, &a, &da);
-    let mut c = div_exact(f, &a, &g).expect("the gcd divides");
-    let mut d = sub(
-        f,
-        &div_exact(f, &da, &g).expect("the gcd divides the derivative"),
-        &derivative(f, &c),
-    );
+    let (_, mut c, e) = step(&a, &da);
+    let mut d = sub(f, &e, &derivative(f, &c));
     let mut out = Vec::new();
     // The loop runs once per multiplicity, so at most deg a times; a field that broke that would stop here.
     for _ in 0..n {
         if degree(&c).is_none_or(|k| k == 0) {
             break;
         }
-        let gi = gcd(f, &c, &d);
-        let c_next = div_exact(f, &c, &gi).expect("g_i divides C_i");
-        let d_next = div_exact(f, &d, &gi).expect("g_i divides D_i");
+        let (gi, c_next, d_next) = step(&c, &d);
         d = sub(f, &d_next, &derivative(f, &c_next));
         c = c_next;
         out.push(gi);

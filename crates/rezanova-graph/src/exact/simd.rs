@@ -196,3 +196,29 @@ pub fn principal_tile_generic(f: &Fp31, t: usize, m: usize, a: &[u32], b: &[u32]
         dy -= 1;
     }
 }
+
+/// The truncated transform's crossing row in four lanes (twin of the portable loop in [`super::tft`]).
+pub fn tft_cross(f: &Fp31, x: &mut [u32], u: usize, v: usize, m: usize, w: Shoup, both: bool) {
+    let l = Lanes::of(f);
+    let (wv, qv) = (u32x4_splat(w.w), u32x4_splat(w.q));
+    for j in (0..m).step_by(4) {
+        let (a, c) = (load(x, u + j), load(x, v + j));
+        let t = l.shoup(c, wv, qv);
+        store(x, u + j, l.add(a, t));
+        if both {
+            store(x, v + j, l.sub(a, t));
+        }
+    }
+}
+
+/// The inverse row in four lanes: `((a + c)·h, (a − c)·h·wi)`.
+pub fn tft_uncross(f: &Fp31, x: &mut [u32], u: usize, v: usize, m: usize, h: Shoup, wi: Shoup) {
+    let l = Lanes::of(f);
+    let (hw, hq) = (u32x4_splat(h.w), u32x4_splat(h.q));
+    let (iw, iq) = (u32x4_splat(wi.w), u32x4_splat(wi.q));
+    for j in (0..m).step_by(4) {
+        let (a, c) = (load(x, u + j), load(x, v + j));
+        store(x, u + j, l.shoup(l.add(a, c), hw, hq));
+        store(x, v + j, l.shoup(l.shoup(l.sub(a, c), hw, hq), iw, iq));
+    }
+}
