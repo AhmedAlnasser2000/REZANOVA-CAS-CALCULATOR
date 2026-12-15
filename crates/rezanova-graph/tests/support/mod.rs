@@ -11,6 +11,7 @@ pub mod check;
 pub mod counted;
 pub mod exact_interval;
 pub mod itl;
+pub mod modular;
 pub mod range;
 pub mod small;
 
