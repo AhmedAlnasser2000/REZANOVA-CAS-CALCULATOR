@@ -13,7 +13,6 @@ use crate::alg_decision::{Answer, Decision, decide};
 use crate::alg_geometry::curve_geometry;
 use crate::alg_hermite::poly_native;
 use crate::alg_infinity::reducer;
-use crate::alg_log_term::{log_inputs, split_extension};
 use crate::alg_order::tests::ctx;
 use crate::alg_primitive::{native_primitive, primitive};
 
@@ -57,8 +56,7 @@ fn remainder_of(relation: &[&[i64]], input: &Input) -> (&'static str, bool) {
             Answer::Native(x) => native_log_part(c, &s, &e, &x.primitive).unwrap(),
         },
         Decision::Holomorphic(path, omega, _) => {
-            let extension = split_extension(c, &s, &path.split).unwrap();
-            let (trace, native) = log_inputs(c, extension, &path.logarithms).unwrap();
+            let (trace, native) = path.log_inputs(c, &s).unwrap();
             let base = primitive(c, &s, &curve, &path.field_part, &trace).unwrap();
             let p = native_primitive(c, &s, base, &native).unwrap();
             let part = native_log_part(c, &s, &e, &p).unwrap();

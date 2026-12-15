@@ -68,6 +68,43 @@ pub struct Splitting {
 /// The splitting field of a nonzero polynomial in `variable` over the absolute number field `source` (height one;
 /// TypeScript's `splitNumberFieldPolynomialWithin`).
 pub fn split(ctx: &mut Ctx, source: &NumberTower, variable: &str, input: &Poly<Alg<Rational>>) -> Res<Splitting> {
+    match split_limited(ctx, source, variable, input, None)? {
+        Ok(s) => Ok(s),
+        Err(_) => fail(Code::VerificationFailed, "unlimited splitting"),
+    }
+}
+
+/// Where [`split_within`] stopped: the steps taken (the last the factorization over the last field, its `selected`
+/// the first factor of degree above one, its extension none), that field and the source's embedding into it.
+#[derive(Clone, Debug)]
+pub struct Partial {
+    /// The steps.
+    pub steps: Vec<SplitStep>,
+    /// The last field (height one).
+    pub field: NumberTower,
+    /// The source into it.
+    pub embedding: Embedding<Rational>,
+}
+
+/// [`split`] with at most `extensions` adjoined roots (PORT4 G16): the splitting field, or where it stopped when one
+/// more root would be needed.
+pub fn split_within(
+    ctx: &mut Ctx,
+    source: &NumberTower,
+    variable: &str,
+    input: &Poly<Alg<Rational>>,
+    extensions: usize,
+) -> Res<Result<Splitting, Partial>> {
+    split_limited(ctx, source, variable, input, Some(extensions))
+}
+
+fn split_limited(
+    ctx: &mut Ctx,
+    source: &NumberTower,
+    variable: &str,
+    input: &Poly<Alg<Rational>>,
+    limit: Option<usize>,
+) -> Res<Result<Splitting, Partial>> {
     ctx.producer("split")?;
     demand(
         source.height() == 1,
@@ -115,13 +152,27 @@ pub fn split(ctx: &mut Ctx, source: &NumberTower, variable: &str, input: &Poly<A
                 extension: None,
                 presentation: None,
             });
-            return Ok(Splitting {
+            return Ok(Ok(Splitting {
                 steps,
                 target: field,
                 embedding,
                 roots,
-            });
+            }));
         };
+        if limit.is_some_and(|l| steps.len() >= l) {
+            steps.push(SplitStep {
+                input: value,
+                factorization,
+                selected,
+                extension: None,
+                presentation: None,
+            });
+            return Ok(Err(Partial {
+                steps,
+                field,
+                embedding,
+            }));
+        }
         let mut extension = field.clone();
         extend(ctx, &mut extension, variable, factorization.factors[i].0.clone())?;
         let presentation = present(ctx, &extension, 2)?;

@@ -6,7 +6,8 @@
 //!
 //! **The layout** (lists): r; D, its Bézout identity with D′; D_u, its Bézout identity with the discriminant; the
 //! normal basis (η, weights, both inverses); C′ (variable, relation over Q, admission) and ι(γ); D_r's factorization
-//! over C′ or nothing; the classes over D_u or nothing; the primes over D_r (p′, its admission as k's level, τ, W⁻¹,
+//! over C′ or nothing; the classes over D_u or nothing (values, idempotents, ideals, and for PORT4 G16's classes by
+//! polynomials their polynomials and the product's factorization, else empty and nothing); the primes over D_r (p′, its admission as k's level, τ, W⁻¹,
 //! χ̄'s factorization over k, D′'s inverse in k, the places' residues and ideals); the classes or the prime at
 //! infinity; the Q-basis, the minor, every component's coordinates and M.
 
@@ -64,7 +65,7 @@ fn read_ideal(ctx: &mut Ctx, c: &C, n: &N) -> Res<IdealBasis> {
 }
 
 fn classes(k: &Classes) -> N {
-    list(alloc::vec![
+    let mut parts = alloc::vec![
         list(k.values.iter().map(nf).collect()),
         list(
             k.idempotents
@@ -73,16 +74,37 @@ fn classes(k: &Classes) -> N {
                 .collect()
         ),
         list(k.ideals.iter().map(ideal).collect()),
-    ])
+    ];
+    // PORT4 G16's classes by polynomials add two items; linear classes keep G15b's three, so their bytes are unchanged.
+    if !k.polynomials.is_empty() || k.factorization.is_some() {
+        parts.push(list(k.polynomials.iter().map(nfpoly).collect()));
+        parts.push(
+            k.factorization
+                .as_ref()
+                .map_or_else(null, w::factorization::<RationalField>),
+        );
+    }
+    list(parts)
 }
 
 fn read_classes(ctx: &mut Ctx, c: &C, n: &N) -> Res<Classes> {
     const WHAT: &str = "residue classes";
-    let x = items(n, 3, WHAT)?;
+    let x = d::seq(n, WHAT)?;
+    demand(x.len() == 3 || x.len() == 5, BAD, WHAT)?;
+    let (polynomials, factorization) = if x.len() == 5 {
+        let p = each(&x[3], WHAT, |p| w::read_kpoly(ctx, c, 1, p))?;
+        let f = optional(&x[4], |f| w::read_factorization(ctx, c, 1, f))?;
+        demand(!p.is_empty() && f.is_some(), BAD, WHAT)?;
+        (p, f)
+    } else {
+        (Vec::new(), None)
+    };
     Ok(Classes {
         values: each(&x[0], WHAT, |v| w::read_alg(ctx, c, 1, v))?,
         idempotents: each(&x[1], WHAT, |v| each(v, WHAT, |p| w::read_kpoly(ctx, c, 1, p)))?,
         ideals: each(&x[2], WHAT, |i| read_ideal(ctx, c, i))?,
+        polynomials,
+        factorization,
     })
 }
 

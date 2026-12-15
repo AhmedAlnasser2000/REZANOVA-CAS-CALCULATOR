@@ -77,9 +77,13 @@ fn round_trip(v: &Value, cache: &mut Cache, tally: &mut Tally) -> Res<()> {
                 return Ok(());
             }
         };
-        let target = &path.split.splitting.target;
+        let Some((split, _, _)) = path.split_route() else {
+            tally.other += 1;
+            return Ok(());
+        };
+        let target = &split.splitting.target;
         let gamma = s.c.generator(c)?;
-        let image = path.split.splitting.embedding.map(c, &s.c, &target.top(), &gamma)?;
+        let image = split.splitting.embedding.map(c, &s.c, &target.top(), &gamma)?;
         let cert = certify_residue_divisors(
             c,
             s,
@@ -89,7 +93,7 @@ fn round_trip(v: &Value, cache: &mut Cache, tally: &mut Tally) -> Res<()> {
             &path.residues.denominator,
             target,
             &image,
-            &path.split.values,
+            &split.values,
         )?;
         let replay = &mut limits();
         replay.forbid_producers();

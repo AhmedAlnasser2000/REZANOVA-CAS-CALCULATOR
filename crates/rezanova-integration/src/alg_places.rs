@@ -12,6 +12,12 @@
 //!   GTM 138, Thm 4.8.8): for each residue value c, an idempotent e_c of O′/D_uO′ with Σ e_c ≡ 1, e_c² ≡ e_c,
 //!   e_c·e_c′ ≡ 0 and (A − c·D′)·e_c ≡ 0. Then O′/D_uO′ ≅ Π κ(P) splits into the places where A/D′ takes the value c,
 //!   which is their residue (e = 1), and I_c = D_uO′ + (1 − e_c)O′ is their product. No factoring.
+//! - **A class over a rupture field** (PORT4 G16): the field need not hold the residues; a class is then given by a
+//!   monic irreducible g over it (the classes' product factored with Trager's evidence), with
+//!   e_g·Σ gᵢ·Aⁱ·D′^(d−i) ≡ 0: every place of the class has a residue ρ with g(ρ) = 0, so g is ρ's minimal polynomial
+//!   and the class's value is ρ's normalized trace −g_{d−1}/d. A linear g = t − c is the class above.
+//! - **The value at a prime's place** is the residue's normalized trace Tr_{κ(P)/C′}(ρ)/\[κ(P) : C′\] (κ(P) a field by
+//!   the certified factorization), the residue itself when it lies in C′ (G15b).
 //! - **A prime** p′ of C′\[x\] (or u at infinity) by Kummer–Dedekind (Cohen, Thm 4.8.13): τ whose powers span O′/p′O′
 //!   over k = C′\[x\]/(p′) (their matrix W and its inverse), χ̄ = τ̄'s characteristic polynomial read from W⁻¹·τ̄ⁿ, and
 //!   χ̄ = Π ψᵢ^eᵢ certified over k. The places over p′ are Pᵢ = p′O′ + ψᵢ(τ)O′ with ramification eᵢ and degree deg ψᵢ,
@@ -29,7 +35,7 @@ use crate::alg_factor::{Factorization, check_level, factor, verify_factorization
 use crate::alg_matrix::invert_determinant;
 use crate::algebraic::{Alg, AlgebraicField, AlgebraicTower, Irreducibility};
 use crate::execution::{Code, Ctx, Res, demand, fail};
-use crate::field::{Field, RationalField, Ring};
+use crate::field::{Field, IntegralDomain, RationalField, Ring};
 use crate::poly::{Poly, PolyRing, divide};
 use crate::poly_module::module_hermite;
 use crate::rational::Rational;
@@ -218,12 +224,97 @@ pub fn two_generators(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, m: &P, a: &V) -> 
 /// The residue classes over D_u: one idempotent and one ideal per residue value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Classes {
-    /// The residue values c (distinct, in C′).
+    /// The values (distinct, in C′): the residue c of a linear class, the normalized trace of a class by g.
     pub values: Vec<E>,
+    /// The classes' monic irreducible polynomials over C′ (PORT4 G16), or none: every class linear, t − c.
+    pub polynomials: Vec<P>,
+    /// The certified factorization of their product over C′ (with `polynomials`).
+    pub factorization: Option<Factorization<RationalField>>,
     /// e_c (coordinates reduced modulo D_u).
     pub idempotents: Vec<V>,
     /// I_c = D_uO′ + (1 − e_c)O′.
     pub ideals: Vec<IdealBasis>,
+}
+
+/// −g_{d−1}/d: the normalized trace of g's roots.
+pub fn polynomial_trace(ctx: &mut Ctx, k: Nf<'_>, g: &P) -> Res<E> {
+    let d = g.degree();
+    demand(d >= 1, FAIL, "a class polynomial of positive degree")?;
+    let d = d as usize;
+    let next = g.coefficient(d - 1).cloned().unwrap_or_else(|| k.zero());
+    let n = k.of_integer(ctx, &rezanova_bigint::BigInt::from(d as u64))?;
+    let v = k.exact_divide(ctx, &next, &n)?;
+    k.neg(ctx, &v)
+}
+
+/// Σ gᵢ·Aⁱ·D′^(d−i) in O′ modulo `modulus` (g·D′^d at A/D′).
+fn homogenized(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, modulus: &P, g: &P, numerator: &V, derivative: &P) -> Res<V> {
+    let d = g.degree().max(0) as usize;
+    let mut a_powers = Vec::with_capacity(d + 1);
+    let mut power = t.one.clone();
+    for _ in 0..=d {
+        a_powers.push(power.clone());
+        let next = mul(ctx, r, t, &power, numerator)?;
+        power = reduce(ctx, r, &next, modulus)?;
+    }
+    let mut d_powers = Vec::with_capacity(d + 1);
+    let mut dp = r.one();
+    for _ in 0..=d {
+        d_powers.push(dp.clone());
+        let next = r.mul(ctx, &dp, derivative)?;
+        dp = divide(ctx, r, &next, modulus)?.remainder;
+    }
+    let mut out = vec![r.zero(); t.one.len()];
+    for (i, c) in g.coefficients().iter().enumerate() {
+        if r.base.is_zero(c) {
+            continue;
+        }
+        let k = r.constant(ctx, c.clone())?;
+        let k = r.mul(ctx, &k, &d_powers[d - i])?;
+        let term = scale(ctx, r, &a_powers[i], &k)?;
+        out = out
+            .iter()
+            .zip(&term)
+            .map(|(x, y)| r.add(ctx, x, y))
+            .collect::<Res<_>>()?;
+    }
+    reduce(ctx, r, &out, modulus)
+}
+
+/// Checks the class polynomials: monic, distinct, their product's certified factorization into exactly them, and each
+/// value their normalized trace.
+fn check_polynomials(ctx: &mut Ctx, field: &AlgebraicTower<RationalField>, r: &Ring1<'_>, c: &Classes) -> Res<()> {
+    let k = r.base;
+    demand(c.polynomials.len() == c.values.len(), FAIL, "one polynomial per class")?;
+    let Some(f) = &c.factorization else {
+        return fail(FAIL, "the class polynomials' factorization");
+    };
+    let rt = field.ring(1, "t")?;
+    let mut product = rt.one();
+    for (i, g) in c.polynomials.iter().enumerate() {
+        demand(
+            g.degree() >= 1 && g.coefficients().last() == Some(&k.one()),
+            FAIL,
+            "a monic class polynomial",
+        )?;
+        demand(!c.polynomials[..i].contains(g), FAIL, "class polynomials distinct")?;
+        demand(
+            polynomial_trace(ctx, k, g)? == c.values[i],
+            FAIL,
+            "a class value is its trace",
+        )?;
+        let gt = rt.make(ctx, g.coefficients().to_vec())?;
+        product = rt.mul(ctx, &product, &gt)?;
+    }
+    verify_factorization(ctx, field, 1, &product, f)?;
+    demand(
+        f.factors.len() == c.polynomials.len()
+            && f.factors
+                .iter()
+                .all(|(q, e)| *e == 1 && c.polynomials.iter().any(|g| g.coefficients() == q.coefficients())),
+        FAIL,
+        "the class polynomials irreducible",
+    )
 }
 
 /// Checks the classes for g·D′ ≡ A (`numerator` A, `derivative` D′; at infinity D′ = 1 and A = g = −x·r); returns
@@ -231,6 +322,7 @@ pub struct Classes {
 #[allow(clippy::too_many_arguments)]
 pub fn check_classes(
     ctx: &mut Ctx,
+    field: &AlgebraicTower<RationalField>,
     r: &Ring1<'_>,
     t: &Moved,
     modulus: &P,
@@ -241,8 +333,14 @@ pub fn check_classes(
 ) -> Res<Vec<usize>> {
     let s = c.values.len();
     demand(c.idempotents.len() == s && c.ideals.len() == s, FAIL, "class coverage")?;
-    for (i, v) in c.values.iter().enumerate() {
-        demand(!c.values[..i].contains(v), FAIL, "class values distinct")?;
+    let linear = c.polynomials.is_empty();
+    if linear {
+        demand(c.factorization.is_none(), FAIL, "linear classes")?;
+        for (i, v) in c.values.iter().enumerate() {
+            demand(!c.values[..i].contains(v), FAIL, "class values distinct")?;
+        }
+    } else {
+        check_polynomials(ctx, field, r, c)?;
     }
     let mut sum = vec![r.zero(); t.one.len()];
     let mut degrees = Vec::with_capacity(s);
@@ -257,9 +355,13 @@ pub fn check_classes(
             let p = mul(ctx, r, t, e, f)?;
             demand(is_zero_mod(ctx, r, &p, modulus)?, FAIL, "class idempotents orthogonal")?;
         }
-        let cd = r.scale(ctx, derivative, &c.values[i])?;
-        let scaled = scale(ctx, r, &t.one, &cd)?;
-        let shifted = sub(ctx, r, numerator, &scaled)?;
+        let shifted = if linear {
+            let cd = r.scale(ctx, derivative, &c.values[i])?;
+            let scaled = scale(ctx, r, &t.one, &cd)?;
+            sub(ctx, r, numerator, &scaled)?
+        } else {
+            homogenized(ctx, r, t, modulus, &c.polynomials[i], numerator, derivative)?
+        };
         let p = mul(ctx, r, t, &shifted, e)?;
         demand(is_zero_mod(ctx, r, &p, modulus)?, FAIL, "class residue value")?;
         let one_minus = sub(ctx, r, &t.one, e)?;
@@ -296,6 +398,8 @@ pub fn certify_classes(
     }
     let mut out = Classes {
         values: Vec::new(),
+        polynomials: Vec::new(),
+        factorization: None,
         idempotents: Vec::new(),
         ideals: Vec::new(),
     };
@@ -328,12 +432,98 @@ pub fn certify_classes(
     Ok(out)
 }
 
+/// p(ρ) in O′ modulo `modulus`, by Horner.
+fn evaluate(ctx: &mut Ctx, r: &Ring1<'_>, t: &Moved, modulus: &P, p: &P, rho: &V) -> Res<V> {
+    let mut acc = vec![r.zero(); t.one.len()];
+    for c in p.coefficients().iter().rev() {
+        let next = mul(ctx, r, t, &acc, rho)?;
+        let k = r.constant(ctx, c.clone())?;
+        let term = scale(ctx, r, &t.one, &k)?;
+        let next = next
+            .iter()
+            .zip(&term)
+            .map(|(x, y)| r.add(ctx, x, y))
+            .collect::<Res<V>>()?;
+        acc = reduce(ctx, r, &next, modulus)?;
+    }
+    Ok(acc)
+}
+
+/// The classes by monic irreducible polynomials over C′ (producer; PORT4 G16): ρ = A·(D′)⁻¹ modulo D_u, Q the
+/// candidates' product, e_g = (u·Q/g)(ρ) with u·(Q/g) ≡ 1 modulo g (the Chinese remainder idempotents), classes whose
+/// idempotent vanishes dropped, and the kept polynomials' product factored with Trager's evidence.
+#[allow(clippy::too_many_arguments)]
+pub fn certify_polynomial_classes(
+    ctx: &mut Ctx,
+    field: &AlgebraicTower<RationalField>,
+    r: &Ring1<'_>,
+    t: &Moved,
+    modulus: &P,
+    numerator: &V,
+    derivative: &P,
+    candidates: &[P],
+) -> Res<Classes> {
+    let k = r.base;
+    let b = crate::poly::extended_gcd(ctx, r, derivative, modulus)?;
+    demand(b.gcd == r.one(), FAIL, "D′ invertible modulo D_u")?;
+    let scaled = scale(ctx, r, numerator, &b.s)?;
+    let rho = reduce(ctx, r, &scaled, modulus)?;
+    let rt = PolyRing::new(k, "t")?;
+    let mut polys: Vec<P> = Vec::new();
+    for g in candidates {
+        demand(g.degree() >= 1, FAIL, "a class candidate of positive degree")?;
+        let g = crate::poly::monic(ctx, &rt, g)?;
+        if !polys.contains(&g) {
+            polys.push(g);
+        }
+    }
+    let mut product = rt.one();
+    for g in &polys {
+        product = rt.mul(ctx, &product, g)?;
+    }
+    let mut out = Classes {
+        values: Vec::new(),
+        polynomials: Vec::new(),
+        factorization: None,
+        idempotents: Vec::new(),
+        ideals: Vec::new(),
+    };
+    for g in &polys {
+        let cofactor = crate::poly::exact_divide(ctx, &rt, &product, g)?;
+        let bz = crate::poly::extended_gcd(ctx, &rt, &cofactor, g)?;
+        demand(bz.gcd == rt.one(), FAIL, "class candidates coprime")?;
+        let lifted = rt.mul(ctx, &bz.s, &cofactor)?;
+        let lifted = divide(ctx, &rt, &lifted, &product)?.remainder;
+        let e = evaluate(ctx, r, t, modulus, &lifted, &rho)?;
+        if e.iter().all(Poly::is_zero) {
+            continue;
+        }
+        let one_minus = sub(ctx, r, &t.one, &e)?;
+        let gens = two_generators(ctx, r, t, modulus, &one_minus)?;
+        out.ideals.push(ideal_basis(ctx, r, &gens)?);
+        out.values.push(polynomial_trace(ctx, k, g)?);
+        out.polynomials.push(g.clone());
+        out.idempotents.push(e);
+    }
+    let ft = field.ring(1, "t")?;
+    let mut kept = ft.one();
+    for g in &out.polynomials {
+        let gt = ft.make(ctx, g.coefficients().to_vec())?;
+        kept = ft.mul(ctx, &kept, &gt)?;
+    }
+    let Some(f) = factor(ctx, field, 1, &kept)? else {
+        return fail(FAIL, "a nonzero class product");
+    };
+    out.factorization = Some(f);
+    Ok(out)
+}
+
 // ---- Primes by Kummer–Dedekind. ----
 
 /// One place over a prime.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Place {
-    /// Its residue, in C′.
+    /// Its residue's normalized trace to C′ (the residue itself when it lies in C′).
     pub value: E,
     /// Its ideal p′O′ + ψ(τ)O′.
     pub ideal: IdealBasis,
@@ -368,13 +558,6 @@ fn to_k(ctx: &mut Ctx, r: &Ring1<'_>, k: Nf<'_>, p: &P, prime: &P, infinity: boo
     let a = Alg::Ext(kr.make(ctx, rem.coefficients().to_vec())?);
     k.check(&a)?;
     Ok(a)
-}
-
-fn embed_c(ctx: &mut Ctx, k: Nf<'_>, c: &E, infinity: bool) -> Res<E> {
-    if infinity {
-        return Ok(c.clone());
-    }
-    k.embed(ctx, c.clone())
 }
 
 /// τ̄⁰, …, τ̄ⁿ over k.
@@ -457,6 +640,36 @@ fn residue_at(
     kt.scale(ctx, &value, &factor)
 }
 
+/// Tr_{κ/C′}(v)/\[κ : C′\] for v in κ = k\[T\]/(ψ) (k = C′\[x\]/(p′), or C′ at infinity).
+fn normalized_trace(
+    ctx: &mut Ctx,
+    r: &Ring1<'_>,
+    k: Nf<'_>,
+    p: &Prime,
+    psi: &Poly<E>,
+    value: &Poly<E>,
+    infinity: bool,
+) -> Res<E> {
+    let kt = PolyRing::new(k, "T")?;
+    let q = crate::quotient::Quotient::new(ctx, kt, psi.clone())?;
+    let t = q.trace(ctx, value)?;
+    let n = k.of_integer(ctx, &rezanova_bigint::BigInt::from(psi.degree().max(1) as u64))?;
+    let t = k.exact_divide(ctx, &t, &n)?;
+    if infinity {
+        return Ok(t);
+    }
+    let poly = match &t {
+        Alg::Ext(q) => q.clone(),
+        Alg::Base(_) => return fail(FAIL, "a value of k"),
+    };
+    let base = r.base;
+    let kr = PolyRing::new(base, "rho")?;
+    let q = crate::quotient::Quotient::new(ctx, kr, p.prime.clone())?;
+    let v = q.trace(ctx, &poly)?;
+    let n = base.of_integer(ctx, &rezanova_bigint::BigInt::from(p.prime.degree().max(1) as u64))?;
+    base.exact_divide(ctx, &v, &n)
+}
+
 /// Checks one prime: k's admission, W·W⁻¹ = I, χ̄ read from W⁻¹·τ̄ⁿ and its certified factorization, D′'s inverse,
 /// each place's residue and ideal; returns each place's degree over C′.
 #[allow(clippy::too_many_arguments)]
@@ -527,8 +740,8 @@ pub fn check_prime(
     let mut degrees = Vec::with_capacity(p.places.len());
     for ((psi, e), place) in p.factorization.factors.iter().zip(&p.places) {
         let value = residue_at(ctx, r, k, p, numerator, psi, *e, infinity)?;
-        let expected = embed_c(ctx, k, &place.value, infinity)?;
-        demand(value == kt.constant(ctx, expected)?, FAIL, "the residue at a place")?;
+        let trace = normalized_trace(ctx, r, k, p, psi, &value, infinity)?;
+        demand(trace == place.value, FAIL, "the residue at a place")?;
         let a = psi_at_tau(ctx, r, t, psi, &p.generator, infinity)?;
         let g = two_generators(ctx, r, t, &p.prime, &a)?;
         let d = check_ideal(ctx, r, &g, &place.ideal, infinity)?;
@@ -603,16 +816,7 @@ pub fn certify_prime(
         let mut places = Vec::with_capacity(f.factors.len());
         for (psi, e) in &f.factors {
             let value = residue_at(ctx, r, k, &p, numerator, psi, *e, infinity)?;
-            demand(value.degree() <= 0, FAIL, "a residue in C′")?;
-            let v = value.coefficient(0).cloned().unwrap_or_else(|| k.zero());
-            let v = if infinity {
-                v
-            } else {
-                match &v {
-                    Alg::Ext(q) if q.degree() <= 0 => q.coefficient(0).cloned().unwrap_or_else(|| r.base.zero()),
-                    _ => return fail(FAIL, "a residue in C′"),
-                }
-            };
+            let v = normalized_trace(ctx, r, k, &p, psi, &value, infinity)?;
             let a = psi_at_tau(ctx, r, t, psi, &p.generator, infinity)?;
             let g = two_generators(ctx, r, t, prime, &a)?;
             places.push(Place {

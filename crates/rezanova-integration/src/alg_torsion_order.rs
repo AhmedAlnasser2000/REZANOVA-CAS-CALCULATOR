@@ -292,16 +292,25 @@ pub enum SharedScreening {
     Refuted(usize, Box<TorsionOrder>),
 }
 
-/// A good, Katz-admissible reduction at which every divisor specializes, and the specializations.
+/// A good, Katz-admissible reduction at which every divisor specializes, and the specializations; with `degree_one`,
+/// only primes of residue degree one (PORT4 G16: over a rupture field the first good primes may be inert, and the
+/// reduced divisors then live over F_(p^(f·d)); primes of degree one are a positive proportion, Chebotarev).
 fn reduce_all(
     ctx: &mut Ctx,
     s: &CurveSetting<'_>,
     curve: &AlgebraicCurve,
     divisors: &[SourceDivisor],
     excluded: &[u64],
+    degree_one: bool,
 ) -> Res<(GoodReduction, Vec<DivisorSpecialization>)> {
     let mut specializations = Vec::new();
     let reduction = find_good_reduction(ctx, s, curve, None, excluded, &mut |ctx, r| {
+        if degree_one && r.number.residue.degree() != 1 {
+            return Err(crate::execution::Error {
+                code: Code::Rejected,
+                reason: "a prime of residue degree one".into(),
+            });
+        }
         let mut out = Vec::with_capacity(divisors.len());
         for d in divisors {
             out.push(specialize_divisor(ctx, s, r, d)?);
@@ -326,12 +335,23 @@ pub fn shared_torsion_orders(
     curve: &AlgebraicCurve,
     divisors: &[SourceDivisor],
 ) -> Res<SharedScreening> {
+    shared_torsion_orders_by(ctx, s, curve, divisors, false)
+}
+
+/// [`shared_torsion_orders`], with `degree_one` on primes of residue degree one only (PORT4 G16's rupture fields).
+pub fn shared_torsion_orders_by(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    divisors: &[SourceDivisor],
+    degree_one: bool,
+) -> Res<SharedScreening> {
     demand(
         divisors.iter().all(|d| d.degree == 0 && !d.entries.is_empty()),
         Code::InvalidInput,
         "nonzero degree-zero torsion orders",
     )?;
-    let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &[])?;
+    let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &[], degree_one)?;
     let mut excluded = alloc::vec![reduction.number.prime.characteristic()];
     let mut orders = Vec::with_capacity(divisors.len());
     for specialization in specializations {
@@ -346,7 +366,7 @@ pub fn shared_torsion_orders(
         });
     }
     for _ in 0..SCREENS {
-        let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &excluded)?;
+        let (reduction, specializations) = reduce_all(ctx, s, curve, divisors, &excluded, degree_one)?;
         excluded.push(reduction.number.prime.characteristic());
         for (i, (order, specialization)) in orders.iter_mut().zip(specializations).enumerate() {
             let view = &reduction.model.view;

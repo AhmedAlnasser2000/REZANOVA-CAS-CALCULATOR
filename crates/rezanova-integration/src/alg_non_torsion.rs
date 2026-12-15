@@ -8,6 +8,9 @@
 //! certificate gives a Q-basis of r's residues in C′ and, per basis element, the degree-zero divisor Dⱼ on the curve
 //! over C′ (whole-number counts on certified components). If ∫h dx were elementary, so would ∫r dx be, and every Dⱼ
 //! would be torsion in Pic⁰ (Risch; Trager 1984, ch. 5). So one Dⱼ shown not torsion proves ∫h dx not elementary.
+//! Over a rupture field L (PORT4 G16) the components' values are the residues' normalized traces to L and the Dⱼ are
+//! the trace divisors T_ψ: each is torsion when ∫r dx is elementary (Claim A, [`crate::alg_rupture`]: pulled back to
+//! C′ it is a rational combination of Trager's divisors, and the norm brings torsion back to L), so the same holds.
 //!
 //! **Route A (two primes).** At a prime 𝔭₁ (G15c's [`crate::alg_katz`]: good reduction, e(𝔭₁|p) = 1 < p − 1) N·D̄ⱼ is
 //! principal; at a prime 𝔭₂ (good reduction) it is not. If Dⱼ were torsion, N·Dⱼ would be torsion with zero reduction at
@@ -41,15 +44,18 @@ use rezanova_bigint::BigInt;
 
 use crate::alg_certificate::CurveProof;
 use crate::alg_curve::{AlgebraicCurve, CurveSetting};
-use crate::alg_decision::Path;
+use crate::alg_decision::{Path, ResidueRoute};
 use crate::alg_derivative::differentiate;
 use crate::alg_fq_chain::certify_chain;
 use crate::alg_fq_class::{ClassChain, End, Shown, check_chain};
 use crate::alg_katz::{KatzPrime, Reduced, reduce_curve};
 use crate::alg_log_term::LogOutcome;
 use crate::alg_reduction::GoodReduction;
-use crate::alg_residue_divisors::{Checked, ResidueDivisors, certify_residue_divisors, check_residue_divisors};
+use crate::alg_residue_divisors::{
+    Candidates, Checked, ResidueDivisors, certify_divisors, certify_residue_divisors, check_residue_divisors,
+};
 use crate::alg_route_c::{Divisor, LiftProof, Setting, certify_lift, verify_lift};
+use crate::alg_rupture::refusal;
 use crate::algebraic::Alg;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
@@ -457,6 +463,23 @@ fn lift(ctx: &mut Ctx, c: &Context<'_, '_>, index: usize, outcome: &LogOutcome) 
     Ok(Route::Lift(Box::new(proof)))
 }
 
+/// The field with a level-one admission the proof format carries: a field admitted by construction (an absolute
+/// presentation, G4) is admitted again by its relation's certified factorization over Q (PORT4 G16).
+fn carried(
+    ctx: &mut Ctx,
+    field: &crate::algebraic::AlgebraicTower<crate::field::RationalField>,
+) -> Res<crate::algebraic::AlgebraicTower<crate::field::RationalField>> {
+    let level = field.level(1)?;
+    match &level.irreducible {
+        crate::algebraic::Irreducibility::Linear | crate::algebraic::Irreducibility::Base(_) => Ok(field.clone()),
+        _ => {
+            let mut t = crate::algebraic::AlgebraicTower::new(crate::field::RationalField);
+            t.extend(ctx, &level.variable, level.relation.clone())?;
+            Ok(t)
+        }
+    }
+}
+
 /// The reason for a non-torsion decision's path (producer).
 pub fn certify_non_torsion(
     ctx: &mut Ctx,
@@ -468,20 +491,57 @@ pub fn certify_non_torsion(
     prefer: Prefer,
 ) -> Res<NonTorsion> {
     ctx.producer("certify_non_torsion")?;
-    let split = &path.split.splitting;
     let gamma = s.c.generator(ctx)?;
-    let image = split.embedding.map(ctx, &s.c, &split.target.top(), &gamma)?;
-    let divisors = certify_residue_divisors(
-        ctx,
-        s,
-        curve,
-        normal,
-        &path.remainder,
-        &path.residues.denominator,
-        &split.target,
-        &image,
-        &path.split.values,
-    )?;
+    let (divisors, end) = match &path.route {
+        ResidueRoute::Split(r) => {
+            let (split, logarithms) = (&r.split, &r.logarithms);
+            let image = split
+                .splitting
+                .embedding
+                .map(ctx, &s.c, &split.splitting.target.top(), &gamma)?;
+            let target = carried(ctx, &split.splitting.target)?;
+            let d = certify_residue_divisors(
+                ctx,
+                s,
+                curve,
+                normal,
+                &path.remainder,
+                &path.residues.denominator,
+                &target,
+                &image,
+                &split.values,
+            )?;
+            (d, &logarithms.outcome)
+        }
+        ResidueRoute::Rupture(route) => {
+            let Some((field, end)) = refusal(route) else {
+                return fail(FAIL, "a refusing rupture field");
+            };
+            let ext = &field.extension;
+            let target = &carried(ctx, &ext.change.constants)?;
+            let image = ext.embedding.map(ctx, &s.c, &ext.change.constants.top(), &gamma)?;
+            let mut polynomials = Vec::new();
+            for e in &field.residues.entries {
+                if let Some(m) = &e.minimal
+                    && !polynomials.contains(m)
+                {
+                    polynomials.push(m.clone());
+                }
+            }
+            let d = certify_divisors(
+                ctx,
+                s,
+                curve,
+                normal,
+                &path.remainder,
+                &path.residues.denominator,
+                target,
+                &image,
+                Candidates::Polynomials(&polynomials),
+            )?;
+            (d, end)
+        }
+    };
     let checked = check_residue_divisors(ctx, s, curve, &divisors)?;
     let c = Context {
         s,
@@ -490,7 +550,7 @@ pub fn certify_non_torsion(
         divisors: &divisors,
         checked: &checked,
     };
-    let preferred = match &path.logarithms.outcome {
+    let preferred = match end {
         LogOutcome::Refuted(i, _) | LogOutcome::NonTorsion(i, _) => *i,
         LogOutcome::Complete { .. } => return fail(FAIL, "a non-torsion path"),
     };
@@ -506,14 +566,13 @@ pub fn certify_non_torsion(
             continue;
         }
         let route = match prefer {
-            Prefer::Primes => two_primes(ctx, &c, index, &path.logarithms.outcome)
-                .or_else(|_| lift(ctx, &c, index, &path.logarithms.outcome)),
+            Prefer::Primes => two_primes(ctx, &c, index, end).or_else(|_| lift(ctx, &c, index, end)),
             Prefer::Bound => bound(ctx, &c, index, 24),
-            Prefer::Lift => lift(ctx, &c, index, &path.logarithms.outcome),
+            Prefer::Lift => lift(ctx, &c, index, end),
             Prefer::Coleman => coleman(ctx, &c, index, 24),
             Prefer::Default => lift_from_coleman(ctx, &c, index)
-                .or_else(|_| two_primes(ctx, &c, index, &path.logarithms.outcome))
-                .or_else(|_| lift(ctx, &c, index, &path.logarithms.outcome)),
+                .or_else(|_| two_primes(ctx, &c, index, end))
+                .or_else(|_| lift(ctx, &c, index, end)),
         };
         match route {
             Ok(route) => {

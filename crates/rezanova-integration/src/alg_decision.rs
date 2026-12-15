@@ -11,7 +11,8 @@
 //!   infinity cannot be removed, not elementary (TypeScript's infinity obstruction); else the residues of r.
 //! - Simple poles only: the residues of h at the coverage's places directly (g = 0, r = h).
 //! - The residues over their splitting field C′ and their rational relations (G11), then the log part (L34): a
-//!   divisor that is not torsion ⇒ not elementary (Risch; Trager).
+//!   divisor that is not torsion ⇒ not elementary (Risch; Trager). C′ is built only when one adjoined root splits the
+//!   residue polynomial (PORT4 G16, owner decision G16-1: every recorded case); otherwise the rupture fields (L60).
 //! - ω = r − Σ wᵢ·Fᵢ′/Fᵢ in K. Zero ⇒ elementary: g + Σ wᵢ·log Fᵢ (trace-log terms over C′ ≠ C, native terms over C),
 //!   checked by differentiating it back to h. Nonzero ⇒ ω·dx has no pole (its coverage) and L(0) = C, so it is not
 //!   exact, and the integral is not elementary (Rosenlicht 1968; Risch 1970: with every divisor torsion, the integral
@@ -20,6 +21,7 @@
 extern crate alloc;
 
 use alloc::boxed::Box;
+use alloc::vec::Vec;
 
 use crate::alg_curve::{AlgebraicCurve, CurveSetting};
 use crate::alg_diff_residue::{DifferentialResidues, covered_residues, differential_residues};
@@ -33,12 +35,15 @@ use crate::alg_place::decompose_places;
 use crate::alg_primitive::{
     Elementary, NativePrimitive, Primitive, check_elementary, check_native_elementary, native_primitive, primitive,
 };
+use crate::alg_primitive::{NativeInput, TraceLogInput};
 use crate::alg_residue_split::{
-    ResidueRelations, ResidueSplitting, residue_relations, split_residues, verify_residue_relations,
+    ResidueRelations, ResidueSplitting, residue_relations, split_residues_with, verify_residue_relations,
 };
+use crate::alg_rupture::{RuptureOutcome, RuptureRoute, rupture_inputs, rupture_route, verify_rupture_route};
 use crate::algebraic::Alg;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::Ring;
+use crate::nf_split::{Partial, Splitting, split_within};
 use crate::tower::Element;
 
 /// TypeScript's reasons.
@@ -59,12 +64,63 @@ pub struct Path {
     pub field_part: Alg<Element>,
     /// r's residues.
     pub residues: DifferentialResidues,
+    /// Their relations and log part.
+    pub route: ResidueRoute,
+}
+
+/// Trager's basis over C′ (G11–G13).
+#[derive(Clone, Debug)]
+pub struct SplitRoute {
     /// Over C′.
     pub split: ResidueSplitting,
     /// Their relations.
     pub relations: ResidueRelations,
     /// The log part.
     pub logarithms: Logarithms,
+}
+
+/// The residues' relations and log part (PORT4 G16).
+#[derive(Clone, Debug)]
+pub enum ResidueRoute {
+    /// At most one adjoined root splits the residue polynomial.
+    Split(Box<SplitRoute>),
+    /// The rupture fields (L60).
+    Rupture(Box<RuptureRoute>),
+}
+
+impl Path {
+    /// The split route's parts.
+    pub fn split_route(&self) -> Option<(&ResidueSplitting, &ResidueRelations, &Logarithms)> {
+        match &self.route {
+            ResidueRoute::Split(r) => Some((&r.split, &r.relations, &r.logarithms)),
+            ResidueRoute::Rupture(_) => None,
+        }
+    }
+
+    /// The log part's derivative in K, when every divisor is torsion.
+    pub fn native(&self) -> Option<&Alg<Element>> {
+        match &self.route {
+            ResidueRoute::Split(r) => match &r.logarithms.outcome {
+                LogOutcome::Complete { native, .. } => Some(native),
+                _ => None,
+            },
+            ResidueRoute::Rupture(r) => match &r.outcome {
+                RuptureOutcome::Complete { native, .. } => Some(native),
+                RuptureOutcome::Refused(_) => None,
+            },
+        }
+    }
+
+    /// The log part's inputs: trace-log terms and native terms.
+    pub fn log_inputs(&self, ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<(Vec<TraceLogInput>, Vec<NativeInput>)> {
+        match &self.route {
+            ResidueRoute::Split(r) => {
+                let extension = split_extension(ctx, s, &r.split)?;
+                log_inputs(ctx, extension, &r.logarithms)
+            }
+            ResidueRoute::Rupture(r) => Ok((rupture_inputs(ctx, r)?, Vec::new())),
+        }
+    }
 }
 
 /// An elementary answer, by its constant field.
@@ -179,14 +235,47 @@ fn answer(
     input: &Alg<Element>,
     path: &Path,
 ) -> Res<Answer> {
-    let extension = split_extension(ctx, s, &path.split)?;
-    let (trace, native) = log_inputs(ctx, extension, &path.logarithms)?;
+    let (trace, native) = path.log_inputs(ctx, s)?;
     let base = primitive(ctx, s, curve, &path.field_part, &trace)?;
     if trace.is_empty() {
         let p = native_primitive(ctx, s, base, &native)?;
         return Ok(Answer::Native(check_native_elementary(ctx, s, curve, input, p)?));
     }
     Ok(Answer::Trace(check_elementary(ctx, s, curve, input, base)?))
+}
+
+fn split_at_most_once(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    residues: &DifferentialResidues,
+) -> Res<Result<Splitting, Partial>> {
+    split_within(ctx, s.constants_tower(), "residue", &residues.polynomial, 1)
+}
+
+/// The split route when at most one adjoined root splits the residue polynomial, else the rupture fields.
+fn residue_route(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    curve: &AlgebraicCurve,
+    residues: &DifferentialResidues,
+    remainder: &Alg<Element>,
+) -> Res<ResidueRoute> {
+    match split_at_most_once(ctx, s, residues)? {
+        Ok(splitting) => {
+            let split = split_residues_with(ctx, s, curve, s.rules.scope, residues, splitting)?;
+            let relations =
+                split.with_active(s, curve, s.rules.scope, &mut |t, _| residue_relations(ctx, t, &split))?;
+            let logarithms = logarithms(ctx, s, curve, &split, &relations)?;
+            Ok(ResidueRoute::Split(Box::new(SplitRoute {
+                split,
+                relations,
+                logarithms,
+            })))
+        }
+        Err(partial) => Ok(ResidueRoute::Rupture(Box::new(rupture_route(
+            ctx, s, curve, residues, remainder, partial,
+        )?))),
+    }
 }
 
 /// ∫h dx: elementary or not (module docs). `geometry` and `reducer` are the curve's.
@@ -220,23 +309,15 @@ pub fn decide(
             });
         }
     };
-    let split = split_residues(ctx, s, curve, s.rules.scope, &p0.residues)?;
-    let relations = split.with_active(s, curve, s.rules.scope, &mut |t, _| residue_relations(ctx, t, &split))?;
-    let logs = logarithms(ctx, s, curve, &split, &relations)?;
-    let native = match &logs.outcome {
-        LogOutcome::Complete { native, .. } => Some(native.clone()),
-        _ => None,
-    };
+    let route = residue_route(ctx, s, curve, &p0.residues, &p0.remainder)?;
     let path = Box::new(Path {
         reduction: p0.reduction,
         remainder: p0.remainder,
         field_part: p0.field_part,
         residues: p0.residues,
-        split,
-        relations,
-        logarithms: logs,
+        route,
     });
-    let Some(native) = native else {
+    let Some(native) = path.native().cloned() else {
         return Ok(AlgebraicDecision {
             coverage,
             decision: Decision::NonTorsion(path),
@@ -302,14 +383,22 @@ fn verify_path(
         Code::VerificationFailed,
         "decision residues",
     )?;
-    let split = split_residues(ctx, s, curve, s.rules.scope, &path.residues)?;
-    demand(
-        split.indices == path.split.indices && split.values == path.split.values,
-        Code::VerificationFailed,
-        "decision split residues",
-    )?;
-    verify_residue_relations(ctx, &path.split, &path.relations)?;
-    verify_logarithms(ctx, s, curve, &path.split, &path.relations, &path.logarithms)
+    match (split_at_most_once(ctx, s, &path.residues)?, &path.route) {
+        (Ok(splitting), ResidueRoute::Split(r)) => {
+            let split = split_residues_with(ctx, s, curve, s.rules.scope, &path.residues, splitting)?;
+            demand(
+                split.indices == r.split.indices && split.values == r.split.values,
+                Code::VerificationFailed,
+                "decision split residues",
+            )?;
+            verify_residue_relations(ctx, &r.split, &r.relations)?;
+            verify_logarithms(ctx, s, curve, &r.split, &r.relations, &r.logarithms)
+        }
+        (Err(partial), ResidueRoute::Rupture(r)) => {
+            verify_rupture_route(ctx, s, curve, &path.residues, &path.remainder, &partial, r)
+        }
+        _ => fail(Code::VerificationFailed, "decision residue route"),
+    }
 }
 
 /// Checks an [`AlgebraicDecision`]: the coverage and route; each step by its verifier (the reduction, the residues
@@ -347,14 +436,14 @@ pub fn verify_decision(
         Decision::NonTorsion(path) => {
             verify_path(ctx, s, curve, reducer, &proof.coverage, input, path)?;
             demand(
-                !path.logarithms.complete(),
+                path.native().is_none(),
                 Code::VerificationFailed,
                 "decision non-torsion obstruction",
             )
         }
         Decision::Holomorphic(path, omega, holomorphic) => {
             verify_path(ctx, s, curve, reducer, &proof.coverage, input, path)?;
-            let LogOutcome::Complete { native, .. } = &path.logarithms.outcome else {
+            let Some(native) = path.native() else {
                 return fail(Code::VerificationFailed, "decision complete logarithms");
             };
             let expected = s.owner.sub(ctx, &path.remainder, native)?;
@@ -373,7 +462,7 @@ pub fn verify_decision(
         }
         Decision::Elementary(path, answer) => {
             verify_path(ctx, s, curve, reducer, &proof.coverage, input, path)?;
-            let LogOutcome::Complete { native, .. } = &path.logarithms.outcome else {
+            let Some(native) = path.native() else {
                 return fail(Code::VerificationFailed, "decision complete logarithms");
             };
             demand(

@@ -44,7 +44,8 @@ fn with_logs(relation: &[&[i64]], p: &[i64], q: &[i64], check: &Check) {
         Decision::Elementary(p, _) | Decision::Holomorphic(p, ..) | Decision::NonTorsion(p) => p,
         _ => panic!("no log part"),
     };
-    check(c, &s, &curve, &path.split, &path.relations, &path.logarithms);
+    let (split, relations, logarithms) = path.split_route().unwrap();
+    check(c, &s, &curve, split, relations, logarithms);
 }
 
 #[test]
