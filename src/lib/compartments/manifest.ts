@@ -305,7 +305,6 @@ export const COMPARTMENT_MANIFEST = [
     ],
     publicSeams: [],
     privatePaths: [
-      'src/lib/symbolic-engine/integration/',
       'src/lib/symbolic-engine/patterns/',
     ],
     dependencyPolicies: [

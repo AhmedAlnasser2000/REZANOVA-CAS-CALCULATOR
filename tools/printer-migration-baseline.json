@@ -1,37 +1,23 @@
 {
   "schemaVersion": 1,
-  "acceptedReason": "User decision 2026-10-15 (stage 17 PR A): the calculate and linear-algebra lanes are exempt (EXEMPT_LANES); Calculate and Matrix/Vector will be rebuilt from scratch on new engines. Every other lane keeps a zero compatibility floor.",
-  "registryDigest": "9e8145fed8fd3955cd4d",
+  "acceptedReason": "INTEGRATION-TS-REMOVAL (owner, 2026-12-15): the TypeScript Integration engine (src/lib/symbolic-engine/integration/) is removed, so its symbolic-integration-result-v1 registration goes (Integration's results come from Rust); every lane keeps a zero compatibility floor (a lane absent here has floor 0). Earlier: user decision 2026-10-15 (stage 17 PR A): the calculate and linear-algebra lanes are exempt (EXEMPT_LANES); Calculate and Matrix/Vector will be rebuilt from scratch on new engines.",
+  "registryDigest": "e0e8bf47aea8396fa375",
   "resultProperties": [
     "answerLatex",
     "exactLatex",
     "resultLatex",
     "solutionLatex"
   ],
-  "laneFloors": {
-    "calculate": 0,
-    "calculus": 0,
-    "equation": 0,
-    "geometry": 0,
-    "linear-algebra": 0,
-    "shared-algebra": 0,
-    "shared-runtime": 0,
-    "statistics": 0,
-    "symbolic-core": 0,
-    "symbolic-integration": 0,
-    "symbolic-limits": 0,
-    "table": 0,
-    "trigonometry": 0
-  },
+  "laneFloors": {},
   "registrationFloors": {},
   "categoryCounts": {
-    "canonical-printer": 7,
-    "downstream-presentation": 25,
-    "input-syntax": 923,
-    "presentation-math": 3823,
-    "prose-only": 5244,
-    "reference-content": 2759,
-    "result-path": 608
+    "canonical-printer": 4,
+    "downstream-presentation": 6,
+    "input-syntax": 30,
+    "presentation-math": 279,
+    "prose-only": 870,
+    "reference-content": 666,
+    "result-path": 8
   },
   "compatibilityAssignments": []
 }

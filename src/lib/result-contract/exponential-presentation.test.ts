@@ -3,11 +3,12 @@
 
 import {expect, it} from 'vitest';
 import type {SerializableMathJson} from '../../types/calculator';
-import {executeIntegration} from '../calculus/new-integration/service';
-import {TYPESCRIPT_INTEGRATION_LIMITS as limits} from '../calculus/new-integration/types';
+import {executeIntegrationWithRust} from '../calculus/new-integration/engine-node';
+import {DEFAULT_INTEGRATION_LIMITS as limits} from '../calculus/new-integration/types';
 import {readIntegrationPresentation} from './integration-presentation';
 import {exactIntegrationMathLatex} from './current/integration-schema';
-const run = (body: string) => executeIntegration({request: {source: `\\int ${body}\\,dx`, limits}});
+// The page's own documents, from Rust (INTEGRATION-TS-REMOVAL: the TypeScript service made them before).
+const run = (body: string) => executeIntegrationWithRust({request: {source: `\\int ${body}\\,dx`, limits}});
 it.each(['e^{-x}', 'e^{x+1}', '\\frac{e^x}{e^{2x}+1}', '\\frac{1}{(1+e^x)^2}'])('renders %s as superscript exponentials and self-contained expanded copy', body => {
   const r = run(body); expect(r.document.outcomeKind).toBe('success');
   const before = JSON.stringify(r), p = readIntegrationPresentation(r.document)!;

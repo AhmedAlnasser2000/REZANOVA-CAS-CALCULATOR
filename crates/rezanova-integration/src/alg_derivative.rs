@@ -32,7 +32,7 @@ impl DerivationBase for RationalField {
 
 impl DerivationBase for RationalFunctions {
     fn base_derivative(&self, ctx: &mut Ctx, a: &Element) -> Res<Element> {
-        self.tower().derive(ctx, 1, a)
+        self.tower().derive_x(ctx, a)
     }
 }
 

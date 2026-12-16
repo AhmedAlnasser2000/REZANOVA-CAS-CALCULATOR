@@ -221,6 +221,33 @@ pub struct Lattice<E> {
     pub inverse: Matrix<Fraction<E>>,
 }
 
+impl<E: Clone> Lattice<E> {
+    /// A lattice known by its basis and the inverse of the transposed basis alone (a proof's chart order, PORT4
+    /// G15a): the rows are the basis, with no generating evidence; the caller checks the inverse.
+    pub fn from_basis(basis: Matrix<Fraction<E>>, inverse: Matrix<Fraction<E>>, one: Poly<E>) -> Lattice<E> {
+        let dimension = basis.len();
+        Lattice {
+            dimension,
+            input: basis.clone(),
+            denominators: Denominators {
+                input: Vec::new(),
+                steps: Vec::new(),
+                common: one,
+            },
+            hermite: ModuleHermite {
+                input: Vec::new(),
+                columns: dimension,
+                operations: Vec::new(),
+                reduced: Vec::new(),
+                transformation: Vec::new(),
+                pivots: Vec::new(),
+            },
+            basis,
+            inverse,
+        }
+    }
+}
+
 fn entry_denominators<E: Clone>(input: &Matrix<Fraction<E>>) -> Vec<Poly<E>> {
     input
         .iter()

@@ -183,6 +183,19 @@ pub enum Source<'a> {
     Native(&'a ConstantField),
     /// A base-changed curve K′ = Q(x)(γ)(θ) over C′ (coordinates through the lift Q(x)(γ); TypeScript's base change).
     Changed(&'a AlgebraicTower<RationalField>),
+    /// A native curve as a proof holds it (PORT4 G15a): C, the powers of c in K and θ, checked by the proof.
+    Proof(&'a ProofSource),
+}
+
+/// C and θ as a proof holds them (PORT4 G15a): C's tower (μ with its admission), 1, c, …, c^(d−1) in K and θ ∈ K.
+#[derive(Clone, Debug)]
+pub struct ProofSource {
+    /// C = Q\[γ\]/(μ).
+    pub number_field: AlgebraicTower<RationalField>,
+    /// cʲ.
+    pub powers: Vec<Alg<Element>>,
+    /// θ.
+    pub primitive: Alg<Element>,
 }
 
 /// The fields a curve works in, borrowed from its tower and its constant field.
@@ -247,11 +260,51 @@ impl<'a> CurveSetting<'a> {
         })
     }
 
+    /// The setting of a native curve held by a proof (PORT4 G15a).
+    pub fn proof(
+        tower: &'a AlgebraicTower<RationalFunctions>,
+        source: &'a ProofSource,
+        scope: Scope,
+    ) -> Res<CurveSetting<'a>> {
+        let owner = tower.top();
+        let c = source.number_field.top();
+        demand(c.h == 1, Code::DomainMismatch, "curve scalar ownership")?;
+        let scalar = curve_field(&c, "x")?;
+        let chart = curve_field(&c, "u")?;
+        Ok(CurveSetting {
+            owner,
+            source: Source::Proof(source),
+            c,
+            scalar,
+            chart,
+            rules: CurveRules { scope },
+        })
+    }
+
     /// C's tower (height one over Q).
     pub fn constants_tower(&self) -> &'a AlgebraicTower<RationalField> {
         match self.source {
             Source::Native(k) => &k.number_field,
             Source::Changed(t) => t,
+            Source::Proof(p) => &p.number_field,
+        }
+    }
+
+    /// 1, c, …, c^(d−1) in K, for a native curve.
+    pub fn constant_powers(&self) -> Res<&'a [Alg<Element>]> {
+        match self.source {
+            Source::Native(k) => Ok(&k.powers),
+            Source::Proof(p) => Ok(&p.powers),
+            Source::Changed(_) => fail(Code::DomainMismatch, "native curve constants"),
+        }
+    }
+
+    /// θ, for a native curve.
+    pub fn primitive(&self) -> Res<&'a Alg<Element>> {
+        match self.source {
+            Source::Native(k) => Ok(&k.presentation.primitive),
+            Source::Proof(p) => Ok(&p.primitive),
+            Source::Changed(_) => fail(Code::DomainMismatch, "native curve constants"),
         }
     }
 
@@ -259,14 +312,14 @@ impl<'a> CurveSetting<'a> {
     pub fn native_constants(&self) -> Res<&'a ConstantField> {
         match self.source {
             Source::Native(k) => Ok(k),
-            Source::Changed(_) => fail(Code::DomainMismatch, "native curve constants"),
+            _ => fail(Code::DomainMismatch, "native curve constants"),
         }
     }
 
     /// The lift Q(x)(γ) of a base-changed curve.
     fn lift(&self) -> Option<AlgebraicField<'a, RationalFunctions>> {
         match self.source {
-            Source::Native(_) => None,
+            Source::Native(_) | Source::Proof(_) => None,
             Source::Changed(_) => self.owner.tower.field(1).ok(),
         }
     }
@@ -302,7 +355,7 @@ impl<'a> CurveSetting<'a> {
         }
         let qs = nf_prime::coordinates(&self.c, value)?;
         let mut out = self.owner.zero();
-        for (q, power) in qs.iter().zip(&self.native_constants()?.powers) {
+        for (q, power) in qs.iter().zip(self.constant_powers()?) {
             if q.is_zero() {
                 continue;
             }
@@ -376,7 +429,7 @@ impl<'a> CurveSetting<'a> {
         }
         let vector = self.owner.coordinates(ctx, value)?;
         let qx = self.qx();
-        let d = self.native_constants()?.powers.len();
+        let d = self.constant_powers()?.len();
         ctx.allocate((vector.len() + curve.basis.len()) as u64)?;
         let mut expanded = Vec::with_capacity(curve.inverse.len());
         for row in &curve.inverse {
@@ -473,7 +526,7 @@ pub fn to_lift(
 }
 
 fn expanded_basis(ctx: &mut Ctx, s: &CurveSetting<'_>, basis: &[Alg<Element>]) -> Res<Vec<Alg<Element>>> {
-    let powers = &s.native_constants()?.powers;
+    let powers = s.constant_powers()?;
     ctx.allocate((basis.len() * powers.len()) as u64)?;
     let mut out = Vec::with_capacity(basis.len() * powers.len());
     for b in basis {
@@ -493,18 +546,20 @@ pub fn coordinate_matrix(ctx: &mut Ctx, s: &CurveSetting<'_>, expanded: &[Alg<El
     transpose(ctx, &columns, expanded.len())
 }
 
-/// The curve's coordinates (TypeScript's `constructAlgebraicCurveCoordinatesWithin`), checked once.
-pub fn construct_coordinates(ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<CurveCoordinates> {
-    let k = s.native_constants()?;
+/// 1, …, θⁿ⁻¹; θⁿ; the expanded basis θⁱcʲ; its coordinate matrix over Q(x).
+type PowerBasis = (Vec<Alg<Element>>, Alg<Element>, Vec<Alg<Element>>, Matrix<Element>);
+
+/// θ's power basis, θⁿ, the expanded basis and its coordinate matrix.
+fn power_basis(ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<PowerBasis> {
     let big = s.owner.dimension()?;
-    let d = k.powers.len();
+    let d = s.constant_powers()?.len();
     demand(
         d > 0 && big % d == 0 && big / d > 0,
         Code::VerificationFailed,
         "curve constant-degree quotient",
     )?;
     let n = big / d;
-    let theta = &k.presentation.primitive;
+    let theta = s.primitive()?;
     ctx.allocate(n as u64)?;
     let mut basis = Vec::with_capacity(n);
     let mut power = s.owner.one();
@@ -514,19 +569,34 @@ pub fn construct_coordinates(ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<CurveCo
     }
     let expanded = expanded_basis(ctx, s, &basis)?;
     let matrix = coordinate_matrix(ctx, s, &expanded)?;
-    let Some((inverse, _)) = invert_determinant(ctx, s.qx(), &matrix)? else {
-        return fail(Code::VerificationFailed, "curve full basis over actual constants");
-    };
+    Ok((basis, power, expanded, matrix))
+}
+
+/// The coordinates for a given inverse of the expanded basis's matrix: θ's relation read from θⁿ's coordinates, then
+/// every check of [`verify_coordinates`] but the native basis's round trip (the inverse is checked, so it is implied).
+fn assemble_coordinates(
+    ctx: &mut Ctx,
+    s: &CurveSetting<'_>,
+    parts: PowerBasis,
+    inverse: Matrix<Element>,
+) -> Res<CurveCoordinates> {
+    let (basis, power, expanded, matrix) = parts;
     let mut curve = CurveCoordinates {
-        degree: n,
+        degree: basis.len(),
         basis,
         expanded,
         inverse,
         relation: Vec::new(),
     };
+    let big = s.owner.dimension()?;
+    demand(
+        curve.inverse.len() == big && curve.inverse.iter().all(|row| row.len() == big),
+        Code::VerificationFailed,
+        "curve coordinate inverse dimensions",
+    )?;
     let coordinates = s.coordinates(ctx, &curve, &power)?;
     let f = &s.scalar;
-    let mut relation = Vec::with_capacity(n + 1);
+    let mut relation = Vec::with_capacity(curve.degree + 1);
     for v in &coordinates {
         relation.push(f.neg(ctx, v)?);
     }
@@ -536,6 +606,22 @@ pub fn construct_coordinates(ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<CurveCo
     Ok(curve)
 }
 
+/// The curve's coordinates (TypeScript's `constructAlgebraicCurveCoordinatesWithin`), checked once.
+pub fn construct_coordinates(ctx: &mut Ctx, s: &CurveSetting<'_>) -> Res<CurveCoordinates> {
+    let parts = power_basis(ctx, s)?;
+    let Some((inverse, _)) = invert_determinant(ctx, s.qx(), &parts.3)? else {
+        return fail(Code::VerificationFailed, "curve full basis over actual constants");
+    };
+    assemble_coordinates(ctx, s, parts, inverse)
+}
+
+/// A proof's coordinates (PORT4 G15a): the stored inverse checked against the expanded basis's matrix, θ's relation
+/// recomputed and checked; nothing is inverted.
+pub fn proof_coordinates(ctx: &mut Ctx, s: &CurveSetting<'_>, inverse: Matrix<Element>) -> Res<CurveCoordinates> {
+    let parts = power_basis(ctx, s)?;
+    assemble_coordinates(ctx, s, parts, inverse)
+}
+
 /// The checks of TypeScript's `verifyAlgebraicCurveCoordinatesWithin`, given the coordinate matrix.
 fn check_coordinates(
     ctx: &mut Ctx,
@@ -543,9 +629,8 @@ fn check_coordinates(
     curve: &CurveCoordinates,
     matrix: &Matrix<Element>,
 ) -> Res<()> {
-    let k = s.native_constants()?;
     let big = s.owner.dimension()?;
-    let d = k.powers.len();
+    let d = s.constant_powers()?.len();
     let n = curve.degree;
     demand(
         n > 0 && n * d == big && curve.basis.len() == n && curve.expanded.len() == big,
@@ -560,7 +645,7 @@ fn check_coordinates(
             demand(*v == expected, Code::VerificationFailed, "matrix inverse coverage")?;
         }
     }
-    let theta = &k.presentation.primitive;
+    let theta = s.primitive()?;
     let mut power = s.owner.one();
     for b in &curve.basis {
         demand(*b == power, Code::VerificationFailed, "curve primitive basis")?;

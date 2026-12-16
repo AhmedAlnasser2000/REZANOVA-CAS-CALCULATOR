@@ -22,4 +22,6 @@ Authored in the user's name with Claude as co-author, in the agent's own worktre
 
 - X1a, prime fields: one commit, on the user's word of 2026-12-15 after its report; not pushed.
 - X1b, one variable over Z: one commit, on the user's word of 2026-12-15 after its report; not pushed.
-- X1c, two variables over Z: built and verified on 2026-12-16; waiting for the user's word after its report.
+- X1c, two variables over Z: one commit (`27503f3ee`), on the user's word of 2026-12-16 after its report.
+- Pushed on 2026-12-16; PR #120 opened (title: "GRAPH-EXACT1 X1: the exact tier's base (prime fields, one and two variables over Z)").
+- Main merged into the branch on the user's word of 2026-12-16, after the PR existed: three memory files conflicted (both sides kept); the code merged cleanly.

@@ -38,7 +38,7 @@ use crate::alg_primitive::Extension;
 use crate::alg_quotient::convert_value;
 use crate::alg_residue_split::{ResidueRelations, ResidueSplitting};
 use crate::alg_torsion::{Torsion, decide_torsion_at, verify_torsion};
-use crate::alg_torsion_order::{SharedScreening, TorsionOrder, shared_torsion_orders, verify_torsion_order};
+use crate::alg_torsion_order::{SharedScreening, TorsionOrder, shared_torsion_orders_by, verify_torsion_order};
 use crate::algebraic::Alg;
 use crate::execution::{Code, Ctx, Res, demand, fail};
 use crate::field::{Field, IntegralDomain, Ring, ring_power};
@@ -190,21 +190,23 @@ fn weight_of(
     t.c.exact_divide(ctx, basis, &m)
 }
 
+/// The weight of torsion divisor `i` of order N.
+pub(crate) type Weight<'w> = &'w mut dyn FnMut(&mut Ctx, usize, &BigInt) -> Res<CurveConstant>;
+
 fn component(
     ctx: &mut Ctx,
     t: &CurveSetting<'_>,
     active: &AlgebraicCurve,
-    split: &ResidueSplitting,
-    relations: &ResidueRelations,
     i: usize,
     torsion: ComponentTorsion,
+    weight: Weight<'_>,
 ) -> Res<Result<LogComponent, ComponentTorsion>> {
     let (Some(order), Some(witness)) = (torsion.order(), torsion.witness()) else {
         return Ok(Err(torsion));
     };
     let product = expand(ctx, t, &witness)?;
     let (argument, scale) = normalize(ctx, t, active, &product)?;
-    let weight = weight_of(ctx, t, split, relations, i, &order)?;
+    let weight = weight(ctx, i, &order)?;
     let mut factors = Vec::with_capacity(witness.len());
     for (g, e) in witness {
         let Some(e) = e.to_i64() else {
@@ -222,18 +224,28 @@ fn component(
     }))
 }
 
+/// F′/F as Σ eₖ·gₖ′/gₖ over the witness's factors.
+pub(crate) fn log_derivative(
+    ctx: &mut Ctx,
+    t: &CurveSetting<'_>,
+    factors: &[(Alg<Element>, i64)],
+) -> Res<Alg<Element>> {
+    let mut q = t.owner.zero();
+    for (g, e) in factors {
+        let d = derivative(ctx, t, g)?;
+        let part = t.owner.exact_divide(ctx, &d, g)?;
+        let k = t.owner.of_integer(ctx, &BigInt::from(*e))?;
+        let part = t.owner.mul(ctx, &part, &k)?;
+        q = t.owner.add(ctx, &q, &part)?;
+    }
+    Ok(q)
+}
+
 /// Σ wᵢ·Fᵢ′/Fᵢ in K′, each Fᵢ′/Fᵢ as Σ eₖ·gₖ′/gₖ.
 fn active_sum(ctx: &mut Ctx, t: &CurveSetting<'_>, components: &[LogComponent]) -> Res<Alg<Element>> {
     let mut sum = t.owner.zero();
     for c in components {
-        let mut q = t.owner.zero();
-        for (g, e) in &c.factors {
-            let d = derivative(ctx, t, g)?;
-            let part = t.owner.exact_divide(ctx, &d, g)?;
-            let k = t.owner.of_integer(ctx, &BigInt::from(*e))?;
-            let part = t.owner.mul(ctx, &part, &k)?;
-            q = t.owner.add(ctx, &q, &part)?;
-        }
+        let q = log_derivative(ctx, t, &c.factors)?;
         let w = t.constant_native(ctx, &c.weight)?;
         let v = t.owner.mul(ctx, &w, &q)?;
         sum = t.owner.add(ctx, &sum, &v)?;
@@ -277,6 +289,140 @@ fn decide(
     })
 }
 
+/// Torsion components of divisors, in order, and how the test ended.
+#[derive(Clone, Debug)]
+pub struct Tested {
+    /// Whether the hyperelliptic routes ran.
+    pub hyperelliptic: bool,
+    /// The torsion components.
+    pub components: Vec<LogComponent>,
+    /// A refutation or the first non-torsion divisor (none: every divisor torsion).
+    pub end: Option<LogOutcome>,
+}
+
+/// G13's torsion loop on the active curve: the shared screen (with `degree_one`, on primes of residue degree one), then
+/// each divisor in order by G12's routes, stopping at the first that is not torsion; each torsion divisor's component
+/// weighted by `weight`.
+pub(crate) fn test_divisors(
+    ctx: &mut Ctx,
+    t: &CurveSetting<'_>,
+    active: &AlgebraicCurve,
+    divisors: &[Divisor],
+    degree_one: bool,
+    weight: Weight<'_>,
+) -> Res<Tested> {
+    let model = hyperelliptic_model(ctx, t, active)?;
+    let hyperelliptic = model.is_some();
+    if divisors.is_empty() {
+        return Ok(Tested {
+            hyperelliptic,
+            components: Vec::new(),
+            end: None,
+        });
+    }
+    let orders = match shared_torsion_orders_by(ctx, t, active, divisors, degree_one)? {
+        SharedScreening::Refuted(i, order) => {
+            return Ok(Tested {
+                hyperelliptic,
+                components: Vec::new(),
+                end: Some(LogOutcome::Refuted(i, order)),
+            });
+        }
+        SharedScreening::Candidates(orders) => orders,
+    };
+    let mut components = Vec::with_capacity(orders.len());
+    for (i, (d, order)) in divisors.iter().zip(orders).enumerate() {
+        let torsion = decide(ctx, t, active, model.as_ref(), d, order)?;
+        match component(ctx, t, active, i, torsion, weight)? {
+            Ok(c) => components.push(c),
+            Err(torsion) => {
+                let end = Some(LogOutcome::NonTorsion(i, Box::new(torsion)));
+                return Ok(Tested {
+                    hyperelliptic,
+                    components,
+                    end,
+                });
+            }
+        }
+    }
+    Ok(Tested {
+        hyperelliptic,
+        components,
+        end: None,
+    })
+}
+
+/// Checks a [`Tested`]: the route, each component by G12's verifiers rebuilt with `weight` (its witness, scale and
+/// weight), and the end's evidence. Returns whether every divisor is torsion.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn verify_tested(
+    ctx: &mut Ctx,
+    t: &CurveSetting<'_>,
+    active: &AlgebraicCurve,
+    divisors: &[Divisor],
+    hyperelliptic: bool,
+    components: &[LogComponent],
+    end: Option<&LogOutcome>,
+    weight: Weight<'_>,
+) -> Res<bool> {
+    let model = hyperelliptic_model(ctx, t, active)?;
+    demand(
+        model.is_some() == hyperelliptic,
+        Code::VerificationFailed,
+        "log torsion route",
+    )?;
+    let n = divisors.len();
+    for (i, c) in components.iter().enumerate() {
+        let d = divisors.get(i).ok_or_else(|| crate::execution::Error {
+            code: Code::VerificationFailed,
+            reason: "log component divisor".into(),
+        })?;
+        verify_component(ctx, t, active, model.as_ref(), d, &c.torsion)?;
+        let rebuilt = component(ctx, t, active, i, c.torsion.clone(), weight)?;
+        let Ok(e) = rebuilt else {
+            return fail(Code::VerificationFailed, "log component torsion");
+        };
+        demand(
+            e.order == c.order
+                && e.weight == c.weight
+                && e.argument == c.argument
+                && e.scale == c.scale
+                && e.factors == c.factors,
+            Code::VerificationFailed,
+            "log component witness, scale and weight",
+        )?;
+    }
+    match end {
+        Some(LogOutcome::Refuted(i, order)) => {
+            demand(
+                components.is_empty() && *i < n && order.refuted(),
+                Code::VerificationFailed,
+                "shared screen refutation",
+            )?;
+            verify_torsion_order(ctx, t, active, &divisors[*i], order)?;
+            Ok(false)
+        }
+        Some(LogOutcome::NonTorsion(i, torsion)) => {
+            demand(
+                *i == components.len() && *i < n && torsion.order().is_none(),
+                Code::VerificationFailed,
+                "first non-torsion residue divisor",
+            )?;
+            verify_component(ctx, t, active, model.as_ref(), &divisors[*i], torsion)?;
+            Ok(false)
+        }
+        Some(LogOutcome::Complete { .. }) => fail(Code::VerificationFailed, "a test's end"),
+        None => {
+            demand(
+                components.len() == n,
+                Code::VerificationFailed,
+                "complete log components",
+            )?;
+            Ok(true)
+        }
+    }
+}
+
 /// The logarithmic part of the split residues' relations (module docs). `s` and `curve` are the source curve's.
 pub fn logarithms(
     ctx: &mut Ctx,
@@ -287,35 +433,13 @@ pub fn logarithms(
 ) -> Res<Logarithms> {
     let extension = split_extension(ctx, s, split)?;
     let built = split.with_active(s, curve, s.rules.scope, &mut |t, active| {
-        let model = hyperelliptic_model(ctx, t, active)?;
-        let hyperelliptic = model.is_some();
-        if relations.divisors.is_empty() {
-            return Ok((hyperelliptic, Vec::new(), None, t.owner.zero()));
-        }
-        let orders = match shared_torsion_orders(ctx, t, active, &relations.divisors)? {
-            SharedScreening::Refuted(i, order) => {
-                return Ok((
-                    hyperelliptic,
-                    Vec::new(),
-                    Some(LogOutcome::Refuted(i, order)),
-                    t.owner.zero(),
-                ));
-            }
-            SharedScreening::Candidates(orders) => orders,
+        let mut weight = |ctx: &mut Ctx, i: usize, order: &BigInt| weight_of(ctx, t, split, relations, i, order);
+        let tested = test_divisors(ctx, t, active, &relations.divisors, false, &mut weight)?;
+        let sum = match tested.end {
+            None => active_sum(ctx, t, &tested.components)?,
+            Some(_) => t.owner.zero(),
         };
-        let mut components = Vec::with_capacity(orders.len());
-        for (i, (d, order)) in relations.divisors.iter().zip(orders).enumerate() {
-            let torsion = decide(ctx, t, active, model.as_ref(), d, order)?;
-            match component(ctx, t, active, split, relations, i, torsion)? {
-                Ok(c) => components.push(c),
-                Err(torsion) => {
-                    let end = LogOutcome::NonTorsion(i, Box::new(torsion));
-                    return Ok((hyperelliptic, components, Some(end), t.owner.zero()));
-                }
-            }
-        }
-        let sum = active_sum(ctx, t, &components)?;
-        Ok((hyperelliptic, components, None, sum))
+        Ok((tested.hyperelliptic, tested.components, tested.end, sum))
     })?;
     let (hyperelliptic, components, end, active) = built;
     let outcome = match end {
@@ -358,63 +482,30 @@ pub fn verify_logarithms(
     proof: &Logarithms,
 ) -> Res<()> {
     let extension = split_extension(ctx, s, split)?;
-    let n = relations.divisors.len();
     let active_value = split.with_active(s, curve, s.rules.scope, &mut |t, active| {
-        let model = hyperelliptic_model(ctx, t, active)?;
-        demand(
-            model.is_some() == proof.hyperelliptic,
-            Code::VerificationFailed,
-            "log torsion route",
+        let mut weight = |ctx: &mut Ctx, i: usize, order: &BigInt| weight_of(ctx, t, split, relations, i, order);
+        let end = match &proof.outcome {
+            LogOutcome::Complete { .. } => None,
+            e => Some(e),
+        };
+        let complete = verify_tested(
+            ctx,
+            t,
+            active,
+            &relations.divisors,
+            proof.hyperelliptic,
+            &proof.components,
+            end,
+            &mut weight,
         )?;
-        for (i, c) in proof.components.iter().enumerate() {
-            let d = relations.divisors.get(i).ok_or_else(|| crate::execution::Error {
-                code: Code::VerificationFailed,
-                reason: "log component divisor".into(),
-            })?;
-            verify_component(ctx, t, active, model.as_ref(), d, &c.torsion)?;
-            let rebuilt = component(ctx, t, active, split, relations, i, c.torsion.clone())?;
-            let Ok(e) = rebuilt else {
-                return fail(Code::VerificationFailed, "log component torsion");
-            };
-            demand(
-                e.order == c.order
-                    && e.weight == c.weight
-                    && e.argument == c.argument
-                    && e.scale == c.scale
-                    && e.factors == c.factors,
-                Code::VerificationFailed,
-                "log component witness, scale and weight",
-            )?;
-        }
-        match &proof.outcome {
-            LogOutcome::Refuted(i, order) => {
-                demand(
-                    proof.components.is_empty() && *i < n && order.refuted(),
-                    Code::VerificationFailed,
-                    "shared screen refutation",
-                )?;
-                verify_torsion_order(ctx, t, active, &relations.divisors[*i], order)?;
-                Ok(None)
-            }
-            LogOutcome::NonTorsion(i, torsion) => {
-                demand(
-                    *i == proof.components.len() && *i < n && torsion.order().is_none(),
-                    Code::VerificationFailed,
-                    "first non-torsion residue divisor",
-                )?;
-                verify_component(ctx, t, active, model.as_ref(), &relations.divisors[*i], torsion)?;
-                Ok(None)
-            }
-            LogOutcome::Complete { active: sum, .. } => {
-                demand(
-                    proof.components.len() == n,
-                    Code::VerificationFailed,
-                    "complete log components",
-                )?;
+        match (&proof.outcome, complete) {
+            (LogOutcome::Complete { active: sum, .. }, true) => {
                 let expected = active_sum(ctx, t, &proof.components)?;
                 demand(expected == *sum, Code::VerificationFailed, "log active derivative")?;
                 Ok(Some(expected))
             }
+            (LogOutcome::Complete { .. }, false) => fail(Code::VerificationFailed, "complete log components"),
+            _ => Ok(None),
         }
     })?;
     if let (Some(value), LogOutcome::Complete { native, .. }) = (active_value, &proof.outcome) {
