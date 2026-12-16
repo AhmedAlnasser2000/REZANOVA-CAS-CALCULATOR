@@ -97,6 +97,30 @@ pub fn sub(a: &[BigInt], b: &[BigInt]) -> ZPoly {
     add(a, &neg)
 }
 
+/// `a / b` when `b` (nonzero) divides `a` exactly over Z[x], by schoolbook long division with exact integer quotients;
+/// `None` when it does not (a coefficient quotient is not an integer, or a remainder is left).
+pub fn div_exact(a: &[BigInt], b: &[BigInt]) -> Option<ZPoly> {
+    let n = degree(b).expect("the divisor is not zero");
+    let Some(m) = degree(a) else {
+        return Some(Vec::new());
+    };
+    if m < n {
+        return None;
+    }
+    let mut r = a.to_vec();
+    let mut q = alloc::vec![BigInt::ZERO; m - n + 1];
+    for k in (0..=m - n).rev() {
+        let c = r[k + n].div_exact(&b[n])?;
+        if !c.is_zero() {
+            for (i, y) in b.iter().enumerate() {
+                r[k + i] = &r[k + i] - &(&c * y);
+            }
+        }
+        q[k] = c;
+    }
+    r.iter().all(BigInt::is_zero).then_some(q)
+}
+
 /// `‖a‖₂²`, exactly.
 pub fn norm2_squared(a: &[BigInt]) -> BigInt {
     a.iter().fold(BigInt::ZERO, |s, c| s + c * c)

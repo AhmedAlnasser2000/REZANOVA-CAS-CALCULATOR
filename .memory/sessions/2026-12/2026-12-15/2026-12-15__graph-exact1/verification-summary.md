@@ -37,3 +37,16 @@
 | License headers, file sizes, memory protocol, `git diff --check` | pass: license headers on 2,670 code files; file sizes within caps (2,376 files; with the main folder's `node_modules`); `git diff --check` with the new files included; the memory protocol below |
 | Speed | Chrome 158 SIMD, Firefox and native: `x1b-measurements.md` |
 | Not run | other sessions' suites (the pull request's CI runs every set) |
+
+## X1c (`backend`): two variables over Z
+
+| Check | Result |
+| --- | --- |
+| X1c tests, unoptimized (`x1c_zbasics`, `x1c_zbichain`, `x1c_zbigcd`, `x1c_zbisqfree`) with X1a's and X1b's | pass; the large sets run in the optimized steps of the full run |
+| X1c tests, optimized with the large sets | pass (in the full run below) |
+| The X1c replay digest, 200 rounds | `1f0a9128e5fa92c7` natively (64-bit and 32-bit digits, unoptimized and optimized) and in the plain and SIMD WebAssembly harness modules; X1a's `c427ef72ad269ae2` and X1b's `d25c6e38ee8342d8` unchanged |
+| Planted faults (`.task_tmp/graph-x1/mutations/x1c-mutations.py`, on the final code) | 61 of 61 caught: 58 by the tests, 1 by the replay digest only, 2 by a run that does not end. First run 55 of 61 (`x1c-mutations-first-run.log`): two test gaps closed, one missing proof condition found (rational reconstruction), four faults that changed no result replaced (one more on the final code, run alone). A run on a broken baseline (an interrupted run had left a fault in place) does not count (`x1c-mutations-broken-baseline.log`); the harness now checks the clean code first |
+| `npm run test:rust-core` (scoped by the runner to `rezanova-graph` and `rezanova-graph-wasm`) | all 23 steps pass on the final code: policy, module and kernel-rule checks; format; clippy on four targets; tests for both digit sizes, unoptimized and optimized with the large sets (716 results pass, none fail; 66 large sets ignored in the unoptimized steps, run in the optimized ones); both WebAssembly builds with all six replays; the product module with 14 exports and no imports (`.task_tmp/graph-x1/x1c-rust-core.log`) |
+| License headers, file sizes, memory protocol, `git diff --check` | pass: license headers on 2,687 code files; file sizes within caps (2,387 files); `git diff --check` with the new files included; the memory protocol |
+| Speed | Chrome 158 SIMD, Firefox 159 and native: `x1c-measurements.md` |
+| Not run | other sessions' suites (the pull request's CI runs every set) |

@@ -24,7 +24,9 @@
 //! `rg_interval_digest(count) → u64` does the same for the interval operations and their decorations (G4), and
 //! `rg_tape_digest(count) → u64` for tapes: loading, evaluation, lists and shortening (G5), `rg_x1a_digest(count)
 //! → u64` for the exact tier's prime fields, transforms, chains and tiles (X1a), and `rg_x1b_digest(count) → u64` for its
-//! polynomials over Z: the trees, chains, certified gcd and square-free split, and the fast per-prime algorithms (X1b). The native test pins the
+//! polynomials over Z: the trees, chains, certified gcd and square-free split, and the fast per-prime algorithms (X1b),
+//! and `rg_x1c_digest(count) → u64` for its polynomials in two variables: resultants, chains, truncation chains, the
+//! certified gcd and square-free split (X1c). The native test pins the
 //! digest and `tools/graph-kernel-parity.mjs` compares both WebAssembly builds with it. Nothing in the product module
 //! refers to the replay, so the product module carries none of it.
 //!
@@ -197,6 +199,13 @@ pub extern "C" fn rg_x1a_digest(count: u32) -> u64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn rg_x1b_digest(count: u32) -> u64 {
     replay::x1b_digest(count)
+}
+
+/// The X1c replay's digest after `count` rounds (harness builds only).
+#[cfg(feature = "harness")]
+#[unsafe(no_mangle)]
+pub extern "C" fn rg_x1c_digest(count: u32) -> u64 {
+    replay::x1c_digest(count)
 }
 
 #[cfg(test)]

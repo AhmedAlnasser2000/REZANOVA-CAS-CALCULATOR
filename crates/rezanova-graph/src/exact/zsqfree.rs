@@ -53,6 +53,7 @@ struct YunImage {
 }
 
 impl Image for YunImage {
+    type Out = Vec<u64>;
     fn run<F: PrimeField>(&self, c: &mut Fourier<F>, x: &[Vec<F::Elem>]) -> Vec<u64> {
         let hs = route::square_free(c, &x[0]);
         let f = c.field;

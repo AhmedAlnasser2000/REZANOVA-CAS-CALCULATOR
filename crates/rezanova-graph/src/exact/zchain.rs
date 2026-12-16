@@ -35,7 +35,7 @@ fn primes_for(bound: u64, avoid: &BigInt, k: u32) -> (Vec<Prime>, Prime) {
 
 /// The values of a computation with `outputs` results, each bounded by `2^{bound}` in absolute value, recombined and
 /// checked at the check prime.
-fn modular<W: Image>(
+fn modular<W: Image<Out = Vec<u64>>>(
     work: &W,
     inputs: &[&[BigInt]],
     bound: u64,
@@ -67,6 +67,7 @@ fn trimmed(a: &[BigInt]) -> ZPoly {
 
 struct Res;
 impl Image for Res {
+    type Out = Vec<u64>;
     fn run<F: PrimeField>(&self, c: &mut Fourier<F>, x: &[Vec<F::Elem>]) -> Vec<u64> {
         let r = route::resultant(c, &x[0], &x[1]);
         vec![c.field.value(r)]
@@ -88,6 +89,7 @@ pub fn resultant(a: &[BigInt], b: &[BigInt]) -> Result<BigInt, Fault> {
 
 struct Principal;
 impl Image for Principal {
+    type Out = Vec<u64>;
     fn run<F: PrimeField>(&self, c: &mut Fourier<F>, x: &[Vec<F::Elem>]) -> Vec<u64> {
         let f = &c.field;
         chain::signed_principal_coefficients(f, &x[0], &x[1])
@@ -125,6 +127,7 @@ pub fn signed_principal_coefficients(a: &[BigInt], b: &[BigInt]) -> Result<Vec<B
 
 struct Subresultant(usize);
 impl Image for Subresultant {
+    type Out = Vec<u64>;
     fn run<F: PrimeField>(&self, c: &mut Fourier<F>, x: &[Vec<F::Elem>]) -> Vec<u64> {
         let f = &c.field;
         let s = &chain::signed_subresultants(f, &x[0], &x[1])[self.0];

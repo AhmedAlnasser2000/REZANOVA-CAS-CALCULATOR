@@ -9,7 +9,8 @@
 //! WebAssembly modules compares theirs with it (`tools/graph-kernel-parity.mjs`). A second replay does the same for
 //! the interval operations with their decorations (G4; `tests/interval-digest.txt`), and a third for tapes: loading,
 //! evaluation, lists and shortening (G5; `tests/tape-digest.txt`), a fourth for the exact tier's prime fields (X1a;
-//! `tests/x1a-digest.txt`) and a fifth for its polynomials over Z (X1b; `tests/x1b-digest.txt`). Each gate's number
+//! `tests/x1a-digest.txt`), a fifth for its polynomials over Z (X1b; `tests/x1b-digest.txt`) and a sixth for its
+//! polynomials in two variables over Z (X1c; `tests/x1c-digest.txt`). Each gate's number
 //! stays what that gate pinned. Whether the bounds are *right* is
 //! not asked here: the kernel's own tests ask that, against the exact rationals.
 //!
@@ -21,8 +22,10 @@ use core::ops::{Add, Div, Mul, Neg, Sub};
 use rezanova_graph::base::evaluate::{Value, evaluate};
 use rezanova_graph::base::shorten::shorten;
 use rezanova_graph::base::tape::Tape;
+use rezanova_graph::exact::bigrid::CosetPoints;
 use rezanova_graph::exact::chain::{principal_unsigned, resultant, signed_subresultants};
 use rezanova_graph::exact::crt::{Combine, Moduli, symmetric};
+use rezanova_graph::exact::degrees;
 use rezanova_graph::exact::fastpoly::Fourier;
 use rezanova_graph::exact::fault::Fault;
 use rezanova_graph::exact::field::{Fp31, PrimeField, batch_inverse};
@@ -32,8 +35,9 @@ use rezanova_graph::exact::poly;
 use rezanova_graph::exact::primes::{Prime, fourier_primes};
 use rezanova_graph::exact::tft::{self, Tft};
 use rezanova_graph::exact::tile::{TILE, principal_tile};
+use rezanova_graph::exact::zbipoly::{self, ZBiPoly};
 use rezanova_graph::exact::zpoly::{self, BigInt, ZPoly};
-use rezanova_graph::exact::{halfgcd, intbasis, route, zchain, zgcd, zsqfree};
+use rezanova_graph::exact::{halfgcd, intbasis, route, zbichain, zbigcd, zbisqfree, zchain, zgcd, zsqfree};
 use rezanova_graph::kernel::interval::{Decorated, Decoration, Interval};
 use rezanova_graph::kernel::round::{self, Bounds};
 
@@ -760,6 +764,158 @@ pub fn x1b_digest(count: u32) -> u64 {
         replay.x1b_gcds();
         replay.x1b_fast(&mut c31);
         replay.x1b_fast(&mut c62);
+    }
+    replay.digest
+}
+
+// The X1c replay (`rg_x1c_digest`): polynomials in two variables over Z — products, the exchange of the variables,
+// derivatives, contents, truncations — the coset points of the truncated transform at a 31-bit and a 62-bit prime, the
+// ranges in x, the resultant in y and in x, the signed chain, a subresultant polynomial, the truncation chains, the check
+// prime's fault under a bound too short, the certified gcd (planted common factors) and square-free split (planted
+// repeated factors). Integers are folded as their bytes, so the 32-bit-digit build must give the same digest
+// (`tests/x1c-digest.txt`).
+
+impl Replay {
+    /// A polynomial in two variables of `y`-degree exactly `m`, `x`-degrees up to `dx`, some coefficients zero.
+    fn bipoly(&mut self, m: usize, dx: usize, bits: u64) -> ZBiPoly {
+        let mut f: ZBiPoly = (0..=m)
+            .map(|_| {
+                let d = self.below(dx as u64 + 1) as usize;
+                let c = self.zpoly(d, bits);
+                if self.below(4) == 0 { Vec::new() } else { c }
+            })
+            .collect();
+        if f[m].is_empty() {
+            let d = self.below(dx as u64 + 1) as usize;
+            f[m] = self.zpoly(d, bits);
+        }
+        zbipoly::trim(&mut f);
+        f
+    }
+
+    fn bi(&mut self, a: &[ZPoly]) {
+        self.fold(a.len() as u64);
+        for c in a {
+            self.integers(c);
+        }
+    }
+
+    /// Polynomials in two variables, the coset points and the ranges.
+    fn x1c_basics<F: PrimeField>(&mut self, f: &F, prime: Prime) {
+        let (m, n) = (self.below(4) as usize, self.below(4) as usize);
+        let (a, b) = (self.bipoly(m, 3, 50), self.bipoly(n, 3, 50));
+        let ab = zbipoly::mul(&a, &b);
+        self.bi(&ab);
+        self.bi(&zbipoly::swap(&ab));
+        self.bi(&zbipoly::derivative_x(&ab));
+        self.bi(&zbipoly::derivative_y(&ab));
+        let cut = self.below(m as u64 + n as u64 + 1) as usize;
+        self.bi(&zbipoly::truncate_y(&ab, cut));
+        if let Some((c, pp)) = self.outcome(zbipoly::primitive_y(&ab)) {
+            self.integers(&c);
+            self.bi(&pp);
+        }
+        if let Some(c) = self.outcome(zbipoly::content_x(&ab)) {
+            self.integers(&c);
+        }
+        let l = 1 + self.below(200) as usize;
+        let pts = CosetPoints::with_t(*f, prime, l, 1 + self.below(4));
+        let len = 1 + self.below(3 * l as u64) as usize;
+        let poly = self.polynomial(f, len - 1);
+        let values = pts.evaluate(&poly);
+        self.residues(f, &values);
+        let k = 1 + self.below(l as u64) as usize;
+        let mut v = self.elements(f, k);
+        pts.interpolate(&mut v);
+        self.residues(f, &v);
+        if a.len() >= 2 && b.len() >= 2 {
+            let j = self.below(a.len().min(b.len()) as u64) as usize;
+            match degrees::subresultant_range(&a, &b, j, j) {
+                Some(r) => {
+                    self.fold(r.low as u64);
+                    self.fold(r.high as u64);
+                }
+                None => self.fold(NOT_DEFINED),
+            }
+        }
+    }
+
+    /// The resultants, chains and truncation chains in two variables, and the check prime's fault.
+    fn x1c_chains(&mut self) {
+        let n = 1 + self.below(3) as usize;
+        let m = n + 1 + self.below(3) as usize;
+        let (dx, bits) = (self.below(3) as usize, 1 + self.below(80));
+        let (p, q) = (self.bipoly(m, dx, bits), self.bipoly(n, dx, bits));
+        if let Some(r) = self.outcome(zbichain::resultant_y(&p, &q)) {
+            self.integers(&r);
+        }
+        if let Some(r) = self.outcome(zbichain::resultant_x(&p, &q)) {
+            self.integers(&r);
+        }
+        if let Some(s) = self.outcome(zbichain::signed_principal_coefficients(&p, &q)) {
+            for c in &s {
+                self.integers(c);
+            }
+        }
+        let j = self.below(n as u64 + 1) as usize;
+        if let Some(s) = self.outcome(zbichain::signed_subresultant(&p, &q, j)) {
+            self.bi(&s);
+        }
+        let ells: Vec<usize> = (1..=m).filter(|&l| !p[l].is_empty()).collect();
+        if let Some(chains) = self.outcome(zbichain::truncation_chains(&p, &ells)) {
+            for s in &chains {
+                for c in s {
+                    self.integers(c);
+                }
+            }
+        }
+        let short = 1 + self.below(20);
+        if let Some(r) = self.outcome(zbichain::resultant_y_assuming_bits(&p, &q, short)) {
+            self.integers(&r);
+        }
+    }
+
+    /// The certified gcd and square-free split in two variables.
+    fn x1c_gcds(&mut self) {
+        let dg = 1 + self.below(2) as usize;
+        let g = self.bipoly(dg, 2, 30);
+        let (du, dv) = (self.below(3) as usize, self.below(3) as usize);
+        let (u, v) = (self.bipoly(du, 2, 30), self.bipoly(dv, 2, 30));
+        let (a, b) = (zbipoly::mul(&g, &u), zbipoly::mul(&g, &v));
+        if let Some(h) = self.outcome(zbigcd::gcd(&a, &b)) {
+            self.bi(&h);
+        }
+        let mut s = self.bipoly(0, 2, 10);
+        for i in 1..=3 {
+            let d = self.below(2) as usize;
+            let fi = self.bipoly(d, 2, 20);
+            for _ in 0..i {
+                s = zbipoly::mul(&s, &fi);
+            }
+        }
+        if let Some(split) = self.outcome(zbisqfree::square_free(&s)) {
+            self.integer(&split.unit);
+            self.fold(split.factors.len() as u64);
+            for f in &split.factors {
+                self.bi(f);
+            }
+        }
+    }
+}
+
+/// The digest of `count` rounds of the X1c replay.
+pub fn x1c_digest(count: u32) -> u64 {
+    let mut replay = Replay {
+        state: 0x581C_D16E_5700_0001,
+        digest: 0xCBF2_9CE4_8422_2325,
+    };
+    let (p31, p62) = (fourier_primes(31, 20, 1)[0], fourier_primes(62, 30, 1)[0]);
+    let (f31, f62) = (Fp31::new(p31 as u32), Fp62::new(p62));
+    for _ in 0..count {
+        replay.x1c_basics(&f31, Prime::new(p31));
+        replay.x1c_basics(&f62, Prime::new(p62));
+        replay.x1c_chains();
+        replay.x1c_gcds();
     }
     replay.digest
 }

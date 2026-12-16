@@ -22,4 +22,4 @@ Authored in the user's name with Claude as co-author, in the agent's own worktre
 
 - X1a, prime fields: one commit, on the user's word of 2026-12-15 after its report; not pushed.
 - X1b, one variable over Z: one commit, on the user's word of 2026-12-15 after its report; not pushed.
-- X1c, two variables over Z: not started.
+- X1c, two variables over Z: built and verified on 2026-12-16; waiting for the user's word after its report.

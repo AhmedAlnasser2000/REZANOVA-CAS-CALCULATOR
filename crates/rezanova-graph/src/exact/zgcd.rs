@@ -41,6 +41,7 @@ struct GcdImage {
 }
 
 impl Image for GcdImage {
+    type Out = Vec<u64>;
     fn run<F: PrimeField>(&self, c: &mut Fourier<F>, x: &[Vec<F::Elem>]) -> Vec<u64> {
         let (g, ca, cb) = route::gcd_cofactors(c, &x[0], &x[1]);
         let f = c.field;
@@ -209,6 +210,14 @@ fn reconstructed(cand: &Candidate, gamma: &BigInt, a: &[BigInt], b: &[BigInt]) -
 /// reconstruction: numerators and denominators below `N = 2^k` with `2N² < m` (unique when they exist), from Lehmer's
 /// extended Euclid stopped at `N` (`rezanova-bigint`'s `ext_gcd_until`); `None` when a coefficient has no such fraction.
 pub(crate) fn reconstruct(v: &[BigInt], u: &BigInt, m: &BigInt) -> Option<ZPoly> {
+    Some(zpoly::primitive(&numerators(v, u, m)?).1)
+}
+
+/// The numerators over their common denominator of the fractions `n/d ≡ u·v_i mod m` (rational reconstruction as in
+/// [`reconstruct`]), one per entry of `v` and in its order, neither trimmed nor made primitive; `None` when an entry has
+/// no such fraction or its denominator shares a factor with `m`. With every denominator a unit, `D·u·v ≡ N (mod m)` for
+/// the common denominator `D` and the numerators `N`, which the proofs of [`gcd`] and [`super::zbigcd`] need.
+pub(crate) fn numerators(v: &[BigInt], u: &BigInt, m: &BigInt) -> Option<Vec<BigInt>> {
     let bound = BigInt::ONE.shl(m.bit_len().saturating_sub(2) / 2);
     let limit = &bound + &BigInt::ONE;
     let mut fractions = Vec::with_capacity(v.len());
@@ -220,7 +229,9 @@ pub(crate) fn reconstruct(v: &[BigInt], u: &BigInt, m: &BigInt) -> Option<ZPoly>
         } else {
             (stop.r, stop.t)
         };
-        if d.is_zero() || d > bound || !n.gcd(&d).is_one() {
+        // a fraction stands for its residue only when its denominator is a unit modulo m (MCA Thm 5.26); otherwise the
+        // congruences the proofs rest on hold only modulo part of m (found by the X1c planted faults)
+        if d.is_zero() || d > bound || !n.gcd(&d).is_one() || !d.gcd(m).is_one() {
             return None;
         }
         fractions.push((n, d));
@@ -229,9 +240,10 @@ pub(crate) fn reconstruct(v: &[BigInt], u: &BigInt, m: &BigInt) -> Option<ZPoly>
     for (_, d) in &fractions {
         den = &den * &d.div_exact(&den.gcd(d)).expect("the gcd divides");
     }
-    let g: ZPoly = fractions
-        .iter()
-        .map(|(n, d)| n * &den.div_exact(d).expect("a common multiple"))
-        .collect();
-    Some(zpoly::primitive(&g).1)
+    Some(
+        fractions
+            .iter()
+            .map(|(n, d)| n * &den.div_exact(d).expect("a common multiple"))
+            .collect(),
+    )
 }
