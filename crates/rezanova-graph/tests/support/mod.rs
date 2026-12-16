@@ -5,12 +5,15 @@
 //! (no outside crates, no clock).
 #![allow(dead_code)]
 
+pub mod bezout;
+pub mod bivariate;
 pub mod boxes;
 pub mod by_fractions;
 pub mod check;
 pub mod counted;
 pub mod exact_interval;
 pub mod itl;
+pub mod modular;
 pub mod range;
 pub mod small;
 

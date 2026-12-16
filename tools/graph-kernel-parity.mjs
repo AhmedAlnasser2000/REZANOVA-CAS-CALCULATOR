@@ -8,7 +8,11 @@
 //   the tape replay (G5) return the digests pinned in crates/rezanova-graph-wasm/tests/ (round-digest.txt,
 //   interval-digest.txt, tape-digest.txt), the same
 //   ones the native test checks for both digit sizes. So the kernel's rounded bounds, its intervals and their
-//   decorations are the same bits natively and in this WebAssembly build.
+//   decorations are the same bits natively and in this WebAssembly build. The exact tier's X1a replay
+//   (x1-exact-spec.md: prime fields, transforms, chains and tiles; x1a-digest.txt) does the same for its four-lane
+//   kernels in the SIMD build, and its X1b replay (polynomials over Z: trees, chains, certified gcd and square-free
+//   split, fast per-prime algorithms; x1b-digest.txt) and X1c replay (two variables over Z: resultants, chains,
+//   truncation chains, certified gcd and square-free split; x1c-digest.txt) for the big integers' 32-bit digits.
 // - With --product: the module the app will load imports nothing, exports exactly the product functions (so it holds
 //   nothing of the replays), and answers the scripted session of crates/rezanova-graph-wasm/tests/session.txt through
 //   its real exports with the statuses and output digests pinned natively (G6): identical bytes on every target.
@@ -115,7 +119,7 @@ if (product) {
 } else {
   const exports = new WebAssembly.Instance(module, {}).exports;
   // Each replay with its pinned line: "<rounds> <16 hexadecimal digits>".
-  const replays = [['rounding', 'rg_round_digest', 'round-digest.txt'], ['interval', 'rg_interval_digest', 'interval-digest.txt'], ['tape', 'rg_tape_digest', 'tape-digest.txt']];
+  const replays = [['rounding', 'rg_round_digest', 'round-digest.txt'], ['interval', 'rg_interval_digest', 'interval-digest.txt'], ['tape', 'rg_tape_digest', 'tape-digest.txt'], ['X1a exact', 'rg_x1a_digest', 'x1a-digest.txt'], ['X1b exact', 'rg_x1b_digest', 'x1b-digest.txt'], ['X1c exact', 'rg_x1c_digest', 'x1c-digest.txt']];
   for (const [name, entry, pinnedFile] of replays) {
     const [count, pinned, ...rest] = readFileSync(path.join(root, 'crates/rezanova-graph-wasm/tests', pinnedFile), 'utf8').trim().split(/\s+/);
     if (rest.length !== 0 || !/^[1-9]\d*$/.test(count) || !/^[0-9a-f]{16}$/.test(pinned)) fail(`${pinnedFile} is not "<rounds> <16 hexadecimal digits>"`);
