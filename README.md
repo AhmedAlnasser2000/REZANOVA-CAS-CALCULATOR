@@ -24,7 +24,7 @@ The official name is **REZANOVA CAS**. REZANOVA CALCWIZ and REZANOVA WORKBENCH a
 
 - **Current version:** `0.3.0` (last packaged release); the source tree is far ahead of it.
 - **License:** Apache-2.0. **Platforms:** browser, and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
-- **Development is active until 13 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
+- **Development is active until 16 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
 
 ### Why REZANOVA was rebuilt
 
