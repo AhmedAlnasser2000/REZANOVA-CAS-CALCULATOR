@@ -36,7 +36,7 @@ export const content = {
     close: 'Close',
     launchTitle: 'Open REZANOVA in your browser',
     launchBody:
-      'REZANOVA is designed around desktop workspaces. Narrow screens and touch input still have rough edges. Your browser work stays in this browser and does not sync with the desktop app.',
+      'After your first visit REZANOVA also works offline, and Install as app in its Menu opens it like an app. Your browser work stays in this browser and does not sync with the desktop app.',
     launchPending:
       'The browser address is not configured for this build of the website. Follow the project on GitHub in the meantime.',
     launchContinue: 'Continue to REZANOVA',
@@ -51,8 +51,8 @@ export const content = {
         'REZANOVA is evolving software. Its engines decide whole classes of problems, but not every problem; anything outside them ends with a stated reason rather than a guess. Check important results independently.',
       ],
       [
-        'Desktop-first application',
-        'REZANOVA works best with a spacious desktop layout. Small text, narrow layouts and touch-keyboard behaviour are known usability concerns. A responsive website does not fix those app limitations.',
+        'Phones and small screens',
+        'REZANOVA works on phones from 360 px wide (on iPhone, from the iPhone X), with pinch and drag in Graphing. Notebook still works best on a larger screen, and some workspaces show more at a time on a desktop.',
       ],
       [
         'Browser first, for now',
@@ -60,7 +60,7 @@ export const content = {
       ],
       [
         'Browser storage',
-        'Browser work is stored locally in that browser. Clearing site data can remove it. There is no automatic desktop-to-browser sync.',
+        'Browser work is stored locally in that browser. Clearing site data can remove it; installing the app asks the browser to keep it. There is no automatic desktop-to-browser sync.',
       ],
       [
         'Workspaces being rebuilt',

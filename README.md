@@ -14,7 +14,7 @@
 
 <p align="center"><sub>The browser version runs the current engines. The last Linux packages (v0.3.0) predate them — see <a href="#preview-release">Preview release</a>.</sub></p>
 
-REZANOVA is an open-source mathematics workbench: **solve equations, draw graphs and find integrals exactly — every answer checked before it is shown.** It is built with Tauri, React, TypeScript, Rust and MathLive, and runs in the browser or as a Linux desktop app.
+REZANOVA is an open-source mathematics workbench: **solve equations, draw graphs and find integrals exactly — every answer checked before it is shown.** It is built with Tauri, React, TypeScript, Rust and MathLive, and runs in the browser or as a Linux desktop app. The browser version works offline after the first visit, and **Install as app** in its Menu opens it in its own window.
 
 When a problem can be decided, REZANOVA gives the exact answer with its conditions and verifies it independently. When it cannot be decided yet, it says so with a stated reason. It never shows a partial answer or a guess.
 
@@ -23,7 +23,7 @@ The official name is **REZANOVA CAS**. REZANOVA CALCWIZ and REZANOVA WORKBENCH a
 ## Project status
 
 - **Current version:** `0.3.0` (last packaged release); the source tree is far ahead of it.
-- **License:** Apache-2.0. **Platforms:** browser, and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
+- **License:** Apache-2.0. **Platforms:** browser (offline after the first visit, installable; phones from 360 px wide, iPhone X and later), and Linux-first desktop (Tauri 2). **Frontend:** React 19 + TypeScript + Vite.
 - **Development is active until 16 December 2026,** then pauses so I can catch up on my studies; it will resume next year.
 
 ### Why REZANOVA was rebuilt
@@ -185,7 +185,7 @@ Notebook is a document workspace for teaching, technical writing and worked exam
 
 ### Layout and UI scale
 
-The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> on desktop, the browser's own zoom on the web), and workspaces rearrange themselves for the space they get: Graphing follows window size classes, folding toolbar controls into a **…** menu and turning the expression list into a drawer in narrow windows.
+The whole app scales natively (80–200 %; <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> on desktop, the browser's own zoom on the web), and workspaces rearrange themselves for the space they get: Graphing follows window size classes, folding toolbar controls into a **…** menu and turning the expression list into a drawer in narrow windows (on a phone, a panel above the graph). On touch screens graphs pan with a finger and zoom with a pinch, a finger traces a curve, and the 3D view orbits under one finger.
 
 ## Mathematical honesty and current boundaries
 

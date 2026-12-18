@@ -16,6 +16,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
+    // The built app registers its offline service worker (OFFLINE1). A worker answering from its cache would bypass
+    // the network mocks other specs use, so only e2e/offline-app.spec.ts allows it.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: 'npm run preview:test',
