@@ -139,6 +139,7 @@
 - **Any other format for those is discussed with the owner first.** Before adding or proposing a PNG, JPEG, WebP, GIF or other raster image for the app, the website or a logo, say why SVG will not do and wait for the owner's decision.
 - **Other images are the owner's call:** screenshots, mocks, evidence pictures, documentation images and measurement captures may stay raster or be SVG, as the owner decides.
 - **Platform app icons** (`src-tauri/icons/`) stay the raster files the platforms require; their master should be an SVG they are generated from.
+  - The web app's install and tab icons (`public/icons/`) are platform icons too (OFFLINE1, user decision 2026-12-18). They and `src-tauri/icons/` are generated from the R logo, `website/source-assets/logo-transparent.png`, the existing raster master, until an SVG master is drawn.
 - **Existing raster files stay** until someone redraws them; a redrawn app, website or logo image becomes SVG.
 - **Pixels computed while the app runs** from an SVG source (for example a texture computed from an SVG backdrop) are not stored images and are allowed.
 - An automatic check is planned as its own small milestone; until it exists, the rule relies on every agent applying it.
@@ -203,6 +204,7 @@
 - **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after W5 and SLOWRUNS1; moved there by the user on 2026-12-10):
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
   - only fixes for crashes or regressions that block testing;
+  - one exception (OFFLINE1, user decision 2026-12-18): on phones (a coarse primary pointer, at most 640 px wide), MathLive's keyboard opens only from its keyboard icon, that icon is smaller, the menu icon is hidden, and a long input scrolls by swipe. This uses only the keyboard policy and documented `::part`s (`docs/architecture/app-shell/offline1-spec.md` §6);
   - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
   - new code uses MathLive only through `MathEditor` (`src/lib/mathlive-freeze.test.ts` lists today's importers; the list only shrinks);
   - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.
