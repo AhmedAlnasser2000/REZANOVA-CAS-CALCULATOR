@@ -34,6 +34,7 @@
     "build:input-wasm": "node tools/build-input-wasm.mjs",
     "build:integration-wasm": "node tools/build-integration-wasm.mjs",
     "build:equation-wasm": "node tools/build-equation-wasm.mjs",
+    "build:app-icons": "node tools/app-icons.mjs",
     "build:analyze": "npm run build && node tools/report-bundle-size.mjs --write-report",
     "lint": "eslint . && stylelint \"src/**/*.css\" \"prototypes/**/*.css\"",
     "test": "vitest run",
