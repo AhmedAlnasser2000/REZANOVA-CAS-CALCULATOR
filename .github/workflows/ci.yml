@@ -127,6 +127,9 @@ jobs:
       - name: Validate app identity
         run: npm run test:app-identity
 
+      - name: Validate the offline app's service worker rules
+        run: npm run test:offline-app
+
       - name: Validate Surface Protocol
         run: npm run test:surface-protocol
 
