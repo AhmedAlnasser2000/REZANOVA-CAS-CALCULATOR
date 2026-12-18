@@ -6,6 +6,7 @@ import { MathNotationProvider } from './components/MathNotationContext';
 import { LanguageProvider } from './lib/language/language-context';
 import { ActiveSurfaceHost } from './app/shell/ActiveSurfaceHost';
 import { WorkspaceTabs } from './app/shell/WorkspaceTabs';
+import { OfflineUpdateNotice } from './app/shell/offline/OfflineUpdateNotice';
 import { requestWorkspaceCreateMenu } from './app/shell/workspaceCreateMenu';
 import { unavailableModeNotice } from './lib/workspaces/availability';
 import { useNewPageRuntimes } from './app/runtime/useNewPageRuntimes';
@@ -148,6 +149,7 @@ export default function App() {
       <div className="app-stage" data-testid="app-stage">
       <div className="app-frame" data-testid="app-frame">
         <WorkspaceTabs {...workspaceTabsRuntime} onOpenNewIntegration={newIntegrationRuntime.open} />
+        <OfflineUpdateNotice />
         {appNotice ? (
           <div className="app-notice" role="status" data-testid="app-notice">
             <span>{appNotice}</span>

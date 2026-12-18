@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -27,6 +28,9 @@ import {
   isWorkspaceCreateMenuShortcut,
 } from './workspaceCreateMenu';
 import { useLanguage } from '../../lib/language/language-context';
+import { promptInstall } from '../../lib/pwa/offline-app';
+import { useOfflineApp } from '../../lib/pwa/useOfflineApp';
+import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import type {
   WorkspaceInstanceId,
   WorkspaceKind,
@@ -141,6 +145,8 @@ export function WorkspaceTabs({
   const [renamingTabId, setRenamingTabId] = useState<WorkspaceInstanceId | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [installStepsOpen, setInstallStepsOpen] = useState(false);
+  const { install } = useOfflineApp();
 
   const createMenuRef = useRef<HTMLDivElement | null>(null);
   const createMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -257,6 +263,18 @@ export function WorkspaceTabs({
     setCreateMenuOpen(false);
     onCreateGraphPageTab();
   }
+
+  // Install as app (OFFLINE1 decision 5): the browser's own prompt, or Safari's steps where there is none.
+  function installAppFromMenu() {
+    setCreateMenuOpen(false);
+    if (install === 'prompt') void promptInstall();
+    else if (install === 'safari-steps') setInstallStepsOpen(true);
+  }
+
+  const closeInstallSteps = useCallback(() => {
+    setInstallStepsOpen(false);
+    createMenuButtonRef.current?.focus();
+  }, []);
 
   function openNewIntegrationFromMenu() {
     setCreateMenuOpen(false);
@@ -467,6 +485,16 @@ export function WorkspaceTabs({
               {tabText.openNewIntegrationPage}
             </button>
           ) : null}
+          {install ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={installAppFromMenu}
+              data-testid="workspace-tab-install-app"
+            >
+              {tabText.installApp}
+            </button>
+          ) : null}
           {UNAVAILABLE_LAUNCHER_ENTRIES.length > 0 ? (
             <div
               className="workspace-tab-menu-group"
@@ -550,6 +578,7 @@ export function WorkspaceTabs({
           </div>
         </div>
       ) : null}
+      {installStepsOpen ? <InstallStepsDialog onClose={closeInstallSteps} /> : null}
     </section>
   );
 }

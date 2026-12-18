@@ -34,6 +34,8 @@ export type ShellLanguageCatalog = {
     openSettingsPage: string;
     openHistoryPage: string;
     openNewIntegrationPage: string;
+    /** OFFLINE1: the Menu's entry that installs the web app (or shows Safari's steps). */
+    installApp: string;
     beingRebuiltTitle: string;
     workspaceTabName: string;
     save: string;
@@ -52,6 +54,25 @@ export type ShellLanguageCatalog = {
     closeTabPrompt: LanguageStringFactory<[title: string]>;
     closeOtherTabsAround: LanguageStringFactory<[title: string]>;
     otherTabsActiveWorkCloseMessage: LanguageStringFactory<[count: number]>;
+  };
+  /** OFFLINE1: the offline web app's notice, Safari's install steps and Settings' status rows. */
+  offline: {
+    updateReady: string;
+    reload: string;
+    installStepsTitle: string;
+    installStepsAppleMobile: string;
+    installStepsMac: string;
+    installStepsNote: string;
+    close: string;
+    statusTitle: string;
+    readyOffline: string;
+    notReadyOffline: string;
+    desktopOffline: string;
+    notSupported: string;
+    version: LanguageStringFactory<[version: string]>;
+    dataProtected: string;
+    dataNotProtected: string;
+    dataUnknown: string;
   };
 };
 
