@@ -157,3 +157,10 @@
   .new-equation-page > header {grid-column: 1 / -1;}
   .new-equation-page > .ne-side {position: sticky; top: 0; grid-row: 2 / span 20; grid-column: 2;}
 }
+
+/* OFFLINE1 phone pass: on a touch screen a row's key and remove button are finger-sized. */
+@media (pointer: coarse) {
+  .new-equation-page .ne-kind {min-height: 40px;}
+  .new-equation-page .ne-row .ne-remove {min-width: 40px; min-height: 40px; margin-top: 6px;}
+  .new-equation-page .ne-limits-panel summary {padding-block: 10px;}
+}

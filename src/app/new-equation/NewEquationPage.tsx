@@ -21,6 +21,7 @@ import { problemReader } from '../../lib/new-equation/problem-reader';
 import { newEquationKeyboardLayouts, symbolTooltip } from './symbols';
 import '../../lib/mathlive-ext/theme.css'; // MathLive's public colour variables for fields with the class mle-field
 import '../../styles/app/new-equation.css';
+import { isTouchScreen } from '../../lib/device/phone';
 
 const math = (...rows: string[]): RowInput[] => rows.map(m => ({ math: m }));
 const EXAMPLES: readonly { label: string; rows: RowInput[] }[] = [
@@ -174,7 +175,9 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
           <div role="menu" ref={examplesMenu}>{EXAMPLES.map(x => <button role="menuitem" key={x.label} onClick={() => { update({ rows: [...x.rows], targets: null }); setExamplesOpen(false); }}>{x.label}</button>)}</div>
         </details>
       </div>
-      <p className="ne-tip">Enter to solve · Shift+Enter for a new row · / or a keyword and a space starts a declaration (/param)</p>
+      <p className="ne-tip">{isTouchScreen()
+        ? 'Tap the keyboard icon in a row for maths keys · / or a keyword and a space starts a declaration (/param)'
+        : 'Enter to solve · Shift+Enter for a new row · / or a keyword and a space starts a declaration (/param)'}</p>
     </section>
 
     {bound.failure && <p className="ne-message" role="alert">{bound.failure} <button onClick={() => problemReader.retry()}>Retry</button></p>}

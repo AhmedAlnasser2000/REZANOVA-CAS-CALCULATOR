@@ -17,12 +17,11 @@ import {
   activateUpdate,
   getOfflineAppState,
   installStepsKind,
-  isAppleMobile,
-  isSafari,
   promptInstall,
   resetOfflineAppForTests,
   startOfflineApp,
 } from './offline-app';
+import { isAppleMobile, isSafari, keepIosFromZoomingIntoFields, safariMajorVersion } from '../device/apple';
 
 afterEach(() => resetOfflineAppForTests());
 
@@ -36,10 +35,40 @@ describe('browser detection', () => {
     expect(isSafari(SAMSUNG)).toBe(false);
   });
 
+  it('reads Safari\'s major version', () => {
+    expect(safariMajorVersion(SAFARI_MAC)).toBe(18);
+    expect(safariMajorVersion(CHROME)).toBeNull();
+  });
+
   it('knows iPhones and iPads, including iPadOS reporting itself as a Mac', () => {
     expect(isAppleMobile({ userAgent: SAFARI_IPHONE })).toBe(true);
     expect(isAppleMobile({ userAgent: SAFARI_MAC, platform: 'MacIntel', maxTouchPoints: 5 })).toBe(true);
     expect(isAppleMobile({ userAgent: SAFARI_MAC, platform: 'MacIntel', maxTouchPoints: 0 })).toBe(false);
+  });
+});
+
+describe('iOS field zoom', () => {
+  function viewportDoc(content: string) {
+    const attributes = new Map([['name', 'viewport'], ['content', content]]);
+    const meta = {
+      getAttribute: (name: string) => attributes.get(name) ?? null,
+      setAttribute: (name: string, value: string) => void attributes.set(name, value),
+    };
+    return { meta, doc: { querySelector: () => meta } as unknown as Pick<Document, 'querySelector'> };
+  }
+
+  it('caps the scale on iPhone and iPad only, once', () => {
+    const { meta, doc } = viewportDoc('width=device-width, initial-scale=1.0');
+    keepIosFromZoomingIntoFields(doc, { userAgent: SAFARI_IPHONE });
+    keepIosFromZoomingIntoFields(doc, { userAgent: SAFARI_IPHONE });
+    expect(meta.getAttribute('content')).toBe('width=device-width, initial-scale=1.0, maximum-scale=1');
+  });
+
+  it('leaves Android and desktop pinch zoom alone', () => {
+    const { meta, doc } = viewportDoc('width=device-width, initial-scale=1.0');
+    keepIosFromZoomingIntoFields(doc, { userAgent: SAMSUNG });
+    keepIosFromZoomingIntoFields(doc, { userAgent: SAFARI_MAC, platform: 'MacIntel', maxTouchPoints: 0 });
+    expect(meta.getAttribute('content')).toBe('width=device-width, initial-scale=1.0');
   });
 });
 
@@ -101,6 +130,11 @@ describe('install', () => {
     startOfflineApp(fake.host);
     expect(getOfflineAppState().install).toBe('safari-steps');
     expect(installStepsKind()).toBe('apple-mobile');
+  });
+
+  it('offers no steps on a Mac whose Safari predates Add to Dock (Safari 17)', () => {
+    startOfflineApp(fakeHost({ userAgent: SAFARI_MAC.replace('Version/18.0', 'Version/16.6') }).host);
+    expect(getOfflineAppState().install).toBeNull();
   });
 
   it('offers nothing when already installed, and asks once to keep data', async () => {

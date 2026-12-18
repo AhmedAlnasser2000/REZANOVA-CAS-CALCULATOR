@@ -29,6 +29,7 @@ import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control'
 import { readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
 import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
+import { mathKeyboardPolicy } from '../lib/device/phone';
 
 type MathEditorProps = {
   value: string;
@@ -198,7 +199,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       const shownPlaceholder = mathFieldPlaceholder({ text: placeholder, latex: placeholderLatex });
       field.placeholder = shownPlaceholder.latex;
       field.setAttribute('data-placeholder', shownPlaceholder.readable);
-      field.mathVirtualKeyboardPolicy = 'auto';
+      field.mathVirtualKeyboardPolicy = mathKeyboardPolicy();
       if (modeId === 'matrix' || modeId === 'vector') {
         configureLinearAlgebraMatrixMenu(field);
       }
@@ -209,6 +210,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       };
 
       const handleFocus = () => {
+        // A phone may have turned since the field was set up; the policy follows it (OFFLINE1 §6).
+        field.mathVirtualKeyboardPolicy = mathKeyboardPolicy();
         configureVirtualKeyboard(callbacksRef.current.keyboardLayouts);
         callbacksRef.current.onFocus?.(field);
       };

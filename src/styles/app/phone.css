@@ -1,0 +1,159 @@
+/* OFFLINE1 phone pass (docs/architecture/app-shell/offline1-spec.md §6): the shell on phones and touch screens.
+   A phone is a coarse primary pointer with the screen's shorter side at most 640 px (src/lib/device/phone.ts); the
+   smallest supported screens are 360 px wide (Android) and the iPhone X's 375 x 812. Page-specific rules sit in each
+   page's own stylesheet under the same queries. */
+
+/* Every width: the page is never wider than the screen. The tab strip scrolls inside itself (before, its tabs widened
+   the whole page and a phone zoomed the app out), and its + and Menu buttons stay in view at its right end. */
+.app-stage,
+.app-frame > * {
+  min-width: 0;
+}
+
+.workspace-tab-add,
+.workspace-tab-add-menu {
+  position: sticky;
+  z-index: 2;
+}
+
+.workspace-tab-add-menu {
+  right: 0;
+}
+
+.workspace-tab-add {
+  right: 48px;
+}
+
+/* An opaque underlay, so tabs scrolling beneath the pinned buttons do not show through them. */
+.workspace-tab-add::before,
+.workspace-tab-add-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface-page);
+}
+
+@media (max-width: 840px) {
+  .workspace-tab-add {
+    right: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 8px;
+  }
+
+  .workspace-tabs-shell {
+    padding-inline: 6px;
+  }
+
+  /* Only the open tab carries its Menu and Close buttons; the others are a name to tap. */
+  .workspace-tab:not(.is-active) {
+    flex: 0 1 auto;
+    min-width: 92px;
+    max-width: 150px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-tab:not(.is-active) .workspace-tab-menu-button,
+  .workspace-tab:not(.is-active) .workspace-tab-close {
+    display: none;
+  }
+
+  .workspace-tab:not(.is-active) .workspace-tab-main {
+    padding-inline: 10px;
+  }
+
+  .workspace-tab.is-active {
+    flex: 0 0 200px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) 40px 40px;
+  }
+
+  .workspace-tab-meta {
+    display: none;
+  }
+
+  .app-page {
+    width: 100%;
+  }
+
+  .app-frame {
+    gap: 10px;
+  }
+
+  /* Guide: less nested padding, and a card's title and its tag share the width by wrapping. */
+  .guide-page-workbench {
+    padding: 8px;
+  }
+
+  .guide-page-main {
+    padding: 12px;
+  }
+
+  .equation-panel-header {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+}
+
+/* Touch screens. */
+@media (pointer: coarse) {
+  /* A quick second tap on a control is a second tap, not a page zoom. */
+  button,
+  summary,
+  select,
+  label,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'] {
+    touch-action: manipulation;
+  }
+
+  .workspace-tab-menu [role='menuitem'],
+  .workspace-tab-create-menu [role='menuitem'] {
+    min-height: 44px;
+  }
+
+  /* Small switches and check boxes keep their look and get a finger-sized target around them. */
+  .settings-switch::after,
+  .history-page-ledger-title label::after {
+    content: '';
+    position: absolute;
+    inset: -10px -6px;
+  }
+
+  .history-page-ledger-title label {
+    position: relative;
+  }
+}
+
+/* Phones: MathLive's own controls (the freeze's OFFLINE1 exception, AGENTS.md; documented ::parts only). The keyboard
+   opens only from its icon (src/lib/device/phone.ts), the icon is smaller, the menu icon is hidden, and a long input
+   scrolls sideways under a finger. */
+@media (pointer: coarse) and (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
+  math-field::part(menu-toggle) {
+    display: none;
+  }
+
+  math-field::part(virtual-keyboard-toggle) {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    margin-right: 0;
+  }
+
+  math-field::part(content) {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  math-field::part(container) {
+    touch-action: pan-x pan-y;
+  }
+}

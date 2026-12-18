@@ -149,6 +149,21 @@ export function WorkspaceTabs({
   const { install } = useOfflineApp();
 
   const createMenuRef = useRef<HTMLDivElement | null>(null);
+  const tabListRef = useRef<HTMLDivElement | null>(null);
+  const activeTabId = tabs.find((tab) => tab.isActive)?.id ?? null;
+
+  // The open tab is never hidden (OFFLINE1 phone pass): when it changes, the strip scrolls it into view, clear of the
+  // + and Menu buttons pinned at its right end. Only the strip scrolls, never the page.
+  useEffect(() => {
+    const list = tabListRef.current;
+    const tab = list?.querySelector<HTMLElement>('.workspace-tab.is-active');
+    if (!list || !tab) return;
+    const pinned = Array.from(list.querySelectorAll<HTMLElement>('.workspace-tab-add, .workspace-tab-add-menu'))
+      .reduce((sum, button) => sum + button.offsetWidth + 6, 0);
+    const left = tab.offsetLeft; const right = left + tab.offsetWidth;
+    if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 4);
+    else if (right > list.scrollLeft + list.clientWidth - pinned) list.scrollLeft = right - list.clientWidth + pinned + 4;
+  }, [activeTabId, tabs.length]);
   const createMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const focusCreateMenuOnOpenRef = useRef(false);
 
@@ -328,7 +343,7 @@ export function WorkspaceTabs({
 
   return (
     <section className="workspace-tabs-shell" aria-label={tabText.workspaceTabs}>
-      <div className="workspace-tabs-list" role="tablist" aria-label={tabText.openWorkspaces}>
+      <div className="workspace-tabs-list" role="tablist" aria-label={tabText.openWorkspaces} ref={tabListRef}>
         {tabs.map((tab) => {
           const tabIsBusy = isBusy(tab);
           const isRenaming = renamingTabId === tab.id;

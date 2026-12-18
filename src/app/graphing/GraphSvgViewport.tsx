@@ -31,6 +31,7 @@ import {
   type GraphTraceIndex,
   type GraphTraceTarget,
 } from './graph-hit-testing';
+import { GraphPointerGesture, gestureViewport, isFinger, zoomViewport } from './graph-pointer-gesture';
 import { graphParameterEnvironment } from './graph-controller-support';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphRealFieldGpu } from './useGraphRealFieldGpu';
@@ -139,24 +140,6 @@ function complexPartCallout(part: 'real' | 'imaginary', x: number, value: GraphC
   ];
 }
 
-function zoomViewport(base: GraphViewportV1, scale: number, x: number, y: number, size: Size) {
-  const xRatio = x / Math.max(1, size.width); const yRatio = y / Math.max(1, size.height);
-  const centerX = base.xMin + xRatio * (base.xMax - base.xMin);
-  const centerY = base.yMax - yRatio * (base.yMax - base.yMin);
-  const xSpan = (base.xMax - base.xMin) / scale; const ySpan = (base.yMax - base.yMin) / scale;
-  return { coordinateSystem: base.coordinateSystem,
-    xMin: centerX - xRatio * xSpan, xMax: centerX + (1 - xRatio) * xSpan,
-    yMin: centerY - (1 - yRatio) * ySpan, yMax: centerY + yRatio * ySpan };
-}
-
-function panViewport(base: GraphViewportV1, dx: number, dy: number, size: Size) {
-  const xShift = -dx / Math.max(1, size.width) * (base.xMax - base.xMin);
-  const yShift = dy / Math.max(1, size.height) * (base.yMax - base.yMin);
-  return { coordinateSystem: base.coordinateSystem,
-    xMin: base.xMin + xShift, xMax: base.xMax + xShift,
-    yMin: base.yMin + yShift, yMax: base.yMax + yShift };
-}
-
 function surfaceTargetAtScreen(
   scene: GraphSpatialSceneRuntimeV2,
   viewport: GraphViewportV1,
@@ -217,18 +200,16 @@ export function GraphSvgViewport({
   const liveViewportRef = useRef(viewport); const gridRef = useRef(grid);
   const sizeRef = useRef<Size>({ width: 960, height: 600 });
   const gridHysteresisRef = useRef<string | undefined>(undefined);
-  const dragRef = useRef<{
-    pointerId: number;
+  // One press of the pointers on the view (OFFLINE1 phone pass): one finger or the mouse pans, two fingers pan and
+  // pinch-zoom, and a press on a curve with a finger traces it (a finger has no hover). Only a still, single press taps.
+  const gestureRef = useRef(new GraphPointerGesture());
+  const gestureBaseRef = useRef<GraphViewportV1 | null>(null);
+  const pressRef = useRef<{
+    pointerType: string;
     startClientX: number;
     startClientY: number;
-    startScreenX: number;
-    startScreenY: number;
-    clientDx: number;
-    clientDy: number;
-    screenDx: number;
-    screenDy: number;
-    viewport: GraphViewportV1;
-    pointerType: string;
+    moved: boolean;
+    tracing: boolean;
   } | null>(null);
   const wheelRef = useRef<{ scale: number; x: number; y: number; viewport: GraphViewportV1; step: number } | null>(null);
   const [size, setSize] = useState<Size>({ width: 960, height: 600 });
@@ -471,7 +452,7 @@ export function GraphSvgViewport({
 
   useLayoutEffect(() => {
     viewportRef.current = viewport; gridRef.current = grid;
-    if (!dragRef.current && !wheelRef.current) { liveViewportRef.current = viewport; renderView(viewport); }
+    if (!pressRef.current && !wheelRef.current) { liveViewportRef.current = viewport; renderView(viewport); }
   }, [grid, renderView, viewport]);
 
   useEffect(() => {
@@ -524,48 +505,66 @@ export function GraphSvgViewport({
     viewFrameRef.current = null; traceFrameRef.current = null;
   }, []);
 
+  /** The curve under a finger, for a trace that follows it. */
+  const touchTraceTarget = (screen: { x: number; y: number }) => {
+    const currentScene = sceneRef.current?.planarScene; const index = traceIndexRef.current;
+    if (!currentScene || !index || pendingRef.current) return null;
+    return hitTestGraphTraceIndex({ index, scene: currentScene, screen, maximumDistancePixels: 28 });
+  };
+
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.preventDefault(); event.currentTarget.focus({ preventScroll: true }); event.currentTarget.setPointerCapture(event.pointerId);
-    clearTrace();
+    const gesture = gestureRef.current;
     const screen = clientToScreen(event.clientX, event.clientY);
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startClientX: event.clientX,
-      startClientY: event.clientY,
-      startScreenX: screen.x,
-      startScreenY: screen.y,
-      clientDx: 0,
-      clientDy: 0,
-      screenDx: 0,
-      screenDy: 0,
-      viewport: viewportRef.current,
-      pointerType: event.pointerType,
-    };
+    gesture.down(event.pointerId, screen);
+    // Each new segment starts from the view as it is now, so adding a finger never jumps it.
+    gestureBaseRef.current = liveViewportRef.current;
+    if (gesture.count > 1) {
+      // A second finger: pan and pinch from here; any trace the first finger was drawing stops.
+      const press = pressRef.current; if (press) { press.moved = true; press.tracing = false; }
+      hideTrace(); event.currentTarget.dataset.interacting = 'true';
+      return;
+    }
+    clearTrace();
+    const target = isFinger(event.pointerType) ? touchTraceTarget(screen) : null;
+    pressRef.current = { pointerType: event.pointerType, startClientX: event.clientX, startClientY: event.clientY,
+      moved: false, tracing: Boolean(target) };
+    if (target) {
+      traceLockRef.current = {
+        itemId: target.itemId,
+        kind: target.kind,
+        ...(target.pathId ? { pathId: target.pathId } : {}),
+        ...(target.pointBatchId ? { pointBatchId: target.pointBatchId } : {}),
+      };
+      publishTrace(target, true);
+    }
   };
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (drag?.pointerId === event.pointerId) {
-      const screen = clientToScreen(event.clientX, event.clientY);
-      drag.clientDx = event.clientX - drag.startClientX;
-      drag.clientDy = event.clientY - drag.startClientY;
-      drag.screenDx = screen.x - drag.startScreenX;
-      drag.screenDy = screen.y - drag.startScreenY;
-      if (Math.hypot(drag.clientDx, drag.clientDy) > 4) {
-        hideTrace(); event.currentTarget.dataset.interacting = 'true';
-        const next = panViewport(drag.viewport, drag.screenDx, drag.screenDy, sizeRef.current);
-        requestView(next);
-        // The moving view is sampled like a moving slider: its newest state, on every display frame.
-        motion?.moveView(next);
-      }
+    const gesture = gestureRef.current; const press = pressRef.current;
+    if (press && gesture.has(event.pointerId)) {
+      const frame = gesture.move(event.pointerId, clientToScreen(event.clientX, event.clientY));
+      if (press.tracing) { sweepTrace(event.clientX, event.clientY); return; }
+      if (!press.moved && Math.hypot(event.clientX - press.startClientX, event.clientY - press.startClientY) <= 4) return;
+      if (!press.moved) { press.moved = true; hideTrace(); event.currentTarget.dataset.interacting = 'true'; }
+      const base = gestureBaseRef.current;
+      if (!frame || !base) return;
+      const next = gestureViewport(base, frame, sizeRef.current);
+      requestView(next);
+      // The moving view is sampled like a moving slider: its newest state, on every display frame.
+      motion?.moveView(next);
       return;
     }
     if (!traceLockRef.current) { hoverDot(clientToScreen(event.clientX, event.clientY)); return; }
+    sweepTrace(event.clientX, event.clientY);
+  };
+  /** A running trace follows the pointer: hover with a mouse, a finger pressed on the curve. */
+  const sweepTrace = (clientX: number, clientY: number) => {
     const lock = traceLockRef.current;
     const currentScene = sceneRef.current?.planarScene;
     const index = traceIndexRef.current;
     if (!lock || !currentScene || !index || pendingRef.current || wheelRef.current) return;
-    tracePointerRef.current = clientToScreen(event.clientX, event.clientY);
+    tracePointerRef.current = clientToScreen(clientX, clientY);
     if (traceFrameRef.current !== null) return;
     traceFrameRef.current = requestAnimationFrame(() => {
       traceFrameRef.current = null;
@@ -583,20 +582,15 @@ export function GraphSvgViewport({
       publishTrace(target);
     });
   };
-  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current; if (!drag || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null; delete event.currentTarget.dataset.interacting;
-    if (Math.hypot(drag.clientDx, drag.clientDy) > 4) {
-      // The release is the pan's definite end: the view is saved.
-      motion?.endView();
-      const settled = liveViewportRef.current; viewportRef.current = settled; onViewportChange(settled); return;
-    }
-    const screen = clientToScreen(event.clientX, event.clientY);
+
+  /** A tap: on a curve it starts a trace; inside a region it selects the region. */
+  const tapAt = (clientX: number, clientY: number, pointerType: string) => {
+    const screen = clientToScreen(clientX, clientY);
     const currentScene = sceneRef.current?.planarScene; const index = traceIndexRef.current;
     const spatialScene = sceneRef.current;
     const current = currentScene && index && spatialScene && !pendingRef.current
       ? hitTestGraphTraceIndex({ index, scene: currentScene, screen,
-          maximumDistancePixels: drag.pointerType === 'touch' ? 28 : CLICK_DISTANCE })
+          maximumDistancePixels: isFinger(pointerType) ? 28 : CLICK_DISTANCE })
       : null;
     const target = current ?? (spatialScene && !pendingRef.current
       ? surfaceTargetAtScreen(spatialScene, viewportRef.current, sizeRef.current, screen) : null);
@@ -615,6 +609,22 @@ export function GraphSvgViewport({
       const region = hoverRegion(screen);
       if (region) onTraceItemChange?.(region.itemId);
     }
+  };
+
+  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current; const press = pressRef.current;
+    if (!press || !gesture.has(event.pointerId)) return;
+    if (gesture.up(event.pointerId) > 0) { gestureBaseRef.current = liveViewportRef.current; return; }
+    pressRef.current = null; delete event.currentTarget.dataset.interacting;
+    // A finger tracing a curve leaves its trace where it lifted.
+    if (press.tracing) return;
+    if (press.moved) {
+      // The release is the pan's definite end: the view is saved.
+      motion?.endView();
+      const settled = liveViewportRef.current; viewportRef.current = settled; onViewportChange(settled); return;
+    }
+    if (event.type === 'pointercancel') return;
+    tapAt(event.clientX, event.clientY, press.pointerType);
   };
 
   /** Hovering inside a region (with no trace running) shows the point and each condition it meets with a ✓. */

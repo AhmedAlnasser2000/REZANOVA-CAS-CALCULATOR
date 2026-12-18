@@ -27,3 +27,8 @@
   font-size: 0.75rem;
   color: var(--status-unchecked-fg);
 }
+
+/* OFFLINE1 phone pass: on a touch screen a panel's heading is a finger-sized target. */
+@media (pointer: coarse) {
+  .new-integration-page .ni-panel summary, .new-integration-page .ni-result summary {padding-block: 10px;}
+}

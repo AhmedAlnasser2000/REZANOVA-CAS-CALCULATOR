@@ -204,7 +204,7 @@
 - **MathLive is frozen** (user decision, 2026-12-05) until our native editor replaces it (gates E0–E3 in the Equation Phase 2 roadmap, after W5 and SLOWRUNS1; moved there by the user on 2026-12-10):
   - no new features built on it, no new access to its internals, no Shadow DOM styling workarounds;
   - only fixes for crashes or regressions that block testing;
-  - one exception (OFFLINE1, user decision 2026-12-18): on phones (a coarse primary pointer, at most 640 px wide), MathLive's keyboard opens only from its keyboard icon, that icon is smaller, the menu icon is hidden, and a long input scrolls by swipe. This uses only the keyboard policy and documented `::part`s (`docs/architecture/app-shell/offline1-spec.md` §6);
+  - one exception (OFFLINE1, user decision 2026-12-18): on phones (a coarse primary pointer with the screen's shorter side at most 640 px, `src/lib/device/phone.ts`), MathLive's keyboard opens only from its keyboard icon, that icon is smaller, the menu icon is hidden, and a long input scrolls by swipe. This uses only the keyboard policy and documented `::part`s (`docs/architecture/app-shell/offline1-spec.md` §6);
   - the workarounds already in place stay until the cutover, because removing them brings their bugs back;
   - new code uses MathLive only through `MathEditor` (`src/lib/mathlive-freeze.test.ts` lists today's importers; the list only shrinks);
   - every MathLive pain met along the way goes into `docs/architecture/input/editor-pain-log.md`, with its cause (MathLive or our code). The log becomes part of E0's acceptance cases.

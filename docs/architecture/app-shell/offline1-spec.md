@@ -43,6 +43,9 @@ Phone use is also hard (user, 2026-12-18):
 | 7 | Keeping data | Ask the browser to keep data only when running installed. Settings shows whether data is protected |
 | 8 | Phone input | A narrow exception to the MathLive freeze, in this gate: the keyboard no longer opens by itself, the menu icon is hidden, and long inputs scroll |
 | 9 | Typing on phones | MathLive's keyboard on demand, from a smaller keyboard icon (not the phone's own keyboard: MathLive hard-codes `inputmode=none` on its typing element, `mathlive.mjs` line 39432) |
+| 10 | Phone pass | "A phone user must never be annoyed": the whole app gets a phone pass in this gate, not only the inputs (§7) |
+| 11 | Supported phones | Screens from 360 px wide (Android; Samsung's Galaxy S base models). iPhones from the iPhone X's 375 × 812; smaller iPhone screens (the iPhone 8 and SE size and below) are not supported |
+| 12 | Graphing touch | One finger pans, two fingers pan and pinch-zoom, a finger pressed on a curve traces it, and the 3D view orbits under one finger (§7) |
 
 ## 3. The service worker
 
@@ -92,18 +95,41 @@ Phone use is also hard (user, 2026-12-18):
 | An 857-px expression | Cannot be scrolled: the content part is `overflow: hidden` and the container `touch-action: none` | A sideways swipe scrolls it (276 px in the test) |
 | A tall input | The field grows; vertical swipes on a focused field did not scroll the page | Vertical swipes scroll the page (`pan-y`) |
 
-**The rules** apply on a coarse primary pointer at the existing narrow breakpoint (`max-width: 640px`, as in `new-equation.css`). They use MathLive's public API and its documented `::part`s only:
+**The rules** apply on a phone: a coarse primary pointer with the screen's shorter side at most 640 px (`src/lib/device/phone.ts`), so a phone turned sideways is still a phone (the plan said "at most 640 px wide"; a landscape phone is wider and needs the rules most). They use MathLive's public API and its documented `::part`s only:
 - the keyboard policy is `manual` on phones;
 - `::part(menu-toggle)` is hidden;
 - `::part(virtual-keyboard-toggle)` is 36 px;
 - `::part(content)` scrolls sideways;
 - `::part(container)` allows panning.
 
-**Not run:** WebKit iPhone emulation, because Playwright's WebKit is not installed in the cloud session. The user checks on a real phone.
+**Rechecked** with the shipped code on the Galaxy S8 (360 px) and iPhone X (375 px) presets: tapping a field leaves the keyboard closed (policy `manual`), the menu icon is hidden, the keyboard icon is 36 px and opens the keyboard, and one swipe scrolls a long equation (94 and 136 px).
+
+**Not run:** WebKit iPhone emulation, because Playwright's WebKit is not installed in the cloud session (its download hosts are not allowed). The user checks on a real phone.
 
 **Left for the native editor:** the keyboard's layout, which is "too limited", goes in `docs/architecture/input/editor-pain-log.md` for E0.
 
-## 7. Checks
+## 7. The phone pass (decisions 10–12)
+
+**Found** by measuring every workspace at 360 × 740 (Galaxy S8), 375 × 812 (iPhone X) and 412 × 839 (Pixel 7) in Chromium:
+- **The tab strip** grew wider than the screen with three tabs, so a phone zoomed the whole app out, and its + and Menu buttons scrolled out of reach: with four tabs nothing could be opened.
+- **The 2D graph** had no pinch: only a mouse wheel zoomed. A second finger restarted the drag from its own place, so the view jumped. A finger could not trace (tracing followed the hover).
+- **The 3D graph** could not be moved by a finger at all: orbit was Alt and drag, pan the middle button, zoom Alt and the right button.
+- **Graphing's layout:** the expression list, opened, covered the whole graph and sat under the 2D/3D switch; the Real/Complex/Both switch ran off the screen; the status bar's texts overlapped; its hints said "click" and "scroll".
+- **iOS zoom:** fields with text under 16 px (a row's key on the Equation page, History's search) make iOS Safari zoom the page in on focus.
+- **Small targets:** a tab's Menu and Close buttons (28–30 px wide), Equation's remove button (29 × 32), its row key (28 tall), Graphing's 2D/3D and pane switches (28–30), the Settings switches and History's select-all box (13 px), the "Advanced" summaries (22 tall).
+- **Guide** ran 4 px past the right edge at 360 px (a card title and its tag that could not wrap).
+
+**Fixed:**
+- **Shell** (`src/styles/app/phone.css`): the page is never wider than the screen; the strip scrolls inside itself, its + and Menu buttons stay pinned at its right end, and the open tab is scrolled into view clear of them (`WorkspaceTabs.tsx`). Under 640 px only the open tab carries its Menu and Close buttons (40 px each). On touch screens Menu entries are 44 px tall, switches and check boxes get a finger-sized target around them, and a quick second tap never zooms (`touch-action: manipulation`).
+- **iOS zoom:** on iPhone and iPad only, the viewport gains `maximum-scale=1` (`src/lib/device/apple.ts`). iOS then stops zooming into fields, and people can still pinch-zoom the page; Android keeps its plain viewport, where the limit would block pinch zoom.
+- **Graph gestures** (`src/app/graphing/graph-pointer-gesture.ts`, used by the 2D, complex and 3D views): one finger pans; two fingers pan by the point between them and pinch-zoom about it; adding or lifting a finger starts a new segment from the current view, so it never jumps; only a still, single press taps. A finger pressed on a curve traces it. In 3D a finger orbits and a tap picks; two fingers pan and pinch-zoom. The mouse keeps its buttons and keys. Measured: a 100 px drag moved the view 100 px; a pinch from 40 to 160 px zoomed 4× about the fingers; lifting one finger mid-pinch did not move the view; in 3D a 4× pinch brought the camera 4× closer.
+- **Graphing layout** (under 600 px, Graphing's compact size class): the page's own header gives its height to the graph (the tab names the page); the toolbar takes two rows, its buttons and then the Real/Complex/Both switch across the width; an open expression list takes the top 44 % and the graph the rest, so the curve being typed stays in view above MathLive's keyboard; the status bar keeps one line and says "tap", "drag" and "pinch" on a touch screen.
+- **Equation:** the row key and remove button are 40 px on touch screens; the hint names the keyboard icon instead of Shift+Enter on a touch screen.
+- **Guide:** less nested padding under 640 px, and a card's title and tag wrap.
+
+**Left as is:** the Notebook's ribbon (34 px buttons, a group cut at the right edge at 360 px) and its editor. Its suites are not run in this gate, so it is not changed here; it is recorded for a Notebook phone pass.
+
+## 8. Checks
 
 - **Unit and UI tests:** the file-list generator, the install and update states, the Menu entry, the notice and the Settings row.
 - **Playwright on the built app:**

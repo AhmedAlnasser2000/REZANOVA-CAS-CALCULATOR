@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+import { isAppleMobile, isSafari, safariMajorVersion } from '../device/apple';
+
 /**
  * The offline web app's page side (OFFLINE1, docs/architecture/app-shell/offline1-spec.md §4): registers the service
  * worker (`dist/sw.js`, written by tools/build-service-worker.mjs), and keeps three states the shell shows:
@@ -74,20 +76,16 @@ export function isStandalone(target: OfflineAppHost): boolean {
   return target.window.matchMedia('(display-mode: standalone)').matches || target.navigator.standalone === true;
 }
 
-/** Safari (macOS or iOS), which has no install prompt: its users add the app from Safari's own menus. */
-export function isSafari(userAgent: string): boolean {
-  return /Safari\//u.test(userAgent) && !/(Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg|OPR|SamsungBrowser|Android)\//u.test(userAgent);
-}
-
-/** iPhone or iPad (iPadOS reports itself as a Mac with touch). */
-export function isAppleMobile(target: OfflineAppHost['navigator']): boolean {
-  return /iPhone|iPad|iPod/u.test(target.userAgent) || (target.platform === 'MacIntel' && (target.maxTouchPoints ?? 0) > 1);
+/** Safari's own install: Add to Home Screen on iPhone and iPad, Add to Dock on a Mac from Safari 17. */
+function safariCanInstall(target: OfflineAppHost['navigator']): boolean {
+  if (!isSafari(target.userAgent)) return false;
+  return isAppleMobile(target) || (safariMajorVersion(target.userAgent) ?? 0) >= 17;
 }
 
 function installAction(target: OfflineAppHost): InstallAction {
   if (isStandalone(target)) return null;
   if (deferredPrompt) return 'prompt';
-  return isSafari(target.navigator.userAgent) ? 'safari-steps' : null;
+  return safariCanInstall(target.navigator) ? 'safari-steps' : null;
 }
 
 /** Asks the browser to keep the app's data, once, and only when the app runs installed (decision 7). */
