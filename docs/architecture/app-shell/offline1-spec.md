@@ -63,6 +63,7 @@ Phone use is also hard (user, 2026-12-18):
 | 27 | Closing the phone keyboard | A tap elsewhere, Enter, or the keyboard icon; scrolling the page does not close it (user, 2026-12-19: "Tap outside, Enter or icon") |
 | 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge") |
 | 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
+| 30 | Cut, Copy and Paste on a phone | When a long press ends, a small bar just above the field offers Cut, Copy, Paste and Select all; with nothing selected it offers Paste and Select all (user, 2026-12-19, after the iPhone confirmed decision 29: "when we select and even drag we must see options like copy, cut, and paste"; then "Bar above the field"; "Paste and Select all") |
 
 ## 3. The service worker
 
@@ -453,6 +454,26 @@ The user confirmed on the iPhone that decisions 26–27 work, and reported one m
 - **Checks:** 8 UI tests, 1 end-to-end test with real touch drags (sweep, sweep back, long press then drag), 11 mutations, each failing a test. The end-to-end test passes under the iOS focus rule as well.
 - **Known:** a sweep on a field other than the one being typed in still makes that field the one the keys type into (MathLive focuses a field as a touch begins).
 - **Not checkable here:** a real iPhone.
+
+### The edit bar (decision 30; `src/lib/virtual-keyboard/phone-edit-bar.ts`)
+
+The user confirmed the sweep rule on the iPhone, and asked for Cut, Copy and Paste to show when something is selected.
+
+- **When:** as a long press ends, with or without a drag (60 ms after the finger lifts, once the keyboard has opened and the page has settled). A tap or a sweep does not bring it up.
+- **What it offers:** Cut, Copy, Paste and Select all for a selection; Paste and Select all with nothing selected; Paste alone in an empty field. A field that cannot be changed gets Copy and Select all only.
+- **Where:** just above the field, centred on where the finger lifted and kept on screen; below the field when the field is at the top of the screen. It follows the page when the page scrolls.
+- **It goes away** after an action, on a touch anywhere else, and when the screen turns. After Select all it stays, now offering what a selection offers.
+- **Each button** gives the field the focus inside the tap, then runs MathLive's documented command (`cutToClipboard`, `copyToClipboard`, `selectAll`).
+- **Paste reads the clipboard itself.** MathLive's `pasteFromClipboard` inserts clipboard text as it is wherever the browser has no scripted paste, so a formula MathLive copied arrived wrapped in its own `$$ … $$` marks. The bar's Paste reads the text, takes such marks off (`pasted-math-text.ts`) and inserts it the way `MathEditor` reads any pasted text. Where the browser has no clipboard reading, MathLive's command runs.
+- **The bar counts as part of the keyboard** for the opening rules, so a tap on it neither closes the keyboard nor takes the field's focus.
+- **On an iPhone** the system asks before a page reads the clipboard (its own small Paste button), which cannot be skipped.
+
+Two faults found while building it, both in what was pushed before:
+
+- **The keyboard's own edit icons were missing** (undo, redo, cut, copy, paste, top right) whenever our rule opened the keyboard more than 60 ms after the touch began. MathLive fills them when its own icon opens the keyboard or the field changes. The opening rule now tells the keyboard what the field holds, through the documented `updateToolbar`.
+- **A long press as the very first touch on a field scrolled instead of selecting.** That touch also focuses the field, and MathLive then redraws at once, before the touch's own events, so the element under the finger was gone before it could be listened to. It is now taken from the pointer event that begins the touch, which runs before MathLive's handling.
+
+Checks: 8 UI tests of the bar, 3 unit tests of the pasted text, 1 end-to-end test (select, copy, paste into another row, select all, cut), and the sweep test now starts with a long press as the first touch. 15 mutations, each failing a test. Not checkable here: the iPhone's clipboard prompt.
 
 ### The temporary log (decision 28)
 

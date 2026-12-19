@@ -195,6 +195,33 @@ describe('opening the phone keyboard', () => {
     expect(area.style.paddingBottom).toBe('12px');
   });
 
+  // OFFLINE1 decision 30: the edit bar is typing too.
+  it('treats the edit bar as part of the keyboard: a tap on it keeps the keyboard and the field\'s focus', async () => {
+    const { field, KEYBOARD_CLOSE_MS } = await setUp();
+    const editBar = document.createElement('div');
+    editBar.className = 'rz-edit-bar';
+    editBar.innerHTML = '<button>Copy</button>';
+    document.body.append(editBar);
+    const copy = editBar.querySelector('button')!;
+    tap(field);
+    expect(fire(copy, 'mousedown').defaultPrevented).toBe(true);
+    tap(copy);
+    vi.advanceTimersByTime(KEYBOARD_CLOSE_MS + 50);
+    expect(keyboard().hide).not.toHaveBeenCalled();
+  });
+
+  // A keyboard we opened shows no undo, cut, copy or paste icons until it is told what the field holds.
+  it('tells the keyboard what the field holds when it opens it, so its edit icons are right', async () => {
+    const { field } = await setUp();
+    const updateToolbar = vi.fn();
+    Object.assign(keyboard(), { updateToolbar });
+    Object.assign(field, { value: 'x+1', selectionIsCollapsed: false, mode: 'math', canUndo: () => true, canRedo: () => false });
+    tap(field);
+    expect(updateToolbar).toHaveBeenCalledTimes(1);
+    expect(updateToolbar).toHaveBeenCalledWith({ value: 'x+1', selectionIsCollapsed: false, canUndo: true, canRedo: false, mode: 'math', style: {} });
+    Reflect.deleteProperty(keyboard(), 'updateToolbar');
+  });
+
   it('stops listening to a field that is gone', async () => {
     const { field, detach } = await setUp();
     detach();

@@ -3,11 +3,13 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHONE_MEDIA_QUERY } from '../device/phone';
-import { attachPhoneSwipe, LONG_PRESS_MS } from './phone-field-swipe';
+import { hidePhoneEditBar } from './phone-edit-bar';
+import { attachPhoneSwipe, EDIT_BAR_AFTER_MS, LONG_PRESS_MS } from './phone-field-swipe';
 
 // PHONE-KEYBOARD-FIX (user, 2026-12-19, on an iPhone 15 Pro): a sweep across a field only scrolls it; selecting
 // takes a long press first. MathLive selects on every finger movement it hears, so the movements of a sweep are kept from it.
-type Field = HTMLElement & { selection: unknown };
+type Field = HTMLElement & { selection: unknown; selectionIsCollapsed?: boolean; value?: string };
+const editBar = () => document.querySelector<HTMLElement>('[data-testid="phone-edit-bar"]');
 const originalMatchMedia = window.matchMedia;
 
 function setPhone(phone: boolean) {
@@ -38,7 +40,7 @@ function finger(target: Element, type: string, x = 100, pointerType = 'touch') {
 
 describe('a sweep across a phone field', () => {
   beforeEach(() => { vi.useFakeTimers(); document.body.replaceChildren(); setPhone(true); });
-  afterEach(() => { vi.runOnlyPendingTimers(); vi.useRealTimers(); window.matchMedia = originalMatchMedia; });
+  afterEach(() => { vi.runOnlyPendingTimers(); hidePhoneEditBar(); vi.useRealTimers(); window.matchMedia = originalMatchMedia; });
 
   it('keeps the finger\'s movements from MathLive, so nothing is selected', () => {
     const { inside, heard } = setUp();
@@ -89,11 +91,11 @@ describe('a sweep across a phone field', () => {
     expect(field.selection).toBe(selected);
   });
 
-  // MathLive redraws its content as a touch begins; the touch then reports only to the element it began on.
+  // MathLive redraws its content as a touch begins, before the touch's own events; the touch then reports only to the
+  // element it began on.
   it('still holds the page after a long press when the element under the finger has left the page', () => {
     const { field, inside } = setUp();
     finger(inside, 'pointerdown', 100);
-    finger(inside, 'touchstart', 100);
     inside.remove();
     expect(finger(inside, 'touchmove', 104).defaultPrevented).toBe(false);
     vi.advanceTimersByTime(LONG_PRESS_MS + 10);
@@ -115,6 +117,28 @@ describe('a sweep across a phone field', () => {
     finger(inside, 'pointercancel', 140);
     vi.runOnlyPendingTimers();
     expect(field.selection).toBe(selected);
+  });
+
+  // OFFLINE1 decision 30: the edit bar comes when a long press ends, with or without a drag.
+  it('brings up the edit bar when a long press ends, and not after a tap or a sweep', () => {
+    const { field, inside } = setUp();
+    Object.assign(field, { selectionIsCollapsed: false, value: 'x+1' });
+    finger(inside, 'pointerdown', 100);
+    finger(inside, 'pointerup', 100);
+    vi.advanceTimersByTime(EDIT_BAR_AFTER_MS + 10);
+    expect(editBar()?.hidden ?? true).toBe(true);
+    finger(inside, 'pointerdown', 100);
+    finger(inside, 'pointermove', 140);
+    finger(inside, 'pointercancel', 140);
+    vi.advanceTimersByTime(EDIT_BAR_AFTER_MS + 10);
+    expect(editBar()?.hidden ?? true).toBe(true);
+    finger(inside, 'pointerdown', 100);
+    vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+    finger(inside, 'pointermove', 140);
+    finger(inside, 'pointerup', 140);
+    vi.advanceTimersByTime(EDIT_BAR_AFTER_MS + 10);
+    expect(editBar()!.hidden).toBe(false);
+    expect([...editBar()!.querySelectorAll('button')].filter((button) => !button.hidden).map((button) => button.textContent)).toEqual(['Cut', 'Copy', 'Paste', 'Select all']);
   });
 
   it('does not count a press that moved early as a long press', () => {

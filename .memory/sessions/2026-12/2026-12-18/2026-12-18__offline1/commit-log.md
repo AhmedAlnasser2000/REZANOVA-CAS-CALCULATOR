@@ -98,3 +98,10 @@
     - **Also recorded:** the user's definition of security (decisions).
     - **Not checkable here:** a real iPhone.
 
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The phone edit bar: Cut, Copy, Paste and Select all above the field when a long press ends** (spec §14, decision 30).
+    - **Code:** `src/lib/virtual-keyboard/phone-edit-bar.ts`, `pasted-math-text.ts` (new); `phone-field-swipe.ts` (shows the bar; takes the touched element from the pointer event), `phone-keyboard-open.ts` (the bar is a keyboard part; the keyboard's edit icons are refreshed), `MathEditor.tsx` (the bar's Paste), `phone.css`.
+    - **Tests:** `phone-edit-bar.ui.test.tsx` (8), `pasted-math-text.test.ts` (3), additions to the swipe and opening tests, one new end-to-end test (9 in all). Fifteen mutations, each failing a test.
+    - **Not checkable here:** the iPhone's clipboard prompt.
+

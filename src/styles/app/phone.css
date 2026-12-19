@@ -208,6 +208,39 @@
   pointer-events: none;
 }
 
+/* The edit bar a long press on a field brings up, just above the field (src/lib/virtual-keyboard/phone-edit-bar.ts;
+   OFFLINE1 decision 30). Above MathLive's keyboard (105) and the tip. */
+.rz-edit-bar {
+  position: fixed;
+  z-index: 120;
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--border-2);
+  border-radius: 10px;
+  /* The 1 px gaps show this as the lines between the buttons, whichever of them are offered. */
+  background: var(--border-2);
+  box-shadow: var(--shadow-popover);
+}
+
+.rz-edit-bar[hidden],
+.rz-edit-bar button[hidden] {
+  display: none;
+}
+
+.rz-edit-bar button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-popover);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
 /* A phone on its side: shorter keys, so some of the page stays in view above them. */
 @media (pointer: coarse) and (max-height: 500px) {
   .ML__keyboard {

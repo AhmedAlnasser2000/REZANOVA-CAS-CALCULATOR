@@ -270,6 +270,17 @@ test('a sweep across a long input scrolls it without selecting, and a long press
 
   const start = await read();
   expect(start).toMatchObject({ scrolled: 0, collapsed: true });
+  // A long press as the very first touch (it also focuses the field, and MathLive redraws at once): it selects.
+  await drag(200, 60, 700);
+  const first = await read();
+  expect(first.collapsed).toBe(false);
+  expect(first.scrolled).toBeLessThan(20);
+  await expect(layer(page)).toBeVisible();
+  await page.reload();
+  await field.evaluate((el) => {
+    (el as HTMLElement & { setValue(value: string): void }).setValue('x^2+3x+5+7y+9z+11a+13b+15c+17d+19e+21f+23g=1234567890');
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  });
   // A field that was never touched scrolls under a sweep, nothing is selected, and the caret stays where it was.
   await drag(220, 40, 0);
   const swept = await read();
@@ -286,4 +297,76 @@ test('a sweep across a long input scrolls it without selecting, and a long press
   const selected = await read();
   expect(selected.collapsed).toBe(false);
   expect(Math.abs(selected.scrolled - rested.scrolled)).toBeLessThan(20);
+});
+
+// OFFLINE1 decision 30 (user, 2026-12-19): after a long press a bar above the field offers Cut, Copy, Paste and Select
+// all; with nothing selected it offers Paste and Select all.
+test('a long press brings up the edit bar: copy a selection, then paste it into another row', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const first = page.getByTestId('new-equation-row-1');
+  await first.evaluate((el) => {
+    (el as HTMLElement & { setValue(value: string): void }).setValue('x^2+3x+5=0');
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  });
+  const touch = await context.newCDPSession(page);
+  /** A long press at `from` on a field, dragged to `to` (the same point for a press without a drag). */
+  const longPress = async (testId: string, from: number, to: number) => {
+    const box = (await page.getByTestId(testId).boundingBox())!;
+    const y = box.y + box.height / 2;
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + from, y, id: 1 }] });
+    await page.waitForTimeout(700);
+    for (let step = 1; step <= 8 && to !== from; step += 1) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + from + ((to - from) * step) / 8, y, id: 1 }] });
+      await page.waitForTimeout(25);
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const bar = page.getByTestId('phone-edit-bar');
+  const offered = bar.locator('button:not([hidden])');
+
+  await longPress('new-equation-row-1', 150, 30);
+  await expect(bar).toBeVisible();
+  await expect(offered).toHaveText(['Cut', 'Copy', 'Paste', 'Select all']);
+  // Just above the field, on screen, each button a finger-sized target.
+  const field = (await first.boundingBox())!;
+  const shown = (await bar.boundingBox())!;
+  expect(shown.y + shown.height).toBeLessThanOrEqual(field.y);
+  expect(field.y - (shown.y + shown.height)).toBeLessThan(16);
+  expect(shown.x).toBeGreaterThanOrEqual(0);
+  expect(shown.x + shown.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  for (const box of await offered.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(40);
+  // The keyboard is open too, and its own edit icons know about the selection.
+  await expect(layer(page)).toBeVisible();
+  await expect(page.locator('.ML__keyboard')).toHaveClass(/can-copy/u);
+
+  const selected = await first.evaluate((el) => (el as HTMLElement & { getValue(start: unknown, format: string): string; selection: unknown }).getValue((el as unknown as { selection: unknown }).selection, 'latex'));
+  expect(selected.length).toBeGreaterThan(0);
+  await offered.filter({ hasText: 'Copy' }).tap();
+  await expect(bar).toBeHidden();
+  // The tap on the bar kept the keyboard and the field.
+  expect(await keyboardVisible(page)).toBe(true);
+  expect(await focusedField(page)).toBe('new-equation-row-1');
+
+  // A long press on an empty row, without a drag: Paste only.
+  await longPress('new-equation-row-2', 120, 120);
+  await expect(bar).toBeVisible();
+  await expect(offered).toHaveText(['Paste']);
+  await offered.filter({ hasText: 'Paste' }).tap();
+  // What was copied arrives as maths (MathLive copies it between `$$` marks), and the page reads the row.
+  await expect.poll(() => latexOf(page, 'new-equation-row-2')).toBe(selected);
+  await expect(page.locator('.ne-row').nth(1)).not.toHaveAttribute('data-row-kind', 'empty');
+
+  // Select all, then Cut empties the row.
+  await longPress('new-equation-row-2', 120, 120);
+  await expect(offered).toHaveText(['Paste', 'Select all']);
+  await offered.filter({ hasText: 'Select all' }).tap();
+  await expect(offered).toHaveText(['Cut', 'Copy', 'Paste', 'Select all']);
+  await offered.filter({ hasText: 'Cut' }).tap();
+  await expect.poll(() => latexOf(page, 'new-equation-row-2')).toBe('');
+  // A touch elsewhere takes the bar away.
+  await longPress('new-equation-row-1', 150, 150);
+  await expect(bar).toBeVisible();
+  await page.getByRole('button', { name: 'Real', exact: true }).tap();
+  await expect(bar).toBeHidden();
 });

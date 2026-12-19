@@ -34,6 +34,7 @@ import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/p
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
 import { attachPhoneKeyboard, setPhoneKeyboardTrace } from '../lib/virtual-keyboard/phone-keyboard-open';
 import { attachPhoneSwipe } from '../lib/virtual-keyboard/phone-field-swipe';
+import { withoutMathDelimiters } from '../lib/virtual-keyboard/pasted-math-text';
 // TEMPORARY (test build only): the #kbd-debug on-screen log; this import and its one call go before merging.
 import { installPhoneKeyboardDebug } from '../lib/virtual-keyboard/phone-keyboard-debug';
 
@@ -282,6 +283,22 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         }
       };
 
+      /** Pasted plain text as this field reads it: through the page's own reading of pastes, where it has one. */
+      const readPastedText = (text: string): string | Promise<string> => {
+        const { onPasteCanonicalize } = callbacksRef.current;
+        if (onPasteCanonicalize) {
+          const canonicalized = onPasteCanonicalize(text);
+          return canonicalized instanceof Promise
+            ? canonicalized.then((resolved) => resolved ?? text).catch(() => text)
+            : canonicalized ?? text;
+        }
+        if (modeId) {
+          const canonicalized = canonicalizeMathInput(text, { mode: modeId, screenHint, liveAssist: true });
+          return canonicalized.ok ? canonicalized.canonicalLatex : text;
+        }
+        return text;
+      };
+
       const handlePaste = (event: ClipboardEvent) => {
         const readResult = readMathClipboardEvent(event);
         const text = readResult.ok ? readResult.canonicalLatex : readResult.textFallback;
@@ -290,26 +307,13 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         }
 
         const hasCanonicalEnvelope = readResult.ok && readResult.source !== 'text';
-        let nextLatex = text;
-        const { onPasteCanonicalize } = callbacksRef.current;
-        if (!hasCanonicalEnvelope && onPasteCanonicalize) {
-          const canonicalized = onPasteCanonicalize(text);
-          if (canonicalized instanceof Promise) {
-            event.preventDefault();
-            void canonicalized
-              .then((resolved) => field.insert(resolved ?? text))
-              .catch(() => field.insert(text));
-            return;
-          }
-          nextLatex = canonicalized ?? text;
-        } else if (!hasCanonicalEnvelope && modeId) {
-          const canonicalized = canonicalizeMathInput(text, {
-            mode: modeId,
-            screenHint,
-            liveAssist: true,
-          });
-          nextLatex = canonicalized.ok ? canonicalized.canonicalLatex : text;
+        const nextLatex = hasCanonicalEnvelope ? text : readPastedText(text);
+        if (nextLatex instanceof Promise) {
+          event.preventDefault();
+          void nextLatex.then((latex) => field.insert(latex));
+          return;
         }
+        // Text that needs nothing from us is left to MathLive's own paste.
         if (!hasCanonicalEnvelope && nextLatex === text) {
           return;
         }
@@ -318,11 +322,27 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         field.insert(nextLatex);
       };
 
+      // The phone edit bar's Paste (OFFLINE1 decision 30). MathLive's own paste command inserts clipboard text as it
+      // is, `$$ … $$` marks included, wherever the browser has no scripted paste; so the text is read here and goes
+      // the way a pasted text goes.
+      const pasteFromClipboard = () => {
+        if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+          field.executeCommand('pasteFromClipboard');
+          return;
+        }
+        void navigator.clipboard.readText()
+          .then(async (text) => {
+            const plain = withoutMathDelimiters(text);
+            if (plain) field.insert(await readPastedText(plain));
+          })
+          .catch(() => { /* the browser or the user refused the clipboard */ });
+      };
+
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
       const giveBackFocus = takeFocusAtOnce(field);
       // On a phone, touching the field opens the keyboard and the keys stay with it (PHONE-KEYBOARD-FIX).
       // A sweep across the field only scrolls it; a long press selects. Wired before the keyboard's own listeners.
-      const detachPhoneSwipe = attachPhoneSwipe(field);
+      const detachPhoneSwipe = attachPhoneSwipe(field, { paste: pasteFromClipboard });
       const detachPhoneKeyboard = attachPhoneKeyboard(field);
       installPhoneKeyboardDebug(setPhoneKeyboardTrace);
       field.addEventListener('input', handleInput);

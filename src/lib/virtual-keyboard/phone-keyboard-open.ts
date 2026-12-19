@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { isPhone } from '../device/phone';
+import { PHONE_EDIT_BAR_CLASS } from './phone-edit-bar';
 
 /**
  * When the phone keyboard opens, types and closes (PHONE-KEYBOARD-FIX, user 2026-12-19; found on an iPhone 15 Pro in
@@ -26,11 +27,24 @@ import { isPhone } from '../device/phone';
 
 /** How long after a tap elsewhere the keyboard closes. A field that takes the focus in that time keeps it open. */
 export const KEYBOARD_CLOSE_MS = 350;
-/** MathLive's on-screen keyboard and the panel a long press opens. */
-const KEYBOARD_PARTS = '.ML__keyboard, .MLK__variant-panel';
+/** MathLive's on-screen keyboard, the panel a long press on a key opens, and our edit bar: a touch on any of them is typing. */
+const KEYBOARD_PARTS = `.ML__keyboard, .MLK__variant-panel, .${PHONE_EDIT_BAR_CLASS}`;
 
-export type PhoneKeyboardField = HTMLElement & { hasFocus?: () => boolean };
-type Keyboard = { visible: boolean; show: () => void; hide: () => void; boundingRect?: { height: number }; addEventListener?: (type: string, listener: () => void) => void };
+export type PhoneKeyboardField = HTMLElement & {
+  hasFocus?: () => boolean;
+  value?: string;
+  selectionIsCollapsed?: boolean;
+  mode?: string;
+  canUndo?: () => boolean;
+  canRedo?: () => boolean;
+};
+/** What MathLive's keyboard needs to know about a field to show the right edit icons (its documented `updateToolbar`). */
+type ToolbarState = { value: string; selectionIsCollapsed: boolean; canUndo: boolean; canRedo: boolean; mode: string; style: Record<string, never> };
+type Keyboard = {
+  visible: boolean; show: () => void; hide: () => void; boundingRect?: { height: number };
+  addEventListener?: (type: string, listener: () => void) => void;
+  updateToolbar?: (field: ToolbarState) => void;
+};
 /** The gap kept between the field and the top of the keys. */
 const GAP_ABOVE_KEYS = 8;
 type Touched = 'field' | 'keyboard' | 'elsewhere';
@@ -56,6 +70,21 @@ const keyboard = (): Keyboard | undefined => (typeof window === 'undefined' ? un
 const browserFocused = (field: PhoneKeyboardField) => document.activeElement === field;
 /** MathLive's focus: what its on-screen keys type into. On iOS the two can differ. */
 const keysReach = (field: PhoneKeyboardField) => (typeof field.hasFocus === 'function' ? field.hasFocus() : browserFocused(field));
+
+/**
+ * Tells the keyboard what the field holds, so its undo, redo, cut, copy and paste icons are right. MathLive does this
+ * itself when its own icon opens the keyboard or the field changes; a keyboard we opened shows no icons until then.
+ */
+function refreshEditIcons(field: PhoneKeyboardField) {
+  keyboard()?.updateToolbar?.({
+    value: field.value ?? '',
+    selectionIsCollapsed: field.selectionIsCollapsed ?? true,
+    canUndo: field.canUndo?.() ?? false,
+    canRedo: field.canRedo?.() ?? false,
+    mode: field.mode ?? 'math',
+    style: {},
+  });
+}
 
 function keepOpen() {
   if (closing === undefined) return;
@@ -168,6 +197,7 @@ export function attachPhoneKeyboard(field: PhoneKeyboardField): () => void {
     if (!board.visible && !openWhenTouched) {
       trace('field touched: keyboard opened');
       board.show();
+      refreshEditIcons(field);
     }
     // Inside the touch event, where iOS allows it.
     if (board.visible && (!browserFocused(field) || !keysReach(field))) {
