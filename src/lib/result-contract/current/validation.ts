@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { z } from 'zod';
-import type { CanonicalAnswerDocument, CanonicalResultDocument, CanonicalResultPrimary } from '../../../types/calculator/canonical-result-current';
+import type { CanonicalResultDocument } from '../../../types/calculator/canonical-result-current';
 import { inspectJsonCompatibleStructuredValue } from '../structured-value';
 import { CANONICAL_RESULT_MAX_BYTES, CANONICAL_RESULT_MAX_DEPTH, CANONICAL_RESULT_MAX_NODES,
   type CanonicalResultValidationFailure, type CanonicalResultValidationLimits } from '../limits';
@@ -82,15 +82,4 @@ export function validateCanonicalResultDocument(input: unknown, limits: Canonica
     if (error instanceof InvalidEquationPrimary) return { ok: false, failure: { reason: 'invalid-shape', message: error.message, path: error.path } };
     throw error;
   }
-}
-
-export function validateCanonicalAnswer<K extends CanonicalResultPrimary['kind']>(input: unknown, kind: K, limits?: CanonicalResultValidationLimits):
-  { ok: true; validated: Omit<Extract<CanonicalResultValidationResult, { ok: true }>['validated'], 'value'> & { value: CanonicalAnswerDocument<K> } }
-  | { ok: false; failure: CanonicalResultValidationFailure } {
-  const checked = validateCanonicalResultDocument(input, limits);
-  if (!checked.ok) return checked;
-  if (checked.validated.value.primary?.kind !== kind) return { ok: false, failure: {
-    reason: 'invalid-shape', message: `Consumer requires answer kind ${kind}.`, path: '$.primary.kind',
-  } };
-  return { ok: true, validated: { ...checked.validated, value: checked.validated.value as CanonicalAnswerDocument<K> } };
 }

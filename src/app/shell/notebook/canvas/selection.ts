@@ -514,10 +514,6 @@ function siblingNotebookNodes(editor: Editor, source: LocatedNotebookNode) {
     candidate.parentId === source.parentId && candidate.depth === source.depth);
 }
 
-function notebookTopLevelNodes(editor: Editor) {
-  return notebookNodes(editor).filter((node) => node.parent.type.name === 'doc');
-}
-
 export type NotebookMovePlacement = 'before' | 'after' | 'inside';
 
 export function moveNotebookNode(
@@ -722,48 +718,4 @@ export function notebookNodeArrangementState(editor: Editor, id: string) {
     canMoveOutOfSection: parent?.node.type.name === 'notebookSection',
     canMoveUp: sourceIndex > 0,
   };
-}
-
-export function notebookTopLevelMoveState(editor: Editor, id: string) {
-  const nodes = notebookTopLevelNodes(editor);
-  const index = nodes.findIndex((node) => node.id === id);
-  return {
-    canMoveUp: index > 0,
-    canMoveDown: index >= 0 && index < nodes.length - 1,
-  };
-}
-
-export function moveNotebookTopLevelNode(
-  editor: Editor,
-  sourceId: string,
-  targetId: string,
-  placement: 'before' | 'after',
-) {
-  return moveNotebookNode(editor, sourceId, targetId, placement);
-}
-
-export function moveSelectedNotebookTopLevelNode(
-  editor: Editor,
-  direction: 'up' | 'down',
-  selectedNodeId?: string | null,
-) {
-  const selectionId = selectedNodeId ?? notebookEditorSelection(editor)?.id;
-  if (!selectionId) {
-    return false;
-  }
-  const nodes = notebookTopLevelNodes(editor);
-  const sourceIndex = nodes.findIndex((node) => node.id === selectionId);
-  if (sourceIndex < 0) {
-    return false;
-  }
-  const target = nodes[sourceIndex + (direction === 'up' ? -1 : 1)];
-  if (!target) {
-    return false;
-  }
-  return moveNotebookTopLevelNode(
-    editor,
-    selectionId,
-    target.id,
-    direction === 'up' ? 'before' : 'after',
-  );
 }

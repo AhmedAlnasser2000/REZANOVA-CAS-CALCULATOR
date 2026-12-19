@@ -264,26 +264,11 @@ export const ooeValidationReportSchema = z.object({
   ok: z.boolean(),
   errors: z.array(ooeValidationErrorSchema),
 });
-
-export type OoeTaskClass = z.infer<typeof ooeTaskClassSchema>;
-export type OoePriorityClass = z.infer<typeof ooePriorityClassSchema>;
-export type OoeCancellationPolicy = z.infer<typeof ooeCancellationPolicySchema>;
 export type OoeCommitPolicy = z.infer<typeof ooeCommitPolicySchema>;
-export type OoeThreadSafety = z.infer<typeof ooeThreadSafetySchema>;
 export type OoeResultStability = z.infer<typeof ooeResultStabilitySchema>;
 export type OoeTraceStatus = z.infer<typeof ooeTraceStatusSchema>;
 export type OoeCommitDecision = z.infer<typeof ooeCommitDecisionSchema>;
 export type OoeCommitLegality = z.infer<typeof ooeCommitLegalitySchema>;
-export type OoeBuiltinPlanCategory = z.infer<typeof ooeBuiltinPlanCategorySchema>;
-export type OoeSolverMode = z.infer<typeof ooeSolverModeSchema>;
-export type OoeChunkingPolicy = z.infer<typeof ooeChunkingPolicySchema>;
-export type OoeCheckpointPolicy = z.infer<typeof ooeCheckpointPolicySchema>;
-export type OoeStreamingPolicy = z.infer<typeof ooeStreamingPolicySchema>;
-export type OoeMaterializationPolicy = z.infer<typeof ooeMaterializationPolicySchema>;
-export type OoeComputeTopology = z.infer<typeof ooeComputeTopologySchema>;
-export type OoeResourcePolicy = z.infer<typeof ooeResourcePolicySchema>;
-export type OoeHostKind = z.infer<typeof ooeHostKindSchema>;
-export type OoeHostBudgetPolicy = z.infer<typeof ooeHostBudgetPolicySchema>;
 export type OoeNode = z.infer<typeof ooeNodeSchema>;
 export type OoePlan = z.infer<typeof ooePlanSchema>;
 export type OoeJobIdentity = z.infer<typeof ooeJobIdentitySchema>;

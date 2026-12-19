@@ -42,7 +42,7 @@ afterEach(() => {
 describe('printer migration ratchet', () => {
   it('classifies producer debt separately from input, prose, and reference content', () => {
     const rootDir = fixture({
-      'src/lib/modes/statistics/sample.ts': `
+      'src/lib/calculus/sample.ts': `
         export const result = {
           inputLatex: '2+2',
           title: 'Numeric result',
@@ -64,14 +64,14 @@ describe('printer migration ratchet', () => {
     assert.equal(report.categoryCounts['prose-only'], 1);
     assert.equal(report.categoryCounts['reference-content'], 1);
     assert.equal(report.classificationCounts['notebook-document-content'], 1);
-    assert.match(formatPrinterMigrationReport(report), /statistics-result-v1/u);
+    assert.match(formatPrinterMigrationReport(report), /calculus-result-v1/u);
     assert.deepEqual(JSON.parse(JSON.stringify(report)), report);
     assert.deepEqual(scanPrinterMigrationRepository({ rootDir }), report);
   });
 
   it('recognizes canonical, answer-node, and producer-evidence dual writes as migrated result paths', () => {
     const rootDir = fixture({
-      'src/lib/modes/calculate/sample.ts': `
+      'src/lib/calculus/sample.ts': `
         export const first = { exactLatex: '4', answerMathJson: 4 };
         export const second = {
           exactLatex: 'x=1',
@@ -95,62 +95,7 @@ describe('printer migration ratchet', () => {
     assert.equal(report.summary.compatibilityFallbackCount, 0);
   });
 
-  it('recognizes an explicit producer-profile wrapper around authored result paths', () => {
-    const rootDir = fixture({
-      'src/lib/equation/sample.ts': `
-        const profileEquationResult = (value) => value;
-        export const result = profileEquationResult({ exactLatex: 'x=1' });
-      `,
-    });
-    const report = scanPrinterMigrationRepository({ rootDir });
 
-    assert.equal(report.summary.migratedDualWriteCount, 1);
-    assert.equal(report.summary.compatibilityFallbackCount, 0);
-  });
-
-  it('recognizes reviewed typed-evidence wrappers around authored result paths', () => {
-    const rootDir = fixture({
-      'src/lib/equation/sample.ts': `
-        const systemOutcome = (value, primaryMathJson, leaves) => value;
-        export const result = systemOutcome(
-          { exactLatex: 'x=1' },
-          ['Equal', 'x', 1],
-          [{ canonicalLatex: 'x=1', mathJson: ['Equal', 'x', 1] }],
-        );
-      `,
-      'src/lib/linear-algebra/sample.ts': `
-        const responseWithEvidence = (value, evidence) => value;
-        export const result = responseWithEvidence(
-          { resultLatex: '\\lambda=1' },
-          { primary: { canonicalLatex: '\\lambda=1', mathJson: ['Equal', 'lambda', 1] } },
-        );
-      `,
-    });
-    const report = scanPrinterMigrationRepository({ rootDir });
-
-    assert.equal(report.summary.migratedDualWriteCount, 2);
-    assert.equal(report.summary.compatibilityFallbackCount, 0);
-  });
-
-  it('recognizes only the reviewed file-scoped typed normalization contexts', () => {
-    const rootDir = fixture({
-      'src/lib/equation/solution/log-exp-family.ts': `
-        function splitTrailingIntegerParameter() {
-          return { exactLatex: 'x=1' };
-        }
-      `,
-      'src/lib/equation/unreviewed.ts': `
-        function splitTrailingIntegerParameter() {
-          return { exactLatex: 'x=2' };
-        }
-      `,
-    });
-    const report = scanPrinterMigrationRepository({ rootDir });
-
-    assert.equal(report.summary.migratedDualWriteCount, 1);
-    assert.equal(report.summary.compatibilityFallbackCount, 1);
-    assert.equal(report.compatibilityAssignments[0].file, 'src/lib/equation/unreviewed.ts');
-  });
 
   it('rejects result serialization outside every narrow registration', () => {
     const rootDir = fixture({
@@ -167,21 +112,8 @@ describe('printer migration ratchet', () => {
     );
   });
 
-  it('inventories known result builders in addition to object properties', () => {
-    const rootDir = fixture({
-      'src/lib/equation/guarded/sample.ts': `
-        export const result = successOutcome('Solve', 'x=1');
-      `,
-    });
-    const report = scanPrinterMigrationRepository({ rootDir });
-
-    assert.equal(report.summary.resultPathCount, 1);
-    assert.equal(report.summary.compatibilityFallbackCount, 1);
-    assert.equal(report.compatibilityAssignments[0].sourceKind, 'builder:equation-guarded-success-outcome');
-  });
-
   it('pins source fingerprints while ignoring line-only movement', () => {
-    const repoPath = 'src/lib/modes/statistics/sample.ts';
+    const repoPath = 'src/lib/calculus/sample.ts';
     const rootDir = fixture({
       [repoPath]: `export const result = { exactLatex: '4' };`,
     });
@@ -206,7 +138,7 @@ describe('printer migration ratchet', () => {
   });
 
   it('requires accepted updates to lower or preserve every lane and registration floor', () => {
-    const repoPath = 'src/lib/modes/statistics/sample.ts';
+    const repoPath = 'src/lib/calculus/sample.ts';
     const rootDir = fixture({
       [repoPath]: `export const first = { exactLatex: '4' };`,
     });
@@ -230,32 +162,9 @@ describe('printer migration ratchet', () => {
     );
   });
 
-  it('classifies but does not ratchet compatibility fallbacks in exempt lanes', () => {
+  it('pins the reviewed proof markers in the registry digest', () => {
     const rootDir = fixture({
-      'src/lib/modes/calculate/sample.ts': `export const result = { exactLatex: '4' };`,
-      'src/lib/linear-algebra/sample.ts': `export const result = { resultLatex: '1' };`,
-      'src/lib/modes/statistics/sample.ts': `export const result = { exactLatex: '2' };`,
-    });
-    const initial = scanPrinterMigrationRepository({ rootDir });
-    const baseline = buildPrinterMigrationBaseline(initial, 'Exempt lanes');
-
-    assert.equal(initial.summary.compatibilityFallbackCount, 1);
-    assert.equal(initial.summary.violationCount, 0);
-    assert.equal(initial.classificationCounts['exempt-lane-fallback'], 2);
-    assert.equal(initial.lanes.calculate.exempt, 1);
-    assert.equal(initial.lanes['linear-algebra'].exempt, 1);
-    assert.deepEqual(initial.compatibilityAssignments.map((entry) => entry.lane), ['statistics']);
-
-    rewrite(rootDir, 'src/lib/modes/calculate/sample.ts', `
-      export const first = { exactLatex: '4' };
-      export const second = { exactLatex: '5' };
-    `);
-    assert.equal(validatePrinterMigrationReport(scanPrinterMigrationRepository({ rootDir }), baseline).ok, true);
-  });
-
-  it('pins the reviewed proof markers and wrappers in the registry digest', () => {
-    const rootDir = fixture({
-      'src/lib/modes/calculate/sample.ts': `
+      'src/lib/calculus/sample.ts': `
         export const result = { exactLatex: '4', answerMathJson: 4 };
       `,
     });

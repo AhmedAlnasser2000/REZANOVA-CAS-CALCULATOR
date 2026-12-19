@@ -65,11 +65,3 @@ export function getActiveGuideArticles() {
 
   return GUIDE_ARTICLES.filter((article) => activeDomainIds.has(article.domainId));
 }
-
-export function getDomainTitle(domainId: GuideArticle['domainId']) {
-  return GUIDE_DOMAINS.find((domain) => domain.id === domainId)?.title ?? domainId;
-}
-
-export function guideArticleIsActive(article: GuideArticle) {
-  return getActiveGuideArticles().includes(article);
-}

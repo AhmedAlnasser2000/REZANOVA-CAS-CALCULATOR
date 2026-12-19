@@ -12,4 +12,3 @@ export {
   type PrinterRequest,
   type PrinterTarget,
 } from './printer';
-export * from './producer-profile';

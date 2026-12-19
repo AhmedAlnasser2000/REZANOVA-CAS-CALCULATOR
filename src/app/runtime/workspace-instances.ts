@@ -53,9 +53,6 @@ export type WorkspaceInstanceFactoryOptions = {
   now?: () => number;
 };
 
-export type WorkspaceInstanceStateSlotUpdater =
-  (currentState: WorkspaceInstanceStateSlot) => WorkspaceInstanceStateSlot;
-
 // Equation (the New Equation page) since the old Equation workspace was retired (EQUATION-RECONSTRUCTION-CLOSEOUT1 PR B).
 export const DEFAULT_WORKSPACE_KIND: WorkspaceKind = 'new-equation';
 

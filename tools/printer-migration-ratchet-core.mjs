@@ -6,16 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
-  EXEMPT_LANES,
   FALLBACK_REGISTRATIONS,
   INPUT_LATEX_PROPERTY_NAMES,
-  MIGRATION_FUNCTION_CONTEXTS,
   MIGRATION_MARKER_NAMES,
-  MIGRATION_WRAPPER_NAMES,
   NON_PRODUCER_RESULT_REGISTRATIONS,
   PROSE_PROPERTY_NAMES,
   REFERENCE_CONTENT_MATCHERS,
-  RESULT_BUILDER_SPECS,
   RESULT_PROPERTY_NAMES,
 } from './printer-migration-registry.mjs';
 import { ast, typeScriptApi } from './typescript-native.mjs';
@@ -53,12 +49,6 @@ function propertyName(node) {
   if (ast.isIdentifier(node.name) || ast.isStringLiteral(node.name) || ast.isNumericLiteral(node.name)) {
     return node.name.text;
   }
-  return undefined;
-}
-
-function calleeName(expression) {
-  if (ast.isIdentifier(expression)) return expression.text;
-  if (ast.isPropertyAccessExpression(expression)) return expression.name.text;
   return undefined;
 }
 
@@ -168,11 +158,7 @@ function resolvedExpressionText(expression, checker, seen = new Set()) {
   return normalizeSourceText(current.getText(current.getSourceFile()));
 }
 
-function hasMigrationMarker(node, file) {
-  const context = functionContext(node);
-  if (MIGRATION_FUNCTION_CONTEXTS.some((entry) =>
-    entry.file === file && entry.context === context)) return true;
-
+function hasMigrationMarker(node) {
   if (ast.isPropertyAssignment(node) || ast.isShorthandPropertyAssignment(node)) {
     const objectLiteral = ast.isObjectLiteralExpression(node.parent) ? node.parent : undefined;
     if (objectLiteral?.properties.some((property) => {
@@ -183,12 +169,6 @@ function hasMigrationMarker(node, file) {
       const name = propertyName(property);
       return name ? MIGRATION_MARKER_NAMES.has(name) : false;
     })) return true;
-  }
-
-  for (let current = node.parent, depth = 0; current && depth < 6; current = current.parent, depth += 1) {
-    if (ast.isCallExpression(current) && MIGRATION_WRAPPER_NAMES.has(calleeName(current.expression))) {
-      return true;
-    }
   }
   return false;
 }
@@ -230,11 +210,7 @@ function registryDigest() {
   return stableHash(JSON.stringify({
     fallback: FALLBACK_REGISTRATIONS,
     nonProducer: NON_PRODUCER_RESULT_REGISTRATIONS,
-    builders: RESULT_BUILDER_SPECS,
-    exemptLanes: EXEMPT_LANES,
-    migrationFunctionContexts: MIGRATION_FUNCTION_CONTEXTS,
     migrationMarkers: [...MIGRATION_MARKER_NAMES].sort(),
-    migrationWrappers: [...MIGRATION_WRAPPER_NAMES].sort(),
     resultProperties: RESULT_PROPERTY_NAMES,
   }));
 }
@@ -305,7 +281,7 @@ function buildCandidate({ file, node, expression, property, sourceKind, sourceFi
     context: functionContext(node),
     origin: expressionOrigin(expression, checker),
     expressionText: resolvedExpressionText(expression, checker),
-    migrated: hasMigrationMarker(node, file),
+    migrated: hasMigrationMarker(node),
     node,
   };
 }
@@ -363,7 +339,7 @@ function classifyResultCandidate(candidate, violations) {
   }
   return {
     ...candidate,
-    classification: Object.hasOwn(EXEMPT_LANES, registration.lane) ? 'exempt-lane-fallback' : 'compatibility-fallback',
+    classification: 'compatibility-fallback',
     lane: registration.lane,
     registrationId: registration.id,
   };
@@ -416,26 +392,6 @@ function scanProgram(rootDir, files, { program, checker }) {
           }
         }
       }
-
-      if (ast.isCallExpression(node)) {
-        const name = calleeName(node.expression);
-        const specs = RESULT_BUILDER_SPECS.filter((spec) =>
-          spec.callee === name && matchesAny(file, spec.matchers));
-        for (const spec of specs) {
-          const expression = node.arguments[spec.argumentIndex];
-          if (!expression) continue;
-          resultCandidates.push(buildCandidate({
-            file,
-            node,
-            expression,
-            property: 'exactLatex',
-            sourceKind: `builder:${spec.id}`,
-            sourceFile,
-            checker,
-          }));
-          categoryCounts.set('result-path', (categoryCounts.get('result-path') ?? 0) + 1);
-        }
-      }
       node.forEachChild(visit);
     };
     visit(sourceFile);
@@ -479,10 +435,8 @@ function scanProgram(rootDir, files, { program, checker }) {
       migrated: 0,
       forwarded: 0,
       absent: 0,
-      exempt: 0,
     };
     if (candidate.classification === 'compatibility-fallback') lane.compatibility += 1;
-    else if (candidate.classification === 'exempt-lane-fallback') lane.exempt += 1;
     else if (candidate.classification === 'migrated-dual-write') lane.migrated += 1;
     else if (candidate.classification === 'result-forwarder') lane.forwarded += 1;
     else if (candidate.classification === 'absent-result-slot') lane.absent += 1;
@@ -642,8 +596,7 @@ export function formatPrinterMigrationReport(report, validation) {
   ];
   for (const [lane, counts] of Object.entries(report.lanes)) {
     lines.push(
-      `  ${lane}: ${counts.compatibility} compatibility, ${counts.migrated} migrated, ${counts.forwarded} forwarded${
-        Object.hasOwn(EXEMPT_LANES, lane) ? `, ${counts.exempt} exempt (not ratcheted)` : ''}`,
+      `  ${lane}: ${counts.compatibility} compatibility, ${counts.migrated} migrated, ${counts.forwarded} forwarded`,
     );
   }
   lines.push('', 'Fallback registrations:');

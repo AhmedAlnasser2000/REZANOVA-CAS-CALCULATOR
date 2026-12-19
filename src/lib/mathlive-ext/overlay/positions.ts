@@ -138,9 +138,3 @@ export function union(boxes: readonly Rect[]): Rect | undefined {
     right: Math.max(...boxes.map(b => b.right)), bottom: Math.max(...boxes.map(b => b.bottom)),
   };
 }
-
-/** The atom under a caret offset's left side: its LaTeX range, for a click (the meaning menu). */
-export function rangeAtOffset(placed: readonly PlacedAtom[], offset: number): { start: number; end: number } | undefined {
-  const a = placed.find(p => p.offset === offset && p.leaf);
-  return a ? { start: a.start, end: a.end } : undefined;
-}

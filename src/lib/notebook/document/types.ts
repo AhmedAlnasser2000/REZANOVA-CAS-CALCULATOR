@@ -23,7 +23,6 @@ export const NOTEBOOK_IMAGE_PLACEMENTS = [
   'square-left',
   'square-right',
 ] as const;
-export const NOTEBOOK_IMAGE_ROTATION_PRESETS = [0, 90, 180, 270] as const;
 export const NOTEBOOK_PAPER_SIZES = ['a4', 'letter', 'legal'] as const;
 export const NOTEBOOK_PAGE_ORIENTATIONS = ['portrait', 'landscape'] as const;
 export const NOTEBOOK_PAGE_NUMBER_POSITIONS = ['left', 'center', 'right'] as const;

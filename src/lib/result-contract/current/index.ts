@@ -4,7 +4,7 @@
 import type { CanonicalResultDocument, CanonicalResultDraft, CanonicalResultPrimary } from '../../../types/calculator/canonical-result-current';
 import type { CanonicalResultValidationFailure, CanonicalResultValidationLimits } from '../limits';
 import { collectMathValues } from './math';
-import { validateCanonicalAnswer, validateCanonicalResultDocument } from './validation';
+import { validateCanonicalResultDocument } from './validation';
 
 export type { CanonicalResultDocument, CanonicalResultDraft, CanonicalResultPrimary };
 export * from './validation';
@@ -27,12 +27,6 @@ export function requireCanonicalResultAuthority(input: unknown, limits?: Canonic
 
 export function buildCanonicalResultDocument<const D extends CanonicalResultDraft>(draft: D, limits?: CanonicalResultValidationLimits): CanonicalResultDocument & Pick<D, 'primary'> {
   return requireCanonicalResultAuthority({ ...draft, version: 7 }, limits) as CanonicalResultDocument & Pick<D, 'primary'>;
-}
-
-export function requireCanonicalAnswer<K extends CanonicalResultPrimary['kind']>(input: unknown, kind: K, limits?: CanonicalResultValidationLimits) {
-  const checked = validateCanonicalAnswer(input, kind, limits);
-  if (!checked.ok) throw new CanonicalResultAuthorityError(checked.failure);
-  return checked.validated.value;
 }
 
 export function collectCanonicalResultMathValues(input: unknown, limits?: CanonicalResultValidationLimits) {

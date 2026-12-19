@@ -122,9 +122,3 @@ export type NotebookSurfaceState =
   | NotebookLegacySurfaceState
   | NotebookRichSurfaceState
   | NotebookLibrarySurfaceState;
-
-export type NotebookPackageBoundary = {
-  version: NotebookDtoVersion;
-  forbiddenFields: readonly string[];
-  futurePackageKinds: readonly ['notebook', 'guidance-pack', 'learner-copy'];
-};
