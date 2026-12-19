@@ -36,6 +36,7 @@ import { useGraphComplexPlaneItems } from './useGraphComplexPlaneItems';
 import { graphItemTraceRoutes } from './graph-item-routes';
 import { graphMenuKeyDown } from './graph-menu-keys';
 import { usePtxPointsOfInterest } from './ptx/usePtxPointsOfInterest';
+import { isTouchScreen } from '../../lib/device/phone';
 import type { PtxTracedPoint } from './ptx/usePtxComplexTrace';
 
 type GraphWorkspacePageProps = {
@@ -146,6 +147,12 @@ function GraphRowOrderControls({
   </div>;
 }
 
+/** The status bar's how-to line: mouse words on a mouse, finger words on a touch screen (OFFLINE1 phone pass). */
+function graphFooterHint(threeD: boolean, touch: boolean) {
+  if (touch) return threeD ? 'Drag to orbit · two fingers to pan · pinch to zoom' : 'Tap a curve to trace · drag to pan · pinch to zoom';
+  return threeD ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset' : 'Click to trace · move to sweep · scroll to zoom · drag to pan';
+}
+
 export default function GraphWorkspacePage({
   gpuRendering = 'auto',
   onOpenGraphTab,
@@ -172,7 +179,7 @@ export default function GraphWorkspacePage({
     workspaceContext,
   });
   const {
-    bothDivider, panelClassName, panelRef, panelStyle, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
+    bothDivider, panelClassName, panelRef, panelStyle, promptOpensRail, railCollapsed, railResizer, sizeClass, toggleRail, workbenchClassName,
     workbenchRef, workbenchStyle,
   } = useGraphWorkbenchLayout(controller);
   const { equalAxes, reportSize: reportPaneSize, setEqualAxes } = useGraphEqualAxes({
@@ -501,6 +508,8 @@ export default function GraphWorkspacePage({
 
         <section className={`graph-viewport-panel is-${controller.session.surface.viewPolicy.mode}${panelClassName}`} aria-label="Graph viewport"
           ref={panelRef} style={panelStyle}>
+          {promptOpensRail ? <button type="button" className="graph-empty-open" aria-label="Open the expression list"
+            data-testid="graph-empty-open" onClick={toggleRail} /> : null}
           {controller.session.surface.viewPolicy.mode !== 'complex' ? <GraphViewportHost
             document={controller.session.document} gpuRendering={gpuRendering}
             grid={controller.session.surface.grid}
@@ -562,10 +571,8 @@ export default function GraphWorkspacePage({
         {markerSearchStopped ? <span className="graph-search-note" role="status" title="The search for roots, intersections, turning points and asymptotes has a time limit in this engine. It stopped there, so some may be missing in this view.">
           Marker search stopped at its time limit: some points may be missing
         </span> : null}
-        <span>{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
-        <span>{controller.session.surface.panes.real.dimension === '3d'
-          ? 'MMB pan · Alt+LMB orbit · wheel zoom · F focus · Home reset'
-          : 'Click to trace · move to sweep · scroll to zoom · drag to pan'}</span>
+        <span className="graph-visible-count">{visibleCount} visible {visibleCount === 1 ? 'item' : 'items'}</span>
+        <span className="graph-footer-hint">{graphFooterHint(controller.session.surface.panes.real.dimension === '3d', isTouchScreen())}</span>
       </footer>
     </article>
     </GraphMotionContext.Provider>

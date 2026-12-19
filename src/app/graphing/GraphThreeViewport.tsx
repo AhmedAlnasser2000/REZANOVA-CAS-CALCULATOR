@@ -31,6 +31,8 @@ import {
   zoomGraphCamera,
 } from './graph-camera';
 import { useGraphSurfaceGpu } from './useGraphSurfaceGpu';
+import { GraphPointerGesture, isFinger, pinchCameraDelta } from './graph-pointer-gesture';
+import { isTouchScreen } from '../../lib/device/phone';
 
 type Props = {
   document?: GraphDocumentV4 | null;
@@ -67,6 +69,9 @@ export function GraphThreeViewport({
   const selectedPivotRef = useRef<{ itemId: string; world: { x: number; y: number; z: number } } | null>(null);
   const cameraRef = useRef(view.camera3d);
   const dragRef = useRef<DragState | null>(null);
+  // Fingers (OFFLINE1 phone pass): one finger orbits (a still tap picks), two pan and pinch-zoom. The mouse keeps its
+  // buttons and modifier keys.
+  const gestureRef = useRef(new GraphPointerGesture());
   const [ready, setReady] = useState(false);
   const [trace, setTrace] = useState<{ itemId: string; x: number; y: number; z: number } | null>(null);
   const [size, setSize] = useState({ width: 960, height: 600 });
@@ -228,8 +233,56 @@ export function GraphThreeViewport({
     publishCamera(next); rendererRef.current?.showPivot(next.target); onViewChange({ camera3d: next });
   };
 
+  const orbitPivot = () => {
+    const pivot = selectedPivotRef.current?.itemId === selectedItemId
+      ? selectedPivotRef.current.world
+      : selectedItemId
+        ? rendererRef.current?.getItemCenter(selectedItemId) ?? { x: 0, y: 0, z: 0 }
+        : { x: 0, y: 0, z: 0 };
+    publishCamera({ ...cameraRef.current, target: pivot });
+    rendererRef.current?.showPivot(pivot);
+  };
+  const onTouchDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current;
+    event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
+    gesture.down(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (gesture.count === 1) {
+      dragRef.current = { pointerId: event.pointerId, mode: 'pick', x: event.clientX, y: event.clientY, moved: false };
+    } else if (dragRef.current) {
+      dragRef.current.mode = 'pan'; dragRef.current.moved = true;
+    }
+  };
+  const onTouchMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current; const drag = dragRef.current;
+    if (!drag || !gesture.has(event.pointerId)) return;
+    const frame = gesture.move(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!frame) return;
+    if (frame.pointers > 1) {
+      let next = panGraphCamera(cameraRef.current, frame.stepX, frame.stepY, size.height);
+      const delta = pinchCameraDelta(frame.stepScale);
+      if (delta !== 0) {
+        const anchor = rendererRef.current?.screenToPlane(frame.originX + frame.dx, frame.originY + frame.dy) ?? next.target;
+        next = zoomGraphCamera(next, delta, anchor);
+      }
+      publishCamera(next); return;
+    }
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) <= 4) return;
+      drag.moved = true;
+      if (drag.mode === 'pick') { drag.mode = 'orbit'; orbitPivot(); }
+    }
+    if (drag.mode === 'orbit') publishCamera(orbitGraphCamera(cameraRef.current, frame.stepX, frame.stepY));
+    else publishCamera(panGraphCamera(cameraRef.current, frame.stepX, frame.stepY, size.height));
+  };
+  /** Returns true when the touch gesture has ended (every finger lifted). */
+  const onTouchUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current;
+    if (!gesture.has(event.pointerId)) return false;
+    return gesture.up(event.pointerId) === 0;
+  };
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('.graph-three-controls')) return;
+    if (isFinger(event.pointerType)) { onTouchDown(event); return; }
     const mode = event.button === 1 ? 'pan'
       : event.button === 0 && event.altKey ? 'orbit'
         : event.button === 2 && event.altKey ? 'zoom'
@@ -238,17 +291,10 @@ export function GraphThreeViewport({
     if (!mode) return;
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = { pointerId: event.pointerId, mode, x: event.clientX, y: event.clientY, moved: false };
-    if (mode === 'orbit') {
-      const pivot = selectedPivotRef.current?.itemId === selectedItemId
-        ? selectedPivotRef.current.world
-        : selectedItemId
-          ? rendererRef.current?.getItemCenter(selectedItemId) ?? { x: 0, y: 0, z: 0 }
-          : { x: 0, y: 0, z: 0 };
-      publishCamera({ ...cameraRef.current, target: pivot });
-      rendererRef.current?.showPivot(pivot);
-    }
+    if (mode === 'orbit') orbitPivot();
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isFinger(event.pointerType)) { onTouchMove(event); return; }
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.x; const dy = event.clientY - drag.y;
@@ -262,8 +308,9 @@ export function GraphThreeViewport({
     }
   };
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isFinger(event.pointerType) && !onTouchUp(event)) return;
     const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag || (!isFinger(event.pointerType) && drag.pointerId !== event.pointerId)) return;
     dragRef.current = null;
     if (drag.mode === 'pick' && !drag.moved) {
       const hit = rendererRef.current?.hitTest(event.clientX, event.clientY) ?? null;
@@ -275,8 +322,9 @@ export function GraphThreeViewport({
     } else if (drag.mode !== 'pick') commitCamera();
   };
   const onPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (isFinger(event.pointerType) && !onTouchUp(event)) return;
     const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag || (!isFinger(event.pointerType) && drag.pointerId !== event.pointerId)) return;
     dragRef.current = null;
     if (drag.mode !== 'pick') commitCamera();
   };
@@ -349,7 +397,9 @@ export function GraphThreeViewport({
       title={surfaceReasons.length > 0 ? surfaceReasons.join('; ')
         : 'Surfaces are drawn on the GPU; picking, trace, and Analyze use the precise CPU mesh.'}>
       {surfaceChip}</span> : null}
-    <span className="graph-three-help">MMB pan · Alt+LMB orbit · wheel or Alt+RMB zoom · F focus · Home reset</span>
+    <span className="graph-three-help">{isTouchScreen()
+      ? 'Drag to orbit · two fingers to pan · pinch to zoom · tap to pick'
+      : 'MMB pan · Alt+LMB orbit · wheel or Alt+RMB zoom · F focus · Home reset'}</span>
     {trace ? <output aria-label="Surface trace" className="graph-three-trace">
       ({Number(trace.x.toPrecision(6))}, {Number(trace.y.toPrecision(6))}, {Number(trace.z.toPrecision(6))})
     </output> : null}

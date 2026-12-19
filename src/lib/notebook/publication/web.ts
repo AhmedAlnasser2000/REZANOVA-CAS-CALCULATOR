@@ -4,6 +4,7 @@
 import JSZip from 'jszip';
 import { convertLatexToMathMl } from 'mathlive';
 
+import { notebookMarkColor } from '../document/mark-color';
 import { notebookSemanticTitle } from '../document/semantics';
 import type {
   NotebookInlineNode,
@@ -198,8 +199,9 @@ class StyleRegistry {
 function markClasses(marks: readonly NotebookRichMark[], styles: StyleRegistry) {
   const declarations: string[] = [];
   marks.forEach((mark) => {
-    if (mark.type === 'highlight') declarations.push(`background-color: ${mark.color ?? '#fff2a8'}`);
-    if (mark.type === 'textStyle' && mark.color) declarations.push(`color: ${mark.color}`);
+    if (mark.type === 'highlight') declarations.push(`background-color: ${notebookMarkColor(mark.color) ?? '#fff2a8'}`);
+    const color = mark.type === 'textStyle' ? notebookMarkColor(mark.color) : undefined;
+    if (color) declarations.push(`color: ${color}`);
     if (mark.type === 'textStyle' && mark.fontSize) declarations.push(`font-size: ${mark.fontSize}%`);
   });
   return declarations.length ? styles.add(`mark:${declarations.join(';')}`, declarations.join('; ')) : '';

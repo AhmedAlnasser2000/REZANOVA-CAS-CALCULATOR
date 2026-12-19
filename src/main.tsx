@@ -12,13 +12,21 @@ import 'mathlive/fonts.css'
 import './styles/themes/instrument.css'
 import './index.css'
 import App from './App.tsx'
+import { AppCrashBoundary } from './app/shell/AppCrashBoundary.tsx'
 import { configureMathLiveRuntime, warmMathLiveTypesetting } from './mathlive-runtime.ts'
+import { browserOfflineAppHost, startOfflineApp } from './lib/pwa/offline-app.ts'
+import { keepIosFromZoomingIntoFields } from './lib/device/apple.ts'
 
 configureMathLiveRuntime()
+keepIosFromZoomingIntoFields(document, navigator)
 warmMathLiveTypesetting()
+// The offline web app (OFFLINE1): production web builds only; development and the Tauri app have no service worker.
+if (import.meta.env.PROD) startOfflineApp(browserOfflineAppHost())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppCrashBoundary>
+      <App />
+    </AppCrashBoundary>
   </StrictMode>,
 )

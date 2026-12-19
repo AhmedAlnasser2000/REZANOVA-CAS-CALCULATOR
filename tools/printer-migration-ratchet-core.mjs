@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
+
 import {
   EXEMPT_LANES,
   FALLBACK_REGISTRATIONS,
@@ -18,6 +18,7 @@ import {
   RESULT_BUILDER_SPECS,
   RESULT_PROPERTY_NAMES,
 } from './printer-migration-registry.mjs';
+import { ast, typeScriptApi } from './typescript-native.mjs';
 
 export const PRINTER_MIGRATION_BASELINE_VERSION = 1;
 
@@ -49,30 +50,30 @@ function normalizeSourceText(value) {
 
 function propertyName(node) {
   if (!node?.name) return undefined;
-  if (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) || ts.isNumericLiteral(node.name)) {
+  if (ast.isIdentifier(node.name) || ast.isStringLiteral(node.name) || ast.isNumericLiteral(node.name)) {
     return node.name.text;
   }
   return undefined;
 }
 
 function calleeName(expression) {
-  if (ts.isIdentifier(expression)) return expression.text;
-  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+  if (ast.isIdentifier(expression)) return expression.text;
+  if (ast.isPropertyAccessExpression(expression)) return expression.name.text;
   return undefined;
 }
 
 function functionContext(node) {
   for (let current = node.parent; current; current = current.parent) {
     if (
-      ts.isFunctionDeclaration(current)
-      || ts.isMethodDeclaration(current)
-      || ts.isFunctionExpression(current)
-      || ts.isArrowFunction(current)
+      ast.isFunctionDeclaration(current)
+      || ast.isMethodDeclaration(current)
+      || ast.isFunctionExpression(current)
+      || ast.isArrowFunction(current)
     ) {
-      if ('name' in current && current.name && ts.isIdentifier(current.name)) {
+      if ('name' in current && current.name && ast.isIdentifier(current.name)) {
         return current.name.text;
       }
-      if (ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+      if (ast.isVariableDeclaration(current.parent) && ast.isIdentifier(current.parent.name)) {
         return current.parent.name.text;
       }
       return '<anonymous>';
@@ -84,11 +85,11 @@ function functionContext(node) {
 function unwrapExpression(expression) {
   let current = expression;
   while (
-    ts.isParenthesizedExpression(current)
-    || ts.isAsExpression(current)
-    || ts.isTypeAssertionExpression(current)
-    || ts.isNonNullExpression(current)
-    || ts.isSatisfiesExpression(current)
+    ast.isParenthesizedExpression(current)
+    || ast.isAsExpression(current)
+    || ast.isTypeAssertion(current)
+    || ast.isNonNullExpression(current)
+    || ast.isSatisfiesExpression(current)
   ) {
     current = current.expression;
   }
@@ -101,35 +102,46 @@ function combineOrigins(origins) {
   return 'absent';
 }
 
+/**
+ * The declaration the checker finds for an identifier (its value declaration, else its first). TypeScript 7 hands
+ * declarations over as handles: `key` (file and node index) identifies one, `node` is the resolved tree.
+ */
+function declarationOf(checker, identifier) {
+  const symbol = checker.getSymbolAtLocation(identifier);
+  const handle = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+  if (!handle) return undefined;
+  const node = handle.resolve();
+  return node ? { key: `${handle.sourceFileId}:${handle.index}`, node } : undefined;
+}
+
 function expressionOrigin(expression, checker, seen = new Set()) {
   const current = unwrapExpression(expression);
-  if (ts.isIdentifier(current)) {
+  if (ast.isIdentifier(current)) {
     if (current.text === 'undefined') return 'absent';
-    const symbol = checker.getSymbolAtLocation(current);
-    const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-    if (!declaration || seen.has(declaration)) return 'forwarded';
-    if (ts.isVariableDeclaration(declaration) && declaration.initializer) {
-      seen.add(declaration);
-      return expressionOrigin(declaration.initializer, checker, seen);
+    const declaration = declarationOf(checker, current);
+    if (!declaration || seen.has(declaration.key)) return 'forwarded';
+    if (ast.isVariableDeclaration(declaration.node) && declaration.node.initializer) {
+      seen.add(declaration.key);
+      return expressionOrigin(declaration.node.initializer, checker, seen);
     }
-    if (ts.isPropertyAssignment(declaration)) {
-      seen.add(declaration);
-      return expressionOrigin(declaration.initializer, checker, seen);
+    if (ast.isPropertyAssignment(declaration.node)) {
+      seen.add(declaration.key);
+      return expressionOrigin(declaration.node.initializer, checker, seen);
     }
     return 'forwarded';
   }
-  if (current.kind === ts.SyntaxKind.NullKeyword) return 'absent';
-  if (ts.isPropertyAccessExpression(current)) {
+  if (current.kind === ast.SyntaxKind.NullKeyword) return 'absent';
+  if (ast.isPropertyAccessExpression(current)) {
     return current.name.text === 'latex' ? 'authored' : 'forwarded';
   }
-  if (ts.isElementAccessExpression(current)) return 'forwarded';
-  if (ts.isConditionalExpression(current)) {
+  if (ast.isElementAccessExpression(current)) return 'forwarded';
+  if (ast.isConditionalExpression(current)) {
     return combineOrigins([
       expressionOrigin(current.whenTrue, checker, new Set(seen)),
       expressionOrigin(current.whenFalse, checker, new Set(seen)),
     ]);
   }
-  if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) {
+  if (ast.isBinaryExpression(current) && current.operatorToken.kind === ast.SyntaxKind.QuestionQuestionToken) {
     return combineOrigins([
       expressionOrigin(current.left, checker, new Set(seen)),
       expressionOrigin(current.right, checker, new Set(seen)),
@@ -140,17 +152,16 @@ function expressionOrigin(expression, checker, seen = new Set()) {
 
 function resolvedExpressionText(expression, checker, seen = new Set()) {
   const current = unwrapExpression(expression);
-  if (ts.isIdentifier(current)) {
-    const symbol = checker.getSymbolAtLocation(current);
-    const declaration = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
-    if (declaration && !seen.has(declaration)) {
-      if (ts.isVariableDeclaration(declaration) && declaration.initializer) {
-        seen.add(declaration);
-        return `${current.text}=${resolvedExpressionText(declaration.initializer, checker, seen)}`;
+  if (ast.isIdentifier(current)) {
+    const declaration = declarationOf(checker, current);
+    if (declaration && !seen.has(declaration.key)) {
+      if (ast.isVariableDeclaration(declaration.node) && declaration.node.initializer) {
+        seen.add(declaration.key);
+        return `${current.text}=${resolvedExpressionText(declaration.node.initializer, checker, seen)}`;
       }
-      if (ts.isPropertyAssignment(declaration)) {
-        seen.add(declaration);
-        return `${current.text}=${resolvedExpressionText(declaration.initializer, checker, seen)}`;
+      if (ast.isPropertyAssignment(declaration.node)) {
+        seen.add(declaration.key);
+        return `${current.text}=${resolvedExpressionText(declaration.node.initializer, checker, seen)}`;
       }
     }
   }
@@ -162,10 +173,10 @@ function hasMigrationMarker(node, file) {
   if (MIGRATION_FUNCTION_CONTEXTS.some((entry) =>
     entry.file === file && entry.context === context)) return true;
 
-  if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
-    const objectLiteral = ts.isObjectLiteralExpression(node.parent) ? node.parent : undefined;
+  if (ast.isPropertyAssignment(node) || ast.isShorthandPropertyAssignment(node)) {
+    const objectLiteral = ast.isObjectLiteralExpression(node.parent) ? node.parent : undefined;
     if (objectLiteral?.properties.some((property) => {
-      if (ts.isSpreadAssignment(property)) {
+      if (ast.isSpreadAssignment(property)) {
         return [...MIGRATION_MARKER_NAMES].some((marker) =>
           new RegExp(`\\b${marker}\\b`, 'u').test(property.getText(property.getSourceFile())));
       }
@@ -175,7 +186,7 @@ function hasMigrationMarker(node, file) {
   }
 
   for (let current = node.parent, depth = 0; current && depth < 6; current = current.parent, depth += 1) {
-    if (ts.isCallExpression(current) && MIGRATION_WRAPPER_NAMES.has(calleeName(current.expression))) {
+    if (ast.isCallExpression(current) && MIGRATION_WRAPPER_NAMES.has(calleeName(current.expression))) {
       return true;
     }
   }
@@ -253,13 +264,18 @@ function collectSourceFiles(rootDir) {
   return files.sort();
 }
 
+function findConfigFile(rootDir, name) {
+  for (let directory = path.resolve(rootDir); ; directory = path.dirname(directory)) {
+    const candidate = path.join(directory, name);
+    if (fs.existsSync(candidate)) return candidate;
+    if (path.dirname(directory) === directory) return undefined;
+  }
+}
+
 function readCompilerOptions(rootDir) {
-  const configPath = ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.app.json')
-    ?? ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
+  const configPath = findConfigFile(rootDir, 'tsconfig.app.json') ?? findConfigFile(rootDir, 'tsconfig.json');
   if (!configPath) return {};
-  const loaded = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (loaded.error) return {};
-  return ts.parseJsonConfigFileContent(loaded.config, ts.sys, rootDir).options;
+  return typeScriptApi().parseConfigFile(configPath)?.options ?? {};
 }
 
 function classifyNonResult(file, name) {
@@ -356,11 +372,17 @@ function classifyResultCandidate(candidate, violations) {
 export function scanPrinterMigrationRepository({ rootDir = process.cwd() } = {}) {
   validateRegistry();
   const files = collectSourceFiles(rootDir);
-  const program = ts.createProgram({
-    rootNames: files,
-    options: { ...readCompilerOptions(rootDir), noEmit: true },
+  const snapshot = typeScriptApi().createSnapshot({
+    createPrograms: [{ rootFiles: files, compilerOptions: { ...readCompilerOptions(rootDir), noEmit: true } }],
   });
-  const checker = program.getTypeChecker();
+  try {
+    return scanProgram(rootDir, files, snapshot.getProjects()[0]);
+  } finally {
+    snapshot.dispose();
+  }
+}
+
+function scanProgram(rootDir, files, { program, checker }) {
   const categoryCounts = new Map();
   const resultCandidates = [];
 
@@ -371,13 +393,13 @@ export function scanPrinterMigrationRepository({ rootDir = process.cwd() } = {})
     const referenceContent = matchesAny(file, REFERENCE_CONTENT_MATCHERS);
 
     const visit = (node) => {
-      if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+      if (ast.isPropertyAssignment(node) || ast.isShorthandPropertyAssignment(node)) {
         const name = propertyName(node);
         if (name) {
           if (referenceContent && (RESULT_PROPERTY_NAMES.includes(name) || /latex/iu.test(name))) {
             categoryCounts.set('reference-content', (categoryCounts.get('reference-content') ?? 0) + 1);
           } else if (RESULT_PROPERTY_NAMES.includes(name)) {
-            const expression = ts.isPropertyAssignment(node) ? node.initializer : node.name;
+            const expression = ast.isPropertyAssignment(node) ? node.initializer : node.name;
             resultCandidates.push(buildCandidate({
               file,
               node,
@@ -395,7 +417,7 @@ export function scanPrinterMigrationRepository({ rootDir = process.cwd() } = {})
         }
       }
 
-      if (ts.isCallExpression(node)) {
+      if (ast.isCallExpression(node)) {
         const name = calleeName(node.expression);
         const specs = RESULT_BUILDER_SPECS.filter((spec) =>
           spec.callee === name && matchesAny(file, spec.matchers));
@@ -414,7 +436,7 @@ export function scanPrinterMigrationRepository({ rootDir = process.cwd() } = {})
           categoryCounts.set('result-path', (categoryCounts.get('result-path') ?? 0) + 1);
         }
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(sourceFile);
   }

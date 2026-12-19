@@ -4,6 +4,7 @@
 import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Eye, EyeOff, Info, Trash2 } from 'lucide-react';
 import { MathEditor } from '../../components/MathEditor';
+import { GRAPH_PHONE_EXTRAS } from '../../lib/virtual-keyboard/phone-layout';
 import {
   graphPiecewiseBranchKeys,
   graphPiecewiseBranchPresentation,
@@ -202,6 +203,7 @@ export function GraphExpressionRow({
           ref={editorScrollRef}
         >
           <MathEditor
+            phoneExtras={GRAPH_PHONE_EXTRAS}
             className={`graph-expression-editor${branchEditable ? ' graph-piecewise-summary-editor' : ''}`}
             dataTestId={`graph-expression-editor-${itemId}`}
             // Show the start of a long formula once editing ends.

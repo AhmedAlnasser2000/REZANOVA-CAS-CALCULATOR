@@ -5,6 +5,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { GRAPH_RAIL_MAX_WIDTH, GRAPH_RAIL_MIN_WIDTH } from '../../lib/graphing';
 import { GraphPaneResizer } from './GraphPaneResizer';
 import { useWindowSizeClass } from './graph-size-class';
+import { isPhone } from '../../lib/device/phone';
 import type { useGraphWorkspaceController } from './useGraphWorkspaceController';
 
 // The Graph workbench layout (GRAPHING-UI1), by window size class: from
@@ -35,7 +36,10 @@ export function useGraphWorkbenchLayout(controller: Controller) {
   const sizeClass = useWindowSizeClass();
   const narrow = sizeClass === 'compact' || sizeClass === 'medium';
   const stacked = sizeClass === 'compact';
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const empty = controller.session.document.items.length === 0;
+  // On a phone an empty graph opens with its expression list showing, ready to type (OFFLINE1 decision 20, B):
+  // before, the graph said "Enter an expression" with nowhere in view to enter one.
+  const [drawerOpen, setDrawerOpen] = useState(() => isPhone() && empty);
   const workbenchRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const railWidth = surface.layout?.railWidth ?? GRAPH_RAIL_DEFAULT_WIDTH;
@@ -84,6 +88,8 @@ export function useGraphWorkbenchLayout(controller: Controller) {
     panelRef,
     panelClassName: stacked ? ' is-stacked' : '',
     panelStyle: { ...splitVariables('both', bothSplit), ...splitVariables('stack', stackSplit) } as CSSProperties,
+    // The empty graph's prompt opens the list on a phone when the list is closed.
+    promptOpensRail: narrow && railCollapsed && empty && isPhone(),
     railCollapsed,
     railResizer,
     sizeClass,

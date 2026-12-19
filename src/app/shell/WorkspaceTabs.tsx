@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import {
   NotebookTabs,
   History,
   LineChart,
+  Menu,
   MoreHorizontal,
   Plus,
   Settings,
@@ -27,6 +29,9 @@ import {
   isWorkspaceCreateMenuShortcut,
 } from './workspaceCreateMenu';
 import { useLanguage } from '../../lib/language/language-context';
+import { promptInstall } from '../../lib/pwa/offline-app';
+import { useOfflineApp } from '../../lib/pwa/useOfflineApp';
+import { InstallStepsDialog } from './offline/InstallStepsDialog';
 import type {
   WorkspaceInstanceId,
   WorkspaceKind,
@@ -141,8 +146,25 @@ export function WorkspaceTabs({
   const [renamingTabId, setRenamingTabId] = useState<WorkspaceInstanceId | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [installStepsOpen, setInstallStepsOpen] = useState(false);
+  const { install } = useOfflineApp();
 
   const createMenuRef = useRef<HTMLDivElement | null>(null);
+  const tabListRef = useRef<HTMLDivElement | null>(null);
+  const activeTabId = tabs.find((tab) => tab.isActive)?.id ?? null;
+
+  // The open tab is never hidden (OFFLINE1 phone pass): when it changes, the strip scrolls it into view, clear of the
+  // + and Menu buttons pinned at its right end. Only the strip scrolls, never the page.
+  useEffect(() => {
+    const list = tabListRef.current;
+    const tab = list?.querySelector<HTMLElement>('.workspace-tab.is-active');
+    if (!list || !tab) return;
+    const pinned = Array.from(list.querySelectorAll<HTMLElement>('.workspace-tab-add, .workspace-tab-add-menu'))
+      .reduce((sum, button) => sum + button.offsetWidth + 6, 0);
+    const left = tab.offsetLeft; const right = left + tab.offsetWidth;
+    if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 4);
+    else if (right > list.scrollLeft + list.clientWidth - pinned) list.scrollLeft = right - list.clientWidth + pinned + 4;
+  }, [activeTabId, tabs.length]);
   const createMenuButtonRef = useRef<HTMLButtonElement | null>(null);
   const focusCreateMenuOnOpenRef = useRef(false);
 
@@ -258,6 +280,18 @@ export function WorkspaceTabs({
     onCreateGraphPageTab();
   }
 
+  // Install as app (OFFLINE1 decision 5): the browser's own prompt, or Safari's steps where there is none.
+  function installAppFromMenu() {
+    setCreateMenuOpen(false);
+    if (install === 'prompt') void promptInstall();
+    else if (install === 'safari-steps') setInstallStepsOpen(true);
+  }
+
+  const closeInstallSteps = useCallback(() => {
+    setInstallStepsOpen(false);
+    createMenuButtonRef.current?.focus();
+  }, []);
+
   function openNewIntegrationFromMenu() {
     setCreateMenuOpen(false);
     onOpenNewIntegration?.();
@@ -310,7 +344,7 @@ export function WorkspaceTabs({
 
   return (
     <section className="workspace-tabs-shell" aria-label={tabText.workspaceTabs}>
-      <div className="workspace-tabs-list" role="tablist" aria-label={tabText.openWorkspaces}>
+      <div className="workspace-tabs-list" role="tablist" aria-label={tabText.openWorkspaces} ref={tabListRef}>
         {tabs.map((tab) => {
           const tabIsBusy = isBusy(tab);
           const isRenaming = renamingTabId === tab.id;
@@ -419,7 +453,8 @@ export function WorkspaceTabs({
             setCreateMenuOpen((currentValue) => !currentValue);
           }}
         >
-          <MoreHorizontal aria-hidden="true" size={17} />
+          {/* The app's Menu: three lines, so it is not mistaken for the open tab's own "…" beside it (OFFLINE1 decision 20, F). */}
+          <Menu aria-hidden="true" size={18} />
         </button>
       </div>
 
@@ -465,6 +500,16 @@ export function WorkspaceTabs({
           {onOpenNewIntegration ? (
             <button type="button" role="menuitem" onClick={openNewIntegrationFromMenu}>
               {tabText.openNewIntegrationPage}
+            </button>
+          ) : null}
+          {install ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={installAppFromMenu}
+              data-testid="workspace-tab-install-app"
+            >
+              {tabText.installApp}
             </button>
           ) : null}
           {UNAVAILABLE_LAUNCHER_ENTRIES.length > 0 ? (
@@ -550,6 +595,7 @@ export function WorkspaceTabs({
           </div>
         </div>
       ) : null}
+      {installStepsOpen ? <InstallStepsDialog onClose={closeInstallSteps} /> : null}
     </section>
   );
 }

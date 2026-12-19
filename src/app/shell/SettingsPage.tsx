@@ -35,6 +35,7 @@ import type {
   SettingsPatch,
 } from '../../types/calculator';
 import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
+import { OfflineStatusPanel } from './settings/OfflineStatusPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
 
@@ -451,6 +452,9 @@ export function SettingsPage({
             <span>All engines operational</span>
             <small>Desktop preview</small>
           </div>
+        </SettingsSection>
+        <SettingsSection title={strings.shell.offline.statusTitle}>
+          <OfflineStatusPanel />
         </SettingsSection>
       </>
     );

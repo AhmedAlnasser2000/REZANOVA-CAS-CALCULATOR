@@ -1117,6 +1117,22 @@
   padding-right: min(50%, 420px);
 }
 
+/* On a phone with its list closed, the empty graph's prompt is a button that opens the list (OFFLINE1 decision 20, B):
+   a clear target over the prompt's two lines; the rest of the graph still pans. */
+.graph-empty-open {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(86%, 320px);
+  height: 84px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed var(--border-3);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+}
+
 .graph-viewport-empty span {
   color: #b9cac0;
   font-size: 0.94rem;
@@ -1603,7 +1619,8 @@ body.is-graph-pane-resizing .graph-viewport-panel > :not(.graph-pane-resizer) { 
 
 .graph-workbench.is-rail-drawer .graph-expression-rail {
   position: absolute;
-  z-index: 6;
+  /* Above the graph's own controls (the 2D/3D switch is 8): OFFLINE1 phone pass. */
+  z-index: 9;
   top: 82px;
   bottom: 12px;
   left: 12px;
@@ -1685,4 +1702,41 @@ body.is-graph-pane-resizing-rows .graph-viewport-panel > :not(.graph-pane-resize
   .graph-ptx-dots, .graph-ptx-asymptotes, .graph-ptx-stretches, .graph-ptx-mirror, .graph-trace-marker, .graph-trace-callout
 ) {
   visibility: hidden;
+}
+
+/*
+ * OFFLINE1 phone pass (docs/architecture/app-shell/offline1-spec.md §6). On a phone-sized window (the compact size class, under 600 px): the tab already names the
+ * page, so the header gives the graph its height; the toolbar takes two rows, its buttons and then the Real, Complex and
+ * Both switch across the width; an open expression list takes the top part and the graph the rest, so the curve being
+ * typed stays in view above MathLive's keyboard; the status bar keeps one line.
+ */
+@media (max-width: 599px) {
+  .active-surface--page.active-surface--graphing { height: max(320px, calc(100dvh - 100px)); }
+  .graph-page { grid-template-rows: minmax(0, 1fr) 38px; }
+  .graph-page > .graph-page-header { display: none; }
+  .graph-workbench { grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .graph-toolbar { flex-wrap: wrap; gap: 6px; padding: 6px; }
+  .graph-toolbar-separator { display: none; }
+  .graph-toolbar-more { margin-left: auto; }
+  .graph-toolbar > .graph-domain-switch { order: 10; flex: 1 1 100%; }
+  .graph-toolbar > .graph-domain-switch button { flex: 1 1 0; min-height: 38px; }
+  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) { grid-template-rows: auto minmax(0, 44%) minmax(0, 1fr); }
+  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) .graph-expression-rail {
+    position: static;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+    box-shadow: none;
+  }
+  .graph-workbench.is-rail-drawer:not(.is-rail-collapsed) .graph-viewport-panel { grid-row: 3; }
+  .graph-page-footer { gap: 10px; padding: 0 10px; }
+  .graph-page-footer > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .graph-page-footer > .graph-status { flex: none; }
+  .graph-page-footer > .graph-visible-count { display: none; }
+}
+
+/* Touch screens: the 2D/3D and pane switches are finger-sized. */
+@media (pointer: coarse) {
+  .graph-page .graph-dimension-switch button { min-width: 40px; min-height: 36px; }
+  .graph-page .graph-complex-toolbar button { min-height: 36px; }
 }

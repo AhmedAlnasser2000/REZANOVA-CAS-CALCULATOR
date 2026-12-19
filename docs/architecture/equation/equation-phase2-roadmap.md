@@ -89,10 +89,11 @@ These are place to be decided:
 **Wave 0 is complete** (2026-12-10). Its path is recorded in the rows above, the gate specifications and `.memory/decisions.md`.
 - **W1 is complete** ([specification](w1-spec.md)): W1a housekeeping (#98) and W1b the new benchmark (#100, 344 cases, approved by the user 2026-12-10). W1c was not built: the olympiad set was lost (user, 2026-12-11).
 - **W2 is complete** ([specification](w2-spec.md) §9, closed 2026-12-13): W2a the factoring base (#104), W2b number fields (#107), W2c several variables (#108), W2d CAD speed (#110) and W2e polynomial systems (#112), about 21,000 lines of engine code and 109 decisions. Its close-out pull request removes the spike's output checks and the vectors' TypeScript wording (decisions 105–107). F4 with the Gröbner walk is closed by measurement; W2e's three stopped systems go to SLOWRUNS1 (decision 109); L430 over ℂ stays parked for W4 and W5 (decision 108).
-- **Next: W3**, real QE and parametric systems, planned in detail before it is built.
+- **Next: OFFLINE1** (an app-shell gate taken before W3, user 2026-12-18; [specification](../app-shell/offline1-spec.md)): the web app works offline after one visit and installs like an app from the Menu, with the R logo as its icon, and the whole app gets a phone pass (MathLive's keyboard on demand, scrolling inputs, Graphing by touch; phones from 360 px wide, the iPhone X and up). Built 2026-12-18, in its pull request.
+- **Then W3**, real QE and parametric systems, planned in detail before it is built.
 - **The order after W1** (user, 2026-12-10): W2, W3, W4, W5, SLOWRUNS1, the native editor E0–E3, U1, U2, U3, History (H), W6, then the deep-nesting close-out.
 - **MathLive stays frozen** (AGENTS.md) until the editor replaces it; editor pains keep going into `docs/architecture/input/editor-pain-log.md`.
-- **TypeScript 7.1** waits for its stable release (user, 2026-12-10); its plan is an open question (TOOLCHAIN2).
+- **TypeScript 7.1.2** (stable, 2026-12-17) does all type-checking since 2026-12-19 (user; OFFLINE1 spec §10). TypeScript 6.0.3 stays only for typescript-eslint and the website until they accept TypeScript 7.
 - **Waiting on the user:** SPIKE1's JavaScriptCore run follows [the local-run handoff](w0a2-spike1-local-run.md); W0A-5's upstream report.
 
 ## Attribution

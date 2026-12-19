@@ -1,0 +1,78 @@
+# OFFLINE1 commit log
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+## Commits (branch `claude/offline1`, from `main` at `81b9a271`)
+
+1. 1/n: the specification (`docs/architecture/app-shell/offline1-spec.md`, decisions 1–9), the roadmap's "Next" (OFFLINE1 before W3), AGENTS.md (the MathLive freeze's phone exception, the web icons as platform icons from the R), the phone probe (`phone-probe.md`).
+2. 2/n: the R logo as every app icon. `tools/app-icons.mjs` renders the six web icons (`public/icons/`, `--check` compares a fresh render) from `website/source-assets/logo-transparent.png`; filled icons sit on `#10191a`. `public/manifest.webmanifest`; `index.html` links the icons, manifest and theme colour (`public/vite.svg` removed); `src-tauri/icons` regenerated with `tauri icon` (same file set as before); `test:app-identity` checks the manifest.
+3. 3/n: the service worker. `tools/service-worker-plan.mjs` (pure: the file plan, the version hash, the SIMD probe, the template fill), `tools/service-worker.template.js`, `tools/build-service-worker.mjs` (runs after `vite build` in `npm run build`, so Cloudflare, CI and release builds all get it), `test:offline-app` in `test:gate`, CI and release (gate alignment updated). First real build: version `ec476a743c969039`, 134 common files plus one engine build, 17.4 MB cached per browser (SIMD) or 17.5 MB (plain); rebuilding the same tree gave the same version. Not in this commit: `test:bundle-size` fails on the committed tree before this gate (eager JS 2377.60 kB over the 2148.44 kB budget; this gate's page side adds 5.39 kB); the check is not in CI.
+4. 4/n: the page side. `src/lib/pwa/offline-app.ts` (registration after load with `updateViaCache: 'none'`; install state from `beforeinstallprompt`, standalone and Safari; `navigator.storage.persist()` only when installed; the update notice's state, and a reload only after Reload is clicked), `useOfflineApp`; started from `src/main.tsx` in production builds only, and never inside Tauri. Menu → Install as app (`WorkspaceTabs.tsx`, the browser's prompt or `InstallStepsDialog` with Safari's steps); the update notice (`OfflineUpdateNotice`, under the tab strip); Settings → General → Offline (`OfflineStatusPanel`: ready offline, the cached version, whether data is protected; the desktop app always offline). Strings in the English catalog; styles in `src/styles/app/offline.css` (theme tokens only). Tests: 14 unit (`offline-app.test.ts`), 8 UI (`OfflineApp.ui.test.tsx`), with a shared fake browser (`offline-app.test-support.ts`); `test:affected` 26 files, 197 tests passed. On the production preview: the worker controlled the page after 2.3 s, cache 136 entries, 17.4 MB.
+5. 5/n: the phone pass (spec decisions 10–12, §6–7). Found by measuring every workspace at 360, 375 × 812 and 412 px in Chromium (the audit script and screenshots stayed in the session scratchpad); fixed: the tab strip never widens the page, its + and Menu stay pinned and the open tab scrolls into view; iOS stops zooming into fields (`maximum-scale=1` on iPhone and iPad only); MathLive's keyboard opens only from its icon on phones, the menu icon is hidden, long inputs scroll; Graphing's gestures (`graph-pointer-gesture.ts`: pan, pinch, finger trace, 3D orbit) and phone layout (list above the graph, two-row toolbar, one-line status bar, touch hints); finger-sized targets on Equation, Integration, Settings, History and the Menu; Guide fits at 360 px. Measured: a 100 px drag panned 100 px, a 40→160 px pinch zoomed 4×, lifting a finger mid-pinch did not move the view, a 3D 4× pinch brought the camera 4× closer; on the Galaxy S8 and iPhone X presets a tap left the keyboard closed, the icon opened it and one swipe scrolled a long equation. Checks: 5 gesture tests, 18 offline-app tests; `test:affected` 18 files, 160 tests; `tsc -b`, ESLint, stylelint, file sizes, licence headers, colour literals. Notebook unchanged (its suites are not run in this gate).
+6. 6/n: evidence and wording. `e2e/offline-app.spec.ts` (Chromium, the built app): after one visit, offline, it solves x² = 4, integrates 1/(x²+1), plots x² − 4 and opens Guide, Notebook, History and Settings ("Ready offline"); a new `sw.js` shows the notice, nothing reloads for 2 s, Reload starts the new version (asked by message). Both pass; with service workers blocked the offline test fails (`ERR_INTERNET_DISCONNECTED`), so it tests the worker. `playwright.config.ts` blocks service workers for every other spec, so no cached answer bypasses their network mocks (guide-page and new-equation specs re-run: 10 passed). Wording: README (offline after the first visit, Install as app, supported phones, Graphing by touch) and the website's launch note and known limits (`website/src/data/site.ts`; the website's install, build and 5 tests pass).
+7. Fix (`37f08527`, pushed): CI's `ci-linux` failed in `test:graph-kernel-corpus` because the graph kernel corpus counts test files and commit 5 added `graph-pointer-gesture.test.ts`; `crates/rezanova-graph/tests/vectors/corpus/k1-corpus.json` re-recorded (`testFiles` 70 → 71, nothing else). main passed the same check, so the failure was this branch's.
+8. The security review's fixes (spec decisions 13–15, §9), committed locally and not pushed (user):
+   - **Web headers:** `public/_headers` (CSP and the other headers; `/sw.js` no-cache), checked by `test:app-identity`. The worker's plan excludes `_headers` and `_redirects`, checked by `test:offline-app`; removing the exclusion fails one test. The production build under this policy in Chromium: every workspace works, and only zod's caught probe is reported.
+   - **Notebook colours:** `src/lib/notebook/document/mark-color.ts` is used by the editor adapter (both directions), the running matter (both directions and its view), the web export, the print view and the Word export. `mark-color.test.ts` has 5 tests. Removing the check from the web export, or from the editor adapter, each fails one test.
+   - **Desktop:**
+     - quick-xml 0.41 (the SVG checker's deprecated call replaced by the same call), plist 1.10, serde_json 1.0.157, url 2.5.9, tokio 1.53.3, anyhow, rustix, clipboard-win and pin-project-lite;
+     - `cargo audit`: no vulnerabilities (chrono and pin-utils unmaintained);
+     - `cargo check` clean; storage tests 23 passed.
+   - **npm:**
+     - the app: `npm audit fix`, development packages only, 0 findings; `devEngines` put back in the lock; `test:ci-gate-alignment` passes;
+     - the website: astro 7.5.2 and sharp 0.35.6, 3 moderate findings left (css-what chain, accepted); its check, build and 5 tests pass.
+   - **Workflows:** `upload-artifact` (v4.6.2) and `action-gh-release` (v2.6.2) pinned by commit.
+   - **Not run yet:** the full CI set (decision 15) waits for the user's approval. The Notebook suites in it will cover the colour change.
+9. TS7, TypeScript 7.1.2 (spec decision 16, §10), committed locally and not pushed (user):
+   - **Install:** `@typescript/native` = `npm:typescript@7.1.2`, exact, installed with scripts off. Its publisher and tarball hashes were checked first. The lock's `devEngines` block was put back again.
+   - **Build:** `build` runs `node node_modules/@typescript/native/bin/tsc -b`; type-checking takes 2.6 s against 21.9 s.
+   - **Ported to TypeScript 7's API through `tools/typescript-native.mjs`**, each with identical outputs:
+     - `tools/file-sizes-core.mjs`: 949 files; a deliberate break changed 317;
+     - `tools/result-intent-ratchet-core.mjs`: the repository, and a copy with 589 violations;
+     - `tools/printer-migration-ratchet-core.mjs`: the checker through snapshot projects and declaration handles; a copy with 662 candidates and every origin equal; a deliberate break changed 48;
+     - `src/lib/new-equation/page-isolation.test.ts`: TypeScript 7's module resolver; 132 files reached, plus two stressed runs.
+   - **Checks:**
+     - `tsc -b` (TypeScript 7), lint, the build;
+     - `test:file-sizes`, `test:result-intent`, `test:printer-migration` and the page-isolation test;
+     - `test:ci-gate-alignment`, `test:license-headers`, `test:app-identity`, `test:offline-app`;
+     - a lock that `npm ci` accepts.
+   - **Not run yet:** the full CI set, which waits for the user's approval.
+
+## Commits by Claude Fable 5.2 (after the user's model switch, 2026-12-19; see `handoff-2026-12-19.md`)
+
+10. Security testing's fixes (spec §11), committed locally and not pushed (user):
+    - **The colour check's hang:** `mark-color.ts` requires separators between components and caps length at 64. `mark-color.test.ts` has 6 tests; the new one refuses 200,000-character values within 500 ms.
+    - **The whole-app blank:** `math-static-markup-cache.ts` catches MathLive's refusal and shows the source as escaped text (4 tests). Re-tested in the browser: the forged History entry draws as text, the app stays up, and nothing executed after 120 hovers and clicks.
+    - **`SECURITY.md`** rewritten for REZANOVA CAS, with the repository's current reporting link.
+    - **The handoff note** (`handoff-2026-12-19.md`).
+    - **Checks:** `tsc -b` (TypeScript 7), ESLint on the changed files, both test files, the build.
+    - **Not run:** the full CI set, which waits for the user's approval.
+    - **Test scripts** stayed in the session scratchpad (`sec2/`, `phone2/`).
+11. Hardening (spec decision 17, §12), committed locally and not pushed (user):
+    - **Worker verifies files:** `tools/service-worker-plan.mjs` (`hashesOf`; the template refuses a file without a hash), `tools/service-worker.template.js` (`verify` before anything is stored), `tools/build-service-worker.mjs`. Tests: the plan's unit tests, and a third end-to-end test that alters one byte. Mutation: without `verify`, that test fails.
+    - **Crash screen:** `src/app/shell/AppCrashBoundary.tsx` with 3 UI tests, `src/styles/app/crash.css`, the `crash` strings, mounted in `src/main.tsx`. Seen in the browser at desktop and phone sizes with a renderer made to throw; the source was restored and rebuilt.
+    - **Locks:**
+      - `persist-credentials: false` on all 8 checkouts;
+      - `.npmrc` and `website/.npmrc` with `min-release-age=7` (TypeScript 7 excluded in the app's);
+      - `.github/dependabot.yml` with npm and cargo, each waiting 7 days;
+      - a weekly `dependency-audit` job.
+    - **`tools/ci-gate-alignment-core.mjs`** holds the locks; its test file has 17 tests.
+    - **Decisions 17–21** recorded in the spec's table and `.memory/decisions.md`.
+    - **Checks:** lint, `tsc -b`, `test:ci-gate-alignment`, `test:file-sizes`, `test:license-headers`, `test:colour-literals`, `test:app-identity`, `test:offline-app`, `test:memory-protocol`, the crash-screen UI tests, the build, `e2e/offline-app.spec.ts` (3).
+    - **Not run:** the full CI set, which waits for the user's approval.
+12. Phone fixes and the phone keyboard (spec decisions 20–25, §13), committed locally and not pushed (user):
+    - **Keyboard:** `src/lib/virtual-keyboard/phone-layout.ts` (the `123`, `f(x)` and `abc` pages, the per-workspace extras, corner marks), `phone-keyboard-tip.ts` (the first-time tip), `MathEditor.tsx` (the phone pages on focus, `phoneExtras`, Enter on phones), sizes in `src/styles/app/phone.css`. Equation and Graphing pass their tested extras.
+    - **Layout:** `new-equation.css` (row, header, targets), `new-integration.css` (the Instrument look), `useRevealOnPhone.ts`, `useGraphWorkbenchLayout.tsx` and `GraphWorkspacePage.tsx` (an empty graph ready to type), `WorkspaceTabs.tsx` (the Menu icon), `renderers/svg/renderer.ts` (edge axis numbers).
+    - **Tests:** `phone-layout.test.ts` (6), `MathEditor.phone.ui.test.tsx` (4), `phone-keyboard-tip.ui.test.tsx` (3), `useRevealOnPhone.ui.test.tsx` (4), `e2e/phone-keyboard.spec.ts` (4). Seven mutations, each failing its test.
+    - **Records:** AGENTS.md's freeze exception, four pain-log entries, decisions 22–25.
+    - **Evidence scripts** stayed in the session scratchpad (`phone3/`, `phone4/`).
+    - **Not run:** the full CI set, which waits for the user's approval.
+

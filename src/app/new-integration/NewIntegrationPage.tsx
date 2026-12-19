@@ -11,6 +11,7 @@ import type { NewIntegrationRuntime } from '../runtime/useNewIntegrationRuntime'
 import { readIntegrationDraft, readFormulaView } from '../runtime/new-integration-drafts';
 import { MAX_INTEGRATION_ARTIFACT_BYTES, type IntegrationLimits } from '../../lib/calculus/new-integration/types';
 import { readIntegrationPresentation } from '../../lib/result-contract/integration-presentation';
+import { useRevealOnPhone } from '../../lib/device/useRevealOnPhone';
 import '../../styles/app/new-integration.css';
 
 export default function NewIntegrationPage({instance, runtime}: {instance: WorkspaceInstance; runtime: NewIntegrationRuntime}) {
@@ -19,6 +20,8 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
   const [notice, setNotice] = useState('');
   const draft = readIntegrationDraft(instance.surfaceState), view = runtime.views[instance.id] ?? {};
   const result = view.response, doc = result?.document, preview = view.preview;
+  const resultSection = useRef<HTMLElement>(null);
+  useRevealOnPhone(resultSection, {running: Boolean(view.running), shown: Boolean(doc || preview)});
   const shownRequest = preview?.request ?? result?.request;
   const earlier = shownRequest && (shownRequest.source !== draft.source || JSON.stringify(shownRequest.limits) !== JSON.stringify(draft.limits));
   const presentation = useMemo(() => {
@@ -71,7 +74,7 @@ export default function NewIntegrationPage({instance, runtime}: {instance: Works
       <input ref={file} data-testid="integration-artifact-file" type="file" accept=".json,application/json" hidden onChange={e => {void importFile(e.target.files?.[0]); e.target.value = '';}} /></div>
     {(notice || view.notice) && <p role="status">{notice || view.notice}</p>}
     {view.running && <p role="status">{view.phase==='exporting'?'Preparing the downloadable saved-problem file…':view.phase==='checking'?'Checking the answer exactly…':'Computing the answer…'}</p>}
-    {(doc || preview) && <section className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?'no':view.withdrawn?'failed':doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
+    {(doc || preview) && <section ref={resultSection} className="ni-panel ni-result" data-testid="integration-result" data-checked={preview?'no':view.withdrawn?'failed':doc?.outcomeKind==='error'?undefined:'yes'} aria-label="Integration result">
       <h2>{preview ? preview.presentation.negative?'Proposed non-elementarity':'Antiderivative' : doc?.title}{preview && <span className="ni-unchecked-badge" data-testid="integration-unchecked">{view.unchecked?'Not checked':'Not checked yet'}</span>}</h2>
       {earlier && <p>Result for an earlier request:</p>}
       {earlier && <MathStatic className="ni-math" latex={shownRequest?.source} block normalizeDisplay={false} />}

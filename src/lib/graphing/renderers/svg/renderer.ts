@@ -239,6 +239,16 @@ export class GraphSvgReferenceRenderer implements InteractiveGraphRenderer {
         const text = label.plainText ?? ''; if (node.textContent !== text) node.textContent = text;
         setAttribute(node, 'dy', label.labelId.startsWith('grid:x:') ? '18' : '4');
         if (label.labelId.startsWith('grid:y:')) { setAttribute(node, 'dx', '-8'); setAttribute(node, 'text-anchor', 'end'); }
+        else if (label.labelId.startsWith('grid:x:')) {
+          // A number at the left or right edge is drawn inside the graph, not cut in half by it (OFFLINE1 decision 20, G).
+          const half = text.length * 4 + 2;
+          const edge = anchor.x < half ? 'start' : anchor.x > this.size.width - half ? 'end' : null;
+          if (edge === null) node.removeAttribute('text-anchor');
+          else {
+            setAttribute(node, 'text-anchor', edge);
+            setAttribute(node, 'x', String(edge === 'start' ? Math.max(2, anchor.x) : Math.min(this.size.width - 2, anchor.x)));
+          }
+        }
       },
     })), 'text');
     this.updateGeometryTransform();

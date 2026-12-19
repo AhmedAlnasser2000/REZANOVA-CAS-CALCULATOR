@@ -61,4 +61,17 @@ describe('math static markup cache', () => {
       MATH_STATIC_MARKUP_CACHE_MAX_ENTRIES + 2,
     );
   });
+
+  it('shows the source as escaped text when MathLive refuses the LaTeX (found in security testing)', () => {
+    convertLatexToMarkupMock.mockImplementationOnce(() => { throw new Error('Invalid URL: javascript:1'); });
+    const hostile = String.raw`\href{javascript:1}{x}<img src=x onerror="alert(1)">&'`;
+
+    const markup = renderCachedMathStaticMarkup(hostile, true);
+
+    expect(markup).toBe('<span data-math-static-fallback="source">'
+      + String.raw`\href{javascript:1}{x}&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&amp;&#39;` + '</span>');
+    // The fallback is cached like any other result, so a refused entry is not converted again on every render.
+    expect(renderCachedMathStaticMarkup(hostile, true)).toBe(markup);
+    expect(convertLatexToMarkupMock).toHaveBeenCalledTimes(1);
+  });
 });

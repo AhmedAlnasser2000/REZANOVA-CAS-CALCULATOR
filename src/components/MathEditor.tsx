@@ -29,6 +29,9 @@ import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control'
 import { readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
 import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
+import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
+import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
+import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
 
 type MathEditorProps = {
   value: string;
@@ -44,6 +47,8 @@ type MathEditorProps = {
   /** A math example such as `x^2`, or `\text{…}` mixed with math. */
   placeholderLatex?: string;
   keyboardLayouts?: readonly VirtualKeyboardLayout[];
+  /** The extra names this field's workspace reads, for the phone keyboard's long-press keys (OFFLINE1 decisions 23–24). */
+  phoneExtras?: readonly PhoneExtra[];
   modeId?: ModeId;
   shortcutProfile?: 'default' | 'graphing';
   screenHint?: string;
@@ -107,8 +112,22 @@ export class MathEditorContainment extends Component<
   }
 }
 
-function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | undefined) {
-  if (typeof window === 'undefined' || !window.mathVirtualKeyboard || !layouts) {
+function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | undefined, phoneExtras?: readonly PhoneExtra[]) {
+  if (typeof window === 'undefined' || !window.mathVirtualKeyboard) {
+    return;
+  }
+
+  // On a phone every field gets the phone pages (OFFLINE1 decisions 21–25): a whole equation on the first page, and
+  // the field's functions and operators on the second. A field without pages of its own gets the shared ones.
+  if (isPhone()) {
+    // phone-layout.ts describes MathLive's layout shape with its own types (it must not import MathLive's).
+    window.mathVirtualKeyboard.layouts = phoneKeyboardLayouts(layouts, phoneExtras) as readonly VirtualKeyboardLayout[];
+    window.mathVirtualKeyboard.editToolbar = 'default';
+    installPhoneKeyboardTip();
+    return;
+  }
+
+  if (!layouts) {
     return;
   }
 
@@ -162,6 +181,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       placeholder,
       placeholderLatex,
       keyboardLayouts,
+      phoneExtras,
       modeId,
       shortcutProfile,
       screenHint,
@@ -174,9 +194,9 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
     const hasSyncedValueRef = useRef(false);
     // Callers pass inline callbacks; reading them through a ref keeps a parent
     // re-render from reconfiguring the field, which makes MathLive re-typeset.
-    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue });
+    const callbacksRef = useRef({ keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, phoneExtras, rawValue });
     useLayoutEffect(() => {
-      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, rawValue };
+      callbacksRef.current = { keyboardLayouts, onBlur, onChange, onFocus, onPasteCanonicalize, onSubmit, phoneExtras, rawValue };
     });
 
     useImperativeHandle(forwardedRef, () => elementRef.current as MathfieldElement, []);
@@ -198,7 +218,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       const shownPlaceholder = mathFieldPlaceholder({ text: placeholder, latex: placeholderLatex });
       field.placeholder = shownPlaceholder.latex;
       field.setAttribute('data-placeholder', shownPlaceholder.readable);
-      field.mathVirtualKeyboardPolicy = 'auto';
+      field.mathVirtualKeyboardPolicy = mathKeyboardPolicy();
       if (modeId === 'matrix' || modeId === 'vector') {
         configureLinearAlgebraMatrixMenu(field);
       }
@@ -209,16 +229,30 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       };
 
       const handleFocus = () => {
-        configureVirtualKeyboard(callbacksRef.current.keyboardLayouts);
+        // A phone may have turned since the field was set up; the policy follows it (OFFLINE1 §6).
+        field.mathVirtualKeyboardPolicy = mathKeyboardPolicy();
+        configureVirtualKeyboard(callbacksRef.current.keyboardLayouts, callbacksRef.current.phoneExtras);
         callbacksRef.current.onFocus?.(field);
       };
 
       const handleBlur = () => callbacksRef.current.onBlur?.();
 
+      // On a phone the on-screen keyboard's Enter submits too (OFFLINE1 decision 21): MathLive announces it with a
+      // `beforeinput` of type insertLineBreak (documented), and the keyboard then closes so the answer is in view.
+      // A real Enter key raises both events; it submits once.
+      let lineBreakSubmitted = false;
+      const handleBeforeInput = (event: Event) => {
+        if ((event as InputEvent).inputType !== 'insertLineBreak' || !isPhone() || !callbacksRef.current.onSubmit) return;
+        lineBreakSubmitted = true;
+        setTimeout(() => { lineBreakSubmitted = false; }, 0);
+        callbacksRef.current.onSubmit();
+        window.mathVirtualKeyboard?.hide();
+      };
+
       const handleKeydown = (event: KeyboardEvent) => {
         if (shouldHandlePlainEnter(event)) {
           event.preventDefault();
-          callbacksRef.current.onSubmit?.();
+          if (!lineBreakSubmitted) callbacksRef.current.onSubmit?.();
           return;
         }
 
@@ -275,6 +309,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);
+      field.addEventListener('beforeinput', handleBeforeInput);
       field.addEventListener('keydown', handleKeydown);
       field.addEventListener('paste', handlePaste);
 
@@ -283,6 +318,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);
+        field.removeEventListener('beforeinput', handleBeforeInput);
         field.removeEventListener('keydown', handleKeydown);
         field.removeEventListener('paste', handlePaste);
       };
@@ -306,8 +342,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         return;
       }
 
-      configureVirtualKeyboard(keyboardLayouts);
-    }, [keyboardLayouts]);
+      configureVirtualKeyboard(keyboardLayouts, phoneExtras);
+    }, [keyboardLayouts, phoneExtras]);
 
     return (
       <math-field

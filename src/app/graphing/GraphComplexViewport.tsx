@@ -17,6 +17,7 @@ import {
   type GraphViewportV1,
 } from '../../lib/graphing';
 import { graphParameterEnvironment } from './graph-controller-support';
+import { GraphPointerGesture, gestureViewport } from './graph-pointer-gesture';
 import { useGraphComplexGpu } from './useGraphComplexGpu';
 import { useGraphMotion } from './motion/useGraphLiveLane';
 import { useGraphComplexLocusGpu } from './useGraphComplexLocusGpu';
@@ -192,6 +193,9 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const liveRef = useRef<GraphViewportV1>(viewport);
   const interactingRef = useRef(false);
   const dragRef = useRef<{ x: number; y: number; viewport: GraphViewportV1 } | null>(null);
+  // One finger or the mouse pans; two fingers pan and pinch-zoom (OFFLINE1 phone pass, graph-pointer-gesture.ts).
+  const gestureRef = useRef(new GraphPointerGesture());
+  const gestureBaseRef = useRef<GraphViewportV1 | null>(null);
   /** Counts the wheel's steps: a zoom ends when a display frame passes without a newer one. */
   const wheelStepRef = useRef(0);
   const frameRef = useRef<number | null>(null);
@@ -322,6 +326,23 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
   const commitLive = () => {
     interactingRef.current = false; onViewportChange(liveRef.current); requestPaint();
   };
+  const localPoint = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  };
+  const finishPointer = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const gesture = gestureRef.current;
+    if (!gesture.has(event.pointerId)) return;
+    if (gesture.up(event.pointerId) > 0) { gestureBaseRef.current = liveRef.current; return; }
+    const drag = dragRef.current; dragRef.current = null;
+    if (!drag) return;
+    if (interactingRef.current) { commitLive(); return; }
+    // Only a still, single press is a tap.
+    if (gesture.multiTouch || event.type === 'pointercancel') return;
+    const { frame, at } = eventFrame(event);
+    ptx.acquire(at, frame, tile && traceEvaluator && displayMode === 'domain-coloring' ? pinProbe(event) : null);
+    setTrace(pointer(event));
+  };
   const wheelRef = useRef<(event: WheelEvent) => void>(() => {});
   useLayoutEffect(() => {
     wheelRef.current = (event: WheelEvent) => {
@@ -434,29 +455,31 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       }}
       data-tile-bounds={tile ? `${tile.bounds.reMin},${tile.bounds.reMax},${tile.bounds.imMin},${tile.bounds.imMax}` : undefined}
       data-graph-dismiss-swallow=""
-      onPointerDown={(event) => { dragRef.current = { x: event.clientX, y: event.clientY, viewport: liveRef.current }; event.currentTarget.setPointerCapture(event.pointerId); }}
+      onPointerDown={(event) => {
+        const gesture = gestureRef.current;
+        gesture.down(event.pointerId, localPoint(event));
+        // Each new segment starts from the view as it is now, so adding a finger never jumps it.
+        gestureBaseRef.current = liveRef.current;
+        if (gesture.count === 1) dragRef.current = { x: event.clientX, y: event.clientY, viewport: liveRef.current };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
       onPointerMove={(event) => {
-        const drag = dragRef.current;
-        if (!drag) {
+        const drag = dragRef.current; const gesture = gestureRef.current;
+        if (!drag || !gesture.has(event.pointerId)) {
           const { frame, at } = eventFrame(event);
           if (ptx.sweep(at, frame)) return;
           setTrace(pointer(event)); return;
         }
-        const dx = (event.clientX - drag.x) / Math.max(1, event.currentTarget.clientWidth) * (drag.viewport.xMax - drag.viewport.xMin);
-        const dy = (event.clientY - drag.y) / Math.max(1, event.currentTarget.clientHeight) * (drag.viewport.yMax - drag.viewport.yMin);
-        if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4 && !interactingRef.current) return;
+        const frame = gesture.move(event.pointerId, localPoint(event));
+        if (!gesture.multiTouch && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4 && !interactingRef.current) return;
+        const base = gestureBaseRef.current;
+        if (!frame || !base) return;
         setTrace(null);
-        moveLive({ ...drag.viewport, xMin: drag.viewport.xMin - dx, xMax: drag.viewport.xMax - dx,
-          yMin: drag.viewport.yMin + dy, yMax: drag.viewport.yMax + dy });
+        moveLive(gestureViewport(base, frame,
+          { width: event.currentTarget.clientWidth, height: event.currentTarget.clientHeight }));
       }}
-      onPointerUp={(event) => {
-        const drag = dragRef.current; dragRef.current = null;
-        if (!drag) return;
-        if (interactingRef.current) { commitLive(); return; }
-        const { frame, at } = eventFrame(event);
-        ptx.acquire(at, frame, tile && traceEvaluator && displayMode === 'domain-coloring' ? pinProbe(event) : null);
-        setTrace(pointer(event));
-      }}
+      onPointerUp={finishPointer}
+      onPointerCancel={finishPointer}
 />
       : <div className="graph-complex-3d-placeholder">The 3D Riemann surface view arrives in a later Graphing milestone.</div>}
     {ptxReadout ? <output className="graph-complex-trace graph-ptx-readout" data-ptx-level={ptxReadout.level}

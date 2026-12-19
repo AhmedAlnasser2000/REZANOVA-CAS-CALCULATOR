@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (c) 2026 Ahmed Faisal Alnasser
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
+import { openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from './helpers';
+
+// OFFLINE1 (docs/architecture/app-shell/offline1-spec.md): the built app works without a network after one visit, and
+// a new version waits for the Reload button. Service workers are blocked for every other spec (playwright.config.ts).
+test.use({ serviceWorkers: 'allow' });
+
+const SW_PATH = new URL('../dist/sw.js', import.meta.url);
+
+/** The first visit: the worker installs every file of this version, then takes the page. */
+async function visitOnce(page: Page) {
+  await page.goto('/');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60_000 });
+}
+
+test('after one visit the app solves, integrates, plots and opens every workspace offline', async ({ page, context }, testInfo) => {
+  await visitOnce(page);
+  await context.setOffline(true);
+  await page.reload();
+
+  // Equation: the input binder and the solver both run from the cache.
+  const equation = page.getByTestId('new-equation-page');
+  await setMathFieldLatex(page, 'x^2=4', 'new-equation-row-1');
+  await equation.getByRole('button', { name: 'Solve', exact: true }).click();
+  const answer = page.getByTestId('new-equation-answer');
+  await expect(answer).toHaveAttribute('data-outdated', 'false', { timeout: 60_000 });
+  await expect(answer).toContainText('Answer');
+  await page.screenshot({ path: testInfo.outputPath('offline-equation.png'), fullPage: true });
+
+  // Integration: its engine's WebAssembly comes from the cache too.
+  await openWorkspaceFromMenu(page, 'New Integration');
+  const integration = page.getByTestId('new-integration-page');
+  await setMathFieldLatex(page, '\\int \\frac{1}{x^2+1}\\,dx', 'new-integration-editor');
+  await integration.getByRole('button', { name: 'Integrate', exact: true }).click();
+  await expect(integration.getByRole('heading', { name: 'Verified antiderivative' })).toBeVisible({ timeout: 30_000 });
+
+  // Graphing: a curve is sampled and drawn.
+  await openPageFromTabMenu(page, 'New Graph');
+  await expect(page.getByTestId('graph-page')).toBeVisible();
+  const field = page.locator('.graph-expression-rail math-field').last();
+  await field.evaluate((element) => {
+    const mathField = element as HTMLElement & { setValue: (value: string) => void };
+    mathField.focus();
+    mathField.setValue('x^2-4');
+    mathField.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  });
+  await expect(page.getByText('1 visible item')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('graph-viewport')).toHaveAttribute('data-scene-pending', 'false', { timeout: 30_000 });
+
+  // The pages: Guide, Notebook, History and Settings, whose Offline section says this version is saved.
+  for (const [item, testId] of [
+    ['Open Guide Page', 'guide-page'],
+    ['New Notebook', 'notebook-page'],
+    ['Open History Page', 'history-page'],
+    ['Open Settings Page', 'settings-page'],
+  ] as const) {
+    await openPageFromTabMenu(page, item);
+    await expect(page.getByTestId(testId)).toBeVisible();
+  }
+  await expect(page.getByTestId('offline-status-ready')).toContainText('Ready offline');
+  await page.getByTestId('offline-status-ready').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('offline-settings.png') });
+});
+
+test('a new version waits for Reload, and Reload starts it', async ({ page }, testInfo) => {
+  const original = readFileSync(SW_PATH, 'utf8');
+  const current = /const VERSION = "([0-9a-f]+)";/.exec(original)?.[1];
+  expect(current).toBeTruthy();
+  try {
+    await visitOnce(page);
+    await page.evaluate(() => { (window as unknown as { offlineMarker: number }).offlineMarker = 1; });
+
+    // A new build of the worker is published; the open page asks for it.
+    writeFileSync(SW_PATH, original.replace(`const VERSION = "${current}";`, 'const VERSION = "e2e0000000000001";'));
+    await page.evaluate(() => navigator.serviceWorker.getRegistration().then((registration) => registration?.update()));
+    const notice = page.getByTestId('offline-update-notice');
+    await expect(notice).toContainText('A new version of REZANOVA is ready.', { timeout: 60_000 });
+    await page.screenshot({ path: testInfo.outputPath('update-notice.png') });
+
+    // Nothing reloads by itself.
+    await page.waitForTimeout(2_000);
+    expect(await page.evaluate(() => (window as unknown as { offlineMarker?: number }).offlineMarker)).toBe(1);
+
+    // Reload hands over to the new version, then reloads this page once.
+    await Promise.all([page.waitForEvent('load'), notice.getByRole('button', { name: 'Reload' }).click()]);
+    expect(await page.evaluate(() => (window as unknown as { offlineMarker?: number }).offlineMarker)).toBeUndefined();
+    await expect(page.getByTestId('offline-update-notice')).toHaveCount(0);
+    const version = await page.evaluate(() => new Promise<string | null>((resolve) => {
+      const controller = navigator.serviceWorker.controller;
+      if (!controller) { resolve(null); return; }
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => resolve((event.data as { version?: string }).version ?? null);
+      controller.postMessage({ type: 'rezanova:version' }, [channel.port2]);
+    }));
+    expect(version).toBe('e2e0000000000001');
+  } finally {
+    writeFileSync(SW_PATH, original);
+  }
+});
+
+test('a file whose bytes are not this version\'s stops the install, and nothing is cached (spec §12)', async ({ page }) => {
+  const manifestPath = new URL('../dist/manifest.webmanifest', import.meta.url);
+  const original = readFileSync(manifestPath, 'utf8');
+  const version = /const VERSION = "([0-9a-f]+)";/.exec(readFileSync(SW_PATH, 'utf8'))?.[1];
+  expect(version).toBeTruthy();
+  const state = () => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return {
+      controlled: navigator.serviceWorker.controller !== null,
+      active: Boolean(registration?.active),
+      caches: (await caches.keys()).filter((name) => name.startsWith('rezanova-') && name !== 'rezanova-meta'),
+    };
+  });
+  try {
+    // One served file differs by a single space from the build the worker was made for.
+    writeFileSync(manifestPath, `${original} `);
+    await page.goto('/');
+    await page.waitForTimeout(8_000);
+    expect(await state()).toEqual({ controlled: false, active: false, caches: [] });
+  } finally {
+    writeFileSync(manifestPath, original);
+  }
+
+  // With the right bytes back, the same worker installs.
+  await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((all) => Promise.all(all.map((r) => r.unregister()))));
+  await visitOnce(page);
+  expect(await state()).toEqual({ controlled: true, active: true, caches: [`rezanova-${version}`] });
+});
+

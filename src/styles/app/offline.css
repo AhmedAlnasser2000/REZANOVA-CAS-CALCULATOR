@@ -1,0 +1,54 @@
+/* OFFLINE1 (docs/architecture/app-shell/offline1-spec.md): Safari's install steps and Settings → Offline. */
+
+.install-steps-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 240;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--surface-well-3);
+  backdrop-filter: var(--backdrop-scrim);
+}
+
+.install-steps-dialog {
+  width: min(420px, 100%);
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--surface-popover);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-primary);
+}
+
+.install-steps-dialog p {
+  margin: 10px 0 0;
+}
+
+.install-steps-dialog .install-steps-note {
+  color: var(--ink-muted);
+}
+
+.install-steps-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.install-steps-actions button {
+  border: 1px solid var(--border-4);
+  border-radius: 9px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.install-steps-actions button:hover {
+  background: var(--surface-tint-2);
+}
+
+.settings-page-status-stack {
+  display: grid;
+  gap: 8px;
+}

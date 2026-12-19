@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import type { VirtualKeyboardLayout } from 'mathlive';
+import type { PhoneExtra } from '../../lib/virtual-keyboard/phone-layout';
 import { buildVirtualKeyboardLayouts } from '../../lib/virtual-keyboard/layouts';
 import { createKeyboardContext } from '../../lib/virtual-keyboard/capabilities';
 
@@ -65,3 +66,10 @@ export function newEquationKeyboardLayouts(): VirtualKeyboardLayout[] {
   };
   return [...withLog10(buildVirtualKeyboardLayouts(createKeyboardContext('equation'))), logic];
 }
+
+/**
+ * The extra names Equation reads and solves, for the phone keyboard's long-press keys (OFFLINE1 decisions 23–24; each
+ * tested on the page on 2026-12-19). Not here because the solver refuses them for now: ±, ≈, ≡, ⇒, ⇔, ∈ and the set
+ * symbols, a prime, floor, ceil, min, max, gcd, lcm and sgn.
+ */
+export const EQUATION_PHONE_EXTRAS: readonly PhoneExtra[] = ['inverse-trig', 'hyperbolic', 'reciprocal-trig', 'exp', 'dot', 'imaginary', 'degree'];

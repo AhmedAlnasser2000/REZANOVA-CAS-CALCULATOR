@@ -37,9 +37,23 @@ export function renderCachedMathStaticMarkup(displayLatex: string, block: boolea
     return cachedMarkup;
   }
 
-  const markup = convertLatexToMarkup(displayLatex, { defaultMode });
+  let markup: string;
+  try {
+    markup = convertLatexToMarkup(displayLatex, { defaultMode });
+  } catch {
+    // MathLive throws on LaTeX it refuses, such as a link with a `javascript:` address. Uncaught, that error
+    // unmounted the whole app from one stored History entry (security testing, 2026-12-19; OFFLINE1 spec §11).
+    // The source is shown as text instead.
+    markup = `<span data-math-static-fallback="source">${escapeHtml(displayLatex)}</span>`;
+  }
   rememberMarkup(key, markup);
   return markup;
+}
+
+const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/gu, (character) => HTML_ESCAPES[character]);
 }
 
 export function __resetMathStaticMarkupCacheForTests() {
