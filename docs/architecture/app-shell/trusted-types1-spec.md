@@ -1,0 +1,169 @@
+# TRUSTED-TYPES1 — Trusted Types on the Web, a Policy for the Desktop App, and Supply-Chain Proof
+
+Date: 2026-12-19. Status: **design approved by the user (2026-12-19, "Approve the design"); in progress** (an app-shell gate after OFFLINE1, before W3; user decisions 14 and 18 of OFFLINE1, and the decisions below).
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-fable-5-2
+- primary_agent_family: fable-5.2
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-fable-5-2
+- recorded_by_agent_family: fable-5.2
+- attribution_basis: live
+
+## 1. Why
+
+OFFLINE1 gave the web app a strict Content-Security-Policy, and its testing found the app sound. Two gaps were left for their own gate (OFFLINE1 decisions 14 and 18):
+
+- **The desktop app has no policy at all** (`src-tauri/tauri.conf.json`: `"csp": null`). Its page can call native commands, so an injected script there could do more than in a browser. This is the larger gap.
+- **Nothing stops text from becoming page structure or code at the browser's own API** (`innerHTML`, `eval`, a worker's address). The web policy already refuses inline and foreign scripts; Trusted Types adds a second, independent lock at the point where a string is turned into HTML or code.
+
+The user also asked what other advanced measures are missing. Four are taken into this gate (decision 3).
+
+**The aim:** no text that arrives from storage, an import, the clipboard or a dependency can become running code or script-bearing HTML, on the web or on the desktop, and a download of the desktop app can be proven genuine.
+
+## 2. Decisions (user, 2026-12-19)
+
+| # | Decision | Choice |
+|---|---|---|
+| 1 | How strict | **Enforce now, guarded** ("Enforce now, guarded (Recommended)"): Trusted Types is enforced on web and desktop. Our own code uses small named policies. Library strings pass through one guarded catch-all policy that refuses anything script-like, and all text-to-code is refused. It tightens to named policies only when the native editor replaces MathLive (E0–E3). |
+| 2 | Web headers | **Style lock only** ("Style lock only (Recommended)"): only our own stylesheets may create `<style>` elements. The cross-origin isolation headers are left out, because the user plans embedding ("later we want users to embed app to their sites") and they would get in its way. |
+| 3 | Also in this gate | **Release provenance, fuzzing the Rust reader, CI supply-chain extras** (the user's selection). |
+| 4 | Embedding | **Its own later gate, EMBED:** a dedicated `/embed` page that chosen sites may frame. The full app stays unframeable (`frame-ancestors 'none'`), so nobody can trick clicks on a user's saved History and Notebook. |
+| 5 | The fuzzing tool | **`cargo-fuzz`** (user: "option 1 welcomed"): a separate fuzz crate outside the core's workspace, with a nightly compiler in its CI jobs only. A named exception to the core's "no outside libraries" and pinned-compiler rules: the package is for development only, is not a math library and never ships, and the product still builds only with the pinned compiler. Every finding becomes an ordinary test on the pinned compiler. |
+| 6 | When fuzzing runs | **Weekly deep, replay on pull requests** (user asked "what happens if we make it for every pull request? longwer?"; then "Weekly deep + replay per PR (Recommended)"): weekly, a long random run, about 30 minutes per target. On pull requests that change the reader or the engine, only the saved inputs are replayed, with no randomness, in about a minute, so a pull request fails only when it breaks an input that worked before. |
+
+**Already decided in OFFLINE1 and unchanged:** HSTS is not added now (decision 19); the desktop policy is checked on WebKitGTK (decision 14).
+
+## 3. What was measured (2026-12-19, on the merged build)
+
+- **Browser support:** Trusted Types is in Chrome 83, Firefox 148 and Safari 26 (MDN's compatibility data). Older browsers ignore the rule, and nothing breaks for them.
+- **A report-only run** of the whole app (every workspace, the keyboard) gave 122 Trusted Types reports from six sources:
+
+  | Source | Reports | How it is handled |
+  |---|---|---|
+  | MathLive writing HTML | 53 | Its documented hook (`MathfieldElement.createHTML`) covers 11 of its 25 writes. The other 14 are plain strings, so they need the catch-all policy. |
+  | React writing HTML | 34 | Our own two sites (`MathStatic.tsx`, `NotebookPrintProjection.tsx`). React passes a trusted value through unchanged. |
+  | zod's `new Function` probe | 27 | Its documented `jitless` setting turns the probe off. |
+  | Workers | 6 | Our five `new Worker(...)` sites take a trusted address. |
+  | The service worker's registration | 1 | Our one `register(...)` call takes a trusted address. |
+  | The Notebook editor (ProseMirror) | 1 | It uses the page's catch-all policy when there is one. |
+
+- **Why not named policies only:** MathLive's 14 plain writes cannot be routed without patching MathLive, which the freeze forbids (AGENTS.md).
+- **Styles:** 493 inline style attributes (React, MathLive), which stay allowed. Only Notebook creates `<style>` elements (8 times).
+- **The repository's main branch:** its ruleset requires a pull request, a review and four CI checks, but the owner role may bypass all of it "always". Pull request #121 was merged that way before its CI had finished.
+
+## 4. Design
+
+### 4.1 Trusted Types on the web
+
+**One module creates the policies before any other script runs** (`src/lib/security/trusted-types.ts`, the first import of `src/main.tsx`). Where the browser has no Trusted Types, its functions return their input unchanged.
+
+| Policy | What it may create | Rule |
+|---|---|---|
+| `rezanova-html` | HTML from our math renderer, and from MathLive's hook | The same guard as the catch-all |
+| `rezanova-script-url` | A worker's or the service worker's address | Only this origin, and only `/assets/...` or `/sw.js` |
+| `default` (the catch-all) | HTML from library strings | The guard below |
+| | Code from text (`eval`, `new Function`) | Always refused |
+| | A script address | The same rule as `rezanova-script-url` |
+
+**The guard** parses the string in a document that cannot run or load anything (`document.implementation.createHTMLDocument`), walks the result, and refuses the string if it holds:
+
+- a `script`, `iframe`, `object`, `embed`, `base`, `meta` or `link` element;
+- any attribute whose name starts with `on`;
+- a `javascript:` address in a link or source attribute, or a `srcdoc`.
+
+It parses and never matches patterns in the text, so a formula such as "once = 2" is not mistaken for an attribute, and an attribute value holding `>` cannot hide one. A refusal throws; the editor's own containment and the crash screen (OFFLINE1 §12) show what a user sees then.
+
+**The header** gains `require-trusted-types-for 'script'; trusted-types default rezanova-html rezanova-script-url`.
+
+**Small changes in our code:**
+
+- `MathStatic.tsx` and `NotebookPrintProjection.tsx` pass `rezanova-html` values;
+- `MathfieldElement.createHTML` is set to the `rezanova-html` policy (a documented MathLive setting; a named addition to the freeze's exceptions);
+- the five worker sites and the service worker's registration pass `rezanova-script-url` values;
+- zod runs with `jitless`.
+
+**When the native editor replaces MathLive** (E0–E3), the catch-all is removed and only named policies remain. This is recorded as an acceptance item of E3.
+
+### 4.2 The desktop app's policy
+
+- `src-tauri/tauri.conf.json` gets the web policy, plus only what Tauri needs: its command channel in `connect-src`, its asset protocol for images, and the local media server (127.0.0.1, behind its token) in `media-src`. Tauri adds the hashes of its own scripts.
+- `freezePrototype` is turned on, so page code cannot rewrite built-in objects.
+- **One source for both policies:** `tools/security-policy.mjs` holds the directives and writes the web header and the desktop setting. `test:ci-gate-alignment` fails if either drifts from it.
+- **Checked on WebKitGTK,** the engine the Linux desktop app runs on: every workspace opens, solves and plots, with no policy report. A WebKitGTK older than Trusted Types ignores that part.
+
+### 4.3 The style lock
+
+- `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` are added. `style-src 'self' 'unsafe-inline'` stays as the fallback for browsers that do not know the two finer rules (Safari before 26.2).
+- Notebook's 8 `<style>` elements move to stylesheets the policy allows. Its focused tests cover the change.
+
+### 4.4 A test that keeps the policy honest
+
+- `e2e/security-policy.spec.ts` serves the built app with the real policy **enforced**, opens every workspace, types on the keyboard, pastes, solves, integrates and plots, and fails on any policy report or page error.
+- It also feeds hostile strings to each policy (a script element, an `onerror` attribute, a `javascript:` link, a foreign worker address, `eval`) and expects each to be refused.
+- It joins the canaries that CI runs on every pull request.
+
+### 4.5 Release provenance (desktop)
+
+In `release-linux.yml`, for each release file:
+
+- **a build attestation** signed by GitHub (`actions/attest-build-provenance`, pinned by commit): proof that the file was built by this workflow from this commit;
+- **a `SHA256SUMS` file;**
+- **a software bill of materials** for the npm and Rust packages inside.
+
+The release job alone gets the two extra permissions it needs. `SECURITY.md` gains the two commands a user runs to verify a download.
+
+### 4.6 Fuzzing the Rust reader
+
+Random-input testing of the input reader (`rezanova-input`) and the engine's entry points, weekly, looking for crashes, hangs and runaway memory. Each finding becomes a fixed test case. It starts from the existing input corpus, and from `x^999999999 = 1`, which still runs past 60 seconds.
+
+**Tool and timing (decisions 5 and 6):**
+
+- **The tool** is `cargo-fuzz`, in a fuzz crate outside the core's workspace (its own lock file). The nightly compiler is pinned to one dated version and used only by the fuzzing jobs.
+- **Weekly:** a random run of about 30 minutes per target. New inputs that reach new code are saved to the corpus by a pull request, after review.
+- **On pull requests** that change the reader's or the engine's crates: the saved corpus is replayed, with no randomness.
+- **Limits per input:** a time limit and a memory limit, so a hang or runaway memory is reported as a finding and does not stall the job.
+
+### 4.7 CI supply-chain extras
+
+In the weekly `dependency-audit` job:
+
+- `npm audit signatures` for the app and the website (registry signatures and provenance on every installed package);
+- a static check of our workflows for unsafe patterns (zizmor, pinned to one version), also run when a workflow file changes.
+
+## 5. Approaches considered for decision 1
+
+| Approach | Today | Cost | Verdict |
+|---|---|---|---|
+| **Enforce now, guarded** | Enforced; a guarded catch-all for library strings | The catch-all is weaker than named policies | **Chosen** |
+| Report only until MathLive leaves | Nothing is refused; CI keeps the list from growing | No protection until E3 | Not chosen |
+| Patch MathLive for strict now | Named policies only | A second freeze exception, and a patch to re-verify on every MathLive update | Not chosen |
+
+## 6. Not in this gate
+
+- **EMBED** (decision 4), and with it the cross-origin isolation headers.
+- **HSTS** (OFFLINE1 decision 19).
+- **A reporting endpoint** for policy violations: it needs a collector, and sends data from users' browsers.
+- **Tauri's isolation pattern** for commands: a larger change; reconsidered if the desktop app gains commands that touch more than its own storage.
+- **For the owner, in GitHub's settings** (not something a pull request can change): in the `MAIN` ruleset, the owner role's bypass is set to "always". Changing it to "for pull requests only", or moving the four required checks into a second ruleset without a bypass, would stop unverified code reaching main even from the owner's account or a stolen token.
+
+## 7. Commits (branch `claude/trusted-types1`)
+
+1. This specification, decisions, roadmap and state records.
+2. `tools/security-policy.mjs`; the policies module; zod's setting; our seven call sites; the header. The end-to-end test.
+3. The desktop policy, `freezePrototype`, the WebKitGTK check.
+4. The style lock; Notebook's style elements.
+5. Release provenance; the CI extras.
+6. Fuzzing: the fuzz crate, its targets and corpus, the weekly run and the replay on pull requests.
+7. Evidence, AGENTS.md (the freeze's named addition), records, the pull request.
+
+## 8. Checks
+
+- Unit tests of the guard and the address rule: each hostile string refused, each kind of real MathLive markup accepted (the keyboard, the menu, a matrix, text mode).
+- The guard's cost on MathLive's busiest write, measured; a cache by string if it shows.
+- The end-to-end test of §4.4, with mutations: the guard removed, a policy name dropped from the header, a foreign worker address allowed.
+- The desktop app on WebKitGTK.
+- The repository's checks, the bundle report and the startup-closure ratchet (the policies module is in the startup path).
+- Notebook's focused tests for the style change. Its full suites, and the full CI set, run in the pull request's CI.
