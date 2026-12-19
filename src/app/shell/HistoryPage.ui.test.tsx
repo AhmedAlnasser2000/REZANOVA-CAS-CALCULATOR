@@ -225,21 +225,38 @@ describe('HistoryPage', () => {
     expect(handlers.onDeleteSelected).toHaveBeenLastCalledWith(['3', '2']);
   });
 
-  // The Guide's history/select section states both behaviours below (GUIDE6).
-  it('ticks only the drawn rows with Select visible entries and keeps ticks that a filter hides', () => {
+  // The Guide's history/select section states the behaviours below (GUIDE6; the deletion fixed in the GUIDE6 close).
+  it('ticks only the drawn rows with Select visible entries, and never deletes a tick that a filter hides', () => {
     const handlers = renderHistoryPage({
       history: Array.from({ length: 80 }, (_, index) => entry(`${index + 1}`, `row${index + 1}`)),
     });
     const drawn = screen.getAllByTestId('history-page-row').length;
     expect(drawn).toBeLessThan(80);
+    const deleteSelected = () => screen.getByRole('button', { name: historyText.actions.deleteSelected });
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select visible entries' }));
-    fireEvent.change(screen.getByPlaceholderText('Search history...'), { target: { value: 'no such row' } });
-    expect(screen.queryAllByTestId('history-page-row')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: historyText.actions.deleteSelected }));
+    expect(deleteSelected()).toBeEnabled();
 
+    // Every ticked row hidden: nothing ticked is on screen, so nothing can be deleted.
+    const search = screen.getByPlaceholderText('Search history...');
+    fireEvent.change(search, { target: { value: 'no such row' } });
+    expect(screen.queryAllByTestId('history-page-row')).toHaveLength(0);
+    expect(deleteSelected()).toBeDisabled();
+    fireEvent.click(deleteSelected());
+    expect(handlers.onDeleteSelected).not.toHaveBeenCalled();
+
+    // A filter that shows one ticked row deletes that row only; the hidden ticks stay ticked.
+    fireEvent.change(search, { target: { value: 'row80' } });
+    expect(screen.getAllByTestId('history-page-row')).toHaveLength(1);
+    fireEvent.click(deleteSelected());
     expect(handlers.onDeleteSelected).toHaveBeenCalledTimes(1);
-    expect(handlers.onDeleteSelected.mock.calls[0][0]).toHaveLength(drawn);
+    expect(handlers.onDeleteSelected).toHaveBeenLastCalledWith(['80']);
+
+    fireEvent.change(search, { target: { value: '' } });
+    expect(deleteSelected()).toBeEnabled();
+    fireEvent.click(deleteSelected());
+    expect(handlers.onDeleteSelected).toHaveBeenLastCalledWith(expect.not.arrayContaining(['80']));
+    expect(handlers.onDeleteSelected.mock.calls[1][0]).toHaveLength(drawn - 1);
   });
 
   it('opens its Guide article from the header', () => {

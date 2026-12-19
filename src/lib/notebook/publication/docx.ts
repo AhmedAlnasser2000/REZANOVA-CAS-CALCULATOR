@@ -537,7 +537,7 @@ export async function buildNotebookDocx(
   const context: RenderContext = { assets, labels: collectLabels(projection.content), mathFallbacks };
   const document = new Document({
     title: projection.title,
-    creator: 'Calcwiz Notebook',
+    creator: 'REZANOVA Notebook',
     revision: projection.source.revision,
     numbering: { config: numberingConfiguration() },
     sections: [{

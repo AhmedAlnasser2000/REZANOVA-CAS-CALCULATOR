@@ -395,7 +395,7 @@ export async function buildNotebookWebPackage(
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${escapeHtml(projection.title)}</title><link rel="stylesheet" href="styles.css"></head>
-<body><main class="cwiz-notebook"><header><h1>${escapeHtml(projection.title)}</h1>${header}</header>${body}<footer>${footer}<p>Published from Calcwiz Notebook.</p></footer></main></body></html>`;
+<body><main class="cwiz-notebook"><header><h1>${escapeHtml(projection.title)}</h1>${header}</header>${body}<footer>${footer}<p>Published from REZANOVA Notebook.</p></footer></main></body></html>`;
   const pageSize = projection.pageSetup.paperSize === 'a4' ? 'A4'
     : projection.pageSetup.paperSize === 'letter' ? 'Letter' : 'Legal';
   const margin = projection.pageSetup.marginsPt;

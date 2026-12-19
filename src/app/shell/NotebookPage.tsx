@@ -353,7 +353,7 @@ function NotebookPageContent({
 
   if (!librarySession.document && !developmentFixture) {
     const failureTitle = librarySession.openFailure?.kind === 'newer-schema'
-      ? 'Update Calcwiz to open this Notebook'
+      ? 'Update REZANOVA to open this Notebook'
       : librarySession.openFailure?.kind === 'unsupported-legacy'
         ? 'Unsupported early Notebook format'
         : librarySession.openFailure?.kind === 'damaged'

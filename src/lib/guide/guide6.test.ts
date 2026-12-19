@@ -102,7 +102,7 @@ const QUOTED: [string, string, string[]][] = [
   ['library/versions', shell + 'notebook/library/NotebookFileBackstage.tsx', ['Version History', 'Revision',
     'Up to 50 snapshots from the last 30 days are retained locally.']],
   ['library/failures', shell + 'NotebookPage.tsx', ['Save failed', 'The local copy could not be updated.', 'Retry',
-    'Export recovery copy', 'Close without saving', 'Update Calcwiz to open this Notebook', 'Unsupported early Notebook format',
+    'Export recovery copy', 'Close without saving', 'Update REZANOVA to open this Notebook', 'Unsupported early Notebook format',
     'Notebook record needs recovery', 'Local Notebook storage is unavailable', 'The original local record has not been rewritten.',
     'Open Notebook Library', 'Export raw recovery', 'not an importable .cwiznb file']],
   ['library/storage', shell + 'notebook/library/NotebookFileBackstage.tsx', ['Import .cwiznb', 'Save portable Notebook (.cwiznb)']],
@@ -292,4 +292,34 @@ it('links each Settings category and the History page to a Guide section that ex
   expect(page.match(/^ {6}id: '/gmu)).toHaveLength(Object.keys(SETTINGS_GUIDE_SECTIONS).length);
   expect(page).toContain('<GuideLink {...SETTINGS_GUIDE_SECTIONS[activeCategoryId]}');
   expect(source('src/app/shell/HistoryPage.tsx')).toContain('<GuideLink article="history" />');
+});
+
+// GUIDE6 close (owner's decision: fix the data-loss defect and the three small ones). Each check below failed on the
+// defect it names in docs/architecture/guide/guide6-audit.md.
+it('names the app REZANOVA, not its earlier name, in what Notebook shows and writes (defect 7)', () => {
+  const shown = [
+    'src/app/shell/NotebookPage.tsx',
+    'src/app/shell/notebook/library/useNotebookLibrarySession.ts',
+    'src/lib/notebook/persistence/contracts.ts',
+    'src/lib/notebook/publication/web.ts',
+    'src/lib/notebook/publication/docx.ts',
+  ];
+  for (const file of shown) expect(source(file), file).not.toMatch(/['"`][^'"`\n]*Calcwiz/u);
+  expect(source('src/app/shell/NotebookPage.tsx')).toContain("'Update REZANOVA to open this Notebook'");
+  expect(sectionText('library/failures')).toContain('Update REZANOVA to open this Notebook');
+});
+
+it('describes History Enabled without the quick history button that no longer exists (defect 5)', () => {
+  const page = source('src/app/shell/SettingsPage.tsx');
+  expect(page).not.toMatch(/quick history/iu);
+  expect(page).toContain('hint="Saved for the History page. No current workspace writes History yet."');
+});
+
+it('offers Open in Tool only for a workspace that opens: Equation (defect 6)', async () => {
+  const { NOTEBOOK_TOOL_TARGETS, canOpenNotebookToolTarget } = await import('../../app/shell/notebook/tool-targets');
+  expect(NOTEBOOK_TOOL_TARGETS.filter(target => target.live).map(target => target.id)).toEqual(['equation']);
+  expect(canOpenNotebookToolTarget('calculate')).toBe(false);
+  // AppMain opens the workspace menu for Equation and refuses every other target with its rebuilding notice.
+  expect(source('src/AppMain.tsx')).toMatch(/if \(target === 'equation'\) \{\s+requestWorkspaceCreateMenu\(\);/u);
+  expect(sectionText('write/inspector')).toContain('Calculate is being rebuilt and is marked authoring only.');
 });

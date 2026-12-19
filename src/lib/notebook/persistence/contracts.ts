@@ -329,7 +329,7 @@ export function requireDurableNotebookStoredRecordV1(value: unknown): NotebookSt
   const sourceVersion = notebookStoredRecordDocumentVersion(value);
   if (sourceVersion !== null && sourceVersion > NOTEBOOK_RICH_DOCUMENT_VERSION) {
     throw new TypeError(
-      'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer Calcwiz version.',
+      'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer REZANOVA version.',
     );
   }
   if (sourceVersion !== null && sourceVersion < NOTEBOOK_MINIMUM_DURABLE_DOCUMENT_VERSION) {

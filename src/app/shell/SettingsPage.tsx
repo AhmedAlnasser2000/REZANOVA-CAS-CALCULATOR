@@ -428,7 +428,7 @@ export function SettingsPage({
           <SettingsRow
             icon={History}
             label={settingsText.fields.historyEnabled}
-            hint="Keeps the quick history button and full History page populated."
+            hint="Saved for the History page. No current workspace writes History yet."
           >
             <ToggleControl
               label={settingsText.fields.historyEnabled}

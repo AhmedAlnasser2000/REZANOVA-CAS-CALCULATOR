@@ -57,7 +57,7 @@ export const MESSAGE_LINKS = [
   ['Save failed', GUIDE_COVERAGE.notebook.failures],
   ['Notebook record needs recovery', GUIDE_COVERAGE.notebook.failures],
   ['Local Notebook storage is unavailable', GUIDE_COVERAGE.notebook.failures],
-  ['Update Calcwiz to open this Notebook', GUIDE_COVERAGE.notebook.failures],
+  ['Update REZANOVA to open this Notebook', GUIDE_COVERAGE.notebook.failures],
   ['Unsupported early Notebook format', GUIDE_COVERAGE.notebook.failures],
   ['Portable Notebook packages are available in the desktop app', 'share/package'],
   ['History was cleared when Equation was upgraded.', GUIDE_COVERAGE.history.notices],

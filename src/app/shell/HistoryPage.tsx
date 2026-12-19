@@ -589,13 +589,21 @@ export function HistoryPage({
     setSelectedRowId(rowId);
   }, []);
 
+  // Delete Selected deletes only ticked records that the current search, workspace and date show. A tick on a
+  // record the filter hides is kept, and is never deleted unseen (GUIDE6 close: before, it was).
+  const deletableEntryIds = useMemo(() =>
+    rows
+      .filter((row): row is EntryHistoryLedgerRow => row.kind === 'entry' && selectedEntryIds.has(row.entry.id))
+      .map((row) => row.entry.id),
+  [rows, selectedEntryIds]);
+
   function deleteSelectedEntries() {
-    const ids = [...selectedEntryIds];
-    if (ids.length === 0) {
+    if (deletableEntryIds.length === 0) {
       return;
     }
-    onDeleteSelected(ids);
-    setSelectedEntryIds(new Set());
+    onDeleteSelected(deletableEntryIds);
+    const deleted = new Set(deletableEntryIds);
+    setSelectedEntryIds((currentIds) => new Set([...currentIds].filter((id) => !deleted.has(id))));
   }
 
   function handleScroll(event: UIEvent<HTMLDivElement>) {
@@ -625,7 +633,7 @@ export function HistoryPage({
           <button
             type="button"
             className="history-page-delete-selected"
-            disabled={selectedEntryIds.size === 0}
+            disabled={deletableEntryIds.length === 0}
             onClick={deleteSelectedEntries}
           >
             <Trash2 aria-hidden="true" size={16} />

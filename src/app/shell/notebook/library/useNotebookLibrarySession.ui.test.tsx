@@ -113,7 +113,7 @@ describe('Notebook library session operations', () => {
       async load(libraryId) {
         attempts += 1;
         if (attempts === 1) {
-          throw 'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer Calcwiz version.';
+          throw 'NOTEBOOK_SCHEMA_NEWER: This Notebook requires a newer REZANOVA version.';
         }
         return base.load(libraryId);
       },
