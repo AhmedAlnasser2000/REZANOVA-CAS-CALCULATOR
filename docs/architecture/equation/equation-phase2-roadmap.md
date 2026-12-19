@@ -93,7 +93,7 @@ These are place to be decided:
 - **Then W3**, real QE and parametric systems, planned in detail before it is built.
 - **The order after W1** (user, 2026-12-10): W2, W3, W4, W5, SLOWRUNS1, the native editor E0–E3, U1, U2, U3, History (H), W6, then the deep-nesting close-out.
 - **MathLive stays frozen** (AGENTS.md) until the editor replaces it; editor pains keep going into `docs/architecture/input/editor-pain-log.md`.
-- **TypeScript 7.1** waits for its stable release (user, 2026-12-10); its plan is an open question (TOOLCHAIN2).
+- **TypeScript 7.1.2** (stable, 2026-12-17) does all type-checking since 2026-12-19 (user; OFFLINE1 spec §10). TypeScript 6.0.3 stays only for typescript-eslint and the website until they accept TypeScript 7.
 - **Waiting on the user:** SPIKE1's JavaScriptCore run follows [the local-run handoff](w0a2-spike1-local-run.md); W0A-5's upstream report.
 
 ## Attribution

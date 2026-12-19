@@ -2,8 +2,9 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
+
+import { ast, withSourceFile } from './typescript-native.mjs';
 
 // Caps count code lines only (FILESIZE-CODELINES1, user decisions 2026-12-02 and 2026-12-03): comments and blank lines
 // never count, and a line holding code plus a trailing comment counts once.
@@ -33,14 +34,6 @@ const EXCLUDED_PATH_SEGMENTS = [
 ];
 
 const EXCLUDED_FILES = new Set([]);
-
-const require = createRequire(import.meta.url);
-let typescriptModule = null;
-
-function typescript() {
-  typescriptModule ??= require('typescript');
-  return typescriptModule;
-}
 
 function normalizeRepoPath(filePath) {
   return filePath.replace(/\\/g, '/').replace(/^\.\//u, '');
@@ -112,9 +105,12 @@ export function countFileLines(rootDir, repoPath) {
 
 /** Lines holding at least one TypeScript token. Comments, JSDoc, empty JSX expressions and blank lines never count. */
 function typeScriptCodeLines(text, fileName) {
-  const ts = typescript();
-  const kind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind);
+  const kind = fileName.endsWith('.tsx') ? ast.ScriptKind.TSX : ast.ScriptKind.TS;
+  return withSourceFile(fileName, text, kind, (sourceFile) => codeLinesOf(sourceFile));
+}
+
+function codeLinesOf(sourceFile) {
+  const { SyntaxKind } = ast;
   const lines = new Set();
   const mark = (start, end) => {
     const first = sourceFile.getLineAndCharacterOfPosition(start).line;
@@ -124,10 +120,10 @@ function typeScriptCodeLines(text, fileName) {
     }
   };
   const visit = (node) => {
-    if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) {
+    if (node.kind >= SyntaxKind.FirstJSDocNode && node.kind <= SyntaxKind.LastJSDocNode) {
       return; // JSDoc is a comment, though the parser exposes it as nodes.
     }
-    if (node.kind === ts.SyntaxKind.JsxExpression && !node.expression) {
+    if (node.kind === SyntaxKind.JsxExpression && !node.expression) {
       return; // {/* a JSX comment */}
     }
     const children = node.getChildren(sourceFile);
@@ -137,11 +133,11 @@ function typeScriptCodeLines(text, fileName) {
       }
       return;
     }
-    if (node.kind === ts.SyntaxKind.EndOfFileToken) {
+    if (node.kind === SyntaxKind.EndOfFile) {
       return;
     }
     const start = node.getStart(sourceFile);
-    if (node.kind === ts.SyntaxKind.JsxText) {
+    if (node.kind === SyntaxKind.JsxText) {
       let offset = start;
       for (const segment of node.getText(sourceFile).split('\n')) {
         if (segment.trim()) {

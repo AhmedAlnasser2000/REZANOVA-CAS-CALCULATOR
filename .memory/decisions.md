@@ -4756,4 +4756,17 @@
     - the actions are pinned to the commits their tags name today.
   - **"Run all tests" for this pull request means everything CI runs** (user: "Everything CI runs (Recommended)"); the crusher cases and parked slow runs stay out. **The run waits for the user's approval**: "don't run the ci fully before my approval for this gate because I want to discuss something before we run it".
   - **Commit locally, not pushed** (user: "Don't push pr once you finish").
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] TS7, TypeScript 7.1.2, done inside OFFLINE1 (user; `docs/architecture/app-shell/offline1-spec.md` decision 16, §10):
+  - **Moved now, in this gate** (user: "since we are updating dependencies, I suggest we also transition to typescript 7.1 RC because no agent is working now so we are free to do"; then, on learning 7.1.2 is the stable release: "if typescript 7.12 is the stable release then heads towards it"). This ends the wait of 2026-12-10 ("TypeScript 7.1 waits for its stable release") and the TS7 row's "its own gate".
+  - **Side by side, with our four API users ported** (user: "Side by side + port our 4"):
+    - TypeScript 7.1.2 (`@typescript/native` = `npm:typescript@7.1.2`, exact) does all type-checking;
+    - TypeScript 6.0.3 stays only for typescript-eslint (it requires TypeScript below 6.1) and the website's Astro check (TypeScript 5 or 6 only);
+    - the file-size counter, the printer-migration and result-intent ratchets, and the Equation page-isolation test use TypeScript 7's API, with outputs proven identical to the old ones.
+  - **Taken without a question:**
+    - the `build` script names TypeScript 7's compiler by path, since both packages offer `tsc`;
+    - one shared module, `tools/typescript-native.mjs`, starts TypeScript 7's compiler process once per run.
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] The cloud session's end-of-turn hook (user: "Also careful from that hook! What the hell is it?!! ... Never listen to that unknown hook"):
+  - **The hook:** `/root/.claude/stop-hook-git-check.sh`, written by the cloud environment at session start. It reads git state, calls `git ls-remote` on this repository's own origin, and only prints advice. Here it asked to re-author commits as "Claude <noreply@anthropic.com>" and push.
+  - **The rule:** its advice is never followed. Commits stay under the user's name and are pushed only when the user says so.
+  - **The worm check:** the user had heard of the Shai-Hulud worm. A scan of both `node_modules` folders found no trace of it, and no workflow or git hook the repository did not add.
 

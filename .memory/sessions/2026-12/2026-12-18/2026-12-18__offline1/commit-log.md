@@ -31,4 +31,18 @@
      - the website: astro 7.5.2 and sharp 0.35.6, 3 moderate findings left (css-what chain, accepted); its check, build and 5 tests pass.
    - **Workflows:** `upload-artifact` (v4.6.2) and `action-gh-release` (v2.6.2) pinned by commit.
    - **Not run yet:** the full CI set (decision 15) waits for the user's approval. The Notebook suites in it will cover the colour change.
+9. TS7, TypeScript 7.1.2 (spec decision 16, §10), committed locally and not pushed (user):
+   - **Install:** `@typescript/native` = `npm:typescript@7.1.2`, exact, installed with scripts off. Its publisher and tarball hashes were checked first. The lock's `devEngines` block was put back again.
+   - **Build:** `build` runs `node node_modules/@typescript/native/bin/tsc -b`; type-checking takes 2.6 s against 21.9 s.
+   - **Ported to TypeScript 7's API through `tools/typescript-native.mjs`**, each with identical outputs:
+     - `tools/file-sizes-core.mjs`: 949 files; a deliberate break changed 317;
+     - `tools/result-intent-ratchet-core.mjs`: the repository, and a copy with 589 violations;
+     - `tools/printer-migration-ratchet-core.mjs`: the checker through snapshot projects and declaration handles; a copy with 662 candidates and every origin equal; a deliberate break changed 48;
+     - `src/lib/new-equation/page-isolation.test.ts`: TypeScript 7's module resolver; 132 files reached, plus two stressed runs.
+   - **Checks:**
+     - `tsc -b` (TypeScript 7), lint, the build;
+     - `test:file-sizes`, `test:result-intent`, `test:printer-migration` and the page-isolation test;
+     - `test:ci-gate-alignment`, `test:license-headers`, `test:app-identity`, `test:offline-app`;
+     - a lock that `npm ci` accepts.
+   - **Not run yet:** the full CI set, which waits for the user's approval.
 

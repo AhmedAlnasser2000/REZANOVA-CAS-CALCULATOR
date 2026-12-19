@@ -3,11 +3,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
+
+import { ast, withSourceFile } from './typescript-native.mjs';
 
 function propertyName(node) {
   if (!node?.name) return undefined;
-  if (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) return node.name.text;
+  if (ast.isIdentifier(node.name) || ast.isStringLiteral(node.name)) return node.name.text;
   return undefined;
 }
 
@@ -40,33 +41,28 @@ export function scanResultIntent({ rootDir = process.cwd() } = {}) {
   let directSummaryAssignments = 0;
 
   for (const absolute of sourceFiles(rootDir)) {
-    const sourceFile = ts.createSourceFile(
-      absolute,
-      fs.readFileSync(absolute, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-      absolute.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-    );
     const file = path.relative(rootDir, absolute).replaceAll('\\', '/');
-
-    const visit = (node) => {
-      if (ts.isObjectLiteralExpression(node)) {
-        const properties = new Set(node.properties
-          .filter((property) =>
-            ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property))
-          .map(propertyName));
-        if (properties.has('solveSummaryText')) {
-          directSummaryAssignments += 1;
-          violations.push({
-            file,
-            line: lineOf(sourceFile, node),
-            message: 'Direct solveSummaryText assignment is forbidden; use typed solveSummaryParts.',
-          });
+    const kind = absolute.endsWith('.tsx') ? ast.ScriptKind.TSX : ast.ScriptKind.TS;
+    withSourceFile(absolute, fs.readFileSync(absolute, 'utf8'), kind, (sourceFile) => {
+      const visit = (node) => {
+        if (ast.isObjectLiteralExpression(node)) {
+          const properties = new Set(node.properties
+            .filter((property) =>
+              ast.isPropertyAssignment(property) || ast.isShorthandPropertyAssignment(property))
+            .map(propertyName));
+          if (properties.has('solveSummaryText')) {
+            directSummaryAssignments += 1;
+            violations.push({
+              file,
+              line: lineOf(sourceFile, node),
+              message: 'Direct solveSummaryText assignment is forbidden; use typed solveSummaryParts.',
+            });
+          }
         }
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(sourceFile);
+        node.forEachChild(visit);
+      };
+      visit(sourceFile);
+    });
   }
 
   return {

@@ -49,6 +49,7 @@ Phone use is also hard (user, 2026-12-18):
 | 13 | Security fixes in this gate | After the review (§9), four fixes go into this pull request: the web app's security headers, the Notebook colour check, the desktop app's Rust updates, and the tooling and website dependencies with the release actions pinned (user, 2026-12-19) |
 | 14 | Desktop CSP | The desktop app's Content Security Policy (`csp: null` in `src-tauri/tauri.conf.json`) gets its own gate, with a check in WebKitGTK (user, 2026-12-19: "Own gate with a check") |
 | 15 | Test run | "All tests" for this pull request means everything CI runs (the crusher cases and parked slow runs stay out), run only after the user approves, once a point the user raised is discussed (user, 2026-12-19) |
+| 16 | TypeScript 7 | TypeScript 7.1.2, the stable release, joins this gate (user, 2026-12-19: "since we are updating dependencies"; then "Side by side + port our 4"): it does all type-checking, and the repository's four users of TypeScript's API move to TypeScript 7's API. TypeScript 6 stays only for typescript-eslint and the website (§10) |
 
 ## 3. The service worker
 
@@ -206,4 +207,41 @@ The user asked for a review of the whole app once the gate was built. It covered
 **Deferred (decision 14):** the desktop app has no Content Security Policy (`csp: null`). Setting one needs a check that every workspace still works in WebKitGTK, so it is its own gate.
 
 **Not reachable from the cloud session:** GitHub's Dependabot alerts (the API answered 403). On 2026-12-18 GitHub reported 62 alerts on main. This review's audits stand in for them, and the alerts are to be re-read after the merge.
+
+## 10. TypeScript 7.1.2 (TS7, inside this gate; decision 16)
+
+TypeScript 7.1.2 was published on 2026-12-17. It is the stable 7.1 release that TS7 waited for (user, 2026-12-10).
+
+**Checked before installing it**, because the user had heard of a worm (Shai-Hulud) aimed at npm and GitHub:
+- **Publisher:** `microsoft1es`, the same account that published 7.0.2 and 7.1.1-rc.
+- **Package:** the same layout as those releases, with no install scripts.
+- **Download:** both tarballs match the hashes npm publishes for them.
+
+npm's signature check could not run here: the session cannot reach Sigstore.
+
+**Measured:**
+- TypeScript 7.1.2 type-checks every project in the repository with no errors in 2.6 s, against 21.9 s for TypeScript 6.0.3 (`tsc -b --force`).
+- `npm run build` takes 6 s with it, once the WebAssembly builds are cached.
+
+**Why side by side:**
+- typescript-eslint 8.76.0 still requires TypeScript below 6.1. It reads TypeScript 7 only as an optional extra, under the name `@typescript/native`.
+- The website's `@astrojs/check` accepts only TypeScript 5 or 6.
+
+So TypeScript 7.1.2 is installed as `@typescript/native` (`npm:typescript@7.1.2`, exact), and `typescript` stays at 6.0.3. The `build` script names TypeScript 7's compiler (`node node_modules/@typescript/native/bin/tsc -b`), because both packages offer a `tsc` command and npm picks one of them by link order.
+
+**Our four users of TypeScript's API now use TypeScript 7's API** (`tools/typescript-native.mjs` shares one compiler process per run):
+- **`tools/file-sizes-core.mjs`:** the code-line count behind the 1,300-line cap. Same count on all 949 TypeScript files in the repository. Removing its JSDoc rule changes 317 counts, so the comparison catches a difference.
+- **`tools/result-intent-ratchet-core.mjs`:** identical reports on the repository and on a copy of `src` with 589 planted violations.
+- **`tools/printer-migration-ratchet-core.mjs`:** this one uses the type checker. TypeScript 7 gives declarations as handles, keyed by file and node index; options come from `parseConfigFile`, since raw tsconfig strings crash the compiler's API process.
+  - Identical reports on the repository and on a stressed copy (662 result paths), with every candidate's origin and resolved text equal: 83 resolved through a declaration.
+  - With declaration lookup broken on purpose, 48 origins change.
+- **`src/lib/new-equation/page-isolation.test.ts`:** TypeScript 7's module resolver (containing directory, not file). An `import type` is now `phaseModifier === TypeKeyword`.
+  - The same 132 files are reached.
+  - Two stressed runs, which point "core" at folders the page does reach, find the same files.
+
+Names that changed in TypeScript 7's AST: `EndOfFileToken` is `EndOfFile`; `isTypeAssertionExpression` is `isTypeAssertion`; `isStringLiteralLike` is `isStringLiteralLikeNode`, with the same two kinds.
+
+**Left as is:**
+- typescript-eslint keeps TypeScript 6. It moves when its own TypeScript 7 support is stable.
+- The website keeps TypeScript 6.0.3 until Astro's checker accepts TypeScript 7.
 
