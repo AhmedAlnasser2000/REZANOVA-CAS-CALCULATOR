@@ -30,7 +30,7 @@ import {
   type GraphComplexPlaneItem, type GraphComplexPlanePath, type GraphComplexPlaneRegion, type GraphComplexPlaneRoot,
 } from './graph-complex-plane';
 import { GuideExplain } from '../shell/GuideExplain';
-import { complexMapStatus } from './graph-complex-status';
+import { complexMapStatus, complexStatusLine } from './graph-complex-status';
 
 /** A locus or root item for the complex plane: its sampled geometry, or the equation to solve. */
 export type GraphComplexPlaneInput = {
@@ -435,7 +435,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       <div aria-label="Complex map display" role="group"><button aria-pressed={displayMode === 'domain-coloring'}
         onClick={() => onDisplayModeChange('domain-coloring')} type="button">Domain color</button>
         <button aria-pressed={displayMode === 'components'} onClick={() => onDisplayModeChange('components')} type="button">2×2 components</button></div>
-      <span>{status}{tile ? `; ${colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase'}` : ''}.</span>
+      <span>{complexStatusLine(status, tile ? (colorVisionMode === 'color-vision-friendly' ? 'accessible blue-orange phase' : 'standard cyclic phase') : undefined)}</span>
       <GuideExplain message={status} scope="graphing" />
       {tile ? <span className={`graph-complex-renderer is-${gpuStatus.renderer}`} data-testid="graph-complex-renderer"
         title={gpuStatus.reason ?? 'Colours are drawn on the GPU; trace and Analyze use the precise CPU evaluation.'}>

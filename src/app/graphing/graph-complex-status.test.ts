@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { messageRoute } from '../../lib/guide/message-route';
-import { complexMapStatus } from './graph-complex-status';
+import { complexMapStatus, complexStatusLine } from './graph-complex-status';
 
 const cut = { family: 'log', from: { re: 0, im: 0 }, to: { re: -3, im: 0 } };
 
@@ -30,5 +30,14 @@ describe('complexMapStatus (GUIDE7 outside review)', () => {
       expect(messageRoute(complexMapStatus({ analyticity: 'unknown', branchCuts }), 'graphing'))
         .toEqual({ article: 'complex', section: 'counts' });
     }
+  });
+
+  it('joins the status and the phase note into one line with one full stop', () => {
+    expect(complexStatusLine('holomorphic on its domain; 1 branch cut in view', 'standard cyclic phase'))
+      .toBe('holomorphic on its domain; 1 branch cut in view; standard cyclic phase.');
+    expect(complexStatusLine('The graph could not determine the branch cuts. A cut may still be present.', 'standard cyclic phase'))
+      .toBe('The graph could not determine the branch cuts. A cut may still be present. Standard cyclic phase.');
+    expect(complexStatusLine('Enter f(z), w, or a bare z-expression.')).toBe('Enter f(z), w, or a bare z-expression.');
+    expect(complexStatusLine('2 loci')).toBe('2 loci.');
   });
 });

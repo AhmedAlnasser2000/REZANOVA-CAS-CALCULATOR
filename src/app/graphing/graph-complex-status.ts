@@ -18,3 +18,10 @@ export function complexMapStatus(tile: Pick<GraphComplexDomainTileRuntimeV1, 'an
   const cuts = `${count} branch cut${count === 1 ? '' : 's'} in view`;
   return `${tile.analyticity === 'holomorphic' ? 'holomorphic on its domain' : 'non-holomorphic'}; ${cuts}`;
 }
+
+/** The status line as drawn: the status, then the phase note when a map is shown, ending in one full stop. */
+export function complexStatusLine(status: string, phase?: string): string {
+  const ended = status.endsWith('.');
+  if (!phase) return ended ? status : `${status}.`;
+  return ended ? `${status} ${phase.charAt(0).toUpperCase()}${phase.slice(1)}.` : `${status}; ${phase}.`;
+}
