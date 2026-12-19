@@ -118,12 +118,15 @@ function ToggleControl({
   );
 }
 
+/** A number with − and + buttons, all three named after the setting they change (`label`). */
 function NumberStepper({
+  label,
   max,
   min,
   onChange,
   value,
 }: {
+  label: string;
   max?: number;
   min: number;
   onChange: (value: number) => void;
@@ -133,15 +136,16 @@ function NumberStepper({
   const increment = typeof max === 'number' ? Math.min(max, value + 1) : value + 1;
   return (
     <div className="settings-page-stepper">
-      <button type="button" onClick={() => onChange(decrement)}>-</button>
+      <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(decrement)}>-</button>
       <input
+        aria-label={label}
         type="number"
         min={min}
         max={max}
         value={value}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
       />
-      <button type="button" onClick={() => onChange(increment)}>+</button>
+      <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(increment)}>+</button>
     </div>
   );
 }
@@ -258,6 +262,7 @@ export function NotebookSettingsPanel({
         </SettingsRow>
         <SettingsRow icon={Layers} label="Default object width" hint="Points, for future floating conversions.">
           <NumberStepper
+            label="Default object width"
             min={72}
             max={720}
             value={preferences.authoring.defaultObjectWidthPt}
@@ -266,6 +271,7 @@ export function NotebookSettingsPanel({
         </SettingsRow>
         <SettingsRow icon={Layers} label="Text distance" hint="Points around floating objects.">
           <NumberStepper
+            label="Text distance"
             min={0}
             max={72}
             value={preferences.authoring.textDistancePt}
@@ -392,6 +398,7 @@ export function NotebookSettingsPanel({
       <SettingsSection title="Images" eyebrow="Notebook">
         <SettingsRow icon={Image} label="Default image width" hint="Points for future image insertions.">
           <NumberStepper
+            label="Default image width"
             min={72}
             max={720}
             value={preferences.images.defaultWidthPt}
