@@ -80,6 +80,7 @@ test('weekly workflow runs real canaries and publishes the freshness report with
   assert.match(workflow, /workspace-freshness\.txt/u);
   assert.match(workflow, /workspace-freshness\.json/u);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/u);
+  // Pinned to a full commit, with its version beside it (OFFLINE1 §9: actions are pinned by commit).
   assert.match(workflow, /actions\/upload-artifact@[0-9a-f]{40} # v7\./u);
   assert.doesNotMatch(workflow, /git (?:add|commit|push)/u);
 });
