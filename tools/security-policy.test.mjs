@@ -37,17 +37,23 @@ const BEFORE = [
   "manifest-src 'self'",
 ];
 
-test('the web policy keeps every directive it had and adds the two Trusted Types ones', () => {
+test('the web policy keeps every directive it had and adds the style lock and the two Trusted Types ones', () => {
   const text = policyText(WEB_DIRECTIVES);
   const directives = text.split('; ');
   for (const directive of BEFORE) assert.ok(directives.includes(directive), directive);
   for (const added of [
+    // The style lock: only our own stylesheet files make style elements; style attributes stay allowed.
+    "style-src-elem 'self'",
+    "style-src-attr 'unsafe-inline'",
     "require-trusted-types-for 'script'",
     'trusted-types default rezanova-html rezanova-script-url rezanova-inert',
   ]) {
     assert.ok(directives.includes(added), added);
   }
-  assert.equal(directives.length, BEFORE.length + 2);
+  assert.equal(directives.length, BEFORE.length + 4);
+  // The two finer rules follow the general one, which stays for browsers that do not know them.
+  const names = WEB_DIRECTIVES.map(([name]) => name);
+  assert.deepEqual(names.slice(names.indexOf('style-src'), names.indexOf('style-src') + 3), ['style-src', 'style-src-elem', 'style-src-attr']);
 });
 
 test('the policy never allows text to become code, and carries no isolation header', () => {

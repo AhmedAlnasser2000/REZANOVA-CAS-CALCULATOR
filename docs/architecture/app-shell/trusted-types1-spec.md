@@ -117,7 +117,19 @@ A fourth, private policy, `rezanova-inert`, only feeds the guard's own inert par
 ### 4.3 The style lock
 
 - `style-src-elem 'self'` and `style-src-attr 'unsafe-inline'` are added. `style-src 'self' 'unsafe-inline'` stays as the fallback for browsers that do not know the two finer rules (Safari before 26.2).
-- Notebook's 8 `<style>` elements move to stylesheets the policy allows. Its focused tests cover the change.
+- **The attack it stops:** markup that reaches the page, from an import or a dependency, bringing a `<style>` of its own to cover or restyle the app (a fake button over a real one, hidden text).
+- **Proven first, in both engines** (Chromium 158, WebKitGTK 2.52.6): a stylesheet made by script (`new CSSStyleSheet()`, adopted by the document) applies with no report; a `<style>` element is refused with one `style-src-elem` report; style attributes still work.
+- **What moved.** The design counted 8 `<style>` elements in Notebook; they came from three sources:
+
+  | Source | Before | Now |
+  |---|---|---|
+  | The printed page's size (`NotebookPdfExportDialog.tsx`) | a `<style media="print">` added for the print | a script-made stylesheet for print, removed after |
+  | The page layout's rules (`useNotebookPagination.tsx`) | a `<style>` in the page stage, rewritten on every layout | one script-made stylesheet, its rules replaced on every layout |
+  | The editor's base rules (Tiptap, twice: the document and the header and footer editor) | a `<style>` Tiptap adds to the page | Tiptap's documented `injectCSS: false`; the rules are in our own file, `src/styles/app/notebook-editor-base.css` |
+
+- **The helper:** `adoptSheet(target, css, media)` in `src/lib/security/sheet.ts` returns a handle with `replace(css)` and `remove()`. Where the browser has no script-made stylesheets (the test environment; no supported browser) it falls back to a `<style>` element.
+- **Unchanged for the user:** the editor's computed styles were recorded before and after and are identical. One deliberate difference: the cursor ProseMirror draws in a gap between blocks takes the text colour instead of black, which did not show on the dark page.
+- **Kept honest by** the enforced-policy test: Notebook types, lays out a page and opens its print preview with no report and no `<style>` element left on the page; a hostile `<style>` is refused while a script-made stylesheet applies.
 
 ### 4.4 A test that keeps the policy honest
 

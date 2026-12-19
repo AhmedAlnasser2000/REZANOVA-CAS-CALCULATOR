@@ -137,6 +137,21 @@ test('every workspace works under the enforced policy, with no report and no pag
   await expect(editor).toContainText('pasted words');
   expect(await page.evaluate(() => (window as Watched).__pwned)).toBeUndefined();
 
+  // The style lock: Notebook lays its pages out and sizes the printed page through stylesheets made by script,
+  // and its editor's base rules come from our own stylesheet file. No <style> element is left on the page.
+  await expect(page.getByText('Page 1 of 1')).toBeVisible();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Notebook File' }).getByRole('button', { name: /Print \/ Save as PDF/u }).click();
+  const printDialog = page.getByRole('dialog', { name: 'Print or save Notebook as PDF' });
+  await expect(page.getByTestId('notebook-print-projection')).toBeVisible();
+  await expect(page.locator('.notebook-print-page')).toHaveCount(1);
+  await printDialog.getByRole('button', { name: 'Close PDF preview' }).click();
+  await expect(printDialog).toHaveCount(0);
+  expect(await page.evaluate(() => ({
+    styleElements: document.querySelectorAll('style').length,
+    editorWraps: getComputedStyle(document.querySelector('.ProseMirror')!).whiteSpace,
+  }))).toEqual({ styleElements: 0, editorWraps: 'break-spaces' });
+
   for (const [item, testId] of [
     ['Open Guide Page', 'guide-page'],
     ['Open History Page', 'history-page'],
@@ -171,7 +186,16 @@ test("hostile strings are refused at the browser's own API", async ({ page }) =>
     const text = '1';
     document.body.insertAdjacentHTML('beforeend', '<img id="probe-image" src="/favicon.svg" onerror="window.__pwned = 1" onload="window.__pwned = 2"><script id="probe-script">window.__pwned = 3</script>');
     const image = document.getElementById('probe-image');
+    // The style lock: a <style> element that reaches the page is refused; a stylesheet made by script applies.
+    const hostileStyle = document.createElement('style');
+    hostileStyle.textContent = '#probe-image { letter-spacing: 5px }';
+    document.head.append(hostileStyle);
+    const ownSheet = new CSSStyleSheet();
+    ownSheet.replaceSync('#probe-image { text-indent: 7px }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, ownSheet];
     resolve({
+      hostileStyleApplied: image ? getComputedStyle(image).letterSpacing : null,
+      ownSheetApplied: image ? getComputedStyle(image).textIndent : null,
       evalText: attempt(() => (0, eval)(text)),
       newFunction: attempt(() => new Function(text)),
       foreignWorker: attempt(() => new Worker('https://evil.test/w.js')),
@@ -200,6 +224,8 @@ test("hostile strings are refused at the browser's own API", async ({ page }) =>
   }, 0)));
 
   expect(outcome).toEqual({
+    hostileStyleApplied: 'normal',
+    ownSheetApplied: '7px',
     evalText: 'EvalError',
     newFunction: 'EvalError',
     foreignWorker: 'TypeError',

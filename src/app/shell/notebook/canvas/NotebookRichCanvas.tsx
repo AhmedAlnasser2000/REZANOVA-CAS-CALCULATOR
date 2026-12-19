@@ -257,6 +257,8 @@ export function NotebookRichCanvas({
   }, [flushDocumentSync]);
   const editor = useEditor({
     extensions,
+    // Tiptap's base rules come from our own stylesheet (notebook-editor-base.css), not a <style> element it adds.
+    injectCSS: false,
     content: notebookDocumentToTiptap(document),
     editorProps: {
       attributes: {

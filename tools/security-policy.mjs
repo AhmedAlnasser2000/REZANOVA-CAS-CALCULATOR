@@ -18,8 +18,14 @@ export const WEB_DIRECTIVES = [
   ['default-src', ["'self'"]],
   // WebAssembly needs 'wasm-unsafe-eval'; no inline script and no eval.
   ['script-src', ["'self'", "'wasm-unsafe-eval'"]],
-  // MathLive and React set inline style attributes.
+  // The general rule, for browsers that do not know the two finer ones below (Safari before 26.2).
   ['style-src', ["'self'", "'unsafe-inline'"]],
+  // The style lock (spec §4.3): only our own stylesheet files may make style elements, so markup that reaches
+  // the page cannot bring a <style> of its own. The app's run-time CSS uses script-made stylesheets
+  // (src/lib/security/sheet.ts), which this rule does not govern.
+  ['style-src-elem', ["'self'"]],
+  // MathLive and React set inline style attributes.
+  ['style-src-attr', ["'unsafe-inline'"]],
   // Notebook images are data: and blob: URLs.
   ['img-src', ["'self'", 'data:', 'blob:']],
   ['font-src', ["'self'", 'data:']],

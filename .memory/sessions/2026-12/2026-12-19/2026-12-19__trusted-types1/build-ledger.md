@@ -3,7 +3,6 @@
 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
 
 A copy of the working ledger kept while executing `plan.md`, saved here so it survives the session's container. A "Ruling" is a choice I made where the plan left one open or was wrong; each is listed for the user in the gate's final report. Copied after Task 5; Tasks 6–9 are added as they finish.
-
 # SDD ledger — plan: .memory/sessions/2026-12/2026-12-19/2026-12-19__trusted-types1/plan.md
 
 Executor: inline (user: "You, in this session (Recommended)"; "Yes, build all nine (Recommended)"). Branch claude/trusted-types1, merged with main at fac665d4 (1b4b0925).
@@ -54,3 +53,11 @@ Task 4: complete (commits 1b4b092..94675d0, tests: bash -c 'npm run test:securit
 - Task 5: note: the real desktop app (debug build, web files embedded) started under xvfb, drew the Equation page and stayed up 30 s; picture kept in the scratchpad, not committed (images in the repository are SVG).
 - Task 5: note: a redundant check found by mutation and removed: the setter's own "is this the prototype" test (the frozen object refuses by itself).
 Task 5: complete (commits 94675d0..2194b1f, tests: bash -c 'npm run test:security-policy-source && npx vitest run src/lib/security/freeze-prototype.test.ts' → exit 0 —    Duration  195ms (import 38%, tests 34%, transform 17%, worker 10%) (log: task-5-tests.log))
+- Task 6: USER INSTRUCTION ("push the branch, not pr, so in case something happens to the container we don't lose progress"): `claude/trusted-types1` is on GitHub and is pushed after each task's commit. No pull request until the user asks.
+- Task 6: Ruling: `adoptSheet(target, css, media)` returns a handle `{ replace(css), remove() }`, not a remove function as the plan wrote — the page layout rewrites its rules on every layout, and the print sheet needs a medium — none.
+- Task 6: Ruling: where the browser has no script-made stylesheets, `adoptSheet` falls back to a `<style>` element — jsdom (the UI tests) has none; every supported browser (Safari from 16.4) does — cost if wrong: in a browser older than the app supports, with the style lock known to it, Notebook's page layout would lose its rules; no such browser exists (the lock needs Safari 26.2, far newer than 16.4).
+- Task 6: Ruling: Tiptap's base rules are written into our own file (notebook-editor-base.css) with Tiptap's documented `injectCSS: false`, rather than a hash or a nonce for its `<style>` — a nonce needs a server that makes one per response, which a static host does not have — cost if wrong: a Tiptap update that changes its base rules is not picked up; the recorded computed styles give the comparison to redo then.
+- Task 6: Ruling: the gap cursor's colour is `currentColor`, not `black` — the colour-literal gate refuses a new named colour, and black did not show on the dark page — a small visible change, reported to the user.
+- Task 6: note: the design's "8 style elements" were three sources (print page size, page layout, Tiptap's base rules for two editors).
+- Task 6: note: mutations, each caught by the enforced-policy test: Tiptap injecting again; the page layout back in a style element; `style-src-elem` dropped from the header.
+- Task 6: note: also run: e2e/notebook-page-layout, notebook-pdf-publication, notebook-floating-layout (4 tests, not in CI) and the two workspace canaries, all passing.
