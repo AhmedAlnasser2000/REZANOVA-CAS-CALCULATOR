@@ -2,7 +2,7 @@
 
 Inline investigations · 19 December 2026 · written on branch `claude/guide8`, which starts from `claude/guide7` (pull request 141, with main merged in at `ce454548`)
 
-Awaiting the owner's approval. The choices in §2 were settled in dialogs.
+Approved by the owner on 19 December 2026 ("Approve the design"), after the choices in §2 were settled in dialogs. The design's own calls (a fixed view, a picture of the parabola before it starts, no new teaching text) were approved with it.
 
 ## 1. Why
 
