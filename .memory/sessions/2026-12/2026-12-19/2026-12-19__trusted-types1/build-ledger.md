@@ -80,3 +80,9 @@ Task 7: complete (commits c71602e..0cc2fbf, tests: npm run test:ci-gate-alignmen
 - Task 8: note: `x^{999999999}=1` stops at its work limit (66 ms at 1,000,000; 5.5 s at 100,000,000); about 17 minutes by proportion at the page's default. Not a finding. FOR THE USER (Equation track): whether the default limit should be a tighter time bound.
 - Task 8: note: first random run, 10 minutes per target: 5,636,950 / 1,494,726 / 178,817 inputs, no finding.
 Task 8: complete (commits 0cc2fbf..f47ce95, tests: npm run test:ci-gate-alignment → exit 0 — CI gate alignment is valid (21 static gates plus workspace canaries). (log: task-8-tests.log))
+- Task 9: Ruling: the guard refuses raw-text elements whole (`style`, `noscript`, `textarea`, `title`, `xmp`, `noembed`, `noframes`, `plaintext`) — found by the final review: their content is read differently by context, and the guard judges one reading — cost if wrong: a library that writes `<style>` or `<textarea>` as an HTML string would lose it; the enforced-policy test shows none does today.
+- Task 9: Ruling: `test:gate` was not run; its 21 static gates were run by name, one at a time, with lint, tsc, the build and the focused suites — the user's standing instruction (the full unit, UI and browser suites run in the pull request's CI) — none.
+- Task 9: note: main's bundle was built in a throwaway folder to compare: eager JavaScript +3.11 kB raw, +1.16 kB gzip.
+- Task 9: DEFERRED MINOR: `npm run test:bundle-size` fails on main already (over its 2,200 kB cap; not in CI).
+- Task 9: DEFERRED MINOR: the release action could be replaced by `gh release`; the attestation step needs its action's commit.
+Task 9: complete (commits 7fc1d87..36e19e7, tests: npm run test:security-policy-source → exit 0 — ℹ duration_ms 148.808537 (log: task-9-tests.log))
