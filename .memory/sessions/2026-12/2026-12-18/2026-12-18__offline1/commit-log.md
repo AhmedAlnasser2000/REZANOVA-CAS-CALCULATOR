@@ -123,3 +123,10 @@
     - **Gate:** the Node rule is read from `package.json` only; one new gate test; the lock file is as npm writes it; `AGENTS.md` toolchain line.
     - **Dependabot:** `.github/dependabot.yml` (limits, exclusions from the group, ignores).
     - **Not run here:** the full CI set, the Notebook and Integration suites, the release and weekly workflows.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **NODE26** (spec §16, decisions 34–36), on `claude/node26`:
+    - **The rule:** `package.json` (`engines`, `devEngines`: `26.x`), `tools/ci-gate-alignment-core.mjs` (`NODE_VERSION_POLICY`, `assertNodeToolchain`), its tests; `@types/node` 26.6.12; README.
+    - **A session's Node:** `tools/install-node.mjs`, `tools/node-toolchain.json` (26.15.0, two hashes), `tools/install-node.test.mjs` (9 tests, run by `test:ci-gate-alignment`); `AGENTS.md` toolchain line.
+    - **Not checkable here:** Cloudflare's build Node.
