@@ -27,6 +27,14 @@ import {
   validateRepoCiGateAlignment,
   WEEKLY_AUDIT_COMMANDS,
 } from './ci-gate-alignment-core.mjs';
+import {
+  RELEASE_EVIDENCE_COMMANDS,
+  RELEASE_EVIDENCE_GLOB,
+  SIGNATURE_AUDIT_COMMAND,
+  WORKFLOW_LINT_COMMAND,
+  WORKFLOW_LINT_ONLINE_COMMAND,
+  supplyChainFixture,
+} from './ci-supply-chain-core.mjs';
 
 function fixture(overrides = {}) {
   const staticSteps = STATIC_GATE_COMMANDS.map((command) => `      - run: ${command}`).join('\n');
@@ -64,8 +72,12 @@ function fixture(overrides = {}) {
       `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${EQUATION_ENGINE_COMMAND}`,
       '  website:',
+      '  workflow-lint:',
+      `      - run: ${WORKFLOW_LINT_COMMAND}`,
     ].join('\n'),
     releaseWorkflow: [
+      'permissions:',
+      '  contents: read',
       'on:',
       '  workflow_dispatch:',
       '    inputs:',
@@ -75,12 +87,15 @@ function fixture(overrides = {}) {
       `        default: ${RELEASE_NAME_POLICY}`,
       'jobs:',
       '  linux-preview:',
+      '    permissions:',
+      '      contents: write # creates the draft release and uploads its files',
       `      - uses: ${CHECKOUT_ACTION_REF}`,
       '        with:',
       '          persist-credentials: false',
       `      - uses: ${SETUP_NODE_ACTION_REF}`,
       '        with:',
       '          node-version-file: package.json',
+      '          package-manager-cache: false',
       '      - name: Validate release tag matches app version',
       '        run: |',
       '          PACKAGE_VERSION=$(node -p "require(\'./package.json\').version")',
@@ -90,10 +105,18 @@ function fixture(overrides = {}) {
       `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       `      - run: ${PACKAGE_COMMAND}`,
+      '      - run: |',
+      ...RELEASE_EVIDENCE_COMMANDS.map((command) => `          ${command}`),
+      '      - name: Upload',
+      '        with:',
+      '          path: |',
+      `            ${RELEASE_EVIDENCE_GLOB}`,
       '      - name: Create draft GitHub prerelease',
       '        with:',
       '          draft: true',
       '          prerelease: true',
+      '          files: |',
+      `            ${RELEASE_EVIDENCE_GLOB}`,
     ].join('\n'),
     weeklyWorkflow: [
       'jobs:',
@@ -106,7 +129,13 @@ function fixture(overrides = {}) {
       '          node-version-file: package.json',
       '  dependency-audit:',
       ...WEEKLY_AUDIT_COMMANDS.map((command) => `      - run: ${command}`),
+      `      - run: ${SIGNATURE_AUDIT_COMMAND}`,
+      '      - name: website',
+      '        working-directory: website',
+      `        run: ${SIGNATURE_AUDIT_COMMAND}`,
+      `      - run: ${WORKFLOW_LINT_ONLINE_COMMAND}`,
     ].join('\n'),
+    zizmorRequirements: supplyChainFixture(PACKAGE_COMMAND).zizmorRequirements,
     dependabotConfig: [
       'version: 2',
       'updates:',
@@ -622,5 +651,19 @@ describe('CI gate alignment validation', () => {
       }
       rmSync(tempDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('supply-chain rules are part of the alignment check', () => {
+  it('rejects a release that no longer writes its checksums', () => {
+    const input = fixture();
+    input.releaseWorkflow = input.releaseWorkflow.replace(`          ${RELEASE_EVIDENCE_COMMANDS[2]}\n`, '');
+    assert.throws(() => validateCiGateAlignment(input), /Linux release workflow must run node tools\/release-checksums\.mjs/u);
+  });
+
+  it('rejects an unpinned workflow checker', () => {
+    const input = fixture();
+    input.zizmorRequirements = 'zizmor\n';
+    assert.throws(() => validateCiGateAlignment(input), /tools\/zizmor-requirements\.txt must pin zizmor/u);
   });
 });

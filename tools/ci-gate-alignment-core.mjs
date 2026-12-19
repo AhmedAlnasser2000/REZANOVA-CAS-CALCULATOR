@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readToolchain } from './install-node.mjs';
+import { assertSupplyChain } from './ci-supply-chain-core.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -382,6 +383,7 @@ export function validateCiGateAlignment({
   websiteNpmrc,
   nodeToolchain,
   nodeVersionFile,
+  zizmorRequirements,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -415,6 +417,8 @@ export function validateCiGateAlignment({
   assertPackageAgeRule(websiteNpmrc, 'website/.npmrc');
   assertWeeklyAudit(weeklyWorkflow);
   assertReleaseWorkflowPolicy(releaseWorkflow);
+  // TRUSTED-TYPES1 spec §4.5, §4.7: release evidence, registry signatures, the workflow checker.
+  assertSupplyChain({ ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand: PACKAGE_COMMAND });
 
   return {
     staticGateCount: STATIC_GATE_COMMANDS.length,
@@ -444,5 +448,6 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
     nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
     nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
+    zizmorRequirements: readFileSync(path.join(rootDir, 'tools/zizmor-requirements.txt'), 'utf8'),
   });
 }

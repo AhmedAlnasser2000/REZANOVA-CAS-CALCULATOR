@@ -47,11 +47,30 @@ Out of scope:
 ## How REZANOVA Protects You
 
 - **Your work stays on your device.** The mathematics runs locally in WebAssembly; settings, history and notebooks are stored locally.
-- **The web app** is served with a Content Security Policy that allows only its own scripts and no framing.
+- **The web app and the desktop app** run under a Content Security Policy that allows only their own scripts and no framing.
+- **Text cannot become code.** With Trusted Types enforced, a string becomes HTML or a script address only through the app's own guarded policies, so text from an import, the clipboard, storage or a dependency is not run. `eval` is refused.
+- **Markup cannot restyle the app:** only the app's own stylesheet files may create style elements.
+- **Built-in objects are frozen,** so hostile data cannot plant a property on every object (prototype pollution).
 - **Imported files are checked** before use: Notebook packages (paths, sizes, entry kinds), SVG images and text colours.
-- **Dependencies** are pinned by lock files with integrity hashes, and audited.
+- **Dependencies** are pinned by lock files with integrity hashes and audited weekly, including the registry's signatures on every installed package. Packages younger than seven days are not installed.
+- **The workflows that build the app** pin every action by commit, and are checked for unsafe patterns on every pull request.
 
-The current review and its fixes are recorded in `docs/architecture/app-shell/offline1-spec.md` (sections 9 and 11).
+The reviews and their fixes are recorded in `docs/architecture/app-shell/offline1-spec.md` (sections 9 and 11) and `docs/architecture/app-shell/trusted-types1-spec.md`.
+
+## Verifying A Download
+
+Every desktop release carries, beside the installers:
+
+- `SHA256SUMS`: the SHA-256 of each release file;
+- `sbom-npm.cdx.json` and `sbom-rust.cdx.json`: the bills of materials, listing every npm and Rust package inside (CycloneDX 1.5).
+
+Download `SHA256SUMS` into the folder that holds the installer, then run:
+
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+Each file you downloaded must be reported as `OK`. This catches a damaged or swapped file. It does not prove who built the file, since the checksums come from the same page. A signed build attestation, which does prove that, is planned for the release workflow.
 
 ## Preview Software Notice
 

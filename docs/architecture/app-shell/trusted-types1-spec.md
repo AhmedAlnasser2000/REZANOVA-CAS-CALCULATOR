@@ -147,6 +147,17 @@ In `release-linux.yml`, for each release file:
 
 The release job alone gets the two extra permissions it needs. `SECURITY.md` gains the two commands a user runs to verify a download.
 
+**Built (2026-12-19):**
+
+- **Checksums:** `tools/release-checksums.mjs` writes `release-evidence/SHA256SUMS` over every `.AppImage`, `.deb` and `.rpm` and both bills of materials, each listed by its name alone. Rehearsed on stand-in files: `sha256sum -c` passes, and fails on a changed file.
+- **Bills of materials:** `npm sbom --sbom-format cyclonedx --omit dev` (78 packages today), and `tools/rust-sbom.mjs`, which shapes `cargo metadata --locked` and the lock files' checksums into CycloneDX 1.5 with no new package (342 Rust packages today: 328 from the registry with their SHA-256, 14 of our own). It lists what the desktop crate and the core workspace reach through normal and build dependencies; the core's two check crates are listed too, though they do not ship.
+- **The evidence files** are uploaded with the workflow run and attached to the release.
+- **Permissions:** the workflow itself holds `contents: read`; only the release job holds `contents: write`.
+- **No cache in a release build** (`package-manager-cache: false`): zizmor reported that a poisoned cache could end up in the shipped files.
+- **Kept honest by** `tools/ci-supply-chain-core.mjs`, part of `npm run test:ci-gate-alignment`.
+- **Not yet built: the build attestation.** The repository rule is to pin every action by commit, and the commit of `actions/attest-build-provenance` could not be read from this session (it may read only this repository). It needs that commit from the user, or permission to read that repository. Until then `SECURITY.md` says plainly that checksums do not prove who built a file.
+- **Provable only by a release run:** the whole release workflow. No release was made in this gate.
+
 ### 4.6 Fuzzing the Rust reader
 
 Random-input testing of the input reader (`rezanova-input`) and the engine's entry points, weekly, looking for crashes, hangs and runaway memory. Each finding becomes a fixed test case. It starts from the existing input corpus, and from `x^999999999 = 1`, which still runs past 60 seconds.
@@ -164,6 +175,23 @@ In the weekly `dependency-audit` job:
 
 - `npm audit signatures` for the app and the website (registry signatures and provenance on every installed package);
 - a static check of our workflows for unsafe patterns (zizmor, pinned to one version), also run when a workflow file changes.
+
+**Built (2026-12-19):**
+
+- **Signatures:** the weekly job installs the app's and the website's packages without running their scripts, then runs `npm audit signatures` for each. Not checkable in this session (the signature service is not reachable from it); its first proof is the weekly run.
+- **The workflow checker:** `tools/run-zizmor.sh` installs zizmor 1.33.1 into a throwaway environment from `tools/zizmor-requirements.txt`, which pins the version and the SHA-256 of its files (pip refuses a file whose hash differs; checked with a wrong hash). The design said "pinned to one version"; the hash goes further.
+  - **Every pull request** (job `workflow-lint`, not only when a workflow changes: it takes seconds): offline, reading only our own files.
+  - **Weekly:** online as well, which asks GitHub about the actions we pin.
+- **What it found, and what was done:**
+
+  | Finding | Level | Done |
+  |---|---|---|
+  | The release build restored an npm cache | high | Fixed: no cache in the release workflow |
+  | `contents: write` held by the whole release workflow | high (shown only in its stricter mode) | Fixed: only the release job holds it |
+  | The runner's own `gh release` could replace `softprops/action-gh-release` | informational | Accepted for now, recorded in `.github/zizmor.yml`: the action is pinned by commit, and changing how a release is published can only be proven by a release run |
+  | No limit on concurrent runs | low (stricter mode only) | Accepted: it is about runner time, not safety |
+
+- **Checked:** the checker passes on the three workflows, and fails (exit 14) on a step added on purpose that puts a pull request's title into a shell command.
 
 ## 5. Approaches considered for decision 1
 
