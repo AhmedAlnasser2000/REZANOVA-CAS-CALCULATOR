@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { convertLatexToMarkup } from 'mathlive';
+import { trustedHtml } from '../../../../lib/security/trusted-types';
 import {
   useEffect,
   useMemo,
@@ -52,7 +53,7 @@ function PublicationMath({ inline, latex }: { inline: boolean; latex: string }) 
     <Component
       className={inline ? 'notebook-print-inline-math' : 'notebook-print-display-math'}
       data-raw-latex={latex}
-      dangerouslySetInnerHTML={{ __html: markup }}
+      dangerouslySetInnerHTML={{ __html: trustedHtml(markup) }}
     />
   ) : (
     <Component className="notebook-print-math-fallback" data-raw-latex={latex}>

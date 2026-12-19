@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { isAppleMobile, isSafari, safariMajorVersion } from '../device/apple';
+import { trustedScriptUrl } from '../security/trusted-types';
 
 /**
  * The offline web app's page side (OFFLINE1, docs/architecture/app-shell/offline1-spec.md §4): registers the service
@@ -140,7 +141,7 @@ export function startOfflineApp(target: OfflineAppHost): void {
   void keepDataWhenInstalled(target);
   const register = async () => {
     try {
-      registration = await container.register('/sw.js', { scope: '/', updateViaCache: 'none' });
+      registration = await container.register(trustedScriptUrl('/sw.js'), { scope: '/', updateViaCache: 'none' });
       set({ offlineReady: Boolean(container.controller) });
       watchForUpdates(target, registration, container);
     } catch {

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
+// First, before anything can write HTML: the page's Trusted Types policies (TRUSTED-TYPES1).
+import './lib/security/install.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/fira-sans-condensed/400.css'

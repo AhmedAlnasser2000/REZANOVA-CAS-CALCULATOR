@@ -19,6 +19,7 @@ import {
   RELEASE_NAME_POLICY,
   RELEASE_TAG_POLICY,
   SEAM_IMPACT_COMMAND,
+  SECURITY_POLICY_COMMAND,
   SETUP_NODE_ACTION_REF,
   STATIC_GATE_COMMANDS,
   UNIT_CI_COMMAND,
@@ -60,6 +61,7 @@ function fixture(overrides = {}) {
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${EQUATION_ENGINE_COMMAND}`,
       '  website:',
     ].join('\n'),
@@ -85,6 +87,7 @@ function fixture(overrides = {}) {
       '          EXPECTED_TAG="v${PACKAGE_VERSION}"',
       staticSteps,
       `      - run: ${CANARY_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       `      - run: ${PACKAGE_COMMAND}`,
       '      - name: Create draft GitHub prerelease',
@@ -259,13 +262,49 @@ describe('CI gate alignment validation', () => {
   it('rejects Linux packaging before the workspace canaries', () => {
     const input = fixture();
     input.releaseWorkflow = input.releaseWorkflow.replace(
-      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
-      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}`,
+      `      - run: ${CANARY_COMMAND}\n      - run: ${SECURITY_POLICY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}\n      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}`,
     );
 
     assert.throws(
       () => validateCiGateAlignment(input),
       /Linux release workflow must run .* before npm run tauri:build/u,
+    );
+  });
+
+  it('rejects CI whose browser job does not run the enforced security policy test after the canaries', () => {
+    const missing = fixture();
+    missing.ciWorkflow = missing.ciWorkflow.replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '');
+    assert.throws(
+      () => validateCiGateAlignment(missing),
+      /CI e2e-linux job must run npm run test:security-policy after npm run test:canaries:browser/u,
+    );
+
+    const inAnotherJob = fixture();
+    inAnotherJob.ciWorkflow = inAnotherJob.ciWorkflow
+      .replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '')
+      .replace('  e2e-linux:\n', `      - run: ${SECURITY_POLICY_COMMAND}\n  e2e-linux:\n`);
+    assert.throws(
+      () => validateCiGateAlignment(inAnotherJob),
+      /CI e2e-linux job must run npm run test:security-policy after npm run test:canaries:browser/u,
+    );
+  });
+
+  it('rejects Linux packaging without, or before, the enforced security policy test', () => {
+    const missing = fixture();
+    missing.releaseWorkflow = missing.releaseWorkflow.replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '');
+    assert.throws(
+      () => validateCiGateAlignment(missing),
+      /Linux release workflow must run npm run test:security-policy before npm run tauri:build/u,
+    );
+
+    const late = fixture();
+    late.releaseWorkflow = late.releaseWorkflow
+      .replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '')
+      .replace(`      - run: ${PACKAGE_COMMAND}\n`, `      - run: ${PACKAGE_COMMAND}\n      - run: ${SECURITY_POLICY_COMMAND}\n`);
+    assert.throws(
+      () => validateCiGateAlignment(late),
+      /Linux release workflow must run npm run test:security-policy before npm run tauri:build/u,
     );
   });
 

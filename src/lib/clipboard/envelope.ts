@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { validateSerializableMathJson } from '../display/printer/math-json';
+import { parseInert } from '../security/trusted-types';
 import {
   MATH_CLIPBOARD_HTML_ATTRIBUTE,
   MATH_CLIPBOARD_MAX_CANONICAL_BYTES,
@@ -207,11 +208,11 @@ export function parseMathClipboardHtml(html: string): MathClipboardEnvelopeResul
   if (textEncoder.encode(html).byteLength > MATH_CLIPBOARD_MAX_ENVELOPE_BYTES * 2) {
     return { ok: false, reason: 'byte-limit' };
   }
-  if (typeof DOMParser === 'undefined') {
+  if (typeof document === 'undefined') {
     return { ok: false, reason: 'invalid-envelope' };
   }
-  const document = new DOMParser().parseFromString(html, 'text/html');
-  const element = document.querySelector(`[${MATH_CLIPBOARD_HTML_ATTRIBUTE}]`);
+  // Read where the clipboard's HTML cannot run or load anything (TRUSTED-TYPES1 spec §4.1).
+  const element = parseInert(html).querySelector(`[${MATH_CLIPBOARD_HTML_ATTRIBUTE}]`);
   const encoded = element?.getAttribute(MATH_CLIPBOARD_HTML_ATTRIBUTE);
   return encoded
     ? decodeMathClipboardEnvelopeAttribute(encoded)

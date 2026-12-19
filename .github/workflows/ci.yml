@@ -132,6 +132,9 @@ jobs:
       - name: Validate app identity
         run: npm run test:app-identity
 
+      - name: Validate the security policy's single source
+        run: npm run test:security-policy-source
+
       - name: Validate the offline app's service worker rules
         run: npm run test:offline-app
 
@@ -226,6 +229,9 @@ jobs:
 
       - name: Run workspace canaries
         run: npm run test:canaries:browser
+
+      - name: Run the built app under its enforced security policy, online and offline (TRUSTED-TYPES1)
+        run: npm run test:security-policy
 
       - name: Run focused browser smoke
         run: npx playwright test e2e/history-persistence-parity.spec.ts e2e/guide-page.spec.ts --project=chromium

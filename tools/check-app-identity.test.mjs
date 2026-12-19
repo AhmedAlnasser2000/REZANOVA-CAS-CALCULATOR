@@ -46,6 +46,9 @@ test('the web app is served with its security headers, and Cloudflare reads them
   assert.deepEqual(directives.get('frame-ancestors'), ["'none'"], 'the app cannot be framed');
   assert.deepEqual(directives.get('base-uri'), ["'none'"]);
   for (const name of ['connect-src', 'worker-src']) assert.deepEqual(directives.get(name), ["'self'"], `${name} stays on this origin`);
+  // TRUSTED-TYPES1 (spec §4.1): a string becomes HTML or a script address only through a named policy.
+  assert.deepEqual(directives.get('require-trusted-types-for'), ["'script'"]);
+  assert.deepEqual(directives.get('trusted-types'), ['default', 'rezanova-html', 'rezanova-script-url', 'rezanova-inert']);
   for (const line of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin']) {
     assert.ok(headers.includes(line), line);
   }

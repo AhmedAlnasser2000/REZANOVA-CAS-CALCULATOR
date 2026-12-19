@@ -12,6 +12,9 @@ import type {
   GraphAnalysisWorkerLike,
   GraphAnalysisWorkerOutboundMessage,
 } from './analysis-worker-contract';
+import { trustedScriptUrl } from '../../security/trusted-types';
+// The worker's built address, started through the `rezanova-script-url` policy (TRUSTED-TYPES1 spec §4.1).
+import graphAnalysisWorkerUrl from './graph-analysis.worker.ts?worker&url';
 
 export const GRAPH_ANALYSIS_WORKER_HOST_ID = 'graph-analysis-worker-runtime' as const;
 export const GRAPH_ANALYSIS_FALLBACK_HOST_ID = 'graph-analysis-runtime' as const;
@@ -29,7 +32,7 @@ type Options = { createWorker?: CreateGraphAnalysisWorker; cancellationPollMs?: 
 type ActiveRun = { cancel(reason: string, hard: boolean): void };
 
 function defaultWorker(): GraphAnalysisWorkerLike {
-  return new Worker(new URL('./graph-analysis.worker.ts', import.meta.url), {
+  return new Worker(trustedScriptUrl(graphAnalysisWorkerUrl), {
     type: 'module', name: GRAPH_ANALYSIS_WORKER_HOST_ID,
   }) as GraphAnalysisWorkerLike;
 }
