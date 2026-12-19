@@ -1,6 +1,7 @@
 # RUST-CI-PERFORMANCE1: a shorter Rust core check, nothing lost
 
-**Status (2026-12-19):** G1–G3 and G5 built; G4 dropped (measured); G6 runs in the final pull request's CI. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
+**Status (2026-12-20):** complete on #140: G1–G3, G5 and G6 built and accepted; G4 dropped (measured). The `rust-core`
+check takes about 26–27 minutes from the first job's start, against 2 h 51 min on #136 main. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
 Handoff and evidence: `.memory/sessions/2026-12/2026-12-19/2026-12-19__rust-ci-performance1/`.
 
 ## 1. Why
@@ -152,6 +153,27 @@ sum to 87.5, against 171.5 for #136's single job.
 `wasm-simd`, move to `native-64`, which finished 11 min earlier; expected about 23–24 min for each of the three
 longer workers. The gate test no longer ties 32-bit native steps to a worker (that was a layout, not a rule); it
 still ties every WebAssembly check to the worker that builds its module.
+
+**Run 2** (run 50538883702, commit `f561a28d0`, every job a success): created 20:58:10, first job 2 s later,
+`rust-core` passed at 21:24:01: **25 min 49 s**. 47 named steps, each once.
+
+| Worker | Run 1 | Run 2 | Largest steps in run 2 |
+|---|---:|---:|---|
+| `native-64` | 15.4 min | 25.4 min | Integration optimized 9.37; Graphing optimized (32-bit) 7.15; Equation vectors 4.28 |
+| `native-32` | 21.3 min | 25.5 min | Integration optimized 14.59; Equation vectors 5.89; other crates unoptimized 4.01 |
+| `wasm-plain` | 23.8 min | 25.6 min | Integration parity 10.31; Graphing optimized (64-bit) 5.13; Equation parity 4.31 |
+| `wasm-simd` | 26.8 min | 24.0 min | Integration parity 11.80; Equation parity 5.24; the SIMD build 2.27 |
+
+**Variance:** the same steps ran 15–25% slower in run 2 (Integration optimized 7.98 → 9.37 and 12.18 → 14.59 min;
+Integration parity 9.17 → 10.31 and 9.30 → 11.80), as #136's own main and pull-request runs differed (2 h 51 min
+against 4 h 18 min). Even so the balanced split finished 1 min 15 s sooner, its workers within 1.6 min of each
+other; on runners as slow as run 2's, run 1's split would have taken about 32 minutes. The Rust jobs' minutes were
+87.5 in run 1 and 100.7 in run 2, against 171.5 for #136's single job.
+
+**Result:** every check runs once, on every pull request and main push, and `rust-core` passes only if all four
+workers pass: **about 26 minutes instead of 2 h 51 min (about 6.6×), under the 30-minute target in both runs**, with
+about 40–50% fewer runner minutes. What remains slow is mathematical: Integration's optimized 32-bit tests (12–15
+min) and Integration's WebAssembly parity (9–12 min per build), Integration's to speed up at its speed pass.
 
 #### Planned checks
 

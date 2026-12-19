@@ -67,5 +67,9 @@
 - **The move:** Graphing's optimized 32-bit tests to `native-64`; the 21 tool tests pass, `--all` unchanged, the four
   shares (14, 5, 14, 13) equal it; ESLint clean.
 
+- **G6 run 2** (#140, run 50538883702, commit `f561a28d0`): every job a success; workers 25.4, 25.5, 25.6 and 24.0
+  min, `rust-core` 11 s; 25 min 49 s from the first job's start to `rust-core`'s status (2 s queue). 47 distinct named
+  steps, none repeated, each worker ending with its pass line. The same steps ran 15–25% slower than in run 1.
+
 ## Not checked yet
-- Run 2, after the move, and the variance between the two runs.
+- Nothing for this milestone. Not this branch's: two Graphing browser tests that fail only on this machine (above).

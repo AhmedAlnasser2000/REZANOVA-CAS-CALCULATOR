@@ -23,5 +23,6 @@
    Rust bullet: `ee0dbb332`.
 3. G4–G5 (2026-12-19): G4 dropped with its measurement; the CI contract in the gate tests, the planted faults and
    the static validators: `4c6493a52`. Pushed with G1–G3 (owner: "yes push branch"); pull request #140.
-4. G6, the move after run 1 (2026-12-19): Graphing's optimized 32-bit tests from `wasm-simd` to `native-64`. Its hash
-   is recorded with the next commit.
+4. G6, the move after run 1 (2026-12-19): Graphing's optimized 32-bit tests from `wasm-simd` to `native-64`:
+   `f561a28d0`, pushed to #140.
+5. G6's records (2026-12-20): run 2, the variance, the result and the completion section. Pushed to #140.

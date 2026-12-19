@@ -60,3 +60,24 @@ Integration native test binaries accounted for 104m 10s and its WebAssembly pari
 ## Exit conditions
 
 No lost checks, altered mathematical results, disabled assertions, reduced configurations or weaker merge requirements. Report residual bottlenecks and any missed target honestly. Leave slow mathematical cases with Integration. No new scope decision is needed to begin the approved investigation when the owner requests it.
+
+## Completion (2026-12-20)
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+
+Taken over by Claude on 2026-12-19 at the owner's word; the plan above was followed with the owner's later choices
+(spec §2). Built on `claude/rust-ci-performance1`, pull request #140:
+- **G2:** Integration's native tests in the `vectors` profile: 20.2 min on CI for both digit sizes, against 104.
+- **G3:** four workers from one step list and a final `rust-core` that passes only if all four do.
+- **G4:** dropped after measuring that a checkout makes Cargo rebuild every crate.
+- **G5:** the contract in the gate tests; 10 of 10 planted faults caught.
+- **G6:** two CI runs: 27 min 04 s, then 25 min 49 s after one step moved to even the workers, against 2 h 51 min on
+  #136 main; every check once in both. Spec `docs/architecture/engine/rust-ci-performance1-spec.md` §4 G6.
+- **Left with Integration:** its optimized 32-bit tests and WebAssembly parity are now the longest steps, for its speed
+  pass before wiring.
