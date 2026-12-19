@@ -18,6 +18,8 @@ import { GraphThreeViewport } from './GraphThreeViewport';
 
 type Props = {
   document?: GraphDocumentV4 | null;
+  /** GUIDE8: the 2D view stays where it is (no pan or zoom); taps still trace. */
+  fixedView?: boolean;
   gpuRendering?: 'auto' | 'off';
   grid: GraphGridPolicyV1;
   itemRoutes: Readonly<Record<string, GraphTraceRouteKind>>;
@@ -42,7 +44,7 @@ type Props = {
 };
 
 export function GraphViewportHost({
-  document, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
+  document, fixedView = false, gpuRendering, grid, itemRoutes, onPaneViewChange, onSelectItem, onSizeChange, onViewportChange,
   paneView, pending, presentation, ptxAsymptotes, ptxDots, ptxStretches, ptxMirror, scene, sceneViewport, selectedItemId, viewport,
 }: Props) {
   const [fallbackReason, setFallbackReason] = useState<'context-lost' | 'unavailable' | null>(null);
@@ -77,6 +79,7 @@ export function GraphViewportHost({
     /> : null}
     {useSvg ? <GraphSvgViewport
       document={document}
+      fixedView={fixedView}
       gpuRendering={gpuRendering}
       grid={grid}
       itemRoutes={itemRoutes}

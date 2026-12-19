@@ -971,6 +971,12 @@
   user-select: none;
 }
 
+/* GUIDE8: the Guide's live graph holds its view; a finger scrolls the article over it and a tap traces. */
+.graph-svg-viewport.is-fixed-view {
+  cursor: default;
+  touch-action: pan-y;
+}
+
 .graph-svg-viewport,
 .graph-svg-viewport * {
   -webkit-user-drag: none;

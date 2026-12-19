@@ -384,6 +384,47 @@ describe('GraphSvgViewport', () => {
     expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
   });
 
+  it('holds the view fixed: a drag and a wheel leave the viewport unchanged, and a tap still traces (GUIDE8)', async () => {
+    const onViewportChange = vi.fn();
+    render(
+      <GraphSvgViewport
+        fixedView
+        itemRoutes={{ 'explicit-x': 'explicit-x', points: 'point-set' }}
+        onSizeChange={vi.fn()}
+        onViewportChange={onViewportChange}
+        pending={false}
+        scene={scene}
+        viewport={viewport}
+      />,
+    );
+    const host = screen.getByTestId('graph-viewport');
+    expect(host).toHaveClass('is-fixed-view');
+    Object.defineProperty(host, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    const geometry = () => document.querySelector('.graph-svg-sampled-geometry')?.getAttribute('transform');
+    await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
+    const before = geometry();
+    // A drag away from every curve pans nothing.
+    fireEvent.pointerDown(host, { button: 0, clientX: 100, clientY: 100, pointerId: 21 });
+    for (let index = 1; index <= 10; index += 1) {
+      fireEvent.pointerMove(host, { clientX: 100 + index * 6, clientY: 100 + index * 3, pointerId: 21 });
+    }
+    await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
+    expect(geometry()).toBe(before);
+    fireEvent.pointerUp(host, { clientX: 160, clientY: 130, pointerId: 21 });
+    // The wheel is left to the page, so the article scrolls over the graph.
+    expect(fireEvent.wheel(host, { clientX: 200, clientY: 160, deltaY: -24 })).toBe(true);
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    expect(onViewportChange).not.toHaveBeenCalled();
+    expect(host).not.toHaveAttribute('data-interacting');
+    // A tap on a point still traces it.
+    fireEvent.pointerDown(host, { button: 0, clientX: 528, clientY: 200, pointerId: 22 });
+    fireEvent.pointerUp(host, { clientX: 528, clientY: 200, pointerId: 22 });
+    expect(screen.getByRole('status')).toHaveTextContent('(1, 2)');
+    expect(onViewportChange).not.toHaveBeenCalled();
+  });
+
   it('uses the wider touch target to lock a nearby point without changing drag behavior', () => {
     render(
       <GraphSvgViewport

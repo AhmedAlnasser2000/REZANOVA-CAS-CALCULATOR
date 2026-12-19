@@ -12,8 +12,9 @@ The Guide explains each graph example in words and offers Open in New Tab. A rea
 
 1. **The live example:** a small editable graph in the article: the example's rows, editable; the slider for its parameter; the graph. Not chosen: slider only; the whole Graph page.
 2. **Scope, after it was clear the Guide shows no result pictures today:** the parabola ("From two crossings to one touch") becomes live; the other eight 2D graph examples get a drawn picture of their result. Not chosen: the parabola live only; all nine live. (An earlier answer, all nine live, was replaced by this one.)
-3. **How the live graph is built:** a compact Guide component made from the Graph page's own parts; the Graph page is untouched. Not chosen: the Graph page in a compact mode; a shared Graph core refactored out of the page.
+3. **How the live graph is built:** a compact Guide component made from the Graph page's own parts; the Graph page is otherwise untouched (decision 5). Not chosen: the Graph page in a compact mode; a shared Graph core refactored out of the page.
 4. **Still in force from earlier gates:** the investigation-style rewrites (the outside review's pilots) wait for GUIDE9; GUIDE8 adds no new teaching text beyond what its controls need.
+5. **The slider's motion, decided after approval:** the Graph page's slider-motion wiring (about 55 lines: live values, the live lane, its subscription, the live picture's hand-back and saving the real view) moves unchanged into a shared hook, `useGraphPageMotion`, used by the Graph page and the live graph ("Move it to a shared hook"). Not chosen: a copy of the wiring in the Guide. This is the Graph page's one change.
 
 ## 3. What exists today
 
@@ -81,7 +82,7 @@ The Guide explains each graph example in words and offers Open in New Tab. A rea
 ## 6. Constraints
 
 - The repository's rules: the file size cap and licence headers; theme tokens only; Trusted Types (no raw HTML writes); the MathLive freeze (the rows use the existing math editor; no new MathLive importers); SVG images only; stable Guide IDs; screenshots are evidence for the owner, not committed.
-- Graphing behaviour is unchanged: no Graph page refactor, no new sampling path.
+- Graphing behaviour is unchanged: no new sampling path; the Graph page's one change is decision 5's shared hook, moved without changing behaviour.
 - Local runs: focused tests by name; never the crusher cases, Notebook's or Integration's full suites; the static gates one by one.
 
 ## 7. Not in GUIDE8
