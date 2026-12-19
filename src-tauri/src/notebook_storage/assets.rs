@@ -3,7 +3,6 @@
 
 use super::model::{validate_asset_metadata, NotebookAssetMetadataV1};
 use quick_xml::{
-    encoding::Decoder,
     events::{BytesStart, Event},
     Reader, XmlVersion,
 };
@@ -15,8 +14,19 @@ const SVG_MAX_ATTRIBUTES: usize = 500_000;
 const SVG_MAX_DEPTH: usize = 256;
 const RASTER_MAX_PIXELS: u64 = 100_000_000;
 
+/// Lowercase hexadecimal, two digits a byte: the form every stored hash has.
+pub fn hex_lower(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        hex.push(DIGITS[usize::from(byte >> 4)] as char);
+        hex.push(DIGITS[usize::from(byte & 0x0f)] as char);
+    }
+    hex
+}
+
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    hex_lower(&Sha256::digest(bytes))
 }
 
 fn contains_unsafe_css_url(value: &str) -> bool {
@@ -55,7 +65,6 @@ fn contains_unsafe_svg_text(value: &str) -> bool {
 
 fn validate_svg_element(
     element: &BytesStart<'_>,
-    decoder: Decoder,
     element_count: &mut usize,
     attribute_count: &mut usize,
     saw_svg: &mut bool,
@@ -65,7 +74,7 @@ fn validate_svg_element(
         return Err("Notebook SVG exceeds the element complexity budget.".into());
     }
     let local_name = element.local_name();
-    let name = String::from_utf8_lossy(local_name.as_ref()).to_ascii_lowercase();
+    let name = local_name.as_ref().to_ascii_lowercase();
     *saw_svg |= name == "svg";
     if matches!(
         name.as_str(),
@@ -91,9 +100,9 @@ fn validate_svg_element(
         if *attribute_count > SVG_MAX_ATTRIBUTES {
             return Err("Notebook SVG exceeds the attribute complexity budget.".into());
         }
-        let key = String::from_utf8_lossy(attribute.key.as_ref()).to_ascii_lowercase();
+        let key = attribute.key.as_ref().to_ascii_lowercase();
         let value = attribute
-            .decoded_and_normalized_value(XmlVersion::Implicit1_0, decoder)
+            .normalized_value(XmlVersion::Implicit1_0)
             .map_err(|error| format!("Notebook SVG attribute is invalid: {error}"))?
             .to_ascii_lowercase();
         if key.starts_with("on")
@@ -128,7 +137,6 @@ fn validate_svg(bytes: &[u8]) -> Result<(), String> {
             Event::Start(element) => {
                 validate_svg_element(
                     &element,
-                    reader.decoder(),
                     &mut element_count,
                     &mut attribute_count,
                     &mut saw_svg,
@@ -141,7 +149,6 @@ fn validate_svg(bytes: &[u8]) -> Result<(), String> {
             Event::Empty(element) => {
                 validate_svg_element(
                     &element,
-                    reader.decoder(),
                     &mut element_count,
                     &mut attribute_count,
                     &mut saw_svg,
@@ -151,10 +158,9 @@ fn validate_svg(bytes: &[u8]) -> Result<(), String> {
                 depth = depth.saturating_sub(1);
             }
             Event::GeneralRef(reference) => {
-                let name = reference
-                    .decode()
-                    .map_err(|_| "Notebook SVG entity reference is invalid.".to_string())?;
-                if !matches!(name.as_ref(), "lt" | "gt" | "amp" | "apos" | "quot")
+                // The reader hands over text as UTF-8 already (quick-xml 0.42); the raw name is judged.
+                let name: &str = &reference;
+                if !matches!(name, "lt" | "gt" | "amp" | "apos" | "quot")
                     && reference.resolve_char_ref().ok().flatten().is_none()
                 {
                     return Err("Notebook SVG contains an external entity reference.".into());
@@ -164,18 +170,12 @@ fn validate_svg(bytes: &[u8]) -> Result<(), String> {
                 return Err("Notebook SVG contains executable or external XML content.".into());
             }
             Event::Text(text) => {
-                let value = text
-                    .decode()
-                    .map_err(|error| format!("Notebook SVG text is invalid: {error}"))?;
-                if contains_unsafe_svg_text(&value) {
+                if contains_unsafe_svg_text(&text) {
                     return Err("Notebook SVG contains executable or external CSS content.".into());
                 }
             }
             Event::CData(text) => {
-                let value = text
-                    .decode()
-                    .map_err(|error| format!("Notebook SVG CDATA is invalid: {error}"))?;
-                if contains_unsafe_svg_text(&value) {
+                if contains_unsafe_svg_text(&text) {
                     return Err("Notebook SVG contains executable or external CSS content.".into());
                 }
             }
@@ -396,3 +396,7 @@ pub fn validate_asset_bytes(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "assets_tests.rs"]
+mod assets_tests;
