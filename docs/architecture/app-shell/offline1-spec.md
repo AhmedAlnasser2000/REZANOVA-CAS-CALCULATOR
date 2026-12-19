@@ -68,6 +68,8 @@ Phone use is also hard (user, 2026-12-18):
 | 32 | Dependabot's first run | Tidy it up: fix its settings and redo the worthwhile updates in one pull request (user, 2026-12-19, on seeing ten update pull requests at once: "what is this!!!! what should i merge! it is very chaotic"; then "Tidy up updates") |
 | 33 | The Node rule in the lock file | CI reads the Node rule from `package.json` only; the lock file is taken as npm writes it (user, 2026-12-19: "Check package.json only (Recommended)") |
 | 34 | Node 26 | Its own pull request, next; this tidy-up stays on Node 24 (user, 2026-12-19: "why node 24 not node 26? tell me"; then "Own pull request, next (Recommended)") |
+| 35 | How a session gets Node 26 | A script in the repository downloads the exact pinned version, checks its SHA-256 and unpacks it outside the repository (user, 2026-12-19: "A script in the repo (Recommended)") |
+| 36 | When Node 26 is built | Now, before TRUSTED-TYPES1 (user, 2026-12-19: "Merged let's plan and decide for node26"; then "Build it now (Recommended)") |
 
 ## 3. The service worker
 
@@ -539,3 +541,32 @@ OFFLINE1 (§12) switched Dependabot on for npm and cargo. Its first run opened t
 - Rust: 83 desktop tests (79 before, 4 new), `cargo fmt` clean; six mutations of the ported code each fail a test.
 - **Run by mistake, and what it showed:** `npm run test:gate` is not only the static gates; it goes on to the whole unit suite, the whole UI suite and every end-to-end file, which the user had said not to run locally without approval. It was cut off by a time limit during the end-to-end files. Before that: 1456 unit tests and 349 UI tests passed on the updated packages. Of the 92 end-to-end tests it reached (of 220), three Graphing ones failed: `graphing-gpu-complex.spec.ts:21`, `graphing-minimum-visible.spec.ts:74` (expects the selection colour as `rgba(85, 152, 255, .38)`; the build writes `#5598ff61`) and `graphing-ptx2.spec.ts:76` (no dots drawn). All three fail the same way on main's packages in this container, and CI runs none of those files, so they are not from this work. They are left as found.
 - **Not run here:** the release and weekly workflows; the desktop clipboard test, which needs a display and is not in CI's set; the end-to-end files after the cut-off.
+
+## 16. NODE26 (2026-12-19, decisions 34–36; by Claude Fable 5.2)
+
+### Why
+
+Node builds and tests the app; users never run it. The repository was pinned to Node 24 in August 2026, when that was the newest long-term-support line. Node 26 became one on 2026-10-28 and is supported a year longer (to April 2029; Node 24 to April 2028).
+
+### The change
+
+- **The rule:** `package.json`'s `engines` and fail-closed `devEngines` say `26.x`; the CI gate's policy constant and its tests follow. CI reads the version from `package.json`, so no workflow changes.
+- **The types:** `@types/node` 26.6.12. Dependabot still does not propose its major updates; they move by hand with the rule.
+- **README** names Node 26.
+
+### A session's Node (decision 35; `tools/install-node.mjs`, `tools/node-toolchain.json`)
+
+npm refuses any Node but 26, and the cloud containers agents work in ship Node 22 and 24. So:
+
+- `export PATH="$(node tools/install-node.mjs):$PATH"`, once per session. It runs on whatever Node the machine has.
+- It downloads the exact version in `tools/node-toolchain.json` from nodejs.org and **checks the archive against the SHA-256 pinned in that file before unpacking anything**. The attack this stops: a tampered or swapped download. A hash fetched from the same server would not stop it; a hash in the repository does.
+- It unpacks beside the final place and moves the result in whole, under `~/.cache/rezanova-node`, outside the repository. A second run downloads nothing.
+- **Pinned now:** Node 26.15.0 (released 2026-12-07, so older than the 7 days the repository asks of npm packages), for `linux-x64` and `linux-arm64`. Other machines are told to install Node themselves.
+- **Held by the gate:** `test:ci-gate-alignment` fails if the pinned version leaves the Node rule or loses a hash, and it now runs the script's own tests.
+
+### Checks
+
+- **The script:** 9 tests, written first; six mutations each fail one (hash never checked, hash compared loosely, missing `bin/node` accepted, always downloading again, any machine accepted, uppercase hash accepted). Run for real on the container's Node 22 and Node 24: about 3 seconds, and the second run reuses the first.
+- **The gate:** 28 tests in `test:ci-gate-alignment` (19 gate tests, 1 new; 9 of the script).
+- **On Node 26.15.0:** build, `tsc -b`, lint with 0 errors; 14 named static gates; 72 focused unit tests, 243 focused UI tests, 83 desktop Rust tests; 12 end-to-end tests (phone keyboard and offline app); the website's check, build and 5 tests.
+- **Not run here:** the full unit, UI and end-to-end suites (CI runs its set). **Not checkable here:** which Node Cloudflare's build uses; the pull request's preview build shows it.
