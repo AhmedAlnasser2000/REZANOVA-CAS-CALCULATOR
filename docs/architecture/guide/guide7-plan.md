@@ -2,7 +2,7 @@
 
 Cross-links and acceptance · 19 December 2026 · written against `main` at `c77c4b2e` (after #139, the Guide reference and GUIDE6) on branch `claude/guide7`
 
-Drafted for the owner's approval. Nothing is built until he approves it.
+Approved by the owner on 19 December 2026 ("Approve the design"), after he settled the six choices below in dialogs.
 
 ## 1. Why
 
