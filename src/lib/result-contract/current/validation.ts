@@ -12,7 +12,7 @@ import { checkEquationPrimary, InvalidEquationPrimary } from './equation-schema'
 import { checkIntegrationPrimary, checkIntegrationRestrictions } from './integration-schema';
 import { checkSpecialExpression } from './special-schema';
 
-export type CanonicalResultValidationResult =
+type CanonicalResultValidationResult =
   | { ok: true; validated: { value: CanonicalResultDocument; nodeCount: number; depth: number;
       byteLength: number; mathValueCount: number } }
   | { ok: false; failure: CanonicalResultValidationFailure };

@@ -3,7 +3,7 @@
 
 import type { HistoryEntry, PendingHistoryTicket } from '../types/calculator';
 
-export type HistoryLaunchRow =
+type HistoryLaunchRow =
   | {
       kind: 'entry';
       entry: HistoryEntry;

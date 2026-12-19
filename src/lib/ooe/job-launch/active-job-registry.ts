@@ -7,9 +7,9 @@ import type {
   OoeTraceEvent,
 } from '../bridge-schema/ooe-bridge';
 
-export const DEFAULT_OOE_RECENT_JOB_LIMIT = 50;
+const DEFAULT_OOE_RECENT_JOB_LIMIT = 50;
 
-export type OoeActiveJobStatus =
+type OoeActiveJobStatus =
   | 'started'
   | 'cancelRequested'
   | 'completed'
@@ -18,15 +18,15 @@ export type OoeActiveJobStatus =
   | 'cancelled'
   | 'failed';
 
-export type OoeCancellationRequester = 'internal' | 'user' | 'system' | 'test';
+type OoeCancellationRequester = 'internal' | 'user' | 'system' | 'test';
 
-export type OoeCancellationRequest = {
+type OoeCancellationRequest = {
   requestedAt: number;
   requestedBy: OoeCancellationRequester;
   reason?: string;
 };
 
-export type OoeActiveJobRecord = {
+type OoeActiveJobRecord = {
   registryId: string;
   sequence: number;
   job: OoeJobIdentity;

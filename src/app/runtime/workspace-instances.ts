@@ -18,12 +18,12 @@ import {
   renameGraphWorkspaceSessionState,
 } from '../graphing/graph-workspace-session';
 
-export type { WorkspaceInstanceId, WorkspaceInstanceRuntimeContext };
+export type { WorkspaceInstanceId };
 /** Every workspace is a page since OLD-CODE-REMOVAL removed the calculator shell's modes (2026-12-04). */
 export type WorkspaceKind = AppPageWorkspaceKind;
 
 export type WorkspaceInstanceStateSlot = Readonly<Record<string, unknown>> | null;
-export type WorkspaceInstanceTitleSource = 'default' | 'custom';
+type WorkspaceInstanceTitleSource = 'default' | 'custom';
 
 export type WorkspaceInstance = {
   id: WorkspaceInstanceId;
@@ -41,7 +41,7 @@ export type WorkspaceInstance = {
   surfaceState: WorkspaceInstanceStateSlot;
 };
 
-export type WorkspaceInstancesState = {
+type WorkspaceInstancesState = {
   activeInstanceId: WorkspaceInstanceId;
   instances: WorkspaceInstance[];
   nextOrder: number;
@@ -71,11 +71,11 @@ function resolveFactoryOptions(options: WorkspaceInstanceFactoryOptions = {}) {
   };
 }
 
-export function defaultWorkspaceInstanceTitle(workspaceKind: WorkspaceKind) {
+function defaultWorkspaceInstanceTitle(workspaceKind: WorkspaceKind) {
   return appPageWorkspaceTitle(workspaceKind);
 }
 
-export function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind) {
+function resolveWorkspaceInstanceCompartment(workspaceKind: WorkspaceKind) {
   if (workspaceKind === 'new-integration') return {compartmentId: 'calculus' as CompartmentId, compartmentLabel: 'Calculus', surfaceLabel: 'New Integration'};
   if (workspaceKind === 'new-equation') return { compartmentId: 'equation' as CompartmentId, compartmentLabel: 'Equation', surfaceLabel: 'Equation' };
 

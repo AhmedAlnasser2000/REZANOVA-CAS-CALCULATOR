@@ -2,8 +2,6 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 export type {
-  ExactPolynomial,
-  ExactPolynomialDivisionResult,
   ExactScalar,
 } from './polynomial-core/index';
 export {
@@ -23,14 +21,12 @@ export {
   exactPolynomialToLatex,
   exactPolynomialToNode,
   exactScalarEquals,
-  exactScalarIsZero,
   exactScalarToNumber,
   getExactPolynomialCoefficient,
   makeMonicExactPolynomial,
   multiplyExactPolynomials,
   multiplyExactScalars,
   negateExactScalar,
-  normalizeExactPolynomial,
   normalizeExactScalar,
   parseExactPolynomial,
   primitiveExactPolynomial,

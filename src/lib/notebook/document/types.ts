@@ -4,9 +4,9 @@
 import type { NotebookWorkspaceTarget } from '../types';
 
 export const NOTEBOOK_RICH_DOCUMENT_VERSION = 14 as const;
-export const NOTEBOOK_MEDIA_WIDTH_PERCENT_MIN = 10;
-export const NOTEBOOK_MEDIA_WIDTH_PERCENT_MAX = 100;
-export const NOTEBOOK_MEDIA_WIDTH_PERCENT_PRECISION = 3;
+const NOTEBOOK_MEDIA_WIDTH_PERCENT_MIN = 10;
+const NOTEBOOK_MEDIA_WIDTH_PERCENT_MAX = 100;
+const NOTEBOOK_MEDIA_WIDTH_PERCENT_PRECISION = 3;
 export const NOTEBOOK_FONT_SIZE_MIN = 50;
 export const NOTEBOOK_FONT_SIZE_MAX = 249;
 
@@ -79,7 +79,7 @@ export function isNotebookMediaWidthPercent(value: unknown): value is number {
     && Math.abs(value - normalizeNotebookMediaWidthPercent(value)) <= 1e-9;
 }
 
-export type NotebookRichDocumentVersion = typeof NOTEBOOK_RICH_DOCUMENT_VERSION;
+type NotebookRichDocumentVersion = typeof NOTEBOOK_RICH_DOCUMENT_VERSION;
 export type NotebookTextAlignment = typeof NOTEBOOK_TEXT_ALIGNMENTS[number];
 export type NotebookLineSpacing = typeof NOTEBOOK_LINE_SPACINGS[number];
 export type NotebookParagraphSpacePt = typeof NOTEBOOK_PARAGRAPH_SPACES_PT[number];
@@ -91,9 +91,9 @@ export type NotebookImagePlacement = typeof NOTEBOOK_IMAGE_PLACEMENTS[number];
 export type NotebookImageRotation = number;
 export type NotebookPaperSize = typeof NOTEBOOK_PAPER_SIZES[number];
 export type NotebookPageOrientation = typeof NOTEBOOK_PAGE_ORIENTATIONS[number];
-export type NotebookPageNumberPosition = typeof NOTEBOOK_PAGE_NUMBER_POSITIONS[number];
-export type NotebookObjectReference = typeof NOTEBOOK_OBJECT_REFERENCES[number];
-export type NotebookObjectWrap = typeof NOTEBOOK_OBJECT_WRAPS[number];
+type NotebookPageNumberPosition = typeof NOTEBOOK_PAGE_NUMBER_POSITIONS[number];
+type NotebookObjectReference = typeof NOTEBOOK_OBJECT_REFERENCES[number];
+type NotebookObjectWrap = typeof NOTEBOOK_OBJECT_WRAPS[number];
 export type NotebookPageMarginsPt = {
   top: number;
   right: number;
@@ -115,12 +115,12 @@ export type NotebookLegacyHeaderFooterSettings = {
     startAt: number;
   };
 };
-export type NotebookPageNumberNode = {
+type NotebookPageNumberNode = {
   type: 'pageNumber';
   marks?: NotebookRichMark[];
 };
 export type NotebookRunningMatterInlineNode = NotebookRichTextNode | NotebookPageNumberNode;
-export type NotebookRunningMatterParagraph = {
+type NotebookRunningMatterParagraph = {
   type: 'paragraph';
   content?: NotebookRunningMatterInlineNode[];
 };
@@ -145,7 +145,7 @@ export type NotebookParagraphFormat = {
   spaceAfterPt?: NotebookParagraphSpacePt;
   leftIndentPt?: NotebookParagraphLeftIndentPt;
 };
-export type NotebookObjectTextDistancePt = {
+type NotebookObjectTextDistancePt = {
   top: number;
   right: number;
   bottom: number;
@@ -195,7 +195,7 @@ export type NotebookRichTextNode = {
   marks?: NotebookRichMark[];
 };
 
-export type NotebookInlineMathNode = {
+type NotebookInlineMathNode = {
   type: 'inlineMath';
   id: string;
   sourceText: string;
@@ -205,14 +205,14 @@ export type NotebookInlineMathNode = {
 
 export type NotebookInlineNode = NotebookRichTextNode | NotebookInlineMathNode;
 
-export type NotebookParagraphNode = {
+type NotebookParagraphNode = {
   type: 'paragraph';
   id: string;
   format?: NotebookParagraphFormat;
   content?: NotebookInlineNode[];
 };
 
-export type NotebookHeadingNode = {
+type NotebookHeadingNode = {
   type: 'heading';
   id: string;
   level: 1 | 2 | 3;
@@ -220,7 +220,7 @@ export type NotebookHeadingNode = {
   content?: NotebookInlineNode[];
 };
 
-export type NotebookDisplayMathNode = {
+type NotebookDisplayMathNode = {
   type: 'displayMath';
   id: string;
   label?: string;
@@ -242,13 +242,13 @@ export type NotebookEvidenceNode = {
   objectPlacement?: NotebookObjectPlacement;
 };
 
-export type NotebookDividerNode = {
+type NotebookDividerNode = {
   type: 'horizontalRule';
   id: string;
   objectPlacement?: NotebookObjectPlacement;
 };
 
-export type NotebookPageBreakNode = {
+type NotebookPageBreakNode = {
   type: 'pageBreak';
   id: string;
 };
@@ -260,7 +260,7 @@ export type NotebookImageCrop = {
   height: number;
 };
 
-export type NotebookImageNode = {
+type NotebookImageNode = {
   type: 'imageFigure';
   id: string;
   assetId: string;
@@ -285,23 +285,23 @@ export type NotebookListItemNode = {
   content: NotebookRichBlockNode[];
 };
 
-export type NotebookBulletListNode = {
+type NotebookBulletListNode = {
   type: 'bulletList';
   id: string;
   style?: NotebookBulletStyle;
   content: NotebookListItemNode[];
 };
 
-export type NotebookOrderedListNode = {
+type NotebookOrderedListNode = {
   type: 'orderedList';
   id: string;
   style?: NotebookOrderedStyle;
   content: NotebookListItemNode[];
 };
 
-export type NotebookListNode = NotebookBulletListNode | NotebookOrderedListNode;
+type NotebookListNode = NotebookBulletListNode | NotebookOrderedListNode;
 
-export type NotebookSemanticNode = {
+type NotebookSemanticNode = {
   type: 'semanticBlock';
   id: string;
   variant: NotebookSemanticKind;
@@ -314,7 +314,7 @@ export type NotebookSemanticNode = {
   content: NotebookRichBlockNode[];
 };
 
-export type NotebookSectionNode = {
+type NotebookSectionNode = {
   type: 'section';
   id: string;
   title: string;

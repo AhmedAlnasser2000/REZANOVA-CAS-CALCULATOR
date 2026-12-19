@@ -8,7 +8,7 @@ export type ComplexValue = {
   im: number;
 };
 
-export const DEFAULT_EPSILON = 1e-10;
+const DEFAULT_EPSILON = 1e-10;
 
 function normalizeScalar(value: number, epsilon = DEFAULT_EPSILON) {
   return Math.abs(value) < epsilon ? 0 : value;

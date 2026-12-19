@@ -30,14 +30,14 @@ import {
   type NotebookVersionSnapshotV1,
 } from './contracts';
 
-export type NotebookPersistencePort = {
+type NotebookPersistencePort = {
   list(): Promise<NotebookDocumentSummary[]>;
   load(id: string): Promise<NotebookRichDocument | null>;
   save(document: NotebookRichDocument): Promise<void>;
   delete(id: string): Promise<void>;
 };
 
-export type NotebookLibrarySaveOptions = {
+type NotebookLibrarySaveOptions = {
   expectedRevision?: number | null;
 };
 

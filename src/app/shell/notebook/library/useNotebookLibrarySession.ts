@@ -33,10 +33,10 @@ import type { WorkspaceInstanceStateSlot } from '../../../runtime/workspace-inst
 const AUTOSAVE_DELAY_MS = 750;
 const PERIODIC_SNAPSHOT_INTERVAL_MS = 5 * 60 * 1_000;
 
-export type NotebookSaveStatus = 'saving' | 'saved' | 'unsaved' | 'failed';
-export type NotebookOpenFailureKind = 'newer-schema' | 'unsupported-legacy' | 'damaged' | 'storage';
+type NotebookSaveStatus = 'saving' | 'saved' | 'unsaved' | 'failed';
+type NotebookOpenFailureKind = 'newer-schema' | 'unsupported-legacy' | 'damaged' | 'storage';
 
-export type NotebookOpenFailure = {
+type NotebookOpenFailure = {
   kind: NotebookOpenFailureKind;
   message: string;
 };
@@ -46,7 +46,7 @@ export type NotebookLibraryBatchFailure = {
   message: string;
 };
 
-export type NotebookLibraryBatchResult = {
+type NotebookLibraryBatchResult = {
   failures: NotebookLibraryBatchFailure[];
   succeededIds: string[];
 };

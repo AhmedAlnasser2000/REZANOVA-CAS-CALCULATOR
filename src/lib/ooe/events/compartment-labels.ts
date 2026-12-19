@@ -9,7 +9,7 @@ import {
 } from '../../compartments/manifest';
 
 export type OoeEventCompartmentId = OoeBackedCompartmentId;
-export type OoeEventCompartmentMetadata = OoeBackedCompartmentMetadata;
+type OoeEventCompartmentMetadata = OoeBackedCompartmentMetadata;
 
 export const OOE_EVENT_COMPARTMENT_OPTIONS = listOoeBackedCompartmentOptions();
 

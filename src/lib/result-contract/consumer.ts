@@ -15,12 +15,12 @@ export type {
   CanonicalResultSemantics,
 } from './normalized-result';
 
-export type CanonicalResultConsumerFailure = {
+type CanonicalResultConsumerFailure = {
   reason: 'prompt-outcome' | 'missing-document' | 'invalid-document' | 'unsupported-semantics';
   message: string;
 };
 
-export type CanonicalResultConsumerResolution =
+type CanonicalResultConsumerResolution =
   | {
       ok: true;
       source: 'native';

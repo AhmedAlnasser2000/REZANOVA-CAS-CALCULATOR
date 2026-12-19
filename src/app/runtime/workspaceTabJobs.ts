@@ -11,11 +11,11 @@ import {
   subscribeToOoeActiveJobChanges,
 } from '../../lib/ooe/job-launch/active-job-registry';
 
-export type WorkspaceTabJobSummary = {
+type WorkspaceTabJobSummary = {
   activeJobCount: number;
 };
 
-export type WorkspaceTabJobSummaryById = Record<WorkspaceInstanceId, WorkspaceTabJobSummary>;
+type WorkspaceTabJobSummaryById = Record<WorkspaceInstanceId, WorkspaceTabJobSummary>;
 
 export const subscribeToWorkspaceTabJobChanges = subscribeToOoeActiveJobChanges;
 

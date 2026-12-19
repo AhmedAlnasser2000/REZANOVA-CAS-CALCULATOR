@@ -3,8 +3,6 @@
 
 import type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
 
-export type { SerializableMathJson } from '../../../types/calculator/math-payload-types';
-
 export const MATH_JSON_MAX_NODES = 2_000;
 export const MATH_JSON_MAX_DEPTH = 64;
 export const MATH_JSON_MAX_BYTES = 320_000;
@@ -15,7 +13,7 @@ export type MathJsonValidationLimits = {
   maxBytes?: number;
 };
 
-export type ValidatedMathJson = {
+type ValidatedMathJson = {
   value: SerializableMathJson;
   nodeCount: number;
   depth: number;
@@ -35,7 +33,7 @@ export type MathJsonValidationFailure = {
   message: string;
 };
 
-export type MathJsonValidationResult =
+type MathJsonValidationResult =
   | { ok: true; validated: ValidatedMathJson }
   | { ok: false; failure: MathJsonValidationFailure };
 

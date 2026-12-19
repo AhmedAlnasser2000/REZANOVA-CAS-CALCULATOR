@@ -10,18 +10,18 @@
 export const BOUND_PROBLEM = 'rezanova-input/bound-problem';
 export const VERSION = 2;
 export const ROWS = 'rezanova-input/rows';
-export const MEANINGS = 'rezanova-input/meanings';
-export const RULES = 'rezanova-input/rules';
+const MEANINGS = 'rezanova-input/meanings';
+const RULES = 'rezanova-input/rules';
 
 export interface At { readonly row: number; readonly field: 'main' | 'where' | 'meaning'; readonly start: number; readonly end: number }
-export interface Edit { readonly at: At; readonly text: string }
+interface Edit { readonly at: At; readonly text: string }
 export type RowInput =
   | { readonly math: string }
   | { readonly keyword: string; readonly main: string; readonly where?: string | null; readonly meaning?: string | null };
 export interface Fix { readonly title: string; readonly edits: readonly Edit[]; readonly addRows: readonly RowInput[]; readonly removeRows: readonly number[]; readonly jump: At | null }
 export interface Reading { readonly rule: string; readonly at: At; readonly text: string; readonly switches: readonly Fix[] }
-export interface Diagnostic { readonly rule: string; readonly level: 'error' | 'warning' | 'hint'; readonly at: At; readonly message: string; readonly fixes: readonly Fix[] }
-export type SymKind =
+interface Diagnostic { readonly rule: string; readonly level: 'error' | 'warning' | 'hint'; readonly at: At; readonly message: string; readonly fixes: readonly Fix[] }
+type SymKind =
   | { readonly k: 'var' | 'param' | 'sequence' | 'matrix' | 'local' | 'independent' | 'free' }
   | { readonly k: 'index'; readonly domain: string | null }
   | { readonly k: 'let' | 'function' | 'field'; readonly arity: number }
@@ -44,7 +44,7 @@ export interface BoundProblem {
 export type Node = { readonly k: string; readonly at: readonly [number, number] } & Readonly<Record<string, unknown>>;
 
 /** The decoder's refusal: where the document is not contract version 2, and why. */
-export class ContractViolation extends Error {}
+class ContractViolation extends Error {}
 const fail = (where: string, what: string): never => { throw new ContractViolation(`${where}: ${what}`); };
 
 type Check = (v: unknown, where: string) => void;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-import { englishLanguage, englishLanguageMetadata } from './languages/en';
+import { englishLanguage } from './languages/en';
 import { validateLanguageCatalog } from './validation';
 import {
   DEFAULT_LANGUAGE_CODE,
@@ -11,9 +11,9 @@ import {
   type LanguageMetadata,
 } from './types';
 
-export type LanguageRegistry = Partial<Record<string, unknown>>;
+type LanguageRegistry = Partial<Record<string, unknown>>;
 
-export const LANGUAGE_REGISTRY = {
+const LANGUAGE_REGISTRY = {
   [DEFAULT_LANGUAGE_CODE]: englishLanguage,
 } satisfies Record<LanguageCode, LanguageCatalog>;
 
@@ -50,8 +50,4 @@ export function listLanguageMetadata(
   registry: LanguageRegistry = LANGUAGE_REGISTRY,
 ): LanguageMetadata[] {
   return SUPPORTED_LANGUAGE_CODES.map((code) => getLanguageMetadata(code, registry));
-}
-
-export function getDefaultLanguageMetadata(): LanguageMetadata {
-  return englishLanguageMetadata;
 }

@@ -24,18 +24,18 @@ export const NOTEBOOK_MEDIA_RESIZE_HANDLES = [
   { value: 'west', label: 'left' },
 ] as const;
 
-export type NotebookMediaResizeHandle = (typeof NOTEBOOK_MEDIA_RESIZE_HANDLES)[number]['value'];
+type NotebookMediaResizeHandle = (typeof NOTEBOOK_MEDIA_RESIZE_HANDLES)[number]['value'];
 
-export type NotebookMediaKind = 'image';
+type NotebookMediaKind = 'image';
 
-export type NotebookMediaCrop = {
+type NotebookMediaCrop = {
   x: number;
   y: number;
   width: number;
   height: number;
 };
 
-export type NotebookMediaPreview = {
+type NotebookMediaPreview = {
   widthPercent: number;
   displayAspectRatio: number;
   displayWidthPt?: number;
@@ -46,7 +46,7 @@ export type NotebookMediaPreview = {
   crop?: NotebookMediaCrop;
 };
 
-export type NotebookMediaViewportRectangle = {
+type NotebookMediaViewportRectangle = {
   left: number;
   top: number;
   right: number;
@@ -55,7 +55,7 @@ export type NotebookMediaViewportRectangle = {
   height: number;
 };
 
-export type NotebookMediaInteractionPhase = 'start' | 'move' | 'commit' | 'cancel';
+type NotebookMediaInteractionPhase = 'start' | 'move' | 'commit' | 'cancel';
 
 export type NotebookMediaInteractionEvent = {
   nodeId: string;
@@ -75,7 +75,7 @@ export type NotebookMediaDragGripEvent = {
   frame: { left: number; top: number; width: number; height: number };
 };
 
-export type NotebookDirectMediaNodeViewOptions = {
+type NotebookDirectMediaNodeViewOptions = {
   /** Emits transient gesture state for status coordinates and insertion guides. */
   onMediaInteraction?: (event: NotebookMediaInteractionEvent) => void;
   /** Lets the canvas decide a snap placement or document reordering on drop. */
@@ -84,7 +84,7 @@ export type NotebookDirectMediaNodeViewOptions = {
   minimumSizePx?: number;
 };
 
-export type NotebookImageCropModeContext = {
+type NotebookImageCropModeContext = {
   editor: Editor;
   nodeId: string;
 };
@@ -334,7 +334,7 @@ type ResizeRectangleInput = {
   rectangle: NotebookMediaViewportRectangle;
 };
 
-export type NotebookMediaKeyboardResizeInput = {
+type NotebookMediaKeyboardResizeInput = {
   displayAspectRatio?: number;
   displayHeightPt?: number;
   displayWidthPt?: number;
@@ -343,7 +343,7 @@ export type NotebookMediaKeyboardResizeInput = {
   shiftKey?: boolean;
 };
 
-export type NotebookMediaKeyboardResizeResult = {
+type NotebookMediaKeyboardResizeResult = {
   displayAspectRatio: number;
   displayHeightPt: number;
   displayWidthPt: number;

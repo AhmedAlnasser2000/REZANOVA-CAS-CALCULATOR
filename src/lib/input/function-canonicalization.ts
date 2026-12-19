@@ -80,7 +80,7 @@ export function canonicalCommandFor(name: string) {
   return ALL_FUNCTION_COMMANDS[name] ?? '';
 }
 
-export function canonicalFunctionTokenNames(options: {
+function canonicalFunctionTokenNames(options: {
   enableSpecialFunctions?: boolean;
   canonicalizationScope?: 'all' | 'special-functions';
 } = {}) {

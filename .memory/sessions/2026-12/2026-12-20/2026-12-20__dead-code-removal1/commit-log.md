@@ -18,4 +18,6 @@
 ## Commits (branch `claude/dead-code-removal1`)
 1. G0–G1 (2026-12-20): the map, the dead files and names, the printer-migration validator trimmed, RUST-CI-PERFORMANCE1's
    merge recorded: `455f08047`.
-2. G2 (2026-12-20): the test-only leftovers and their tests. Its hash is recorded with the next commit.
+2. G2 (2026-12-20): the test-only leftovers and their tests: `d76f3b860`.
+3. G3 (2026-12-20): the export clutter outside Graphing, and the Notebook test made timing-proof. Its hash is
+   recorded with the next commit.

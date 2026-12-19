@@ -10,7 +10,7 @@ import {
   notebookSemanticIsCollapsible,
 } from './structured-blocks';
 
-export type NotebookSemanticDefinition = {
+type NotebookSemanticDefinition = {
   kind: NotebookSemanticKind;
   label: string;
   tone: 'concept' | 'reasoning' | 'practice' | 'support';

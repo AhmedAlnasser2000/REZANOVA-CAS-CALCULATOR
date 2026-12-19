@@ -20,7 +20,7 @@ type NotebookFactoryOptions = {
   now?: () => Date;
 };
 
-export const NOTEBOOK_FORBIDDEN_PACKAGE_FIELDS = [
+const NOTEBOOK_FORBIDDEN_PACKAGE_FIELDS = [
   'history',
   'variables',
   'displayBlocks',
@@ -57,7 +57,7 @@ function idFor(prefix: string, options: NotebookFactoryOptions = {}) {
   return `${options.idPrefix ?? 'notebook'}.${prefix}.${stamp}`;
 }
 
-export function createNotebookTextBlock(
+function createNotebookTextBlock(
   text: string,
   options: NotebookFactoryOptions = {},
 ): NotebookTextBlock {
@@ -71,7 +71,7 @@ export function createNotebookTextBlock(
   };
 }
 
-export function createNotebookMathEditorBlock(
+function createNotebookMathEditorBlock(
   options: NotebookFactoryOptions & {
     label?: string;
     latex?: string;
@@ -88,7 +88,7 @@ export function createNotebookMathEditorBlock(
   };
 }
 
-export function createNotebookEvidencePlaceholderBlock(
+function createNotebookEvidencePlaceholderBlock(
   options: NotebookFactoryOptions = {},
 ): NotebookEvidenceSnapshotBlock {
   return {

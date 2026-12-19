@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type OoeRuntimeShellLifecycle =
+type OoeRuntimeShellLifecycle =
   | 'running'
   | 'completed'
   | 'cancelled'
@@ -9,7 +9,7 @@ export type OoeRuntimeShellLifecycle =
   | 'fallback'
   | 'stale';
 
-export type OoeRuntimeShellHostExecution = {
+type OoeRuntimeShellHostExecution = {
   kind?: string;
   hostId?: string;
   isolated?: boolean;
@@ -20,7 +20,7 @@ export type OoeRuntimeShellHostExecution = {
   termination?: string;
 };
 
-export type OoeRuntimeShellLaunchTicketEvidence = {
+type OoeRuntimeShellLaunchTicketEvidence = {
   id: string;
   historyLaunchOrder: number;
   workspaceInstanceId?: string;

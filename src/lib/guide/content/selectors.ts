@@ -35,7 +35,7 @@ export function getGuideArticlesForDomain(domainId: GuideArticle['domainId']) {
   return GUIDE_ARTICLES.filter((article) => article.domainId === domainId);
 }
 
-export function getGuideHomeEntries(): GuideHomeEntry[] {
+function getGuideHomeEntries(): GuideHomeEntry[] {
   const activeDomains = getActiveGuideDomains();
   const domainEntries = activeDomains.map((domain, index) => ({
     id: domain.id,

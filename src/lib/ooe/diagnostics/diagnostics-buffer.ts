@@ -17,7 +17,7 @@ import {
   type CanonicalResultPresentationDetailPart,
 } from '../../result-contract/consumer';
 
-export const DEFAULT_OOE_DIAGNOSTICS_LIMIT = 100;
+const DEFAULT_OOE_DIAGNOSTICS_LIMIT = 100;
 
 export type OoeDiagnosticsTerminalStatus =
   | 'completed'
@@ -26,7 +26,7 @@ export type OoeDiagnosticsTerminalStatus =
   | 'cancelled'
   | 'failed';
 
-export type OoeDiagnosticsOutputSummary = {
+type OoeDiagnosticsOutputSummary = {
   kind: string;
   title?: string;
   warningsCount?: number;
@@ -67,7 +67,7 @@ export type OoeDiagnosticsProvenance = {
   notes?: string[];
 };
 
-export type OoeDiagnosticsRecord = {
+type OoeDiagnosticsRecord = {
   diagnosticsId: string;
   sequence: number;
   job: OoeJobIdentity;

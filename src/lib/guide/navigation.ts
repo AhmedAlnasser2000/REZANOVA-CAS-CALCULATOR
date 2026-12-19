@@ -36,7 +36,7 @@ export type GuideListEntry =
     };
 
 /** A symbol opens its article; a symbol without one keeps the lookup where it is. */
-export function symbolRoute(articleIds: readonly string[], query: string): GuideRoute {
+function symbolRoute(articleIds: readonly string[], query: string): GuideRoute {
   return articleIds[0] ? { screen: 'article', articleId: articleIds[0] } : { screen: 'symbolLookup', query };
 }
 

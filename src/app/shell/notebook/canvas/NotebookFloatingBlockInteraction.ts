@@ -92,7 +92,7 @@ export function nextFloatingZOrder(editor: Editor) {
   return maximum + 1;
 }
 
-export function notebookBlockSupportsFloating(typeName: string): typeName is NotebookFloatingBlockType {
+function notebookBlockSupportsFloating(typeName: string): typeName is NotebookFloatingBlockType {
   return typeName === 'displayMath'
     || typeName === 'evidenceSnapshot'
     || typeName === 'horizontalRule'

@@ -10,7 +10,7 @@ const DEFAULT_SCIENTIFIC_STYLE: ScientificNotationStyle = 'times10';
 const AUTO_LARGE_THRESHOLD = 1e6;
 const AUTO_SMALL_THRESHOLD = 1e-4;
 
-export type NumericOutputSettings = Pick<
+type NumericOutputSettings = Pick<
   Settings,
   'approxDigits' | 'numericNotationMode' | 'scientificNotationStyle'
 >;
@@ -105,10 +105,6 @@ export function clampApproxDigits(value: number) {
 
 export function setNumericOutputSettings(settings: NumericOutputSettings) {
   currentNumericOutputSettings = resolveNumericOutputSettings(settings);
-}
-
-export function getNumericOutputSettings() {
-  return currentNumericOutputSettings;
 }
 
 export function formatApproxNumber(

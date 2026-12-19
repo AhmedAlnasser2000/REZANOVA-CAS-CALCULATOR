@@ -15,19 +15,19 @@ const NOTEBOOK_EXPORT_FILE_EXTENSIONS: Record<string, string> = {
 export const NOTEBOOK_BROWSER_DOWNLOAD_FALLBACK_NOTICE =
   'This browser cannot choose a save location, so the export was downloaded using your browser’s default location.';
 
-export type NotebookExportSaveNotice = {
+type NotebookExportSaveNotice = {
   kind: 'browser-download-fallback';
   message: typeof NOTEBOOK_BROWSER_DOWNLOAD_FALLBACK_NOTICE;
 };
 
-export type NotebookExportSaveRequest = {
+type NotebookExportSaveRequest = {
   bytes: Uint8Array;
   mimeType?: string;
   onNotice?: (notice: NotebookExportSaveNotice) => void;
   suggestedFileName: string;
 };
 
-export type NotebookExportSaveResult = 'saved' | 'cancelled';
+type NotebookExportSaveResult = 'saved' | 'cancelled';
 
 export type NotebookExportSavePort = {
   save(request: NotebookExportSaveRequest): Promise<NotebookExportSaveResult>;
@@ -60,7 +60,7 @@ type NotebookExportSaveInvoke = (
   arguments_: Record<string, unknown>,
 ) => Promise<unknown>;
 
-export type NotebookExportSaveDependencies = {
+type NotebookExportSaveDependencies = {
   document?: Pick<Document, 'createElement'>;
   invoke?: NotebookExportSaveInvoke;
   url?: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>;

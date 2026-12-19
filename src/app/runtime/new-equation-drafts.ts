@@ -12,9 +12,9 @@ import { DEFAULT_EQUATION_LIMITS, PRESENTATION_STYLES, validEquationLimits, vali
  */
 export const EQUATION_DRAFT_KEY = 'rezanova.new-equation.drafts.v2';
 export const EQUATION_DRAFT_KEY_V1 = 'rezanova.new-equation.drafts.v1';
-export const MAX_EQUATION_DRAFTS = 64;
-export const MAX_EQUATION_DRAFT_BYTES = 4 * 1024 * 1024;
-export type SavedEquationDraft = { title: string; draft: EquationDraft };
+const MAX_EQUATION_DRAFTS = 64;
+const MAX_EQUATION_DRAFT_BYTES = 4 * 1024 * 1024;
+type SavedEquationDraft = { title: string; draft: EquationDraft };
 const NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 export function blankEquationDraft(style: OutputStyle = 'exact'): EquationDraft {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
-export type CompartmentStateSurface = 'ooe' | 'static' | 'future';
-export type CompartmentSurfaceExposureCandidate = 'none' | 'internal-diagnostics' | 'future-surface';
-export type CompartmentDependencyPolicy =
+type CompartmentStateSurface = 'ooe' | 'static' | 'future';
+type CompartmentSurfaceExposureCandidate = 'none' | 'internal-diagnostics' | 'future-surface';
+type CompartmentDependencyPolicy =
   | 'app-runtime-boundary'
   | 'app-surface-boundary'
   | 'display-no-ooe'
@@ -14,12 +14,12 @@ export type CompartmentDependencyPolicy =
   | 'shared-compute-isolated'
   | 'workspace-runtime-request-boundary';
 
-export type CompartmentOoeFactMapping = {
+type CompartmentOoeFactMapping = {
   exact?: readonly string[];
   prefixes?: readonly string[];
 };
 
-export type CompartmentManifestEntry = {
+type CompartmentManifestEntry = {
   id: string;
   label: string;
   diagnosticsLabel: string;
@@ -411,7 +411,7 @@ export type OoeBackedCompartmentMetadata = {
   compartmentLabel: string;
 };
 
-export type OoeCompartmentResolutionInput = {
+type OoeCompartmentResolutionInput = {
   capabilityId?: string;
   routeLabel?: string;
   hostId?: string;

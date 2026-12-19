@@ -22,7 +22,7 @@ export type UncheckedReason = 'cancelled' | 'work' | 'allocation' | 'result-size
  * `unchecked` once verification can no longer finish); `response` is the last verified (or failed) run; `withdrawn`
  * marks a response whose shown preview failed verification.
  */
-export type EquationViewState = {
+type EquationViewState = {
   response?: EquationResponse; preview?: EquationPreview; unchecked?: UncheckedReason; withdrawn?: boolean; running?: boolean; notice?: string;
 };
 export interface EquationSettings { readonly outputStyle: OutputStyle; readonly approxDigits: number }

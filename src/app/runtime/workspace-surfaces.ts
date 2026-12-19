@@ -11,7 +11,7 @@ import type { WorkspaceKind } from './workspace-instances';
 
 /** Every workspace is a page since OLD-CODE-REMOVAL removed the calculator shell (2026-12-04). */
 export type WorkspaceSurfaceKind = 'page';
-export type LivePageSurfaceKind = AppPageWorkspaceKind;
+type LivePageSurfaceKind = AppPageWorkspaceKind;
 
 export type WorkspaceTabActionPolicy = {
   canClose: boolean;
@@ -20,7 +20,7 @@ export type WorkspaceTabActionPolicy = {
   canStopJobs: boolean;
 };
 
-export type WorkspaceSurfaceDescriptor = {
+type WorkspaceSurfaceDescriptor = {
   pageKind: LivePageSurfaceKind;
   surfaceKind: WorkspaceSurfaceKind;
   tabActionPolicy: WorkspaceTabActionPolicy;

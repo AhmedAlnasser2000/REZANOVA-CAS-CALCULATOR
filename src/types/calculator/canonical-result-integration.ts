@@ -4,7 +4,7 @@
 import type { CanonicalMathValue } from './canonical-result-common';
 
 /** All distinct roots are bound once; no individual root or logarithm branch is selected. */
-export interface CanonicalRootLogTerm {
+interface CanonicalRootLogTerm {
   rootVariable: string;
   modulus: CanonicalMathValue;
   weight: CanonicalMathValue;
@@ -23,7 +23,7 @@ export interface CanonicalRationalPrimitivePrimary {
 }
 
 /** A binding for exactly exp(argument), including the argument's additive constant. */
-export interface CanonicalExponentialConstruction {
+interface CanonicalExponentialConstruction {
   kind: 'rational-exponential';
   generator: string;
   argument: CanonicalMathValue;

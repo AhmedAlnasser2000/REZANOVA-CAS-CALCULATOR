@@ -19,7 +19,7 @@ import type {
   NotebookPublicationProjectionV1,
 } from './types';
 
-export type CreateNotebookPublicationJobOptions = {
+type CreateNotebookPublicationJobOptions = {
   assetPort: NotebookAssetPort;
   compatibilityFindings?: readonly NotebookCompatibilityFindingV1[];
   createdAt?: string;

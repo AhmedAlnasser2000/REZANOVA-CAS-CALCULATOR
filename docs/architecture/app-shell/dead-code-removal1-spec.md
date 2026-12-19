@@ -1,6 +1,6 @@
 # DEAD-CODE-REMOVAL1: the app's zombie code removed, and kept from coming back
 
-**Status (2026-12-20):** G0 (the map), G1 (dead files and names) and G2 (test-only leftovers) built on `claude/dead-code-removal1` from main
+**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers) and G3 (export clutter outside Graphing) built on `claude/dead-code-removal1` from main
 `613476ee5`; G2–G6 follow. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
 deleted without the owner's go. Dossier: `.memory/sessions/2026-12/2026-12-20/2026-12-20__dead-code-removal1/` (the
 full map is its `g0-map.md`).
@@ -80,9 +80,31 @@ review of it.
   4 skipped) related to the changed files; the OoE, surface-protocol, compartments and file-size validators; the
   sweep shows no dead name left but the kept toolbar.
 
-### G3–G6 (planned)
+### G3: export clutter outside Graphing (built)
 
-G3 the export clutter (outside Graphing); G4 the packages; G5 the
+- **Changed:** `export` dropped from 296 names only their own file uses, and 56 re-exports nothing imports removed;
+  then, until nothing changed, what that exposed: 6 names whose only use had been an unused re-export or a call to
+  themselves (`getNumericOutputSettings`, `getDefaultLanguageMetadata`, `multiplyLatex`, `divideByNumericCoefficient`,
+  `addTerms`, and `exactArithmeticLatex`, which only called itself), 24 more needless `export`s, 4 more re-exports and
+  2 imports.
+- **Graphing left to its session (decision 7):** `src/lib/graphing/`, `src/app/graphing/` and its kept complex-sampling
+  code keep 169 needless `export`s and 15 unused re-exports; nothing there is dead.
+- **A test made timing-proof (owner: "Fix the test's typing"):** `NotebookPage.ui.test.tsx` cleared the "Starting
+  page number" box and then typed 4; the box keeps its typed text only while it stays mounted, so a rebuild between
+  the two steps reset it to 1 and saved 14. G3's type-only edits shifted the timing on this machine so that it lost the
+  race every time (reverting any of several unrelated type-only edits made it pass). The test now sets the value in
+  one change. **The race stays in Notebook** for its rebuild: a typed value can reset if the toolbar is rebuilt
+  mid-edit.
+- **For G5:** a function that only calls itself is unused; the sweep had counted its recursive calls as uses.
+- **In all:** 123 files, 326 lines added and 449 removed (most changes are one keyword on a line).
+- **Checked:** `tsc -b`; ESLint on the changed files; the unit tests (183 files, 1,293) and UI tests (50 files, 319 and
+  4 skipped) related to the changed files; the OoE, surface-protocol, compartments, printer-migration, result-contract,
+  MathJSON-coverage and file-size validators; the sweep outside Graphing: nothing dead, no needless export, no unused
+  re-export.
+
+### G4–G6 (planned)
+
+G4 the packages; G5 the
 permanent check; G6 the records, the full verification once and the pull request.
 
 ## Attribution

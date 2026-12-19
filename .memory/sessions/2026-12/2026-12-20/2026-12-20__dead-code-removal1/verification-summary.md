@@ -25,5 +25,13 @@
   `test:compartments-boundaries`, `test:file-sizes` pass. The sweep after G2: no unreachable file, no dead name but the
   kept toolbar.
 
+- **G3:** `tsc -b` passes; ESLint clean; `vitest related` on the changed source files: unit 183 files, 1,293 tests; UI
+  first 49 of 50 files (the Notebook page test failed in its full file, every run, and passed alone); the cause
+  bisected to timing (no single file; any of several type-only reverts passed it), explained by the page-number box's
+  mount-only state; after the test's one-change fix: the Notebook page file 3 of 3 runs, the UI set 50 files, 319
+  passed and 4 skipped. `test:ooe-boundaries`, `test:surface-protocol`, `test:compartments-boundaries`,
+  `test:printer-migration`, `test:result-contract`, `test:mathjson-coverage`, `test:file-sizes` pass. Main's own CI on
+  `613476ee5` (run 50544172757): every job a success, `rust-core` in 28 min 04 s.
+
 ## Not checked yet
 - The full static gate list, the production build, the golden tests and Playwright: once, on the final code (G6).

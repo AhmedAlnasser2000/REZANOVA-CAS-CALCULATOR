@@ -2,15 +2,12 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 export type {
-  ExactPolynomial,
-  ExactPolynomialDivisionResult,
   ExactScalar,
 } from './types';
 export {
   addExactScalars,
   divideExactScalars,
   exactScalarEquals,
-  exactScalarIsZero,
   exactScalarToNumber,
   multiplyExactScalars,
   negateExactScalar,
@@ -33,7 +30,6 @@ export {
   exactPolynomialLeadingCoefficient,
   getExactPolynomialCoefficient,
   multiplyExactPolynomials,
-  normalizeExactPolynomial,
   scaleExactPolynomial,
 } from './arithmetic';
 export {

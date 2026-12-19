@@ -8,7 +8,7 @@ export interface IntegrationLimits { work: number; allocation: number }
 /** Rust's default budgets (`crates/rezanova-integration`'s `DEFAULT_LIMITS`): they stop at the old TypeScript engine's
  * default wall-clock times, measured in PORT1 G5. */
 export const DEFAULT_INTEGRATION_LIMITS: Readonly<IntegrationLimits> = Object.freeze({work: 38_600_000_000, allocation: 11_600_000_000});
-export const MAX_INTEGRATION_SOURCE_BYTES = 64 * 1024;
+const MAX_INTEGRATION_SOURCE_BYTES = 64 * 1024;
 export const MAX_INTEGRATION_ARTIFACT_BYTES = 16 * 1024 * 1024;
 export interface IntegrationRequest { source: string; limits: IntegrationLimits }
 export type IntegrationJob = {request: IntegrationRequest; artifact?: string; action?: 'open' | 'verify'};

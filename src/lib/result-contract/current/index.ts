@@ -6,10 +6,10 @@ import type { CanonicalResultValidationFailure, CanonicalResultValidationLimits 
 import { collectMathValues } from './math';
 import { validateCanonicalResultDocument } from './validation';
 
-export type { CanonicalResultDocument, CanonicalResultDraft, CanonicalResultPrimary };
+export type { CanonicalResultDocument };
 export * from './validation';
 
-export class CanonicalResultAuthorityError extends Error {
+class CanonicalResultAuthorityError extends Error {
   readonly failure: CanonicalResultValidationFailure;
   constructor(failure: CanonicalResultValidationFailure) {
     super(`Canonical result rejected: ${failure.message}`);
@@ -33,7 +33,7 @@ export function collectCanonicalResultMathValues(input: unknown, limits?: Canoni
   return collectMathValues(requireCanonicalResultAuthority(input, limits));
 }
 
-export type CanonicalAnswerHandlers<T> = {
+type CanonicalAnswerHandlers<T> = {
   [K in CanonicalResultPrimary['kind']]?: (answer: Extract<CanonicalResultPrimary, { kind: K }>, document: CanonicalResultDocument) => T;
 } & {
   withoutPrimary?: (document: CanonicalResultDocument) => T;

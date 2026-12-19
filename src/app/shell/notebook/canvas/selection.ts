@@ -430,7 +430,7 @@ type FloatingNotebookNode = LocatedNotebookNode & {
   placement: Extract<NotebookObjectPlacement, { mode: 'floating' }>;
 };
 
-export type NotebookFloatingLayerMove =
+type NotebookFloatingLayerMove =
   | 'backward'
   | 'forward'
   | 'send-to-back'

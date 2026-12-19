@@ -15,11 +15,11 @@ export { equationFailure } from './engine';
 export type { EquationEngine } from './engine';
 export const EQUATION_HOST = 'new-equation-worker-runtime';
 export const EQUATION_CAPABILITY = 'equation.new-equation';
-export const equationDefinition = {
+const equationDefinition = {
   planId: `plan.${EQUATION_CAPABILITY}`, capabilityId: EQUATION_CAPABILITY, hostId: EQUATION_HOST,
   nodeId: `node.${EQUATION_CAPABILITY}`, phaseId: EQUATION_CAPABILITY,
 };
-export const equationRevision = (instanceId: string, revision: number) => buildOoeInputRevisionId(EQUATION_CAPABILITY, { instanceId, revision });
+const equationRevision = (instanceId: string, revision: number) => buildOoeInputRevisionId(EQUATION_CAPABILITY, { instanceId, revision });
 
 const STYLES = ['exact', 'decimal', 'both'] as const;
 /** A preview from the engine: presentation rows in every style and one note per row. */

@@ -6,13 +6,13 @@ import { z } from 'zod';
 
 export const OOE_DESKTOP_UNAVAILABLE_REASON = 'desktop-runtime-unavailable' as const;
 
-export type OoeBridgeResult<T> =
+type OoeBridgeResult<T> =
   | { kind: 'ready'; data: T }
   | { kind: 'unavailable'; reason: typeof OOE_DESKTOP_UNAVAILABLE_REASON; data: T };
 
-export const ooeIdSchema = z.string();
+const ooeIdSchema = z.string();
 
-export const ooeTaskClassSchema = z.enum([
+const ooeTaskClassSchema = z.enum([
   'immediate',
   'deferred',
   'explicit',
@@ -21,7 +21,7 @@ export const ooeTaskClassSchema = z.enum([
   'background',
 ]);
 
-export const ooePriorityClassSchema = z.enum([
+const ooePriorityClassSchema = z.enum([
   'userBlocking',
   'userVisible',
   'normal',
@@ -29,26 +29,26 @@ export const ooePriorityClassSchema = z.enum([
   'idle',
 ]);
 
-export const ooeCancellationPolicySchema = z.enum([
+const ooeCancellationPolicySchema = z.enum([
   'notCancellable',
   'staleDrop',
   'cooperative',
   'hardStop',
 ]);
 
-export const ooeCommitPolicySchema = z.enum([
+const ooeCommitPolicySchema = z.enum([
   'commitLatestOnly',
   'commitIfCurrent',
   'alwaysCommit',
 ]);
 
-export const ooeThreadSafetySchema = z.enum([
+const ooeThreadSafetySchema = z.enum([
   'mainThreadOnly',
   'workerSafe',
   'rustThreadSafe',
 ]);
 
-export const ooeResultStabilitySchema = z.enum([
+const ooeResultStabilitySchema = z.enum([
   'draft',
   'provisional',
   'stable',
@@ -56,7 +56,7 @@ export const ooeResultStabilitySchema = z.enum([
   'failed',
 ]);
 
-export const ooeTraceStatusSchema = z.enum([
+const ooeTraceStatusSchema = z.enum([
   'planned',
   'started',
   'completed',
@@ -67,21 +67,21 @@ export const ooeTraceStatusSchema = z.enum([
   'provisionalReady',
 ]);
 
-export const ooeCommitDecisionSchema = z.enum([
+const ooeCommitDecisionSchema = z.enum([
   'committed',
   'skipped',
   'staleDropped',
   'notApplicable',
 ]);
 
-export const ooeCommitLegalitySchema = z.enum([
+const ooeCommitLegalitySchema = z.enum([
   'commitAllowed',
   'staleDrop',
   'skipped',
   'notApplicable',
 ]);
 
-export const ooeBuiltinPlanCategorySchema = z.enum([
+const ooeBuiltinPlanCategorySchema = z.enum([
   'calculus',
   'calculate',
   'expression',
@@ -95,41 +95,41 @@ export const ooeBuiltinPlanCategorySchema = z.enum([
   'trigonometry',
 ]);
 
-export const ooeSolverModeSchema = z.enum([
+const ooeSolverModeSchema = z.enum([
   'classic',
   'progressive',
 ]);
 
-export const ooeChunkingPolicySchema = z.enum([
+const ooeChunkingPolicySchema = z.enum([
   'none',
   'chunked',
 ]);
 
-export const ooeCheckpointPolicySchema = z.enum([
+const ooeCheckpointPolicySchema = z.enum([
   'none',
   'idempotentLedger',
 ]);
 
-export const ooeStreamingPolicySchema = z.enum([
+const ooeStreamingPolicySchema = z.enum([
   'finalOnly',
   'committedArtifacts',
 ]);
 
-export const ooeMaterializationPolicySchema = z.enum([
+const ooeMaterializationPolicySchema = z.enum([
   'full',
   'searchFirst',
 ]);
 
-export const ooeComputeTopologySchema = z.enum([
+const ooeComputeTopologySchema = z.enum([
   'local',
   'singleExternal',
 ]);
 
-export const ooeResourcePolicySchema = z.enum([
+const ooeResourcePolicySchema = z.enum([
   'normal',
 ]);
 
-export const ooeHostKindSchema = z.enum([
+const ooeHostKindSchema = z.enum([
   'mainThreadTypeScript',
   'webWorker',
   'iframe',
@@ -137,14 +137,14 @@ export const ooeHostKindSchema = z.enum([
   'progressiveRunner',
 ]);
 
-export const ooeHostBudgetPolicySchema = z.enum([
+const ooeHostBudgetPolicySchema = z.enum([
   'unbudgeted',
   'debounced',
   'cooperative',
   'isolated',
 ]);
 
-export const ooeNodeSchema = z.object({
+const ooeNodeSchema = z.object({
   id: ooeIdSchema,
   capabilityId: ooeIdSchema,
   hostId: ooeIdSchema,
@@ -235,7 +235,7 @@ export const ooeBuiltinHostDescriptorSchema = z.object({
   description: z.string(),
 });
 
-export const ooeValidationErrorSchema = z.discriminatedUnion('kind', [
+const ooeValidationErrorSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('emptyPlanId') }),
   z.object({ kind: z.literal('emptyNodeId'), index: z.number().int().nonnegative() }),
   z.object({ kind: z.literal('emptyCapabilityId'), nodeId: z.string() }),

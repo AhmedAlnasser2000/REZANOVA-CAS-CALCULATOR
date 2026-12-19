@@ -46,7 +46,7 @@ export const NOTEBOOK_COMPATIBILITY_FINDING_KINDS = [
   'font-substitution',
   'layout-approximation',
 ] as const;
-export type NotebookCompatibilityFindingKind =
+type NotebookCompatibilityFindingKind =
   typeof NOTEBOOK_COMPATIBILITY_FINDING_KINDS[number];
 
 export type NotebookCompatibilityFindingV1 = {

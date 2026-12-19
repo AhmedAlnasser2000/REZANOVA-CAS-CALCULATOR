@@ -528,7 +528,7 @@ function normalizeIntegralSpacing(source: string) {
 }
 
 /** Convert the textbook paste forms log_9(x) and \\log_9(x) before token parsing. */
-export function normalizeNumericLogBaseSyntax(source: string, changes?: CanonicalizationChange[]) {
+function normalizeNumericLogBaseSyntax(source: string, changes?: CanonicalizationChange[]) {
   return source.replace(
     /(^|[^A-Za-z\\])(?:\\log|log)_\{?(\d+)\}?(?=\s*(?:\\left\s*)?\()/gu,
     (match, prefix: string, base: string) => {

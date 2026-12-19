@@ -12,7 +12,7 @@
 // its children's range. A self-check confirms that every leaf matched the text at its range.
 
 /** One LaTeX token and its UTF-16 range in the row's LaTeX. */
-export interface Token { readonly text: string; readonly start: number; readonly end: number }
+interface Token { readonly text: string; readonly start: number; readonly end: number }
 
 /** Commands whose first braced argument is not mathematics: its tokens are skipped. */
 const TEXT_ARGUMENT = new Set(['\\htmlData', '\\htmlId', '\\cssId', '\\class', '\\htmlStyle', '\\begin', '\\end', '\\color', '\\textcolor', '\\colorbox', '\\href']);

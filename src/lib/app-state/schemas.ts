@@ -36,12 +36,12 @@ export const modeIdSchema = z.enum([
   'labs',
 ]);
 
-export const outputStyleSchema = z.enum(['exact', 'decimal', 'both']);
-export const mathNotationDisplaySchema = z.enum(['rendered', 'plainText', 'latex']);
-export const numericNotationModeSchema = z.enum(['decimal', 'scientific', 'auto']);
-export const scientificNotationStyleSchema = z.enum(['times10', 'e']);
-export const calculatorMemoryAutosaveModeSchema = z.enum(['settled', 'interval']);
-export const languageCodeSchema = z.preprocess(
+const outputStyleSchema = z.enum(['exact', 'decimal', 'both']);
+const mathNotationDisplaySchema = z.enum(['rendered', 'plainText', 'latex']);
+const numericNotationModeSchema = z.enum(['decimal', 'scientific', 'auto']);
+const scientificNotationStyleSchema = z.enum(['times10', 'e']);
+const calculatorMemoryAutosaveModeSchema = z.enum(['settled', 'interval']);
+const languageCodeSchema = z.preprocess(
   (value) => resolveLanguageCode(value),
   z.literal(DEFAULT_LANGUAGE_CODE),
 );
@@ -166,7 +166,7 @@ export const settingsSchema = z.object({
   notebook: notebookPreferencesSchema,
 });
 
-export const storedVariableValueSchema = z.object({
+const storedVariableValueSchema = z.object({
   name: z.string(),
   valueLatex: z.string(),
   numericValue: z.number().finite(),

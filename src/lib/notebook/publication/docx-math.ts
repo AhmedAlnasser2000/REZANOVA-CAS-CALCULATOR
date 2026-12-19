@@ -186,7 +186,7 @@ class LatexMathParser {
   }
 }
 
-export type NotebookDocxMathConversion =
+type NotebookDocxMathConversion =
   | { readonly kind: 'omml'; readonly children: readonly MathComponent[] }
   | { readonly kind: 'fallback'; readonly reason: string };
 

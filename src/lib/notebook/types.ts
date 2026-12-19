@@ -7,15 +7,15 @@ import type { NotebookRichDocument } from './document/types';
 export const NOTEBOOK_DTO_VERSION = 1 as const;
 export const NOTEBOOK_SURFACE_STATE_KIND = 'notebook-surface-state' as const;
 
-export type NotebookDtoVersion = typeof NOTEBOOK_DTO_VERSION;
-export type NotebookBlockKind =
+type NotebookDtoVersion = typeof NOTEBOOK_DTO_VERSION;
+type NotebookBlockKind =
   | 'heading'
   | 'text'
   | 'math-editor'
   | 'evidence-snapshot'
   | 'divider';
 export type NotebookTextMarkKind = 'bold' | 'italic' | 'highlight' | 'color';
-export type NotebookMathSpanStatus = 'pending' | 'accepted';
+type NotebookMathSpanStatus = 'pending' | 'accepted';
 export type NotebookWorkspaceTarget = Exclude<ModeId, 'guide' | 'labs'>;
 
 export type NotebookTextMark = {
@@ -38,14 +38,14 @@ export type NotebookInlineMathSpan = {
   confidence: 'high' | 'medium';
 };
 
-export type NotebookBaseBlock = {
+type NotebookBaseBlock = {
   id: string;
   kind: NotebookBlockKind;
   createdAt: string;
   updatedAt: string;
 };
 
-export type NotebookHeadingBlock = NotebookBaseBlock & {
+type NotebookHeadingBlock = NotebookBaseBlock & {
   kind: 'heading';
   level: 1 | 2 | 3;
   text: string;
@@ -65,7 +65,7 @@ export type NotebookMathEditorBlock = NotebookBaseBlock & {
   workspaceTarget: NotebookWorkspaceTarget;
 };
 
-export type NotebookEvidenceSnapshot = {
+type NotebookEvidenceSnapshot = {
   id: string;
   source: 'future-current-result' | 'future-history-entry' | 'manual-placeholder';
   title: string;
@@ -80,7 +80,7 @@ export type NotebookEvidenceSnapshotBlock = NotebookBaseBlock & {
   snapshot: NotebookEvidenceSnapshot;
 };
 
-export type NotebookDividerBlock = NotebookBaseBlock & {
+type NotebookDividerBlock = NotebookBaseBlock & {
   kind: 'divider';
 };
 
