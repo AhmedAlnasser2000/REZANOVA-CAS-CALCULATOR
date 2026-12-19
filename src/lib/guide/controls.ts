@@ -213,3 +213,137 @@ export const GUIDE_CONTROLS: readonly GuideControl[] = [
     ['menuitem', 'Open History Page', 'history/ledger'],
   ]),
 ];
+
+/** A control the census does not open but the code draws: where it appears, the section that names it, and why. */
+export type ElsewhereControl = { name: string; where: string; section: string; term?: string; reason: string };
+/** A label written in the code that names no control a reader acts on, with the reason. */
+export type ScanException = { name: string; reason: string };
+/** A source file whose components the app never renders; the scan skips it and a check keeps that true. */
+export type UnrenderedSource = { file: string; components: readonly string[]; reason: string };
+
+type Elsewhere = readonly [name: string, section: string, term?: string];
+const reached = (where: string, reason: string, rows: readonly Elsewhere[]): ElsewhereControl[] =>
+  rows.map(([name, section, term]) => ({ name, where, section, reason, ...(term ? { term } : {}) }));
+
+const OPENED_BY_A_CONTROL = 'Opened by a control the census lists; the census reads the page as it first appears.';
+const NEEDS_DATA = 'Needs content or a selection the census does not create.';
+const ON_FAILURE = 'Drawn only when something fails.';
+
+export const CONTROLS_ELSEWHERE: readonly ElsewhereControl[] = [
+  ...reached('Graphing: Analyze panel', OPENED_BY_A_CONTROL, [
+    ['Close Analyze', 'graph-analysis/panel', 'Analyze'], ['Graph-local complex assumption', 'complex/counts', 'assumption'],
+    ['Add', 'complex/counts', 'assumption'],
+  ]),
+  ...reached('Graphing: a curve’s style popover (its color button)', OPENED_BY_A_CONTROL, [
+    ['Default', 'graph/controls', 'color button'], ['Close', 'graph/controls', 'color button'],
+    ['Custom curve color', 'graph/controls', 'color button'], ['Curve width', 'graph/controls', 'width'],
+    ['Thin', 'graph/controls', 'width'], ['Strong', 'graph/controls', 'width'], ['Curve line style', 'graph/controls', 'line style'],
+    ['Solid', 'graph/controls', 'line style'], ['Dashed', 'graph/controls', 'line style'], ['Dotted', 'graph/controls', 'line style'],
+    ['Curve opacity', 'graph/controls', 'opacity'], ['Region opacity', 'graph/controls', 'region opacity'],
+    ['Curve labels', 'graph/controls', 'labels'], ['Always', 'graph/controls', 'labels'], ['Never', 'graph/controls', 'labels'],
+    ['Show complex values', 'graph/style'], ['Show complex values where this curve is not real', 'graph/style', 'Show complex values'],
+  ]),
+  ...reached('Graphing: Examples gallery', OPENED_BY_A_CONTROL, [
+    ['Close examples', 'graph/gallery', 'gallery'], ['Add to this graph', 'graph/gallery'], ['Open in new graph tab', 'graph/gallery'],
+    ['Examples…', 'graph/gallery'],
+  ]),
+  ...reached('Graphing: a piecewise function’s branch editor', NEEDS_DATA, [
+    ['Add otherwise', 'graph-types/edit-pieces', 'otherwise'], ['Remove otherwise', 'graph-types/edit-pieces', 'otherwise'],
+    ['Move up', 'graph-types/edit-pieces'], ['Move down', 'graph-types/edit-pieces'], ['Duplicate', 'graph-types/edit-pieces'],
+    ['Default colour', 'graph-types/edit-pieces', 'colour'], ['+ Branch', 'graph-types/edit-pieces'], ['Apply', 'graph-types/edit-pieces'],
+  ]),
+  ...reached('Graphing: a 3D surface’s view and bounds', NEEDS_DATA, [
+    ['Use current view', 'surfaces/domain'], ['Perspective', 'surfaces/camera', 'perspective'],
+    ['Orthographic', 'surfaces/camera'], ['#x', 'surfaces/camera', 'exaggerates'],
+  ]),
+  ...reached('Graphing: grid settings, notes, sliders and the + Add item menu', OPENED_BY_A_CONTROL, [
+    ['Close grid settings', 'graph/grid', 'grid'], ['Graph note', 'graph/rows', 'Note'], ['Delete note', 'graph/rows', 'Note'],
+    ['Note', 'graph/rows'], ['Piecewise Function', 'graph/rows'], ['Point Set', 'graph/rows'],
+    ['Drag to reorder. Press Space, then use arrow keys.', 'graph/rows', 'reorder handle'],
+    ['Create all sliders', 'graph/slider', 'Create all sliders'], ['Open the expression list', 'graph/rows', 'expression list'],
+    ['Switch to Polar grid', 'graph/grid', 'Polar'],
+  ]),
+  ...reached('Graphing: a 3D view that cannot start', ON_FAILURE, [['Retry #D', 'graph-help/graphics', 'Retry 3D']]),
+  ...reached('Equation: an outdated answer, a failed reading, a hidden rule', NEEDS_DATA, [
+    ['Solve again', 'answer/outdated'], ['Retry', 'equation-help/limits', 'retry'], ['Switch to Real', 'equation-help/real'],
+    ['Show this rule', 'equation-help/repair', 'show a rule'], ['Show all', 'equation-help/repair', 'Settings → Equation'],
+  ]),
+  ...reached('History: the date range list', OPENED_BY_A_CONTROL, [['All time', 'history/filters', 'Date range']]),
+  ...reached('Notebook: recovery after a failed open or save', ON_FAILURE, [
+    ['Open Notebook Library', 'library/failures'], ['Export raw recovery', 'library/failures'],
+    ['Export recovery copy', 'library/failures'], ['Close without saving', 'library/failures'],
+  ]),
+  ...reached('Notebook: the outline and Block inspector panels', NEEDS_DATA, [
+    ['Block inspector', 'write/inspector'], ['Close block inspector', 'write/inspector', 'Block inspector'],
+    ['Restore inspector', 'write/inspector'],
+    ['Restore Notebook outline', 'write/structure', 'Restore outline'], ['Restore outline', 'write/structure'],
+    ['Close outline', 'write/structure'], ['Close Notebook drawer', 'write/structure', 'outside a drawer'],
+    ['Move Into Section', 'write/reorder'], ['Move Out of Section', 'write/reorder'],
+    ['Drag to reorder', 'write/reorder', 'In Outline drag'], ['Rename section', 'write/reorder', 'Rename'],
+    ['Add text', 'write/structure', 'Text adds a paragraph'], ['Add display math', 'write/structure', 'display math'],
+    ['Add evidence placeholder', 'write/structure', 'evidence placeholder'],
+    ['Academic container type', 'write/inspector', 'type'], ['Container number', 'write/inspector', 'number'],
+    ['Container label', 'write/inspector', 'label'], ['Inspector section title', 'write/inspector', 'edit its Title'],
+    ['Custom accent color', 'write/inspector', 'accent color'], ['Reset accent color', 'write/inspector', 'Reset returns'],
+    ['Collapsible', 'write/inspector'],
+  ]),
+  ...reached('Notebook: Math Field Tools, beside a focused math field', NEEDS_DATA, [
+    ['Move Math Field Tools', 'write/math-tools', 'Drag the panel'], ['Drag Math Field Tools', 'write/math-tools', 'Drag the panel'],
+    ['Undo math', 'write/math-tools', 'Undo'], ['Redo math', 'write/math-tools', 'Redo'],
+    ['Move math cursor left', 'write/math-tools', 'cursor'], ['Move cursor left', 'write/math-tools', 'cursor'],
+    ['Move math cursor right', 'write/math-tools', 'cursor'], ['Move cursor right', 'write/math-tools', 'cursor'],
+    ['Delete previous math character', 'write/math-tools', 'delete'], ['Delete previous character', 'write/math-tools', 'delete'],
+    ['Cancel selected math diagonally', 'write/math-tools', 'Diagonal cancel'],
+    ['More mathematical cancellation options', 'write/math-tools', 'cancellation options'],
+    ['Mathematical cancellation options', 'write/math-tools', 'cancellation options'], ['Diagonal cancel', 'write/math-tools'],
+    ['Reverse diagonal', 'write/math-tools'], ['Cross cancel', 'write/math-tools'],
+  ]),
+  ...reached('Notebook: a picture, its Picture Format tab and its details', NEEDS_DATA, [
+    ['Cancel', 'pages/pictures', 'Cancel closes Picture details'], ['Move image', 'pages/floating', 'Move image'],
+    ['Resize image with arrow keys. Hold Shift for # pt.', 'pages/pictures', 'resize'], ['Rotate image', 'pages/pictures', 'rotate'],
+    ['Rotate image with arrow keys. Hold Shift for # degrees.', 'pages/pictures', 'rotate'],
+    ['Picture Format', 'pages/pictures'],
+    ['Dismiss image error', 'pages/pictures', 'dismisses it'],
+  ]),
+  ...reached('Notebook: Layout, Home and section controls that appear with a selection', NEEDS_DATA, [
+    ['Custom…', 'pages/setup', 'Custom'], ['Custom margins', 'pages/setup'], ['Move separate equation', 'write/reorder', 'grip'],
+    ['Line and paragraph spacing', 'format/paragraph', 'spacing'], ['Default spacing', 'format/paragraph', 'spacing'],
+    ['Starting page number', 'pages/running', 'page number'], ['Header & Footer', 'pages/running', 'header'],
+    ['Paragraph style', 'format/styles', 'style'], ['Paragraph styles', 'format/styles', 'style'],
+    ['Academic containers', 'write/objects', 'theorem'], ['Drag section', 'write/reorder', 'grip'],
+    ['Section title', 'write/structure', 'section'],
+  ]),
+  ...reached('Notebook: the toolbar over selected text', NEEDS_DATA, [
+    ['Bold selection', 'format/font', 'selected text'], ['Italicize selection', 'format/font', 'selected text'],
+    ['Strikethrough selection', 'format/font', 'selected text'], ['Underline selection', 'format/font', 'selected text'],
+    ['Highlight selection', 'format/font', 'selected text'], ['Color selected text', 'format/font', 'selected text'],
+    ['Notebook selection colors', 'format/font', 'selected text'], ['Clear selected color', 'format/font'],
+    ['Clear color', 'format/font', 'clear'],
+  ]),
+  ...reached('Notebook: File → Open and Trash with stored notebooks', NEEDS_DATA, [
+    ['Clear selection', 'library/manage'], ['Rename', 'library/manage'], ['Delete forever', 'library/recover'],
+    ['Notebook actions', 'library/manage', 'Right-click one notebook'], ['Export portable copy', 'library/manage'], ['Move to Trash', 'library/manage'],
+  ]),
+  ...reached('Notebook: the PDF, Word and Web export dialogs', OPENED_BY_A_CONTROL, [
+    ['Close PDF preview', 'share/pdf', 'preview'], ['PDF from page', 'share/pdf', 'From and To'],
+    ['PDF to page', 'share/pdf', 'From and To'], ['Open system print dialog', 'share/pdf'],
+    ['Close Word export', 'share/word', 'Word'], ['Close Web export', 'share/web', 'Web'],
+  ]),
+  ...reached('The app’s notices and a crashed math field', ON_FAILURE, [
+    ['Dismiss', 'history/notices'], ['Restart Editor', 'settings/runtime'],
+  ]),
+  ...reached('The Guide’s Home', 'The Guide’s two reading paths; the census reads them as the Guide’s own entries.', [
+    ['Use REZANOVA', 'welcome/guide'], ['Explore Mathematics', 'welcome/guide'],
+  ]),
+];
+
+export const CONTROL_SCAN_EXCEPTIONS: readonly ScanException[] = [];
+
+export const UNRENDERED_SOURCES: readonly UnrenderedSource[] = [
+  {
+    file: 'src/app/shell/notebook/canvas/NotebookPictureFormatControls.tsx',
+    components: ['NotebookPictureFormatControls'],
+    reason: 'Size, alignment, wrap, crop and rotate controls for a picture that no page renders; the Picture Format tab '
+      + 'shows only the two buttons that open Picture details, as the Guide says.',
+  },
+];

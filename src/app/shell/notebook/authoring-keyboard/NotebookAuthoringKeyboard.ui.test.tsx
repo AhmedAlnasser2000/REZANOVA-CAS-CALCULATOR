@@ -116,11 +116,11 @@ describe('NotebookAuthoringKeyboard', () => {
     expect(field).toHaveAttribute('data-notebook-field-role', 'display');
   });
 
-  it('restores a dragged Math Authoring position for the same Notebook tab only', async () => {
+  it('restores a dragged Math Field Tools position for the same Notebook tab only', async () => {
     const first = render(<KeyboardHarness instanceId="notebook.position-a" />);
     focusKeyboardField();
     const surface = screen.getByTestId('notebook-authoring-keyboard');
-    const handle = within(surface).getByRole('button', { name: 'Move Math Authoring' });
+    const handle = within(surface).getByRole('button', { name: 'Move Math Field Tools' });
     fireEvent.pointerDown(handle, { clientX: 10, clientY: 10 });
     fireEvent.pointerMove(window, { clientX: 430, clientY: 270 });
     fireEvent.pointerUp(window, { clientX: 430, clientY: 270 });

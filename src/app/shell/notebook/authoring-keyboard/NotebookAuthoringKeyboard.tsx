@@ -308,7 +308,7 @@ export function NotebookAuthoringKeyboard({ instanceId }: { instanceId: string }
     <section
       ref={surfaceRef}
       data-notebook-transient-layer={toolsLayer.id}
-      aria-label="Notebook math authoring surface"
+      aria-label="Math Field Tools"
       className={`notebook-authoring-keyboard${symbolsLayer.isOpen ? ' is-expanded' : ' is-compact'}${dragging ? ' is-dragging' : ''}`}
       data-testid="notebook-authoring-keyboard"
       style={anchor}
@@ -317,8 +317,8 @@ export function NotebookAuthoringKeyboard({ instanceId }: { instanceId: string }
         <button
           type="button"
           className="notebook-authoring-drag-handle"
-          aria-label="Move Math Authoring"
-          title="Drag Math Authoring"
+          aria-label="Move Math Field Tools"
+          title="Drag Math Field Tools"
           onPointerDown={startDrag}
         ><GripHorizontal aria-hidden="true" size={17} /></button>
         <div>
