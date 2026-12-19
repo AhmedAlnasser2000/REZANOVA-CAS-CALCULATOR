@@ -175,7 +175,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.15.0",
-    "jsdom": "^28.1.0",
+    "jsdom": "^31.2.0",
     "lightningcss": "^1.33.0",
     "pngjs": "^7.0.0",
     "postcss": "^8.5.34",
