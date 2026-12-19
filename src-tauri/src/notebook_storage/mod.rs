@@ -12,7 +12,7 @@ pub use model::{
     NotebookVersionSnapshotV1,
 };
 
-use assets::{sha256_hex, validate_asset_bytes};
+use assets::{hex_lower, sha256_hex, validate_asset_bytes};
 use model::{
     is_asset_id, migrate_stored_record, migrate_version_snapshot, summarize_record,
     validate_asset_metadata, validate_durable_stored_record, validate_durable_version_snapshot,
@@ -837,7 +837,7 @@ impl NotebookStorage {
             }
             upload.file.flush().map_err(|error| error.to_string())?;
             upload.file.sync_all().map_err(|error| error.to_string())?;
-            let sha256 = format!("{:x}", upload.hasher.clone().finalize());
+            let sha256 = hex_lower(&upload.hasher.clone().finalize());
             let metadata = NotebookAssetMetadataV1 {
                 version: 1,
                 id: format!("sha256:{sha256}"),

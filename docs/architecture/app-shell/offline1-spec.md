@@ -65,6 +65,9 @@ Phone use is also hard (user, 2026-12-18):
 | 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
 | 30 | Cut, Copy and Paste on a phone | When a long press ends, a small bar just above the field offers Cut, Copy, Paste and Select all; with nothing selected it offers Paste and Select all (user, 2026-12-19, after the iPhone confirmed decision 29: "when we select and even drag we must see options like copy, cut, and paste"; then "Bar above the field"; "Paste and Select all") |
 | 31 | How long a long press is | 0.7 s of rest before a drag selects, and the edit bar comes up at that moment, while the finger is still down, as the sign that selecting has begun (user, 2026-12-19, after a pause before a sweep selected on the iPhone: "scrolling now in the filed doesnt work properky ... when scrolling it drags selection highlight instead"; then "0.7 second") |
+| 32 | Dependabot's first run | Tidy it up: fix its settings and redo the worthwhile updates in one pull request (user, 2026-12-19, on seeing ten update pull requests at once: "what is this!!!! what should i merge! it is very chaotic"; then "Tidy up updates") |
+| 33 | The Node rule in the lock file | CI reads the Node rule from `package.json` only; the lock file is taken as npm writes it (user, 2026-12-19: "Check package.json only (Recommended)") |
+| 34 | Node 26 | Its own pull request, next; this tidy-up stays on Node 24 (user, 2026-12-19: "why node 24 not node 26? tell me"; then "Own pull request, next (Recommended)") |
 
 ## 3. The service worker
 
@@ -490,3 +493,49 @@ Checks: 8 UI tests of the bar, 3 unit tests of the pasted text, 1 end-to-end tes
 - By eye at 393 × 760: Equation, Integration and Graphing open on a touch and close on Solve, Integrate or a tap elsewhere.
 - **Not checkable here:** a real iPhone. The user tests the branch's preview.
 - **Found on the way:** `e2e/new-equation.spec.ts` still expected a declaration's key beside its field at phone width, which decision 20 (A) changed; CI does not run that file. Corrected. `npm run test:bundle-size` fails on main too (eager JavaScript 2385 kB against a 2148 kB limit); CI does not run it either. Not changed here.
+
+## 15. DEPS-TIDY (2026-12-19, decisions 32–34; by Claude Fable 5.2)
+
+### What happened
+
+OFFLINE1 (§12) switched Dependabot on for npm and cargo. Its first run opened ten pull requests at once (122 to 131). The user merged one (125, three Rust patch updates). Of the other nine:
+
+- **Two were wrong for this repository:** `@types/node` 24 to 26 (the app runs on Node 24), and a "minor and patch" group that moved `@cortex-js/compute-engine` from 0.54 to 0.217, which does not build.
+- **Three did not compile or pass the gate as they stood:** `quick-xml` 0.42 and `sha2` 0.11 changed their APIs; `setup-node` 7.2 needed the gate's reviewed pin moved with it.
+- **Every npm one failed one check for the same reason:** the gate asked for a `devEngines` block in the lock file's root, and npm drops that block whenever it rewrites `package-lock.json`. The repository's own npm 11.19 does this too (measured: `npm install` on an unchanged tree removes the 7 lines), so no npm update from Dependabot could ever pass.
+
+### The Node rule is read from `package.json` (decision 33)
+
+- **The attack the rule stops:** none in the lock file. npm enforces `devEngines` from `package.json`; the lock's copy is a mirror that no npm version writes back.
+- **What it blocked:** every automated npm update, a legitimate use.
+- **The change:** `tools/ci-gate-alignment-core.mjs` checks `engines` and the fail-closed `devEngines` in `package.json` only. A new gate test accepts a lock without the block and still rejects a `package.json` whose rule is removed or softened to a warning. The lock file now is exactly what npm writes.
+
+### Dependabot's settings (`.github/dependabot.yml`)
+
+- **At most three open version updates** each for npm and cargo.
+- **The npm group** takes minor and patch updates, except packages that come alone: the 0.x ones (`three`, `@types/three`, `katex`, `esbuild`, `sharp`, `@astrojs/check`, `eslint-plugin-react-refresh`), whose "minor" updates can break, and `@playwright/test`, whose version must match its browser.
+- **Not proposed at all:** MathLive (frozen, AGENTS.md); compute-engine minor and major updates (raised by hand); `@types/node` major updates (they follow the Node version); jsdom major updates (see below); TypeScript as before (§10).
+- The 7-day wait and the watched directories are unchanged, and the gate still holds them.
+
+### The updates redone in this pull request
+
+- **Actions** (Dependabot's 122, 123, 124): `setup-node` 7.2.0 with the gate's pin, `upload-artifact` 7.0.2, `action-gh-release` 3.0.5, each at the commit Dependabot resolved for the tag. The two major updates move to the Node 24 runtime and change none of the inputs used here. **Not run:** the release and weekly workflows.
+- **npm inside the existing ranges** (from Dependabot's 128): React 19.3.1, Vite 8.4.2, ESLint 10.17.0, typescript-eslint 8.75.0, `docx` 9.16.2, `jszip` 3.10.2, `lucide-react` 1.91.0, `@types/node` 24.19.5 and patch updates. `package.json` is unchanged. One code change: `docx` 9.16 types a table cell's children as `Paragraph | Table`, so Notebook's Word export names its rendered blocks that way (`DocxBlock`); nothing changes at run time.
+- **`@testing-library/jest-dom` 8.0.0** (Dependabot's 130), test-only.
+- **`quick-xml` 0.42.0 and `sha2` 0.11.3** (Dependabot's 126, 127), both used only in Notebook's asset storage (`src-tauri/src/notebook_storage/assets.rs`): the SHA-256 names of stored files and the SVG safety check.
+  - **Tests first, on the old crates:** `assets_tests.rs` pins the hash format with known SHA-256 values and the SVG check's verdict for about 35 cases. They passed before the update and pass unchanged after it.
+  - **The port:** `hex_lower()` writes the hash as before (the new array type has no hex formatting); names and text are read as the UTF-8 text the new reader hands over; attribute values go through `normalized_value()`, which is what the removed call already did.
+
+### Not taken, and why
+
+- **jsdom 31** (Dependabot's 129): Notebook's "persists page setup, running matter, explicit breaks, and per-tab view mode" test fails on it every time ("Page 1 of 2" is never found). It needs its own look in Notebook's page-layout tests.
+- **`@types/node` 26** (131): it follows Node 26 (decision 34).
+- **compute-engine 0.217, Playwright 1.66 and the exactly pinned packages** (Tiptap, three, the website's): each is its own decision; Dependabot now proposes the allowed ones singly.
+
+### Checks
+
+- Gate: 18 gate tests (1 new); `test:workspace-freshness` 5.
+- npm: build, `tsc -b`, lint with 0 errors, 49 unit tests around the Word export, offline code and clipboard, 243 UI tests of the components, the shell, the Equation page and the phone keyboard.
+- Rust: 83 desktop tests (79 before, 4 new), `cargo fmt` clean; six mutations of the ported code each fail a test.
+- **Run by mistake, and what it showed:** `npm run test:gate` is not only the static gates; it goes on to the whole unit suite, the whole UI suite and every end-to-end file, which the user had said not to run locally without approval. It was cut off by a time limit during the end-to-end files. Before that: 1456 unit tests and 349 UI tests passed on the updated packages. Of the 92 end-to-end tests it reached (of 220), three Graphing ones failed: `graphing-gpu-complex.spec.ts:21`, `graphing-minimum-visible.spec.ts:74` (expects the selection colour as `rgba(85, 152, 255, .38)`; the build writes `#5598ff61`) and `graphing-ptx2.spec.ts:76` (no dots drawn). All three fail the same way on main's packages in this container, and CI runs none of those files, so they are not from this work. They are left as found.
+- **Not run here:** the release and weekly workflows; the desktop clipboard test, which needs a display and is not in CI's set; the end-to-end files after the cut-off.

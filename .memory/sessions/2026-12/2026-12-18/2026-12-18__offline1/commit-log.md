@@ -113,3 +113,13 @@
 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
 
 - **The temporary `#kbd-debug` log removed** (decision 28): the debug commit `ef2a3fbd` reverted after the user confirmed every fix on the iPhone. `phone-keyboard-debug.ts` is deleted, with its import and call in `MathEditor.tsx` and the trace hook in `phone-keyboard-open.ts`. No behaviour changes; the keyboard, sweep and edit bar tests and the end-to-end file pass unchanged.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **DEPS-TIDY** (spec §15, decisions 32–34), on `claude/deps-tidy`:
+    - **Actions:** `setup-node` 7.2.0, `upload-artifact` 7.0.2, `action-gh-release` 3.0.5; pins in `tools/ci-gate-alignment-core.mjs` and `tools/workspace-freshness.test.mjs`.
+    - **npm:** in-range updates (lock only) and `DocxBlock` in `src/lib/notebook/publication/docx.ts`; `@testing-library/jest-dom` 8.0.0.
+    - **Rust:** `quick-xml` 0.42.0 and `sha2` 0.11.3; `src-tauri/src/notebook_storage/assets.rs`, `mod.rs`, new `assets_tests.rs` (4 tests, about 35 pinned cases; six mutations each fail one).
+    - **Gate:** the Node rule is read from `package.json` only; one new gate test; the lock file is as npm writes it; `AGENTS.md` toolchain line.
+    - **Dependabot:** `.github/dependabot.yml` (limits, exclusions from the group, ignores).
+    - **Not run here:** the full CI set, the Notebook and Integration suites, the release and weekly workflows.
