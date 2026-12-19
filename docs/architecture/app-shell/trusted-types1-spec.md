@@ -337,6 +337,15 @@ The user asked for the repository's open alerts (10 from code scanning, 3 from D
 | Dependabot ×3 | `css-what` 7.0.0 in the website's lock file, through `svgo`, from Astro | Three advisories about untrusted CSS selectors; the website only optimises our own SVG files at build time | `overrides` pins `css-what` 8.1.0 (the fixed release) in `website/package.json`. `npm audit` reports 0; the site's check, 5 tests and build pass; svgo's selector plugins were run by hand on a sample |
 
 - **Not flagged, left as they are:** two Notebook node identities (`selection.ts`, `NotebookRichCanvas.tsx`) still take a short suffix from `Math.random`. They name nodes inside one document, not documents, and other code reads their format.
-- **To expect:** the scanner may raise a new alert on `parseInert`'s own template write. That write is the inert parse itself; it would be a false positive.
+- **Four new alerts on the pull request itself** (CodeQL, on `src/lib/security/`):
+
+  | Alert | What it is | Done |
+  |---|---|---|
+  | Incomplete URL scheme check (`html-guard.ts`) | The guard refused `javascript:` addresses but not `vbscript:` or `data:` | **Fixed.** `vbscript:` is refused. `data:` is refused except a picture that is merely drawn (`data:image/…` on anything but SVG's `use`), which is what the policy's `img-src` allows. Thirteen tests |
+  | Cross-site scripting, the inert parse (`parseInert`) | A string is written into a template | **False positive, dismissed by the user** (decision below). The template belongs to a document with no window: nothing in it runs or loads. It is how the guard reads a string |
+  | Cross-site scripting, `rezanova-html`'s `createHTML` | A policy returns a string | **False positive, dismissed by the user.** The string is returned only when the guard found nothing unsafe in it; otherwise the policy throws |
+  | Cross-site scripting, the catch-all's `createHTML` | The same | **False positive, dismissed by the user.** The string is returned unchanged only when the guard found nothing unsafe; otherwise its cleaned form is returned |
+
+- **Why a scanner flags the last three:** it recognises a known cleaning library, not a cleaner written here. **User decision, 2026-12-19:** "You dismiss them (Recommended)". Not chosen: replacing the guard with DOMPurify in this pull request; planning that as a later gate. A second layer stands under the guard either way: `script-src 'self'` refuses inline handlers and `javascript:` addresses by itself.
 - **Provable only on GitHub:** that the alerts close. Code scanning closes its alerts when the fixed code reaches `main`; Dependabot when the lock file does.
 

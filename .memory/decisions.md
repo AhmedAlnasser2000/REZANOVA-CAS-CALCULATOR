@@ -4855,3 +4855,9 @@
   - **The build attestation:** "Let me read that repo". `actions/attest-build-provenance` was read, and v4.2.2 is pinned by commit in the release workflow. Not chosen: leaving it for later; the user pasting the commit.
   - **Mine, for the user to overturn:** the wrapper action is used although its README now points new users to `actions/attest` (the wrapper is what the design named and what the user allowed to be read; it pins `actions/attest` by commit itself).
 
+- 2026-12-19 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] TRUSTED-TYPES1, pull request 137: the scanner's alerts on the HTML guard itself (spec §10).
+  - **Decided** (user: "You dismiss them (Recommended)"): the three "cross-site scripting" alerts on `src/lib/security/trusted-types.ts` (the guard's inert parse, and the two policies returning a string the guard has checked) are false positives, and the user dismisses them in GitHub.
+  - **Not chosen:** replacing our guard with DOMPurify in this pull request; planning that move as a later gate.
+  - **Also decided the same day** (user): "Watch and fix (Recommended)" for pull request 137; it is ready to merge once every check but `rust-core` passes ("All but rust-core").
+  - **Fixed, mine:** the fourth alert was right. The guard now refuses `vbscript:` addresses, and `data:` addresses except a picture that is merely drawn.
+

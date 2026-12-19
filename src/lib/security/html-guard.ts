@@ -26,21 +26,36 @@ const REFUSED_ELEMENTS = new Set([...FORBIDDEN_ELEMENTS, ...RAW_TEXT_ELEMENTS]);
 
 const ADDRESS_ATTRIBUTES = ['href', 'xlink:href', 'src', 'action', 'formaction'];
 
-/** Whether a browser would run this address as script. Browsers drop tabs, line breaks and leading spaces first. */
-function runsAsScript(address: string): boolean {
+/**
+ * The scheme that makes an address unsafe on this element, or null. Browsers drop tabs, line breaks and leading
+ * spaces before they read the scheme, so they are dropped here first.
+ *
+ * - `javascript:` and `vbscript:` run the address as script.
+ * - `data:` is a whole document carried in the address: a link or a form may open it, and SVG's `use` builds live
+ *   elements out of it. Only a picture that is merely drawn passes (`data:image/…` on anything but `use`), which is
+ *   what the policy's `img-src` allows.
+ */
+function unsafeScheme(address: string, element: string): string | null {
   let bare = '';
   for (const character of address) {
     if (character.charCodeAt(0) > 0x20) bare += character;
   }
-  return bare.toLowerCase().startsWith('javascript:');
+  bare = bare.toLowerCase();
+  if (bare.startsWith('javascript:')) return 'javascript:';
+  if (bare.startsWith('vbscript:')) return 'vbscript:';
+  if (bare.startsWith('data:') && (element === 'use' || !bare.startsWith('data:image/'))) return 'data:';
+  return null;
 }
 
-/** Why an attribute is unsafe, or null. */
-function unsafeAttribute(attribute: Attr): string | null {
+/** Why an attribute is unsafe on this element, or null. */
+function unsafeAttribute(attribute: Attr, element: string): string | null {
   const name = attribute.name.toLowerCase();
   if (name.startsWith('on')) return `the ${name} attribute`;
   if (name === 'srcdoc') return 'the srcdoc attribute';
-  if (ADDRESS_ATTRIBUTES.includes(name) && runsAsScript(attribute.value)) return `a javascript: address in ${name}`;
+  if (ADDRESS_ATTRIBUTES.includes(name)) {
+    const scheme = unsafeScheme(attribute.value, element);
+    if (scheme) return `a ${scheme} address in ${name}`;
+  }
   return null;
 }
 
@@ -57,7 +72,7 @@ function walk(root: ParentNode, report: (what: string) => void, remove: boolean)
       continue;
     }
     for (const attribute of Array.from(element.attributes)) {
-      const why = unsafeAttribute(attribute);
+      const why = unsafeAttribute(attribute, name);
       if (!why) continue;
       report(`${why} on <${name}>`);
       if (remove) element.removeAttributeNode(attribute);

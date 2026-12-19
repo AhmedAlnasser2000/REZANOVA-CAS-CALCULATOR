@@ -65,6 +65,16 @@ describe('the HTML guard', () => {
     ['<embed src="x">', '<embed>'],
     ['<b ONCLICK=1>x</b>', 'onclick'],
     ['<template><script>1</script></template>', '<script>'],
+    // The other two schemes a browser may run or open as a document.
+    ['<a href="vbscript:msgbox(1)">x</a>', 'vbscript:'],
+    ['<a href="data:text/html,<b>x</b>">x</a>', 'data:'],
+    ['<a href=" DaTa:text/html;base64,PGI+eDwvYj4=">x</a>', 'data:'],
+    ['<a href="da\tta:text/html,x">x</a>', 'data:'],
+    ['<form action="data:text/html,x"></form>', 'data:'],
+    ['<img src="data:text/html,x">', 'data:'],
+    // `use` builds live elements out of the document it is given, so even an image type is refused there.
+    ['<svg><use href="data:image/svg+xml,%3Csvg id=%27x%27/%3E#x"/></svg>', 'data:'],
+    ['<svg><use xlink:href="data:image/svg+xml;base64,AAAA#x"/></svg>', 'data:'],
   ])('refuses %s and says why', (html, what) => {
     const found = findUnsafe(html, parse);
     expect(found.length).toBeGreaterThan(0);
@@ -79,6 +89,12 @@ describe('the HTML guard', () => {
     ['<td>x</td>'],
     ['<a href="https://example.com/javascript:1">x</a>'],
     ['<p data-onload="1" id="onward">javascript: is only text here</p>'],
+    // A picture carried in its own address only draws; the policy's img-src allows it.
+    ['<img src="data:image/png;base64,iVBORw0KGgo=">'],
+    ['<img src="data:image/svg+xml,%3Csvg/%3E">'],
+    ['<svg><image href="data:image/png;base64,iVBORw0KGgo="/></svg>'],
+    ['<a href="/data:1">x</a>'],
+    ['<p>data: and vbscript: are only text here</p>'],
     [''],
   ])('accepts %s', (html) => {
     expect(findUnsafe(html, parse)).toEqual([]);
