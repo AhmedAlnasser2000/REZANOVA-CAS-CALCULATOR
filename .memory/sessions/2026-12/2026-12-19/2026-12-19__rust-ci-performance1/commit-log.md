@@ -7,8 +7,17 @@
 - recorded_by_agent: claude
 - recorded_by_agent_model: claude-opus-5-5
 - recorded_by_agent_family: opus-5.5
+- verified_by_agent: claude
+- verified_by_agent_model: claude-opus-5-5
+- verified_by_agent_family: opus-5.5
 - attribution_basis: live
+- committed_by_agent: claude
+- committed_by_agent_model: claude-opus-5-5
+- committed_by_agent_family: opus-5.5
 
 ## Commits (branch `claude/rust-ci-performance1`)
 1. G1–G2 (2026-12-19): the handoff's records, the spec, the baseline, and Integration's native tests optimized
-   (`tools/run-rust-core.mjs`, `tools/rust-core-scope.mjs` and its test). Its hash is recorded with the next commit.
+   (`tools/run-rust-core.mjs`, `tools/rust-core-scope.mjs` and its test): `fc809c188`.
+2. G3 (2026-12-19): one step list with each step's worker (`tools/rust-core-steps.mjs`), `--part`, the four CI
+   workers and the final `rust-core` (`.github/workflows/ci.yml`, `tools/rust-core-gate.mjs` and its test), AGENTS.md's
+   Rust bullet. Its hash is recorded with the next commit.

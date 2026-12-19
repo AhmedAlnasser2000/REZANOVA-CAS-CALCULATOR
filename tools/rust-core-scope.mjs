@@ -38,12 +38,12 @@ export const EXTERNAL_INPUTS = {
 };
 
 /** Files whose change can affect every crate's checks: the workspace's own files, the runner and the build helpers. */
-export const INFRASTRUCTURE = ['crates/Cargo.toml', 'crates/Cargo.lock', 'crates/rust-toolchain.toml', 'crates/rustfmt.toml', 'crates/clippy.toml', 'crates/.cargo/', 'tools/run-rust-core.mjs', 'tools/rust-core-scope.mjs', 'tools/rust-core-scope.test.mjs', 'tools/wasm-builds.mjs'];
+export const INFRASTRUCTURE = ['crates/Cargo.toml', 'crates/Cargo.lock', 'crates/rust-toolchain.toml', 'crates/rustfmt.toml', 'crates/clippy.toml', 'crates/.cargo/', 'tools/run-rust-core.mjs', 'tools/rust-core-steps.mjs', 'tools/rust-core-scope.mjs', 'tools/rust-core-scope.test.mjs', 'tools/wasm-builds.mjs'];
 
 const isInfrastructure = (file) => INFRASTRUCTURE.some((f) => file === f || (f.endsWith('/') && file.startsWith(f)));
 
 /** Steps that always run: the policy and its tests (seconds, the whole workspace). */
-export const ALWAYS_SCRIPTS = ['tools/rust-core-policy.mjs', 'tools/rust-core-policy.test.mjs', 'tools/rust-core-scope.test.mjs'];
+export const ALWAYS_SCRIPTS = ['tools/rust-core-policy.mjs', 'tools/rust-core-policy.test.mjs', 'tools/rust-core-scope.test.mjs', 'tools/rust-core-gate.test.mjs'];
 
 /** Each crate's package name and the `rezanova-*` crates it depends on (normal, dev and build dependencies). */
 export function crateGraph(rootDir) {
@@ -169,23 +169,31 @@ export function changedFiles(rootDir, base) {
   return [...new Set([...tracked, ...untracked].filter(Boolean))].sort();
 }
 
-/** Reads `--all`, `--print-scope` and `--base <ref>`. */
+/** Reads `--all`, `--print-scope`, `--base <ref>` and `--part <worker>`. */
 export function parseArgs(argv) {
-  const options = { all: false, print: false, base: null };
+  const options = { all: false, print: false, base: null, part: null };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--all') options.all = true;
     else if (argv[i] === '--print-scope') options.print = true;
     else if (argv[i] === '--base' && argv[i + 1]) options.base = argv[(i += 1)];
-    else throw new Error(`unknown option ${argv[i]} (use --all, --print-scope or --base <ref>)`);
+    else if (argv[i] === '--part' && argv[i + 1]) options.part = argv[(i += 1)];
+    else throw new Error(`unknown option ${argv[i]} (use --all, --print-scope, --base <ref> or --part <worker>)`);
   }
   return options;
 }
 
-/** The plan for one run: the steps to run (scope tests first), the skipped ones, and the scope with its reasons. */
-export function planRun({ rootDir, steps, argv, scopeTestStep }) {
+/**
+ * The plan for one run: the steps to run (scope tests first), the skipped ones, and the scope with its reasons. With
+ * `--part`, only that CI worker's steps are considered (`parts` lists the workers, `partOf` names a step's worker).
+ */
+export function planRun({ rootDir, steps: allSteps, argv, scopeTestStep, parts = [], partOf = () => undefined }) {
   const options = parseArgs(argv);
+  if (options.part !== null && !parts.includes(options.part)) throw new Error(`--part takes ${parts.join(', ') || 'no worker'}, not ${options.part}`);
+  const mine = (step) => options.part === null || partOf(step[0]) === options.part;
+  const steps = allSteps.filter(mine);
+  const first = mine(scopeTestStep) ? [scopeTestStep] : [];
   const graph = crateGraph(rootDir);
-  if (options.all) return { options, all: true, scope: new Set(graph.keys()), reasons: ['--all'], run: [scopeTestStep, ...steps], skipped: [], unknown: [] };
+  if (options.all) return { options, all: true, scope: new Set(graph.keys()), reasons: ['--all'], run: [...first, ...steps], skipped: [], unknown: [] };
   let base = options.base;
   if (!base) {
     try {
@@ -196,7 +204,7 @@ export function planRun({ rootDir, steps, argv, scopeTestStep }) {
   }
   const touches = crateTouches(graph, changedFiles(rootDir, base));
   const scope = touches.all ? new Set(graph.keys()) : withDependents(graph, touches.crates);
-  const run = [scopeTestStep];
+  const run = [...first];
   const skipped = [];
   const unknown = [];
   for (const step of steps) {
@@ -213,9 +221,10 @@ export function planRun({ rootDir, steps, argv, scopeTestStep }) {
 /** The plan in a few lines, printed before the run. */
 export function describePlan(plan) {
   const lines = [];
-  if (plan.options.all) lines.push('Rust core: every check (--all).');
+  const worker = plan.options.part ? ` CI worker ${plan.options.part} only (${plan.run.length} steps).` : '';
+  if (plan.options.all) lines.push(`Rust core: every check (--all).${worker}`);
   else {
-    lines.push(`Rust core: checks scoped to the change against ${plan.base.slice(0, 12)} (owner, 2026-12-10; --all for every check).`);
+    lines.push(`Rust core: checks scoped to the change against ${plan.base.slice(0, 12)} (owner, 2026-12-10; --all for every check).${worker}`);
     if (plan.all) lines.push(`  every crate: ${plan.reasons.filter((r) => r.endsWith('workspace-wide')).join('; ')}`);
     else {
       lines.push(`  changed crates: ${[...plan.direct].sort().join(', ') || 'none'}`);

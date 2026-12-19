@@ -1,6 +1,6 @@
 # RUST-CI-PERFORMANCE1: a shorter Rust core check, nothing lost
 
-**Status (2026-12-19):** G1 and G2 built; G3–G6 planned. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
+**Status (2026-12-19):** G1–G3 built; G4–G6 planned. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
 Handoff and evidence: `.memory/sessions/2026-12/2026-12-19/2026-12-19__rust-ci-performance1/`.
 
 ## 1. Why
@@ -24,6 +24,11 @@ solver budget or a cutoff.
 6. **The split is by build, balanced** (§4, G3).
 7. **The cache (G4) is measured** and kept only if it saves time.
 8. **The local run stays sequential and scoped;** only CI uses the workers.
+9. **The branch goes to GitHub only at the end:** G3 and G4 are checked locally, and CI's real times come from the final
+   pull request.
+10. **Every worker runs to the end** when another fails (`fail-fast: false`), so one run shows every failure.
+11. **Rebalancing:** if CI's times show the workers uneven, steps may be moved between workers without asking; no step
+    is added, dropped or changed, and each move is reported with the times behind it.
 
 ## 3. Baseline (G1)
 
@@ -66,10 +71,15 @@ The inventory above, saved with the stage times in the scratch folder.
   clippy and WebAssembly checks; a change to the big integers runs the other crates unoptimized and Integration
   optimized; cargo builds the new unoptimized step with no Integration test binary; ESLint on the three files.
 
-### G3: four workers and one status (planned)
+### G3: four workers and one status (built)
 
-- One step list: each step names its worker, `--part <worker>` runs one worker's share, and a test proves that every
-  step belongs to exactly one worker and the four shares together are `--all`.
+- One step list: `tools/rust-core-steps.mjs` holds every step in the local order, each named with its worker; it runs
+  nothing when imported. `tools/run-rust-core.mjs` only runs the plan. `--part <worker>` keeps one worker's share
+  (`tools/rust-core-scope.mjs`; an unknown worker is refused), and the scope tests run on `native-64` only. The local
+  run is unchanged: without `--part` every step runs, in the same order as before, scoped as before.
+- A new step, `gate tests` (`tools/rust-core-gate.test.mjs`, always run, `native-64`), proves that every step belongs
+  to exactly one worker and the four shares together are every step; that each WebAssembly check runs on the worker
+  that builds its module; and that the workflow lists exactly these workers.
 - The workers (estimates for CI, setup included):
 
   | Worker | Steps | Estimate |
@@ -82,6 +92,17 @@ The inventory above, saved with the stage times in the scratch folder.
 - The workflow: the four as a matrix (`fail-fast: false`), then the job named `rust-core`, which needs all four,
   always runs and passes only if every worker succeeded; a failed, cancelled, skipped or missing worker fails it. Its
   decision is a small script reading the results from an environment variable, unit-tested for every outcome.
+- **Built:** `rust-core-part` (named `rust-core worker (<worker>)`), a matrix of the four with `fail-fast: false`,
+  each running `npm run test:rust-core -- --all --part "$RUST_PART"` (the worker passed through the environment, not
+  expanded in `run:`), and `native-64` also testing `rezanova-bigint` on Rust 1.88; then `rust-core`, which needs it,
+  runs `if: ${{ always() }}` and passes only when `tools/rust-core-gate.mjs` reads `success` from
+  `needs.rust-core-part.result` (GitHub's matrix result is `success` only when every worker succeeded); a failure, a
+  cancellation, a skip or an empty result fails it.
+- **Checked:** the `--all` listing equals G2's apart from the new `gate tests` step (same order, same arguments); the
+  four shares (13, 5, 14 and 14 steps) together equal `--all`, each step once; `--part wasm` is refused. The scope,
+  policy and gate tests (20) pass; `npm run test:ci-gate-alignment` (64) passes; zizmor finds nothing in the workflows;
+  ESLint is clean. AGENTS.md's Rust bullet describes the workers. The workers' real times come from the final pull
+  request's CI (G6).
 
 ### G4: the cache (planned, measured)
 

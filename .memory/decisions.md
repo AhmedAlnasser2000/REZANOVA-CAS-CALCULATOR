@@ -4890,3 +4890,8 @@
   - **The cache:** "Measure, keep if it pays" (saved from main, restored by pull requests, never in the release workflow).
   - **The local run:** "Unchanged locally": sequential and scoped; only CI uses the workers.
   - **The plan G2–G6:** approved ("yes"); each gate reported before its commit.
+
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] RUST-CI-PERFORMANCE1 G3 (owner decisions; spec §2 items 9–11). The owner's OK covers every gate's commit ("you have my ok to commit for all these gates"); pushing and the pull request are still asked.
+  - **First push:** "Only at the end": G3 and G4 are checked locally; CI's real times come from the final pull request.
+  - **On a worker's failure:** "Keep running": `fail-fast: false`, so one run shows every failure.
+  - **Rebalancing:** "Yes, report the moves": steps may move between workers on CI's measured times, none added, dropped or changed, each move reported.

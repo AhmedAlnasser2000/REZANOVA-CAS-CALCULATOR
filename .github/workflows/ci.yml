@@ -32,9 +32,16 @@ jobs:
       - name: Validate controlled Codex agent workflow
         run: npm run test:codex-agent-workflow
 
-  rust-core:
-    name: rust-core
+  # Every Rust check, once per pull request and main push, as four parallel workers (RUST-CI-PERFORMANCE1 G3, owner
+  # 2026-12-19): each runs its share of tools/rust-core-steps.mjs. Locally the runner checks only the crates a change
+  # touches, one step after another (PORT4 G6). Every worker finishes even when another fails.
+  rust-core-part:
+    name: rust-core worker (${{ matrix.part }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [native-64, native-32, wasm-plain, wasm-simd]
 
     steps:
       - name: Checkout
@@ -51,18 +58,45 @@ jobs:
         working-directory: crates
         run: rustup toolchain install
 
-      # Every check, once per pull request; locally the runner checks only the crates a change touches (PORT4 G6).
-      - name: Check the Rust core
-        run: npm run test:rust-core -- --all
+      - name: Check the Rust core (this worker's share)
+        env:
+          RUST_PART: ${{ matrix.part }}
+        run: npm run test:rust-core -- --all --part "$RUST_PART"
 
       # rezanova-bigint is published to crates.io with rust-version = "1.88" (CRATES-BIGINT1, owner decision
       # 2026-12-14): its tests also run on that Rust, so the declared version stays true. The pin above is unchanged.
       - name: Install Rust 1.88 (rezanova-bigint's minimum supported version)
+        if: matrix.part == 'native-64'
         run: rustup toolchain install 1.88.0 --profile minimal
 
       - name: Test rezanova-bigint on Rust 1.88
+        if: matrix.part == 'native-64'
         working-directory: crates
         run: cargo +1.88.0 test -p rezanova-bigint
+
+  # The status the main branch's ruleset requires: it passes only if every worker succeeded. It always runs, so a
+  # failed, cancelled or skipped worker fails it instead of leaving it missing (tools/rust-core-gate.mjs).
+  rust-core:
+    name: rust-core
+    needs: rust-core-part
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      - name: Every Rust worker passed
+        env:
+          RUST_WORKERS_RESULT: ${{ needs.rust-core-part.result }}
+        run: node tools/rust-core-gate.mjs
 
   ci-linux:
     name: ci-linux

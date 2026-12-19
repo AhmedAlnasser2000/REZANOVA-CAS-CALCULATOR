@@ -36,5 +36,11 @@
   `cargo test --workspace --exclude rezanova-integration --exclude rezanova-integration-wasm --no-run` builds, with
   no Integration test binary. ESLint on the three changed files: clean.
 
+- **G3:** `node tools/run-rust-core.mjs --all --print-scope` equals G2's listing apart from the new `gate tests` step
+  (same order and arguments); the four `--part` listings (13, 5, 14 and 14 steps) together equal it, each step once;
+  `--part wasm` is refused. `node --test` of the scope, policy and gate tests: 20 pass. `npm run test:ci-gate-alignment`:
+  64 pass. `bash tools/run-zizmor.sh` (offline, its own pinned environment in the scratch folder): no findings.
+  ESLint on the six tool files: clean. The workers have not run on GitHub yet (owner: only at the end).
+
 ## Not checked yet
-- The whole `--all` run and CI's own times: the pull request's CI (G6).
+- The whole `--all` run, the four workers on GitHub and CI's own times: the final pull request's CI (G6).
