@@ -55,7 +55,7 @@ export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
 export const CHECKOUT_ACTION_REF =
   'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE_ACTION_REF =
-  'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0';
+  'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
 
 function assertIncludes(text, value, label) {
   if (!text.includes(value)) {
@@ -237,8 +237,9 @@ function assertPackageToolchain(packageJson, packageLock) {
   if (lockRoot?.version !== manifest.version) {
     throw new Error('package-lock.json root version must match package.json');
   }
+  // The Node rule is read from package.json, the copy npm enforces. npm drops the
+  // lock file's own copy whenever it rewrites the lock, so the lock is not asked for it.
   assertRuntimePolicy(manifest, 'package.json');
-  assertRuntimePolicy(lockRoot, 'package-lock.json root');
 }
 
 function assertDependabotActionsMaintenance(dependabotConfig) {

@@ -59,6 +59,15 @@ Phone use is also hard (user, 2026-12-18):
 | 23 | More functions | Behind a long press on sin, cos, tan and ln, each tested first; a workspace gets only the names it reads (user, 2026-12-19: "option 1", Add more by long-press) |
 | 24 | More symbols | Behind a long press on the key each belongs with, tested the same way (user, 2026-12-19: "what about relations and other symbols?"; then "Add by long-press") |
 | 25 | Showing that a key hides more | Its first hidden symbol, small, in its corner, and a first-time line above the keys that goes for good after the first long press (user, 2026-12-19: "how can we let users know that a long press hides other options?"; then "Corner symbol + first-time tip") |
+| 26 | Opening the phone keyboard | Touching a field opens it (user, 2026-12-19, found on an iPhone 15 Pro in Chrome: "the keyboard doesnt show up when touching a field ... we must fix such inputiing bugs"). This replaces decision 9's icon-only rule; §14 |
+| 27 | Closing the phone keyboard | A tap elsewhere, Enter, or the keyboard icon; scrolling the page does not close it (user, 2026-12-19: "Tap outside, Enter or icon") |
+| 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge"). Removed on 2026-12-19 after the iPhone confirmed the fixes |
+| 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
+| 30 | Cut, Copy and Paste on a phone | When a long press ends, a small bar just above the field offers Cut, Copy, Paste and Select all; with nothing selected it offers Paste and Select all (user, 2026-12-19, after the iPhone confirmed decision 29: "when we select and even drag we must see options like copy, cut, and paste"; then "Bar above the field"; "Paste and Select all") |
+| 31 | How long a long press is | 0.7 s of rest before a drag selects, and the edit bar comes up at that moment, while the finger is still down, as the sign that selecting has begun (user, 2026-12-19, after a pause before a sweep selected on the iPhone: "scrolling now in the filed doesnt work properky ... when scrolling it drags selection highlight instead"; then "0.7 second") |
+| 32 | Dependabot's first run | Tidy it up: fix its settings and redo the worthwhile updates in one pull request (user, 2026-12-19, on seeing ten update pull requests at once: "what is this!!!! what should i merge! it is very chaotic"; then "Tidy up updates") |
+| 33 | The Node rule in the lock file | CI reads the Node rule from `package.json` only; the lock file is taken as npm writes it (user, 2026-12-19: "Check package.json only (Recommended)") |
+| 34 | Node 26 | Its own pull request, next; this tidy-up stays on Node 24 (user, 2026-12-19: "why node 24 not node 26? tell me"; then "Own pull request, next (Recommended)") |
 
 ## 3. The service worker
 
@@ -401,3 +410,132 @@ The austere review found the phone experience usable but not good. These are the
 - **Mutations:** seven deliberate breaks, each failing its test (Enter not limited to phones, a double submit, the keyboard left open, a reveal every time, the tip learning from any key, extras ignored, the first page repeated on `f(x)`).
 - **Not checkable here:** a real phone, and iPhone Safari (its emulation is blocked in this environment). The user's check on a real phone is the acceptance.
 
+## 14. PHONE-KEYBOARD-FIX (2026-12-19, decisions 26–28; by Claude Fable 5.2)
+
+Found by the user on an iPhone 15 Pro in Chrome, on the merged build (`d3796724`):
+
+- touching a field showed no keyboard;
+- in Equation the keyboard icon of the first rows never opened the keyboard;
+- after Add row the new row's icon did open it, but the keyboard was "unresponsive".
+
+### What was found
+
+- **Touching a field showing nothing was the rule we shipped** (decision 9, policy `manual`). The user now wants the opposite (decision 26).
+- **MathLive ignores touches on an unfocused field's icon.** On a touch screen its style sheet gives the whole field `pointer-events: none` until the browser's focus is inside it (`mathlive.mjs`, `:host(:not(:focus)) .ML__container` under `(hover: none) and (pointer: coarse)`). The first tap on an icon therefore only focuses the field.
+- **MathLive focuses a touched field from a timer**, 60 ms after the touch begins (`onFocus`). iOS ignores a `focus()` call that is not made inside a touch, click or key event. The field then never has the browser's focus, so its icon never answers. Chrome on an iPhone uses Apple's WebKit, so it behaves as Safari does.
+- **Add row worked** because `MathEditor` already focuses at once when code calls `focus()` (`takeFocusAtOnce`, W0A-8), and that call runs inside the tap's click event.
+- **Reproduced** in Chromium by making `focus()` do nothing outside a user event: the same three results as on the iPhone (no keyboard from the field, none from the first rows' icons, one from a new row's icon). Without that change, Chromium's phone emulation passes every one of these steps, which is why the earlier tests did not see it. The earlier tests also opened the keyboard by script, never by a tap.
+- **Not reproduced:** the "unresponsive" keyboard after a new row's icon. MathLive's keys reach only the field it counts as focused, so a field that loses focus after a tap leaves the keyboard open and dead. The fix covers that case, but only the iPhone can confirm it.
+- **Graphing and Notebook hide the keyboard icon**, so on a phone their fields had no way to open the keyboard at all.
+- **A field low on the screen stayed behind the opened keyboard.** MathLive scrolls the whole document only when its own icon opens the keyboard.
+- **Setting the keyboard's pages rebuilds the keyboard**, and we set them on every focus.
+- Ruled out by test: the web security headers, slow taps, and WebKit's handling of `:focus` on a shadow host (WebKitGTK 2.52.6 matches it).
+
+### The rules (`src/lib/virtual-keyboard/phone-keyboard-open.ts`, phones only)
+
+The rules rest on what the user touched, not on which element the browser says is focused.
+
+- **Opening:** the end of a tap on a field opens the keyboard. A touch that becomes a scroll does not.
+- **The icon** keeps MathLive's own answer: it opens a closed keyboard and closes an open one. A tap on the icon of an unfocused field lands on the field, so it opens the keyboard too.
+- **Focus:** the tap itself gives the field the browser's focus, inside the touch event where iOS allows it.
+- **Keys:** they type into the field touched last. If MathLive no longer counts it as focused when a key is pressed, or it loses focus right after a tap on it or on the keyboard, it gets the focus back, once per touch.
+- **The browser's own focus change** on the mouse event that follows a tap is prevented on fields and on the keyboard.
+- **Closing:** a tap elsewhere closes the keyboard 350 ms later, unless a field takes the focus in that time (Add row). Enter and the icon close it as before.
+- **In view:** the touched field is scrolled above the keys. A page area that cannot scroll far enough gets room below it while the keyboard is open.
+- **Pages:** they are set only when they differ from the ones the keyboard has.
+
+Only documented MathLive API is used: `show`, `hide`, `visible`, `boundingRect` and `virtual-keyboard-toggle` on the keyboard, and a field's `focus`, `hasFocus` and focus events. MathLive's policy stays `manual`. Tablets and the desktop are unchanged.
+
+### A sweep only scrolls (decision 29; `src/lib/virtual-keyboard/phone-field-swipe.ts`)
+
+The user confirmed on the iPhone that decisions 26–27 work, and reported one more thing: sweeping a long input highlighted it while it scrolled.
+
+- **Cause:** MathLive extends a selection on every finger movement it hears, and it hears the first ones before the browser's own scrolling takes the touch over. Reproduced in Chromium's phone emulation: a sweep left three characters selected.
+- **The rule:** the movements of a touch are stopped on their way down to MathLive's content until the finger has rested 0.7 s (decision 31; 0.45 s at first). A sweep that became a scroll puts the caret or selection back where it was, because MathLive moves the caret to the finger as the touch begins.
+- **After a long press** the movements pass, so MathLive selects under the finger, and the page is kept from scrolling.
+- **Holding the page still needed one more step.** MathLive redraws its content as a touch begins, which takes the element under the finger out of the page. A touch keeps reporting to the element it began on, so the rest of that touch is heard only by listening on that element.
+- **An unfocused field did not scroll under a sweep at all.** MathLive turns touches away from an unfocused field's inside, so the browser had nothing to scroll. On phones the documented `container` part now takes touches (`src/styles/app/phone.css`). The keyboard icon of an unfocused field then answers the first tap by MathLive's own handler.
+- **Checks:** 8 UI tests, 1 end-to-end test with real touch drags (sweep, sweep back, long press then drag), 11 mutations, each failing a test. The end-to-end test passes under the iOS focus rule as well.
+- **Known:** a sweep on a field other than the one being typed in still makes that field the one the keys type into (MathLive focuses a field as a touch begins).
+- **Not checkable here:** a real iPhone.
+
+### The edit bar (decision 30; `src/lib/virtual-keyboard/phone-edit-bar.ts`)
+
+The user confirmed the sweep rule on the iPhone, and asked for Cut, Copy and Paste to show when something is selected.
+
+- **When:** the moment a long press is recognised, while the finger is still down (decision 31); it then follows what the drag selects, and is set again 60 ms after the finger lifts, once the keyboard has opened and the page has settled. A tap or a sweep does not bring it up.
+- **What it offers:** Cut, Copy, Paste and Select all for a selection; Paste and Select all with nothing selected; Paste alone in an empty field. A field that cannot be changed gets Copy and Select all only.
+- **Where:** just above the field, centred on where the finger lifted and kept on screen; below the field when the field is at the top of the screen. It follows the page when the page scrolls.
+- **It goes away** after an action, on a touch anywhere else, and when the screen turns. After Select all it stays, now offering what a selection offers.
+- **Each button** gives the field the focus inside the tap, then runs MathLive's documented command (`cutToClipboard`, `copyToClipboard`, `selectAll`).
+- **Paste reads the clipboard itself.** MathLive's `pasteFromClipboard` inserts clipboard text as it is wherever the browser has no scripted paste, so a formula MathLive copied arrived wrapped in its own `$$ … $$` marks. The bar's Paste reads through the app's clipboard library (`readMathClipboard`; the clipboard audit allows no other way), takes such marks off plain text (`pasted-math-text.ts`) and inserts it the way `MathEditor` reads any pasted text. The app's own rich copy is inserted as it is.
+- **The bar counts as part of the keyboard** for the opening rules, so a tap on it neither closes the keyboard nor takes the field's focus.
+- **On an iPhone** the system asks before a page reads the clipboard (its own small Paste button), which cannot be skipped.
+
+A fault the bar's own commit brought, reported from the iPhone (decision 31): **a sweep that began after a pause selected instead of scrolling.** The long press was 0.45 s, shorter than an ordinary pause before a sweep, and nothing showed that selecting had begun. Before that commit a pause did not hold the page still reliably, so such a sweep still scrolled; once the hold worked, it selected. Reproduced in emulation (a rest of half a second, then a sweep). The rest is now 0.7 s, and the bar comes up when it is reached.
+
+Two faults found while building it, both in what was pushed before:
+
+- **The keyboard's own edit icons were missing** (undo, redo, cut, copy, paste, top right) whenever our rule opened the keyboard more than 60 ms after the touch began. MathLive fills them when its own icon opens the keyboard or the field changes. The opening rule now tells the keyboard what the field holds, through the documented `updateToolbar`.
+- **A long press as the very first touch on a field scrolled instead of selecting.** That touch also focuses the field, and MathLive then redraws at once, before the touch's own events, so the element under the finger was gone before it could be listened to. It is now taken from the pointer event that begins the touch, which runs before MathLive's handling.
+
+Checks: 8 UI tests of the bar, 3 unit tests of the pasted text, 1 end-to-end test (select, copy, paste into another row, select all, cut), and the sweep test now starts with a long press as the first touch. 15 mutations, each failing a test. Not checkable here: the iPhone's clipboard prompt.
+
+### The temporary log (decision 28)
+
+`src/lib/virtual-keyboard/phone-keyboard-debug.ts`, shown only when the address holds `kbd-debug`. It lists touches, focus changes, keyboard changes and the rules' own decisions, with the browser's focus and MathLive's focus side by side. It was deleted on 2026-12-19, with its call in `MathEditor.tsx` and the trace hook, once the user had confirmed every fix on the iPhone ("og great, done. lets close this and push it"). Nothing of it remains in the code.
+
+### Checks
+
+- 12 UI tests of the rules, 2 new `MathEditor` tests, and 3 new end-to-end tests with real taps. One of them runs under the iOS focus rule.
+- The 4 earlier keyboard end-to-end tests now open the keyboard by touching the field.
+- 12 mutations, each failing a test.
+- By eye at 393 × 760: Equation, Integration and Graphing open on a touch and close on Solve, Integrate or a tap elsewhere.
+- **Not checkable here:** a real iPhone. The user tests the branch's preview.
+- **Found on the way:** `e2e/new-equation.spec.ts` still expected a declaration's key beside its field at phone width, which decision 20 (A) changed; CI does not run that file. Corrected. `npm run test:bundle-size` fails on main too (eager JavaScript 2385 kB against a 2148 kB limit); CI does not run it either. Not changed here.
+
+## 15. DEPS-TIDY (2026-12-19, decisions 32–34; by Claude Fable 5.2)
+
+### What happened
+
+OFFLINE1 (§12) switched Dependabot on for npm and cargo. Its first run opened ten pull requests at once (122 to 131). The user merged one (125, three Rust patch updates). Of the other nine:
+
+- **Two were wrong for this repository:** `@types/node` 24 to 26 (the app runs on Node 24), and a "minor and patch" group that moved `@cortex-js/compute-engine` from 0.54 to 0.217, which does not build.
+- **Three did not compile or pass the gate as they stood:** `quick-xml` 0.42 and `sha2` 0.11 changed their APIs; `setup-node` 7.2 needed the gate's reviewed pin moved with it.
+- **Every npm one failed one check for the same reason:** the gate asked for a `devEngines` block in the lock file's root, and npm drops that block whenever it rewrites `package-lock.json`. The repository's own npm 11.19 does this too (measured: `npm install` on an unchanged tree removes the 7 lines), so no npm update from Dependabot could ever pass.
+
+### The Node rule is read from `package.json` (decision 33)
+
+- **The attack the rule stops:** none in the lock file. npm enforces `devEngines` from `package.json`; the lock's copy is a mirror that no npm version writes back.
+- **What it blocked:** every automated npm update, a legitimate use.
+- **The change:** `tools/ci-gate-alignment-core.mjs` checks `engines` and the fail-closed `devEngines` in `package.json` only. A new gate test accepts a lock without the block and still rejects a `package.json` whose rule is removed or softened to a warning. The lock file now is exactly what npm writes.
+
+### Dependabot's settings (`.github/dependabot.yml`)
+
+- **At most three open version updates** each for npm and cargo.
+- **The npm group** takes minor and patch updates, except packages that come alone: the 0.x ones (`three`, `@types/three`, `katex`, `esbuild`, `sharp`, `@astrojs/check`, `eslint-plugin-react-refresh`), whose "minor" updates can break, and `@playwright/test`, whose version must match its browser.
+- **Not proposed at all:** MathLive (frozen, AGENTS.md); compute-engine minor and major updates (raised by hand); `@types/node` major updates (they follow the Node version); jsdom major updates (see below); TypeScript as before (§10).
+- The 7-day wait and the watched directories are unchanged, and the gate still holds them.
+
+### The updates redone in this pull request
+
+- **Actions** (Dependabot's 122, 123, 124): `setup-node` 7.2.0 with the gate's pin, `upload-artifact` 7.0.2, `action-gh-release` 3.0.5, each at the commit Dependabot resolved for the tag. The two major updates move to the Node 24 runtime and change none of the inputs used here. **Not run:** the release and weekly workflows.
+- **npm inside the existing ranges** (from Dependabot's 128): React 19.3.1, Vite 8.4.2, ESLint 10.17.0, typescript-eslint 8.75.0, `docx` 9.16.2, `jszip` 3.10.2, `lucide-react` 1.91.0, `@types/node` 24.19.5 and patch updates. `package.json` is unchanged. One code change: `docx` 9.16 types a table cell's children as `Paragraph | Table`, so Notebook's Word export names its rendered blocks that way (`DocxBlock`); nothing changes at run time.
+- **`@testing-library/jest-dom` 8.0.0** (Dependabot's 130), test-only.
+- **`quick-xml` 0.42.0 and `sha2` 0.11.3** (Dependabot's 126, 127), both used only in Notebook's asset storage (`src-tauri/src/notebook_storage/assets.rs`): the SHA-256 names of stored files and the SVG safety check.
+  - **Tests first, on the old crates:** `assets_tests.rs` pins the hash format with known SHA-256 values and the SVG check's verdict for about 35 cases. They passed before the update and pass unchanged after it.
+  - **The port:** `hex_lower()` writes the hash as before (the new array type has no hex formatting); names and text are read as the UTF-8 text the new reader hands over; attribute values go through `normalized_value()`, which is what the removed call already did.
+
+### Not taken, and why
+
+- **jsdom 31** (Dependabot's 129): Notebook's "persists page setup, running matter, explicit breaks, and per-tab view mode" test fails on it every time ("Page 1 of 2" is never found). It needs its own look in Notebook's page-layout tests.
+- **`@types/node` 26** (131): it follows Node 26 (decision 34).
+- **compute-engine 0.217, Playwright 1.66 and the exactly pinned packages** (Tiptap, three, the website's): each is its own decision; Dependabot now proposes the allowed ones singly.
+
+### Checks
+
+- Gate: 18 gate tests (1 new); `test:workspace-freshness` 5.
+- npm: build, `tsc -b`, lint with 0 errors, 49 unit tests around the Word export, offline code and clipboard, 243 UI tests of the components, the shell, the Equation page and the phone keyboard.
+- Rust: 83 desktop tests (79 before, 4 new), `cargo fmt` clean; six mutations of the ported code each fail a test.
+- **Run by mistake, and what it showed:** `npm run test:gate` is not only the static gates; it goes on to the whole unit suite, the whole UI suite and every end-to-end file, which the user had said not to run locally without approval. It was cut off by a time limit during the end-to-end files. Before that: 1456 unit tests and 349 UI tests passed on the updated packages. Of the 92 end-to-end tests it reached (of 220), three Graphing ones failed: `graphing-gpu-complex.spec.ts:21`, `graphing-minimum-visible.spec.ts:74` (expects the selection colour as `rgba(85, 152, 255, .38)`; the build writes `#5598ff61`) and `graphing-ptx2.spec.ts:76` (no dots drawn). All three fail the same way on main's packages in this container, and CI runs none of those files, so they are not from this work. They are left as found.
+- **Not run here:** the release and weekly workflows; the desktop clipboard test, which needs a display and is not in CI's set; the end-to-end files after the cut-off.

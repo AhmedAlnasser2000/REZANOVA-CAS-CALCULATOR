@@ -26,12 +26,15 @@ import {
 } from './math-editor-keyflow';
 import { buildInlineShortcutOverrides } from './math-editor-shortcuts';
 import { useEditorAnalysisControl } from '../lib/editor/editor-analysis-control';
-import { readMathClipboardEvent } from '../lib/clipboard';
+import { readMathClipboard, readMathClipboardEvent } from '../lib/clipboard';
 import { mathFieldPlaceholder } from './math-field-placeholder';
 import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
 import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
+import { attachPhoneKeyboard } from '../lib/virtual-keyboard/phone-keyboard-open';
+import { attachPhoneSwipe } from '../lib/virtual-keyboard/phone-field-swipe';
+import { withoutMathDelimiters } from '../lib/virtual-keyboard/pasted-math-text';
 
 type MathEditorProps = {
   value: string;
@@ -112,6 +115,18 @@ export class MathEditorContainment extends Component<
   }
 }
 
+/**
+ * Sets the keyboard's pages, but only when they differ from the ones it has. Setting them makes MathLive take its
+ * keyboard down and build it again, and a field takes focus many times while it is typed into (PHONE-KEYBOARD-FIX).
+ * MathLive keeps its own copy of the list, holding the same items.
+ */
+function setKeyboardPages(pages: readonly VirtualKeyboardLayout[]) {
+  const board = window.mathVirtualKeyboard;
+  const current: readonly unknown[] = board.layouts ?? [];
+  if (current.length !== pages.length || pages.some((page, index) => current[index] !== page)) board.layouts = pages;
+  if (board.editToolbar !== 'default') board.editToolbar = 'default';
+}
+
 function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | undefined, phoneExtras?: readonly PhoneExtra[]) {
   if (typeof window === 'undefined' || !window.mathVirtualKeyboard) {
     return;
@@ -121,8 +136,7 @@ function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | un
   // the field's functions and operators on the second. A field without pages of its own gets the shared ones.
   if (isPhone()) {
     // phone-layout.ts describes MathLive's layout shape with its own types (it must not import MathLive's).
-    window.mathVirtualKeyboard.layouts = phoneKeyboardLayouts(layouts, phoneExtras) as readonly VirtualKeyboardLayout[];
-    window.mathVirtualKeyboard.editToolbar = 'default';
+    setKeyboardPages(phoneKeyboardLayouts(layouts, phoneExtras) as readonly VirtualKeyboardLayout[]);
     installPhoneKeyboardTip();
     return;
   }
@@ -131,8 +145,7 @@ function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | un
     return;
   }
 
-  window.mathVirtualKeyboard.layouts = layouts;
-  window.mathVirtualKeyboard.editToolbar = 'default';
+  setKeyboardPages(layouts);
 }
 
 const configuredLinearAlgebraMenuFields = new WeakSet<MathfieldElement>();
@@ -268,6 +281,22 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         }
       };
 
+      /** Pasted plain text as this field reads it: through the page's own reading of pastes, where it has one. */
+      const readPastedText = (text: string): string | Promise<string> => {
+        const { onPasteCanonicalize } = callbacksRef.current;
+        if (onPasteCanonicalize) {
+          const canonicalized = onPasteCanonicalize(text);
+          return canonicalized instanceof Promise
+            ? canonicalized.then((resolved) => resolved ?? text).catch(() => text)
+            : canonicalized ?? text;
+        }
+        if (modeId) {
+          const canonicalized = canonicalizeMathInput(text, { mode: modeId, screenHint, liveAssist: true });
+          return canonicalized.ok ? canonicalized.canonicalLatex : text;
+        }
+        return text;
+      };
+
       const handlePaste = (event: ClipboardEvent) => {
         const readResult = readMathClipboardEvent(event);
         const text = readResult.ok ? readResult.canonicalLatex : readResult.textFallback;
@@ -276,26 +305,13 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         }
 
         const hasCanonicalEnvelope = readResult.ok && readResult.source !== 'text';
-        let nextLatex = text;
-        const { onPasteCanonicalize } = callbacksRef.current;
-        if (!hasCanonicalEnvelope && onPasteCanonicalize) {
-          const canonicalized = onPasteCanonicalize(text);
-          if (canonicalized instanceof Promise) {
-            event.preventDefault();
-            void canonicalized
-              .then((resolved) => field.insert(resolved ?? text))
-              .catch(() => field.insert(text));
-            return;
-          }
-          nextLatex = canonicalized ?? text;
-        } else if (!hasCanonicalEnvelope && modeId) {
-          const canonicalized = canonicalizeMathInput(text, {
-            mode: modeId,
-            screenHint,
-            liveAssist: true,
-          });
-          nextLatex = canonicalized.ok ? canonicalized.canonicalLatex : text;
+        const nextLatex = hasCanonicalEnvelope ? text : readPastedText(text);
+        if (nextLatex instanceof Promise) {
+          event.preventDefault();
+          void nextLatex.then((latex) => field.insert(latex));
+          return;
         }
+        // Text that needs nothing from us is left to MathLive's own paste.
         if (!hasCanonicalEnvelope && nextLatex === text) {
           return;
         }
@@ -304,8 +320,28 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
         field.insert(nextLatex);
       };
 
+      // The phone edit bar's Paste (OFFLINE1 decision 30). MathLive's own paste command inserts clipboard text as it
+      // is, `$$ … $$` marks included, wherever the browser has no scripted paste; so the clipboard is read through the
+      // app's clipboard library and the text goes the way a pasted text goes.
+      const pasteFromClipboard = () => {
+        void readMathClipboard().then(async (read) => {
+          // Refused by the browser or the user, or nothing to paste.
+          if (!read.ok) return;
+          if (read.source !== 'text') {
+            field.insert(read.canonicalLatex);
+            return;
+          }
+          const plain = withoutMathDelimiters(read.canonicalLatex);
+          if (plain) field.insert(await readPastedText(plain));
+        });
+      };
+
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
       const giveBackFocus = takeFocusAtOnce(field);
+      // On a phone, touching the field opens the keyboard and the keys stay with it (PHONE-KEYBOARD-FIX).
+      // A sweep across the field only scrolls it; a long press selects. Wired before the keyboard's own listeners.
+      const detachPhoneSwipe = attachPhoneSwipe(field, { paste: pasteFromClipboard });
+      const detachPhoneKeyboard = attachPhoneKeyboard(field);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);
@@ -315,6 +351,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       return () => {
         giveBackFocus();
+        detachPhoneKeyboard();
+        detachPhoneSwipe();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);
