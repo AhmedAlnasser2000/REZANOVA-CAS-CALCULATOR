@@ -1,8 +1,3 @@
-# TRUSTED-TYPES1 — build ledger (tasks done, rulings made while building)
-
-[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
-
-A copy of the working ledger kept while executing `plan.md`, saved here so it survives the session's container. A "Ruling" is a choice I made where the plan left one open or was wrong; each is listed for the user in the gate's final report. Copied after Task 5; Tasks 6–9 are added as they finish.
 # SDD ledger — plan: .memory/sessions/2026-12/2026-12-19/2026-12-19__trusted-types1/plan.md
 
 Executor: inline (user: "You, in this session (Recommended)"; "Yes, build all nine (Recommended)"). Branch claude/trusted-types1, merged with main at fac665d4 (1b4b0925).
@@ -73,3 +68,15 @@ Task 6: complete (commits 2194b1f..c71602e, tests: bash -c 'npm run test:securit
 - Task 7: Ruling: the Rust bill of materials covers the desktop crate and the core workspace (whose engines ship as WebAssembly); the core's check crates are listed though they do not ship — a workspace has no single root to start from — cost if wrong: two extra lines in the list.
 - Task 7: Ruling: the supply-chain rules live in their own module (tools/ci-supply-chain-core.mjs) called by the alignment check — the alignment files are already long — none.
 - Task 7: note: not checkable here: `npm audit signatures` (tuf-repo-cdn.sigstore.dev is not reachable from the session); the release workflow (needs a release run).
+Task 7: complete (commits c71602e..0cc2fbf, tests: npm run test:ci-gate-alignment → exit 0 — CI gate alignment is valid (21 static gates plus workspace canaries). (log: task-7-tests.log))
+- Task 8: Ruling: a run's corpus (`fuzz/corpus/`) is not committed; a committed `fuzz/findings/` holds fixed findings and inputs a review chose to keep, and is replayed on every run — the first 10-minute run wrote 6,661 files; the design's "saved to the corpus by a pull request" would have put thousands of unreviewed files in the repository — cost if wrong: coverage a weekly run reached is rediscovered the next week instead of kept; the weekly job uploads its corpus, so it can be brought in later.
+- Task 8: Ruling: seeds are written on every run from repository data (the Equation corpus rows, the recorded requests) instead of a committed seed corpus — one source, never stale — none.
+- Task 8: Ruling: inside `equation_solve` the request's limits are replaced by work 200,000 and allocation 100,000,000 — the instrumented build is about 24 times slower; at work 20,000,000 a correct recorded request hit the 10 s limit — cost if wrong: a fault that needs more than 200,000 work units to reach is not found by fuzzing; the engine's own tests run at the real limits.
+- Task 8: Ruling: the memory checker's quarantine is 64 MB (default 256 MB) — the default put the process at 1.2 GB, close to the 2 GB limit, with the engine itself at 15 MB — cost if wrong: a use-after-free more than 64 MB of frees later is missed; the engine has no unsafe code outside the boundary crates.
+- Task 8: Ruling: the pull-request replay runs when anything under `crates/`, `fuzz/`, the replay tool or the corpus file changed (the plan named the reader's and engine's crates) — every core crate is reachable from the engine — cost: the job runs on a few more pull requests.
+- Task 8: Ruling: the `fuzz-replay` job is always present and skips its build when nothing relevant changed — a job cannot be filtered by path without a third-party action, and a required check that never reports blocks a merge — none.
+- Task 8: Ruling: on pull requests the engine replays every 8th recorded request (717 inputs, about 55 s) — all of them take about 8 minutes instrumented; the core's own tests already run every one at the real limits — none.
+- Task 8: Ruling: cargo-fuzz is started from `crates/` with `--fuzz-dir` — it refuses to run without a cargo project at or above where it starts, and the repository root has none — none.
+- Task 8: note: `x^{999999999}=1` stops at its work limit (66 ms at 1,000,000; 5.5 s at 100,000,000); about 17 minutes by proportion at the page's default. Not a finding. FOR THE USER (Equation track): whether the default limit should be a tighter time bound.
+- Task 8: note: first random run, 10 minutes per target: 5,636,950 / 1,494,726 / 178,817 inputs, no finding.
+Task 8: complete (commits 0cc2fbf..f47ce95, tests: npm run test:ci-gate-alignment → exit 0 — CI gate alignment is valid (21 static gates plus workspace canaries). (log: task-8-tests.log))
