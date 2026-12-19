@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import {
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -28,6 +29,7 @@ import type {
   useNotebookLibrarySession,
 } from './useNotebookLibrarySession';
 import { GuideExplain } from '../../GuideExplain';
+import { GuideLinkContext } from '../../guide-link-context';
 
 const PACKAGE_DESKTOP_ONLY = 'Portable Notebook packages are available in the desktop app';
 
@@ -85,6 +87,7 @@ export function NotebookFileBackstage({
   const fallbackSavePort = useMemo(() => createNotebookExportSavePort(), []);
   const effectiveSavePort = savePort ?? fallbackSavePort;
   const backstage = useNotebookTransientLayer({ id: 'notebook-file-backstage' });
+  const openGuide = useContext(GuideLinkContext);
   const contextMenu = useNotebookTransientLayer({
     id: 'notebook-library-context-menu',
     parentId: backstage.id,
@@ -417,6 +420,17 @@ export function NotebookFileBackstage({
                 {label}
               </button>
             ))}
+            {openGuide ? (
+              <button
+                type="button"
+                onClick={() => {
+                  backstage.close(false);
+                  openGuide('write');
+                }}
+              >
+                Guide
+              </button>
+            ) : null}
           </nav>
           <section className="notebook-file-backstage-content">
             <header>

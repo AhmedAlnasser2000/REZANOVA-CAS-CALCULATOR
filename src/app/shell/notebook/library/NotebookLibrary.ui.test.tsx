@@ -353,6 +353,20 @@ describe('Notebook local document library', () => {
     await waitFor(() => expect(library.listTrash()).resolves.toEqual([]));
   });
 
+  it('opens the Notebook chapter of the Guide from the File view', async () => {
+    const user = userEvent.setup();
+    const openGuide = vi.fn();
+    render(<GuideLinkContext.Provider value={openGuide}>
+      <LibraryHarness service={createNotebookLibraryService({ library: createInMemoryNotebookLibraryPort() })} />
+    </GuideLinkContext.Provider>);
+    await screen.findByLabelText('Notebook title');
+    await user.click(screen.getByRole('button', { name: 'File' }));
+    const sections = within(screen.getByRole('dialog', { name: 'Notebook File' })).getByRole('navigation', { name: 'Notebook File sections' });
+    await user.click(within(sections).getByRole('button', { name: 'Guide' }));
+    expect(openGuide).toHaveBeenCalledWith('write');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notebook File' })).toBeNull());
+  });
+
   it('explains desktop-only packages and a failed save from the Guide', async () => {
     const user = userEvent.setup();
     const base = createInMemoryNotebookLibraryPort();
