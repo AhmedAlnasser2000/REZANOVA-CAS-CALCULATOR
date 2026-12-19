@@ -24,7 +24,6 @@ import {
   TextRun,
   UnderlineType,
   WidthType,
-  type FileChild,
   type ParagraphChild,
 } from 'docx';
 
@@ -384,13 +383,16 @@ function renderStructured(node: Extract<NotebookRichBlockNode, { type: 'semantic
   });
 }
 
+/** What a rendered block is: the two kinds a page and a table cell both take (docx 9.16 types a cell's children this narrowly). */
+type DocxBlock = Paragraph | Table;
+
 function listReference(node: Extract<NotebookRichBlockNode, { type: 'bulletList' | 'orderedList' }>) {
   if (node.type === 'bulletList') return `bullet-${node.style ?? 'disc'}`;
   return `number-${node.style ?? 'decimal'}`;
 }
 
 function renderList(node: Extract<NotebookRichBlockNode, { type: 'bulletList' | 'orderedList' }>, context: RenderContext, depth: number) {
-  const output: FileChild[] = [];
+  const output: DocxBlock[] = [];
   node.content.forEach((item) => {
     const [first, ...rest] = item.content;
     if (first?.type === 'paragraph' || first?.type === 'heading') {
@@ -411,8 +413,8 @@ function renderList(node: Extract<NotebookRichBlockNode, { type: 'bulletList' | 
   return output;
 }
 
-function renderNodes(nodes: readonly NotebookRichBlockNode[], context: RenderContext, depth = 0): FileChild[] {
-  const output: FileChild[] = [];
+function renderNodes(nodes: readonly NotebookRichBlockNode[], context: RenderContext, depth = 0): DocxBlock[] {
+  const output: DocxBlock[] = [];
   nodes.forEach((node) => {
     if (node.type === 'paragraph') {
       output.push(new Paragraph({ children: inlineChildren(node.content, context), ...paragraphOptions(node.format) }));

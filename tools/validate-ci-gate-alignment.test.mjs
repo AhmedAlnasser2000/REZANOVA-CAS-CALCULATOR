@@ -19,6 +19,7 @@ import {
   RELEASE_NAME_POLICY,
   RELEASE_TAG_POLICY,
   SEAM_IMPACT_COMMAND,
+  SECURITY_POLICY_COMMAND,
   SETUP_NODE_ACTION_REF,
   STATIC_GATE_COMMANDS,
   UNIT_CI_COMMAND,
@@ -26,6 +27,18 @@ import {
   validateRepoCiGateAlignment,
   WEEKLY_AUDIT_COMMANDS,
 } from './ci-gate-alignment-core.mjs';
+import {
+  CARGO_FUZZ_INSTALL_COMMAND,
+  FUZZ_REPLAY_COMMAND,
+  FUZZ_WEEKLY_COMMAND,
+  ATTEST_ACTION_REF,
+  RELEASE_EVIDENCE_COMMANDS,
+  RELEASE_EVIDENCE_GLOB,
+  SIGNATURE_AUDIT_COMMAND,
+  WORKFLOW_LINT_COMMAND,
+  WORKFLOW_LINT_ONLINE_COMMAND,
+  supplyChainFixture,
+} from './ci-supply-chain-core.mjs';
 
 function fixture(overrides = {}) {
   const staticSteps = STATIC_GATE_COMMANDS.map((command) => `      - run: ${command}`).join('\n');
@@ -60,10 +73,18 @@ function fixture(overrides = {}) {
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       '  e2e-linux:',
       `      - run: ${CANARY_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${EQUATION_ENGINE_COMMAND}`,
       '  website:',
+      '  workflow-lint:',
+      `      - run: ${WORKFLOW_LINT_COMMAND}`,
+      '  fuzz-replay:',
+      `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`,
+      `      - run: ${FUZZ_REPLAY_COMMAND}`,
     ].join('\n'),
     releaseWorkflow: [
+      'permissions:',
+      '  contents: read',
       'on:',
       '  workflow_dispatch:',
       '    inputs:',
@@ -73,24 +94,41 @@ function fixture(overrides = {}) {
       `        default: ${RELEASE_NAME_POLICY}`,
       'jobs:',
       '  linux-preview:',
+      '    permissions:',
+      '      contents: write # creates the draft release and uploads its files',
+      '      id-token: write # signs the build attestation as this workflow run',
+      '      attestations: write # stores the build attestation',
       `      - uses: ${CHECKOUT_ACTION_REF}`,
       '        with:',
       '          persist-credentials: false',
       `      - uses: ${SETUP_NODE_ACTION_REF}`,
       '        with:',
       '          node-version-file: package.json',
+      '          package-manager-cache: false',
       '      - name: Validate release tag matches app version',
       '        run: |',
       '          PACKAGE_VERSION=$(node -p "require(\'./package.json\').version")',
       '          EXPECTED_TAG="v${PACKAGE_VERSION}"',
       staticSteps,
       `      - run: ${CANARY_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}`,
       `      - run: ${GUARDED_UNIT_CI_COMMAND}`,
       `      - run: ${PACKAGE_COMMAND}`,
+      '      - run: |',
+      ...RELEASE_EVIDENCE_COMMANDS.map((command) => `          ${command}`),
+      `      - uses: ${ATTEST_ACTION_REF}`,
+      '        with:',
+      '          subject-checksums: release-evidence/SHA256SUMS',
+      '      - name: Upload',
+      '        with:',
+      '          path: |',
+      `            ${RELEASE_EVIDENCE_GLOB}`,
       '      - name: Create draft GitHub prerelease',
       '        with:',
       '          draft: true',
       '          prerelease: true',
+      '          files: |',
+      `            ${RELEASE_EVIDENCE_GLOB}`,
     ].join('\n'),
     weeklyWorkflow: [
       'jobs:',
@@ -103,7 +141,24 @@ function fixture(overrides = {}) {
       '          node-version-file: package.json',
       '  dependency-audit:',
       ...WEEKLY_AUDIT_COMMANDS.map((command) => `      - run: ${command}`),
+      `      - run: ${SIGNATURE_AUDIT_COMMAND}`,
+      '      - name: website',
+      '        working-directory: website',
+      `        run: ${SIGNATURE_AUDIT_COMMAND}`,
+      `      - run: ${WORKFLOW_LINT_ONLINE_COMMAND}`,
+      '  fuzz-weekly:',
+      `      - run: ${CARGO_FUZZ_INSTALL_COMMAND}`,
+      `      - run: ${FUZZ_WEEKLY_COMMAND}`,
+      '      - name: Upload',
+      '        with:',
+      '          path: |',
+      '            fuzz/corpus',
+      '            fuzz/artifacts',
     ].join('\n'),
+    zizmorRequirements: supplyChainFixture(PACKAGE_COMMAND).zizmorRequirements,
+    fuzzManifest: supplyChainFixture(PACKAGE_COMMAND).fuzzManifest,
+    fuzzToolchain: supplyChainFixture(PACKAGE_COMMAND).fuzzToolchain,
+    coreManifest: supplyChainFixture(PACKAGE_COMMAND).coreManifest,
     dependabotConfig: [
       'version: 2',
       'updates:',
@@ -125,6 +180,7 @@ function fixture(overrides = {}) {
       '    directories:',
       '      - /crates',
       '      - /src-tauri',
+      '      - /fuzz',
       '    schedule:',
       '      interval: weekly',
       '    cooldown:',
@@ -142,6 +198,11 @@ function fixture(overrides = {}) {
       packages: { '': packageManifest },
     }),
     playwrightConfig: 'export default { retries: 0, workers: 1 };\n',
+    nodeToolchain: JSON.stringify({
+      version: '26.15.0',
+      sha256: { 'linux-x64': 'a'.repeat(64), 'linux-arm64': 'b'.repeat(64) },
+    }),
+    nodeVersionFile: '26.15.0\n',
     ...overrides,
   };
 }
@@ -259,13 +320,49 @@ describe('CI gate alignment validation', () => {
   it('rejects Linux packaging before the workspace canaries', () => {
     const input = fixture();
     input.releaseWorkflow = input.releaseWorkflow.replace(
-      `      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
-      `      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}`,
+      `      - run: ${CANARY_COMMAND}\n      - run: ${SECURITY_POLICY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}\n      - run: ${PACKAGE_COMMAND}`,
+      `      - run: ${SECURITY_POLICY_COMMAND}\n      - run: ${PACKAGE_COMMAND}\n      - run: ${CANARY_COMMAND}\n      - run: ${GUARDED_UNIT_CI_COMMAND}`,
     );
 
     assert.throws(
       () => validateCiGateAlignment(input),
       /Linux release workflow must run .* before npm run tauri:build/u,
+    );
+  });
+
+  it('rejects CI whose browser job does not run the enforced security policy test after the canaries', () => {
+    const missing = fixture();
+    missing.ciWorkflow = missing.ciWorkflow.replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '');
+    assert.throws(
+      () => validateCiGateAlignment(missing),
+      /CI e2e-linux job must run npm run test:security-policy after npm run test:canaries:browser/u,
+    );
+
+    const inAnotherJob = fixture();
+    inAnotherJob.ciWorkflow = inAnotherJob.ciWorkflow
+      .replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '')
+      .replace('  e2e-linux:\n', `      - run: ${SECURITY_POLICY_COMMAND}\n  e2e-linux:\n`);
+    assert.throws(
+      () => validateCiGateAlignment(inAnotherJob),
+      /CI e2e-linux job must run npm run test:security-policy after npm run test:canaries:browser/u,
+    );
+  });
+
+  it('rejects Linux packaging without, or before, the enforced security policy test', () => {
+    const missing = fixture();
+    missing.releaseWorkflow = missing.releaseWorkflow.replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '');
+    assert.throws(
+      () => validateCiGateAlignment(missing),
+      /Linux release workflow must run npm run test:security-policy before npm run tauri:build/u,
+    );
+
+    const late = fixture();
+    late.releaseWorkflow = late.releaseWorkflow
+      .replace(`      - run: ${SECURITY_POLICY_COMMAND}\n`, '')
+      .replace(`      - run: ${PACKAGE_COMMAND}\n`, `      - run: ${PACKAGE_COMMAND}\n      - run: ${SECURITY_POLICY_COMMAND}\n`);
+    assert.throws(
+      () => validateCiGateAlignment(late),
+      /Linux release workflow must run npm run test:security-policy before npm run tauri:build/u,
     );
   });
 
@@ -308,10 +405,10 @@ describe('CI gate alignment validation', () => {
 
   it('rejects Node policy drift in package or workflow metadata', () => {
     const packageDowngrade = fixture();
-    packageDowngrade.packageJson = packageDowngrade.packageJson.replaceAll('24.x', '22.x');
+    packageDowngrade.packageJson = packageDowngrade.packageJson.replaceAll('26.x', '24.x');
     assert.throws(
       () => validateCiGateAlignment(packageDowngrade),
-      /package.json engines.node must equal 24.x/u,
+      /package.json engines.node must equal 26.x/u,
     );
 
     const workflowOverride = fixture();
@@ -367,6 +464,74 @@ describe('CI gate alignment validation', () => {
       () => validateCiGateAlignment(staleLock),
       /versions must both equal 0.3.0/u,
     );
+  });
+
+  it('reads the Node rule from package.json, and takes the lock file as npm writes it', () => {
+    // npm drops the root devEngines block whenever it rewrites package-lock.json
+    // (ours and Dependabot's alike), and it enforces the rule from package.json.
+    const lockAsNpmWritesIt = fixture();
+    const lock = JSON.parse(lockAsNpmWritesIt.packageLock);
+    delete lock.packages[''].devEngines;
+    lockAsNpmWritesIt.packageLock = JSON.stringify(lock);
+    assert.doesNotThrow(() => validateCiGateAlignment(lockAsNpmWritesIt));
+
+    const ruleRemoved = fixture();
+    const manifest = JSON.parse(ruleRemoved.packageJson);
+    delete manifest.devEngines;
+    ruleRemoved.packageJson = JSON.stringify(manifest);
+    assert.throws(
+      () => validateCiGateAlignment(ruleRemoved),
+      /package.json devEngines.runtime must fail closed on Node 26.x/u,
+    );
+
+    const ruleSoftened = fixture();
+    const softened = JSON.parse(ruleSoftened.packageJson);
+    softened.devEngines.runtime.onFail = 'warn';
+    ruleSoftened.packageJson = JSON.stringify(softened);
+    assert.throws(
+      () => validateCiGateAlignment(ruleSoftened),
+      /package.json devEngines.runtime must fail closed on Node 26.x/u,
+    );
+  });
+
+  it('holds the Node that sessions install to the Node rule (spec §16)', () => {
+    const pin = (change) => {
+      const candidate = fixture();
+      const toolchain = JSON.parse(candidate.nodeToolchain);
+      change(toolchain);
+      candidate.nodeToolchain = JSON.stringify(toolchain);
+      return candidate;
+    };
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.version = '24.22.3'; })),
+      /tools\/node-toolchain.json pins Node 24.22.3, outside the 26.x rule/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.version = '26.x'; })),
+      /exact version/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.sha256['linux-x64'] = 'abc'; })),
+      /SHA-256 for linux-x64/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { delete toolchain.sha256['linux-arm64']; })),
+      /must pin a SHA-256 for linux-arm64/u,
+    );
+  });
+
+  it('holds .node-version, which the hosting build reads, to the same pinned Node', () => {
+    // Cloudflare's build image picks its own Node unless this file names one (its log, 2026-12-19:
+    // "Detected the following tools from environment: ... nodejs@24.22.1", and npm then refused).
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '24.22.1\n' })),
+      /\.node-version says 24.22.1; tools\/node-toolchain.json pins 26.15.0/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '' })),
+      /\.node-version says nothing/u,
+    );
+    assert.doesNotThrow(() => validateCiGateAlignment(fixture({ nodeVersionFile: '26.15.0' })));
   });
 
   it('rejects a removed supply-chain lock (OFFLINE1 spec §12)', () => {
@@ -510,5 +675,19 @@ describe('CI gate alignment validation', () => {
       }
       rmSync(tempDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('supply-chain rules are part of the alignment check', () => {
+  it('rejects a release that no longer writes its checksums', () => {
+    const input = fixture();
+    input.releaseWorkflow = input.releaseWorkflow.replace(`          ${RELEASE_EVIDENCE_COMMANDS[2]}\n`, '');
+    assert.throws(() => validateCiGateAlignment(input), /Linux release workflow must run node tools\/release-checksums\.mjs/u);
+  });
+
+  it('rejects an unpinned workflow checker', () => {
+    const input = fixture();
+    input.zizmorRequirements = 'zizmor\n';
+    assert.throws(() => validateCiGateAlignment(input), /tools\/zizmor-requirements\.txt must pin zizmor/u);
   });
 });

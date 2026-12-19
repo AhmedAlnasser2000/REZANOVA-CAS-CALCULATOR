@@ -94,6 +94,8 @@ export function NotebookRunningMatterEditor({
   ], []);
   const editor = useEditor({
     extensions,
+    // As for the main editor: the base rules are in notebook-editor-base.css.
+    injectCSS: false,
     content: notebookRunningMatterToTiptap(content),
     editorProps: {
       attributes: {

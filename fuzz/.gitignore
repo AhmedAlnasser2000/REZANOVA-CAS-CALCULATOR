@@ -1,0 +1,8 @@
+# Build output, and what a fuzzing run writes while it works.
+/target/
+/artifacts/
+/coverage/
+# What a run discovers: thousands of files. The weekly job uploads it; an input worth keeping goes to findings/.
+/corpus/
+# Seeds written from the repository's own data by tools/fuzz-replay.mjs.
+/seeds/

@@ -10,6 +10,8 @@ import { openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from '.
 test.use({ serviceWorkers: 'allow' });
 
 const SW_PATH = new URL('../dist/sw.js', import.meta.url);
+/** The policy line of the built `_headers`, the file the host serves (the preview server does not read it). */
+const POLICY = /^\s*Content-Security-Policy:\s*(.+)$/mu.exec(readFileSync(new URL('../dist/_headers', import.meta.url), 'utf8'))?.[1] ?? '';
 
 /** The first visit: the worker installs every file of this version, then takes the page. */
 async function visitOnce(page: Page) {
@@ -64,6 +66,47 @@ test('after one visit the app solves, integrates, plots and opens every workspac
   await expect(page.getByTestId('offline-status-ready')).toContainText('Ready offline');
   await page.getByTestId('offline-status-ready').scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('offline-settings.png') });
+});
+
+test('a page opened offline keeps the security policy it was saved with, in force (TRUSTED-TYPES1 §4.4)', async ({ page, context }) => {
+  expect(POLICY).toContain("require-trusted-types-for 'script'");
+  await visitOnce(page);
+
+  // The host sends the policy with the page and the worker saves the response whole. The preview server sends no
+  // policy, so the saved page is given it here, as it would have arrived.
+  const saved = await page.evaluate(async (policy) => {
+    const name = (await caches.keys()).find((candidate) => candidate.startsWith('rezanova-') && candidate !== 'rezanova-meta');
+    const cache = name ? await caches.open(name) : null;
+    const stored = await cache?.match('/');
+    if (!cache || !stored) return false;
+    const headers = new Headers(stored.headers);
+    headers.set('Content-Security-Policy', policy);
+    await cache.put('/', new Response(await stored.blob(), { status: stored.status, statusText: stored.statusText, headers }));
+    return true;
+  }, POLICY);
+  expect(saved).toBe(true);
+
+  await context.setOffline(true);
+  const response = await page.reload();
+  expect(response?.fromServiceWorker()).toBe(true);
+  expect(response?.headers()['content-security-policy']).toBe(POLICY);
+
+  // In force, not only listed: text may not become code (from a timer, as page code runs; the test tool's own
+  // evaluation is exempt), and a worker starts from its saved file through its named policy.
+  const evalOutcome = await page.evaluate(() => new Promise<string>((resolve) => setTimeout(() => {
+    try {
+      (0, eval)('1');
+      resolve('ran');
+    } catch (error) {
+      resolve((error as Error).name);
+    }
+  }, 0)));
+  expect(evalOutcome).toBe('EvalError');
+  await setMathFieldLatex(page, 'x^2=4', 'new-equation-row-1');
+  await page.getByTestId('new-equation-page').getByRole('button', { name: 'Solve', exact: true }).click();
+  const answer = page.getByTestId('new-equation-answer');
+  await expect(answer).toHaveAttribute('data-outdated', 'false', { timeout: 60_000 });
+  await expect(answer).toContainText('Answer');
 });
 
 test('a new version waits for Reload, and Reload starts it', async ({ page }, testInfo) => {

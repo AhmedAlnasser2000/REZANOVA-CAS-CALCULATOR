@@ -59,3 +59,6 @@ playground/sources/editors/**/mirror/**
 
 # Python bytecode (tools/equation-benchmark)
 __pycache__/
+
+# What a release writes beside its installers (tools/release-checksums.mjs, tools/rust-sbom.mjs)
+/release-evidence/

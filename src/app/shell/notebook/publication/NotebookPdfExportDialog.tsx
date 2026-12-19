@@ -15,6 +15,7 @@ import {
   type NotebookStoredRecordV1,
 } from '../../../../lib/notebook';
 import { NotebookPrintProjection } from './NotebookPrintProjection';
+import { adoptSheet } from '../../../../lib/security/sheet';
 
 type ScopeMode = NotebookExportScope['kind'];
 
@@ -97,12 +98,10 @@ export function NotebookPdfExportDialog({
 
   async function printProjection() {
     const geometry = projection ? notebookPageGeometry(projection.pageSetup) : null;
-    const pageStyle = globalThis.document.createElement('style');
-    pageStyle.media = 'print';
-    pageStyle.textContent = geometry
+    // A stylesheet made by script: the security policy refuses <style> elements (TRUSTED-TYPES1 spec §4.3).
+    const pageStyle = adoptSheet(globalThis.document, geometry
       ? `@page { size: ${geometry.width}pt ${geometry.height}pt; margin: 0; }`
-      : '@page { margin: 0; }';
-    globalThis.document.head.append(pageStyle);
+      : '@page { margin: 0; }', 'print');
     globalThis.document.body.classList.add('notebook-pdf-printing');
     try {
       await nextPaint();

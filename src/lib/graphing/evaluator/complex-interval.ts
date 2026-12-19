@@ -58,11 +58,12 @@ function integerPower(a: GraphComplexRectangle, n: number): GraphComplexRectangl
   return result;
 }
 
-const UNARY: Record<string, (a: GraphComplexRectangle) => GraphComplexRectangle> = {
+/** By name, in a Map: a lookup in a plain object would also find what every object inherits (`constructor`, `toString`). */
+const UNARY = new Map<string, (a: GraphComplexRectangle) => GraphComplexRectangle>(Object.entries({
   Negate: negate, Exp: exp, Sin: sin, Cos: cos, Sinh: sinh, Cosh: cosh,
   Tan: (a) => divide(sin(a), cos(a)), Sec: (a) => reciprocal(cos(a)), Csc: (a) => reciprocal(sin(a)),
   Cot: (a) => divide(cos(a), sin(a)), Tanh: (a) => divide(sinh(a), cosh(a)),
-};
+}));
 
 function numberOf(node: unknown): number | null {
   if (typeof node === 'number') return node;
@@ -99,7 +100,7 @@ function compile(node: unknown, parameters: Readonly<Record<string, number>>, va
   if (head === 'Subtract' && ops.length === 2) return (z) => { const v = all(z); return v ? add(v[0]!, negate(v[1]!)) : null; };
   if ((head === 'Divide' || head === 'Rational') && ops.length === 2) return (z) => { const v = all(z); return v ? divide(v[0]!, v[1]!) : null; };
   if (head === 'Complex' && ops.length === 2) return (z) => { const v = all(z); return v ? { re: v[0]!.re, im: v[1]!.re } : null; };
-  const unary = UNARY[head];
+  const unary = UNARY.get(head);
   if (unary && ops.length === 1) return (z) => { const v = ops[0]!(z); return v ? unary(v) : null; };
   return null;
 }

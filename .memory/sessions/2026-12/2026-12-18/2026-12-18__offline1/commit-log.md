@@ -76,3 +76,57 @@
     - **Evidence scripts** stayed in the session scratchpad (`phone3/`, `phone4/`).
     - **Not run:** the full CI set, which waits for the user's approval.
 
+## PHONE-KEYBOARD-FIX (after the merge; branch `claude/phone-keyboard-fix` from main at `d3796724`)
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The phone keyboard opens when a field is touched, and its keys stay with that field** (spec §14, decisions 26–28).
+    - **Report:** the user's iPhone 15 Pro in Chrome, on the merged build.
+    - **Cause shown:** MathLive's late focus (a 60 ms timer) under iOS's focus rule, and its unfocused field ignoring touches on its icon. Reproduced in Chromium under that rule; evidence scripts stayed in the session scratchpad (`kbbug/`).
+    - **Code:** `src/lib/virtual-keyboard/phone-keyboard-open.ts` (new), `MathEditor.tsx` (wiring; pages set only when they change), `src/lib/device/phone.ts` (comment), the Equation hint.
+    - **Temporary:** `src/lib/virtual-keyboard/phone-keyboard-debug.ts` and its call, for the iPhone test; deleted before the merge.
+    - **Tests:** `phone-keyboard-open.ui.test.tsx` (12), `MathEditor.phone.ui.test.tsx` (6, two new), `e2e/phone-keyboard.spec.ts` (7, three new; the four older ones open the keyboard by touch). Twelve mutations, each failing a test.
+    - **Corrected on the way:** a stale phone-layout assertion in `e2e/new-equation.spec.ts`.
+    - **Not checkable here:** a real iPhone.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **A sweep across a phone field only scrolls it; a long press selects** (spec §14, decision 29).
+    - **Report:** the user's iPhone, after confirming the keyboard fixes.
+    - **Code:** `src/lib/virtual-keyboard/phone-field-swipe.ts` (new), `MathEditor.tsx` (wiring), `src/styles/app/phone.css` (an unfocused field takes touches).
+    - **Tests:** `phone-field-swipe.ui.test.tsx` (8), one new test in `e2e/phone-keyboard.spec.ts` (8 in all). Eleven mutations, each failing a test.
+    - **Also recorded:** the user's definition of security (decisions).
+    - **Not checkable here:** a real iPhone.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The phone edit bar: Cut, Copy, Paste and Select all above the field when a long press ends** (spec §14, decision 30).
+    - **Code:** `src/lib/virtual-keyboard/phone-edit-bar.ts`, `pasted-math-text.ts` (new); `phone-field-swipe.ts` (shows the bar; takes the touched element from the pointer event), `phone-keyboard-open.ts` (the bar is a keyboard part; the keyboard's edit icons are refreshed), `MathEditor.tsx` (the bar's Paste), `phone.css`.
+    - **Tests:** `phone-edit-bar.ui.test.tsx` (8), `pasted-math-text.test.ts` (3), additions to the swipe and opening tests, one new end-to-end test (9 in all). Fifteen mutations, each failing a test.
+    - **Not checkable here:** the iPhone's clipboard prompt.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The edit bar's Paste reads through the clipboard library** (`d7b28255`): `ci-linux` failed on the edit bar commit because the clipboard audit allows `navigator.clipboard` only inside `src/lib/clipboard`. `tools/workspace-freshness.test.mjs` corrected for the action OFFLINE1 pinned.
+- **A long press is 0.7 s, and the edit bar comes up when it is recognised** (spec §14, decision 31): `phone-field-swipe.ts`; two new UI tests, a half-second pause in the sweep end-to-end test, four mutations.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The temporary `#kbd-debug` log removed** (decision 28): the debug commit `ef2a3fbd` reverted after the user confirmed every fix on the iPhone. `phone-keyboard-debug.ts` is deleted, with its import and call in `MathEditor.tsx` and the trace hook in `phone-keyboard-open.ts`. No behaviour changes; the keyboard, sweep and edit bar tests and the end-to-end file pass unchanged.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **DEPS-TIDY** (spec §15, decisions 32–34), on `claude/deps-tidy`:
+    - **Actions:** `setup-node` 7.2.0, `upload-artifact` 7.0.2, `action-gh-release` 3.0.5; pins in `tools/ci-gate-alignment-core.mjs` and `tools/workspace-freshness.test.mjs`.
+    - **npm:** in-range updates (lock only) and `DocxBlock` in `src/lib/notebook/publication/docx.ts`; `@testing-library/jest-dom` 8.0.0.
+    - **Rust:** `quick-xml` 0.42.0 and `sha2` 0.11.3; `src-tauri/src/notebook_storage/assets.rs`, `mod.rs`, new `assets_tests.rs` (4 tests, about 35 pinned cases; six mutations each fail one).
+    - **Gate:** the Node rule is read from `package.json` only; one new gate test; the lock file is as npm writes it; `AGENTS.md` toolchain line.
+    - **Dependabot:** `.github/dependabot.yml` (limits, exclusions from the group, ignores).
+    - **Not run here:** the full CI set, the Notebook and Integration suites, the release and weekly workflows.
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **NODE26** (spec §16, decisions 34–36), on `claude/node26`:
+    - **The rule:** `package.json` (`engines`, `devEngines`: `26.x`), `tools/ci-gate-alignment-core.mjs` (`NODE_VERSION_POLICY`, `assertNodeToolchain`), its tests; `@types/node` 26.6.12; README.
+    - **A session's Node:** `tools/install-node.mjs`, `tools/node-toolchain.json` (26.15.0, two hashes), `tools/install-node.test.mjs` (9 tests, run by `test:ci-gate-alignment`); `AGENTS.md` toolchain line.
+    - **Not checkable here:** Cloudflare's build Node.

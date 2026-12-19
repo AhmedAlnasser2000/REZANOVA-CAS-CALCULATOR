@@ -3,6 +3,8 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { readToolchain } from './install-node.mjs';
+import { assertSupplyChain } from './ci-supply-chain-core.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -13,6 +15,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:mathjson-coverage',
   'npm run test:clipboard-contract',
   'npm run test:app-identity',
+  // TRUSTED-TYPES1: the web header is what tools/security-policy.mjs writes.
+  'npm run test:security-policy-source',
   // OFFLINE1: the service worker's file rules and template.
   'npm run test:offline-app',
   'npm run test:surface-protocol',
@@ -40,6 +44,8 @@ export const WEEKLY_AUDIT_COMMANDS = [
 ];
 
 export const CANARY_COMMAND = 'npm run test:canaries:browser';
+// TRUSTED-TYPES1 spec §4.4: the built app with its real policy enforced in Chromium, and the saved page offline.
+export const SECURITY_POLICY_COMMAND = 'npm run test:security-policy';
 // The Rust equation engine's loader against the real module, in Node and Chromium (W0C-1 PORT1): it needs the
 // e2e job's browser and wasm32 toolchain.
 export const EQUATION_ENGINE_COMMAND = 'npm run test:equation-engine';
@@ -49,13 +55,13 @@ export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
 export const UNIT_CI_COMMAND = 'npm run test:unit:ci';
 export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
-export const NODE_VERSION_POLICY = '24.x';
+export const NODE_VERSION_POLICY = '26.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
 export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
 export const CHECKOUT_ACTION_REF =
   'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 export const SETUP_NODE_ACTION_REF =
-  'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0';
+  'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
 
 function assertIncludes(text, value, label) {
   if (!text.includes(value)) {
@@ -93,6 +99,22 @@ function assertCiCanaryJob(ciWorkflow) {
   }
   if (/\be2e-linux:\s*[\s\S]*?\bneeds:\s*ci-linux\b/u.test(ciWorkflow)) {
     throw new Error('CI e2e-linux job must run independently from ci-linux');
+  }
+  if (securityPolicyIndex(ciWorkflow) < canaryIndex) {
+    throw new Error(`CI e2e-linux job must run ${SECURITY_POLICY_COMMAND} after ${CANARY_COMMAND}`);
+  }
+}
+
+/** Where the step is, or -1. The whole line is matched: `test:security-policy-source` is another command. */
+function securityPolicyIndex(workflow) {
+  return workflow.search(new RegExp(`run: ${SECURITY_POLICY_COMMAND}[ \\t]*$`, 'mu'));
+}
+
+function assertSecurityPolicyBefore(workflow, beforeCommand, label) {
+  const policyIndex = securityPolicyIndex(workflow);
+  const boundaryIndex = workflow.indexOf(`run: ${beforeCommand}`);
+  if (policyIndex < 0 || boundaryIndex < 0 || policyIndex >= boundaryIndex) {
+    throw new Error(`${label} must run ${SECURITY_POLICY_COMMAND} before ${beforeCommand}`);
   }
 }
 
@@ -237,8 +259,35 @@ function assertPackageToolchain(packageJson, packageLock) {
   if (lockRoot?.version !== manifest.version) {
     throw new Error('package-lock.json root version must match package.json');
   }
+  // The Node rule is read from package.json, the copy npm enforces. npm drops the
+  // lock file's own copy whenever it rewrites the lock, so the lock is not asked for it.
   assertRuntimePolicy(manifest, 'package.json');
-  assertRuntimePolicy(lockRoot, 'package-lock.json root');
+}
+
+// Spec §16: the Node that tools/install-node.mjs gives a session is inside the Node rule, and is
+// pinned by hash for both machines the cloud containers come as.
+const SESSION_NODE_MACHINES = ['linux-x64', 'linux-arm64'];
+
+function assertNodeToolchain(nodeToolchain, nodeVersionFile) {
+  const toolchain = readToolchain(nodeToolchain);
+  const major = toolchain.version.split('.')[0];
+  if (`${major}.x` !== NODE_VERSION_POLICY) {
+    throw new Error(
+      `tools/node-toolchain.json pins Node ${toolchain.version}, outside the ${NODE_VERSION_POLICY} rule`,
+    );
+  }
+  for (const machine of SESSION_NODE_MACHINES) {
+    if (!toolchain.sha256[machine]) {
+      throw new Error(`tools/node-toolchain.json must pin a SHA-256 for ${machine}`);
+    }
+  }
+  // The hosting build (Cloudflare) picks its own Node unless .node-version names one.
+  const hosted = nodeVersionFile.trim();
+  if (hosted !== toolchain.version) {
+    throw new Error(
+      `.node-version says ${hosted || 'nothing'}; tools/node-toolchain.json pins ${toolchain.version}`,
+    );
+  }
 }
 
 function assertDependabotActionsMaintenance(dependabotConfig) {
@@ -332,6 +381,12 @@ export function validateCiGateAlignment({
   playwrightConfig,
   npmrc,
   websiteNpmrc,
+  nodeToolchain,
+  nodeVersionFile,
+  zizmorRequirements,
+  fuzzManifest,
+  fuzzToolchain,
+  coreManifest,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -350,11 +405,13 @@ export function validateCiGateAlignment({
     'Linux release workflow',
   );
   assertCanaryOrdering(releaseWorkflow, PACKAGE_COMMAND, 'Linux release workflow');
+  assertSecurityPolicyBefore(releaseWorkflow, PACKAGE_COMMAND, 'Linux release workflow');
   assertNoPlaywrightRetries(playwrightConfig, [
     ['CI workflow', ciWorkflow],
     ['Linux release workflow', releaseWorkflow],
   ]);
   assertPackageToolchain(packageJson, packageLock);
+  assertNodeToolchain(nodeToolchain, nodeVersionFile);
   assertPinnedNodeWorkflow(ciWorkflow, 'CI workflow');
   assertPinnedNodeWorkflow(releaseWorkflow, 'Linux release workflow');
   assertPinnedNodeWorkflow(weeklyWorkflow, 'Weekly anti-regression workflow');
@@ -363,6 +420,11 @@ export function validateCiGateAlignment({
   assertPackageAgeRule(websiteNpmrc, 'website/.npmrc');
   assertWeeklyAudit(weeklyWorkflow);
   assertReleaseWorkflowPolicy(releaseWorkflow);
+  // TRUSTED-TYPES1 spec §4.5, §4.7: release evidence, registry signatures, the workflow checker.
+  assertSupplyChain({
+    ciWorkflow, releaseWorkflow, weeklyWorkflow, zizmorRequirements, packageCommand: PACKAGE_COMMAND,
+    fuzzManifest, fuzzToolchain, coreManifest, dependabotConfig,
+  });
 
   return {
     staticGateCount: STATIC_GATE_COMMANDS.length,
@@ -390,5 +452,11 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     playwrightConfig: readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
     npmrc: readFileSync(path.join(rootDir, '.npmrc'), 'utf8'),
     websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
+    nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
+    nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
+    zizmorRequirements: readFileSync(path.join(rootDir, 'tools/zizmor-requirements.txt'), 'utf8'),
+    fuzzManifest: readFileSync(path.join(rootDir, 'fuzz/Cargo.toml'), 'utf8'),
+    fuzzToolchain: readFileSync(path.join(rootDir, 'fuzz/rust-toolchain.toml'), 'utf8'),
+    coreManifest: readFileSync(path.join(rootDir, 'crates/Cargo.toml'), 'utf8'),
   });
 }

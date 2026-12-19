@@ -27,6 +27,7 @@ import {
   type NotebookVersionReason,
   type NotebookVersionSnapshotV1,
 } from '../../../../lib/notebook';
+import { randomToken } from '../../../../lib/notebook/random-token';
 import type { WorkspaceInstanceStateSlot } from '../../../runtime/workspace-instances';
 
 const AUTOSAVE_DELAY_MS = 750;
@@ -60,9 +61,7 @@ type UseNotebookLibrarySessionOptions = {
 };
 
 function uniqueIdentity(prefix: 'document' | 'notebook' | 'snapshot') {
-  const uuid = globalThis.crypto?.randomUUID?.()
-    ?? `${Date.now()}.${Math.random().toString(36).slice(2)}`;
-  return `${prefix}.${uuid}`;
+  return `${prefix}.${randomToken()}`;
 }
 
 function recordWithDocument(

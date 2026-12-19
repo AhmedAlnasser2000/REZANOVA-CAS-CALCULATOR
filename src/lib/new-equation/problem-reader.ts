@@ -9,6 +9,9 @@
 // - if the module cannot start, every read reports it until `retry`.
 import type { BoundProblem, MeaningEntry, RowInput } from '../input-language/contract';
 import type { LoweredProblem } from './bridge';
+import { trustedScriptUrl } from '../security/trusted-types';
+// The worker's built address, started through the `rezanova-script-url` policy (TRUSTED-TYPES1 spec §4.1).
+import problemWorkerUrl from './problem.worker.ts?worker&url';
 
 export type ProblemReading =
   /** `build`: the identity of the binder module that read it (W0B-2 CONTRACT1), recorded with a stored problem. */
@@ -20,7 +23,7 @@ export type LocalBinding = { readonly read: (rows: readonly RowInput[]) => Probl
 export type ProblemWorkerFactory = () => Worker | undefined;
 
 const workerFactory: ProblemWorkerFactory = () =>
-  (typeof Worker === 'undefined' ? undefined : new Worker(new URL('./problem.worker.ts', import.meta.url), { type: 'module' }));
+  (typeof Worker === 'undefined' ? undefined : new Worker(trustedScriptUrl(problemWorkerUrl), { type: 'module' }));
 /** Readings kept (oldest dropped first); a dropped problem is simply read again. */
 const CACHE_ENTRIES = 64;
 const keyOf = (rows: readonly RowInput[]) => JSON.stringify(rows);

@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 Ahmed Faisal Alnasser
+
+# Random-input testing of the input reader and the Equation engine's entry point (TRUSTED-TYPES1 spec §4.6).
+#
+# This crate is OUTSIDE the Rust core's workspace, with its own lock file, compiler and target folder. The core's
+# two rules stay true of the core: no outside libraries, one pinned stable compiler. Here, and only here, there is
+# one outside library named below (libfuzzer-sys, which cargo-fuzz needs), with the few packages it needs itself
+# (all pinned with their checksums in this folder's Cargo.lock), and one dated nightly compiler
+# (rust-toolchain.toml), used by the fuzzing jobs alone. Nothing in this folder ships.
+[package]
+name = "rezanova-fuzz"
+version = "0.0.0"
+description = "Fuzz targets for the REZANOVA input reader and Equation engine. Never published, never shipped."
+authors = ["Ahmed Faisal Alnasser"]
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+rezanova-contract = { path = "../crates/rezanova-contract" }
+rezanova-equation-wasm = { path = "../crates/rezanova-equation-wasm" }
+rezanova-input = { path = "../crates/rezanova-input" }
+rezanova-input-wasm = { path = "../crates/rezanova-input-wasm" }
+
+# An empty table: this crate is its own workspace root.
+[workspace]
+
+[[bin]]
+name = "input_parse"
+path = "fuzz_targets/input_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "input_bind"
+path = "fuzz_targets/input_bind.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "equation_solve"
+path = "fuzz_targets/equation_solve.rs"
+test = false
+doc = false
+bench = false

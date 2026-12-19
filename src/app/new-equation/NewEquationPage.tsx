@@ -178,7 +178,7 @@ export default function NewEquationPage({ instance, runtime, hiddenRules = [], o
         </details>
       </div>
       <p className="ne-tip">{isTouchScreen()
-        ? 'Tap the keyboard icon in a row for the maths keys'
+        ? 'Tap a row for the maths keys · its keyboard icon hides them'
         : 'Enter to solve · Shift+Enter for a new row · / or a keyword and a space starts a declaration (/param)'}</p>
     </section>
 

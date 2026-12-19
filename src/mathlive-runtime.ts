@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ahmed Faisal Alnasser
 
 import { convertLatexToMarkup, MathfieldElement } from 'mathlive';
+import { trustedHtml } from './lib/security/trusted-types';
 
 export const MATHLIVE_SOUNDS_DIRECTORY = null;
 
@@ -14,6 +15,7 @@ type MathLiveRuntimeTarget = {
     default?: null | string;
   };
   plonkSound?: string | null;
+  createHTML?: (html: string) => unknown;
 };
 
 export function configureMathLiveRuntime(
@@ -22,6 +24,9 @@ export function configureMathLiveRuntime(
   target.soundsDirectory = MATHLIVE_SOUNDS_DIRECTORY;
   target.keypressSound = null;
   target.plonkSound = null;
+  // MathLive's documented hook for Trusted Types (TRUSTED-TYPES1 spec §4.1): the HTML it builds for a field
+  // goes through our `rezanova-html` policy, which refuses anything that could run or load.
+  target.createHTML = trustedHtml;
 }
 
 /**

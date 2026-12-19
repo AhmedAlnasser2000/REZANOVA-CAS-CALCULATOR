@@ -17,6 +17,7 @@ import {
   type NotebookPageSetup,
   type NotebookPaginationFragment,
 } from '../../../../lib/notebook';
+import { adoptSheet } from '../../../../lib/security/sheet';
 import {
   notebookFloatingPaginationBlocks,
   notebookPaginationBlockFromElement,
@@ -164,10 +165,10 @@ export function useNotebookPagination({
 
     let frame = 0;
     let observer: ResizeObserver | null = null;
-    const styleElement = globalThis.document.createElement('style');
-    styleElement.dataset.notebookPaginationStyle = scope;
+    // The page layout's rules, each scoped to this stage by its attribute. A stylesheet made by script: the
+    // security policy refuses <style> elements (TRUSTED-TYPES1 spec §4.3).
+    const layoutSheet = adoptSheet(globalThis.document);
     stage.dataset.notebookPaginationScope = scope;
-    stage.prepend(styleElement);
 
     const commitMetrics = (next: NotebookPaginationMetrics) => {
       if (metricsMatch(metricsRef.current, next)) return;
@@ -236,7 +237,7 @@ export function useNotebookPagination({
               + "font: 0.66rem 'IBM Plex Mono', monospace; pointer-events: none; }",
           );
         });
-        styleElement.textContent = draftRules.join('\n');
+        layoutSheet.replace(draftRules.join('\n'));
         commitMetrics({
           currentPage: 1,
           fragments: draftLayout.fragments,
@@ -267,7 +268,7 @@ export function useNotebookPagination({
         geometry.width,
       );
       clearFloatingPresentation(editorElement);
-      styleElement.textContent = '';
+      layoutSheet.replace('');
       const blocks = children.map((element, index) => notebookPaginationBlockFromElement(
         element,
         index,
@@ -396,7 +397,7 @@ export function useNotebookPagination({
           String(fragment.wrap === 'behind' ? 0 : fragment.zOrder + 3),
         );
       });
-      styleElement.textContent = layoutRules.join('\n');
+      layoutSheet.replace(layoutRules.join('\n'));
       if (publicationLayout.returnedToFlowIds.length) {
         onReturnFloatingObjectsToFlow?.(publicationLayout.returnedToFlowIds);
       }
@@ -434,7 +435,7 @@ export function useNotebookPagination({
       observer?.disconnect();
       scrollRegion.removeEventListener('scroll', trackScroll);
       clearFloatingPresentation(editorElement);
-      styleElement.remove();
+      layoutSheet.remove();
       if (stage.dataset.notebookPaginationScope === scope) {
         delete stage.dataset.notebookPaginationScope;
       }
