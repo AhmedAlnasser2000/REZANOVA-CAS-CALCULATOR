@@ -1,6 +1,6 @@
 # RUST-CI-PERFORMANCE1: a shorter Rust core check, nothing lost
 
-**Status (2026-12-19):** G1–G3 built; G4–G6 planned. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
+**Status (2026-12-19):** G1–G3 and G5 built; G4 dropped (measured); G6 runs in the final pull request's CI. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
 Handoff and evidence: `.memory/sessions/2026-12/2026-12-19/2026-12-19__rust-ci-performance1/`.
 
 ## 1. Why
@@ -29,6 +29,8 @@ solver budget or a cutoff.
 10. **Every worker runs to the end** when another fails (`fail-fast: false`), so one run shows every failure.
 11. **Rebalancing:** if CI's times show the workers uneven, steps may be moved between workers without asking; no step
     is added, dropped or changed, and each move is reported with the times behind it.
+12. **G4 is dropped** after its measurement (below): first scoped to the two WebAssembly workers, with the pull
+    request's own runs allowed to save, then "Drop G4".
 
 ## 3. Baseline (G1)
 
@@ -104,16 +106,29 @@ The inventory above, saved with the stage times in the scratch folder.
   ESLint is clean. AGENTS.md's Rust bullet describes the workers. The workers' real times come from the final pull
   request's CI (G6).
 
-### G4: the cache (planned, measured)
+### G4: the cache (dropped after measuring)
 
-`actions/cache` pinned by commit; keys split by toolchain, target, features, profile and `Cargo.lock`; saved from
-main's runs and restored by pull requests; never in the release workflow; the workflow lint stays clean. Cold and
-warm runs of one commit, restore and save included; dropped unless it saves time.
+- **Scope chosen first:** the two WebAssembly workers only (their build output is about 0.3–0.5 GB, each module
+  90–140 MB); a native worker's unoptimized test build is 3–11 GB, against GitHub's 10 GB for the whole repository.
+  The Rust core has no outside crates (`Cargo.lock`: 13 packages, all ours), so only our own build output could be
+  cached.
+- **Measured:** Cargo judges a crate up to date by file timestamps, and a checkout gives every file a new one. The
+  WebAssembly build took 66 s from scratch (4 jobs), 0 s unchanged, and 67 s after every source file was touched as a
+  checkout does: all 13 crates recompiled, so a restored build is thrown away. Content-based freshness
+  (`-Zchecksum-freshness`) is refused by the pinned stable Cargo 1.100.1. Resetting file times to their last commit
+  could make Cargo reuse a build from another commit, so a check could test old code.
+- **Decision:** dropped (owner). No cache; the numbering of G5 and G6 is kept.
 
-### G5: the CI contract (planned)
+### G5: the CI contract (built)
 
-Triggers unchanged; every inventory check exactly once; the name `rust-core` unchanged; the alignment validator, the
-scope, policy and gate-script tests and the workflow lint pass; AGENTS.md's Rust bullets describe the workers.
+- Most of it came with G3 (every check once, the name `rust-core`, the final status's outcomes, AGENTS.md). G5 adds
+  to the gate tests: the workflow still runs on every pull request and every push to main; `rezanova-bigint` is still
+  tested on Rust 1.88, on `native-64` only; neither the workers nor the status may continue on error.
+- **Planted faults, once on the final code, each caught by the tests:** the status accepting a failed worker; a
+  worker left out of the matrix; fail-fast turned on; the status no longer always running; the status reading the
+  wrong result; a SIMD step on the plain worker; two steps with one name; the Rust 1.88 test on every worker;
+  `--exclude` passed through to cargo; `--part` ignored (10 of 10).
+- **The static validators** (`npm run test:gate`) run once on the final code.
 
 ### G6: acceptance (planned, in the pull request's CI)
 

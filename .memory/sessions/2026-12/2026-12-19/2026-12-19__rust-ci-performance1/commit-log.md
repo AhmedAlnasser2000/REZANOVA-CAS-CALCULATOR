@@ -20,4 +20,6 @@
    (`tools/run-rust-core.mjs`, `tools/rust-core-scope.mjs` and its test): `fc809c188`.
 2. G3 (2026-12-19): one step list with each step's worker (`tools/rust-core-steps.mjs`), `--part`, the four CI
    workers and the final `rust-core` (`.github/workflows/ci.yml`, `tools/rust-core-gate.mjs` and its test), AGENTS.md's
-   Rust bullet. Its hash is recorded with the next commit.
+   Rust bullet: `ee0dbb332`.
+3. G4–G5 (2026-12-19): G4 dropped with its measurement; the CI contract in the gate tests, the planted faults and
+   the static validators. Its hash is recorded with the next commit.

@@ -4895,3 +4895,8 @@
   - **First push:** "Only at the end": G3 and G4 are checked locally; CI's real times come from the final pull request.
   - **On a worker's failure:** "Keep running": `fail-fast: false`, so one run shows every failure.
   - **Rebalancing:** "Yes, report the moves": steps may move between workers on CI's measured times, none added, dropped or changed, each move reported.
+
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] RUST-CI-PERFORMANCE1 G4 dropped (owner decisions; spec §2 item 12, §4 G4).
+  - **Scope first:** "WebAssembly workers only" (about 0.5 GB each; a native worker's unoptimized build is 3–11 GB against GitHub's 10 GB per repository).
+  - **Saves:** "Yes, PR runs save too", so the final pull request could measure cold against warm.
+  - **Then measured:** a checkout's new file times make Cargo rebuild all 13 crates (67 s against 66 s from scratch); content-based freshness is nightly-only and the toolchain is pinned to stable; resetting file times could reuse another commit's build. The owner: "Drop G4". G5 and G6 keep their numbers.

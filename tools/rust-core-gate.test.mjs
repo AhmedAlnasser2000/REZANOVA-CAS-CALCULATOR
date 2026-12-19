@@ -70,4 +70,15 @@ test('the workflow runs exactly these workers, never stops one for another, and 
   assert.match(status, /if:\s*\$\{\{\s*always\(\)\s*\}\}/u);
   assert.match(status, /RUST_WORKERS_RESULT:\s*\$\{\{\s*needs\.rust-core-part\.result\s*\}\}/u);
   assert.match(status, /node tools\/rust-core-gate\.mjs/u);
+  for (const text of [workers, status]) assert.doesNotMatch(text, /continue-on-error/u);
+});
+
+test('the contract: every pull request and main push, and rezanova-bigint still tested on Rust 1.88', () => {
+  const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(ci, /\non:\n {2}pull_request:\n {2}push:\n {4}branches:\n {6}- main\n/u);
+  const at = ci.indexOf('\n  rust-core-part:\n');
+  const workers = ci.slice(at, ci.indexOf('\n  rust-core:\n'));
+  assert.match(workers, /if: matrix\.part == 'native-64'\n {8}run: rustup toolchain install 1\.88\.0 --profile minimal/u);
+  assert.match(workers, /if: matrix\.part == 'native-64'\n {8}working-directory: crates\n {8}run: cargo \+1\.88\.0 test -p rezanova-bigint/u);
+  assert.ok(PARTS.includes('native-64'));
 });

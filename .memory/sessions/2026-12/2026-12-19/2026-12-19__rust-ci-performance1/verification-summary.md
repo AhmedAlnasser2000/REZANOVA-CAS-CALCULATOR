@@ -42,5 +42,23 @@
   64 pass. `bash tools/run-zizmor.sh` (offline, its own pinned environment in the scratch folder): no findings.
   ESLint on the six tool files: clean. The workers have not run on GitHub yet (owner: only at the end).
 
+- **G4 (dropped):** in the worktree, 4 build jobs: the WebAssembly build (`build --release --target
+  wasm32-unknown-unknown`, six crates) 66 s from scratch, 0 s unchanged, 67 s after `touch` on every `.rs` file (13
+  crates compiled). `cargo build -Zchecksum-freshness` is refused on stable 1.100.1. Sizes: a debug target 3–11 GB,
+  `vectors` 0.2–0.8 GB, WebAssembly module folders 90–140 MB each.
+- **G5:** the gate tests (6) pass with the contract checks. Planted faults, each in a committed file restored by git
+  afterwards, all caught by the gate and scope tests: the status accepting `failure`; `wasm-simd` left out of the
+  matrix; `fail-fast: true`; the status's `if: ${{ always() }}` removed; `.result` read as `.outputs`; the SIMD build
+  on `wasm-plain`; a duplicate step name; the Rust 1.88 test without its worker condition; `--exclude` passed to
+  cargo; `--part` ignored (10 of 10).
+- **Static validators once on the final code** (`npm run test:gate`, after building the generated Integration module
+  the fresh worktree lacked): steps 0–30 pass (memory, CI alignment, file sizes, license headers, golden, 1,528 unit
+  tests, 446 UI tests with 4 skipped). Its browser step: 232 pass, 2 fail, both Graphing's
+  (`graphing-minimum-visible.spec.ts:74`, MathLive selection; `graphing-performance.spec.ts:90`, frame and task budgets
+  under a 4× CPU slowdown), failing again when rerun alone; main's own CI passes both on `c77c4b2e0` (`e2e-linux`), and
+  this branch changes no app code, so they are this machine's, reported to the owner and left to Graphing. `npm run
+  lint` passes. The chain's last two steps (the desktop app's `cargo check` and Rust tests) read nothing this branch
+  changes and were not run.
+
 ## Not checked yet
 - The whole `--all` run, the four workers on GitHub and CI's own times: the final pull request's CI (G6).
