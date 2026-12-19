@@ -369,6 +369,34 @@ describe('CI gate alignment validation', () => {
     );
   });
 
+  it('reads the Node rule from package.json, and takes the lock file as npm writes it', () => {
+    // npm drops the root devEngines block whenever it rewrites package-lock.json
+    // (ours and Dependabot's alike), and it enforces the rule from package.json.
+    const lockAsNpmWritesIt = fixture();
+    const lock = JSON.parse(lockAsNpmWritesIt.packageLock);
+    delete lock.packages[''].devEngines;
+    lockAsNpmWritesIt.packageLock = JSON.stringify(lock);
+    assert.doesNotThrow(() => validateCiGateAlignment(lockAsNpmWritesIt));
+
+    const ruleRemoved = fixture();
+    const manifest = JSON.parse(ruleRemoved.packageJson);
+    delete manifest.devEngines;
+    ruleRemoved.packageJson = JSON.stringify(manifest);
+    assert.throws(
+      () => validateCiGateAlignment(ruleRemoved),
+      /package.json devEngines.runtime must fail closed on Node 24.x/u,
+    );
+
+    const ruleSoftened = fixture();
+    const softened = JSON.parse(ruleSoftened.packageJson);
+    softened.devEngines.runtime.onFail = 'warn';
+    ruleSoftened.packageJson = JSON.stringify(softened);
+    assert.throws(
+      () => validateCiGateAlignment(ruleSoftened),
+      /package.json devEngines.runtime must fail closed on Node 24.x/u,
+    );
+  });
+
   it('rejects a removed supply-chain lock (OFFLINE1 spec §12)', () => {
     const keepsToken = fixture();
     keepsToken.weeklyWorkflow = keepsToken.weeklyWorkflow.replace(

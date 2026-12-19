@@ -237,8 +237,9 @@ function assertPackageToolchain(packageJson, packageLock) {
   if (lockRoot?.version !== manifest.version) {
     throw new Error('package-lock.json root version must match package.json');
   }
+  // The Node rule is read from package.json, the copy npm enforces. npm drops the
+  // lock file's own copy whenever it rewrites the lock, so the lock is not asked for it.
   assertRuntimePolicy(manifest, 'package.json');
-  assertRuntimePolicy(lockRoot, 'package-lock.json root');
 }
 
 function assertDependabotActionsMaintenance(dependabotConfig) {
