@@ -233,7 +233,7 @@ The bilingual showcase website lives in [`website/`](website/README.md). It is a
 
 ### Prerequisites
 
-- Node.js 24 and npm
+- Node.js 26 and npm (`package.json` refuses other versions)
 - Rust toolchain and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for desktop builds
 
 ### Install and run

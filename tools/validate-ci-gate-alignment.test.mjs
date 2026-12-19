@@ -142,6 +142,11 @@ function fixture(overrides = {}) {
       packages: { '': packageManifest },
     }),
     playwrightConfig: 'export default { retries: 0, workers: 1 };\n',
+    nodeToolchain: JSON.stringify({
+      version: '26.15.0',
+      sha256: { 'linux-x64': 'a'.repeat(64), 'linux-arm64': 'b'.repeat(64) },
+    }),
+    nodeVersionFile: '26.15.0\n',
     ...overrides,
   };
 }
@@ -308,10 +313,10 @@ describe('CI gate alignment validation', () => {
 
   it('rejects Node policy drift in package or workflow metadata', () => {
     const packageDowngrade = fixture();
-    packageDowngrade.packageJson = packageDowngrade.packageJson.replaceAll('24.x', '22.x');
+    packageDowngrade.packageJson = packageDowngrade.packageJson.replaceAll('26.x', '24.x');
     assert.throws(
       () => validateCiGateAlignment(packageDowngrade),
-      /package.json engines.node must equal 24.x/u,
+      /package.json engines.node must equal 26.x/u,
     );
 
     const workflowOverride = fixture();
@@ -384,7 +389,7 @@ describe('CI gate alignment validation', () => {
     ruleRemoved.packageJson = JSON.stringify(manifest);
     assert.throws(
       () => validateCiGateAlignment(ruleRemoved),
-      /package.json devEngines.runtime must fail closed on Node 24.x/u,
+      /package.json devEngines.runtime must fail closed on Node 26.x/u,
     );
 
     const ruleSoftened = fixture();
@@ -393,8 +398,48 @@ describe('CI gate alignment validation', () => {
     ruleSoftened.packageJson = JSON.stringify(softened);
     assert.throws(
       () => validateCiGateAlignment(ruleSoftened),
-      /package.json devEngines.runtime must fail closed on Node 24.x/u,
+      /package.json devEngines.runtime must fail closed on Node 26.x/u,
     );
+  });
+
+  it('holds the Node that sessions install to the Node rule (spec §16)', () => {
+    const pin = (change) => {
+      const candidate = fixture();
+      const toolchain = JSON.parse(candidate.nodeToolchain);
+      change(toolchain);
+      candidate.nodeToolchain = JSON.stringify(toolchain);
+      return candidate;
+    };
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.version = '24.22.3'; })),
+      /tools\/node-toolchain.json pins Node 24.22.3, outside the 26.x rule/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.version = '26.x'; })),
+      /exact version/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { toolchain.sha256['linux-x64'] = 'abc'; })),
+      /SHA-256 for linux-x64/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(pin((toolchain) => { delete toolchain.sha256['linux-arm64']; })),
+      /must pin a SHA-256 for linux-arm64/u,
+    );
+  });
+
+  it('holds .node-version, which the hosting build reads, to the same pinned Node', () => {
+    // Cloudflare's build image picks its own Node unless this file names one (its log, 2026-12-19:
+    // "Detected the following tools from environment: ... nodejs@24.22.1", and npm then refused).
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '24.22.1\n' })),
+      /\.node-version says 24.22.1; tools\/node-toolchain.json pins 26.15.0/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '' })),
+      /\.node-version says nothing/u,
+    );
+    assert.doesNotThrow(() => validateCiGateAlignment(fixture({ nodeVersionFile: '26.15.0' })));
   });
 
   it('rejects a removed supply-chain lock (OFFLINE1 spec §12)', () => {

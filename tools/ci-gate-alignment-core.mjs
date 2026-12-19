@@ -3,6 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { readToolchain } from './install-node.mjs';
 
 export const STATIC_GATE_COMMANDS = [
   'npm run test:memory-protocol',
@@ -49,7 +50,7 @@ export const CODEX_AGENT_WORKFLOW_COMMAND = 'npm run test:codex-agent-workflow';
 export const UNIT_CI_COMMAND = 'npm run test:unit:ci';
 export const GUARDED_UNIT_CI_COMMAND =
   'timeout --signal=TERM --kill-after=30s 30m npm run test:unit:ci';
-export const NODE_VERSION_POLICY = '24.x';
+export const NODE_VERSION_POLICY = '26.x';
 export const RELEASE_TAG_POLICY = 'v0.3.0';
 export const RELEASE_NAME_POLICY = 'REZANOVA CAS v0.3.0';
 export const CHECKOUT_ACTION_REF =
@@ -242,6 +243,32 @@ function assertPackageToolchain(packageJson, packageLock) {
   assertRuntimePolicy(manifest, 'package.json');
 }
 
+// Spec §16: the Node that tools/install-node.mjs gives a session is inside the Node rule, and is
+// pinned by hash for both machines the cloud containers come as.
+const SESSION_NODE_MACHINES = ['linux-x64', 'linux-arm64'];
+
+function assertNodeToolchain(nodeToolchain, nodeVersionFile) {
+  const toolchain = readToolchain(nodeToolchain);
+  const major = toolchain.version.split('.')[0];
+  if (`${major}.x` !== NODE_VERSION_POLICY) {
+    throw new Error(
+      `tools/node-toolchain.json pins Node ${toolchain.version}, outside the ${NODE_VERSION_POLICY} rule`,
+    );
+  }
+  for (const machine of SESSION_NODE_MACHINES) {
+    if (!toolchain.sha256[machine]) {
+      throw new Error(`tools/node-toolchain.json must pin a SHA-256 for ${machine}`);
+    }
+  }
+  // The hosting build (Cloudflare) picks its own Node unless .node-version names one.
+  const hosted = nodeVersionFile.trim();
+  if (hosted !== toolchain.version) {
+    throw new Error(
+      `.node-version says ${hosted || 'nothing'}; tools/node-toolchain.json pins ${toolchain.version}`,
+    );
+  }
+}
+
 function assertDependabotActionsMaintenance(dependabotConfig) {
   assertIncludes(dependabotConfig, 'version: 2', 'Dependabot configuration');
   assertIncludes(
@@ -333,6 +360,8 @@ export function validateCiGateAlignment({
   playwrightConfig,
   npmrc,
   websiteNpmrc,
+  nodeToolchain,
+  nodeVersionFile,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -356,6 +385,7 @@ export function validateCiGateAlignment({
     ['Linux release workflow', releaseWorkflow],
   ]);
   assertPackageToolchain(packageJson, packageLock);
+  assertNodeToolchain(nodeToolchain, nodeVersionFile);
   assertPinnedNodeWorkflow(ciWorkflow, 'CI workflow');
   assertPinnedNodeWorkflow(releaseWorkflow, 'Linux release workflow');
   assertPinnedNodeWorkflow(weeklyWorkflow, 'Weekly anti-regression workflow');
@@ -391,5 +421,7 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     playwrightConfig: readFileSync(path.join(rootDir, 'playwright.config.ts'), 'utf8'),
     npmrc: readFileSync(path.join(rootDir, '.npmrc'), 'utf8'),
     websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
+    nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
+    nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
   });
 }
