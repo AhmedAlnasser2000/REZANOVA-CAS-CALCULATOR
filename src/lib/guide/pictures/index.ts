@@ -15,9 +15,9 @@ export const GUIDE_PICTURE_ALT: Readonly<Record<GuidePictureId, string>> = {
   region: 'The region from y = x² up to y = 4, shaded: the parabola is solid and the line y = 4 is dashed because it is left out.',
   circle: 'The circle x² + y² = 9, of radius 3 around the origin.',
   rose: 'A four-petal rose, r = 2 cos 2θ, its petals meeting at the origin.',
-  path: 'The closed path (sin 3t, cos 2t), which crosses itself.',
+  path: 'The path (sin 3t, cos 2t): a loop through (0, 1) whose arms cross at (0, −0.5) and turn back at (−1, −1) and (1, −1).',
   'integrand-view': 'The bell-shaped curve y = 1/(x² + 1), highest at (0, 1) and always above the x-axis.',
-  poles: 'y = tan x, with a dashed vertical asymptote wherever cos x = 0 and one branch between each pair.',
+  poles: 'y = tan x, with a dashed vertical asymptote wherever cos x = 0 (x = ±π/2, ±3π/2, ±5π/2) and one branch between each pair.',
 };
 
 // One dynamic import per picture: none is in the startup bundle, and an article loads only its own.
