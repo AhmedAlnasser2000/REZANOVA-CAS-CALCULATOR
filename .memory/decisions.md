@@ -4807,4 +4807,7 @@
   - **A bar just above the field** when a long press ends (user: "Bar above the field (Recommended)"), with Cut, Copy, Paste and Select all.
   - **With nothing selected it offers Paste and Select all** (user: "Paste and Select all (Recommended)").
   - Built with MathLive's documented commands; Paste reads the clipboard itself because MathLive's paste command leaves `$$` marks in. Spec §14.
+- 2026-12-19 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] OFFLINE1 decision 31, the length of a long press on a phone field (user, from the iPhone: "a new bug appeared, scrolling now in the filed doesnt work properky like it focus and start inputiing and then when scrolling it drags selection highlight instead. what is the issue?"; asked for the rest time, answered "0.7 second"):
+  - **A drag selects only after the finger has rested 0.7 s** (0.45 s before, which an ordinary pause before a sweep exceeded).
+  - **The edit bar comes up at that moment, while the finger is still down**, as the sign that selecting has begun, and follows the selection during the drag.
 

@@ -271,7 +271,7 @@ test('a sweep across a long input scrolls it without selecting, and a long press
   const start = await read();
   expect(start).toMatchObject({ scrolled: 0, collapsed: true });
   // A long press as the very first touch (it also focuses the field, and MathLive redraws at once): it selects.
-  await drag(200, 60, 700);
+  await drag(200, 60, 950);
   const first = await read();
   expect(first.collapsed).toBe(false);
   expect(first.scrolled).toBeLessThan(20);
@@ -291,9 +291,16 @@ test('a sweep across a long input scrolls it without selecting, and a long press
   await drag(60, 240, 0);
   expect((await read()).scrolled).toBeLessThan(swept.scrolled - 100);
   expect((await read()).collapsed).toBe(true);
+  // A pause of half a second before the sweep is still a sweep (the long press is 0.7 s; at 0.45 s such a sweep selected).
+  const paused = await read();
+  await drag(220, 40, 500);
+  const afterPause = await read();
+  expect(afterPause.collapsed).toBe(true);
+  expect(afterPause.scrolled).toBeGreaterThan(paused.scrolled + 100);
+  await drag(60, 240, 0);
   // A long press, then a drag: the field stays still and what the finger crossed is selected.
   const rested = await read();
-  await drag(220, 40, 700);
+  await drag(220, 40, 950);
   const selected = await read();
   expect(selected.collapsed).toBe(false);
   expect(Math.abs(selected.scrolled - rested.scrolled)).toBeLessThan(20);
@@ -315,7 +322,7 @@ test('a long press brings up the edit bar: copy a selection, then paste it into 
     const box = (await page.getByTestId(testId).boundingBox())!;
     const y = box.y + box.height / 2;
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + from, y, id: 1 }] });
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(950);
     for (let step = 1; step <= 8 && to !== from; step += 1) {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + from + ((to - from) * step) / 8, y, id: 1 }] });
       await page.waitForTimeout(25);

@@ -105,3 +105,8 @@
     - **Tests:** `phone-edit-bar.ui.test.tsx` (8), `pasted-math-text.test.ts` (3), additions to the swipe and opening tests, one new end-to-end test (9 in all). Fifteen mutations, each failing a test.
     - **Not checkable here:** the iPhone's clipboard prompt.
 
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The edit bar's Paste reads through the clipboard library** (`d7b28255`): `ci-linux` failed on the edit bar commit because the clipboard audit allows `navigator.clipboard` only inside `src/lib/clipboard`. `tools/workspace-freshness.test.mjs` corrected for the action OFFLINE1 pinned.
+- **A long press is 0.7 s, and the edit bar comes up when it is recognised** (spec §14, decision 31): `phone-field-swipe.ts`; two new UI tests, a half-second pause in the sweep end-to-end test, four mutations.
+

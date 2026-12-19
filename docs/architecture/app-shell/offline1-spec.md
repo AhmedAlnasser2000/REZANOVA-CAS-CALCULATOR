@@ -64,6 +64,7 @@ Phone use is also hard (user, 2026-12-18):
 | 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge") |
 | 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
 | 30 | Cut, Copy and Paste on a phone | When a long press ends, a small bar just above the field offers Cut, Copy, Paste and Select all; with nothing selected it offers Paste and Select all (user, 2026-12-19, after the iPhone confirmed decision 29: "when we select and even drag we must see options like copy, cut, and paste"; then "Bar above the field"; "Paste and Select all") |
+| 31 | How long a long press is | 0.7 s of rest before a drag selects, and the edit bar comes up at that moment, while the finger is still down, as the sign that selecting has begun (user, 2026-12-19, after a pause before a sweep selected on the iPhone: "scrolling now in the filed doesnt work properky ... when scrolling it drags selection highlight instead"; then "0.7 second") |
 
 ## 3. The service worker
 
@@ -447,7 +448,7 @@ Only documented MathLive API is used: `show`, `hide`, `visible`, `boundingRect` 
 The user confirmed on the iPhone that decisions 26–27 work, and reported one more thing: sweeping a long input highlighted it while it scrolled.
 
 - **Cause:** MathLive extends a selection on every finger movement it hears, and it hears the first ones before the browser's own scrolling takes the touch over. Reproduced in Chromium's phone emulation: a sweep left three characters selected.
-- **The rule:** the movements of a touch are stopped on their way down to MathLive's content until the finger has rested 450 ms. A sweep that became a scroll puts the caret or selection back where it was, because MathLive moves the caret to the finger as the touch begins.
+- **The rule:** the movements of a touch are stopped on their way down to MathLive's content until the finger has rested 0.7 s (decision 31; 0.45 s at first). A sweep that became a scroll puts the caret or selection back where it was, because MathLive moves the caret to the finger as the touch begins.
 - **After a long press** the movements pass, so MathLive selects under the finger, and the page is kept from scrolling.
 - **Holding the page still needed one more step.** MathLive redraws its content as a touch begins, which takes the element under the finger out of the page. A touch keeps reporting to the element it began on, so the rest of that touch is heard only by listening on that element.
 - **An unfocused field did not scroll under a sweep at all.** MathLive turns touches away from an unfocused field's inside, so the browser had nothing to scroll. On phones the documented `container` part now takes touches (`src/styles/app/phone.css`). The keyboard icon of an unfocused field then answers the first tap by MathLive's own handler.
@@ -459,7 +460,7 @@ The user confirmed on the iPhone that decisions 26–27 work, and reported one m
 
 The user confirmed the sweep rule on the iPhone, and asked for Cut, Copy and Paste to show when something is selected.
 
-- **When:** as a long press ends, with or without a drag (60 ms after the finger lifts, once the keyboard has opened and the page has settled). A tap or a sweep does not bring it up.
+- **When:** the moment a long press is recognised, while the finger is still down (decision 31); it then follows what the drag selects, and is set again 60 ms after the finger lifts, once the keyboard has opened and the page has settled. A tap or a sweep does not bring it up.
 - **What it offers:** Cut, Copy, Paste and Select all for a selection; Paste and Select all with nothing selected; Paste alone in an empty field. A field that cannot be changed gets Copy and Select all only.
 - **Where:** just above the field, centred on where the finger lifted and kept on screen; below the field when the field is at the top of the screen. It follows the page when the page scrolls.
 - **It goes away** after an action, on a touch anywhere else, and when the screen turns. After Select all it stays, now offering what a selection offers.
@@ -467,6 +468,8 @@ The user confirmed the sweep rule on the iPhone, and asked for Cut, Copy and Pas
 - **Paste reads the clipboard itself.** MathLive's `pasteFromClipboard` inserts clipboard text as it is wherever the browser has no scripted paste, so a formula MathLive copied arrived wrapped in its own `$$ … $$` marks. The bar's Paste reads through the app's clipboard library (`readMathClipboard`; the clipboard audit allows no other way), takes such marks off plain text (`pasted-math-text.ts`) and inserts it the way `MathEditor` reads any pasted text. The app's own rich copy is inserted as it is.
 - **The bar counts as part of the keyboard** for the opening rules, so a tap on it neither closes the keyboard nor takes the field's focus.
 - **On an iPhone** the system asks before a page reads the clipboard (its own small Paste button), which cannot be skipped.
+
+A fault the bar's own commit brought, reported from the iPhone (decision 31): **a sweep that began after a pause selected instead of scrolling.** The long press was 0.45 s, shorter than an ordinary pause before a sweep, and nothing showed that selecting had begun. Before that commit a pause did not hold the page still reliably, so such a sweep still scrolled; once the hold worked, it selected. Reproduced in emulation (a rest of half a second, then a sweep). The rest is now 0.7 s, and the bar comes up when it is reached.
 
 Two faults found while building it, both in what was pushed before:
 

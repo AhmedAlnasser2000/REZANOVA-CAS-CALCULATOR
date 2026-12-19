@@ -119,7 +119,40 @@ describe('a sweep across a phone field', () => {
     expect(field.selection).toBe(selected);
   });
 
-  // OFFLINE1 decision 30: the edit bar comes when a long press ends, with or without a drag.
+  // OFFLINE1 decision 31: a pause before a sweep is not a long press. At 0.45 s it was, and sweeps selected.
+  it('still scrolls when the finger rests for half a second before it sweeps', () => {
+    const { inside, heard } = setUp();
+    finger(inside, 'pointerdown', 100);
+    vi.advanceTimersByTime(500);
+    finger(inside, 'pointermove', 140);
+    expect(heard).not.toHaveBeenCalled();
+    expect(finger(inside, 'touchmove', 140).defaultPrevented).toBe(false);
+    expect(editBar()?.hidden ?? true).toBe(true);
+    expect(LONG_PRESS_MS).toBe(700);
+  });
+
+  // The sign that a drag will now select: the bar comes while the finger is still down, and follows the selection.
+  it('brings up the edit bar the moment the long press is recognised, and keeps it up to date during the drag', () => {
+    const { field, inside } = setUp();
+    Object.assign(field, { selectionIsCollapsed: true, value: 'x+1' });
+    finger(inside, 'pointerdown', 100);
+    vi.advanceTimersByTime(LONG_PRESS_MS - 20);
+    expect(editBar()?.hidden ?? true).toBe(true);
+    vi.advanceTimersByTime(40);
+    const offered = () => [...editBar()!.querySelectorAll('button')].filter((button) => !button.hidden).map((button) => button.textContent);
+    expect(editBar()!.hidden).toBe(false);
+    expect(offered()).toEqual(['Paste', 'Select all']);
+    // MathLive selects as the finger moves.
+    field.selectionIsCollapsed = false;
+    finger(inside, 'pointermove', 140);
+    vi.advanceTimersByTime(1);
+    expect(offered()).toEqual(['Cut', 'Copy', 'Paste', 'Select all']);
+    finger(inside, 'pointerup', 140);
+    vi.advanceTimersByTime(EDIT_BAR_AFTER_MS + 10);
+    expect(editBar()!.hidden).toBe(false);
+  });
+
+  // OFFLINE1 decision 30: the edit bar comes with a long press, with or without a drag.
   it('brings up the edit bar when a long press ends, and not after a tap or a sweep', () => {
     const { field, inside } = setUp();
     Object.assign(field, { selectionIsCollapsed: false, value: 'x+1' });
