@@ -259,8 +259,8 @@ In the weekly `dependency-audit` job:
 3. The desktop policy, the app's own freeze of built-in objects, the WebKitGTK check.
 4. The style lock; Notebook's style elements.
 5. Release provenance; the CI extras.
-6. Fuzzing: the fuzz crate, its targets and corpus, the weekly run and the replay on pull requests.
-7. Evidence, AGENTS.md (the freeze's named addition), records, the pull request.
+6. Fuzzing: the fuzz crate, its targets, the weekly run and the replay on pull requests; AGENTS.md (the freeze's named addition, the fuzz crate's exceptions, the security rules for new code).
+7. The guard refuses elements whose content is read differently by context; evidence and records. The pull request is opened only on the user's word.
 
 ## 8. Checks
 
@@ -270,3 +270,55 @@ In the weekly `dependency-audit` job:
 - The desktop app on WebKitGTK.
 - The repository's checks, the bundle report and the startup-closure ratchet (the policies module is in the startup path).
 - Notebook's focused tests for the style change. Its full suites, and the full CI set, run in the pull request's CI.
+
+## 9. What was built and measured (2026-12-19)
+
+**The policy in force:**
+
+| Measure | Before | After |
+|---|---|---|
+| Trusted Types reports over every workspace and the keyboard | 122 (report-only run, §3) | 0, with the policy enforced |
+| HTML the catch-all had to change among what the app and its libraries write themselves | not known | none (the enforced-policy test fails if it changes any) |
+| `<style>` elements made by script | 8 | 0 |
+| Eager JavaScript, raw | 2,416.78 kB (main at `18f07d78`) | 2,419.89 kB (+3.11 kB) |
+| Eager JavaScript, gzip | 676.49 kB | 677.65 kB (+1.16 kB) |
+
+- **The guard's cost** (Chromium, the built app, the policy enforced):
+  - the keyboard's first write, 85,009 characters: 9.6 ms, once;
+  - typing `x^2+3x-4=0`: 380 writes through the named policy in 19.1 ms altogether, 290 through the catch-all in 0.7 ms;
+  - a repeated write is a lookup among the last 64 verdicts: 200 repeats of a 35,173-character write take 3 ms (a browser test keeps this true).
+- **The freeze's cost:** 5 million method calls take 58 ms frozen and 54 ms unfrozen (three runs each: 58, 62, 58 against 54, 57, 42).
+- **Both desktop engines** (WebKitGTK 2.52.6, Chromium 158): all seven scenes of `tools/desktop-policy-check.mjs` pass under the desktop policy. The real debug desktop app starts and draws the Equation page.
+- **Fuzzing:** no finding (§4.6).
+- **Found by the final review and fixed:** the guard judged a string by one reading, in a template with scripting off. Elements whose content is read differently elsewhere (`style`, `noscript`, `textarea`, `title`, `xmp`, `noembed`, `noframes`, `plaintext`) are now refused whole, with nine tests of such strings. Nothing the app or MathLive writes uses one.
+- **A second layer under the guard:** the policy's `script-src 'self'` already refuses inline handlers and `javascript:` addresses, so a string the guard misjudged still could not run.
+
+**Checks run for the whole branch:**
+
+| Check | Result |
+|---|---|
+| The 21 static gates CI runs, one at a time | each passes |
+| `eslint .` and stylelint; `tsc -b` | pass |
+| The build | passes |
+| Focused unit tests around the changed code | 103 pass (17 files) |
+| Focused UI tests | 94 pass (9 files) |
+| Browser tests on the built app: the enforced policy (3), offline (4), the phone keyboard (9) | 16 pass |
+| Tool tests: policy source (15), alignment and supply chain (62) | pass |
+| Desktop: `cargo check`, 83 desktop tests, the engine check in both engines | pass |
+| Mutations: the guard removed, a policy name dropped, a foreign address allowed, a renderer skipping its policy, Tiptap injecting styles, a style element put back, the style lock dropped, the freeze call removed | each caught |
+
+**Not run, and why:**
+
+- The full unit, UI and browser suites, Notebook's and Integration's full suites: they run in the pull request's CI.
+- The release workflow, the weekly jobs (`fuzz-weekly`, signatures, the online workflow check): they need a release or a scheduled run on GitHub.
+- `npm audit signatures`: its signature service cannot be reached from the build session.
+- The headers as the real host sends them, and the service worker script under them: the branch preview could show it; it cannot be reached from the build session.
+- The real desktop window's storage, printing and command channel, and the Windows and macOS apps: the user's five-minute list in the dossier (`desktop-check.md`).
+
+**Open:**
+
+- **The signed build attestation** (§4.5) is not built: its action's commit could not be read from the build session.
+- **`softprops/action-gh-release`** could be replaced by the runner's own `gh release` at the next change to the release workflow.
+- **The page's default work limit as a time bound** (`x^{999999999}=1`, §4.6): an Equation-track question.
+- **`npm run test:bundle-size` fails on main already** (eager JavaScript over its 2,200 kB cap since before this gate; not in CI). This gate adds 3.11 kB to it.
+

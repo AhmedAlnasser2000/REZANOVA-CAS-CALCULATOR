@@ -4,7 +4,7 @@
 import { convertLatexToMarkup } from 'mathlive';
 import { describe, expect, it } from 'vitest';
 
-import { cleaned, findUnsafe, FORBIDDEN_ELEMENTS } from './html-guard';
+import { cleaned, findUnsafe, FORBIDDEN_ELEMENTS, RAW_TEXT_ELEMENTS } from './html-guard';
 
 /** An inert parse, as the policies module does it: a template in a document with no window. */
 function parse(html: string): DocumentFragment {
@@ -16,6 +16,31 @@ function parse(html: string): DocumentFragment {
 describe('the HTML guard', () => {
   it('names the elements it refuses', () => {
     expect(FORBIDDEN_ELEMENTS).toEqual(['script', 'iframe', 'object', 'embed', 'base', 'meta', 'link']);
+  });
+
+  // The guard reads HTML in one place; the page may put the same text somewhere it is read differently (inside
+  // <svg>, or where scripting is on). These elements are where the two readings part, so none may pass.
+  it('names the elements whose content is read differently depending on where the HTML lands', () => {
+    expect(RAW_TEXT_ELEMENTS).toEqual(['style', 'noscript', 'textarea', 'title', 'xmp', 'noembed', 'noframes', 'plaintext']);
+  });
+
+  it.each([
+    // Here the guard sees only text inside <style>; inside <svg> the same text is an <img> with a handler.
+    ['<style><img src=x onerror=1></style>', '<style>'],
+    // Here <noscript> holds a <p>; in the live page it is raw text that ends at the first "</noscript>", inside
+    // the attribute, and what follows is real markup.
+    ['<noscript><p title="</noscript><img src=x onerror=1>"></noscript>', '<noscript>'],
+    ['<textarea><img src=x onerror=1></textarea>', '<textarea>'],
+    ['<title><img src=x onerror=1></title>', '<title>'],
+    ['<xmp><img src=x onerror=1></xmp>', '<xmp>'],
+    ['<noembed><img src=x onerror=1></noembed>', '<noembed>'],
+    ['<noframes><img src=x onerror=1></noframes>', '<noframes>'],
+    ['<p>a</p><plaintext><img src=x onerror=1>', '<plaintext>'],
+    ['<svg><style><img src=x onerror=1></style></svg>', '<style>'],
+  ])('refuses an element with ambiguous content: %s', (html, what) => {
+    expect(findUnsafe(html, parse).join(' | ')).toContain(what);
+    expect(findUnsafe(cleaned(parse(html)), parse)).toEqual([]);
+    expect(cleaned(parse(html))).not.toMatch(/onerror/u);
   });
 
   it.each([
@@ -49,7 +74,7 @@ describe('the HTML guard', () => {
   it.each([
     ['<span>once = 2</span>'],
     ['<span title="a>b">x</span>'],
-    ['<style>.a{color:red}</style><span style="top:1px">x</span>'],
+    ['<span style="top:1px">x</span>'],
     ['<svg><use xlink:href="#svg-commit"/></svg>'],
     ['<td>x</td>'],
     ['<a href="https://example.com/javascript:1">x</a>'],

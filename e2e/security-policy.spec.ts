@@ -11,7 +11,7 @@ import { openPageFromTabMenu, openWorkspaceFromMenu, setMathFieldLatex } from '.
 const POLICY = /^\s*Content-Security-Policy:\s*(.+)$/mu.exec(readFileSync(new URL('../dist/_headers', import.meta.url), 'utf8'))?.[1] ?? '';
 
 type Report = { directive: string; blocked: string; sample: string };
-type Watched = Window & { __reports?: Report[]; __catchAllAddresses?: string[]; __catchAllHtml?: string[]; __pwned?: number };
+type Watched = Window & { __reports?: Report[]; __catchAllAddresses?: string[]; __catchAllHtml?: string[]; __catchAllChanged?: string[]; __pwned?: number };
 type KeyboardWindow = Window & { mathVirtualKeyboard: { show(): void; hide(): void; visible: boolean } };
 
 async function enforcePolicy(context: BrowserContext) {
@@ -28,6 +28,7 @@ async function enforcePolicy(context: BrowserContext) {
     // Our own code must go through its named policies; this records everything the catch-all is asked for.
     watched.__catchAllAddresses = [];
     watched.__catchAllHtml = [];
+    watched.__catchAllChanged = [];
     type Rules = { createHTML?: (text: string) => string; createScriptURL?: (text: string) => string };
     const factory = (window as unknown as { trustedTypes?: { createPolicy(name: string, rules: Rules): unknown } }).trustedTypes;
     if (factory) {
@@ -36,7 +37,10 @@ async function enforcePolicy(context: BrowserContext) {
         ...rules,
         createHTML: (text: string) => {
           watched.__catchAllHtml!.push(text);
-          return rules.createHTML!(text);
+          const result = rules.createHTML!(text);
+          // What the guard had to change: nothing the app or its libraries write themselves.
+          if (result !== text) watched.__catchAllChanged!.push(text);
+          return result;
         },
         createScriptURL: (text: string) => {
           watched.__catchAllAddresses!.push(text);
@@ -160,6 +164,11 @@ test('every workspace works under the enforced policy, with no report and no pag
     await openPageFromTabMenu(page, item);
     await expect(page.getByTestId(testId)).toBeVisible();
   }
+
+  // The guard changed nothing that the app or its libraries wrote themselves; the only text it had to clean, if
+  // the editor wrote it at all, is the hostile paste above.
+  const changed = await page.evaluate(() => (window as Watched).__catchAllChanged ?? []);
+  expect(changed.filter((text) => !text.includes('window.__pwned'))).toEqual([]);
 
   expect(await reports(page)).toEqual([]);
   expect(pageErrors).toEqual([]);

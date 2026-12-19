@@ -4838,3 +4838,14 @@
   - **The attack it stops:** prototype pollution. **The legitimate use it blocks:** code that adds its own property to `Object.prototype`; a known limit for EMBED and for integrated apps.
   - **Not chosen:** leaving the freeze out; the same freeze in the desktop app only.
   - **Also settled in the build (mine):** the desktop policy allows nothing for Tauri's asset protocol, which is switched off in the app; a script address is judged by scheme and host, not by `origin`, because on the desktop app's own scheme every address has the origin "null".
+
+- 2026-12-19 [agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live] TRUSTED-TYPES1, built (Tasks 6 to 9; spec §4.3 to §4.7 and §9). No new user decision; these are the build's own rulings that differ from the approved design, each for the user to overturn.
+  - **Fuzzing corpus:** a run's corpus is not committed (10 minutes wrote 6,661 files). Fixed findings and inputs a review chose to keep live in `fuzz/findings/` and are replayed on every run. The design said new inputs are saved to the corpus by pull request.
+  - **Fuzzing limits:** inside the engine target the request's limits are replaced by work 200,000 and allocation 100,000,000, because the instrumented build is about 24 times slower. The engine's own tests keep the real limits.
+  - **The workflow checker** is pinned by version and file hash, not by version alone, and runs on every pull request, not only when a workflow changes.
+  - **The release build restores no cache**, and only its one job holds write permission (both reported by the checker).
+  - **Styles:** Tiptap's base rules are in our own stylesheet with its documented `injectCSS: false`; Notebook's page layout and print page size are script-made stylesheets (`adoptSheet`).
+  - **The guard refuses raw-text elements whole** (`style`, `noscript`, `textarea`, `title` and four more): their content is read differently depending on where a string lands.
+  - **Not built:** the signed build attestation (its action's commit could not be read from the session).
+  - **For the user, not decided here:** whether Equation's default work limit should be a tighter time bound (`x^{999999999}=1` would run about 17 minutes by proportion); replacing the third-party release action with `gh release`.
+

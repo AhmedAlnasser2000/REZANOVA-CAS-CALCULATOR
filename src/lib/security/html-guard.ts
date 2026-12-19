@@ -13,6 +13,17 @@
 /** Elements that run, load or redirect: no markup of ours or of MathLive needs one. */
 export const FORBIDDEN_ELEMENTS = ['script', 'iframe', 'object', 'embed', 'base', 'meta', 'link'];
 
+/**
+ * Elements whose content is read differently depending on where the HTML lands. The guard reads a string in one
+ * place (a template, scripting off); the page may put the same string inside `<svg>`, or where scripting is on,
+ * and there the text inside one of these can become elements, or end early and let what follows become markup.
+ * A guard that judged one reading would pass the other, so none of them may pass. No markup of ours or of
+ * MathLive uses one (measured: the enforced-policy test cleans nothing while every workspace runs).
+ */
+export const RAW_TEXT_ELEMENTS = ['style', 'noscript', 'textarea', 'title', 'xmp', 'noembed', 'noframes', 'plaintext'];
+
+const REFUSED_ELEMENTS = new Set([...FORBIDDEN_ELEMENTS, ...RAW_TEXT_ELEMENTS]);
+
 const ADDRESS_ATTRIBUTES = ['href', 'xlink:href', 'src', 'action', 'formaction'];
 
 /** Whether a browser would run this address as script. Browsers drop tabs, line breaks and leading spaces first. */
@@ -40,7 +51,7 @@ function unsafeAttribute(attribute: Attr): string | null {
 function walk(root: ParentNode, report: (what: string) => void, remove: boolean): void {
   for (const element of Array.from(root.children)) {
     const name = element.localName.toLowerCase();
-    if (FORBIDDEN_ELEMENTS.includes(name)) {
+    if (REFUSED_ELEMENTS.has(name)) {
       report(`<${name}>`);
       if (remove) element.remove();
       continue;
