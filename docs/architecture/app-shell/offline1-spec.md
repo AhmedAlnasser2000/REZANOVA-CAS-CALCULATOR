@@ -569,4 +569,10 @@ npm refuses any Node but 26, and the cloud containers agents work in ship Node 2
 - **The script:** 9 tests, written first; six mutations each fail one (hash never checked, hash compared loosely, missing `bin/node` accepted, always downloading again, any machine accepted, uppercase hash accepted). Run for real on the container's Node 22 and Node 24: about 3 seconds, and the second run reuses the first.
 - **The gate:** 28 tests in `test:ci-gate-alignment` (19 gate tests, 1 new; 9 of the script).
 - **On Node 26.15.0:** build, `tsc -b`, lint with 0 errors; 14 named static gates; 72 focused unit tests, 243 focused UI tests, 83 desktop Rust tests; 12 end-to-end tests (phone keyboard and offline app); the website's check, build and 5 tests.
-- **Not run here:** the full unit, UI and end-to-end suites (CI runs its set). **Not checkable here:** which Node Cloudflare's build uses; the pull request's preview build shows it.
+- **Not run here:** the full unit, UI and end-to-end suites (CI runs its set).
+
+### The hosting build (found on the pull request)
+
+- **What happened:** Cloudflare's preview build failed in 3 seconds. Its log (from the user, 2026-12-19): "Detected the following tools from environment: npm@10.9.2, nodejs@24.22.1", then `npm error EBADDEVENGINES ... "26.x" does not match "v24.22.1"`. The project's build variables hold no `NODE_VERSION`, so the build image chose its own Node, and the rule refused it, as intended.
+- **The fix:** `.node-version` at the repository's root names 26.15.0. It travels with the branch, so main keeps building on Node 24 until this merges and nothing has to be timed against the dashboard. `test:ci-gate-alignment` holds it equal to `tools/node-toolchain.json` (one new gate test).
+- **Not checkable here:** that Cloudflare reads the file; the next preview build on the pull request shows it.

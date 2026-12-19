@@ -247,7 +247,7 @@ function assertPackageToolchain(packageJson, packageLock) {
 // pinned by hash for both machines the cloud containers come as.
 const SESSION_NODE_MACHINES = ['linux-x64', 'linux-arm64'];
 
-function assertNodeToolchain(nodeToolchain) {
+function assertNodeToolchain(nodeToolchain, nodeVersionFile) {
   const toolchain = readToolchain(nodeToolchain);
   const major = toolchain.version.split('.')[0];
   if (`${major}.x` !== NODE_VERSION_POLICY) {
@@ -259,6 +259,13 @@ function assertNodeToolchain(nodeToolchain) {
     if (!toolchain.sha256[machine]) {
       throw new Error(`tools/node-toolchain.json must pin a SHA-256 for ${machine}`);
     }
+  }
+  // The hosting build (Cloudflare) picks its own Node unless .node-version names one.
+  const hosted = nodeVersionFile.trim();
+  if (hosted !== toolchain.version) {
+    throw new Error(
+      `.node-version says ${hosted || 'nothing'}; tools/node-toolchain.json pins ${toolchain.version}`,
+    );
   }
 }
 
@@ -354,6 +361,7 @@ export function validateCiGateAlignment({
   npmrc,
   websiteNpmrc,
   nodeToolchain,
+  nodeVersionFile,
 }) {
   const ciLinuxJob = workflowJob(ciWorkflow, 'ci-linux', 'e2e-linux', 'CI workflow');
   assertCiTriggers(ciWorkflow);
@@ -377,7 +385,7 @@ export function validateCiGateAlignment({
     ['Linux release workflow', releaseWorkflow],
   ]);
   assertPackageToolchain(packageJson, packageLock);
-  assertNodeToolchain(nodeToolchain);
+  assertNodeToolchain(nodeToolchain, nodeVersionFile);
   assertPinnedNodeWorkflow(ciWorkflow, 'CI workflow');
   assertPinnedNodeWorkflow(releaseWorkflow, 'Linux release workflow');
   assertPinnedNodeWorkflow(weeklyWorkflow, 'Weekly anti-regression workflow');
@@ -414,5 +422,6 @@ export function validateRepoCiGateAlignment({ rootDir = process.cwd() } = {}) {
     npmrc: readFileSync(path.join(rootDir, '.npmrc'), 'utf8'),
     websiteNpmrc: readFileSync(path.join(rootDir, 'website/.npmrc'), 'utf8'),
     nodeToolchain: readFileSync(path.join(rootDir, 'tools/node-toolchain.json'), 'utf8'),
+    nodeVersionFile: readFileSync(path.join(rootDir, '.node-version'), 'utf8'),
   });
 }

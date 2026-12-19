@@ -146,6 +146,7 @@ function fixture(overrides = {}) {
       version: '26.15.0',
       sha256: { 'linux-x64': 'a'.repeat(64), 'linux-arm64': 'b'.repeat(64) },
     }),
+    nodeVersionFile: '26.15.0\n',
     ...overrides,
   };
 }
@@ -425,6 +426,20 @@ describe('CI gate alignment validation', () => {
       () => validateCiGateAlignment(pin((toolchain) => { delete toolchain.sha256['linux-arm64']; })),
       /must pin a SHA-256 for linux-arm64/u,
     );
+  });
+
+  it('holds .node-version, which the hosting build reads, to the same pinned Node', () => {
+    // Cloudflare's build image picks its own Node unless this file names one (its log, 2026-12-19:
+    // "Detected the following tools from environment: ... nodejs@24.22.1", and npm then refused).
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '24.22.1\n' })),
+      /\.node-version says 24.22.1; tools\/node-toolchain.json pins 26.15.0/u,
+    );
+    assert.throws(
+      () => validateCiGateAlignment(fixture({ nodeVersionFile: '' })),
+      /\.node-version says nothing/u,
+    );
+    assert.doesNotThrow(() => validateCiGateAlignment(fixture({ nodeVersionFile: '26.15.0' })));
   });
 
   it('rejects a removed supply-chain lock (OFFLINE1 spec §12)', () => {
