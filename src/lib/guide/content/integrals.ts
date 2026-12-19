@@ -63,7 +63,7 @@ export const integrationArticles: GuideArticle[] = [
     example('rational','Recognize the same derivative',{kind:'integration',source:'\\int \\frac{1}{x^2+1}\\,dx'},
       'A familiar real primitive is arctan(x). Compare its derivative with the checked logarithmic form.',
       ['Run the integral and wait for verification.', 'Inspect the terms and the conditions. Look for the roots of the denominator.'],
-      'The denominator has roots i and −i. A logarithmic representation can have the same derivative as arctan(x) on the real line.', [String.raw`a^{2}+\frac{1}{4}=0`, String.raw`\log\left(x+2\cdot a\right)`, String.raw`x^{2}+1\ne0`])],
+      'The denominator has roots i and −i. The sum runs over a = i/2 and a = −i/2. Substituting them into x + 2a gives x + i and x − i, whose zeros are the two roots of the original denominator. A logarithmic representation can have the same derivative as arctan(x) on the real line.', [String.raw`a^{2}+\frac{1}{4}=0`, String.raw`\log\left(x+2\cdot a\right)`, String.raw`x^{2}+1\ne0`])],
     relatedArticleIds:['integrate','complex','derivation'],
   },
   {

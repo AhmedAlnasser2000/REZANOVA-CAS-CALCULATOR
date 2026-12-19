@@ -30,6 +30,7 @@ import {
   type GraphComplexPlaneItem, type GraphComplexPlanePath, type GraphComplexPlaneRegion, type GraphComplexPlaneRoot,
 } from './graph-complex-plane';
 import { GuideExplain } from '../shell/GuideExplain';
+import { complexMapStatus } from './graph-complex-status';
 
 /** A locus or root item for the complex plane: its sampled geometry, or the equation to solve. */
 export type GraphComplexPlaneInput = {
@@ -376,9 +377,7 @@ export function GraphComplexViewport({ displayMode, document, gpuRendering, onDi
       return [loci ? `${loci} ${loci === 1 ? 'locus' : 'loci'}` : '', rootText].filter(Boolean).join('; ') || 'Complex plane';
     }
     if (!tile) return 'Enter f(z), w, or a bare z-expression.';
-    const cuts = `${tile.branchCuts.length} branch cut${tile.branchCuts.length === 1 ? '' : 's'} in view`;
-    return tile.analyticity === 'unknown'
-      ? `branch geometry not determined; ${cuts}` : `${tile.analyticity}; ${cuts}`;
+    return complexMapStatus(tile);
   }, [plane, tile]);
   /** A root under the pointer takes the readout; otherwise the z-map trace. */
   const hoverRoot = (event: ReactPointerEvent<HTMLCanvasElement>) => {

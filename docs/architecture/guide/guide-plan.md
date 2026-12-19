@@ -39,7 +39,7 @@ This is a starting inventory for the audit. For each task, record its current wo
 | Where do I begin? | Open a workspace and return to your work | Menu labels, available pages, independent tabs, what survives closing or reloading |
 | How do I type this? | Enter, paste and edit mathematics | Typed shortcuts, displayed notation, accepted syntax per workspace, desktop and phone alternatives, long press |
 | What does this symbol mean here? | Find a symbol or function | Search by name, notation and typed form, with the correct keyboard location and supported uses |
-| How do I choose a variable? | Solve for a name and keep parameters | Automatic selection, Names panel, multiple rows, assumptions, real and complex choices |
+| How do I choose a variable? | Unknowns, parameters and assumptions | Automatic selection, Names panel, multiple rows, assumptions, real and complex choices |
 | Why does my answer have conditions? | Read a result | Restrictions, cases, verification, approximations, stale answers and incomplete work, with workspace-specific wording |
 | Can I explore a family of curves? | Make a graph and vary a parameter | Graph rows, slider, view, viewport, tracing and limits of visual evidence |
 | How do I enter an integral? | Choose the differential and run New Integration | Accepted forms, missing input, preview versus checked result, stop and recovery |

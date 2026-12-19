@@ -49,7 +49,7 @@ export const MESSAGE_LINKS = [
   ['Verification failed — this answer was withdrawn.', GUIDE_COVERAGE['new-equation'].verification, 'equation'],
   ['Marker search stopped at its time limit', 'graph-analysis/trace-keys', 'graphing'],
   ['Complete piecewise branches', 'graph-help/pending', 'graphing'],
-  ['branch geometry not determined', 'complex/counts', 'graphing'],
+  ['A cut may still be present.', 'complex/counts', 'graphing'],
   ['Artifact exceeds 16 MiB.', 'derivation/walkthrough', 'integration'],
   ['Saved-file preparation was stopped.', 'derivation/preparation', 'integration'],
   ['verification-failed: saved integrand differs from current problem', 'derivation/walkthrough', 'integration'],

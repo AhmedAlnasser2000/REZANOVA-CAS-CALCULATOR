@@ -21,6 +21,7 @@ const EXPLAIN_DRAWN_BY: Record<string, string> = {
   'src/lib/notebook/media/image.ts': 'src/app/shell/notebook/canvas/NotebookRichCanvas.tsx',
   'src/lib/app-state/history-retirement-wipe.ts': 'src/AppMain.tsx',
   'src/lib/workspaces/availability.ts': 'src/app/shell/WorkspaceTabs.tsx',
+  'src/app/graphing/graph-complex-status.ts': 'src/app/graphing/GraphComplexViewport.tsx',
 };
 
 /** Routed messages built at run time, never written whole: the builder file and what it builds. */
