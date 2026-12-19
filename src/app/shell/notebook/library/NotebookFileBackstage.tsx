@@ -27,6 +27,9 @@ import type {
   NotebookLibraryBatchFailure,
   useNotebookLibrarySession,
 } from './useNotebookLibrarySession';
+import { GuideExplain } from '../../GuideExplain';
+
+const PACKAGE_DESKTOP_ONLY = 'Portable Notebook packages are available in the desktop app';
 
 type NotebookFileBackstageProps = {
   onExportDocx: () => void;
@@ -470,7 +473,7 @@ export function NotebookFileBackstage({
                   <button
                     type="button"
                     disabled={!session.packageAvailable}
-                    title={session.packageAvailable ? 'Export portable Notebook' : 'Portable Notebook packages are available in the desktop app'}
+                    title={session.packageAvailable ? 'Export portable Notebook' : PACKAGE_DESKTOP_ONLY}
                     onClick={() => void run(async () => {
                       const output = await session.exportPortable();
                       let browserNotice: string | null = null;
@@ -489,13 +492,18 @@ export function NotebookFileBackstage({
                   <button
                     type="button"
                     disabled={!session.packageAvailable}
-                    title={session.packageAvailable ? 'Import portable Notebook' : 'Portable Notebook packages are available in the desktop app'}
+                    title={session.packageAvailable ? 'Import portable Notebook' : PACKAGE_DESKTOP_ONLY}
                     onClick={() => inputRef.current?.click()}
                   >
                     <strong>Import .cwiznb</strong>
                     <span>Validate and add an independent local copy.</span>
                   </button>
                 </div>
+                {session.packageAvailable ? null : (
+                  <p className="notebook-file-note" role="note">
+                    {PACKAGE_DESKTOP_ONLY}<GuideExplain message={PACKAGE_DESKTOP_ONLY} scope="notebook" />
+                  </p>
+                )}
                 <div>
                   <h3>Templates</h3>
                   <div className="notebook-file-templates">

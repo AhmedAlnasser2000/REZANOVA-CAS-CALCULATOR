@@ -24,3 +24,12 @@ it('draws nothing for an unrouted message or without the Guide', () => {
   const alone = render(<GuideExplain message="Save failed" scope="notebook" />);
   expect(alone.container.innerHTML).toBe('');
 });
+
+it('falls back to the top of an article for a message without a route', () => {
+  const open = vi.fn();
+  render(<GuideLinkContext.Provider value={open}>
+    <GuideExplain message="Invalid input" scope="integration" fallbackArticle="integration-help" />
+  </GuideLinkContext.Provider>);
+  fireEvent.click(screen.getByRole('button', {name:'Explain'}));
+  expect(open).toHaveBeenCalledWith('integration-help', undefined);
+});

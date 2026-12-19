@@ -25,6 +25,7 @@ import {
   type NotebookSurfaceState,
 } from '../../../../lib/notebook';
 import { NotebookPage } from '../../NotebookPage';
+import { GuideLinkContext } from '../../guide-link-context';
 
 beforeAll(() => {
   if (!Range.prototype.getClientRects) {
@@ -350,6 +351,36 @@ describe('Notebook local document library', () => {
     const finalConfirmation = within(file).getByRole('group', { name: 'Delete notebooks forever confirmation' });
     await user.click(within(finalConfirmation).getByRole('button', { name: 'Delete forever' }));
     await waitFor(() => expect(library.listTrash()).resolves.toEqual([]));
+  });
+
+  it('explains desktop-only packages and a failed save from the Guide', async () => {
+    const user = userEvent.setup();
+    const base = createInMemoryNotebookLibraryPort();
+    let failWrites = false;
+    const library: NotebookLibraryPort = { ...base, async save(record, options) {
+      if (failWrites) throw new Error('Simulated local quota failure.');
+      return base.save(record, options);
+    } };
+    const openGuide = vi.fn();
+    render(<GuideLinkContext.Provider value={openGuide}>
+      <LibraryHarness service={createNotebookLibraryService({ library })} />
+    </GuideLinkContext.Provider>);
+    const title = await screen.findByLabelText('Notebook title');
+
+    await user.click(screen.getByRole('button', { name: 'File' }));
+    const file = screen.getByRole('dialog', { name: 'Notebook File' });
+    expect(within(file).getByRole('button', { name: /Import .cwiznb/ })).toBeDisabled();
+    expect(within(file).getByRole('note')).toHaveTextContent('Portable Notebook packages are available in the desktop app');
+    await user.click(within(within(file).getByRole('note')).getByRole('button', { name: 'Explain' }));
+    expect(openGuide).toHaveBeenLastCalledWith('share', 'package');
+    await user.click(within(file).getByRole('button', { name: 'Close Notebook File' }));
+
+    failWrites = true;
+    fireEvent.change(title, { target: { value: 'Library UI unsaved' } });
+    await user.keyboard('{Control>}s{/Control}');
+    const alert = await screen.findByRole('alert');
+    await user.click(within(alert).getByRole('button', { name: 'Explain' }));
+    expect(openGuide).toHaveBeenLastCalledWith('library', 'failures');
   });
 
   it('keeps a failed document resident and offers retry, recovery export, and close-without-saving', async () => {
