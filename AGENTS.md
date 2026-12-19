@@ -132,6 +132,12 @@
 - Frozen entries (user decision, 2026-12-02): `src/AppMain.tsx`, `src/AppMain.ui.test.tsx`, `src/lib/guide/content/selectors.ts` and `src/app/logic/appFlowHandlers.ts` keep their caps until the user discusses them. The checker's `FROZEN_BASELINE_ENTRIES` makes `--update-baseline` skip them; do not lower them by hand either.
 - Do not bypass the ratchet by moving active code into generated-looking files or excluded paths unless the milestone explicitly creates generated output.
 
+## Dead-Code Policy
+- `npm run test:dead-code` (DEAD-CODE-REMOVAL1, owner decisions 2026-12-20) runs in `test:gate`, CI and the Linux release workflow. It follows the import graph from `src/main.tsx` and from every test and tool (lazy imports, workers and WebAssembly through `new URL` and `?worker&url` / `?url`, `import.meta.glob`, re-exports, CSS `@import`).
+- It fails on dead code only: a `src/` file nothing reaches, and an export nothing imports that its own file does not use (a function that only calls itself is unused). Remove such code; do not keep it for later.
+- Code only tests use is staged work and is reported, never failing; so are re-exports nothing imports. A needless `export` on a name its own file uses does not fail.
+- On-purpose exceptions go in `tools/dead-code-allowlist.json`, each with its reason; an entry that matches nothing fails the check.
+
 ## Math Editor Placeholder Policy
 - MathLive parses a math-field placeholder as LaTeX. Plain words written as LaTeX render as italic math with their spaces removed (for example "Enteranexpression").
 - Pass readable words through `placeholder` on `MathEditor` or `NotebookMathField`; the component wraps them in `\text{}`. Pass a math example (such as `x^2`) or words mixed with math (such as `\text{Enter }\frac{d}{dz}f(z)`) through `placeholderLatex`.

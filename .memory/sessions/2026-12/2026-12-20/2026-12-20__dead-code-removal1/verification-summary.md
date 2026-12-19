@@ -37,5 +37,11 @@
   diff is the two root entries; `npm ls --package-lock-only` resolves `decimal.js` under Compute Engine and jsdom and the
   plugin under `typescript-eslint`; `test:ci-gate-alignment` 64 pass; ESLint loads and passes.
 
+- **G5:** `node --test tools/validate-dead-code.test.mjs` 5 pass; `node tools/validate-dead-code.mjs`: 1,200 files,
+  none dead outside the allow-list; 6 planted faults on the real tree caught, each restored; `tsc -b` passes;
+  ESLint clean; `test:ci-gate-alignment` 64 pass (after the release workflow's step); `test:license-headers` 2,092
+  files valid (after restoring 3 headers lost in G2–G3 and deleting 2 emptied files); `test:codex-agent-workflow`
+  17 pass; zizmor offline: no findings.
+
 ## Not checked yet
 - The full static gate list, the production build, the golden tests and Playwright: once, on the final code (G6).

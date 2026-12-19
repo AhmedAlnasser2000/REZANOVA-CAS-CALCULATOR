@@ -1,0 +1,6 @@
+[
+  {
+    "path": "src/app/shell/notebook/canvas/NotebookPictureFormatControls.tsx",
+    "reason": "Notebook's picture toolbar, finished but not wired in; kept for Notebook's rebuild (owner, 2026-12-20, DEAD-CODE-REMOVAL1)."
+  }
+]

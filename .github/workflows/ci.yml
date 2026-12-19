@@ -157,6 +157,9 @@ jobs:
       - name: Validate printer migration ratchet
         run: npm run test:printer-migration
 
+      - name: Validate no dead code in src
+        run: npm run test:dead-code
+
       - name: Validate MathJSON coverage ratchet
         run: npm run test:mathjson-coverage
 

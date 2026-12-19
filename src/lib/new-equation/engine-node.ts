@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { EngineHost, type EngineOutcome } from '../wasm-engine/host';
 import { PAGE_BYTES, importedMemoryMinimum } from '../wasm-engine/module';
 import { EQUATION_CALLABLE, EQUATION_EXPORT_PREFIX, EQUATION_MEMORY_MAXIMUM_BYTES } from '../wasm-engine/equation';
-import { enginePreview, engineResponse, type EquationEngine } from './engine';
+import { enginePreview, engineResponse } from './engine';
 import type { EquationPreview, EquationRequest, EquationResponse } from './types';
 
 /** The plain module the app loads. */
@@ -36,10 +36,6 @@ export function solveWithRust(input: string, onPreview?: (text: string) => void)
   const host = new EngineHost(module, initialPages, EQUATION_MEMORY_MAXIMUM_BYTES / PAGE_BYTES, EQUATION_EXPORT_PREFIX, EQUATION_CALLABLE);
   return host.call('solve', input, onPreview);
 }
-
-/** The engine for the page's runtime in Node tests. */
-export const nodeEquationEngine: EquationEngine = async (input, signal, onPreview) =>
-  signal.aborted ? { kind: 'stopped' } : solveWithRust(input, onPreview);
 
 /** A whole request, synchronously: Rust's response as the page's, and the preview it handed over first, if any. */
 export function executeEquationWithRust(request: EquationRequest, onPreview?: (preview: EquationPreview) => void): EquationResponse {

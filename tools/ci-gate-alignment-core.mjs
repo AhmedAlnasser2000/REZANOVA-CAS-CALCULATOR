@@ -12,6 +12,8 @@ export const STATIC_GATE_COMMANDS = [
   'npm run test:ci-gate-alignment',
   'npm run test:seam-impact-selector',
   'npm run test:printer-migration',
+  // DEAD-CODE-REMOVAL1 G5: no src/ file nothing reaches, no export nothing imports or uses (tools/dead-code-allowlist.json).
+  'npm run test:dead-code',
   'npm run test:mathjson-coverage',
   'npm run test:clipboard-contract',
   'npm run test:app-identity',

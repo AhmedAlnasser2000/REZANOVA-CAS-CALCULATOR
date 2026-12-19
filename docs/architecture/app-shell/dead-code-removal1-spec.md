@@ -1,6 +1,6 @@
 # DEAD-CODE-REMOVAL1: the app's zombie code removed, and kept from coming back
 
-**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers), G3 (export clutter outside Graphing) and G4 (two unused packages) built on `claude/dead-code-removal1` from main
+**Status (2026-12-20):** G0 (the map), G1 (dead files and names), G2 (test-only leftovers), G3 (export clutter outside Graphing), G4 (two unused packages) and G5 (the permanent check) built on `claude/dead-code-removal1` from main
 `613476ee5`; G2–G6 follow. A removal across workspaces, so it follows OLD-CODE-REMOVAL's rule: the map first, nothing
 deleted without the owner's go. Dossier: `.memory/sessions/2026-12/2026-12-20/2026-12-20__dead-code-removal1/` (the
 full map is its `g0-map.md`).
@@ -112,10 +112,36 @@ review of it.
 - **Checked:** the lock file's change is exactly the two root entries; `npm run test:ci-gate-alignment` (64) passes;
   ESLint loads its configuration and passes.
 
-### G5–G6 (planned)
+### G5: the permanent check (built)
 
-G5 the
-permanent check; G6 the records, the full verification once and the pull request.
+- **`npm run test:dead-code`** (`tools/dead-code-core.mjs`, `tools/validate-dead-code.mjs`, its test, and
+  `tools/dead-code-allowlist.json`), in `test:gate`, CI's static checks and the Linux release workflow (the alignment
+  validator requires all three). It runs in about a second on TypeScript 7's native parser, like the other tools.
+- **Graph:** the sweep's, with its own bundler-style resolver (no path aliases exist), `import.meta.glob`, and named
+  re-exports that pass a use on only when someone asks for the name (so a dead name cannot hide behind an unused
+  re-export, which G3 had shown).
+- **Fails on:** a `src/` file nothing reaches; an export nothing imports and its own file does not use, where uses
+  inside the name's own declaration (recursion) do not count; an allow-list entry that matches nothing; an entry
+  without a reason. **Reports:** files and exports only tests or tools use (17 and 249), and re-exports nothing imports
+  (81: the surface-protocol spine's index and Graphing's complex-sampling index among them).
+- **Allow-list:** one entry, Notebook's picture toolbar (decision 3).
+- **Found by it:** `nodeEquationEngine` in Equation's Node adapter, which only tests and tools reach, so the sweep had
+  not looked; removed with its import.
+- **A G2–G3 slip, fixed here:** the removal tool cut a file's first statement from its full start, which took the
+  license header along in 5 files (`runtimeElapsedTime.ts`, `math-notation-context.ts`, `numeric-output.ts`, and two
+  files the removals had emptied). The three are restored; the two empty files (`clipboard/capabilities.ts`,
+  `types/calculator/abs-types.ts`) are deleted with the lines re-exporting them. The license-header check had not run
+  at G2 and G3; it passes now (2,092 files).
+- **AGENTS.md:** a Dead-Code Policy section.
+- **Checked:** the check's 5 tests (reach through workers, URLs, globs, lazy imports and CSS; dead and recursion-only
+  exports; test-only code and unused re-exports reported, `export *` forwarded; the allow-list and its stale entries;
+  test files); planted faults on the real tree, all caught (an unreached file, an unused export, a function that only
+  calls itself, a dead name behind an unused re-export, the toolbar without its entry, a stale entry); `tsc -b`;
+  ESLint; `test:ci-gate-alignment` (64), `test:license-headers`, `test:codex-agent-workflow`, zizmor.
+
+### G6 (planned)
+
+The records, the full verification once on the final code, and the pull request.
 
 ## Attribution
 
