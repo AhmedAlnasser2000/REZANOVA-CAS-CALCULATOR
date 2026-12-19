@@ -11,12 +11,12 @@
   },
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "24.x",
+      "version": "26.x",
       "onFail": "error"
     }
   },
@@ -42,7 +42,7 @@
     "test:agent-attention": "node --test tools/agent-attention/agent-attention.test.mjs",
     "test:memory-protocol": "node --test tools/validate-memory-protocol.test.mjs tools/validate-journal-coverage.test.mjs tools/install-git-hooks.test.mjs && node tools/validate-memory-protocol.mjs && node tools/validate-journal-coverage.mjs",
     "test:codex-agent-workflow": "node --test tools/validate-codex-agent-workflow.test.mjs && node tools/validate-codex-agent-workflow.mjs",
-    "test:ci-gate-alignment": "node --test tools/validate-ci-gate-alignment.test.mjs && node tools/validate-ci-gate-alignment.mjs",
+    "test:ci-gate-alignment": "node --test tools/validate-ci-gate-alignment.test.mjs tools/install-node.test.mjs && node tools/validate-ci-gate-alignment.mjs",
     "test:seam-impact-selector": "node --test tools/seam-impact-selector.test.mjs",
     "test:graph-contracts": "vitest run src/lib/graphing/contracts/*.test.ts --maxWorkers=4 && node --test tools/graphing-boundary-ratchet.test.mjs && node tools/graphing-boundary-ratchet.mjs",
     "test:graph-parser": "vitest run src/lib/graphing/parser/*.test.ts --maxWorkers=4 && node --test tools/graphing-boundary-ratchet.test.mjs && node tools/graphing-boundary-ratchet.mjs",
@@ -163,7 +163,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@types/three": "0.185.1",
