@@ -92,8 +92,9 @@ const notebook = 'NotebookPage';
 const settings = 'SettingsPage';
 // GUIDE6 was written against source, unit and component tests. These rows become complete when the owner's
 // browser run of e2e/guide6.spec.ts, and for desktop-only controls his desktop-app check, are recorded.
-const browserRun = 'Owner browser run of guide6.spec pending';
-const desktopCheck = browserRun + ', with a desktop-app check of desktop-only controls';
+/** guide6.spec ran in Chromium on 2026-12-19 (GUIDE6 close); desktop-only controls still need the desktop app. */
+const browserRun = 'guide6.spec';
+const desktopCheck = 'Desktop-app check of desktop-only controls pending (owner)';
 
 export const GUIDE_AUDIT = {
   'guide-page': [
@@ -160,27 +161,27 @@ export const GUIDE_AUDIT = {
     reviewed('Verification failure and withdrawn answers','integration-help/verification','integration-help/files','NewIntegrationPage'),
   ],
   notebook: [
-    partial('Blank, templates, outline, sections, objects, text, math, evidence and academic blocks','write/structure','write/evidence',notebook,browserRun),
-    partial('Block inspector, block order, Outline actions and Math Field Tools','write/inspector','write/reorder','NotebookInspector, NotebookOutline, NotebookAuthoringKeyboard',browserRun),
-    partial('Home ribbon font, lists, indent, alignment, spacing, styles, undo, redo and save','format/font','format/edit','NotebookRichToolbar, NotebookParagraphControls',browserRun),
-    partial('Layout paper, orientation, margins, running matter, page breaks, Print and Draft','pages/setup','pages/running','NotebookLayoutControls',browserRun),
-    partial('Image insertion, limits, resize, rotate, alternative text, captions and floating placement','pages/pictures','pages/floating','NotebookImageNodeView, media/image',browserRun + '. Rewrite the floating section with Schema 15'),
+    reviewed('Blank, templates, outline, sections, objects, text, math, evidence and academic blocks','write/structure','write/evidence',notebook + ', ' + browserRun),
+    reviewed('Block inspector, block order, Outline actions and Math Field Tools','write/inspector','write/reorder','NotebookInspector, NotebookOutline, NotebookAuthoringKeyboard' + ', ' + browserRun),
+    reviewed('Home ribbon font, lists, indent, alignment, spacing, styles, undo, redo and save','format/font','format/edit','NotebookRichToolbar, NotebookParagraphControls' + ', ' + browserRun),
+    reviewed('Layout paper, orientation, margins, running matter, page breaks, Print and Draft','pages/setup','pages/running','NotebookLayoutControls' + ', ' + browserRun),
+    partial('Image insertion, limits, resize, rotate, alternative text, captions and floating placement','pages/pictures','pages/floating','NotebookImageNodeView, media/image, guide6.spec','Rewrite the floating section with Schema 15'),
     partial('File, library, autosave, versions, Trash, save and open failures','library/save','library/failures','useNotebookLibrarySession',desktopCheck),
     partial('Package, PDF, DOCX and Web','share/formats','share/report',notebook,desktopCheck),
   ],
   history: [
-    partial('Search, workspace filters, timeline, select visible, copy, replay refusal, delete and notices','history/ledger','history/notices','HistoryPage',browserRun),
+    reviewed('Search, workspace filters, timeline, select visible, copy, replay refusal, delete and notices','history/ledger','history/notices','HistoryPage' + ', ' + browserRun),
     reviewed('Draft restoration and limits','history/drafts','offline/updates','guide-page.spec'),
   ],
   settings: [
-    partial('General, output style, inactive switches, status and offline rows','settings/general','offline/updates',settings,browserRun),
+    reviewed('General, output style, inactive switches, status and offline rows','settings/general','offline/updates',settings + ', ' + browserRun),
     partial('Display, UI scale, math size, result size, contrast and notation','settings/display','offline/updates',settings,desktopCheck),
-    partial('Math, digits, scientific notation, power and root style, nested-root flattening','settings/math','settings/roots',settings,browserRun),
-    partial('Runtime, calculator memory, autosave modes and interval, editor restart and reset','settings/memory','settings/runtime',settings,browserRun),
-    partial('Notebook view, panels, autosave delay, periodic versions and inactive preferences','notebook-settings/view','notebook-settings/pending','NotebookSettingsPanel',browserRun),
+    reviewed('Math, digits, scientific notation, power and root style, nested-root flattening','settings/math','settings/roots',settings + ', ' + browserRun),
+    reviewed('Runtime, calculator memory, autosave modes and interval, editor restart and reset','settings/memory','settings/runtime',settings + ', ' + browserRun),
+    reviewed('Notebook view, panels, autosave delay, periodic versions and inactive preferences','notebook-settings/view','notebook-settings/pending','NotebookSettingsPanel' + ', ' + browserRun),
     reviewed('Equation hidden diagnostic rules','equation-help/repair','equation-help/names','ProblemsPanel'),
     reviewed('Graphing GPU selection and diagnostics','graph-help/graphics','graph-help/pending','GraphingSettingsPanel, GraphicsDiagnosticsPanel'),
-    partial('Privacy, history notation, reset scope and language','settings/privacy','settings/language',settings,browserRun),
+    reviewed('Privacy, history notation, reset scope and language','settings/privacy','settings/language',settings + ', ' + browserRun),
   ],
 } satisfies Record<keyof typeof GUIDE_COVERAGE, AuditItem[]>;
 
