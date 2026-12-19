@@ -105,12 +105,19 @@ export function crateTouches(graph, files) {
 
 const crateOfWasm = (arg) => /([a-z0-9_]+)\.wasm$/u.exec(arg)?.[1].replaceAll('_', '-');
 
-/** A step's place in the scope: `{ kind: 'always' | 'workspace' | 'packages' | 'crate' | 'unknown', crates }`. */
+/** Cargo's own arguments: those before `--`, after which come the test binaries' arguments. */
+const cargoArgs = (args) => (args.includes('--') ? args.slice(0, args.indexOf('--')) : args);
+
+/**
+ * A step's place in the scope: `{ kind: 'always' | 'workspace' | 'packages' | 'crate' | 'unknown', crates }`; a
+ * workspace step also names the crates it leaves out with `--exclude` (`excluded`).
+ */
 export function classifyStep([, command, args]) {
   if (command === 'rustc') return { kind: 'always', crates: [] };
   if (command === 'cargo') {
     if (args[0] === 'fmt') return { kind: 'always', crates: [] };
-    if (args.includes('--workspace')) return { kind: 'workspace', crates: [] };
+    const own = cargoArgs(args);
+    if (own.includes('--workspace')) return { kind: 'workspace', crates: [], excluded: own.flatMap((a, i) => (own[i - 1] === '--exclude' ? [a] : [])) };
     const packages = args.flatMap((a, i) => (args[i - 1] === '-p' ? [a] : []));
     return packages.length > 0 ? { kind: 'packages', crates: packages } : { kind: 'unknown', crates: [] };
   }
@@ -125,14 +132,21 @@ export function classifyStep([, command, args]) {
 /** The step with its packages narrowed to `scope`, or `null` when nothing of it is in scope. */
 export function scopeStep(step, scope) {
   const [name, command, args, ...rest] = step;
-  const { kind, crates } = classifyStep(step);
+  const { kind, crates, excluded } = classifyStep(step);
   if (kind === 'always' || kind === 'unknown') return step;
   if (kind === 'crate') return crates.some((c) => scope.has(c)) ? step : null;
   if (kind === 'workspace') {
-    if (scope.size === 0) return null;
-    const i = args.indexOf('--workspace');
-    const packages = [...scope].sort().flatMap((c) => ['-p', c]);
-    return [name, command, [...args.slice(0, i), ...packages, ...args.slice(i + 1)], ...rest];
+    // `--workspace` becomes one `-p` per crate in scope; `--exclude` (valid only with `--workspace`) drops its crate.
+    const packages = [...scope].filter((c) => !excluded.includes(c)).sort();
+    if (packages.length === 0) return null;
+    const own = cargoArgs(args);
+    const narrowed = [];
+    for (let i = 0; i < own.length; i += 1) {
+      if (own[i] === '--exclude') i += 1;
+      else if (own[i] === '--workspace') narrowed.push(...packages.flatMap((c) => ['-p', c]));
+      else narrowed.push(own[i]);
+    }
+    return [name, command, [...narrowed, ...args.slice(own.length)], ...rest];
   }
   const kept = [];
   for (let i = 0; i < args.length; i += 1) {

@@ -1,0 +1,112 @@
+# RUST-CI-PERFORMANCE1: a shorter Rust core check, nothing lost
+
+**Status (2026-12-19):** G1 and G2 built; G3–G6 planned. Branch `claude/rust-ci-performance1` from main `c77c4b2e0`.
+Handoff and evidence: `.memory/sessions/2026-12/2026-12-19/2026-12-19__rust-ci-performance1/`.
+
+## 1. Why
+
+The `rust-core` check took 2 h 51 min on main and 4 h 18 min on a pull request (#136). Integration's native tests,
+run unoptimized, took 104 min of it and Integration's WebAssembly parity 18 min, about 72% of the core step; PORT4's
+G16–G17 raised the job from about 122 to 166 minutes. Under 30 minutes is a target. It is never a test failure, a
+solver budget or a cutoff.
+
+## 2. Decisions (owner, 2026-12-19)
+
+1. **Integration:** its native tests run in the optimized `vectors` profile, debug assertions and overflow checks kept,
+   adopted only if the results match and the time improves. Integration's tests, fixtures, proof checks, record grouping
+   and mathematics are not changed.
+2. **Coverage:** every Rust check on every pull request and every push to main. No path filters, no moving tests to
+   weekly runs. Local scoped runs and the full local command keep working.
+3. **Parallelism:** at most four workers and one final status named `rust-core`, the ruleset's required check. Branch
+   protection is not edited.
+4. **Who:** Claude builds it now, before Integration's 9A; Codex is out of the repository.
+5. **G2 measures the optimized build only;** the unoptimized times are CI's own.
+6. **The split is by build, balanced** (§4, G3).
+7. **The cache (G4) is measured** and kept only if it saves time.
+8. **The local run stays sequential and scoped;** only CI uses the workers.
+
+## 3. Baseline (G1)
+
+`npm run test:rust-core -- --all --print-scope` lists 43 steps; CI also tests `rezanova-bigint` on Rust 1.88. CI's
+times on #136 main, from the job log's step markers:
+
+| Stage | Time |
+|---|---:|
+| Native tests, 32-bit digits | 67 min 08 s |
+| Native tests, 64-bit digits | 44 min 45 s |
+| WebAssembly plain / SIMD, builds and checks | 18 min 14 s / 18 min 11 s |
+| Graphing / Equation optimized tests | 11 min 46 s / 8 min 44 s |
+| Policy, format, toolchain and clippy | 59 s |
+| `rezanova-bigint` on Rust 1.88 | 39 s |
+
+## 4. Gates
+
+### G1: baseline (built)
+
+The inventory above, saved with the stage times in the scratch folder.
+
+### G2: Integration's native tests optimized (built)
+
+- **Change:** `rezanova-integration` and `rezanova-integration-wasm` leave the unoptimized test steps (`--workspace
+  --exclude …` at 64-bit digits; dropped from the 32-bit `-p` list) and run in two steps of their own, `cargo test
+  --profile vectors -p rezanova-integration -p rezanova-integration-wasm`, at each digit size. Ignored tests stay
+  ignored. `tools/rust-core-scope.mjs` now understands `--exclude`: a scoped run turns `--workspace` into one `-p` per
+  crate in scope minus the excluded ones, drops `--exclude` (cargo accepts it only with `--workspace`), and leaves
+  everything after `--` alone.
+- **Measured** (this machine, 4 build jobs and 4 test threads, like CI's runner): 68 s build and 4 min 33 s tests at
+  64-bit digits; 68 s and 5 min 34 s at 32-bit; 12.4 minutes for both. 541 tests pass, none fail and 24 are ignored at
+  each size. Every vector file's counts and digests are checked against `records-digest.txt` by these tests, so the
+  answers and proofs are unchanged. Neither crate has code that depends on the build profile, so the optimized build
+  runs the same tests as the unoptimized one. CI ran the frozen algebraic records about twice as slowly as this
+  machine, so about 25 minutes on CI instead of 104 is expected; G6 measures it.
+- **Heaviest files now** (64-bit / 32-bit): the 51 frozen algebraic records 55 s / 94 s, the crate's unit tests
+  44 s / 61 s, G15e's vectors 31 s, G9's 21 s / 27 s; everything else 15 s or less.
+- **Checked:** the scope and policy tests (14 pass, a new one for `--exclude`); `--all --print-scope` (45 steps, each
+  Integration test step once per digit size); a change to Integration alone runs only its two optimized steps and its
+  clippy and WebAssembly checks; a change to the big integers runs the other crates unoptimized and Integration
+  optimized; cargo builds the new unoptimized step with no Integration test binary; ESLint on the three files.
+
+### G3: four workers and one status (planned)
+
+- One step list: each step names its worker, `--part <worker>` runs one worker's share, and a test proves that every
+  step belongs to exactly one worker and the four shares together are `--all`.
+- The workers (estimates for CI, setup included):
+
+  | Worker | Steps | Estimate |
+  |---|---|---:|
+  | `native-64` | policy and its tests, format, toolchain, clippy 64, unoptimized tests of the other crates, Integration optimized, Equation vectors and fast tiers (64-bit), `rezanova-bigint` on Rust 1.88 | ~22 min |
+  | `native-32` | clippy 32, unoptimized tests, Integration optimized, Equation vectors and fast tiers (32-bit) | ~24 min |
+  | `wasm-plain` | clippy wasm32, the plain build and every plain module check and parity, Graphing's optimized tests (64-bit) | ~27 min |
+  | `wasm-simd` | clippy SIMD, the SIMD build and every SIMD module check and parity, Graphing's optimized tests (32-bit) | ~27 min |
+
+- The workflow: the four as a matrix (`fail-fast: false`), then the job named `rust-core`, which needs all four,
+  always runs and passes only if every worker succeeded; a failed, cancelled, skipped or missing worker fails it. Its
+  decision is a small script reading the results from an environment variable, unit-tested for every outcome.
+
+### G4: the cache (planned, measured)
+
+`actions/cache` pinned by commit; keys split by toolchain, target, features, profile and `Cargo.lock`; saved from
+main's runs and restored by pull requests; never in the release workflow; the workflow lint stays clean. Cold and
+warm runs of one commit, restore and save included; dropped unless it saves time.
+
+### G5: the CI contract (planned)
+
+Triggers unchanged; every inventory check exactly once; the name `rust-core` unchanged; the alignment validator, the
+scope, policy and gate-script tests and the workflow lint pass; AGENTS.md's Rust bullets describe the workers.
+
+### G6: acceptance (planned, in the pull request's CI)
+
+Every named step found once across the four workers' logs with the same results; reported: the slowest worker, the
+time from the first job's start to `rust-core`'s status (queue delay apart), the sum of every job's minutes, against
+#136's 2 h 51 min, with the variance between runs. A missed target is reported as it is.
+
+## Attribution
+
+- primary_agent: claude
+- primary_agent_model: claude-opus-5-5
+- primary_agent_family: opus-5.5
+- recorded_by_agent: claude
+- recorded_by_agent_model: claude-opus-5-5
+- recorded_by_agent_family: opus-5.5
+- attribution_basis: live
+- planning_handoff_from: codex / gpt-6 / sol (2026-12-19)

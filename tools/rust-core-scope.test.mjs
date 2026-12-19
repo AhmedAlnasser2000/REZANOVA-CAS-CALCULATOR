@@ -58,6 +58,18 @@ test('steps are narrowed to the scope, skipped outside it, and unknown ones alwa
   assert.equal(scopeStep(step(['test', '--workspace']), new Set()), null);
 });
 
+test('a workspace step leaves out its --exclude crates, and test-binary arguments after -- are kept', () => {
+  const step = (args) => ['name', 'cargo', args, '/crates'];
+  const both = ['--exclude', 'rezanova-integration', '--exclude', 'rezanova-integration-wasm'];
+  assert.deepEqual(classifyStep(step(['test', '--workspace', ...both])).excluded, ['rezanova-integration', 'rezanova-integration-wasm']);
+  // Only the excluded crates in scope: nothing is left, so the step is skipped.
+  assert.equal(scopeStep(step(['test', '--workspace', ...both]), new Set(['rezanova-integration', 'rezanova-integration-wasm'])), null);
+  // Other crates stay, each with its own -p, and no --exclude survives (cargo accepts it only with --workspace).
+  assert.deepEqual(scopeStep(step(['test', '--workspace', ...both]), new Set(['rezanova-integration', 'rezanova-bigint', 'rezanova-graph']))[2], ['test', '-p', 'rezanova-bigint', '-p', 'rezanova-graph']);
+  assert.deepEqual(scopeStep(step(['clippy', '--workspace', '--exclude', 'rezanova-spike', '--', '-D', 'warnings', '--exclude']), new Set(['rezanova-spike', 'rezanova-input']))[2], ['clippy', '-p', 'rezanova-input', '--', '-D', 'warnings', '--exclude']);
+  assert.deepEqual(classifyStep(step(['clippy', '--workspace', '--', '-D', 'warnings'])).excluded, []);
+});
+
 test('options', () => {
   assert.deepEqual(parseArgs([]), { all: false, print: false, base: null });
   assert.deepEqual(parseArgs(['--all', '--print-scope', '--base', 'abc']), { all: true, print: true, base: 'abc' });

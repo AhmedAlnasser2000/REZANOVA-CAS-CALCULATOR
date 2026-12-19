@@ -4881,3 +4881,12 @@
   - **Saving:** "Push after each step" to codex/guide-reference1; a pull request only on the owner's word.
   - **Mine, for the owner to overturn:** Delete Selected keeps ticks on hidden records rather than clearing them, so clearing a filter brings them back; it deletes only what the filter shows. Calculate becomes authoring only rather than changing new math blocks' default destination to Equation, so Open in Tool is unavailable until a block's Workspace is Equation.
 
+- 2026-12-19 [agent: codex | model: gpt-6 | agent_family: sol | primary_agent: codex | primary_agent_model: gpt-6 | primary_agent_family: sol | recorded_by_agent: codex | recorded_by_agent_model: gpt-6 | recorded_by_agent_family: sol | verified_by_agent: codex | verified_by_agent_model: gpt-6 | verified_by_agent_family: sol | attribution_basis: live] RUST-CI-PERFORMANCE1 (owner choices A/A/A). Benchmark optimized native Integration test builds with debug assertions and overflow checks retained. Require equivalent coverage and results before adoption. Keep Integration tests and solver unchanged. Keep full checks on every PR and main push. Start with up to four concurrent Rust workers and one final rust-core status. Report elapsed time and total runner minutes.
+
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] RUST-CI-PERFORMANCE1 taken over and planned (owner decisions; spec `docs/architecture/engine/rust-ci-performance1-spec.md`).
+  - **Who:** "You, now, before 9A" (9A waits for its outside review); on Codex: "forget codex, you now only".
+  - **G2's measurement:** the optimized build only ("we already know" the unoptimized results, which are CI's).
+  - **The split:** "By build, balanced": native 64-bit, native 32-bit, WebAssembly plain with Graphing's 64-bit optimized tests, WebAssembly SIMD with Graphing's 32-bit optimized tests; then one final `rust-core`.
+  - **The cache:** "Measure, keep if it pays" (saved from main, restored by pull requests, never in the release workflow).
+  - **The local run:** "Unchanged locally": sequential and scoped; only CI uses the workers.
+  - **The plan G2–G6:** approved ("yes"); each gate reported before its commit.
