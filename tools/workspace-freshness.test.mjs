@@ -80,6 +80,6 @@ test('weekly workflow runs real canaries and publishes the freshness report with
   assert.match(workflow, /workspace-freshness\.txt/u);
   assert.match(workflow, /workspace-freshness\.json/u);
   assert.match(workflow, /GITHUB_STEP_SUMMARY/u);
-  assert.match(workflow, /actions\/upload-artifact@v4/u);
+  assert.match(workflow, /actions\/upload-artifact@[0-9a-f]{40} # v7\./u);
   assert.doesNotMatch(workflow, /git (?:add|commit|push)/u);
 });
