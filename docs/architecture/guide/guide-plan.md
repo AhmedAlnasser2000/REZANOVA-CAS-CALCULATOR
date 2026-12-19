@@ -24,7 +24,7 @@ Today, Copy Input and Open in New Tab let readers try the example. In GUIDE8, of
 
 The [coverage inventory](../../../src/lib/guide/coverage.ts) links tasks to sections. [Content checks](../../../src/lib/guide/content.test.ts) compare open pages, declaration names and the Rust input rule catalog with the English articles. [Example checks](../../../src/lib/guide/examples.test.ts) exercise the owning engines and graph input. [Browser tests](../../../e2e/guide-page.spec.ts) check navigation, independent drafts, recovery, offline access and phone restoration.
 
-GUIDE-REFERENCE3 groups the seven open workspaces into 70 tasks. The audit records 58 reviewed groups, ten partial groups and two missing groups. The Graphing and Integration review is recorded in [the control audit](guide-reference3-audit.md). Check the source, example and recovery links when a capability changes. Tests compare registered pages, unavailable menu entries, input rules, phone symbols and Notebook templates with the reference. Individual commands and the precision of each explanation still require human review.
+The inventory groups the seven open workspaces into 72 tasks. After GUIDE6 the audit records 57 reviewed groups and 15 partial groups, with none missing. Fourteen of the partial groups are the Notebook, History and Settings reference, which waits for the owner's browser run. The Graphing and Integration review is recorded in [the control audit](guide-reference3-audit.md), and the Notebook, History and Settings review in [the GUIDE6 audit](guide6-audit.md). Check the source, example and recovery links when a capability changes. Tests compare registered pages, unavailable menu entries, input rules, phone symbols and Notebook templates with the reference. Individual commands and the precision of each explanation still require human review.
 
 Show the practical steps first. Put optional derivations and methods in searchable disclosures. A direct link opens the relevant explanation. Back and reload restore the reader’s place. Keep restrictions that affect the answer visible alongside the steps.
 
@@ -77,6 +77,8 @@ The reader should be able to pause after the visual exploration. Anyone continui
 
 The owner chose complete Graphing and Integration coverage for GUIDE-REFERENCE3, including complex graphs and 3D, with short examples and connected investigations. The [implementation plan](guide-reference3-plan.md) defines the checkpoints and publication evidence. GUIDE-REFERENCE3 is implemented and verified in Chromium, including an emulated touch phone. Physical-device and packaged-app checks remain outstanding.
 
+GUIDE6 follows [its own plan](guide6-plan.md), approved by the owner on 19 December 2026. Its text is checked against the pages' source by unit and component tests. Its browser spec, `e2e/guide6.spec.ts`, has not been run: the owner runs it on his PC.
+
 ## Delivery order
 
 Publish each verified English chapter in turn. Complete the reference before live experiments.
@@ -89,7 +91,7 @@ Publish each verified English chapter in turn. Complete the reference before liv
 | GUIDE3 | Equation | Eighteen examples across Equation and mathematical input, declarations, domain choices, solution evidence, input diagnostics and recovery. |
 | GUIDE4 | Graphing | Thirteen examples across 2D, complex and real 3D views. Controls, evidence, conditions and current complex-3D limitation documented. |
 | GUIDE5 | Integration | Seven examples covering primitives, root sums, exclusions, exponentials, a checked negative conclusion and unsupported input. Saved-file and cancellation recovery documented. |
-| GUIDE6 | Notebook, History and Settings | Document writing, recovery, export and preferences. The Home ribbon and Notebook preferences still need dedicated reference sections. |
+| GUIDE6 | Notebook, History and Settings | Eight articles on writing, formatting, pages, the library, export, History, Settings and Notebook preferences, written against source under [the GUIDE6 plan](guide6-plan.md). Controls without effect are documented as such. No engine examples: these pages compute nothing. The owner's browser run and desktop-app check are outstanding. |
 | GUIDE7 | Cross-links and acceptance | Check coverage against the live controls and inspect worked results. A valid destination alone cannot establish complete documentation. |
 | GUIDE8 | Inline investigations | Start with the parabola. Resolve isolation of workspace jobs, drafts and cancellation before embedding editors. |
 | GUIDE9 | Deeper learning | Add foundations, historical discoveries, cited research and personalized learning notes. |

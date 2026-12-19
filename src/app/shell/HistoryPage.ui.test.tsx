@@ -16,6 +16,7 @@ import type {
   PendingHistoryTicket,
 } from '../../types/calculator';
 import { getLanguageCatalog } from '../../lib/language';
+import { GuideLinkContext } from './guide-link-context';
 import { HistoryPage } from './HistoryPage';
 import { fixtureMath, historyEntryFixture } from '../../test-utils/history-result-document';
 import '../../styles/app/shell.css';
@@ -222,6 +223,44 @@ describe('HistoryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: historyText.actions.deleteSelected }));
 
     expect(handlers.onDeleteSelected).toHaveBeenLastCalledWith(['3', '2']);
+  });
+
+  // The Guide's history/select section states both behaviours below (GUIDE6).
+  it('ticks only the drawn rows with Select visible entries and keeps ticks that a filter hides', () => {
+    const handlers = renderHistoryPage({
+      history: Array.from({ length: 80 }, (_, index) => entry(`${index + 1}`, `row${index + 1}`)),
+    });
+    const drawn = screen.getAllByTestId('history-page-row').length;
+    expect(drawn).toBeLessThan(80);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select visible entries' }));
+    fireEvent.change(screen.getByPlaceholderText('Search history...'), { target: { value: 'no such row' } });
+    expect(screen.queryAllByTestId('history-page-row')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: historyText.actions.deleteSelected }));
+
+    expect(handlers.onDeleteSelected).toHaveBeenCalledTimes(1);
+    expect(handlers.onDeleteSelected.mock.calls[0][0]).toHaveLength(drawn);
+  });
+
+  it('opens its Guide article from the header', () => {
+    const openGuide = vi.fn();
+    render(
+      <GuideLinkContext.Provider value={openGuide}>
+        <HistoryPage
+          history={[entry('1')]}
+          historyNotationMode="latex"
+          modeLabels={modeLabels}
+          onCopyResult={vi.fn()}
+          onDelete={vi.fn()}
+          onDeleteSelected={vi.fn()}
+          onReplay={vi.fn()}
+          onReplayInNewTab={vi.fn()}
+        />
+      </GuideLinkContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guide' }));
+    expect(openGuide).toHaveBeenCalledWith('history', undefined);
   });
 
   it('renders pending rows with stop controls', () => {

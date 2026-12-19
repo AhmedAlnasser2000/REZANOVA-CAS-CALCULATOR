@@ -12,9 +12,12 @@ import { inputArticle } from './input-rules';
 import { appArticles } from './app';
 import { graphArticles } from './graphs';
 import { integrationArticles } from './integrals';
+import { notebookArticles } from './notebook';
+import { settingsArticles } from './settings';
 
 export const GUIDE_ARTICLES: GuideArticle[] = [
-  ...appArticles, inputArticle, ...equationArticles, ...graphArticles, ...integrationArticles,
+  ...appArticles, ...notebookArticles, ...settingsArticles, inputArticle, ...equationArticles, ...graphArticles,
+  ...integrationArticles,
 ];
 
 export function getGuideArticle(articleId: string) {

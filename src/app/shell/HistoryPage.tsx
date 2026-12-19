@@ -43,6 +43,7 @@ import {
   runtimeElapsedMs,
 } from '../runtime/runtimeElapsedTime';
 import { usePendingElapsedNow } from '../runtime/usePendingElapsedNow';
+import { GuideLink } from './GuideLink';
 import {
   buildHistoryDateGroups,
   buildHistoryLedgerRows,
@@ -619,15 +620,18 @@ export function HistoryPage({
             <p>Review and manage your past calculations</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="history-page-delete-selected"
-          disabled={selectedEntryIds.size === 0}
-          onClick={deleteSelectedEntries}
-        >
-          <Trash2 aria-hidden="true" size={16} />
-          <span>{historyText.actions.deleteSelected}</span>
-        </button>
+        <div>
+          <GuideLink article="history" />
+          <button
+            type="button"
+            className="history-page-delete-selected"
+            disabled={selectedEntryIds.size === 0}
+            onClick={deleteSelectedEntries}
+          >
+            <Trash2 aria-hidden="true" size={16} />
+            <span>{historyText.actions.deleteSelected}</span>
+          </button>
+        </div>
       </header>
 
       <div className="history-page-toolbar">

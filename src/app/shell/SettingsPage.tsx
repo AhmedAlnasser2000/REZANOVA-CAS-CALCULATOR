@@ -34,7 +34,9 @@ import type {
   Settings,
   SettingsPatch,
 } from '../../types/calculator';
+import { GuideLink } from './GuideLink';
 import { EquationSettingsPanel } from './settings/EquationSettingsPanel';
+import { SETTINGS_GUIDE_SECTIONS } from './settings/guide-sections';
 import { OfflineStatusPanel } from './settings/OfflineStatusPanel';
 import { GraphingSettingsPanel } from './settings/GraphingSettingsPanel';
 import { NotebookSettingsPanel } from './settings/NotebookSettingsPanel';
@@ -817,6 +819,7 @@ export function SettingsPage({
           <section className="settings-page-help-card">
             <strong>Need help?</strong>
             <p>See the user guide for details on each setting.</p>
+            <GuideLink {...SETTINGS_GUIDE_SECTIONS[activeCategoryId]} label="Open in Guide" />
           </section>
         </aside>
       </div>

@@ -22,9 +22,18 @@ export const GUIDE_COVERAGE = {
     integrals:'integrate/input', families:'integrate/scope', compact:'primitive/local', check:'primitive/check',
     export:'derivation/export', files:'derivation/walkthrough', preparation:'derivation/preparation', verify:'derivation/verify', syntax:'integration-help/syntax', limits:'integration-help/limits', withdrawal:'integration-help/verification',
   },
-  notebook:{ authoring:'write/structure', page:'write/layout', save:'library/save', recovery:'library/recover', export:'share/formats' },
-  history:{ ledger:'history/ledger', drafts:'history/drafts' },
-  settings:{ display:'settings/display', math:'settings/math', runtime:'settings/runtime' },
+  notebook:{
+    authoring:'write/structure', inspector:'write/inspector', order:'write/reorder', mathTools:'write/math-tools',
+    formatting:'format/font', lists:'format/lists', page:'write/layout', pageSetup:'pages/setup', runningMatter:'pages/running',
+    pictures:'pages/pictures', floating:'pages/floating', save:'library/save', recovery:'library/recover',
+    versions:'library/versions', failures:'library/failures', export:'share/formats', report:'share/report',
+  },
+  history:{ ledger:'history/ledger', drafts:'history/drafts', filters:'history/filters', selection:'history/select', notices:'history/notices' },
+  settings:{
+    display:'settings/display', math:'settings/math', runtime:'settings/runtime', general:'settings/general',
+    roots:'settings/roots', memory:'settings/memory', privacy:'settings/privacy', language:'settings/language',
+    notebook:'notebook-settings/view', notebookPending:'notebook-settings/pending',
+  },
 } as const;
 
 export const MESSAGE_LINKS = [
@@ -41,6 +50,19 @@ export const MESSAGE_LINKS = [
   ['Saved-file preparation was stopped.', 'derivation/preparation'],
   ['verification-failed: saved integrand differs from current problem', 'derivation/walkthrough'],
   ['Unavailable: being rebuilt', 'welcome/availability'],
+  ['Select only prose or only list items to change indentation', GUIDE_COVERAGE.notebook.lists],
+  ['Running matter exceeds the current margin band. Content is preserved.', GUIDE_COVERAGE.notebook.runningMatter],
+  ['Choose a PNG, JPEG, WebP, or safe SVG image.', GUIDE_COVERAGE.notebook.pictures],
+  ['Notebook raster image exceeds the 100 megapixel safety limit.', GUIDE_COVERAGE.notebook.pictures],
+  ['Save failed', GUIDE_COVERAGE.notebook.failures],
+  ['Notebook record needs recovery', GUIDE_COVERAGE.notebook.failures],
+  ['Local Notebook storage is unavailable', GUIDE_COVERAGE.notebook.failures],
+  ['Update Calcwiz to open this Notebook', GUIDE_COVERAGE.notebook.failures],
+  ['Unsupported early Notebook format', GUIDE_COVERAGE.notebook.failures],
+  ['Portable Notebook packages are available in the desktop app', 'share/package'],
+  ['History was cleared when Equation was upgraded.', GUIDE_COVERAGE.history.notices],
+  ['incompatible History records were removed.', GUIDE_COVERAGE.history.notices],
+  ['Editor crashed.', GUIDE_COVERAGE.settings.runtime],
 ] as const;
 
 // The audit is for maintainers. Each row pairs a user action with its instructions,
@@ -64,14 +86,14 @@ function partial(controls: string, instructions: string, recovery: string, evide
   return { ...reviewed(controls, instructions, recovery, evidence, ...examples), status:'partial', gap };
 }
 
-function missing(controls: string, evidence: string, gap: string): AuditItem {
-  return { status:'missing', controls, evidence, gap, instructions:'', recovery:'', examples:[] };
-}
-
 const equation = 'NewEquationPage';
 const graph = 'GraphWorkspacePage';
 const notebook = 'NotebookPage';
 const settings = 'SettingsPage';
+// GUIDE6 was written against source, unit and component tests. These rows become complete when the owner's
+// browser run of e2e/guide6.spec.ts, and for desktop-only controls his desktop-app check, are recorded.
+const browserRun = 'Owner browser run of guide6.spec pending';
+const desktopCheck = browserRun + ', with a desktop-app check of desktop-only controls';
 
 export const GUIDE_AUDIT = {
   'guide-page': [
@@ -138,25 +160,27 @@ export const GUIDE_AUDIT = {
     reviewed('Verification failure and withdrawn answers','integration-help/verification','integration-help/files','NewIntegrationPage'),
   ],
   notebook: [
-    partial('Blank, templates, outline, sections, objects, text, math, evidence and academic blocks','write/structure','write/objects',notebook,'Inspector, reordering and evidence editing'),
-    missing('Home ribbon formatting, lists, spacing, styles, undo, redo and find',notebook,'Selection and formatting reference'),
-    partial('Layout, Draft, Print, margins, page breaks, running matter, image sizing and captions','write/layout','share/formats',notebook,'Floating placement, crop, wrapping and page references'),
-    partial('File, library, autosave, versions, Trash and recovery','library/save','library/recover','useNotebookLibrarySession','Failure and recovery actions'),
-    partial('Package, PDF, DOCX and Web','share/formats','library/recover',notebook,'Format-specific fidelity and limitations'),
+    partial('Blank, templates, outline, sections, objects, text, math, evidence and academic blocks','write/structure','write/evidence',notebook,browserRun),
+    partial('Block inspector, block order, Outline actions and Math Field Tools','write/inspector','write/reorder','NotebookInspector, NotebookOutline, NotebookAuthoringKeyboard',browserRun),
+    partial('Home ribbon font, lists, indent, alignment, spacing, styles, undo, redo and save','format/font','format/edit','NotebookRichToolbar, NotebookParagraphControls',browserRun),
+    partial('Layout paper, orientation, margins, running matter, page breaks, Print and Draft','pages/setup','pages/running','NotebookLayoutControls',browserRun),
+    partial('Image insertion, limits, resize, rotate, alternative text, captions and floating placement','pages/pictures','pages/floating','NotebookImageNodeView, media/image',browserRun + '. Rewrite the floating section with Schema 15'),
+    partial('File, library, autosave, versions, Trash, save and open failures','library/save','library/failures','useNotebookLibrarySession',desktopCheck),
+    partial('Package, PDF, DOCX and Web','share/formats','share/report',notebook,desktopCheck),
   ],
   history: [
-    partial('Search, workspace filters, timeline, select visible, copy, replay, delete and clear','history/ledger','history/drafts','HistoryPage','Live jobs and selection scope'),
+    partial('Search, workspace filters, timeline, select visible, copy, replay refusal, delete and notices','history/ledger','history/notices','HistoryPage',browserRun),
     reviewed('Draft restoration and limits','history/drafts','offline/updates','guide-page.spec'),
   ],
   settings: [
-    partial('General, history, output, detailed facts, runtime and offline status','settings/math','offline/updates',settings,'Detailed facts and status fields'),
-    reviewed('Display, UI scale, math size, result size, contrast and notation','settings/display','offline/updates',settings),
-    partial('Math, digits, scientific notation, power and root previews','settings/math','answer/residual',settings,'Safe flattening preference'),
-    partial('Runtime, persistence, autosave, editor restart and reset','settings/runtime','history/drafts',settings,'Autosave modes and intervals'),
-    missing('Notebook defaults, object placement, guides, grid, status, saving and versions','NotebookSettingsPanel','Preference-by-preference effects'),
+    partial('General, output style, inactive switches, status and offline rows','settings/general','offline/updates',settings,browserRun),
+    partial('Display, UI scale, math size, result size, contrast and notation','settings/display','offline/updates',settings,desktopCheck),
+    partial('Math, digits, scientific notation, power and root style, nested-root flattening','settings/math','settings/roots',settings,browserRun),
+    partial('Runtime, calculator memory, autosave modes and interval, editor restart and reset','settings/memory','settings/runtime',settings,browserRun),
+    partial('Notebook view, panels, autosave delay, periodic versions and inactive preferences','notebook-settings/view','notebook-settings/pending','NotebookSettingsPanel',browserRun),
     reviewed('Equation hidden diagnostic rules','equation-help/repair','equation-help/names','ProblemsPanel'),
     reviewed('Graphing GPU selection and diagnostics','graph-help/graphics','graph-help/pending','GraphingSettingsPanel, GraphicsDiagnosticsPanel'),
-    partial('Privacy, history notation, reset and language packs','history/ledger','settings/runtime',settings,'Reset scope and language choice'),
+    partial('Privacy, history notation, reset scope and language','settings/privacy','settings/language',settings,browserRun),
   ],
 } satisfies Record<keyof typeof GUIDE_COVERAGE, AuditItem[]>;
 

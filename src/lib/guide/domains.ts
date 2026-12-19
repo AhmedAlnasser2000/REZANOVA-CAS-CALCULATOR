@@ -14,8 +14,8 @@ export const WORKSPACE_CHAPTERS = [
   chapter('algebra', 'Equation', 'Solve relations and understand their conditions.', 'algebra-new-equation', 'parameters', 'declarations', 'equation-families', 'systems', 'logic-rows', 'answer'),
   chapter('graphs', 'Graphing', 'Draw curves, explore surfaces and trace a point.', 'graph', 'graph-types', 'graph-analysis', 'complex', 'surfaces'),
   chapter('integrals', 'New Integration', 'Enter an integral, check a primitive and save a derivation.', 'integrate', 'primitive', 'derivation'),
-  chapter('notebook', 'Notebook', 'Write, recover and share your work.', 'write', 'library', 'share'),
-  chapter('app', 'Settings and History', 'Find earlier work and adjust your display.', 'history', 'settings', 'offline'),
+  chapter('notebook', 'Notebook', 'Write, format, lay out, recover and share your work.', 'write', 'format', 'pages', 'library', 'share'),
+  chapter('app', 'Settings and History', 'Find earlier work and adjust your display.', 'history', 'settings', 'notebook-settings', 'offline'),
   chapter('help', 'Troubleshooting', 'Find a message and the next step.', 'equation-help', 'graph-help', 'integration-help', 'input-help', 'offline'),
 ];
 export const SUBJECT_CHAPTERS = [
