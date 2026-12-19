@@ -9,6 +9,8 @@ import { fillTemplate, planFiles, simdProbeFrom, stem, versionOf } from './servi
 
 const BUILT = [
   'index.html',
+  '_headers',
+  '_redirects',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'sw.js',
@@ -40,7 +42,7 @@ test('each browser caches the common files and one WebAssembly build, never buil
   assert.ok(plan.common.includes('/assets/rezanova-input-DJkxgQu7.wasm'), 'a module with one build is common');
   assert.ok(plan.common.includes('/'), 'the page is cached as /');
   assert.ok(!plan.common.includes('/index.html'));
-  for (const never of ['/sw.js', '/bundle-report.json', '/.vite/manifest.json', '/assets/index-Ab3_Xy9z.js.map']) {
+  for (const never of ['/sw.js', '/bundle-report.json', '/.vite/manifest.json', '/assets/index-Ab3_Xy9z.js.map', '/_headers', '/_redirects']) {
     assert.ok(!plan.common.includes(never), `${never} is not cached`);
   }
 });

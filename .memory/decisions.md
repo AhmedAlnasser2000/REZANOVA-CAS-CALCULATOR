@@ -4746,3 +4746,14 @@
   - **A phone pass of the whole app, in this gate** (user: "a phone user never get annoyed with the experience in phone"): every workspace measured at phone sizes and fixed, not only the inputs (spec decision 10, §7). Notebook is left as is in this gate (its suites are not run here) and recorded for its own phone pass.
   - **Supported phones** (user, 2026-12-18: "anyone below iPhone 10 are excluded because they are small on screens"; then "360 px wide (Recommended)" for Android): screens from 360 px wide on Android; iPhones from the iPhone X's 375 × 812, smaller iPhone screens not supported (spec decision 11).
   - **A phone, for the MathLive rules, is a coarse pointer with the screen's shorter side at most 640 px** (taken without a question: a phone turned sideways is still a phone; the plan's "at most 640 px wide" missed landscape).
+- 2026-12-19 [agent: claude | model: claude-opus-5-5 | agent_family: opus-5.5 | primary_agent: claude | primary_agent_model: claude-opus-5-5 | primary_agent_family: opus-5.5 | recorded_by_agent: claude | recorded_by_agent_model: claude-opus-5-5 | recorded_by_agent_family: opus-5.5 | attribution_basis: live] OFFLINE1 security review (user; `docs/architecture/app-shell/offline1-spec.md` §9, decisions 13–15):
+  - **Fixed in this gate** (user: "Web security headers, Notebook colour check, Desktop Rust updates, Tooling and website deps"): the web app's headers (`public/_headers`), the Notebook mark-colour check, the desktop Rust updates (quick-xml 0.41 for the SVG checker), the app's and website's npm fixes, and the release actions pinned by commit.
+  - **The desktop app's Content Security Policy gets its own gate, with a WebKitGTK check** (user: "Own gate with a check (Recommended)").
+  - **Taken without a question:**
+    - an invalid colour is dropped, not refused, so documents still open;
+    - zod's caught `new Function` probe stays (the policy keeps out `'unsafe-eval'`);
+    - the website's css-what chain is accepted (build time only, no fixed version; npm's only remedy is astro two majors back);
+    - the actions are pinned to the commits their tags name today.
+  - **"Run all tests" for this pull request means everything CI runs** (user: "Everything CI runs (Recommended)"); the crusher cases and parked slow runs stay out. **The run waits for the user's approval**: "don't run the ci fully before my approval for this gate because I want to discuss something before we run it".
+  - **Commit locally, not pushed** (user: "Don't push pr once you finish").
+

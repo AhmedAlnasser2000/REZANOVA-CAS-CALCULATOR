@@ -6,7 +6,8 @@
 import { createHash } from 'node:crypto';
 
 /** Files the build writes that the app never fetches. */
-const NEVER = [/^\.vite\//u, /^sw\.js$/u, /^bundle-report\.json$/u, /\.map$/u];
+// Build output, the worker itself, and Cloudflare's configuration files (read by the host, never served).
+const NEVER = [/^\.vite\//u, /^sw\.js$/u, /^bundle-report\.json$/u, /\.map$/u, /^_headers$/u, /^_redirects$/u];
 
 /** A built name without Vite's 8-character content hash: `KaTeX_Main-Regular-B22Nviop.woff2` → `KaTeX_Main-Regular`. */
 export function stem(path) {

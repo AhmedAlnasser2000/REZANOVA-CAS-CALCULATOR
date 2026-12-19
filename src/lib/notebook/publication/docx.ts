@@ -28,6 +28,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 
+import { notebookMarkDocxColor } from '../document/mark-color';
 import { notebookPageGeometry } from '../document/page-layout';
 import { notebookSemanticTitle } from '../document/semantics';
 import type {
@@ -174,7 +175,7 @@ function textRunFormatting(marks: readonly NotebookRichMark[] = []) {
     underline: marks.some((mark) => mark.type === 'underline')
       ? { type: UnderlineType.SINGLE }
       : undefined,
-    color: textStyle?.type === 'textStyle' ? textStyle.color?.replace('#', '') : undefined,
+    color: textStyle?.type === 'textStyle' ? notebookMarkDocxColor(textStyle.color) : undefined,
     size: textStyle?.type === 'textStyle' && textStyle.fontSize
       ? Math.round(22 * textStyle.fontSize / 100)
       : undefined,

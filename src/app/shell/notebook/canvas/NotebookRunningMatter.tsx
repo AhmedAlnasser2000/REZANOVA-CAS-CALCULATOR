@@ -9,9 +9,10 @@ import StarterKit from '@tiptap/starter-kit';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useMemo, type CSSProperties } from 'react';
 
-import type {
-  NotebookRichMark,
-  NotebookRunningMatterContent,
+import {
+  notebookMarkColor,
+  type NotebookRichMark,
+  type NotebookRunningMatterContent,
 } from '../../../../lib/notebook';
 import { NotebookFontSize } from './NotebookFontSizeExtension';
 import { NotebookHistorySelection } from './NotebookHistorySelectionExtension';
@@ -28,9 +29,10 @@ function markStyle(marks: readonly NotebookRichMark[] | undefined): CSSPropertie
     if (mark.type === 'italic') style.fontStyle = 'italic';
     if (mark.type === 'underline') style.textDecoration = `${style.textDecoration ?? ''} underline`.trim();
     if (mark.type === 'strike') style.textDecoration = `${style.textDecoration ?? ''} line-through`.trim();
-    if (mark.type === 'highlight') style.backgroundColor = mark.color ?? '#b8d49c';
+    if (mark.type === 'highlight') style.backgroundColor = notebookMarkColor(mark.color) ?? '#b8d49c';
     if (mark.type === 'textStyle') {
-      if (mark.color) style.color = mark.color;
+      const color = notebookMarkColor(mark.color);
+      if (color) style.color = color;
       if (mark.fontSize) style.fontSize = `${mark.fontSize}%`;
     }
   });

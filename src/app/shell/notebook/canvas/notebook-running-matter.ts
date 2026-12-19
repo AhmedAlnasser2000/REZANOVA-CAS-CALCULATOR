@@ -3,11 +3,12 @@
 
 import { mergeAttributes, Node, type Editor, type JSONContent } from '@tiptap/core';
 
-import type {
-  NotebookHeaderFooterSettings,
-  NotebookRichMark,
-  NotebookRunningMatterContent,
-  NotebookRunningMatterInlineNode,
+import {
+  notebookMarkColor,
+  type NotebookHeaderFooterSettings,
+  type NotebookRichMark,
+  type NotebookRunningMatterContent,
+  type NotebookRunningMatterInlineNode,
 } from '../../../../lib/notebook';
 
 export type NotebookRunningMatterTarget = {
@@ -30,13 +31,14 @@ export const NotebookPageNumber = Node.create({
 });
 
 function markToJson(mark: NotebookRichMark): { type: string; attrs?: Record<string, unknown> } {
+  const color = 'color' in mark ? notebookMarkColor(mark.color) : undefined;
   if (mark.type === 'highlight') return {
     type: mark.type,
-    ...(mark.color ? { attrs: { color: mark.color } } : {}),
+    ...(color ? { attrs: { color } } : {}),
   };
   if (mark.type === 'textStyle') return {
     type: mark.type,
-    attrs: { color: mark.color ?? null, fontSize: mark.fontSize ?? null },
+    attrs: { color: color ?? null, fontSize: mark.fontSize ?? null },
   };
   return { type: mark.type };
 }
@@ -45,11 +47,11 @@ function markFromJson(mark: JSONContent): NotebookRichMark | null {
   if (mark.type === 'bold' || mark.type === 'italic' || mark.type === 'underline'
     || mark.type === 'strike') return { type: mark.type };
   if (mark.type === 'highlight') {
-    const color = typeof mark.attrs?.color === 'string' ? mark.attrs.color : undefined;
+    const color = notebookMarkColor(mark.attrs?.color);
     return { type: 'highlight', ...(color ? { color } : {}) };
   }
   if (mark.type === 'textStyle') {
-    const color = typeof mark.attrs?.color === 'string' ? mark.attrs.color : undefined;
+    const color = notebookMarkColor(mark.attrs?.color);
     const fontSize = typeof mark.attrs?.fontSize === 'number' ? mark.attrs.fontSize : undefined;
     return { type: 'textStyle', ...(color ? { color } : {}), ...(fontSize ? { fontSize } : {}) };
   }

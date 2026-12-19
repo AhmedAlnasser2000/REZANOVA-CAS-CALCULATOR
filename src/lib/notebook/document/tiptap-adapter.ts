@@ -28,6 +28,7 @@ import type {
   NotebookSemanticKind,
   NotebookTextAlignment,
 } from './types';
+import { notebookMarkColor } from './mark-color';
 import { isNotebookObjectPlacement } from './object-placement';
 import {
   isNotebookDisplayAspectRatio,
@@ -163,14 +164,16 @@ function markToTiptap(mark: NotebookRichMark): {
   attrs?: Record<string, unknown>;
 } {
   if (mark.type === 'highlight') {
+    const color = notebookMarkColor(mark.color);
     return {
       type: mark.type,
-      ...(mark.color ? { attrs: { color: mark.color } } : {}),
+      ...(color ? { attrs: { color } } : {}),
     };
   }
   if (mark.type === 'textStyle') {
+    const color = notebookMarkColor(mark.color);
     const attrs = {
-      ...(mark.color ? { color: mark.color } : {}),
+      ...(color ? { color } : {}),
       ...(isNotebookFontSize(mark.fontSize) ? { fontSize: mark.fontSize } : {}),
     };
     return {
@@ -186,11 +189,11 @@ function markFromTiptap(mark: JSONContent): NotebookRichMark | null {
     return { type: mark.type };
   }
   if (mark.type === 'highlight') {
-    const color = stringAttr(mark, 'color');
+    const color = notebookMarkColor(stringAttr(mark, 'color'));
     return { type: 'highlight', ...(color ? { color } : {}) };
   }
   if (mark.type === 'textStyle') {
-    const color = stringAttr(mark, 'color');
+    const color = notebookMarkColor(stringAttr(mark, 'color'));
     const rawFontSize = mark.attrs?.fontSize;
     const fontSize = isNotebookFontSize(rawFontSize) ? rawFontSize : undefined;
     return {

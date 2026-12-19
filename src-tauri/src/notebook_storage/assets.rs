@@ -5,7 +5,7 @@ use super::model::{validate_asset_metadata, NotebookAssetMetadataV1};
 use quick_xml::{
     encoding::Decoder,
     events::{BytesStart, Event},
-    Reader,
+    Reader, XmlVersion,
 };
 use sha2::{Digest, Sha256};
 
@@ -93,7 +93,7 @@ fn validate_svg_element(
         }
         let key = String::from_utf8_lossy(attribute.key.as_ref()).to_ascii_lowercase();
         let value = attribute
-            .decode_and_unescape_value(decoder)
+            .decoded_and_normalized_value(XmlVersion::Implicit1_0, decoder)
             .map_err(|error| format!("Notebook SVG attribute is invalid: {error}"))?
             .to_ascii_lowercase();
         if key.starts_with("on")

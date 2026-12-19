@@ -35,3 +35,20 @@ test('the web app manifest names REZANOVA, is linked from the page, and its icon
   for (const src of icons) assert.ok(existsSync(`public${src}`), `${src} is missing`);
   assert.ok(manifest.icons.some(icon => icon.purpose === 'maskable' && icon.sizes === '512x512'));
 });
+
+test('the web app is served with its security headers, and Cloudflare reads them (OFFLINE1 security review)', () => {
+  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
+  const csp = /^\s*Content-Security-Policy:\s*(.+)$/mu.exec(headers)?.[1] ?? '';
+  const directives = new Map(csp.split(';').map(part => part.trim().split(/\s+/u)).map(([name, ...values]) => [name, values]));
+  assert.deepEqual(directives.get('default-src'), ["'self'"]);
+  assert.deepEqual(directives.get('script-src'), ["'self'", "'wasm-unsafe-eval'"], 'no inline or eval script');
+  assert.deepEqual(directives.get('object-src'), ["'none'"]);
+  assert.deepEqual(directives.get('frame-ancestors'), ["'none'"], 'the app cannot be framed');
+  assert.deepEqual(directives.get('base-uri'), ["'none'"]);
+  for (const name of ['connect-src', 'worker-src']) assert.deepEqual(directives.get(name), ["'self'"], `${name} stays on this origin`);
+  for (const line of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin']) {
+    assert.ok(headers.includes(line), line);
+  }
+  assert.match(headers, /^\/sw\.js\n\s+Cache-Control: no-cache$/mu, 'the worker script is always revalidated');
+});
+

@@ -46,6 +46,9 @@ Phone use is also hard (user, 2026-12-18):
 | 10 | Phone pass | "A phone user must never be annoyed": the whole app gets a phone pass in this gate, not only the inputs (§7) |
 | 11 | Supported phones | Screens from 360 px wide (Android; Samsung's Galaxy S base models). iPhones from the iPhone X's 375 × 812; smaller iPhone screens (the iPhone 8 and SE size and below) are not supported |
 | 12 | Graphing touch | One finger pans, two fingers pan and pinch-zoom, a finger pressed on a curve traces it, and the 3D view orbits under one finger (§7) |
+| 13 | Security fixes in this gate | After the review (§9), four fixes go into this pull request: the web app's security headers, the Notebook colour check, the desktop app's Rust updates, and the tooling and website dependencies with the release actions pinned (user, 2026-12-19) |
+| 14 | Desktop CSP | The desktop app's Content Security Policy (`csp: null` in `src-tauri/tauri.conf.json`) gets its own gate, with a check in WebKitGTK (user, 2026-12-19: "Own gate with a check") |
+| 15 | Test run | "All tests" for this pull request means everything CI runs (the crusher cases and parked slow runs stay out), run only after the user approves, once a point the user raised is discussed (user, 2026-12-19) |
 
 ## 3. The service worker
 
@@ -138,3 +141,69 @@ Phone use is also hard (user, 2026-12-18):
   - the phone rules in emulation.
 - **The size of the cache** is recorded.
 - **The repository's ordinary checks** (`test:affected`, bundle size, the startup closure, lint, `tsc -b`, file sizes, memory protocol, `cargo check` of `src-tauri`).
+- **The security fixes (§9):**
+  - `test:app-identity` reads `public/_headers` and checks its policy;
+  - `test:offline-app` checks that the worker never caches `_headers` or `_redirects`;
+  - `mark-color.test.ts` checks the colour rule, the editor's round trip and the web export's `styles.css`;
+  - `cargo audit` of both Rust lock files; `npm audit` of the app and the website;
+  - the desktop crate's storage tests (the SVG checker);
+  - the website's check, build and tests.
+
+## 9. Security review (2026-12-18 to 2026-12-19)
+
+The user asked for a review of the whole app once the gate was built. It covered:
+- the web app, its service worker and its hosting;
+- the desktop app;
+- the Notebook's import and export;
+- the CI and release workflows;
+- every dependency lock file.
+
+**Fine as is:**
+- **MathLive escapes hostile LaTeX.** 13 payloads were tried. `\href{javascript:…}` throws rather than making a link.
+- **The Notebook's web export escapes its text.**
+- **The zip import is hardened:**
+  - paths are checked;
+  - links are refused;
+  - only stored entries are accepted;
+  - sizes and counts are bounded;
+  - duplicates are refused.
+- **The service worker** answers only same-origin GET requests and activates only on the page's message.
+- **No `eval` or `new Function`** in the built JavaScript, except zod's probe (below).
+- **No `message` listener on the window.**
+- **The desktop app's Tauri permissions are minimal.**
+- **The CI workflows cannot be injected into**, and `checkout` and `setup-node` are pinned by commit.
+
+**Fixed in this gate (decision 13):**
+
+1. **The web app's security headers** (`public/_headers`, read by Cloudflare's static assets):
+   - **The policy:** a Content Security Policy with `default-src 'self'` and `script-src 'self' 'wasm-unsafe-eval'` (the engines' WebAssembly). Also `object-src 'none'`, `base-uri 'none'` and `frame-ancestors 'none'`; `connect-src`, `worker-src` and `manifest-src` are `'self'`.
+   - **The other headers:** `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, a Permissions-Policy that turns off camera, microphone, location, payment and USB, and `Cross-Origin-Opener-Policy: same-origin`.
+   - **`/sw.js`** is served `no-cache`.
+
+   In Chromium, with this exact policy on the production build, every workspace works: solve, integrate, plot in 2D and 3D, the service worker, every page and the keyboard. The one violation reported is zod's `new Function` probe. zod catches it and falls back, so it is left as is.
+
+   The service worker never caches `_headers` or `_redirects`.
+
+   Not verified here:
+   - Cloudflare's documentation for `_headers` (the documentation service's quota was spent);
+   - the live site's headers (`rezanova-cas.com` is not reachable from the cloud session).
+
+   Both are to be checked on the first deploy.
+2. **The Notebook colour check** (`src/lib/notebook/document/mark-color.ts`):
+   - **The risk:** a saved or imported document could carry any string as a highlight or text colour. That string reached CSS in the web export's `styles.css`, the editor's inline style and the print view. A value such as `red;} * { background: url(…) }` ended its rule and loaded a remote file.
+   - **The rule:** only hex, `rgb()`/`hsl()` with numbers, and colour names pass, at every place a mark colour is used. Word gets six hex digits.
+   - **What survives:** the app's own palettes and the colours a paste brings (`rgb(…)`) pass. Anything else is dropped, so the mark keeps its default colour and the document still opens.
+3. **The desktop app's Rust dependencies** (`src-tauri/Cargo.lock`):
+   - **quick-xml 0.39 → 0.41.** The SVG checker in `src-tauri/src/notebook_storage/assets.rs` reads attributes with quick-xml's duplicate check. Before 0.41 that check ran in quadratic time (RUSTSEC-2026-0194), so a crafted SVG in an imported notebook could hang the app. The checker now calls the non-deprecated `decoded_and_normalized_value`, which is the same call.
+   - **plist 1.8 → 1.10** (through tauri; it brings quick-xml 0.41).
+   - **serde_json 1.0.157, url 2.5.9, tokio 1.53.3, anyhow, rustix**, and the yanked clipboard-win and pin-project-lite replaced.
+   - **Result:** `cargo audit` finds no vulnerabilities. It still warns that chrono and pin-utils are unmaintained; neither has a replacement.
+4. **Tooling and website dependencies:**
+   - **The app:** `npm audit fix` gives 0 vulnerabilities. It moved only development packages (Babel, cross-spawn, semver, undici); the lock file's `devEngines` block, which npm dropped, was put back.
+   - **The website:** astro goes to 7.5.2 and sharp to 0.35.6 (pins raised, minor versions), with the other fixes npm makes without a major change. 13 findings become 3 moderate ones, in one chain: astro → svgo → css-select → css-what. No fixed css-what exists, and npm's only remedy is astro two major versions back. svgo runs only at build time on the website's own SVG files, so the chain is accepted until upstream ships a fix.
+   - **The release workflows:** `actions/upload-artifact` and `softprops/action-gh-release` are pinned to the commits their tags name today (v4.6.2, v2.6.2), like the other actions.
+
+**Deferred (decision 14):** the desktop app has no Content Security Policy (`csp: null`). Setting one needs a check that every workspace still works in WebKitGTK, so it is its own gate.
+
+**Not reachable from the cloud session:** GitHub's Dependabot alerts (the API answered 403). On 2026-12-18 GitHub reported 62 alerts on main. This review's audits stand in for them, and the alerts are to be re-read after the merge.
+

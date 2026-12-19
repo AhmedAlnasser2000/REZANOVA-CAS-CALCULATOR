@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import {
+  notebookMarkColor,
   notebookPageGeometry,
   notebookSemanticTitle,
   paginateNotebookBlocks,
@@ -68,9 +69,10 @@ function markStyle(marks: readonly NotebookRichMark[] = []): CSSProperties {
     if (mark.type === 'italic') style.fontStyle = 'italic';
     if (mark.type === 'strike') decorations.add('line-through');
     if (mark.type === 'underline') decorations.add('underline');
-    if (mark.type === 'highlight') style.backgroundColor = mark.color ?? '#fff2a8';
+    if (mark.type === 'highlight') style.backgroundColor = notebookMarkColor(mark.color) ?? '#fff2a8';
     if (mark.type === 'textStyle') {
-      if (mark.color) style.color = mark.color;
+      const color = notebookMarkColor(mark.color);
+      if (color) style.color = color;
       if (mark.fontSize) style.fontSize = `${mark.fontSize}%`;
     }
   });
