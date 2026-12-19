@@ -32,11 +32,9 @@ import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
 import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
-import { attachPhoneKeyboard, setPhoneKeyboardTrace } from '../lib/virtual-keyboard/phone-keyboard-open';
+import { attachPhoneKeyboard } from '../lib/virtual-keyboard/phone-keyboard-open';
 import { attachPhoneSwipe } from '../lib/virtual-keyboard/phone-field-swipe';
 import { withoutMathDelimiters } from '../lib/virtual-keyboard/pasted-math-text';
-// TEMPORARY (test build only): the #kbd-debug on-screen log; this import and its one call go before merging.
-import { installPhoneKeyboardDebug } from '../lib/virtual-keyboard/phone-keyboard-debug';
 
 type MathEditorProps = {
   value: string;
@@ -344,7 +342,6 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
       // A sweep across the field only scrolls it; a long press selects. Wired before the keyboard's own listeners.
       const detachPhoneSwipe = attachPhoneSwipe(field, { paste: pasteFromClipboard });
       const detachPhoneKeyboard = attachPhoneKeyboard(field);
-      installPhoneKeyboardDebug(setPhoneKeyboardTrace);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);

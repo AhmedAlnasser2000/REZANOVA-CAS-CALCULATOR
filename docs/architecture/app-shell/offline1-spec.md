@@ -61,7 +61,7 @@ Phone use is also hard (user, 2026-12-18):
 | 25 | Showing that a key hides more | Its first hidden symbol, small, in its corner, and a first-time line above the keys that goes for good after the first long press (user, 2026-12-19: "how can we let users know that a long press hides other options?"; then "Corner symbol + first-time tip") |
 | 26 | Opening the phone keyboard | Touching a field opens it (user, 2026-12-19, found on an iPhone 15 Pro in Chrome: "the keyboard doesnt show up when touching a field ... we must fix such inputiing bugs"). This replaces decision 9's icon-only rule; §14 |
 | 27 | Closing the phone keyboard | A tap elsewhere, Enter, or the keyboard icon; scrolling the page does not close it (user, 2026-12-19: "Tap outside, Enter or icon") |
-| 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge") |
+| 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge"). Removed on 2026-12-19 after the iPhone confirmed the fixes |
 | 29 | A sweep across a field | It only scrolls the field; selecting takes a long press, then a drag (user, 2026-12-19, after the iPhone confirmed decisions 26–27: "the input is highlighted and scrolled while being highlighted which is annyoing and awkward, what should happen for selecting is when a long press and then scrolling while just sweeping normally just scroll horizontally") |
 | 30 | Cut, Copy and Paste on a phone | When a long press ends, a small bar just above the field offers Cut, Copy, Paste and Select all; with nothing selected it offers Paste and Select all (user, 2026-12-19, after the iPhone confirmed decision 29: "when we select and even drag we must see options like copy, cut, and paste"; then "Bar above the field"; "Paste and Select all") |
 | 31 | How long a long press is | 0.7 s of rest before a drag selects, and the edit bar comes up at that moment, while the finger is still down, as the sign that selecting has begun (user, 2026-12-19, after a pause before a sweep selected on the iPhone: "scrolling now in the filed doesnt work properky ... when scrolling it drags selection highlight instead"; then "0.7 second") |
@@ -480,7 +480,7 @@ Checks: 8 UI tests of the bar, 3 unit tests of the pasted text, 1 end-to-end tes
 
 ### The temporary log (decision 28)
 
-`src/lib/virtual-keyboard/phone-keyboard-debug.ts`, shown only when the address holds `kbd-debug`. It lists touches, focus changes, keyboard changes and the rules' own decisions, with the browser's focus and MathLive's focus side by side. It is deleted, with its call in `MathEditor.tsx` and the trace hook, before the pull request merges.
+`src/lib/virtual-keyboard/phone-keyboard-debug.ts`, shown only when the address holds `kbd-debug`. It lists touches, focus changes, keyboard changes and the rules' own decisions, with the browser's focus and MathLive's focus side by side. It was deleted on 2026-12-19, with its call in `MathEditor.tsx` and the trace hook, once the user had confirmed every fix on the iPhone ("og great, done. lets close this and push it"). Nothing of it remains in the code.
 
 ### Checks
 

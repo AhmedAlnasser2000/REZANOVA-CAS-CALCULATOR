@@ -110,3 +110,6 @@
 - **The edit bar's Paste reads through the clipboard library** (`d7b28255`): `ci-linux` failed on the edit bar commit because the clipboard audit allows `navigator.clipboard` only inside `src/lib/clipboard`. `tools/workspace-freshness.test.mjs` corrected for the action OFFLINE1 pinned.
 - **A long press is 0.7 s, and the edit bar comes up when it is recognised** (spec §14, decision 31): `phone-field-swipe.ts`; two new UI tests, a half-second pause in the sweep end-to-end test, four mutations.
 
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The temporary `#kbd-debug` log removed** (decision 28): the debug commit `ef2a3fbd` reverted after the user confirmed every fix on the iPhone. `phone-keyboard-debug.ts` is deleted, with its import and call in `MathEditor.tsx` and the trace hook in `phone-keyboard-open.ts`. No behaviour changes; the keyboard, sweep and edit bar tests and the end-to-end file pass unchanged.

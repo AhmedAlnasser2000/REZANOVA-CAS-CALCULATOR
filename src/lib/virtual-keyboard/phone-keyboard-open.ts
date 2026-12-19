@@ -60,10 +60,6 @@ let closing: ReturnType<typeof setTimeout> | undefined;
 let installed = false;
 /** The page area that was given room below it for the keyboard, and the padding it had. */
 let roomGiven: { area: HTMLElement; before: string } | null = null;
-let trace: (text: string) => void = () => {};
-
-/** Temporary (the #kbd-debug log of the test build): hears what this module decides. */
-export function setPhoneKeyboardTrace(listener: (text: string) => void): void { trace = listener; }
 
 const keyboard = (): Keyboard | undefined => (typeof window === 'undefined' ? undefined : window.mathVirtualKeyboard as unknown as Keyboard | undefined);
 /** The browser's focus: what makes the field's own icon answer a touch, and what a hardware keyboard types into. */
@@ -90,7 +86,6 @@ function keepOpen() {
   if (closing === undefined) return;
   clearTimeout(closing);
   closing = undefined;
-  trace('close cancelled');
 }
 
 /** The areas that may scroll the field, nearest first: its ancestors that scroll on their own, then the document. */
@@ -149,7 +144,6 @@ function onDocumentPointerDown(event: Event) {
   const board = keyboard();
   // A key is about to be pressed: it reaches only a focused field.
   if (touched === 'keyboard' && active?.isConnected && board?.visible && !keysReach(active)) {
-    trace('key pressed with the field unfocused: focus given back');
     active.focus();
   }
 }
@@ -157,10 +151,8 @@ function onDocumentPointerDown(event: Event) {
 function onDocumentPointerUp() {
   const board = keyboard();
   if (!isPhone() || touched !== 'elsewhere' || !board?.visible || closing !== undefined) return;
-  trace('tap elsewhere: closing soon');
   closing = setTimeout(() => {
     closing = undefined;
-    trace('closed');
     board.hide();
   }, KEYBOARD_CLOSE_MS);
 }
@@ -195,13 +187,11 @@ export function attachPhoneKeyboard(field: PhoneKeyboardField): () => void {
     const board = keyboard();
     if (!isPhone() || !board || active !== field) return;
     if (!board.visible && !openWhenTouched) {
-      trace('field touched: keyboard opened');
       board.show();
       refreshEditIcons(field);
     }
     // Inside the touch event, where iOS allows it.
     if (board.visible && (!browserFocused(field) || !keysReach(field))) {
-      trace('field touched without focus: focus given');
       field.focus();
     }
     bringAboveKeys(field);
@@ -220,7 +210,6 @@ export function attachPhoneKeyboard(field: PhoneKeyboardField): () => void {
     // MathLive is still inside its own blur here; it takes a new focus only afterwards.
     setTimeout(() => {
       if (active !== field || !field.isConnected || !keyboard()?.visible || keysReach(field)) return;
-      trace('focus lost after a tap on the field or keyboard: given back');
       field.focus();
     }, 0);
   };
