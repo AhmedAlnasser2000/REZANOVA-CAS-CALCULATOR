@@ -62,21 +62,28 @@ The user also asked what other advanced measures are missing. Four are taken int
 
 | Policy | What it may create | Rule |
 |---|---|---|
-| `rezanova-html` | HTML from our math renderer, and from MathLive's hook | The same guard as the catch-all |
+| `rezanova-html` | HTML from our math renderer, and from MathLive's hook | The guard below; anything unsafe is refused |
 | `rezanova-script-url` | A worker's or the service worker's address | Only this origin, and only `/assets/...` or `/sw.js` |
-| `default` (the catch-all) | HTML from library strings | The guard below |
+| `default` (the catch-all) | HTML from library strings | The guard below; unsafe parts are removed |
 | | Code from text (`eval`, `new Function`) | Always refused |
 | | A script address | The same rule as `rezanova-script-url` |
 
-**The guard** parses the string in a document that cannot run or load anything (`document.implementation.createHTMLDocument`), walks the result, and refuses the string if it holds:
+**The guard** parses the string in a document that cannot run or load anything (`document.implementation.createHTMLDocument`), walks the result, and looks for:
 
 - a `script`, `iframe`, `object`, `embed`, `base`, `meta` or `link` element;
 - any attribute whose name starts with `on`;
 - a `javascript:` address in a link or source attribute, or a `srcdoc`.
 
-It parses and never matches patterns in the text, so a formula such as "once = 2" is not mistaken for an attribute, and an attribute value holding `>` cannot hide one. A refusal throws; the editor's own containment and the crash screen (OFFLINE1 §12) show what a user sees then.
+It parses and never matches patterns in the text, so a formula such as "once = 2" is not mistaken for an attribute, and an attribute value holding `>` cannot hide one.
 
-**The header** gains `require-trusted-types-for 'script'; trusted-types default rezanova-html rezanova-script-url`.
+**What happens on a find differs by policy** (settled while planning; it keeps pasting working):
+
+- `rezanova-html` **refuses** (throws): our own renderer never produces such markup, so a find there is a fault. The editor's containment and the crash screen (OFFLINE1 §12) show what a user sees then.
+- `default` **removes** the unsafe parts and lets the rest through. HTML pasted from Word or a browser carries `<meta>`, `<link>` and sometimes `<script>`, and the Notebook editor reads it through the catch-all; refusing would break every such paste. A string with nothing unsafe passes unchanged.
+
+A fourth, private policy, `rezanova-inert`, only feeds the guard's own inert parse and the math clipboard reader's; it is never used on the live page.
+
+**The header** gains `require-trusted-types-for 'script'; trusted-types default rezanova-html rezanova-script-url rezanova-inert`.
 
 **Small changes in our code:**
 
@@ -92,7 +99,8 @@ It parses and never matches patterns in the text, so a formula such as "once = 2
 - `src-tauri/tauri.conf.json` gets the web policy, plus only what Tauri needs: its command channel in `connect-src`, its asset protocol for images, and the local media server (127.0.0.1, behind its token) in `media-src`. Tauri adds the hashes of its own scripts.
 - `freezePrototype` is turned on, so page code cannot rewrite built-in objects.
 - **One source for both policies:** `tools/security-policy.mjs` holds the directives and writes the web header and the desktop setting. `test:ci-gate-alignment` fails if either drifts from it.
-- **Checked on WebKitGTK,** the engine the Linux desktop app runs on: every workspace opens, solves and plots, with no policy report. A WebKitGTK older than Trusted Types ignores that part.
+- **Checked on WebKitGTK,** the engine the Linux desktop app runs on (2.52 is installed in the session): every workspace opens, solves and plots, with no policy report. A WebKitGTK older than Trusted Types ignores that part.
+- **What a script cannot see inside the real desktop window** (the command channel, the asset protocol and the media server under the policy) is checked by the user from a five-minute list before the merge.
 
 ### 4.3 The style lock
 
@@ -103,7 +111,7 @@ It parses and never matches patterns in the text, so a formula such as "once = 2
 
 - `e2e/security-policy.spec.ts` serves the built app with the real policy **enforced**, opens every workspace, types on the keyboard, pastes, solves, integrates and plots, and fails on any policy report or page error.
 - It also feeds hostile strings to each policy (a script element, an `onerror` attribute, a `javascript:` link, a foreign worker address, `eval`) and expects each to be refused.
-- It joins the canaries that CI runs on every pull request.
+- It runs in CI's end-to-end job on every pull request, and in the release workflow.
 
 ### 4.5 Release provenance (desktop)
 
