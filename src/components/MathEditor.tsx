@@ -32,6 +32,7 @@ import { takeFocusAtOnce } from '../lib/mathlive-ext/adapter';
 import { isPhone, mathKeyboardPolicy } from '../lib/device/phone';
 import { phoneKeyboardLayouts, type PhoneExtra } from '../lib/virtual-keyboard/phone-layout';
 import { installPhoneKeyboardTip } from '../lib/virtual-keyboard/phone-keyboard-tip';
+import { attachPhoneKeyboard } from '../lib/virtual-keyboard/phone-keyboard-open';
 
 type MathEditorProps = {
   value: string;
@@ -112,6 +113,18 @@ export class MathEditorContainment extends Component<
   }
 }
 
+/**
+ * Sets the keyboard's pages, but only when they differ from the ones it has. Setting them makes MathLive take its
+ * keyboard down and build it again, and a field takes focus many times while it is typed into (PHONE-KEYBOARD-FIX).
+ * MathLive keeps its own copy of the list, holding the same items.
+ */
+function setKeyboardPages(pages: readonly VirtualKeyboardLayout[]) {
+  const board = window.mathVirtualKeyboard;
+  const current: readonly unknown[] = board.layouts ?? [];
+  if (current.length !== pages.length || pages.some((page, index) => current[index] !== page)) board.layouts = pages;
+  if (board.editToolbar !== 'default') board.editToolbar = 'default';
+}
+
 function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | undefined, phoneExtras?: readonly PhoneExtra[]) {
   if (typeof window === 'undefined' || !window.mathVirtualKeyboard) {
     return;
@@ -121,8 +134,7 @@ function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | un
   // the field's functions and operators on the second. A field without pages of its own gets the shared ones.
   if (isPhone()) {
     // phone-layout.ts describes MathLive's layout shape with its own types (it must not import MathLive's).
-    window.mathVirtualKeyboard.layouts = phoneKeyboardLayouts(layouts, phoneExtras) as readonly VirtualKeyboardLayout[];
-    window.mathVirtualKeyboard.editToolbar = 'default';
+    setKeyboardPages(phoneKeyboardLayouts(layouts, phoneExtras) as readonly VirtualKeyboardLayout[]);
     installPhoneKeyboardTip();
     return;
   }
@@ -131,8 +143,7 @@ function configureVirtualKeyboard(layouts: readonly VirtualKeyboardLayout[] | un
     return;
   }
 
-  window.mathVirtualKeyboard.layouts = layouts;
-  window.mathVirtualKeyboard.editToolbar = 'default';
+  setKeyboardPages(layouts);
 }
 
 const configuredLinearAlgebraMenuFields = new WeakSet<MathfieldElement>();
@@ -306,6 +317,8 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       // Keys typed right after a click, Shift+Enter or a slot opening reach this field, not the page or the field before.
       const giveBackFocus = takeFocusAtOnce(field);
+      // On a phone, touching the field opens the keyboard and the keys stay with it (PHONE-KEYBOARD-FIX).
+      const detachPhoneKeyboard = attachPhoneKeyboard(field);
       field.addEventListener('input', handleInput);
       field.addEventListener('focus', handleFocus);
       field.addEventListener('blur', handleBlur);
@@ -315,6 +328,7 @@ const MathEditorInner = forwardRef<MathfieldElement, MathEditorProps>(
 
       return () => {
         giveBackFocus();
+        detachPhoneKeyboard();
         field.removeEventListener('input', handleInput);
         field.removeEventListener('focus', handleFocus);
         field.removeEventListener('blur', handleBlur);

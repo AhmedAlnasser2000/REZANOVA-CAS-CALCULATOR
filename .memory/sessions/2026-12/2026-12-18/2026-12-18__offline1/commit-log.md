@@ -76,3 +76,16 @@
     - **Evidence scripts** stayed in the session scratchpad (`phone3/`, `phone4/`).
     - **Not run:** the full CI set, which waits for the user's approval.
 
+## PHONE-KEYBOARD-FIX (after the merge; branch `claude/phone-keyboard-fix` from main at `d3796724`)
+
+[agent: claude | model: claude-fable-5-2 | agent_family: fable-5.2 | primary_agent: claude | primary_agent_model: claude-fable-5-2 | primary_agent_family: fable-5.2 | recorded_by_agent: claude | recorded_by_agent_model: claude-fable-5-2 | recorded_by_agent_family: fable-5.2 | attribution_basis: live]
+
+- **The phone keyboard opens when a field is touched, and its keys stay with that field** (spec §14, decisions 26–28).
+    - **Report:** the user's iPhone 15 Pro in Chrome, on the merged build.
+    - **Cause shown:** MathLive's late focus (a 60 ms timer) under iOS's focus rule, and its unfocused field ignoring touches on its icon. Reproduced in Chromium under that rule; evidence scripts stayed in the session scratchpad (`kbbug/`).
+    - **Code:** `src/lib/virtual-keyboard/phone-keyboard-open.ts` (new), `MathEditor.tsx` (wiring; pages set only when they change), `src/lib/device/phone.ts` (comment), the Equation hint.
+    - **Temporary:** `src/lib/virtual-keyboard/phone-keyboard-debug.ts` and its call, for the iPhone test; deleted before the merge.
+    - **Tests:** `phone-keyboard-open.ui.test.tsx` (12), `MathEditor.phone.ui.test.tsx` (6, two new), `e2e/phone-keyboard.spec.ts` (7, three new; the four older ones open the keyboard by touch). Twelve mutations, each failing a test.
+    - **Corrected on the way:** a stale phone-layout assertion in `e2e/new-equation.spec.ts`.
+    - **Not checkable here:** a real iPhone.
+

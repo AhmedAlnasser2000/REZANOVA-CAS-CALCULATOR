@@ -59,6 +59,9 @@ Phone use is also hard (user, 2026-12-18):
 | 23 | More functions | Behind a long press on sin, cos, tan and ln, each tested first; a workspace gets only the names it reads (user, 2026-12-19: "option 1", Add more by long-press) |
 | 24 | More symbols | Behind a long press on the key each belongs with, tested the same way (user, 2026-12-19: "what about relations and other symbols?"; then "Add by long-press") |
 | 25 | Showing that a key hides more | Its first hidden symbol, small, in its corner, and a first-time line above the keys that goes for good after the first long press (user, 2026-12-19: "how can we let users know that a long press hides other options?"; then "Corner symbol + first-time tip") |
+| 26 | Opening the phone keyboard | Touching a field opens it (user, 2026-12-19, found on an iPhone 15 Pro in Chrome: "the keyboard doesnt show up when touching a field ... we must fix such inputiing bugs"). This replaces decision 9's icon-only rule; §14 |
+| 27 | Closing the phone keyboard | A tap elsewhere, Enter, or the keyboard icon; scrolling the page does not close it (user, 2026-12-19: "Tap outside, Enter or icon") |
+| 28 | Confirming on the iPhone | A test branch first, with a temporary on-screen log shown only with `#kbd-debug` in the address, removed before the merge (user, 2026-12-19: "Push a test branch first"; "Yes, removed before merge") |
 
 ## 3. The service worker
 
@@ -401,3 +404,51 @@ The austere review found the phone experience usable but not good. These are the
 - **Mutations:** seven deliberate breaks, each failing its test (Enter not limited to phones, a double submit, the keyboard left open, a reveal every time, the tip learning from any key, extras ignored, the first page repeated on `f(x)`).
 - **Not checkable here:** a real phone, and iPhone Safari (its emulation is blocked in this environment). The user's check on a real phone is the acceptance.
 
+## 14. PHONE-KEYBOARD-FIX (2026-12-19, decisions 26–28; by Claude Fable 5.2)
+
+Found by the user on an iPhone 15 Pro in Chrome, on the merged build (`d3796724`):
+
+- touching a field showed no keyboard;
+- in Equation the keyboard icon of the first rows never opened the keyboard;
+- after Add row the new row's icon did open it, but the keyboard was "unresponsive".
+
+### What was found
+
+- **Touching a field showing nothing was the rule we shipped** (decision 9, policy `manual`). The user now wants the opposite (decision 26).
+- **MathLive ignores touches on an unfocused field's icon.** On a touch screen its style sheet gives the whole field `pointer-events: none` until the browser's focus is inside it (`mathlive.mjs`, `:host(:not(:focus)) .ML__container` under `(hover: none) and (pointer: coarse)`). The first tap on an icon therefore only focuses the field.
+- **MathLive focuses a touched field from a timer**, 60 ms after the touch begins (`onFocus`). iOS ignores a `focus()` call that is not made inside a touch, click or key event. The field then never has the browser's focus, so its icon never answers. Chrome on an iPhone uses Apple's WebKit, so it behaves as Safari does.
+- **Add row worked** because `MathEditor` already focuses at once when code calls `focus()` (`takeFocusAtOnce`, W0A-8), and that call runs inside the tap's click event.
+- **Reproduced** in Chromium by making `focus()` do nothing outside a user event: the same three results as on the iPhone (no keyboard from the field, none from the first rows' icons, one from a new row's icon). Without that change, Chromium's phone emulation passes every one of these steps, which is why the earlier tests did not see it. The earlier tests also opened the keyboard by script, never by a tap.
+- **Not reproduced:** the "unresponsive" keyboard after a new row's icon. MathLive's keys reach only the field it counts as focused, so a field that loses focus after a tap leaves the keyboard open and dead. The fix covers that case, but only the iPhone can confirm it.
+- **Graphing and Notebook hide the keyboard icon**, so on a phone their fields had no way to open the keyboard at all.
+- **A field low on the screen stayed behind the opened keyboard.** MathLive scrolls the whole document only when its own icon opens the keyboard.
+- **Setting the keyboard's pages rebuilds the keyboard**, and we set them on every focus.
+- Ruled out by test: the web security headers, slow taps, and WebKit's handling of `:focus` on a shadow host (WebKitGTK 2.52.6 matches it).
+
+### The rules (`src/lib/virtual-keyboard/phone-keyboard-open.ts`, phones only)
+
+The rules rest on what the user touched, not on which element the browser says is focused.
+
+- **Opening:** the end of a tap on a field opens the keyboard. A touch that becomes a scroll does not.
+- **The icon** keeps MathLive's own answer: it opens a closed keyboard and closes an open one. A tap on the icon of an unfocused field lands on the field, so it opens the keyboard too.
+- **Focus:** the tap itself gives the field the browser's focus, inside the touch event where iOS allows it.
+- **Keys:** they type into the field touched last. If MathLive no longer counts it as focused when a key is pressed, or it loses focus right after a tap on it or on the keyboard, it gets the focus back, once per touch.
+- **The browser's own focus change** on the mouse event that follows a tap is prevented on fields and on the keyboard.
+- **Closing:** a tap elsewhere closes the keyboard 350 ms later, unless a field takes the focus in that time (Add row). Enter and the icon close it as before.
+- **In view:** the touched field is scrolled above the keys. A page area that cannot scroll far enough gets room below it while the keyboard is open.
+- **Pages:** they are set only when they differ from the ones the keyboard has.
+
+Only documented MathLive API is used: `show`, `hide`, `visible`, `boundingRect` and `virtual-keyboard-toggle` on the keyboard, and a field's `focus`, `hasFocus` and focus events. MathLive's policy stays `manual`. Tablets and the desktop are unchanged.
+
+### The temporary log (decision 28)
+
+`src/lib/virtual-keyboard/phone-keyboard-debug.ts`, shown only when the address holds `kbd-debug`. It lists touches, focus changes, keyboard changes and the rules' own decisions, with the browser's focus and MathLive's focus side by side. It is deleted, with its call in `MathEditor.tsx` and the trace hook, before the pull request merges.
+
+### Checks
+
+- 12 UI tests of the rules, 2 new `MathEditor` tests, and 3 new end-to-end tests with real taps. One of them runs under the iOS focus rule.
+- The 4 earlier keyboard end-to-end tests now open the keyboard by touching the field.
+- 12 mutations, each failing a test.
+- By eye at 393 × 760: Equation, Integration and Graphing open on a touch and close on Solve, Integrate or a tap elsewhere.
+- **Not checkable here:** a real iPhone. The user tests the branch's preview.
+- **Found on the way:** `e2e/new-equation.spec.ts` still expected a declaration's key beside its field at phone width, which decision 20 (A) changed; CI does not run that file. Corrected. `npm run test:bundle-size` fails on main too (eager JavaScript 2385 kB against a 2148 kB limit); CI does not run it either. Not changed here.
